@@ -52,7 +52,10 @@ export function createTrampolineArchetype(
       },
       bands: TRAMPOLINE_BANDS,
       laws: {
-        dip: difference(quantity<AutoMovieArchetypeTrampoline.Dimension>("height"), quantity("bedThickness")),
+        dip: difference(
+          quantity<AutoMovieArchetypeTrampoline.Dimension>("height"),
+          quantity("bedThickness"),
+        ),
       },
       constraints: [
         {
@@ -67,6 +70,12 @@ export function createTrampolineArchetype(
         },
       ],
     },
-    { location, id, colors, springs: { ...AUTHORED_SPRINGS, ...springs }, cloth },
+    {
+      location,
+      id,
+      colors,
+      springs: { ...AUTHORED_SPRINGS, ...springs },
+      cloth,
+    },
   );
 }

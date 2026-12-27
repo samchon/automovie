@@ -11,7 +11,9 @@ import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 /** Prepare the rig of a skin for the poses at which its shapes are made. */
 export function prepareHumanSkinPoser(rig: IAutoMovieSkinRig): IHumanSkinPoser {
   const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(rig);
-  const bonesOf = ({ frames }: RigPose.IPosedRig): readonly IAutoMovieResolvedBone[] =>
+  const bonesOf = (
+    { frames }: RigPose.IPosedRig,
+  ): readonly IAutoMovieResolvedBone[] =>
     RigPose.linkBones(poser.rig, frames);
   return {
     poser,

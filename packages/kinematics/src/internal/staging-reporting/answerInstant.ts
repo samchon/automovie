@@ -29,10 +29,10 @@ export function answerInstant(
   const { motion, schedule: { seconds }, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { at, bounds = [] } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingInstant>;
-  const second: number = resolved.from < 0
-    ? Infinity
-    : seconds[resolved.from]!;
-  const { durations: own, misses: missed, events } = (instants ?? prepareInstants(context, missedEvents))(number);
+  const second: number = resolved.from < 0 ? Infinity : seconds[resolved.from]!;
+  const { durations: own, misses: missed, events } = (instants ?? prepareInstants(context, missedEvents))(
+    number,
+  );
   if (second === Infinity) {
     const waits: IAutoMovieResolvedDuration | undefined = own.find(({ from }) =>
       seconds[from] === Infinity,
@@ -92,7 +92,9 @@ export function answerInstant(
 }
 
 /** Whether corrections to the played motion can leave every leaf untouched by construction. */
-function onSchedule(predicate: AutoMovieResolvedNumbers<IAutoMovieStagingPredicate>): boolean {
+function onSchedule(
+  predicate: AutoMovieResolvedNumbers<IAutoMovieStagingPredicate>,
+): boolean {
   switch (predicate.type) {
     case "active":
     case "after":

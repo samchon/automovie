@@ -16,8 +16,6 @@ import { DRAWBRIDGE_COLORS } from "./DRAWBRIDGE_COLORS";
 import { DRAWBRIDGE_REFERENCE } from "./DRAWBRIDGE_REFERENCE";
 import { DRAWBRIDGE_UNITS } from "./DRAWBRIDGE_UNITS";
 
-type Dimension = AutoMovieArchetypeDrawbridge.Dimension;
-
 /**
  * A leaf of cross planks on three beams that turns on a round timber at its heel.
  *
@@ -189,3 +187,5 @@ export function createDrawbridgeArchetype(
     physics: { density: MATERIAL_DENSITIES.oak, material: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeDrawbridge.Dimension;

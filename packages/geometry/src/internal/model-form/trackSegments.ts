@@ -3,13 +3,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { acosBinary64 } from "../binary64/binary64Operations";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import type { ISpatialPathTable } from "../spatial-path/ISpatialPathTable";
 import { spatialFrame } from "../spatial-path/spatialFrame";
 import { addScaled, distance, dot, scale } from "../vectors/vector3";
-import { acosBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The fewest equal lengths for every span of a path at which no corner of the

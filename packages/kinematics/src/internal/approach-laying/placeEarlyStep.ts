@@ -27,7 +27,11 @@ export function placeEarlyStep(
   const target: number = begin + seconds;
   const [, rate] = readTerm(whole, target, "left");
   // What runs out goes half as far as its speed alone would in that time.
-  const rest: ICurveTerm = placeRunOut(target, (2 * (1 - LEAST_DONE)) / LEAST_DONE / rate, sizes);
+  const rest: ICurveTerm = placeRunOut(
+    target,
+    (2 * (1 - LEAST_DONE)) / LEAST_DONE / rate,
+    sizes,
+  );
   const pieces: number = whole.times.findIndex((second) => second >= target);
   return {
     times: Float64Array.of(...whole.times.subarray(0, pieces), ...rest.times),

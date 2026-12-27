@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /**
  * Frame of one person's nose, in millimetres. Its underside rises from the subnasale to the

@@ -25,7 +25,9 @@ export function strainFacet(
   for (let thread: number = 0; thread < 2; ++thread) {
     if (typeof read === "number" && read !== thread) continue;
     const at: number = 3 * thread;
-    const size: number = Math.sqrt(ways[at] * ways[at] + ways[at + 1] * ways[at + 1] + ways[at + 2] * ways[at + 2]);
+    const size: number = Math.sqrt(
+      ways[at] * ways[at] + ways[at + 1] * ways[at + 1] + ways[at + 2] * ways[at + 2],
+    );
     values[thread] = size - 1 - wear[3 * cell + thread];
     if (read === "values") continue;
     // Drawn together to a point it has no direction, and nothing tells where it would open.
@@ -37,11 +39,16 @@ export function strainFacet(
   }
   if (typeof read === "number" && read !== 2) return out;
   values[2] =
-    ways[0] * ways[3] + ways[1] * ways[4] + ways[2] * ways[5] - wear[3 * cell + 2];
+    ways[0] * ways[3] + ways[1] * ways[4] + ways[2] * ways[5] - wear[3 * cell +
+      2];
   if (read === "values") return out;
   for (let corner: number = 0; corner < 3; ++corner)
     for (let axis: number = 0; axis < 3; ++axis)
       moves[18 + 3 * corner + axis] =
-        slopes[6 * cell + 2 * corner] * ways[3 + axis] + slopes[6 * cell + 2 * corner + 1] * ways[axis];
+        slopes[6 * cell +
+          2 * corner] * ways[3 +
+          axis] + slopes[6 * cell +
+          2 * corner +
+          1] * ways[axis];
   return out;
 }

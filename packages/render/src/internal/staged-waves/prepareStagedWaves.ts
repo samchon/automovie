@@ -18,15 +18,6 @@ import type { IRedrawnShape } from "../vessel-drawing/IRedrawnShape";
 import { prepareRedrawnShape } from "../vessel-drawing/prepareRedrawnShape";
 import { divideEdges } from "./divideEdges";
 
-/** Edges of the drawn surface in the length of its shortest wave. */
-const PER_WAVE: number = 6;
-
-/** About how many corners a surface has at most. A larger one takes longer edges. */
-const MOST: number = 16_384;
-
-/** How far a corner may stand from the still surface and belong to it, metres. */
-const FLAT: number = 1e-3;
-
 /**
  * Prepare a body to show the waves that run over the fluid that it carries.
  *
@@ -50,21 +41,28 @@ export function prepareStagedWaves(
   { object }: Pick<IAutoMovieRenderModelObject, "object">,
   frames: Float64Array,
   own?: (resource: IOwnedResource) => void,
-): (motion: IAutoMovieStagedMotion, body: number) => ((second: number) => void) | null {
+): (
+  motion: IAutoMovieStagedMotion,
+  body: number,
+) => ((second: number) => void) | null {
   const stands: Map<THREE.Mesh, THREE.Matrix4> = new Map();
   object.traverse((node): void => {
-    if (isMesh(node) && !isAutoMovieSkinnedMesh(node) && !node.morphTargetInfluences?.length)
+    if (
+      isMesh(node) && !isAutoMovieSkinnedMesh(node) && !node.morphTargetInfluences?.length
+    )
       stands.set(node, matrixIn(object, node));
   });
   /** What lays the waves of an earlier motion flat. */
   let still: (() => void)[] = [];
 
   return (motion, body): ((second: number) => void) | null => {
-    for (const code of ["waves-undrawn", "waves-coarse"]) clearDrawFaults(object, code);
+    for (const code of ["waves-undrawn", "waves-coarse"])
+      clearDrawFaults(object, code);
     for (const lay of still) lay();
     still = [];
     const surfaces: readonly IAutoMovieStagedSurface[] =
-      motion.surfaces?.filter((surface): boolean => surface.body === body) ?? [];
+      motion.surfaces?.filter((surface): boolean => surface.body === body) ??
+        [];
     if (!surfaces.length) return null;
 
     const shown: Map<THREE.Mesh, IWaves[]> = new Map();
@@ -117,24 +115,38 @@ export function prepareStagedWaves(
           category: "warning",
           message: `The waves of "${name}" shorter than ${(2 * least).toPrecision(2)} m are not drawn as waves, because the surface of ${best.face.area.toPrecision(3)} m² is too large for them.`,
         });
-      shown.set(best.mesh, [...(shown.get(best.mesh) ?? []), {
-        interval,
-        level: waves.level,
-        step: Math.max(shortest / PER_WAVE, least),
-        inSurface: best.inSurface,
-        reader: prepared.value,
-      }]);
+      shown.set(best.mesh, [
+        ...(shown.get(best.mesh) ?? []),
+        {
+          interval,
+          level: waves.level,
+          step: Math.max(shortest / PER_WAVE, least),
+          inSurface: best.inSurface,
+          reader: prepared.value,
+        },
+      ]);
     }
     const draws: readonly ((second: number | null) => void)[] = [...shown].map(
       ([mesh, waves]): ((second: number | null) => void) =>
         waveShape(prepareRedrawnShape(mesh, own), waves),
     );
     still = draws.map((draw) => (): void => draw(null));
-    return draws.length === 0 ? null : (second): void => {
-      for (const draw of draws) draw(second);
-    };
+    return draws.length === 0
+      ? null
+      : (second): void => {
+          for (const draw of draws) draw(second);
+        };
   };
 }
+
+/** Edges of the drawn surface in the length of its shortest wave. */
+const PER_WAVE: number = 6;
+
+/** About how many corners a surface has at most. A larger one takes longer edges. */
+const MOST: number = 16_384;
+
+/** How far a corner may stand from the still surface and belong to it, metres. */
+const FLAT: number = 1e-3;
 
 /** Waves over one still surface of a mesh. */
 interface IWaves {
@@ -172,13 +184,16 @@ function faceOf(
   const corners: readonly THREE.Vector3[] = Array.from(
     { length: position.count },
     (_, corner): THREE.Vector3 =>
-      new THREE.Vector3().fromBufferAttribute(position, corner).applyMatrix4(inSurface),
+      new THREE.Vector3().fromBufferAttribute(position, corner).applyMatrix4(
+        inSurface,
+      ),
   );
   const count: number = index?.count ?? position.count;
   for (let first: number = 0; first + 2 < count; first += 3) {
     const [a, b, c] = [0, 1, 2].map((i): THREE.Vector3 =>
       corners[index?.getX(first + i) ?? first + i]!) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
-    if ([a, b, c].some(({ y }): boolean => Math.abs(y - level) > FLAT)) continue;
+    if ([a, b, c].some(({ y }): boolean => Math.abs(y - level) > FLAT))
+      continue;
     /** Twice the signed area of the origin with an edge. */
     const turns: readonly number[] = [[a, b], [b, c], [c, a]].map(
       ([from, to]): number => from!.x * to!.z - from!.z * to!.x,
@@ -200,7 +215,10 @@ function waveShape(
   if (!geometry.attributes.normal) geometry.computeVertexNormals();
   for (const { inSurface, level, step } of waves) {
     const whole: THREE.BufferGeometry = geometry;
-    const [from, to]: readonly THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3()];
+    const [from, to]: readonly THREE.Vector3[] = [
+      new THREE.Vector3(),
+      new THREE.Vector3(),
+    ];
     geometry = divideEdges(whole, (a, b): number => {
       from!.copy(a).applyMatrix4(inSurface);
       to!.copy(b).applyMatrix4(inSurface);
@@ -215,7 +233,9 @@ function waveShape(
   const { position, normal }: THREE.NormalBufferAttributes = geometry.attributes;
   const places: Float32Array = Float32Array.from(position!.array);
   const ways: Float32Array = Float32Array.from(normal!.array);
-  const moved: readonly IMoved[] = waves.map(({ inSurface, level, reader }): IMoved => {
+  const moved: readonly IMoved[] = waves.map((
+    { inSurface, level, reader },
+  ): IMoved => {
     const corners: number[] = [];
     const plan: number[] = [];
     const faces: boolean[] = [];
@@ -261,9 +281,12 @@ function waveShape(
     posArray.set(places);
     normArray.set(ways);
     for (const [i, { interval }] of waves.entries()) {
-      if (second === null || second < interval.start || second > interval.end) continue;
+      if (second === null || second < interval.start || second > interval.end)
+        continue;
       const { corners, at: particlesAt, faces, back, turnBack }: IMoved = moved[i]!;
-      const frame: AutoMoviePhysicsFluidWaves.ILagrangianFrame = particlesAt(second);
+      const frame: AutoMoviePhysicsFluidWaves.ILagrangianFrame = particlesAt(
+        second,
+      );
       const cornerCount: number = corners.length;
       for (let n: number = 0; n < cornerCount; ++n) {
         const corner: number = corners[n]!;

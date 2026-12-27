@@ -4,10 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { INFANT_COLORS } from "../../../internal/handheld-accessories/INFANT_COLORS";
-import { INFANT_UNITS } from "../../../internal/handheld-accessories/INFANT_UNITS";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { INFANT_COLORS } from "../../../internal/handheld-accessories/INFANT_COLORS";
 import { INFANT_DRESS } from "../../../internal/handheld-accessories/INFANT_DRESS";
+import { INFANT_UNITS } from "../../../internal/handheld-accessories/INFANT_UNITS";
 import { createInfantArchetype } from "../../../internal/handheld-accessories/createInfantArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -36,7 +36,11 @@ export namespace AutoMovieArchetypeInfant {
     AutoMovieArchetypeInfant.Dimension
   > {
     const { detail, ...infant } = params;
-    return dressModel(createInfantArchetype(infant, seed), detail, INFANT_DRESS);
+    return dressModel(
+      createInfantArchetype(infant, seed),
+      detail,
+      INFANT_DRESS,
+    );
   }
 
   /* The infant's dimensions and sites. */

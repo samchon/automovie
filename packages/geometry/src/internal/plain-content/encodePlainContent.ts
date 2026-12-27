@@ -1,15 +1,14 @@
-import { settlePlainDoubles } from "./settlePlainDoubles";
 import { IS_LITTLE_ENDIAN } from "../array-archive/IS_LITTLE_ENDIAN";
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
-
 import type { IKnownPart } from "./IKnownPart";
-import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
 import type { IPlainBufferKind } from "./IPlainBufferKind";
 import type { IPlainEncoding } from "./IPlainEncoding";
+import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
 import { PLAIN_KINDS } from "./PLAIN_KINDS";
 import { PLAIN_LARGE } from "./PLAIN_LARGE";
 import { comparePlainKeys } from "./comparePlainKeys";
 import { placeInPlainContent } from "./placeInPlainContent";
+import { settlePlainDoubles } from "./settlePlainDoubles";
 
 /**
  * Write plain data as bytes, so that equal content gives equal bytes.
@@ -171,8 +170,7 @@ export function encodePlainContent(
           `Plain content cannot hold a function or symbol${placeInPlainContent(value, item)}`,
         );
     }
-    if (handles?.has(item))
-      throw new Error("A handle escaped its owner");
+    if (handles?.has(item)) throw new Error("A handle escaped its owner");
     // Nothing encloses the value itself.
     const known: IKnownPart | undefined = active.size > 0
       ? kept?.get(item)
@@ -187,9 +185,7 @@ export function encodePlainContent(
     const paid: number = payload;
     content(item);
     if (!kept || active.size === 0 || offset - start < PLAIN_LARGE) return;
-    const digest: string = digestSha256Bytes(
-      bytes.subarray(start, offset),
-    );
+    const digest: string = digestSha256Bytes(bytes.subarray(start, offset));
     offset = start;
     payload = paid;
     name(digest);

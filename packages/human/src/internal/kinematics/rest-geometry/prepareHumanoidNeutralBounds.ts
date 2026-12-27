@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
+
 import type { IHumanoidSurfaceProfile } from "../../humanoid-surfaces/IHumanoidSurfaceProfile";
 import { measureHumanoidNeutralBounds } from "./measureHumanoidNeutralBounds";
 

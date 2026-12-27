@@ -118,7 +118,10 @@ export function simulateLoose(
     begun.rests,
   );
   const frames: readonly ILooseFrame[] = spans.flat();
-  tellLags(whole, frames.flatMap(({ steps }) => steps));
+  tellLags(
+    whole,
+    frames.flatMap(({ steps }) => steps),
+  );
   const aligned = alignSpans(spans);
   const end: readonly AutoMoviePhysicsLooseSimulation.IState[] = packMemory(
     one,

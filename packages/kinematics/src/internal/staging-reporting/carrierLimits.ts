@@ -26,21 +26,6 @@ import { sourceTravel } from "./sourceTravel";
 /** Share of a limit to which a measure is read where nothing bounds it between two instants. */
 const READ: number = 1 / 1000;
 
-/** A link over a time in which the same things bear it. Each track is prepared when a limit asks for it. */
-interface IBorne {
-  readonly support: IAutoMovieResolvedFrame;
-  readonly interval: IAutoMovieMotionInterval;
-
-  /** The link as seen from its support. */
-  readonly seen: () => ITrack;
-
-  /** The link as seen from the world. */
-  readonly upright: () => ITrack;
-
-  /** The support as seen from the world. */
-  readonly ground: () => ITrack;
-}
-
 /**
  * What a rig states of the links that its ends bear: how fast they go, speed up, brake, turn
  * and roll, and which power all joints have together.
@@ -70,7 +55,9 @@ export function carrierLimits(
     const link: IAutoMovieResolvedFrameFixed = linkFrame(number, carrier.link);
     const known: Map<string, readonly IBorne[]> = new Map();
     // All limits of the link see it over the same times from the same supports.
-    const borneOver = (interval: IAutoMovieMotionInterval): readonly IBorne[] => {
+    const borneOver = (
+      interval: IAutoMovieMotionInterval,
+    ): readonly IBorne[] => {
       const key: string = `${interval.start} ${interval.end}`;
       let parts: readonly IBorne[] | undefined = known.get(key);
       if (parts === undefined) {
@@ -79,9 +66,15 @@ export function carrierLimits(
       }
       return parts;
     };
-    const prepareBorne = ({ frame, interval }: ReturnType<typeof findSupports>[number]): IBorne => {
+    const prepareBorne = (
+      { frame, interval }: ReturnType<typeof findSupports>[number],
+    ): IBorne => {
       const tracks: ITrack[] = [];
-      const track = (index: number, from: IAutoMovieResolvedFrame, to: IAutoMovieResolvedFrame): ITrack => {
+      const track = (
+        index: number,
+        from: IAutoMovieResolvedFrame,
+        to: IAutoMovieResolvedFrame,
+      ): ITrack => {
         tracks[index] ??= shareSamples(prepareTrack(context, from, to, interval));
         return tracks[index];
       };
@@ -111,10 +104,14 @@ export function carrierLimits(
             }),
             without: flights,
           }];
-    const travel = (of: "gain" | "roll") => ({ seen }: IBorne): IMeasureSource =>
+    const travel = (of: "gain" | "roll") => (
+      { seen }: IBorne,
+    ): IMeasureSource =>
       sourceTravel(seen(), of, shortest);
     // The vertical is that of the world, whatever turns below the link.
-    const upright = (of: "turn" | "turnGain") => (borne: IBorne): IMeasureSource => {
+    const upright = (of: "turn" | "turnGain") => (
+      borne: IBorne,
+    ): IMeasureSource => {
       const { support } = borne;
       const own: IMeasureSource = sourceTravel(borne.upright(), of, shortest);
       return support.type === "fixed" && support.body < 0
@@ -141,4 +138,19 @@ export function carrierLimits(
         : [{ ...askLimit(own.link, "power", power, "W", (interval) => [askWithin(sourcePower(context, number, interval, measure), -Infinity, power, 0, READ * power)]), without: stated }]),
     ];
   });
+}
+
+/** A link over a time in which the same things bear it. Each track is prepared when a limit asks for it. */
+interface IBorne {
+  readonly support: IAutoMovieResolvedFrame;
+  readonly interval: IAutoMovieMotionInterval;
+
+  /** The link as seen from its support. */
+  readonly seen: () => ITrack;
+
+  /** The link as seen from the world. */
+  readonly upright: () => ITrack;
+
+  /** The support as seen from the world. */
+  readonly ground: () => ITrack;
 }

@@ -25,15 +25,21 @@ export function prepareDrawnRig(
   staged: IAutoMovieResolvedRig,
   skin: IAutoMovieSkinRig,
 ): IDrawnRig {
-  const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = prepareRigPoser(skin);
+  const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = prepareRigPoser(
+    skin,
+  );
   const { links, coordinates } = poser.rig;
   const { frames: standing, values: still } = poser.rest;
-  const whole: AutoMovieGeometryRigPoseOperations.IWholeRig = prepareWholeRig(staged);
+  const whole: AutoMovieGeometryRigPoseOperations.IWholeRig = prepareWholeRig(
+    staged,
+  );
   const own: number = links.findIndex(({ id }) => id === staged.links[0]!.id);
   const root: IAutoMovieRigidTransform = own < 0
     ? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
     : { position: linkPlace(standing, own), rotation: linkTurn(standing, own) };
-  const lay = (known: Float64Array): AutoMovieGeometryRigPoseOperations.IPosedRig => {
+  const lay = (
+    known: Float64Array,
+  ): AutoMovieGeometryRigPoseOperations.IPosedRig => {
     const values: Float64Array = whole.values(known);
     return {
       values,
@@ -44,12 +50,20 @@ export function prepareDrawnRig(
       }).value!.frames,
     };
   };
-  const resting: Float64Array = Float64Array.from(staged.coordinates, ({ of, axis, rest }) => {
-    const same: number = coordinates.findIndex((one) => one.of === of && one.axis === axis);
-    return same < 0 ? rest : still[same]!;
-  });
+  const resting: Float64Array = Float64Array.from(
+    staged.coordinates,
+    ({ of, axis, rest }) => {
+      const same: number = coordinates.findIndex(
+        (one) => one.of === of && one.axis === axis,
+      );
+      return same < 0 ? rest : still[same]!;
+    },
+  );
   const rest: AutoMovieGeometryRigPoseOperations.IPosedRig = lay(resting);
-  const lead: IDrawnRig["follow"] = prepareRigFollowing(poser, { rig: whole.rig, rest });
+  const lead: IDrawnRig["follow"] = prepareRigFollowing(poser, {
+    rig: whole.rig,
+    rest,
+  });
 
   const numbers: ReadonlyMap<string, number> = new Map(
     staged.links.map(({ id }, number) => [id, number]),
@@ -60,7 +74,10 @@ export function prepareDrawnRig(
     carriers[link] = numbers.get(id) ?? (parent < 0 ? 0 : carriers[parent]!);
   });
   return {
-    poser, root, rest, carriers,
+    poser,
+    root,
+    rest,
+    carriers,
     pose: (values) => lead(lay(values)),
     follow: (posed) => lead(whole.read(posed)),
   };

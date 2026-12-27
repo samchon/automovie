@@ -37,8 +37,11 @@ export function countSweepColumns(
   let count: number = round(roundSegments(0, 360));
   while (count < MOST) {
     const { miss, turn } = readSides(curves, count);
-    const asked: number = miss > deviation ? count * Math.sqrt(miss / deviation)
-      : turn > TURN && count < TURNING ? count + 1 : count;
+    const asked: number = miss > deviation
+      ? count * Math.sqrt(miss / deviation)
+      : turn > TURN && count < TURNING
+        ? count + 1
+        : count;
     if (asked <= count) break;
     count = Math.max(count + step, round(Math.min(MOST, asked)));
   }
@@ -56,11 +59,19 @@ function readSides(
       const { x, y }: IAutoMovieSweepSection.IPoint = point(k / count);
       return { x, y, z: 0 };
     };
-    const corners: IAutoMovieVector3[] = Array.from({ length: count + 2 }, (_, k) => at(k % count));
+    const corners: IAutoMovieVector3[] = Array.from(
+      { length: count + 2 },
+      (_, k) => at(k % count),
+    );
     for (let k: number = 0; k < count; ++k) {
-      const [from, to, beyond] = [corners[k]!, corners[k + 1]!, corners[k + 2]!];
+      const [from, to, beyond] = [
+        corners[k]!,
+        corners[k + 1]!,
+        corners[k + 2]!,
+      ];
       miss = Math.max(miss, measureChordMiss(at(k + 0.5), from, to));
-      turn = Math.max(turn, angleBetween(subtract(to, from), subtract(beyond, to)));
+      turn =
+        Math.max(turn, angleBetween(subtract(to, from), subtract(beyond, to)));
     }
   }
   return { miss, turn };

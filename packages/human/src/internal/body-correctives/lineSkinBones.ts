@@ -1,5 +1,8 @@
 import type { AutoMovieGeometrySkinning } from "@automovie/geometry";
-import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * List the straight pieces of bone that each joint of a skin carries: from its own joint to the
@@ -25,13 +28,22 @@ export function lineSkinBones({ rest, parents, helpers, given, branches }: {
   >;
 }): AutoMovieGeometrySkinning.ISkinBone[] {
   const places: ReadonlyMap<string, IAutoMovieVector3> = new Map(
-    rest.map(({ bone, worldPosition }): [string, IAutoMovieVector3] => [bone, worldPosition]),
+    rest.map(({ bone, worldPosition }): [string, IAutoMovieVector3] => [
+      bone,
+      worldPosition,
+    ]),
   );
   const pieces: Map<string, AutoMovieGeometrySkinning.ISkinBone["pieces"]> = new Map();
   for (const [bone, parent] of parents) {
     const to: IAutoMovieVector3 | undefined = places.get(bone);
     const from: IAutoMovieVector3 | undefined = places.get(parent ?? "");
-    if (parent === null || to === undefined || from === undefined || given.has(bone)) continue;
+    if (
+      parent === null ||
+      to === undefined ||
+      from === undefined ||
+      given.has(bone)
+    )
+      continue;
     pieces.set(parent, [...(pieces.get(parent) ?? []), { from, to }]);
   }
   for (const [bone, extra] of branches ?? []) {
@@ -43,7 +55,9 @@ export function lineSkinBones({ rest, parents, helpers, given, branches }: {
   }
   return [
     ...pieces,
-    ...[...helpers].flatMap(([helper, bone]): [string, AutoMovieGeometrySkinning.ISkinBone["pieces"]][] => {
+    ...[...helpers].flatMap((
+      [helper, bone],
+    ): [string, AutoMovieGeometrySkinning.ISkinBone["pieces"]][] => {
       const own: AutoMovieGeometrySkinning.ISkinBone["pieces"] | undefined = pieces.get(bone);
       return own === undefined ? [] : [[helper, own]];
     }),

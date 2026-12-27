@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryMath,
+  AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
@@ -52,7 +52,8 @@ export function fitContactWay(
   const { staging, pieces } = source;
   const { tolerance } = staging.staging;
   const distTol: number = 0.1 * tolerance.distance;
-  const angleTol: number = 0.05 * AutoMovieGeometryMath.radians(tolerance.angle);
+  const angleTol: number = 0.05 *
+    AutoMovieGeometryMath.radians(tolerance.angle);
   // First-order unit-quaternion norm-squared drift `|q|^2 - 1 ≈ 2(|q| - 1)` scaled to `angleTol`.
   const normSqTol: number = Math.max(64 * Number.EPSILON, 2 * angleTol);
   const minSpan: number = Math.max(0, tolerance.time);
@@ -164,7 +165,12 @@ export function fitContactWay(
       rate[row] = c1 + dt * (2 * c2 + dt * 3 * c3);
     }
     const sample: ISample = alignTo(value, raw);
-    const far = (from: Float64Array, to: readonly number[], first: number, last: number): number => {
+    const far = (
+      from: Float64Array,
+      to: readonly number[],
+      first: number,
+      last: number,
+    ): number => {
       let sum: number = 0;
       for (let row: number = first; row < last; ++row) {
         const missed: number = from[row]! - to[row]!;
@@ -211,7 +217,11 @@ export function fitContactWay(
   // The frame may come back to its starting place and velocity at every
   // look. Keep the unwrapped angles of joints above it and of its holders.
   const joints: { interval: IAutoMovieMotionInterval; curve: IAutoMovieStagedCurve }[] = [];
-  for (const own of listMovingPieces(staging, pieces, Int32Array.from(bodies))) {
+  for (const own of listMovingPieces(
+    staging,
+    pieces,
+    Int32Array.from(bodies),
+  )) {
     const rig = staging.bodies[own.body]!.rig;
     const above: Set<number> = new Set();
     if (own.body === body)
@@ -219,7 +229,13 @@ export function fitContactWay(
     for (const [i, curve] of own.coordinates.entries()) {
       if (!curve) continue;
       const axis = rig.coordinates[i]!;
-      if (axis.motion === "slide" || axis.motion === "channel" || (above.size && !above.has(axis.link))) continue;
+      if (
+        axis.motion === "slide" ||
+        axis.motion === "channel" ||
+        (above.size &&
+        !above.has(axis.link))
+      )
+        continue;
       joints.push({ interval: own.interval, curve });
     }
   }
@@ -235,7 +251,10 @@ export function fitContactWay(
       if (joint.interval.end <= stretch.start) active.delete(joint);
       else speed += jointSpeed(joint.curve, stretch);
     }
-    const startRead: IAutoMovieStagingResult<ISample> = sampleAt(stretch, stretch.start);
+    const startRead: IAutoMovieStagingResult<ISample> = sampleAt(
+      stretch,
+      stretch.start,
+    );
     if (!startRead.success) return startRead;
     const endRead: IAutoMovieStagingResult<ISample> = sampleAt(stretch, end);
     if (!endRead.success) return endRead;
@@ -274,15 +293,17 @@ export function fitContactWay(
       const midRead: IAutoMovieStagingResult<ISample> = !canSplit
         ? { success: true, value: mid === t0 ? s0 : s1 }
         : half
-        ? { success: true, value: half }
-        : sampleAt(stretch, mid);
+          ? { success: true, value: half }
+          : sampleAt(stretch, mid);
       if (!midRead.success) return midRead;
       const miss: IMiss = measure(piece, span, mid - t0, midRead.value);
       if (!canSplit || span <= minSpan || depth >= MAX_DEPTH) {
         if (
           !undecided.length &&
           (!resolved || Math.max(miss.place, miss.pace) > tolerance.distance ||
-            (turns && (!miss.unit || Math.max(miss.turn, miss.change) > AutoMovieGeometryMath.radians(tolerance.angle) / 2)))
+            (turns &&
+              (!miss.unit ||
+              Math.max(miss.turn, miss.change) > AutoMovieGeometryMath.radians(tolerance.angle) / 2)))
         )
           undecided.push({
             ...refuseMass(
@@ -303,13 +324,23 @@ export function fitContactWay(
       if (isMet && !settles(miss) && (depth === 0 || span > 2 * minSpan))
         for (let quarter: number = 0; isMet && quarter < 2; ++quarter) {
           const share: number = 0.25 + 0.5 * quarter;
-          const one: IAutoMovieStagingResult<ISample> = sampleAt(stretch, t0 + share * span);
+          const one: IAutoMovieStagingResult<ISample> = sampleAt(
+            stretch,
+            t0 + share * span,
+          );
           if (!one.success) return one;
           quarters[quarter] = one.value;
           isMet = fits(measure(piece, span, share * span, one.value));
         }
       if (isMet) return keep();
-      const left: IAutoMovieStagingResult<ISample> = emit(t0, s0, mid, midRead.value, depth + 1, quarters[0]!);
+      const left: IAutoMovieStagingResult<ISample> = emit(
+        t0,
+        s0,
+        mid,
+        midRead.value,
+        depth + 1,
+        quarters[0]!,
+      );
       if (!left.success) return left;
       return emit(mid, left.value, t1, rawS1, depth + 1, quarters[1]!);
     };
@@ -399,16 +430,26 @@ const WIDTH: number = 7;
 const MAX_DEPTH: number = 16;
 
 /** Bound degrees per second by the three Bernstein coefficients of the quadratic rate. */
-function jointSpeed(curve: IAutoMovieStagedCurve, stretch: IAutoMovieMotionInterval): number {
+function jointSpeed(
+  curve: IAutoMovieStagedCurve,
+  stretch: IAutoMovieMotionInterval,
+): number {
   const { times, coefficients, repeats } = curve;
   const { piece, seconds, outside } = Cubic.locateCurvePiece(
-    times, stretch.start, "right", repeats?.count ?? 1,
+    times,
+    stretch.start,
+    "right",
+    repeats?.count ?? 1,
   );
   if (outside) return 0;
   const offset: number = 4 * piece;
   const length: number = stretch.end - stretch.start;
   const first: number = Cubic.cubicRate(coefficients, offset, seconds);
-  const control: number = first + length * (coefficients[offset + 2]! + 3 * seconds * coefficients[offset + 3]!);
+  const control: number = first +
+    length * (coefficients[offset +
+    2]! +
+    3 * seconds * coefficients[offset +
+    3]!);
   const last: number = Cubic.cubicRate(coefficients, offset, seconds + length);
   return Math.max(Math.abs(first), Math.abs(control), Math.abs(last));
 }

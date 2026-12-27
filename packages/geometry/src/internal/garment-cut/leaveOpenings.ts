@@ -46,7 +46,10 @@ export function leaveOpenings(
   const lost: { path: (string | number)[]; id: string; name: string; reason: string }[] = [];
   const names: Set<string> = new Set();
   const kept: Map<string, ICutChart> = new Map(charts);
-  for (const [index, { id: piece, openings: drawn = [] }] of garment.pieces.entries()) {
+  for (
+    const [index, { id: piece, openings: drawn = [] }] of
+    garment.pieces.entries()
+  ) {
     const chart: ICutChart = charts.get(piece)!;
     const { openings = [], ...panel } = chart.panel;
     const clear: IAutoMovieGarmentPanelOpening[] = [];
@@ -58,8 +61,14 @@ export function leaveOpenings(
       }
       const name: string = `${piece}.${opening.id}`;
       lost.push({
-        path: ["pieces", index, "openings",
-          drawn.findIndex(({ id, when }) => id === opening.id && cutPresent(values, when))],
+        path: [
+          "pieces",
+          index,
+          "openings",
+          drawn.findIndex(
+            ({ id, when }) => id === opening.id && cutPresent(values, when),
+          ),
+        ],
         id: opening.id,
         name,
         reason,
@@ -102,7 +111,11 @@ export function leaveOpenings(
         hungPanels.set(`${panel}\0${hostPiece}`, opening);
       const stretches = loose.get(key) ?? [];
       loose.set(key, stretches);
-      stretches.push({ from: Math.min(from, to), to: Math.max(from, to), opening });
+      stretches.push({
+        from: Math.min(from, to),
+        to: Math.max(from, to),
+        opening,
+      });
       if (!edges.includes(key)) edges.push(key);
     }
   };
@@ -115,14 +128,22 @@ export function leaveOpenings(
   }
   for (const { id, when, runs: spans, onto } of garment.overlays ?? []) {
     if (!cutPresent(values, when)) continue;
-    const present = spans.filter(({ when: spanWhen }) => cutPresent(values, spanWhen));
+    const present = spans.filter(({ when: spanWhen }) =>
+      cutPresent(values, spanWhen),
+    );
     const opening: string | undefined =
-      present.map(({ panel, edge }) => runs.get(`${panel}.${edge}`)).find((name) => name !== undefined) ??
-      present.map(({ panel }) => hungPanels.get(`${panel}\0${onto.piece}`)).find((name) => name !== undefined);
+      present.map(({ panel, edge }) => runs.get(`${panel}.${edge}`)).find((
+        name,
+      ) => name !== undefined) ??
+      present.map(({ panel }) => hungPanels.get(`${panel}\0${onto.piece}`)).find((
+        name,
+      ) => name !== undefined);
     if (opening !== undefined) drop("overlay", id, opening, present, overlays);
   }
 
-  const open = (panel: string) => (edge: IAutoMovieGarmentEdge): IAutoMovieGarmentEdge => {
+  const open = (panel: string) => (
+    edge: IAutoMovieGarmentEdge,
+  ): IAutoMovieGarmentEdge => {
     const stretches = loose.get(`${panel}.${edge.id}`);
     return stretches ? { ...edge, loose: stretches } : edge;
   };
@@ -175,12 +196,19 @@ function fault(
   const [ring] = cutGaps({ openings: [opening] }) as [IAutoMovieVector2[]];
   const failure: string | null = planarRingFailure(ring, label);
   if (failure) return failure;
-  const outline: IAutoMovieVector2[] = panel.edges.flatMap(({ points }) => points.slice(1));
-  if (crosses(ring, outline, near) || ring.some((point) => placeInRing(point, outline, near) < 1))
+  const outline: IAutoMovieVector2[] = panel.edges.flatMap(({ points }) =>
+    points.slice(1),
+  );
+  if (
+    crosses(ring, outline, near) ||
+    ring.some((point) => placeInRing(point, outline, near) < 1)
+  )
     return `${label} does not lie inside the outline`;
   if (cutHoles(panel).some((dart) => meets(ring, dart, near)))
     return `${label} meets a dart`;
-  const met: number = cutGaps({ openings: others }).findIndex((other) => meets(ring, other, near));
+  const met: number = cutGaps({ openings: others }).findIndex((other) =>
+    meets(ring, other, near),
+  );
   return met < 0 ? null : `${label} meets the opening ${others[met]!.id}`;
 }
 
@@ -196,5 +224,7 @@ function crosses(
   a: readonly IAutoMovieVector2[], b: readonly IAutoMovieVector2[], near: number,
 ): boolean {
   const closed: IAutoMovieVector2[] = [...b, b[0]!];
-  return a.some((point, i) => cutCross(point, a[(i + 1) % a.length]!, [closed], near).length > 0);
+  return a.some(
+    (point, i) => cutCross(point, a[(i + 1) % a.length]!, [closed], near).length > 0,
+  );
 }

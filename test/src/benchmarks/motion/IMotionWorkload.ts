@@ -40,7 +40,11 @@ export interface IMotionWorkload<Source = unknown> {
    * which the comparison always holds equal. Each entry is a fault. `read` loads the modules of
    * the newer version.
    */
-  compare?(base: IMotionRow, head: IMotionRow, read: IMotionWorkload.IRead): readonly string[];
+  compare?(
+    base: IMotionRow,
+    head: IMotionRow,
+    read: IMotionWorkload.IRead,
+  ): readonly string[];
 }
 
 /** What a workload reads, is given and reports. */

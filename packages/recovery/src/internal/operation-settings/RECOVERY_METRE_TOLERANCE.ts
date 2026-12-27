@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IRecoverySettingRule } from "./IRecoverySettingRule";
 
 /** The rule of a tolerance in millimetres that is handed on in metres: it stays above 0 there too. */

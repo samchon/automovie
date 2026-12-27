@@ -122,8 +122,11 @@ export namespace AutoMovieGeometryLoftAssembly {
     const symmetric: boolean = mirror !== undefined;
     const body: ILoftComposition = composeLoftNodes(tree, view);
     // A part that joins nothing knows its surface already, unless it crosses itself.
-    const alone: IMesh | null = body.type === "part" && !symmetric ? meshLoftGrid(body) : null;
-    return alone ?? leaveView(view, contourLoftComposition(shareLoftSkin(body, symmetric), symmetric));
+    const alone: IMesh | null = body.type === "part" && !symmetric
+      ? meshLoftGrid(body)
+      : null;
+    return alone ??
+      leaveView(view, contourLoftComposition(shareLoftSkin(body, symmetric), symmetric));
   }
 
   /**
@@ -144,13 +147,28 @@ export namespace AutoMovieGeometryLoftAssembly {
    *
    * @param mirror As for {@link mesh}. {@link carry} takes the same one.
    */
-  export function prepareNet(tree: INode, mirror?: IPlane): { readonly mesh: IMesh; readonly net: INet } {
+  export function prepareNet(
+    tree: INode,
+    mirror?: IPlane,
+  ): { readonly mesh: IMesh; readonly net: INet } {
     const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
     const symmetric: boolean = mirror !== undefined;
-    const body: ILoftComposition = shareLoftSkin(composeLoftNodes(tree, view), symmetric);
+    const body: ILoftComposition = shareLoftSkin(
+      composeLoftNodes(tree, view),
+      symmetric,
+    );
     const cut: IMesh = contourLoftComposition(body, symmetric);
-    const source: Float64Array = cut.parts.length > 1 ? Float64Array.from(loftNetSource(tree, view)) : new Float64Array();
-    const net: INet = { ...prepareLoftSkinNet(cut, body, symmetric), source, layout: loftNetLayout(tree), directions: loftChartDirections(body), symmetric, view };
+    const source: Float64Array = cut.parts.length > 1
+      ? Float64Array.from(loftNetSource(tree, view))
+      : new Float64Array();
+    const net: INet = {
+      ...prepareLoftSkinNet(cut, body, symmetric),
+      source,
+      layout: loftNetLayout(tree),
+      directions: loftChartDirections(body),
+      symmetric,
+      view,
+    };
     return { mesh: leaveView(view, cut), net };
   }
 
@@ -165,46 +183,59 @@ export namespace AutoMovieGeometryLoftAssembly {
    * @param tree The parts of the net in the same order. Its sketches state `places`
    *   wherever the number of sketches differs.
    */
-  export function carry(net: INet, tree: INode, mirror?: IPlane, trace?: ICarryTrace): ICarry {
+  export function carry(
+    net: INet,
+    tree: INode,
+    mirror?: IPlane,
+    trace?: ICarryTrace,
+  ): ICarry {
     const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
     const layout = loftNetLayout(tree);
     const incompatible: string[] = [];
-    if (net.symmetric !== (mirror !== undefined) || !isSameLoftFrame(net.view, view))
+    if (
+      net.symmetric !== (mirror !==
+      undefined) ||
+      !isSameLoftFrame(net.view, view)
+    )
       incompatible.push("The plane of reflection changed.");
-    if (net.layout.length !== layout.length) incompatible.push("The number of nodes changed.");
+    if (net.layout.length !== layout.length)
+      incompatible.push("The number of nodes changed.");
     for (let i = 0; i < Math.min(layout.length, net.layout.length); ++i)
-      if (layout[i] !== net.layout[i]) incompatible.push(`Node ${i} changed from ${net.layout[i]} to ${layout[i]}.`);
+      if (layout[i] !== net.layout[i])
+        incompatible.push(`Node ${i} changed from ${net.layout[i]} to ${layout[i]}.`);
     if (incompatible.length) return { incompatible };
     const body = composeLoftNodes(tree, view);
     loftChartDirections(body).forEach((reversed, i) => {
-      if (reversed !== net.directions[i]) incompatible.push(`The winding of part ${i} changed.`);
+      if (reversed !== net.directions[i])
+        incompatible.push(`The winding of part ${i} changed.`);
     });
     if (incompatible.length) return { incompatible };
     if (trace?.cut && trace.cut.length !== 3 * net.owners.length)
       throw new RangeError("Expected one original position per net vertex.");
-    const { positions, normals, charts, residual, lost } = carryLoftSkinNet(net, body, trace);
-    const joins = findAddedLoftJoins(net, body, positions, loftNetSource(tree, view), trace?.cut, view);
+    const { positions, normals, charts, residual, lost } = carryLoftSkinNet(
+      net,
+      body,
+      trace,
+    );
+    const joins = findAddedLoftJoins(
+      net,
+      body,
+      positions,
+      loftNetSource(tree, view),
+      trace?.cut,
+      view,
+    );
     turnBack(view, positions, normals);
     return {
-      incompatible: null, positions, normals, charts, residual, ...joins,
+      incompatible: null,
+      positions,
+      normals,
+      charts,
+      residual,
+      ...joins,
       turned: tellTurnedLoftTriangles(net.indices, positions, normals),
       lost: lost.map(({ on }) => on.map(({ part }) => net.parts[part]!)),
     };
-  }
-
-  /** Turn vertices that are seen from a frame back, in place. */
-  function turnBack(view: ILoftFrame | null, positions: Float64Array, normals: Float64Array): void {
-    if (!view) return;
-    for (let i = 0; i < positions.length; i += 3) {
-      positions.set(leaveLoftFrame(view, positions[i]!, positions[i + 1]!, positions[i + 2]!), i);
-      normals.set(turnLoftFrame(view, normals[i]!, normals[i + 1]!, normals[i + 2]!), i);
-    }
-  }
-
-  function leaveView(view: ILoftFrame | null, mesh: IMesh): IMesh {
-    if (!view) return mesh;
-    turnBack(view, mesh.positions, mesh.normals);
-    return { ...mesh, turned: tellTurnedLoftTriangles(mesh.indices, mesh.positions, mesh.normals) };
   }
 
   /**
@@ -217,11 +248,22 @@ export namespace AutoMovieGeometryLoftAssembly {
   ): (point: AutoMovieVector3Tuple) => number {
     if (!("type" in tree)) {
       const solid: ILoftSolid = prepareLoftSolid(tree);
-      return ([x, y, z]) => readLoftSolid({ solid, root: 0 }, x, y, z)!.distance;
+      return ([x, y, z]) => readLoftSolid(
+        { solid, root: 0 },
+        x,
+        y,
+        z,
+      )!.distance;
     }
     const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
-    const body: ILoftComposition = shareLoftSkin(composeLoftNodes(tree, view), mirror !== undefined);
-    return (point) => readLoftComposition(body, ...enterLoftFrame(view, ...point))!.distance;
+    const body: ILoftComposition = shareLoftSkin(
+      composeLoftNodes(tree, view),
+      mirror !== undefined,
+    );
+    return (point) => readLoftComposition(
+      body,
+      ...enterLoftFrame(view, ...point),
+    )!.distance;
   }
 
   /**
@@ -245,5 +287,42 @@ export namespace AutoMovieGeometryLoftAssembly {
     } = {},
   ): { rows: number[]; points: number[]; places: AutoMovieVector3Tuple[][] } {
     return reduceLoftSketch(sketch, tolerance, options);
+  }
+
+  /** Turn vertices that are seen from a frame back, in place. */
+  function turnBack(
+    view: ILoftFrame | null,
+    positions: Float64Array,
+    normals: Float64Array,
+  ): void {
+    if (!view) return;
+    for (let i = 0; i < positions.length; i += 3) {
+      positions.set(
+        leaveLoftFrame(
+          view,
+          positions[i]!,
+          positions[i + 1]!,
+          positions[i + 2]!,
+        ),
+        i,
+      );
+      normals.set(
+        turnLoftFrame(view, normals[i]!, normals[i + 1]!, normals[i + 2]!),
+        i,
+      );
+    }
+  }
+
+  function leaveView(view: ILoftFrame | null, mesh: IMesh): IMesh {
+    if (!view) return mesh;
+    turnBack(view, mesh.positions, mesh.normals);
+    return {
+      ...mesh,
+      turned: tellTurnedLoftTriangles(
+        mesh.indices,
+        mesh.positions,
+        mesh.normals,
+      ),
+    };
   }
 }

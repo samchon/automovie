@@ -25,11 +25,15 @@ export function padHumanStation(
   const { girth, usual, front, side, sex }: IHumanLimbForm.IStation = station;
   const ratio: number = station.ratio * (sex && body.sex ? sex[body.sex] : 1);
   if (usual === undefined) return sex ? { ...station, ratio } : station;
-  const radius: number = Object.entries(girth).reduce((sum, [tape, share]) => sum + share * body[tape as HumanLimbTape]!, 0) / (2 * Math.PI);
+  const radius: number = Object.entries(girth).reduce((sum, [tape, share]) => sum + share * body[tape as HumanLimbTape]!, 0) /
+    (2 *
+    Math.PI);
   const lean: number = usual * body.stature / (2 * Math.PI);
   const more: number = radius - lean;
   const depth: number = 2 * ratio / (1 + ratio) * lean;
-  const ahead: number = 1 - (1 - AHEAD) * Math.min(1, Math.max(0, (station.place - FREE) / (HELD - FREE)));
+  const ahead: number = 1 -
+    (1 -
+    AHEAD) * Math.min(1, Math.max(0, (station.place - FREE) / (HELD - FREE)));
   // What the front leaves goes to the other three sides alike, so the girth stays.
   const beside: number = (4 - ahead) / 3;
   const deeper: number = depth + (ahead + beside) / 2 * more;

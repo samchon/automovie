@@ -49,7 +49,9 @@ export function coverHumanBrow(
     low = Math.min(low, rest[i + 1]!);
     high = Math.max(high, rest[i + 1]!);
   }
-  const texel: number = Math.max(right - left, high - low) / (WIDTH - 2 * GAP) || 1;
+  const texel: number = Math.max(right - left, high - low) / (WIDTH -
+    2 * GAP) ||
+    1;
   const shelf: number = (hairs ? Math.ceil((high - low) / texel) : 0) + 2 * GAP;
 
   // Hairs from the skin outward, and the card of each.
@@ -92,7 +94,9 @@ export function coverHumanBrow(
   // Foremost triangles in front view that may show a hair.
   const near: number[] = [];
   const middles: number[] = [];
-  const ranges = !hairs ? [] : surface.ranges?.(low, high) ?? [[0, indices.length] as const];
+  const ranges = !hairs
+    ? []
+    : (surface.ranges?.(low, high) ?? [[0, indices.length] as const]);
   for (const [start, stop] of ranges)
     for (let offset: number = start; offset < stop; offset += 3) {
       const [a, b, c]: number[] = [0, 1, 2].map(

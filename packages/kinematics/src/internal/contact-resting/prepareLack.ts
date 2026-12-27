@@ -67,14 +67,17 @@ export function prepareLack(
         active: Int32Array.of(statement),
       },
     );
-    if (opened.active.length === 0) return { success: true, value: { m: null, deg: null } };
+    if (opened.active.length === 0)
+      return { success: true, value: { m: null, deg: null } };
     const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
     for (const moment of moments) {
       const at: number = seconds[moment]!;
       if (at === second && !reads.statements[statement]!.values.some(
         (value) => value.moment === moment && value.of.type === "frame",
       )) continue;
-      let then: IAutoMovieStagingResult<IAutoMovieResolvedPose> | undefined = before.get(at);
+      let then: IAutoMovieStagingResult<IAutoMovieResolvedPose> | undefined = before.get(
+        at,
+      );
       if (then === undefined)
         before.set(at, (then = readPose({
           passes,
@@ -100,7 +103,12 @@ export function prepareLack(
       moved: [],
       rolled: [],
       solids: prepared && pairs
-        ? { bodies: prepared.bodies, first: prepared.first, slack: 0, pairs: pairs(statement, second, side) }
+        ? {
+            bodies: prepared.bodies,
+            first: prepared.first,
+            slack: 0,
+            pairs: pairs(statement, second, side),
+          }
         : null,
       tracks: followed.tracks,
       bases: null,
@@ -111,8 +119,13 @@ export function prepareLack(
       let isAsked: boolean = false;
       let squares: number = 0;
       let change: number = 0;
-      for (const [row, { value, least, most, rate, unit: own }] of rows.entries()) {
-        if (own !== unit || (least === -Infinity && most === Infinity)) continue;
+      for (
+        const [row, { value, least, most, rate, unit: own }] of
+        rows.entries()
+      ) {
+        if (own !== unit || (least === -Infinity &&
+          most === Infinity))
+          continue;
         isAsked = true;
         const [under, over]: readonly [number, number] = [
           least - value,

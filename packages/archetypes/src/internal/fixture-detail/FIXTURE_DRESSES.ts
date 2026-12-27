@@ -13,15 +13,26 @@ import { slabForm } from "../detail-forms/slabForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { workedEdge } from "../detail-forms/workedEdge";
 
-const ALONG = [[0, 1], [1, 1]] as const;
+const ALONG = [
+  [0, 1],
+  [1, 1],
+] as const;
 
 /** A key that is moulded with round corners and a dished edge, seen along the axis that it is pressed in. */
 const keycap = (axis: "y" | "z"): IDetailForm.Dress =>
-  edgedForm(axis, "x", 0.2, [[0, 0], [0.6, 0], [0.9, 0.02], [1, 0.07]]);
+  edgedForm(axis, "x", 0.2, [
+    [0, 0],
+    [0.6, 0],
+    [0.9, 0.02],
+    [1, 0.07],
+  ]);
 
 /** A box whose edges are worked by one length, metres. */
 const edged = (edge: number, cut?: true): IDetailForm.Dress =>
-  ({ type: "finish", bodies: [{ form: { type: "block", edge, ...(cut && { cut }) } }] });
+  ({
+    type: "finish",
+    bodies: [{ form: { type: "block", edge, ...(cut && { cut }) } }],
+  });
 
 /** Parts that fittings, appliances and openings of a building have in common. Design choices. */
 export const FIXTURE_DRESSES = {

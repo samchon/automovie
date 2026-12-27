@@ -54,7 +54,11 @@ export function fitHumanPigment(
             rgb[1] + surface,
             rgb[2] + surface,
           ]);
-        const residual: number = AutoMovieGeometryMath.hypot(l - lab[0], a - lab[1], b - lab[2]);
+        const residual: number = AutoMovieGeometryMath.hypot(
+          l - lab[0],
+          a - lab[1],
+          b - lab[2],
+        );
         worst = Math.max(worst, residual);
         if (residual < best.residual) {
           best = { melanin, haemoglobin, residual };

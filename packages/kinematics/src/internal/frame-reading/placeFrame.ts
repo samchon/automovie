@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryFrameRuleOperations as Rule,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
+  AutoMovieGeometryFrameRuleOperations as Rule,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -97,7 +97,12 @@ export function placeFrame(
   if (frame.type === "fixed") {
     if (frame.body < 0)
       return { success: true, value: { at: frame.transform, sources: [], given: new Float64Array(6) } };
-    const link: Rule.IFramePlace | null = placeLink(scene, frame.body, frame.link, velocityOnly);
+    const link: Rule.IFramePlace | null = placeLink(
+      scene,
+      frame.body,
+      frame.link,
+      velocityOnly,
+    );
     return link !== null
       ? { success: true, value: Rule.fixFrame(link, frame.transform) }
       : refuseFrame(

@@ -97,7 +97,10 @@ export function prepareExportClip(
   const breaks: number[] | undefined = !world && extra.every((clip) => clip.breaks !== undefined)
     ? [...new Set(extra.flatMap((clip) => clip.breaks!))].sort((a, b) => a - b)
     : undefined;
-  return { success: true, value: { id, duration, channels, sample, ...(breaks && { breaks }) } };
+  return {
+    success: true,
+    value: { id, duration, channels, sample, ...(breaks && { breaks }) },
+  };
 
   function append(
     channel: IAutoMovieExportSource.IChannel,

@@ -10,8 +10,8 @@ import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieAr
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { TABLE_COLORS } from "./TABLE_COLORS";
 import { touching } from "../contact-surfaces/touching";
+import { TABLE_COLORS } from "./TABLE_COLORS";
 
 type Dimension = AutoMovieArchetypeTable.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

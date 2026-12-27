@@ -27,12 +27,6 @@ type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoM
 const down: Point = { x: 0, y: -1, z: 0 };
 const forward: Point = { x: 0, y: 0, z: 1 };
 /**
- * Cosine between a ray and the bone above which the bone points out of the surface and tells no
- * direction along it, as at the crown and on top of the shoulders. Such a site looks ahead.
- */
-const axial: number = 0.9;
-
-/**
  * Read the outer exit, even when the ray crosses more than one convex band.
  *
  * @reference [trimesh](https://github.com/mikedh/trimesh): the triangle kept with a
@@ -134,7 +128,10 @@ export function humanMaterialSite(
     if (spec.kind === "region" || spec.kind === "palm") {
       if (!mesh.indices) throw new Error("Missing indexed material surface.");
       let start: Point = V.prepareLerp(origin, toward)(0.5);
-      let ray: { origin: Point; direction: Point } = { origin: start, direction: down };
+      let ray: { origin: Point; direction: Point } = {
+        origin: start,
+        direction: down,
+      };
       if (spec.kind === "region") {
         const { region } = spec;
         const { station } = region;
@@ -155,7 +152,9 @@ export function humanMaterialSite(
           (o, d) => exit(o, d).point,
         );
       }
-      const reference: Point = Math.abs(V.dot(axis, ray.direction)) > axial ? forward : axis;
+      const reference: Point = Math.abs(V.dot(axis, ray.direction)) > axial
+        ? forward
+        : axis;
       const hit = exit(ray.origin, ray.direction);
       // The station defines the ray. The sloped facet defines the contact plane. The
       // triangle is retained with each forward crossing, as Trimesh does.
@@ -230,6 +229,12 @@ export function humanMaterialSite(
     return materialSiteFailure(bone, error);
   }
 }
+
+/**
+ * Cosine between a ray and the bone above which the bone points out of the surface and tells no
+ * direction along it, as at the crown and on top of the shoulders. Such a site looks ahead.
+ */
+const axial: number = 0.9;
 
 function tangent(axis: Point, normal: Point): Point {
   return unit(V.addScaled(axis, normal, -V.dot(axis, normal)));

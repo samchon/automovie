@@ -4,16 +4,16 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
 import { TREE_FORMS } from "./TREE_FORMS";
 import { TREE_NAMES } from "./TREE_NAMES";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A round trunk to the crown base, drawn limbs and leaves above it with an unseen
@@ -273,23 +273,41 @@ export function declareTree(
   };
   if (params.detail !== "high") return model;
   type Position = IAutoMovieModelDeclaration.IExpression<AutoMovieArchetypeTree.Dimension>;
-  const section = (station: Position, outline: readonly (readonly [across: number, along: number, corner?: true])[]) =>
+  const section = (
+    station: Position,
+    outline: readonly (readonly [across: number, along: number, corner?: true])[],
+  ) =>
     Sketch.section(station, outline.map(([across, along, corner]) =>
       ({ point: [scaled(across, radius), scaled(along, radius)] as const, ...(corner && { corner }) })));
   const half = scaled(0.5, base);
   const foot = scaled(-1, half);
   // The bole keeps its measured radius from the ground, including the contact at breast height.
-  const bole = ([foot, half] as const).map((station) => section(station, [
-    [1, 0], [Math.SQRT1_2, Math.SQRT1_2], [0, 1], [-Math.SQRT1_2, Math.SQRT1_2],
-    [-1, 0], [-Math.SQRT1_2, -Math.SQRT1_2], [0, -1], [Math.SQRT1_2, -Math.SQRT1_2],
-  ]));
+  const bole = ([foot, half] as const).map((station) =>
+    section(station, [
+      [1, 0],
+      [Math.SQRT1_2, Math.SQRT1_2],
+      [0, 1],
+      [-Math.SQRT1_2, Math.SQRT1_2],
+      [-1, 0],
+      [-Math.SQRT1_2, -Math.SQRT1_2],
+      [0, -1],
+      [Math.SQRT1_2, -Math.SQRT1_2],
+    ]),
+  );
   // Between its cardinal sides a buttress with a round nose runs out over the ground. It rises
   // one radius, at most halfway to the crown, and ends in the surface of the bole.
   const NOSE = 0.22;
   const [near, far] = [0.5 * NOSE, Math.sqrt(0.75) * NOSE];
   const buttress = (station: Position, reach: number) => section(station, [
-    [0.5, -NOSE, true], [reach - NOSE, -NOSE, true], [reach - NOSE + near, -far], [reach - NOSE + far, -near],
-    [reach, 0], [reach - NOSE + far, near], [reach - NOSE + near, far], [reach - NOSE, NOSE, true], [0.5, NOSE, true],
+    [0.5, -NOSE, true],
+    [reach - NOSE, -NOSE, true],
+    [reach - NOSE + near, -far],
+    [reach - NOSE + far, -near],
+    [reach, 0],
+    [reach - NOSE + far, near],
+    [reach - NOSE + near, far],
+    [reach - NOSE, NOSE, true],
+    [0.5, NOSE, true],
   ]);
   const rise: Position = { operator: "min", left: radius, right: half };
   const spread = params.form?.root?.spread ?? form.root?.spread ?? 1;

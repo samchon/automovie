@@ -31,25 +31,35 @@ export function followMeets(
   const found: Map<ILooseMeet, ILooseNear> = new Map();
   const again: ILooseMeet[] = [];
   for (const meet of meets) {
-    const search: ILooseSearch | undefined = canFollow(one, meet) ? searched.get(meet) : undefined;
+    const search: ILooseSearch | undefined = canFollow(one, meet)
+      ? searched.get(meet)
+      : undefined;
     if (!search) {
       again.push(meet);
       continue;
     }
     search.near ??= readMeets(one, [search.found], search.poses, spots)[0]!;
     const { gap, moved, contacts } = followSearch(one, search, poses);
-    if (moved > FOLLOWED * one.distance && moved >= search.found.gap) again.push(meet);
+    if (moved > FOLLOWED * one.distance && moved >= search.found.gap)
+      again.push(meet);
     else found.set(meet, { meet, gap, contacts, side: null });
   }
   const gaps: readonly ILooseGap[] = readMeetGaps(one, again, poses);
   for (const [index, near] of readMeets(one, gaps, poses, spots).entries()) {
     found.set(near.meet, near);
-    if (canFollow(one, near.meet)) searched.set(near.meet, { found: gaps[index]!, poses, near });
+    if (canFollow(one, near.meet))
+      searched.set(near.meet, { found: gaps[index]!, poses, near });
   }
   return meets.flatMap((meet) => found.get(meet) ?? []);
 }
 
 /** Whether the points of a pair stay the same while both hardly move. */
-function canFollow({ solids }: ILooseCase, { a, b, rule }: ILooseMeet): boolean {
-  return rule.kind !== "passes" && rule.layers.length === 0 && !solids[a]!.sheet && !solids[b]!.sheet;
+function canFollow(
+  { solids }: ILooseCase,
+  { a, b, rule }: ILooseMeet,
+): boolean {
+  return rule.kind !== "passes" &&
+    rule.layers.length === 0 &&
+    !solids[a]!.sheet &&
+    !solids[b]!.sheet;
 }

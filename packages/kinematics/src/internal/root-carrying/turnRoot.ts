@@ -94,7 +94,14 @@ export function turnRoot(
     const first: IMassGroup.IPhase = phases[index]!;
     // The contacts before a flight that begins there still have to give it its turning. The step that finishes it tells what it misses.
     const isLater: boolean = first.interval.start >= until;
-    if (isLater && (index === 0 || first.interval.start > until || !isFree(first) || isFree(phases[index - 1]!))) break;
+    if (
+      isLater &&
+      (index === 0 ||
+      first.interval.start > until ||
+      !isFree(first) ||
+      isFree(phases[index - 1]!))
+    )
+      break;
     const tell: typeof passes.tell = isLater ? () => undefined : passes.tell;
     if (!isFree(first)) {
       parts.push({ interval: first.interval, by, phase: first });
@@ -214,7 +221,12 @@ export function turnRoot(
         AutoMovieGeometryQuaternion.multiply(arrived.rotation, AutoMovieGeometryQuaternion.inverse(lands.value.rotation));
   }
 
-  const plainly = ({ by: rule }: ITurnPart, second: number, side: AutoMovieCompilerSide, own: () => ITurn | null): ITurn | null => {
+  const plainly = (
+    { by: rule }: ITurnPart,
+    second: number,
+    side: AutoMovieCompilerSide,
+    own: () => ITurn | null,
+  ): ITurn | null => {
     if ("kind" in rule) return readTurn(rule, second, side);
     const now: ITurn | null = own();
     return now && {

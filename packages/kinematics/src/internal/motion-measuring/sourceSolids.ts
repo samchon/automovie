@@ -100,11 +100,16 @@ export function sourceSolids(
     const placed = player.place(frames, second, side);
     if ("type" in placed) return placed;
     const places = new Float64Array(7 * placed.length);
-    for (const [index, { at: { position: p, rotation: q } }] of placed.entries()) {
+    for (
+      const [index, { at: { position: p, rotation: q } }] of
+      placed.entries()
+    ) {
       places.set([p.x, p.y, p.z, q.x, q.y, q.z, q.w], 7 * index);
     }
     // At a single instant the proof depends on the exactness of every pair.
-    const selected = sampled && choose ? choose(placed.map(({ at }) => at)) : undefined;
+    const selected = sampled && choose
+      ? choose(placed.map(({ at }) => at))
+      : undefined;
     let read = reader(places, undefined, selected);
     // Errors refer to positions in the request. Preserve those of the full list.
     if (!read.success && selected) read = reader(places);
@@ -115,7 +120,9 @@ export function sourceSolids(
     } else {
       for (const group of groups) {
         let best = -Infinity;
-        for (const pair of group) best = Math.max(best, read.value[pair]!.distance);
+        for (const pair of group)
+          best =
+          Math.max(best, read.value[pair]!.distance);
         value = Math.min(value, best);
       }
     }
@@ -126,7 +133,10 @@ export function sourceSolids(
   };
   const { enclose } = sampleSeen((second, side) => measure(second, side, true));
   const knots = new Set<number>();
-  const gather = (pairing: IPairing | IMeasureOpen, during: IAutoMovieMotionInterval): void => {
+  const gather = (
+    pairing: IPairing | IMeasureOpen,
+    during: IAutoMovieMotionInterval,
+  ): void => {
     if ("type" in pairing) return;
     const covered = new Set<number>();
     for (const pair of pairing.pairs) {
@@ -184,9 +194,11 @@ function pairLinks(
     return { type: "open", missing: "solids of a group", halve: false };
   const all: readonly ISetLink[] = [...a, ...b];
   // Each link stands for itself, because a pair names two of them.
-  const prepared = (context.prepareSolids ?? AutoMoviePhysicsClearancePreparing.prepare)({
-    links: all.map(({ solids }) => ({ parent: -1, line: null, solids })),
-  });
+  const prepared = (context.prepareSolids ?? AutoMoviePhysicsClearancePreparing.prepare)(
+    {
+      links: all.map(({ solids }) => ({ parent: -1, line: null, solids })),
+    },
+  );
   if (!prepared.success) return openMeasure(prepared);
   const pairs: AutoMoviePhysicsClearanceProof.IPair[] = [];
   const groups: number[][] | null = inside ? [] : null;
@@ -222,8 +234,11 @@ function pairLinks(
   return {
     reader: multiple
       ? AutoMoviePhysicsClearance.prepare({ bodies, pairs })
-      : (places) => AutoMoviePhysicsClearanceReading.read({ bodies, pairs, places }),
-    choose: multiple && !inside && pairs.length > 1 ? nearestPairs(bodies, pairs) : null,
+      : (places) =>
+          AutoMoviePhysicsClearanceReading.read({ bodies, pairs, places }),
+    choose: multiple && !inside && pairs.length > 1
+      ? nearestPairs(bodies, pairs)
+      : null,
     pairs,
     frames,
     player: prepareFramePlayer(context, frames),

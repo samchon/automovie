@@ -4,7 +4,10 @@ import type { IAutoMovieMeshPhysicalSource } from "@automovie/interface";
 export function scanPhysicalSources(
   sources: readonly IAutoMovieMeshPhysicalSource[],
   starts: number[] | null,
-  report?: (index: number, reason: "source" | "count" | "range" | "total") => void,
+  report?: (
+    index: number,
+    reason: "source" | "count" | "range" | "total",
+  ) => void,
 ): number | null {
   const last: number = Number.MAX_SAFE_INTEGER;
   let total: number | null = 0;

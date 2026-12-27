@@ -5,7 +5,15 @@ import type { prepareHumanFeatures } from "./prepareHumanFeatures";
 /** Each relief has one owner. The neck and the shared section addresses stay fixed. */
 const PROFILES: Readonly<Record<"skull" | "face" | "brow" | "nose", readonly string[]>> = {
   skull: ["mastoid"],
-  face: ["temple", "philtralColumn", "philtralTop", "philtralDimple", "chin", "retromandibularHollow", "submentalHollow"],
+  face: [
+    "temple",
+    "philtralColumn",
+    "philtralTop",
+    "philtralDimple",
+    "chin",
+    "retromandibularHollow",
+    "submentalHollow",
+  ],
   brow: ["browRidge", "browTail", "eyeSocket", "innerSocket", "lidFold"],
   nose: ["nasion", "noseBridge"],
 } as const;
@@ -19,10 +27,14 @@ export function prepareHumanHeadForm(
   let changes: Record<string, IHumanLimbForm.ISwelling> | undefined;
   for (const region of ["skull", "face", "brow", "nose"] as const) {
     if (!features.has(region)) continue;
-    const names: readonly string[] = PROFILES[region].filter((name: string): boolean => Object.hasOwn(original.swellings, name));
+    const names: readonly string[] = PROFILES[region].filter(
+      (name: string): boolean => Object.hasOwn(original.swellings, name),
+    );
     const profile: Readonly<Record<string, IHumanLimbForm.ISwelling>> = features.draw(region, undefined, undefined, (): Readonly<Record<string, IHumanLimbForm.ISwelling>> => Object.freeze(Object.fromEntries(
       names.map((name: string): [string, IHumanLimbForm.ISwelling] => [name, Object.freeze({ ...original.swellings[name]! })]),
-    )), (result: Readonly<Record<string, IHumanLimbForm.ISwelling>>): boolean => Object.keys(result).length === names.length && names.every((name: string): boolean => {
+    )), (result: Readonly<Record<string, IHumanLimbForm.ISwelling>>): boolean => Object.keys(result).length === names.length && names.every((
+      name: string,
+    ): boolean => {
       const mark: IHumanLimbForm.ISwelling | undefined = result[name];
       return mark !== undefined && mark.width > 0 && mark.above > 0 && mark.below > 0 &&
         mark.paired === original.swellings[name]!.paired;

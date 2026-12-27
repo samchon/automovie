@@ -12,27 +12,44 @@ import type { IFittedRows } from "./IFittedRows";
  * @param follower The same of the follower.
  * @returns The rows, and the joints whose stated range differs from what the rows span.
  */
-export function fitRows(table: readonly IPoint[], leader: IRange | null, follower: IRange | null): IFittedRows {
+export function fitRows(
+  table: readonly IPoint[],
+  leader: IRange | null,
+  follower: IRange | null,
+): IFittedRows {
   const faults: ("leader" | "follower")[] = [];
   let rows: readonly IPoint[] = table;
-  if (leader && (rows[0]!.leader !== leader[0] || rows.at(-1)!.leader !== leader[1])) {
+  if (
+    leader &&
+    (rows[0]!.leader !== leader[0] ||
+    rows.at(-1)!.leader !== leader[1])
+  ) {
     faults.push("leader");
     const [low, high] = leader;
     const read = (at: number): IPoint => {
       const next: number = table.findIndex((row) => row.leader >= at);
       if (next <= 0) return { leader: at, follower: table.at(next)!.follower };
       const [a, b] = [table[next - 1]!, table[next]!];
-      return { leader: at, follower: a.follower + (b.follower - a.follower) * ((at - a.leader) / (b.leader - a.leader)) };
+      return {
+        leader: at,
+        follower: a.follower + (b.follower - a.follower) * ((at - a.leader) / (b.leader - a.leader)),
+      };
     };
-    rows = [read(low), ...table.filter((row) => row.leader > low && row.leader < high), read(high)];
+    rows =
+      [read(low), ...table.filter((row) => row.leader > low && row.leader < high), read(high)];
   }
-  if (follower && rows.some((row) => row.follower < follower[0] || row.follower > follower[1])) {
+  if (
+    follower &&
+    rows.some((row) => row.follower < follower[0] || row.follower > follower[1])
+  ) {
     faults.push("follower");
     rows = rows.flatMap((row, i): IPoint[] => {
       const last: IPoint | undefined = rows[i - 1];
       const held: IPoint = { leader: row.leader, follower: Math.max(follower[0], Math.min(follower[1], row.follower)) };
       if (!last) return [held];
-      const met: IPoint[] = follower.filter((stop) => (last.follower - stop) * (row.follower - stop) < 0).map((stop) => ({
+      const met: IPoint[] = follower.filter((stop) => (last.follower - stop) * (row.follower - stop) < 0).map((
+        stop,
+      ) => ({
         leader: last.leader + (row.leader - last.leader) * ((stop - last.follower) / (row.follower - last.follower)), follower: stop,
       })).filter((at) => at.leader > last.leader && at.leader < row.leader);
       return [...met.sort((a, b) => a.leader - b.leader), held];

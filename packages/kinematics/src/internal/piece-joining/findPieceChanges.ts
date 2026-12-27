@@ -32,10 +32,16 @@ export function findPieceChanges(
 }
 
 /** A value that stays, written in the pieces of a curve. */
-function standAlong(curve: IAutoMovieStagedCurve, value: number): IAutoMovieStagedCurve {
+function standAlong(
+  curve: IAutoMovieStagedCurve,
+  value: number,
+): IAutoMovieStagedCurve {
   return {
     ...curve,
-    coefficients: Float64Array.from(curve.coefficients, (_, index) => (index % 4 === 0 ? value : 0)),
+    coefficients: Float64Array.from(
+      curve.coefficients,
+      (_, index) => (index % 4 === 0 ? value : 0),
+    ),
   };
 }
 
@@ -79,7 +85,9 @@ function compare(
       ...find(one.place, other.place, true),
       ...find(one.attitude, other.attitude, true),
       // A link that came off moves what hangs on it and not the root.
-      ...[...new Set([...off, ...then].map(({ link }) => link))].flatMap((link) => {
+      ...[...new Set([...off, ...then].map(({ link }) => link))].flatMap((
+        link,
+      ) => {
         const [a, b] = [off, then].map((list) => list.find((part) => part.link === link));
         return (["place", "attitude"] as const).flatMap((kind) =>
           find(a?.[kind] ?? null, b?.[kind] ?? null, false));

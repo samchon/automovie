@@ -46,7 +46,9 @@ export function stagedScene(scene: IStagedScene): ISceneReader {
       sweep: ({ from, to, excluded }): IAutoMovieCompilerFilm.ISweep | null => {
         const links: ICameraLinks | null = scene.links().value;
         return links && prepareCameraSweep(links, staged)(
-          { from, to, ball: "camera", excluded: new Set([...excluded].flatMap((id) => names.bodies.get(id) ?? [])) });
+          { from, to, ball: "camera", excluded: new Set([...excluded].flatMap((
+            id,
+          ) => names.bodies.get(id) ?? [])) });
       },
     };
   } };

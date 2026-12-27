@@ -13,6 +13,13 @@ export function twistPlane(
   x: number,
   y: number,
 ): ILeadPlane {
-  const { range, byX, byY } = AutoMovieGeometryRigRoomOperations.twistRoom(samples, x, y);
-  return { base: range[of] - byX[of] * x - byY[of] * y, slopes: [byX[of], byY[of]] };
+  const { range, byX, byY } = AutoMovieGeometryRigRoomOperations.twistRoom(
+    samples,
+    x,
+    y,
+  );
+  return {
+    base: range[of] - byX[of] * x - byY[of] * y,
+    slopes: [byX[of], byY[of]],
+  };
 }

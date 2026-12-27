@@ -21,7 +21,11 @@ export function interpolateTrianglePoint(
 ): IAutoMovieVector3 {
   let low: number = 0,
     high: number = 0;
-  if (points.length === 3 && weights.length === 3 && weights.every((w) => w >= 0)) {
+  if (
+    points.length === 3 &&
+    weights.length === 3 &&
+    weights.every((w) => w >= 0)
+  ) {
     for (const weight of weights) {
       low = adjacentFloat64(low + weight, false);
       high = adjacentFloat64(high + weight, true);

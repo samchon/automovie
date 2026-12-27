@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ CRICKET_BAT_REFERENCE } from "../../../internal/sport-implements/CRICKET_BAT_REFERENCE";
 import { CRICKET_BAT_UNITS } from "../../../internal/sport-implements/CRICKET_BAT_UNITS";
-import { createCricketBatArchetype } from "../../../internal/sport-implements/createCricketBatArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createCricketBatArchetype } from "../../../internal/sport-implements/createCricketBatArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a cricket bat. */
 export namespace AutoMovieArchetypeCricketBat {
@@ -36,7 +36,11 @@ export namespace AutoMovieArchetypeCricketBat {
     AutoMovieArchetypeCricketBat.Dimension
   > {
     const { detail, ...bat } = params;
-    return dressModel(createCricketBatArchetype(bat, seed), detail, SPORT_DRESSES.cricketBat);
+    return dressModel(
+      createCricketBatArchetype(bat, seed),
+      detail,
+      SPORT_DRESSES.cricketBat,
+    );
   }
   /**
    * The sizes, metres unless stated:
@@ -102,7 +106,9 @@ export namespace AutoMovieArchetypeCricketBat {
    * face's flat middle half of its width, where the author states none of them.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

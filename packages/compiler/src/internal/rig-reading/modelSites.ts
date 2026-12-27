@@ -36,7 +36,9 @@ export function modelSites(
   tree: IModelTree,
   report: IRigFinding[],
 ): readonly IAutoMovieRigSite[] {
-  const joints: ReadonlySet<string> = new Set(source.joints.map(({ id }) => id));
+  const joints: ReadonlySet<string> = new Set(
+    source.joints.map(({ id }) => id),
+  );
   const parts: ReadonlyMap<string, string> = new Map(
     source.contacts.map((contact): [string, string] => [
       contact.id,

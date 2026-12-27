@@ -5,7 +5,8 @@ import type { HumanMeasureName } from "./HumanMeasureName";
 
 type Growth = (stature: number, sex: AutoMovieHumanSex) => number;
 
-const line = (share: number, added: number): Growth => (stature) => share * stature + added;
+const line = (share: number, added: number): Growth => (stature) => share * stature +
+  added;
 
 /**
  * Measures of children over their stature, in millimetres, and their mass in kilograms. ESTIMATE: the lines through the means of statures

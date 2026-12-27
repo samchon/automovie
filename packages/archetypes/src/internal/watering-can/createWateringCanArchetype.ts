@@ -15,8 +15,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { streamsOf } from "../vessel-contents/streamsOf";
-import { WATERING_CAN_COLORS } from "./WATERING_CAN_COLORS";
 import { WATERING_CAN_BUILD } from "./WATERING_CAN_BUILD";
+import { WATERING_CAN_COLORS } from "./WATERING_CAN_COLORS";
 import { WATERING_CAN_UNITS } from "./WATERING_CAN_UNITS";
 
 type Dimension = AutoMovieArchetypeWateringCan.Dimension;
@@ -60,7 +60,10 @@ export function createWateringCanArchetype(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { location, id, colors, build, stream, ...fixed } = params;
   const painted = { ...WATERING_CAN_COLORS, ...colors };
-  const { rows, reach: spread, hole, face } = { ...WATERING_CAN_BUILD, ...build };
+  const { rows, reach: spread, hole, face } = {
+    ...WATERING_CAN_BUILD,
+    ...build,
+  };
   /** The rows and columns of the rose's holes, evenly over their spread. */
   const holes: readonly number[] = Array.from({ length: rows }, (_, row) =>
     rows === 1 ? 0 : spread * ((2 * row) / (rows - 1) - 1),

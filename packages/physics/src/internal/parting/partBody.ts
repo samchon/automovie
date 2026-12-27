@@ -149,7 +149,15 @@ function classifySymmetricPsdFast(
   const det: number =
     a * mYz - f * (f * c - d * e) + e * (f * d - b * e);
   if (det < -err) return -1;
-  if (a > err && b > err && c > err && mXy > err && mYz > err && mZx > err && det > err)
+  if (
+    a > err &&
+    b > err &&
+    c > err &&
+    mXy > err &&
+    mYz > err &&
+    mZx > err &&
+    det > err
+  )
     return 1;
   return 0;
 }
@@ -190,10 +198,15 @@ function isExactInertiaPsdAndTriangle(
   ] as const;
   let minExp: number = Infinity;
   for (const part of parts)
-    if (part.significand !== 0n && part.exponent < minExp) minExp = part.exponent;
+    if (part.significand !== 0n && part.exponent < minExp)
+      minExp = part.exponent;
   if (!Number.isFinite(minExp)) return true;
-  const toInt = (part: { readonly significand: bigint; readonly exponent: number }): bigint =>
-    part.significand === 0n ? 0n : part.significand << BigInt(part.exponent - minExp);
+  const toInt = (
+    part: { readonly significand: bigint; readonly exponent: number },
+  ): bigint =>
+    part.significand === 0n
+      ? 0n
+      : part.significand << BigInt(part.exponent - minExp);
   const A: bigint = toInt(parts[0]);
   const B: bigint = toInt(parts[1]);
   const C: bigint = toInt(parts[2]);

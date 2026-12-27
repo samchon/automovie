@@ -4,22 +4,6 @@ import { roundHumanSection } from "./roundHumanSection";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
-/** Trial share by which the corners stand out, to read how much tape they take. */
-const TRIAL: number = 0.01;
-/** A half axis under the swellings loses no more than this share in one step. */
-const LOSS: number = 0.5;
-
-/** Outline of a section under its swellings. */
-interface ISection {
-  /** Mean of the half breadth and the half depth before the bones, in millimetres. */
-  readonly radius: number;
-  /** Depth against breadth. */
-  readonly ratio: number;
-  readonly square: number;
-  /** The tape sizes the section, which keeps its corners and the proportion of the breadth and the depth. */
-  readonly held: boolean;
-}
-
 /**
  * Section one step nearer to a breadth, a depth and a tape.
  *
@@ -37,31 +21,80 @@ export function stepHumanSection(
   { radius, ratio, square, held }: ISection, behind: readonly [half: number, more: number] | null,
   radii: ArrayLike<number>, size: readonly [number | undefined, number | undefined], error: number, last: boolean,
 ): ISection {
-  const [breadth, depth]: [number, number] = [spanHumanSkin(radii, 0), spanHumanSkin(radii, 90)];
-  const [across, ahead]: [number, number] = [2 * radius / (1 + ratio), 2 * radius * ratio / (1 + ratio)];
+  const [breadth, depth]: [number, number] = [
+    spanHumanSkin(radii, 0),
+    spanHumanSkin(radii, 90),
+  ];
+  const [across, ahead]: [number, number] = [
+    2 * radius / (1 + ratio),
+    2 * radius * ratio / (1 + ratio),
+  ];
   const [half, moved]: readonly [number, number] = behind ?? [ahead, 0];
   // A round section takes a quarter turn of tape for each millimetre of its breadth and of its depth.
   const rest: number = 2 * error / Math.PI;
-  const lay = ([wide, deep]: readonly [number, number]): Omit<ISection, "square" | "held"> => {
+  const lay = (
+    [wide, deep]: readonly [number, number],
+  ): Omit<ISection, "square" | "held"> => {
     const next: readonly [number, number] = [
       Math.max(LOSS * across, across + (wide - breadth) / 2),
-      Math.max(LOSS * ahead, ahead + (deep - depth - moved) / (behind === null ? 2 : 1)),
+      Math.max(
+        LOSS * ahead,
+        ahead + (deep - depth - moved) / (behind === null ? 2 : 1),
+      ),
     ];
     return { radius: (next[0] + next[1]) / 2, ratio: next[1] / next[0] };
   };
   // Beside one of the two the tape sizes the other.
-  if (size[0] === undefined) return { ...lay([breadth + rest - (size[1]! - depth), size[1]!]), square, held };
-  if (size[1] === undefined) return { ...lay([size[0], depth + rest - (size[0] - breadth)]), square, held };
+  if (size[0] === undefined)
+    return { ...lay([breadth + rest - (size[1]! - depth), size[1]!]), square, held };
+  if (size[1] === undefined)
+    return { ...lay([size[0], depth + rest - (size[0] - breadth)]), square, held };
   const [now, trial] = [square, square + TRIAL].map(roundHumanSection) as [ReturnType<typeof roundHumanSection>, ReturnType<typeof roundHumanSection>];
-  const more: number = tapeHumanSkin(Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos, sin }, i) => {
-    const [x, y]: [number, number] = [cos / across, sin / (sin < 0 ? half : ahead)];
-    return radii[i]! + trial(x, y) - now(x, y);
-  }));
-  const wanted: number = square + (rest - (size[0] + size[1] - breadth - depth)) * Math.PI / 2 * TRIAL / (more - tapeHumanSkin(radii));
-  const near: number = Math.min(HUMAN_SQUARE_LIMITS[1], Math.max(HUMAN_SQUARE_LIMITS[0], wanted));
-  if (!held && !(last && square === near && near !== wanted)) return { ...lay([size[0], size[1]]), square: near, held };
+  const more: number = tapeHumanSkin(
+    Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos, sin }, i) => {
+      const [x, y]: [number, number] = [
+        cos / across,
+        sin / (sin < 0 ? half : ahead),
+      ];
+      return radii[i]! + trial(x, y) - now(x, y);
+    }),
+  );
+  const wanted: number = square +
+    (rest -
+    (size[0] + size[1] -
+    breadth -
+    depth)) * Math.PI / 2 * TRIAL / (more -
+    tapeHumanSkin(radii));
+  const near: number = Math.min(
+    HUMAN_SQUARE_LIMITS[1],
+    Math.max(HUMAN_SQUARE_LIMITS[0], wanted),
+  );
+  if (!held && !(last &&
+    square === near &&
+    near !== wanted))
+    return { ...lay([size[0], size[1]]), square: near, held };
   // The tape sizes the section, and the two keep the proportion that was asked for.
   const share: number = size[1] / size[0];
   const wider: number = (rest + depth - share * breadth) / (1 + share);
-  return { ...lay([breadth + wider, depth + rest - wider]), square, held: true };
+  return {
+    ...lay([breadth + wider, depth + rest - wider]),
+    square,
+    held: true,
+  };
+}
+/** Trial share by which the corners stand out, to read how much tape they take. */
+const TRIAL: number = 0.01;
+
+/** A half axis under the swellings loses no more than this share in one step. */
+const LOSS: number = 0.5;
+
+/** Outline of a section under its swellings. */
+interface ISection {
+  /** Mean of the half breadth and the half depth before the bones, in millimetres. */
+  readonly radius: number;
+  /** Depth against breadth. */
+  readonly ratio: number;
+  readonly square: number;
+  /** The tape sizes the section, which keeps its corners and the proportion of the breadth and the depth. */
+  readonly held: boolean;
 }

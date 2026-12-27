@@ -26,7 +26,8 @@ export function findWorst(
     if (part.by === "samples") by = "samples";
     if (part.miss.most <= miss + 0.25 || part.missing !== null) return "go";
     if (end - start > shortest) return "halve";
-    if (part.reached > miss) [miss, second] = [part.reached, start + (end - start) / 2];
+    if (part.reached > miss)
+      [miss, second] = [part.reached, start + (end - start) / 2];
     return "go";
   });
   return { miss, second, by };

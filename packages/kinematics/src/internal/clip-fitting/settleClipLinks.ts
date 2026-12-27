@@ -74,7 +74,8 @@ export function settleClipLinks(
     for (const link of way) visited[link] = 2;
     if (!ring) continue;
     let last = at;
-    for (let next = parents[at]!; next !== at; next = parents[next]!) last = Math.max(last, next);
+    for (let next = parents[at]!; next !== at; next = parents[next]!)
+      last = Math.max(last, next);
     tell({
       kind: "cycle",
       segments: ["links", last, "parent"],

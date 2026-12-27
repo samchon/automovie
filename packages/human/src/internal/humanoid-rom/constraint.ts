@@ -1,5 +1,5 @@
-import type { IHumanJointLimits } from "./IHumanJointLimits";
 import type { IHumanAngleRange } from "./IHumanAngleRange";
+import type { IHumanJointLimits } from "./IHumanJointLimits";
 
 /* Collect the clinical axis limits of an anatomical joint. */
 export function constraint(

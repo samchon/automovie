@@ -32,15 +32,37 @@ export function keepOpened(
 ): IAutoMovieStagedCurve | Float64Array | null {
   const curveOf = (number: number): IAutoMovieStagedCurve =>
     coordinates[number] ?? standCurve("scalar", [still[number]!], interval);
-  if (interval.start >= interval.end || (coordinates[coordinate] === null && coordinates[opening] === null)) return null;
+  if (
+    interval.start >= interval.end ||
+    (coordinates[coordinate] === null &&
+    coordinates[opening] === null)
+  )
+    return null;
   let kept: IAutoMovieStagedCurve = curveOf(coordinate);
   let isKept: boolean = true;
-  for (const [column, least, most] of [[1, 0, Infinity], [2, -Infinity, 0]] as const) {
+  for (
+    const [column, least, most] of
+    [
+      [1, 0, Infinity],
+      [2, -Infinity, 0],
+    ] as const
+  ) {
     const stop: IAutoMovieStagedCurve = followTable(
-      curveOf(opening), rows.filter((_, index) => index % 3 === 0 || index % 3 === column), near,
+      curveOf(opening),
+      rows.filter((_, index) => index % 3 === 0 || index % 3 === column),
+      near,
     );
-    const away: IAutoMovieStagedCurve = addCurves(kept, { ...stop, coefficients: stop.coefficients.map((one) => -one) });
-    const stopped: IAutoMovieStagedCurve = keepRange(away, least, most, isRead, slack);
+    const away: IAutoMovieStagedCurve = addCurves(kept, {
+      ...stop,
+      coefficients: stop.coefficients.map((one) => -one),
+    });
+    const stopped: IAutoMovieStagedCurve = keepRange(
+      away,
+      least,
+      most,
+      isRead,
+      slack,
+    );
     if (stopped === away) continue;
     kept = addCurves(stopped, stop);
     isKept = false;

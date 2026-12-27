@@ -116,14 +116,17 @@ export function addLaws(
       else {
         const { body, coordinates } = work.ahead;
         for (const coordinate of coordinates)
-          size += 2 * (sizes.get(`${body} ${coordinate}`) ?? greatestSize(trackOf(body, coordinate)!));
+          size +=
+            2 * (sizes.get(`${body} ${coordinate}`) ??
+            greatestSize(trackOf(body, coordinate)!));
       }
       for (const scale of work.scales) size *= greatestSize(scale);
       bounds.set(work, size);
       return size;
     };
     const varies = ({ ahead }: IAdditionWork): boolean =>
-      ahead !== null && ahead.coordinates.some((coordinate) => changing.has(`${ahead.body} ${coordinate}`));
+      ahead !== null &&
+        ahead.coordinates.some((coordinate) => changing.has(`${ahead.body} ${coordinate}`));
     for (const number of order) {
       const { body, coordinate, uses, drawn } = slots[number]!;
       const key = `${body} ${coordinate}`;
@@ -132,7 +135,8 @@ export function addLaws(
       for (const { work, weight } of uses) {
         const part = Math.abs(weight) * sizeOfLaw(work);
         size += part;
-        if (work.addition.follows !== undefined || varies(work)) changing.add(key);
+        if (work.addition.follows !== undefined || varies(work))
+          changing.add(key);
         if (varies(work) && part > 0)
           limitLag(work.statement, coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance) / part || UNTOLD);
       }
@@ -213,7 +217,11 @@ export function addLaws(
         work,
         term,
         Math.abs(weight),
-        coordinateTolerance(staging.bodies[body]!.rig, coordinate, jumpTolerance),
+        coordinateTolerance(
+          staging.bodies[body]!.rig,
+          coordinate,
+          jumpTolerance,
+        ),
         motion.get(body)!,
         coordinateName(staging, body, coordinate),
       );
@@ -287,7 +295,9 @@ export function addLaws(
     const key = `${body}/${start}/${end}`;
     if (!priorPairs.has(key)) priorPairs.set(key, pair);
   }
-  const pairs: readonly IWrittenAdditions.IPair[] = pieces.filter(({ body }) => changed.has(body)).map(addTo);
+  const pairs: readonly IWrittenAdditions.IPair[] = pieces.filter(({ body }) => changed.has(body)).map(
+    addTo,
+  );
   return answerWith(
     {
       pieces: pairs.map(({ whole }) => whole),
@@ -300,12 +310,22 @@ export function addLaws(
 
   /** What a manner draws. It reads of the movement only when its body begins and ends. */
   function drawOnce(statement: number): IWrittenAdditions.IDraw {
-    const movement: IAutoMovieMotionInterval | null = movementOf(staging.statements[statement]!.bodies[0]!);
-    const known: IWrittenAdditions.IDraw | undefined = previousDraws.get(statement);
-    if (known !== undefined && known.movement?.start === movement?.start && known.movement?.end === movement?.end)
+    const movement: IAutoMovieMotionInterval | null = movementOf(
+      staging.statements[statement]!.bodies[0]!,
+    );
+    const known: IWrittenAdditions.IDraw | undefined = previousDraws.get(
+      statement,
+    );
+    if (
+      known !== undefined &&
+      known.movement?.start === movement?.start &&
+      known.movement?.end === movement?.end
+    )
       return known;
     const told: StagedFinding[] = [];
-    const drawn: readonly IDrawnPart[] = drawManner(props, statement, () => movement, told).map((one) => ({ ...one, statement }));
+    const drawn: readonly IDrawnPart[] = drawManner(props, statement, () => movement, told).map(
+      (one) => ({ ...one, statement }),
+    );
     return { movement, parts: drawn, findings: told };
   }
 
@@ -314,14 +334,16 @@ export function addLaws(
     const { body, interval: { start, end } } = below;
     const known = priorPairs.get(`${body}/${start}/${end}`);
     if (start === end) return { below, whole: below };
-    const coordinates: readonly (IAutoMovieStagedCurve | null)[] = below.coordinates.map((curve, coordinate) => {
-      const key: string = `${body} ${coordinate}`;
-      const sum: IWrittenAdditions.ISum | undefined = sums.get(key);
-      if (sum === undefined) return curve;
-      return known !== undefined && previousSums.get(key) === sum
-        ? known.whole.coordinates[coordinate]!
-        : spanPieces(sum.curve, start, end);
-    });
+    const coordinates: readonly (IAutoMovieStagedCurve | null)[] = below.coordinates.map(
+      (curve, coordinate) => {
+        const key: string = `${body} ${coordinate}`;
+        const sum: IWrittenAdditions.ISum | undefined = sums.get(key);
+        if (sum === undefined) return curve;
+        return known !== undefined && previousSums.get(key) === sum
+          ? known.whole.coordinates[coordinate]!
+          : spanPieces(sum.curve, start, end);
+      },
+    );
     return known?.below === below && coordinates.every((curve, coordinate) => curve === known.whole.coordinates[coordinate])
       ? known
       : { below, whole: { ...below, coordinates } };
@@ -340,26 +362,37 @@ export function addLaws(
       ...terms.map(({ statement, curve, weight }): IPart => ({ statement, body, coordinate, curve: scalePieces(curve, weight) })),
     ];
     return {
-      track, terms, drawn, parts: own,
-      curve: sumPieces([track, ...own.map(({ curve }) => curve)], [...track.times, ...seconds]),
+      track,
+      terms,
+      drawn,
+      parts: own,
+      curve: sumPieces(
+        [track, ...own.map(({ curve }) => curve)],
+        [...track.times, ...seconds],
+      ),
     };
   }
 
   function movementOf(body: number): IAutoMovieMotionInterval | null {
     const interval = life.get(body);
-    return interval !== undefined && interval.start < interval.end ? interval : null;
+    return interval !== undefined && interval.start < interval.end
+      ? interval
+      : null;
   }
 
   /** The greatest size of an addition before the factor of its target, or 1 where it has none. */
   function sizeOf(work: IAdditionWork): number {
-    return work.scales.reduce((product, scale) => product * greatestSize(scale), lawSize(work, leadersOf(work, () => undefined))) || 1;
+    return work.scales.reduce((product, scale) => product * greatestSize(scale), lawSize(work, leadersOf(work, () => undefined))) ||
+      1;
   }
 
   /** The second just before which the speed of a target counts, or `null` where none does. */
   function movingFrom(
     { addition: { law }, given }: IAdditionWork,
   ): number | null {
-    return law.type === "decay" && law.start === "motion" ? (given as number) : null;
+    return law.type === "decay" && law.start === "motion"
+      ? (given as number)
+      : null;
   }
 
   /** One addition for a target with a delay. It is written when the first one asks for it. */
@@ -381,18 +414,33 @@ export function addLaws(
   function writeLaw(work: IAdditionWork): IWrittenAdditions.ILaw {
     const { statement, addition: { law, follows } } = work;
     const most: number = allowed.get(work)!;
-    const known: IWrittenAdditions.ILaw | undefined = previousLaws.get(statement);
-    const isAlone: boolean = follows === undefined && law.type !== "lag" && movingFrom(work) === null;
+    const known: IWrittenAdditions.ILaw | undefined = previousLaws.get(
+      statement,
+    );
+    const isAlone: boolean = follows === undefined &&
+      law.type !== "lag" &&
+      movingFrom(work) === null;
     if (isAlone && known?.tolerance === most) return known;
-    const leaders: readonly IAutoMovieStagedCurve[] = leadersOf(work, (key) => sums.get(key)?.curve);
+    const leaders: readonly IAutoMovieStagedCurve[] = leadersOf(
+      work,
+      (key) => sums.get(key)?.curve,
+    );
     const told: StagedFinding[] = [];
-    const write = layAddition(work, most, leaders.length === 0 ? null : sumPieces(leaders, seconds), told);
+    const write = layAddition(
+      work,
+      most,
+      leaders.length === 0 ? null : sumPieces(leaders, seconds),
+      told,
+    );
     const delays = new Set(work.uses.map(({ delay }) => delay));
     for (const target of work.frames) {
       const { move, turn, delay } = frameTarget(work, target);
       if (lengthOf(move) > 0 || lengthOf(turn) > 0) delays.add(delay);
     }
-    const curves = Array.from(delays, (delay) => [delay, write?.(delay) ?? null] as const);
+    const curves = Array.from(
+      delays,
+      (delay) => [delay, write?.(delay) ?? null] as const,
+    );
     return { tolerance: most, curves, findings: told };
   }
 
@@ -420,7 +468,9 @@ export function addLaws(
     const begun: number = work.begin > movement.start && work.addition.law.type !== "decay"
       ? Math.abs(coefficients[0]!)
       : 0;
-    const finalRise: number = repeats === undefined ? 0 : (repeats.count - 1) * repeats.rise[0]!;
+    const finalRise: number = repeats === undefined
+      ? 0
+      : (repeats.count - 1) * repeats.rise[0]!;
     const ended: number = work.end < movement.end
       ? Math.abs(
           AutoMovieGeometryCubicPieceOperations.cubicValue(

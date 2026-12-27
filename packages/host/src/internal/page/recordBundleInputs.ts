@@ -20,7 +20,10 @@ export function recordBundleInputs(
   started: number,
 ): boolean {
   const record: string = path.join(folder, BUNDLE_INPUTS);
-  const states: Record<string, string | null> | null = readBundleInputs(files, started);
+  const states: Record<string, string | null> | null = readBundleInputs(
+    files,
+    started,
+  );
   if (states === null) {
     fs.rmSync(record, { force: true });
     return false;

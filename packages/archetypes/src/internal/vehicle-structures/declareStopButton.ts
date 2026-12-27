@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelFit,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
-import { PRESSED } from "../contact-surfaces/PRESSED";
 
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import type { IStandingFittings } from "./IStandingFittings";
 import { STANDING_BUILD } from "./STANDING_BUILD";
 import { STANDING_COLORS } from "./STANDING_COLORS";

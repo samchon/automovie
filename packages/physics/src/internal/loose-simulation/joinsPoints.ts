@@ -21,5 +21,9 @@ export function joinsPoints(
 
 /** Whether an end is one point itself, and no place beside it. */
 function isPoint({ points, weights, made, along, site }: ILooseEnd): boolean {
-  return points.length === 1 && weights[0] === 1 && !made && !along && !site?.offset;
+  return points.length === 1 &&
+    weights[0] === 1 &&
+    !made &&
+    !along &&
+    !site?.offset;
 }

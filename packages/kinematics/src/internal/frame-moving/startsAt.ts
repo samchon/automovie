@@ -25,9 +25,13 @@ export function startsAt(
   second: number,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPose.IBody[]> {
   const { bodies } = props.staging;
-  const begins = (body: number): boolean => bodies[body]!.start !== null && seconds[bodies[body]!.from] === second;
-  if (!bodies.some((_, body) => begins(body))) return { success: true, value: [] };
-  const placed: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(props);
+  const begins = (body: number): boolean => bodies[body]!.start !== null &&
+    seconds[bodies[body]!.from] === second;
+  if (!bodies.some((_, body) => begins(body)))
+    return { success: true, value: [] };
+  const placed: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(
+    props,
+  );
   if (!placed.success) return placed;
   // A shared ancestor need only be decided once, even when two arms of a frame name it.
   const standing = new Uint8Array(bodies.length);
@@ -39,5 +43,8 @@ export function startsAt(
     }
     return standing[body] === 2;
   };
-  return { ...placed, value: placed.value.bodies.filter(({ body }) => stands(body)) };
+  return {
+    ...placed,
+    value: placed.value.bodies.filter(({ body }) => stands(body)),
+  };
 }

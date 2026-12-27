@@ -29,6 +29,7 @@ import type { IRollSection } from "./IRollSection";
 import type { IRollView } from "./IRollView";
 import type { IRoller } from "./IRoller";
 import type { IRollingLead } from "./IRollingLead";
+import type { IWalked } from "./IWalked";
 import { REST_VELOCITY } from "./REST_VELOCITY";
 import { ROLL_COORDINATES } from "./ROLL_COORDINATES";
 import { listRollSections } from "./listRollSections";
@@ -37,7 +38,6 @@ import { prepareRollSection } from "./prepareRollSection";
 import { readRoller } from "./readRoller";
 import { rollingCuts } from "./rollingCuts";
 import { slopeRows } from "./slopeRows";
-import type { IWalked } from "./IWalked";
 import { walkRolling } from "./walkRolling";
 import { writeRolled } from "./writeRolled";
 
@@ -139,11 +139,9 @@ export function rollBody({
   /** Seconds at which the body jumps, so that its curves are written apart there. */
   const jumps: Set<number> = new Set();
 
-  for (const { interval, leads: active } of listRollSections(
-    leads,
-    end,
-    [...changes.keys()],
-  )) {
+  for (const { interval, leads: active } of listRollSections(leads, end, [
+    ...changes.keys(),
+  ])) {
     const changed = changes.get(interval.start);
     const last: IWorked | undefined = worked.at(-1);
     const open: ReadonlySet<number> = new Set(
@@ -189,7 +187,8 @@ export function rollBody({
     edges.forEach(addCut);
     for (const entry of entries) {
       const curves = [entry.place, entry.attitude];
-      for (const coordinate of led) curves.push(entry.coordinates[coordinate] ?? null);
+      for (const coordinate of led)
+        curves.push(entry.coordinates[coordinate] ?? null);
       for (const curve of curves)
         if (curve !== null)
           listCurveKnots(curve, interval.start, interval.end, false).forEach(addCut);
@@ -284,7 +283,10 @@ export function rollBody({
       led,
       movesRoot,
       jumps,
-      reach: worked.reduce((far, { walked }) => Math.max(far, walked.reach), distance),
+      reach: worked.reduce(
+        (far, { walked }) => Math.max(far, walked.reach),
+        distance,
+      ),
     });
   return typeof corrections === "string"
     ? stop(corrections)

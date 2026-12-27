@@ -65,7 +65,8 @@ export function planRecoveryChartRefinement(
 
   /** Halve the parts of one cell along both axes, or report what refused it. */
   function halve(original: IPlanLeaf): IPlanTrial {
-    partition ??= prepareRecoveryChartPartition({ leaves: input.leaves, maxLeaves: input.maxPatches });
+    partition ??=
+      prepareRecoveryChartPartition({ leaves: input.leaves, maxLeaves: input.maxPatches });
     if (!partition.success) return { splits: [], refusal: partition.errors };
     const { leaves, close, commit, rollback } = partition.value;
     const additions: IPlanSplit[] = [];
@@ -74,7 +75,10 @@ export function planRecoveryChartRefinement(
         to: number = original.bounds[2 * axis + 1]!,
         parameter: number = from + (to - from) / 2;
       const affected: IPlanLeaf[] = [];
-      for (const leaf of ordered || additions.length > 0 ? leaves.values() : input.leaves) {
+      for (
+        const leaf of
+        ordered || additions.length > 0 ? leaves.values() : input.leaves
+      ) {
         const { bounds } = leaf;
         if (
           bounds[0] >= original.bounds[0] &&

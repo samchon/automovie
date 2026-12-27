@@ -5,14 +5,14 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { LADLE_COLORS } from "../../../internal/hand-tool-geometry/LADLE_COLORS";
 import { TOOL_BANDS } from "../../../internal/hand-tool-geometry/TOOL_BANDS";
-import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
 import { createLadleArchetype } from "../../../internal/hand-tool-geometry/createLadleArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a steel hook ladle with a pinch grip and a hollow bowl. */
@@ -34,7 +34,11 @@ export namespace AutoMovieArchetypeLadle {
     AutoMovieArchetypeLadle.Affordance,
     HandToolDrawDimension
   > {
-    return dressModel(createLadleArchetype(params, seed), detail, CUTLERY_DRESSES.ladle);
+    return dressModel(
+      createLadleArchetype(params, seed),
+      detail,
+      CUTLERY_DRESSES.ladle,
+    );
   }
 
   /** Precision handle `grip` and positive-Z bowl `face`. */

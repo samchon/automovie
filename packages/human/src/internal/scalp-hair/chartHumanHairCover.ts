@@ -25,8 +25,10 @@ export function chartHumanHairCover(
   function locate(x: number, y: number, z: number): number {
     const [ahead, aside]: [number, number] = [x - centre[0], z - centre[2]];
     const flat: number = Math.sqrt(ahead * ahead + aside * aside);
-    const stretch: number = SCALE * AutoMovieGeometryMath.atan2(flat, y - centre[1]) / Math.max(1e-9, flat);
-    return Math.round(WIDTH / 2 + stretch * ahead) + WIDTH * Math.round(WIDTH / 2 + stretch * aside);
+    const stretch: number = SCALE * AutoMovieGeometryMath.atan2(flat, y - centre[1]) /
+      Math.max(1e-9, flat);
+    return Math.round(WIDTH / 2 + stretch * ahead) +
+      WIDTH * Math.round(WIDTH / 2 + stretch * aside);
   }
 
   return {

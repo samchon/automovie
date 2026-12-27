@@ -1,4 +1,7 @@
-import { AutoMovieGeometryGravity, AutoMovieGeometryVesselContents } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryVesselContents,
+} from "@automovie/geometry";
 import type { IAutoMovieModelOutputStream } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -31,20 +34,28 @@ export function prepareStream(
       if (flow === drawnFlow && (flow === 0 || drawnUp!.equals(up))) return;
       drawnFlow = flow;
       drawnUp = up.clone();
-      const { x, y, z }: THREE.Vector3 = up.multiplyScalar(-AutoMovieGeometryGravity.STANDARD);
-      const places: readonly AutoMovieGeometryVesselContents.IStreamPlace[] = AutoMovieGeometryVesselContents.stream({
-        from: { x: 0, y: 0, z: 0 },
-        velocity: { x: 0, y: speed, z: 0 },
-        gravity: { x, y, z },
-        flow,
-        falls,
-      });
+      const { x, y, z }: THREE.Vector3 = up.multiplyScalar(
+        -AutoMovieGeometryGravity.STANDARD,
+      );
+      const places: readonly AutoMovieGeometryVesselContents.IStreamPlace[] = AutoMovieGeometryVesselContents.stream(
+        {
+          from: { x: 0, y: 0, z: 0 },
+          velocity: { x: 0, y: speed, z: 0 },
+          gravity: { x, y, z },
+          flow,
+          falls,
+        },
+      );
       if (!places.length) {
         draw(new Float32Array(), new Float32Array());
         return;
       }
       const points: Float32Array = Float32Array.from(
-        places.flatMap(({ place }): readonly number[] => [place.x, place.y, place.z]),
+        places.flatMap(({ place }): readonly number[] => [
+          place.x,
+          place.y,
+          place.z,
+        ]),
       );
       const tube: ILooseSurface = looseCord(
         places.slice(1).flatMap((_, i): readonly number[] => [i, i + 1]),

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import { findingsOf } from "../finding-placing/findingsOf";
 import type { IMovement } from "../leg-solving/IMovement";
@@ -39,10 +42,19 @@ export function leadAround(
   );
   findingsOf(below).forEach((finding) => timed.passes.tell(finding));
   const distances: NonNullable<ILedAround["distances"]> = below.value!;
-  const { gaps }: ReturnType<typeof listPairs> = listPairs(timed, known, distances, false);
+  const { gaps }: ReturnType<typeof listPairs> = listPairs(
+    timed,
+    known,
+    distances,
+    false,
+  );
   const ways: IAutoMovieResolvedPieces[] = [];
   for (const [look, breaches] of groupBreaches(gaps, distances)) {
-    const found: ReturnType<typeof findDepartures> = findDepartures(timed, look, breaches);
+    const found: ReturnType<typeof findDepartures> = findDepartures(
+      timed,
+      look,
+      breaches,
+    );
     findingsOf(found).forEach((finding) => timed.passes.tell(finding));
     ways.push(...found.value);
   }

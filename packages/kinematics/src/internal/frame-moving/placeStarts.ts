@@ -56,7 +56,8 @@ export function placeStarts(props: {
         relations: [],
       });
       const atStart = (one: IPasses.IFinding): IPasses.IFinding => ({
-        ...one, segments: ["bodies", body, "start", "in", ...one.segments],
+        ...one,
+        segments: ["bodies", body, "start", "in", ...one.segments],
       });
       if (found.warnings) warnings.push(...found.warnings.map(atStart));
       if (!found.success)

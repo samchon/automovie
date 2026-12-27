@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /** A symmetry of one body through which a statement is read. */
 export interface IMirror {
   /** Id of the body. */

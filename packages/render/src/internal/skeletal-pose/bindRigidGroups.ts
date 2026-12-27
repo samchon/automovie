@@ -37,9 +37,12 @@ export function bindRigidGroups(
     const { translation: position, rotation, scale } = rest;
     if (scale.x !== 1 || scale.y !== 1 || scale.z !== 1) continue;
     const local: IAutoMovieRigidTransform = { position, rotation };
-    frames.set(bone, above
-      ? AutoMovieGeometryRigidTransform.prepareCompose(above)(local)
-      : local);
+    frames.set(
+      bone,
+      above
+        ? AutoMovieGeometryRigidTransform.prepareCompose(above)(local)
+        : local,
+    );
   }
   const available: Set<string> = new Set();
   const placed: Float64Array = new Float64Array(7 * links.length);

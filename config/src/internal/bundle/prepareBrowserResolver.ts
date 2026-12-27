@@ -3,8 +3,6 @@ import * as path from "node:path";
 import type { ISdkManifest } from "../surface/ISdkManifest";
 import type { IWorkspacePackage } from "./IWorkspacePackage";
 
-type Target = ISdkManifest["publishConfig"]["exports"][string];
-
 /**
  * Index the published modules once for a browser bundle.
  *
@@ -27,7 +25,9 @@ export function prepareBrowserResolver(
     const [folder, target] = entry;
     const file: string | undefined = typeof target === "string"
       ? target
-      : Object.entries(target).find(([condition]: [string, string | undefined]): boolean =>
+      : Object.entries(target).find((
+        [condition]: [string, string | undefined],
+      ): boolean =>
         condition === kind || condition === "browser" || condition === "module" ||
         condition === "default")?.[1];
     if (!file?.startsWith("./lib/") || !/\.[cm]?js$/u.test(file) ||
@@ -36,3 +36,5 @@ export function prepareBrowserResolver(
     return path.join(folder, file);
   };
 }
+
+type Target = ISdkManifest["publishConfig"]["exports"][string];

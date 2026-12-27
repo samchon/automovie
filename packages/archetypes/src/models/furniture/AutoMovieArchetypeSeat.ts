@@ -5,14 +5,13 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
-
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { SEAT_COLORS } from "../../internal/seat-geometry/SEAT_COLORS";
 import { SEAT_FORMS } from "../../internal/seat-geometry/SEAT_FORMS";
 import { SEAT_REFERENCE } from "../../internal/seat-geometry/SEAT_REFERENCE";
 import { SEAT_UNITS } from "../../internal/seat-geometry/SEAT_UNITS";
 import { createSeat } from "../../internal/seat-geometry/createSeat";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Creates chairs, stools and shared seats with named body contacts. */
 export namespace AutoMovieArchetypeSeat {
@@ -135,26 +134,6 @@ export namespace AutoMovieArchetypeSeat {
 
     /** Never: the bar joins two legs. */
     footrest: false;
-  }
-
-  interface IParts {
-    /** What the seat is called. */
-    name: string;
-
-    /** The pan's outline; a round one is as deep as it is wide. */
-    pan: "square" | "round";
-
-    /** Whether it has a back, and whether that leans on a pin. */
-    back: "none" | "fixed" | "reclining";
-
-    /** Armrests on posts over the pan, or side panels down to the lower edge. */
-    arms: "none" | "posts" | "panels";
-
-    /** Whether cloth covers the pan, the back and the panels. */
-    upholstered: boolean;
-
-    /** Whether several sit on it side by side, which also gives room to lie. */
-    shared: boolean;
   }
 
   /**
@@ -289,6 +268,26 @@ export namespace AutoMovieArchetypeSeat {
    */
   export type Dimension = AuthoredDimension | "places" | "cornerSpan" | "cornerSide";
 
+  interface IParts {
+    /** What the seat is called. */
+    name: string;
+
+    /** The pan's outline; a round one is as deep as it is wide. */
+    pan: "square" | "round";
+
+    /** Whether it has a back, and whether that leans on a pin. */
+    back: "none" | "fixed" | "reclining";
+
+    /** Armrests on posts over the pan, or side panels down to the lower edge. */
+    arms: "none" | "posts" | "panels";
+
+    /** Whether cloth covers the pan, the back and the panels. */
+    upholstered: boolean;
+
+    /** Whether several sit on it side by side, which also gives room to lie. */
+    shared: boolean;
+  }
+
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SEAT_UNITS;
@@ -377,7 +376,10 @@ export namespace AutoMovieArchetypeSeat {
    * dimensions, in that dimension's unit. A size of a part the seat does not
    * have is reported, and each one a named kind leaves out is its reference.
    */
-  interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<AuthoredDimension, number>> {
+  interface ISharedParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<AuthoredDimension, number>> {
     /** The empty seat's mass for each of its places, kilograms. */
     mass: number;
 

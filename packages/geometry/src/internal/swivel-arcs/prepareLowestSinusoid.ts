@@ -1,9 +1,8 @@
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
-import type { ISwivelSinusoid } from "./ISwivelSinusoid";
-
 import { DEG2RAD } from "../rotation/quaternion";
+import type { ISwivelSinusoid } from "./ISwivelSinusoid";
 import { leastSinusoidSwivel } from "./leastSinusoidSwivel";
 
 export function prepareLowestSinusoid(

@@ -11,10 +11,16 @@ export function gapHumanBrow(
   stations: readonly (readonly [number, number])[],
   start: number,
 ): readonly (readonly [number, number])[] {
-  const next: number = stations.findIndex(([lateral]: readonly [number, number]): boolean => lateral > start);
+  const next: number = stations.findIndex(
+    ([lateral]: readonly [number, number]): boolean => lateral > start,
+  );
   if (next === -1) return stations;
   const [to, high]: readonly [number, number] = stations[next]!;
-  const [from, low]: readonly [number, number] = stations[next - 1] ?? [start, high];
-  const height: number = next === 0 ? high : low + (high - low) * (start - from) / (to - from);
+  const [from, low]: readonly [number, number] = stations[next -
+    1] ??
+    [start, high];
+  const height: number = next === 0
+    ? high
+    : low + (high - low) * (start - from) / (to - from);
   return [[start, height], ...stations.slice(next)];
 }

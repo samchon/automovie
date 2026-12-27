@@ -6,9 +6,9 @@ import type {
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { KETTLEBELL_UNITS } from "../../internal/load-models/KETTLEBELL_UNITS";
-import { createKettlebellArchetype } from "../../internal/load-models/createKettlebellArchetype";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
+import { createKettlebellArchetype } from "../../internal/load-models/createKettlebellArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A kettlebell: a cast weight with a loop handle on its top. */
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeKettlebell {
     AutoMovieArchetypeKettlebell.Dimension
   > {
     const { detail, ...bell } = params;
-    return dressModel(createKettlebellArchetype(bell, seed), detail, LOAD_DRESSES.kettlebell);
+    return dressModel(
+      createKettlebellArchetype(bell, seed),
+      detail,
+      LOAD_DRESSES.kettlebell,
+    );
   }
 
   /**
@@ -81,7 +85,10 @@ export namespace AutoMovieArchetypeKettlebell {
   export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.kettlebell;
 
   /** The parameters: the measured body and handle, and any size in place of the published. */
-  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

@@ -50,7 +50,8 @@ export function readBox(
   const lines: IPoseBox.ILine[] = [];
   const dents: IPoseBox.IDent[] = [];
   const from: Float64Array | null = reach && !reach.jointsOnly
-    ? departPose({ bodies, freedoms }, pose, reach.from) : null;
+    ? departPose({ bodies, freedoms }, pose, reach.from)
+    : null;
 
   for (const { body, rig, root, first, columns, travel } of bodies) {
     const { id } = staging.bodies[body]!;

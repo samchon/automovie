@@ -6,12 +6,12 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
-import { detailFieldGoal } from "../../../internal/field-and-court/detailFieldGoal";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { FIELD_GOAL_BANDS } from "../../../internal/field-and-court/FIELD_GOAL_BANDS";
 import { FIELD_GOAL_UNITS } from "../../../internal/field-and-court/FIELD_GOAL_UNITS";
 import { createFieldGoalArchetype } from "../../../internal/field-and-court/createFieldGoalArchetype";
+import { detailFieldGoal } from "../../../internal/field-and-court/detailFieldGoal";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The goal of a field sport or of ice hockey: a mouth of two posts and a crossbar with a net. */
 export namespace AutoMovieArchetypeFieldGoal {
@@ -129,7 +129,10 @@ export namespace AutoMovieArchetypeFieldGoal {
    * What was measured of a net, which then hangs limp where it is tied and gives under
    * a ball.
    */
-  export interface IMesh extends Pick<IAutoMovieModelYieldSheet, "fabric" | "source"> {
+  export interface IMesh extends Pick<
+    IAutoMovieModelYieldSheet,
+    "fabric" | "source"
+  > {
     /**
      * Mass of the net with its twine, kilograms per square metre of its face.
      *
@@ -143,7 +146,8 @@ export namespace AutoMovieArchetypeFieldGoal {
    * the `bar` too. A frame and a net left out are then those of a football goal.
    */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "lean" | "slope">, number>>,
+    extends
+      Partial<Record<Exclude<Dimension, "lean" | "slope">, number>>,
       Partial<IFrame>,
       AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;

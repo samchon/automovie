@@ -21,7 +21,13 @@ export function assumedPose(
 ): readonly IAutoMovieStagingAssumedOpen[] {
   const { staging } = context;
   const { type } = staging.statements[number]!.statement;
-  if ((type !== "relation" && type !== "goal" && type !== "path") || typeof time === "string") return [];
+  if (
+    (type !== "relation" &&
+    type !== "goal" &&
+    type !== "path") ||
+    typeof time === "string"
+  )
+    return [];
   const based: ReadonlySet<number> = new Set(
     statementsAt(time.interval.start).filter((one) => one.resolved.statement.type === "base").map(
       (one) => one.resolved.bodies[0]!,

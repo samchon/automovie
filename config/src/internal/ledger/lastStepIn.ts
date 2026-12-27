@@ -4,12 +4,17 @@ import type { IUnitStep } from "./IUnitStep";
  * Find the latest step for a file in blocks from the end of the ledger to its start.
  * Ignore a pending append and join line fragments before decoding any UTF-8 text.
  */
-export function lastStepIn(file: string, blocks: Iterable<Buffer>): IUnitStep | undefined {
+export function lastStepIn(
+  file: string,
+  blocks: Iterable<Buffer>,
+): IUnitStep | undefined {
   const rest: Buffer[] = [];
   let complete: boolean = false;
   function matches(first: Buffer): IUnitStep | undefined {
     if (!first.length && !rest.length) return undefined;
-    const bytes = rest.length ? Buffer.concat([first, ...rest.reverse()]) : first;
+    const bytes = rest.length
+      ? Buffer.concat([first, ...rest.reverse()])
+      : first;
     rest.length = 0;
     const step: IUnitStep = JSON.parse(bytes.toString("utf8"));
     return step.file === file ? step : undefined;

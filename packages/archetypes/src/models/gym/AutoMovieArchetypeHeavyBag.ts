@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { HEAVY_BAG_UNITS } from "../../internal/training-apparatus/HEAVY_BAG_UNITS";
-import { createHeavyBagArchetype } from "../../internal/training-apparatus/createHeavyBagArchetype";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { HEAVY_BAG_UNITS } from "../../internal/training-apparatus/HEAVY_BAG_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { createHeavyBagArchetype } from "../../internal/training-apparatus/createHeavyBagArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A hanging heavy bag, also called a punching bag or sandbag. */
@@ -43,7 +43,11 @@ export namespace AutoMovieArchetypeHeavyBag {
     AutoMovieArchetypeHeavyBag.Dimension
   > {
     const { detail, ...bag } = params;
-    return dressModel(createHeavyBagArchetype(bag, seed), detail, TRAINING_DRESSES.heavyBag);
+    return dressModel(
+      createHeavyBagArchetype(bag, seed),
+      detail,
+      TRAINING_DRESSES.heavyBag,
+    );
   }
 
   /**

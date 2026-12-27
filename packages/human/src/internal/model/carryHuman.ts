@@ -43,7 +43,8 @@ export function carryHuman(
       product(person, { type: "bodyMeasure", name }),
     );
     if (value !== null)
-      measured[name] = { value, unit: HUMAN_MEASURES[name].type === "mass" ? "kg" : "m" };
+      measured[name] =
+        { value, unit: HUMAN_MEASURES[name].type === "mass" ? "kg" : "m" };
   }
   const unknown: boolean = site !== null && humanSiteBone(site) === null;
   const frame: IAutoMovieModelProducts.ISite | null = site !== null && !unknown

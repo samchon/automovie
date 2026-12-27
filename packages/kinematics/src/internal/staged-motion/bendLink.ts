@@ -38,7 +38,10 @@ export function bendLink(
       const count: number = track.stretches.length;
       if (count > 0) {
         const firstIdx: number = locatePiece(track.knots, count, from, "right");
-        const lastIdx: number = Math.max(firstIdx, locatePiece(track.knots, count, to, "left"));
+        const lastIdx: number = Math.max(
+          firstIdx,
+          locatePiece(track.knots, count, to, "left"),
+        );
         const { maxRate1, maxRate2 } = track;
         for (let i: number = firstIdx; i <= lastIdx; ++i) {
           if (maxRate1[i]! > speed) speed = maxRate1[i]!;

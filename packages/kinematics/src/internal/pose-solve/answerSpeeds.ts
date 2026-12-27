@@ -57,7 +57,11 @@ export function answerSpeeds(
     }
     const keep = (row: IRateRow): IRateRow => {
       const value: number = valueOf(row);
-      return { ...row, least: Math.min(row.least, value), most: Math.max(row.most, value) };
+      return {
+        ...row,
+        least: Math.min(row.least, value),
+        most: Math.max(row.most, value),
+      };
     };
     const stronger: readonly (readonly IRateRow[])[] = [...asked.slice(0, rank), asked[rank]!.filter((
       row,

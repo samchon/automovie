@@ -18,7 +18,10 @@ export function massOver(
   timed: Pick<ITimed, "passes" | "staging">,
   pieces: readonly IAutoMovieResolvedPieces[],
   bodies: readonly number[],
-  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
+    timed,
+    pieces,
+  ),
 ): (
   second: number,
   side: AutoMovieCompilerSide,

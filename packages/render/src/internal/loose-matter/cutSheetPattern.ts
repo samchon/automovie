@@ -28,7 +28,9 @@ export function cutSheetPattern(
   const thickness: Float64Array | undefined = previous.thickness
     ? new Float64Array(cells.length / 3)
     : undefined;
-  const attributes: ISheetAttribute[] = previous.attributes.map(({ name, size }: ISheetAttribute): ISheetAttribute =>
+  const attributes: ISheetAttribute[] = previous.attributes.map((
+    { name, size }: ISheetAttribute,
+  ): ISheetAttribute =>
     ({ name, size, values: new Float32Array(size * cells.length) }),
   );
   const origins: number[] = [];
@@ -53,17 +55,24 @@ export function cutSheetPattern(
         corners.push(corner);
       }
     }
-    const face: number | undefined = incident.get(origins[0]!)?.find((at: number): boolean =>
-      origins.every((point: number): boolean => old[at] === point || old[at + 1] === point || old[at + 2] === point),
+    const face: number | undefined = incident.get(origins[0]!)?.find(
+      (at: number): boolean =>
+        origins.every(
+          (point: number): boolean => old[at] === point || old[at + 1] === point || old[at + 2] === point,
+        ),
     );
     if (face === undefined) return undefined;
     if (thickness) thickness[first / 3] = previous.thickness![face / 3]!;
     for (const [channel, { size, values }] of attributes.entries()) {
       const source: Float32Array = previous.attributes[channel]!.values;
       for (const [i, origin] of origins.entries()) {
-        const at: number = face + (old[face] === origin ? 0 : old[face + 1] === origin ? 1 : 2);
+        const at: number = face +
+          (old[face] === origin ? 0 : old[face + 1] === origin ? 1 : 2);
         for (let part: number = 0; part < size; ++part)
-          values[size * corners[i]! + part]! += weights[i]! * source[size * at + part]!;
+          values[size * corners[i]! +
+            part]! +=
+            weights[i]! * source[size * at +
+            part]!;
       }
     }
   }

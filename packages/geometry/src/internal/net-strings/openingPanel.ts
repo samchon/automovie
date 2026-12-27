@@ -28,7 +28,8 @@ export function openingPanel(
     lay: (family) => {
       const { x, y } = family.along;
       const length: number = Math.sqrt(x * x + y * y);
-      if (!(length > 0)) throw new RangeError("Strings need a way to run along");
+      if (!(length > 0))
+        throw new RangeError("Strings need a way to run along");
       const normal: IAutoMovieVector2 = { x: y / length, y: -x / length };
       const [low, high] = outer.span(normal);
       const gaps: number = netGaps(family, high - low);

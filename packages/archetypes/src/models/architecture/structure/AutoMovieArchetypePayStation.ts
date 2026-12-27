@@ -9,10 +9,10 @@ import { MACHINE_UNITS } from "../../../internal/cabinet-and-appliance/MACHINE_U
 import { PAY_STATION_BUILD } from "../../../internal/cabinet-and-appliance/PAY_STATION_BUILD";
 import { PAY_STATION_COLORS } from "../../../internal/cabinet-and-appliance/PAY_STATION_COLORS";
 import { SERVICE_CABINET_BANDS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
+import { createPayStationArchetype } from "../../../internal/cabinet-and-appliance/createPayStationArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { createPayStationArchetype } from "../../../internal/cabinet-and-appliance/createPayStationArchetype";
 
 /** A parking pay station with its screen, buttons and slots. */
 export namespace AutoMovieArchetypePayStation {
@@ -36,7 +36,11 @@ export namespace AutoMovieArchetypePayStation {
     AutoMovieArchetypePayStation.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createPayStationArchetype(own, seed), detail, FIXTURE_DETAILS.serviceCabinet);
+    return dressModel(
+      createPayStationArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.serviceCabinet,
+    );
   }
 
   /**
@@ -79,7 +83,10 @@ export namespace AutoMovieArchetypePayStation {
     SERVICE_CABINET_BANDS.payStation;
 
   /** Source location, required mass, optional numeric overrides and optional scene identifier. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

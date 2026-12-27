@@ -54,8 +54,9 @@ export function followSurfaceGraphic(
   const places: Map<string, IPlace> = new Map();
   const triangles: Map<ISurfaceOutlineCell, ITriangle> = new Map();
   const used: ReadonlySet<ISurfaceOutlineCell> = new Set(
-    cpuSheets.flatMap(({ anchors }: ISurfaceGraphicSheet): ISurfaceOutlineCell[] =>
-      anchors.map(({ cell }): ISurfaceOutlineCell => cell),
+    cpuSheets.flatMap(
+      ({ anchors }: ISurfaceGraphicSheet): ISurfaceOutlineCell[] =>
+        anchors.map(({ cell }): ISurfaceOutlineCell => cell),
     ),
   );
   for (const cell of cells) {
@@ -133,10 +134,12 @@ export function followSurfaceGraphic(
   // Which movement of the surface each sheet was last written at.
   let revision: number = 0;
   const written: Map<ISurfaceGraphicSheet, number> = new Map(
-    sheets.map((sheet: ISurfaceGraphicSheet): [ISurfaceGraphicSheet, number] => [
-      sheet,
-      0,
-    ]),
+    sheets.map(
+      (sheet: ISurfaceGraphicSheet): [ISurfaceGraphicSheet, number] => [
+        sheet,
+        0,
+      ],
+    ),
   );
   function isDue(sheet: ISurfaceGraphicSheet, now: number): boolean {
     if (written.get(sheet) === now || sheet.key?.visible === false)

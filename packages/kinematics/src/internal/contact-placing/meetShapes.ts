@@ -43,7 +43,10 @@ export function meetShapes(
     distance < Math.abs(a.size - b.size) - slack
   )
     return [];
-  const along: number = (distance * distance + a.size * a.size - b.size * b.size) / (2 * distance);
+  const along: number = (distance * distance + a.size * a.size -
+    b.size * b.size) /
+    (2 *
+    distance);
   const [nx, nz] = [x / distance, z / distance];
   return beside(
     a.x + along * nx,

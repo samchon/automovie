@@ -43,7 +43,12 @@ export function weighGarment(
   const own = { density, stretch, across, shear };
   /** Greatest square of the speed at which a pull goes through one of its cloths. */
   const fastest: number = [own, ...panels.map((panel) => ({ ...own, ...panel }))].reduce(
-    (most, one) => Math.max(most, Math.max(one.stretch ?? 0, one.across ?? 0, one.shear ?? 0) / one.density), 0,
+    (most, one) =>
+      Math.max(
+        most,
+        Math.max(one.stretch ?? 0, one.across ?? 0, one.shear ?? 0) / one.density,
+      ),
+    0,
   );
   const asked: number = (fastest * extension * step * step) / (edge * near);
   if (asked <= 1) return { falls: 0, times: 1 };

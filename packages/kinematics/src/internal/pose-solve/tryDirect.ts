@@ -60,12 +60,20 @@ export function tryDirect(
   from: readonly IPoseMiss[] | null = start.misses,
 ): IDirectTry {
   if (spared === undefined && share === limit && limit > 1 &&
-    (problem.freedoms.length === 2 || start.ease.offsets.some((offset) => offset !== 0))) {
+    (problem.freedoms.length === 2 ||
+      start.ease.offsets.some((offset) => offset !== 0))) {
     const folded = foldPins(problem, start, Math.min(ROUNDS, limit) - 1);
     if (folded?.state) return { state: folded.state, rounds: folded.rounds };
     if (folded) {
       const left = Math.min(ROUNDS, limit) - folded.rounds;
-      const full = solveDirect(problem, start, left, spared, share - folded.rounds, from);
+      const full = solveDirect(
+        problem,
+        start,
+        left,
+        spared,
+        share - folded.rounds,
+        from,
+      );
       return { ...full, rounds: folded.rounds + full.rounds };
     }
   }
@@ -86,10 +94,15 @@ function solveDirect(
     ({ most }) => most <= MET,
   );
   const worstMiss = ({ misses }: IPoseState): number =>
-    misses.reduce((most: number, { most: one }): number => Math.max(most, one), 0);
+    misses.reduce(
+      (most: number, { most: one }): number => Math.max(most, one),
+      0,
+    );
   const stands: boolean = holds(start) &&
     start.ease.offsets.every((offset: number): boolean => offset === 0);
-  if (stands && (worstMiss(start) <= SETTLED || limit < 1)) return { state: start, rounds: 0 };
+  if (stands && (worstMiss(start) <= SETTLED ||
+    limit < 1))
+    return { state: start, rounds: 0 };
 
   const series = prepareSeries(freedoms);
   /** Unknowns at a bound, with the side. */
@@ -125,7 +138,12 @@ function solveDirect(
   /** Greatest change of an unknown on the last step, as a part of its width. */
   let way: number = Infinity;
   const widthOf = (step: Float64Array): number =>
-    step.reduce((most: number, change, unknown): number => (change === 0 ? most : Math.max(most, Math.abs(change) / freedoms[unknown]!.width)), 0);
+    step.reduce(
+      (most: number, change, unknown): number => (change === 0
+        ? most
+        : Math.max(most, Math.abs(change) / freedoms[unknown]!.width)),
+      0,
+    );
 
   /**
    * How many ranks count once some of them give way, and the first one of these. The stronger ones stay equations, and
@@ -134,7 +152,10 @@ function solveDirect(
   let yields: number = 0;
   let giving: number = 0;
   /** The greatest miss of the ranks that are still to be met whole and that the best pose meets within the tolerance. */
-  const worstHeld = (state: IPoseState): number => worstOf(state, yields > 0 ? giving : heldRanks(best));
+  const worstHeld = (state: IPoseState): number => worstOf(
+    state,
+    yields > 0 ? giving : heldRanks(best),
+  );
   /**
    * Go on from the best pose, and let the weakest rank give way that it does not meet whole.
    *
@@ -143,7 +164,11 @@ function solveDirect(
   const giveWay = (by: number): boolean => {
     if (spared !== undefined) return false;
     const held: number = yields > 0 ? yields : heldRanks(best);
-    const weakest: number = best.misses.slice(0, yields > 0 ? giving : held).map(({ most }) => most > by).lastIndexOf(true);
+    const weakest: number = best.misses.slice(0, yields > 0 ? giving : held).map((
+      { most },
+    ) => most > by).lastIndexOf(
+      true,
+    );
     if (weakest < 0) return false;
     [yields, giving, now] = [held, weakest, best];
     pressed.fill(0);
@@ -157,24 +182,31 @@ function solveDirect(
   /** Whether a round has not halved the strongest rank that is missed beside the held ones, as where these contradict it. */
   const keeps = (from: IPoseState | null, to: IPoseState): boolean => {
     const rank: number = heldRanks(best);
-    return rank === best.misses.length || (from !== null && to.misses[rank]!.most > from.misses[rank]!.most / 2);
+    return rank === best.misses.length ||
+      (from !== null &&
+      to.misses[rank]!.most > from.misses[rank]!.most / 2);
   };
   let linear: boolean | undefined;
   const rounds: number = Math.min(ROUNDS, limit);
   for (let round: number = 1; round <= rounds; ++round) {
     const { ease, box } = now;
-    const rankOf: readonly number[] = now.rows.flatMap((own, rank) => own.map(() => rank));
+    const rankOf: readonly number[] = now.rows.flatMap((own, rank) =>
+      own.map(() => rank),
+    );
     const equations = now.rows.flat().flatMap(
       (row: IPoseRow, index: number) => {
         const side: 1 | -1 | undefined = joined.get(keys[index]!);
-        if ((row.lower !== row.upper && side === undefined) || (yields > 0 && rankOf[index]! >= yields)) return [];
+        if (
+          (row.lower !== row.upper && side === undefined) || (yields > 0 && rankOf[index]! >= yields)
+        )
+          return [];
         return [
           {
             row,
             rank: rankOf[index]!,
             key: keys[index]!,
             side: row.lower === row.upper ? 0 : side!,
-            target: side === 1 ? row.directUpper ?? row.upper : row.lower,
+            target: side === 1 ? (row.directUpper ?? row.upper) : row.lower,
           },
         ];
       },
@@ -191,7 +223,10 @@ function solveDirect(
           ? box.least[unknown]!
           : box.most[unknown]!),
     );
-    const load = (matrix: readonly Float64Array[], balance: ReturnType<typeof prepareBalance>): Float64Array =>
+    const load = (
+      matrix: readonly Float64Array[],
+      balance: ReturnType<typeof prepareBalance>,
+    ): Float64Array =>
       balance.load(Float64Array.from(matrix, (row, index: number): number =>
         fixed.reduce(
           (left: number, change: number, unknown: number): number => left - row[unknown]! * change,
@@ -213,10 +248,20 @@ function solveDirect(
      * the matrix stays one of equations over single costs. Where rows give way, what each of them leaves is such an
      * unknown too, with a weight beside which the departure is small, and pulls as much as it misses.
      */
-    const bend = ({ loads, matrix }: Pick<typeof answer, "loads" | "matrix">): Pick<typeof answer, "step" | "loads"> | null => {
-      const gives: readonly number[] = yields === 0 ? [] : equations.flatMap(({ rank }, index) => (rank >= giving ? [index] : []));
-      const pullBeside = (curve: readonly Float64Array[]): Pick<typeof answer, "step" | "loads"> => {
-        const ones: Float64Array = new Float64Array(curve.length + gives.length).fill(1);
+    const bend = (
+      { loads, matrix }: Pick<typeof answer, "loads" | "matrix">,
+    ): Pick<typeof answer, "step" | "loads"> | null => {
+      const gives: readonly number[] = yields === 0
+        ? []
+        : equations.flatMap(({ rank }, index) => (rank >= giving
+            ? [index]
+            : []));
+      const pullBeside = (
+        curve: readonly Float64Array[],
+      ): Pick<typeof answer, "step" | "loads"> => {
+        const ones: Float64Array = new Float64Array(curve.length + gives.length).fill(
+          1,
+        );
         const widen = (row: Float64Array, own: number): Float64Array => {
           const wide: Float64Array = new Float64Array(count + ones.length);
           wide.set(row);
@@ -224,22 +269,38 @@ function solveDirect(
           return wide;
         };
         const rows: readonly Float64Array[] = [
-          ...matrix.map((row, index) => widen(row, gives.includes(index) ? curve.length + gives.indexOf(index) : -1)), ...curve.map(widen),
+          ...matrix.map((row, index) => widen(row, gives.includes(index) ? curve.length + gives.indexOf(index) : -1)),
+          ...curve.map(widen),
         ];
-        const weights: Float64Array = ones.map((one, index) => (index < curve.length ? one : GIVES));
-        const balance = prepareBalance(rows, Float64Array.of(...ease.weights, ...weights), Uint8Array.of(...free, ...ones));
+        const weights: Float64Array = ones.map(
+          (one, index) => (index < curve.length ? one : GIVES),
+        );
+        const balance = prepareBalance(
+          rows,
+          Float64Array.of(...ease.weights, ...weights),
+          Uint8Array.of(...free, ...ones),
+        );
         const all: Float64Array = load(rows, balance);
         return {
-          step: balance.pull(all).slice(0, count).map((change: number, unknown: number): number => change + fixed[unknown]!),
+          step: balance.pull(all).slice(0, count).map(
+            (change: number, unknown: number): number => change + fixed[unknown]!,
+          ),
           loads: all.slice(0, equations.length),
         };
       };
       // What the stronger rows bear beside those that give way is not known before a step without a curve.
-      const plainly = gives.length > 0 && gives.length < equations.length ? pullBeside([]) : null;
+      const plainly = gives.length > 0 && gives.length < equations.length
+        ? pullBeside([])
+        : null;
       const borne: Float64Array = plainly?.loads ?? loads;
-      const curve: readonly Float64Array[] = curveRows(problem, now, equations.map(({ row, target }, index) =>
+      const curve: readonly Float64Array[] = curveRows(problem, now, equations.map((
+        { row, target },
+        index,
+      ) =>
         [row, -(gives.includes(index) ? GIVES * target : borne[index]!)] as const));
-      return curve.length > 0 || (gives.length > 0 && plainly === null) ? pullBeside(curve) : plainly;
+      return curve.length > 0 || (gives.length > 0 && plainly === null)
+        ? pullBeside(curve)
+        : plainly;
     };
     /**
      * Bring a pose at the end of a small step to the middle of what it holds. The slopes have hardly changed on
@@ -248,16 +309,37 @@ function solveDirect(
     const centre = (state: IPoseState): IPoseState => {
       if (worstMiss(state) <= SETTLED) return state;
       const rows: readonly IPoseRow[] = state.rows.flat();
-      const places: ReadonlyMap<string, number> = new Map(keys.map((key, index) => [key, index]));
-      const left: Float64Array = Float64Array.from(equations, ({ key, side }): number => {
-        const row: IPoseRow | undefined = rows[places.get(key) ?? -1];
-        return row === undefined ? 0 : side === 1 ? row.directUpper ?? row.upper : row.lower;
-      });
-      const shift: Float64Array = answer.balance.pull(answer.balance.load(left));
+      const places: ReadonlyMap<string, number> = new Map(
+        keys.map((key, index) => [key, index]),
+      );
+      const left: Float64Array = Float64Array.from(
+        equations,
+        ({ key, side }): number => {
+          const row: IPoseRow | undefined = rows[places.get(key) ?? -1];
+          return row === undefined
+            ? 0
+            : side === 1
+              ? (row.directUpper ?? row.upper)
+              : row.lower;
+        },
+      );
+      const shift: Float64Array = answer.balance.pull(
+        answer.balance.load(left),
+      );
       const { least, most } = state.box;
-      if (shift.some((change, unknown) => change < least[unknown]! || change > most[unknown]!)) return state;
-      const centred: IPoseState = readState(problem, movePose(problem, state.pose, shift), spared, true);
-      return holds(centred) && worstMiss(centred) < worstMiss(state) ? centred : state;
+      if (
+        shift.some((change, unknown) => change < least[unknown]! || change > most[unknown]!)
+      )
+        return state;
+      const centred: IPoseState = readState(
+        problem,
+        movePose(problem, state.pose, shift),
+        spared,
+        true,
+      );
+      return holds(centred) && worstMiss(centred) < worstMiss(state)
+        ? centred
+        : state;
     };
     /**
      * Whether the equations that a pose meets decide all that it misses, so that no order of the ranks finds another
@@ -268,12 +350,19 @@ function solveDirect(
       if (pressed.some((side) => side !== 0)) return false;
       const own = state.rows.flatMap((some, rank) => some.map((row) => ({ row, rank })))
         .flatMap((one, index) => (one.row.lower === one.row.upper || joined.has(keys[index]!) ? [one] : []));
-      const { repeats, groups } = prepareBalance(own.map(({ row }) => row.change), ease.weights, free);
+      const { repeats, groups } = prepareBalance(
+        own.map(({ row }) => row.change),
+        ease.weights,
+        free,
+      );
       const stronger: number = yields > 0 ? yields : unmetOf(state);
       const missed: Set<number> = new Set();
       for (const [index, { row, rank }] of own.entries()) {
         if (rank < stronger || Math.abs(rowError(row)) <= MET) continue;
-        if (row.change.every((slope, unknown) => slope === 0 || free[unknown] === 0)) return false;
+        if (
+          row.change.every((slope, unknown) => slope === 0 || free[unknown] === 0)
+        )
+          return false;
         missed.add(groups[index]!);
       }
       return own.every(({ row, rank }, index) =>
@@ -295,7 +384,8 @@ function solveDirect(
     const { step, loads } = bent ?? answer;
     way = widthOf(step);
 
-    const within: boolean = bent === null && now.misses.every(({ most }) => most <= 1);
+    const within: boolean = bent === null &&
+      now.misses.every(({ most }) => most <= 1);
     const factor: number = series(within ? step : null);
     let anew: boolean = false;
     for (const [unknown, change] of step.entries()) {
@@ -328,11 +418,21 @@ function solveDirect(
       ({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL,
     );
     if (stands && (beyond || far)) return { state: start, rounds: round };
-    if ((beyond || far) && worstHeld(best) > MET && keeps(before, now) && giveWay(MET)) continue;
+    if (
+      (beyond ||
+      far) &&
+      worstHeld(best) > MET &&
+      keeps(before, now) &&
+      giveWay(MET)
+    )
+      continue;
     if (beyond) return { state: null, rounds: round };
     if (far) {
       linear ??= hasLinearShifts(problem);
-      if (!linear || step.some((change, index) => freedoms[index]!.kind !== "shift" && Math.abs(change) > TURN))
+      if (
+        !linear ||
+        step.some((change, index) => freedoms[index]!.kind !== "shift" && Math.abs(change) > TURN)
+      )
         return { state: null, rounds: round };
     }
 
@@ -342,9 +442,12 @@ function solveDirect(
       spared,
       true,
     );
-    if (stands) return { state: worstMiss(next) < worstMiss(start) ? next : start, rounds: round };
-    if (round === 1 && isBeyondRoot(problem, next)) return { state: null, rounds: round, contradicts: true };
-    if (spared !== undefined && next.misses.every(({ most }) => isMet(most))) return { state: next, rounds: round };
+    if (stands)
+      return { state: worstMiss(next) < worstMiss(start) ? next : start, rounds: round };
+    if (round === 1 && isBeyondRoot(problem, next))
+      return { state: null, rounds: round, contradicts: true };
+    if (spared !== undefined && next.misses.every(({ most }) => isMet(most)))
+      return { state: next, rounds: round };
     if (join(next)) anew = true;
     const small: boolean = step.every(
       (change: number, unknown: number): boolean => Math.abs(change) <= SMALL * freedoms[unknown]!.width,
@@ -360,7 +463,11 @@ function solveDirect(
       pressed.forEach((side: number, unknown: number): void => {
         if (side === 0) return;
         /** What the rows want of an unknown at its bound. */
-        const pull: number = matrix.reduce((sum: number, row: Float64Array, index: number): number =>
+        const pull: number = matrix.reduce((
+          sum: number,
+          row: Float64Array,
+          index: number,
+        ): number =>
           sum + loads[index]! * row[unknown]!, 0) / ease.weights[unknown]!;
         if (side * (pull - ease.offsets[unknown]!) >= 0) return;
         pressed[unknown] = 0;
@@ -374,10 +481,19 @@ function solveDirect(
       });
       if (!wrong) {
         if (holds(next)) return { state: centre(next), rounds: round };
-        if (yields > 0 && heldRanks(next) === next.misses.length) return { state: next, rounds: round };
-        const isBetter: boolean = from === null ? unmetOf(next) > 0 : compareMisses(next.misses.map(lackOf), from.map(lackOf), 0) > 0;
-        if (yields > 0 ? heldRanks(next) < yields : !isBetter) return { state: null, rounds: round };
-        return { state: null, nearest: next, rounds: round, ...(isFixed(next) ? { fixed: true } : {}) };
+        if (yields > 0 && heldRanks(next) === next.misses.length)
+          return { state: next, rounds: round };
+        const isBetter: boolean = from === null
+          ? unmetOf(next) > 0
+          : compareMisses(next.misses.map(lackOf), from.map(lackOf), 0) > 0;
+        if (yields > 0 ? heldRanks(next) < yields : !isBetter)
+          return { state: null, rounds: round };
+        return {
+          state: null,
+          nearest: next,
+          rounds: round,
+          ...(isFixed(next) ? { fixed: true } : {}),
+        };
       }
       series(null);
     }
@@ -391,9 +507,19 @@ function solveDirect(
     if (round >= share && !halves) return { state: null, rounds: round };
     // Toward a chain that is a little too short the steps soon gain little, and then the poses swing from side to side.
     // So they do where the chain is so little too short that both of its sides count as met.
-    const [left, last]: readonly [number, number] = [worstHeld(next), worstHeld(now)];
+    const [left, last]: readonly [number, number] = [
+      worstHeld(next),
+      worstHeld(now),
+    ];
     const whole: number = Math.max(left, last) > MET ? MET : SETTLED;
-    if (even && left > whole && left > last / 2 && keeps(now, next) && giveWay(whole)) continue;
+    if (
+      even &&
+      left > whole &&
+      left > last / 2 &&
+      keeps(now, next) &&
+      giveWay(whole)
+    )
+      continue;
     if (gains || nears) {
       stalled = 0;
       noProgress = 0;
@@ -409,7 +535,12 @@ function solveDirect(
 }
 
 /** Whether the next solve would subtract its own exact answer without changing any rank. */
-function sameProjection(problem: IPoseProblem, start: IPoseState, next: IPoseState, step: Float64Array): boolean {
+function sameProjection(
+  problem: IPoseProblem,
+  start: IPoseState,
+  next: IPoseState,
+  step: Float64Array,
+): boolean {
   const { freedoms, props } = problem;
   if (props.reach || props.rates || props.solids || start.findings.length || next.findings.length ||
     start.box.lines.length || next.box.lines.length ||
@@ -438,7 +569,10 @@ function heldRanks({ misses }: IPoseState): number {
 
 /** The greatest miss of the first ranks of a pose. */
 function worstOf({ misses }: IPoseState, count: number): number {
-  return misses.slice(0, count).reduce((most: number, one): number => Math.max(most, one.most), 0);
+  return misses.slice(0, count).reduce(
+    (most: number, one): number => Math.max(most, one.most),
+    0,
+  );
 }
 
 /** What a rank lacks, which is nothing where it is met. */
@@ -462,7 +596,9 @@ function unmetOf({ misses }: IPoseState): number {
  *
  * @reference [Ceres Solver](https://github.com/ceres-solver/ceres-solver/blob/master/internal/ceres/levenberg_marquardt_strategy.cc): the radius grows while the linear model foretells the real change, so nothing bounds an affine one.
  */
-function hasLinearShifts({ props, ground, bodies, freedoms }: IPoseProblem): boolean {
+function hasLinearShifts(
+  { props, ground, bodies, freedoms }: IPoseProblem,
+): boolean {
   if (
     ground.asks.size === 0 || props.solids !== null || props.reach !== null || props.rates !== null ||
     freedoms.some(({ coordinate }) => coordinate >= 0)
@@ -477,7 +613,8 @@ function hasLinearShifts({ props, ground, bodies, freedoms }: IPoseProblem): boo
     if (number < 0 || asks.length === 0) return false;
     for (const ask of asks) {
       if (ask.type === "hold") {
-        if (ask.surfaces !== null || !fixed(ask.a) || ask.b.type !== "fixed") return false;
+        if (ask.surfaces !== null || !fixed(ask.a) || ask.b.type !== "fixed")
+          return false;
       } else if (ask.type !== "measure" || ask.reader.type !== "distance" ||
         ask.reader.along === null || !fixed(ask.reader.from) || ask.reader.to.type !== "fixed") return false;
     }

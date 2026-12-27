@@ -32,7 +32,9 @@ export function modelFormings(
       id: `${id}#follows`,
       leader: by,
       follower: { of: id },
-      rows: fewerRows(rows.map(({ at }, i) => ({ leader: at, follower: i === k ? 1 : 0 }))),
+      rows: fewerRows(
+        rows.map(({ at }, i) => ({ leader: at, follower: i === k ? 1 : 0 })),
+      ),
     })),
   };
 }

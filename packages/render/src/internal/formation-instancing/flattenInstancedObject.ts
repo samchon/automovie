@@ -48,8 +48,7 @@ export function flattenInstancedObject(
   const errors: IAutoMovieConstraintError[] = flattened.success
     ? []
     : [...flattened.errors];
-  if (flattened.value === null)
-    return { success: false, value: null, errors };
+  if (flattened.value === null) return { success: false, value: null, errors };
 
   let cycle: IAutoMovieRenderFormationClip | null = null;
   if (bake?.motions?.length) {
@@ -99,7 +98,10 @@ export function flattenInstancedObject(
       for (const child of [...root.children])
         if (!priorChildren.has(child)) {
           child.removeFromParent();
-          if ("geometry" in child && child.geometry instanceof THREE.BufferGeometry)
+          if (
+            "geometry" in child &&
+            child.geometry instanceof THREE.BufferGeometry
+          )
             child.geometry.dispose();
         }
       for (const [node, state] of priorVisibility) {

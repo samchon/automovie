@@ -8,20 +8,57 @@ import { workedEdge } from "../detail-forms/workedEdge";
 
 /** A domed head that shows on both faces of a strap, its size told in the strap's thickness. */
 const stud = (up: number, wide: number): IDetailForm.IPiece => ({
-  dress: turnedForm([[0, 0], [0.8, 0], [1, 0.2], [1, 0.8], [0.8, 1], [0, 1]], "x"),
+  dress: turnedForm(
+    [
+      [0, 0],
+      [0.8, 0],
+      [1, 0.2],
+      [1, 0.8],
+      [0.8, 1],
+      [0, 1],
+    ],
+    "x",
+  ),
   size: [1, [0, wide], [0, wide]],
   at: [0, up, 0],
 });
 
 /** Round corners from a burnished bottom to a hem that a seam sets off below the mouth. */
-const SLEEVE = workedEdge("wall", [
-  [0, 0.35], [0.01, 0], [0.93, 0], [0.935, 0.15], [0.945, 0.15], [0.95, 0], [0.99, 0], [1, 0.35],
-], 1.5);
+const SLEEVE = workedEdge(
+  "wall",
+  [
+    [0, 0.35],
+    [0.01, 0],
+    [0.93, 0],
+    [0.935, 0.15],
+    [0.945, 0.15],
+    [0.95, 0],
+    [0.99, 0],
+    [1, 0.35],
+  ],
+  1.5,
+);
 
 /** Leather with a panel raised on its outer face. */
 const FLAP = piecedForm(
-  { dress: edgedForm("y", "y", 1, [[0, 0.2], [0.25, 0], [0.75, 0], [1, 0.2]]), size: [1, 0.8, 1], at: [0, -0.1, 0] },
-  { dress: edgedForm("y", "y", 1, [[0, 0], [0.8, 0], [1, 0.2]]), size: [0.8, 1, 0.9] },
+  {
+    dress: edgedForm("y", "y", 1, [
+      [0, 0.2],
+      [0.25, 0],
+      [0.75, 0],
+      [1, 0.2],
+    ]),
+    size: [1, 0.8, 1],
+    at: [0, -0.1, 0],
+  },
+  {
+    dress: edgedForm("y", "y", 1, [
+      [0, 0],
+      [0.8, 0],
+      [1, 0.2],
+    ]),
+    size: [0.8, 1, 0.9],
+  },
 );
 
 /**

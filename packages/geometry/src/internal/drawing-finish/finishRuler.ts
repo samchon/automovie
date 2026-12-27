@@ -1,9 +1,17 @@
-import type { IAutoMovieModelDrawingFinish, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelDrawingFinish,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IFinishRuler } from "./IFinishRuler";
 
-export function finishRuler(half: IAutoMovieVector3, unit: number): IFinishRuler {
-  const split = (measure: IAutoMovieModelDrawingFinish.Measure): readonly [number, number] =>
+export function finishRuler(
+  half: IAutoMovieVector3,
+  unit: number,
+): IFinishRuler {
+  const split = (
+    measure: IAutoMovieModelDrawingFinish.Measure,
+  ): readonly [number, number] =>
     typeof measure === "number" ? [measure, 0] : measure;
   return {
     half,

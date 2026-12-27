@@ -91,7 +91,9 @@ export function readBody(
   ): readonly number[] => {
     const found = bodyLayout(reading, index)?.names.frames.get(name);
     if (found?.kind === "loose") return [found.index];
-    Reading.refuseName(report, [...segments, "simulates", place], name, "a loose part", (rig.rig.loose ?? []).map((one): string => one.id));
+    Reading.refuseName(report, [...segments, "simulates", place], name, "a loose part", (rig.rig.loose ?? []).map((
+      one,
+    ): string => one.id));
     return [];
   });
   return {

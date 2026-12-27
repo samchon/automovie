@@ -25,7 +25,9 @@ export function based(
         id: `joint${index}${tag}`,
         during: interval,
         keys: keys.map(({ before, values }: IAutoMovieMotionBase.IKey) => ({
-          at: before === offset ? at(id) : at(id, sum(offset, { value: before, factor: -1 })),
+          at: before === offset
+            ? at(id)
+            : at(id, sum(offset, { value: before, factor: -1 })),
           values,
         })),
       }),

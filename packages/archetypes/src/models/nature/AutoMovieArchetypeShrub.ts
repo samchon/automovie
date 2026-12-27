@@ -4,13 +4,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 import { SHRUB_BANDS } from "../../internal/plant-geometry/SHRUB_BANDS";
 import { SHRUB_COLORS } from "../../internal/plant-geometry/SHRUB_COLORS";
 import { SHRUB_PROPORTIONS } from "../../internal/plant-geometry/SHRUB_PROPORTIONS";
 import { SHRUB_UNITS } from "../../internal/plant-geometry/SHRUB_UNITS";
 import { createShrub } from "../../internal/plant-geometry/createShrub";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Constructs a rounded shrub whose main stems bend in the wind. */
 export namespace AutoMovieArchetypeShrub {
@@ -82,7 +82,10 @@ export namespace AutoMovieArchetypeShrub {
   export const COLORS: Readonly<Record<Colored, string>> = SHRUB_COLORS;
 
   /** Source location, model id, source, form and any fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

@@ -6,9 +6,6 @@ import type {
 import { addScaled, cross, distance, dot, normalize } from "../vectors/vector3";
 import type { prepareInsetPlanes } from "./prepareInsetPlanes";
 
-/** Share of a hull's radius by which rounding may move a plane or a corner. */
-const ROUNDING: number = 1e-12;
-
 /** Intersect each plane with the inward half-spaces, nearest neighbours first. */
 export function intersectInsetPlanes(
   { centre, faces, radius }: Pick<IAutoMoviePhysicalHullFaces.IHull, "centre" | "faces" | "radius">,
@@ -49,12 +46,17 @@ export function intersectInsetPlanes(
         z += corner.z / loop.length;
       }
       reach = slack;
-      for (const corner of loop) reach = Math.max(reach, slack + distance(corner, { x, y, z }));
+      for (const corner of loop)
+        reach =
+        Math.max(reach, slack + distance(corner, { x, y, z }));
     };
     const cut = (k: number): void => {
       tried[k] = i;
       const o: number = 4 * k;
-      if (planes[o]! * x + planes[o + 1]! * y + planes[o + 2]! * z - planes[o + 3]! + reach <= 0 ||
+      if (planes[o]! * x + planes[o +
+        1]! * y + planes[o +
+        2]! * z - planes[o +
+        3]! + reach <= 0 ||
         !loop.some((corner) => heights[k]!(corner) > 0)) return;
       loop = clip[k]!(loop);
       if (loop.length >= 3) bound();
@@ -62,8 +64,18 @@ export function intersectInsetPlanes(
     bound();
     tried[i] = i;
     for (const corner of face.loop)
-      for (const k of beside.get(corner)!) if (tried[k] !== i && loop.length >= 3) cut(k);
-    for (let k: number = 0; k < faces.length && loop.length >= 3; ++k) if (tried[k] !== i) cut(k);
+      for (const k of beside.get(corner)!)
+        if (
+        tried[k] !== i &&
+        loop.length >= 3
+      )
+        cut(k);
+    for (let k: number = 0; k < faces.length && loop.length >= 3; ++k)
+      if (
+      tried[k] !==
+      i
+    )
+      cut(k);
     if (loop.length < 3) continue;
     inset.push({ ...face, offset, loop });
     for (let k: number = 1; k + 1 < loop.length; ++k)
@@ -73,3 +85,6 @@ export function intersectInsetPlanes(
   }
   return volume > 0 ? { centre, faces: inset } : null;
 }
+
+/** Share of a hull's radius by which rounding may move a plane or a corner. */
+const ROUNDING: number = 1e-12;

@@ -16,18 +16,6 @@ import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { declareDeviceGrips } from "./declareDeviceGrips";
 import { deviceOutline } from "./deviceOutline";
 
-/** Bead-blasted aluminium of the frame and its key. This and the finishes below are estimates. */
-const BLASTED: number = 0.45;
-
-/** Polished glass, and the display behind it. */
-const POLISHED: number = 0.05;
-
-/** The matt glass of the back. */
-const ETCHED: number = 0.4;
-
-/** The openings of the receiver and the microphone. */
-const MESH: number = 0.7;
-
 /**
  * A metal frame between two plates of glass, standing on its bottom edge with
  * the front toward `+Z`: the display and the receiver on the front plate, the
@@ -232,5 +220,17 @@ export function declarePhone(
     },
   };
 }
+
+/** Bead-blasted aluminium of the frame and its key. This and the finishes below are estimates. */
+const BLASTED: number = 0.45;
+
+/** Polished glass, and the display behind it. */
+const POLISHED: number = 0.05;
+
+/** The matt glass of the back. */
+const ETCHED: number = 0.4;
+
+/** The openings of the receiver and the microphone. */
+const MESH: number = 0.7;
 
 type Dimension = AutoMovieArchetypePhone.Dimension;

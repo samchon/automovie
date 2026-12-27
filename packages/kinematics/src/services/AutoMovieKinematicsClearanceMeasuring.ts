@@ -118,7 +118,10 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
   }
 
   /** An earlier look. */
-  export interface ILast extends Pick<IProps, "schedule" | "pieces" | "moving" | "later"> {
+  export interface ILast extends Pick<
+    IProps,
+    "schedule" | "pieces" | "moving" | "later"
+  > {
     /** What was found. */
     readonly measured: readonly IMeasured[];
 
@@ -262,7 +265,10 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
   }
 
   /** Prepare only the laws and observation schedule used in a way search. */
-  export function read(props: IMovement, need: "stages"): Pick<IReader, "during" | "seconds">;
+  export function read(
+    props: IMovement,
+    need: "stages",
+  ): Pick<IReader, "during" | "seconds">;
   /**
    * Prepare to tell which pairs count in a movement, at any second and over any time.
    *

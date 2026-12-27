@@ -1,7 +1,13 @@
-import type { IAutoMovieColor, IAutoMovieLightPattern } from "@automovie/interface";
+import type {
+  IAutoMovieColor,
+  IAutoMovieLightPattern,
+} from "@automovie/interface";
 
 /** Whether two patterns hold equal numbers, with the two zeros told apart. */
-export function sameLightPattern(a: IAutoMovieLightPattern, b: IAutoMovieLightPattern): boolean {
+export function sameLightPattern(
+  a: IAutoMovieLightPattern,
+  b: IAutoMovieLightPattern,
+): boolean {
   return (
     a.distribution === b.distribution || (
       a.distribution !== undefined && b.distribution !== undefined &&
@@ -21,12 +27,25 @@ export function sameLightPattern(a: IAutoMovieLightPattern, b: IAutoMovieLightPa
   );
 }
 
-function sameItems(a: readonly number[] | undefined, b: readonly number[] | undefined): boolean {
+function sameItems(
+  a: readonly number[] | undefined,
+  b: readonly number[] | undefined,
+): boolean {
   return a === b || (
-    a !== undefined && b !== undefined && a.length === b.length && a.every((value, i) => Object.is(value, b[i]))
+    a !== undefined &&
+      b !== undefined &&
+      a.length === b.length &&
+      a.every((
+      value,
+      i,
+    ) => Object.is(value, b[i]))
   );
 }
 
 function sameColor(a: IAutoMovieColor, b: IAutoMovieColor): boolean {
-  return Object.is(a.r, b.r) && Object.is(a.g, b.g) && Object.is(a.b, b.b) && a.a === b.a && a.hex === b.hex;
+  return Object.is(a.r, b.r) &&
+    Object.is(a.g, b.g) &&
+    Object.is(a.b, b.b) &&
+    a.a === b.a &&
+    a.hex === b.hex;
 }

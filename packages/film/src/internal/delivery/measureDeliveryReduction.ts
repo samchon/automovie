@@ -49,14 +49,24 @@ export function measureDeliveryReduction(
         const target: IAutoMovieMeshMorphTarget = targets[slot]!;
         const moved: ArrayLike<number> = target.positions;
         for (let row: number = 0; row < moved.length; row += 3) {
-          const at: number = target.indices ? 3 * target.indices[row / 3]! : row;
+          const at: number = target.indices
+            ? 3 * target.indices[row / 3]!
+            : row;
           points[at] = points[at]! + weight * Math.fround(moved[row]!);
-          points[at + 1] = points[at + 1]! + weight * Math.fround(moved[row + 1]!);
-          points[at + 2] = points[at + 2]! + weight * Math.fround(moved[row + 2]!);
+          points[at +
+            1] =
+            points[at +
+            1]! + weight * Math.fround(moved[row + 1]!);
+          points[at +
+            2] =
+            points[at +
+            2]! + weight * Math.fround(moved[row + 2]!);
         }
       }
     }
-    const radius: number = points === positions ? study.radius : farthestPoint(points.subarray(0, positions.length));
+    const radius: number = points === positions
+      ? study.radius
+      : farthestPoint(points.subarray(0, positions.length));
     let reach: number = 0;
     for (let joint: number = 0; joint < joints.length; ++joint) {
       const m: ArrayLike<number> = world[joints[joint]!]!;
@@ -93,9 +103,32 @@ export function measureDeliveryReduction(
         const difference: number = differences[row]!;
         if (difference === 0) continue;
         const p: number = 12 * boneIndices[row]!;
-        dx += difference * (palette[p]! * x + palette[p + 1]! * y + palette[p + 2]! * z + palette[p + 3]!);
-        dy += difference * (palette[p + 4]! * x + palette[p + 5]! * y + palette[p + 6]! * z + palette[p + 7]!);
-        dz += difference * (palette[p + 8]! * x + palette[p + 9]! * y + palette[p + 10]! * z + palette[p + 11]!);
+        dx +=
+          difference * (palette[p]! * x +
+          palette[p +
+          1]! * y +
+          palette[p +
+          2]! * z +
+          palette[p +
+          3]!);
+        dy +=
+          difference * (palette[p +
+          4]! * x +
+          palette[p +
+          5]! * y +
+          palette[p +
+          6]! * z +
+          palette[p +
+          7]!);
+        dz +=
+          difference * (palette[p +
+          8]! * x +
+          palette[p +
+          9]! * y +
+          palette[p +
+          10]! * z +
+          palette[p +
+          11]!);
       }
       // A zero displacement can only win the first observation. For every
       // nonzero vector use deterministic hypot so subnormals and ties agree

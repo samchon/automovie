@@ -26,7 +26,10 @@ export function holdSunk(
               ...one,
               statement: {
                 ...one.statement,
-                hold: { ...one.statement.hold, y: { type: "held", value: -depth } },
+                hold: {
+                  ...one.statement.hold,
+                  y: { type: "held", value: -depth },
+                },
               },
             };
       }),

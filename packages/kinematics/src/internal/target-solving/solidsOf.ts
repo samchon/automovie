@@ -40,7 +40,11 @@ export function solidsOf(
       ));
     return known;
   };
-  const linkMoves = (statement: number | null, body: number, globalLink: number): boolean => {
+  const linkMoves = (
+    statement: number | null,
+    body: number,
+    globalLink: number,
+  ): boolean => {
     if (scope === undefined) return bodies.has(body);
     const entry = movedFor(statement).get(body);
     if (entry === undefined) return false;
@@ -51,17 +55,24 @@ export function solidsOf(
     return local >= 0 && local < entry.length && entry[local] === 1;
   };
   /** The pairs of the links that the part moves and of the statements that it answers. No other one can count. */
-  const listed = (index: ReturnType<typeof indexPairs>): NonNullable<Solids>["pairs"] => {
+  const listed = (
+    index: ReturnType<typeof indexPairs>,
+  ): NonNullable<Solids>["pairs"] => {
     const numbers: Set<number> = new Set();
-    const add = (own: readonly number[] | undefined): void => own?.forEach((number) => numbers.add(number));
+    const add = (own: readonly number[] | undefined): void => own?.forEach(
+      (number) => numbers.add(number),
+    );
     for (const [body, mask] of movedFor(null)) {
       if (all[body]! < 0) continue;
       const { length } = scope!.staging.bodies[body]!.rig.links;
       for (let link: number = 0; link < length; ++link)
-        if (mask === null || mask[link] === 1) add(index.byLink.get(all[body]! + link));
+        if (mask === null || mask[link] === 1)
+          add(index.byLink.get(all[body]! + link));
     }
     for (const statement of required) add(index.byStatement.get(statement));
-    return [...numbers].sort((a, b) => a - b).map((number) => solids.pairs[number]!);
+    return [...numbers].sort((a, b) => a - b).map(
+      (number) => solids.pairs[number]!,
+    );
   };
   const read: Set<number> = new Set();
   const pairs: NonNullable<Solids>["pairs"] = (scope?.index === undefined ? solids.pairs : listed(scope.index)).filter((
@@ -125,9 +136,21 @@ function commonUnknowns(
   own: ISolidsScope["unknowns"],
   others: ISolidsScope["unknowns"],
 ): ISolidsScope["unknowns"] {
-  return own.flatMap(({ body, root, coordinates }) => others.flatMap((other) => other.body !== body ? [] : [{
-    body, root: root && other.root, coordinates: coordinates.filter((one) => other.coordinates.includes(one)),
-  }]));
+  return own.flatMap(({ body, root, coordinates }) =>
+    others.flatMap((other) =>
+      other.body !== body
+        ? []
+        : [
+            {
+              body,
+              root: root && other.root,
+              coordinates: coordinates.filter((one) =>
+                other.coordinates.includes(one),
+              ),
+            },
+          ],
+    ),
+  );
 }
 
 type IMovedLinks = ReadonlyMap<number, Uint8Array | null>;

@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { EXERCISE_BIKE_UNITS } from "../../internal/training-apparatus/EXERCISE_BIKE_UNITS";
-import { createExerciseBikeArchetype } from "../../internal/training-apparatus/createExerciseBikeArchetype";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { EXERCISE_BIKE_UNITS } from "../../internal/training-apparatus/EXERCISE_BIKE_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { createExerciseBikeArchetype } from "../../internal/training-apparatus/createExerciseBikeArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A stationary exercise bike, also called a spin bike or indoor cycle. */
@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeExerciseBike {
     AutoMovieArchetypeExerciseBike.Dimension
   > {
     const { detail, ...bike } = params;
-    return dressModel(createExerciseBikeArchetype(bike, seed), detail, TRAINING_DRESSES.exerciseBike);
+    return dressModel(
+      createExerciseBikeArchetype(bike, seed),
+      detail,
+      TRAINING_DRESSES.exerciseBike,
+    );
   }
 
   /**

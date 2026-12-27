@@ -47,7 +47,9 @@ export function applyJointImpacts(
   // What a base leads behind the impact goes back to it. A coordinate that nothing leads runs on.
   const led: IStated = statedBy(
     staging,
-    basesAt(staging, seconds, second).filter((number: number): boolean => countsOnSide(timed, number, second, "right")),
+    basesAt(staging, seconds, second).filter((number: number): boolean =>
+      countsOnSide(timed, number, second, "right"),
+    ),
   );
   for (const [body, outgoing] of changed) {
     // A strike can be read in several steps. Only the one owning its right side writes it.
@@ -56,7 +58,12 @@ export function applyJointImpacts(
         one.body === body && seconds[one.from]! <= second && second < seconds[one.to]!,
     );
     if (stretch === undefined) continue;
-    const piece: IAutoMovieResolvedPieces | null = findPieces(movement.pieces, body, second, "right");
+    const piece: IAutoMovieResolvedPieces | null = findPieces(
+      movement.pieces,
+      body,
+      second,
+      "right",
+    );
     if (piece === null) continue;
     const rates: Float64Array = new Float64Array(piece.still.length);
     readJointValues(piece, second, "right", rates);
@@ -67,11 +74,20 @@ export function applyJointImpacts(
       const delta: number = rate - rates[coordinate]!;
       if (delta === 0) continue;
       const isLed: boolean = led(body, coordinate);
-      const curve: IAutoMovieStagedCurve | null = piece.coordinates[coordinate] ?? null;
+      const curve: IAutoMovieStagedCurve | null = piece.coordinates[coordinate] ??
+        null;
       const { id, rig } = staging.bodies[body]!;
-      const limit: number | undefined = coordinateLimits(id, rig, coordinate).acceleration?.limit.value;
-      let end: number = isLed ? Math.min(until, keptUntil(body) ?? nextCut(curve)) : until;
-      if (isLed && limit !== undefined) end = fadeSecond(curve, second, { value: 0, rate: delta }, limit, end, until);
+      const limit: number | undefined = coordinateLimits(
+        id,
+        rig,
+        coordinate,
+      ).acceleration?.limit.value;
+      let end: number = isLed
+        ? Math.min(until, keptUntil(body) ?? nextCut(curve))
+        : until;
+      if (isLed && limit !== undefined)
+        end =
+          fadeSecond(curve, second, { value: 0, rate: delta }, limit, end, until);
       let joins: boolean = isLed || until < life;
       for (const target of targets)
         if (second < target.second && target.second <= end &&
@@ -96,11 +112,16 @@ export function applyJointImpacts(
   }
   return corrections.length === 0
     ? { success: true, value: movement }
-    : playMovement(timed, { ...movement, corrections: [...movement.corrections, ...corrections] });
+    : playMovement(timed, {
+        ...movement,
+        corrections: [...movement.corrections, ...corrections],
+      });
 
   /** The last second up to which a touch of now keeps a body outside of another one, or `null`. */
   function keptUntil(body: number): number | null {
-    const ends: readonly number[] = (timed.touches ?? []).flatMap((touch: ITouch): readonly number[] =>
+    const ends: readonly number[] = (timed.touches ?? []).flatMap((
+      touch: ITouch,
+    ): readonly number[] =>
       touch.outside === undefined || touch.second !== second || (touch.a.body !== body && touch.b.body !== body)
         ? []
         : [statementInterval(staging, seconds, touch.outside).end]);
@@ -109,6 +130,8 @@ export function applyJointImpacts(
 
   /** The next second at which a curve changes, or no end. */
   function nextCut(curve: IAutoMovieStagedCurve | null): number {
-    return curve === null ? Infinity : nextCurveKnot(curve, second + staging.staging.tolerance.time);
+    return curve === null
+      ? Infinity
+      : nextCurveKnot(curve, second + staging.staging.tolerance.time);
   }
 }

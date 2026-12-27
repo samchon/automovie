@@ -25,7 +25,11 @@ export function allocateFilmTargets(
   held: IFilmTargets | null,
 ): IFilmTargets {
   const [linear, ...glares]: IAutoMovieFilmPassPlan.ITarget[] =
-    AutoMovieGeometryFilmPassOperations.planFilmResponseTargets(width, height, kernels);
+    AutoMovieGeometryFilmPassOperations.planFilmResponseTargets(
+      width,
+      height,
+      kernels,
+    );
   const targets: THREE.WebGLRenderTarget[] = glares.map(
     (target: IAutoMovieFilmPassPlan.ITarget): THREE.WebGLRenderTarget =>
       createFilmPassTarget(target, THREE.LinearFilter),

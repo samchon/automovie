@@ -15,8 +15,8 @@ import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
 import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
 import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
-import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
+import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { drawHumanDigit } from "./drawHumanDigit";
 import { layHumanDigit } from "./layHumanDigit";
@@ -43,7 +43,9 @@ export function sketchHumanHand(
   forms?: Pick<IHumanSkinForms, "palm" | "fingers">, arm?: IHumanLimbTube,
 ): { readonly palm: IHumanLimbTube; readonly digits: Readonly<Record<string, IHumanSkinSketch>> } {
   const [wrist, middle, index, little]: AutoMovieVector3Tuple[] =
-    ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"].map((name) => readHumanJoint(joints, name));
+    ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"].map(
+      (name) => readHumanJoint(joints, name),
+    );
   // The knuckles lie on a line, and the back of the hand holds it and the metacarpal.
   const line: AutoMovieVector3Tuple = V.sub(index!, little!);
   const back: AutoMovieVector3Tuple = V.cross(line, V.sub(middle!, wrist!));
@@ -56,9 +58,13 @@ export function sketchHumanHand(
     line,
   );
   const palm: IHumanLimbTube = arm ? leadHumanPalm(own, arm) : own;
-  const digitDetail: number = HUMAN_DIGIT_DETAIL * Math.min(1.2, Math.max(0.7, body.handCircumference / HAND_SCALE_REF));
+  const digitDetail: number = HUMAN_DIGIT_DETAIL *
+    Math.min(1.2, Math.max(0.7, body.handCircumference / HAND_SCALE_REF));
   const digits: Record<string, IHumanSkinSketch> = {};
-  for (const [name, usual] of Object.entries(forms?.fingers ?? HUMAN_FINGER_FORMS)) {
+  for (
+    const [name, usual] of
+    Object.entries(forms?.fingers ?? HUMAN_FINGER_FORMS)
+  ) {
     const field: keyof IAutoMovieHumanFingerGirths = HUMAN_FINGER_GIRTHS[name]!;
     const form: IHumanDigitForm = sizeHumanDigit(usual, body, girths[field]);
     const note: HumanGirthMiss = noteHumanGirths(notes, name);
@@ -66,7 +72,10 @@ export function sketchHumanHand(
       form.skin,
       ...layHumanDigit(form, joints, back),
       body,
-      girths[field] === undefined ? note : (measure, ...rest) => note(measure === "thumbBreadth" ? measure : field, ...rest),
+      girths[field] === undefined
+        ? note
+        : (measure, ...rest) =>
+            note(measure === "thumbBreadth" ? measure : field, ...rest),
     );
     const tube: IHumanLimbTube = raiseHumanDigit(bare, palm);
     const { skin, nail } = drawHumanDigit(form, tube, digitDetail);

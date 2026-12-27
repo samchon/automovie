@@ -17,12 +17,17 @@ export function groupCases(
     expected: boolean,
   ): groupCases.ICase => {
     const names = Object.keys(input).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
-    const key = JSON.stringify([names.map((name) => [name, input[name]]), label]);
+    const key = JSON.stringify([
+      names.map((name) => [name, input[name]]),
+      label,
+    ]);
     const known = cases.get(key);
     if (known) return known;
     const found: groupCases.ICase = {
       workload,
-      label: [...Object.values(input), ...(label === undefined ? [] : [label])].join(" / "),
+      label: [...Object.values(input), ...(label === undefined ? [] : [label])].join(
+        " / ",
+      ),
       base: [],
       head: [],
       repeats: { base: [], head: [] },
@@ -34,7 +39,10 @@ export function groupCases(
   for (const { input, labels } of plans)
     for (const label of labels) enter(input, label, true);
   const order = [...cases.values()];
-  for (const { version, rows, repeat } of [...trials].sort((a, b) => a.repeat - b.repeat))
+  for (
+    const { version, rows, repeat } of
+    [...trials].sort((a, b) => a.repeat - b.repeat)
+  )
     for (const [index, row] of rows.entries()) {
       const found = enter(row.input, row.case, false);
       for (const name of requiredCounts) {
@@ -50,7 +58,8 @@ export function groupCases(
   for (const found of cases.values())
     for (const side of ["base", "head"] as const) {
       const counts = new Map<number, number>();
-      for (const repeat of found.repeats[side]) counts.set(repeat, (counts.get(repeat) ?? 0) + 1);
+      for (const repeat of found.repeats[side])
+        counts.set(repeat, (counts.get(repeat) ?? 0) + 1);
       for (let trial = 1; trial <= repeats; ++trial)
         if (counts.get(trial) !== 1)
           found.faults.push(`${side}, trial ${trial} reported the case ${counts.get(trial) ?? 0} times`);

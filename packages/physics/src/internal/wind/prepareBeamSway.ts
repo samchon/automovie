@@ -121,7 +121,10 @@ export function prepareBeamSway(
     if (loadToSlope > 0 && beam.omega < Infinity) {
       const own: number = beam.omega / (2 * Math.PI);
       assumeWind(
-        told, "wind", "field.at", own,
+        told,
+        "wind",
+        "field.at",
+        own,
         "the wind as `prepare` gives it, whose gusts the beam answers by its mode",
         `The field tells its velocity and not how often it changes, so the beam bends as under a steady load at every second. This holds for changes that are slow beside its own ${own} swings a second.`,
       );

@@ -18,7 +18,8 @@ export function relativeColumns(
   const left = a.active;
   const right = b.active;
   if (left === undefined || right === undefined) return null;
-  const same: boolean = a.chain !== undefined && a.chain.sweep === b.chain?.sweep;
+  const same: boolean = a.chain !== undefined &&
+    a.chain.sweep === b.chain?.sweep;
   const indices: number[] = [];
   let i: number = 0;
   let j: number = 0;
@@ -36,10 +37,14 @@ export function relativeColumns(
     const shared: number[] = [];
     let next = 0;
     for (const freedom of first.moving) {
-      while (next < second.moving.length && second.moving[next]! < freedom) ++next;
+      while (next < second.moving.length && second.moving[next]! < freedom)
+        ++next;
       if (second.moving[next] === freedom) shared.push(freedom);
     }
-    if (shared.length === first.moving.length && shared.length === second.moving.length)
+    if (
+      shared.length === first.moving.length &&
+      shared.length === second.moving.length
+    )
       return { indices, a: a.columns, b: b.columns };
     if (shared.length !== 0) {
       indices.push(last);

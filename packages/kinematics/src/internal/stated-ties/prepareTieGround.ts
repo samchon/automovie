@@ -33,11 +33,13 @@ export function prepareTieGround(
   const [ask] = askTie(
     {
       staging,
-      tied: [{
-        statement: number,
-        state: { engaged: false, at: 0, caught: null },
-        values: new Float64Array(0),
-      }],
+      tied: [
+        {
+          statement: number,
+          state: { engaged: false, at: 0, caught: null },
+          values: new Float64Array(0),
+        },
+      ],
     },
     number,
     resolved.statement,
@@ -84,7 +86,8 @@ export function prepareTieGround(
     own.add(link);
   };
   const visitSweepFrame = (frame: IAutoMovieResolvedFrame): void => {
-    if (frame.type === "fixed" && frame.body >= 0) addLink(frame.body, frame.link);
+    if (frame.type === "fixed" && frame.body >= 0)
+      addLink(frame.body, frame.link);
     if (
       frame.type !== "derived" ||
       frame.rule.type === "held" ||
@@ -92,7 +95,8 @@ export function prepareTieGround(
       frame.rule.type === "base"
     )
       return;
-    for (const [body, link] of landingLinks(frame, staging.bodies)) addLink(body, link);
+    for (const [body, link] of landingLinks(frame, staging.bodies))
+      addLink(body, link);
     for (let i: number = 0; i < frame.of.length; ++i)
       visitSweepFrame(frame.of[i]!);
   };

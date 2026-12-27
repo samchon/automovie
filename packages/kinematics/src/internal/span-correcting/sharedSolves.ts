@@ -44,7 +44,9 @@ export function sharedSolves(
       if (group) group.push(piece);
       else held.set(piece.body, [piece]);
     }
-  const keepsAway: readonly boolean[] = works.map(({ span }) => gaps.some(({ a, b, interval }) =>
+  const keepsAway: readonly boolean[] = works.map(({ span }) => gaps.some((
+    { a, b, interval },
+  ) =>
     interval.start <= span.interval.end && span.interval.start <= interval.end &&
     [a, b].some(({ body }) => isMovedBy(span, body, held))));
   if (keepsAway.filter((one) => !one).length < 2) return () => null;
@@ -62,7 +64,8 @@ export function sharedSolves(
 
   return (number, solved) => {
     const copy: AutoMovieKinematicsWorkSharing.ISource = shared.value[number]!;
-    if (copy.type === "own" || keepsAway[number]! || keepsAway[copy.span]!) return null;
+    if (copy.type === "own" || keepsAway[number]! || keepsAway[copy.span]!)
+      return null;
     const source: ISpanWork = solved[copy.span]!;
     const work: ISpanWork = works[number]!;
     const first: number = source.span.interval.start;
@@ -122,7 +125,10 @@ function isMovedBy(
   for (const one of reached) {
     if (unknowns.some((unknown) => unknown.body === one)) return true;
     for (const piece of held.get(one) ?? [])
-      if (piece.interval.start <= interval.end && interval.start <= piece.interval.end)
+      if (
+        piece.interval.start <= interval.end &&
+        interval.start <= piece.interval.end
+      )
         reached.add(piece.holder);
   }
   return false;

@@ -30,6 +30,8 @@ export function listHumanLidStops(
     }] as const;
   });
   return listHumanLidKeyRows(shares).map(({ channel, lid, levels }) => ({
-    channel, lid, levels: levels.map((level) => level * stops.get(channel)!),
+    channel,
+    lid,
+    levels: levels.map((level) => level * stops.get(channel)!),
   }));
 }

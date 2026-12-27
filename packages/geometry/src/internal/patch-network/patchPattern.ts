@@ -35,14 +35,26 @@ export function patchPattern(
     if (a === 2) return disk("0145 1234", 6, 0);
     if (a === b + 1) return disk("0123 0345", 6, b - 1);
     if (b === 1) return disk("0189 1238 8349 9456 9670", 8, (a - 4) / 2);
-    return disk("01a9 12ba 23cb 34dc 456d d67c c78b b89a", 10, (a - b - 3) / 2, 3, b - 2);
+    return disk(
+      "01a9 12ba 23cb 34dc 456d d67c c78b b89a",
+      10,
+      (a - b - 3) / 2,
+      3,
+      b - 2,
+    );
   }
   if (n === 6) {
     if (a === opposite - 1) return disk("0125 5234", 6, a - 1);
     if (a === b) return disk("0189 1238 8349 9456 9670", 8, a - 2);
     if (b === 1)
       return disk("018a 1298 23b9 89ba 345b b56a a670", 8, (a - opposite - 1) / 2, 1, opposite - 2);
-    return disk("01c9 12bc 23ab 345a a56b cbed b67e e78d d89c", 10, (a - b - 2) / 2, 2, b - 2);
+    return disk(
+      "01c9 12bc 23ab 345a a56b cbed b67e e78d d89c",
+      10,
+      (a - b - 2) / 2,
+      2,
+      b - 2,
+    );
   }
 
   // Beyond the table's six sides a central vertex joins alternate
@@ -51,9 +63,18 @@ export function patchPattern(
   for (let i = 0; i < rim.length; i += 2)
     face([rim[i]!, rim[i + 1]!, rim[(i + 2) % rim.length]!, centre]);
 
-  function disk(pattern: string, size: number, x: number, second = 0, y = 0): void {
-    const cells = pattern.split(" ").map((quad) => [...quad].map((v) => parseInt(v, 16)));
-    const key = (u: number, v: number): number => 16 * Math.min(u, v) + Math.max(u, v);
+  function disk(
+    pattern: string,
+    size: number,
+    x: number,
+    second = 0,
+    y = 0,
+  ): void {
+    const cells = pattern.split(" ").map((quad) =>
+      [...quad].map((v) => parseInt(v, 16)),
+    );
+    const key = (u: number, v: number): number => 16 * Math.min(u, v) +
+      Math.max(u, v);
     const links = new Map<number, number[]>();
     for (const cell of cells)
       for (let i = 0; i < 4; ++i) {
@@ -93,15 +114,24 @@ export function patchPattern(
         inner = Array.from({ length: extras.get(edge) ?? 0 }, vertex);
         between.set(edge, inner);
       }
-      return [corners[u] ??= vertex(), ...(u < v ? inner : [...inner].reverse()), corners[v] ??= vertex()];
+      return [
+        corners[u] ??= vertex(),
+        ...(u < v ? inner : [...inner].reverse()),
+        corners[v] ??= vertex(),
+      ];
     }
     for (const cell of cells) {
       const [p, q, r, s] = cell as [number, number, number, number];
       const left = line(p, s), right = line(q, r);
       let row = line(p, q);
       for (let j = 1; j < left.length; ++j) {
-        const next = j + 1 === left.length ? line(s, r)
-          : [left[j]!, ...Array.from({ length: row.length - 2 }, vertex), right[j]!];
+        const next = j + 1 === left.length
+          ? line(s, r)
+          : [
+              left[j]!,
+              ...Array.from({ length: row.length - 2 }, vertex),
+              right[j]!,
+            ];
         for (let i = 1; i < row.length; ++i)
           face([row[i - 1]!, row[i]!, next[i]!, next[i - 1]!]);
         row = next;

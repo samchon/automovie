@@ -2,9 +2,6 @@ import type { INameUses } from "./INameUses";
 import { collectNameUses } from "./collectNameUses.ts";
 import { selectUnusedNames } from "./selectUnusedNames.ts";
 
-/** A name is unseen, used in one package, or used outside every individual package (null). */
-type Owners = Map<string, string | null | undefined>;
-
 /**
  * Read each source once and retain only words that can decide a public name.
  * A whole owner in one text and a member's word in another count together,
@@ -14,7 +11,11 @@ export function unusedByPackage(
   names: ReadonlyMap<string, readonly string[]>,
   sources: Iterable<{ readonly owner: string | null; readonly program: boolean; readonly text: string }>,
 ): Map<string, string[]> {
-  const uses: INameUses<Owners> = { words: new Map(), whole: new Map(), members: new Map() };
+  const uses: INameUses<Owners> = {
+    words: new Map(),
+    whole: new Map(),
+    members: new Map(),
+  };
   for (const group of names.values())
     for (const name of group) {
       const parts = name.split(".");
@@ -35,7 +36,11 @@ export function unusedByPackage(
       else if (previous !== null && previous !== owner) table.set(word, null);
     },
   });
-  const sink = { words: record(uses.words), whole: record(uses.whole), members: record(uses.members) };
+  const sink = {
+    words: record(uses.words),
+    whole: record(uses.whole),
+    members: record(uses.members),
+  };
   for (const source of sources) {
     owner = source.owner;
     if (owner !== null && names.size === 1 && names.has(owner)) continue;
@@ -49,9 +54,17 @@ export function unusedByPackage(
         return from !== undefined && from !== folder;
       },
     });
-    unused.set(folder, selectUnusedNames(own, {
-      words: outside(uses.words), whole: outside(uses.whole), members: outside(uses.members),
-    }));
+    unused.set(
+      folder,
+      selectUnusedNames(own, {
+        words: outside(uses.words),
+        whole: outside(uses.whole),
+        members: outside(uses.members),
+      }),
+    );
   }
   return unused;
 }
+
+/** A name is unseen, used in one package, or used outside every individual package (null). */
+type Owners = Map<string, string | null | undefined>;

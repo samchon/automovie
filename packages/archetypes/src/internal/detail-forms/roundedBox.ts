@@ -12,6 +12,16 @@ export function roundedBox(
 ): IDetailForm.Dress {
   return {
     type: "finish",
-    bodies: [{ form: { type: "block", unit: "shortest", edge: 2 * round, corner: 2 * corner, axis: along } }],
+    bodies: [
+      {
+        form: {
+          type: "block",
+          unit: "shortest",
+          edge: 2 * round,
+          corner: 2 * corner,
+          axis: along,
+        },
+      },
+    ],
   };
 }

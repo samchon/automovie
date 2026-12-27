@@ -6,9 +6,21 @@ import { formHumanDigit } from "./formHumanDigit";
 const NAIL: IHumanDigitForm.INail = { from: 0.48, to: 0.93, breadth: 0.665 };
 
 /** A finger as long past its last joint and as thick as published means say, turned by the arch of the hand. */
-const finger = (name: string, roll: number, girth: number, along: number): IHumanDigitForm => formHumanDigit(HUMAN_FINGER_FORM, {
-  joints: ["leftHand", ...["Proximal", "Intermediate", "Distal"].map((joint) => `left${name}${joint}`)],
-  roll, girth, tip: { along, side: 0, front: -0.05 }, nail: NAIL, ring: 2,
+const finger = (
+  name: string,
+  roll: number,
+  girth: number,
+  along: number,
+): IHumanDigitForm => formHumanDigit(HUMAN_FINGER_FORM, {
+  joints: [
+    "leftHand",
+    ...["Proximal", "Intermediate", "Distal"].map((joint) => `left${name}${joint}`),
+  ],
+  roll,
+  girth,
+  tip: { along, side: 0, front: -0.05 },
+  nail: NAIL,
+  ring: 2,
 });
 
 /**

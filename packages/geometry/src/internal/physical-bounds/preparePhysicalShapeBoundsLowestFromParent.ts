@@ -43,7 +43,13 @@ export function preparePhysicalShapeBoundsLowestFromParent(
         rotateVectorYQuaternion(parentRotation, own.position) -
         radius;
     return (parentY, parentRotation) => {
-      writeRotationMatrix(matrix, parentRotation.x, parentRotation.y, parentRotation.z, parentRotation.w);
+      writeRotationMatrix(
+        matrix,
+        parentRotation.x,
+        parentRotation.y,
+        parentRotation.z,
+        parentRotation.w,
+      );
       return parentY + turnedY(ox, oy, oz) - radius;
     };
   }
@@ -57,7 +63,13 @@ export function preparePhysicalShapeBoundsLowestFromParent(
     const ay: number = axis.y;
     const az: number = axis.z;
     return (parentY, parentRotation) => {
-      writeRotationMatrix(matrix, parentRotation.x, parentRotation.y, parentRotation.z, parentRotation.w);
+      writeRotationMatrix(
+        matrix,
+        parentRotation.x,
+        parentRotation.y,
+        parentRotation.z,
+        parentRotation.w,
+      );
       const centerY: number = parentY + turnedY(ox, oy, oz);
       const axisY: number = turnedY(ax, ay, az);
       return centerY - (Math.abs(axisY) * halfLength + radius);
@@ -106,7 +118,13 @@ export function preparePhysicalShapeBoundsLowestFromParent(
     if (prepacked !== undefined && prepacked.length > 0) {
       const hasOffset: boolean = ox !== 0 || oy !== 0 || oz !== 0;
       return (parentY, parentRotation) => {
-        writeRotationMatrix(matrix, parentRotation.x, parentRotation.y, parentRotation.z, parentRotation.w);
+        writeRotationMatrix(
+          matrix,
+          parentRotation.x,
+          parentRotation.y,
+          parentRotation.z,
+          parentRotation.w,
+        );
         return (
           parentY +
           (hasOffset ? turnedY(ox, oy, oz) : 0) +
@@ -141,7 +159,13 @@ export function preparePhysicalShapeBoundsLowestFromParent(
     }
     if (safe) {
       return (parentY, parentRotation) => {
-        writeRotationMatrix(matrix, parentRotation.x, parentRotation.y, parentRotation.z, parentRotation.w);
+        writeRotationMatrix(
+          matrix,
+          parentRotation.x,
+          parentRotation.y,
+          parentRotation.z,
+          parentRotation.w,
+        );
         return parentY + lowestTurnedPoint(coords, matrix);
       };
     }

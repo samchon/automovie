@@ -14,7 +14,14 @@ type Dimension = AutoMovieArchetypePalette.Dimension;
  * The hollow for the fingers between the oval's two ends: shares of the half width, and of the
  * way from under the thumb hole to the near edge.
  */
-const HOLLOW = [[-0.97, 0.12], [-0.86, 0.2], [-0.72, 0.3], [-0.6, 0.44], [-0.52, 0.62], [-0.46, 0.8]] as const;
+const HOLLOW = [
+  [-0.97, 0.12],
+  [-0.86, 0.2],
+  [-0.72, 0.3],
+  [-0.6, 0.44],
+  [-0.52, 0.62],
+  [-0.46, 0.8],
+] as const;
 
 /** An oval painter's palette, cut in beside its thumb hole. A sheet without a hole stays as it is. */
 export function drawPaletteBoard(

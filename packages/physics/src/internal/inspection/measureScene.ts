@@ -18,18 +18,6 @@ import { sweepBoundedPairs } from "../spatial-search/sweepBoundedPairs";
 import { activeAllowances } from "./activeAllowances";
 import { classifyContact } from "./classifyContact";
 
-interface ILeaf extends ISweptBoundedItem {
-  id: string;
-  region: string | undefined;
-  geometry: NonNullable<Scene.IPart["geometry"]>;
-}
-
-interface ICluster extends ISweptBoundedItem {
-  margin: number;
-  leaves: ILeaf[];
-  children?: ICluster[];
-}
-
 export const measureScene: IAutoMovieCompilerInspection["scene"] = (
   request,
   exclusions,
@@ -84,7 +72,12 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       continue;
     }
     const margin: number = AutoMovieGeometrySingleRounding.reach(
-      bounds.min.x, bounds.max.x, bounds.min.y, bounds.max.y, bounds.min.z, bounds.max.z,
+      bounds.min.x,
+      bounds.max.x,
+      bounds.min.y,
+      bounds.max.y,
+      bounds.min.z,
+      bounds.max.z,
     );
     const key: string = groupKey(group, id);
     if (group && groups.has(key)) internal.set(key, group);
@@ -169,6 +162,18 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
     compared,
   };
 };
+
+interface ILeaf extends ISweptBoundedItem {
+  id: string;
+  region: string | undefined;
+  geometry: NonNullable<Scene.IPart["geometry"]>;
+}
+
+interface ICluster extends ISweptBoundedItem {
+  margin: number;
+  leaves: ILeaf[];
+  children?: ICluster[];
+}
 
 function orderText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;

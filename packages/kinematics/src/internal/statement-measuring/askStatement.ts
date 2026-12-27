@@ -53,7 +53,10 @@ export function askStatement(
     const speed: number = borderSpeed(resolved, seconds, second, side) ?? 0;
     const wanted: readonly AskedDirection[] = asked.map(
       (one, axis: number): AskedDirection => {
-        if (begins && (axis === 0 || axis === 2) && (rests?.[axis === 0 ? 0 : 1] ?? null) === null) return null;
+        if (
+          begins && (axis === 0 || axis === 2) && (rests?.[axis === 0 ? 0 : 1] ?? null) === null
+        )
+          return null;
         if (speed === 0 || axis !== 1 || one?.type !== "range") return one;
         return {
           ...one,
@@ -142,16 +145,33 @@ export function askStatement(
     case "addition": {
       const moved = props.moved.filter((one) => one.statement === number);
       const slot = frameSlots(statement.on);
-      const placeOf = ({ target, at, velocity }: AutoMovieKinematicsStatementMeasuring.IMoved) => {
+      const placeOf = (
+        { target, at, velocity }: AutoMovieKinematicsStatementMeasuring.IMoved,
+      ) => {
         // Each frame of the list stands before the one whose axes its shift has.
         return {
-          type: "place", frame: frames[slot(target)]!, at, velocity, tolerance,
-          in: { type: "fixed", body: -1, link: -1, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+          type: "place",
+          frame: frames[slot(target)]!,
+          at,
+          velocity,
+          tolerance,
+          in: {
+            type: "fixed",
+            body: -1,
+            link: -1,
+            site: -1,
+            transform: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
         } as const;
       };
       return [
         ...moved.map((one): StatementAsk => ({ ...placeOf(one), shift: one.shift, turn: one.turn })),
-        ...moved.filter(({ keeps }) => keeps === true).map((one): StatementAsk => ({ ...placeOf(one), shift: !one.shift, turn: !one.turn, kept: true })),
+        ...moved.filter(({ keeps }) => keeps === true).map((
+          one,
+        ): StatementAsk => ({ ...placeOf(one), shift: !one.shift, turn: !one.turn, kept: true })),
       ];
     }
     case "meeting":

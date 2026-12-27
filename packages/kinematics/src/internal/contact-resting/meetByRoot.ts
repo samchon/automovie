@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,

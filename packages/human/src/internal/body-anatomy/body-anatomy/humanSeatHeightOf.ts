@@ -3,7 +3,10 @@ import type { AutoMovieHumanSex } from "@automovie/interface";
 import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 
 /** Mean height at which the buttocks stand out most, in millimetres (ANSUR II, NATICK/TR-15/007, buttock height). */
-const SURVEYED: Readonly<Record<AutoMovieHumanSex, number>> = { female: 833.7, male: 887.9 };
+const SURVEYED: Readonly<Record<AutoMovieHumanSex, number>> = {
+  female: 833.7,
+  male: 887.9,
+};
 
 /**
  * Likeliest height of the seat for a person who does not state it.

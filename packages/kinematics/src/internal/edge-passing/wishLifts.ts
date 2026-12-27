@@ -92,7 +92,10 @@ export function wishLifts(
     if (isLeading)
       wishes.push({ ...asked({ position: AutoMovieGeometryVector3.add(at.position, shift), rotation: at.rotation }), hold: {}, rank: null });
   }
-  return { success: true, value: { timed: askFrames(timed, second, wishes), statements: numbers } };
+  return {
+    success: true,
+    value: { timed: askFrames(timed, second, wishes), statements: numbers },
+  };
 }
 
 /** A staging that asks for the height of some lifts at one second. */

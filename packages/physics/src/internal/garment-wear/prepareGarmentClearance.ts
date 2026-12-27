@@ -28,7 +28,8 @@ export const prepareGarmentClearance: IAutoMovieGarmentSolver["prepareClearance"
       const full: number = measured.faces[i]!;
       if (full === thickness) continue;
       const last = panels.at(-1);
-      if (last && last.thickness === full && last.from + last.count === i) ++last.count;
+      if (last && last.thickness === full && last.from + last.count === i)
+        ++last.count;
       else panels.push({ from: i, count: 1, thickness: full });
     }
   }

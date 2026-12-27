@@ -40,9 +40,6 @@ const MAX_DEPTH: number = 10;
  */
 const GREATEST: number = 16 / 15;
 
-/** Bounded total piece count across an entire fit. */
-const MOST: number = 4096;
-
 /**
  * Write forces over time as cubics that miss them by no more than stated.
  *
@@ -85,7 +82,8 @@ export function fitForces(
     for (let group: number = 0; 3 * group < width; ++group) {
       let sum: number = 0;
       for (let k: number = 3 * group; k < 3 * group + 3; ++k) {
-        const diff: number = Cubic.cubicValue(written, 4 * k, offset) - actual[k]!;
+        const diff: number = Cubic.cubicValue(written, 4 * k, offset) -
+          actual[k]!;
         sum += diff * diff;
       }
       if (sum > 0) error = Math.max(error, Math.sqrt(sum) / limits[group]!);
@@ -94,21 +92,38 @@ export function fitForces(
   };
 
   for (let knotIndex: number = 1; knotIndex < knots.length; ++knotIndex)
-    for (const span of splitBySigns(signs, knots[knotIndex - 1]!, knots[knotIndex]!)) {
-      const open: IPending[] = [{ ...span, depth: 0, parentError: Infinity, stallCount: 0, atMiddle: false }];
+    for (
+      const span of
+      splitBySigns(signs, knots[knotIndex - 1]!, knots[knotIndex]!)
+    ) {
+      const open: IPending[] = [
+        {
+          ...span,
+          depth: 0,
+          parentError: Infinity,
+          stallCount: 0,
+          atMiddle: false,
+        },
+      ];
       while (open.length > 0) {
         const { start, end, last, depth, parentError, stallCount, atMiddle, ...known }: IPending = open.pop()!;
         const length: number = end - start;
-        const second = (share: number): number => Math.min(last, start + length * share);
+        const second = (share: number): number => Math.min(
+          last,
+          start + length * share,
+        );
         const seconds: readonly number[] = [start, ...SHARES.map(second), last];
-        const values: Float64Array[] = seconds.map((one, index) => known.values?.[index] ?? at(one));
+        const values: Float64Array[] = seconds.map(
+          (one, index) => known.values?.[index] ?? at(one),
+        );
         const written: Float64Array = new Float64Array(4 * width);
         const measure = (): number => {
-          const [from, , first, , next, , to] = values;
-          for (let k: number = 0; k < width; ++k)
+        const [from, , first, , next, , to] = values;
+        for (let k: number = 0; k < width; ++k)
             writeThrough(written, 4 * k, length, from![k]!, first![k]!, next![k]!, to![k]!);
-          return GREATEST * Math.max(...LOOKS.map((look) => measureAt(written, seconds[look]! - start, values[look]!)));
-        };
+        return GREATEST *
+            Math.max(...LOOKS.map((look) => measureAt(written, seconds[look]! - start, values[look]!)));
+      };
         let error: number = measure();
         // The middle of a split belongs to the piece behind it. Something may jump there.
         if (error > 1 && atMiddle) {
@@ -130,14 +145,37 @@ export function fitForces(
           length >= 2 * SIGN_SHORTEST &&
           coefficients.length + open.length + 1 < MOST;
         if (canSplit) {
-          const next = { depth: depth + 1, parentError: error, stallCount: nextStall };
+          const next = {
+            depth: depth + 1,
+            parentError: error,
+            stallCount: nextStall,
+          };
           const [from, sixth, first, middle, other, late, to] = values;
           const half: number = seconds[MIDDLE]!;
           open.push(
-            { ...next, start: half, end, last, atMiddle: false, values: [middle, undefined, other, undefined, late, undefined, to] },
             {
-              ...next, start, end: half, last: Math3.adjacentFloat64(half, false), atMiddle: true,
-              values: [from, undefined, sixth, undefined, first, undefined, middle],
+              ...next,
+              start: half,
+              end,
+              last,
+              atMiddle: false,
+              values: [middle, undefined, other, undefined, late, undefined, to],
+            },
+            {
+              ...next,
+              start,
+              end: half,
+              last: Math3.adjacentFloat64(half, false),
+              atMiddle: true,
+              values: [
+                from,
+                undefined,
+                sixth,
+                undefined,
+                first,
+                undefined,
+                middle,
+              ],
             },
           );
           continue;
@@ -151,6 +189,9 @@ export function fitForces(
     }
   return { times, coefficients, marks, miss };
 }
+
+/** Bounded total piece count across an entire fit. */
+const MOST: number = 4096;
 
 /** Shares between both ends at which a piece is read. */
 const SHARES: readonly number[] = [1 / 6, 1 / 3, 1 / 2, 2 / 3, 5 / 6];
@@ -252,7 +293,9 @@ function cross(
   for (const mark of marks.slice(1)) {
     if (from[0] >= until) return null;
     const to: Reading = [mark, value(mark)];
-    const turn: Reading | null = to[1] > 0 !== above ? to : findTurn(value, from, to);
+    const turn: Reading | null = to[1] > 0 !== above
+      ? to
+      : findTurn(value, from, to);
     if (turn !== null) return findCrossing(value, from, turn);
     from = to;
   }

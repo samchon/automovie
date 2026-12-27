@@ -21,33 +21,65 @@ export function prepareHumanLimbTube(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
   body: Partial<IHumanGirths>, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple, guard: boolean = false, first: number = 0,
 ): IHumanLimbTube {
-  const lay = (stations: IHumanLimbForm["stations"], told?: HumanGirthMiss): IHumanLimbTube =>
-    prepareHumanLimbFit({ ...form, stations }, body, told, first)(joints, front, line, guard);
-  const tapes: readonly ITape[] = form.stations.flatMap(({ across, girth, place }) => (across === undefined ? [] : Object.entries(girth).map(([tape, share]) =>
+  const lay = (
+    stations: IHumanLimbForm["stations"],
+    told?: HumanGirthMiss,
+  ): IHumanLimbTube =>
+    prepareHumanLimbFit({ ...form, stations }, body, told, first)(
+      joints,
+      front,
+      line,
+      guard,
+    );
+  const tapes: readonly ITape[] = form.stations.flatMap((
+    { across, girth, place },
+  ) => (across === undefined ? [] : Object.entries(girth).map((
+    [tape, share],
+  ) =>
     ({ tape, level: across === true ? place : across, asked: share * (body[tape as keyof IHumanGirths] as number) }))));
   if (tapes.length === 0) return lay(form.stations, miss);
   // A square tape also cuts the skin of the stations beside its own. So its correction belongs to the measure, and every station that has a
   // share of this measure takes it. A greater factor draws a skin round the smaller one, whose tape is never shorter. The reading therefore
   // rises with the factor, a little less than in proportion, and each round comes nearer from the same side.
   let factors: Readonly<Record<string, number>> = {};
-  for (let round: number = 1; ; ++round) {
+  for (let round: number = 1;; ++round) {
     const misses: Parameters<HumanGirthMiss>[] = [];
-    const tube: IHumanLimbTube = lay(form.stations.map(({ girth, ...station }) => ({
-      ...station, girth: Object.fromEntries(Object.entries(girth).map(([tape, share]) => [tape, share * (factors[tape] ?? 1)])),
-    })), (...one) => misses.push(one));
+    const tube: IHumanLimbTube = lay(
+      form.stations.map(({ girth, ...station }) => ({
+        ...station,
+        girth: Object.fromEntries(
+          Object.entries(girth).map(([tape, share]) => [
+            tape,
+            share * (factors[tape] ?? 1),
+          ]),
+        ),
+      })),
+      (...one) => misses.push(one),
+    );
     const missing: number[] = [];
-    const drawn = tapes.map(({ level }, i) => tapeHumanAcross(tube, joints, level, (turn) => { missing[i] = turn; }));
-    const short: boolean = tapes.some(({ asked }, i) => drawn[i] !== null && Math.abs(asked - drawn[i]!) >= EVEN);
+    const drawn = tapes.map(({ level }, i) =>
+      tapeHumanAcross(tube, joints, level, (turn) => {
+        missing[i] = turn;
+      }),
+    );
+    const short: boolean = tapes.some(
+      ({ asked }, i) => drawn[i] !== null && Math.abs(asked - drawn[i]!) >= EVEN,
+    );
     if (round === ROUNDS || !short) {
       for (const one of misses) miss?.(...one);
       tapes.forEach(({ tape, level, asked }, i) => {
         const length = drawn[i]!;
-        if (drawn[i] === null) miss?.missing?.(tape, level, asked, `The plane misses direction ${missing[i]} degrees.`);
-        else if (Math.abs(asked - length) >= EVEN) miss?.(tape, level, asked, length);
+        if (drawn[i] === null)
+          miss?.missing?.(tape, level, asked, `The plane misses direction ${missing[i]} degrees.`);
+        else if (Math.abs(asked - length) >= EVEN)
+          miss?.(tape, level, asked, length);
       });
       return tube;
     }
-    factors = { ...factors, ...Object.fromEntries(tapes.flatMap(({ tape, asked }, i) =>
+    factors = { ...factors, ...Object.fromEntries(tapes.flatMap((
+      { tape, asked },
+      i,
+    ) =>
       drawn[i] === null ? [] : [[tape, (factors[tape] ?? 1) * asked / drawn[i]!]])) };
   }
 }

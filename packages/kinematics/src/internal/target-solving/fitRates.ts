@@ -76,12 +76,23 @@ export function fitRates(
   const hasStatedSpeed: boolean = statements.some(
     (statement) => speedAsked(timed, statement, second) !== null,
   );
-  const sliding: IAutoMovieStagingResult<readonly number[]> = hasStatedSpeed ? { success: true, value: [] } : listSliding(timed, pieces, target);
+  const sliding: IAutoMovieStagingResult<readonly number[]> = hasStatedSpeed
+    ? { success: true, value: [] }
+    : listSliding(timed, pieces, target);
   if (!sliding.success) return sliding;
-  const onward: IAutoMovieStagingResult<readonly IOnward[]> = hasStatedSpeed ? { success: true, value: [] } : listOnward(timed, plans, index, second, based);
+  const onward: IAutoMovieStagingResult<readonly IOnward[]> = hasStatedSpeed
+    ? { success: true, value: [] }
+    : listOnward(timed, plans, index, second, based);
   if (!onward.success) return onward;
-  if (!hasStatedSpeed && sliding.value.length === 0 && onward.value.length === 0) return { success: true, value: { target, plans } };
-  const needed: readonly number[] = [...new Set([...statements, ...sliding.value])];
+  if (
+    !hasStatedSpeed &&
+    sliding.value.length === 0 &&
+    onward.value.length === 0
+  )
+    return { success: true, value: { target, plans } };
+  const needed: readonly number[] = [
+    ...new Set([...statements, ...sliding.value]),
+  ];
 
   const found: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(
     timed,
@@ -92,7 +103,9 @@ export function fitRates(
   );
   if (!found.success) return found;
   // What a way can end with bounds a speed that is asked, and not that of a frame that moves on.
-  const arrivals: readonly IArrival[] = hasStatedSpeed ? found.value : found.value.map((one) => ({ ...one, most: null }));
+  const arrivals: readonly IArrival[] = hasStatedSpeed
+    ? found.value
+    : found.value.map((one) => ({ ...one, most: null }));
   if (arrivals.length === 0) return { success: true, value: { target, plans } };
   const begin: number = second -
     Math.max(...arrivals.map(({ seconds }) => seconds));
@@ -113,7 +126,9 @@ export function fitRates(
   if (!near.success) return near;
   const goesOn: IAutoMovieResolvedPose = {
     bodies: near.value.bodies.map((one) => {
-      const own: readonly IOnward[] = onward.value.filter(({ body }) => body === one.body);
+      const own: readonly IOnward[] = onward.value.filter(
+        ({ body }) => body === one.body,
+      );
       if (own.length === 0 || one.rates === null) return one;
       const rates: Float64Array = one.rates.slice();
       for (const { coordinate, rate } of own) rates[coordinate] = rate;
@@ -155,7 +170,8 @@ export function fitRates(
         ...(bound === null ? {} : { rates: bound }),
       },
     );
-  const addedAt = (body: number, freedom: number): number => sumAdded(added, body, second, "left")?.rates[freedom] ?? 0;
+  const addedAt = (body: number, freedom: number): number => sumAdded(added, body, second, "left")?.rates[freedom] ??
+    0;
   const summed: readonly IArrival[] = arrivals.map((one): IArrival => {
     const { body, freedom, way, most } = one;
     if (most === null || freedom === "root") return one;
@@ -224,9 +240,16 @@ export function fitRates(
       plan.paced !== null
     ) {
       // The way takes the step that has given the bound of its speed.
-      later.push(!hasStatedSpeed || one?.least === undefined || meet === undefined
-        ? plan
-        : { ...plan, meets: plan.meets.map((other) => (other === meet ? { ...meet, time: { ...meet.time, least: one.least! } } : other)) });
+      later.push(
+        !hasStatedSpeed || one?.least === undefined || meet === undefined
+          ? plan
+          : {
+              ...plan,
+              meets: plan.meets.map((other) => (other === meet
+                ? { ...meet, time: { ...meet.time, least: one.least! } }
+                : other)),
+            },
+      );
       continue;
     }
     const way: number = lengthOfWay(one);
@@ -261,20 +284,33 @@ export function fitRates(
         : other)),
     });
   }
-  if (!isTouched) return { success: true, value: { target: { ...target, knot: answer }, plans: later } };
-  const behind: IAutoMovieStagingResult<ISolvedKnot> = solve(timed, null, "right", {
-    bodies: answer.pose.bodies.map((one) => ({ ...one, ...(target.open.some(({ body }) => body === one.body) && { velocity: STILL, rates: new Float64Array(one.values.length) }) })),
-  });
+  if (!isTouched)
+    return { success: true, value: { target: { ...target, knot: answer }, plans: later } };
+  const behind: IAutoMovieStagingResult<ISolvedKnot> = solve(
+    timed,
+    null,
+    "right",
+    {
+      bodies: answer.pose.bodies.map((one) => ({
+        ...one,
+        ...(target.open.some(({ body }) => body === one.body) && { velocity: STILL, rates: new Float64Array(one.values.length) }),
+      })),
+    },
+  );
   if (!behind.success) return behind;
   return {
     success: true,
-    value: { target: { ...target, knot: { ...behind.value, before: answer.pose } }, plans: later },
+    value: {
+      target: { ...target, knot: { ...behind.value, before: answer.pose } },
+      plans: later,
+    },
   };
 }
 
 /** The speed of a body that stands. */
 const STILL: NonNullable<IAutoMovieResolvedPose.IBody["velocity"]> = {
-  linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 },
+  linear: { x: 0, y: 0, z: 0 },
+  angular: { x: 0, y: 0, z: 0 },
 };
 
 /** One target with its rates, and the plans with the begins that these need. */
@@ -315,7 +351,9 @@ function boundOf(
   addedAt: (body: number, freedom: number) => number,
   pose: IAutoMovieResolvedPose,
 ): IRateBound | null {
-  const bounds = arrivals.flatMap(({ body, freedom, way: [whole], seconds, most, paced, keyed }) => {
+  const bounds = arrivals.flatMap((
+    { body, freedom, way: [whole], seconds, most, paced, keyed },
+  ) => {
     if (freedom === "root") return [];
     const ends: [least: number, most: number] = [-Infinity, Infinity];
     if (most !== null) ends[whole! > 0 ? 1 : 0] = whole! > 0 ? most : -most;
@@ -326,8 +364,10 @@ function boundOf(
       const range = rig.coordinates[freedom]!;
       const value: number = values[freedom]!;
       const added: number = addedAt(body, freedom);
-      if (whole! >= 0) ends[0] = Math.max(ends[0], added - rateBackWithin(whole!, range.most - value, seconds));
-      if (whole! <= 0) ends[1] = Math.min(ends[1], added + rateBackWithin(-whole!, value - range.least, seconds));
+      if (whole! >= 0)
+        ends[0] = Math.max(ends[0], added - rateBackWithin(whole!, range.most - value, seconds));
+      if (whole! <= 0)
+        ends[1] = Math.min(ends[1], added + rateBackWithin(-whole!, value - range.least, seconds));
     }
     // A ramp or a damped pace need not follow the cubic through its ends.
     const rates = paced !== null && !keyed ? null : arrivalRates(whole!, seconds, paced,
@@ -344,7 +384,8 @@ function boundOf(
     return ends[0] === -Infinity && ends[1] === Infinity ? [] : [{ body, freedom, ends }];
   });
   if (bounds.length === 0) return null;
-  return (body, freedom) => bounds.find((one) => one.body === body && one.freedom === freedom)?.ends ?? null;
+  return (body, freedom) => bounds.find((one) => one.body === body && one.freedom === freedom)?.ends ??
+    null;
 }
 
 /** A coordinate whose approach hands it back to a moving base at the target. */
@@ -365,9 +406,15 @@ function listOnward(
   const ending = plans.filter(({ body, freedom, until, meets }) =>
     freedom !== "root" && until === second && meets.at(-1)?.target === index &&
     second < schedule.seconds[staging.bodies[body]!.to]!);
-  if (ending.length === 0 || based.length === 0) return { success: true, value: [] };
+  if (ending.length === 0 || based.length === 0)
+    return { success: true, value: [] };
   const outgoing = readPose({
-    staging, passes, pieces: based, bodies: new Set(ending.map(({ body }) => body)), second, side: "right",
+    staging,
+    passes,
+    pieces: based,
+    bodies: new Set(ending.map(({ body }) => body)),
+    second,
+    side: "right",
   });
   if (!outgoing.success) return outgoing;
   return {

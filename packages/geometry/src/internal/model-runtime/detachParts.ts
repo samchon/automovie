@@ -22,7 +22,10 @@ export function detachParts<
   },
 >(
   value: Value,
-  frozen: ReturnType<typeof freezeDrawings> = freezeDrawings({ parts: value.parts, cells: value.cells }),
+  frozen: ReturnType<typeof freezeDrawings> = freezeDrawings({
+    parts: value.parts,
+    cells: value.cells,
+  }),
 ): Value {
   return copyPlainContent(value, frozen);
 }

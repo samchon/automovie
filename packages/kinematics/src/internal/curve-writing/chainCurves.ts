@@ -15,7 +15,10 @@ export function chainCurves(
   const first: IAutoMovieStagedCurve = curves[0]!;
   if (curves.length === 1) return first;
   const { kind, width } = first;
-  const pieces: number = curves.reduce((sum: number, { times }): number => sum + times.length - 1, 0);
+  const pieces: number = curves.reduce(
+    (sum: number, { times }): number => sum + times.length - 1,
+    0,
+  );
   const times: Float64Array = new Float64Array(pieces + 1);
   const coefficients: Float64Array = new Float64Array(4 * width * pieces);
   let piece: number = 0;
@@ -32,7 +35,11 @@ export function chainCurves(
       // Evaluate the preceding piece as written, after its own choice of sign.
       let dot = 0;
       for (let axis = 0; axis < width; ++axis) {
-        const end = Cubic.cubicValue(coefficients, at - 4 * (width - axis), duration);
+        const end = Cubic.cubicValue(
+          coefficients,
+          at - 4 * (width - axis),
+          duration,
+        );
         dot += coefficients[at + 4 * axis]! * end;
       }
       if (dot < 0)
@@ -40,7 +47,8 @@ export function chainCurves(
           coefficients[index] = -coefficients[index]!;
     }
     piece = next;
-    if (kind === "attitude") duration = curve.times.at(-1)! - curve.times.at(-2)!;
+    if (kind === "attitude")
+      duration = curve.times.at(-1)! - curve.times.at(-2)!;
   }
   return { kind, width, times, coefficients };
 }

@@ -52,10 +52,7 @@ export function alignHumanSkinJoints(
   const jointAxes: IHumanDerivedSkinRig["jointAxes"] = { ...rig.jointAxes };
   const restFrames: IHumanDerivedSkinRig["restFrames"] = { ...rig.restFrames };
   const places: Map<string, IHumanBone> = new Map(
-    humanoid.bones.map((bone): [string, IHumanBone] => [
-      bone.bone,
-      bone,
-    ]),
+    humanoid.bones.map((bone): [string, IHumanBone] => [bone.bone, bone]),
   );
   function frameOf(bone: string): IAutoMovieQuaternion {
     return R.inverse(bindings.get(bone)!.inverseBind).rotation;

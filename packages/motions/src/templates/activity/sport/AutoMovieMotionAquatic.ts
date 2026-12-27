@@ -122,7 +122,9 @@ export namespace AutoMovieMotionAquatic {
       const to = at("holds/end");
       const means: readonly IAutoMovieStagingValue[] = limbs.flatMap(
         ({ joints }: ITreadWater.ILimb) => joints.map(
-          ({ sign, curve, ...of }: ITreadWater.IJoint): IAutoMovieStagingValue =>
+          (
+            { sign, curve, ...of }: ITreadWater.IJoint,
+          ): IAutoMovieStagingValue =>
             ({ ...of, value: sign === 1 ? curve.mean : sum({ value: curve.mean, factor: sign }) }),
         ),
       );

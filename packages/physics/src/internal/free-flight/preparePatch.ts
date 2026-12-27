@@ -38,13 +38,19 @@ export function preparePatch(
         );
     }
   /** Square metres of an even pressure that carries as much as the ball does at a depth. */
-  const areaAt = (depth: number): number => (Math.PI * depth * (3 * radius - depth)) / 3;
+  const areaAt = (depth: number): number => (Math.PI *
+    depth *
+    (3 * radius -
+    depth)) /
+    3;
   // An even floor pushes back alike in every step, so the last answer mostly stands.
   let [known, wide]: [number, number] = [0, 0];
   return (press) => {
     if (press === known) return wide;
     known = press;
-    const end: number = knots.findIndex(([depth, pressure]) => pressure * areaAt(depth) >= press);
+    const end: number = knots.findIndex(
+      ([depth, pressure]) => pressure * areaAt(depth) >= press,
+    );
     wide = press > 0
       ? Math.min(radius, Math.sqrt(2 * radius * (end < 0 ? knots[knots.length - 1]![0] : depthIn(end, press))))
       : 0;
@@ -54,7 +60,11 @@ export function preparePatch(
   /** Metres at which the push gets to `press` in the straight part that ends at a knot. */
   function depthIn(end: number, press: number): number {
     const [[near, before], [far, after]] = [knots[end - 1]!, knots[end]!];
-    const middle: number = (Math.PI * (3 * radius * (near + far) - 2 * near * far)) / 6;
+    const middle: number = (Math.PI *
+      (3 * radius * (near +
+      far) -
+      2 * near * far)) /
+      6;
     const [share] = AutoMovieGeometryCurve.rootsCubicBernstein64([
       before * areaAt(near) - press,
       (2 * before * middle + after * areaAt(near)) / 3 - press,

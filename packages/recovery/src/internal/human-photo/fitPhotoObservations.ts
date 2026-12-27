@@ -18,10 +18,10 @@ import {
   type IPhotoFaceFit,
 } from "../../photo/fit";
 import type { IPhotoRegion } from "../../photo/runtime";
+import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
 import { admitPhotoPortraits } from "./admitPhotoPortraits";
 import { assemblePhotoParameters } from "./assemblePhotoParameters";
 import { measureRecoveryHumanPhoto } from "./measureRecoveryHumanPhoto";
-import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
 
 /**
  * Measure the marks and fit the head to the portraits.
@@ -61,10 +61,7 @@ export function fitPhotoObservations(
     const index: number = indices[i]!;
     const { face, marks } = views[index]!;
     if (!face) continue;
-    const scale = photoFaceScale(
-      marks,
-      measurement.anatomy.stature,
-    );
+    const scale = photoFaceScale(marks, measurement.anatomy.stature);
     const fit: IPhotoFaceFit = fitPhotoFace(
       head,
       face,

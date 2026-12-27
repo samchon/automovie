@@ -8,11 +8,14 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
 /** Intervals along the foot, including both ends. */
 const PLACES: number = 96;
 /** The sole uses a five-degree grid. Also visit each drawn toe direction between its samples. */
-const SOLE: readonly number[] = Array.from({ length: 36 }, (_, i) => 180 + 5 * i);
-const TOE: readonly number[] = [...SOLE, ...HUMAN_DIGIT_TURNS.filter((angle) => angle >= 180 && !SOLE.includes(angle))];
-/** A point this far under a line lies on it, in millimetres. */
-const ON: number = 1e-9;
-
+const SOLE: readonly number[] = Array.from(
+  { length: 36 },
+  (_, i) => 180 + 5 * i,
+);
+const TOE: readonly number[] = [
+  ...SOLE,
+  ...HUMAN_DIGIT_TURNS.filter((angle) => angle >= 180 && !SOLE.includes(angle)),
+];
 /**
  * Stand a skin on the ground, the level of zero.
  *
@@ -30,21 +33,38 @@ const ON: number = 1e-9;
 export function standHumanTube(
   tube: IHumanLimbTube, [start, end]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple], rest: "both" | "end",
 ): IHumanLimbTube {
-  const ahead: AutoMovieVector3Tuple = V.unit([end[0] - start[0], 0, end[2] - start[2]])!;
-  const from: AutoMovieVector3Tuple = rest === "both" ? V.scale(V.add(start, end), 1 / 2) : start;
-  const along = (point: AutoMovieVector3Tuple): number => V.dot(V.sub(point, from), ahead);
+  const ahead: AutoMovieVector3Tuple = V.unit([
+    end[0] - start[0],
+    0,
+    end[2] - start[2],
+  ])!;
+  const from: AutoMovieVector3Tuple = rest === "both"
+    ? V.scale(V.add(start, end), 1 / 2)
+    : start;
+  const along = (point: AutoMovieVector3Tuple): number => V.dot(
+    V.sub(point, from),
+    ahead,
+  );
   const { from: first, to: last } = tube.reach;
   const turns = rest === "both" ? SOLE : TOE;
-  const skin: readonly IPoint[] = Array.from({ length: (PLACES + 1) * turns.length }, (_, i) => {
-    const point = tube.at(first + (last - first) * Math.floor(i / turns.length) / PLACES, turns[i % turns.length]!);
-    return [along(point), point[1]];
-  });
+  const skin: readonly IPoint[] = Array.from(
+    { length: (PLACES + 1) * turns.length },
+    (_, i) => {
+      const point = tube.at(
+        first + (last - first) * Math.floor(i / turns.length) / PLACES,
+        turns[i % turns.length]!,
+      );
+      return [along(point), point[1]];
+    },
+  );
   const touching: ILine = touchFromBelow(skin);
   let line: { readonly level: number; readonly behind: number; readonly before: number } =
     { level: touching.level, behind: touching.slope, before: touching.slope };
   if (rest === "end") {
     const level: number = Math.min(0, touching.level);
-    const slopes = (side: 1 | -1): number[] => skin.filter(([way]) => side * way > ON).map(([way, height]) => (height - level) / way);
+    const slopes = (side: 1 | -1): number[] => skin.filter(([way]) => side * way > ON).map(
+      ([way, height]) => (height - level) / way,
+    );
     line = {
       level,
       behind: slopes(-1).reduce((most, one) => Math.max(most, one), 0),
@@ -57,8 +77,16 @@ export function standHumanTube(
     const way: number = along(point);
     return -(level + (way < 0 ? behind : before) * way);
   };
-  const move = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [point[0], point[1] + rise(point), point[2]];
-  const back = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [point[0], point[1] - rise(point), point[2]];
+  const move = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+    point[0],
+    point[1] + rise(point),
+    point[2],
+  ];
+  const back = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+    point[0],
+    point[1] - rise(point),
+    point[2],
+  ];
   return {
     ...tube,
     frame: (place) => {
@@ -72,6 +100,9 @@ export function standHumanTube(
   };
 }
 
+/** A point this far under a line lies on it, in millimetres. */
+const ON: number = 1e-9;
+
 /** A point of the skin: its way along the foot and its height. */
 type IPoint = readonly [way: number, height: number];
 
@@ -84,14 +115,20 @@ interface ILine {
 /** The line that touches points on both sides of the way of zero and has none under it. */
 function touchFromBelow(skin: readonly IPoint[]): ILine {
   const lowest = (side: 1 | -1): IPoint =>
-    skin.filter(([way]) => side * way > 0).reduce((least, one) => (one[1] < least[1] ? one : least));
+    skin.filter(([way]) => side * way > 0).reduce(
+      (least, one) => (one[1] < least[1] ? one : least),
+    );
   let [behind, before]: [IPoint, IPoint] = [lowest(-1), lowest(1)];
   // Each round takes the point farthest under the line, so the level falls until none is left.
   for (;;) {
     const slope: number = (before[1] - behind[1]) / (before[0] - behind[0]);
     const level: number = before[1] - slope * before[0];
-    const under = ([way, height]: IPoint): number => height - level - slope * way;
-    const next: IPoint = skin.reduce((least, one) => (under(one) < under(least) ? one : least));
+    const under = ([way, height]: IPoint): number => height -
+      level -
+      slope * way;
+    const next: IPoint = skin.reduce((least, one) => (under(one) < under(least)
+      ? one
+      : least));
     if (under(next) > -ON) return { level, slope };
     if (next[0] < 0) behind = next;
     else before = next;

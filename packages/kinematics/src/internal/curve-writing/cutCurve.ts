@@ -20,7 +20,10 @@ export function cutCurve(
   const curve: IAutoMovieStagedCurve =
     written.repeats === undefined
       ? written
-      : unrollCurve(written, { start: Math.min(start, end), end: Math.max(start, end) });
+      : unrollCurve(written, {
+          start: Math.min(start, end),
+          end: Math.max(start, end),
+        });
   const { times, width } = curve;
   const last: number = times.length - 1;
   if (start <= times[0]! && times[last]! <= end) return curve;
@@ -35,7 +38,10 @@ export function cutCurve(
       before ? "left" : "right",
       value,
     );
-    const [earlier, later]: readonly [number, number] = [Math.min(start, end), Math.max(start, end)];
+    const [earlier, later]: readonly [number, number] = [
+      Math.min(start, end),
+      Math.max(start, end),
+    ];
     return standCurve(curve.kind, value, {
       start: earlier > -Infinity ? earlier : later - 1,
       end: later < Infinity ? later : earlier,
@@ -66,8 +72,7 @@ export function cutCurve(
   const innerCount: number = Math.max(0, final - first);
   const outTimes: Float64Array = new Float64Array(innerCount + 2);
   outTimes[0] = from;
-  if (innerCount > 0)
-    outTimes.set(times.subarray(first + 1, final + 1), 1);
+  if (innerCount > 0) outTimes.set(times.subarray(first + 1, final + 1), 1);
   outTimes[innerCount + 1] = to;
   return {
     kind: curve.kind,

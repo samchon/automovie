@@ -73,7 +73,10 @@ function listStages(
 ): Pick<summarizeCpuProfile.ISummary, "stages" | "pose" | "corrections" | "clearances"> {
   const parents: Map<number, Profiler.ProfileNode> = new Map(
     nodes.flatMap((node: Profiler.ProfileNode) =>
-      (node.children ?? []).map((child: number): [number, Profiler.ProfileNode] => [child, node])),
+      (node.children ?? []).map(
+        (child: number): [number, Profiler.ProfileNode] => [child, node],
+      ),
+    ),
   );
   const stages: Map<string, summarizeCpuProfile.IStage> = new Map();
   // Map identity before taking the top sixty. A bundle may suffix a name with a number.
@@ -95,7 +98,10 @@ function listStages(
       yields.add(id);
     const name = functionName.replace(/\d+$/u, "");
     const folder = owners.get(name);
-    if (folder && locate(url, roots).file === `packages/kinematics/src/internal/${folder}/${name}.ts`)
+    if (
+      folder &&
+      locate(url, roots).file === `packages/kinematics/src/internal/${folder}/${name}.ts`
+    )
       paths.set(id, name);
   }
   const inPose = new Set<number>();
@@ -128,10 +134,17 @@ function listStages(
           if (belowKnot) inKnot.add(node.id);
           if (belowCheck) inCheck.add(node.id);
           break;
-        case "solveSecond": belowKnot = true; break;
-        case "checkMovement": belowCheck = true; break;
-        case "measureClearances": inClearance.add(node.id); break;
-        case undefined: break;
+        case "solveSecond":
+          belowKnot = true;
+          break;
+        case "checkMovement":
+          belowCheck = true;
+          break;
+        case "measureClearances":
+          inClearance.add(node.id);
+          break;
+        case undefined:
+          break;
       }
       const { functionName: name, url, lineNumber } = at.callFrame;
       const key: string = JSON.stringify([name, url, lineNumber]);
@@ -154,7 +167,9 @@ function listStages(
   };
   const solve = measure(inPose);
   const rates = measure(inRates);
-  const share = solve.us !== null && solve.us > 0 && rates.us !== null ? rates.us / solve.us : null;
+  const share = solve.us !== null && solve.us > 0 && rates.us !== null
+    ? rates.us / solve.us
+    : null;
   const longest = [...stages.values()]
     .map((stage: summarizeCpuProfile.IStage) => ({ stage, place: locate(stage.file, roots) }))
     .filter(({ place }): boolean => place.member.startsWith("packages/"))
@@ -165,8 +180,13 @@ function listStages(
     ): number => b.totalMs - a.totalMs)
     .slice(0, 60);
   return {
-    stages: longest, pose: { solve, rates, share },
-    corrections: { total: measure(inCorrection), knots: measure(inKnot), checks: measure(inCheck) },
+    stages: longest,
+    pose: { solve, rates, share },
+    corrections: {
+      total: measure(inCorrection),
+      knots: measure(inKnot),
+      checks: measure(inCheck),
+    },
     clearances: measure(inClearance),
   };
 }

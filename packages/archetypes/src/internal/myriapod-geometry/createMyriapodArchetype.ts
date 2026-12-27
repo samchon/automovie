@@ -70,7 +70,8 @@ export function createMyriapodArchetype(
   return AutoMovieArchetypeDetail.apply(model, {
     detail,
     drawings: Array.from({ length: made.segments }, (_, index) => ({
-      part: `body${index + 1}`, form,
+      part: `body${index + 1}`,
+      form,
     })),
   });
 }

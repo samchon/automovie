@@ -27,13 +27,15 @@ export function compareRows(
     if (row.outcome !== "measured")
       faults.push(`the newer version: ${row.outcome}`);
   for (const finding of new Set(head.flatMap(findingsOf)))
-    if (!known.has(finding)) faults.push(`only the newer version finds ${finding}`);
+    if (!known.has(finding))
+      faults.push(`only the newer version finds ${finding}`);
   const measured: IMotionRow[] = [...base, ...head].filter(
     (row: IMotionRow): boolean => row.outcome === "measured",
   );
   for (const row of measured)
     for (const field of ["inputHash", ...workload.required(row)])
-      if (!isPresent(row[field], field)) faults.push(`a measured row has no ${field}`);
+      if (!isPresent(row[field], field))
+        faults.push(`a measured row has no ${field}`);
   for (const name of new Set(measured.flatMap(Object.keys)))
     if (measured.some((row) => !Object.hasOwn(row, name)))
       faults.push(`a measured row has no ${name}`);
@@ -43,7 +45,10 @@ export function compareRows(
       1
     )
       faults.push(`${name} differs`);
-  if (workload.exact && measured.some((row) => !isDeepStrictEqual(row.findings, measured[0]!.findings)))
+  if (
+    workload.exact &&
+    measured.some((row) => !isDeepStrictEqual(row.findings, measured[0]!.findings))
+  )
     faults.push("ordered findings differ");
   const lacking: IMotionRow[] = base.filter(
     (row: IMotionRow): boolean => row.outcome !== "measured",
@@ -92,7 +97,9 @@ function findingsOf(row: IMotionRow): readonly string[] {
   return row.findings.map((finding: unknown): string => {
     if (typeof finding !== "object" || finding === null) return String(finding);
     const { path, expected } = finding as { path?: unknown; expected?: unknown };
-    return path === undefined ? JSON.stringify(finding) : `${String(path)}: ${String(expected)}`;
+    return path === undefined
+      ? JSON.stringify(finding)
+      : `${String(path)}: ${String(expected)}`;
   });
 }
 

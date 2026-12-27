@@ -18,7 +18,13 @@ export function strapForm(
   ...fittings: readonly IDetailForm.IPiece[]
 ): IDetailForm.Dress {
   const laid = (thick: number, long: number, wide: number) =>
-    AXES.map((axis) => axis === through ? thick : axis === run ? long : wide) as [number, number, number];
+    AXES.map((axis) =>
+      axis === through
+        ? thick
+        : axis === run
+          ? long
+          : wide,
+    ) as [number, number, number];
   return piecedForm(
     { dress: LEATHER, size: laid(0.6, 1, 1) },
     { dress: LEATHER, size: laid(1, 1, 0.2), at: laid(0, 0, 0.4) },

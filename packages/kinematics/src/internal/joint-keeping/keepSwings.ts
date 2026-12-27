@@ -10,9 +10,6 @@ import { ballOfSwing } from "../motion-measuring/ballOfSwing";
 import { keepSwing } from "./keepSwing";
 import { prescribedAt } from "./prescribedAt";
 
-/** Share past a border that counts as none, so that rounding asks for no rest. */
-const SLACK: number = 1e-6;
-
 /**
  * Keep the swing of each ball inside its border between the seconds at which it was solved.
  *
@@ -27,7 +24,10 @@ export function keepSwings(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   corrections: readonly IAutoMovieResolvedPieces[],
-  stopped: (body: number, curves: ReadonlyMap<number, IAutoMovieStagedCurve>) => void,
+  stopped: (
+    body: number,
+    curves: ReadonlyMap<number, IAutoMovieStagedCurve>,
+  ) => void,
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging } = timed;
   const { tolerance } = staging.staging;
@@ -39,13 +39,18 @@ export function keepSwings(
     const before: Map<number, IAutoMovieStagedCurve> = new Map();
     for (const [x, { motion }] of rig.coordinates.entries()) {
       const y: number = x + 1;
-      if (motion !== "swing-x" || (one.coordinates[x] === null && one.coordinates[y] === null)) continue;
+      if (
+        motion !== "swing-x" || (one.coordinates[x] === null && one.coordinates[y] === null)
+      )
+        continue;
       const curveOf = (number: number): IAutoMovieStagedCurve =>
         one.coordinates[number] ?? standCurve("scalar", [still[number]!], interval);
       const curves: readonly [IAutoMovieStagedCurve, IAutoMovieStagedCurve] = [curveOf(x), curveOf(y)];
       const [wishX, wishY] = [prescribedAt(timed, one.body, x, "wish"), prescribedAt(timed, one.body, y, "wish")];
       const [baseX, baseY] = [prescribedAt(timed, one.body, x, "base"), prescribedAt(timed, one.body, y, "base")];
-      const isCorrected = (second: number): boolean => corrections.some((other) =>
+      const isCorrected = (second: number): boolean => corrections.some((
+        other,
+      ) =>
         other.body === one.body && other.interval.start <= second && second <= other.interval.end &&
         (other.coordinates[x] !== null || other.coordinates[y] !== null));
       const kept: ReturnType<typeof keepSwing> = keepSwing(
@@ -69,3 +74,6 @@ export function keepSwings(
     return { ...one, coordinates };
   });
 }
+
+/** Share past a border that counts as none, so that rounding asks for no rest. */
+const SLACK: number = 1e-6;

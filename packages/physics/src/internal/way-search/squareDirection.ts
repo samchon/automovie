@@ -12,7 +12,11 @@ export function squareDirection(
   motion: Float64Array,
   axes: readonly Float64Array[],
 ): readonly [Float64Array, Float64Array] {
-  const speed: number = AutoMovieGeometryMath.hypot(motion[0]!, motion[1]!, motion[2]!);
+  const speed: number = AutoMovieGeometryMath.hypot(
+    motion[0]!,
+    motion[1]!,
+    motion[2]!,
+  );
   const along: Float64Array = speed === 0
     ? motion
     : motion.map((value) => value / speed);
@@ -36,7 +40,11 @@ export function squareDirection(
     const left: Float64Array = direction.map(
       (value, k) => value - part * to[k]!,
     );
-    const length: number = AutoMovieGeometryMath.hypot(left[0]!, left[1]!, left[2]!);
+    const length: number = AutoMovieGeometryMath.hypot(
+      left[0]!,
+      left[1]!,
+      left[2]!,
+    );
     return length <= ALONG * AutoMovieGeometryMath.hypot(direction[0]!, direction[1]!, direction[2]!)
       ? null
       : left.map((value) => value / length);

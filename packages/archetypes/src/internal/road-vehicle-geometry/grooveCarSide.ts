@@ -4,8 +4,6 @@ import { sum } from "../authored-measures/sum";
 import type { CarDimension } from "./CarDimension";
 import type { ICarLayout } from "./ICarLayout";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
-
 /**
  * The groove that guides a sliding door, in the wall behind its opening. It lies on the
  * belt line, over the wheel arch.
@@ -22,3 +20,5 @@ export function grooveCarSide(
     length: sum(l.d.sideDoorWidth, l.build.sliding.arm.length),
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

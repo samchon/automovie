@@ -1,10 +1,15 @@
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+} from "@automovie/interface";
 
-import { ZERO } from "../statement/ZERO";
-import { OPEN } from "../statement/OPEN";
-import { bounded } from "../statement/bounded";
-import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
+import { OPEN } from "../statement/OPEN";
+import { ZERO } from "../statement/ZERO";
+import { bounded } from "../statement/bounded";
 import { facing } from "../statement/facing";
 import { gone } from "../statement/gone";
 import { held } from "../statement/held";
@@ -20,22 +25,40 @@ import type { sized } from "./sized";
  * The way is counted in the axes that the body had as it stood, however the foot itself leans. All
  * parts of a foot go round one point, so its heel and its toes agree about where it stands.
  */
-export function foothold({ body, stood, part, goes: { x = 0, y = 0, z = 0, turn = 0, toes = 0, slope = 0 } = {}, about = "foot", hold, span }: foothold.IFoothold): AutoMovieMotionPassage.ICourse.IContact {
+export function foothold(
+  { body, stood, part, goes: { x = 0, y = 0, z = 0, turn = 0, toes = 0, slope = 0 } = {}, about = "foot", hold, span }: foothold.IFoothold,
+): AutoMovieMotionPassage.ICourse.IContact {
   const site = onPart(body, part);
   const side: AutoMovieBodySide = sideOfPart(part);
   const end = part.slice(side.length) as foothold.End;
   const siteUp: IAutoMovieFrameReference = facing(held(site, stood));
   const placed: IAutoMovieFrameReference = turn !== 0 || toes !== 0 || slope !== 0
     ? carried(siteUp, { body, stood, side, x, y, z, turn, toes, slope, about })
-    : x === 0 && y === 0 && z === 0 ? siteUp : gone(siteUp, { x, y, z }, onPart(body), stood);
+    : x === 0 && y === 0 && z === 0
+      ? siteUp
+      : gone(siteUp, { x, y, z }, onPart(body), stood);
   return { a: placed, b: site, hold: hold ?? HOLDS[end], ...span };
 }
 export namespace foothold {
   /** What a sole holds that is walked over: the heel strikes first and leaves first. */
-  export const WALKED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(5), turnZ: bounded(5) };
+  export const WALKED: IAutoMovieDirections = {
+    x: ZERO,
+    y: ZERO,
+    z: ZERO,
+    turnX: bounded(15),
+    turnY: bounded(5),
+    turnZ: bounded(5),
+  };
 
   /** What the pads of the toes hold while the foot stands up over them. */
-  export const TUCKED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: bounded(15), turnZ: bounded(15) };
+  export const TUCKED: IAutoMovieDirections = {
+    x: ZERO,
+    y: ZERO,
+    z: ZERO,
+    turnX: OPEN,
+    turnY: bounded(15),
+    turnZ: bounded(15),
+  };
 
   /** The parts of a foot that bear. */
   export type End = "Sole" | "Heel" | "ToePads";
@@ -86,30 +109,62 @@ function carried(
   } & Required<foothold.IGoes>,
 ): IAutoMovieFrameReference {
   const bodyUp: IAutoMovieFrameReference = held(onPart(body), stood);
-  const soleUp: IAutoMovieFrameReference = { type: "aligned", place: held(onPart(body, `${side}Sole`), stood), attitude: bodyUp };
+  const soleUp: IAutoMovieFrameReference = {
+    type: "aligned",
+    place: held(onPart(body, `${side}Sole`), stood),
+    attitude: bodyUp,
+  };
   const pivot: IAutoMovieFrameReference = about === "foot"
     ? soleUp
     : {
         type: "aligned",
-        place: { type: "between", members: [{ frame: held(onPart(body, "leftSole"), stood), weight: 1 }, { frame: held(onPart(body, "rightSole"), stood), weight: 1 }] },
+        place: {
+          type: "between",
+          members: [
+            { frame: held(onPart(body, "leftSole"), stood), weight: 1 },
+            { frame: held(onPart(body, "rightSole"), stood), weight: 1 },
+          ],
+        },
         attitude: bodyUp,
       };
-  const movedPivot: IAutoMovieFrameReference = shifted(pivot, { x, y, z }, turn === 0 ? undefined : leaning({ yaw: turn }));
-  const carriedSite: IAutoMovieFrameReference = { type: "carried", frame: siteUp, from: pivot, to: movedPivot };
+  const movedPivot: IAutoMovieFrameReference = shifted(
+    pivot,
+    { x, y, z },
+    turn === 0 ? undefined : leaning({ yaw: turn }),
+  );
+  const carriedSite: IAutoMovieFrameReference = {
+    type: "carried",
+    frame: siteUp,
+    from: pivot,
+    to: movedPivot,
+  };
   if (toes === 0 && slope === 0) return carriedSite;
   const carriedSole: IAutoMovieFrameReference = about === "foot"
     ? movedPivot
     : { type: "carried", frame: soleUp, from: pivot, to: movedPivot };
-  const turnedSole: IAutoMovieFrameReference = toes === 0 ? carriedSole : shifted(carriedSole, undefined, leaning({ yaw: toes }));
-  const slopedSole: IAutoMovieFrameReference = slope === 0 ? turnedSole : shifted(turnedSole, undefined, leaning({ pitch: slope }));
-  return { type: "carried", frame: carriedSite, from: carriedSole, to: slopedSole };
+  const turnedSole: IAutoMovieFrameReference = toes === 0
+    ? carriedSole
+    : shifted(carriedSole, undefined, leaning({ yaw: toes }));
+  const slopedSole: IAutoMovieFrameReference = slope === 0
+    ? turnedSole
+    : shifted(turnedSole, undefined, leaning({ pitch: slope }));
+  return {
+    type: "carried",
+    frame: carriedSite,
+    from: carriedSole,
+    to: slopedSole,
+  };
 }
 
 /** What the flesh of a sole gives when the whole of it is down. */
 const FLAT: IAutoMovieDirections = { ...foothold.WALKED, turnX: bounded(5) };
 
 /** Heel and toes hold the way of the foot between them, and one of them alone lets it turn a little. */
-const END: IAutoMovieDirections = { ...FLAT, turnY: bounded(12), turnZ: bounded(8) };
+const END: IAutoMovieDirections = {
+  ...FLAT,
+  turnY: bounded(12),
+  turnZ: bounded(8),
+};
 const HOLDS: Readonly<Record<foothold.End, IAutoMovieDirections>> = {
   Sole: FLAT,
 

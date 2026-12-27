@@ -26,18 +26,37 @@ export function coverDressing(
   const errors: IFinding[] = [];
   const contributors: Map<number, Set<string>> = new Map();
   const faces: string[] = [];
-  const binding = bindDressingFit(neutral, declared, placed, coverage, vertices, (triangle, layer): void => {
-    const names: Set<string> = contributors.get(triangle) ?? new Set<string>();
-    names.add(layer);
-    contributors.set(triangle, names);
-  }, solver);
+  const binding = bindDressingFit(
+    neutral,
+    declared,
+    placed,
+    coverage,
+    vertices,
+    (triangle, layer): void => {
+      const names: Set<string> = contributors.get(triangle) ?? new Set<string>();
+      names.add(layer);
+      contributors.set(triangle, names);
+    },
+    solver,
+  );
   if (!binding.success) errors.push(...binding.errors);
-  const buffers: Float32Array[] = binding.value.layers.map(({ positions }) => new Float32Array(positions.length));
-  const drawn: ReadonlyMap<string, Float32Array> = new Map(binding.value.layers.map(({ name }, i) => [name, buffers[i]!]));
+  const buffers: Float32Array[] = binding.value.layers.map(
+    ({ positions }) => new Float32Array(positions.length),
+  );
+  const drawn: ReadonlyMap<string, Float32Array> = new Map(
+    binding.value.layers.map(({ name }, i) => [name, buffers[i]!]),
+  );
   const { obstacles } = neutral;
   const update: UpdateDressing = binding.value.update;
-  const report: IAutoMovieGarmentStretchFit.IReport = update(neutral.positions, buffers, false,
-    obstacles?.length ? new Map(obstacles.map(({ id, mesh }) => [id, mesh.positions])) : undefined, faces);
+  const report: IAutoMovieGarmentStretchFit.IReport = update(
+    neutral.positions,
+    buffers,
+    false,
+    obstacles?.length
+      ? new Map(obstacles.map(({ id, mesh }) => [id, mesh.positions]))
+      : undefined,
+    faces,
+  );
   if (!report.success) {
     const reasons = [...report.findings ?? []];
     for (const [i, region] of report.regions.entries()) {
@@ -45,12 +64,21 @@ export function coverDressing(
       reasons.push(describeRegion(region));
       if (faces[i]) reasons.push(faces[i]!);
     }
-    errors.push(humanFinding("human.dressed", "uncertain", ["coverage"], "fully covered skin regions",
-      reasons.join(" ") || "The draw buffers do not preserve the admitted fit."));
+    errors.push(
+      humanFinding(
+        "human.dressed",
+        "uncertain",
+        ["coverage"],
+        "fully covered skin regions",
+        reasons.join(" ") || "The draw buffers do not preserve the admitted fit.",
+      ),
+    );
   }
   const value: coverDressing.IOutput = {
     report,
-    layers: !report.success ? placed : placed.map((layer): IAutoMovieModelProducts.ILayer => {
+    layers: !report.success ? placed : placed.map((
+      layer,
+    ): IAutoMovieModelProducts.ILayer => {
       const draw: Float32Array | undefined = drawn.get(layer.id);
       return draw ? {
         ...layer, surface: {
@@ -59,10 +87,14 @@ export function coverDressing(
         },
       } : layer;
     }),
-    coverage: Array.from(contributors, ([triangle, names]): IAutoMovieModelProducts.ICoverage =>
+    coverage: Array.from(contributors, (
+      [triangle, names],
+    ): IAutoMovieModelProducts.ICoverage =>
       ({ mesh: "body.0", triangle, layers: [...names] })),
   };
-  return errors.length ? { success: false, value, errors } : { success: true, value };
+  return errors.length
+    ? { success: false, value, errors }
+    : { success: true, value };
 }
 
 /** Keep the original metre values for comparing the drawing with the placed layers. */
@@ -73,7 +105,9 @@ function describeRegion(
   const area = `${name}: uncovered ${uncovered}, unresolved ${unresolved} square metres. Required ${required} square metres.`;
   if (!bare) return area;
   const { at: { x, y, z }, gap } = bare;
-  const cloth = gap === null ? "no nearby cloth along the normal" : `signed cloth gap ${gap} m`;
+  const cloth = gap === null
+    ? "no nearby cloth along the normal"
+    : `signed cloth gap ${gap} m`;
   return `${area} Largest uncovered face at (${x}, ${y}, ${z}) m, ${cloth}.`;
 }
 

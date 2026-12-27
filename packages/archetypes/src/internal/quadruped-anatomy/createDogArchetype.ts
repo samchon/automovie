@@ -21,9 +21,10 @@ export function createDogArchetype(
       ...DOG_SPECIES.cohorts[key],
       key,
       ears: true,
-      fragments: ({ body, scale }) => body.head.ears !== undefined
-        ? []
-        : [declareDogEars(key, scale, body.colors.coat)],
+      fragments: ({ body, scale }) =>
+        body.head.ears !== undefined
+          ? []
+          : [declareDogEars(key, scale, body.colors.coat)],
     })),
   });
 }

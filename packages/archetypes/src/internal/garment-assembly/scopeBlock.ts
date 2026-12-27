@@ -1,7 +1,7 @@
 import type {
   IAutoMovieGarmentDeclaration as D,
-  IAutoMovieGarmentSite as Site,
   IAutoMovieGarmentSpan,
+  IAutoMovieGarmentSite as Site,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
@@ -20,38 +20,77 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
   const site = reference(part.sites);
   const openings = new Set<string>(part.overlays?.map((overlay) => overlay.id));
   for (const panel of part.pieces ?? [])
-    for (const edge of [...panel.runs, ...(panel.openings ?? []).flatMap((hole) => hole.legs)])
+    for (
+      const edge of
+      [...panel.runs, ...(panel.openings ?? []).flatMap((
+      hole,
+    ) => hole.legs)]
+    )
       if (edge.opening !== undefined) openings.add(edge.opening);
   const opening = (key: string): string => openings.has(key) ? local(key) : key;
-  const amount = (value: D.Amount): D.Amount => typeof value === "string" ? figure(value) : value;
+  const amount = (value: D.Amount): D.Amount => typeof value === "string"
+    ? figure(value)
+    : value;
   const when = (value?: D.IPresence): D.IPresence | undefined =>
     value && { ...value, figure: figure(value.figure) };
-  const name = (panel: string, key: string): string => piece(panel) === panel ? key : local(key);
+  const name = (panel: string, key: string): string => piece(panel) === panel
+    ? key
+    : local(key);
   const coord = (value: D.Coordinate, panel: string): D.Coordinate =>
     typeof value === "number" ? value : {
       ...value,
-      plus: value.plus && Object.fromEntries(Object.entries(value.plus).map(([key, n]) => [figure(key), n])),
+      plus: value.plus && Object.fromEntries(Object.entries(value.plus).map((
+        [key, n],
+      ) => [figure(key), n])),
       of: value.of?.map((m) => m.measure === "heading"
         ? { ...m, at: name(panel, m.at) }
         : { ...m, from: point(m.from, panel), to: point(m.to, panel) }),
     };
   const point = (value: D.Point, panel: string): D.Point =>
-    typeof value === "string" ? name(panel, value) : { x: coord(value.x, panel), y: coord(value.y, panel) };
+    typeof value === "string"
+      ? name(panel, value)
+      : { x: coord(value.x, panel), y: coord(value.y, panel) };
   const span = (s: IAutoMovieGarmentSpan): IAutoMovieGarmentSpan =>
-    ({ ...s, panel: piece(s.panel), edge: name(s.panel, s.edge), when: when(s.when) });
+    ({
+      ...s,
+      panel: piece(s.panel),
+      edge: name(s.panel, s.edge),
+      when: when(s.when),
+    });
   const run = (r: D.IRunName): D.IRunName =>
     ({ piece: piece(r.piece), run: name(r.piece, r.run), when: when(r.when) });
-  const port = (p: G.IPort): G.IPort => ({ spans: p.spans.map(span), runs: p.runs.map(run) });
-  const line = <T extends { readonly piece: string; readonly points: readonly D.Point[] }>(l: T): T =>
-    ({ ...l, piece: piece(l.piece), points: l.points.map((p) => point(p, l.piece)) });
+  const port = (p: G.IPort): G.IPort => ({
+    spans: p.spans.map(span),
+    runs: p.runs.map(run),
+  });
+  const line = <T extends { readonly piece: string; readonly points: readonly D.Point[] }>(
+    l: T,
+  ): T =>
+    ({
+      ...l,
+      piece: piece(l.piece),
+      points: l.points.map((p) => point(p, l.piece)),
+    });
   const at = (where: Site.ILine | Site.IRun): Site.ILine | Site.IRun =>
-    where.type === "line" ? line(where) : { ...where, piece: piece(where.piece), run: name(where.piece, where.run) };
-  const edge = (where: Site.IStop["at"]): Site.IStop["at"] => where.type !== "mark" ? at(where) : {
-    ...where, piece: piece(where.piece), point: point(where.point, where.piece), toward: point(where.toward, where.piece),
-  };
+    where.type === "line"
+      ? line(where)
+      : {
+          ...where,
+          piece: piece(where.piece),
+          run: name(where.piece, where.run),
+        };
+  const edge = (where: Site.IStop["at"]): Site.IStop["at"] => where.type !== "mark"
+    ? at(where)
+    : {
+        ...where,
+        piece: piece(where.piece),
+        point: point(where.point, where.piece),
+        toward: point(where.toward, where.piece),
+      };
   const station = (s: D.IClosureSite): D.IClosureSite =>
     ({ panel: piece(s.panel), point: point(s.point, s.panel) });
-  const inherited: G.IBlock["ports"] = ports ?? ("ports" in part ? (part as G.IBlock).ports : {});
+  const inherited: G.IBlock["ports"] = ports ??
+    ("ports" in part ? (part as G.IBlock).ports : {});
   return {
     ports: Object.fromEntries(Object.entries(inherited).map(([key, p]) => [key, port(p)])),
     figures: part.figures?.map((f) => ({ id: local(f.id), value: scopeFormula(f.value, figure) })),
@@ -73,22 +112,33 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
       const xy = (v: D.Point): D.Point => point(v, p.id);
       const c = (v: D.Coordinate): D.Coordinate => coord(v, p.id);
       const optional = (v?: D.Coordinate): D.Coordinate | undefined => v === undefined ? undefined : c(v);
-      const pair = (v: readonly [D.Point, D.Point]): readonly [D.Point, D.Point] => [xy(v[0]), xy(v[1])];
+      const pair = (
+        v: readonly [D.Point, D.Point],
+      ): readonly [D.Point, D.Point] => [xy(v[0]), xy(v[1])];
       const bend = (b: D.Bend): D.Bend => typeof b === "string" || "x" in b ? xy(b)
         : "middle" in b ? { middle: xy(b.middle) } : pair(b);
       const curve = (v: D.ICurve): D.ICurve => ({ from: xy(v.from), to: xy(v.to), bend: bend(v.bend) });
       const construction = (v: D.Construction): D.Construction => {
         const base = { id: local(v.id), when: when(v.when) };
         switch (v.type) {
-          case "point": return { ...v, ...base, x: c(v.x), y: c(v.y) };
-          case "shift": return { ...v, ...base, from: xy(v.from), length: c(v.length), degrees: c(v.degrees) };
-          case "toward": return { ...v, ...base, from: xy(v.from), to: xy(v.to), length: optional(v.length), fraction: optional(v.fraction) };
-          case "rotate": return { ...v, ...base, point: xy(v.point), about: xy(v.about), degrees: c(v.degrees) };
-          case "meet": return { ...v, ...base, a: pair(v.a), b: pair(v.b) };
-          case "clamp": return { ...v, ...base, point: xy(v.point), minimum: optional(v.minimum), maximum: optional(v.maximum) };
-          case "tangent": return { ...v, ...base, from: xy(v.from), to: xy(v.to), start: optional(v.start), end: optional(v.end) };
-          case "cross": return { ...v, ...base, curve: curve(v.curve), x: optional(v.x), y: optional(v.y) };
-          case "along": return { ...v, ...base, curve: curve(v.curve), length: optional(v.length), fraction: optional(v.fraction) };
+          case "point":
+            return { ...v, ...base, x: c(v.x), y: c(v.y) };
+          case "shift":
+            return { ...v, ...base, from: xy(v.from), length: c(v.length), degrees: c(v.degrees) };
+          case "toward":
+            return { ...v, ...base, from: xy(v.from), to: xy(v.to), length: optional(v.length), fraction: optional(v.fraction) };
+          case "rotate":
+            return { ...v, ...base, point: xy(v.point), about: xy(v.about), degrees: c(v.degrees) };
+          case "meet":
+            return { ...v, ...base, a: pair(v.a), b: pair(v.b) };
+          case "clamp":
+            return { ...v, ...base, point: xy(v.point), minimum: optional(v.minimum), maximum: optional(v.maximum) };
+          case "tangent":
+            return { ...v, ...base, from: xy(v.from), to: xy(v.to), start: optional(v.start), end: optional(v.end) };
+          case "cross":
+            return { ...v, ...base, curve: curve(v.curve), x: optional(v.x), y: optional(v.y) };
+          case "along":
+            return { ...v, ...base, curve: curve(v.curve), length: optional(v.length), fraction: optional(v.fraction) };
         }
       };
       const leg = (v: D.ILeg): D.ILeg =>
@@ -140,12 +190,15 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
     sites: part.sites?.map((s): Site => {
       const base = { id: local(s.id), when: when(s.when) };
       switch (s.type) {
-        case "ledge": return {
+        case "ledge":
+          return {
           ...s, ...base, at: edge(s.at),
           stops: s.stops?.map((stop) => ({ closure: closure(stop.closure), at: edge(stop.at) })),
         };
-        case "surface": return { ...s, ...base, at: line(s.at) };
-        case "socket": return {
+        case "surface":
+          return { ...s, ...base, at: line(s.at) };
+        case "socket":
+          return {
           ...s, ...base, depth: coord(s.depth, s.at.type === "opening" ? "" : s.at.piece),
           at: s.at.type === "opening" ? { type: "opening", opening: opening(s.at.opening) } : at(s.at),
         };

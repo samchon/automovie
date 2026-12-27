@@ -60,7 +60,10 @@ export function coverHumanScalp(
         const share: number = (part + 0.5) / parts * taken / length;
         for (let axis: number = 0; axis < 3; ++axis)
           place[axis] = positions[3 * from + axis]! +
-            share * (positions[3 * to + axis]! - positions[3 * from + axis]!) - centre[axis]!;
+            share * (positions[3 * to +
+              axis]! -
+              positions[3 * from +
+              axis]!) - centre[axis]!;
         // Straight under the hair, as far out as its root.
         const down: number = far / (AutoMovieGeometryMath.hypot(...place) || 1);
         for (let axis: number = 0; axis < 3; ++axis)
@@ -82,7 +85,11 @@ export function coverHumanScalp(
       );
       if (cell === undefined) continue;
       for (let at: number = 0; at < cell.length; at += 4) {
-        const [dx, dy, dz]: [number, number, number] = [cell[at]! - x, cell[at + 1]! - y, cell[at + 2]! - z];
+        const [dx, dy, dz]: [number, number, number] = [
+          cell[at]! - x,
+          cell[at + 1]! - y,
+          cell[at + 2]! - z,
+        ];
         const left: number = 1 - (dx * dx + dy * dy + dz * dz) / (NEAR * NEAR);
         if (left > 0) sum += cell[at + 3]! * left * left;
       }

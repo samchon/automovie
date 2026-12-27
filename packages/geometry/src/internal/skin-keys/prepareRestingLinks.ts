@@ -25,7 +25,9 @@ export function prepareRestingLinks(
   );
   if (first === undefined) return () => true;
   const seen = prepareRelative(bone(rest[first]!));
-  const own: readonly IAutoMovieRigidTransform[] = others.map((index) => seen(bone(rest[index]!)));
+  const own: readonly IAutoMovieRigidTransform[] = others.map((index) =>
+    seen(bone(rest[index]!)),
+  );
   return (posed) => {
     const read = prepareRelative(bone(posed[first]!));
     return others.every((index, k) => {
@@ -41,7 +43,9 @@ export function prepareRestingLinks(
 
 /** Two quaternions of opposite sign are one turn. */
 function isSameTurn(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean {
-  const sign: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0 ? -1 : 1;
+  const sign: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0
+    ? -1
+    : 1;
   return Math.abs(a.x - sign * b.x) <= ROUNDING &&
     Math.abs(a.y - sign * b.y) <= ROUNDING &&
     Math.abs(a.z - sign * b.z) <= ROUNDING &&

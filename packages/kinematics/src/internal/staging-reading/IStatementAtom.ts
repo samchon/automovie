@@ -1,4 +1,5 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+
 import type { StatementField } from "./StatementField";
 
 /** One field of a statement that the walk over the table has reached. */

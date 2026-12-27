@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PEN_COLORS } from "../../../internal/handheld-accessories/PEN_COLORS";
+import { PEN_DRESS } from "../../../internal/handheld-accessories/PEN_DRESS";
 import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { PEN_DRESS } from "../../../internal/handheld-accessories/PEN_DRESS";
 import { createPenArchetype } from "../../../internal/handheld-accessories/createPenArchetype";
 import { drawPen } from "../../../internal/handheld-accessories/drawPen";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -39,7 +39,8 @@ export namespace AutoMovieArchetypePen {
   > {
     const { detail, ...pen } = params;
     return dressModel(createPenArchetype(pen, seed), detail, PEN_DRESS, () =>
-      drawPen(pen.clickButton !== undefined));
+      drawPen(pen.clickButton !== undefined),
+    );
   }
 
   /**
@@ -87,7 +88,10 @@ export namespace AutoMovieArchetypePen {
 
   /** Measurements for one physical specimen; an authored point fills its own. */
   export interface IParams
-    extends Record<Dimension, number>, Partial<IPoint>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Record<Dimension, number>,
+      Partial<IPoint>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

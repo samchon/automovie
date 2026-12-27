@@ -31,7 +31,10 @@ export function straightLine(
 ): IAutoMovieStagingResult<IStraightLine> {
   const { add, addScaled, dot, length, scale, subtract } = AutoMovieGeometryVector3;
   const { passes, staging } = timed;
-  const start: number = movers.reduce((least, one) => Math.min(least, one.start), second);
+  const start: number = movers.reduce(
+    (least, one) => Math.min(least, one.start),
+    second,
+  );
   const seconds: number = second - start;
   const from: ReturnType<typeof seeFrame> = seeFrame(
     timed,
@@ -63,7 +66,10 @@ export function straightLine(
     {
       peak,
       meets: share === null
-        ? { type: "product", product: Math.min(Math.max(product, 0), MOST_PRODUCT) }
+        ? {
+            type: "product",
+            product: Math.min(Math.max(product, 0), MOST_PRODUCT),
+          }
         : { type: "share", share },
     },
   );
@@ -93,7 +99,9 @@ export function straightLine(
   );
   const transverse = (way: IAutoMovieVector3): IAutoMovieVector3 =>
     hasWay ? addScaled(way, chord, -dot(way, chord) / square) : way;
-  const across = (place: IAutoMovieVector3): IAutoMovieVector3 => transverse(subtract(place, first.place));
+  const across = (place: IAutoMovieVector3): IAutoMovieVector3 => transverse(
+    subtract(place, first.place),
+  );
 
   return {
     success: true,

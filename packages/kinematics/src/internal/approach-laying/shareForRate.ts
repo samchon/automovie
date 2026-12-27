@@ -13,7 +13,11 @@ import { stepProduct } from "./stepProduct";
  * @param rate The rate over the mean one of the movement.
  * @param least The least share that it may take.
  */
-export function shareForRate(step: IUnitStep, rate: number, least: number = step.low): number {
+export function shareForRate(
+  step: IUnitStep,
+  rate: number,
+  least: number = step.low,
+): number {
   // A complete step ends at rest. Its last cubic can round the derivative to either side of zero,
   // which is not an interior root to search for. A rate against the way goes on from there without
   // a jump, so one that a solve leaves a little below zero is met as rest is.

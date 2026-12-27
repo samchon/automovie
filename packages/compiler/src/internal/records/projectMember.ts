@@ -33,9 +33,16 @@ export function projectMember(
     };
   }
   /** A value that was read. It is encoded only when an edit or an archive asks what it was. */
-  function valueOf(path: IInputEdge["path"], field: IField | undefined, item: unknown): IInputEdge {
+  function valueOf(
+    path: IInputEdge["path"],
+    field: IField | undefined,
+    item: unknown,
+  ): IInputEdge {
     let digest: string | undefined;
-    let origin: { readonly field: IField | undefined; readonly item: unknown } | undefined = { field, item };
+    let origin: { readonly field: IField | undefined; readonly item: unknown } | undefined = {
+      field,
+      item,
+    };
     return {
       type: "input",
       collection,

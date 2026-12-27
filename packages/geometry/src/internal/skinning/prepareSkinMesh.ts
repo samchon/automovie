@@ -12,7 +12,10 @@ export function prepareSkinMesh(
   posed: readonly IAutoMovieResolvedBone[],
   morphWeights?: readonly (number | undefined)[],
 ) => number[] {
-  const into: ReturnType<typeof prepareSkinMeshInto> = prepareSkinMeshInto(mesh, rest);
+  const into: ReturnType<typeof prepareSkinMeshInto> = prepareSkinMeshInto(
+    mesh,
+    rest,
+  );
   const scratch: Float64Array = new Float64Array(mesh.positions.length);
   return (
     posed: readonly IAutoMovieResolvedBone[],

@@ -32,9 +32,12 @@ export function listStagedLosses(
     if (loss) lose(...loss);
   }
   for (const { id, type } of rig.rig.loose ?? [])
-    if (type !== "joints") lose("animation", ["part", id], "The points of a loose part move one by one.");
+    if (type !== "joints")
+      lose("animation", ["part", id], "The points of a loose part move one by one.");
   const pressed: ReadonlySet<string> = new Set(
-    (rig.rig.materials ?? []).flatMap(({ id, pressed: gives }): readonly string[] => gives ? [id] : []),
+    (rig.rig.materials ?? []).flatMap(
+      ({ id, pressed: gives }): readonly string[] => gives ? [id] : [],
+    ),
   );
   const shown: ReadonlySet<string> = new Set(parts.map(({ id }): string => id));
   for (const { solids } of rig.rig.links)
@@ -60,7 +63,11 @@ export function listStagedLosses(
     );
   }
 
-  function lose(feature: AutoMovieExportFeature, path: readonly string[], reason: string): void {
+  function lose(
+    feature: AutoMovieExportFeature,
+    path: readonly string[],
+    reason: string,
+  ): void {
     losses.set(JSON.stringify(path), {
       source: [...source, ...path],
       feature,
@@ -80,11 +87,23 @@ function lossOf(
     case "scale":
       return null;
     case "material":
-      return ["material", ["material", to.material, to.property], "The number of the material changes with the motion."];
+      return [
+        "material",
+        ["material", to.material, to.property],
+        "The number of the material changes with the motion.",
+      ];
     case "light":
-      return ["light", ["light", to.light, to.property], "The number of the light changes with the motion."];
+      return [
+        "light",
+        ["light", to.light, to.property],
+        "The number of the light changes with the motion.",
+      ];
     case "fill":
     case "stream":
-      return ["animation", ["part", to.part, to.type], "The contents change their form with the motion."];
+      return [
+        "animation",
+        ["part", to.part, to.type],
+        "The contents change their form with the motion.",
+      ];
   }
 }

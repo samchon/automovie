@@ -77,7 +77,9 @@ export function trackEdge(
   );
 
   let apart: number = 0;
-  const bodies: readonly number[] = ends.flatMap((end) => bodiesRead(staging, end));
+  const bodies: readonly number[] = ends.flatMap((end) =>
+    bodiesRead(staging, end),
+  );
   const move: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
     bends: lateBends(bendsOf(staging, pieces, bodies), ends),

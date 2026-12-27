@@ -11,8 +11,24 @@ export function sameLoftFeature(
   { positions, triangles }: Pick<ILoftSolid, "positions" | "triangles">, k: number, nearest: number,
   x: number, y: number, z: number, s: number, t: number, u: number, v: number,
 ): boolean {
-  const a: number = s === 0 ? (t === 0 ? 0 : t === 1 ? 2 : -1) : s === 1 && t === 0 ? 1 : -1;
-  const b: number = u === 0 ? (v === 0 ? 0 : v === 1 ? 2 : -1) : u === 1 && v === 0 ? 1 : -1;
+  const a: number = s === 0
+    ? t === 0
+      ? 0
+      : t === 1
+        ? 2
+        : -1
+    : s === 1 && t === 0
+      ? 1
+      : -1;
+  const b: number = u === 0
+    ? v === 0
+      ? 0
+      : v === 1
+        ? 2
+        : -1
+    : u === 1 && v === 0
+      ? 1
+      : -1;
   if (a < 0 || b < 0) {
     // A zero share suggests a common segment. Its projection must lie
     // between the endpoints and behind both opposite corners.
@@ -38,7 +54,8 @@ export function sameLoftFeature(
     const interior: boolean = pu > error && pu < uu - error;
     if (!interior) return false;
     for (let face: number = 0; face < 2; ++face) {
-      const o: number = 3 * triangles[face === 0 ? 3 * k + c : 3 * nearest + d]!;
+      const o: number = 3 *
+        triangles[face === 0 ? 3 * k + c : 3 * nearest + d]!;
       const vx: number = positions[o]! - ax;
       const vy: number = positions[o + 1]! - ay;
       const vz: number = positions[o + 2]! - az;
@@ -47,7 +64,8 @@ export function sameLoftFeature(
       const total: number = scale + vx * vx + vy * vy + vz * vz;
       // Cauchy-Schwarz bounds each dot and its absolute term sum by total.
       // Allow 16 eps per dot and 64 for the difference of the two products.
-      const bound: number = 64 * Number.EPSILON * total * total + 64 * Number.MIN_VALUE;
+      const bound: number = 64 * Number.EPSILON * total * total +
+        64 * Number.MIN_VALUE;
       if (pv * uu - pu * uv < -bound) continue;
       return false;
     }
@@ -72,13 +90,22 @@ export function sameLoftFeature(
       const uz: number = positions[3 * id + 2]! - az;
       // A displacement normal to a flat fan can have an exact zero
       // along every edge. A rounded product alone cannot prove this.
-      if ((px === 0 || ux === 0) && (py === 0 || uy === 0) && (pz === 0 || uz === 0))
+      if (
+        (px === 0 ||
+        ux === 0) &&
+        (py === 0 ||
+        uy === 0) &&
+        (pz === 0 ||
+        uz === 0)
+      )
         continue;
       const dx: number = px * ux;
       const dy: number = py * uy;
       const dz: number = pz * uz;
       // Each term includes two subtractions, a product and up to two sums.
-      const error: number = 8 * Number.EPSILON * (Math.abs(dx) + Math.abs(dy) + Math.abs(dz))
+      const error: number = 8 * Number.EPSILON * (Math.abs(dx) +
+        Math.abs(dy) +
+        Math.abs(dz))
         + 8 * Number.MIN_VALUE;
       if (dx + dy + dz < -error) continue;
       return false;

@@ -24,7 +24,9 @@ import { layStated } from "./layStated";
  * without it. Only roots without any place leave no movement.
  */
 export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
-  const { stated, added }: Pick<IMovement, "stated" | "added"> = layStated(timed);
+  const { stated, added }: Pick<IMovement, "stated" | "added"> = layStated(
+    timed,
+  );
   const whole: readonly IAutoMovieResolvedPieces[] = overlayAdded(
     stated,
     added,
@@ -40,12 +42,10 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   if (!carried.success) return carried;
   const rolled = valueOrBefore<
     Pick<IMadeMovement.IRolled, "pieces" | "findings">
-  >(
-    timed.passes,
-    [],
-    layRolling(timed, carried.value.pieces, timed.rolling),
-    { pieces: carried.value.pieces, findings: [] },
-  );
+  >(timed.passes, [], layRolling(timed, carried.value.pieces, timed.rolling), {
+    pieces: carried.value.pieces,
+    findings: [],
+  });
   return {
     success: true,
     value: {

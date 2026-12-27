@@ -21,7 +21,9 @@ export function humanMeasureInput(
   const row: IHumanMeasure = HUMAN_MEASURES[name];
   switch (row.type) {
     case "joint": {
-      const places: ReturnType<typeof humanMeasurePlaces> = humanMeasurePlaces(row);
+      const places: ReturnType<typeof humanMeasurePlaces> = humanMeasurePlaces(
+        row,
+      );
       const stations: IStation[] = [];
       const observations = member.child("observations");
       for (let i: number = 0; observations; ++i) {
@@ -62,17 +64,30 @@ export function humanMeasureInput(
       const read = (side: "left" | "right"): number | undefined => row.part === "hands"
         ? extremities?.child("hands")?.child(side)?.child(row.field)?.value
         : extremities?.child("feet")?.child(side)?.child(row.field)?.value;
-      return { type: "pair", name: name as HumanMeasureOf<"pair">, left: read("left"), right: read("right") };
+      return {
+        type: "pair",
+        name: name as HumanMeasureOf<"pair">,
+        left: read("left"),
+        right: read("right"),
+      };
     }
     case "tape": {
       const body = member.child("parameters")!.child("body")!.child("anatomy")!;
       const value: number | undefined = body.child(row.field)?.value;
       const tape: HumanMeasureOf<"tape"> = name as HumanMeasureOf<"tape">;
-      const prior = value === undefined ? member.field("prior")?.value : undefined;
+      const prior = value === undefined
+        ? member.field("prior")?.value
+        : undefined;
       // An estimate rests on every stated dimension, a stated one on itself.
       return prior === undefined
         ? { type: "tape", name: tape, anatomy: { [row.field]: value } }
-        : { type: "tape", name: tape, prior, massKg: member.field("massKg")?.value, anatomy: body.value };
+        : {
+            type: "tape",
+            name: tape,
+            prior,
+            massKg: member.field("massKg")?.value,
+            anatomy: body.value,
+          };
     }
   }
 }

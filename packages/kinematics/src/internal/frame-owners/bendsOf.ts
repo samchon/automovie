@@ -30,7 +30,10 @@ export function bendsOf(
   const bends: number[] = [];
   for (const { body, interval, place, attitude, coordinates, parted } of pieces) {
     if (!bodies.has(body)) continue;
-    const from: number = Math.max(interval.start, window?.start ?? interval.start);
+    const from: number = Math.max(
+      interval.start,
+      window?.start ?? interval.start,
+    );
     const to: number = Math.min(interval.end, window?.end ?? interval.end);
     if (to < from) continue;
     if (from === interval.start) bends.push(from);

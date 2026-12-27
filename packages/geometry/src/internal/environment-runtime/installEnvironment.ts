@@ -11,12 +11,12 @@ import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentReader,
   IAutoMovieEnvironmentWalkable,
+  IAutoMovieGeometryError,
+  IAutoMovieJointClearance,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
-  IAutoMovieJointClearance,
   IAutoMoviePassageObstacle,
   IAutoMovieResult,
-  IAutoMovieGeometryError,
   IAutoMovieRouteError,
   IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
@@ -102,52 +102,51 @@ export function installEnvironment(
       }
     },
   });
-  const place = registry.register<IAsked, IPlace, AutoMovieEnvironmentFindingKind, IPlace | null>({
-    name: "environment.place",
-    key: ({ key }) => key,
-    opaque: true,
-    equals: (before, after) => before.state === after.state,
-    execute(context, key) {
-      const laid = layout(context, key);
-      if (laid.value === null) return unanswered(laid);
-      const value: IPlace = { state: laid.value, within: collisionIndex(laid.value.collisions) };
-      return laid.success ? { ...laid, value } : { ...laid, value };
+  const place = registry.register<IAsked, IPlace, AutoMovieEnvironmentFindingKind, IPlace | null>(
+    {
+      name: "environment.place",
+      key: ({ key }) => key,
+      opaque: true,
+      equals: (before, after) => before.state === after.state,
+      execute(context, key) {
+        const laid = layout(context, key);
+        if (laid.value === null) return unanswered(laid);
+        const value: IPlace = {
+          state: laid.value,
+          within: collisionIndex(laid.value.collisions),
+        };
+        return laid.success ? { ...laid, value } : { ...laid, value };
+      },
     },
-  });
+  );
   const navigation = registry.register<Pick<IEnvironmentState, "patches" | "portals"> &
     { spaceId: string; agent: IAutoMovieEnvironmentWalkable.IAgent }, IAutoMovieEnvironmentWalkable,
-    AutoMovieEnvironmentFindingKind, IAutoMovieEnvironmentWalkable | null>(
-    {
-      name: "environment.walkable",
-      execute(_, { input }) {
-        return environmentAttempt("environment.walkable", (tell) =>
-          walkableRegions(input, input.spaceId, input.agent, tell),
-        );
-      },
+    AutoMovieEnvironmentFindingKind, IAutoMovieEnvironmentWalkable | null>({
+    name: "environment.walkable",
+    execute(_, { input }) {
+      return environmentAttempt("environment.walkable", (tell) =>
+        walkableRegions(input, input.spaceId, input.agent, tell),
+      );
     },
-  );
+  });
   const report = registry.register<Parameters<typeof environmentReport>[0], IAutoMovieSetPieceSupport[],
-    AutoMovieEnvironmentFindingKind, IAutoMovieSetPieceSupport[] | null>(
-    {
-      name: "environment.supportReport",
-      execute(_, { input }) {
-        return environmentAttempt("environment.supportReport", (tell) =>
-          environmentReport(input, tell),
-        );
-      },
+    AutoMovieEnvironmentFindingKind, IAutoMovieSetPieceSupport[] | null>({
+    name: "environment.supportReport",
+    execute(_, { input }) {
+      return environmentAttempt("environment.supportReport", (tell) =>
+        environmentReport(input, tell),
+      );
     },
-  );
+  });
   const sweeps = registry.register<IEnvironmentState.ISweeps, IAutoMovieJointClearance[],
-    AutoMovieEnvironmentFindingKind, IAutoMovieJointClearance[] | null>(
-    {
-      name: "environment.clearances",
-      execute(_, { input }) {
-        return environmentAttempt("environment.clearances", () =>
-          jointClearances(input),
-        );
-      },
+    AutoMovieEnvironmentFindingKind, IAutoMovieJointClearance[] | null>({
+    name: "environment.clearances",
+    execute(_, { input }) {
+      return environmentAttempt("environment.clearances", () =>
+        jointClearances(input),
+      );
     },
-  );
+  });
   const terrain = registry.register<IEnvironmentState.ITerrain, IAutoMovieCompilerEnvironment.IDraw,
     AutoMovieEnvironmentFindingKind, IAutoMovieCompilerEnvironment.IDraw | null>(
     {
@@ -187,16 +186,14 @@ export function installEnvironment(
   });
   // A refused plan is a value here, since its error names a placement and no authored line.
   const way = registry.register<IAutoMovieRoutePlan.IProps, ReturnType<typeof askRoute>,
-    AutoMovieEnvironmentFindingKind, ReturnType<typeof askRoute> | null>(
-    {
-      name: "environment.route",
-      execute(context, { input }) {
-        return environmentAttempt("environment.route", () =>
-          context.service("environment.route", askRoute, input),
-        );
-      },
+    AutoMovieEnvironmentFindingKind, ReturnType<typeof askRoute> | null>({
+    name: "environment.route",
+    execute(context, { input }) {
+      return environmentAttempt("environment.route", () =>
+        context.service("environment.route", askRoute, input),
+      );
     },
-  );
+  });
   return (
     request: IAutoMovieCompilerRequest,
   ): IAutoMovieCompilerEnvironment => {
@@ -270,7 +267,11 @@ export function installEnvironment(
         layer(state, spaceId);
         return roomFaces(state, spaceId);
       }),
-      roomViews: ({ environment, spaceId, ...limits }) => read(environment, (state, _, tell) => {
+      roomViews: ({ environment, spaceId, ...limits }) => read(environment, (
+        state,
+        _,
+        tell,
+      ) => {
         layer(state, spaceId);
         return roomViews(state, spaceId, limits, tell);
       }),
@@ -292,16 +293,25 @@ export function installEnvironment(
         if (result.value === null) return unanswered(result);
         const { state, placements } = result.value;
         const errors: Told[] = result.success ? [] : [...result.errors];
-        const selected: Result<ReturnType<typeof mechanismMoves>> = environmentAttempt("environment.route", (tell) => {
+        const selected: Result<ReturnType<typeof mechanismMoves>> = environmentAttempt("environment.route", (
+          tell,
+        ) => {
           const held = environmentStates([...placements, ...state.mechanism.ways], states, at);
-          return mechanismMoves(state.mechanism, [...held].map(([{ path }, joints]) => ({ path, state: joints })), tell);
+          return mechanismMoves(state.mechanism, [...held].map((
+            [{ path }, joints],
+          ) => ({ path, state: joints })), tell);
         });
         if (!selected.success) errors.push(...selected.errors);
         const moved = new Map<string, readonly IAutoMovieEnvironmentCollisionShape[]>();
         // A mechanism whose state cannot be read stands as it is declared.
         for (const { path, state: joints, frame } of selected.value ?? []) {
-          const placement = placements.find((one) => one.path.length === path.length && one.path.every((name, i) => name === path[i]))!;
-          const shapes = stand({ ...placement, ...(frame && { frame }) }, joints, state.grounds.filter(({ entryId }) => entryId === placement.id));
+          const placement = placements.find((one) => one.path.length === path.length && one.path.every((
+            name,
+            i,
+          ) => name === path[i]))!;
+          const shapes = stand({ ...placement, ...(frame && { frame }) }, joints, state.grounds.filter((
+            { entryId },
+          ) => entryId === placement.id));
           if (!shapes.success) errors.push(...shapes.errors);
           if (shapes.value !== null) moved.set(placement.id, shapes.value);
         }
@@ -334,10 +344,13 @@ export function installEnvironment(
       key: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
     ): Result<IAutoMovieCompiledEnvironment> {
       const compiled: { answer?: Result<IAutoMovieCompiledEnvironment> } = {};
-      const asked = request.run<null, AutoMovieEnvironmentFindingKind>({}, () => {
-        compiled.answer = assemble(key);
-        return { success: true, value: null };
-      });
+      const asked = request.run<null, AutoMovieEnvironmentFindingKind>(
+        {},
+        () => {
+          compiled.answer = assemble(key);
+          return { success: true, value: null };
+        },
+      );
       return compiled.answer ?? unanswered(asked);
     }
 
@@ -356,7 +369,9 @@ export function installEnvironment(
         return { success: false, value: null, errors: data.success ? [] : data.errors };
       const input = data.value;
       const result = bound.run({ selection }, (context) =>
-        place(context, { input: { input, key: context.digest(environmentKey(input)) } }),
+        place(context, {
+          input: { input, key: context.digest(environmentKey(input)) },
+        }),
       );
       const errors = [
         ...data.success ? [] : data.errors,
@@ -380,9 +395,7 @@ export function installEnvironment(
           const { model, ...rest } = placement;
           return {
             ...copyPlainContent(rest),
-            model: model
-              ? pathValue(models, handleOf(model))!
-              : null,
+            model: model ? pathValue(models, handleOf(model))! : null,
           };
         }),
       };
@@ -443,14 +456,22 @@ export function installEnvironment(
         : { success: true, value: shapes };
       if (!grounds.length) return solids;
       // What is wrong with the state stands with the solids already.
-      const sites = reader.value.read({ type: "pose", state }).value?.affordances ?? [];
-      return beside<readonly IAutoMovieEnvironmentCollisionShape[], Told>(solids, request.run({}, (context) => {
-        const laid = environmentAttempt("environment.route", () => grounds.flatMap((ground) => {
-          const patch = layGround(ground, frame, sites);
-          return patch ? [groundShape(patch, (content) => context.digest(content))] : [];
-        }));
-        return { ...laid, value: [...shapes, ...(laid.value ?? [])] };
-      }));
+      const sites = reader.value.read({ type: "pose", state }).value?.affordances ??
+        [];
+      return beside<readonly IAutoMovieEnvironmentCollisionShape[], Told>(
+        solids,
+        request.run({}, (context) => {
+          const laid = environmentAttempt("environment.route", () =>
+            grounds.flatMap((ground) => {
+              const patch = layGround(ground, frame, sites);
+              return patch
+                ? [groundShape(patch, (content) => context.digest(content))]
+                : [];
+            }),
+          );
+          return { ...laid, value: [...shapes, ...(laid.value ?? [])] };
+        }),
+      );
     }
 
     function dependent(
@@ -541,6 +562,8 @@ export function installEnvironment(
 }
 
 /** What tells one publication of a model from another. Its key leaves both labels out. */
-function handleOf({ key, model }: IAutoMovieModelPublication): readonly string[] {
+function handleOf(
+  { key, model }: IAutoMovieModelPublication,
+): readonly string[] {
   return [key, model.id, model.name];
 }

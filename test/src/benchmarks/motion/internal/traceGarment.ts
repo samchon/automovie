@@ -3,15 +3,10 @@ import { channel } from "node:diagnostics_channel";
 
 import { GARMENT_CHANNEL } from "./GARMENT_CHANNEL.ts";
 
-type Event =
-  | { kind: "begin"; phase: traceGarment.Phase }
-  | { kind: "end"; phase: traceGarment.Phase; gap?: number; extension?: number }
-  | { kind: "look"; movement: number | null }
-  | { kind: "frame"; movement: number; steps: number }
-  | { kind: "sweep" | "round" };
-
 /** Read the synchronous compiler requests of one counted trial. Only unmarked trials give comparison times. */
-export function traceGarment<T>(run: () => T): { value: T; stages: traceGarment.IStage[] } {
+export function traceGarment<T>(
+  run: () => T,
+): { value: T; stages: traceGarment.IStage[] } {
   const events: { event: Event; time: number }[] = [];
   const record = (event: unknown): void => {
     events.push({ event: event as Event, time: performance.now() });
@@ -30,7 +25,8 @@ export function traceGarment<T>(run: () => T): { value: T; stages: traceGarment.
   for (const { event, time } of events) {
     if (event.kind === "begin") {
       assert(!active, "Overlapping garment stages");
-      active = { phase: event.phase, steps: 0, sweeps: 0, rounds: 0, looks: [], frames: [], diagnosticMs: 0 };
+      active =
+        { phase: event.phase, steps: 0, sweeps: 0, rounds: 0, looks: [], frames: [], diagnosticMs: 0 };
       start = time;
       continue;
     }
@@ -44,17 +40,26 @@ export function traceGarment<T>(run: () => T): { value: T; stages: traceGarment.
         stages.push(active);
         active = undefined;
         break;
-      case "look": active.looks.push(event.movement); break;
+      case "look":
+        active.looks.push(event.movement);
+        break;
       case "frame":
         active.steps += event.steps;
         active.frames.push(event.movement);
         break;
-      case "sweep": ++active.sweeps; break;
-      case "round": ++active.rounds; break;
+      case "sweep":
+        ++active.sweeps;
+        break;
+      case "round":
+        ++active.rounds;
+        break;
     }
   }
   assert(!active, "Unfinished garment stage");
-  assert(stages.some(({ phase }) => phase === "weight"), "No garment was weighed");
+  assert(
+    stages.some(({ phase }) => phase === "weight"),
+    "No garment was weighed",
+  );
   return { value, stages };
 }
 
@@ -76,3 +81,10 @@ export declare namespace traceGarment {
     diagnosticMs: number;
   }
 }
+
+type Event =
+  | { kind: "begin"; phase: traceGarment.Phase }
+  | { kind: "end"; phase: traceGarment.Phase; gap?: number; extension?: number }
+  | { kind: "look"; movement: number | null }
+  | { kind: "frame"; movement: number; steps: number }
+  | { kind: "sweep" | "round" };

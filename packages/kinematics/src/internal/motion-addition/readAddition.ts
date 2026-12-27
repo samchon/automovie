@@ -45,7 +45,10 @@ export function readAddition(
   const read = staging.statements[statement]!;
   const addition = read.statement as AdditionStatement;
   const { law, on, size, ramp } = addition;
-  const span: IAutoMovieMotionInterval | null = statementInterval(props.staging.statements[statement]!, props.schedule);
+  const span: IAutoMovieMotionInterval | null = statementInterval(
+    props.staging.statements[statement]!,
+    props.schedule,
+  );
   if (span === null || span.start === span.end) return null;
   const { start: begin, end } = span;
   // An earlier target reads the law beyond its end.
@@ -130,7 +133,12 @@ export function readAddition(
   for (const [index, target] of on.entries()) {
     if (target.type === "frame") {
       // A start that never comes leaves nothing to add.
-      if (law.type !== "decay" || law.start !== "motion" || (given as number) < Infinity) frames.push(index);
+      if (
+        law.type !== "decay" ||
+        law.start !== "motion" ||
+        (given as number) < Infinity
+      )
+        frames.push(index);
       continue;
     }
     const use: IAutoMovieResolvedCoordinateUse = read.coordinates[named++]!;

@@ -3,9 +3,9 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
-  type AutoMovieKinematicsMotionDemand,
   AutoMovieKinematicsMovementWriting,
   AutoMovieKinematicsStagingReading,
+  type AutoMovieKinematicsMotionDemand,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
@@ -54,7 +54,10 @@ export function playStagingMotion(
     edition,
     horizon: resolved.horizon,
     play: (asked, seen) => {
-      const demand: AutoMovieKinematicsMotionDemand.IDemand | null = resolved.trace(asked.staging, asked.reads);
+      const demand: AutoMovieKinematicsMotionDemand.IDemand | null = resolved.trace(
+        asked.staging,
+        asked.reads,
+      );
       return playLeg(demand === null ? asked : { ...asked, demand }, seen);
     },
     write: (timed, movement, loose, end) =>

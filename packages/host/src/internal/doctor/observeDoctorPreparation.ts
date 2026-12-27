@@ -1,4 +1,7 @@
-import type { IAutoMoviePreparationHost, IAutoMovieStagingAddress } from "@automovie/interface";
+import type {
+  IAutoMoviePreparationHost,
+  IAutoMovieStagingAddress,
+} from "@automovie/interface";
 
 import type { IPreparationReport } from "./IPreparationReport";
 import { reportMotionFindings } from "./reportMotionFindings";

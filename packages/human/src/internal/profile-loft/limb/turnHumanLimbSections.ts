@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -27,7 +27,10 @@ export function turnHumanLimbSections(
     const { origin, side, front, along } = frame(place);
     const angle: number = whole *
       U.smoothstepBetween(0, 1, (place - from) / (to - from));
-    const [c, s]: [number, number] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
+    const [c, s]: [number, number] = [
+      AutoMovieGeometryMath.cos(angle),
+      AutoMovieGeometryMath.sin(angle),
+    ];
     return {
       origin,
       front,

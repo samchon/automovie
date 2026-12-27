@@ -1,6 +1,6 @@
+import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { bodies } from "../detail-forms/bodies";
 import { cutOut } from "../detail-forms/cutOut";
-import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { pocket } from "../detail-forms/pocket";
 import { slab } from "../detail-forms/slab";
 import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";

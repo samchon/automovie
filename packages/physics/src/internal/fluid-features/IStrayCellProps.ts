@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieSpaceLayer,
   IAutoMovieFluidDomain,
+  IAutoMovieSpaceLayer,
 } from "@automovie/interface";
 
 /** One fluid lattice measured against one basin space and its descendants. */

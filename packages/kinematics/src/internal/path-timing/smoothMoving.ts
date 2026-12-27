@@ -44,7 +44,9 @@ export function smoothMoving(
     start,
     end,
   };
-  const lay = (soft: readonly ITimingTrack[]): IAutoMovieStagingResult<ILaid> => {
+  const lay = (
+    soft: readonly ITimingTrack[],
+  ): IAutoMovieStagingResult<ILaid> => {
     const core: IAutoMovieStagingResult<ITimingRun> = sweepRun(soft, inner);
     if (!core.success) return core;
     const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = core.value.draw(

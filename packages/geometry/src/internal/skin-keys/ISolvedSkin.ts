@@ -5,8 +5,10 @@ import type { IAutoMovieSkinSurface } from "@automovie/interface";
  *
  * It blends with stored surfaces by the same rule.
  */
-export interface ISolvedSkin
-  extends Omit<IAutoMovieSkinSurface, "corrected" | "unit" | "shading"> {
+export interface ISolvedSkin extends Omit<
+  IAutoMovieSkinSurface,
+  "corrected" | "unit" | "shading"
+> {
   /** Displacement of each vertex in the reach of the correctives, xyz in metres. */
   readonly corrected: Float32Array;
 

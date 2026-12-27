@@ -1,8 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-type Centre = readonly [number, number, number, number];
-type Solve = (right: readonly number[]) => number[];
-
 /**
  * Factor each ordered set of resolved places once on this face. Places are
  * shared by reference within this preparation. The radial basis and its
@@ -27,3 +24,6 @@ export function prepareHumanFaceSystems(
     return solve;
   };
 }
+type Centre = readonly [number, number, number, number];
+
+type Solve = (right: readonly number[]) => number[];

@@ -5,7 +5,9 @@ import type {
 
 import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBaysRow } from "../vehicle-structures/IBaysRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
@@ -20,8 +22,6 @@ import { RAIL_CARRIAGE_BANDS } from "./RAIL_CARRIAGE_BANDS";
 import { RAIL_CARRIAGE_BUILD } from "./RAIL_CARRIAGE_BUILD";
 import { RAIL_CARRIAGE_COLORS } from "./RAIL_CARRIAGE_COLORS";
 import { RAIL_CARRIAGE_UNITS } from "./RAIL_CARRIAGE_UNITS";
-import { sitting } from "../contact-surfaces/sitting";
-import { geared } from "../rig-ties/geared";
 
 type Affordance = AutoMovieArchetypeRailCarriage.Affordance;
 type Build = AutoMovieArchetypeRailCarriage.IBuild;
@@ -46,7 +46,9 @@ export function createRailCarriageArchetype(
     { ...RAIL_CARRIAGE_COLORS, ...params.colors },
   );
   const { door, seat, pole, overhead, aisle, doorways, bogies } = plan;
-  const principal = doorways.platform[Math.floor(0.5 * doorways.platform.length)];
+  const principal = doorways.platform[Math.floor(
+    0.5 * doorways.platform.length,
+  )];
   const seated: number = plan.rows
     .map(({ count, side }) => count > 0 && side !== "platform")
     .lastIndexOf(true);
@@ -587,7 +589,9 @@ function running(plan: IPlan): IBoxRow[] {
 /** Each truck's turn under the floor and its wheelsets' roll. */
 function turns(plan: IPlan): IAutoMovieModelJoint<Affordance>[] {
   const { truck } = plan;
-  return plan.bogies.flatMap(({ id, station, axles }): IAutoMovieModelJoint<Affordance>[] => {
+  return plan.bogies.flatMap((
+    { id, station, axles },
+  ): IAutoMovieModelJoint<Affordance>[] => {
     return [
       {
         id,

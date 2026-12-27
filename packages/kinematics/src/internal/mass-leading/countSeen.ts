@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -30,20 +33,29 @@ export function countSeen(
 ): number {
   const fall: number = AutoMovieGeometryVector3.length(gravity);
   const grounds: readonly number[] = phases.flatMap(({ contacts }) =>
-    contacts.flatMap(({ at: { corners } }) => corners.map((corner) => AutoMovieGeometryVector3.dot(corner, gravity))),
+    contacts.flatMap(({ at: { corners } }) =>
+      corners.map((corner) => AutoMovieGeometryVector3.dot(corner, gravity)),
+    ),
   );
   if (end || fall === 0 || grounds.length === 0) return phases.length;
-  const height: number = (Math.max(...grounds) - AutoMovieGeometryVector3.dot(centre, gravity)) / fall;
+  const height: number = (Math.max(...grounds) -
+    AutoMovieGeometryVector3.dot(centre, gravity)) /
+    fall;
   if (height <= UNSEEN * tolerance) return phases.length;
-  const faded: number = until + Math.sqrt(height / fall) * AutoMovieGeometryMath.log(height / (UNSEEN * tolerance));
-  const wished: number = Math.min(...wishes.flatMap(({ second }) => (second >= faded ? [second] : [])));
+  const faded: number = until +
+    Math.sqrt(height / fall) * AutoMovieGeometryMath.log(height / (UNSEEN * tolerance));
+  const wished: number = Math.min(
+    ...wishes.flatMap(({ second }) => (second >= faded ? [second] : [])),
+  );
   const seen: number = wished < Infinity ? wished : faded;
   let lowered: number = 0;
   for (const [index, { interval, contacts }] of phases.entries()) {
     const seconds: number = interval.end - Math.max(interval.start, until);
     if (seconds <= 0) continue;
     lowered += (fall * seconds * seconds) / 6;
-    if (interval.end >= seen && lowered >= height && contacts.length > 0) return index + 1;
+    if (interval.end >= seen && lowered >= height && contacts.length > 0)
+      return index +
+      1;
   }
   return phases.length;
 }

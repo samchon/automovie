@@ -15,16 +15,28 @@ import { testParts } from "./testParts";
 export function testJoints(
   parts: readonly IJointPart[],
   kept: KeptPart,
-  test: (stretch: IJointStretch) => readonly IFault[] | Pick<IPartFaults, "faults" | "range">,
+  test: (
+    stretch: IJointStretch,
+  ) => readonly IFault[] | Pick<IPartFaults, "faults" | "range">,
   cuts?: ReadonlySet<number>,
 ): IFaults {
-  const tested: readonly IPartFaults[] = testParts(parts, kept, ({ read }: IJointPart) => {
-    const result = test(read());
-    return { missing: null, ...("faults" in result ? result : { faults: result }) };
-  });
+  const tested: readonly IPartFaults[] = testParts(
+    parts,
+    kept,
+    ({ read }: IJointPart) => {
+      const result = test(read());
+      return {
+        missing: null,
+        ...("faults" in result ? result : { faults: result }),
+      };
+    },
+  );
   return {
     missing: null,
-    faults: joinFaults(tested.flatMap(({ faults }: IPartFaults): readonly IFault[] => faults), cuts),
+    faults: joinFaults(
+      tested.flatMap(({ faults }: IPartFaults): readonly IFault[] => faults),
+      cuts,
+    ),
     parts: tested,
   };
 }

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryDenseLinearAlgebraOperations as Dense,
   AutoMovieGeometryMath,
+  AutoMovieGeometryDenseLinearAlgebraOperations as Dense,
   AutoMovieGeometrySparseQuadratic as Quadratic,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -63,7 +63,10 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const length: number =
       Math.max(...allCorners.map((corner) => V.distance(corner, about))) || 1;
     // Exact 0-LP closed-form witness for 2 distinct unrestricted point contacts.
-    if (allCorners.length === 2 && certifyTwoPointSupport(question, about, length))
+    if (
+      allCorners.length === 2 &&
+      certifyTwoPointSupport(question, about, length)
+    )
       return true;
     if (prevFeasible !== null) {
       const warm: Float64Array | null = tryWarmFeasible(
@@ -77,12 +80,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
         return true;
       }
     }
-    const ready = feasibility(
-      question,
-      about,
-      length,
-      null,
-    );
+    const ready = feasibility(question, about, length, null);
     // A strict dual rules out only this pyramid. Clear the same chronological
     // seed as a failed cold solve and let the round cones decide the reserve.
     if (ready === null || separate?.(ready.matrix, ready.system.upper)) {
@@ -128,12 +126,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     // Solve unboxed (farthest = Infinity): the squared-distance objective is strictly convex
     // and coercive in `(x, z)`, so infeasibility certifies global emptiness over all of R^2
     // without artificial box cutoffs.
-    const ready = projection(
-      question,
-      about,
-      length,
-      Infinity,
-    );
+    const ready = projection(question, about, length, Infinity);
     if (ready === null) return { type: "fallback" };
     const { system } = ready;
     if (activePattern !== ready.prepared) active = null;
@@ -176,7 +169,10 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const px: number = raw[0]! * length;
     const pz: number = raw[1]! * length;
     // Restoring the length unit can overflow the projected coordinates.
-    if (AutoMovieGeometryMath.overflowsBinary64(px) || AutoMovieGeometryMath.overflowsBinary64(pz)) {
+    if (
+      AutoMovieGeometryMath.overflowsBinary64(px) ||
+      AutoMovieGeometryMath.overflowsBinary64(pz)
+    ) {
       active = null;
       return { type: "fallback" };
     }
@@ -253,7 +249,11 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
           ready.matrix,
           exactInterior,
         );
-        if (hit !== null && hit.result.type === "certified" && hit.result.reserve === 0) {
+        if (
+          hit !== null &&
+          hit.result.type === "certified" &&
+          hit.result.reserve === 0
+        ) {
           active = hit.nextState;
           return hit.result;
         }
@@ -283,12 +283,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     farthest: number,
     witnesses: boolean = true,
   ): (x: number, z: number) => IBoundedReach {
-    const ready = directional(
-      question,
-      about,
-      length,
-      farthest,
-    );
+    const ready = directional(question, about, length, farthest);
     if (ready === null)
       return (): IBoundedReach => ({
         type: "stalled",
@@ -595,7 +590,9 @@ function projectWarmFeasible(
             const ft: number = Math.sqrt(tx * tx + ty * ty + tz * tz);
             // Enforce inscribed 16-gon pyramid incircle so warm feasibility never accepts a point
             // outside the polygon tested by cold Clarabel (guarantees order-independence).
-            const inside = friction === 0 ? ft === 0 : ft <= friction * PYRAMID_INRADIUS * capN;
+            const inside = friction === 0
+              ? ft === 0
+              : ft <= friction * PYRAMID_INRADIUS * capN;
             if (!inside) return null;
           }
         }

@@ -1,10 +1,10 @@
+import type { AutoMovieBodySide } from "../../skeleton";
 import type { IAutoMovieHumanPair } from "../anatomy/IAutoMovieHumanPair";
 import type { IAutoMovieHumanBrowAppearance } from "../face/IAutoMovieHumanBrowAppearance";
 import type { IAutoMovieHumanEyelash } from "../face/IAutoMovieHumanEyelash";
 import type { IAutoMovieHumanScalpHair } from "../skin/IAutoMovieHumanScalpHair";
 import type { IAutoMovieHumanSkinAppearance } from "../skin/IAutoMovieHumanSkinAppearance";
 import type { IAutoMovieHumanUnderwear } from "../skin/IAutoMovieHumanUnderwear";
-import type { AutoMovieBodySide } from "../../skeleton";
 
 /**
  * How a person looks on the surface beyond who they are: skin finish, scalp

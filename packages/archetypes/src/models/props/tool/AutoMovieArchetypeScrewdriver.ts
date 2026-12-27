@@ -5,14 +5,14 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
+import { HAND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRESSES";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { SCREWDRIVER_COLORS } from "../../../internal/hand-tool-geometry/SCREWDRIVER_COLORS";
 import { TOOL_BANDS } from "../../../internal/hand-tool-geometry/TOOL_BANDS";
-import { HAND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRESSES";
 import { createScrewdriverArchetype } from "../../../internal/hand-tool-geometry/createScrewdriverArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an axial screwdriver with a round handle and shank tip. */
@@ -34,7 +34,11 @@ export namespace AutoMovieArchetypeScrewdriver {
     AutoMovieArchetypeScrewdriver.Affordance,
     HandToolDrawDimension
   > {
-    return dressModel(createScrewdriverArchetype(params, seed), detail, HAND_TOOL_DRESSES.screwdriver);
+    return dressModel(
+      createScrewdriverArchetype(params, seed),
+      detail,
+      HAND_TOOL_DRESSES.screwdriver,
+    );
   }
 
   /** Round power `grip` and axial `face` at the positive-Y shank tip. */

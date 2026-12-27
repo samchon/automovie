@@ -4,16 +4,39 @@ import { turnedForm } from "../detail-forms/turnedForm";
 
 /** Half a circle in steps of 15 degrees. */
 const ROUND: IDetailForm.Meridian = [
-  [0, 0], [0.259, 0.017], [0.5, 0.067], [0.707, 0.146], [0.866, 0.25], [0.966, 0.371], [1, 0.5],
-  [0.966, 0.629], [0.866, 0.75], [0.707, 0.854], [0.5, 0.933], [0.259, 0.983], [0, 1],
+  [0, 0],
+  [0.259, 0.017],
+  [0.5, 0.067],
+  [0.707, 0.146],
+  [0.866, 0.25],
+  [0.966, 0.371],
+  [1, 0.5],
+  [0.966, 0.629],
+  [0.866, 0.75],
+  [0.707, 0.854],
+  [0.5, 0.933],
+  [0.259, 0.983],
+  [0, 1],
 ];
 
 const ball = turnedForm(ROUND);
 
 /** From the neck to the snout: jaws broader than the neck, and a blunt muzzle. */
-const muzzle = turnedForm([
-  [0, 0], [0.32, 0.03], [0.7, 0.12], [0.94, 0.3], [1, 0.42], [0.95, 0.56], [0.82, 0.76], [0.64, 0.9], [0.4, 0.98], [0, 1],
-], "z");
+const muzzle = turnedForm(
+  [
+    [0, 0],
+    [0.32, 0.03],
+    [0.7, 0.12],
+    [0.94, 0.3],
+    [1, 0.42],
+    [0.95, 0.56],
+    [0.82, 0.76],
+    [0.64, 0.9],
+    [0.4, 0.98],
+    [0, 1],
+  ],
+  "z",
+);
 
 /** An upper and a lower jaw, which part at the mouth. */
 const JAWS: readonly IDetailForm.IPiece[] = [
@@ -21,7 +44,12 @@ const JAWS: readonly IDetailForm.IPiece[] = [
   { dress: muzzle, size: [0.94, 0.5, 0.96], at: [0, -0.25, 0] },
 ];
 
-const eyes = (size: IDetailForm.IPiece["size"], x: number, y: number, z: number): readonly IDetailForm.IPiece[] =>
+const eyes = (
+  size: IDetailForm.IPiece["size"],
+  x: number,
+  y: number,
+  z: number,
+): readonly IDetailForm.IPiece[] =>
   [x, -x].map((side) => ({ dress: ball, size, at: [side, y, z] }));
 
 /**

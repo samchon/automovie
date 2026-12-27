@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanEyeAppearance, IAutoMovieHumanPigmentation } from "@automovie/interface";
+import type {
+  IAutoMovieHumanEyeAppearance,
+  IAutoMovieHumanPigmentation,
+} from "@automovie/interface";
 
 import { HUMAN_EYE_PATTERN } from "./HUMAN_EYE_PATTERN";
 import type { IHumanEyeLook } from "./IHumanEyeLook";
@@ -17,7 +20,8 @@ export function resolveHumanEye(
   side: "left" | "right",
   seed: number,
 ): IHumanEyeLook {
-  const { iris: own, seed: drawn, ...pattern }: IAutoMovieHumanEyeAppearance = eyes?.[side] ?? {};
+  const { iris: own, seed: drawn, ...pattern }: IAutoMovieHumanEyeAppearance = eyes?.[side] ??
+    {};
   return {
     palette: resolveHumanIris(own ?? iris),
     pattern: { ...HUMAN_EYE_PATTERN, ...pattern },

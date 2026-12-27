@@ -143,7 +143,9 @@ export function declareGoalPocket(
             netHem("hemCrossbar", { x: x(-1), y: height, z: 0 }, { x: x(1), y: height, z: 0 }, { x: 0, y: 1, z: 0 }, deep),
             netHem("hemCrest", { x: x(-1), y: height, z: -crest }, { x: x(1), y: height, z: -crest }, { x: 0, y: 1, z: -1 }, deep),
             netHem("hemFoot", { x: x(-1), y: foot, z: -base }, { x: x(1), y: foot, z: -base }, { x: 0, y: 0, z: -1 }, deep),
-            ...sides.flatMap(([, name, sign]): Node<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Hem>>[] => [
+            ...sides.flatMap((
+              [, name, sign],
+            ): Node<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Hem>>[] => [
               netHem(`hemPost${name}`, { x: x(sign), y: 0, z: 0 }, { x: x(sign), y: height, z: 0 }, { x: sign, y: 0, z: 0 }, deep),
               netHem(`hemTop${name}`, { x: x(sign), y: height, z: 0 }, { x: x(sign), y: height, z: -crest }, { x: sign, y: 1, z: 0 }, deep),
               netHem(`hemRear${name}`, { x: x(sign), y: 0, z: -base }, { x: x(sign), y: height, z: -crest }, { x: sign, y: 0, z: -1 }, deep),

@@ -36,7 +36,11 @@ export function readClearances(
     const of: IAutoMovieStagingOpponent = opponentOf(pair);
     if (pair.answer === "untested")
       untested.push({ of, interval: time, missing: pair.missing ?? "The distance was not read." });
-    else if (pair.worst !== null && (pair.worst < time.start || pair.worst > time.end))
+    else if (
+      pair.worst !== null &&
+      (pair.worst < time.start ||
+      pair.worst > time.end)
+    )
       untested.push({ of, interval: time, missing: "The least distance was read outside the requested time." });
     else {
       const value: number = Math.min((pair.least ?? pair.gap) - pair.gap, 0);
@@ -62,11 +66,20 @@ export function readClearances(
   }
 
   missingClearances(props, (pair, interval) => {
-    untested.push({ of: opponentOf(pair), interval, missing: "No distance between its solids was read." });
+    untested.push({
+      of: opponentOf(pair),
+      interval,
+      missing: "No distance between its solids was read.",
+    });
   });
   if (!staging.staging.clearance) for (const one of staging.statements) {
     const { statement } = one;
-    if (statement.type !== "meeting" || statement.law.type !== "clear" || statement.law.margin !== undefined) continue;
+    if (
+      statement.type !== "meeting" ||
+      statement.law.type !== "clear" ||
+      statement.law.margin !== undefined
+    )
+      continue;
     const time = statementInterval(one, schedule);
     if (!time) continue;
     const start = Math.max(time.start, interval.start);

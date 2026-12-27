@@ -220,7 +220,8 @@ function prepareSpectrum(): ISpectrum {
     const lambda: number = 400 + 10 * i;
     eumelanin[i] = 6.6e10 * AutoMovieGeometryMath.pow(lambda, -3.33);
     pheomelanin[i] = 2.9e14 * AutoMovieGeometryMath.pow(lambda, -4.75);
-    baseline[i] = 0.0244 + 8.53 * AutoMovieGeometryMath.exp(-(lambda - 154) / 66.2);
+    baseline[i] =
+      0.0244 + 8.53 * AutoMovieGeometryMath.exp(-(lambda - 154) / 66.2);
     // Whole blood in 1/mm: ln(10) e 150 g/L / 64,500 g/mol per cm, a
     // tenth of it per mm.
     const held: number = (0.1 * Math.LN10 * 150) / 64500;

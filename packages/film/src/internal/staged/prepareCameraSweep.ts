@@ -30,11 +30,19 @@ export function prepareCameraSweep(
   return ({ from, to, ball, excluded, allowed }) => {
     const { link, pair } = links[ball];
     /** Distances of the ball at a place from the solids of some pairs. */
-    function distances({ x, y, z }: IAutoMovieVector3, pairs: readonly number[]): readonly number[] {
+    function distances(
+      { x, y, z }: IAutoMovieVector3,
+      pairs: readonly number[],
+    ): readonly number[] {
       places.set([x, y, z], 7 * link);
-      return links.distances(places, slack, pairs).value.map((reading) => reading?.distance ?? Infinity);
+      return links.distances(places, slack, pairs).value.map(
+        (reading) => reading?.distance ?? Infinity,
+      );
     }
-    const near: readonly number[] = links.solids.flatMap(({ of, id }, solid): number[] =>
+    const near: readonly number[] = links.solids.flatMap((
+      { of, id },
+      solid,
+    ): number[] =>
       !allowed?.has(id) && (typeof of === "number"
         ? !excluded?.has(of) && bodies[of]!.type === "present"
         : (["x", "y", "z"] as const).every((axis): boolean =>
@@ -49,9 +57,15 @@ export function prepareCameraSweep(
     function stands(distance: number): boolean {
       return distance < 0 && distance > -2 * slack;
     }
-    const last: readonly number[] = ball === "sight" && near.length ? distances(to, near) : [];
-    const met: readonly number[] = near.filter((_, i): boolean => !stands(last[i]!));
-    const soft: typeof loose = loose.filter(({ distance }): boolean => ball === "camera" || !stands(distance(to)));
+    const last: readonly number[] = ball === "sight" && near.length
+      ? distances(to, near)
+      : [];
+    const met: readonly number[] = near.filter(
+      (_, i): boolean => !stands(last[i]!),
+    );
+    const soft: typeof loose = loose.filter(
+      ({ distance }): boolean => ball === "camera" || !stands(distance(to)),
+    );
     const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
     const length: number = AutoMovieGeometryVector3.length(way);
     function share(metres: number): number {
@@ -61,9 +75,14 @@ export function prepareCameraSweep(
     for (let metres: number = 0;;) {
       let distance: number = Infinity;
       let obstacle: string = "";
-      const at: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(from, way, share(metres));
+      const at: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+        from,
+        way,
+        share(metres),
+      );
       for (const [i, one] of (met.length ? distances(at, met) : []).entries())
-        if (one < distance) [distance, obstacle] = [one, links.solids[met[i]! - pair]!.id];
+        if (one < distance)
+          [distance, obstacle] = [one, links.solids[met[i]! - pair]!.id];
       for (const { id, distance: read } of soft) {
         const one: number = read(at);
         if (one < distance) [distance, obstacle] = [one, id];

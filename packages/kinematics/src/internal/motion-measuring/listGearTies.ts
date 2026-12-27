@@ -35,7 +35,10 @@ export function listGearTies(
     freedoms,
     (freedom) => freedom?.rate ?? 0,
   );
-  const rows = rig.couplings.flatMap((coupling, index): readonly Float64Array[] => {
+  const rows = rig.couplings.flatMap((
+    coupling,
+    index,
+  ): readonly Float64Array[] => {
     if (coupling.type === "loop")
       return isOpen(index) ? [] : tieLoop(rig, moved, coupling);
     const [follower] = followersOf(coupling);
@@ -55,6 +58,8 @@ export function listGearTies(
     return [row];
   });
   return independentTies(
-    rows.map((row) => row.map((factor, coordinate) => (isHeld(coordinate) ? 0 : factor))),
+    rows.map((row) =>
+      row.map((factor, coordinate) => (isHeld(coordinate) ? 0 : factor)),
+    ),
   );
 }

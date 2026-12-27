@@ -18,7 +18,10 @@ export function planarSide(
   const [cx, cy] = [planarCoordinate(point, 0), planarCoordinate(point, 1)];
   if (rounding > 0) {
     const cross: number = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-    const spans: number = Math.abs(bx - ax) + Math.abs(by - ay) + Math.abs(cx - ax) + Math.abs(cy - ay);
+    const spans: number = Math.abs(bx - ax) +
+      Math.abs(by - ay) +
+      Math.abs(cx - ax) +
+      Math.abs(cy - ay);
     return Math.abs(cross) <= 2 * rounding * spans ? 0 : cross > 0 ? 1 : -1;
   }
   const side: number = orientSolidChart([ax, ay], [bx, by], [cx, cy]);

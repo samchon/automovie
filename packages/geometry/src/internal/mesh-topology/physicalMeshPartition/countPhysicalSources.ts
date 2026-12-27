@@ -14,7 +14,10 @@ import { scanPhysicalSources } from "./scanPhysicalSources";
  */
 export function countPhysicalSources(
   sources: readonly IAutoMovieMeshPhysicalSource[],
-  report?: (index: number, reason: "source" | "count" | "range" | "total") => void,
+  report?: (
+    index: number,
+    reason: "source" | "count" | "range" | "total",
+  ) => void,
 ): number | null {
   return scanPhysicalSources(sources, null, report);
 }

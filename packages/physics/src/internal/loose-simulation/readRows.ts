@@ -56,7 +56,9 @@ export function readRows(
   )
     ? readBetween()
     : [0, 0, 0];
-  const size: number = Math.sqrt(turn[0] * turn[0] + turn[1] * turn[1] + turn[2] * turn[2]);
+  const size: number = Math.sqrt(
+    turn[0] * turn[0] + turn[1] * turn[1] + turn[2] * turn[2],
+  );
   const [half, square]: readonly [number, number] = [size / 2, size * size];
   // (1 - x cot x) / 4 x², by its series where the difference would be nothing but rounding.
   const bent: number = size < 0.01

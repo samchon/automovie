@@ -5,7 +5,6 @@ import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 
-
 /**
  * An open U hook of three bars and the link that holds it, with its contact on
  * the inner face of the lower bar.

@@ -5,9 +5,9 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
+import type { IUnderwearPanels } from "./IUnderwearPanels";
 import { briefsFigures } from "./briefsFigures";
 import { briefsPoints } from "./briefsPoints";
-import type { IUnderwearPanels } from "./IUnderwearPanels";
 import { underwearBlock } from "./underwearBlock";
 import { underwearCut } from "./underwearCut";
 

@@ -1,8 +1,16 @@
-import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieNumberSum, IAutoMovieStagingCoursePoints, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
+import type {
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieNumberSum,
+  IAutoMovieStagingCoursePoints,
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
+} from "@automovie/interface";
 
-import { ZERO } from "../../../internal/statement/ZERO";
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { ZERO } from "../../../internal/statement/ZERO";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -76,7 +84,9 @@ export namespace AutoMovieMotionLegs {
    */
   export function go(props: IGo): IAutoMovieStagingGroup {
     const { location, body } = props;
-    return act(props, ({ trunk, feet, stride: { x = 0, z = 0 }, period, passes, duty, leaves, lift, sinks = 0, near }) => {
+    return act(props, (
+      { trunk, feet, stride: { x = 0, z = 0 }, period, passes, duty, leaves, lift, sinks = 0, near },
+    ) => {
       const entries = Object.entries(feet);
       const [phase0, ...phases] = entries.map(([, value]) => ({ value }));
       /** The share of a pass by which the last foot is later than the pass. */
@@ -89,18 +99,27 @@ export namespace AutoMovieMotionLegs {
       const axes: IAutoMovieFrameReference = { type: "aligned", place: world, attitude: trunk };
       /** So many passes after the begin. */
       const passesOn = (share: sized.IShare): IAutoMovieInstantReference => ({ type: "between", from: start, to: at("end"), share, of: far });
-      const point = (share: sized.IShare, down: sized.ILength, when: IAutoMovieInstantReference): IAutoMovieStagingCoursePoints.IPoint =>
+      const point = (
+        share: sized.IShare,
+        down: sized.ILength,
+        when: IAutoMovieInstantReference,
+      ): IAutoMovieStagingCoursePoints.IPoint =>
         ({ place: ORIGIN, shift: { x: sized.times(x, share), y: sized.times(down, -1), z: sized.times(z, share) }, at: when });
       /** Passes until a foot is half way through its first stand after a swing. */
       const half = (phase: number): IAutoMovieNumberSum => sum(phase, 1, { value: duty, factor: -0.5 });
       /** Passes until a foot leaves its first place. */
       const until = (phase: number): sized.IShare => (leaves === undefined ? phase : sum({ value: { type: "least", terms: [{ value: phase }, { value: leaves }] } }));
       /** Where a foot stands so many passes after the begin. */
-      const placed = (foot: string, share: IAutoMovieNumberSum): IAutoMovieFrameReference => ({
+      const placed = (
+        foot: string,
+        share: IAutoMovieNumberSum,
+      ): IAutoMovieFrameReference => ({
         type: "carried", frame: facing(held(onPart(body, foot), start)), from: world,
         to: { type: "aligned", attitude: world, place: held(shifted(axes, { x: sized.times(x, share), z: sized.times(z, share) }), start) },
       });
-      const [first, ...others] = entries.map(([foot, phase]): AutoMovieMotionPassage.ISteps.IEnd => ({
+      const [first, ...others] = entries.map((
+        [foot, phase],
+      ): AutoMovieMotionPassage.ISteps.IEnd => ({
         id: foot, phase, hangs: phase === 0, limb: null,
         contacts: [{
           a: placed(foot, half(phase)), b: onPart(body, foot), hold: STANDS,
@@ -111,7 +130,12 @@ export namespace AutoMovieMotionLegs {
       // The duration and every place still refer to the declared greatest phase.
       const last = entries.reduce((one, other) => other[1] > one[1] ? other : one);
       const early = (phase: number): boolean => last[1] > phase;
-      const quarters: readonly IAutoMovieNumberSum[] = Array.from({ length: passes }, (_, pass) => [0.25, 0.5, 0.75, 1].map((quarter) => sum(pass, quarter))).flat();
+      const quarters: readonly IAutoMovieNumberSum[] = Array.from({ length: passes }, (
+        _,
+        pass,
+      ) => [0.25, 0.5, 0.75, 1].map((
+        quarter,
+      ) => sum(pass, quarter))).flat();
       // Feet that are later than the pass go on behind the last whole one. Without them it is the end.
       const shares: readonly IAutoMovieNumberSum[] = early(0) ? [...quarters, sum(passes, { ...latest, factor: 0.5 })] : quarters.slice(0, -1);
       return {
@@ -120,14 +144,18 @@ export namespace AutoMovieMotionLegs {
           {
             type: "path" as const, id: "goes", during: during(start, at("end")), pace: { type: "keyed" as const }, tolerance: { ...(near === undefined ? {} : { distance: near }), angle: 4 },
             course: {
-              type: "points" as const, frame: trunk, in: held(trunk, start), points: [point(0, 0, start), ...shares.map((share) => point(share, sinks, passesOn(share))), point(far, sinks, at("end"))],
+              type: "points" as const, frame: trunk, in: held(trunk, start), points: [point(0, 0, start), ...shares.map((
+                share,
+              ) => point(share, sinks, passesOn(share))), point(far, sinks, at("end"))],
               attitude: { type: "keyed" as const, keys: [{ at: start, rotation: LEVEL }] },
             },
           },
           AutoMovieMotionPassage.steps({
             id: "steps", location, from: start, period: { least: period, most: period }, count: passes, carrier: null, balanced: [], ends: [first!, ...others],
             shift: { in: axes, by: { position: ORIGIN, rotation: LEVEL }, shift: { x, z } },
-            beside: entries.flatMap(([foot, phase]): readonly AutoMovieMotionPassage.IContact[] => {
+            beside: entries.flatMap((
+              [foot, phase],
+            ): readonly AutoMovieMotionPassage.IContact[] => {
               const stands = { b: onPart(body, foot), hold: STANDS } as const;
               return [
                 ...(phase === 0 ? [] : [{ ...stands, a: facing(held(onPart(body, foot), start)), from: start, to: passesOn(until(phase)) }]),
@@ -144,6 +172,12 @@ export namespace AutoMovieMotionLegs {
   }
 
   /** A foot stays on its place and rolls over its toe as the leg goes back. */
-  export const STANDS: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(45), turnY: bounded(20), turnZ: bounded(20) };
+  export const STANDS: IAutoMovieDirections = {
+    x: ZERO,
+    y: ZERO,
+    z: ZERO,
+    turnX: bounded(45),
+    turnY: bounded(20),
+    turnZ: bounded(20),
+  };
 }
-

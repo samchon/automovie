@@ -1,11 +1,3 @@
-type Window = readonly [number, number, number, number];
-
-interface INode {
-  bounds: Window;
-  children?: readonly [INode, INode];
-  indices?: readonly number[];
-}
-
 /**
  * Index chart rectangles while keeping their original addresses. An area
  * touches a patch only through its interior. A point on a shared edge belongs
@@ -34,7 +26,10 @@ export function prepareRecoveryChartWindows(windows: readonly Window[]): {
     }
     indices.sort((a: number, b: number): number => centre(a) - centre(b));
     const middle: number = Math.floor(indices.length / 2);
-    return { bounds, children: [build(indices.slice(0, middle)), build(indices.slice(middle))] };
+    return {
+      bounds,
+      children: [build(indices.slice(0, middle)), build(indices.slice(middle))],
+    };
   }
   const root: INode = build(windows.map((_, i: number): number => i));
 
@@ -50,7 +45,9 @@ export function prepareRecoveryChartWindows(windows: readonly Window[]): {
         visit(node.children[1]);
       } else
         for (const index of node.indices!)
-          if ((first < 0 || index < first) && covers(windows[index]!)) first = index;
+          if ((first < 0 ||
+            index < first) && covers(windows[index]!))
+            first = index;
     }
     visit(root);
     return first;
@@ -75,4 +72,12 @@ export function prepareRecoveryChartWindows(windows: readonly Window[]): {
     return found;
   }
   return { containing, overlap };
+}
+
+type Window = readonly [number, number, number, number];
+
+interface INode {
+  bounds: Window;
+  children?: readonly [INode, INode];
+  indices?: readonly number[];
 }

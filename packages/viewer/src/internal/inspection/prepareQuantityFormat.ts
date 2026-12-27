@@ -32,7 +32,8 @@ export function prepareQuantityFormat(
     useGrouping: false,
   });
   return (value: number): string => {
-    if (Math.abs(value) === Infinity) return value < 0 ? "-infinite" : "infinite";
+    if (Math.abs(value) === Infinity)
+      return value < 0 ? "-infinite" : "infinite";
     const scaled: number = value * scale;
     const zero: boolean =
       digits === null ? scaled === 0 : Number(scaled.toFixed(digits)) === 0;

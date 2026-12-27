@@ -33,8 +33,8 @@ import { stage } from "./inputs/stage";
 import { layOver } from "./layOver";
 import { matchLocalRoot } from "./matchLocalRoot";
 import { observeWork } from "./observeWork";
-import { register } from "./register";
 import { ownerForests } from "./ownerForests";
+import { register } from "./register";
 import { trim } from "./trim";
 
 /**
@@ -124,7 +124,8 @@ export function createDatabase(
         store.isEdited = true;
         // An edition that nobody has asked counts for nothing.
         if (store.requests > store.editions.present)
-          store.editions = { before: store.editions.present, present: store.requests };
+          store.editions =
+            { before: store.editions.present, present: store.requests };
       }
       return { ...next, value: next.value !== current };
     } finally {
@@ -155,7 +156,14 @@ export function createDatabase(
     return bindRoots(
       source,
       locals.map((node): IRoot =>
-        snapshotRoot(kinds, new Map(), node, [], admission.errors, admission.told),
+        snapshotRoot(
+          kinds,
+          new Map(),
+          node,
+          [],
+          admission.errors,
+          admission.told,
+        ),
       ),
       admission,
     );
@@ -193,7 +201,8 @@ export function createDatabase(
       const local: IRoot | undefined = site.local &&
         (matchLocalRoot(base, bound, site.local, outer?.frame?.forest) ??
           snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors, told));
-      if (errors.length) return { success: false, value: null, errors: [...errors, ...told] };
+      if (errors.length)
+        return { success: false, value: null, errors: [...errors, ...told] };
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;
       const place: IPlace = {
         entry,
@@ -204,8 +213,17 @@ export function createDatabase(
         owner,
       };
       if (outer?.frame?.edges) {
-        const frame: IFrame = openInside(outer, outer.frame, place, bound, local);
-        return tell(told, report(frame.forest, site, enter(outer, frame, operation)));
+        const frame: IFrame = openInside(
+          outer,
+          outer.frame,
+          place,
+          bound,
+          local,
+        );
+        return tell(
+          told,
+          report(frame.forest, site, enter(outer, frame, operation)),
+        );
       }
       const request: IRequest = outer ?? {
         store, number: ++store.requests, base, bases: new Set(), running: new Map(),
@@ -226,7 +244,10 @@ export function createDatabase(
           called: new Map(),
           lent: new Set(),
         };
-        return tell(told, report(frame.forest, site, enter(request, frame, operation)));
+        return tell(
+          told,
+          report(frame.forest, site, enter(request, frame, operation)),
+        );
       } catch (error) {
         if (request.refusal && error === request.refusal)
           return { success: false, value: null, errors: [structuredClone(request.refusal)] };
@@ -244,7 +265,10 @@ export function createDatabase(
         };
         return bindRoots(
           source,
-          [...bound, snapshotRoot(kinds, new Map(), local, [], next.errors, next.told)],
+          [
+            ...bound,
+            snapshotRoot(kinds, new Map(), local, [], next.errors, next.told),
+          ],
           next,
         );
       },
@@ -371,7 +395,13 @@ function tell<Value, Kind extends string, Fallback>(
 ): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind>, Fallback> {
   if (!told.length) return result;
   return result.success
-    ? { ...result, warnings: [...told.map((one) => ({ ...one, severity: "warning" as const })), ...(result.warnings ?? [])] }
+    ? {
+        ...result,
+        warnings: [
+          ...told.map((one) => ({ ...one, severity: "warning" as const })),
+          ...(result.warnings ?? []),
+        ],
+      }
     : { ...result, errors: [...told, ...result.errors] };
 }
 
@@ -401,7 +431,9 @@ function openInside(
   )
     ++prefix;
   const tail: readonly IRoot[] = bound.slice(prefix);
-  const inner: readonly IRoot[] = explicitLocal ? [...tail, explicitLocal] : tail;
+  const inner: readonly IRoot[] = explicitLocal
+    ? [...tail, explicitLocal]
+    : tail;
   const seen: IPlace = layOver(request, start, inner);
   return {
     ...seen,

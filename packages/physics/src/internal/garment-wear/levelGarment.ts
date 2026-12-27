@@ -1,5 +1,11 @@
-import { AutoMovieGeometryGarment, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology } from "@automovie/interface";
+import {
+  AutoMovieGeometryGarment,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentTopology,
+} from "@automovie/interface";
 
 import type { IGarmentLevel } from "./IGarmentLevel";
 import type { IGarmentRing } from "./IGarmentRing";
@@ -28,20 +34,29 @@ export function levelGarment(
 ): IGarmentLevel[] {
   const frames = new Map<IGarmentRing, IGarmentRing.IFrame>();
   const row = firstGarmentRow(topology.particles);
-  return AutoMovieGeometryGarment.heldParticles(cut, topology).flatMap(({ particle, below, hold }): IGarmentLevel[] => {
-    if (hold.around === undefined) return [{ particle, height: level - below }];
-    const ring: IGarmentRing | undefined = around?.rings.get(hold.around);
-    if (!ring) return [];
-    let frame = frames.get(ring);
-    if (!frame) {
-      frame = frameGarmentPart(ring);
-      frames.set(ring, frame);
-    }
-    const { origin, along: up } = frame;
-    const rim: number = V.dot(origin, up) + (hold.level ?? 0);
-    const first: number = 3 * row(particle);
-    const start: number = V.dot(
-      { x: around!.places[first]!, y: around!.places[first + 1]!, z: around!.places[first + 2]! }, up);
-    return [{ particle, height: start < rim ? rim - below : rim + below, up }];
-  });
+  return AutoMovieGeometryGarment.heldParticles(cut, topology).flatMap(
+    ({ particle, below, hold }): IGarmentLevel[] => {
+      if (hold.around === undefined)
+        return [{ particle, height: level - below }];
+      const ring: IGarmentRing | undefined = around?.rings.get(hold.around);
+      if (!ring) return [];
+      let frame = frames.get(ring);
+      if (!frame) {
+        frame = frameGarmentPart(ring);
+        frames.set(ring, frame);
+      }
+      const { origin, along: up } = frame;
+      const rim: number = V.dot(origin, up) + (hold.level ?? 0);
+      const first: number = 3 * row(particle);
+      const start: number = V.dot(
+        {
+          x: around!.places[first]!,
+          y: around!.places[first + 1]!,
+          z: around!.places[first + 2]!,
+        },
+        up,
+      );
+      return [{ particle, height: start < rim ? rim - below : rim + below, up }];
+    },
+  );
 }

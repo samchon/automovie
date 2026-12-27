@@ -37,7 +37,8 @@ export function writeOutside(
   const places: Map<string, IAutoMovieStagedCurve> = new Map();
   const needed = new Map<number, { start: number; end: number; links: Set<number> }>();
   for (const { body, link, force } of applied) {
-    const own = needed.get(body) ?? { start: Infinity, end: -Infinity, links: new Set<number>() };
+    const own = needed.get(body) ??
+      { start: Infinity, end: -Infinity, links: new Set<number>() };
     own.start = Math.min(own.start, force.times[0]!);
     own.end = Math.max(own.end, force.times.at(-1)!);
     own.links.add(link);

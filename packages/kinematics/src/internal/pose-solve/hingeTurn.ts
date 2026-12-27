@@ -39,7 +39,12 @@ export function hingeTurn(
 
   // Factor the cosine rule so no squared link length or length product is needed.
   const wanted: number =
-    0.5 * (((reach - long) / short) * (reach / long + 1) - short / long) - axial;
+    0.5 * (((reach -
+      long) /
+      short) * (reach / long +
+      1) -
+      short / long) -
+      axial;
   const phase: number = M.atan2(b, a);
   // A target beyond the circle gives its nearest stationary point.
   const arc: number = M.acos(Math.min(1, Math.max(-1, wanted / radius)));
@@ -53,7 +58,8 @@ export function hingeTurn(
       if (
         best === null ||
         Math.abs(turn) < Math.abs(best) ||
-        (Math.abs(turn) === Math.abs(best) && (most >= -least ? turn > best : turn < best))
+        (Math.abs(turn) === Math.abs(best) &&
+          (most >= -least ? turn > best : turn < best))
       )
         best = turn;
     }

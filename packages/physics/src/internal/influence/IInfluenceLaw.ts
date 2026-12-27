@@ -55,4 +55,3 @@ export interface IInfluenceLaw {
     readonly most: number;
   } | null;
 }
-

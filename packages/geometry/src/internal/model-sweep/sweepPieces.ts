@@ -5,9 +5,6 @@ import type { IModelRecord } from "../model-runtime/IModelRecord";
 import type { modelState } from "../model-runtime/modelState";
 import type { ISweepMoment } from "./ISweepMoment";
 
-/** Even parts of the way in which a bow is followed. A chord of an eighth leaves it by a 256th of the way at most. */
-const BOW_PARTS: number = 8;
-
 /**
  * Divide the way between two states where a transmission table bends, so that every
  * coordinate runs straight in each piece. The joints that no other one drives go straight
@@ -23,8 +20,12 @@ export function sweepPieces(
 ): readonly ISweepMoment[] {
   const laws = record.laws ?? [];
   const driven: ReadonlySet<string> = new Set(laws.map(({ id }) => id));
-  const tables = laws.flatMap(({ terms }) => terms.flatMap((term) => (term.type === "table" ? [term] : [])));
-  const parts: number = laws.some(({ terms }) => terms.some(({ times }) => times !== undefined))
+  const tables = laws.flatMap(({ terms }) =>
+    terms.flatMap((term) => (term.type === "table" ? [term] : [])),
+  );
+  const parts: number = laws.some(({ terms }) =>
+    terms.some(({ times }) => times !== undefined),
+  )
     ? BOW_PARTS
     : 1;
   const moments: ISweepMoment[] = [
@@ -69,3 +70,6 @@ export function sweepPieces(
     return state(leaders, () => {});
   }
 }
+
+/** Even parts of the way in which a bow is followed. A chord of an eighth leaves it by a 256th of the way at most. */
+const BOW_PARTS: number = 8;

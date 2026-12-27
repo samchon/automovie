@@ -52,7 +52,11 @@ export function humanCenterline(
         previous.tangent,
         tangent,
       );
-      const sine: number = AutoMovieGeometryMath.hypot(cross.x, cross.y, cross.z);
+      const sine: number = AutoMovieGeometryMath.hypot(
+        cross.x,
+        cross.y,
+        cross.z,
+      );
       const cosine: number = AutoMovieGeometryVector3.dot(
         previous.tangent,
         tangent,

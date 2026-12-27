@@ -117,11 +117,15 @@ export function measureDelivery(
       );
       const channels: readonly IAutoMovieFilmDeliveryPlan.IChannel[] = capture.snapshot
         ? references
-        : references.map((reference): IAutoMovieFilmDeliveryPlan.IChannel => ({
-            ...reference,
-            times: reference.times.map(Math.fround),
-            values: reference.values.map((row): number[] => row.map(Math.fround)),
-          }));
+        : references.map(
+            (reference): IAutoMovieFilmDeliveryPlan.IChannel => ({
+              ...reference,
+              times: reference.times.map(Math.fround),
+              values: reference.values.map((row): number[] =>
+                row.map(Math.fround),
+              ),
+            }),
+          );
       const first: number = outcomes.length;
       const problem: ReturnType<typeof measureDeliveryTrack> = measureDeliveryTrack(
         capture,

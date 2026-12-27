@@ -119,8 +119,7 @@ export function narrowPose(props: IProps): INarrowed {
   for (let i: number = 0; i < moments.length; ++i)
     momentIndex.set(moments[i]!, i);
   const rankIndex: Map<number, number> = new Map();
-  for (let i: number = 0; i < ranks.length; ++i)
-    rankIndex.set(ranks[i]!, i);
+  for (let i: number = 0; i < ranks.length; ++i) rankIndex.set(ranks[i]!, i);
 
   const statementIn = (number: number): number =>
     statementIndex.get(number) ?? -1;
@@ -222,7 +221,9 @@ export function narrowPose(props: IProps): INarrowed {
     widen: (solved) => ({
       ...solved,
       answers: solved.answers.map((answer) => (answer.statement < 0 ? answer : { ...answer, statement: statements[answer.statement]! })),
-      ...(solved.yields === undefined ? {} : { yields: solved.yields.map((statement) => statements[statement]!) }),
+      ...(solved.yields === undefined ? {} : { yields: solved.yields.map((
+        statement,
+      ) => statements[statement]!) }),
     }),
   };
 

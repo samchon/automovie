@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { cubicFrom } from "../motion-measuring/cubicFrom";
@@ -20,20 +23,26 @@ export function shiftSeconds(
   const start = Math.max(during.start, curve.times[0]!);
   const end = Math.min(during.end, curveEnd(curve));
   if (start > end) return [];
-  const cuts = [...new Set([start, ...listCurveKnots(curve, start, end), end])].sort((a, b) => a - b);
+  const cuts = [...new Set([start, ...listCurveKnots(curve, start, end), end])].sort(
+    (a, b) => a - b,
+  );
   const found = [...cuts];
   for (let i = 1; i < cuts.length; ++i) {
     const from = cuts[i - 1]!;
     const seconds = cuts[i]! - from;
     const slope = new Array<number>(6).fill(0);
-    const rows = Array.from({ length: curve.width }, (_, axis) => cubicFrom(curve, axis, from));
+    const rows = Array.from({ length: curve.width }, (_, axis) =>
+      cubicFrom(curve, axis, from),
+    );
     for (const part of scaleCubics(rows, seconds)) {
-      for (const t of Cubic.cubicTurns(part, 0, 0, 1)) found.push(from + t * seconds);
+      for (const t of Cubic.cubicTurns(part, 0, 0, 1))
+        found.push(from + t * seconds);
       for (let a = 0; a < 4; ++a)
         for (let b = 1; b < 4; ++b)
           slope[a + b - 1] = slope[a + b - 1]! + part[a]! * b * part[b]!;
     }
-    for (const t of rootsBetween(slope, 0, 1, 0)) found.push(from + t * seconds);
+    for (const t of rootsBetween(slope, 0, 1, 0))
+      found.push(from + t * seconds);
   }
   return found;
 }

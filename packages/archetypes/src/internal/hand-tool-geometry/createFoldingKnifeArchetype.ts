@@ -23,38 +23,6 @@ import { FOLDING_KNIFE_SHAPE } from "./FOLDING_KNIFE_SHAPE";
 import { FOLDING_KNIFE_SIZE } from "./FOLDING_KNIFE_SIZE";
 import { FOLDING_KNIFE_UNITS } from "./FOLDING_KNIFE_UNITS";
 
-type Dimension = AutoMovieArchetypeFoldingKnife.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** The turn at which the blade is open and its lock takes, in degrees. */
-const OPEN: number = 180;
-
-/**
- * The blade's sections: how much of its ricasso and of its point's run lies before
- * each, where the spine and the edge stand as shares of half its width, and
- * whether the edge is ground.
- */
-const sectionsOf = (shape: AutoMovieArchetypeFoldingKnife.IShape) => [
-  { ricasso: 0, point: 0, spine: 1, edge: -1, ground: false },
-  { ricasso: 1, point: 0, spine: 1, edge: -1, ground: false },
-  { ricasso: 1 + shape.grind, point: 0, spine: 1, edge: -1, ground: true },
-  { ricasso: null, point: 0, spine: 1, edge: -1, ground: true },
-  {
-    ricasso: null,
-    point: shape.shoulder,
-    spine: shape.spine,
-    edge: -shape.edge,
-    ground: true,
-  },
-  {
-    ricasso: null,
-    point: 1,
-    spine: shape.tip + shape.blunt,
-    edge: shape.tip - shape.blunt,
-    ground: true,
-  },
-];
-
 /**
  * A folding knife, its handle along `+Z` from the butt and its blade folded back
  * into the slot between the scales, which opens up `+Y`. The blade opens half a
@@ -206,7 +174,9 @@ export function createFoldingKnifeArchetype(
         id: "blade",
         shape: {
           type: "loft",
-          outer: sectionsOf(shape).map(({ ricasso, point, spine, edge, ground }) => {
+          outer: sectionsOf(shape).map((
+            { ricasso, point, spine, edge, ground },
+          ) => {
             const back = scaled<Dimension>(0.5, bladeThickness);
             const front = scaled<Dimension>(
               0.5,
@@ -320,3 +290,35 @@ export function createFoldingKnifeArchetype(
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }
+type Dimension = AutoMovieArchetypeFoldingKnife.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** The turn at which the blade is open and its lock takes, in degrees. */
+const OPEN: number = 180;
+
+/**
+ * The blade's sections: how much of its ricasso and of its point's run lies before
+ * each, where the spine and the edge stand as shares of half its width, and
+ * whether the edge is ground.
+ */
+const sectionsOf = (shape: AutoMovieArchetypeFoldingKnife.IShape) => [
+  { ricasso: 0, point: 0, spine: 1, edge: -1, ground: false },
+  { ricasso: 1, point: 0, spine: 1, edge: -1, ground: false },
+  { ricasso: 1 + shape.grind, point: 0, spine: 1, edge: -1, ground: true },
+  { ricasso: null, point: 0, spine: 1, edge: -1, ground: true },
+  {
+    ricasso: null,
+    point: shape.shoulder,
+    spine: shape.spine,
+    edge: -shape.edge,
+    ground: true,
+  },
+  {
+    ricasso: null,
+    point: 1,
+    spine: shape.tip + shape.blunt,
+    edge: shape.tip - shape.blunt,
+    ground: true,
+  },
+];

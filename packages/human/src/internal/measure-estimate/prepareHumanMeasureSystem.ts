@@ -4,8 +4,6 @@ import type { AutoMovieHumanSex } from "@automovie/interface";
 import { HUMAN_MEASURE_ROWS } from "./HUMAN_MEASURE_ROWS";
 import type { HumanMeasureName } from "./HumanMeasureName";
 
-type Solve = (right: readonly number[]) => number[];
-
 /**
  * Prepare the normal system of one survey. Only the population and the observed sites
  * enter the left side. In particular, the trial breadth of the shoulders and the
@@ -14,12 +12,25 @@ type Solve = (right: readonly number[]) => number[];
  */
 export function prepareHumanMeasureSystem() {
   let last: { sex: AutoMovieHumanSex; sites: readonly HumanMeasureName[]; solve: Solve } | undefined;
-  return (sex: AutoMovieHumanSex, sites: readonly HumanMeasureName[]): Solve => {
-    if (last && last.sex === sex && sites.length === last.sites.length && sites.every((site, i) => site === last!.sites[i])) return last.solve;
+  return (
+    sex: AutoMovieHumanSex,
+    sites: readonly HumanMeasureName[],
+  ): Solve => {
+    if (
+      last &&
+      last.sex === sex &&
+      sites.length === last.sites.length &&
+      sites.every((
+      site,
+      i,
+    ) => site === last!.sites[i])
+    )
+      return last.solve;
     const { rows, byName } = HUMAN_MEASURE_ROWS[sex];
     const size: number = rows[0]!.loadings.length;
     const matrix: number[][] = Array.from({ length: size }, (_, i) =>
-      Array.from({ length: size }, (__, j) => i === j ? 1 : 0));
+      Array.from({ length: size }, (__, j) => i === j ? 1 : 0),
+    );
     for (const site of sites) {
       const { loadings, own } = byName[site];
       loadings.forEach((loading, i) => {
@@ -34,3 +45,5 @@ export function prepareHumanMeasureSystem() {
     return solve;
   };
 }
+
+type Solve = (right: readonly number[]) => number[];

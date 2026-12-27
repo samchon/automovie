@@ -28,7 +28,9 @@ export function assumePhotoStature(
   for (const estimate of measurement.fields) {
     if (estimate.type !== "relative") continue;
     const ratios: number[] = estimate.ratios.flatMap(
-      ({ to, ratio }: IAutoMovieRecoveryPhotoEstimate.IRatio<AutoMovieRecoveryHumanPhotoField>): number[] =>
+      (
+        { to, ratio }: IAutoMovieRecoveryPhotoEstimate.IRatio<AutoMovieRecoveryHumanPhotoField>,
+      ): number[] =>
         to === "stature" ? [ratio] : [],
     );
     if (ratios.length === 0) continue;
@@ -38,5 +40,8 @@ export function assumePhotoStature(
   }
   return fields.length === 0
     ? null
-    : { parameters: { ...parameters, body: { ...parameters.body, anatomy } }, fields };
+    : {
+        parameters: { ...parameters, body: { ...parameters.body, anatomy } },
+        fields,
+      };
 }

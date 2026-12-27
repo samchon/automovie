@@ -14,13 +14,13 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { BoatOars } from "./BoatOars";
 import type { IBoatForm } from "./IBoatForm";
 import type { IBoatOarStation } from "./IBoatOarStation";
 import { declareBoatOars } from "./declareBoatOars";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The hull's upright sides over a flat bottom of the same outline, its boards

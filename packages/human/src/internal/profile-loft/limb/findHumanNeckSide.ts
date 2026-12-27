@@ -36,10 +36,22 @@ export function findHumanNeckSide(
 
 export namespace findHumanNeckSide {
   /** Keep the actual section and direction so the drawing can carry the start of the bust tape. */
-  export function locate(at: IHumanLimbTube["at"], { sideNeck, low, high }: Range, base = false): ISide | undefined {
+  export function locate(
+    at: IHumanLimbTube["at"],
+    { sideNeck, low, high }: Range,
+    base = false,
+  ): ISide | undefined {
     const read = (turn: number): ISide | undefined => {
-      const place = AutoMovieGeometryIllinois.root((p) => at(p, turn)[1] - sideNeck, low, high, LEVEL, ROUNDS);
-      return place === null ? undefined : { place, turn, point: at(place, turn) };
+      const place = AutoMovieGeometryIllinois.root(
+        (p) => at(p, turn)[1] - sideNeck,
+        low,
+        high,
+        LEVEL,
+        ROUNDS,
+      );
+      return place === null
+        ? undefined
+        : { place, turn, point: at(place, turn) };
     };
     const samples: (ISide | undefined)[] = [];
     let best: ISide | undefined;
@@ -57,7 +69,9 @@ export namespace findHumanNeckSide {
     const after = index + 1 < samples.length ? samples[index + 1] : read(90);
     if (!before || !after) return best;
     const bend = before.point[0] - 2 * best.point[0] + after.point[0];
-    const refined = bend < 0 ? read(best.turn + TURN * (before.point[0] - after.point[0]) / (2 * bend)) : undefined;
+    const refined = bend < 0
+      ? read(best.turn + TURN * (before.point[0] - after.point[0]) / (2 * bend))
+      : undefined;
     const top = refined && refined.point[0] > best.point[0] ? refined : best;
     if (!base) return top;
     // The base tape rests across the flat, whereas the bust tape starts at
@@ -73,6 +87,8 @@ export namespace findHumanNeckSide {
       back = Math.min(back, z);
       front = Math.max(front, z);
     }
-    return front > back ? { ...top, point: [top.point[0], sideNeck, (back + front) / 2] } : top;
+    return front > back
+      ? { ...top, point: [top.point[0], sideNeck, (back + front) / 2] }
+      : top;
   }
 }

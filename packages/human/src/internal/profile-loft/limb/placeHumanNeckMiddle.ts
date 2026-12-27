@@ -21,6 +21,9 @@ const SHARE: number = 0.49;
 
 export namespace placeHumanNeckMiddle {
   /** Recover the same joint under the skull from the last two points of the trunk. */
-  export const atlas = (root: AutoMovieVector3Tuple, middle: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+  export const atlas = (
+    root: AutoMovieVector3Tuple,
+    middle: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple =>
     V.add(root, V.scale(V.sub(middle, root), 1 / SHARE));
 }

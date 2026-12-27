@@ -16,11 +16,28 @@ import { PROP_DRESSES as PROP } from "./PROP_DRESSES";
 /** The skirt rolls out at the face and lens. Its straight inner edge meets the next strip. */
 function seal(axis: "x" | "y", side: 1 | -1): IDetailForm.Dress {
   const profile: IDetailForm.Outline = [
-    [-1, -1], [0.6, -1], [0.9, -0.96], [1, -0.88], [1, -0.8], [0.64, -0.67],
-    [0.74, -0.12], [1, 0], [0.74, 0.12], [0.84, 0.7], [1, 0.8], [1, 1], [-1, 1],
+    [-1, -1],
+    [0.6, -1],
+    [0.9, -0.96],
+    [1, -0.88],
+    [1, -0.8],
+    [0.64, -0.67],
+    [0.74, -0.12],
+    [1, 0],
+    [0.74, 0.12],
+    [0.84, 0.7],
+    [1, 0.8],
+    [1, 1],
+    [-1, 1],
   ];
-  return slabForm(axis, profile.map(([out, z]) =>
-    axis === "x" ? [side * out, z] : [z, side * out]), [[0, 1], [1, 1]]);
+  return slabForm(
+    axis,
+    profile.map(([out, z]) => axis === "x" ? [side * out, z] : [z, side * out]),
+    [
+      [0, 1],
+      [1, 1],
+    ],
+  );
 }
 
 /** Finishes on the original rigid parts. All profile fractions are design choices. */

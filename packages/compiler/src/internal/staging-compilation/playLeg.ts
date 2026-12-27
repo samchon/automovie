@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsFindingPlacing,
-  type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsMovementWriting,
   AutoMovieKinematicsPhaseCut,
   AutoMovieKinematicsStagingOpening,
@@ -12,6 +11,7 @@ import {
   AutoMovieKinematicsTimeSetting,
   AutoMovieKinematicsTouchFinding,
   AutoMovieKinematicsWayLaying,
+  type AutoMovieKinematicsLooseStopping,
 } from "@automovie/kinematics";
 
 import type { ILegPlayed } from "./ILegPlayed";
@@ -39,7 +39,10 @@ export function playLeg(
 ): IAutoMovieStagingResult<ILegPlayed> {
   const { leg } = asked;
   let told: ILegPlayed.IRemark[] = [];
-  const tell: AutoMovieKinematicsStepPlaying.IPasses["tell"] = (finding, second) => {
+  const tell: AutoMovieKinematicsStepPlaying.IPasses["tell"] = (
+    finding,
+    second,
+  ) => {
     told.push({ finding, second: second ?? null });
   };
   const passes: AutoMovieKinematicsStepPlaying.IPasses = {
@@ -47,13 +50,17 @@ export function playLeg(
     cutPhases: AutoMovieKinematicsPhaseCut.bind(asked.passes.cutPhases),
     tell,
   };
-  const found: ReturnType<typeof AutoMovieKinematicsWayLaying.lay> = AutoMovieKinematicsWayLaying.lay({
-    passes,
-    staging: asked.staging,
-    reads: asked.reads,
-    demand: asked.demand,
-  });
-  AutoMovieKinematicsFindingPlacing.read(found).forEach((finding) => passes.tell(finding));
+  const found: ReturnType<typeof AutoMovieKinematicsWayLaying.lay> = AutoMovieKinematicsWayLaying.lay(
+    {
+      passes,
+      staging: asked.staging,
+      reads: asked.reads,
+      demand: asked.demand,
+    },
+  );
+  AutoMovieKinematicsFindingPlacing.read(found).forEach((finding) =>
+    passes.tell(finding),
+  );
   const ways: readonly AutoMovieKinematicsWayLaying.IWay[] = found.value;
   const statedWays = new Set(ways.map((way) => way.statement));
   const reading: AutoMovieKinematicsStepPlaying.ILegRead = AutoMovieKinematicsStagingOpening.silence(
@@ -73,21 +80,27 @@ export function playLeg(
   const laid: readonly ILegPlayed.IRemark[] = told;
 
   /** Set the times. What the steps tell afterwards is kept with its second, beside what the plan has told. */
-  const solve = (state: AutoMovieKinematicsStepPlaying.IPassState): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> => {
-    const touched: ReturnType<typeof AutoMovieKinematicsTouchFinding.lay> = AutoMovieKinematicsTouchFinding.lay({
-      passes,
-      ...reading,
-      leg,
-      touches: state.touches ?? [],
-    });
+  const solve = (
+    state: AutoMovieKinematicsStepPlaying.IPassState,
+  ): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> => {
+    const touched: ReturnType<typeof AutoMovieKinematicsTouchFinding.lay> = AutoMovieKinematicsTouchFinding.lay(
+      {
+        passes,
+        ...reading,
+        leg,
+        touches: state.touches ?? [],
+      },
+    );
     if (!touched.success) return touched;
     const { touches, ...rest } = touched.value;
-    const timed: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = AutoMovieKinematicsTimeSetting.set({
-      passes,
-      ...rest,
-      ways,
-      state,
-    });
+    const timed: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = AutoMovieKinematicsTimeSetting.set(
+      {
+        passes,
+        ...rest,
+        ways,
+        state,
+      },
+    );
     return timed.success
       ? {
           success: true,
@@ -122,18 +135,23 @@ export function playLeg(
         resolved = current;
         current = undefined;
       } else {
-        const solved: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = solve(state);
+        const solved: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = solve(
+          state,
+        );
         if (!solved.success) return solved;
         resolved = solved.value;
       }
-      const known: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] = state.touches ?? [];
-      const touches: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] = AutoMovieKinematicsTouchFinding.keep({
-        touches: known,
-        before: before.schedule.seconds,
-        after: resolved.schedule.seconds,
-        count: staging.moments.length,
-        tolerance: staging.staging.tolerance.time,
-      });
+      const known: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] = state.touches ??
+        [];
+      const touches: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] = AutoMovieKinematicsTouchFinding.keep(
+        {
+          touches: known,
+          before: before.schedule.seconds,
+          after: resolved.schedule.seconds,
+          count: staging.moments.length,
+          tolerance: staging.staging.tolerance.time,
+        },
+      );
       if (touches === known)
         return { success: true, value: { timed: resolved, state } };
       const left: ReadonlySet<AutoMovieKinematicsTouchFinding.IFoundTouch["a"]> = new Set(
@@ -152,7 +170,9 @@ export function playLeg(
   };
 
   let state: AutoMovieKinematicsStepPlaying.IPassState = asked.state;
-  const first: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = solve(state);
+  const first: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = solve(
+    state,
+  );
   if (!first.success) return first;
   let timed: AutoMovieKinematicsStepPlaying.ITimed = first.value;
   // What a play has seen before it was given up. The next one tests again only what is otherwise there.
@@ -192,7 +212,9 @@ export function playLeg(
           timed,
           {
             ...next,
-            counts: new Map([...next.counts].filter(([kind]) => kind !== TOUCHES)),
+            counts: new Map(
+              [...next.counts].filter(([kind]) => kind !== TOUCHES),
+            ),
           },
           one.timed,
         );
@@ -294,9 +316,15 @@ export function playLeg(
     known: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[],
     next: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[],
   ): number | null {
-    const before: ReadonlySet<AutoMovieKinematicsTouchFinding.IFoundTouch> = new Set(known);
-    const places: ReadonlySet<AutoMovieKinematicsTouchFinding.IFoundTouch["a"]> = new Set(known.map(({ a }) => a));
-    const fresh: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] = next.filter((touch) => !before.has(touch));
+    const before: ReadonlySet<AutoMovieKinematicsTouchFinding.IFoundTouch> = new Set(
+      known,
+    );
+    const places: ReadonlySet<AutoMovieKinematicsTouchFinding.IFoundTouch["a"]> = new Set(
+      known.map(({ a }) => a),
+    );
+    const fresh: readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] = next.filter(
+      (touch) => !before.has(touch),
+    );
     const second: number = Math.min(...fresh.map((touch) => touch.second));
     return fresh.some(({ a, moment }) => moment !== null || places.has(a)) ||
       second <= Math.max(leg.second, timed.schedule.seconds[0]!) + staging.staging.tolerance.time

@@ -219,7 +219,14 @@ function resolvePartingVelocities({
   if (!written.success) return new Map();
   const impact = AutoMoviePhysicsImpact.resolve(written.value.request);
   findingsOf(impact).forEach((finding) =>
-    tell(placeImpact(staging, written.value.request, parting[0]!.statement, finding)),
+    tell(
+      placeImpact(
+        staging,
+        written.value.request,
+        parting[0]!.statement,
+        finding,
+      ),
+    ),
   );
   if (!impact.value) return new Map();
   const velocities: Map<number, NonNullable<IAutoMovieResolvedPose.IBody["velocity"]>> = new Map();

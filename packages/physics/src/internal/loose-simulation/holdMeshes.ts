@@ -75,7 +75,8 @@ export function holdMeshes(
         totals[at + 4]! += moment[1]!;
         totals[at + 5]! += moment[2]!;
       }
-      if (checkBreaks && !jumped && !isBorne(breaks, force, moment)) parted.push(hold);
+      if (checkBreaks && !jumped && !isBorne(breaks, force, moment))
+        parted.push(hold);
     }
     if (
       over === undefined &&
@@ -122,7 +123,9 @@ export function holdMeshes(
           let fy: number;
           let fz: number;
           if (spec.gap === undefined) {
-            let opening: readonly [number, number, number] | undefined = cache?.openings.get(hold);
+            let opening: readonly [number, number, number] | undefined = cache?.openings.get(
+              hold,
+            );
             if (opening === undefined) {
               opening = readOpening(one, spec, before, begin, second);
               cache?.openings.set(hold, opening);
@@ -187,7 +190,9 @@ export function holdMeshes(
           const ox: number = directions[0]!;
           const oy: number = directions[1]!;
           const oz: number = directions[2]!;
-          const way = far.frame ? turnVector(far.frame, { x: ox, y: oy, z: oz }, 1) : [ox, oy, oz];
+          const way = far.frame
+            ? turnVector(far.frame, { x: ox, y: oy, z: oz }, 1)
+            : [ox, oy, oz];
           const wx: number = way[0]!;
           const wy: number = way[1]!;
           const wz: number = way[2]!;
@@ -249,13 +254,25 @@ export function holdMeshes(
       const way = { ...one.holds[hold], over };
       const read = readStrand(one, way, places, states, second);
       const { stops } = read;
-      const { miss, give: soft } = yieldStrand(one, way, read, give, before, begin, second);
+      const { miss, give: soft } = yieldStrand(
+        one,
+        way,
+        read,
+        give,
+        before,
+        begin,
+        second,
+      );
       if (miss <= 0) continue;
-      const pulled: ICondition["pulled"] = stops.map(({ end, known, place, way }) => ({
+      const pulled: ICondition["pulled"] = stops.map((
+        { end, known, place, way },
+      ) => ({
         way: [...way, 0, 0, 0],
         grips: gripEnd(one, activeNodes, end, 1, place, places, states, second, known).grips,
       }));
-      const [pull]: Float64Array = pullRows(sweep, [{ pulled, miss, give: soft }]);
+      const [pull]: Float64Array = pullRows(sweep, [
+        { pulled, miss, give: soft },
+      ]);
       part([pull, 0, 0], [0, 0, 0]);
       for (const { end, known, place, way: [x, y, z] } of stops)
         loads.push(...loadEnd(one, end, { statement, point: place, force: [-pull * x, -pull * y, -pull * z], moment: [0, 0, 0] }, places, states, second, known));

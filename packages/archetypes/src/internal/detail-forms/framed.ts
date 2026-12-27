@@ -24,15 +24,23 @@ export function framed(
     // The whole width lies within an outer edge, and half of it on each side of an inner bar.
     const width: number = side * (Math.abs(at) === 0.5 ? 1 : 0.5);
     return typeof margin === "number"
-      ? at + width * margin + side * inset : [at + side * inset, width * margin.wide];
+      ? at + width * margin + side * inset
+      : [at + side * inset, width * margin.wide];
   };
   const spans = (count: number, inset: number): ICellDress.Span[] =>
-    Array.from({ length: count }, (_, i): ICellDress.Span => [
-      place(i / count - 0.5, 1, inset / count),
-      place((i + 1) / count - 0.5, -1, inset / count),
-    ]);
-  const cells = (inset: number): (readonly [ICellDress.Span, ICellDress.Span])[] =>
-    spans(columns, inset).flatMap((a) => spans(rows, inset).map((b) => [a, b] as const));
+    Array.from(
+      { length: count },
+      (_, i): ICellDress.Span => [
+        place(i / count - 0.5, 1, inset / count),
+        place((i + 1) / count - 0.5, -1, inset / count),
+      ],
+    );
+  const cells = (
+    inset: number,
+  ): (readonly [ICellDress.Span, ICellDress.Span])[] =>
+    spans(columns, inset).flatMap((a) =>
+      spans(rows, inset).map((b) => [a, b] as const),
+    );
   const low = cells(0.05);
   const high = cells(0.12);
   return bodies(

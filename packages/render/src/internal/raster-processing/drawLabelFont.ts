@@ -14,9 +14,6 @@ const ROWS: number = 16;
 const SAMPLES: number = 4;
 const INKED: number = (3 / 8) * SAMPLES * SAMPLES;
 
-/** Chords of one quadratic segment, whose bend at this size is below a sample. */
-const CHORDS: number = 4;
-
 /**
  * Draw the letters that some texts need, and printable ASCII, from a font's
  * outlines into dots.
@@ -34,13 +31,22 @@ export function drawLabelFont(
   const height: number = font.ascender - font.descender;
   const dot: number = (height > 0 ? height : font.unitsPerEm) / ROWS;
   const outlines: ReadonlyMap<number, IAutoMovieFontGlyph> = new Map(
-    font.glyphs.map((glyph): readonly [number, IAutoMovieFontGlyph] => [glyph.codePoint, glyph]),
+    font.glyphs.map((glyph): readonly [number, IAutoMovieFontGlyph] => [
+      glyph.codePoint,
+      glyph,
+    ]),
   );
   const glyphs: Record<string, readonly number[]> = {};
   const widths: Record<string, number> = {};
-  for (let code: number = 0x20; code < 0x7f; ++code) add(String.fromCharCode(code));
+  for (let code: number = 0x20; code < 0x7f; ++code)
+    add(String.fromCharCode(code));
   for (const text of texts)
-    for (const character of text + text.normalize("NFC") + text.toLowerCase().normalize("NFC"))
+    for (
+      const character of
+      text +
+      text.normalize("NFC") +
+      text.toLowerCase().normalize("NFC")
+    )
       add(character);
   return {
     glyphWidth: ROWS / 2,
@@ -53,29 +59,46 @@ export function drawLabelFont(
 
   function add(character: string): void {
     if (Object.hasOwn(glyphs, character)) return;
-    const outline: IAutoMovieFontGlyph | undefined = outlines.get(character.codePointAt(0)!);
+    const outline: IAutoMovieFontGlyph | undefined = outlines.get(
+      character.codePointAt(0)!,
+    );
     if (outline !== undefined) {
       // A row is one 32-bit word whose sign stays free.
-      widths[character] = Math.min(31, Math.max(1, Math.round(outline.advance / dot)));
-      glyphs[character] = drawGlyph(outline, font.ascender, dot, widths[character]);
+      widths[character] =
+        Math.min(31, Math.max(1, Math.round(outline.advance / dot)));
+      glyphs[character] =
+        drawGlyph(outline, font.ascender, dot, widths[character]);
       return;
     }
     if (!Object.hasOwn(RASTER_LABEL_FONT.glyphs, character)) return;
     const small: readonly number[] = RASTER_LABEL_FONT.glyphs[character]!;
     const top: number = Math.min(
       ROWS - 2 * RASTER_LABEL_FONT.glyphHeight,
-      Math.max(0, Math.round(font.ascender / dot) - 2 * RASTER_LABEL_FONT.glyphHeight),
+      Math.max(
+        0,
+        Math.round(font.ascender / dot) - 2 * RASTER_LABEL_FONT.glyphHeight,
+      ),
     );
     widths[character] = 2 * RASTER_LABEL_FONT.glyphWidth;
-    glyphs[character] = Array.from({ length: ROWS }, (_: unknown, row: number): number => {
+    glyphs[character] = Array.from({ length: ROWS }, (
+      _: unknown,
+      row: number,
+    ): number => {
       const bits: number = small[Math.floor((row - top) / 2)] ?? 0;
       let twice: number = 0;
-      for (let column: number = RASTER_LABEL_FONT.glyphWidth - 1; column >= 0; --column)
+      for (
+        let column: number = RASTER_LABEL_FONT.glyphWidth - 1;
+        column >= 0;
+        --column
+      )
         twice = (twice << 2) | (((bits >> column) & 1) * 3);
       return twice;
     });
   }
 }
+
+/** Chords of one quadratic segment, whose bend at this size is below a sample. */
+const CHORDS: number = 4;
 
 /** The rows of one outline: the nonzero winding rule of font outlines, by lines of samples. */
 function drawGlyph(
@@ -91,8 +114,15 @@ function drawGlyph(
       for (let chord: number = 1; chord <= CHORDS; ++chord) {
         const t: number = chord / CHORDS;
         const at = (axis: 0 | 1): number =>
-          (1 - t) * (1 - t) * start[axis] + 2 * t * (1 - t) * control[axis] + t * t * end[axis];
-        const to: AutoMovieVector2Tuple = chord === CHORDS ? end : [at(0), at(1)];
+          (1 -
+            t) * (1 -
+            t) * start[axis] +
+            2 * t * (1 -
+            t) * control[axis] +
+            t * t * end[axis];
+        const to: AutoMovieVector2Tuple = chord === CHORDS
+          ? end
+          : [at(0), at(1)];
         if (from[1] !== to[1]) edges.push([from, to]);
         from = to;
       }
@@ -113,7 +143,8 @@ function drawGlyph(
       for (let sample: number = 0; sample < width * SAMPLES; ++sample) {
         const x: number = ((sample + 0.5) / SAMPLES) * dot;
         let winding: number = 0;
-        for (const [crossing, way] of crossings) if (crossing > x) winding += way;
+        for (const [crossing, way] of crossings)
+          if (crossing > x) winding += way;
         if (winding !== 0) covered[Math.floor(sample / SAMPLES)]! += 1;
       }
     }

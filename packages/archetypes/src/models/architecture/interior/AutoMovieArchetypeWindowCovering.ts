@@ -7,15 +7,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { BLINDS_BUILD as BLINDS } from "../../../internal/window-covering/BLINDS_BUILD";
 import { WINDOW_COVERING_BANDS } from "../../../internal/window-covering/WINDOW_COVERING_BANDS";
 import { WINDOW_COVERING_COLORS } from "../../../internal/window-covering/WINDOW_COVERING_COLORS";
 import { WINDOW_COVERING_REFERENCE } from "../../../internal/window-covering/WINDOW_COVERING_REFERENCE";
 import { WINDOW_COVERING_UNITS } from "../../../internal/window-covering/WINDOW_COVERING_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createWindowCoveringArchetype } from "../../../internal/window-covering/createWindowCoveringArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a curtain's rod, its cloth or a venetian blind. */
 export namespace AutoMovieArchetypeWindowCovering {
@@ -52,7 +52,11 @@ export namespace AutoMovieArchetypeWindowCovering {
     AutoMovieArchetypeWindowCovering.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createWindowCoveringArchetype(own, seed), detail, FIXTURE_DETAILS.covering);
+    return dressModel(
+      createWindowCoveringArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.covering,
+    );
   }
 
   /**
@@ -202,7 +206,10 @@ export namespace AutoMovieArchetypeWindowCovering {
   }> = WINDOW_COVERING_COLORS;
 
   /** Measurements of a curtain's rod. */
-  export interface ICurtainParams extends AutoMovieArchetypeDetail.IOptions, Record<CurtainDimension, number> {
+  export interface ICurtainParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Record<CurtainDimension, number> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -275,7 +282,8 @@ export namespace AutoMovieArchetypeWindowCovering {
   }
 
   /** Measurements of a venetian blind. */
-  export interface IBlindsParams extends AutoMovieArchetypeDetail.IOptions, Record<BlindsDimension, number> {
+  export interface IBlindsParams
+    extends AutoMovieArchetypeDetail.IOptions, Record<BlindsDimension, number> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

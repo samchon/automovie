@@ -28,7 +28,10 @@ export function easeLean(
     curve.times[0]!,
     curve.times.at(-1)!,
   ];
-  const eases: readonly IEase[] = jumps.flatMap(({ second, value, rate }, index): readonly IEase[] => {
+  const eases: readonly IEase[] = jumps.flatMap((
+    { second, value, rate },
+    index,
+  ): readonly IEase[] => {
     const early: number = SHARE * (second - (jumps[index - 1]?.second ?? first));
     const late: number = SHARE * ((jumps[index + 1]?.second ?? last) - second);
     const round: ReturnType<typeof roundOfRate> = roundOfRate(rate, strays, early, late);

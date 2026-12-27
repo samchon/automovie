@@ -7,7 +7,11 @@ import { roundSegments } from "./roundSegments";
  * The corners of the arc that takes the place of an edge, from one face to the other: how far
  * each lies from the first face and from the second one.
  */
-export function edgeRows({ radius, segments = roundSegments(radius, 90, { turn: 90 }) }: IAutoMovieModelEdge): readonly IRow[] {
+export function edgeRows(
+  { radius, segments = roundSegments(radius, 90, {
+    turn: 90,
+  }) }: IAutoMovieModelEdge,
+): readonly IRow[] {
   if (!Number.isSafeInteger(segments) || segments < 1 || segments > MAX_ROWS)
     throw new RangeError(`An edge has from 1 to ${MAX_ROWS} rows`);
   return Array.from({ length: segments + 1 }, (_, row): IRow => {

@@ -2,7 +2,11 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentTopology,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IGarmentRing } from "./IGarmentRing";
 import type { IGarmentStrip } from "./IGarmentStrip";
@@ -61,7 +65,11 @@ export function wrapGarment(props: {
     rows.get(panels[draw]!)?.draws.push(draw);
   for (let i: number = 0; i < indices.length; i += 3) {
     const first = indices[i]!;
-    rows.get(panels[first]!)?.faces.push(first, indices[i + 1]!, indices[i + 2]!);
+    rows.get(panels[first]!)?.faces.push(
+      first,
+      indices[i + 1]!,
+      indices[i + 2]!,
+    );
   }
   let wrapped: boolean = false;
   const { ownerOf, beside } = claimGarmentRings(rings, names);
@@ -73,13 +81,17 @@ export function wrapGarment(props: {
     for (let i: number = 0; i + 2 < corners.length; i += 3) {
       const a = corners[i]!, b = corners[i + 1]!, c = corners[i + 2]!;
       const owner = owners[a]!;
-      if (owners[b] === owner && owners[c] === owner) faces[owner]?.push(a, b, c);
+      if (owners[b] === owner && owners[c] === owner)
+        faces[owner]?.push(a, b, c);
     }
     return { places: points, faces };
   });
   const seams: (readonly [number, number])[] = [
     ...topology.seams.flatMap(({ a, b }) => a.map((draw, i): [number, number] => [draw, b[i]!])),
-    ...(topology.overlays ?? []).flatMap(({ above, below }) => above.map((draw, i): [number, number] => [draw, below[i]!])),
+    ...(topology.overlays ?? []).flatMap(({ above, below }) => above.map((
+      draw,
+      i,
+    ): [number, number] => [draw, below[i]!])),
     ...shut,
   ];
   for (const [owner, name] of names.entries()) {
@@ -89,7 +101,9 @@ export function wrapGarment(props: {
       const { draws, faces } = rows.get(id)!;
       if (!faces.length) return [];
       const a = spots[faces[0]!]!, b = spots[faces[1]!]!, c = spots[faces[2]!]!;
-      const normal: IAutoMovieVector3 = V.normalize(V.cross(V.subtract(b, a), V.subtract(c, a)));
+      const normal: IAutoMovieVector3 = V.normalize(
+        V.cross(V.subtract(b, a), V.subtract(c, a)),
+      );
       const strip = readGarmentStrip(ring, spots, draws, normal);
       return strip ? [{ ...strip, id, layer, faces }] : [];
     });
@@ -99,7 +113,8 @@ export function wrapGarment(props: {
     let length: number = 0;
     let edges: number = 0;
     for (const { levels, faces } of read) {
-      for (const level of levels.values()) [low, high] = [Math.min(low, level), Math.max(high, level)];
+      for (const level of levels.values())
+        [low, high] = [Math.min(low, level), Math.max(high, level)];
       edges += faces.length;
       for (let k: number = 0; k < faces.length; ++k) {
         const a = flat[faces[k]!]!;
@@ -108,16 +123,23 @@ export function wrapGarment(props: {
       }
     }
     const edge: number = length / edges;
-    const count: number = Math.max(1, Math.ceil((high - low) / Math.max(edge, ring.radius / SECTIONS)));
+    const count: number = Math.max(
+      1,
+      Math.ceil((high - low) / Math.max(edge, ring.radius / SECTIONS)),
+    );
     const step: number = (high - low) / count;
     const strips: IGarmentStrip[] = read.map(({ faces, ...strip }) => ({
       ...strip,
       ...spanGarmentStrip(strip, faces, (level) => readGarmentRow(level, low, step, count), count + 1),
     }));
-    const kept: number[] = read.flatMap(({ levels }) => [...levels].flatMap(([draw, level]) => held.has(draw) ? [level] : []));
+    const kept: number[] = read.flatMap(({ levels }) =>
+      [...levels].flatMap(([draw, level]) => held.has(draw) ? [level] : []),
+    );
     const laid = layGarmentRing({
       ring,
-      seat: kept.length ? kept.reduce((sum, level) => sum + level, 0) / kept.length : 0,
+      seat: kept.length
+        ? kept.reduce((sum, level) => sum + level, 0) / kept.length
+        : 0,
       strips,
       sections: cutGarmentRing(
         ring,
@@ -131,9 +153,13 @@ export function wrapGarment(props: {
       gap,
       apart,
     });
-    const others: readonly IGarmentRing[] = beside[owner]!.map((i) => rings.get(names[i]!)!);
+    const others: readonly IGarmentRing[] = beside[owner]!.map(
+      (i) => rings.get(names[i]!)!,
+    );
     for (const [draw, point] of laid) {
-      const { x, y, z } = others.length ? keepBeside(point, ring, others, apart) : point;
+      const { x, y, z } = others.length
+        ? keepBeside(point, ring, others, apart)
+        : point;
       wrapped = true;
       places.set([x, y, z], 3 * draw);
     }
@@ -188,7 +214,8 @@ function readLaps(
     laps.set(a.layer, (laps.get(a.layer) ?? 0) + lap);
     counts.set(a.layer, (counts.get(a.layer) ?? 0) + 1);
   }
-  for (const [layer, total] of laps) laps.set(layer, total / counts.get(layer)!);
+  for (const [layer, total] of laps)
+    laps.set(layer, total / counts.get(layer)!);
   return laps;
 }
 
@@ -212,7 +239,9 @@ function keepBeside(
     });
   };
   if (own(point)) return point;
-  const from: IAutoMovieVector3 = ring.frame(ring.nearest(point, true).level).origin;
+  const from: IAutoMovieVector3 = ring.frame(
+    ring.nearest(point, true).level,
+  ).origin;
   const way: IAutoMovieVector3 = V.subtract(point, from);
   let [near, far] = [0, 1];
   for (let i: number = 0; i < HALVINGS; ++i) {
@@ -224,8 +253,14 @@ function keepBeside(
 }
 
 /** Distance from the middle of a part as a share of its mean radius, and the way in which it grows most. */
-function readShare(ring: IGarmentRing, at: IAutoMovieVector3): { share: number; slope: IAutoMovieVector3 } {
+function readShare(
+  ring: IGarmentRing,
+  at: IAutoMovieVector3,
+): { share: number; slope: IAutoMovieVector3 } {
   const { distance, level } = ring.nearest(at, true);
   const out: IAutoMovieVector3 = V.subtract(at, ring.frame(level).origin);
-  return { share: distance / ring.radius, slope: V.scale(out, distance > 0 ? 1 / (distance * ring.radius) : 0) };
+  return {
+    share: distance / ring.radius,
+    slope: V.scale(out, distance > 0 ? 1 / (distance * ring.radius) : 0),
+  };
 }

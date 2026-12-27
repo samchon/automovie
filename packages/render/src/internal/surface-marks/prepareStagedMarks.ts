@@ -1,9 +1,9 @@
 import { AutoMovieGeometrySurfaceMarks } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
-  IAutoMovieRigidTransform,
   IAutoMovieRigMaterial,
   IAutoMovieRigSolid,
+  IAutoMovieRigidTransform,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -46,7 +46,9 @@ export function prepareStagedMarks(
   own?: (resource: IOwnedResource) => void,
   rows: ReturnType<typeof prepareMotionRows> = prepareMotionRows(motion),
 ): ((second: number) => void) | null {
-  const soft: readonly ISoft[] = rig.rig.links.flatMap((link): readonly ISoft[] =>
+  const soft: readonly ISoft[] = rig.rig.links.flatMap((
+    link,
+  ): readonly ISoft[] =>
     link.solids.flatMap((solid): readonly ISoft[] => {
       const pressed: IAutoMovieRigMaterial.IPressed | undefined = rig.rig.materials?.find(
         ({ id }): boolean => id === solid.material,
@@ -62,20 +64,30 @@ export function prepareStagedMarks(
   const read: IMotionRow | null = rows();
   if (!read) return null;
 
-  const others: readonly IPassingSolid[] = listPassingSolids(motion, (number): boolean => number !== body);
+  const others: readonly IPassingSolid[] = listPassingSolids(
+    motion,
+    (number): boolean => number !== body,
+  );
   // What was pressed before the seconds that are played is still seen in them.
   const samples: readonly IAutoMovieStagedSample[] = readStagedRows(
     read,
     { start: motion.interval.start, end: interval.end },
-    others.reduce((least, { solid }): number => Math.min(least, leastHalfOf(solid)), Infinity),
+    others.reduce(
+      (least, { solid }): number => Math.min(least, leastHalfOf(solid)),
+      Infinity,
+    ),
   );
-  const seconds: readonly number[] = samples.map(({ second }): number => second);
+  const seconds: readonly number[] = samples.map(
+    ({ second }): number => second,
+  );
   const writes: readonly ((second: number) => void)[] = soft.map(
     ({ link, solid, pressed, mesh }): (second: number) => void => {
       const shape: IRedrawnShape = prepareRedrawnShape(mesh, own);
       // The solid of a part stands where the part is drawn, so its axes are those of the mesh.
       const inLink: THREE.Matrix4 = matrixOf(solid.transform);
-      const toMesh: readonly (THREE.Matrix4 | null)[] = samples.map((sample): THREE.Matrix4 | null =>
+      const toMesh: readonly (THREE.Matrix4 | null)[] = samples.map((
+        sample,
+      ): THREE.Matrix4 | null =>
         frameOfLink(sample, body, link)?.multiply(inLink).invert() ?? null);
       const { draw, errors }: ReturnType<typeof markShape> = markShape(shape, {
         seconds,
@@ -83,7 +95,10 @@ export function prepareStagedMarks(
         keeps: pressed.keeps ?? 0,
         presses: others.map((other): AutoMovieGeometrySurfaceMarks.IPress => ({
           solid: other.solid,
-          places: samples.map((sample, row): IAutoMovieRigidTransform | null => {
+          places: samples.map((
+            sample,
+            row,
+          ): IAutoMovieRigidTransform | null => {
             const frame: THREE.Matrix4 | null = frameOfLink(sample, other.body, other.link);
             const back: THREE.Matrix4 | null = toMesh[row]!;
             return frame && back ? transformOf(frame.premultiply(back)) : null;
@@ -112,7 +127,9 @@ interface ISoft {
   readonly mesh: THREE.Mesh;
 }
 
-function matrixOf({ position, rotation }: IAutoMovieRigidTransform): THREE.Matrix4 {
+function matrixOf(
+  { position, rotation }: IAutoMovieRigidTransform,
+): THREE.Matrix4 {
   return new THREE.Matrix4().compose(
     new THREE.Vector3(position.x, position.y, position.z),
     new THREE.Quaternion(rotation.x, rotation.y, rotation.z, rotation.w),

@@ -25,5 +25,8 @@ export interface IRecoveryLeastSquaresProblem<
   readonly move: (state: State, step: Step) => State | null;
 
   /** Interrupt at the last accepted state, before a linearization or a trial. */
-  readonly poll?: (stage: "model" | "trial", state: State) => Interruption | undefined;
+  readonly poll?: (
+    stage: "model" | "trial",
+    state: State,
+  ) => Interruption | undefined;
 }

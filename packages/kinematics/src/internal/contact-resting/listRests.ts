@@ -30,7 +30,9 @@ export function listRests(
         return [];
       let count = 0;
       let kept = 0;
-      const values: Float64Array = Float64Array.from(Reading.DIRECTION_NAMES, (name) => {
+      const values: Float64Array = Float64Array.from(Reading.DIRECTION_NAMES, (
+        name,
+      ) => {
         if (statement.hold?.[name]?.type !== "rested") return 0;
         ++count;
         const place: number | null = (name === "x" ? rests?.[0] : name === "z" ? rests?.[1] : null) ?? null;

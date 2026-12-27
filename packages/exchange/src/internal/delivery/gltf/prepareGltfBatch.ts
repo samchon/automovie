@@ -98,7 +98,9 @@ export function prepareGltfBatch(
       evaluation,
     );
     documents.push({ prefix: "", value });
-    entryIds.push(evaluation.targets[0]?.name ?? (request.type === "model" ? request.model : request.scene));
+    entryIds.push(
+      evaluation.targets[0]?.name ?? (request.type === "model" ? request.model : request.scene),
+    );
     if (!evaluate((): boolean => true)) return null;
     for (const [id, bind] of resources) pending.set(id, [bind]);
     return { documents, budgets: divided() };
@@ -108,7 +110,9 @@ export function prepareGltfBatch(
   const file: string = "scene." + request.target.format;
   const collect: ((place?: (pointer: string) => string) => void)[] = [];
   const first: number = segments[0]!.segment.start;
-  const limit: number = Math.max(...segments.map(({ segment }): number => segment.end));
+  const limit: number = Math.max(
+    ...segments.map(({ segment }): number => segment.end),
+  );
   const shown = showGltfShots(segments.map(({ segment }) => segment));
   const joined: IGltfJoinedShot[] = [];
   let nodes: number = 0;
@@ -261,7 +265,10 @@ export function prepareGltfBatch(
 
   /** Seconds from the beginning of the delivery to a frame of the production. */
   function elapsed(frame: number): number {
-    return (clock.seconds(frame, frameRate).value ?? 0) - (clock.seconds(first, frameRate).value ?? 0);
+    return (clock.seconds(frame, frameRate).value ??
+      0) -
+      (clock.seconds(first, frameRate).value ??
+      0);
   }
 
   /** Keep the one file, and report what it changes in its shots. */

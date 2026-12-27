@@ -47,8 +47,9 @@ export function sweepStrip(
         corners.reduce((sum, corner) => sum + places[3 * corner + axis], 0) / corners.length,
     );
   }
-  const signs: number[] = Array.from({ length: places.length / 3 }, (_, point) =>
-    strip.sideOf(placeOf(point)),
+  const signs: number[] = Array.from(
+    { length: places.length / 3 },
+    (_, point) => strip.sideOf(placeOf(point)),
   );
 
   /** The lines of the cells that the surface goes through, with their share. */
@@ -89,11 +90,14 @@ export function sweepStrip(
     ];
     if (low && high) continue;
     // A closed cut can pass through every vertex while enclosing the entire cell.
-    const below: boolean = low || (!high && strip.sideOf(middleOf(corners)) < 0);
+    const below: boolean = low ||
+      (!high &&
+      strip.sideOf(middleOf(corners)) < 0);
     for (const face of listFaces(corners)) {
       if (face.some((corner) => signs[corner] !== 0)) continue;
       const key: number = keyOfFace(face, signs.length);
-      const known = faces.get(key) ?? { corners: face, low: false, high: false };
+      const known = faces.get(key) ??
+        { corners: face, low: false, high: false };
       faces.set(key, known);
       if (below) known.low = true;
       else known.high = true;

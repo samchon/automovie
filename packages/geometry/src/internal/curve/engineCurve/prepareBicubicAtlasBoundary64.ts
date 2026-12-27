@@ -41,8 +41,8 @@ export function prepareBicubicAtlasBoundary64(
       );
     curves.set(
       authority.id,
-      authority.controlIds.map(
-        (id: number): AutoMovieVector3Tuple => clone64(input.controlsMm[id]!),
+      authority.controlIds.map((id: number): AutoMovieVector3Tuple =>
+        clone64(input.controlsMm[id]!),
       ),
     );
   }

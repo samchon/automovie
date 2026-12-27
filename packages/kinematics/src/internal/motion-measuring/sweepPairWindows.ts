@@ -45,7 +45,9 @@ export function sweepPairWindows(
   // rows, so the low cursor can only advance. An old high cursor may
   // admit extra columns, which the individual bounds still examine.
   const windows: IWindow[] = [];
-  const allowance: number = sweep && radiusMax > upper ? activeRadii() : radiusMax + radiusMax;
+  const allowance: number = sweep && radiusMax > upper
+    ? activeRadii()
+    : radiusMax + radiusMax;
   if (sweep && upper + allowance < Infinity) {
     for (const axis of ["x", "y", "z"] as const) {
       const a: number = centres[runs[0]![0]]![axis];
@@ -54,7 +56,10 @@ export function sweepPairWindows(
       const d: number = centres[last]![axis];
       // If monotone, both farthest cross-pairs are already in range.
       // Otherwise an ordered sweep could not use this axis anyway.
-      if (Math.max(Math.max(a, b) - Math.min(c, d), Math.max(c, d) - Math.min(a, b)) <= upper + allowance)
+      if (
+        Math.max(Math.max(a, b) - Math.min(c, d), Math.max(c, d) - Math.min(a, b)) <=
+        upper + allowance
+      )
         continue;
       const order: number = c > d ? -1 : 1;
       const sign: number = a > b ? -1 : 1;
@@ -88,14 +93,18 @@ export function sweepPairWindows(
       // Subtract first. Adding a small width to a large coordinate can
       // change which side of a closed boundary a column falls on.
       while (window.low <= last &&
-        sign * (x - centres[reverse ? first + last - window.low : window.low]![axis]) > width)
+        sign * (x -
+          centres[reverse ? first + last - window.low : window.low]![axis]) > width)
         ++window.low;
       window.high = Math.max(window.high, window.low);
       while (window.high <= last &&
-        sign * (centres[reverse ? first + last - window.high : window.high]![axis] - x) <= width)
+        sign * (centres[reverse ? first + last - window.high : window.high]![axis] -
+          x) <= width)
         ++window.high;
-      from = Math.max(from, start + (reverse ? first + last + 1 - window.high : window.low) - b);
-      to = Math.min(to, start + (reverse ? first + last + 1 - window.low : window.high) - b);
+      from =
+        Math.max(from, start + (reverse ? first + last + 1 - window.high : window.low) - b);
+      to =
+        Math.min(to, start + (reverse ? first + last + 1 - window.low : window.high) - b);
       if (from >= to) break;
     }
     if (from < to) visit(from, to, false);
@@ -151,7 +160,11 @@ export function sweepPairWindows(
     for (let i: number = first; i <= last; ++i) {
       const { x, y, z, radius } = centres[i]!;
       if (radius <= columnRadius) continue;
-      if (Math.max(x0 - x, y0 - y, z0 - z, x - x1, y - y1, z - z1) > upper + (rowRadius + radius))
+      if (
+        Math.max(x0 - x, y0 - y, z0 - z, x - x1, y - y1, z - z1) >
+        upper + (rowRadius +
+        radius)
+      )
         continue;
       columnRadius = radius;
     }

@@ -9,6 +9,11 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import {
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import type { ICutChart } from "./ICutChart";
@@ -21,11 +26,6 @@ import { cutPresent } from "./cutPresent";
 import { cutSmooth } from "./cutSmooth";
 import { cutStation } from "./cutStation";
 import { cutTangent } from "./cutTangent";
-import {
-  cosBinary64,
-  hypotBinary64,
-  sinBinary64,
-} from "../binary64/binary64Operations";
 
 /**
  * Draft a panel from its landmarks. Y of the chart points up.
@@ -78,14 +78,24 @@ export function draftPanel(
     const start: number = run.along ? parameter(control, a) : 0;
     const end: number = run.along ? parameter(control, b) : 1;
     const steps: number = run.segments ?? (control.length === 2 ? 1 : 0);
-    if (!counts(steps)) throw new RangeError(`Invalid segment count for run ${run.id}`);
+    if (!counts(steps))
+      throw new RangeError(`Invalid segment count for run ${run.id}`);
     /** The stated places of a run that has a corner at each of them. */
-    const corners: readonly IAutoMovieVector2[] | undefined = run.segments === undefined ? run.through?.map(point) : undefined;
+    const corners: readonly IAutoMovieVector2[] | undefined = run.segments === undefined
+      ? run.through?.map(point)
+      : undefined;
     const curves: readonly (readonly IAutoMovieVector2[])[] = corners
       ? []
-      : run.through ? cutSmooth([a, ...run.through.map(point), b]) : [control];
-    const sag: number = Math.max(0, ...curves.map((control) => bow(control, (end - start) / steps)));
-    const points: IAutoMovieVector2[] = corners ? [a, ...corners] : sample(curves, steps, start, end);
+      : run.through
+        ? cutSmooth([a, ...run.through.map(point), b])
+        : [control];
+    const sag: number = Math.max(
+      0,
+      ...curves.map((control) => bow(control, (end - start) / steps)),
+    );
+    const points: IAutoMovieVector2[] = corners
+      ? [a, ...corners]
+      : sample(curves, steps, start, end);
     // Each end is the landmark itself, whatever the curve gives there.
     points[0] = a;
     if (corners) points.push(b);
@@ -196,7 +206,10 @@ export function draftPanel(
     const [first, second] = measurePlanarArea(
       [...drawn[0].points, ...drawn[1].points.slice(1, -1).reverse()],
     ) < 0 ? drawn : [drawn[1], drawn[0]];
-    openings.push({ id, lips: [first, { ...second, points: [...second.points].reverse() }] });
+    openings.push({
+      id,
+      lips: [first, { ...second, points: [...second.points].reverse() }],
+    });
   }
   const place: IAutoMovieGarmentDeclaration.IPlacement | undefined = piece.placement;
   const placement: IAutoMovieGarmentCut.IPlacement | undefined = place && {
@@ -248,7 +261,12 @@ export function draftPanel(
     if (steps === undefined || !counts(steps))
       throw new RangeError(`Invalid segment count for a leg of piece ${piece.id}`);
     return {
-      points: sample(through ? cutSmooth([from, ...through.map(point), to]) : [curve({ from, to, bend: bend! })], steps),
+      points: sample(
+        through
+          ? cutSmooth([from, ...through.map(point), to])
+          : [curve({ from, to, bend: bend! })],
+        steps,
+      ),
       sampled: true,
     };
   }
@@ -261,8 +279,14 @@ export function draftPanel(
   function sample(
     curves: readonly (readonly IAutoMovieVector2[])[], steps: number, start: number = 0, end: number = 1,
   ): IAutoMovieVector2[] {
-    return curves.flatMap((control, k) => Array.from({ length: k === 0 ? steps + 1 : steps }, (_, i) =>
-      cutPoint(control, start + (end - start) * (i + (k === 0 ? 0 : 1)) / steps)));
+    return curves.flatMap((control, k) =>
+      Array.from({ length: k === 0 ? steps + 1 : steps }, (_, i) =>
+        cutPoint(
+          control,
+          start + (end - start) * (i + (k === 0 ? 0 : 1)) / steps,
+        ),
+      ),
+    );
   }
 
   /** Refuse two legs that do not fit each other when they are sewn. */
@@ -434,9 +458,16 @@ export function draftPanel(
         const found: IAutoMovieVector2 = cutPoint(control, t);
         parameters.set(found, { control, t });
         // The derivative of a Bezier curve is one of a degree less over the ways between its control points.
-        headings.set(p.id, cutPoint(control.slice(1).map(
-          ({ x, y }, i) => ({ x: x - control[i]!.x, y: y - control[i]!.y }),
-        ), t));
+        headings.set(
+          p.id,
+          cutPoint(
+            control.slice(1).map(({ x, y }, i) => ({
+              x: x - control[i]!.x,
+              y: y - control[i]!.y,
+            })),
+            t,
+          ),
+        );
         return found;
       }
     }

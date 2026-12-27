@@ -1,4 +1,7 @@
-import type { IAutoMovieRigSolidGround, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieRigSolidGround,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 /** A flat ground, solid without end below its face and within its boundary. */
 export interface IClearanceGround {

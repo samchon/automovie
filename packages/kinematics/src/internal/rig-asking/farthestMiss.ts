@@ -58,7 +58,9 @@ export function farthestMiss(
     return { point, misses: parts.map((part) => part(point)) };
   }
 
-  function halve(corners: readonly ICorner[]): readonly (readonly ICorner[])[] | null {
+  function halve(
+    corners: readonly ICorner[],
+  ): readonly (readonly ICorner[])[] | null {
     let [first, second]: readonly [number, number] = [0, 1];
     for (let a: number = 0; a < corners.length; ++a)
       for (let b: number = a + 1; b < corners.length; ++b)
@@ -75,7 +77,8 @@ export function farthestMiss(
     // Adjacent floating-point coordinates may have no representable midpoint.
     for (const index of [first, second]) {
       const { x, y, z } = corners[index]!.point;
-      if (middle.point.x === x && middle.point.y === y && middle.point.z === z) return null;
+      if (middle.point.x === x && middle.point.y === y && middle.point.z === z)
+        return null;
     }
     return [first, second].map((end) =>
       corners.map((corner, index) => (index === end ? middle : corner)),

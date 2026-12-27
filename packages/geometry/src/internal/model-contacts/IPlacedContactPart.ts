@@ -59,5 +59,7 @@ export interface IPlacedContactPart {
   /*
    * The part's winding query, built on its first call and then reused.
    */
-  winding: (point: readonly number[]) => Pick<IAutoMovieMeshWinding, "inside" | "surface">;
+  winding: (
+    point: readonly number[],
+  ) => Pick<IAutoMovieMeshWinding, "inside" | "surface">;
 }

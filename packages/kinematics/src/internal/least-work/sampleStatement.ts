@@ -29,13 +29,16 @@ export function sampleStatement(
   { number, wanted, bounds, rolled }: IStatementLook,
   second: number,
   side: AutoMovieCompilerSide,
-  stood: ReturnType<typeof poseStatement> = poseStatement(props, number, second, side),
+  stood: ReturnType<typeof poseStatement> = poseStatement(
+    props,
+    number,
+    second,
+    side,
+  ),
 ): ISampled | string {
   const { staging, schedule } = props;
   if (typeof stood === "string") return stood;
-  const asked = wanted === null
-    ? null
-    : wanted(second, side, stood);
+  const asked = wanted === null ? null : wanted(second, side, stood);
   if (typeof asked === "string") return asked;
   const round = rolled === null ? null : rolled(second, side);
   if (typeof round === "string") return round;

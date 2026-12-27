@@ -82,18 +82,23 @@ export function createCloth(
       draw,
       parts: [panel],
       connections: [
-        { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
-      ],
-      sites: touching(CORNERS.map(({ id: corner, x, z, out }) => ({
-        id: corner,
-        symmetry: "none" as const,
-        at: {
-          part: "panel",
-          align: { x, y: "max" as const, z },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: out, y: 0, z: 0 } },
+        {
+          parent: { part: null },
+          child: { part: "panel", align: { y: "min" } },
         },
-        aperture: thickness,
-      }))),
+      ],
+      sites: touching(
+        CORNERS.map(({ id: corner, x, z, out }) => ({
+          id: corner,
+          symmetry: "none" as const,
+          at: {
+            part: "panel",
+            align: { x, y: "max" as const, z },
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: out, y: 0, z: 0 } },
+          },
+          aperture: thickness,
+        })),
+      ),
       physics: {
         massPer: { squareMetre: arealMass, part: "panel", across: "y" },
         material: "fabric",

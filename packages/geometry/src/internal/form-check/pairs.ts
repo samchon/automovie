@@ -44,14 +44,17 @@ export function pairs(
     const b: number = ordinal.get(pair.other)!;
     const first: number = Math.min(a, b);
     const second: number = Math.max(a, b);
-    let row: Map<number, IAutoMovieModelContact> | undefined = report.get(first);
+    let row: Map<number, IAutoMovieModelContact> | undefined = report.get(
+      first,
+    );
     if (row === undefined) {
       row = new Map();
       report.set(first, row);
     }
     let measured: IAutoMovieModelContact | undefined = row.get(second);
     if (measured === undefined) {
-      measured = measureContactPair(subjects[first]!, subjects[second]!, contact);
+      measured =
+        measureContactPair(subjects[first]!, subjects[second]!, contact);
       row.set(second, measured);
     }
     if (

@@ -1,5 +1,5 @@
-import type { IHumanJointLimits } from "./IHumanJointLimits";
 import type { IHumanAngleRange } from "./IHumanAngleRange";
+import type { IHumanJointLimits } from "./IHumanJointLimits";
 
 /* Extend the clinical intervals with optional rest-relative swing and twist limits. */
 export function ballConstraint(

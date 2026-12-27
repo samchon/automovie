@@ -117,14 +117,24 @@ export function observeRecoveryCameraSet(
       if (features[second]!.points.length < 2) {
         const reverse = match(second, first);
         if (!reverse.success) return interrupted(reverse);
-        pairs.push({ first, second, forward: forward.value, reverse: reverse.value });
+        pairs.push({
+          first,
+          second,
+          forward: forward.value,
+          reverse: reverse.value,
+        });
       } else {
         // Budgets count directed comparisons, even when both rankings
         // were updated by the same physical descriptor read.
         value.descriptorComparisons += countRecoveryImageDescriptorComparisons(
           features[second]!.points.length, features[first]!.points.length,
         );
-        pairs.push({ first, second, forward: forward.value, reverse: opposite });
+        pairs.push({
+          first,
+          second,
+          forward: forward.value,
+          reverse: opposite,
+        });
       }
     }
   const finished: ReturnType<typeof checkpoint> = checkpoint(

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometrySeparationOperations as Separation,
   AutoMovieGeometryTriangleGeometryOperations,
+  AutoMovieGeometrySeparationOperations as Separation,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
@@ -60,8 +60,16 @@ export function searchSurface(
   let axes: (Float64Array | undefined)[] | undefined;
   if (core.count === 3 && coreRadius === 0 && core.disc === null && within > 0 &&
     places[atA] === places[atB] && places[atA + 1] === places[atB + 1] &&
-    places[atA + 2] === places[atB + 2] && places[atA + 3] === places[atB + 3] &&
-    places[atA + 4] === places[atB + 4] && places[atA + 5] === places[atB + 5] &&
+    places[atA +
+      2] === places[atB +
+      2] && places[atA +
+      3] === places[atB +
+      3] &&
+    places[atA +
+      4] === places[atB +
+      4] && places[atA +
+      5] === places[atB +
+      5] &&
     places[atA + 6] === places[atB + 6]) {
     writeFacetAxes(core.vertices, work.facetAxes);
     let scale: number = 0;
@@ -85,7 +93,8 @@ export function searchSurface(
     places[atA + 3] === 0 && places[atA + 4] === 0 && places[atA + 5] === 0
       ? witness : undefined;
   const upper: number = prior && prior.triangle >= 0
-    ? Math.max(touch, witnessBound(prior, core.vertices, planeError)) : Infinity;
+    ? Math.max(touch, witnessBound(prior, core.vertices, planeError))
+    : Infinity;
   const between = (node: number): number => {
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     const minX: number = tree[from]!;
@@ -94,9 +103,21 @@ export function searchSurface(
     const maxX: number = tree[from + 3]!;
     const maxY: number = tree[from + 4]!;
     const maxZ: number = tree[from + 5]!;
-    const dx: number = minX > high0 ? minX - high0 : low0 > maxX ? low0 - maxX : 0;
-    const dy: number = minY > high1 ? minY - high1 : low1 > maxY ? low1 - maxY : 0;
-    const dz: number = minZ > high2 ? minZ - high2 : low2 > maxZ ? low2 - maxZ : 0;
+    const dx: number = minX > high0
+      ? minX - high0
+      : low0 > maxX
+        ? low0 - maxX
+        : 0;
+    const dy: number = minY > high1
+      ? minY - high1
+      : low1 > maxY
+        ? low1 - maxY
+        : 0;
+    const dz: number = minZ > high2
+      ? minZ - high2
+      : low2 > maxZ
+        ? low2 - maxZ
+        : 0;
     return Math.sqrt(dx * dx + dy * dy + dz * dz) - coreRadius;
   };
   let least: number = Infinity;
@@ -118,12 +139,27 @@ export function searchSurface(
   }
   return least;
 
-  function project(point: IAutoMovieVector3, vertices: Float64Array, at: number, weights: Float64Array, to: number): void {
+  function project(
+    point: IAutoMovieVector3,
+    vertices: Float64Array,
+    at: number,
+    weights: Float64Array,
+    to: number,
+  ): void {
     AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
-      point.x, point.y, point.z,
-      vertices[at]!, vertices[at + 1]!, vertices[at + 2]!,
-      vertices[at + 3]!, vertices[at + 4]!, vertices[at + 5]!,
-      vertices[at + 6]!, vertices[at + 7]!, vertices[at + 8]!, work.weights,
+      point.x,
+      point.y,
+      point.z,
+      vertices[at]!,
+      vertices[at + 1]!,
+      vertices[at + 2]!,
+      vertices[at + 3]!,
+      vertices[at + 4]!,
+      vertices[at + 5]!,
+      vertices[at + 6]!,
+      vertices[at + 7]!,
+      vertices[at + 8]!,
+      work.weights,
     );
     weights.set(work.weights, to);
   }
@@ -133,14 +169,17 @@ export function searchSurface(
     const node: number = branches[at]!;
     if (node < 0) {
       const leaf: number = ~node;
-      if (between(leaf) < Math.min(within, least)) descend(leaf, branches[at + 1]!, branches[at + 2]!);
+      if (between(leaf) < Math.min(within, least))
+        descend(leaf, branches[at + 1]!, branches[at + 2]!);
       return;
     }
     const second: number = tree[SURFACE_TREE_HEADER + 8 * node + 6]!;
     const a: number = between(node + 1);
     const b: number = between(second);
-    if (Math.min(a, b) < Math.min(within, least)) visit(branches, branches[at + (a <= b ? 1 : 2)]!);
-    if (Math.max(a, b) < Math.min(within, least)) visit(branches, branches[at + (a <= b ? 2 : 1)]!);
+    if (Math.min(a, b) < Math.min(within, least))
+      visit(branches, branches[at + (a <= b ? 1 : 2)]!);
+    if (Math.max(a, b) < Math.min(within, least))
+      visit(branches, branches[at + (a <= b ? 2 : 1)]!);
   }
 
   function descend(node: number, mask: number = -1, offset: number = -1): void {
@@ -155,7 +194,12 @@ export function searchSurface(
         const bestLimit: number = within < least ? within : least;
         const bound: number = Math.min(bestLimit, upper);
         // The same certificate still applies when a closer witness tightens the query.
-        if (offset >= 0 && frontier!.lower[offset + i]! - frontier!.travel > bound) continue;
+        if (
+          offset >= 0 &&
+          frontier!.lower[offset +
+          i]! - frontier!.travel > bound
+        )
+          continue;
         if (Number.isFinite(bestLimit)) {
           const base: number = corners + 9 * triIndex;
           if (planeError < Infinity && bound >= 0 &&
@@ -169,49 +213,105 @@ export function searchSurface(
           const x2: number = tree[base + 6]!;
           const y2: number = tree[base + 7]!;
           const z2: number = tree[base + 8]!;
-          const txMin: number = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
-          const txMax: number = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
-          const tyMin: number = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
-          const tyMax: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
-          const tzMin: number = z0 < z1 ? (z0 < z2 ? z0 : z2) : (z1 < z2 ? z1 : z2);
-          const tzMax: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : (z1 > z2 ? z1 : z2);
+          const txMin: number = x0 < x1
+            ? x0 < x2
+              ? x0
+              : x2
+            : x1 < x2
+              ? x1
+              : x2;
+          const txMax: number = x0 > x1
+            ? x0 > x2
+              ? x0
+              : x2
+            : x1 > x2
+              ? x1
+              : x2;
+          const tyMin: number = y0 < y1
+            ? y0 < y2
+              ? y0
+              : y2
+            : y1 < y2
+              ? y1
+              : y2;
+          const tyMax: number = y0 > y1
+            ? y0 > y2
+              ? y0
+              : y2
+            : y1 > y2
+              ? y1
+              : y2;
+          const tzMin: number = z0 < z1
+            ? z0 < z2
+              ? z0
+              : z2
+            : z1 < z2
+              ? z1
+              : z2;
+          const tzMax: number = z0 > z1
+            ? z0 > z2
+              ? z0
+              : z2
+            : z1 > z2
+              ? z1
+              : z2;
           // Outward-rounded per-axis separation lower bound; decline pruning on overflow or uncertainty.
           let dx: number = 0;
           if (txMin > high0) {
-            const margin: number = 4 * Number.EPSILON * Math.max(Math.abs(txMin), Math.abs(high0));
+            const margin: number = 4 *
+              Number.EPSILON *
+              Math.max(Math.abs(txMin), Math.abs(high0));
             const raw: number = txMin - high0 - margin;
             if (raw > 0) dx = raw;
           } else if (low0 > txMax) {
-            const margin: number = 4 * Number.EPSILON * Math.max(Math.abs(low0), Math.abs(txMax));
+            const margin: number = 4 *
+              Number.EPSILON *
+              Math.max(Math.abs(low0), Math.abs(txMax));
             const raw: number = low0 - txMax - margin;
             if (raw > 0) dx = raw;
           }
           let dy: number = 0;
           if (tyMin > high1) {
-            const margin: number = 4 * Number.EPSILON * Math.max(Math.abs(tyMin), Math.abs(high1));
+            const margin: number = 4 *
+              Number.EPSILON *
+              Math.max(Math.abs(tyMin), Math.abs(high1));
             const raw: number = tyMin - high1 - margin;
             if (raw > 0) dy = raw;
           } else if (low1 > tyMax) {
-            const margin: number = 4 * Number.EPSILON * Math.max(Math.abs(low1), Math.abs(tyMax));
+            const margin: number = 4 *
+              Number.EPSILON *
+              Math.max(Math.abs(low1), Math.abs(tyMax));
             const raw: number = low1 - tyMax - margin;
             if (raw > 0) dy = raw;
           }
           let dz: number = 0;
           if (tzMin > high2) {
-            const margin: number = 4 * Number.EPSILON * Math.max(Math.abs(tzMin), Math.abs(high2));
+            const margin: number = 4 *
+              Number.EPSILON *
+              Math.max(Math.abs(tzMin), Math.abs(high2));
             const raw: number = tzMin - high2 - margin;
             if (raw > 0) dz = raw;
           } else if (low2 > tzMax) {
-            const margin: number = 4 * Number.EPSILON * Math.max(Math.abs(low2), Math.abs(tzMax));
+            const margin: number = 4 *
+              Number.EPSILON *
+              Math.max(Math.abs(low2), Math.abs(tzMax));
             const raw: number = low2 - tzMax - margin;
             if (raw > 0) dz = raw;
           }
           if (dx > 0 || dy > 0 || dz > 0) {
-            const maxAxis: number = dx > dy ? (dx > dz ? dx : dz) : (dy > dz ? dy : dz);
+            const maxAxis: number = dx > dy
+              ? dx > dz
+                ? dx
+                : dz
+              : dy > dz
+                ? dy
+                : dz;
             const sx: number = dx / maxAxis;
             const sy: number = dy / maxAxis;
             const sz: number = dz / maxAxis;
-            const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 - 4 * Number.EPSILON) - coreRadius;
+            const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 -
+              4 * Number.EPSILON) -
+              coreRadius;
             if (Number.isFinite(distLo) && distLo > bound) continue;
           }
           if (axes && bound >= 0) {
@@ -221,12 +321,26 @@ export function searchSurface(
               writeFacetAxes(tree.subarray(base, base + 9), obstacle);
               axes[triIndex] = obstacle;
             }
-            if (facetAxisGap(obstacle, core.vertices, 0, bound, planeError) > bound) continue;
+            if (
+              facetAxisGap(obstacle, core.vertices, 0, bound, planeError) >
+              bound
+            )
+              continue;
           }
         }
         const triangle = readSurfaceTriangle(work, tree, corners, triIndex);
         if (
-          Separation.separateCores(core, places, atA, triangle, places, atB, bestLimit, separation, found)
+          Separation.separateCores(
+            core,
+            places,
+            atA,
+            triangle,
+            places,
+            atB,
+            bestLimit,
+            separation,
+            found,
+          )
         ) {
           least = found.distance;
           winner = triIndex;
@@ -262,14 +376,17 @@ function witnessBound(
 ): number {
   const a: number = weights[0]! + weights[1]! + weights[2]!;
   const b: number = weights[3]! + weights[4]! + weights[5]!;
-  for (let i: number = 0; i < 6; ++i)
-    if (weights[i]! < 0) return Infinity;
+  for (let i: number = 0; i < 6; ++i) if (weights[i]! < 0) return Infinity;
   if (a < 0.5 || b < 0.5 || a > 2 || b > 2) return Infinity;
   let sum: number = 0;
   for (let k: number = 0; k < 3; ++k) {
-    const x: number = (weights[0]! * vertices[k]! + weights[1]! * vertices[3 + k]! +
+    const x: number = (weights[0]! * vertices[k]! + weights[1]! * vertices[3 +
+      k]! +
       weights[2]! * vertices[6 + k]!) / a;
-    const y: number = (weights[3]! * tree[triangle + k]! + weights[4]! * tree[triangle + 3 + k]! +
+    const y: number = (weights[3]! * tree[triangle +
+      k]! + weights[4]! * tree[triangle +
+      3 +
+      k]! +
       weights[5]! * tree[triangle + 6 + k]!) / b;
     sum += Math.abs(x - y);
   }

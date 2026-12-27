@@ -18,10 +18,14 @@ export function readMotionParts(
   structure: IGltfStructure,
   findings: IAutoMovieGltfInspection.IFinding[],
 ): IMotionParts {
-  const { nodes, takes }: ITurnedModel = turnVrm0Model(structure.document, {
-    nodes: readGltfNodes(structure.nodes, structure.parentByIndex, findings),
-    takes: readGltfTakes(structure, findings),
-  }, findings);
+  const { nodes, takes }: ITurnedModel = turnVrm0Model(
+    structure.document,
+    {
+      nodes: readGltfNodes(structure.nodes, structure.parentByIndex, findings),
+      takes: readGltfTakes(structure, findings),
+    },
+    findings,
+  );
   return {
     nodes: nodes.map(
       ({

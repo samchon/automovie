@@ -8,7 +8,12 @@ import type {
 import { CREATE_CONSTRUCTION_PROFILE_GRID_CELLS } from "../construction-profile/CREATE_CONSTRUCTION_PROFILE_GRID_CELLS";
 import { mergeMeshes } from "../mesh-building/mergeMeshes";
 import { transformMesh } from "../mesh-building/transformMesh";
-import { multiply, prepareAxisAngle, rotateVector, turnXYZ } from "../rotation/quaternion";
+import {
+  multiply,
+  prepareAxisAngle,
+  rotateVector,
+  turnXYZ,
+} from "../rotation/quaternion";
 import { add, scale } from "../vectors/vector3";
 import type { IFinishCell } from "./IFinishCell";
 import type { IFinishRuler } from "./IFinishRuler";
@@ -22,8 +27,6 @@ import { finishSwept } from "./finishSwept";
 import { finishTurned } from "./finishTurned";
 import { finishUnit } from "./finishUnit";
 
-type Axis = IAutoMovieModelDrawingFinish.Axis;
-
 /**
  * Draw a finish about the middle of its cell.
  *
@@ -36,11 +39,16 @@ export function finishMesh(
 ): IAutoMovieMesh {
   if (!finish.bodies.length) throw new RangeError("A finish needs a body.");
   const whole: IFinishRuler = finishRuler(
-    cell.half, finish.unit === undefined ? metres : finishUnit(finish.unit, cell));
+    cell.half,
+    finish.unit === undefined ? metres : finishUnit(finish.unit, cell),
+  );
   let work: number = 0;
-  const meshes: IAutoMovieMesh[] = finish.bodies.flatMap(({ form, size = {}, at = {}, turn, repeat }): IAutoMovieMesh[] => {
+  const meshes: IAutoMovieMesh[] = finish.bodies.flatMap((
+    { form, size = {}, at = {}, turn, repeat },
+  ): IAutoMovieMesh[] => {
     const half: IAutoMovieVector3 = vector((axis) => whole.across(size[axis] ?? 1, axis));
-    if (half.x <= 0 || half.y <= 0 || half.z <= 0) throw new RangeError("A body needs a positive size along every axis.");
+    if (half.x <= 0 || half.y <= 0 || half.z <= 0)
+      throw new RangeError("A body needs a positive size along every axis.");
     const offset: IAutoMovieVector3 = vector((axis) => whole.across(at[axis] ?? 0, axis));
     // A turned body has left the frame that the part's shape is told in.
     const { shape, wall } = turn ? {} as Partial<IFinishCell> : cell;
@@ -48,7 +56,8 @@ export function finishMesh(
       half, middle: add(cell.middle, offset), ...(shape && { shape }), ...(wall !== undefined && { wall }),
     }, whole.unit);
     const count: number = repeat?.count ?? 1;
-    if (!Number.isSafeInteger(count) || count < 1) throw new RangeError("A repeat needs a whole positive count.");
+    if (!Number.isSafeInteger(count) || count < 1)
+      throw new RangeError("A repeat needs a whole positive count.");
     work += count * Math.max(mesh.positions.length / 3, (mesh.indices?.length ?? 0) / 6);
     if (work > CREATE_CONSTRUCTION_PROFILE_GRID_CELLS)
       throw new RangeError(`Drawing work budget exceeded (${work} cells, maximum ${CREATE_CONSTRUCTION_PROFILE_GRID_CELLS}).`);
@@ -68,14 +77,22 @@ export function finishMesh(
   return meshes.length === 1 ? meshes[0]! : mergeMeshes(meshes);
 }
 
+type Axis = IAutoMovieModelDrawingFinish.Axis;
+
 function vector(read: (axis: Axis) => number): IAutoMovieVector3 {
   return { x: read("x"), y: read("y"), z: read("z") };
 }
 
-function draw(form: IAutoMovieModelDrawingFinish.IForm, cell: IFinishCell, metres: number): IAutoMovieMesh {
+function draw(
+  form: IAutoMovieModelDrawingFinish.IForm,
+  cell: IFinishCell,
+  metres: number,
+): IAutoMovieMesh {
   if (form.type === "finish") return finishMesh(form, cell, metres);
   const ruler: IFinishRuler = finishRuler(
-    cell.half, form.unit === undefined ? metres : finishUnit(form.unit, cell));
+    cell.half,
+    form.unit === undefined ? metres : finishUnit(form.unit, cell),
+  );
   switch (form.type) {
     case "turned":
       return finishTurned(form, ruler, cell);

@@ -41,7 +41,11 @@ export function declareWatchStrap(
   const buckleFit: Node<IAutoMovieModelFit>[] = [
     {
       parts: ["strap", "buckle"],
-      depth: { operator: "min", left: thickness, right: quantity("buckleThickness") },
+      depth: {
+        operator: "min",
+        left: thickness,
+        right: quantity("buckleThickness"),
+      },
     },
   ];
   const handle = {

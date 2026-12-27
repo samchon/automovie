@@ -14,7 +14,8 @@ export function draftWindow(
 ): { timed: AutoMovieKinematicsStepPlaying.ITimed; pieces: readonly IAutoMovieResolvedPieces[] } | null {
   const { staging, schedule, reads } = timed;
   const first = schedule.seconds[0]!;
-  if (!(from > first) || !pieces.length || timed.tracks.length || timed.touches?.length ||
+  if (!(from >
+    first) || !pieces.length || timed.tracks.length || timed.touches?.length ||
     timed.struck?.size || timed.holders.some(({ holder }) => holder !== -1) ||
     staging.bodies.some(({ rig, layers, start }) => rig.rig.loose?.length || layers?.length || start?.loose) ||
     reads.statements.some((read) => read.values.length) ||
@@ -24,7 +25,8 @@ export function draftWindow(
   let seam = from;
   for (const { interval, holder, parted } of pieces) {
     if (holder !== -1 || parted?.length) return null;
-    if (interval.start < from && interval.end >= from) seam = Math.min(seam, interval.start);
+    if (interval.start < from && interval.end >= from)
+      seam = Math.min(seam, interval.start);
   }
   if (seam <= first || seam === from) return null;
   const present = new Set<number>();
@@ -35,9 +37,15 @@ export function draftWindow(
     if (piece.interval.start === seam) present.add(piece.body);
     kept.push(piece);
   }
-  if (kept.length === pieces.length || staging.bodies.some(({ from: begin, to }, body) =>
+  if (kept.length === pieces.length || staging.bodies.some((
+    { from: begin, to },
+    body,
+  ) =>
     schedule.seconds[begin]! < seam && (schedule.seconds[to]! <= seam || !present.has(body)))) return null;
   const seconds = schedule.seconds.slice();
   seconds[0] = seam;
-  return { timed: { ...timed, schedule: { ...schedule, seconds } }, pieces: kept };
+  return {
+    timed: { ...timed, schedule: { ...schedule, seconds } },
+    pieces: kept,
+  };
 }

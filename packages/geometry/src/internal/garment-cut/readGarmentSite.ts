@@ -19,7 +19,10 @@ export function readGarmentSite(
   at: (particle: number) => IAutoMovieVector3,
   fastened?: readonly string[],
 ): IAutoMovieRigidTransform | null {
-  const active: IAutoMovieGarmentTopology.ISite = resolveGarmentSite(site, fastened);
+  const active: IAutoMovieGarmentTopology.ISite = resolveGarmentSite(
+    site,
+    fastened,
+  );
   if (active.type === "mouth")
     return mouth(
       active.particles.map(at),
@@ -79,13 +82,17 @@ function mouth(
     const along: IAutoMovieVector3 | null = unit(V.subtract(to, from));
     if (!corner || !along) continue;
     const back: IAutoMovieVector3 = V.subtract(from, corner);
-    const across: IAutoMovieVector3 = V.subtract(back, V.scale(along, V.dot(back, along)));
+    const across: IAutoMovieVector3 = V.subtract(
+      back,
+      V.scale(along, V.dot(back, along)),
+    );
     covered += chord * V.length(across);
     away = V.add(away, V.scale(unit(across) ?? across, chord));
   }
   const open: IAutoMovieVector3 | null = unit(V.scale(area, -1));
   // Faces all round a hole lead nowhere together.
-  const isShut: boolean = V.length(area) < covered && V.length(away) > length / 2;
+  const isShut: boolean = V.length(area) < covered &&
+    V.length(away) > length / 2;
   const out: IAutoMovieVector3 | null = isShut ? unit(away) : open;
   if (!out) return null;
   const centre: IAutoMovieVector3 = V.scale(sum, 1 / length);

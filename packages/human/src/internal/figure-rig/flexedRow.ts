@@ -10,7 +10,9 @@ export function flexedRow(
   at: number,
   taken: number,
 ): IAutoMovieRigRangeBy.IRow {
-  const share: number = flexed ? Math.min(1, Math.max(0, at / flexed.flexion)) : 0;
+  const share: number = flexed
+    ? Math.min(1, Math.max(0, at / flexed.flexion))
+    : 0;
   return {
     at,
     least: range.min + share * ((flexed?.min ?? range.min) - range.min) - taken,

@@ -48,7 +48,9 @@ export function prepareHumanJawRedistribution(
     const total: number = prior + (fixed < 0 ? 0 : weights[fixed]!);
     const value: number = Math.max(0, Math.min(share, total));
     if (value !== prior) {
-      const freed: number = empty < 0 && (fixed < 0 || moving < 0) ? weights[lightest]! : 0;
+      const freed: number = empty < 0 && (fixed < 0 || moving < 0)
+        ? weights[lightest]!
+        : 0;
       if (fixed < 0) fixed = empty < 0 ? lightest : empty;
       if (moving < 0) moving = empty < 0 ? lightest : empty;
       const first: number = Math.min(fixed, moving);

@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { IAutoMovieCameraProjection } from "./IAutoMovieCameraProjection";
 import type { IAutoMovieCameraDepthPrecisionConstraint } from "./IAutoMovieCameraDepthPrecisionConstraint";
+import type { IAutoMovieCameraProjection } from "./IAutoMovieCameraProjection";
 
 /**
  * The viewpoint a frame is rendered from, a perspective one unless

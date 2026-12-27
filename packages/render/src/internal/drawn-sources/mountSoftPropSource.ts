@@ -11,7 +11,9 @@ export function mountSoftPropSource(
     placed: IAutoMovieRenderDrawnSource.IPlacement,
   ) => readonly IAutoMovieRenderSoftPropFrame[],
 ): IAutoMovieRenderDrawnSource.IMounted {
-  const props: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(stage.scene);
+  const props: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(
+    stage.scene,
+  );
   return {
     update: (placed): void => props.update(read(placed)),
     dispose: props.dispose,

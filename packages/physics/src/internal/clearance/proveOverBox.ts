@@ -56,7 +56,9 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
   /** By each entry of `moves` from there, first for each pair and then for each closed distance. */
   const travels: readonly IPartBounds[] = moves.map((own) =>
     preparePartBounds([...pairs, ...closed], (part, common) =>
-      boundPartTravel(links, part, common, middle, middle, own, scratch)));
+      boundPartTravel(links, part, common, middle, middle, own, scratch),
+    ),
+  );
   const whole: IPartBounds = travels[0]!;
   /** The travel that settles each pair in the box that was read last, not above 0 when none does. */
   const rooms: Float64Array = new Float64Array(pairs.length);
@@ -100,7 +102,8 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       const cached: number | undefined = pose.loops?.[idx];
       if (cached !== undefined && !Number.isNaN(cached)) return cached;
       const raw: number = loop.read!(pose.places);
-      if (pose.loops !== undefined) pose.loops[idx] = Number.isFinite(raw) ? raw : -Infinity;
+      if (pose.loops !== undefined)
+        pose.loops[idx] = Number.isFinite(raw) ? raw : -Infinity;
       return raw;
     });
     const misses: readonly number[] = rawLoops.map((v) => Math.abs(v) - open);
@@ -116,12 +119,20 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
         if (finding.done) continue;
         finding.admitted = true;
         finding.least = -Infinity;
-        finding.spans.push({ from: box.from, to: box.to, least: -Infinity, worst: null, missed: UNREAD });
+        finding.spans.push({
+          from: box.from,
+          to: box.to,
+          least: -Infinity,
+          worst: null,
+          missed: UNREAD,
+        });
         finding.done = true;
       }
       continue;
     }
-    if (closed.some((_, index) => whole.of(pairs.length + index) < misses[index]!))
+    if (
+      closed.some((_, index) => whole.of(pairs.length + index) < misses[index]!)
+    )
       continue;
     admitted ||= pose.counts;
     // A side that no number divides counts as fine.
@@ -183,13 +194,25 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       const finding: IClearanceFinding = findings[index]!;
       if (finding.done) continue;
       if (unknown) finding.least = -Infinity;
-      finding.spans.push({ from, to, least: -Infinity, worst: witness(index, from, to), missed: UNREAD });
+      finding.spans.push({
+        from,
+        to,
+        least: -Infinity,
+        worst: witness(index, from, to),
+        missed: UNREAD,
+      });
     }
   }
 
-  function witness(index: number, from: Float64Array, to: Float64Array): IClearanceEnd["breach"] {
+  function witness(
+    index: number,
+    from: Float64Array,
+    to: Float64Array,
+  ): IClearanceEnd["breach"] {
     const hit = worst[index];
-    return hit && hit.at.every((value, k) => from[k]! <= value && value <= to[k]!) ? hit : null;
+    return hit && hit.at.every((value, k) => from[k]! <= value && value <= to[k]!)
+      ? hit
+      : null;
   }
 
   /** Close a pair in a box when it is clear there, or when halving would tell no more. */
@@ -221,7 +244,13 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       rooms[index] = 0;
       finding.admitted = true;
       finding.least = -Infinity;
-      finding.spans.push({ from, to, least: -Infinity, worst: null, missed: UNREAD });
+      finding.spans.push({
+        from,
+        to,
+        least: -Infinity,
+        worst: null,
+        missed: UNREAD,
+      });
       finding.done = true;
       return true;
     }
@@ -234,7 +263,10 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
         : readClearanceEnd(pairs[index]!, near, 0, slack + open, work);
       if (there !== null) breach = there.breach;
     }
-    if (breach !== null && breach.distance - pairs[index]!.gap < finding.deepest) {
+    if (
+      breach !== null &&
+      breach.distance - pairs[index]!.gap < finding.deepest
+    ) {
       finding.deepest = breach.distance - pairs[index]!.gap;
       worst[index] = breach;
     }
@@ -245,8 +277,17 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     if (!fine && travel > rooms[index]!) {
       const pair = pairs[index]!;
       if (pair.type !== "apart") return false;
-      const width: number = boundBoxWidth(links, pair, pose.places, reading.normal, moves[0]!, scratch);
-      const threshold: number = finding.deepest < 0 ? finding.deepest - slack : -slack;
+      const width: number = boundBoxWidth(
+        links,
+        pair,
+        pose.places,
+        reading.normal,
+        moves[0]!,
+        scratch,
+      );
+      const threshold: number = finding.deepest < 0
+        ? finding.deepest - slack
+        : -slack;
       if (!(width - pair.gap >= threshold)) return false;
       low = width - pair.gap;
     }
@@ -306,7 +347,6 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     return across;
   }
 
-
   /** Ask for the moves of each parameter alone, on both sides of the centre, and add the greater ones. */
   function measure({ from, to }: IBox, centre: Float64Array): void {
     const [all, ...parts] = moves as readonly [Float64Array, ...Float64Array[]];
@@ -344,7 +384,10 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
 }
 
 /** The corners of a box are not read. */
-const UNREAD: AutoMoviePhysicsClearanceProof.ISpan["missed"] = { from: null, to: null };
+const UNREAD: AutoMoviePhysicsClearanceProof.ISpan["missed"] = {
+  from: null,
+  to: null,
+};
 
 /** A box of the domain that is still open for some pairs. */
 interface IBox {

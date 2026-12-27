@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -45,17 +45,33 @@ export function drawHumanDigit(
     const bare: AutoMovieVector3Tuple = tube.at(place, turn);
     const { out } = tube.bearing(bare, place);
     const radial: number = V.dot(V.sub(bare, tube.frame(place).origin), out);
-    const sunk: AutoMovieVector3Tuple = V.scale(out, -Math.min(sinkHumanLimb(tube, place, turn), 0.65 * Math.max(0, radial)));
+    const sunk: AutoMovieVector3Tuple = V.scale(
+      out,
+      -Math.min(sinkHumanLimb(tube, place, turn), 0.65 * Math.max(0, radial)),
+    );
     const share: number = (place - root) / (edge - root);
-    const off: number = nail.distance(share, (((90 - turn) % 360 + 540) % 360 - 180) / nail.span);
+    const off: number = nail.distance(
+      share,
+      (((90 - turn) % 360 + 540) % 360 - 180) / nail.span,
+    );
     if (off >= BANK.from) return V.add(bare, sunk);
-    const bank: number = BANK.height * (1 - nail.free(share)) * U.smoothstepBetween(0, 1, (BANK.from - off) / (BANK.from - BANK.crest));
-    const bed: number = BED.depth * U.smoothstepBetween(0, 1, (BANK.crest - off) / (BANK.crest - BED.from));
-    return V.add(bare, V.add(sunk, V.scale(nail.out(place, turn), nail.wide * (bank - bed))));
+    const bank: number = BANK.height *
+      (1 -
+      nail.free(share)) *
+      U.smoothstepBetween(0, 1, (BANK.from - off) / (BANK.from - BANK.crest));
+    const bed: number = BED.depth *
+      U.smoothstepBetween(0, 1, (BANK.crest - off) / (BANK.crest - BED.from));
+    return V.add(
+      bare,
+      V.add(sunk, V.scale(nail.out(place, turn), nail.wide * (bank - bed))),
+    );
   };
   const step: number = STEP * Math.min(1, detail / HUMAN_DIGIT_DETAIL);
   return {
-    skin: { ...drawHumanTube(tube, HUMAN_DIGIT_TURNS, step, detail, lay), half: tube.girdle },
+    skin: {
+      ...drawHumanTube(tube, HUMAN_DIGIT_TURNS, step, detail, lay),
+      half: tube.girdle,
+    },
     nail: { ...drawHumanNail(nail, tube, detail / 2), half: nail.wide },
   };
 }

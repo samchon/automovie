@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Unit direction in which the palm of one rest hand faces, or null without its joints.
@@ -16,8 +19,12 @@ export function aimHumanPalm(
   const [hand, index, little]: readonly (IAutoMovieVector3 | undefined)[] = ["Hand", "IndexProximal", "LittleProximal"]
     .map((name: string): IAutoMovieVector3 | undefined =>
       bones.find(({ bone }: IAutoMovieResolvedBone): boolean => bone === side + name)?.worldPosition);
-  if (hand === undefined || index === undefined || little === undefined) return null;
-  const normal: IAutoMovieVector3 = V.cross(V.subtract(index, hand), V.subtract(little, index));
+  if (hand === undefined || index === undefined || little === undefined)
+    return null;
+  const normal: IAutoMovieVector3 = V.cross(
+    V.subtract(index, hand),
+    V.subtract(little, index),
+  );
   if (V.dot(normal, normal) === 0) return null;
   return V.scale(V.normalize(normal), side === "right" ? 1 : -1);
 }

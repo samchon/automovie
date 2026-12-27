@@ -1,6 +1,14 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { inverse, multiply, normalize, rotateVector } from "../rotation/quaternion";
+import {
+  inverse,
+  multiply,
+  normalize,
+  rotateVector,
+} from "../rotation/quaternion";
 import { add, cross, scale, subtract } from "../vectors/vector3";
 import type { IFramePlace } from "./IFramePlace";
 import type { IRuledFrame } from "./IRuledFrame";
@@ -19,8 +27,13 @@ export function placeCarried(
   from: IFramePlace,
   to: IFramePlace,
 ): IRuledFrame {
-  const delta: IAutoMovieQuaternion = normalize(multiply(to.at.rotation, inverse(from.at.rotation)));
-  const arm: IAutoMovieVector3 = subtract(carried.at.position, from.at.position);
+  const delta: IAutoMovieQuaternion = normalize(
+    multiply(to.at.rotation, inverse(from.at.rotation)),
+  );
+  const arm: IAutoMovieVector3 = subtract(
+    carried.at.position,
+    from.at.position,
+  );
   const turned: IAutoMovieVector3 = rotateVector(delta, arm);
   const value: IFramePlace = relayFrames(
     {
@@ -38,13 +51,19 @@ export function placeCarried(
       {
         of: from,
         rule: ({ linear, angular }) => ({
-          linear: scale(rotateVector(delta, add(linear, cross(angular, arm))), -1),
+          linear: scale(
+            rotateVector(delta, add(linear, cross(angular, arm))),
+            -1,
+          ),
           angular: scale(rotateVector(delta, angular), -1),
         }),
       },
       {
         of: to,
-        rule: ({ linear, angular }) => ({ linear: add(linear, cross(angular, turned)), angular }),
+        rule: ({ linear, angular }) => ({
+          linear: add(linear, cross(angular, turned)),
+          angular,
+        }),
       },
     ],
   );

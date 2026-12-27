@@ -14,7 +14,8 @@ export function outlineDistance(
     const share: number = square === 0
       ? 0
       : Math.min(Math.max(((x - ax) * dx + (z - az) * dz) / square, 0), 1);
-    away = Math.min(away, AutoMovieGeometryMath.hypot(x - ax - share * dx, z - az - share * dz));
+    away =
+      Math.min(away, AutoMovieGeometryMath.hypot(x - ax - share * dx, z - az - share * dz));
     // A ray along the first axis leaves the area an odd number of times.
     if (az > z !== bz > z && x < ax + ((z - az) * dx) / dz) inside = !inside;
   }

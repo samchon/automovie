@@ -10,5 +10,11 @@ import { stagedKeypoints } from "./stagedKeypoints";
 export function keypoints(
   view: IAutoMovieFilmView, performer: string, window?: IAutoMovieDeliveryCrop,
 ): ReturnType<IAutoMovieCompilerFilm["keypoints"]> {
-  return stagedKeypoints(view, view.staged.motion, view.staged.sample, performer, window);
+  return stagedKeypoints(
+    view,
+    view.staged.motion,
+    view.staged.sample,
+    performer,
+    window,
+  );
 }

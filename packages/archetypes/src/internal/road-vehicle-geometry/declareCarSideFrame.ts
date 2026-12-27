@@ -1,4 +1,7 @@
-import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
@@ -7,8 +10,6 @@ import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { declareCarPanel } from "./declareCarPanel";
 import { shiftCarAnchor } from "./shiftCarAnchor";
-
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /**
  * What stands still round the side windows: on each side the roof's rail over all of them, and
@@ -21,7 +22,10 @@ export function declareCarSideFrame(l: ICarLayout): ICarGroup {
   const eaves = difference(l.top, sheet.roof);
   const head = sum(sum(belt, l.d.windowHeight), door.gap);
   const foot = shiftCarAnchor(l.at.firewall, { y: difference(belt, l.floor) });
-  const crown = shiftCarAnchor(l.at.firewall, { y: difference(eaves, l.floor), z: -pillar.lean });
+  const crown = shiftCarAnchor(l.at.firewall, {
+    y: difference(eaves, l.floor),
+    z: -pillar.lean,
+  });
   // Where the windscreen's pillar passes the rail's lower edge.
   const crossing: Bind<IAutoMovieModelAnchor> = {
     part: null,
@@ -60,3 +64,5 @@ export function declareCarSideFrame(l: ICarLayout): ICarGroup {
     connections: panels.map(({ connection }) => connection),
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

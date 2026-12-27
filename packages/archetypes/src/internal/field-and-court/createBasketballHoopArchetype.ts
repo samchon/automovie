@@ -7,8 +7,6 @@ import { BASKETBALL_HOOP_BANDS } from "./BASKETBALL_HOOP_BANDS";
 import { BASKETBALL_HOOP_UNITS } from "./BASKETBALL_HOOP_UNITS";
 import { declareBasketballHoop } from "./declareBasketballHoop";
 
-type Dimension = AutoMovieArchetypeBasketballHoop.Dimension;
-
 /** Declare a basketball hoop, the rules' own or its author's. */
 export function createBasketballHoopArchetype(
   params: AutoMovieArchetypeBasketballHoop.IParams,
@@ -35,3 +33,5 @@ export function createBasketballHoopArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeBasketballHoop.Dimension;

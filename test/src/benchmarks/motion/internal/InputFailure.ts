@@ -11,7 +11,9 @@ export class InputFailure extends Error {
   };
 
   public constructor(error: unknown, progress: InputFailure["progress"]) {
-    super(error instanceof Error ? error.message : String(error), { cause: error });
+    super(error instanceof Error ? error.message : String(error), {
+      cause: error,
+    });
     this.progress = progress;
   }
 }

@@ -54,18 +54,27 @@ export const BOW_BANDS: Readonly<
     depth: AutoMovieArchetypeBand.value(
       "m",
       1.5 * AutoMovieArchetypeUnits.INCH,
-      noted(BOW_PAYNE_SOURCE, "p. 93, the stock's \"Thickness, 1½ in.\", the fore-stock the bow hand takes"),
+      noted(
+        BOW_PAYNE_SOURCE,
+        'p. 93, the stock\'s "Thickness, 1½ in.", the fore-stock the bow hand takes',
+      ),
     ),
     brace: AutoMovieArchetypeBand.value(
       "m",
       5 * AutoMovieArchetypeUnits.INCH,
-      noted(BOW_PAYNE_SOURCE, 'p. 116, "the front of the string should be 5 in. from the inside upper edge of the centre of the bow"'),
+      noted(
+        BOW_PAYNE_SOURCE,
+        'p. 116, "the front of the string should be 5 in. from the inside upper edge of the centre of the bow"',
+      ),
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       10 * AutoMovieArchetypeUnits.POUND,
       12 * AutoMovieArchetypeUnits.POUND,
-      noted(BOW_PAYNE_SOURCE, "p. 15, the sporting crossbow \"from 10 lbs. to 12 lbs. if a cranequin\"; Chapter XIX's crossbow, built here, is the sporting one, \"of slightly larger size\" in war"),
+      noted(
+        BOW_PAYNE_SOURCE,
+        'p. 15, the sporting crossbow "from 10 lbs. to 12 lbs. if a cranequin"; Chapter XIX\'s crossbow, built here, is the sporting one, "of slightly larger size" in war',
+      ),
     ),
   },
 };

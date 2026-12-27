@@ -21,12 +21,6 @@ const ISP_ERR_BOUND_C: number =
 const ISP_SAFE_MIN: number = powerOfTwo(-150);
 const ISP_SAFE_MAX: number = powerOfTwo(180);
 
-function unsafeInsphereScalar(value: number): boolean {
-  if (value === 0) return false;
-  const mag: number = value < 0 ? -value : value;
-  return mag < ISP_SAFE_MIN || mag > ISP_SAFE_MAX;
-}
-
 /**
  * Exact adaptive-precision 3D insphere predicate (Shewchuk 1997).
  *
@@ -81,7 +75,23 @@ export function insphere(
     unsafeInsphereScalar(aey) || unsafeInsphereScalar(bey) || unsafeInsphereScalar(cey) || unsafeInsphereScalar(dey) ||
     unsafeInsphereScalar(aez) || unsafeInsphereScalar(bez) || unsafeInsphereScalar(cez) || unsafeInsphereScalar(dez)
   ) {
-    const exact = exactInsphereBigInt(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez);
+    const exact = exactInsphereBigInt(
+      ax,
+      ay,
+      az,
+      bx,
+      by,
+      bz,
+      cx,
+      cy,
+      cz,
+      dx,
+      dy,
+      dz,
+      ex,
+      ey,
+      ez,
+    );
     return dyadicDeterminantToBinary64(exact.det, exact.exponent);
   }
 
@@ -170,6 +180,12 @@ export function insphere(
     ez,
     permanent,
   );
+}
+
+function unsafeInsphereScalar(value: number): boolean {
+  if (value === 0) return false;
+  const mag: number = value < 0 ? -value : value;
+  return mag < ISP_SAFE_MIN || mag > ISP_SAFE_MAX;
 }
 
 function sumThreeScale(
@@ -626,7 +642,23 @@ function insphereAdapt(
     unsafeInsphereScalar(aey) || unsafeInsphereScalar(bey) || unsafeInsphereScalar(cey) || unsafeInsphereScalar(dey) ||
     unsafeInsphereScalar(aez) || unsafeInsphereScalar(bez) || unsafeInsphereScalar(cez) || unsafeInsphereScalar(dez)
   ) {
-    const exact = exactInsphereBigInt(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez);
+    const exact = exactInsphereBigInt(
+      ax,
+      ay,
+      az,
+      bx,
+      by,
+      bz,
+      cx,
+      cy,
+      cz,
+      dx,
+      dy,
+      dz,
+      ex,
+      ey,
+      ez,
+    );
     return dyadicDeterminantToBinary64(exact.det, exact.exponent);
   }
 

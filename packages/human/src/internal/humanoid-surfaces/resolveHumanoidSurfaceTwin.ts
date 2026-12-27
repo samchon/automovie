@@ -7,7 +7,5 @@ export function resolveHumanoidSurfaceTwin(
   const definition = HUMAN_SURFACE_REGION_TABLE[region];
   if (definition?.twin !== undefined)
     return definition.direction.x > 0 ? definition.twin : undefined;
-  return region.endsWith("Left")
-    ? region.replace(/Left$/, "Right")
-    : undefined;
+  return region.endsWith("Left") ? region.replace(/Left$/, "Right") : undefined;
 }

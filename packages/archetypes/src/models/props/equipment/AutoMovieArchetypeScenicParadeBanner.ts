@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SCENIC_PARADE_BANNER_COLORS } from "../../../internal/handheld-accessories/SCENIC_PARADE_BANNER_COLORS";
+import { SCENIC_POLE_DRESS } from "../../../internal/handheld-accessories/SCENIC_POLE_DRESS";
 import type { ScenicParadeBannerAffordance } from "../../../internal/handheld-accessories/ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "../../../internal/handheld-accessories/ScenicParadeBannerDimension";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SCENIC_POLE_DRESS } from "../../../internal/handheld-accessories/SCENIC_POLE_DRESS";
 import { createScenicParadeBannerArchetype } from "../../../internal/handheld-accessories/createScenicParadeBannerArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -34,7 +34,11 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
     seed?: number,
   ): IAutoMovieModelDeclaration<ScenicParadeBannerAffordance, ScenicParadeBannerDimension> {
     const { detail, ...banner } = params;
-    return dressModel(createScenicParadeBannerArchetype(banner, seed), detail, SCENIC_POLE_DRESS);
+    return dressModel(
+      createScenicParadeBannerArchetype(banner, seed),
+      detail,
+      SCENIC_POLE_DRESS,
+    );
   }
 
   /** What of a banner has a colour of its own; without one, its poles look like wood. */
@@ -45,7 +49,9 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
 
   /** One finished banner, including both poles. */
   export interface IParams
-    extends Record<ScenicParadeBannerDimension, number>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Record<ScenicParadeBannerDimension, number>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Scene-unique id. The producer supplies a default when omitted. */
     id?: string;

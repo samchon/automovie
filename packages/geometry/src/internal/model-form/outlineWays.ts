@@ -17,12 +17,14 @@ export function outlineWays(
   items: readonly IAutoMovieModelOutlinePoint[],
   within?: number,
 ): IAutoMovieVector2[][] {
-  const ways: (IAutoMovieVector2[] | IAutoMovieModelBow)[] = items.map((item) => {
-    if ("center" in item) return ellipsePoints(item);
-    if ("x" in item) return [item];
-    if ("bow" in item) return item;
-    throw new RangeError("Resolve the outline anchor before construction");
-  });
+  const ways: (IAutoMovieVector2[] | IAutoMovieModelBow)[] = items.map(
+    (item) => {
+      if ("center" in item) return ellipsePoints(item);
+      if ("x" in item) return [item];
+      if ("bow" in item) return item;
+      throw new RangeError("Resolve the outline anchor before construction");
+    },
+  );
   return ways.map((way, i) => {
     if (Array.isArray(way)) return way;
     const before = ways.at(i - 1)!;

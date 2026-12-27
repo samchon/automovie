@@ -41,7 +41,8 @@ export function estimateHumanMeasures(
     const stated: number | undefined = given[name];
     if (stated === undefined) continue;
     sites.push(name);
-    const value: number = stated - shiftHumanMeasure(name, sex, given.stature, ageYears);
+    const value: number = stated -
+      shiftHumanMeasure(name, sex, given.stature, ageYears);
     const hold: number = holdHumanMeasure(name, value, sex, given.stature);
     loadings.forEach((loading, i): void => {
       right[i]! += (loading * (value - mean)) / spread / own;
@@ -51,11 +52,15 @@ export function estimateHumanMeasures(
   const solve: (right: readonly number[]) => number[] = system(sex, sites);
   const flesh: readonly number[] = solve(right);
   // Within the survey nothing is held, and one solution serves both.
-  const bones: readonly number[] = held.every((value, i) => value === right[i]) ? flesh : solve(held);
+  const bones: readonly number[] = held.every((value, i) => value === right[i])
+    ? flesh
+    : solve(held);
   const { spread: run, loadings: links } = byName.kneeCircumference;
   const kneeBeyond: number = run * (dot(links, flesh) - dot(links, bones));
   return Object.fromEntries(
-    measures.map(({ name, mean, spread, loadings, own }): [HumanMeasureName, IHumanMeasureEstimate] => {
+    measures.map((
+      { name, mean, spread, loadings, own },
+    ): [HumanMeasureName, IHumanMeasureEstimate] => {
       const value: number | undefined = given[name];
       const overKnee: boolean = name === "lowerThighCircumference";
       return [
@@ -78,4 +83,3 @@ export function estimateHumanMeasures(
 function dot(a: readonly number[], b: readonly number[]): number {
   return a.reduce((sum, value, i): number => sum + value * b[i]!, 0);
 }
-

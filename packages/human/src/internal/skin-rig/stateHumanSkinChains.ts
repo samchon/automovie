@@ -69,7 +69,9 @@ export function stateHumanSkinChains({ mouth, gains, chains = [], jaw, jawRig, a
     undefined,
   );
   const openFlexion: number | undefined = openChannel?.flexion;
-  const leastShift: number = accuracy === undefined ? 1e-5 : leastHumanShift(accuracy);
+  const leastShift: number = accuracy === undefined
+    ? 1e-5
+    : leastHumanShift(accuracy);
   const tongueTargets: IHumanSkinChainRig["targets"] =
     floorBinding === null || jawRig === undefined || openFlexion === undefined || openFlexion <= 0
       ? undefined
@@ -118,7 +120,8 @@ export function stateHumanSkinChains({ mouth, gains, chains = [], jaw, jawRig, a
               const dx: number = rot[0] - rx;
               const dy: number = rot[1] - ry;
               const dz: number = rot[2] - rz;
-              if (AutoMovieGeometryMath.hypot(dx, dy, dz) <= leastShift) continue;
+              if (AutoMovieGeometryMath.hypot(dx, dy, dz) <= leastShift)
+                continue;
               indices.push(v);
               shifts.push(dx, dy, dz);
             }
@@ -191,9 +194,14 @@ function stateChain(
       detail: `The chain ${name} states a motion of ${joint}, which is none of its links. The motion counts only where the skeleton has such a joint.`,
     });
   const places: ReadonlyMap<string, IAutoMovieVector3> = new Map(
-    placeHumanBones([...bones, ...links]).map(({ bone, worldPosition }) => [bone, worldPosition]),
+    placeHumanBones([...bones, ...links]).map(({ bone, worldPosition }) => [
+      bone,
+      worldPosition,
+    ]),
   );
-  const bars = links.map(({ bone }): (readonly [IAutoMovieVector3, IAutoMovieVector3])[] => {
+  const bars = links.map((
+    { bone },
+  ): (readonly [IAutoMovieVector3, IAutoMovieVector3])[] => {
     const from: IAutoMovieVector3 = places.get(bone)!;
     const end: IAutoMovieVector3 | undefined = ends?.[bone];
     const to: readonly IAutoMovieVector3[] = [
@@ -218,7 +226,10 @@ function stateChain(
         contract: "a surface sees a link of its chain from inside",
         detail: `${blind.length} pieces of ${piece} see no link of the chain ${name} from inside, the first of them at vertex ${blind[0]}. Each follows the links nearest to it.`,
       });
-      return (v) => links.flatMap(({ bone }, k): (readonly [string, number])[] => {
+      return (v) => links.flatMap((
+        { bone },
+        k,
+      ): (readonly [string, number])[] => {
         const weight: number = weights[k]![v]!;
         return weight > 0 ? [[bone, weight]] : [];
       });

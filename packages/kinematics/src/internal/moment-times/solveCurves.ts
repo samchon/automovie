@@ -110,8 +110,11 @@ export function solveCurves(
   let found: SettledSeconds<ICurveRound> = correct(laid);
   // One round per significand bit bounds work even on a slowly converging curve.
   for (let round: number = 1; found.type === "open" && round < 53; ++round) {
-    const next: SettledSeconds<ICurveRound> = correct(found.answer.solved.seconds);
-    if (next.type === "open" && Math.abs(next.miss) >= Math.abs(found.miss)) break;
+    const next: SettledSeconds<ICurveRound> = correct(
+      found.answer.solved.seconds,
+    );
+    if (next.type === "open" && Math.abs(next.miss) >= Math.abs(found.miss))
+      break;
     found = next;
   }
   const { wishes, solved }: ICurveRound = found.answer;

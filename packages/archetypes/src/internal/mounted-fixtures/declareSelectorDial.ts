@@ -9,8 +9,6 @@ import { scaled } from "../authored-measures/scaled";
 import { DIAL_BUILD } from "./DIAL_BUILD";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
-type Dimension = AutoMovieArchetypeControl.Dimension;
-
 /** A round bezel with a bar across it, upright at rest, that turns as one. */
 export function declareSelectorDial(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -78,3 +76,5 @@ export function declareSelectorDial(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeControl.Dimension;

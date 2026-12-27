@@ -5,12 +5,6 @@ import type { AutoMovieGeometryVesselContents } from "../../space/AutoMovieGeome
 import { cutBelow } from "./cutBelow";
 import { measureBelow } from "./measureBelow";
 
-/** Degrees between two rows of the table over the tilt. */
-const STEP: number = 5;
-
-/** Maximum safeguarded Newton iterations solving the exact slab cubic `V(u) = wanted`. */
-const MAX_NEWTON_STEPS: number = 50;
-
 /**
  * Prepare the room inside a vessel for what lies in it.
  *
@@ -253,7 +247,9 @@ export function fillVessel({
 
     // Build exact local-origin cubic `V(u) = c0 + c1*u + c2*u^2 + c3*u^3` on `[zLo, zHi]`
     // (free of global-origin cancellation) and adjust `slab` if sweep roundoff straddled a vertex.
-    const solveSlab = (k: number): { c0: number; c1: number; c2: number; c3: number; dz: number; zLo: number } => {
+    const solveSlab = (
+      k: number,
+    ): { c0: number; c1: number; c2: number; c3: number; dz: number; zLo: number } => {
       const zLo: number = uniqueHeights[k]!;
       const zHi: number = uniqueHeights[k + 1]!;
       let c0: number = 0;
@@ -317,7 +313,9 @@ export function fillVessel({
     }
     while (
       slab < uniqueCount - 2 &&
-      poly.c0 + poly.dz * (poly.c1 + poly.dz * (poly.c2 + poly.dz * poly.c3)) < wanted
+      poly.c0 + poly.dz * (poly.c1 +
+        poly.dz * (poly.c2 +
+        poly.dz * poly.c3)) < wanted
     ) {
       ++slab;
       poly = solveSlab(slab);
@@ -347,7 +345,10 @@ export function fillVessel({
     const height: number = up.x * lip.x + up.y * lip.y + up.z * lip.z;
     return volume === 0
       ? 0
-      : Math.max(0, Math.min(1, measureBelow(triangles, normal, height) / volume));
+      : Math.max(
+          0,
+          Math.min(1, measureBelow(triangles, normal, height) / volume),
+        );
   }
 
   return {
@@ -407,6 +408,12 @@ export function fillVessel({
   };
 }
 
+/** Degrees between two rows of the table over the tilt. */
+const STEP: number = 5;
+
+/** Maximum safeguarded Newton iterations solving the exact slab cubic `V(u) = wanted`. */
+const MAX_NEWTON_STEPS: number = 50;
+
 const UP: readonly number[] = [0, 1, 0];
 
 /** The least and the greatest height of corners along a normal. */
@@ -432,7 +439,10 @@ function spanOf(
  * Lean what is up toward the Y axis of the vessel by the angle at which a heap still stands. Grain keeps
  * its surface in the vessel up to that angle, and a liquid, whose angle is 0, lies level at once.
  */
-function leanFrom({ x, y, z }: IAutoMovieVector3, repose: number): readonly number[] {
+function leanFrom(
+  { x, y, z }: IAutoMovieVector3,
+  repose: number,
+): readonly number[] {
   const tilt: number = Math3.acos(Math.min(1, Math.max(-1, y)));
   const rest: number = Math3.radians(repose);
   const sine: number = Math3.sin(tilt);

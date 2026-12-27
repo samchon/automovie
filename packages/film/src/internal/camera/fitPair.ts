@@ -64,10 +64,7 @@ export function fitPair(
         AutoMovieGeometryMath.sin(angle);
   const position: IAutoMovieVector3 = v.add(
     first,
-    v.scale(
-      v.add(v.scale(along, cosInner), v.scale(away, sinInner)),
-      radius,
-    ),
+    v.scale(v.add(v.scale(along, cosInner), v.scale(away, sinInner)), radius),
   );
   // Own-arithmetic overflow check on camera position reconstruction.
   if (

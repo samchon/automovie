@@ -33,7 +33,11 @@ import { seedRecoveryPhotoFocal } from "./seedRecoveryPhotoFocal";
 import { seedRecoveryPhotoLens } from "./seedRecoveryPhotoLens";
 
 /** The loss is measured on squares, so the square of its scale stays among the numbers too. */
-const LOSS: IRecoverySettingRule = { least: AutoMovieGeometryMath.pow(2, -537), below: AutoMovieGeometryMath.pow(2, 512), assumed: 1 };
+const LOSS: IRecoverySettingRule = {
+  least: AutoMovieGeometryMath.pow(2, -537),
+  below: AutoMovieGeometryMath.pow(2, 512),
+  assumed: 1,
+};
 
 /**
  * Fit one shared lens from a compact, independently split board sequence.
@@ -93,18 +97,34 @@ export function calibrateRecoveryPhotoBoards(
       return null;
     }
   }
-  if (![width, height].every((v: number): boolean => Number.isSafeInteger(v) && v > 0))
+  if (
+    ![width, height].every((v: number): boolean => Number.isSafeInteger(v) && v > 0)
+  )
     return refuse("$input", "Calibration needs positive safe integer dimensions.");
   const budget: IRecoveryPhotoBoardBudget = settleRecoverySettings(
     allowed,
     "$input.budget",
-    ["maxObservations", "maxResectionTrials", "maxRefinementIterations", "maxSingularSweeps"],
+    [
+      "maxObservations",
+      "maxResectionTrials",
+      "maxRefinementIterations",
+      "maxSingularSweeps",
+    ],
     errors,
   );
   const policy: IRecoveryPhotoCalibrationPolicy = settleRecoverySettings(
     asked,
     "$input.policy",
-    ["supportPx", "minimumSupport", "lossPx", "tolerancePx", "minimumRatio", "maximumNullRatio", "gradientPx", "seed"],
+    [
+      "supportPx",
+      "minimumSupport",
+      "lossPx",
+      "tolerancePx",
+      "minimumRatio",
+      "maximumNullRatio",
+      "gradientPx",
+      "seed",
+    ],
     errors,
     { lossPx: LOSS },
   );

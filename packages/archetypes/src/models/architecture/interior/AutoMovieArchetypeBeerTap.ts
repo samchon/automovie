@@ -5,13 +5,13 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { BEER_TAP_BANDS } from "../../../internal/plumbing-fixtures/BEER_TAP_BANDS";
 import { BEER_TAP_COLORS } from "../../../internal/plumbing-fixtures/BEER_TAP_COLORS";
 import { BEER_TAP_UNITS } from "../../../internal/plumbing-fixtures/BEER_TAP_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createBeerTap } from "../../../internal/plumbing-fixtures/createBeerTap";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A beer tower on a bar with two faucets, each opened by a lever a hand pulls. */
 export namespace AutoMovieArchetypeBeerTap {
@@ -41,7 +41,11 @@ export namespace AutoMovieArchetypeBeerTap {
     AutoMovieArchetypeBeerTap.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createBeerTap(own, seed), detail, FIXTURE_DETAILS.beerTap);
+    return dressModel(
+      createBeerTap(own, seed),
+      detail,
+      FIXTURE_DETAILS.beerTap,
+    );
   }
 
   /**

@@ -20,9 +20,6 @@ import { fillVessel } from "../vessel-contents/fillVessel";
 import { isClosedOrientedMesh } from "../vessel-contents/isClosedOrientedMesh";
 import type { ModelIssues } from "./ModelIssues";
 
-/** Steps of the table over the share. In a straight vessel the centre errs by at most a 16th of its height, and that where it is almost empty. */
-const STEPS: number = 8;
-
 /**
  * Weigh what lies in each room of a model whose contents have a density or mass,
  * over the share that is full.
@@ -38,7 +35,9 @@ export function modelFills(
   for (const { channel, factor, to } of outputs)
     if (to.type === "fill")
       byPart.set(to.part, [...(byPart.get(to.part) ?? []), { channel, factor, to }]);
-  return [...byPart].flatMap(([id, stated]): IAutoMovieModelProducts["fills"] => {
+  return [...byPart].flatMap((
+    [id, stated],
+  ): IAutoMovieModelProducts["fills"] => {
     // The channels of one room share what it holds; reject contradictory declarations regardless of order.
     const densities: readonly number[] = stated
       .map(({ to }) => to.density)
@@ -88,7 +87,9 @@ export function modelFills(
         `What lies in ${id} weighs nothing here, because it needs a closed room and a density of at least 0.`, badDensity);
       return [];
     }
-    if (densities.length > 1 && densities.some((value) => value !== densities[0])) {
+    if (
+      densities.length > 1 && densities.some((value) => value !== densities[0])
+    ) {
       issues.tell("model.output", "range", ["outputs"],
         `What lies in ${id} states conflicting densities across its channels.`, densities[0]);
       return [];
@@ -164,6 +165,9 @@ export function modelFills(
     }];
   });
 }
+
+/** Steps of the table over the share. In a straight vessel the centre errs by at most a 16th of its height, and that where it is almost empty. */
+const STEPS: number = 8;
 
 /** The mass of what lies below a surface, in the frame of the model. */
 function weigh(

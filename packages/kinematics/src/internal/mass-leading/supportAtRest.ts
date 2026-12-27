@@ -15,12 +15,6 @@ import { massOver } from "./massOver";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/** The borders at rest and the signed distance of the current load from them. */
-interface IRest {
-  readonly place: AutoMovieKinematicsPoseSolve.IMassPlace;
-  readonly reserve: number;
-}
-
 /**
  * Tell the borders within which the contacts of a group bear it at rest, or `null` for none.
  *
@@ -98,4 +92,10 @@ export function supportAtRest(
       },
     },
   };
+}
+
+/** The borders at rest and the signed distance of the current load from them. */
+interface IRest {
+  readonly place: AutoMovieKinematicsPoseSolve.IMassPlace;
+  readonly reserve: number;
 }

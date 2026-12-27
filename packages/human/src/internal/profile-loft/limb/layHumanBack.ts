@@ -1,5 +1,11 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import {
+  AutoMovieGeometryIllinois,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyMeasures,
+} from "@automovie/interface";
 
 import type { frameHumanLimb } from "./frameHumanLimb";
 
@@ -16,18 +22,30 @@ const ROUNDS: number = 40;
  * How far below cervicale the back stands farthest out, against the height between cervicale and the waist. It lies 145 mm
  * down on women and 184 on men, whose hollow of the waist is 370 and 420 down.
  */
-const FARTHEST: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = { female: 0.39, male: 0.44 };
+const FARTHEST: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = {
+  female: 0.39,
+  male: 0.44,
+};
 /** How far the hollow of the waist lies before that point, against the same height: 40.4 mm on women and 41.2 on men. */
-const HOLLOW: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = { female: 0.109, male: 0.098 };
+const HOLLOW: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = {
+  female: 0.109,
+  male: 0.098,
+};
 /** Heights of the same mean traces, in millimetres. */
-const RISE: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = { female: 370, male: 420 };
+const RISE: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = {
+  female: 370,
+  male: 420,
+};
 
 /**
  * Ratio of the lumbar hollow to the projection behind cervicale on the same mean traces.
  * ESTIMATE. When a tape is longer, let both depths grow together in that proportion.
  * On a shorter tape keep the measured hollow while the projection may disappear.
  */
-const RELATIVE: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = { female: 40.4 / 36.9, male: 41.2 / 50.8 };
+const RELATIVE: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = {
+  female: 40.4 / 36.9,
+  male: 41.2 / 50.8,
+};
 
 /**
  * The median of the back from the waist up to cervicale.
@@ -72,9 +90,15 @@ export function layHumanBack(
     return (share: number): AutoMovieVector3Tuple => {
       const down: number = Math.max(0, 1 - share / high);
       const up: number = Math.max(0, (share - high) / (1 - high));
-      const paired: number = down <= 0.5 ? 2 * down * down : 1 - 2 * (1 - down) * (1 - down);
+      const paired: number = down <= 0.5
+        ? 2 * down * down
+        : 1 - 2 * (1 - down) * (1 - down);
       const lumbar = upright * paired + (1 - upright) * down * down;
-      return [0, low + rise * share, nape[2] - deep + depth * lumbar + deep * up * up];
+      return [
+        0,
+        low + rise * share,
+        nape[2] - deep + depth * lumbar + deep * up * up,
+      ];
     };
   };
   const long = (deep: number): number => {
@@ -89,14 +113,22 @@ export function layHumanBack(
     return sum;
   };
   // The waist of the form lies within some millimetres of the height at which the person's tape ends.
-  const tape: number = (body.backNeckToWaist ?? 0) * rise / (nape[1] - (body.waistHeight ?? low));
+  const tape: number = (body.backNeckToWaist ??
+    0) * rise /
+    (nape[1] -
+    (body.waistHeight ??
+    low));
   // A back that stands out by half its height has a tape a half longer than its height. With a shorter tape than the flattest one it stays under cervicale.
-  const deep: number = tape > long(0) ? AutoMovieGeometryIllinois.root((one) => long(one) - tape, 0, rise / 2, LEVEL, ROUNDS) ?? rise / 2 : 0;
+  const deep: number = tape > long(0)
+    ? (AutoMovieGeometryIllinois.root((one) => long(one) - tape, 0, rise / 2, LEVEL, ROUNDS) ?? rise / 2)
+    : 0;
   const at: (share: number) => AutoMovieVector3Tuple = arc(deep);
   return (place: number): number | undefined => {
     const over = (share: number): number => frame.ahead(at(share), place);
     // The waist itself lies on the end of the back.
-    const share: number | null = Math.abs(over(0)) <= LEVEL ? 0 : AutoMovieGeometryIllinois.root(over, 0, 1, LEVEL, ROUNDS);
+    const share: number | null = Math.abs(over(0)) <= LEVEL
+      ? 0
+      : AutoMovieGeometryIllinois.root(over, 0, 1, LEVEL, ROUNDS);
     if (share === null) return undefined;
     const { origin, front } = frame(place);
     return V.dot(front, V.sub(at(share), origin));

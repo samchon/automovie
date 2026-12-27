@@ -28,13 +28,21 @@ export function createCardHand(
   const fanInset = { dimension: "fanInset" } as const;
   const last: number = cards - 1;
   /** A short edge between the card's cut corners. */
-  const edge = difference<Dimension>(cardWidth, scaled(2, { dimension: "corner" }));
+  const edge = difference<Dimension>(
+    cardWidth,
+    scaled(2, { dimension: "corner" }),
+  );
   const held = difference<Dimension>(
     fanInset,
     scaled(0.5, { dimension: "cardLength" }),
   );
   const below = declareCard("card", "back", params.colors);
-  const top = declareCard("topCard", "topBack", params.colors, scaled(last, card));
+  const top = declareCard(
+    "topCard",
+    "topBack",
+    params.colors,
+    scaled(last, card),
+  );
   return {
     type: "model",
     location,
@@ -77,7 +85,15 @@ export function createCardHand(
         pivot: { z: held },
         rides: null,
         leader: "fan",
-        share: { type: "-", left: { type: "/", left: { type: "*", left: 2, right: "copy" }, right: last }, right: 1 },
+        share: {
+          type: "-",
+          left: {
+            type: "/",
+            left: { type: "*", left: 2, right: "copy" },
+            right: last,
+          },
+          right: 1,
+        },
       }),
     ],
     joints: [

@@ -1,4 +1,7 @@
-import type { IAutoMovieRigLink, IAutoMovieRigSolid } from "@automovie/interface";
+import type {
+  IAutoMovieRigLink,
+  IAutoMovieRigSolid,
+} from "@automovie/interface";
 
 import type { IOutsideSolid } from "./IOutsideSolid";
 import { prepareOutside } from "./prepareOutside";

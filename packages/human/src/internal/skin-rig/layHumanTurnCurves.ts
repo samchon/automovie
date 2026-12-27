@@ -16,7 +16,9 @@ import type { IAutoMovieDrivenCurve } from "@automovie/interface";
  * @param angles Two or three angles in degrees, each greater than the one before it and all over 0.
  * @returns One curve over the angle in degrees for each of them, all 0 at 0.
  */
-export function layHumanTurnCurves(angles: readonly number[]): IAutoMovieDrivenCurve[] {
+export function layHumanTurnCurves(
+  angles: readonly number[],
+): IAutoMovieDrivenCurve[] {
   const terms = (angle: number): number[] => {
     const turn: number = angle / DEGREES;
     const half: number = AutoMovieGeometryMath.sin(turn / 2);
@@ -34,11 +36,16 @@ export function layHumanTurnCurves(angles: readonly number[]): IAutoMovieDrivenC
           const from: number = angles[n - 1] ?? 0;
           const count: number = Math.ceil((angle - from) / STEP);
           return Array.from({ length: count }, (_, i: number) => {
-            if (i + 1 === count) return { source: angle, output: angle === own ? 1 : 0 };
+            if (i + 1 === count)
+              return { source: angle, output: angle === own ? 1 : 0 };
             const source: number = from + ((angle - from) * (i + 1)) / count;
             return {
               source,
-              output: terms(source).reduce((sum: number, term: number, k: number): number => sum + shares[k]! * term, 0),
+              output: terms(source).reduce((
+                sum: number,
+                term: number,
+                k: number,
+              ): number => sum + shares[k]! * term, 0),
             };
           });
         }),

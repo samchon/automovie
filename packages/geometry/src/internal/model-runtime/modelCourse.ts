@@ -34,7 +34,9 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   const { course, spacing, numbers, pattern } = spec;
   let count: number | undefined = spec.count;
   const path: ICoursePath | null =
-    course.type === "oval" || course.type === "path" ? coursePath(course) : null;
+    course.type === "oval" || course.type === "path"
+      ? coursePath(course)
+      : null;
   const closed: boolean = course.type === "circle" || !!path?.closed;
   if (
     spacing !== undefined &&

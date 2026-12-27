@@ -23,7 +23,10 @@ export function askBefore(
   // even if the second at which a pose moves falls outside the reported fault.
   const posed = new Map<number, Set<number>>();
   for (const span of spans) {
-    if (!span.violations.some((index) => !isRateLimit(checked.violations[index]!))) continue;
+    if (
+      !span.violations.some((index) => !isRateLimit(checked.violations[index]!))
+    )
+      continue;
     for (const { body, coordinates: open } of span.unknowns) {
       let joined = posed.get(body);
       if (joined === undefined) posed.set(body, joined = new Set());

@@ -38,7 +38,8 @@ export function writeEvents(
   for (const [number, one] of staging.statements.entries()) {
     const { address, statement: { type }, from, to, cuts } = one;
     const relation: number = numbers[number]!;
-    if (relation >= 0 && impacts.length > 0) relations.set(addressKey(address), relation);
+    if (relation >= 0 && impacts.length > 0)
+      relations.set(addressKey(address), relation);
     const add = (
       second: number,
       kind: IAutoMovieStagedEvent["kind"],

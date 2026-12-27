@@ -11,7 +11,10 @@ import { readRasterGrapheme } from "./readRasterGrapheme";
  *
  * Spelling a spelled text again gives the same text.
  */
-export function spellRasterLabel(text: string, font: IAutoMovieRasterLabelFont): string {
+export function spellRasterLabel(
+  text: string,
+  font: IAutoMovieRasterLabelFont,
+): string {
   let spelled: string = "";
   for (const { segment } of GRAPHEMES.segment(text))
     spelled += readRasterGrapheme(segment, font) ??

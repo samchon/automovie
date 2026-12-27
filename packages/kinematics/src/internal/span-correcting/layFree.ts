@@ -56,30 +56,61 @@ export function layFree(
   const { staging, schedule, reads } = timed;
   const { body } = part;
   const { id, rig } = staging.bodies[body]!;
-  const tied: ReadonlySet<number> = new Set(rig.couplings.flatMap((one) => couplingCoordinates(rig, one)));
+  const tied: ReadonlySet<number> = new Set(
+    rig.couplings.flatMap((one) => couplingCoordinates(rig, one)),
+  );
   let coordinates: (IAutoMovieStagedCurve | null)[] | undefined;
   for (const [axis, given] of part.coordinates.entries()) {
     if (given === null || tied.has(axis)) continue;
     const { speed, acceleration } = coordinateLimits(id, rig, axis);
     const { least, most } = rig.coordinates[axis]!;
     const limits: ITrackLimits = {
-      speed: speed?.limit.value ?? Infinity, acceleration: acceleration?.limit.value ?? Infinity, least, most,
+      speed: speed?.limit.value ?? Infinity,
+      acceleration: acceleration?.limit.value ?? Infinity,
+      least,
+      most,
     };
-    if (limits.speed === Infinity && limits.acceleration === Infinity && least === -Infinity && most === Infinity) continue;
-    const tolerance: number = coordinateTolerance(rig, axis, staging.staging.tolerance);
+    if (
+      limits.speed === Infinity &&
+      limits.acceleration === Infinity &&
+      least === -Infinity &&
+      most === Infinity
+    )
+      continue;
+    const tolerance: number = coordinateTolerance(
+      rig,
+      axis,
+      staging.staging.tolerance,
+    );
     let curve: IAutoMovieStagedCurve = given;
     let tooFast: boolean = false;
     for (const [index, end] of seconds.entries()) {
       const start: number | undefined = seconds[index - 1];
-      if (start === undefined || start < part.interval.start || part.interval.end < end) continue;
+      if (
+        start === undefined ||
+        start < part.interval.start ||
+        part.interval.end < end
+      )
+        continue;
       const gap: IAutoMovieMotionInterval = { start, end };
       const under: IAutoMovieStagedCurve | null = curveBelow(axis, gap);
       if (under === null) continue;
-      const sum: IAutoMovieStagedCurve = addCurves(under, coverTime(curve, gap));
+      const sum: IAutoMovieStagedCurve = addCurves(
+        under,
+        coverTime(curve, gap),
+      );
       const passed: number = countPassed(sum, limits, tolerance);
       if (passed === 0 || isShaped(axis, gap)) continue;
-      const laid: IAutoMovieStagedCurve | null = layBetween(axis, sum, gap, limits, tolerance);
-      const remaining: number = laid === null ? passed : countPassed(laid, limits, tolerance);
+      const laid: IAutoMovieStagedCurve | null = layBetween(
+        axis,
+        sum,
+        gap,
+        limits,
+        tolerance,
+      );
+      const remaining: number = laid === null
+        ? passed
+        : countPassed(laid, limits, tolerance);
       if (laid === null || remaining >= passed) {
         tooFast ||= (passed & 1) !== 0;
         continue;
@@ -87,7 +118,9 @@ export function layFree(
       tooFast ||= (remaining & 1) !== 0;
       curve = overwriteCurve({
         kind: "scalar", before: curve, values: new Float64Array(1), time: gap, life: part.interval,
-        curve: addCurves(laid, { ...under, coefficients: under.coefficients.map((one) => -one) }),
+        curve: addCurves(laid, { ...under, coefficients: under.coefficients.map((
+          one,
+        ) => -one) }),
       });
     }
     if (tooFast && knots.length >= 3 && !rig.coordinates.some((one, i) =>
@@ -101,22 +134,44 @@ export function layFree(
   return coordinates === undefined ? part : { ...part, coordinates };
 
   /** The movement below over a time, or `null` where the body has none for a part of it. */
-  function curveBelow(axis: number, { start, end }: IAutoMovieMotionInterval): IAutoMovieStagedCurve | null {
+  function curveBelow(
+    axis: number,
+    { start, end }: IAutoMovieMotionInterval,
+  ): IAutoMovieStagedCurve | null {
     const parts: IAutoMovieStagedCurve[] = [];
     let reached: number = start;
     for (const one of below) {
-      if (one.body !== body || one.interval.start >= end || one.interval.end <= start) continue;
-      const time: IAutoMovieMotionInterval = { start: Math.max(start, one.interval.start), end: Math.min(end, one.interval.end) };
+      if (
+        one.body !== body ||
+        one.interval.start >= end ||
+        one.interval.end <= start
+      )
+        continue;
+      const time: IAutoMovieMotionInterval = {
+        start: Math.max(start, one.interval.start),
+        end: Math.min(end, one.interval.end),
+      };
       if (time.start !== reached) return null;
-      parts.push(coverTime(one.coordinates[axis] ?? standCurve("scalar", [one.still[axis]!], one.interval), time));
+      parts.push(
+        coverTime(
+          one.coordinates[axis] ?? standCurve("scalar", [one.still[axis]!], one.interval),
+          time,
+        ),
+      );
       reached = time.end;
     }
     return reached === end ? chainCurves(parts) : null;
   }
 
   /** Whether anything but the values and speeds at both ends says how a coordinate goes in a time. */
-  function isShaped(axis: number, { start, end }: IAutoMovieMotionInterval): boolean {
-    const meets = ({ start: from, end: to }: IAutoMovieMotionInterval): boolean => from < end && start < to;
+  function isShaped(
+    axis: number,
+    { start, end }: IAutoMovieMotionInterval,
+  ): boolean {
+    const meets = (
+      { start: from, end: to }: IAutoMovieMotionInterval,
+    ): boolean => from < end &&
+      start < to;
     return reads.bodies[body]!.coordinates[axis]!.some((number) => {
       const resolved = staging.statements[number]!;
       const { statement } = resolved;
@@ -126,7 +181,8 @@ export function layFree(
       const [before, after]: readonly [number, number] = statement.type === "relation"
         ? [statement.begin?.over ?? 0, statement.end?.over ?? 0]
         : [0, 0];
-      if (meets({ start: during.start - before, end: during.end + after })) return true;
+      if (meets({ start: during.start - before, end: during.end + after }))
+        return true;
       const approach: ReturnType<typeof approachOf> = during.start === end ? approachOf(resolved) : null;
       if (approach === null) return false;
       const { own, pace: { peak, passes } } = approach;
@@ -148,26 +204,57 @@ export function layFree(
     { speed, acceleration, least, most }: ITrackLimits,
     tolerance: number,
   ): IAutoMovieStagedCurve | null {
-    const poseAt = (second: number, side: "left" | "right"): IAutoMovieResolvedPose => {
+    const poseAt = (
+      second: number,
+      side: "left" | "right",
+    ): IAutoMovieResolvedPose => {
       const [value, rate] = readTerm({ times, coefficients }, second, side);
       const values: Float64Array = new Float64Array(rig.coordinates.length);
       const rates: Float64Array = new Float64Array(rig.coordinates.length);
       [values[axis], rates[axis]] = [value, rate];
-      return { bodies: [{ body, root: WORLD_FRAME.transform, values, rates, velocity: null }] };
+      return {
+        bodies: [
+          { body, root: WORLD_FRAME.transform, values, rates, velocity: null },
+        ],
+      };
     };
     const laid: ReturnType<typeof layApproach> = layApproach({
-      from: poseAt(start, "right"), over: null, start, tolerance: staging.staging.tolerance,
-      targets: [{
-        second: end, pose: poseAt(end, "left"), through: [], own: [], beside: [],
-        time: { begin: start, peak: PLAIN_APPROACH.pace.peak, share: null, stop: null },
-      }],
-      unknowns: [{
-        body, root: false, coordinates: Int32Array.of(axis), tolerances: Float64Array.of(tolerance),
-        speeds: Float64Array.of(speed), accelerations: Float64Array.of(acceleration), leasts: Float64Array.of(least), mosts: Float64Array.of(most),
-      }],
+      from: poseAt(start, "right"),
+      over: null,
+      start,
+      tolerance: staging.staging.tolerance,
+      targets: [
+        {
+          second: end,
+          pose: poseAt(end, "left"),
+          through: [],
+          own: [],
+          beside: [],
+          time: {
+            begin: start,
+            peak: PLAIN_APPROACH.pace.peak,
+            share: null,
+            stop: null,
+          },
+        },
+      ],
+      unknowns: [
+        {
+          body,
+          root: false,
+          coordinates: Int32Array.of(axis),
+          tolerances: Float64Array.of(tolerance),
+          speeds: Float64Array.of(speed),
+          accelerations: Float64Array.of(acceleration),
+          leasts: Float64Array.of(least),
+          mosts: Float64Array.of(most),
+        },
+      ],
     });
     // One that could not keep a speed leaves a jump there.
-    const curve: IAutoMovieStagedCurve | null = findingsOf(laid).length > 0 ? null : laid.value.pieces[0]?.coordinates[axis] ?? null;
+    const curve: IAutoMovieStagedCurve | null = findingsOf(laid).length > 0
+      ? null
+      : (laid.value.pieces[0]?.coordinates[axis] ?? null);
     return curve && coverTime(curve, { start, end });
   }
 }

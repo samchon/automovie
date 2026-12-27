@@ -70,7 +70,9 @@ export function layPoints(
   // With no distance and no clock the whole way is one stand, with one finding.
   const order: number[] = seconds
     ? [...orderPoints(seconds, skipped, findings)]
-    : extent === 0 ? [] : points.map((_, index) => index);
+    : extent === 0
+      ? []
+      : points.map((_, index) => index);
   // A first point at the begin itself says where the way begins.
   let entered: boolean = seconds !== null &&
     order.length > 0 &&
@@ -98,7 +100,9 @@ export function layPoints(
     }
     stops.push({ value, point });
   }
-  const last: number = seconds && order.length > 0 ? seconds[order.at(-1)!]! : 0;
+  const last: number = seconds && order.length > 0
+    ? seconds[order.at(-1)!]!
+    : 0;
   const duration: number = Math.max(last, until ?? 0);
   const timed: boolean = seconds !== null && duration > 0;
   const passes: number[] = points.map(() => 1);
@@ -160,7 +164,9 @@ export function layPoints(
       // Keep the incoming derivative at the last point, then hold the place.
       place = {
         times: [...place.times, 1],
-        coefficients: [...place.coefficients, ...way.at(-1)!.value.flatMap((value) => [value, 0, 0, 0])],
+        coefficients: [...place.coefficients, ...way.at(-1)!.value.flatMap((
+          value,
+        ) => [value, 0, 0, 0])],
       };
     }
     corners =
@@ -171,7 +177,8 @@ export function layPoints(
       const known: number = stops.findIndex((stop) => stop.point === point);
       if (known !== -1) passes[point] = way[known]!.at;
       else if (!timed) passes[point] = point === 0 ? 0 : passes[point - 1]!;
-      else if (seconds![point]! < Infinity) passes[point] = Math.min(1, Math.max(0, seconds![point]! / duration));
+      else if (seconds![point]! < Infinity)
+        passes[point] = Math.min(1, Math.max(0, seconds![point]! / duration));
     });
   }
 

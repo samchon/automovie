@@ -49,7 +49,11 @@ export function matchesRoot(
       if (isSet(raw)) return false;
     }
     if (Array.isArray(raw) || Array.isArray(saved)) {
-      if (!Array.isArray(raw) || !Array.isArray(saved) || raw.length !== saved.length)
+      if (
+        !Array.isArray(raw) ||
+        !Array.isArray(saved) ||
+        raw.length !== saved.length
+      )
         return false;
       for (let i: number = 0; i < raw.length; ++i) {
         const hasRaw: boolean = Object.hasOwn(raw, i);
@@ -62,7 +66,9 @@ export function matchesRoot(
     if (proto !== null && proto !== Object.prototype) return false;
     const rawRec = raw as Readonly<Record<string, unknown>>;
     const savedRec = saved as Readonly<Record<string, unknown>>;
-    const savedLoc: IAutoMovieCompilerLocation | undefined = locations.get(saved);
+    const savedLoc: IAutoMovieCompilerLocation | undefined = locations.get(
+      saved,
+    );
     const rawLoc: unknown = rawRec.location;
     const located: boolean =
       rawLoc !== null &&
@@ -97,7 +103,9 @@ export function matchesRoot(
     const [itRaw, itSaved] = [ENTRIES.call(raw), ENTRIES.call(saved)];
     for (;;) {
       const [nextRaw, nextSaved] = [itRaw.next(), itSaved.next()];
-      if (nextRaw.done || nextSaved.done) return nextRaw.done === nextSaved.done;
+      if (nextRaw.done || nextSaved.done)
+        return nextRaw.done ===
+        nextSaved.done;
       const [rawKey, rawValue] = nextRaw.value;
       const [savedKey, savedValue] = nextSaved.value;
       // Non-scalar keys (including path arrays) and -0 fall back to `snapshotRoot`
@@ -109,11 +117,14 @@ export function matchesRoot(
         Object.is(rawKey, -0)
       )
         return false;
-      if (!Object.is(rawKey, savedKey) || !match(rawValue, savedValue, false)) return false;
+      if (!Object.is(rawKey, savedKey) || !match(rawValue, savedValue, false))
+        return false;
     }
   }
 
   return match(candidate, existing.node.data, true);
 }
 
-const ENTRIES: (this: Map<unknown, unknown>) => IterableIterator<[unknown, unknown]> = Map.prototype.entries;
+const ENTRIES: (
+  this: Map<unknown, unknown>,
+) => IterableIterator<[unknown, unknown]> = Map.prototype.entries;

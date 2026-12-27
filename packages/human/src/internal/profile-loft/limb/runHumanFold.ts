@@ -11,7 +11,10 @@ const END: number = 0.76;
  * half hip breadths, to the cleft and outwards. ESTIMATE: on a way of 89 mm and a half breadth of 165 it is 10 at 17 mm from
  * the middle and 16 at 125.
  */
-const RISE: { readonly inside: number; readonly outside: number } = { inside: 0.9, outside: 1.9 };
+const RISE: { readonly inside: number; readonly outside: number } = {
+  inside: 0.9,
+  outside: 1.9,
+};
 /** Shares of the way from the bone to the hindmost skin over which the front and the sides pass into the back. */
 const BACK: readonly [number, number] = [0.2, 0.7];
 
@@ -32,9 +35,16 @@ export function runHumanFold(
   { seat: { outside, back } }: Pick<IHumanFold, "seat">, [left, ahead]: readonly [left: number, ahead: number], bone: number,
 ): { readonly rise: number; readonly held: number } {
   const share: number = left / outside;
-  const behind: number = U.smoothstepBetween(BACK[0], BACK[1], (bone - ahead) / (bone - back));
+  const behind: number = U.smoothstepBetween(
+    BACK[0],
+    BACK[1],
+    (bone - ahead) / (bone - back),
+  );
   const aside: number = share - LOWEST;
   // Past its end nothing shows of the fold, and it comes back to the level of the side.
   const kept: number = behind * U.smoothstepBetween(1, END, share);
-  return { rise: (aside < 0 ? RISE.inside : RISE.outside) * aside * aside * kept, held: behind * U.smoothstepBetween(END, LOWEST, share) };
+  return {
+    rise: (aside < 0 ? RISE.inside : RISE.outside) * aside * aside * kept,
+    held: behind * U.smoothstepBetween(END, LOWEST, share),
+  };
 }

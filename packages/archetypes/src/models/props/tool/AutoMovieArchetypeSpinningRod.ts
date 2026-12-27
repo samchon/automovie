@@ -6,10 +6,10 @@ import type {
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { GROOMING_TOOL_DRESSES } from "../../../internal/handheld-accessories/GROOMING_TOOL_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { SPINNING_ROD_COLORS } from "../../../internal/handheld-accessories/SPINNING_ROD_COLORS";
 import { SPINNING_ROD_UNITS } from "../../../internal/handheld-accessories/SPINNING_ROD_UNITS";
 import { createSpinningRodArchetype } from "../../../internal/handheld-accessories/createSpinningRodArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A fishing rod with a spinning reel that takes up its line. */
 export namespace AutoMovieArchetypeSpinningRod {
@@ -42,7 +42,11 @@ export namespace AutoMovieArchetypeSpinningRod {
     AutoMovieArchetypeSpinningRod.Affordance,
     AutoMovieArchetypeSpinningRod.Dimension
   > {
-    return dressModel(createSpinningRodArchetype(params, seed), detail, GROOMING_TOOL_DRESSES.spinningRod);
+    return dressModel(
+      createSpinningRodArchetype(params, seed),
+      detail,
+      GROOMING_TOOL_DRESSES.spinningRod,
+    );
   }
 
   /**

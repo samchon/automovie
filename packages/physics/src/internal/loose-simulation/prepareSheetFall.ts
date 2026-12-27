@@ -22,7 +22,12 @@ export function prepareSheetFall(
   weights: Float64Array,
   links: readonly { readonly a: number; readonly b: number; readonly long: number }[],
   gravity: readonly [number, number, number],
-): (places: Float64Array, speeds: Float64Array, boxes: Float64Array, near: number) => boolean {
+): (
+  places: Float64Array,
+  speeds: Float64Array,
+  boxes: Float64Array,
+  near: number,
+) => boolean {
   const pull: number = longOf(...gravity);
   const [dx, dy, dz]: readonly number[] = gravity.map((value) => value / pull);
   const sides: readonly { readonly a: number; readonly b: number; readonly long: number }[] = [
@@ -48,8 +53,10 @@ export function prepareSheetFall(
     for (let shorter: boolean = true; shorter; ) {
       shorter = false;
       for (const { a, b, long } of sides) {
-        if (ways[a]! + long < ways[b]!) [ways[b], shorter] = [ways[a]! + long, true];
-        else if (ways[b]! + long < ways[a]!) [ways[a], shorter] = [ways[b]! + long, true];
+        if (ways[a]! + long < ways[b]!)
+          [ways[b], shorter] = [ways[a]! + long, true];
+        else if (ways[b]! + long < ways[a]!)
+          [ways[a], shorter] = [ways[b]! + long, true];
       }
     }
     const own: number[] = [];
@@ -69,7 +76,11 @@ export function prepareSheetFall(
     let stretch: number = 1;
     for (const { a, b, long } of sides) {
       const [p, q]: [number, number] = [3 * a, 3 * b];
-      const now: number = longOf(places[p]! - places[q]!, places[p + 1]! - places[q + 1]!, places[p + 2]! - places[q + 2]!);
+      const now: number = longOf(
+        places[p]! - places[q]!,
+        places[p + 1]! - places[q + 1]!,
+        places[p + 2]! - places[q + 2]!,
+      );
       if (long > 0) stretch = Math.max(stretch, now / long);
     }
     return parts.every(({ own, reach }) => {
@@ -96,12 +107,17 @@ export function prepareSheetFall(
   };
 
   /** The middle of three numbers for each place, by the mass there. */
-  function meanOf(own: readonly number[], values: Float64Array): readonly number[] {
+  function meanOf(
+    own: readonly number[],
+    values: Float64Array,
+  ): readonly number[] {
     const sum: [number, number, number] = [0, 0, 0];
     let mass: number = 0;
     for (const node of own) {
       mass += weights[node]!;
-      for (let axis: number = 0; axis < 3; ++axis) sum[axis]! += weights[node]! * values[3 * node + axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        sum[axis]! += weights[node]! * values[3 * node +
+        axis]!;
     }
     return sum.map((value) => value / mass);
   }

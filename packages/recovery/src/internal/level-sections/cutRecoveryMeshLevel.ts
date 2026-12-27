@@ -120,7 +120,10 @@ export function cutRecoveryMeshLevel(
       points.pop();
       nodes.pop();
     }
-    const rims: [[number, number], [number, number]] = [readRecoveryMeshEdge(first), readRecoveryMeshEdge(entry)];
+    const rims: [[number, number], [number, number]] = [
+      readRecoveryMeshEdge(first),
+      readRecoveryMeshEdge(entry),
+    ];
     if (along < 0) {
       points.reverse();
       nodes.reverse();
@@ -138,7 +141,13 @@ export function cutRecoveryMeshLevel(
       points.push(...points.splice(0, least));
       nodes.push(...nodes.splice(0, least));
     }
-    contours.push({ closed, points, nodes, ...(closed ? {} : { rims }), faces: support });
+    contours.push({
+      closed,
+      points,
+      nodes,
+      ...(closed ? {} : { rims }),
+      faces: support,
+    });
   }
   for (const [edge, list] of ends)
     if (list.length !== 2)

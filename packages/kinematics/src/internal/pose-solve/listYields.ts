@@ -8,11 +8,22 @@ import { prepareBalance } from "./prepareBalance";
  *
  * @param rows All rows that hold the rates, the strongest rank first.
  */
-export function listYields(rows: readonly IHolding[], weights: Float64Array, free: Uint8Array): readonly number[] {
+export function listYields(
+  rows: readonly IHolding[],
+  weights: Float64Array,
+  free: Uint8Array,
+): readonly number[] {
   if (!rows.some(({ gives }) => gives)) return [];
   const firm: readonly IHolding[] = rows.filter(({ gives }) => !gives);
-  const { repeats } = prepareBalance(firm.map(({ change }) => change), weights, free);
-  const freedoms: number = free.reduce((sum: number, one: number): number => sum + one, 0);
+  const { repeats } = prepareBalance(
+    firm.map(({ change }) => change),
+    weights,
+    free,
+  );
+  const freedoms: number = free.reduce(
+    (sum: number, one: number): number => sum + one,
+    0,
+  );
   return rows.flatMap(({ gives, rank, statement }) =>
     (gives && firm.filter((one, index) => repeats[index] === 0 && one.rank <= rank).length < freedoms ? [statement] : []));
 }

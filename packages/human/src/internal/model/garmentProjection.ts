@@ -37,11 +37,18 @@ function prepareCut(
   skin: readonly number[],
   range: IAutoMovieGarmentCoverage["standoff"],
 ): (cloth: Grid) => IProjection | null {
-  const grid: Grid = garmentProjectionGrid([...skin, range.minimum, range.maximum]);
+  const grid: Grid = garmentProjectionGrid([
+    ...skin,
+    range.minimum,
+    range.maximum,
+  ]);
   const first: Point = point(grid, 0);
   const second: Point = point(grid, 3);
   const third: Point = point(grid, 6);
-  const direction: Point = cross(subtract(second, first), subtract(third, first));
+  const direction: Point = cross(
+    subtract(second, first),
+    subtract(third, first),
+  );
   const square: bigint = dot(direction, direction);
   const lower: bigint = grid.values[9]! * grid.values[9]! * square;
   const upper: bigint = grid.values[10]! * grid.values[10]! * square;
@@ -50,9 +57,11 @@ function prepareCut(
     // Use precisely the common exponent of this pair. A finer global grid
     // would change the two integer square roots bounding an irrational cut.
     const skinShift: bigint = cloth.exponent < grid.exponent
-      ? BigInt(grid.exponent - cloth.exponent) : 0n;
+      ? BigInt(grid.exponent - cloth.exponent)
+      : 0n;
     const clothShift: bigint = grid.exponent < cloth.exponent && cloth.exponent !== Infinity
-      ? BigInt(cloth.exponent - grid.exponent) : 0n;
+      ? BigInt(cloth.exponent - grid.exponent)
+      : 0n;
     const a: Point = shift(first, skinShift);
     const b: Point = shift(second, skinShift);
     const c: Point = shift(third, skinShift);

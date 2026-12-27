@@ -42,7 +42,8 @@ export function endReleases(
   const members: readonly ILooseRequest.IMember[] = requests.flatMap(
     (request) => request.members,
   );
-  if (members.length === 0 || runs.length === 0) return { success: true, value: pieces };
+  if (members.length === 0 || runs.length === 0)
+    return { success: true, value: pieces };
   /** The pieces of each body in their order. */
   const own: Map<number, IAutoMovieResolvedPieces[]> = new Map();
   for (const one of pieces) {
@@ -86,7 +87,10 @@ export function endReleases(
   ): readonly IAutoMovieResolvedPieces[] {
     /** The curves of the joints that run out until the same second. */
     const fades: Map<number, (IAutoMovieStagedCurve | null)[]> = new Map();
-    for (const [coordinate, { of }] of staging.bodies[body]!.rig.coordinates.entries()) {
+    for (
+      const [coordinate, { of }] of
+      staging.bodies[body]!.rig.coordinates.entries()
+    ) {
       if (!joints.includes(of)) continue;
       const begins: readonly number[] = members
         .filter((one) => one.part.body === body && one.joints?.includes(of))
@@ -112,18 +116,22 @@ export function endReleases(
       );
       if (fade === null) continue;
       let curves: (IAutoMovieStagedCurve | null)[] | undefined = fades.get(end);
-      if (curves === undefined) fades.set(end, (curves = next.coordinates.map(() => null)));
+      if (curves === undefined)
+        fades.set(end, (curves = next.coordinates.map(() => null)));
       curves[coordinate] = fade;
     }
-    return Array.from(fades, ([end, coordinates]): IAutoMovieResolvedPieces => ({
-      body,
-      interval: { start: second, end },
-      holder: next.holder,
-      place: null,
-      attitude: null,
-      coordinates,
-      still: new Float64Array(next.still.length),
-    }));
+    return Array.from(
+      fades,
+      ([end, coordinates]): IAutoMovieResolvedPieces => ({
+        body,
+        interval: { start: second, end },
+        holder: next.holder,
+        place: null,
+        attitude: null,
+        coordinates,
+        still: new Float64Array(next.still.length),
+      }),
+    );
   }
 
   function rootBack(
@@ -163,12 +171,7 @@ export function endReleases(
       Math.min(until, ...begins),
     );
     const [place, attitude] = [
-      fadeCurve(
-        "place",
-        awayAt(last.place, next.place, second),
-        second,
-        end,
-      ),
+      fadeCurve("place", awayAt(last.place, next.place, second), second, end),
       fadeCurve(
         "attitude",
         awayAt(last.attitude, next.attitude, second),

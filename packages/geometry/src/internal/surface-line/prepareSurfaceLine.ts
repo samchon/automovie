@@ -27,7 +27,10 @@ export function prepareSurfaceLine(
   if (solid.kind === "terrain")
     return { success: true, value: prepareGroundLine(solid.ground) };
   const errors: IAutoMovieGeometryError[] = [];
-  const faces: ReturnType<typeof readLineFaces> = readLineFaces(solid, (finding) => void errors.push(finding));
+  const faces: ReturnType<typeof readLineFaces> = readLineFaces(
+    solid,
+    (finding) => void errors.push(finding),
+  );
   const value: ISurfaceLineBody | null = faces &&
     (faces.type === "triangles" ? prepareTriangleLine(faces.corners) : prepareConvexLine(faces.solid));
   return value !== null && errors.length === 0

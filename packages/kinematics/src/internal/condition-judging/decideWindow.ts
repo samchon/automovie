@@ -55,7 +55,8 @@ export function decideWindow(
       if (answer) key = minCosts.get(part)!;
       else {
         const { first, last } = misses.get(part)!;
-        key = node.type === "all" ? -Math.max(first, last) : Math.max(first, last);
+        key =
+          node.type === "all" ? -Math.max(first, last) : Math.max(first, last);
       }
       if (chosen === undefined || key < bestKey) {
         chosen = part;

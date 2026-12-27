@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanJointAxes } from "./IHumanJointAxes";
@@ -81,7 +84,9 @@ export function measureShoulderBorder(
       across,
       AutoMovieGeometryMath.sin(turn),
     );
-    table[ray] = AutoMovieGeometryMath.bracketedBisection((degrees: number): boolean => {
+    table[ray] = AutoMovieGeometryMath.bracketedBisection((
+      degrees: number,
+    ): boolean => {
       const swing: number = AutoMovieGeometryMath.radians(degrees);
       const humerus: IAutoMovieVector3 = addScaled(
         scale(along, AutoMovieGeometryMath.cos(swing)),
@@ -111,5 +116,8 @@ export function measureShoulderBorder(
       return dot(measured, pole) >= AutoMovieGeometryMath.cos(mean + Math.sqrt(variance));
     }, 0, 180, RESOLUTION, "lower");
   }
-  return { left: table, right: [...table.slice(RAYS / 2), ...table.slice(0, RAYS / 2)] };
+  return {
+    left: table,
+    right: [...table.slice(RAYS / 2), ...table.slice(0, RAYS / 2)],
+  };
 }

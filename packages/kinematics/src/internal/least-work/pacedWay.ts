@@ -1,9 +1,9 @@
-import type { IKeyedCurves } from "./IKeyedCurves";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseKey } from "./IBaseKey";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
+import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IPacedWay } from "./IPacedWay";
 import { easedWay } from "./easedWay";
 import { keyedWay } from "./keyedWay";

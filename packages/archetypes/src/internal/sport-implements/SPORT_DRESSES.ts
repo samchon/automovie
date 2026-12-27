@@ -19,7 +19,10 @@ const { bar, easedRing } = ROUND_DRESSES;
 const WHOLE = [1, 1, 1] as const;
 
 /** The straight run of an outline from one end of the part to the other. */
-const RUN = [[0, 1], [1, 1]] as const;
+const RUN = [
+  [0, 1],
+  [1, 1],
+] as const;
 
 /** A rubber sleeve with a narrow ring for every finger's width, as on a cricket bat. */
 const RINGED: IDetailForm.Dress = turnedForm([
@@ -31,11 +34,30 @@ const RINGED: IDetailForm.Dress = turnedForm([
 
 /** One curved side of a gutter, from its edge down to its floor. */
 const FILLET: IDetailForm.Dress = slabForm(
-  "z", [[-1, -1], [1, -1], [1, 1], [0.8, 0.98], [0.62, 0.5], [0.36, 0.02], [0.02, -0.42], [-0.42, -0.78]], RUN,
+  "z",
+  [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [0.8, 0.98],
+    [0.62, 0.5],
+    [0.36, 0.02],
+    [0.02, -0.42],
+    [-0.42, -0.78],
+  ],
+  RUN,
 );
 
 /** A cushion seen from the foot of the table, its nose toward -X, over the rail behind it. */
-const CUSHION: IDetailForm.Outline = [[-0.6, -1], [1, -1], [1, 0.8], [0.88, 1], [-0.96, 1], [-1, 0.86], [-0.62, -0.3]];
+const CUSHION: IDetailForm.Outline = [
+  [-0.6, -1],
+  [1, -1],
+  [1, 0.8],
+  [0.88, 1],
+  [-0.96, 1],
+  [-1, 0.86],
+  [-0.62, -0.3],
+];
 
 /** The same outline with its nose toward +X. */
 const OPPOSITE: IDetailForm.Outline = CUSHION.map(([u, v]) => [-u, v] as const).reverse();
@@ -54,16 +76,38 @@ const quilted = (unit: IDetailForm.Axis, lines: number): IDetailForm.Dress => ed
 
 /** A panel of thick leather, turned in at its edges where it is sewn to the next one. */
 const welted = (axis: IDetailForm.Axis): IDetailForm.Dress =>
-  edgedForm(axis, axis, 0.6, [[0, 0.5], [0.12, 0.2], [0.35, 0.03], [0.5, 0], [0.65, 0.03], [0.88, 0.2], [1, 0.5]]);
+  edgedForm(axis, axis, 0.6, [
+    [0, 0.5],
+    [0.12, 0.2],
+    [0.35, 0.03],
+    [0.5, 0],
+    [0.65, 0.03],
+    [0.88, 0.2],
+    [1, 0.5],
+  ]);
 
 /** A tower of the holder: broad under the boot and over the steel, waisted between them. */
 const TOWER: IDetailForm.Dress = edgedForm("y", "x", 0.2, [
-  [0, 0.16], [0.12, 0.14], [0.3, 0.24], [0.6, 0.24], [0.82, 0.1], [0.94, 0], [1, 0],
+  [0, 0.16],
+  [0.12, 0.14],
+  [0.3, 0.24],
+  [0.6, 0.24],
+  [0.82, 0.1],
+  [0.94, 0],
+  [1, 0],
 ]);
 
 /** A block of foam in a welded cover, whose edges stay sharp however thick it is. */
 const FOAM_BLOCK: IDetailForm.Dress = edgedForm("y", "y", 0.05, [
-  [0, 0.03], [0.02, 0.006], [0.05, 0], [0.47, 0], [0.48, 0.012], [0.49, 0], [0.95, 0], [0.98, 0.006], [1, 0.03],
+  [0, 0.03],
+  [0.02, 0.006],
+  [0.05, 0],
+  [0.47, 0],
+  [0.48, 0.012],
+  [0.49, 0],
+  [0.95, 0],
+  [0.98, 0.006],
+  [1, 0.03],
 ]);
 
 /** The pad that a boot stands on: ribs across the board on a sheet. */
@@ -78,7 +122,13 @@ const FOOTBED: IDetailForm.Dress = piecedForm(
 const binding = (boot: 1 | -1): IDetailForm.Dress => piecedForm(
   { dress: A.sheetY, size: [1, 0.2, 1], at: [0, -0.4, 0] },
   {
-    dress: carvedForm("z", [[0, 0.5, 0.5, 3], [0.12, 0.8, 0.85, 3], [0.5, 0.9, 1, 3], [0.88, 0.8, 0.85, 3], [1, 0.6, 0.6, 3]]),
+    dress: carvedForm("z", [
+      [0, 0.5, 0.5, 3],
+      [0.12, 0.8, 0.85, 3],
+      [0.5, 0.9, 1, 3],
+      [0.88, 0.8, 0.85, 3],
+      [1, 0.6, 0.6, 3],
+    ]),
     size: [0.84, 0.8, 0.66],
     at: [0, 0.1, -0.16 * boot],
   },
@@ -87,13 +137,34 @@ const binding = (boot: 1 | -1): IDetailForm.Dress => piecedForm(
 
 /** A wheel of urethane: rounded lips, and a bearing sunk into either face. */
 const WHEEL: IDetailForm.Dress = turnedForm([
-  [0, 0.12], [0.2, 0.12], [0.24, 0.2], [0.4, 0.2], [0.43, 0], [0.8, 0], [0.94, 0.06], [1, 0.2],
-  [1, 0.8], [0.94, 0.94], [0.8, 1], [0.43, 1], [0.4, 0.8], [0.24, 0.8], [0.2, 0.88], [0, 0.88],
+  [0, 0.12],
+  [0.2, 0.12],
+  [0.24, 0.2],
+  [0.4, 0.2],
+  [0.43, 0],
+  [0.8, 0],
+  [0.94, 0.06],
+  [1, 0.2],
+  [1, 0.8],
+  [0.94, 0.94],
+  [0.8, 1],
+  [0.43, 1],
+  [0.4, 0.8],
+  [0.24, 0.8],
+  [0.2, 0.88],
+  [0, 0.88],
 ]);
 
 /** The two bushings that a truck tilts on. */
 const BUSHINGS: IDetailForm.Dress = turnedForm([
-  [0.7, 0], [1, 0.08], [1, 0.4], [0.7, 0.48], [0.7, 0.52], [1, 0.6], [1, 0.92], [0.7, 1],
+  [0.7, 0],
+  [1, 0.08],
+  [1, 0.4],
+  [0.7, 0.48],
+  [0.7, 0.52],
+  [1, 0.6],
+  [1, 0.92],
+  [0.7, 1],
 ]);
 
 /** A truck under its plate: the hanger with its axle, on two bushings round a kingpin. */
@@ -113,7 +184,10 @@ const TRUCK: IDetailForm.Dress = piecedForm(
 );
 
 /** Slats side by side across a sled, with a gap for the snow between them. */
-const SLATS: IDetailForm.Dress = piecedForm(...Array.from({ length: 5 }, (_, slat): IDetailForm.IPiece => ({
+const SLATS: IDetailForm.Dress = piecedForm(...Array.from({ length: 5 }, (
+  _,
+  slat,
+): IDetailForm.IPiece => ({
   dress: A.sheetY, size: [0.17, 1, 1], at: [0.2075 * (slat - 2), 0, 0],
 })));
 
@@ -160,7 +234,10 @@ export const SPORT_DRESSES = {
   ],
   golfClub: [
     [/^grip$/, turnedForm([
-      [0.72, 0], [0.74, 0, 0.04], ...Array.from({ length: 20 }, (_, ring): IDetailForm.Meridian => {
+      [0.72, 0], [0.74, 0, 0.04], ...Array.from({ length: 20 }, (
+        _,
+        ring,
+      ): IDetailForm.Meridian => {
         const [at, swell] = [0.04 + 0.042 * ring, 0.74 + 0.011 * ring];
         return [[swell, at], [swell - 0.04, at + 0.012], [swell - 0.04, at + 0.024], [swell, at + 0.036]];
       }).flat(), [0.97, 0.9], [1, 1, -0.4], [1, 1, -0.1], [0.9, 1], [0.16, 1],

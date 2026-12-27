@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import { approachOf } from "../target-solving/approachOf";
@@ -48,9 +51,14 @@ function listReaders(
 ): readonly AutoMovieKinematicsMomentTimes.IReader[] {
   if (staging.end === undefined) return [];
   // The groups of an open choice add moments that this staging does not have yet.
-  const isHere = (moment: number): boolean => moment >= 0 && moment < moments.length;
-  const readerOf = ({ statement, from, to, moments: named, cuts }: IAutoMovieResolvedStatement): AutoMovieKinematicsMomentTimes.IReader => ({
-    moments: statement.type === "instant" ? [] : [from, to, ...named].filter(isHere),
+  const isHere = (moment: number): boolean => moment >= 0 &&
+    moment < moments.length;
+  const readerOf = (
+    { statement, from, to, moments: named, cuts }: IAutoMovieResolvedStatement,
+  ): AutoMovieKinematicsMomentTimes.IReader => ({
+    moments: statement.type === "instant"
+      ? []
+      : [from, to, ...named].filter(isHere),
     cuts: Array.from(cuts).filter(isHere),
   });
   const kept: readonly number[] = [

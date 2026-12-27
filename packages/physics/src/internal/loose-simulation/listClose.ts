@@ -32,7 +32,13 @@ export function listClose(
   for (let at: number = 0; at < corners.length; at += 2) {
     const point: number = corners[at]!;
     const facet: number = corners[at + 1]!;
-    const distSq: number = nearestOnFacet(before, point, facets, facet, weights);
+    const distSq: number = nearestOnFacet(
+      before,
+      point,
+      facets,
+      facet,
+      weights,
+    );
     collector.addCorner(point, facet, distSq, weights);
   }
   for (let at: number = 0; at < edges.length; at += 2) {

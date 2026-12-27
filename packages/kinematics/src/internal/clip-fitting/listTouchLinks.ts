@@ -14,5 +14,7 @@ export function listTouchLinks(
   for (const spot of [point, support])
     for (let link: number = spot.link; link >= 0; link = links[link]!.parent)
       carrying.add(link);
-  return links.map((link, index) => (carrying.has(index) ? link : { ...link, used: false }));
+  return links.map((link, index) => (carrying.has(index)
+    ? link
+    : { ...link, used: false }));
 }

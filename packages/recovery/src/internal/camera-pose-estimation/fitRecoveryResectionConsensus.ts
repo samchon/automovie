@@ -15,7 +15,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-
 import {
   requiredRecoveryCameraTrials,
 } from "../image-calibration/requiredRecoveryCameraTrials";
@@ -83,7 +82,12 @@ export function fitRecoveryResectionConsensus(
     pose: IAutoMovieRecoveryMapPose,
   ): IAutoMovieRecoveryResectionScore {
     return scoreRecoveryResection(
-      pose, points, pixels, intrinsic, policy.maximumReprojectionErrorPx, projectedPixel,
+      pose,
+      points,
+      pixels,
+      intrinsic,
+      policy.maximumReprojectionErrorPx,
+      projectedPixel,
     );
   }
   /** The sentence of a stopped solve. Every other error stays thrown. */
@@ -164,7 +168,11 @@ export function fitRecoveryResectionConsensus(
       if (starting?.success === false) return starting;
       finalRefits++;
       const before: ICandidate = at;
-      const { fit, error } = refine(before.pose, before.score.indices, RECOVERY_LEAST_SQUARES_RULES);
+      const { fit, error } = refine(
+        before.pose,
+        before.score.indices,
+        RECOVERY_LEAST_SQUARES_RULES,
+      );
       if (fit !== null) {
         const completed: ReturnType<typeof checkpoint> = checkpoint();
         if (completed?.success === false) return completed;
@@ -247,7 +255,9 @@ export function fitRecoveryResectionConsensus(
     if (refinementAttempted) {
       localRefinements++;
       const hypothesis: IRecoveryLeastSquaresRules = trialRules(
-        policy.maximumReprojectionErrorPx, drawn.score.indices.length, points.length,
+        policy.maximumReprojectionErrorPx,
+        drawn.score.indices.length,
+        points.length,
         best?.score.indices.length,
       );
       local = refine(drawn.pose, drawn.score.indices, hypothesis);
@@ -257,12 +267,17 @@ export function fitRecoveryResectionConsensus(
         local.fit?.termination === "step" &&
         measured !== null && measured.indices.length <= drawn.score.indices.length
       ) {
-        local = refine(drawn.pose, drawn.score.indices, RECOVERY_LEAST_SQUARES_RULES);
+        local =
+          refine(drawn.pose, drawn.score.indices, RECOVERY_LEAST_SQUARES_RULES);
         measured = local.fit?.converged ? score(local.fit.pose) : null;
       }
       const checked: ReturnType<typeof checkpoint> = checkpoint();
       if (checked?.success === false) return refuse(checked);
-      if (local.fit !== null && measured !== null && excels(measured, drawn.score))
+      if (
+        local.fit !== null &&
+        measured !== null &&
+        excels(measured, drawn.score)
+      )
         candidate = { pose: local.fit.pose, score: measured };
     }
     emit?.({

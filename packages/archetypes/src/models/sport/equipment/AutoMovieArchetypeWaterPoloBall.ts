@@ -5,13 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { detailBall } from "../../../internal/ball-equipment/detailBall";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import{ WATER_POLO_BALL_COLOR } from "../../../internal/ball-equipment/WATER_POLO_BALL_COLOR";
 import { WATER_POLO_BALL_BANDS } from "../../../internal/ball-equipment/WATER_POLO_BALL_BANDS";
+import{ WATER_POLO_BALL_COLOR } from "../../../internal/ball-equipment/WATER_POLO_BALL_COLOR";
 import { WATER_POLO_BALL_UNITS } from "../../../internal/ball-equipment/WATER_POLO_BALL_UNITS";
 import { WATER_POLO_BALL_WOMEN } from "../../../internal/ball-equipment/WATER_POLO_BALL_WOMEN";
 import { createWaterPoloBallArchetype } from "../../../internal/ball-equipment/createWaterPoloBallArchetype";
+import { detailBall } from "../../../internal/ball-equipment/detailBall";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The ball of water polo, in the men's or the women's size. */
 export namespace AutoMovieArchetypeWaterPoloBall {
@@ -35,7 +35,11 @@ export namespace AutoMovieArchetypeWaterPoloBall {
     AutoMovieArchetypeWaterPoloBall.Dimension
   > {
     const { detail, ...ball } = params;
-    return detailBall(createWaterPoloBallArchetype(ball, seed), "waterPolo", detail);
+    return detailBall(
+      createWaterPoloBallArchetype(ball, seed),
+      "waterPolo",
+      detail,
+    );
   }
 
   /* Physical circumference and mass and the spherical grip sites. */
@@ -60,7 +64,9 @@ export namespace AutoMovieArchetypeWaterPoloBall {
 
   /** Scene identity, whose sizes the ball has and any of them fixed. */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "diameter">, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Exclude<Dimension, "diameter">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;

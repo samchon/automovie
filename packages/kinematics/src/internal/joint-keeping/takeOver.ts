@@ -50,7 +50,8 @@ export function takeOver(
     const key = `${second}/${until}`;
     let group = groups.get(key);
     if (group === undefined) {
-      group = { interval: { start: second, end: until }, place: null, attitude: null, coordinates: pieces.coordinates.map(() => null) };
+      group =
+        { interval: { start: second, end: until }, place: null, attitude: null, coordinates: pieces.coordinates.map(() => null) };
       groups.set(key, group);
     }
     if (freedom === "root") {
@@ -64,14 +65,21 @@ export function takeOver(
   }
   if (groups.size === 0) return { success: true, value: pieces };
   const folded = timed.passes.foldMotion({
-    pieces: [{
-      ...pieces,
-      place: root ? pieces.place : null,
-      attitude: root ? pieces.attitude : null,
-      coordinates: pieces.coordinates.map((curve, index) => joints.has(index) ? curve : null),
-    }],
+    pieces: [
+      {
+        ...pieces,
+        place: root ? pieces.place : null,
+        attitude: root ? pieces.attitude : null,
+        coordinates: pieces.coordinates.map((curve, index) =>
+          joints.has(index) ? curve : null,
+        ),
+      },
+    ],
     corrections: [...groups.values()].map((group) => ({
-      ...group, body, holder, still: new Float64Array(pieces.still.length),
+      ...group,
+      body,
+      holder,
+      still: new Float64Array(pieces.still.length),
     })),
     demand: timed.demand ?? null,
     tolerance: timed.staging.staging.tolerance,
@@ -119,7 +127,9 @@ function returnToBase(
 
   const faded: IAutoMovieStagedCurve[] = [];
   let isTold: boolean = ramp !== 0;
-  const until: number = ramp !== null && ramp > 0 ? Math.min(end, second + ramp) : untilOfReturn();
+  const until: number = ramp !== null && ramp > 0
+    ? Math.min(end, second + ramp)
+    : untilOfReturn();
   for (const [curve, most] of curves) {
     const away: ReturnType<typeof awayAt> = awayAt(curve, curve, second);
     const apart: number = Math.max(...away.values.map(Math.abs));
@@ -144,18 +154,30 @@ function returnToBase(
         }),
     );
   }
-  if (faded.every(({ coefficients }) => coefficients.every((one) => one === 0))) return null;
+  if (faded.every(({ coefficients }) => coefficients.every((one) => one === 0)))
+    return null;
   return { until, faded };
 
   /** The second at which a way back without a stated ramp ends. */
   function untilOfReturn(): number {
     let bend: number = end;
-    for (const [curve] of curves) bend = Math.min(bend, nextCurveKnot(curve, second));
-    const limit: number | undefined = freedom === "root" ? undefined : coordinateLimits(id, rig, freedom).acceleration?.limit.value;
+    for (const [curve] of curves)
+      bend =
+      Math.min(bend, nextCurveKnot(curve, second));
+    const limit: number | undefined = freedom === "root"
+      ? undefined
+      : coordinateLimits(id, rig, freedom).acceleration?.limit.value;
     if (limit === undefined || curves.length === 0) return bend;
     const [curve]: readonly [IAutoMovieStagedCurve, number] = curves[0]!;
     const { values, rates } = awayAt(curve, curve, second);
-    return fadeSecond(curve, second, { value: values[0]!, rate: rates[0]! }, limit, bend, end);
+    return fadeSecond(
+      curve,
+      second,
+      { value: values[0]!, rate: rates[0]! },
+      limit,
+      bend,
+      end,
+    );
   }
 }
 

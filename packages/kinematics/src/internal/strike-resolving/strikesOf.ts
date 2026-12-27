@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMoviePhysicsImpact } from "@automovie/physics";
 
-import { holdOf } from "../contact-resting/holdOf";
 import type { ITouch } from "../contact-resting/ITouch";
+import { holdOf } from "../contact-resting/holdOf";
 import { isTouchPair } from "../contact-resting/isTouchPair";
 import { meetingsOf } from "../contact-resting/meetingsOf";
 import { findingsOf } from "../finding-placing/findingsOf";

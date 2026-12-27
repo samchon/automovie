@@ -36,13 +36,22 @@ import { writeMotionPageModule } from "./writeMotionPageModule";
 export function createMotionTrackPlugin(
   root: string,
   port: number,
-  sdkIdentity: () => Promise<string> = createProductionSdkReader(root, "process"),
+  sdkIdentity: () => Promise<string> = createProductionSdkReader(
+    root,
+    "process",
+  ),
 ): Plugin {
   const folder: string = path.resolve(root);
   const archives: Map<string, IMotionArchive> = new Map();
   const addresses: Map<string, readonly [number, string]> = new Map();
-  const trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(root, readPageArchiveLimit(root));
-  const storage: IAutoMovieCompilerStorage = createCompilerStorage(root, trimmer);
+  const trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(
+    root,
+    readPageArchiveLimit(root),
+  );
+  const storage: IAutoMovieCompilerStorage = createCompilerStorage(
+    root,
+    trimmer,
+  );
   const sources: Map<string, string> = new Map();
   const staged: Map<string, string> = new Map();
   const positions: ISourcePositions = createSourcePositions(root);

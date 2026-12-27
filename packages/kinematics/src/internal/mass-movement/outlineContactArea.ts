@@ -118,7 +118,12 @@ function outlineTouch(
   tolerance: number,
   prepare?: Parameters<typeof findTouchPlane>[3],
 ): IArea | string {
-  const touch: ITouchPlane | string = findTouchPlane(bearer, borne, tolerance, prepare);
+  const touch: ITouchPlane | string = findTouchPlane(
+    bearer,
+    borne,
+    tolerance,
+    prepare,
+  );
   if (typeof touch === "string") return touch;
   const { normal, below, above, slack } = touch;
   const middle: Vector = V.mean([below, above]);

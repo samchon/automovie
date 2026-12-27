@@ -19,7 +19,9 @@ export function chainCurves(
     const curve = curves[index]!;
     const last = curve.times.at(-1)!;
     const repeated = curve.repeats !== undefined;
-    const end = curves[index + 1]?.times[0] ?? (repeated ? curveEnd(curve) : last);
+    const end = curves[index +
+      1]?.times[0] ??
+      (repeated ? curveEnd(curve) : last);
     let part = curve;
     if (repeated || end !== last) {
       changed ??= curves.slice();
@@ -30,7 +32,9 @@ export function chainCurves(
   }
   const parts = changed ?? curves;
   const times: Float64Array = new Float64Array(pieces + 1);
-  const coefficients: Float64Array = new Float64Array(4 * parts[0]!.width * pieces);
+  const coefficients: Float64Array = new Float64Array(
+    4 * parts[0]!.width * pieces,
+  );
   let piece: number = 0;
   let at: number = 0;
   for (const part of parts) {

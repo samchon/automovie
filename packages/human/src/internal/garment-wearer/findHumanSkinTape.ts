@@ -1,10 +1,13 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryPlanarGeometry as Planar,
   AutoMovieGeometryPlanarHull,
+  AutoMovieGeometryPlanarGeometry as Planar,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanSkinContour } from "./IHumanSkinContour";
 import type { IHumanSkinPlane } from "./IHumanSkinPlane";
@@ -56,7 +59,9 @@ export function findHumanSkinTape(
 function cornersOf(hull: readonly IAutoMovieVector2[]): IAutoMovieVector2[] {
   const rounding: number = Planar.planarRounding(hull);
   // The point farthest from another one lies on no side.
-  const away: number[] = hull.map(({ x, y }) => AutoMovieGeometryMath.hypot(x - hull[0]!.x, y - hull[0]!.y));
+  const away: number[] = hull.map(({ x, y }) =>
+    AutoMovieGeometryMath.hypot(x - hull[0]!.x, y - hull[0]!.y),
+  );
   const start: number = away.indexOf(Math.max(...away));
   const at = (i: number): IAutoMovieVector2 => hull[(start + i) % hull.length]!;
   const corners: IAutoMovieVector2[] = [at(0)];

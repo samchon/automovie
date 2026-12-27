@@ -27,11 +27,16 @@ export function spreadPoints(
     to = from;
     while (to + 1 < count && apart(from, to + 1) === 0) ++to;
     /** Whether the line comes back to its first point here. */
-    const returns: boolean = closed && to === count - 1 && from > 0 && apart(from, 0) === 0;
+    const returns: boolean = closed &&
+      to === count - 1 &&
+      from > 0 &&
+      apart(from, 0) === 0;
     const pieces: number = to - from + Number(returns);
     if (pieces === 0) continue;
     const ahead: number = to + 1 < count ? to + 1 : closed && !returns ? 0 : -1;
-    const next: number = ahead >= 0 && apart(from, ahead) > 0 ? ahead : from - 1;
+    const next: number = ahead >= 0 && apart(from, ahead) > 0
+      ? ahead
+      : from - 1;
     if (next < 0) continue;
     const gap: number = apart(from, next);
     const share: number = Math.min(step, gap / 2) / pieces / gap;
@@ -41,7 +46,12 @@ export function spreadPoints(
         ? point - from
         : to - point + Number(returns);
       for (let axis: number = 0; axis < 3; ++axis)
-        out[3 * point + axis] += steps * share * (rest[3 * next + axis] - rest[3 * point + axis]);
+        out[3 * point +
+          axis] +=
+          steps * share * (rest[3 * next +
+          axis] -
+          rest[3 * point +
+          axis]);
     }
   }
   return out;

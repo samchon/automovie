@@ -5,11 +5,6 @@ import type {
 
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 
-interface ICordTurn {
-  turn(): IAutoMovieQuaternion;
-  spin(rate: IAutoMovieVector3, body: IAutoMovieVector3): IAutoMovieVector3;
-}
-
 /**
  * The least turn from where a body would carry the direction of a cord to where the cord
  * points, and the turning speed of what is turned by it.
@@ -53,6 +48,11 @@ export function turnLooseCord(
       return addScaled(cross(goal, change), goal, about);
     },
   };
+}
+
+interface ICordTurn {
+  turn(): IAutoMovieQuaternion;
+  spin(rate: IAutoMovieVector3, body: IAutoMovieVector3): IAutoMovieVector3;
 }
 
 /** Sine below which the least turn has no axis that rounding does not choose. It would turn a million times as fast as the cord. */

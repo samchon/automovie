@@ -52,7 +52,10 @@ export namespace AutoMovieKinematicsFrameReading {
   }
 
   /** What is read of a body. */
-  export interface IBody extends Pick<AutoMovieKinematicsSurfacePreparing.ISurfaces, "lines"> {
+  export interface IBody extends Pick<
+    AutoMovieKinematicsSurfacePreparing.ISurfaces,
+    "lines"
+  > {
     /** Its rig. */
     readonly rig: IAutoMovieResolvedRig;
   }

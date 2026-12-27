@@ -47,7 +47,10 @@ export function declareFieldGunWheel(
         course: {
           type: "places",
           // On the disc's outer face, one spoke radius out.
-          places: Array.from({ length: paired ? spokes / 2 : spokes }, (_, k: number) => ({
+          places: Array.from({ length: paired ? spokes / 2 : spokes }, (
+            _,
+            k: number,
+          ) => ({
             part: "disc",
             align: { y: side > 0 ? ("max" as const) : ("min" as const) },
             axes: "model" as const,

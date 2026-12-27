@@ -32,7 +32,10 @@ interface IPrepared {
   readonly sets: ReturnType<typeof prepareSets>;
 }
 
-function isSame(one: IAutoMovieResolvedStaging, other: IAutoMovieResolvedStaging): boolean {
+function isSame(
+  one: IAutoMovieResolvedStaging,
+  other: IAutoMovieResolvedStaging,
+): boolean {
   return one === other || (
     one.bodies.length === other.bodies.length &&
     one.statements.length === other.statements.length &&
@@ -43,7 +46,10 @@ function isSame(one: IAutoMovieResolvedStaging, other: IAutoMovieResolvedStaging
 }
 
 /** Whether two statements name the same. Their moments may be others. */
-function isSaid(one: IAutoMovieResolvedStatement, other: IAutoMovieResolvedStatement): boolean {
+function isSaid(
+  one: IAutoMovieResolvedStatement,
+  other: IAutoMovieResolvedStatement,
+): boolean {
   return one === other || (
     one.statement === other.statement &&
     one.frames === other.frames &&

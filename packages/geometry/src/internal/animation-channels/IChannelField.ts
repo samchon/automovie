@@ -10,7 +10,8 @@ export type IChannelField =
 export namespace IChannelField {
   /** A value that may change while the record plays. */
   export interface IValue<
-    Value extends "number" | "flag" | "vector" | "color" | "rotation" = "number" | "flag" | "vector" | "color" | "rotation",
+    Value extends "number" | "flag" | "vector" | "color" | "rotation" =
+      "number" | "flag" | "vector" | "color" | "rotation",
   > {
     readonly type: "value";
 

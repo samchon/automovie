@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { CutFault } from "./CutFault";
 import type { ICutChart } from "./ICutChart";
 import type { ICutInput } from "./ICutInput";
-import { CutFault } from "./CutFault";
 import { cutAmount } from "./cutAmount";
 import { cutCoordinates } from "./cutCoordinates";
 import { cutEdges } from "./cutEdges";
@@ -87,12 +87,16 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     }
     const garment: ICutInput["garment"] = {
       ...stated,
-      density: stated.density === null || stated.density <= 0 ? null : stated.density,
+      density: stated.density === null || stated.density <= 0
+        ? null
+        : stated.density,
       spacing: positive(stated.spacing),
       pieces: stated.pieces.map((piece) => ({
         ...piece,
         spacing: positive(piece.spacing),
-        plies: piece.plies === undefined || piece.plies < 1 ? undefined : piece.plies,
+        plies: piece.plies === undefined || piece.plies < 1
+          ? undefined
+          : piece.plies,
       })),
     };
     strained ||= errors.length > 0;
@@ -101,8 +105,15 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       leave(path, `${fault}. The pieces are drawn at the last values.`);
     for (const limit of pending) check(limit, fitted);
     strained ||= errors.length > 0;
-    const near: number = cutNear([...fitted.values()].map(({ panel }) => panel));
-    const clear: ReturnType<typeof leaveOpenings> = leaveOpenings(garment, fitted, values, near);
+    const near: number = cutNear(
+      [...fitted.values()].map(({ panel }) => panel),
+    );
+    const clear: ReturnType<typeof leaveOpenings> = leaveOpenings(
+      garment,
+      fitted,
+      values,
+      near,
+    );
     warnings.push(...clear.warnings);
     const { charts } = clear;
 
@@ -120,21 +131,31 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           openings.set(edge.opening, (openings.get(edge.opening) ?? 0) + chart.lengths.get(edge.id)!);
     }
     const holds: IAutoMovieGarmentCut.IHold[] = [];
-    for (const [i, { level, depth, ...hold }] of (garment.holds ?? []).entries()) {
+    for (
+      const [i, { level, depth, ...hold }] of
+      (garment.holds ?? []).entries()
+    ) {
       if (clear.openings.has(hold.opening)) continue;
       if (!openings.has(hold.opening)) {
-        tell("reference", ["holds", i], hold.opening, "The support has no matching rim. It is left out, and the rest is cut.",
-          "Select a cut opening.");
+        tell(
+          "reference",
+          ["holds", i],
+          hold.opening,
+          "The support has no matching rim. It is left out, and the rest is cut.",
+          "Select a cut opening.",
+        );
         continue;
       }
       if (depth !== undefined && depth < 0)
         tell("range", ["holds", i, "depth"], depth, "The support has a negative depth. It holds only the rim.",
           "State a nonnegative depth.");
-      attempt(["holds", i, "level"], () => holds.push({
-        ...hold,
-        ...(depth !== undefined && depth >= 0 && { depth }),
-        ...(level !== undefined && { level: read(level) }),
-      }));
+      attempt(["holds", i, "level"], () =>
+        holds.push({
+          ...hold,
+          ...(depth !== undefined && depth >= 0 && { depth }),
+          ...(level !== undefined && { level: read(level) }),
+        }),
+      );
     }
     for (
       const [i, { opening, girth, stretch }] of
@@ -166,7 +187,10 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     const undone: { span: IAutoMovieGarmentSpan; name: string }[] = [];
     /** Overlays that are left out, whose finishes go with them. */
     const gone: Set<string> = new Set(clear.overlays);
-    const undo = (name: string, spans: readonly IAutoMovieGarmentSpan[]): void => {
+    const undo = (
+      name: string,
+      spans: readonly IAutoMovieGarmentSpan[],
+    ): void => {
       for (const span of spans) undone.push({ span, name });
     };
 
@@ -211,7 +235,9 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           ? {
               ...site,
               stops: site.stops.filter((stop, j) => {
-                if (stop.at.type === "run" && clear.runs.has(`${stop.at.piece}.${stop.at.run}`))
+                if (
+                  stop.at.type === "run" && clear.runs.has(`${stop.at.piece}.${stop.at.run}`)
+                )
                   return false;
                 keptIndices.push(j);
                 return true;
@@ -234,7 +260,8 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         if (cut.stops) {
           let k: number = 0;
           for (let index: number = 0; index < keptIndices.length; ++index)
-            if (!failed.has(index)) stopIndex.set(cut.stops[k++]!, keptIndices[index]!);
+            if (!failed.has(index))
+              stopIndex.set(cut.stops[k++]!, keptIndices[index]!);
         }
         sites.set(site.id, keep(at, cut));
       });
@@ -267,9 +294,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     const place = (
       { panel, point }: IAutoMovieGarmentDeclaration.IClosureSite,
     ): IAutoMovieGarmentClosure.ISite => {
-      const { x, y } = cutCoordinates(values, charts.get(panel)).point(
-        point,
-      );
+      const { x, y } = cutCoordinates(values, charts.get(panel)).point(point);
       return { panel, point: { x: reversed(panel) ? -x : x, y } };
     };
     let closures: IAutoMovieGarmentClosure[] = [];
@@ -283,10 +308,14 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     const unsewn: Set<string> = new Set();
     let sewn: ReturnType<typeof sewPanels> | undefined;
     while (!sewn) {
-      const { panels: open, opened } = openEdges(panels, [
-        ...seams.flatMap(({ a, b }) => [...a, ...b]),
-        ...[...overlays.values()].flatMap(({ runs }) => runs),
-      ], undone);
+      const { panels: open, opened } = openEdges(
+        panels,
+        [
+          ...seams.flatMap(({ a, b }) => [...a, ...b]),
+          ...[...overlays.values()].flatMap(({ runs }) => runs),
+        ],
+        undone,
+      );
       for (const name of opened) if (!unsewn.has(name)) {
         unsewn.add(name);
         leave(["seams"], `Unsewn edge ${name}. It is left open.`);
@@ -308,7 +337,10 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           ? error.statement
           : null;
         if (!fault) {
-          leave(["seams"], `${error.message}. The pieces are cut and not sewn.`);
+          leave(
+            ["seams"],
+            `${error.message}. The pieces are cut and not sewn.`,
+          );
           sewn = { panels: open, topology: null };
           break;
         }
@@ -331,7 +363,9 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       }
     }
     const { panels: marked, topology } = sewn;
-    const closureIds: ReadonlySet<string> = new Set(closures.map(({ id }) => id));
+    const closureIds: ReadonlySet<string> = new Set(
+      closures.map(({ id }) => id),
+    );
     const places: IAutoMovieGarmentTopology.ISite[] = [];
     for (const [id, site] of sites) {
       const origin: Path = origins.get(site)!;
@@ -357,12 +391,14 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       }
       if (!topology) continue;
       const dropped: Set<IAutoMovieGarmentCut.ISiteStop> = new Set();
-      if (!attempt(origin, () => places.push(
-        cutPlace(checked, topology, panels, near, (stop, error) => {
-          dropped.add(stop);
-          leaveOut([...origin, "stops", stopIndex.get(stop)!], error);
-        }),
-      ))) {
+      if (!attempt(origin, () =>
+        places.push(
+          cutPlace(checked, topology, panels, near, (stop, error) => {
+            dropped.add(stop);
+            leaveOut([...origin, "stops", stopIndex.get(stop)!], error);
+          }),
+        ),
+      )) {
         sites.delete(id);
       } else if (dropped.size > 0 && checked.stops) {
         const kept = checked.stops.filter((stop) => !dropped.has(stop));
@@ -391,7 +427,9 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           tell("range", [...at, "density"], solid.density! > -Infinity && solid.density! < Infinity ? solid.density! : null, "A solid states either its mass or its density, not both. Its mass is used.", "Remove either mass or density.");
         if (hasMass && !(solid.mass! > 0 && solid.mass! < Infinity))
           tell("range", [...at, "mass"], solid.mass! > -Infinity && solid.mass! < Infinity ? solid.mass! : null, "A solid weighs something. It is drawn and weighs nothing.", "State its mass in kilograms.");
-        if (!hasMass && hasDensity && !(solid.density! > 0 && solid.density! < Infinity))
+        if (
+          !hasMass && hasDensity && !(solid.density! > 0 && solid.density! < Infinity)
+        )
           tell("range", [...at, "density"], solid.density! > -Infinity && solid.density! < Infinity ? solid.density! : null, "A solid's density is positive. It is drawn and weighs nothing.", "State its bulk density in kilograms per cubic metre.");
         solids.set(solid.id, cutSolid(solid, ({ segments, reason, fix }) =>
           tell("range", [...at, "shape", ...segments], null, reason, fix)));
@@ -438,7 +476,12 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     leave(path, error.message);
-    return { success: false, value: null, errors, ...(warnings.length && { warnings }) };
+    return {
+      success: false,
+      value: null,
+      errors,
+      ...(warnings.length && { warnings }),
+    };
   }
 
   function active(span: IAutoMovieGarmentSpan): boolean {
@@ -467,8 +510,16 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       "Adjust the named dimensions or runs to make the stitch lines and seam correspondences consistent.", follows);
   }
 
-  function leaveOut(at: Path, { message }: RangeError, follows?: boolean): void {
-    leave(at, `${message}. It is left out, and the rest is cut.`, follows || undefined);
+  function leaveOut(
+    at: Path,
+    { message }: RangeError,
+    follows?: boolean,
+  ): void {
+    leave(
+      at,
+      `${message}. It is left out, and the rest is cut.`,
+      follows || undefined,
+    );
   }
 
   /** Do what one statement asks. Where that is out of range, tell it and go on without it. */
@@ -488,8 +539,13 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     kind: string, at: Path, id: string, others: ReadonlyMap<string, unknown>,
   ): boolean {
     if (id && !others.has(id)) return true;
-    tell("reference", [...at, "id"], id,
-      `The ${kind} has a repeated or empty name. It is left out, and the rest is cut.`, `Name each ${kind} of the garment once.`);
+    tell(
+      "reference",
+      [...at, "id"],
+      id,
+      `The ${kind} has a repeated or empty name. It is left out, and the rest is cut.`,
+      `Name each ${kind} of the garment once.`,
+    );
     return false;
   }
 }

@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ RELAY_BATON_COLOR } from "../../../internal/sport-implements/RELAY_BATON_COLOR";
 import { RELAY_BATON_REFERENCE } from "../../../internal/sport-implements/RELAY_BATON_REFERENCE";
 import { RELAY_BATON_UNITS } from "../../../internal/sport-implements/RELAY_BATON_UNITS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createRelayBatonArchetype } from "../../../internal/sport-implements/createRelayBatonArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The baton that runners of a relay race hand on. */
 export namespace AutoMovieArchetypeRelayBaton {
@@ -37,7 +37,11 @@ export namespace AutoMovieArchetypeRelayBaton {
     AutoMovieArchetypeRelayBaton.Dimension
   > {
     const { detail, ...baton } = params;
-    return dressModel(createRelayBatonArchetype(baton, seed), detail, SPORT_DRESSES.relayBaton);
+    return dressModel(
+      createRelayBatonArchetype(baton, seed),
+      detail,
+      SPORT_DRESSES.relayBaton,
+    );
   }
 
   /**
@@ -72,7 +76,9 @@ export namespace AutoMovieArchetypeRelayBaton {
    * rule asks for 0.28 to 0.30 m of length, 38 to 42 mm across and at least 50 g.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     mass: number;
     /** What it is made of, which the rule leaves open; aluminium when absent. */

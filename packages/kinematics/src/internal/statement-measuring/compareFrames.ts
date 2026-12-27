@@ -75,8 +75,18 @@ export function compareFrames(
     const wy: number = aCols[r4 + column]!;
     const wz: number = aCols[r5 + column]!;
     const vx: number = bCols[column]! - aCols[column]! - (wy * pz - wz * py);
-    const vy: number = bCols[r1 + column]! - aCols[r1 + column]! - (wz * px - wx * pz);
-    const vz: number = bCols[r2 + column]! - aCols[r2 + column]! - (wx * py - wy * px);
+    const vy: number = bCols[r1 +
+      column]! -
+      aCols[r1 +
+      column]! -
+      (wz * px -
+      wx * pz);
+    const vz: number = bCols[r2 +
+      column]! -
+      aCols[r2 +
+      column]! -
+      (wx * py -
+      wy * px);
     if (vx !== 0 || vy !== 0 || vz !== 0) {
       turnVector(back, 0, vx, vy, vz, seen, 0);
       c0[column] = seen[0]!;

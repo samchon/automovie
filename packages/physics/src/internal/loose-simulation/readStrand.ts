@@ -26,7 +26,9 @@ export function readStrand(
   const legs = seats.slice(1).map(
     ({ place: [x, y, z] }, k): IStrandReading["legs"][number] => {
       const [u, v, w] = seats[k].place;
-      const long: number = Math.sqrt(squared(x - u) + squared(y - v) + squared(z - w));
+      const long: number = Math.sqrt(
+        squared(x - u) + squared(y - v) + squared(z - w),
+      );
       return {
         long,
         along: long > 0

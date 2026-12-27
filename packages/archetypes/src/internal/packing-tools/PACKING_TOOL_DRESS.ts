@@ -8,7 +8,9 @@ import { workedEdge } from "../detail-forms/workedEdge";
 export const PACKING_TOOL_DRESS: readonly IDetailForm.Row[] = [
   // Grooves for the fingers, told in the thickness of the shell.
   [/^body$/, workedEdge("y", [
-    [0, 0.06], [0.008, 0.02], [0.02, 0], ...grooves(0.12, 0.42, 7, 0.045, 0).map(([inset, at]) => [at, inset] as const),
+    [0, 0.06], [0.008, 0.02], [0.02, 0], ...grooves(0.12, 0.42, 7, 0.045, 0).map((
+      [inset, at],
+    ) => [at, inset] as const),
     [0.98, 0], [0.992, 0.02], [1, 0.06],
   ])],
   [/^plate$/, workedEdge("z", [[0, 0.3], [0.12, 0.08], [0.25, 0], [0.75, 0], [0.88, 0.08], [1, 0.3]])],

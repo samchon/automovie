@@ -59,7 +59,10 @@ export function drawnReach(
   }
   const longest: number = Math.max(0, ...ways);
   const { carries = [] } = loose;
-  const load: number = carries.reduce((sum, { mass = 0 }) => sum + mass, weight);
+  const load: number = carries.reduce(
+    (sum, { mass = 0 }) => sum + mass,
+    weight,
+  );
   // Matter without any width where it hangs is bounded by nothing.
   const strain: number = stretch === null
     ? 0

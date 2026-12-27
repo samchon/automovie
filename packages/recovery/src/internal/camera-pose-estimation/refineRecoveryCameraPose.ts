@@ -7,7 +7,6 @@ import type {
   IAutoMovieRecoveryPoseResidualsLinearize,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { createRecoveryPoseModel } from "../camera-calibration/createRecoveryPoseModel";
 import { stepRecoveryRelativePose } from "../camera-calibration/stepRecoveryRelativePose";
 import {
@@ -22,6 +21,7 @@ import type { IRecoveryLeastSquaresRules } from "../least-squares/IRecoveryLeast
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
 import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refineRecoveryLeastSquares } from "../least-squares/refineRecoveryLeastSquares";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
@@ -130,17 +130,20 @@ export function refineRecoveryCameraPose(
       termination === "nonfinite" ? "nonfinite" : "stalled",
       "camera-refinement: no damped step decreases the pixel objective",
     );
-  return noteRecoverySettings({
-    ...fit.state,
-    fundamental: fit.evaluation.model.matrix,
-    converged: termination !== "iteration-budget",
-    termination,
-    iterations: fit.iterations,
-    acceptedSteps: fit.acceptedSteps,
-    initialCost: measured.cost,
-    finalCost: fit.evaluation.cost,
-    minimumLocalDesignRatio,
-  }, found);
+  return noteRecoverySettings(
+    {
+      ...fit.state,
+      fundamental: fit.evaluation.model.matrix,
+      converged: termination !== "iteration-budget",
+      termination,
+      iterations: fit.iterations,
+      acceptedSteps: fit.acceptedSteps,
+      initialCost: measured.cost,
+      finalCost: fit.evaluation.cost,
+      minimumLocalDesignRatio,
+    },
+    found,
+  );
 }
 
 /** Three turns and the direction of the baseline. */

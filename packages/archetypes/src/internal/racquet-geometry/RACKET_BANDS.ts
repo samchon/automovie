@@ -52,9 +52,9 @@ export const RACKET_BANDS: Readonly<
       0.685,
       0.737,
       together(
-      RACKET_BABOLAT_SOURCE,
-      noted(RACKET_ITF_SOURCE, "at most 73.7 cm long"),
-    ),
+        RACKET_BABOLAT_SOURCE,
+        noted(RACKET_ITF_SOURCE, "at most 73.7 cm long"),
+      ),
     ),
     ruleWidth: AutoMovieArchetypeBand.value(
       "m",
@@ -79,37 +79,24 @@ export const RACKET_BANDS: Readonly<
     mass: AutoMovieArchetypeBand.of("kg", 0.293, 0.307, RACKET_BABOLAT_SOURCE),
   },
   badminton: {
-    length: AutoMovieArchetypeBand.metres(
-      0.673,
-      0.677,
-      {
-        type: "web",
-        title: "Yonex Astrox 10DG, 675 mm +/- 2",
-        address: "https://www.badmintonbay.com/yonex-astrox-10dg-navy-turquoise-4ug5-badminton-racket.html",
-        reads: "inside the BWF Law 4.1's 680 mm",
-      },
-    ),
-    gripCircumference: AutoMovieArchetypeBand.metres(
-      0.08,
-      0.084,
-      {
-        type: "web",
-        title: "Yonex Astrox 10DG",
-        address: "https://www.badmintonbay.com/yonex-astrox-10dg-navy-turquoise-4ug5-badminton-racket.html",
-        reads: "a G5 grip, 80 to 84 mm round",
-      },
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.08,
-      0.0899,
-      {
-        type: "web",
-        title: "Yonex Astrox 100 Tour Kurenai",
-        address: "https://centralsports.co.uk/products/yonex-astrox-100-tour-kurenai",
-        reads: "weight grades 4U, 80 to 84.9 g, and 3U, 85 to 89.9 g",
-      },
-    ),
+    length: AutoMovieArchetypeBand.metres(0.673, 0.677, {
+      type: "web",
+      title: "Yonex Astrox 10DG, 675 mm +/- 2",
+      address: "https://www.badmintonbay.com/yonex-astrox-10dg-navy-turquoise-4ug5-badminton-racket.html",
+      reads: "inside the BWF Law 4.1's 680 mm",
+    }),
+    gripCircumference: AutoMovieArchetypeBand.metres(0.08, 0.084, {
+      type: "web",
+      title: "Yonex Astrox 10DG",
+      address: "https://www.badmintonbay.com/yonex-astrox-10dg-navy-turquoise-4ug5-badminton-racket.html",
+      reads: "a G5 grip, 80 to 84 mm round",
+    }),
+    mass: AutoMovieArchetypeBand.of("kg", 0.08, 0.0899, {
+      type: "web",
+      title: "Yonex Astrox 100 Tour Kurenai",
+      address: "https://centralsports.co.uk/products/yonex-astrox-100-tour-kurenai",
+      reads: "weight grades 4U, 80 to 84.9 g, and 3U, 85 to 89.9 g",
+    }),
   },
   squash: {},
   tableTennis: {

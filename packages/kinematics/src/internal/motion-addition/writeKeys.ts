@@ -21,7 +21,11 @@ export function writeKeys(
     typeof scalar === "number"
       ? scalar
       : curveOfKeys(
-          scalar.keys.map(({ value, rate }, index) => ({ second: seconds[index]!, value, rate: rate ?? null })),
+          scalar.keys.map(({ value, rate }, index) => ({
+            second: seconds[index]!,
+            value,
+            rate: rate ?? null,
+          })),
         );
   if (curve === null) return null;
   return typeof curve === "number"

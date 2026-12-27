@@ -1,13 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-function signedCubeRoot(value: number): number {
-  return value === 0
-    ? 0
-    : value < 0
-      ? -AutoMovieGeometryMath.pow(-value, 1 / 3)
-      : AutoMovieGeometryMath.pow(value, 1 / 3);
-}
-
 /**
  * Convert an opaque `#rrggbb` sRGB hex colour into Oklab `[L, a, b]`.
  *
@@ -29,4 +21,12 @@ export function srgbHexToOklab(hex: string): [number, number, number] {
     1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
     0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
   ];
+}
+
+function signedCubeRoot(value: number): number {
+  return value === 0
+    ? 0
+    : value < 0
+      ? -AutoMovieGeometryMath.pow(-value, 1 / 3)
+      : AutoMovieGeometryMath.pow(value, 1 / 3);
 }

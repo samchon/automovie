@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
@@ -15,11 +18,19 @@ const HIGH: number = Math.sqrt(2 + Math.SQRT2) / 2;
 
 /** Height and inset at each 22.5 degrees of a quarter circle, as shares of its radius. */
 const ARC: readonly (readonly [height: number, inset: number])[] = [
-  [0, 1], [1 - HIGH, 1 - LOW], [1 - Math.SQRT1_2, 1 - Math.SQRT1_2], [1 - LOW, 1 - HIGH], [1, 0],
+  [0, 1],
+  [1 - HIGH, 1 - LOW],
+  [1 - Math.SQRT1_2, 1 - Math.SQRT1_2],
+  [1 - LOW, 1 - HIGH],
+  [1, 0],
 ];
 /** Height and size of a shallow crown, a parabola, as shares of its height and its foot. */
 const CROWN: readonly (readonly [height: number, size: number])[] = [
-  [0.36, 0.8], [0.64, 0.6], [0.84, 0.4], [0.96, 0.2], [1, 0.02],
+  [0.36, 0.8],
+  [0.64, 0.6],
+  [0.84, 0.4],
+  [0.96, 0.2],
+  [1, 0.02],
 ];
 /** Round the outline counterclockwise: its corners and, in each, how far the arc lies from both sides. */
 const CORNERS: readonly (readonly [x: 1 | -1, y: 1 | -1, arc: readonly (readonly [number, number])[]])[] = [
@@ -33,7 +44,11 @@ export function paddedBody<D extends string>(
   { width, height, depth, round, corner = round, crown = 0, along = "y" }: AutoMovieArchetypeSketch.IPadded<D>,
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ISweep, D> {
   type Length = IAutoMovieModelDeclaration.IExpression<D>;
-  const size: Readonly<Record<"x" | "y" | "z", Length>> = { x: width, y: height, z: depth };
+  const size: Readonly<Record<"x" | "y" | "z", Length>> = {
+    x: width,
+    y: height,
+    z: depth,
+  };
   const [first, second] = ACROSS[along];
   const [u, v, length] = [size[first], size[second], size[along]];
   const wall = difference<D>(length, crown);
@@ -45,10 +60,23 @@ export function paddedBody<D extends string>(
       [up === 1 ? length : sum<D>(wall, scaled(up, crown)), round, size] as const)),
   ];
   // Every level moves the outline in by its inset, which leaves so much less of the corners' radius.
-  const place = (sign: number, side: Length, inset: Length, from: number): Length =>
-    scaled(sign, difference(difference(scaled(0.5, side), inset), scaled(from, {
-      operator: "max", left: difference(corner, inset), right: scaled(0.05, corner),
-    })));
+  const place = (
+    sign: number,
+    side: Length,
+    inset: Length,
+    from: number,
+  ): Length =>
+    scaled(
+      sign,
+      difference(
+        difference(scaled(0.5, side), inset),
+        scaled(from, {
+          operator: "max",
+          left: difference(corner, inset),
+          right: scaled(0.05, corner),
+        }),
+      ),
+    );
   return { type: "sweep", sweep: {
     correspondence: "parameter",
     spine: {

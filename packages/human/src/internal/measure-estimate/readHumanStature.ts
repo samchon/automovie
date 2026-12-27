@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSex, IAutoMovieHumanInput } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanInput,
+} from "@automovie/interface";
 
 import { estimateHumanMeasures } from "./estimateHumanMeasures";
 import { prepareHumanMeasureSystem } from "./prepareHumanMeasureSystem";
@@ -11,8 +14,14 @@ export function readHumanStature(
   const { anatomy, ageYears } = params.body;
   if (Object.hasOwn(anatomy, "stature")) {
     const { stature } = anatomy;
-    if (typeof stature === "number" && stature > 0 && stature < Infinity) return stature;
+    if (typeof stature === "number" && stature > 0 && stature < Infinity)
+      return stature;
   }
   const system = prepareHumanMeasureSystem();
-  return estimateHumanMeasures(readHumanMeasures(params, { system }), sex, ageYears, system).stature.value;
+  return estimateHumanMeasures(
+    readHumanMeasures(params, { system }),
+    sex,
+    ageYears,
+    system,
+  ).stature.value;
 }

@@ -10,10 +10,15 @@ import { outline } from "../detail-forms/outline";
  *
  * @param axis The axis through their thickness.
  */
-export function seatCushions(axis: "y" | "z", places: number): IDetailForm.Dress {
+export function seatCushions(
+  axis: "y" | "z",
+  places: number,
+): IDetailForm.Dress {
   return bodies(...evenSpans(places, 1).map(([from, to]): ICellDress.IBody => ({
     axis,
-    sections: ([[-0.5, 0.2], [-0.3, 0.05], [0, 0], [0.3, 0.05], [0.5, 0.2]] as const).map(([station, inset]) => ({
+    sections: ([[-0.5, 0.2], [-0.3, 0.05], [0, 0], [0.3, 0.05], [0.5, 0.2]] as const).map((
+      [station, inset],
+    ) => ({
       station,
       outline: outline([[from, inset], [to, -inset]], [[-0.5, inset], [0.5, -inset]], 0.3),
     })),

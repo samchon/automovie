@@ -16,7 +16,13 @@ export function prepareMomentKey(
   const keys: (string | undefined)[] = [];
   const offsets: Map<number, IOffset[]> = new Map();
   for (const { from, to, least, most, statement } of durations)
-    if (from < to && least === most && statement !== null && moments[to]!.between === null && moments[to]!.statement !== null) {
+    if (
+      from < to &&
+      least === most &&
+      statement !== null &&
+      moments[to]!.between === null &&
+      moments[to]!.statement !== null
+    ) {
       const known: IOffset[] = offsets.get(to) ?? [];
       known.push({ from, seconds: least });
       offsets.set(to, known);
@@ -32,7 +38,8 @@ export function prepareMomentKey(
   }
 
   function write(moment: number): string {
-    if (moments[moment]!.between === null && offsetOf(moment) === undefined) return sideOf(moment);
+    if (moments[moment]!.between === null && offsetOf(moment) === undefined)
+      return sideOf(moment);
     // Number only the ancestors of this moment, in child order. Repeated
     // subexpressions have one row even when the staging numbered them twice.
     const rows = new Map<string, number>();
@@ -52,8 +59,15 @@ export function prepareMomentKey(
         continue;
       }
       const row = between
-        ? JSON.stringify(["between", local.get(between.from), local.get(between.to), between.share])
-        : offset ? JSON.stringify(["offset", local.get(offset.from), offset.seconds]) : sideOf(at);
+        ? JSON.stringify([
+            "between",
+            local.get(between.from),
+            local.get(between.to),
+            between.share,
+          ])
+        : offset
+          ? JSON.stringify(["offset", local.get(offset.from), offset.seconds])
+          : sideOf(at);
       const number = rows.get(row) ?? rows.size;
       rows.set(row, number);
       local.set(at, number);
@@ -66,7 +80,8 @@ export function prepareMomentKey(
     const candidates = offsets.get(moment);
     if (candidates)
       for (let index = candidates.length - 1; index >= 0; --index)
-        if (sideOf(candidates[index]!.from) === sideOf(moment)) return candidates[index];
+        if (sideOf(candidates[index]!.from) === sideOf(moment))
+          return candidates[index];
     return undefined;
   }
 

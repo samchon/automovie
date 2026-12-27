@@ -27,7 +27,10 @@ export interface IPairGround {
    * What holds around a second for some touches. It is the same one as before where the same
    * bodies, meetings and touches count.
    */
-  readonly during: (second: number, touches: readonly ITouch[]) => IPairTable.IDuring;
+  readonly during: (
+    second: number,
+    touches: readonly ITouch[],
+  ) => IPairTable.IDuring;
 
   /** List the pairs of whole links for one of these, where some bodies move. */
   readonly pairsOf: (

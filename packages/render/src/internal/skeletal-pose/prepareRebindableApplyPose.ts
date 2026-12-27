@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigidTransform,
@@ -41,7 +41,9 @@ export function prepareRebindableApplyPose(
     AutoMovieGeometryRigPoseOperations.prepareRigPoser(rig);
   let back: IAutoMovieRigidTransform = backOf(rig);
   const { object, bones } = target;
-  const nodes: readonly (THREE.Object3D | undefined)[] = poser.rig.links.map(({ id }) => bones.get(id));
+  const nodes: readonly (THREE.Object3D | undefined)[] = poser.rig.links.map(
+    ({ id }) => bones.get(id),
+  );
   const skins: IModelSkinDrawing | null = readModelSkins(object);
   const invalidate: () => void = prepareSkinInvalidation(object);
   const outputs: IRigOutputs = prepareRigOutputs(
@@ -68,7 +70,10 @@ export function prepareRebindableApplyPose(
       const posed: AutoMovieGeometryRigPoseOperations.IPosedRig =
         poser.pose({ root: null, values: pose.values });
       put(object, pose.root ? AutoMovieGeometryRigidTransform.prepareCompose(pose.root)(back) : ORIGIN);
-      for (const [link, local] of listLinkLocals(poser.rig, posed.frames).entries()) {
+      for (
+        const [link, local] of
+        listLinkLocals(poser.rig, posed.frames).entries()
+      ) {
         const node: THREE.Object3D | undefined = nodes[link];
         if (node) put(node, local);
       }
@@ -90,7 +95,10 @@ function backOf({ root }: IAutoMovieSkinRig): IAutoMovieRigidTransform {
   return AutoMovieGeometryRigidTransform.prepareRelative(root)(ORIGIN);
 }
 
-function put(node: THREE.Object3D, { position, rotation }: IAutoMovieRigidTransform): void {
+function put(
+  node: THREE.Object3D,
+  { position, rotation }: IAutoMovieRigidTransform,
+): void {
   node.position.copy(position);
   node.quaternion.copy(rotation);
   if (!node.matrixAutoUpdate) node.updateMatrix();

@@ -14,7 +14,6 @@ import type { IMetaballSphere } from "./IMetaballSphere";
 import type { IMetaballSurface } from "./IMetaballSurface";
 import { METABALL_START_HARDNESS } from "./METABALL_START_HARDNESS";
 import { createMetaball } from "./createMetaball";
-
 import { inscribeMetaball } from "./inscribeMetaball";
 import { measureMetaballCoverage } from "./measureMetaballCoverage";
 import { measureMetaballField } from "./measureMetaballField";
@@ -209,7 +208,10 @@ export function fitMetaballComponent(
       // ball with the fresh start under the same free objective.
       if (kept !== null) {
         const warm: Balls = [...kept, fit.state.at(-1)!];
-        const other: IMetaballEvaluation | null = measureMetaballField(warm, objective);
+        const other: IMetaballEvaluation | null = measureMetaballField(
+          warm,
+          objective,
+        );
         if (other !== null && other.cost < at.cost) {
           from = warm;
           at = other;

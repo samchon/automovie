@@ -55,7 +55,10 @@ export function prepareGarmentDistance(
       normal: normal as unknown as GarmentPoint,
       out: (distance > TOUCH ? point.map((v, k) => (v - at[k]!) / gap) : normal) as unknown as GarmentPoint,
     };
-  }) as IGarmentDistance & { [garmentProbe]: (point: GarmentPoint) => IGarmentDistance.IProbe };
+  }) as IGarmentDistance & { [garmentProbe]: (
+    point: GarmentPoint,
+  ) => IGarmentDistance.IProbe
+  };
   read[garmentProbe] = (point: GarmentPoint): IGarmentDistance.IProbe => {
     const { point: at, normal, distance, signedDistance } = nearest(point);
     let resolved: boolean = signedDistance >= 0;

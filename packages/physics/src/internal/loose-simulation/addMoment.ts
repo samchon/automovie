@@ -31,8 +31,13 @@ export function addMoment(
       if (one.node < 0 || other.node < 0) continue;
       const factor: number = one.share * other.share;
       // The turns are the last three of the six numbers of a body.
-      const turns: number = offsets.get(one.node * sizes.length + other.node)! + 21;
+      const turns: number = offsets.get(one.node * sizes.length + other.node)! +
+        21;
       for (let k: number = 0; k < 9; ++k)
-        values[turns + 6 * Math.floor(k / 3) + (k % 3)] += factor * stiffness[k];
+        values[turns +
+          6 * Math.floor(k / 3) +
+          (k %
+          3)] +=
+          factor * stiffness[k];
     }
 }

@@ -7,9 +7,12 @@ import type {
 import { AutoMovieGeometryAxisDirection } from "../../../geometry/primitive/AutoMovieGeometryAxisDirection";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
+import {
+  atan2Binary64,
+  hypotBinary64,
+} from "../../binary64/binary64Operations";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { integrate } from "./integrate";
-import { atan2Binary64, hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Prepare segment lengths, unit directions and turns in millimetres.

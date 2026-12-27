@@ -11,7 +11,9 @@ const SIDES = [
  *
  * @param waistband The run of the left front's waist that ends at the centre.
  */
-export function trouserSites(waistband?: string): readonly IAutoMovieGarmentSite[] {
+export function trouserSites(
+  waistband?: string,
+): readonly IAutoMovieGarmentSite[] {
   return [
     ...(waistband === undefined ? [] : [{
       type: "ledge" as const,

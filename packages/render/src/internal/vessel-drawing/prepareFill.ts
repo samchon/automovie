@@ -36,13 +36,22 @@ export function prepareFill(
       positions[3 * point + axis] = position!.getComponent(point, axis);
   const room: AutoMovieGeometryVesselContents.IPrepared = AutoMovieGeometryVesselContents.prepare({
     positions,
-    indices: rest.index?.array ?? Uint32Array.from({ length: count }, (_, point): number => point),
+    indices: rest.index?.array ?? Uint32Array.from({ length: count }, (
+      _,
+      point,
+    ): number => point),
   });
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
   let cornersBuffer: Float32Array = new Float32Array(0);
   let normalsBuffer: Float32Array = new Float32Array(0);
-  let posAttr: THREE.BufferAttribute = new THREE.BufferAttribute(cornersBuffer, 3);
-  let normAttr: THREE.BufferAttribute = new THREE.BufferAttribute(normalsBuffer, 3);
+  let posAttr: THREE.BufferAttribute = new THREE.BufferAttribute(
+    cornersBuffer,
+    3,
+  );
+  let normAttr: THREE.BufferAttribute = new THREE.BufferAttribute(
+    normalsBuffer,
+    3,
+  );
   posAttr.setUsage(THREE.DynamicDrawUsage);
   normAttr.setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute("position", posAttr);

@@ -4,15 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { STATIONERY_DRAW_MODELS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CLIPBOARD_COLORS } from "../../../internal/handheld-accessories/CLIPBOARD_COLORS";
+import { CLIPBOARD_DRESS } from "../../../internal/handheld-accessories/CLIPBOARD_DRESS";
+import { STATIONERY_DRAW_MODELS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_MODELS";
 import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import type { StationeryDrawFigures } from "../../../internal/handheld-accessories/StationeryDrawFigures";
 import type { StationeryDrawModel } from "../../../internal/handheld-accessories/StationeryDrawModel";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { CLIPBOARD_DRESS } from "../../../internal/handheld-accessories/CLIPBOARD_DRESS";
 import { createClipboardArchetype } from "../../../internal/handheld-accessories/createClipboardArchetype";
 import { drawClipboardClip } from "../../../internal/handheld-accessories/drawClipboardClip";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -45,7 +45,12 @@ export namespace AutoMovieArchetypeClipboard {
     StationeryDrawDimension
   > {
     const { detail, ...board } = params;
-    return dressModel(createClipboardArchetype(board, seed), detail, CLIPBOARD_DRESS, drawClipboardClip);
+    return dressModel(
+      createClipboardArchetype(board, seed),
+      detail,
+      CLIPBOARD_DRESS,
+      drawClipboardClip,
+    );
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeClipboard}. */

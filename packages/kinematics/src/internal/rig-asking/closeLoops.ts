@@ -35,8 +35,17 @@ export function closeLoops(
   let at: Float64Array = start;
   let placed: IPlacedBox = place(at);
   let miss: readonly number[] = missOf(placed);
-  for (let round: number = 0; round < CLOSING_ROUNDS && !isClosed(placed); ++round) {
-    const slopes: readonly (readonly number[])[] = slopeLoops(loops, box, placed, resolution);
+  for (
+    let round: number = 0;
+    round < CLOSING_ROUNDS && !isClosed(placed);
+    ++round
+  ) {
+    const slopes: readonly (readonly number[])[] = slopeLoops(
+      loops,
+      box,
+      placed,
+      resolution,
+    );
     const stiffness: readonly (readonly number[])[] = miss.map((_, row) =>
       miss.map((__, other) =>
         slopes.reduce((sum, slope) => sum + slope[row]! * slope[other]!, 0),

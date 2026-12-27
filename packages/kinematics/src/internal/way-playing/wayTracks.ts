@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   AutoMovieStagingUnit,
@@ -56,15 +59,29 @@ export function wayTracks(
   const solve = prepareStops(props, clock, reach);
   const { body, staging, way } = props;
   const rig: IAutoMovieResolvedRig = staging.bodies[body]!.rig;
-  const own: boolean = way.in.type === "fixed" && way.in.body === body && way.in.link === 0;
-  const coordinates = props.reads.statements[way.statement]!.may.find((one) => one.body === body)?.coordinates;
+  const own: boolean = way.in.type === "fixed" &&
+    way.in.body === body &&
+    way.in.link === 0;
+  const coordinates = props.reads.statements[way.statement]!.may.find(
+    (one) => one.body === body,
+  )?.coordinates;
   // Split the position error between fitting the joints and composing them with time.
   const { angle, distance } = staging.staging.tolerance;
   const share: number = 2 * Math.max(1, coordinates?.length ?? 0);
-  const turn: number = Math.min(angle, AutoMovieGeometryMath.degrees(distance / reachOfRig(rig)));
-  const tolerances: Float64Array = Float64Array.from(rig.coordinates, ({ unit }, coordinate) =>
-    !own || !coordinates?.includes(coordinate) ? Infinity
-      : unit === "deg" ? turn / share : unit === "m" ? distance / share : Infinity,
+  const turn: number = Math.min(
+    angle,
+    AutoMovieGeometryMath.degrees(distance / reachOfRig(rig)),
+  );
+  const tolerances: Float64Array = Float64Array.from(
+    rig.coordinates,
+    ({ unit }, coordinate) =>
+      !own || !coordinates?.includes(coordinate)
+        ? Infinity
+        : unit === "deg"
+          ? turn / share
+          : unit === "m"
+            ? distance / share
+            : Infinity,
   );
   const { place, corners } = props.laid;
   const seams: readonly number[] = [...place.times];
@@ -84,8 +101,9 @@ export function wayTracks(
       first.value.pose,
     );
     if (!last.success) return last;
-    const found = divideWay(first.value, last.value, solve,
-      (stretch, middle) => meets(fitting, stretch, middle));
+    const found = divideWay(first.value, last.value, solve, (stretch, middle) =>
+      meets(fitting, stretch, middle),
+    );
     if (!found.success) return found;
     undecided ??= found.value.undecided;
     for (const stretch of found.value.stretches) stretches.push(stretch);
@@ -143,7 +161,9 @@ function previousPose(
   start: IAutoMovieResolvedPose,
 ): IAutoMovieResolvedPose {
   const previous = before.find((one) =>
-    seconds[staging.statements[one.statement]!.to] === 0 && one.joints?.some((joint) => joint.body === body),
+    seconds[staging.statements[one.statement]!.to] === 0 && one.joints?.some((
+      joint,
+    ) => joint.body === body),
   );
   if (!previous?.joints) return start;
   const { joints } = previous;
@@ -180,10 +200,14 @@ function prepareStops(
   };
   // A place kept from any other moment waits for the solve over seconds.
   const known: Int32Array = active.filter((number) =>
-    reads.statements[number]!.values.every(({ moment }) => seconds[moment] === 0),
+    reads.statements[number]!.values.every(
+      ({ moment }) => seconds[moment] === 0,
+    ),
   );
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
-  const weights: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight> = new Map(staging.bodies.map(({ rig }) => [rig, weighRig(rig)]));
+  const weights: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight> = new Map(
+    staging.bodies.map(({ rig }) => [rig, weighRig(rig)]),
+  );
   // The same statements hold at every place behind the begin.
   const orderSolve: IPasses["orderSolve"] = (passes.bindOrder ?? bindOrder)();
   return (at, side, near) => {
@@ -194,16 +218,14 @@ function prepareStops(
       second: at,
       active: known,
     });
-    const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = orderSolve(
-      {
-        staging: opened.staging,
-        reads,
-        active: opened.active,
-        open: null,
-        rows: new Int32Array(0),
-        demand,
-      },
-    );
+    const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = orderSolve({
+      staging: opened.staging,
+      reads,
+      active: opened.active,
+      open: null,
+      rows: new Int32Array(0),
+      demand,
+    });
     if (!order.success) return order;
     const initial = stand(near);
     const held: AutoMovieKinematicsPoseSolve.IKept[] = [];
@@ -325,11 +347,15 @@ function listTracks(
     ): readonly AutoMovieKinematicsPathTiming.ITrack[] => {
       const { speed, acceleration } = limitsOf(rig, coordinate);
       const tolerance: number = body === own ? tolerances[coordinate]! : Infinity;
-      if (tolerance === Infinity && speed === undefined && acceleration === undefined) return [];
+      if (
+        tolerance === Infinity && speed === undefined && acceleration === undefined
+      )
+        return [];
       const coefficients = new Float64Array(4 * stretches.length);
       stretches.forEach((stretch, piece) => coefficients.set(cubicOf(stretch, body, coordinate), 4 * piece));
       const curve: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times, coefficients };
-      if (tolerance < Infinity) joints.push({ body, coordinate, tolerance, curve, speed, acceleration });
+      if (tolerance < Infinity)
+        joints.push({ body, coordinate, tolerance, curve, speed, acceleration });
       // Roundoff in a stationary hinge creates arbitrary turning points in the timing grid.
       const initial = coefficients[0]!;
       const rounding: number = 64 * Number.EPSILON * Math.max(1, Math.abs(initial));
@@ -369,7 +395,8 @@ function limitsOf(
   rig: IAutoMovieResolvedRig,
   coordinate: number,
 ): { readonly speed?: number; readonly acceleration?: number } {
-  return freedomOf(rig, coordinate) ?? { speed: channelOf(rig, coordinate)?.speed };
+  return freedomOf(rig, coordinate) ??
+    { speed: channelOf(rig, coordinate)?.speed };
 }
 
 /** A coordinate as an author names it: by its joint, with the axis where there are several. */

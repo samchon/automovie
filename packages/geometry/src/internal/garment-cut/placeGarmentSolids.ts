@@ -35,10 +35,13 @@ export function placeGarmentSolids(
   const parts: IAutoMovieModelPart[] = [];
   const carriers: IAutoMovieVector3[] = [];
   const materials: IAutoMovieMaterial[] = [];
-  if (!solids?.length || !topology?.sites) return { parts, carriers, materials };
+  if (!solids?.length || !topology?.sites)
+    return { parts, carriers, materials };
   // Any draw vertex of a particle shows where it lies.
   const rows: number[] = [];
-  for (const [row, particle] of topology.particles.entries()) rows[particle] = row;
+  for (const [row, particle] of topology.particles.entries())
+    rows[particle] =
+    row;
   for (const { id, site: host, forms, material } of solids) {
     const site = topology.sites.find((one) => one.id === host);
     const frame: IAutoMovieRigidTransform | null = site
@@ -46,7 +49,11 @@ export function placeGarmentSolids(
           site,
           (particle) => {
             const at: number = 3 * rows[particle]!;
-            return { x: positions[at]!, y: positions[at + 1]!, z: positions[at + 2]! };
+            return {
+              x: positions[at]!,
+              y: positions[at + 1]!,
+              z: positions[at + 2]!,
+            };
           },
           fastened,
         )

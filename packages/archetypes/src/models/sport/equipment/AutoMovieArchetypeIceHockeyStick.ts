@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ ICE_HOCKEY_STICK_BANDS } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_BANDS";
 import { ICE_HOCKEY_STICK_REFERENCE } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_REFERENCE";
 import { ICE_HOCKEY_STICK_UNITS } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_UNITS";
-import { createIceHockeyStickArchetype } from "../../../internal/sport-implements/createIceHockeyStickArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createIceHockeyStickArchetype } from "../../../internal/sport-implements/createIceHockeyStickArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an ice hockey stick. */
 export namespace AutoMovieArchetypeIceHockeyStick {
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeIceHockeyStick {
     AutoMovieArchetypeIceHockeyStick.Dimension
   > {
     const { detail, ...stick } = params;
-    return dressModel(createIceHockeyStickArchetype(stick, seed), detail, SPORT_DRESSES.iceHockeyStick);
+    return dressModel(
+      createIceHockeyStickArchetype(stick, seed),
+      detail,
+      SPORT_DRESSES.iceHockeyStick,
+    );
   }
   /**
    * The sizes, metres unless stated:
@@ -99,7 +103,9 @@ export namespace AutoMovieArchetypeIceHockeyStick {
    * from, and any size stated in place of its reference.
    */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "lean">, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Exclude<Dimension, "lean">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

@@ -24,8 +24,12 @@ export function admitWriting(
     else if (first <= end && end <= last) stop = end;
     else {
       report({
-        kind: "range", segments: ["end"], value: end, expected: `A second from ${first} to ${last}`,
-        reason: `The motion shall end at ${end} s, outside the time of its staging.`, fix: "Name a second of the staging, or none.",
+        kind: "range",
+        segments: ["end"],
+        value: end,
+        expected: `A second from ${first} to ${last}`,
+        reason: `The motion shall end at ${end} s, outside the time of its staging.`,
+        fix: "Name a second of the staging, or none.",
       });
       stop = end < first ? first : last;
     }
@@ -59,13 +63,23 @@ export function admitWriting(
     return false;
   };
   return {
-    ...props, schedule: timed, end: stop,
-    pieces: pieces.filter(({ body }, index) => names(["pieces", index, "body"], body)),
-    loose: loose.filter(({ body }, index) => names(["loose", index, "body"], body)),
+    ...props,
+    schedule: timed,
+    end: stop,
+    pieces: pieces.filter(({ body }, index) =>
+      names(["pieces", index, "body"], body),
+    ),
+    loose: loose.filter(({ body }, index) =>
+      names(["loose", index, "body"], body),
+    ),
     ...(opened && { opened: opened.filter(({ body }, index) => names(["opened", index, "body"], body)) }),
     events: events.map((event, index) => {
-      const known: Int32Array = event.bodies.filter((body, at) => names(["events", index, "bodies", at], body));
-      return known.length === event.bodies.length ? event : { ...event, bodies: known };
+      const known: Int32Array = event.bodies.filter((body, at) =>
+        names(["events", index, "bodies", at], body),
+      );
+      return known.length === event.bodies.length
+        ? event
+        : { ...event, bodies: known };
     }),
   };
 }

@@ -1,5 +1,5 @@
-import type { IRegionContactWitness } from "./IRegionContactWitness";
 import type { IRegionContactDepth } from "./IRegionContactDepth";
+import type { IRegionContactWitness } from "./IRegionContactWitness";
 
 /** Where two regions of one posed mesh meet, or one region meets itself. */
 export interface IRegionContactPair extends IRegionContactDepth {

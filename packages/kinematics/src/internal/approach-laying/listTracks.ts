@@ -153,7 +153,11 @@ export function listTracks(
           ) => sum + one * one, 0));
         // A way through attitudes chooses the sign of each from its immediate predecessor.
         // In particular, a stated quarter turn decides the direction of a half turn.
-        const signOf = (last: Float64Array, next: Float64Array, second: number): number => {
+        const signOf = (
+          last: Float64Array,
+          next: Float64Array,
+          second: number,
+        ): number => {
           const turn = cosine(last, next);
           const angle = 2 * AutoMovieGeometryMath.degrees(
             AutoMovieGeometryMath.atan2(Math.sqrt(Math.max(0, 1 - turn * turn)), Math.abs(turn)),
@@ -178,7 +182,9 @@ export function listTracks(
         const angle = 2 * AutoMovieGeometryMath.degrees(
           AutoMovieGeometryMath.atan2(Math.sqrt(Math.max(0, 1 - turn * turn)), Math.abs(turn)),
         );
-        bows = angle > MOST_TURN + 1e-6 && (through.length === 0 || turn >= -NO_PART);
+        bows =
+          angle > MOST_TURN + 1e-6 && (through.length === 0 ||
+          turn >= -NO_PART);
       }
       const left: Float64Array = near;
       near = met.map((one) => sign * one);

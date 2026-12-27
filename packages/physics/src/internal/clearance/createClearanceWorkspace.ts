@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometrySeparationOperations as Separation,
   AutoMovieGeometrySurfaceGapOperations,
+  AutoMovieGeometrySeparationOperations as Separation,
 } from "@automovie/geometry";
 
 import type { IClearanceSolid } from "./IClearanceSolid";

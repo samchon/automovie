@@ -1,12 +1,12 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
-import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { STREET_FIXTURE_MODELS } from "./STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "./STREET_FIXTURE_UNITS";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { declareTrafficCone } from "./declareTrafficCone";
 
 /** Declare a traffic cone. */
@@ -16,7 +16,9 @@ export function createTrafficConeArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTrafficCone.Affordance, Dimension> {
   const length = authoredLimit<Dimension>("m", "The fixture has this length.");
   // The lowest edge of the author's collars.
-  const last: AutoMovieArchetypeTrafficCone.ICollar | undefined = params.collars?.at(-1);
+  const last: AutoMovieArchetypeTrafficCone.ICollar | undefined = params.collars?.at(
+    -1,
+  );
   return declareTrafficCone(
     {
       family: "streetFixture",

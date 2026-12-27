@@ -42,11 +42,18 @@ export function turnNearer(
           const bound = own.travel!.get(link.first + index);
           return bound !== undefined && (value < bound.least || value > bound.most);
         })) continue;
-        const cost = (at: (index: number) => number): number => unknowns.reduce((sum, unknown, index) => {
+        const cost = (at: (index: number) => number): number => unknowns.reduce((
+          sum,
+          unknown,
+          index,
+        ) => {
           const away: number = at(index) - from[link.first + index]!;
           return sum + freedoms[unknown]!.cost * away * away;
         }, 0);
-        if (cost((index) => other[index]!) >= cost((index) => one.values[link.first + index]!)) continue;
+        if (
+          cost((index) => other[index]!) >= cost((index) => one.values[link.first + index]!)
+        )
+          continue;
         values ??= one.values.slice();
         values.set(other, link.first);
         isTurned = true;
@@ -65,7 +72,11 @@ function otherAnswer(
   from: Float64Array,
 ): readonly number[] | null {
   const { motion } = rig.rig.joints![joint]!;
-  if (motion.type !== "axes" || motion.axes.some((axis) => axis.motion !== "turn")) return null;
+  if (
+    motion.type !== "axes" ||
+    motion.axes.some((axis) => axis.motion !== "turn")
+  )
+    return null;
   const [a, b, c] = motion.axes.map(({ direction }) => direction) as [
     IAutoMovieVector3,
     IAutoMovieVector3,

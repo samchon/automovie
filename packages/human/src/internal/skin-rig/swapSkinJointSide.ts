@@ -10,9 +10,7 @@ export function swapSkinJointSide(
 ): string {
   const record = HUMAN_JOINT_TABLE.get(joint);
   if (record !== undefined) return record.mirror;
-  if (joint.startsWith("left"))
-    return `right${joint.slice(4)}`;
-  if (joint.startsWith("right"))
-    return `left${joint.slice(5)}`;
+  if (joint.startsWith("left")) return `right${joint.slice(4)}`;
+  if (joint.startsWith("right")) return `left${joint.slice(5)}`;
   return joint;
 }

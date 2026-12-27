@@ -14,5 +14,11 @@ export function readDrive(
     new Float64Array(1),
   ];
   Cubic.readStagedCurve(curve, second, "left", value, rate);
-  return { wanted: unit * value[0], rate: unit * rate[0], raising, lowering, yields };
+  return {
+    wanted: unit * value[0],
+    rate: unit * rate[0],
+    raising,
+    lowering,
+    yields,
+  };
 }

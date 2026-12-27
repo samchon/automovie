@@ -23,7 +23,8 @@ export function fitTextLines<Lines extends { readonly widest: number; readonly h
   while (high > low * FIT) {
     const middle: number = Math.sqrt(low * high);
     const laid: Lines = lay(width * middle);
-    if (laid.widest <= width * middle && laid.height <= height * middle) [high, lines] = [middle, laid];
+    if (laid.widest <= width * middle && laid.height <= height * middle)
+      [high, lines] = [middle, laid];
     else low = middle;
   }
   return { shrink: high, lines: lines ?? lay(width * high) };

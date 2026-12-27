@@ -5,6 +5,7 @@ import {
   type IAutoMovieTessellateParametricAtlas64,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { compare as compareCanonicalPhase64 } from "../engineCanonicalBoundary64/compare";
 import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
@@ -15,7 +16,6 @@ import type { IAtlasIdentifiedPoint } from "./IAtlasIdentifiedPoint";
 import type { IAtlasSteps64 } from "./IAtlasSteps64";
 import type { ITessellateParametricAtlas64Counts } from "./ITessellateParametricAtlas64Counts";
 import { settleAtlasSteps64 } from "./settleAtlasSteps64";
-import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Tessellate a parametric atlas with shared boundary samples.

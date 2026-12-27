@@ -50,7 +50,9 @@ export function measureOmittedTrack(
   function measure(row: readonly number[]): number {
     if (!fixed) return M.hypot(row[0]!, row[1]!, row[2]!);
     const [x, y, z, w] = row;
-    return M.degrees(Q.angle(Q.normalize({ x: x!, y: y!, z: z!, w: w! }), fixed));
+    return M.degrees(
+      Q.angle(Q.normalize({ x: x!, y: y!, z: z!, w: w! }), fixed),
+    );
   }
 
   let previous: number[] = [];
@@ -66,7 +68,9 @@ export function measureOmittedTrack(
       const curves = row.map((value, i) => {
         if (used.has(i)) return [value];
         const a: number = previous[i]!;
-        return cubic ? segment(at + i, k, a, value) : [a, (flip ? -value : value) - a];
+        return cubic
+          ? segment(at + i, k, a, value)
+          : [a, (flip ? -value : value) - a];
       });
       const square: number[] = [];
       for (const curve of curves) accumulate(square, curve, curve, 1);
@@ -75,11 +79,13 @@ export function measureOmittedTrack(
         // The absolute cosine of half the angle is |q.rest| / sqrt(q.q).
         // Its minima occur at zeros of the numerator or stationary points.
         const along: number[] = [];
-        for (const [i, curve] of curves.entries()) accumulate(along, curve, [basis[i]!], 1);
+        for (const [i, curve] of curves.entries())
+          accumulate(along, curve, [basis[i]!], 1);
         const stationary: number[] = [];
         accumulate(stationary, derivative(along), square, 2);
         accumulate(stationary, along, derivative(square), -1);
-        candidates = [...M.polynomialUnitRoots(along), ...M.polynomialUnitRoots(stationary)];
+        candidates =
+          [...M.polynomialUnitRoots(along), ...M.polynomialUnitRoots(stationary)];
       } else candidates = M.polynomialUnitRoots(derivative(square));
       for (const t of candidates) {
         if (t <= 0 || t >= 1) continue;
@@ -96,7 +102,12 @@ export function measureOmittedTrack(
     const span: number = times[k]! - times[k - 1]!;
     const out: number = span * values[at - stride + width]!;
     const incoming: number = span * values[at - width]!;
-    return [a, out, 3 * (b - a) - 2 * out - incoming, 2 * (a - b) + out + incoming];
+    return [
+      a,
+      out,
+      3 * (b - a) - 2 * out - incoming,
+      2 * (a - b) + out + incoming,
+    ];
   }
 }
 
@@ -108,7 +119,12 @@ function derivative(curve: readonly number[]): number[] {
   return curve.slice(1).map((v, i) => (i + 1) * v);
 }
 
-function accumulate(result: number[], a: readonly number[], b: readonly number[], scale: number): void {
+function accumulate(
+  result: number[],
+  a: readonly number[],
+  b: readonly number[],
+  scale: number,
+): void {
   for (let i: number = 0; i < a.length; ++i)
     for (let j: number = 0; j < b.length; ++j)
       result[i + j] = (result[i + j] ?? 0) + scale * a[i]! * b[j]!;
@@ -116,6 +132,8 @@ function accumulate(result: number[], a: readonly number[], b: readonly number[]
 
 function evaluate(curve: readonly number[], t: number): number {
   let value: number = 0;
-  for (let i: number = curve.length - 1; i >= 0; --i) value = value * t + curve[i]!;
+  for (let i: number = curve.length -
+    1; i >= 0; --i)
+    value = value * t + curve[i]!;
   return value;
 }

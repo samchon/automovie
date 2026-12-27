@@ -55,7 +55,13 @@ export function prepareHumanOralTransfer(
     if (outside >= reach) continue;
     row[v] = nodes.length;
     nodes.push(v);
-    blend.push(attached[v] ? 0 : AutoMovieGeometryUnitStepOperations.smootherstepClamped(1 - outside / reach));
+    blend.push(
+      attached[v]
+        ? 0
+        : AutoMovieGeometryUnitStepOperations.smootherstepClamped(
+            1 - outside / reach,
+          ),
+    );
   }
   if (nodes.length === 0) return null;
   const area: Float64Array = new Float64Array(nodes.length);

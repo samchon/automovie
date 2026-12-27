@@ -54,12 +54,16 @@ export function garmentLeftAxis(
       };
     }
   }
-  return refuseGeometry("measurement", "Cannot orient the section from the supplied landmarks.", {
-    path: "pairs",
-    value: found ?? pairs,
-    expected: "Two finite joint centres with distinct horizontal projections.",
-    fix: "Supply both joints of a pair in the surface frame.",
-  });
+  return refuseGeometry(
+    "measurement",
+    "Cannot orient the section from the supplied landmarks.",
+    {
+      path: "pairs",
+      value: found ?? pairs,
+      expected: "Two finite joint centres with distinct horizontal projections.",
+      fix: "Supply both joints of a pair in the surface frame.",
+    },
+  );
 }
 
 /** Distance from a point to the middle of two others. */

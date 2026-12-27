@@ -113,7 +113,9 @@ export function modelLinks(
     const carriers: ReadonlyMap<string, string> = new Map(
       source.fills.length === 0
         ? []
-        : [...parts].reverse().flatMap(([link, those]) => those.map((part): [string, string] => [part, link])),
+        : [...parts].reverse().flatMap(([link, those]) =>
+            those.map((part): [string, string] => [part, link]),
+          ),
     );
     for (const fill of source.fills) {
       const { part, share, channels, rows } = fill;
@@ -158,7 +160,9 @@ export function modelLinks(
 
 /** The change of frame from the model to a link, for all that rides it. */
 interface ISeen {
-  readonly compose: (transform: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;
+  readonly compose: (
+    transform: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform;
   readonly weigh: (
     part: IAutoMovieCombinePhysicalMassProperties.IPart,
   ) => IAutoMovieCombinePhysicalMassProperties.IPart;

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieDirections,
@@ -130,7 +133,9 @@ export function wishMass(
     // about where the mass must go. Root goals below still supply their own axes.
     if (fliesAt(second)) continue;
     const covered: readonly IAutoMovieVector3[] = coveredAt(second);
-    const active: readonly number[] = [...activeAt(staging, schedule.seconds, second)];
+    const active: readonly number[] = [
+      ...activeAt(staging, schedule.seconds, second),
+    ];
     // A seat gives its pelvis a place, and only in the directions that it holds. A wish for the root
     // says where the rest of it goes.
     const seats: readonly number[] = active.some((number) =>
@@ -150,7 +155,10 @@ export function wishMass(
     }
     const seated: IAutoMovieVector3[] = [];
     for (const number of seats) {
-      const held: IAutoMovieStagingResult<readonly IAutoMovieVector3[]> = heldBy(number, second);
+      const held: IAutoMovieStagingResult<readonly IAutoMovieVector3[]> = heldBy(
+        number,
+        second,
+      );
       if (!held.success) return held;
       seated.push(...held.value);
     }
@@ -166,7 +174,8 @@ export function wishMass(
     if (corrections.some((one) =>
       one.body === body && one.interval.start <= second && second <= one.interval.end,
     )) {
-      if (statements.some((number) => holdsPlace(staging, body, number))) fixed = WORLD_AXES;
+      if (statements.some((number) => holdsPlace(staging, body, number)))
+        fixed = WORLD_AXES;
       else {
         const axes: IAutoMovieVector3[] = [...seated];
         for (const number of statements) {
@@ -183,7 +192,8 @@ export function wishMass(
         const current = findPieces(pieces, body, second, side);
         if (current?.place && current.attitude) {
           const values = readJointValues(current, second, side);
-          pose = { bodies: pose.bodies.map((one) => one.body === body ? { ...one, values } : one) };
+          pose =
+            { bodies: pose.bodies.map((one) => one.body === body ? { ...one, values } : one) };
         }
       }
     }
@@ -198,12 +208,19 @@ export function wishMass(
     if (pose !== knot.pose && fixed.length < 3) {
       const prior = massAt(passes, staging, knot.pose, bodiesAt(second));
       if (!prior.success) return prior;
-      const change = AutoMovieGeometryVector3.subtract(centre, prior.value.centre);
+      const change = AutoMovieGeometryVector3.subtract(
+        centre,
+        prior.value.centre,
+      );
       centre = prior.value.centre;
       for (const axis of fixed)
-        centre = AutoMovieGeometryVector3.addScaled(centre, axis, AutoMovieGeometryVector3.dot(change, axis));
+        centre =
+          AutoMovieGeometryVector3.addScaled(centre, axis, AutoMovieGeometryVector3.dot(change, axis));
     }
-    const statement: number = (seats.length === 0 ? statements : seats).reduce((best, one) =>
+    const statement: number = (seats.length === 0 ? statements : seats).reduce((
+      best,
+      one,
+    ) =>
       (staging.statements[one]!.rank ?? Infinity) < (staging.statements[best]!.rank ?? Infinity)
         ? one
         : best,
@@ -219,14 +236,22 @@ export function wishMass(
       weight: 1,
     });
   }
-  const contacts: ReturnType<typeof placeByContacts> = placeByContacts(timed, pieces, { body, phases }, groups);
+  const contacts: ReturnType<typeof placeByContacts> = placeByContacts(
+    timed,
+    pieces,
+    { body, phases },
+    groups,
+  );
   if (!contacts.success) return contacts;
   for (const { second, relation, centre, open } of contacts.value) {
     // A pose that was solved for the contact has said it above.
     if (!fliesAt(second) && targets.some((one) =>
       one.second === second && one.laid.some((part) => part.body === body && part.root),
     )) continue;
-    const axes: readonly IAutoMovieVector3[] = openDirections([...coveredAt(second), ...open]);
+    const axes: readonly IAutoMovieVector3[] = openDirections([
+      ...coveredAt(second),
+      ...open,
+    ]);
     if (axes.length > 0)
       wishes.push({
         second,
@@ -249,7 +274,8 @@ export function wishMass(
     if (flights.length && second < first) {
       first = second;
       const from = approachOf(wish)?.from;
-      wait = from === undefined || from === null ? undefined : schedule.seconds[from];
+      wait =
+        from === undefined || from === null ? undefined : schedule.seconds[from];
     }
     if (!preview && !inFlight && second <= until) continue;
     const basis: IAutoMovieVector3[] = [...basisOf(coveredAt(second))];
@@ -260,7 +286,10 @@ export function wishMass(
       if (!wanted.success) return wanted;
       centre = wanted.value;
     } else {
-      const mass = massOver(timed, pieces, bodiesAt(second))(second, sideAt(second));
+      const mass = massOver(timed, pieces, bodiesAt(second))(
+        second,
+        sideAt(second),
+      );
       if (!mass.success) return mass;
       centre = mass.value.centre;
     }
@@ -287,7 +316,10 @@ export function wishMass(
   const { gravity } = staging.staging;
   const fall: number = AutoMovieGeometryVector3.length(gravity);
   if (fall > 0 && flights.length > 0) {
-    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(gravity, -1 / fall);
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      gravity,
+      -1 / fall,
+    );
     const base = initial === undefined
       ? massOver(timed, pieces, [body])(start, "right")
       : { success: true as const, value: initial };
@@ -303,7 +335,9 @@ export function wishMass(
     for (const { before, after } of flights) {
       for (const phase of [before, after]) {
         const landing: boolean = phase === after;
-        const second: number = landing ? phase.interval.start : phase.interval.end;
+        const second: number = landing
+          ? phase.interval.start
+          : phase.interval.end;
         const terminal: boolean = landing && phase.interval.end === end &&
           !wishes.some((one) => one.second > second);
         const covered = coveredAt(second);
@@ -314,7 +348,14 @@ export function wishMass(
         const posed: IAutoMovieVector3 | null = targets.find((one) =>
           one.second === second && one.laid.some((part) => part.body === body && part.root),
         )?.knot.pose.bodies.find((one) => one.body === body)?.root.position ?? null;
-        const placed = overSupport(phase, second, landing ? "right" : "left", axes, base.value.centre, posed);
+        const placed = overSupport(
+          phase,
+          second,
+          landing ? "right" : "left",
+          axes,
+          base.value.centre,
+          posed,
+        );
         if (!placed.success) return placed;
         if (placed.value.length > 0)
           wishes.push({ second, along: placed.value, statement: -1, rank: null, weight: 1 });
@@ -352,7 +393,13 @@ export function wishMass(
     if (contacts.length === 0) return { success: true, value: [] };
     const sites = contacts.map((one) => one.own);
     const frames = contacts.map((one) => one.anchor);
-    const anchors = frameMotion(timed, pieces, posed ? [...frames, ...sites, linkFrame(body, 0)] : frames, second, side);
+    const anchors = frameMotion(
+      timed,
+      pieces,
+      posed ? [...frames, ...sites, linkFrame(body, 0)] : frames,
+      second,
+      side,
+    );
     if (!anchors.success) return anchors;
     // A laid root carries the actual joints, including those that its target
     // did not ask to move. Its own place is that of the target, because the
@@ -362,7 +409,8 @@ export function wishMass(
       own = anchors.value.slice(frames.length);
       const mass = massOver(timed, pieces, [body])(second, side);
       if (!mass.success) return mass;
-      centre = AutoMovieGeometryVector3.add(posed, AutoMovieGeometryVector3.subtract(mass.value.centre, own.at(-1)!.at.position));
+      centre =
+        AutoMovieGeometryVector3.add(posed, AutoMovieGeometryVector3.subtract(mass.value.centre, own.at(-1)!.at.position));
     } else {
       const placed = frameMotion(timed, pieces, sites, start, "right");
       if (!placed.success) return placed;
@@ -372,10 +420,14 @@ export function wishMass(
     for (const [index, support] of contacts.entries()) {
       const site = own[index]!;
       const anchor = support.read([anchors.value[index]!, site]);
-      const shift = AutoMovieGeometryVector3.subtract(anchor.position, site.at.position);
+      const shift = AutoMovieGeometryVector3.subtract(
+        anchor.position,
+        site.at.position,
+      );
       for (const [i, direction] of axes.entries()) {
         if (!anchor.holds(direction)) continue;
-        if (!posed) amounts[i]!.sum += AutoMovieGeometryVector3.dot(direction, shift);
+        if (!posed)
+          amounts[i]!.sum += AutoMovieGeometryVector3.dot(direction, shift);
         ++amounts[i]!.count;
       }
     }
@@ -383,7 +435,14 @@ export function wishMass(
       success: true,
       value: axes.flatMap((direction, i) => {
         const { sum, count } = amounts[i]!;
-        return count ? [{ direction, place: AutoMovieGeometryVector3.dot(direction, centre) + sum / count }] : [];
+        return count
+          ? [
+              {
+                direction,
+                place: AutoMovieGeometryVector3.dot(direction, centre) + sum / count,
+              },
+            ]
+          : [];
       }),
     };
   }
@@ -476,18 +535,35 @@ export function wishMass(
   }
 
   /** Directions of the world in which a relation holds the places of its frames together. */
-  function heldBy(relation: number, second: number): IAutoMovieStagingResult<readonly IAutoMovieVector3[]> {
+  function heldBy(
+    relation: number,
+    second: number,
+  ): IAutoMovieStagingResult<readonly IAutoMovieVector3[]> {
     const hold = holdOf(staging, relation);
-    const held: readonly IAutoMovieVector3[] = (["x", "y", "z"] as const).flatMap((name, axis) => {
-      const type = hold[name]?.type ?? "held";
-      return type === "held" || type === "kept" ? [WORLD_AXES[axis]!] : [];
-    });
+    const held: readonly IAutoMovieVector3[] = (["x", "y", "z"] as const).flatMap(
+      (name, axis) => {
+        const type = hold[name]?.type ?? "held";
+        return type === "held" || type === "kept" ? [WORLD_AXES[axis]!] : [];
+      },
+    );
     // All three together span the world, however the frame lies in it.
-    if (held.length === 0 || held.length === 3) return { success: true, value: held };
-    const frame = frameMotion(timed, pieces, [staging.statements[relation]!.frames[0]!], second, sideAt(second));
+    if (held.length === 0 || held.length === 3)
+      return { success: true, value: held };
+    const frame = frameMotion(
+      timed,
+      pieces,
+      [staging.statements[relation]!.frames[0]!],
+      second,
+      sideAt(second),
+    );
     if (!frame.success) return frame;
     const { rotation } = frame.value[0]!.at;
-    return { success: true, value: held.map((axis) => AutoMovieGeometryQuaternion.rotateVector(rotation, axis)) };
+    return {
+      success: true,
+      value: held.map((axis) =>
+        AutoMovieGeometryQuaternion.rotateVector(rotation, axis),
+      ),
+    };
   }
 
   function sideAt(second: number): AutoMovieCompilerSide {
@@ -535,7 +611,9 @@ function orthogonalUnit(
     );
   }
   const size: number = AutoMovieGeometryVector3.length(rest);
-  return size > DEPENDENT ? AutoMovieGeometryVector3.scale(rest, 1 / size) : null;
+  return size > DEPENDENT
+    ? AutoMovieGeometryVector3.scale(rest, 1 / size)
+    : null;
 }
 
 /** Orthonormal complement of `covered` in 3D, selecting the best-conditioned world axes first. */

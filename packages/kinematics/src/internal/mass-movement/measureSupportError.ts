@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -72,7 +75,10 @@ export function measureSupportError(
   const lever: number = Math.max(length, AutoMovieGeometryMath.hypot(px, pz));
   // Dimensionless 1e-6 relative 6D force and moment equilibrium ceiling against `size` and `lever`.
   if (forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, lever)) {
-    const error = (momentErr + forceErr * lever + rowViolSum * size * length) / fyAbs;
+    const error = (momentErr +
+      forceErr * lever +
+      rowViolSum * size * length) /
+      fyAbs;
     // Dividing by a small vertical force can overflow the displacement.
     if (error >= 0 && error !== Infinity) return error;
   }

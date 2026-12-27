@@ -19,7 +19,11 @@ export function restNear(
   if ((motion !== "turn" &&
     motion !== "twist") || isCoupled(rig, coordinate))
     return rest;
-  const turned: number = AutoMovieGeometryScalarArithmeticOperations.nearestCycle(rest, value, 360);
+  const turned: number = AutoMovieGeometryScalarArithmeticOperations.nearestCycle(
+    rest,
+    value,
+    360,
+  );
   if (turned < least) return rest + 360 * Math.ceil((least - rest) / 360);
   if (turned > most) return rest + 360 * Math.floor((most - rest) / 360);
   return turned;

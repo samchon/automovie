@@ -1,15 +1,15 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { createCrowdBarrierArchetype } from "../../../internal/street-fixtures/createCrowdBarrierArchetype";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a steel crowd barrier with feet and pickets. */
 export namespace AutoMovieArchetypeCrowdBarrier {
@@ -33,7 +33,11 @@ export namespace AutoMovieArchetypeCrowdBarrier {
     ObstacleDimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createCrowdBarrierArchetype(physical, seed), detail, FITTING_DETAILS.crowdBarrier);
+    return dressModel(
+      createCrowdBarrierArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.crowdBarrier,
+    );
   }
 
   /**
@@ -56,7 +60,8 @@ export namespace AutoMovieArchetypeCrowdBarrier {
   export type Colored = "frame";
 
   /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, Detail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;

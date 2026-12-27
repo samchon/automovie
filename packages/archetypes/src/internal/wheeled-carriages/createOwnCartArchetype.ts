@@ -54,8 +54,13 @@ function buildOwnCart(params: AutoMovieArchetypeCart.IOwnParams): ICartBuild {
   const spokes: number = params.spokes ?? 12;
   if (carrier.body === "cabin") return declareCartCabin(spokes, rests);
   const body = carryCartBody(carrier.body, carrier, params.hood);
-  if (carrier.axles === 2) return rollCartOnTwoAxles(body, [spokes, spokes], rests);
-  const { forms, constraints, ...fit } = drawCartBody(carrier.draught, body, params);
+  if (carrier.axles === 2)
+    return rollCartOnTwoAxles(body, [spokes, spokes], rests);
+  const { forms, constraints, ...fit } = drawCartBody(
+    carrier.draught,
+    body,
+    params,
+  );
   return {
     ...rollCartOnOneAxle(body, forms, { track: 1 }, spokes, constraints),
     ...fit,

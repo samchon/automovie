@@ -21,7 +21,11 @@ export function thinnedRoll<D extends string>(full: Measure<D>, core: Measure<D>
   readonly left: Measure<D>;
 } {
   const most: Measure<D> = scaled(1 - LAST_TURN, difference(full, core));
-  const area = (radius: Measure<D>) => ({ type: "*", left: radius, right: radius }) as const;
+  const area = (radius: Measure<D>) => ({
+    type: "*",
+    left: radius,
+    right: radius,
+  }) as const;
   return {
     value: {
       type: "min",

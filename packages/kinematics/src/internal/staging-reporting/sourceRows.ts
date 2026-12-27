@@ -27,7 +27,9 @@ export function sourceRows(
     const { least, greatest } = Cubic.cubicRange(local, 0, 0, duration, 0);
     // Round out the range by the scale of the cubic terms, including cancellation.
     const margin = 16 * Number.EPSILON * duration *
-      (Math.abs(local[1]!) + duration * (Math.abs(local[2]!) + duration * Math.abs(local[3]!)));
+      (Math.abs(local[1]!) +
+        duration * (Math.abs(local[2]!) +
+        duration * Math.abs(local[3]!)));
     let low = 0;
     let high = rows.length / width;
     while (low < high) {

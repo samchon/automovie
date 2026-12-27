@@ -32,7 +32,9 @@ export function pressesWithin(
   if (!(square > 0) || twist * twist > near * near * square) return false;
   for (const { normal, friction } of contacts) {
     const presses: number = Vector.dot(force, normal);
-    if (presses <= 0 || square > (1 + friction * friction) * presses * presses) return false;
+    if (presses <= 0 || square > (1 +
+      friction * friction) * presses * presses)
+      return false;
   }
   const turn: IAutoMovieQuaternion = Math3.rotationBetween(force, UP);
   const { x, z }: IAutoMovieVector3 = Quaternion.rotateVector(turn, point);
@@ -43,7 +45,12 @@ export function pressesWithin(
   let [least, most]: [number, number] = [Infinity, -Infinity];
   for (const [index, corner] of outline.entries()) {
     const next: IAutoMovieVector3 = outline[(index + 1) % outline.length];
-    const side: number = (next.x - corner.x) * (z - corner.z) - (next.z - corner.z) * (x - corner.x);
+    const side: number = (next.x -
+      corner.x) * (z -
+      corner.z) -
+      (next.z -
+      corner.z) * (x -
+      corner.x);
     least = Math.min(least, side);
     most = Math.max(most, side);
   }

@@ -44,8 +44,14 @@ export function followRange(
   const bound: number = least > -Infinity ? least : most;
   if (Math.abs(bound) === Infinity) return null;
   // With one value in place of its range the sum gives where that bound lies.
-  const edge: IAutoMovieResolvedRig.ISum = { ...coupling, least: bound, most: bound };
-  const open: readonly number[] = Room.followersOf(edge).filter((one: number): boolean => !isKnown(one));
+  const edge: IAutoMovieResolvedRig.ISum = {
+    ...coupling,
+    least: bound,
+    most: bound,
+  };
+  const open: readonly number[] = Room.followersOf(edge).filter(
+    (one: number): boolean => !isKnown(one),
+  );
   if (open.length === 0) return null;
   const follower: number = open[0]!;
   const leaders: readonly number[] = Room.leadersOf(edge, follower);
@@ -72,7 +78,8 @@ export function followRange(
   const value: number = begin.value[0]!;
   const first: number = readKnot(laid, interval.start, "right").value[0]!;
   const other: number = isLow ? first + slack : first - slack;
-  if (Math.min(Math.abs(value - first), Math.abs(value - other)) > near) return null;
+  if (Math.min(Math.abs(value - first), Math.abs(value - other)) > near)
+    return null;
   const pushed: IAutoMovieStagedCurve | null = pushCurve(
     laid,
     isLow ? { least: 0, most: slack } : { least: -slack, most: 0 },
@@ -80,6 +87,8 @@ export function followRange(
     interval,
   );
   if (pushed === null) return null;
-  const folded: IAutoMovieStagedCurve | Float64Array = foldCurve(roundCorners(pushed, near));
+  const folded: IAutoMovieStagedCurve | Float64Array = foldCurve(
+    roundCorners(pushed, near),
+  );
   return folded instanceof Float64Array ? null : [follower, folded];
 }

@@ -1,14 +1,14 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import { STAGE_FITTED_CARRIER_COLORS } from "../../../internal/stage-prop-geometry/STAGE_FITTED_CARRIER_COLORS";
 import { STAGE_FITTED_CARRIER_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_FITTED_CARRIER_REFERENCE";
 import { createStageFittedCarrierArchetype } from "../../../internal/stage-prop-geometry/createStageFittedCarrierArchetype";
-import { STAGE_FITTED_CARRIER_COLORS } from "../../../internal/stage-prop-geometry/STAGE_FITTED_CARRIER_COLORS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A carrier fitted to the padded two-handed sword. */
 export namespace AutoMovieArchetypeStageFittedCarrier {
@@ -31,7 +31,11 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
     AutoMovieArchetypeStageFittedCarrier.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createStageFittedCarrierArchetype(physical), detail, FITTING_DETAILS.stageFittedCarrier);
+    return dressModel(
+      createStageFittedCarrierArchetype(physical),
+      detail,
+      FITTING_DETAILS.stageFittedCarrier,
+    );
   }
 
   /**
@@ -89,7 +93,8 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
   };
 
   /** The sword the carrier is made for and its scene identity. */
-  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;

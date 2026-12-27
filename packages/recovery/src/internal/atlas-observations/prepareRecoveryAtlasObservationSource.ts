@@ -8,8 +8,8 @@ import type {
   IAutoMovieRecoveryScalarIntervalsSelection,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import {
   selectRecoveryScalarIntervals,
@@ -25,7 +25,10 @@ export function prepareRecoveryAtlasObservationSource(
   given: IAutoMovieRecoveryAtlasObservationInput,
 ): IAutoMovieRecoveryAtlasObservationSource.IResult {
   const found: IAutoMovieRecoveryError.IAdmission[] = [];
-  const input: IAutoMovieRecoveryAtlasObservationInput = settleRecoveryAtlasInput(given, found);
+  const input: IAutoMovieRecoveryAtlasObservationInput = settleRecoveryAtlasInput(
+    given,
+    found,
+  );
   if (!input.topologyDomain || input.levelsMm.length < 2)
     throw new Error(
       "Two different automatic levels and a named domain are required",
@@ -75,5 +78,8 @@ export function prepareRecoveryAtlasObservationSource(
     heights,
   );
 
-  return noteRecoverySettings({ order, selection, heights, region, index }, found);
+  return noteRecoverySettings(
+    { order, selection, heights, region, index },
+    found,
+  );
 }

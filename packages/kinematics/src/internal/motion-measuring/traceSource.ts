@@ -117,7 +117,8 @@ export function traceSource(
     );
     for (const samples of walked.readings)
       for (const [second, value] of samples)
-        miss = Math.max(miss, Math.abs(cubicValue(cubic, 0, second - from) - value));
+        miss =
+          Math.max(miss, Math.abs(cubicValue(cubic, 0, second - from) - value));
     if (miss > tolerance && divides) {
       visit(from, middle, leaves, undefined);
       visit(middle, to, undefined, comes);
@@ -159,7 +160,12 @@ export function traceSource(
     const until: number = next?.start ?? end;
     const middle: number = from + (until - from) / 2;
     times.push(from);
-    if (previous !== undefined && !Object.is(previous, after) && middle > from && middle < until) {
+    if (
+      previous !== undefined &&
+      !Object.is(previous, after) &&
+      middle > from &&
+      middle < until
+    ) {
       cubics.push(previous, 0, 0, 0);
       times.push(middle);
     }

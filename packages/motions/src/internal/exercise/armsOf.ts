@@ -1,4 +1,7 @@
-import type { AutoMovieBodySide, IAutoMovieDirections } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieDirections,
+} from "@automovie/interface";
 
 import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
@@ -18,20 +21,32 @@ import type { IExerciseCourse } from "./IExerciseCourse";
  * @param loads Hands that hold a weight, whose fingers are round it all the time.
  * @param poses The positions in order.
  */
-export function armsOf(body: IAutoMovieMotionBody, loads: Readonly<Partial<Record<AutoMovieBodySide, string>>>, poses: readonly IExerciseCourse.IPose[]): readonly armsOf.IArms[] {
+export function armsOf(
+  body: IAutoMovieMotionBody,
+  loads: Readonly<Partial<Record<AutoMovieBodySide, string>>>,
+  poses: readonly IExerciseCourse.IPose[],
+): readonly armsOf.IArms[] {
   const kept: Record<AutoMovieBodySide, IFingers> = { left: {}, right: {} };
   return poses.map(({ arms, hands = {}, meets = [] }) => {
     const shown = SIDES.map((side) => {
       const hand: IExerciseCourse.IHand = hands[side] ?? { fingers: {}, arm: arms };
-      kept[side] = loads[side] === undefined ? hand.fingers ?? kept[side] : {};
-      return { side, at: hand.at, arm: hand.at === undefined ? hand.arm : undefined, fingers: kept[side] };
+      kept[side] = loads[side] === undefined ? (hand.fingers ?? kept[side]) : {};
+      return {
+        side,
+        at: hand.at,
+        arm: hand.at === undefined ? hand.arm : undefined,
+        fingers: kept[side],
+      };
     });
     return {
       ends: [
         ...shown.flatMap(({ side, at: place }) => (place === undefined ? [] : [{ end: onPart(body, `${side}Palm`), target: grip.placeFor({ ...place, body, side }), hold: NEARLY }])),
         ...meets.map(([end, target, hold]) => ({ end: onPart(body, end), target, hold })),
       ],
-      bends: shown.flatMap(({ side, arm, fingers }) => [...(arm === undefined ? [] : armBends({ body, side }, arm)), ...grip.bends({ body, side }, fingers)]),
+      bends: shown.flatMap(({ side, arm, fingers }) => [
+        ...(arm === undefined ? [] : armBends({ body, side }, arm)),
+        ...grip.bends({ body, side }, fingers),
+      ]),
     };
   });
 }

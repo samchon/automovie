@@ -48,9 +48,13 @@ export function bindHumanAttachment(
   if (skin === null) throw new Error("Hair needs a skinned body.");
   // Keep body indices for the sampler, but read only its declared vertices.
   const owned = new Set(Array.from(attachment.vertices));
-  const current: { length: number; [index: number]: number } = { length: body.positions.length };
+  const current: { length: number; [index: number]: number } = {
+    length: body.positions.length,
+  };
   for (const vertex of owned)
-    for (let k = 3 * vertex; k < 3 * vertex + 3; ++k) current[k] = body.positions[k]!;
+    for (let k = 3 *
+      vertex; k < 3 * vertex + 3; ++k)
+      current[k] = body.positions[k]!;
   const { draw }: IHumanAttachment = attachment;
   attachment.write(current);
   const positions: Float32Array = draw.positions.slice();
@@ -204,7 +208,10 @@ export function bindHumanAttachment(
       if (weight !== 0) prior.push([shape, weight]);
     }
     const { shift, turn, lost: collapsed } = undoHumanAttachment(
-      attachment.roots, { positions, normals }, draw, prior,
+      attachment.roots,
+      { positions, normals },
+      draw,
+      prior,
       (index: number) => readHumanAttachmentFrame(probe, index),
     );
     if (collapsed && !lost.includes(name)) lost.push(name);

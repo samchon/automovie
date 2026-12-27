@@ -33,7 +33,8 @@ export function jointClearances(
     const pivot = leaf.pivot && world(leaf.pivot);
     const ends: [V, V] = [frame.position, world({ x: width, y: 0, z: 0 })];
     // What rides on another leaf is bounded by the box that its own box sweeps on it.
-    const exact = !carriers.length && (pivot ? axis.x === 0 && axis.z === 0 : axis.y === 0);
+    const exact = !carriers.length &&
+      (pivot ? axis.x === 0 && axis.z === 0 : axis.y === 0);
     const min: V = { x: Infinity, y: Infinity, z: Infinity };
     const max: V = { x: -Infinity, y: -Infinity, z: -Infinity };
     for (
@@ -58,7 +59,8 @@ export function jointClearances(
           const a = centre[k];
           const b = p[k] - a;
           const c = sine[k];
-          min[k] = Math.min(min[k], prepareLowestSinusoid({ a, b, c })(low, high));
+          min[k] =
+            Math.min(min[k], prepareLowestSinusoid({ a, b, c })(low, high));
           max[k] =
             Math.max(max[k], -prepareLowestSinusoid({ a: -a, b: -b, c: -c })(low, high));
         }
@@ -71,18 +73,23 @@ export function jointClearances(
         const ends = range.map((travel) => travel * way[k]);
         min[k] += Math.min(...ends);
         max[k] += Math.max(...ends);
-      } else {
+      }
+      else {
         const centre = preparePoint(carrier.frame)(pivot);
         let radius: number = 0;
         const along: number[] = [];
-        for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+        for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (
+          const z of
+          [min.z, max.z]
+        ) {
           const offset = subtract({ x, y, z }, centre);
           radius = Math.max(radius, length(cross(way, offset)));
           along.push(dot(way, offset));
         }
         const [low, high] = [Math.min(...along), Math.max(...along)];
         for (const k of axes) {
-          const across: number = radius * Math.sqrt(Math.max(0, 1 - way[k] * way[k]));
+          const across: number = radius *
+            Math.sqrt(Math.max(0, 1 - way[k] * way[k]));
           min[k] = centre[k] + Math.min(low * way[k], high * way[k]) - across;
           max[k] = centre[k] + Math.max(low * way[k], high * way[k]) + across;
         }
@@ -93,7 +100,8 @@ export function jointClearances(
         continue;
       if (Math.min(max.y, bounds.max.y) - Math.max(min.y, bounds.min.y) <=
         placeWeldDistance([min, max, bounds.min, bounds.max])) continue;
-      if (within.some((wall) => node === wall || node.startsWith(wall + "/"))) continue;
+      if (within.some((wall) => node === wall || node.startsWith(wall + "/")))
+        continue;
       const pair = { placement, joint: leaf.id, node };
       if (!exact || !box) {
         met.set(node, { ...pair, basis: "bounds", blockedAt: null });
@@ -120,7 +128,11 @@ export function jointClearances(
         if (first === null || Math.abs(hit) < Math.abs(first)) first = hit;
         if (!first) break;
       }
-      if (first === null || known && Math.abs(known.blockedAt) <= Math.abs(first)) continue;
+      if (
+        first === null ||
+        known && Math.abs(known.blockedAt) <= Math.abs(first)
+      )
+        continue;
       met.set(node, { ...pair, basis: "exact", blockedAt: first });
     }
     result.push(...met.values());

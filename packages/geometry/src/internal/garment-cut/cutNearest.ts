@@ -3,9 +3,9 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { cutLength } from "./cutLength";
 import { cutStation } from "./cutStation";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Find the place of a panel's stitch loop that is nearest to a point.

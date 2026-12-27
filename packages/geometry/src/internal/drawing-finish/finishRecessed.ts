@@ -1,4 +1,8 @@
-import type { IAutoMovieMesh, IAutoMovieModelDrawingFinish, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieModelDrawingFinish,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { creaseMesh } from "../mesh-building/creaseMesh";
@@ -88,7 +92,10 @@ export function finishRecessed(
     for (let row = 0; row < divisions; row++)
       for (let column = 0; column < divisions; column++) {
         const x = column * steps, y = row * steps;
-        if (places && !selected.has((side * divisions + row) * divisions + column)) {
+        if (
+          places &&
+          !selected.has((side * divisions + row) * divisions + column)
+        ) {
           for (let j = y; j < y + steps; ++j)
             for (let i = x; i < x + steps; ++i) {
               const a = corner(i, j), b = corner(i + 1, j);
@@ -104,28 +111,36 @@ export function finishRecessed(
         // Distance in the tangent plane to the intersection with a side
         // plane, whose normal has length sqrt(1 + edge²).
         function room(middle: number, edge: number): number {
-          const sine = Math.abs(middle - edge) / (norm * Math.sqrt(1 + edge * edge));
-          return sine / Math.sqrt(1 - sine * sine);
-        }
-        const radius = Math.min(room(u, coordinates[x]!), room(u, coordinates[x + steps]!),
-          room(v, coordinates[y]!), room(v, coordinates[y + steps]!));
+        const sine = Math.abs(middle - edge) /
+            (norm *
+            Math.sqrt(1 + edge * edge));
+        return sine / Math.sqrt(1 - sine * sine);
+      }
+        const radius = Math.min(
+          room(u, coordinates[x]!),
+          room(u, coordinates[x + steps]!),
+          room(v, coordinates[y]!),
+          room(v, coordinates[y + steps]!),
+        );
         const rays: IAutoMovieVector3[] = [];
         let outer: number[] = [];
         function edge(i: number, j: number): void {
-          outer.push(corner(i, j));
-          const q = point(coordinates[i]!, coordinates[j]!);
-          const tangent = addScaled(q, normal, -dot(q, normal));
-          rays.push(scale(tangent, radius / length(tangent)));
-        }
+        outer.push(corner(i, j));
+        const q = point(coordinates[i]!, coordinates[j]!);
+        const tangent = addScaled(q, normal, -dot(q, normal));
+        rays.push(scale(tangent, radius / length(tangent)));
+      }
         for (let k = 0; k < steps; ++k) edge(x + k, y);
         for (let k = 0; k < steps; ++k) edge(x + steps, y + k);
         for (let k = 0; k < steps; ++k) edge(x + steps - k, y + steps);
         for (let k = 0; k < steps; ++k) edge(x, y + steps - k);
         for (const [w, d] of profile) {
-          const inner = w === 0 ? [vertex(scale(normal, 1 - d))] : rays.map((ray) => {
-            const q = addScaled(normal, ray, w);
-            return vertex(scale(q, (1 - d) / length(q)));
-          });
+          const inner = w === 0
+            ? [vertex(scale(normal, 1 - d))]
+            : rays.map((ray) => {
+                const q = addScaled(normal, ray, w);
+                return vertex(scale(q, (1 - d) / length(q)));
+              });
           for (let i = 0; i < outer.length; ++i) {
             const next = (i + 1) % outer.length;
             if (w === 0) indices.push(outer[i]!, outer[next]!, inner[0]!);
@@ -135,5 +150,7 @@ export function finishRecessed(
         }
       }
   }
-  return creaseMesh(modelDrawingMesh({ type: "mesh", mesh: meshOf(positions, indices) }));
+  return creaseMesh(
+    modelDrawingMesh({ type: "mesh", mesh: meshOf(positions, indices) }),
+  );
 }

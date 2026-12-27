@@ -46,8 +46,12 @@ export function selectMovement(
   const takeKnots = (curve: IAutoMovieStagedCurve): void => {
     const { times, repeats } = curve;
     // Most curves of a long movement lie wholly before or behind the asked time.
-    if (times[0]! >= end || (!repeats && times[times.length - 1]! <= start)) return;
-    for (const second of listCurveKnots(curve, start + near, end - near)) take(second);
+    if (times[0]! >= end || (!repeats &&
+      times[times.length -
+      1]! <= start))
+      return;
+    for (const second of listCurveKnots(curve, start + near, end - near))
+      take(second);
   };
   others.forEach(take);
   more.forEach(takeKnots);

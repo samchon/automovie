@@ -4,15 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SURFBOARD_COLORS } from "../../../internal/wearable-geometry/SURFBOARD_COLORS";
 import { SURFBOARD_MODELS } from "../../../internal/wearable-geometry/SURFBOARD_MODELS";
 import { SURFBOARD_REFERENCE } from "../../../internal/wearable-geometry/SURFBOARD_REFERENCE";
 import { SURFBOARD_UNITS } from "../../../internal/wearable-geometry/SURFBOARD_UNITS";
 import { createSurfboardArchetype } from "../../../internal/wearable-geometry/createSurfboardArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A surfboard with its fins. */
 export namespace AutoMovieArchetypeSurfboard {
@@ -46,7 +46,11 @@ export namespace AutoMovieArchetypeSurfboard {
     AutoMovieArchetypeSurfboard.Dimension
   > {
     const { detail, ...board } = params;
-    return dressModel(createSurfboardArchetype(board, seed), detail, SPORT_DRESSES.surfboard);
+    return dressModel(
+      createSurfboardArchetype(board, seed),
+      detail,
+      SPORT_DRESSES.surfboard,
+    );
   }
 
   /**
@@ -215,7 +219,9 @@ export namespace AutoMovieArchetypeSurfboard {
 
   /** The board, its measured mass and any fixed places on it for a rider. */
   export interface IParams
-    extends Partial<Record<Place | Shape, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Place | Shape, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Nose to tail, metres; a specimen's alone. */

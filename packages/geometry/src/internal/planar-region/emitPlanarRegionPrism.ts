@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { emptyMeshTarget } from "../mesh-building/emptyMeshTarget";
 import { PLANAR_REGION_CAPS } from "./PLANAR_REGION_CAPS";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Extrude a region symmetrically about its XY plane by a positive depth: two

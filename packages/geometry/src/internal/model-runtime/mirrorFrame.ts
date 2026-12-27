@@ -24,7 +24,10 @@ export function mirrorFrame(
   );
   return {
     ...frame,
-    translation: subtract(frame.translation, scale(normal, 2 * dot(subtract(frame.translation, point), normal))),
+    translation: subtract(
+      frame.translation,
+      scale(normal, 2 * dot(subtract(frame.translation, point), normal)),
+    ),
     rotation: { x: 0 - x, y: 0 - y, z: 0 - z, w: 0 - w },
   };
 }

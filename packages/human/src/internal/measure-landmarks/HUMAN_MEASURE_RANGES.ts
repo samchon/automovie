@@ -10,10 +10,25 @@ import type { IHumanMeasureStance } from "./IHumanMeasureStance";
 type Shares = readonly [from: number, to: number];
 
 /** Planes on a bone, level or across it. */
-function between({ joints, side = "left" }: IHumanMeasureStance, names: readonly [string, string], shares: Shares, level: boolean): IHumanMeasureRange["between"] {
-  const [from, to]: readonly AutoMovieVector3Tuple[] = names.map((name) => readHumanJoint(joints, side + name));
-  const normal: AutoMovieVector3Tuple = level ? [0, 1, 0] : V.unit(V.sub(to!, from!))!;
-  const planeAt = (share: number): IHumanMeasurePlane => ({ point: V.combine([[1 - share, from!], [share, to!]]), normal });
+function between(
+  { joints, side = "left" }: IHumanMeasureStance,
+  names: readonly [string, string],
+  shares: Shares,
+  level: boolean,
+): IHumanMeasureRange["between"] {
+  const [from, to]: readonly AutoMovieVector3Tuple[] = names.map((name) =>
+    readHumanJoint(joints, side + name),
+  );
+  const normal: AutoMovieVector3Tuple = level
+    ? [0, 1, 0]
+    : V.unit(V.sub(to!, from!))!;
+  const planeAt = (share: number): IHumanMeasurePlane => ({
+    point: V.combine([
+      [1 - share, from!],
+      [share, to!],
+    ]),
+    normal,
+  });
   return [planeAt(shares[0]), planeAt(shares[1])];
 }
 
@@ -31,8 +46,13 @@ export const HUMAN_MEASURE_RANGES = {
    *
    * @param reach How far the skin of the elbow lies from its joint, in millimetres.
    */
-  forearmCircumference: (stance: IHumanMeasureStance, reach: number): IHumanMeasureRange => {
-    const [shoulder, elbow, wrist]: readonly AutoMovieVector3Tuple[] = ["UpperArm", "LowerArm", "Hand"].map((name) => readHumanJoint(stance.joints, (stance.side ?? "left") + name));
+  forearmCircumference: (
+    stance: IHumanMeasureStance,
+    reach: number,
+  ): IHumanMeasureRange => {
+    const [shoulder, elbow, wrist]: readonly AutoMovieVector3Tuple[] = ["UpperArm", "LowerArm", "Hand"].map((
+      name,
+    ) => readHumanJoint(stance.joints, (stance.side ?? "left") + name));
     const [upper, lower]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [V.sub(elbow!, shoulder!), V.sub(wrist!, elbow!)];
     const bend: number = reach * V.norm(V.cross(V.unit(upper)!, V.unit(lower)!)) / V.norm(lower);
     return { between: between(stance, ["LowerArm", "Hand"], [Math.max(0.05, bend), 0.5], false), read: "girth", at: "greatest" };

@@ -54,6 +54,8 @@ export async function resolvePrepareEsbuild(
   return {
     success: false,
     type: "build",
-    message: firstError instanceof Error ? firstError.message : String(firstError),
+    message: firstError instanceof Error
+      ? firstError.message
+      : String(firstError),
   };
 }

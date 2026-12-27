@@ -8,10 +8,6 @@ import { HUMAN_BODY_FAT_MEN_NATURAL_WAIST } from "./HUMAN_BODY_FAT_MEN_NATURAL_W
 
 const LN10: number = AutoMovieGeometryMath.log(10);
 
-function log10(value: number): number {
-  return AutoMovieGeometryMath.log(value) / LN10;
-}
-
 /**
  * The US Navy circumference estimate of body fat percentage, in its
  * centimetre form with Siri's density equation: women from the natural
@@ -48,7 +44,9 @@ export function humanBodyFatNavy(
             HUMAN_BODY_FAT_MEN_NATURAL_WAIST.omphalion,
         ) - neck;
   // The sum of the tapes or the conversion to omphalion may overflow before the logarithm.
-  const measured: boolean = spread > 0 && !AutoMovieGeometryMath.overflowsBinary64(spread) && stature > 0;
+  const measured: boolean = spread > 0 &&
+    !AutoMovieGeometryMath.overflowsBinary64(spread) &&
+    stature > 0;
   const percent: number = measured
       ? sex === "female"
         ? 495 /
@@ -68,9 +66,13 @@ export function humanBodyFatNavy(
   const clamped: number = Math.min(70, Math.max(3, percent));
   if (measured && 3 <= percent && percent <= 70) return percent;
   notes?.push({
-      node: "body",
-      contract: "bodyFatPercentage",
-      detail: `US Navy body-fat estimate (${percent.toFixed(1)}%) fell outside the admitted [3, 70]% range and was clamped to ${clamped.toFixed(1)}%.`,
+    node: "body",
+    contract: "bodyFatPercentage",
+    detail: `US Navy body-fat estimate (${percent.toFixed(1)}%) fell outside the admitted [3, 70]% range and was clamped to ${clamped.toFixed(1)}%.`,
   });
   return clamped;
+}
+
+function log10(value: number): number {
+  return AutoMovieGeometryMath.log(value) / LN10;
 }

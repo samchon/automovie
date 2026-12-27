@@ -23,7 +23,9 @@ export function holdHumanSkinRows({ owners, coordinates, head }: {
   const hollow: readonly boolean[] = owners.map((owner) =>
     HUMAN_MOUTH_LINING_OWNERS.has(owner) || HUMAN_EYE_POCKET_OWNERS.has(owner),
   );
-  const nail: readonly boolean[] = owners.map((owner) => HUMAN_NAIL_OWNERS.has(owner));
+  const nail: readonly boolean[] = owners.map((owner) =>
+    HUMAN_NAIL_OWNERS.has(owner),
+  );
   const held: Map<number, number> = new Map();
   const plates: Int32Array = new Int32Array(coordinates.length / 3).fill(-1);
   for (let v: number = 0; v < plates.length; ++v) {

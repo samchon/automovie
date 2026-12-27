@@ -30,8 +30,7 @@ export function admitPhotoFit(
     expected: string,
     fix: string,
   ): boolean {
-    if (!valid)
-      errors.push(refusePhotoInput(path, value, expected, fix));
+    if (!valid) errors.push(refusePhotoInput(path, value, expected, fix));
     return valid;
   }
   function positive(value: number, path: string): boolean {

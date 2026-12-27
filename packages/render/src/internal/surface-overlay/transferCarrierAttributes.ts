@@ -42,9 +42,14 @@ export function transferCarrierAttributes(
         keepRest,
       );
       geometry.setAttribute("skinIndex", new THREE.BufferAttribute(indices, 4));
-      geometry.setAttribute("skinWeight", new THREE.BufferAttribute(weights, 4));
+      geometry.setAttribute(
+        "skinWeight",
+        new THREE.BufferAttribute(weights, 4),
+      );
       if (restPairs.length > 0) {
-        const rest: ReturnType<typeof createSkinRest> = createSkinRest(restPairs);
+        const rest: ReturnType<typeof createSkinRest> = createSkinRest(
+          restPairs,
+        );
         own(rest);
         geometry.setAttribute(
           "skinRest",
@@ -74,7 +79,10 @@ export function transferCarrierAttributes(
       },
       false,
     );
-    geometry.setAttribute("automovieRows", new THREE.BufferAttribute(indices, 4));
+    geometry.setAttribute(
+      "automovieRows",
+      new THREE.BufferAttribute(indices, 4),
+    );
     geometry.setAttribute(
       "automovieShares",
       new THREE.BufferAttribute(weights, 4),

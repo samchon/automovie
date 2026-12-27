@@ -24,7 +24,16 @@ const RAILED: readonly IDetailForm.Row[] = [
 export const FIXTURE_DETAILS = {
   accessHardware: [
     [/^(bow|blade|card)$/, FITTED.plate],
-    [/^plate$/, edgedForm("z", "z", 0.3, [[0, 0], [0.7, 0], [0.9, 0.05], [1, 0.18]]), "any"],
+    [
+      /^plate$/,
+      edgedForm("z", "z", 0.3, [
+        [0, 0],
+        [0.7, 0],
+        [0.9, 0.05],
+        [1, 0.18],
+      ]),
+      "any",
+    ],
     [/^cardReader$/, FITTED.housing, "any"],
     [/^(key\d|enterKey)Cap$/, FITTED.keyFront, "any"],
     [/^collar$/, ROUND.easedRing],
@@ -42,19 +51,41 @@ export const FIXTURE_DETAILS = {
     [/^shelf$/, JOINERY.board],
     [/^door-ring$/, FITTED.porthole],
     [/^lip$/, FITTED.front],
-    [/^(bottom|roof|side.*|back|panel|base|hob|fascia|plinth|divider|body-back)$/, FITTED.sheet],
+    [
+      /^(bottom|roof|side.*|back|panel|base|hob|fascia|plinth|divider|body-back)$/,
+      FITTED.sheet,
+    ],
   ],
-  bar: [[/^bar$/, JOINERY.pull], [/^support-/, FITTED.roseOnFace]],
-  barrel: [[/^steelDrum$/, FITTED.steelDrum], [/^keg$/, FITTED.keg]],
-  board: [[/^board$/, FITTED.bordered], [/^tray$/, FITTED.penLedge]],
+  bar: [
+    [/^bar$/, JOINERY.pull],
+    [/^support-/, FITTED.roseOnFace],
+  ],
+  barrel: [
+    [/^steelDrum$/, FITTED.steelDrum],
+    [/^keg$/, FITTED.keg],
+  ],
+  board: [
+    [/^board$/, FITTED.bordered],
+    [/^tray$/, FITTED.penLedge],
+  ],
   bollard: [[/^shaft$/, BUILT.cappedPost]],
-  cellFront: [[/^bar$/, ROUND.bar], [/^flat$/, JOINERY.board]],
-  control: [[/^(hub|arm)$/, ROUND.bar], [/^head$/, FITTED.dial], [/^bar$/, FITTED.housing]],
+  cellFront: [
+    [/^bar$/, ROUND.bar],
+    [/^flat$/, JOINERY.board],
+  ],
+  control: [
+    [/^(hub|arm)$/, ROUND.bar],
+    [/^head$/, FITTED.dial],
+    [/^bar$/, FITTED.housing],
+  ],
   conveyance: [
     [/^call-key$/, FITTED.keyFront],
     [/^call-station$/, FITTED.plate],
     [/Rail$|-rail-?/, JOINERY.pull],
-    [/Door-leaf$|^(floor|roof|back|side-|header|return-|landing-|.*Landing|base)/, FITTED.sheet],
+    [
+      /Door-leaf$|^(floor|roof|back|side-|header|return-|landing-|.*Landing|base)/,
+      FITTED.sheet,
+    ],
   ],
   counter: [
     [/^(plinth|body|ledge)$/, FITTED.sheet],
@@ -82,12 +113,28 @@ export const FIXTURE_DETAILS = {
     [/^post-/, BUILT.cappedPost],
     [/^(wing|leaf)-/, JOINERY.board],
   ],
-  handhold: [[/^pole$/, FITTED.flangedPost], [/^(rail|grip)$/, JOINERY.pull], [/^clamp$/, ROUND.easedRing]],
-  hatch: [[/^curb-/, FITTED.sheet], [/^cover$/, framed("y", { wide: 1.5 })]],
+  handhold: [
+    [/^pole$/, FITTED.flangedPost],
+    [/^(rail|grip)$/, JOINERY.pull],
+    [/^clamp$/, ROUND.easedRing],
+  ],
+  hatch: [
+    [/^curb-/, FITTED.sheet],
+    [/^cover$/, framed("y", { wide: 1.5 })],
+  ],
   kerb: [[/./, FITTED.concrete]],
-  ladder: [[/^rail-/, JOINERY.tubeLeg], [/^rung$/, FITTED.ribbedBar]],
-  lampPost: [[/^base$/, FITTED.columnBase], [/^luminaire$/, FITTED.lantern]],
-  load: [[/^(crate|side-)/, JOINERY.board], [/^end/, FITTED.plate]],
+  ladder: [
+    [/^rail-/, JOINERY.tubeLeg],
+    [/^rung$/, FITTED.ribbedBar],
+  ],
+  lampPost: [
+    [/^base$/, FITTED.columnBase],
+    [/^luminaire$/, FITTED.lantern],
+  ],
+  load: [
+    [/^(crate|side-)/, JOINERY.board],
+    [/^end/, FITTED.plate],
+  ],
   mirror: [
     [/^frame$/, FITTED.moulding],
     [/^glass$/, BUILT.sheetZ],
@@ -95,9 +142,16 @@ export const FIXTURE_DETAILS = {
     [/^(foot|post)-|^rail$/, JOINERY.board],
     [/^pin-/, ROUND.bar],
   ],
-  overheadBin: [[/^latch$/, FITTED.housing], [/^(end|cheek)-/, FITTED.plate]],
+  overheadBin: [
+    [/^latch$/, FITTED.housing],
+    [/^(end|cheek)-/, FITTED.plate],
+  ],
   ramp: [[/^landing$/, FITTED.concrete], ...RAILED],
-  rack: [[/^post-/, BUILT.beadedBar], [/^foot-/, ROUND.bar], [/rail$/, JOINERY.pull]],
+  rack: [
+    [/^post-/, BUILT.beadedBar],
+    [/^foot-/, ROUND.bar],
+    [/rail$/, JOINERY.pull],
+  ],
   saloonDoor: [[/^leaf-/, framed("z", { wide: 2 }, true, [1, 2])]],
   sanitary: [
     [/^floor$/, JOINERY.board],
@@ -122,7 +176,10 @@ export const FIXTURE_DETAILS = {
   serviceCabinet: [
     [/^(cabinet-front|head-front)$/, FITTED.front],
     [/-bezel$/, FITTED.front],
-    [/^(cabinet|shelf|head|spacer|side-.*|floor|roof|back|partition|flap)$/, FITTED.sheet],
+    [
+      /^(cabinet|shelf|head|spacer|side-.*|floor|roof|back|partition|flap)$/,
+      FITTED.sheet,
+    ],
     [/^(screen|display|window)$/, pane("z")],
     [/^key(Plus|Minus|Cancel|Ok)-cap$/, FITTED.disc],
     [/^(key|(key\w*|cancel|clear|enter|blank)-cap)$/, FITTED.keyFront],
@@ -136,10 +193,19 @@ export const FIXTURE_DETAILS = {
     [/^head$/, FITTED.rainHead],
     [/^drain$/, FITTED.drain],
   ],
-  signPost: [[/^post$/, BUILT.tubeY], [/^sign$/, FITTED.plate]],
+  signPost: [
+    [/^post$/, BUILT.tubeY],
+    [/^sign$/, FITTED.plate],
+  ],
   stairs: [[/^(step|landing)$/, FITTED.moulded], ...RAILED],
-  rocker: [[/^plate$/, FITTED.plate], [/^face$/, FITTED.housing]],
-  callButton: [[/^plate$/, FITTED.plate], [/^face$/, FITTED.disc]],
+  rocker: [
+    [/^plate$/, FITTED.plate],
+    [/^face$/, FITTED.housing],
+  ],
+  callButton: [
+    [/^plate$/, FITTED.plate],
+    [/^face$/, FITTED.disc],
+  ],
   window: [
     [/^wall/, FITTED.sheet],
     [/^(jamb-|head|sash-|fixed-)/, JOINERY.board],

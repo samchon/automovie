@@ -8,7 +8,12 @@ import type {
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import { atan2Binary64 } from "../binary64/binary64Operations";
-import { inverse, multiply, normalize, prepareAxisAngle } from "../rotation/quaternion";
+import {
+  inverse,
+  multiply,
+  normalize,
+  prepareAxisAngle,
+} from "../rotation/quaternion";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import type { INumberedRig } from "./INumberedRig";
 import type { IRigTwist } from "./IRigTwist";
@@ -50,11 +55,21 @@ export function prepareRigTwist(
   if (motion.type !== "axes") return null;
   const axis: IAutoMovieVector3 = motion.axes[number - first]!.direction;
   const about = prepareAxisAngle(axis);
-  const still: IAutoMovieQuaternion = multiply(linkTurn(rest, carrier), frame.rotation);
-  const reader = (id: string): ((frames: ArrayLike<number>) => IAutoMovieQuaternion) | null => {
+  const still: IAutoMovieQuaternion = multiply(
+    linkTurn(rest, carrier),
+    frame.rotation,
+  );
+  const reader = (
+    id: string,
+  ): ((
+    frames: ArrayLike<number>,
+  ) => IAutoMovieQuaternion) | null => {
     const found: number = links.findIndex((one) => one.id === id);
     if (found < 0) return null;
-    const align: IAutoMovieQuaternion = multiply(inverse(linkTurn(rest, found)), still);
+    const align: IAutoMovieQuaternion = multiply(
+      inverse(linkTurn(rest, found)),
+      still,
+    );
     return (frames) => multiply(linkTurn(frames, found), align);
   };
   const own = reader(segment);
@@ -86,7 +101,10 @@ export function prepareRigTwist(
  * At half a turn the greatest component is taken as positive, Z before Y before X where two are
  * equal. Else the rounding of two equal frames could flip the whole twist there.
  */
-function between(from: IAutoMovieQuaternion, to: IAutoMovieQuaternion): IAutoMovieQuaternion {
+function between(
+  from: IAutoMovieQuaternion,
+  to: IAutoMovieQuaternion,
+): IAutoMovieQuaternion {
   const q: IAutoMovieQuaternion = normalize(multiply(inverse(from), to));
   let sign: number = q.w;
   // Three products of quaternions have four terms for each component, each with its rounding.
@@ -104,6 +122,9 @@ function between(from: IAutoMovieQuaternion, to: IAutoMovieQuaternion): IAutoMov
  *
  * @reference [SOMA-X](https://github.com/NVlabs/SOMA-X): the twist angle
  */
-function rootTwist(axis: IAutoMovieVector3, turn: IAutoMovieQuaternion): number {
+function rootTwist(
+  axis: IAutoMovieVector3,
+  turn: IAutoMovieQuaternion,
+): number {
   return 4 * atan2Binary64(V.dot(axis, turn), 1 + turn.w);
 }

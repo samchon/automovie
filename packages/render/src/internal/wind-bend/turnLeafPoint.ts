@@ -27,7 +27,9 @@ export function turnLeafPoint(
     .addScaledVector(d, 0.5 * uniforms.automovieBendLength.value);
   const shear: THREE.Vector2 = uniforms.automovieBendShear.value;
   const scale: number =
-    shear.y === 0 ? 1 : AutoMovieGeometryMath.pow(Math.max(middle.y, 0) / shear.x, shear.y);
+    shear.y === 0
+      ? 1
+      : AutoMovieGeometryMath.pow(Math.max(middle.y, 0) / shear.x, shear.y);
   const mean: THREE.Vector3 = uniforms.automovieBendMean.value;
   const across: THREE.Vector3 = mean
     .clone()

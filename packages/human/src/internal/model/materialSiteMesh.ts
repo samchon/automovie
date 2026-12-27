@@ -49,7 +49,11 @@ export function materialSiteMesh(
           throw new Error(`Invalid point on ${name}.`);
         return frame.ring(p);
       };
-      if (bone.endsWith("UpperLeg") && name !== bone && name.endsWith("UpperLeg")) {
+      if (
+        bone.endsWith("UpperLeg") &&
+        name !== bone &&
+        name.endsWith("UpperLeg")
+      ) {
         oppositeHipX = convert(item.center)[0];
         continue;
       }
@@ -83,8 +87,16 @@ export function materialSiteMesh(
       const trunk: boolean = name === "chest" ||
         name === "hips" ||
         name === "spine";
-      const section = trunk || (bone === "head" && name === "head") ? item.section : undefined;
-      if ((trunk || section) && (!section || section.depth <= 0 || section.breadth <= 0))
+      const section = trunk || (bone === "head" && name === "head")
+        ? item.section
+        : undefined;
+      if (
+        (trunk ||
+        section) &&
+        (!section ||
+        section.depth <= 0 ||
+        section.breadth <= 0)
+      )
         throw new Error(`Missing or invalid measured T ${name} section.`);
       bones.push({
         ...(section ? { section: {
@@ -131,7 +143,9 @@ export function materialSiteMesh(
       bone,
       origin,
       toward,
-      ends: Object.fromEntries(bones.slice(1).map((row) => [row.bone, point(row.position)])),
+      ends: Object.fromEntries(
+        bones.slice(1).map((row) => [row.bone, point(row.position)]),
+      ),
       mesh: humanPolygonMesh(selected),
     };
     if (thumb) surface.thumb = thumb;
@@ -139,13 +153,13 @@ export function materialSiteMesh(
       surface.knuckleRadius =
         bones.find((row) => row.bone.endsWith("MiddleProximal"))!.radius;
     if (crown !== undefined) {
-      if (crown <= floor)
-        throw new Error("The crown must be above the floor.");
+      if (crown <= floor) throw new Error("The crown must be above the floor.");
       surface.height = { crown, floor };
     }
     if (bone === "neck") {
       const base = selected.rings.at(-2)!;
-      surface.depth = { rear: base.centre.z - base.depth, front: base.centre.z + base.depth };
+      surface.depth =
+        { rear: base.centre.z - base.depth, front: base.centre.z + base.depth };
     }
     if (bone === "head" || bone === "hips") {
       const p = surface.mesh.positions;

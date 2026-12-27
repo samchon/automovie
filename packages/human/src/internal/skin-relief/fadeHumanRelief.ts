@@ -18,5 +18,7 @@ export function fadeHumanRelief(power: number): number {
 /** Stored powers in a step of one. */
 const STEPS: number = 8;
 
-const FADES: Float64Array = Float64Array.from({ length: 12 * STEPS + 1 }, (_, k: number): number =>
-  AutoMovieGeometryMath.exp(-k / STEPS));
+const FADES: Float64Array = Float64Array.from(
+  { length: 12 * STEPS + 1 },
+  (_, k: number): number => AutoMovieGeometryMath.exp(-k / STEPS),
+);

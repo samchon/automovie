@@ -42,7 +42,10 @@ export function figureTurn(
     ]),
   ].sort((a, b) => a - b);
   const turnAt = (at: number): number =>
-    readSwingRows(rows.map((row) => ({ angle: row.at, follower: row.turn })), at);
+    readSwingRows(
+      rows.map((row) => ({ angle: row.at, follower: row.turn })),
+      at,
+    );
   const turns: readonly number[] = places.map(turnAt);
   const id: string = `${axis}Follows`;
   return {
@@ -50,13 +53,18 @@ export function figureTurn(
     by,
     at: turnAt,
     range: { least: Math.min(...turns), most: Math.max(...turns) },
-    coupling: places.length === 1 ? null : {
-      type: "table",
-      id: `${bone}.${id}`,
-      leader: { of: bone, axis: by },
-      follower: { of: bone, axis: id },
-      rows: places.map((leader, index) => ({ leader, follower: turns[index]! })),
-    },
+    coupling: places.length === 1
+      ? null
+      : {
+          type: "table",
+          id: `${bone}.${id}`,
+          leader: { of: bone, axis: by },
+          follower: { of: bone, axis: id },
+          rows: places.map((leader, index) => ({
+            leader,
+            follower: turns[index]!,
+          })),
+        },
     rows: places.map((at, index) => flexedRow(range, flexed, at, turns[index]!)),
   };
 }

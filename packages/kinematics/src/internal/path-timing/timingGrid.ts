@@ -48,7 +48,8 @@ export function timingGrid(
         const begin: number = places[places.length - 1];
         const end: number = open[open.length - 1];
         const middle: number = (begin + end) / 2;
-        if (middle > begin && middle < end && uneven(begin, end)) open.push(middle);
+        if (middle > begin && middle < end && uneven(begin, end))
+          open.push(middle);
         else {
           if (end > begin) places.push(end);
           open.pop();

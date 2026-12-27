@@ -5,11 +5,18 @@ import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import { HUMAN_TRUNK_FORM } from "./limb/HUMAN_TRUNK_FORM";
 
 /** The plane between left and right, and the place of a left part on the right side. */
-const MIDDLE: AutoMovieGeometryLoftAssembly.IPlane = { point: [0, 0, 0], normal: [1, 0, 0] };
-const RIGHT: AutoMovieGeometryLoftAssembly.IPlace = AutoMovieGeometryLoftAssembly.reflection(MIDDLE);
+const MIDDLE: AutoMovieGeometryLoftAssembly.IPlane = {
+  point: [0, 0, 0],
+  normal: [1, 0, 0],
+};
+const RIGHT: AutoMovieGeometryLoftAssembly.IPlace = AutoMovieGeometryLoftAssembly.reflection(
+  MIDDLE,
+);
 
 /** Common place on the form, in bones from the pelvis. */
-const NOTCH: number = HUMAN_TRUNK_FORM.stations.find(({ level }) => level === "suprasternale")!.place;
+const NOTCH: number = HUMAN_TRUNK_FORM.stations.find(
+  ({ level }) => level === "suprasternale",
+)!.place;
 
 /**
  * Set the sketches of one person into the tree of their joins, with every width in millimetres.
@@ -40,7 +47,9 @@ export function composeHumanSkin(assembly: IHumanSkinNode, sketches: Readonly<Re
   const widthOf = (radius: IHumanSkinNode.IBlend["radius"]): number => {
     if (typeof radius === "number") return radius;
     // The smaller part of both sides measures the joins of both.
-    return Math.min(...radius.of.flatMap((name) => [name, ...(sketches[right(name)] ? [right(name)] : [])]).map((name) => {
+    return Math.min(...radius.of.flatMap((name) => [name, ...(sketches[right(name)] ? [right(name)] : [])]).map((
+      name,
+    ) => {
       const { half, detail } = find(name);
       if (half === undefined)
         throw new RangeError(`A join is measured by a part without a breadth: ${name}`);
@@ -48,9 +57,14 @@ export function composeHumanSkin(assembly: IHumanSkinNode, sketches: Readonly<Re
       return Math.max(detail, radius.share * half);
     }));
   };
-  const compose = (node: IHumanSkinNode, mirrored: boolean): AutoMovieGeometryLoftAssembly.INode => {
+  const compose = (
+    node: IHumanSkinNode,
+    mirrored: boolean,
+  ): AutoMovieGeometryLoftAssembly.INode => {
     if (typeof node === "string") {
-      const own: string = mirrored && sketches[right(node)] ? right(node) : node;
+      const own: string = mirrored && sketches[right(node)]
+        ? right(node)
+        : node;
       used.add(own);
       return {
         type: "part",
@@ -63,10 +77,20 @@ export function composeHumanSkin(assembly: IHumanSkinNode, sketches: Readonly<Re
     if (node.type === "pair") return {
       type: "union", radius, children: [compose(node.child, false), compose(node.child, true)],
     };
-    return { ...node, radius, children: node.children.map((child) => compose(child, mirrored)) };
+    return {
+      ...node,
+      radius,
+      children: node.children.map((child) => compose(child, mirrored)),
+    };
   };
   const tree: AutoMovieGeometryLoftAssembly.INode = compose(assembly, false);
-  return { tree, used, mirror: [...used].some((name) => name.endsWith(".right")) ? undefined : MIDDLE };
+  return {
+    tree,
+    used,
+    mirror: [...used].some((name) => name.endsWith(".right"))
+      ? undefined
+      : MIDDLE,
+  };
 }
 
 /**
@@ -75,7 +99,10 @@ export function composeHumanSkin(assembly: IHumanSkinNode, sketches: Readonly<Re
  * notch, leaving the actual sections and their tangents alone. A notch on
  * another bone keeps its own place and cannot match this one across a joint.
  */
-function addressNotch(sketch: IHumanSkinSketch, notch: number): IHumanSkinSketch {
+function addressNotch(
+  sketch: IHumanSkinSketch,
+  notch: number,
+): IHumanSkinSketch {
   const { places, turns, suprasternale: _measured, ...shape } = sketch;
   const row: number = places?.indexOf(notch) ?? -1;
   if (!places || row < 0 || !turns?.some((turn) => turn.row === row &&
@@ -84,7 +111,14 @@ function addressNotch(sketch: IHumanSkinSketch, notch: number): IHumanSkinSketch
   const low: number = Math.floor(NOTCH);
   const high: number = low + 1;
   const common = (place: number): number => {
-    if (notch <= low || notch >= high || notch === NOTCH || place <= low || place >= high) return place;
+    if (
+      notch <= low ||
+      notch >= high ||
+      notch === NOTCH ||
+      place <= low ||
+      place >= high
+    )
+      return place;
     if (place === notch) return NOTCH;
     const end: number = place < notch ? low : high;
     return end + (place - end) / (notch - end) * (NOTCH - end);
@@ -94,8 +128,12 @@ function addressNotch(sketch: IHumanSkinSketch, notch: number): IHumanSkinSketch
     if (addresses[i]! <= addresses[i - 1]!)
       throw new RangeError("The sections on either side of the sternal notch must rise.");
   return {
-    ...shape, places: addresses,
-    turns: turns.map((turn) => turn.row === row && turn.landmark === undefined
-      ? { ...turn, landmark: "suprasternale" } : turn),
+    ...shape,
+    places: addresses,
+    turns: turns.map((turn) =>
+      turn.row === row && turn.landmark === undefined
+        ? { ...turn, landmark: "suprasternale" }
+        : turn,
+    ),
   };
 }

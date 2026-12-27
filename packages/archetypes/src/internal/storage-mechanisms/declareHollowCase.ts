@@ -29,7 +29,10 @@ export function declareHollowCase<D extends string>(
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
 } {
-  const { height, depth, panel, floor = { part: "bottom", height: panel } } = size;
+  const { height, depth, panel, floor = {
+    part: "bottom",
+    height: panel,
+  } } = size;
   const inner = {
     operator: "-",
     left: size.width,

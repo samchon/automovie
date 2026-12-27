@@ -4,5 +4,13 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 export function packPlace(
   { translation: { x, y, z }, rotation }: Pick<IAutoMovieTransform, "translation" | "rotation">,
 ): Float64Array {
-  return Float64Array.of(x, y, z, rotation.x, rotation.y, rotation.z, rotation.w);
+  return Float64Array.of(
+    x,
+    y,
+    z,
+    rotation.x,
+    rotation.y,
+    rotation.z,
+    rotation.w,
+  );
 }

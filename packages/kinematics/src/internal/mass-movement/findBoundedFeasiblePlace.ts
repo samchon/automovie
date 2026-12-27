@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySparseQuadratic as Quadratic,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -84,7 +87,9 @@ export function findBoundedFeasiblePlace(
     )
       return { type: "found", x: px, z: pz };
   } else if (
-    result.errors.some(({ quadraticStatus }) => quadraticStatus === "infeasible")
+    result.errors.some(
+      ({ quadraticStatus }) => quadraticStatus === "infeasible",
+    )
   ) {
     return { type: "empty" };
   }
@@ -376,7 +381,8 @@ function certifyFarkasEmpty(
     sumWeight += wPlus;
     gap += dualBounds[k]! * wPlus;
     // Accumulating the dual bound can overflow before a later term of opposite sign.
-    if (sumWeight === Infinity || AutoMovieGeometryMath.overflowsBinary64(gap)) return false;
+    if (sumWeight === Infinity || AutoMovieGeometryMath.overflowsBinary64(gap))
+      return false;
     const r: number = dualRowMap[k]!;
     const sign: number = dualSigns[k]!;
     const begin: number = rowOffsets[r]!;

@@ -23,12 +23,17 @@ export function prepareSets(
   const { bodies } = staging;
   const { roots } = reads;
   const fixed: ReadonlySet<number> = new Set<number>(
-    bodies.flatMap((body, number: number): readonly number[] => (body.fixed ? [roots[number]!] : [])),
+    bodies.flatMap((body, number: number): readonly number[] => (body.fixed
+      ? [roots[number]!]
+      : [])),
   );
   const open: readonly IAutoMovieResolvedPart.IUnknown[] = listUnknowns(
     roots,
     new Set<number>(
-      Array.from({ length: roots[bodies.length]! }, (_, unknown: number): number => unknown)
+      Array.from({ length: roots[bodies.length]! }, (
+        _,
+        unknown: number,
+      ): number => unknown)
         .filter((one: number): boolean => !fixed.has(one)),
     ),
   );
@@ -40,7 +45,8 @@ export function prepareSets(
     read: (active) => {
       const key: string = active.join();
       let answer: ISetReadings | undefined = known.get(key);
-      if (answer === undefined) known.set(key, answer = readSet(staging, reads, order, open, active));
+      if (answer === undefined)
+        known.set(key, answer = readSet(staging, reads, order, open, active));
       return answer;
     },
   };

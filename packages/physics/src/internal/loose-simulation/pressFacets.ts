@@ -142,8 +142,20 @@ export function pressFacets(run: ILooseRun): void {
     type: "convex",
     solid: TRIANGLE,
     corners: {
-      count: 1, vertices: spot, faces: NONE, starts: Int32Array.of(0), loops: NO_LOOPS, edges: NONE, sides: NO_LOOPS,
-      radius: 0, disc: null, centre: spot, reach: 0, axis: line, girth: 0, tolerance: 0,
+      count: 1,
+      vertices: spot,
+      faces: NONE,
+      starts: Int32Array.of(0),
+      loops: NO_LOOPS,
+      edges: NONE,
+      sides: NO_LOOPS,
+      radius: 0,
+      disc: null,
+      centre: spot,
+      reach: 0,
+      axis: line,
+      girth: 0,
+      tolerance: 0,
     },
     spread: 0,
   };
@@ -177,16 +189,22 @@ export function pressFacets(run: ILooseRun): void {
       for (let corner: number = 0; corner < 3; ++corner) {
         const point: number = facets[start + corner];
         const slot: number = point * solids.length + solid;
-        free &&= (stuck === null || !stuck.has(slot)) && from.marks.get(slot)?.mark !== 2;
+        free &&=
+          (stuck === null ||
+          !stuck.has(slot)) && from.marks.get(slot)?.mark !== 2;
         // What is known is told of the ball around the point.
         const ball: number = declared!.balls[4 * (solids.length + point) + 3];
-        apart = Math.min(apart, readRoom(room, slot, links, solid, places, point, here) + Math.max(ball, clearance));
+        apart =
+          Math.min(apart, readRoom(room, slot, links, solid, places, point, here) + Math.max(ball, clearance));
         deepest = Math.max(deepest, left.get(slot) ?? 0);
         let square: number = 0;
         for (let axis: number = 0; axis < 3; ++axis) {
           lies[3 * corner + axis] = here[axis];
           corners[3 * corner + axis] = places[3 * point + axis];
-          const delta: number = places[3 * point + axis] - before[3 * point + axis];
+          const delta: number = places[3 * point +
+            axis] -
+            before[3 * point +
+            axis];
           square += delta * delta;
         }
         way = Math.max(way, Math.sqrt(square));
@@ -241,19 +259,34 @@ export function pressFacets(run: ILooseRun): void {
         rigid < 0 && shape.type === "surface" && shape.solid.kind === "mesh") {
         let witness: ISurfaceWitness | undefined = room.frontiers.get(own);
         if (witness?.tree !== shape.tree) {
-          witness = { tree: shape.tree, triangle: -1, weights: new Float64Array(6) };
+          witness =
+            { tree: shape.tree, triangle: -1, weights: new Float64Array(6) };
           room.frontiers.set(own, witness);
         }
         const margin: number = Math.max(radius, tolerance);
         const frontier: ISurfaceFrontier | undefined = collectSurfaceFrontier(
-          shape.tree, lies, within, margin, witness.frontier,
+          shape.tree,
+          lies,
+          within,
+          margin,
+          witness.frontier,
           way < margin && within <= radius + margin,
         );
         if (frontier) witness.frontier = frontier;
         surfaceOptions.frontier = frontier;
         surfaceOptions.witness = witness;
       }
-      const nearer: boolean = readSolidDistance("apart", triSolid, 7 * solids.length, shape, 7 * solid, poses, within, work, surfaceOptions);
+      const nearer: boolean = readSolidDistance(
+        "apart",
+        triSolid,
+        7 * solids.length,
+        shape,
+        7 * solid,
+        poses,
+        within,
+        work,
+        surfaceOptions,
+      );
       if (facetEntry === undefined) {
         facetEntry = new Float64Array(10);
         room.facets.set(own, facetEntry);
@@ -262,7 +295,11 @@ export function pressFacets(run: ILooseRun): void {
       facetEntry.set(lies, 1);
       if (!nearer) continue;
       const { normal, pointA, pointB } = work.trial;
-      const up: readonly [number, number, number] = [-normal.x, -normal.y, -normal.z];
+      const up: readonly [number, number, number] = [
+        -normal.x,
+        -normal.y,
+        -normal.z,
+      ];
       const at: readonly number[] = [pointB.x, pointB.y, pointB.z];
       const carried: readonly number[] = carryPlace(sweep, rigid, at);
       // Use the witnessed signed distance `(pointB - pointA) · normal` (matching readClearances)
@@ -273,7 +310,9 @@ export function pressFacets(run: ILooseRun): void {
         (pointB.z - pointA.z) * normal.z;
       const depth: number = radius - witnessed + up[0] * carried[0] + up[1] * carried[1] + up[2] * carried[2] -
         deepest;
-      const leans: boolean = run.leans !== undefined && rigid < 0 && depth > -beyond;
+      const leans: boolean = run.leans !== undefined &&
+        rigid < 0 &&
+        depth > -beyond;
       if (!(depth > 0) && !leans) continue;
       closestPointOnTriangle(
         pointA.x,
@@ -298,19 +337,34 @@ export function pressFacets(run: ILooseRun): void {
       const { rule } = wall;
       if (leans) {
         run.leans!.list.push({
-          pair: own, points: [facets[start], facets[start + 1], facets[start + 2]], shares: [...weights], up,
-          need: up[0] * at[0] + up[1] * at[1] + up[2] * at[2] + radius, gap: -depth, friction: rule.friction,
+          pair: own,
+          points: [facets[start], facets[start + 1], facets[start + 2]],
+          shares: [...weights],
+          up,
+          need: up[0] * at[0] + up[1] * at[1] + up[2] * at[2] + radius,
+          gap: -depth,
+          friction: rule.friction,
         });
         for (const lean of run.leans!.kept?.get(own) ?? []) {
           for (let axis: number = 0; axis < 3; ++axis)
-            spot[axis] = lean.shares[0] * corners[axis] + lean.shares[1] * corners[3 + axis] + lean.shares[2] * corners[6 + axis];
+            spot[axis] =
+              lean.shares[0] * corners[axis] + lean.shares[1] * corners[3 +
+              axis] + lean.shares[2] * corners[6 +
+              axis];
           line.set(spot, 0);
           line.set(spot, 3);
-          if (!readSolidDistance("apart", spotSolid, 7 * solids.length, shape, 7 * solid, poses, radius + beyond, work)) continue;
+          if (
+            !readSolidDistance("apart", spotSolid, 7 * solids.length, shape, 7 * solid, poses, radius + beyond, work)
+          )
+            continue;
           const { normal: { x, y, z }, pointB: { x: a, y: b, z: c } } = work.trial;
           const need: number = radius - x * a - y * b - z * c;
           run.leans!.list.push({
-            ...lean, up: [-x, -y, -z], need, gap: -x * spot[0] - y * spot[1] - z * spot[2] - need, friction: rule.friction,
+            ...lean,
+            up: [-x, -y, -z],
+            need,
+            gap: -x * spot[0] - y * spot[1] - z * spot[2] - need,
+            friction: rule.friction,
           });
         }
       }
@@ -351,7 +405,11 @@ export function pressFacets(run: ILooseRun): void {
       );
       const stood: readonly number[] = readPoint(first, 0, { x, y, z });
       const slip: readonly number[] = [0, 1, 2].map(
-        (axis) => [facets[start], facets[start + 1], facets[start + 2]].reduce((sum, point, k) => sum + weights[k] * (places[3 * point + axis] - before[3 * point + axis]), 0) - at[axis] + stood[axis] - carryPlace(sweep, rigid, at)[axis],
+        (axis) => [facets[start], facets[start + 1], facets[start + 2]].reduce((
+          sum,
+          point,
+          k,
+        ) => sum + weights[k] * (places[3 * point + axis] - before[3 * point + axis]), 0) - at[axis] + stood[axis] - carryPlace(sweep, rigid, at)[axis],
       );
       const slipRate: readonly number[] = slip.map((value) => value / length);
       const rise: number = slip[0] * up[0] + slip[1] * up[1] + slip[2] * up[2];

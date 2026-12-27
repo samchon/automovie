@@ -18,9 +18,19 @@ export function bladeForm(
   });
   return {
     type: "finish",
-    bodies: [{ form: {
-      type: "drawn", axis: "y", smooth: true,
-      stations: stations.map(([at, thick, wide]) => ({ at, scale: [wide, thick], section: { type: "polygon", points } })),
-    } }],
+    bodies: [
+      {
+        form: {
+          type: "drawn",
+          axis: "y",
+          smooth: true,
+          stations: stations.map(([at, thick, wide]) => ({
+            at,
+            scale: [wide, thick],
+            section: { type: "polygon", points },
+          })),
+        },
+      },
+    ],
   };
 }

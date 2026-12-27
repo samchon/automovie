@@ -27,7 +27,10 @@ export function listSurfaceTriangles(
 }
 
 /** The triangles of a solid with what a gap needs to know of them. */
-interface ISurfaceTriangles extends Pick<ISurfaceGapBody, "holds" | "seeds" | "floor" | "spread"> {
+interface ISurfaceTriangles extends Pick<
+  ISurfaceGapBody,
+  "holds" | "seeds" | "floor" | "spread"
+> {
   /** Nine numbers for each triangle. */
   readonly corners: Float64Array;
 }

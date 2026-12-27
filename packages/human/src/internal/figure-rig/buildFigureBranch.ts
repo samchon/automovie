@@ -19,7 +19,8 @@ export function buildFigureBranch(
 ): IAutoMovieRigSolidMesh[] {
   const count: number = sections[0]!.outline.length;
   const shell: IAutoMovieRigSolidMesh = mesh(id, count, true);
-  const sheet: IAutoMovieRigSolidMesh | undefined = membrane && mesh(id + "/sheet", 2, false);
+  const sheet: IAutoMovieRigSolidMesh | undefined = membrane &&
+    mesh(id + "/sheet", 2, false);
   for (const [i, { at, outline }] of sections.entries()) {
     for (const [j, point] of outline.entries())
       vertex(shell, i * count + j, point, at);
@@ -30,13 +31,22 @@ export function buildFigureBranch(
   }
   return sheet ? [shell, sheet] : [shell];
 
-  function vertex(part: IAutoMovieRigSolidMesh, i: number, { x, y }: IAutoMovieVector2, z: number): void {
+  function vertex(
+    part: IAutoMovieRigSolidMesh,
+    i: number,
+    { x, y }: IAutoMovieVector2,
+    z: number,
+  ): void {
     part.positions[3 * i] = reflected ? -x : x;
     part.positions[3 * i + 1] = y;
     part.positions[3 * i + 2] = z;
   }
 
-  function mesh(name: string, width: number, closed: boolean): IAutoMovieRigSolidMesh {
+  function mesh(
+    name: string,
+    width: number,
+    closed: boolean,
+  ): IAutoMovieRigSolidMesh {
     const spans: number = sections.length - 1;
     const strips: number = closed ? width : width - 1;
     const caps: number = closed ? width - 2 : 0;

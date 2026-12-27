@@ -60,7 +60,9 @@ export function readCollisionCapsules(
     return false;
   }
   const placedPoint = (point: number): THREE.Vector3 =>
-    new THREE.Vector3().fromArray(points, 3 * point).applyMatrix4(mesh.matrixWorld);
+    new THREE.Vector3().fromArray(points, 3 * point).applyMatrix4(
+      mesh.matrixWorld,
+    );
   let surface:
     | AutoMovieRenderInspectionGeometry.IPartSurface["read"]
     | null

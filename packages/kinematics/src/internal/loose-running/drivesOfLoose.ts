@@ -51,7 +51,10 @@ export function drivesOfLoose(
       interval,
     );
     return rig.coordinates.flatMap(
-      ({ of }, coordinate): readonly AutoMoviePhysicsLooseSimulation.IDrive[] => {
+      (
+        { of },
+        coordinate,
+      ): readonly AutoMoviePhysicsLooseSimulation.IDrive[] => {
         if (!joints.includes(of)) return [];
         const targets = windows.flatMap(({ during, releases }) => {
           const toward = releases.filter((one) => one.joints?.includes(of) ?? true).at(-1)?.toward;

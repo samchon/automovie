@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** What a camera placement reads at one instant: the clock and the places it follows. */
 export interface ICameraSample {

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanError, IAutoMovieHumanHeadAnatomy } from "@automovie/interface";
+import type {
+  IAutoMovieHumanError,
+  IAutoMovieHumanHeadAnatomy,
+} from "@automovie/interface";
 
 import { humanParameterError } from "../../parameter-resolution/humanParameterError";
 import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
@@ -15,12 +18,27 @@ type Pair = readonly [women: number, men: number];
  * adjective there has the sexes reversed.
  */
 const SAMPLE: Readonly<Record<Measure, readonly [mean: Pair, deviation: Pair]>> = {
-  length: [[186.1, 195], [5.6, 6.2]],
-  breadth: [[145.8, 150], [4.8, 5.5]],
-  faceWidth: [[125.2, 133.4], [7.8, 6.4]],
+  length: [
+    [186.1, 195],
+    [5.6, 6.2],
+  ],
+  breadth: [
+    [145.8, 150],
+    [4.8, 5.5],
+  ],
+  faceWidth: [
+    [125.2, 133.4],
+    [7.8, 6.4],
+  ],
   mandibularWidth: [HUMAN_HEAD_ANATOMY_FACE.mandibularWidth.mean, [5.7, 6.2]],
-  minimumFrontalWidth: [[102.9, 106.8], [5.8, 5.3]],
-  faceHeight: [[112.3, 120.3], [8, 5.4]],
+  minimumFrontalWidth: [
+    [102.9, 106.8],
+    [5.8, 5.3],
+  ],
+  faceHeight: [
+    [112.3, 120.3],
+    [8, 5.4],
+  ],
 };
 
 /** A missing entry means no significant association for that sex.
@@ -57,7 +75,12 @@ export function estimateHumanHeadProfile(
 ): Partial<Record<Feature, number>> {
   if (age === undefined || age < 25 || age > 49) return {};
   let breadth: number | undefined;
-  if (given.length !== undefined && given.length > 0 && given.cephalicIndex !== undefined && given.cephalicIndex > 0) {
+  if (
+    given.length !== undefined &&
+    given.length > 0 &&
+    given.cephalicIndex !== undefined &&
+    given.cephalicIndex > 0
+  ) {
     const width = given.length * (given.cephalicIndex / 100);
     // Detect overflow of the product that converts the index to millimetres.
     if (width < Infinity) breadth = width;
@@ -71,7 +94,10 @@ export function estimateHumanHeadProfile(
     if (value !== undefined && value > 0) {
       const [mean, spread] = SAMPLE[source];
       const [centre, deviation] = SAMPLE[target];
-      const estimate = centre[sex] + r * deviation[sex] * ((value - mean[sex]) / spread[sex]);
+      const estimate = centre[sex] +
+        r * deviation[sex] * ((value -
+        mean[sex]) /
+        spread[sex]);
       // The breadth coefficient can exceed one. Detect overflow of its prediction here.
       if (estimate === Infinity) continue;
       best[target] = r;

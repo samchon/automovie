@@ -13,7 +13,9 @@ export function stagedCurveVariation(curve: IAutoMovieStagedCurve): number {
   const { width, times, coefficients, repeats } = curve;
   const pieces: number = times.length - 1;
   if (width <= 0 || pieces <= 0) return 0;
-  const passes: number = repeats !== undefined && repeats.count > 1 ? repeats.count - 1 : 0;
+  const passes: number = repeats !== undefined && repeats.count > 1
+    ? repeats.count - 1
+    : 0;
   let greatest: number = 0;
   for (let c: number = 0; c < width; ++c) {
     const start: number = coefficients[4 * c]!;

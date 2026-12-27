@@ -17,7 +17,12 @@ export function moveBeside(
   record: IRecord,
 ): boolean {
   if (!record.query.identity || !record.answer) return false;
-  if (record.edges.length > 0 && record.address !== null && record.address !== unit) return false;
+  if (
+    record.edges.length > 0 &&
+    record.address !== null &&
+    record.address !== unit
+  )
+    return false;
   const address: string = besideOf(unit, record.version);
   if (store.records.has(address)) return false;
   if (record.address !== null) store.records.delete(record.address);

@@ -27,15 +27,17 @@ export function weighHumanSkinFlush(
   const free: Float32Array = weighHumanEars(
     positions,
     indices,
-    Uint8Array.from(
-      { length: count },
-      (_: unknown, v: number): number =>
-        Number(HUMAN_EAR_OWNERS.has(skin.owners[skin.coordinates[3 * v]!]!)),
+    Uint8Array.from({ length: count }, (_: unknown, v: number): number =>
+      Number(HUMAN_EAR_OWNERS.has(skin.owners[skin.coordinates[3 * v]!]!)),
     ),
   );
   const lids: Float32Array = weighHumanLidMargins(skin);
   const joints: Float32Array = weighHumanSkinNear(surface, FINGERS, KNUCKLE);
-  const pale: Float32Array = blanchHumanKnuckles(locateHumanFingerJoints(skin.restBones), positions, normals);
+  const pale: Float32Array = blanchHumanKnuckles(
+    locateHumanFingerJoints(skin.restBones),
+    positions,
+    normals,
+  );
   const plates: readonly number[] = Array.from(
     parts.nail.vertices,
     (v: number): number => 3 * v,

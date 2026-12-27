@@ -1,5 +1,5 @@
-import { compareDoubles } from "../scalar-arithmetic/compareDoubles";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { compareDoubles } from "../scalar-arithmetic/compareDoubles";
 import type { ILoftBeside } from "./ILoftBeside";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftFrame } from "./ILoftFrame";
@@ -46,7 +46,10 @@ const CROSSING = { from: 0.17, to: 0.34 } as const;
  * @param symmetric The composition is its own reflection across x = 0.
  * @reference [Implicit Blending Revisited](https://webhome.cs.uvic.ca/~blob/publications/ibr.pdf): the reach of a blend from the radius of the small details beside it
  */
-export function shareLoftSkin(tree: ILoftComposition, symmetric: boolean = false): ILoftComposition {
+export function shareLoftSkin(
+  tree: ILoftComposition,
+  symmetric: boolean = false,
+): ILoftComposition {
   const known: { part: ILoftComposition.IPart; settled: ISettled }[] = [];
   const share = (
     node: ILoftComposition, radius: number, joins: ReadonlyMap<ILoftComposition.IPart, IJoin>, cutters: readonly ILoftComposition[],
@@ -56,13 +59,17 @@ export function shareLoftSkin(tree: ILoftComposition, symmetric: boolean = false
         if (node.type !== "union" && i > 0) return child;
         const inner: Map<ILoftComposition.IPart, IJoin> = new Map(joins);
         if (node.type === "union") node.children.forEach((other, k) => {
-          if (k !== i) for (const [part, cut] of partsOf(other)) inner.set(part, { width: node.radius, cutters: cut });
+          if (k !== i)
+            for (const [part, cut] of partsOf(other))
+            inner.set(part, { width: node.radius, cutters: cut });
         });
         return share(child, node.radius, inner, node.type === "union" ? cutters : [...cutters, ...node.children.slice(1)]);
       }),
     };
     // A part and its reflection in a symmetric body stand in the same surroundings.
-    const twin: ILoftFrame | null = symmetric ? reflectLoftFrame(node.frame) : null;
+    const twin: ILoftFrame | null = symmetric
+      ? reflectLoftFrame(node.frame)
+      : null;
     const settled: ISettled =
       known.find(({ part }) => twin && part.solid === node.solid && isSameLoftFrame(part.frame, twin))?.settled
         ?? settleSkin(node, joins, radius, cutters);
@@ -85,11 +92,14 @@ function partsOf(
   node: ILoftComposition, cutters: readonly ILoftComposition[] = [],
 ): [part: ILoftComposition.IPart, cutters: readonly ILoftComposition[]][] {
   if (node.type === "part") return [[node, cutters]];
-  if (node.type === "union") return node.children.flatMap((child) => partsOf(child, cutters));
+  if (node.type === "union")
+    return node.children.flatMap((child) => partsOf(child, cutters));
   return partsOf(node.children[0]!, [...cutters, ...node.children.slice(1)]);
 }
 
-function worldBoxOf(part: ILoftComposition.IPart): readonly [number, number, number, number, number, number] {
+function worldBoxOf(
+  part: ILoftComposition.IPart,
+): readonly [number, number, number, number, number, number] {
   const b: Float64Array = part.solid.bounds;
   if (!part.frame) return [b[0]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!];
   let minX: number = Infinity;
@@ -125,12 +135,21 @@ function settleSkin(
   // Pre-filter joins by world-AABB overlap and cache an exterior middle point
   // per candidate so its winding uses O(log N) ray crossing instead of full
   // solid-angle summation.
-  let baseOpen: ILoftBeside = { far: solid.detail, cell: solid.detail, width: 0, fold: 0 };
+  let baseOpen: ILoftBeside = {
+    far: solid.detail,
+    cell: solid.detail,
+    width: 0,
+    fold: 0,
+  };
   const nearJoins: Parameters<typeof readLoftBeside>[0]["joins"][number][] = [];
   // Where a skin stands twice, the widest of its joins is met first and counts.
-  for (const [other, { width, cutters: cuts }] of [...joins].sort(([, a], [, b]) => b.width - a.width)) {
+  for (
+    const [other, { width, cutters: cuts }] of
+    [...joins].sort(([, a], [, b]) => b.width - a.width)
+  ) {
     // The part itself, laid over a body once more, is the same skin and takes no share from it.
-    if (other.solid === solid && isSameLoftFrame(other.frame, part.frame)) continue;
+    if (other.solid === solid && isSameLoftFrame(other.frame, part.frame))
+      continue;
     const cell: number = Math.min(solid.detail, other.solid.detail);
     const span: number = Math.max(cell, width);
     if (span > baseOpen.far) baseOpen = { far: span, cell, width: 0, fold: 0 };
@@ -182,7 +201,10 @@ function settleSkin(
     readLoftBeside({ part, joins: nearJoins, cutters, open: baseOpen });
   // The points that close the ends are the first and the last vertex.
   const last: number = charts[2 * (count - 1)]! - 1;
-  const [start, end] = [!period && others[0]!.far < 0, !period && others[count - 1]!.far < 0];
+  const [start, end] = [
+    !period && others[0]!.far < 0,
+    !period && others[count - 1]!.far < 0,
+  ];
   let anyBuried: boolean = false;
   let anyFold: boolean = false;
   for (let v: number = 0; v < count; ++v) {
@@ -282,37 +304,57 @@ function settleSkin(
 
   // Only run the Dijkstra waves whose results can influence `holds` or `folds`.
   const needBuried: boolean = anyBuried;
-  const needClear: boolean = anyClear && (anyBuried || (anyClosing && radius > 0));
+  const needClear: boolean = anyClear &&
+    (anyBuried ||
+    (anyClosing &&
+    radius > 0));
   const needEndsDijkstra: boolean = anyClosing && radius > 0;
   const needRooms: boolean = anyFoldRadius;
-  const needGraph: boolean = needBuried || needClear || needEndsDijkstra || needRooms;
+  const needGraph: boolean = needBuried ||
+    needClear ||
+    needEndsDijkstra ||
+    needRooms;
 
   const links: ILoftLinks | null = needGraph ? linkVertices(solid) : null;
-  const isClear = (v: number): boolean => closing[v] === 0 && others[v]!.far > SAME_SKIN * others[v]!.cell;
-  const isBuried = (v: number): boolean => others[v]!.far < -SAME_SKIN * others[v]!.cell;
+  const isClear = (v: number): boolean => closing[v] === 0 &&
+    others[v]!.far > SAME_SKIN * others[v]!.cell;
+  const isBuried = (v: number): boolean => others[v]!.far <
+    -SAME_SKIN * others[v]!.cell;
   // A clear skin has its whole share, and one that lies two widths of a join deep has none,
   // whatever their ways are. Only what stands between both reads them.
   const wanted = (v: number): boolean => !isClear(v) && !isBuried(v);
-  const enough: number = 2 * others.reduce((most, { width, cell }) => Math.max(most, width, cell), 0);
+  const enough: number = 2 *
+    others.reduce((most, { width, cell }) => Math.max(most, width, cell), 0);
   const clear: ILoftWays | null = needClear
-    ? measureLoftWays(links!, (v) => (isClear(v) ? 0 : Infinity), { wanted, enough })
+    ? measureLoftWays(links!, (v) => (isClear(v) ? 0 : Infinity), {
+        wanted,
+        enough,
+      })
     : null;
   const buried: ILoftWays | null = needBuried
-    ? measureLoftWays(links!, (v) => (isBuried(v) ? 0 : Infinity), { wanted, enough: 0 })
+    ? measureLoftWays(links!, (v) => (isBuried(v) ? 0 : Infinity), {
+        wanted,
+        enough: 0,
+      })
     : null;
   const ends: ILoftWays | null = needEndsDijkstra
-    ? measureLoftWays(links!, (v) => (closing[v] !== 0 ? 0 : Infinity), { most: 2 * radius })
+    ? measureLoftWays(links!, (v) => (closing[v] !== 0 ? 0 : Infinity), {
+        most: 2 * radius,
+      })
     : null;
   // Preserve welded closing membership at `radius === 0` without running Dijkstra.
   let closedZero: Uint8Array | null = null;
   if (anyClosing && !(radius > 0)) {
-    const same: Int32Array = links !== null ? links.same : weldVertices(positions);
+    const same: Int32Array = links !== null
+      ? links.same
+      : weldVertices(positions);
     const closedGroup: Uint8Array = new Uint8Array(count);
     for (let v: number = 0; v < count; ++v) {
       if (closing[v] !== 0) closedGroup[same[v]!] = 1;
     }
     closedZero = new Uint8Array(count);
-    for (let v: number = 0; v < count; ++v) closedZero[v] = closedGroup[same[v]!]!;
+    for (let v: number = 0; v < count; ++v)
+      closedZero[v] = closedGroup[same[v]!]!;
   }
   // Keep `rooms` unbounded: fold radius interpolation precedes radius limiting.
   const rooms: Float64Array | null = needRooms
@@ -325,7 +367,11 @@ function settleSkin(
     for (let v: number = 0; v < count; ++v)
       folds[v] = 1 / Math.max(others[v]!.cell, rooms[v]! / 2);
   }
-  const ease = (t: number): number => (t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t));
+  const ease = (t: number): number => (t >= 1
+    ? 1
+    : t <= 0
+      ? 0
+      : t * t * (3 - 2 * t));
   const holds: Float64Array = Float64Array.from({ length: count }, (_, v) => {
     const out: number = clear !== null ? clear.ways[v]! : Infinity;
     const inside: number = buried !== null ? buried.ways[v]! : Infinity;
@@ -433,11 +479,14 @@ function weldVertices(positions: Float64Array): Int32Array {
     const y: number = positions[o + 1]!;
     const z: number = positions[o + 2]!;
     view.setFloat64(0, x + 0, false);
-    let h: number = view.getUint32(0, false) ^ Math.imul(view.getUint32(4, false), 0x9e3779b1);
+    let h: number = view.getUint32(0, false) ^
+      Math.imul(view.getUint32(4, false), 0x9e3779b1);
     view.setFloat64(0, y + 0, false);
-    h = Math.imul(h ^ view.getUint32(0, false), 0x85ebca6b) ^ view.getUint32(4, false);
+    h =
+      Math.imul(h ^ view.getUint32(0, false), 0x85ebca6b) ^ view.getUint32(4, false);
     view.setFloat64(0, z + 0, false);
-    h = Math.imul(h ^ view.getUint32(0, false), 0xc2b2ae35) ^ view.getUint32(4, false);
+    h =
+      Math.imul(h ^ view.getUint32(0, false), 0xc2b2ae35) ^ view.getUint32(4, false);
     h ^= h >>> 16;
     h = Math.imul(h, 0x85ebca6b);
     h ^= h >>> 13;
@@ -449,7 +498,13 @@ function weldVertices(positions: Float64Array): Int32Array {
     let steps: number = 0;
     while (rep !== -1) {
       const ro: number = 3 * rep;
-      if (positions[ro] === x && positions[ro + 1] === y && positions[ro + 2] === z) {
+      if (
+        positions[ro] === x &&
+        positions[ro +
+        1] === y &&
+        positions[ro +
+        2] === z
+      ) {
         found = rep;
         break;
       }
@@ -538,4 +593,3 @@ function linkVertices({ positions, triangles }: ILoftSolid): ILoftLinks {
     weights: rawWeights.subarray(0, write),
   };
 }
-

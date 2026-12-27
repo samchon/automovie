@@ -41,7 +41,9 @@ export function modelDrawingMesh(
     if (topology.watertight ? topology.volume <= 0 : form.type !== "mesh")
       throw new RangeError("A solid drawing needs a closed surface facing outwards.");
     // A stated mesh keeps its normals, and a convex hull has flat faces already.
-    return form.type === "mesh" || form.type === "bevel" || form.type === "truncate" ? mesh : creaseMesh(mesh);
+    return form.type === "mesh" || form.type === "bevel" || form.type === "truncate"
+      ? mesh
+      : creaseMesh(mesh);
   } catch (error) {
     if (error instanceof RangeError) throw error;
     // Construction admission and mesh readers report structural failures as errors.
@@ -51,21 +53,37 @@ export function modelDrawingMesh(
 }
 
 /** Each body is closed by itself, so bodies that touch or overlap need no common surface. */
-function groupedMesh({ bodies }: IAutoMovieModelDrawing.IGroup): IAutoMovieMesh {
+function groupedMesh(
+  { bodies }: IAutoMovieModelDrawing.IGroup,
+): IAutoMovieMesh {
   if (!bodies.length) throw new RangeError("A group needs a body.");
   const drawn: Map<IAutoMovieModelDrawing.IForm, IAutoMovieMesh> = new Map();
   let vertices: number = 0;
   let indices: number = 0;
-  return mergeMeshes(bodies.map(({ form, offset, turn, reach }: IAutoMovieModelDrawing.IBody): IAutoMovieMesh => {
-    let mesh: IAutoMovieMesh | undefined = drawn.get(form);
-    if (!mesh) drawn.set(form, (mesh = modelDrawingMesh(form)));
-    drawingBudget(vertices += mesh.positions.length / 3);
-    drawingBudget((indices += mesh.indices?.length ?? 0) / 6);
-    if (!offset && !turn && !reach) return mesh;
-    const rotation: IAutoMovieQuaternion = turnXYZ(turn ?? {});
-    const out: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 0, z: 0, ...reach });
-    return transformMesh(mesh, { rotation, translation: add({ x: 0, y: 0, z: 0, ...offset }, out) });
-  }));
+  return mergeMeshes(
+    bodies.map(
+      (
+        { form, offset, turn, reach }: IAutoMovieModelDrawing.IBody,
+      ): IAutoMovieMesh => {
+        let mesh: IAutoMovieMesh | undefined = drawn.get(form);
+        if (!mesh) drawn.set(form, (mesh = modelDrawingMesh(form)));
+        drawingBudget(vertices += mesh.positions.length / 3);
+        drawingBudget((indices += mesh.indices?.length ?? 0) / 6);
+        if (!offset && !turn && !reach) return mesh;
+        const rotation: IAutoMovieQuaternion = turnXYZ(turn ?? {});
+        const out: IAutoMovieVector3 = rotateVector(rotation, {
+          x: 0,
+          y: 0,
+          z: 0,
+          ...reach,
+        });
+        return transformMesh(mesh, {
+          rotation,
+          translation: add({ x: 0, y: 0, z: 0, ...offset }, out),
+        });
+      },
+    ),
+  );
 }
 
 function draw(
@@ -103,19 +121,23 @@ function draw(
       return turnMeridian(form.profile, form.arc);
     case "sweep": {
       const { sweep } = form;
-      const rows: number = sweep.spine.points.length + sweep.stations.length + (sweep.scale?.length ?? 0);
+      const rows: number = sweep.spine.points.length +
+        sweep.stations.length +
+        (sweep.scale?.length ??
+        0);
       let width: number = 0;
       for (const { section, holes = [] } of sweep.stations) {
         let own: number = 0;
         for (const loop of [section, ...holes])
           own += loop.type !== "polygon" ? 1
-            : loop.points.reduce((sum, item) => sum + ("x" in item ? 1 : item.segments ?? 1), 0);
+            : loop.points.reduce((sum, item) => sum + ("x" in item ? 1 : (item.segments ?? 1)), 0);
         width = Math.max(width, own);
       }
       // The stated rows and corners alone, before any of them is divided.
       drawingBudget(rows * width);
       const result = meshSweep({ sweep, shading: "smooth" });
-      if (!result.success) throw new FormFailure("model.drawing", result.errors);
+      if (!result.success)
+        throw new FormFailure("model.drawing", result.errors);
       drawingBudget(result.value.positions.length / 3);
       return result.value;
     }
@@ -125,12 +147,17 @@ function draw(
       drawingBudget((mesh.indices?.length ?? 0) / 6);
       if (mesh.skin || mesh.targets?.length || mesh.contact)
         throw new RangeError("A drawing must be rigid.");
-      for (const values of [mesh.positions, mesh.normals, mesh.uvs, mesh.colors, mesh.reliefWeights, ...(mesh.moreUvs ?? [])])
+      for (
+        const values of
+        [mesh.positions, mesh.normals, mesh.uvs, mesh.colors, mesh.reliefWeights, ...(mesh.moreUvs ?? [])]
+      )
         if (values) {
           drawingBudget(values.length / 3);
           for (const value of values) {
             if (Math.abs(value) <= Number.MAX_VALUE) continue;
-            throw new RangeError("A mesh needs representable vertex attributes.");
+            throw new RangeError(
+              "A mesh needs representable vertex attributes.",
+            );
           }
         }
       const violations = new AutoMovieGeometryViolationCollector();
@@ -138,7 +165,8 @@ function draw(
       const fault = violations.items[0];
       if (fault) throw new RangeError(`${fault.path}: ${fault.expected}`);
       if (mesh.normals) return mesh;
-      const indices: number[] = mesh.indices ? Array.from(mesh.indices)
+      const indices: number[] = mesh.indices
+        ? Array.from(mesh.indices)
         : Array.from({ length: mesh.positions.length / 3 }, (_, i) => i);
       return { ...mesh, normals: normalsOf(mesh.positions, indices, []) };
     }
@@ -150,8 +178,11 @@ function draw(
 function loft(form: IAutoMovieConstructionLoft): IAutoMovieMesh {
   if (form.axis.type === "curved") {
     const { knots, step } = form.axis;
-    if (step <= 0 || knots.length < 2) throw new RangeError("A curved axis needs a positive step and two knots.");
-    drawingBudget(knots.length + Math.ceil((knots.at(-1)!.station - knots[0]!.station) / step));
+    if (step <= 0 || knots.length < 2)
+      throw new RangeError("A curved axis needs a positive step and two knots.");
+    drawingBudget(
+      knots.length + Math.ceil((knots.at(-1)!.station - knots[0]!.station) / step),
+    );
   }
   drawingBudget(form.loops.length);
   let cells: number = 0;
@@ -168,7 +199,8 @@ function loft(form: IAutoMovieConstructionLoft): IAutoMovieMesh {
   // The lines round the walls and the rings each take half, because what they miss adds up.
   const deviation: number = DRAWN_DEVIATION / 2;
   const prepared = prepareLoftForm(form, deviation);
-  if (!prepared.success) throw new FormFailure("model.drawing", prepared.errors);
+  if (!prepared.success)
+    throw new FormFailure("model.drawing", prepared.errors);
   const result = meshSections(prepared.value, deviation);
   if (!result.success) throw new FormFailure("model.drawing", result.errors);
   const { positions, indices } = result.value;

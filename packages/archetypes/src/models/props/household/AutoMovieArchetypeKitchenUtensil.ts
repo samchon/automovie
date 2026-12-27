@@ -7,9 +7,8 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { KITCHEN_UTENSIL_COLORS } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_COLORS";
 import { KITCHEN_UTENSIL_DRESSES } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_DRESSES";
-import { detailKitchenUtensil } from "../../../internal/kitchen-utensil/detailKitchenUtensil";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { KITCHEN_UTENSIL_REFERENCE } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_REFERENCE";
 import { KITCHEN_UTENSIL_UNITS } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_UNITS";
 import { createGrater } from "../../../internal/kitchen-utensil/createGrater";
@@ -18,7 +17,8 @@ import { createRollingPin } from "../../../internal/kitchen-utensil/createRollin
 import { createSpatula } from "../../../internal/kitchen-utensil/createSpatula";
 import { createTongs } from "../../../internal/kitchen-utensil/createTongs";
 import { createWhisk } from "../../../internal/kitchen-utensil/createWhisk";
-import { KITCHEN_UTENSIL_COLORS } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_COLORS";
+import { detailKitchenUtensil } from "../../../internal/kitchen-utensil/detailKitchenUtensil";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a peeler, a grater, a rolling pin, a spatula, a whisk and tongs. */
 export namespace AutoMovieArchetypeKitchenUtensil {
@@ -45,31 +45,12 @@ export namespace AutoMovieArchetypeKitchenUtensil {
   > {
     const { kind } = params;
     // A handle whose author states its turning keeps that outline.
-    const rows = KITCHEN_UTENSIL_DRESSES[params.kind === "rollingPin" && params.handle ? "turnedPin" : kind];
-    return dressModel(createKind(params, seed), detail, rows, () => detailKitchenUtensil(kind));
-  }
-
-  function createKind(
-    params: AutoMovieArchetypeKitchenUtensil.IParams,
-    seed?: number,
-  ): IAutoMovieModelDeclaration<
-    AutoMovieArchetypeKitchenUtensil.Affordance,
-    AutoMovieArchetypeKitchenUtensil.Dimension
-  > {
-    switch (params.kind) {
-      case "peeler":
-        return createPeeler(params, seed);
-      case "grater":
-        return createGrater(params, seed);
-      case "rollingPin":
-        return createRollingPin(params, seed);
-      case "spatula":
-        return createSpatula(params, seed);
-      case "whisk":
-        return createWhisk(params, seed);
-      case "tongs":
-        return createTongs(params, seed);
-    }
+    const rows = KITCHEN_UTENSIL_DRESSES[params.kind === "rollingPin" && params.handle
+      ? "turnedPin"
+      : kind];
+    return dressModel(createKind(params, seed), detail, rows, () =>
+      detailKitchenUtensil(kind),
+    );
   }
 
   /**
@@ -182,6 +163,7 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    * its barrel rolls on (0.35 of the handles' diameter).
    */
   export type RollingPinOpenDimension = "rodDiameter";
+
   /** The spatula's measurements, metres except `mass` in kilograms. */
   export type SpatulaDimension =
     | "handleLength"
@@ -192,7 +174,6 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | "bladeWidth"
     | "bladeThickness"
     | "mass";
-
   /**
    * What an author may state of a spatula, in metres: `neckDiameter` (0.7 of
    * `handleThickness`), `slotWidth`, each slot's size across the blade (0.06 of
@@ -275,6 +256,29 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | WhiskOpenDimension
     | TongsDimension
     | TongsOpenDimension;
+
+  function createKind(
+    params: AutoMovieArchetypeKitchenUtensil.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeKitchenUtensil.Affordance,
+    AutoMovieArchetypeKitchenUtensil.Dimension
+  > {
+    switch (params.kind) {
+      case "peeler":
+        return createPeeler(params, seed);
+      case "grater":
+        return createGrater(params, seed);
+      case "rollingPin":
+        return createRollingPin(params, seed);
+      case "spatula":
+        return createSpatula(params, seed);
+      case "whisk":
+        return createWhisk(params, seed);
+      case "tongs":
+        return createTongs(params, seed);
+    }
+  }
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

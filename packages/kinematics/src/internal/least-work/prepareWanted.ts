@@ -29,12 +29,21 @@ export function prepareWanted(
   props: AutoMovieKinematicsBaseChecking.IProps,
   number: number,
   { target, place, attitude }: AutoMovieKinematicsBaseChecking.IWanted,
-): (second: number, side: AutoMovieCompilerSide, stood: ReturnType<ReturnType<typeof prepareStatementPose>>) => IAskedPlace | string {
+): (
+  second: number,
+  side: AutoMovieCompilerSide,
+  stood: ReturnType<ReturnType<typeof prepareStatementPose>>,
+) => IAskedPlace | string {
   const { statement, frames }: IAutoMovieResolvedStatement = props.staging.statements[number]!;
   let stands: IAutoMovieRigidTransform | null | undefined;
   let see: ReturnType<typeof prepareSight> | undefined;
   return (second, side, stood) => {
-    const there: IPlaceState | string = readPlace(place, attitude, second, side);
+    const there: IPlaceState | string = readPlace(
+      place,
+      attitude,
+      second,
+      side,
+    );
     if (typeof there === "string") return there;
     if (statement.type !== "path")
       return { ways: [], moved: [{ statement: number, target, ...there, shift: place !== null, turn: attitude !== null }], spin: there.velocity.angular };
@@ -50,7 +59,11 @@ export function prepareWanted(
     if (stands === undefined) stands = standingFrame(props.staging, frames[1]!);
     const around: IPlaceState | string =
       stands === null
-        ? (see ??= prepareSight(props, number, [WORLD_FRAME, frames[1]!]))(second, side, stood)
+        ? (see ??= prepareSight(props, number, [WORLD_FRAME, frames[1]!]))(
+            second,
+            side,
+            stood,
+          )
         : { at: stands, velocity: { linear: NOTHING, angular: NOTHING } };
     if (typeof around === "string") return around;
     const seen: IPlaceState = placeSeenFrom(around, there);

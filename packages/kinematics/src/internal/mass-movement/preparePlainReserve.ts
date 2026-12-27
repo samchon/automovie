@@ -21,7 +21,8 @@ export function preparePlainReserve(
   }
   x /= corners.length;
   z /= corners.length;
-  const radius: number = measureRegionReserve(region, { x, z }, near).reserve - near;
+  const radius: number = measureRegionReserve(region, { x, z }, near).reserve -
+    near;
   return (point) =>
     Math.abs(point.x - x) + Math.abs(point.z - z) < radius
       ? 0

@@ -147,7 +147,9 @@ export function checkSeams(
     if (statement.type === "influence")
       influences.set(addressKey(address), statement.law.type === "impulse");
   const allowsRate = (event: IAutoMovieStagedEvent): boolean => {
-    if (event.kind !== "begin" && event.kind !== "end") return event.kind !== "instant";
+    if (event.kind !== "begin" && event.kind !== "end")
+      return event.kind !==
+      "instant";
     const impulse = influences.get(addressKey(event.statement));
     return impulse === undefined || (impulse && event.kind === "begin");
   };
@@ -221,13 +223,22 @@ export function checkSeams(
       near: number,
       channel: IChannel,
     ): void => {
-      if (written.repeats && !written.repeats.rise.some((value) => value !== 0) && isStill(written.coefficients, written.width))
+      if (
+        written.repeats &&
+        !written.repeats.rise.some((value) => value !== 0) &&
+        isStill(written.coefficients, written.width)
+      )
         return;
       const seams = readSeams(written);
       seams.walk(span, what, (seam) => judge(seam, near, channel));
       for (const event of impactEvents) {
         const { second } = event;
-        if (second <= span.start || second >= span.end || !seams.insideMovement(second)) continue;
+        if (
+          second <= span.start ||
+          second >= span.end ||
+          !seams.insideMovement(second)
+        )
+          continue;
         // An unplanned loose rigid-body impact cuts the loose body's root curves; non-loose kinematic joints keep smooth pieces.
         const isLooseRigidImpact: boolean =
           event.relation === -1 && event.statement.path.length === 0;
@@ -246,7 +257,10 @@ export function checkSeams(
         )
           continue;
         report({
-          kind: "conflict", segments: ["bodies", number], value: second, expected: `A knot of ${what} of ${id} at ${second} s`,
+          kind: "conflict",
+          segments: ["bodies", number],
+          value: second,
+          expected: `A knot of ${what} of ${id} at ${second} s`,
           reason: `An impact of ${id} at ${second} s lies inside a piece of ${what}, so it changes nothing there.`,
           fix: "Cut the movement at the second of the impact.",
         });
@@ -273,11 +287,25 @@ export function checkSeams(
       { interval, place, attitude }: Pick<IAutoMovieStagedParted, "interval" | "place" | "attitude">,
       of: string,
     ): void => {
-      walk(motion.curves[place]!, `the place of ${of}`, interval, tolerance.distance, { kind: "root" });
-      walk(motion.curves[attitude]!, `the attitude of ${of}`, interval, AutoMovieGeometryMath.radians(tolerance.angle), { kind: "root" });
+      walk(
+        motion.curves[place]!,
+        `the place of ${of}`,
+        interval,
+        tolerance.distance,
+        { kind: "root" },
+      );
+      walk(
+        motion.curves[attitude]!,
+        `the attitude of ${of}`,
+        interval,
+        AutoMovieGeometryMath.radians(tolerance.angle),
+        { kind: "root" },
+      );
     };
     const readSides = (second: number): readonly IAutoMovieStagedSampleBody[] =>
-      (["left", "right"] as const).map((side) => read({ second, side, rates: true }).bodies[number]!);
+      (["left", "right"] as const).map(
+        (side) => read({ second, side, rates: true }).bodies[number]!,
+      );
     placements.forEach((placement, index) => {
       walkFrame(placement, "the root");
       if (index === 0) return;

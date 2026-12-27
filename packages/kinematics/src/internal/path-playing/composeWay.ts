@@ -59,7 +59,12 @@ export function composeWay(
       );
       // A turn inside a single piece can reach a greater bend than either endpoint.
       const range: ReturnType<typeof cubicRange> | null = speed.least < 0 && speed.greatest > 0
-        ? cubicRange(progress.coefficients, 4 * pace, first - start, last - start)
+        ? cubicRange(
+            progress.coefficients,
+            4 * pace,
+            first - start,
+            last - start,
+          )
         : null;
       const low: number = range ? range.least - base : at(first);
       const high: number = range ? range.greatest - base : at(last);
@@ -108,8 +113,13 @@ export function composeWay(
       // positions and dividing the rounding error by the square of a short duration.
       const h: number = last - first;
       const low: number = at(first);
-      const p1: number = cubicRate(progress.coefficients, 4 * pace, first - start);
-      const p2: number = cubicAcceleration(progress.coefficients, 4 * pace, first - start) / 2;
+      const p1: number = cubicRate(
+        progress.coefficients,
+        4 * pace,
+        first - start,
+      );
+      const p2: number = cubicAcceleration(progress.coefficients, 4 * pace, first - start) /
+        2;
       const p3: number = progress.coefficients[4 * pace + 3]!;
       const p: number = p1 + h * (p2 + h * p3);
       const slope: number = p2 + 2 * h * p3;
@@ -132,7 +142,10 @@ export function composeWay(
           continue;
         }
         const r: number = q1 * (p2 + h * p3) + p * p * (q2 + h * p * q3);
-        const rate: number = q1 * p3 + p * (2 * q2 * slope + q3 * p * (p + 3 * h * slope));
+        const rate: number = q1 * p3 +
+          p * (2 * q2 * slope +
+          q3 * p * (p +
+          3 * h * slope));
         out[4 * c + 1] = q1 * p1;
         out[4 * c + 2] = r - h * rate;
         out[4 * c + 3] = rate;
@@ -158,12 +171,16 @@ export function composeWay(
           }
         } else return false;
       }
-      const fit = limits === undefined ? null : fitJointPiece(out, last - first, limits);
+      const fit = limits === undefined
+        ? null
+        : fitJointPiece(out, last - first, limits);
       if (fit !== null && fit.error + bound + loss > tolerance) {
         // The fourth-derivative bound over this whole span applies to either half.
         const middle: number = first + (last - first) / 2;
-        if (begin + middle <= begin + first || begin + middle >= begin + last) return false;
-        return write(first, middle, bound / 16) && write(middle, last, bound / 16);
+        if (begin + middle <= begin + first || begin + middle >= begin + last)
+          return false;
+        return write(first, middle, bound / 16) &&
+          write(middle, last, bound / 16);
       }
       if (fit === null) {
         times.push(begin + first);
@@ -173,10 +190,13 @@ export function composeWay(
         const origin: number = begin + first;
         for (let i: number = 0; i < fit.times.length; ++i) {
           const time: number = origin + fit.times[i]!;
-          const next: number = i + 1 < fit.times.length ? origin + fit.times[i + 1]! : begin + last;
+          const next: number = i + 1 < fit.times.length
+            ? origin + fit.times[i + 1]!
+            : begin + last;
           if (time >= next) continue;
           times.push(time);
-          for (let j: number = 0; j < 4; ++j) coefficients.push(fit.coefficients[4 * i + j]!);
+          for (let j: number = 0; j < 4; ++j)
+            coefficients.push(fit.coefficients[4 * i + j]!);
         }
       }
       end = begin + last;
@@ -185,7 +205,9 @@ export function composeWay(
     };
     for (let part: number = 0; part < count; ++part) {
       const first: number = from + ((to - from) * part) / count;
-      const last: number = part === count - 1 ? to : from + ((to - from) * (part + 1)) / count;
+      const last: number = part === count - 1
+        ? to
+        : from + ((to - from) * (part + 1)) / count;
       if (!write(first, last, allowance)) return MOST_PIECES + 1;
     }
   }

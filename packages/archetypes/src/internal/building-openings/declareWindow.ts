@@ -73,13 +73,7 @@ export function declareWindow(
       box(`${name}-bottom`, clear, rail, depth),
       box(`${name}-right`, rail, sashHeight, depth),
       box(`${name}-top`, clear, rail, depth),
-      box(
-        glass,
-        clear,
-        difference(sashHeight, 2 * rail),
-        pane,
-        colors.glass,
-      ),
+      box(glass, clear, difference(sashHeight, 2 * rail), pane, colors.glass),
     ];
   };
   const place = (

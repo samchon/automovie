@@ -106,7 +106,9 @@ export namespace AutoMovieArchetypeRacket {
    * racket. No rule bounds it, and each size without a reference is then required.
    */
   export interface IParams
-    extends Partial<Record<AuthoredDimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<AuthoredDimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

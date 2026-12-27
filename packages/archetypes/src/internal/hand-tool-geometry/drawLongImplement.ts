@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { figuresLeft } from "../authored-measures/figuresLeft";
 import { difference } from "../authored-measures/difference";
+import { figuresLeft } from "../authored-measures/figuresLeft";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";

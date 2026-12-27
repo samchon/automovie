@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -10,6 +9,7 @@ import { JELLYFISH_COLORS } from "../../../internal/jellyfish-geometry/JELLYFISH
 import { JELLYFISH_REFERENCE } from "../../../internal/jellyfish-geometry/JELLYFISH_REFERENCE";
 import { JELLYFISH_UNITS } from "../../../internal/jellyfish-geometry/JELLYFISH_UNITS";
 import { createJellyfishArchetype } from "../../../internal/jellyfish-geometry/createJellyfishArchetype";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a jellyfish swimming bell first. */
 export namespace AutoMovieArchetypeJellyfish {

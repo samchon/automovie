@@ -94,10 +94,13 @@ export function placeLinks(
         reason: `Neither a curve nor a start tells where ${id} is at ${second} s.`,
         fix: "State its start, or a path of its root.",
       }, ["bodies", body]);
-    const under = readContactSide(props, start.in, schedule.seconds[from]!, placeLinks, [
-      ...within,
-      body,
-    ]);
+    const under = readContactSide(
+      props,
+      start.in,
+      schedule.seconds[from]!,
+      placeLinks,
+      [...within, body],
+    );
     if (!under.success) return under;
     root =
       AutoMovieGeometryRigidTransform.prepareCompose(under.value)(start.place);

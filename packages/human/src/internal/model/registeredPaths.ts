@@ -41,7 +41,11 @@ export function registeredPaths(
     for (const key of ["center", "toward", "transverse"] as const) {
       const vector: IAutoMovieVector3 | undefined = item[key];
       if (vector === undefined) continue;
-      const length: number = AutoMovieGeometryMath.hypot(vector.x, vector.y, vector.z);
+      const length: number = AutoMovieGeometryMath.hypot(
+        vector.x,
+        vector.y,
+        vector.z,
+      );
       // Detects arithmetic overflow or degenerate transverse datum.
       if (length === Infinity || (key === "transverse" && length === 0))
         errors.push(humanParameterError("measurement", path + "." + key, "a finite observation", "Invalid landmark or direction."));

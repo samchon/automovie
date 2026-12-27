@@ -27,7 +27,10 @@ export function massRows(
   { placing, ...swept }: IMeasuringScene,
   findings: StagedFinding[],
 ): readonly IMassRow[] {
-  const scene: IMeasuringScene = { ...swept, placing: { ...placing, relations: [] } };
+  const scene: IMeasuringScene = {
+    ...swept,
+    placing: { ...placing, relations: [] },
+  };
   const tolerance: number = props.staging.staging.tolerance.distance;
   const found: IMassRow[] = [];
   for (

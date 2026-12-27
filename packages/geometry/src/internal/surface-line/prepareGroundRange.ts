@@ -1,4 +1,3 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
 import type { IGradedGround } from "../graded-ground/IGradedGround";
@@ -6,6 +5,7 @@ import type { IGroundBed } from "../graded-ground/IGroundBed";
 import type { IGroundSlope } from "../graded-ground/IGroundSlope";
 import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { prepareHeightfieldSample } from "../surface-ground/prepareHeightfieldSample";
 import type { IGroundRange } from "./IGroundRange";
 

@@ -278,7 +278,9 @@ export function reboundCords(
       const way: readonly number[] = [0, 1, 2].map(
         (axis) => places[3 * b + axis] - places[3 * a + axis],
       );
-      const long: number = Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
+      const long: number = Math.sqrt(
+        way[0] * way[0] + way[1] * way[1] + way[2] * way[2],
+      );
       addMoves(
         system,
         [
@@ -323,7 +325,12 @@ export function reboundCords(
         system.right[starts[node] +
         axis] += system.forces[3 * point +
         axis];
-    return eliminateBlocks(system.elimination, system.values, system.right, system.scratch);
+    return eliminateBlocks(
+      system.elimination,
+      system.values,
+      system.right,
+      system.scratch,
+    );
   }
   /** Metres per second by which a touch parts faster than before. */
   function changeOf({ grips, up }: IStop): number {

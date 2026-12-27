@@ -103,7 +103,10 @@ export function figureRig(
     ],
     materials: [{ id: SKIN, friction: SKIN_FRICTION, pressed: SKIN_PRESSED }],
     landmarks: figureLandmarks(figure),
-    sounds: Object.entries(AutoMovieHumanSounds).map(([id, values]) => ({ id, values })),
+    sounds: Object.entries(AutoMovieHumanSounds).map(([id, values]) => ({
+      id,
+      values,
+    })),
   };
 }
 

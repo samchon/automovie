@@ -10,5 +10,8 @@ import { DOOR_ADA } from "./DOOR_ADA";
 export const DOOR_SWING: IAutoMovieModelValue = AutoMovieArchetypeBand.value(
   "degrees",
   90,
-  noted(DOOR_ADA, "404.2.3 measures the clear width with the door open 90 degrees"),
+  noted(
+    DOOR_ADA,
+    "404.2.3 measures the clear width with the door open 90 degrees",
+  ),
 );

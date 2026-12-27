@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingRotation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagingRotation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { LEVEL } from "../statement/LEVEL";
 
@@ -8,5 +11,8 @@ export function squareTo(
   up: IAutoMovieVector3,
   reflect?: IAutoMovieStagingRotation.IAlignment["reflect"],
 ): IAutoMovieStagingRotation {
-  return { ...LEVEL, align: { ahead, up, ...(reflect === undefined ? {} : { reflect }) } };
+  return {
+    ...LEVEL,
+    align: { ahead, up, ...(reflect === undefined ? {} : { reflect }) },
+  };
 }

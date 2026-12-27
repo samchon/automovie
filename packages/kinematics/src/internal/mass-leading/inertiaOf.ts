@@ -30,7 +30,11 @@ export function inertiaOf(
   { bodies }: IAutoMovieResolvedPose,
   body: number,
 ): IAutoMovieStagingResult<Float64Array> {
-  const swept: ReturnType<typeof sweepMasses> = sweepMasses(passes, staging, bodies);
+  const swept: ReturnType<typeof sweepMasses> = sweepMasses(
+    passes,
+    staging,
+    bodies,
+  );
   if (!swept.success) return swept;
   const { root } = bodies.find((one) => one.body === body)!;
   // The momentum of one radian per second about an axis is a column of it.

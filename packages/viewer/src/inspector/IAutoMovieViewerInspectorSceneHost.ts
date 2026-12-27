@@ -22,7 +22,9 @@ export interface IAutoMovieViewerInspectorSceneHost {
    * Create the renderer one mount draws with; the mount disposes it when it
    * ends.
    */
-  createRenderer(measure?: boolean): IAutoMovieViewerInspectorSceneHost.ICreated;
+  createRenderer(
+    measure?: boolean,
+  ): IAutoMovieViewerInspectorSceneHost.ICreated;
 
   /**
    * Run `callback` once before the next repaint with the frame's time in

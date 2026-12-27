@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import type { ObstacleDimension } from "./ObstacleDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
+import type { ObstacleDimension } from "./ObstacleDimension";
 import { TIE_SIZES } from "./TIE_SIZES";
 import { declareCrosstie } from "./declareCrosstie";
 import { fixtureDrawObstacle } from "./fixtureDrawObstacle";
@@ -21,7 +21,12 @@ export function createCrosstieArchetype(
     mass: authoredLimit("kg", "Weigh the assembled obstacle in kilograms."),
   };
   const choices: Record<string, IAutoMovieModelChoice<Dimension>> = {
-    parts: foreignSizes(fixtureDrawObstacle, ["height", "width", "length", "mass"]),
+    parts: foreignSizes(fixtureDrawObstacle, [
+      "height",
+      "width",
+      "length",
+      "mass",
+    ]),
   };
   // A tie of a stated section or length is its author's, none of the read ones.
   if (

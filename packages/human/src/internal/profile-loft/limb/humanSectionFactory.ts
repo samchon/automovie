@@ -2,7 +2,9 @@ import type { IAutoMovieHumanPartFactories } from "../../../model";
 
 const ANATOMICAL: IAutoMovieHumanPartFactories.ISections = Object.freeze({
   revision: "1",
-  prepare: ({ stations }: IAutoMovieHumanPartFactories.ISectionInput) => ({ stations }),
+  prepare: ({ stations }: IAutoMovieHumanPartFactories.ISectionInput) => ({
+    stations,
+  }),
 });
 
 /** Resolve only the named section implementation, excluding inherited keys. */

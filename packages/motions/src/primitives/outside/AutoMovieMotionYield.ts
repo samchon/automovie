@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingAddition, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieStagingAddition,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
@@ -47,7 +50,11 @@ export namespace AutoMovieMotionYield {
   export function give(props: IYield): IAutoMovieStagingGroup {
     return act(props, ({ on, rises, holds, returns }) => {
       // A target delay moves the law alone. Move its interval with it so the return fits.
-      const giveAt = (id: string, targets: IYield["on"], delay?: IYield["on"][number]["delay"]): StatementDraft => ({
+      const giveAt = (
+        id: string,
+        targets: IYield["on"],
+        delay?: IYield["on"][number]["delay"],
+      ): StatementDraft => ({
         type: "addition",
         id,
         during: during(at("begin", delay), at("end", delay)),

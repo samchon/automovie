@@ -1,8 +1,8 @@
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { sameValue } from "../motion-measuring/sameValue";
 import type { IPoseHistory } from "./IPoseHistory";
-import type { IPasses } from "../leg-solving/IPasses";
 
 /**
  * Let a pose that is asked once more in one play begin at the answer that it had.
@@ -28,7 +28,10 @@ export function recallPoses(
     },
     restore: (changes) => {
       // A failed replay must leave even the first question where it was.
-      if (!changes.every(({ unit, before }) => sameValue(known.get(unit), before))) return false;
+      if (
+        !changes.every(({ unit, before }) => sameValue(known.get(unit), before))
+      )
+        return false;
       for (const { unit, after } of changes) {
         if (after === undefined) known.delete(unit);
         else known.set(unit, after);
@@ -40,7 +43,8 @@ export function recallPoses(
     solvePose: (unit, asked) => {
       if (asked.rounds === 0) return solvePose(unit, asked);
       const last = known.get(unit);
-      if (recording !== undefined && !recording.has(unit)) recording.set(unit, last);
+      if (recording !== undefined && !recording.has(unit))
+        recording.set(unit, last);
       const { staging, part: { unknowns, statements: active }, near, guess, masses, kept, bases, reach, rates, moved } = asked;
       if (previous !== staging) {
         statements = staging.statements.map(({ statement }) => statement.id);

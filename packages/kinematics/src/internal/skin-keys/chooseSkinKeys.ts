@@ -59,23 +59,29 @@ export function chooseSkinKeys(
   const motion: IAutoMovieStagedMotion = cutSkinMotion(whole, number, interval);
   const body: IAutoMovieStagedBody = motion.bodies[0]!;
   const { rig, coordinates, still } = body;
-  const { poser, skins, lost } = prepared ?? AutoMovieGeometrySkinKeys.prepareModel(model);
+  const { poser, skins, lost } = prepared ??
+    AutoMovieGeometrySkinKeys.prepareModel(model);
   const findings: readonly StagedFinding[] = lost.map((part) =>
     stagedFinding(PRODUCER, {
       kind: "missing",
       segments: ["model", "parts", part],
       value: null,
-      expected: poser ? "Links of the rig of the model for all joints of the skin" : "The rig of the model",
+      expected: poser
+        ? "Links of the rig of the model for all joints of the skin"
+        : "The rig of the model",
       reason: poser
         ? `The skin of "${part}" follows a link that the rig of its model does not have. It is drawn as it rests.`
         : `The model of ${body.id} has no rig, so the skin of "${part}" is drawn as it rests.`,
       fix: poser ? "Name links that the rig has." : "Give the model its rig.",
     }),
   );
-  if (!model.rig || skins.length === 0) return answerWith<readonly IAutoMovieSkinTrack[]>([], findings);
+  if (!model.rig || skins.length === 0)
+    return answerWith<readonly IAutoMovieSkinTrack[]>([], findings);
   const drawn: IDrawnRig = prepareDrawnRig(rig, model.rig);
   const { links, coordinates: own } = drawn.poser.rig;
-  const linkNumbers: ReadonlyMap<string, number> = new Map(links.map(({ id }, index) => [id, index]));
+  const linkNumbers: ReadonlyMap<string, number> = new Map(
+    links.map(({ id }, index) => [id, index]),
+  );
   const parts: readonly IPictures[] = cutSkinSteps({
     motion, body: 0, interval, longest: AutoMovieGeometryMotionSampling.FRAME_STEP,
   }).map(readPictures);
@@ -92,14 +98,26 @@ export function chooseSkinKeys(
     const { mesh, rest, reach, reads } = skin;
     const levers: ISkinReaches = measureSkinReaches(mesh, rest);
     const linkOf = (id: string): number => linkNumbers.get(id)!;
-    const most: number = sizeOf(mesh.positions) * AutoMovieGeometrySkinKeys.SIZE_SHARE;
-    const limits: Float64Array = limitSkinMiss(mesh, levers, (lever) => Math.min(most, lever * LEVER_SHARE));
-    const miss = AutoMovieGeometrySkinKeys.prepareMiss(reach, limits.length, limits);
+    const most: number = sizeOf(mesh.positions) *
+      AutoMovieGeometrySkinKeys.SIZE_SHARE;
+    const limits: Float64Array = limitSkinMiss(mesh, levers, (lever) =>
+      Math.min(most, lever * LEVER_SHARE),
+    );
+    const miss = AutoMovieGeometrySkinKeys.prepareMiss(
+      reach,
+      limits.length,
+      limits,
+    );
 
     /** The numbers of both rigs that move this skin. The others must not ask for a solve. */
     const leading: readonly number[] = turning(
       rig,
-      listSkinFolds(mesh, levers, (id) => drawn.carriers[linkOf(id)]!, (link) => rig.links[link]!.parent),
+      listSkinFolds(
+        mesh,
+        levers,
+        (id) => drawn.carriers[linkOf(id)]!,
+        (link) => rig.links[link]!.parent,
+      ),
       new Set(),
     );
     const following: readonly number[] = turning(
@@ -110,20 +128,25 @@ export function chooseSkinKeys(
     return { part: skin.part, reach, keys: parts.flatMap(choose) };
 
     /** Choose the keys of an interval without a jump, read from inside of it. */
-    function choose({ count, pictureAt }: IPictures): readonly IAutoMovieSkinTrack.IKey[] {
+    function choose(
+      { count, pictureAt }: IPictures,
+    ): readonly IAutoMovieSkinTrack.IKey[] {
       // A body that stands has one surface.
       if (count === 0) {
         const { second, posed } = pictureAt(0);
         return [{ second, surface: skin.shade(posed, skin.solve(posed)) }];
       }
       // Turns count in radians, so that a turn and a slide weigh alike.
-      const poses: readonly Float64Array[] = Array.from({ length: count + 1 }, (_, pose) => {
-        const { values, posed } = pictureAt(pose);
-        return Float64Array.of(
-          ...leading.map((one) => scaled(rig.coordinates[one]!, values[one]!)),
-          ...following.map((one) => scaled(own[one]!, posed.values[one]!)),
-        );
-      });
+      const poses: readonly Float64Array[] = Array.from(
+        { length: count + 1 },
+        (_, pose) => {
+          const { values, posed } = pictureAt(pose);
+          return Float64Array.of(
+            ...leading.map((one) => scaled(rig.coordinates[one]!, values[one]!)),
+            ...following.map((one) => scaled(own[one]!, posed.values[one]!)),
+          );
+        },
+      );
       return AutoMovieGeometryMotionKeys.select(poses, (pose) => skin.solve(pictureAt(pose).posed), miss, 1)
         .map(({ pose, value }) => {
           const { second, posed } = pictureAt(pose);
@@ -140,8 +163,13 @@ export function chooseSkinKeys(
       pictureAt: (pose) => {
         const known: IPicture | undefined = pictures.get(pose);
         if (known !== undefined) return known;
-        const second: number = pose === count ? end : start + (pose * (end - start)) / count;
-        const values: Float64Array = valuesAt(second, pose === count && end > start ? "left" : "right");
+        const second: number = pose === count
+          ? end
+          : start + (pose * (end - start)) / count;
+        const values: Float64Array = valuesAt(
+          second,
+          pose === count && end > start ? "left" : "right",
+        );
         const picture: IPicture = { second, values, posed: drawn.pose(values) };
         pictures.set(pose, picture);
         return picture;

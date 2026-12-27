@@ -147,10 +147,15 @@ export function listStatements(
       empty([...segments, "members"], "A member", "The cycle repeats nothing.");
     const phases: readonly boolean[] = node.members.map(
       ({ phase }, member: number): boolean =>
-        Reading.checkNumber(report, [...segments, "members", member, "phase"], phase, {
-          least: 0,
-          below: 1,
-        }),
+        Reading.checkNumber(
+          report,
+          [...segments, "members", member, "phase"],
+          phase,
+          {
+            least: 0,
+            below: 1,
+          },
+        ),
     );
     if (
       node.until.type === "passes" &&
@@ -179,7 +184,11 @@ export function listStatements(
     const remaining = MAX_CYCLE_PASSES - expansion.passes;
     // Refuse a product of fixed counts before allocating even the outer moments.
     // Only the passes actually opened are charged, including later decisions.
-    if (passes > remaining || (passes > 1 && passes * perPass(node) > remaining)) {
+    if (
+      passes > remaining ||
+      (passes > 1 &&
+      passes * perPass(node) > remaining)
+    ) {
       Reading.addFinding(report, {
         kind: "range",
         segments: [...segments, "until"],
@@ -191,7 +200,10 @@ export function listStatements(
       return;
     }
     expansion.passes += passes;
-    const phase: number = node.members.reduce((latest, member) => Math.max(latest, member.phase), 0);
+    const phase: number = node.members.reduce(
+      (latest, member) => Math.max(latest, member.phase),
+      0,
+    );
     const begins: readonly number[] = Array.from(
       { length: phase > 0 && passes > 0 ? passes + 1 : passes },
       (_, before: number): number =>
@@ -268,7 +280,11 @@ export function listStatements(
     });
   }
 
-  function empty(segments: Reading.ReadingPath, what: string, reason: string): void {
+  function empty(
+    segments: Reading.ReadingPath,
+    what: string,
+    reason: string,
+  ): void {
     Reading.addFinding(report, {
       kind: "missing",
       segments,

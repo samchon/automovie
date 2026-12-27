@@ -39,7 +39,9 @@ function isShared(view: ArrayBufferView): boolean {
 }
 
 function share(array: ITypedArray): ITypedArray {
-  const shared: ITypedArray = new array.constructor(new SharedArrayBuffer(array.byteLength));
+  const shared: ITypedArray = new array.constructor(
+    new SharedArrayBuffer(array.byteLength),
+  );
   shared.set(array);
   return shared;
 }

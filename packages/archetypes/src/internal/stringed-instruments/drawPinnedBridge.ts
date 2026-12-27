@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { piecedForm } from "../detail-forms/piecedForm";
@@ -6,10 +9,29 @@ import { plateForm } from "../detail-forms/plateForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
 /** A bridge seen from above, its length along the first axis, with a belly behind the pins. */
-const PLATE: IDetailForm.Dress = plateForm("y", [
-  [1, -0.55], [1, 0.75], [0.96, 0.9], [0.5, 0.95], [0.4, 1], [-0.4, 1], [-0.5, 0.95], [-0.96, 0.9], [-1, 0.75],
-  [-1, -0.55], [-0.96, -0.7], [-0.5, -0.76], [-0.3, -1], [0.3, -1], [0.5, -0.76], [0.96, -0.7],
-], [], { inset: 0.05, run: 0.3 });
+const PLATE: IDetailForm.Dress = plateForm(
+  "y",
+  [
+    [1, -0.55],
+    [1, 0.75],
+    [0.96, 0.9],
+    [0.5, 0.95],
+    [0.4, 1],
+    [-0.4, 1],
+    [-0.5, 0.95],
+    [-0.96, 0.9],
+    [-1, 0.75],
+    [-1, -0.55],
+    [-0.96, -0.7],
+    [-0.5, -0.76],
+    [-0.3, -1],
+    [0.3, -1],
+    [0.5, -0.76],
+    [0.96, -0.7],
+  ],
+  [],
+  { inset: 0.05, run: 0.3 },
+);
 
 /** A low plate and the higher middle under the strings. */
 const BRIDGE: IDetailForm.Dress = piecedForm(
@@ -19,7 +41,15 @@ const BRIDGE: IDetailForm.Dress = piecedForm(
 
 /** A pin that holds the end of a string in the middle of the bridge. */
 const PIN: IDetailForm.Dress = piecedForm({
-  dress: turnedForm([[0.5, 0], [0.62, 0.4], [1, 0.45], [1, 0.62], [0.8, 0.88], [0.4, 1], [0, 1]]),
+  dress: turnedForm([
+    [0.5, 0],
+    [0.62, 0.4],
+    [1, 0.45],
+    [1, 0.62],
+    [0.8, 0.88],
+    [0.4, 1],
+    [0, 1],
+  ]),
   size: [0.16, 0.7, [0, 0.16]],
   at: [-0.15, 0.42, 0],
 });

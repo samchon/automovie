@@ -5,15 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { MOVING_WALKWAY_BANDS } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_BANDS";
 import { MOVING_WALKWAY_BUILD } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_BUILD";
 import { MOVING_WALKWAY_COLORS } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_COLORS";
 import { MOVING_WALKWAY_SIDES } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_SIDES";
 import { MOVING_WALKWAY_UNITS } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createMovingWalkwayArchetype } from "../../../internal/passenger-conveyance/createMovingWalkwayArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeEscalator } from "./AutoMovieArchetypeEscalator";
 
 /** Declares a level moving walkway between two landings. */
@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeMovingWalkway {
     AutoMovieArchetypeMovingWalkway.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createMovingWalkwayArchetype(own, seed), detail, FIXTURE_DETAILS.conveyance);
+    return dressModel(
+      createMovingWalkwayArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.conveyance,
+    );
   }
 
   /**
@@ -125,7 +129,10 @@ export namespace AutoMovieArchetypeMovingWalkway {
     MOVING_WALKWAY_COLORS;
 
   /** The dimensions the author states; a seed draws the rest from their bands. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     /** Source of the builder call. */
     location?: IAutoMovieCompilerLocation;
 

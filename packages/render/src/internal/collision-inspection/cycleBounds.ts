@@ -14,7 +14,9 @@ export function cycleBounds(
   topology: ICollisionTopology,
   take: IAutoMovieRenderFormationClipTake,
 ): THREE.Box3 | null {
-  const visit: ReturnType<typeof readCycleInfluences> = readCycleInfluences(geometry);
+  const visit: ReturnType<typeof readCycleInfluences> = readCycleInfluences(
+    geometry,
+  );
   let result: THREE.Box3 | null = null;
   if (visit !== null) {
     const rest: Map<number, THREE.Box3> = new Map();

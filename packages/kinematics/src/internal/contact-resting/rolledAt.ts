@@ -39,15 +39,21 @@ export function rolledAt(
       statement.type !== "relation" || statement.meet !== "surfaces" ||
       (statement.hold?.x?.type === "open" && statement.hold.z?.type === "open")
     ) continue;
-    const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
+    const { start, end }: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      seconds,
+      number,
+    );
     if (!(start < second && second <= end)) continue;
-    const there: IAutoMovieRigidTransform | null = AutoMovieKinematicsSurfaceRolling.place({
-      staging: passes.prepareSurfaces(staging),
-      pieces,
-      statement: number,
-      second,
-      side: second >= end ? "left" : side,
-    });
+    const there: IAutoMovieRigidTransform | null = AutoMovieKinematicsSurfaceRolling.place(
+      {
+        staging: passes.prepareSurfaces(staging),
+        pieces,
+        statement: number,
+        second,
+        side: second >= end ? "left" : side,
+      },
+    );
     if (there) found.push({
       statement: number,
       at: there,

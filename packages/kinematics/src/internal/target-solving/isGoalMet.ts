@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+} from "@automovie/interface";
 
 import { prepareLack } from "../contact-resting/prepareLack";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -27,5 +30,10 @@ export function isGoalMet(
   const lack = prepareLack(timed, pieces, index)(pose, second, "left");
   if (!lack.success) return false;
   const { m, deg } = lack.value;
-  return (m !== null || deg !== null) && (m?.left ?? 0) <= distance && (deg?.left ?? 0) <= angle;
+  return (m !== null ||
+    deg !== null) &&
+    (m?.left ??
+    0) <= distance &&
+    (deg?.left ??
+    0) <= angle;
 }

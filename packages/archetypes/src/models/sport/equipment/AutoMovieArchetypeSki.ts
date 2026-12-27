@@ -5,16 +5,16 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SKI_BANDS } from "../../../internal/sport-implements/SKI_BANDS";
 import { SKI_LENGTHS } from "../../../internal/sport-implements/SKI_LENGTHS";
 import { SKI_REFERENCE } from "../../../internal/sport-implements/SKI_REFERENCE";
 import { SKI_UNITS } from "../../../internal/sport-implements/SKI_UNITS";
-import { createSkiArchetype } from "../../../internal/sport-implements/createSkiArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createSkiArchetype } from "../../../internal/sport-implements/createSkiArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** One alpine ski with its binding, for downhill skiing. */
 export namespace AutoMovieArchetypeSki {
@@ -158,7 +158,9 @@ export namespace AutoMovieArchetypeSki {
    * states its `length`; a listed size brings its own.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

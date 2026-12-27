@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { STORAGE_FORMS } from "../../internal/storage-mechanisms/STORAGE_FORMS";
+import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
 import { STORAGE_REFERENCE } from "../../internal/storage-mechanisms/STORAGE_REFERENCE";
 import { STORAGE_UNITS } from "../../internal/storage-mechanisms/STORAGE_UNITS";
 import { createStorageArchetype } from "../../internal/storage-mechanisms/createStorageArchetype";
@@ -224,6 +224,17 @@ export namespace AutoMovieArchetypeStorage {
    */
   export type Shelves = number | "hat";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `case`: the sides, back, bottom, roof, shelves, base board and legs.
+   * - `front`: the doors, or the drawers' fronts.
+   * - `lining`: the drawers' boxes.
+   * - `slides`: the members the drawers run on.
+   * - `pulls`: every pull with its feet.
+   */
+  export type Colored = "case" | "front" | "lining" | "slides" | "pulls";
+
   interface ICaseForm {
     /** What it is called, which is the model's name. */
     name: string;
@@ -240,17 +251,6 @@ export namespace AutoMovieArchetypeStorage {
     /** The color of each part. */
     colors: Readonly<Record<Colored, string>>;
   }
-
-  /**
-   * The parts that have a color of their own:
-   *
-   * - `case`: the sides, back, bottom, roof, shelves, base board and legs.
-   * - `front`: the doors, or the drawers' fronts.
-   * - `lining`: the drawers' boxes.
-   * - `slides`: the members the drawers run on.
-   * - `pulls`: every pull with its feet.
-   */
-  export type Colored = "case" | "front" | "lining" | "slides" | "pulls";
 
   /** The named kinds that `create` accepts. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
@@ -396,7 +396,9 @@ export namespace AutoMovieArchetypeStorage {
    * its parts need is stated, or taken from {@link REFERENCE} by its author.
    */
   export interface IFormedParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

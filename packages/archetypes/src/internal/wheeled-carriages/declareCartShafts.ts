@@ -13,24 +13,6 @@ import { CART_SIDES } from "./CART_SIDES";
 import type { ICartGear } from "./ICartGear";
 import { placeCart } from "./placeCart";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-
-/** Where a pair of level shafts runs, metres. */
-interface IShafts {
-  /** Each shaft's middle from the centre plane. */
-  half: ICartGear.Measure;
-
-  /** The shafts' middles above the ground. */
-  height: ICartGear.Measure;
-
-  /** Their rear and front ends ahead of the axle. */
-  from: ICartGear.Measure;
-  to: ICartGear.Measure;
-
-  /** The body's part from whose front corners a strut runs to each. */
-  floor: string;
-}
-
 /** Two shafts ahead of a two-wheeler, each on a strut from a corner of its body. */
 export function declareCartShafts(
   shafts: IShafts,
@@ -43,7 +25,9 @@ export function declareCartShafts(
   };
   return declareBars<Dimension>(
     CART_SIDES.flatMap(
-      ({ side, sign }): IAutoMovieModelDeclaration.IBind<IBarRow, Dimension>[] => [
+      (
+        { side, sign },
+      ): IAutoMovieModelDeclaration.IBind<IBarRow, Dimension>[] => [
         {
           id: `shaft-${side}`,
           from: placeCart(scaled(sign, half), height, from),
@@ -63,4 +47,22 @@ export function declareCartShafts(
       ],
     ),
   );
+}
+
+type Dimension = AutoMovieArchetypeCart.Dimension;
+
+/** Where a pair of level shafts runs, metres. */
+interface IShafts {
+  /** Each shaft's middle from the centre plane. */
+  half: ICartGear.Measure;
+
+  /** The shafts' middles above the ground. */
+  height: ICartGear.Measure;
+
+  /** Their rear and front ends ahead of the axle. */
+  from: ICartGear.Measure;
+  to: ICartGear.Measure;
+
+  /** The body's part from whose front corners a strut runs to each. */
+  floor: string;
 }

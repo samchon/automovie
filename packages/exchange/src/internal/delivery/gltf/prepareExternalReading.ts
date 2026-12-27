@@ -1,8 +1,6 @@
 import type { IExternalAsset } from "./IExternalAsset";
 import { readExternalAsset } from "./readExternalAsset";
 
-type Bytes = Uint8Array<ArrayBuffer> | null;
-
 /**
  * Keep one reading of a primary asset for this admission. A relative URI
  * can start resolving after another model supplies a missing companion.
@@ -15,7 +13,9 @@ export function prepareExternalReading(
   let asset: IExternalAsset | string | undefined;
   return (base): IExternalAsset | string => {
     function resolve(uri: string): Bytes {
-      return (base ? resources.get(base + uri) : undefined) ?? resources.get(uri) ?? null;
+      return (base ? resources.get(base + uri) : undefined) ??
+        resources.get(uri) ??
+        null;
     }
     if (asset !== undefined) {
       let current: boolean = true;
@@ -34,3 +34,5 @@ export function prepareExternalReading(
     return asset;
   };
 }
+
+type Bytes = Uint8Array<ArrayBuffer> | null;

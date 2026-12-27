@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ FIELD_HOCKEY_STICK_REFERENCE } from "../../../internal/sport-implements/FIELD_HOCKEY_STICK_REFERENCE";
 import { FIELD_HOCKEY_STICK_UNITS } from "../../../internal/sport-implements/FIELD_HOCKEY_STICK_UNITS";
-import { createFieldHockeyStickArchetype } from "../../../internal/sport-implements/createFieldHockeyStickArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createFieldHockeyStickArchetype } from "../../../internal/sport-implements/createFieldHockeyStickArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a field hockey stick. */
 export namespace AutoMovieArchetypeFieldHockeyStick {
@@ -37,7 +37,11 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
     AutoMovieArchetypeFieldHockeyStick.Dimension
   > {
     const { detail, ...stick } = params;
-    return dressModel(createFieldHockeyStickArchetype(stick, seed), detail, SPORT_DRESSES.fieldHockeyStick);
+    return dressModel(
+      createFieldHockeyStickArchetype(stick, seed),
+      detail,
+      SPORT_DRESSES.fieldHockeyStick,
+    );
   }
   /**
    * The sizes, metres unless stated:
@@ -100,7 +104,9 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
    * half of its breadth, where the author states neither.
    */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "across" | "gauge">, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Exclude<Dimension, "across" | "gauge">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

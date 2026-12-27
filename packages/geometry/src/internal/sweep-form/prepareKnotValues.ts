@@ -7,7 +7,8 @@ export function prepareKnotValues(
   values: readonly number[],
   smooth: boolean,
 ): (at: number) => number {
-  if (smooth) return interpolateMonotone({ knots: [...knots], values: [...values] });
+  if (smooth)
+    return interpolateMonotone({ knots: [...knots], values: [...values] });
   return (at: number): number => {
     const [k, share] = readKnotShare(knots, at);
     const own: number = values[k]!;

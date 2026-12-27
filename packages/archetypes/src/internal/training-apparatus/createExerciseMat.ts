@@ -9,8 +9,6 @@ import { EXERCISE_MAT_SIZES } from "./EXERCISE_MAT_SIZES";
 import { EXERCISE_MAT_UNITS } from "./EXERCISE_MAT_UNITS";
 import { declareExerciseMat } from "./declareExerciseMat";
 
-type Dimension = AutoMovieArchetypeExerciseMat.Dimension;
-
 /** Declare a mat of the author's own sizes, or a yoga or gym mat that was read. */
 export function createExerciseMat(
   params: AutoMovieArchetypeExerciseMat.IParams,
@@ -47,3 +45,5 @@ export function createExerciseMat(
     choices: kind === undefined ? {} : { size: { value: params.size, options } },
   }, params);
 }
+
+type Dimension = AutoMovieArchetypeExerciseMat.Dimension;

@@ -40,12 +40,37 @@ const KINDS: Readonly<Record<Kind, Readonly<IKind>>> = {
     fixes: ["width", "depth", "closedHeight", "mass"],
     models: LAPTOP_MODELS,
     limits: {
-      lidThickness: { required: true, minimum: 0, maximum: "closedHeight", open: "both", unit: "m", source: "The deck and display both have positive thickness." },
-      lidMass: { required: true, minimum: 0, maximum: "mass", open: "both", unit: "kg", source: "Display assembly within the weighed laptop." },
-      opening: { required: true, minimum: 0, maximum: 180, open: "minimum", unit: "degrees", source: "Opening from closed to flat." },
+      lidThickness: {
+        required: true,
+        minimum: 0,
+        maximum: "closedHeight",
+        open: "both",
+        unit: "m",
+        source: "The deck and display both have positive thickness.",
+      },
+      lidMass: {
+        required: true,
+        minimum: 0,
+        maximum: "mass",
+        open: "both",
+        unit: "kg",
+        source: "Display assembly within the weighed laptop.",
+      },
+      opening: {
+        required: true,
+        minimum: 0,
+        maximum: 180,
+        open: "minimum",
+        unit: "degrees",
+        source: "Opening from closed to flat.",
+      },
     },
     laws: {
-      height: { operator: "-", left: { dimension: "closedHeight" }, right: { dimension: "lidThickness" } },
+      height: {
+        operator: "-",
+        left: { dimension: "closedHeight" },
+        right: { dimension: "lidThickness" },
+      },
     },
   },
 };
@@ -81,8 +106,16 @@ export function drawKeyboardHardware(
     },
     laws,
     constraints: [
-      { terms: { depth: 1, margin: -1 }, minimum: field.depth, reason: "All key rows fit behind the typing edge." },
-      { terms: { width: 1, margin: -2 }, minimum: field.width, reason: "All key blocks fit between the side margins." },
+      {
+        terms: { depth: 1, margin: -1 },
+        minimum: field.depth,
+        reason: "All key rows fit behind the typing edge.",
+      },
+      {
+        terms: { width: 1, margin: -2 },
+        minimum: field.width,
+        reason: "All key blocks fit between the side margins.",
+      },
     ],
     choices: {
       sizes: specimenChoice<Dimension>(

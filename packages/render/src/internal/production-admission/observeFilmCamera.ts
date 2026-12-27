@@ -37,7 +37,9 @@ export function observeFilmCamera(
     nearSurface?.maxCoverage,
     nearSurface && "distance" in nearSurface ? nearSurface.distance : undefined,
     nearSurface && "subjectDistanceRatio" in nearSurface ? nearSurface.subjectDistanceRatio : undefined,
-    ...props.targets.flatMap(({ path, target, maxOcclusionRatio, minScreenHeight, minScreenMargin, targetBounds }) => [
+    ...props.targets.flatMap((
+      { path, target, maxOcclusionRatio, minScreenHeight, minScreenMargin, targetBounds },
+    ) => [
       path, target, maxOcclusionRatio, minScreenHeight, minScreenMargin,
       targetBounds?.min.x, targetBounds?.min.y, targetBounds?.min.z,
       targetBounds?.max.x, targetBounds?.max.y, targetBounds?.max.z,

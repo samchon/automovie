@@ -76,7 +76,10 @@ export function declareQuadrupedYoke(
       },
     ],
     fits: [
-      { parts: ["yoke-beam", "yoke-bearing", "yoke-bearing-link"], depth: radius },
+      {
+        parts: ["yoke-beam", "yoke-bearing", "yoke-bearing-link"],
+        depth: radius,
+      },
       ...(hitch.fits ?? []),
     ],
     sites: hitch.sites,

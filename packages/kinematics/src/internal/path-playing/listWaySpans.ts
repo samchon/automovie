@@ -39,12 +39,17 @@ export function listWaySpans(
       const low: number = turns[turn - 1]!;
       const high: number = turns[turn]!;
       const first: number = last;
-      last = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, high);
+      last =
+        AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, high);
       // At a turn on a knot, follow the departing side. A maximum touches
       // the left piece twice, whereas a stationary crossing changes sides.
       const reverse: boolean = last < first;
       let { piece }: ReturnType<typeof AutoMovieGeometryCubicPieceOperations.locateCurvePiece> =
-        AutoMovieGeometryCubicPieceOperations.locateCurvePiece(way.times, first, reverse ? "left" : "right");
+        AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+          way.times,
+          first,
+          reverse ? "left" : "right",
+        );
       for (;;) {
         const index: number = reverse ? piece : piece + 1;
         if (index === 0 || index === way.times.length - 1) break;
@@ -100,18 +105,28 @@ function passZero(
   tolerance: number,
 ): number {
   if (third === 0) {
-    const size: number = Math.sqrt(Math.max(0, first * first - 4 * second * value));
+    const size: number = Math.sqrt(
+      Math.max(0, first * first - 4 * second * value),
+    );
     const rate: number = reverse ? -size : size;
     const at: number = first * rate >= 0 && first + rate !== 0
       ? (-2 * value) / (first + rate)
       : (rate - first) / (2 * second);
     return Math.min(high, Math.max(low, at));
   }
-  const read = (u: number): number => ((third * u + second) * u + first) * u + value;
+  const read = (u: number): number => ((third * u +
+    second) * u +
+    first) * u +
+    value;
   // An end whose value was lost in rounding is itself the place.
   if (reverse ? read(low) <= 0 : read(low) >= 0) return low;
   if (reverse ? read(high) >= 0 : read(high) <= 0) return high;
-  const found = AutoMovieGeometryMath.bracketedRootSearch(read, low, high, tolerance);
+  const found = AutoMovieGeometryMath.bracketedRootSearch(
+    read,
+    low,
+    high,
+    tolerance,
+  );
   return found.success ? found.value : found.value.at;
 }
 
@@ -133,7 +148,9 @@ function crossLine(
   const rate: number = coefficients[4 * pace + 1]!;
   const direction: number = rate < 0 ? -1 : 1;
   let { piece } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
-    knots, origin, rate < 0 ? "left" : "right",
+    knots,
+    origin,
+    rate < 0 ? "left" : "right",
   );
   let from: number = start;
   if (rate !== 0) {

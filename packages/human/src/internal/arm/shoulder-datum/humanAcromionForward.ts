@@ -1,5 +1,12 @@
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+/** Level distance from the ankles' midpoint forward to the shoulder points, in the unit of the measures. */
+export function humanAcromionForward(
+  { cervicaleForward, biacromialBreadth }: Pick<IAutoMovieHumanBodyMeasures, "cervicaleForward" | "biacromialBreadth">,
+): number {
+  return cervicaleForward + SHARE * biacromialBreadth;
+}
+
 /**
  * The acromion lies this share of the breadth between the acromia before cervicale.
  *
@@ -10,10 +17,3 @@ import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
  * @reference Young et al. (1983), FAA-AM-83-16; McConville et al. (1980), AFAMRL-TR-80-119.
  */
 const SHARE: number = 0.088;
-
-/** Level distance from the ankles' midpoint forward to the shoulder points, in the unit of the measures. */
-export function humanAcromionForward(
-  { cervicaleForward, biacromialBreadth }: Pick<IAutoMovieHumanBodyMeasures, "cervicaleForward" | "biacromialBreadth">,
-): number {
-  return cervicaleForward + SHARE * biacromialBreadth;
-}

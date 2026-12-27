@@ -1,7 +1,6 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
-
 /** Number the names of an admitted rig again, for whoever reads names in it. */
 export function layoutRig(resolved: IAutoMovieResolvedRig): Reading.IRigLayout {
   const { rig, links, coordinates } = resolved;

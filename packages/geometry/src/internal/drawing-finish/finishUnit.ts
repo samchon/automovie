@@ -12,7 +12,11 @@ export function finishUnit(
     case "shortest":
       return Math.min(half.x, half.y, half.z);
     case "wall":
-      return (wall ?? (shape && roundWall(shape)?.thickness) ?? Math.min(half.x, half.z)) / 2;
+      return (wall ??
+        (shape &&
+        roundWall(shape)?.thickness) ??
+        Math.min(half.x, half.z)) /
+        2;
     case "x":
     case "y":
     case "z":

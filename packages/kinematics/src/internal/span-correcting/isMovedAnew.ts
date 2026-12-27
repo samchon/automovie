@@ -15,20 +15,39 @@ export function isMovedAnew(
   pose: IAutoMovieResolvedPose,
   body: number,
 ): boolean {
-  const [known, now] = [target, pose].map((of) => speedsOf(of.bodies.find((one) => one.body === body))) as [
+  const [known, now] = [target, pose].map((of) =>
+    speedsOf(of.bodies.find((one) => one.body === body)),
+  ) as [
     readonly number[], readonly number[],
   ];
   const { rig } = bodies[body]!;
   return now.some((speed, index) => {
-    const allowed: number = index < 3 ? tolerance.distance : index < 6 ? tolerance.angle
-      : AutoMovieKinematicsCoordinateTolerance.allowance({ rig, coordinate: index - 6, tolerance });
+    const allowed: number = index < 3
+      ? tolerance.distance
+      : index < 6
+        ? tolerance.angle
+        : AutoMovieKinematicsCoordinateTolerance.allowance({
+            rig,
+            coordinate: index - 6,
+            tolerance,
+          });
     return Math.abs(speed - (known[index] ?? 0)) > SETTLED * allowed;
   });
 }
 
 /** All speeds of a body in one list, which is empty where they are not known. */
-function speedsOf(body: IAutoMovieResolvedPose.IBody | undefined): readonly number[] {
+function speedsOf(
+  body: IAutoMovieResolvedPose.IBody | undefined,
+): readonly number[] {
   if (!body?.velocity || body.rates === null) return [];
   const { linear, angular } = body.velocity;
-  return [linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, ...body.rates];
+  return [
+    linear.x,
+    linear.y,
+    linear.z,
+    angular.x,
+    angular.y,
+    angular.z,
+    ...body.rates,
+  ];
 }

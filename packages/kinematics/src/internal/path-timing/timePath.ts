@@ -42,7 +42,9 @@ export function timePath(
       told.push(error);
   };
   const keyed: boolean = given.pace.type === "keyed" || marks.length > 0;
-  const pace: AutoMovieKinematicsPathTiming.IProps["pace"] = keyed ? { type: "keyed" } : given.pace;
+  const pace: AutoMovieKinematicsPathTiming.IProps["pace"] = keyed
+    ? { type: "keyed" }
+    : given.pace;
   const along: readonly AutoMovieKinematicsPathTiming.ITrack[] = given.along.map(
     (
       track: AutoMovieKinematicsPathTiming.ITrack,
@@ -205,12 +207,18 @@ export function timePath(
   // A stretch with one admissible time and no intervening marks or rests has
   // no time to divide. Drawing it at a recovered limit instead can leave a
   // separate interval between the way and its stated end.
-  const fixed: boolean = duration !== null && !keyed && runs.length === 1 && waits === 0 && least === most;
+  const fixed: boolean = duration !== null &&
+    !keyed &&
+    runs.length === 1 &&
+    waits === 0 &&
+    least === most;
   const divide = (): ReturnType<typeof shortenRuns> => {
     if (fixed) return { parts: [asked], kept: 1 };
     if (short) return shortenRuns(runs, lengths, waits, asked);
     const parts: number[] = duration === null || fastest
-      ? runs.map((run: ITimingRun): number => duration === null ? run.free : run.least)
+      ? runs.map((run: ITimingRun): number =>
+          duration === null ? run.free : run.least,
+        )
       : shareDuration(
           runs,
           lengths,

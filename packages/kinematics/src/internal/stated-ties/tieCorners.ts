@@ -1,5 +1,8 @@
 import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { prepareStatementPose } from "../least-work/prepareStatementPose";
@@ -45,14 +48,24 @@ export function tieCorners(
   const tables: readonly ILed[] = tablesOf(law);
   if (tables.length === 0) return [];
 
-  const poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(props, number);
+  const poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(
+    props,
+    number,
+  );
   const findings: StagedFinding[] = [];
   const readAt = (second: number): IInstant | null => {
     const side = second === end ? "left" : "right";
     const stood = poseAt(second, side);
     if (typeof stood === "string") return null;
     const { ground, ask } = groundTieAt(prepared, {
-      staging, second, side, seconds, kept: stood.kept, tracks, tied: null, reading: { around: null },
+      staging,
+      second,
+      side,
+      seconds,
+      kept: stood.kept,
+      tracks,
+      tied: null,
+      reading: { around: null },
     });
     const scene = ask && sweepScene(ground, stood.pose, []);
     const read = ask && scene && readMembers(scene, ask, number, findings);
@@ -61,28 +74,50 @@ export function tieCorners(
 
   const allowed: number = tieTolerance(tie, law);
   const found: Set<number> = new Set();
-  const instants: readonly (IInstant | null)[] = [start, worst, end].map(readAt);
+  const instants: readonly (IInstant | null)[] = [start, worst, end].map(
+    readAt,
+  );
   for (let index: number = 1; index < instants.length; ++index) {
     const [first, last] = [instants[index - 1]!, instants[index]!];
     if (first === null || last === null) continue;
     for (const { leader, ...rows } of tables)
-      for (const level of levelsBetween(rows, first.values[leader]!, last.values[leader]!)) {
+      for (
+        const level of
+        levelsBetween(rows, first.values[leader]!, last.values[leader]!)
+      ) {
         const passed = pass(first, last, leader, level);
         if (passed === null) continue;
         const { second, values, rate } = passed;
         // One at an end of the time is judged there.
-        if (Math.min(second - start, end - second) <= staging.staging.tolerance.time) continue;
-        const slope = Room.slackOf(tie.rig, law, values).slopes.find((one) => one.leader === leader);
-        const jump: number = slope === undefined ? 0 : Math.abs((slope.growing - slope.falling) * rate) / allowed;
-        if (!straysAcross({ rate: jump, acceleration: 0 }, end - start, (second - start) / (end - start))) continue;
-        for (const one of [second - 2 / jump, second + 2 / jump]) if (start < one && one < end) found.add(one);
+        if (
+          Math.min(second - start, end - second) <=
+          staging.staging.tolerance.time
+        )
+          continue;
+        const slope = Room.slackOf(tie.rig, law, values).slopes.find(
+          (one) => one.leader === leader,
+        );
+        const jump: number = slope === undefined
+          ? 0
+          : Math.abs((slope.growing - slope.falling) * rate) / allowed;
+        if (
+          !straysAcross({ rate: jump, acceleration: 0 }, end - start, (second - start) / (end - start))
+        )
+          continue;
+        for (const one of [second - 2 / jump, second + 2 / jump])
+          if (
+          start < one &&
+          one < end
+        )
+          found.add(one);
       }
   }
   // What stands at a row at an end of the time may have the rate of the other side of it there.
   const { time } = staging.staging.tolerance;
   if (end - start > time)
     for (const [second, into] of [[start, 1], [end, -1]] as const) {
-      const own: IInstant | null = instants.find((one) => one?.second === second) ?? null;
+      const own: IInstant | null = instants.find((one) => one?.second === second) ??
+        null;
       const beside: IInstant | null = own && readAt(second + into * time);
       if (own === null || beside === null) continue;
       const isAtRow: boolean = tables.some(({ leader, ...rows }) => {
@@ -91,14 +126,26 @@ export function tieCorners(
         return levelsBetween(rows, value - way, value + way).size > 0;
       });
       if (!isAtRow) continue;
-      const slack = ({ values }: IInstant): number => Room.slackOf(tie.rig, law, values).value;
-      const jump: number = Math.abs(slack(beside) - slack(own)) / time / allowed;
-      if (straysAcross({ rate: jump, acceleration: 0 }, end - start, 0)) found.add(second + (into * 27) / (8 * jump));
+      const slack = ({ values }: IInstant): number => Room.slackOf(
+        tie.rig,
+        law,
+        values,
+      ).value;
+      const jump: number = Math.abs(slack(beside) - slack(own)) /
+        time /
+        allowed;
+      if (straysAcross({ rate: jump, acceleration: 0 }, end - start, 0))
+        found.add(second + (into * 27) / (8 * jump));
     }
   return [...found].sort((a, b) => a - b);
 
   /** Where a leader passes a value between two instants, with all values there and its rate. */
-  function pass(from: IInstant, to: IInstant, leader: number, level: number): (IInstant & { readonly rate: number }) | null {
+  function pass(
+    from: IInstant,
+    to: IInstant,
+    leader: number,
+    level: number,
+  ): (IInstant & { readonly rate: number }) | null {
     const rises: boolean = to.values[leader]! > from.values[leader]!;
     let [low, high]: [IInstant, IInstant] = [from, to];
     while (high.second - low.second > staging.staging.tolerance.time) {
@@ -111,15 +158,24 @@ export function tieCorners(
     const way: number = high.values[leader]! - low.values[leader]!;
     if (way === 0) return null;
     const share: number = (level - low.values[leader]!) / way;
-    const values: Float64Array = low.values.map((value, index) => value + share * (high.values[index]! - value));
+    const values: Float64Array = low.values.map(
+      (value, index) => value + share * (high.values[index]! - value),
+    );
     values[leader] = level;
     return { second: low.second + share * time, values, rate: way / time };
   }
 }
 
 /** The values of the rows to which the leader comes on its way from one value to another one, each round of them. */
-function levelsBetween({ rows, repeats }: IAutoMovieResolvedRig.IRows, from: number, to: number): ReadonlySet<number> {
-  const [least, most]: readonly [number, number] = [Math.min(from, to), Math.max(from, to)];
+function levelsBetween(
+  { rows, repeats }: IAutoMovieResolvedRig.IRows,
+  from: number,
+  to: number,
+): ReadonlySet<number> {
+  const [least, most]: readonly [number, number] = [
+    Math.min(from, to),
+    Math.max(from, to),
+  ];
   const round: number = repeats ? rows[rows.length - 2]! - rows[0]! : 0;
   const levels: Set<number> = new Set();
   for (let row: number = 0; row < rows.length; row += 2) {
@@ -136,9 +192,14 @@ function levelsBetween({ rows, repeats }: IAutoMovieResolvedRig.IRows, from: num
 }
 
 /** The tables of a law with the member that leads each of them. */
-function tablesOf(law: IAutoMovieResolvedRig.ISum | IAutoMovieResolvedRig.ITable): readonly ILed[] {
-  if (law.type === "table") return [{ leader: law.leader, rows: law.rows, repeats: law.repeats === true }];
-  return (law.tables ?? []).flatMap((table, slot) => (table === null ? [] : [{ leader: law.coordinates[slot]!, ...table }]));
+function tablesOf(
+  law: IAutoMovieResolvedRig.ISum | IAutoMovieResolvedRig.ITable,
+): readonly ILed[] {
+  if (law.type === "table")
+    return [{ leader: law.leader, rows: law.rows, repeats: law.repeats === true }];
+  return (law.tables ?? []).flatMap((table, slot) => (table === null
+    ? []
+    : [{ leader: law.coordinates[slot]!, ...table }]));
 }
 
 /** A table with the number of the member that leads it. */

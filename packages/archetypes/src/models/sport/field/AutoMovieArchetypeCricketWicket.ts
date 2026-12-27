@@ -5,13 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ CRICKET_WICKET_REFERENCE } from "../../../internal/sport-implements/CRICKET_WICKET_REFERENCE";
 import { CRICKET_WICKET_SIZES } from "../../../internal/sport-implements/CRICKET_WICKET_SIZES";
 import { CRICKET_WICKET_UNITS } from "../../../internal/sport-implements/CRICKET_WICKET_UNITS";
-import { createCricketWicketArchetype } from "../../../internal/sport-implements/createCricketWicketArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createCricketWicketArchetype } from "../../../internal/sport-implements/createCricketWicketArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A cricket wicket: three stumps with two bails on them. */
 export namespace AutoMovieArchetypeCricketWicket {
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeCricketWicket {
     AutoMovieArchetypeCricketWicket.Dimension
   > {
     const { detail, ...wicket } = params;
-    return dressModel(createCricketWicketArchetype(wicket, seed), detail, SPORT_DRESSES.cricketWicket);
+    return dressModel(
+      createCricketWicketArchetype(wicket, seed),
+      detail,
+      SPORT_DRESSES.cricketWicket,
+    );
   }
 
   /**
@@ -129,7 +133,8 @@ export namespace AutoMovieArchetypeCricketWicket {
 
   /** The parameters: the kind, and any dimension that kind leaves open. */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "grooveFoot" | "grooveTop">, number>>,
+    extends
+      Partial<Record<Exclude<Dimension, "grooveFoot" | "grooveTop">, number>>,
       AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;

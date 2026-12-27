@@ -30,7 +30,11 @@ export namespace AutoMovieArchetypeCandle {
     AutoMovieArchetypeCandle.Affordance,
     AutoMovieArchetypeCandle.Dimension
   > {
-    return dressModel(createCandleArchetype(params, seed), detail, HOME_LIGHT_DRESSES.candle);
+    return dressModel(
+      createCandleArchetype(params, seed),
+      detail,
+      HOME_LIGHT_DRESSES.candle,
+    );
   }
 
   /** Dimensions resolved in the shared practical-light draw. */

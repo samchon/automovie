@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanFoldedLimb } from "./IHumanFoldedLimb";
@@ -27,19 +30,30 @@ export function pressHumanLimb(
   points: Float64Array, { joint, axis, along, inward, normal }: IHumanFoldedLimb, stays: Float64Array,
 ): Float64Array | null {
   const count: number = stays.length;
-  const [depths, stations, sides, heights]: Float64Array[] = [0, 1, 2, 3].map(() => new Float64Array(count));
+  const [depths, stations, sides, heights]: Float64Array[] = [0, 1, 2, 3].map(
+    () => new Float64Array(count),
+  );
   const lean: number = Math.max(LEAN, -V.dot(normal, inward));
   const slope: number = V.dot(along, normal);
   const across: AutoMovieVector3Tuple = V.cross(axis, normal);
   /** Along the plane, from the hinge to where the limbs meet. */
-  const open: AutoMovieVector3Tuple = V.dot(across, V.add(inward, along)) < 0 ? V.scale(across, -1) : across;
+  const open: AutoMovieVector3Tuple = V.dot(across, V.add(inward, along)) < 0
+    ? V.scale(across, -1)
+    : across;
   let [least, most]: [number, number] = [Infinity, -Infinity];
   for (let i: number = 0; i < count; ++i) {
-    const way: AutoMovieVector3Tuple = [points[3 * i]! - joint[0], points[3 * i + 1]! - joint[1], points[3 * i + 2]! - joint[2]];
+    const way: AutoMovieVector3Tuple = [
+      points[3 * i]! - joint[0],
+      points[3 * i + 1]! - joint[1],
+      points[3 * i + 2]! - joint[2],
+    ];
     stations![i] = V.dot(way, along);
     sides![i] = V.dot(way, axis);
     heights![i] = V.dot(way, inward);
-    const depth: number = Math.min(stays[i]! - V.dot(way, normal), FREE * V.dot(way, open));
+    const depth: number = Math.min(
+      stays[i]! - V.dot(way, normal),
+      FREE * V.dot(way, open),
+    );
     if (depth <= 0) continue;
     depths![i] = depth;
     least = Math.min(least, stations![i]!);
@@ -51,28 +65,53 @@ export function pressHumanLimb(
 
   const width: number = (most - least) / SECTIONS;
   const bounds: { low: number; high: number; top: number; depth: number }[] =
-    Array.from({ length: SECTIONS }, () => ({ low: Infinity, high: -Infinity, top: -Infinity, depth: 0 }));
+    Array.from({ length: SECTIONS }, () => ({
+      low: Infinity,
+      high: -Infinity,
+      top: -Infinity,
+      depth: 0,
+    }));
   for (let i: number = 0; i < count; ++i) {
     if (stations![i]! < least || stations![i]! > most) continue;
-    const k: number = Math.min(SECTIONS - 1, Math.floor((stations![i]! - least) / width));
+    const k: number = Math.min(
+      SECTIONS - 1,
+      Math.floor((stations![i]! - least) / width),
+    );
     const own = bounds[k]!;
     own.low = Math.min(own.low, sides![i]!);
     own.high = Math.max(own.high, sides![i]!);
     own.top = Math.max(own.top, heights![i]!);
     // Along the limb it comes out of the plane, so the depth is read at the middle of the section.
-    if (depths![i]! > 0) own.depth = Math.max(own.depth, depths![i]! + (stations![i]! - least - (k + 0.5) * width) * slope);
+    if (depths![i]! > 0)
+      own.depth =
+        Math.max(own.depth, depths![i]! + (stations![i]! - least - (k + 0.5) * width) * slope);
   }
-  const pressed: readonly ISection[] = bounds.flatMap(({ low, high, top, depth }, k): ISection[] => {
-    const radius: number = (high - low) / 2;
-    if (radius <= 0) return [];
-    const flat: number = AutoMovieGeometryMath.acos(Math.max(-1, 1 - depth / lean / radius));
-    return [{ station: least + (k + 0.5) * width, middle: (low + high) / 2, height: top - radius, radius, flat, wider: widen(Math.min(flat, HALF)) }];
-  });
+  const pressed: readonly ISection[] = bounds.flatMap(
+    ({ low, high, top, depth }, k): ISection[] => {
+      const radius: number = (high - low) / 2;
+      if (radius <= 0) return [];
+      const flat: number = AutoMovieGeometryMath.acos(
+        Math.max(-1, 1 - depth / lean / radius),
+      );
+      return [
+        {
+          station: least + (k + 0.5) * width,
+          middle: (low + high) / 2,
+          height: top - radius,
+          radius,
+          flat,
+          wider: widen(Math.min(flat, HALF)),
+        },
+      ];
+    },
+  );
   if (pressed.length === 0) return null;
   // The contact runs out at both ends.
   const [first, last]: [ISection, ISection] = [pressed[0]!, pressed.at(-1)!];
   const sections: readonly ISection[] = [
-    { ...first, station: least - width / 2, flat: 0, wider: 0 }, ...pressed, { ...last, station: most + width / 2, flat: 0, wider: 0 },
+    { ...first, station: least - width / 2, flat: 0, wider: 0 },
+    ...pressed,
+    { ...last, station: most + width / 2, flat: 0, wider: 0 },
   ];
 
   const shifts: Float64Array = new Float64Array(3 * count);
@@ -82,23 +121,42 @@ export function pressHumanLimb(
     const next: number = sections.findIndex((one) => one.station > station);
     let aside: number = 0;
     if (next > 0) {
-      const [a, b]: [ISection, ISection] = [sections[next - 1]!, sections[next]!];
+      const [a, b]: [ISection, ISection] = [
+        sections[next - 1]!,
+        sections[next]!,
+      ];
       const t: number = (station - a.station) / (b.station - a.station);
-      const mix = (key: keyof ISection): number => a[key] + t * (b[key] - a[key]);
-      const [side, radius, flat]: [number, number, number] = [sides![i]! - mix("middle"), mix("radius"), mix("flat")];
-      const turn: number = AutoMovieGeometryMath.atan2(side, heights![i]! - mix("height"));
+      const mix = (key: keyof ISection): number => a[key] +
+        t * (b[key] -
+        a[key]);
+      const [side, radius, flat]: [number, number, number] = [
+        sides![i]! - mix("middle"),
+        mix("radius"),
+        mix("flat"),
+      ];
+      const turn: number = AutoMovieGeometryMath.atan2(
+        side,
+        heights![i]! - mix("height"),
+      );
       aside = mix("wider") * side;
       if (Math.abs(turn) < flat)
-        aside += radius * (turn / flat * AutoMovieGeometryMath.sin(flat) - AutoMovieGeometryMath.sin(turn));
+        aside +=
+          radius * (turn / flat * AutoMovieGeometryMath.sin(flat) -
+          AutoMovieGeometryMath.sin(turn));
     }
-    for (let k: number = 0; k < 3; ++k) shifts[3 * i + k] = depth * normal[k]! + aside * axis[k]!;
+    for (let k: number = 0; k < 3; ++k)
+      shifts[3 * i +
+      k] = depth * normal[k]! + aside * axis[k]!;
   }
   return shifts;
 }
 
 /** Share by which a round section grows broader, so that its girth stays when it is cut flat over this angle to each side. */
 function widen(flat: number): number {
-  const [sine, cosine]: [number, number] = [AutoMovieGeometryMath.sin(flat), AutoMovieGeometryMath.cos(flat)];
+  const [sine, cosine]: [number, number] = [
+    AutoMovieGeometryMath.sin(flat),
+    AutoMovieGeometryMath.cos(flat),
+  ];
   return 2 * (flat - sine) / (2 * sine + Math.PI - flat - sine * cosine);
 }
 

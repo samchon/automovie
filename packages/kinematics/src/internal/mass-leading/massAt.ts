@@ -26,7 +26,11 @@ export function massAt(
     bodies,
     (body) => pose.bodies.find((other) => other.body === body)!,
   );
-  const swept: ReturnType<typeof sweepMasses> = sweepMasses(passes, staging, own);
+  const swept: ReturnType<typeof sweepMasses> = sweepMasses(
+    passes,
+    staging,
+    own,
+  );
   return swept.success
     ? { success: true, value: joinMasses(swept.value, own) }
     : swept;

@@ -17,7 +17,9 @@ export function prepareSolids(
   const parts: ReturnType<typeof prepareRig>[] = rigs.map(prepareRig);
   return joinSolids(
     parts,
-    AutoMoviePhysicsClearancePreparing.join({ parts: parts.map(({ value }) => value.bodies) }),
+    AutoMoviePhysicsClearancePreparing.join({
+      parts: parts.map(({ value }) => value.bodies),
+    }),
   );
 }
 
@@ -28,10 +30,18 @@ function prepareRig(
     rig.rig.links.map((link) => [link.id, link]),
   );
   const prepared = AutoMoviePhysicsClearancePreparing.prepare({
-    links: rig.links.map(({ id, parent }) => ({ parent, line: null, solids: declared.get(id)!.solids })),
+    links: rig.links.map(({ id, parent }) => ({
+      parent,
+      line: null,
+      solids: declared.get(id)!.solids,
+    })),
   });
-  return answerWith({ bodies: prepared.value, first: Int32Array.of(0), rules: [findRigRules(rig)] }, [
-    ...(prepared.success ? [] : prepared.errors),
-    ...(prepared.warnings ?? []),
-  ]);
+  return answerWith(
+    {
+      bodies: prepared.value,
+      first: Int32Array.of(0),
+      rules: [findRigRules(rig)],
+    },
+    [...(prepared.success ? [] : prepared.errors), ...(prepared.warnings ?? [])],
+  );
 }

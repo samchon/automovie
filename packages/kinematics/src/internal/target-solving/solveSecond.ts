@@ -40,6 +40,7 @@ import { solvedPrefix } from "../span-correcting/solvedPrefix";
 import type { IBodyHolder } from "../staging-reading/IBodyHolder";
 import { waysAt } from "../way-playing/waysAt";
 import type { IPoseSolids } from "./IPoseSolids";
+import type { RepeatsAnswer } from "./RepeatsAnswer";
 import { approachOf } from "./approachOf";
 import { clearEntry } from "./clearEntry";
 import { followBearers } from "./followBearers";
@@ -49,7 +50,6 @@ import { partLeaders } from "./partLeaders";
 import { prepareCarriedMoves } from "./prepareCarriedMoves";
 import { proveTargets } from "./proveTargets";
 import { solidsAt } from "./solidsAt";
-import type { RepeatsAnswer } from "./RepeatsAnswer";
 import { solveMoment } from "./solveMoment";
 
 /**
@@ -113,7 +113,9 @@ export function solveSecond(
 ): IAutoMovieStagingResult<ISolvedKnot> {
   const { reads, schedule } = timed;
   const { second, pieces } = props;
-  const rated: AutoMovieCompilerSide | undefined = props.rated === "both" ? undefined : props.rated;
+  const rated: AutoMovieCompilerSide | undefined = props.rated === "both"
+    ? undefined
+    : props.rated;
   const { seconds } = schedule;
   // A common rate has to serve both sides of an interior knot. At a body's
   // endpoints and on the separate solves of a break, only one side counts.
@@ -155,7 +157,9 @@ export function solveSecond(
     },
   };
   /** The bodies that are there on both sides of the second. */
-  const passingOf = ({ part }: AutoMovieKinematicsPoseSolve.IProps): Int32Array => Int32Array.from(
+  const passingOf = (
+    { part }: AutoMovieKinematicsPoseSolve.IProps,
+  ): Int32Array => Int32Array.from(
     part.unknowns.flatMap(({ body }) => {
       const { from, to } = timed.staging.bodies[body]!;
       return seconds[from]! < second && second < seconds[to]! ? [body] : [];
@@ -250,8 +254,13 @@ export function solveSecond(
       ) continue;
       const approach = approachOf(resolved);
       const moment = approach?.from;
-      if (moment === null || moment === undefined || seconds[moment]! >= second) continue;
-      if (props.needed !== undefined && approach?.own.length === 0 && statement.aim.within.most !== undefined)
+      if (moment === null || moment === undefined || seconds[moment]! >= second)
+        continue;
+      if (
+        props.needed !== undefined &&
+        approach?.own.length === 0 &&
+        statement.aim.within.most !== undefined
+      )
         (openings ??= new Map()).set(number, moment);
       keptIndex ??= new Map(kept.map(({ moment }, i) => [moment, i]));
       if (keptIndex.has(moment)) continue;
@@ -313,7 +322,9 @@ export function solveSecond(
     guessPose,
   );
   const coupledCarried: ReadonlySet<number> = new Set(
-    [...carriedHolders].filter(([, { relation }]) => rows.includes(relation)).map(([body]) => body),
+    [...carriedHolders].filter(([, { relation }]) => rows.includes(relation)).map(
+      ([body]) => body,
+    ),
   );
   const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = (props.plan?.order ?? passes.orderSolve)(
     {
@@ -342,7 +353,17 @@ export function solveSecond(
   // The curves between the targets are laid already, so only a target can have led a bearer away from its load.
   const begun: IAutoMovieResolvedPose = props.needed === undefined
     ? near
-    : followBearers(timed, { passes, staging, reads, seconds, second, side, kept, pose: near, parts: resolvedOrder.parts });
+    : followBearers(timed, {
+        passes,
+        staging,
+        reads,
+        seconds,
+        second,
+        side,
+        kept,
+        pose: near,
+        parts: resolvedOrder.parts,
+      });
   const answer: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveMoment(
     {
       passes,
@@ -384,9 +405,20 @@ export function solveSecond(
     },
   );
   if (!answer.success) return answer;
-  if (props.needed === undefined || (kept.length === 0 && openings === undefined))
+  if (
+    props.needed === undefined ||
+    (kept.length === 0 &&
+    openings === undefined)
+  )
     return { success: true, value: { second, ...answer.value } };
-  const sources = targetSources(timed, answer.value.asked, kept, held, openings, keptIndex);
+  const sources = targetSources(
+    timed,
+    answer.value.asked,
+    kept,
+    held,
+    openings,
+    keptIndex,
+  );
   return { success: true, value: { second, ...answer.value, ...sources } };
 }
 
@@ -394,15 +426,19 @@ export function solveSecond(
  * Start a free approach on the side of its solved opening. A group of
  * contacts has to choose a common fold in the pose search instead.
  */
-function approachContact(request: AutoMovieKinematicsPoseSolve.IProps): AutoMovieKinematicsPoseSolve.IProps {
+function approachContact(
+  request: AutoMovieKinematicsPoseSolve.IProps,
+): AutoMovieKinematicsPoseSolve.IProps {
   const { kept, habits, part, staging, near } = request;
-  if (kept.length === 0 || habits.length === 0 || part.statements.length !== 1) return request;
+  if (kept.length === 0 || habits.length === 0 || part.statements.length !== 1)
+    return request;
   const resolved = staging.statements[part.statements[0]!]!;
   const { statement } = resolved;
   if (statement.type !== "goal" || statement.aim.type !== "measure" ||
     statement.aim.measure.type !== "clearance" || statement.aim.within.most === undefined) return request;
   const approach = approachOf(resolved);
-  if (approach === null || approach.from === null || approach.own.length > 0) return request;
+  if (approach === null || approach.from === null || approach.own.length > 0)
+    return request;
   const opening = kept.find(({ moment }) => moment === approach.from);
   if (opening === undefined) return request;
   const bodies = near.bodies.slice();
@@ -415,7 +451,8 @@ function approachContact(request: AutoMovieKinematicsPoseSolve.IProps): AutoMovi
     if (origin !== undefined && current !== undefined) {
       const values: Float64Array = current.values.slice();
       for (const [i, coordinate] of coordinates.entries())
-        if (habits.includes(column + i)) values[coordinate] = origin.values[coordinate]!;
+        if (habits.includes(column + i))
+          values[coordinate] = origin.values[coordinate]!;
       bodies[index] = { ...current, values };
     }
     column += coordinates.length;
@@ -452,11 +489,17 @@ function targetSources(
         caps.set(opening, count);
         if (part.statements.length === 1 || count === 2) {
           if ((keptIndex?.get(opening) ?? held) >= held) optional.add(opening);
-          include(opening, part.unknowns.map(({ body }) => body));
+          include(
+            opening,
+            part.unknowns.map(({ body }) => body),
+          );
         }
       }
-      const pair = (): readonly number[] => frames.slice(0, 2).flatMap(bodiesOfFrame);
-      if (statement.type === "relation" && statement.meet === "surfaces") include(from, pair());
+      const pair = (): readonly number[] => frames.slice(0, 2).flatMap(
+        bodiesOfFrame,
+      );
+      if (statement.type === "relation" && statement.meet === "surfaces")
+        include(from, pair());
       for (const { moment, of } of reads.statements[index]!.values)
         include(moment, of.type === "frame"
           ? heldFrames(frames[of.frame]!, moment).flatMap(bodiesOfFrame)
@@ -466,7 +509,12 @@ function targetSources(
   const usedPoses = kept.flatMap(({ moment, pose }) => {
     const used: ReadonlySet<number> | undefined = sources.get(moment);
     if (used === undefined || used.size === 0) return [];
-    return [{ moment, pose: { bodies: pose.bodies.filter(({ body }) => used.has(body)) } }];
+    return [
+      {
+        moment,
+        pose: { bodies: pose.bodies.filter(({ body }) => used.has(body)) },
+      },
+    ];
   });
   return {
     ...(usedPoses.length > 0 ? { kept: usedPoses } : {}),
@@ -489,7 +537,9 @@ function isConstantPose(asked: AutoMovieKinematicsPoseSolve.IProps): boolean {
     asked.near.bodies.every(({ velocity, rates }) => velocity === null && rates === null) &&
     asked.staging.statements.every(({ statement, frames }) => {
       if (statement.type === "meeting") return true;
-      if (statement.type !== "goal" || statement.when.type !== "interval" || statement.aim.type !== "measure")
+      if (
+        statement.type !== "goal" || statement.when.type !== "interval" || statement.aim.type !== "measure"
+      )
         return false;
       const { least, most } = statement.aim.within;
       return (least === undefined || typeof least === "number") &&
@@ -516,14 +566,20 @@ function neededParts(
   { parts, carried }: Pick<IAutoMovieResolvedOrder, "parts" | "carried">,
   statements: readonly number[],
 ): readonly IAutoMovieResolvedPart[] {
-  const leaders: ReturnType<typeof partLeaders> = partLeaders(staging, parts, carried, statements);
+  const leaders: ReturnType<typeof partLeaders> = partLeaders(
+    staging,
+    parts,
+    carried,
+    statements,
+  );
   const needed: Set<number> = new Set();
   const add = (number: number): void => {
     if (needed.has(number)) return;
     needed.add(number);
     parts[number]!.after.forEach(add);
   };
-  for (const [number, own] of leaders.entries()) if (own.length > 0) add(number);
+  for (const [number, own] of leaders.entries())
+    if (own.length > 0) add(number);
   const kept: readonly number[] = [...parts.keys()].filter((number) =>
     needed.has(number),
   );
@@ -548,7 +604,9 @@ function expandCarriedOpen(
   readonly open: readonly IAutoMovieResolvedPart.IUnknown[];
   readonly carried: ReadonlyMap<number, { readonly relation: number; readonly holder: IBodyHolder }>;
 } {
-  if (!active.some((one) => staging.statements[one]!.statement.type === "relation"))
+  if (
+    !active.some((one) => staging.statements[one]!.statement.type === "relation")
+  )
     return { open, carried: new Map() };
   const { leaders, based } = prepare(staging, active);
   const openByBody: Map<number, IAutoMovieResolvedPart.IUnknown> = new Map(
@@ -564,15 +622,22 @@ function expandCarriedOpen(
       !presentBodies.has(body)
     )
       continue;
-    const existing: IAutoMovieResolvedPart.IUnknown | undefined = openByBody.get(body);
+    const existing: IAutoMovieResolvedPart.IUnknown | undefined = openByBody.get(
+      body,
+    );
     if (existing !== undefined && existing.coordinates.length > 0) continue;
-    const holder: IBodyHolder | null = holdOf(staging.statements[relation]!, body);
+    const holder: IBodyHolder | null = holdOf(
+      staging.statements[relation]!,
+      body,
+    );
     if (holder === null) continue;
     candidates.set(body, { relation, holder });
   }
   if (candidates.size === 0) return { open, carried: new Map() };
   const hasOpenUnknown = (body: number): boolean => {
-    const entry: IAutoMovieResolvedPart.IUnknown | undefined = openByBody.get(body);
+    const entry: IAutoMovieResolvedPart.IUnknown | undefined = openByBody.get(
+      body,
+    );
     return entry !== undefined && (entry.root || entry.coordinates.length > 0);
   };
   // Every candidate has at most one holder. Cache each path's result, including
@@ -601,13 +666,17 @@ function expandCarriedOpen(
   for (const [body, info] of candidates) {
     if (!reachesOpen(body)) continue;
     carried.set(body, info);
-    const existing: IAutoMovieResolvedPart.IUnknown | undefined = openByBody.get(body);
+    const existing: IAutoMovieResolvedPart.IUnknown | undefined = openByBody.get(
+      body,
+    );
     if (existing === undefined)
       added.push({ body, root: true, coordinates: new Int32Array(0) });
-    else if (!existing.root)
-      openByBody.set(body, { ...existing, root: true });
+    else if (!existing.root) openByBody.set(body, { ...existing, root: true });
   }
-  if (added.length === 0 && open.every((one) => openByBody.get(one.body) === one))
+  if (
+    added.length === 0 &&
+    open.every((one) => openByBody.get(one.body) === one)
+  )
     return { open, carried };
   return {
     open: [...open.map((one) => openByBody.get(one.body)!), ...added],
@@ -651,7 +720,8 @@ function carriedRows(
       if (otherBody === bearer) {
         const bearerLink = staging.bodies[bearer]!.rig.links[holderLink];
         if (bearerLink === undefined) return false;
-        return otherLocalLink >= holderLink && otherLocalLink <= bearerLink.last;
+        return otherLocalLink >= holderLink &&
+          otherLocalLink <= bearerLink.last;
       }
       at = bearer;
     }
@@ -666,7 +736,12 @@ function carriedRows(
       continue;
     for (const { body } of reads.statements[statement]!.unknowns) {
       const info = carried.get(body);
-      if (info !== undefined && info.relation !== statement && takesAlong(statement, body)) coupled.add(body);
+      if (
+        info !== undefined &&
+        info.relation !== statement &&
+        takesAlong(statement, body)
+      )
+        coupled.add(body);
     }
   }
   if (solids !== null && solids.solids.pairs.length > 0) {
@@ -741,7 +816,10 @@ function carriedRows(
             if (!swept.success) continue;
             for (const link of links) {
               const at = 7 * link;
-              places.set(swept.value.frames.subarray(at, at + 7), 7 * start + at);
+              places.set(
+                swept.value.frames.subarray(at, at + 7),
+                7 * start + at,
+              );
             }
             sweptBodies.add(body);
           }
@@ -822,7 +900,10 @@ function coupleCarriedParts(
       .filter(({ root, coordinates }) => root || coordinates.length > 0)
       .map((one) => [one.body, one]),
   );
-  const adj: Set<number>[] = Array.from({ length: n }, (_, i) => new Set(parts[i]!.after));
+  const adj: Set<number>[] = Array.from(
+    { length: n },
+    (_, i) => new Set(parts[i]!.after),
+  );
   const extraUnknowns: Map<number, IAutoMovieResolvedPart.IUnknown[]> = new Map();
   const { roots } = reads;
   const activeRows = new Set(rows);
@@ -850,7 +931,8 @@ function coupleCarriedParts(
       : reads.ties;
     const indexed = new Map<number, (readonly number[])[]>();
     for (const { unknowns } of ties) {
-      if (unknowns.length < 2 || unknowns[0]! < base || unknowns[0]! >= end) continue;
+      if (unknowns.length < 2 || unknowns[0]! < base || unknowns[0]! >= end)
+        continue;
       const tie = Array.from(unknowns, (one) => one - base);
       for (const coordinate of tie) {
         const list = indexed.get(coordinate);

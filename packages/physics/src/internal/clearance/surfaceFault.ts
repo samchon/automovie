@@ -35,7 +35,9 @@ export function surfaceFault(
   if ((corners ?? placeSurfaceCorners(solid)).length === 0)
     return "has only triangles without an area.";
   if (!closed) return null;
-  const own: Int32Array | null = incidence === "positions" ? firstCorners(positions) : null;
+  const own: Int32Array | null = incidence === "positions"
+    ? firstCorners(positions)
+    : null;
   /** How much more often each edge is run through upward than downward. */
   const edges: Map<number, number> = new Map();
   for (let at: number = 0; at < indices.length; at += 3) {

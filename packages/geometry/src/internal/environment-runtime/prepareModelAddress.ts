@@ -12,7 +12,9 @@ export function prepareModelAddress() {
   const members: IPathTree<string, boolean> = { next: new Map() };
   return (
     target: string, id: string, chain: readonly IAutoMovieCompilerOwner[],
-    exact: boolean, contains: (scope: readonly IAutoMovieCompilerOwner[]) => boolean,
+    exact: boolean, contains: (
+      scope: readonly IAutoMovieCompilerOwner[],
+    ) => boolean,
   ): readonly IAutoMovieCompilerOwner[] | undefined => {
     for (let n = chain.length; n >= 0; --n) {
       const path = chain.slice(0, n);

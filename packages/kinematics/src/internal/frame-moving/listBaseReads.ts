@@ -123,9 +123,14 @@ export function listBaseReads(
           end: Math.max(own.end, seconds[contact.open.to]!),
         };
     const speeds: IBaseRead.ISpeeds = speedsAsked(resolved);
-    const anchors = [interval.start, interval.end, own.start, own.end,
+    const anchors = [
+      interval.start,
+      interval.end,
+      own.start,
+      own.end,
       ...Array.from(resolved.moments, (moment) => seconds[moment]!),
-      ...Array.from(resolved.cuts, (moment) => seconds[moment]!)];
+      ...Array.from(resolved.cuts, (moment) => seconds[moment]!),
+    ];
     frames.forEach((frame) => walk(frame, interval, segments, speeds, anchors));
   }
   return reads;

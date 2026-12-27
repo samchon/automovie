@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryRigRoomOperations as Room,
+} from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigRange,
@@ -44,14 +47,22 @@ export function clampJointAngles(
     const ball = motion.limits;
     if (ball?.border) {
       const bounds = { x: range(0, values), y: range(1, values) };
-      const [x, y] = Room.holdSwing(ball, bounds,
+      const [x, y] = Room.holdSwing(
+        ball,
+        bounds,
         Math.max(bounds.x.least, Math.min(bounds.x.most, values[0]!)),
-        Math.max(bounds.y.least, Math.min(bounds.y.most, values[1]!)));
+        Math.max(bounds.y.least, Math.min(bounds.y.most, values[1]!)),
+      );
       values[0] = x;
       values[1] = y;
       // With a tilted pole the arc back to the border can leave an axis
       // range. Approach the candidate from the admitted rest in that case.
-      if (x < bounds.x.least || x > bounds.x.most || y < bounds.y.least || y > bounds.y.most) {
+      if (
+        x < bounds.x.least ||
+        x > bounds.x.most ||
+        y < bounds.y.least ||
+        y > bounds.y.most
+      ) {
         let low = 0;
         let high = 1;
         for (let i = 0; i < 53; ++i) {

@@ -4,9 +4,9 @@ import {
   type IAutoMovieGeometryKernelError,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieResult,
   IAutoMovieFluidWavesGerstner,
   IAutoMovieFluidWavesSea,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
@@ -55,7 +55,10 @@ export function prepareFluidWaves(
     );
   const root: number = Math.sqrt(gravity);
   if (sea.type === "sea") {
-    const windSpeed: number = AutoMovieGeometryMath.hypot(sea.wind.x, sea.wind.z);
+    const windSpeed: number = AutoMovieGeometryMath.hypot(
+      sea.wind.x,
+      sea.wind.z,
+    );
     const { count, choppiness } = sea;
     // Extreme finite horizontal wind components can overflow AutoMovieGeometryMath.hypot.
     if (
@@ -121,7 +124,10 @@ export function prepareFluidWaves(
         0.00405 * AutoMovieGeometryMath.exp(-((inverseScale / k) ** 2)) / k / k / k,
       dispersion: (k: number): number => root * Math.sqrt(k),
     })) {
-      const k: number = AutoMovieGeometryMath.hypot(mode.vector.x, mode.vector.z);
+      const k: number = AutoMovieGeometryMath.hypot(
+        mode.vector.x,
+        mode.vector.z,
+      );
       // Uniform bearings in the forward half-plane have mean cos^2 = 1/2.
       const alignment: number = Math.abs(
         dx * (mode.vector.x / k) + dz * (mode.vector.z / k),

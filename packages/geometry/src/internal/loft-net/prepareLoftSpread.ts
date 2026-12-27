@@ -16,22 +16,6 @@ const PRESSED: number = 0.5;
 /** Least mean ratio that an even face keeps. At a third it slides aside by twice its height, or becomes six times as long as wide. */
 const FORM: number = 1 / 3;
 
-/** Most that an edge slides aside or grows between faces of another owner, in its length. It is what `FORM` leaves of an even face. */
-const STEEP: number = 2;
-
-/** Share of the most for which a face that changes too much is stiffened, so that it ends below it, and most times that faces are. ESTIMATES. */
-const EASED: number = 0.9;
-const ROUNDS: number = 16;
-
-/** Most pull of an edge. ESTIMATE: far above every wish, so both ends go as one, also where they lie in one place. */
-const STIFFEST: number = 1e4;
-
-/** Share of the wishes that is left as an error, in the measure of the pulls. ESTIMATE: among the stiffest edges it leaves a five-hundredth of a shift between even ones. */
-const LEFT: number = 1e-5;
-
-/** Most steps of one solve. A shift that reaches n cells far takes a few times n. */
-const STEPS: number = 400;
-
 /**
  * Prepare spreading the shifts that some vertices wish for over all others of the same owner, so that
  * neighbours move alike and a shift dies away with the distance.
@@ -52,12 +36,18 @@ const STEPS: number = 400;
  * @param ways Directions along and round, packed by vertex or evaluated on the moving components only.
  * @param count Vertices that are solved. Any others are their reflections across x = 0, in the same order.
  */
-export function prepareLoftSpread({ indices, owners, positions, girths, ways, count, graph = prepareLoftGraph(indices, owners, count) }: {
+export function prepareLoftSpread({ indices, owners, positions, girths, ways, count, graph = prepareLoftGraph(
+  indices,
+  owners,
+  count,
+) }: {
   readonly indices: Uint32Array;
   readonly owners: Int32Array;
   readonly positions: Float64Array;
   readonly girths: Float64Array;
-  readonly ways: Float64Array | ((id: number) => readonly [readonly number[], readonly number[]]);
+  readonly ways: Float64Array | ((
+    id: number,
+  ) => readonly [readonly number[], readonly number[]]);
   readonly graph?: ReturnType<typeof prepareLoftGraph>;
   readonly count: number;
 }): (request: {
@@ -72,22 +62,34 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
   /** Shifts near the ones that are looked for, or null for none. */
   readonly start: Float64Array | null;
 }) => Float64Array {
-  const isTurned = (id: number): boolean => id >= count && owners[id] === owners[id % count];
+  const isTurned = (id: number): boolean => id >= count &&
+    owners[id] === owners[id %
+    count];
   const { rows, columns, corners, entries, flips, firsts, scales, blocks } = graph;
   const faces: number = scales.length;
   const areas = new Float64Array(count);
   const forms = new Float64Array(6 * faces);
   const ready = new Uint8Array(blocks.length);
-  const directions = typeof ways === "function" ? new Float64Array(6 * count) : ways;
-  const read = (id: number, other: number, a: number): number => positions[3 * other + a]! - positions[3 * id + a]!;
+  const directions = typeof ways === "function"
+    ? new Float64Array(6 * count)
+    : ways;
+  const read = (id: number, other: number, a: number): number => positions[3 * other +
+    a]! -
+    positions[3 * id +
+    a]!;
   for (let f = 0; f < indices.length; f += 3) {
     const face = [indices[f]!, indices[f + 1]!, indices[f + 2]!] as const;
     if (Math.min(...face) >= count) continue;
     const [ux, uy, uz, vx, vy, vz] = [
-      read(face[0], face[1], 0), read(face[0], face[1], 1), read(face[0], face[1], 2),
-      read(face[0], face[2], 0), read(face[0], face[2], 1), read(face[0], face[2], 2),
+      read(face[0], face[1], 0),
+      read(face[0], face[1], 1),
+      read(face[0], face[1], 2),
+      read(face[0], face[2], 0),
+      read(face[0], face[2], 1),
+      read(face[0], face[2], 2),
     ];
-    const area: number = hypotBinary64(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+    const area: number = hypotBinary64(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) /
+      2;
     const share: number = area / (Math.max(...face) >= count ? 6 : 3);
     for (const id of face) areas[id % count]! += share;
   }
@@ -111,10 +113,18 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       for (let j = 1; j <= 2; ++j) {
         const other: number = corners[3 * f + j]!;
         if (other < 0) break;
-        const [x, y, z] = [read(base, other, 0), read(base, other, 1), read(base, other, 2)];
+        const [x, y, z] = [
+          read(base, other, 0),
+          read(base, other, 1),
+          read(base, other, 2),
+        ];
         const along: number = x * w(0) + y * w(1) + z * w(2);
         forms[6 * f + 2 * j] = along;
-        forms[6 * f + 2 * j + 1] = (x * w(3) + y * w(4) + z * w(5) - lean * along) / rise;
+        forms[6 * f +
+          2 * j +
+          1] =
+          (x * w(3) + y * w(4) + z * w(5) -
+          lean * along) / rise;
       }
     }
   };
@@ -128,10 +138,15 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     for (let id: number = 0; id < count; ++id) {
       // A weak wish comes true in a small part only, so it asks for no longer way.
       const pull: number = PULL * weights[id]!;
-      const size: number = (isFirm(id) ? 1 : pull / (pull + 1)) * hypotBinary64(wishes[2 * id]!, wishes[2 * id + 1]!);
-      if (pull > 0) greatest.set(owners[id]!, Math.max(greatest.get(owners[id]!) ?? 0, size));
+      const size: number = (isFirm(id) ? 1 : pull / (pull + 1)) *
+        hypotBinary64(wishes[2 * id]!, wishes[2 * id + 1]!);
+      if (pull > 0)
+        greatest.set(owners[id]!, Math.max(greatest.get(owners[id]!) ?? 0, size));
     }
-    const moves = (id: number): boolean => weights[id]! > 0 && (wishes[2 * id] !== 0 || wishes[2 * id + 1] !== 0)
+    const moves = (id: number): boolean => weights[id]! > 0 && (wishes[2 *
+      id] !== 0 ||
+      wishes[2 * id +
+      1] !== 0)
       && (greatest.get(owners[id]!) ?? 0) > least;
     const shifts = new Float64Array(2 * count);
     if (!blocks.some(({ ids }) => ids.some(moves))) return shifts;
@@ -140,7 +155,10 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     /** For each vertex its own pull along, the one shared by both ways, and that round, and the inverse of the three. */
     const own: Float64Array = new Float64Array(3 * count);
     const inverse: Float64Array = new Float64Array(3 * count);
-    const asked: Float64Array = Float64Array.from(wishes, (wish, i) => (isFirm(i >> 1) ? 0 : PULL * weights[i >> 1]! * wish));
+    const asked: Float64Array = Float64Array.from(
+      wishes,
+      (wish, i) => (isFirm(i >> 1) ? 0 : PULL * weights[i >> 1]! * wish),
+    );
     const residual: Float64Array = new Float64Array(2 * count);
     const eased: Float64Array = new Float64Array(2 * count);
     const way: Float64Array = new Float64Array(2 * count);
@@ -163,40 +181,92 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         shifts[2 * id + 1] = start[2 * id + 1]!;
       }
       prepare(block);
-      const reach: number = moved.reduce((best, id) => Math.max(best, greatest.get(owners[id]!) ?? 0), 0);
+      const reach: number = moved.reduce(
+        (best, id) => Math.max(best, greatest.get(owners[id]!) ?? 0),
+        0,
+      );
       /** How far a face changes over what it may. */
       const changeOf = (f: number): number => {
-        const [base, first, second]: [number, number, number] = [corners[3 * f]!, corners[3 * f + 1]!, corners[3 * f + 2]!];
-        const [lean, rise]: [number, number] = [forms[6 * f]!, forms[6 * f + 1]!];
-        const [along, across]: [number, number] = [forms[6 * f + 2]!, forms[6 * f + 3]!];
-        const lengthOf = (id: number): number => shifts[2 * (id % count)]! - shifts[2 * base]!;
+        const [base, first, second]: [number, number, number] = [
+          corners[3 * f]!,
+          corners[3 * f + 1]!,
+          corners[3 * f + 2]!,
+        ];
+        const [lean, rise]: [number, number] = [
+          forms[6 * f]!,
+          forms[6 * f + 1]!,
+        ];
+        const [along, across]: [number, number] = [
+          forms[6 * f + 2]!,
+          forms[6 * f + 3]!,
+        ];
+        const lengthOf = (id: number): number => shifts[2 *
+          (id %
+          count)]! -
+          shifts[2 *
+          base]!;
         const roundOf = (id: number): number => {
           const twin: number = id % count;
           return Math.sqrt(girths[base]! * girths[twin]!) *
-            ((isTurned(id) ? -1 : 1) * shifts[2 * twin + 1]! / girths[twin]! - shifts[2 * base + 1]! / girths[base]!);
+            ((isTurned(id) ? -1 : 1) * shifts[2 * twin +
+              1]! / girths[twin]! -
+              shifts[2 * base +
+              1]! / girths[base]!);
         };
         const round: number = roundOf(first);
-        const [ahead, aside]: [number, number] = [lengthOf(first) + lean * round, rise * round];
+        const [ahead, aside]: [number, number] = [
+          lengthOf(first) + lean * round,
+          rise * round,
+        ];
         if (second < 0) {
-          const grown: number = hypotBinary64(along + ahead, across + aside) / hypotBinary64(along, across) - 1;
+          const grown: number = hypotBinary64(along + ahead, across + aside) / hypotBinary64(along, across) -
+            1;
           return Math.max(-grown / PRESSED, grown / STEEP);
         }
-        const [far, wide]: [number, number] = [forms[6 * f + 4]!, forms[6 * f + 5]!];
+        const [far, wide]: [number, number] = [
+          forms[6 * f + 4]!,
+          forms[6 * f + 5]!,
+        ];
         const turn: number = roundOf(second);
-        const [on, off]: [number, number] = [lengthOf(second) + lean * turn, rise * turn];
+        const [on, off]: [number, number] = [
+          lengthOf(second) + lean * turn,
+          rise * turn,
+        ];
         const area: number = along * wide - across * far;
         // What the face becomes is a turn, which harms nothing, after a stretch along two square axes. All is told times its area.
-        const [size, sign]: [number, number] = [Math.abs(area), area < 0 ? -1 : 1];
-        const [a, b] = [size + sign * (ahead * wide - on * across), sign * (on * along - ahead * far)];
-        const [c, d] = [sign * (aside * wide - off * across), size + sign * (off * along - aside * far)];
+        const [size, sign]: [number, number] = [
+          Math.abs(area),
+          area < 0 ? -1 : 1,
+        ];
+        const [a, b] = [
+          size + sign * (ahead * wide - on * across),
+          sign * (on * along - ahead * far),
+        ];
+        const [c, d] = [
+          sign * (aside * wide - off * across),
+          size + sign * (off * along - aside * far),
+        ];
         const whole: number = hypotBinary64(a + d, c - b);
-        const [cosine, sine]: [number, number] = whole > 0 ? [(a + d) / whole, (c - b) / whole] : [1, 0];
-        const [xx, xy, yy] = [cosine * a + sine * c - size, cosine * b + sine * d, cosine * d - sine * b - size];
+        const [cosine, sine]: [number, number] = whole > 0
+          ? [(a + d) / whole, (c - b) / whole]
+          : [1, 0];
+        const [xx, xy, yy] = [
+          cosine * a + sine * c - size,
+          cosine * b + sine * d,
+          cosine * d - sine * b - size,
+        ];
         const even: number = (xx + yy) / 2;
         const lowest: number = even - hypotBinary64((xx - yy) / 2, xy);
         // The share of the stretch at which the mean ratio comes down to the least is a root of a square, and one over it is told.
-        const bend: number = even * even + (FORM * (xx * xx + 2 * xy * xy + yy * yy) / 2 - (xx * yy - xy * xy)) / (1 - FORM);
-        return Math.max(-lowest / PRESSED, bend > 0 ? Math.sqrt(bend) - even : 0) / size;
+        const bend: number = even * even +
+          (FORM * (xx * xx +
+          2 * xy * xy +
+          yy * yy) / 2 -
+          (xx * yy -
+          xy * xy)) / (1 -
+          FORM);
+        return Math.max(-lowest / PRESSED, bend > 0 ? Math.sqrt(bend) - even : 0) /
+          size;
       };
       // What was stiffened for wishes that are gone eases again.
       for (const f of parts) if (stiffs[f]! > EDGE) {
@@ -206,10 +276,20 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
 
       const settle = (): void => {
         for (const id of moved) pulls.fill(0, rows[id]!, rows[id + 1]!);
-        for (const f of parts) for (let k: number = firsts[f]!; k < firsts[f + 1]!; ++k) pulls[entries[k]!]! += scales[f]! * stiffs[f]!;
+        for (const f of parts)
+          for (
+          let k: number = firsts[f]!;
+          k < firsts[f +
+          1]!;
+          ++k
+        )
+          pulls[entries[k]!]! += scales[f]! * stiffs[f]!;
         for (const id of ids) {
           const length: number = LENGTHS * (greatest.get(owners[id]!) || reach);
-          let [along, round]: [number, number] = [areas[id]! / (length * length), areas[id]! / (length * length)];
+          let [along, round]: [number, number] = [
+            areas[id]! / (length * length),
+            areas[id]! / (length * length),
+          ];
           for (let entry: number = rows[id]!; entry < rows[id + 1]!; ++entry) {
             // With both ends at the same vertex only the reversed round direction contributes.
             if (columns[entry] === id) {
@@ -220,10 +300,17 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
             round += pulls[entry]! * girths[columns[entry]!]! / girths[id]!;
           }
           const spring: number = PULL * weights[id]!;
-          const [p, q, r] = [along + spring * holds[3 * id]!, spring * holds[3 * id + 1]!, round + spring * holds[3 * id + 2]!];
+          const [p, q, r] = [
+            along + spring * holds[3 * id]!,
+            spring * holds[3 * id + 1]!,
+            round + spring * holds[3 * id + 2]!,
+          ];
           own.set([p, q, r], 3 * id);
           const size: number = p * r - q * q;
-          inverse.set(size > 0 ? [r / size, -q / size, p / size] : [0, 0, 0], 3 * id);
+          inverse.set(
+            size > 0 ? [r / size, -q / size, p / size] : [0, 0, 0],
+            3 * id,
+          );
         }
       };
       const apply = (value: Float64Array, out: Float64Array): void => {
@@ -249,7 +336,10 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
           const u: number = value[2 * id]!;
           const v: number = value[2 * id + 1]!;
           const along: number = inverse[3 * id]! * u + inverse[3 * id + 1]! * v;
-          const round: number = inverse[3 * id + 1]! * u + inverse[3 * id + 2]! * v;
+          const round: number = inverse[3 * id +
+            1]! * u +
+            inverse[3 * id +
+            2]! * v;
           out[2 * id] = along;
           out[2 * id + 1] = round;
           sum += u * along + v * round;
@@ -260,7 +350,14 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         settle();
         const tell = (from: Float64Array): number => {
           apply(from, met);
-          for (const id of ids) for (let i: number = 2 * id; i < 2 * id + 2; ++i) residual[i] = asked[i]! - met[i]!;
+          for (const id of ids)
+            for (
+            let i: number = 2 *
+            id;
+            i < 2 * id + 2;
+            ++i
+          )
+            residual[i] = asked[i]! - met[i]!;
           return ease(residual, eased);
         };
         const enough: number = tell(given) * LEFT * LEFT;
@@ -272,17 +369,35 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         for (let step: number = 0; step < STEPS && size > enough; ++step) {
           apply(way, met);
           let inner: number = 0;
-          for (const id of ids) inner += way[2 * id]! * met[2 * id]! + way[2 * id + 1]! * met[2 * id + 1]!;
+          for (const id of ids)
+            inner +=
+            way[2 *
+            id]! * met[2 *
+            id]! + way[2 * id +
+            1]! * met[2 * id +
+            1]!;
           if (!(inner > 0)) break;
           const share: number = size / inner;
-          for (const id of ids) for (let i: number = 2 * id; i < 2 * id + 2; ++i) {
+          for (const id of ids) for (
+            let i: number = 2 *
+            id;
+            i < 2 * id + 2;
+            ++i
+          ) {
             shifts[i]! += share * way[i]!;
             residual[i]! -= share * met[i]!;
           }
           const next: number = ease(residual, eased);
           const turn: number = next / size;
           size = next;
-          for (const id of ids) for (let i: number = 2 * id; i < 2 * id + 2; ++i) way[i] = eased[i]! + turn * way[i]!;
+          for (const id of ids)
+            for (
+            let i: number = 2 *
+            id;
+            i < 2 * id + 2;
+            ++i
+          )
+            way[i] = eased[i]! + turn * way[i]!;
         }
       };
       const fixed = (f: number): boolean => isFirm(corners[3 * f]!) && isFirm(corners[3 * f + 1]! % count)
@@ -303,8 +418,29 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         }
         if (!steep) break;
       }
-      for (const id of moved) if (hypotBinary64(shifts[2 * id]!, shifts[2 * id + 1]!) < least) shifts.fill(0, 2 * id, 2 * id + 2);
+      for (const id of moved)
+        if (
+        hypotBinary64(shifts[2 * id]!, shifts[2 * id + 1]!) <
+        least
+      )
+        shifts.fill(0, 2 * id, 2 * id + 2);
     }
     return shifts;
   };
 }
+
+/** Most that an edge slides aside or grows between faces of another owner, in its length. It is what `FORM` leaves of an even face. */
+const STEEP: number = 2;
+/** Share of the most for which a face that changes too much is stiffened, so that it ends below it, and most times that faces are. ESTIMATES. */
+const EASED: number = 0.9;
+
+const ROUNDS: number = 16;
+
+/** Most pull of an edge. ESTIMATE: far above every wish, so both ends go as one, also where they lie in one place. */
+const STIFFEST: number = 1e4;
+
+/** Share of the wishes that is left as an error, in the measure of the pulls. ESTIMATE: among the stiffest edges it leaves a five-hundredth of a shift between even ones. */
+const LEFT: number = 1e-5;
+
+/** Most steps of one solve. A shift that reaches n cells far takes a few times n. */
+const STEPS: number = 400;

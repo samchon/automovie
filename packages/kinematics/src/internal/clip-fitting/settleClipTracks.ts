@@ -122,9 +122,7 @@ function settleTrack(
     row[turned + 2]!,
     row[turned + 3]!,
   );
-  const whole: readonly IKey[] = all.filter(
-    ({ row }) => row.length === stride,
-  );
+  const whole: readonly IKey[] = all.filter(({ row }) => row.length === stride);
   const hasTurn = (key: IKey): boolean => {
     const length = lengthOf(key);
     // The length of four recorded components can overflow binary64.
@@ -135,9 +133,7 @@ function settleTrack(
     : undefined;
   if (none)
     add("values", { kind: "range", value: all.indexOf(none), expected: "Quaternions of length 1", reason: `Key ${all.indexOf(none)} of ${name} is no attitude and is taken out.`, fix: "Write the attitude that was recorded." });
-  let keys: readonly IKey[] = none
-    ? whole.filter(hasTurn)
-    : whole;
+  let keys: readonly IKey[] = none ? whole.filter(hasTurn) : whole;
   // The tangents of a cubic track belong to its numbers as they are, and a reading brings those to unit length.
   const long: IKey | undefined = path === "rotation" && parts === 1
     ? keys.find((key) => Math.abs(lengthOf(key) - 1) > UNIT_TOLERANCE)
@@ -160,9 +156,7 @@ function settleTrack(
     });
   }
 
-  const late: number = times.findIndex(
-    (time) => time < 0 || time > duration,
-  );
+  const late: number = times.findIndex((time) => time < 0 || time > duration);
   if (late >= 0)
     add("times", { kind: "range", value: times[late]!, expected: `Seconds from 0 to ${duration}`, reason: `Key ${late} of ${name} stands at ${times[late]!} s, where the recording is not played.`, fix: "State the true duration, or take the key out." });
   if (times.some((time, key) => key > 0 && time < times[key - 1]!))

@@ -27,7 +27,10 @@ const SIDES = [
 ] as const;
 
 /** The collar, the pockets and the places of a coat on the shirt's cut. */
-export function coatStyle(params: Coat.IParams, attachedWaist: boolean): IShirtStyle {
+export function coatStyle(
+  params: Coat.IParams,
+  attachedWaist: boolean,
+): IShirtStyle {
   const {
     pocket, zip, stations, button = GARMENT_FASTENERS.coatButton, slider = GARMENT_FASTENERS.slider,
   } = params;

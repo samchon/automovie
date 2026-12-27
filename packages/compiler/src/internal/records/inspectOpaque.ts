@@ -33,18 +33,29 @@ export function inspectOpaque(
     bytes += 8;
     if (typeof item === "string") bytes += 2 * item.length;
     else if (typeof item === "bigint") bytes += 2 * String(item).length;
-    else if (typeof item === "function" || (typeof item === "object" && item !== null))
+    else if (
+      typeof item === "function" ||
+      (typeof item === "object" &&
+      item !== null)
+    )
       stack.push(item);
   };
   const visitProperty = (owner: object, key: string | symbol): void => {
-    const desc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(owner, key);
+    const desc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(
+      owner,
+      key,
+    );
     if (desc === undefined) return;
     if ("value" in desc) visit(desc.value);
     if (desc.get !== undefined) visit(desc.get);
     if (desc.set !== undefined) visit(desc.set);
   };
   visit(root);
-  for (let obj: object | undefined = stack.pop(); obj !== undefined; obj = stack.pop()) {
+  for (
+    let obj: object | undefined = stack.pop();
+    obj !== undefined;
+    obj = stack.pop()
+  ) {
     const met: number = seen.size;
     if (seen.add(obj).size === met) continue;
     if (store.handles.has(obj))
@@ -56,7 +67,9 @@ export function inspectOpaque(
     }
     const view: ArrayBufferView | null = ArrayBuffer.isView(obj) ? obj : null;
     const array: boolean = Array.isArray(obj);
-    const kind = array || view || typeof obj === "function" ? null : collectionKind(obj);
+    const kind = array || view || typeof obj === "function"
+      ? null
+      : collectionKind(obj);
     const keys: readonly (string | symbol)[] = Reflect.ownKeys(obj);
     let first: number = 0;
     if (array) {
@@ -73,14 +86,22 @@ export function inspectOpaque(
       if (dataViewBuffer !== null) {
         visit(dataViewBuffer);
       } else {
-        visit(TYPED_ARRAY_BUFFER !== undefined ? TYPED_ARRAY_BUFFER.call(view) : view.buffer);
+        visit(
+          TYPED_ARRAY_BUFFER !== undefined
+            ? TYPED_ARRAY_BUFFER.call(view)
+            : view.buffer,
+        );
         // The keys of a typed array begin with its indices, whose numbers lie in the buffer.
         first =
           TYPED_ARRAY_LENGTH !== undefined
             ? TYPED_ARRAY_LENGTH.call(view)
-            : (view as { readonly length?: number }).length ?? 0;
+            : ((view as { readonly length?: number }).length ?? 0);
       }
-    } else if (kind === "buffer" || (typeof obj !== "function" && !isRecord(obj))) {
+    } else if (
+      kind === "buffer" ||
+      (typeof obj !== "function" &&
+      !isRecord(obj))
+    ) {
       retain(obj);
     }
     for (let i: number = first; i < keys.length; ++i)

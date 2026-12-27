@@ -12,14 +12,14 @@ import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { PROJECTILE_BALLS } from "../../internal/projectile-geometry/PROJECTILE_BALLS";
 import { PROJECTILE_BANDS } from "../../internal/projectile-geometry/PROJECTILE_BANDS";
+import { PROJECTILE_COLORS } from "../../internal/projectile-geometry/PROJECTILE_COLORS";
 import { PROJECTILE_DRESS } from "../../internal/projectile-geometry/PROJECTILE_DRESS";
 import { PROJECTILE_SHAFTS } from "../../internal/projectile-geometry/PROJECTILE_SHAFTS";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
+import { drawProjectileHead } from "../../internal/projectile-geometry/drawProjectileHead";
 import { PROJECTILE_FLIGHT } from "../../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
 import { PROJECTILE_UNITS } from "../../internal/stage-prop-geometry/PROJECTILE_UNITS";
-import { PROJECTILE_COLORS } from "../../internal/projectile-geometry/PROJECTILE_COLORS";
-import { drawProjectileHead } from "../../internal/projectile-geometry/drawProjectileHead";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /**
@@ -60,7 +60,9 @@ export namespace AutoMovieArchetypeProjectile {
     const { detail, ...own } = params;
     const model = createProjectileArchetype(own, seed);
     const headed: boolean = model.parts.some(({ id }) => id === "head");
-    return dressModel(model, detail, PROJECTILE_DRESS[own.kind], () => headed ? [drawProjectileHead()] : []);
+    return dressModel(model, detail, PROJECTILE_DRESS[own.kind], () =>
+      headed ? [drawProjectileHead()] : [],
+    );
   }
 
   /**

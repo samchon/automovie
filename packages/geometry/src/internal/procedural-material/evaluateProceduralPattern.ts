@@ -1,10 +1,10 @@
 import type { IAutoMovieProceduralPattern } from "@automovie/interface";
 
+import { hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { clampUnitInterval } from "../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 import { proceduralCells } from "./proceduralCells";
 import { proceduralFractal } from "./proceduralFractal";
 import { proceduralHash } from "./proceduralHash";
-import { hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /** Read a procedural pattern at a point measured in features. */
 export function evaluateProceduralPattern(

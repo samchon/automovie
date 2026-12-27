@@ -21,9 +21,16 @@ export function drawHumanTube(
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { from, to } = tube.reach;
   const rows: AutoMovieVector3Tuple[][] = [];
-  const places = placeHumanSketches.across(tube, turns, step, [from + CLOSE, to - CLOSE], tapes, (place, row) => {
-    rows.push(lay === tube.at ? row : turns.map((turn) => lay(place, turn)));
-  });
+  const places = placeHumanSketches.across(
+    tube,
+    turns,
+    step,
+    [from + CLOSE, to - CLOSE],
+    tapes,
+    (place, row) => {
+      rows.push(lay === tube.at ? row : turns.map((turn) => lay(place, turn)));
+    },
+  );
   const close = (place: number): AutoMovieVector3Tuple =>
     V.scale(
       turns.reduce<AutoMovieVector3Tuple>(

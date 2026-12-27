@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 /**
  * Find the part of a single timeline at a second. The intervals follow one
@@ -21,5 +24,7 @@ export function partAt<Part extends { readonly interval: IAutoMovieMotionInterva
     else high = middle;
   }
   const part: Part | undefined = parts[side === "left" ? low : low - 1];
-  return part && part.interval.start <= second && second <= part.interval.end ? part : null;
+  return part && part.interval.start <= second && second <= part.interval.end
+    ? part
+    : null;
 }

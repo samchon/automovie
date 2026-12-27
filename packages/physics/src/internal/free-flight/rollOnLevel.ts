@@ -64,9 +64,12 @@ export function rollOnLevel(
     if (!rolls) return null;
   }
   const share = inertia / (mass * radius * radius);
-  const loss = -gravity.y * (slides ? sliding : floor.rolling / (radius * (1 + share)));
+  const loss = -gravity.y *
+    (slides ? sliding : floor.rolling / (radius * (1 + share)));
   const rate = slides ? loss * (1 + 1 / share) : loss;
-  const duration = rate === 0 ? end - start : Math.min(end - start, speed / rate);
+  const duration = rate === 0
+    ? end - start
+    : Math.min(end - start, speed / rate);
   const to = duration === end - start ? end : Math.min(start + duration, end);
   const long = to - start > PICTURE;
   if (!long) return null;
@@ -74,14 +77,21 @@ export function rollOnLevel(
   const az = -loss * (vz / speed);
   const turn = slides ? -1 / (share * radius) : 1 / radius;
   const way = prepareArc({
-    state, start, end: to,
+    state,
+    start,
+    end: to,
     pull: [ax, 0, az],
     twist: [az * turn, 0, -ax * turn],
   });
   const last = new Float64Array(STATE);
   way.read(to, last);
   if (!onFace(last)) return null;
-  const touch = readGap(given, holdRoot(writeRoot(body, to, last, 1), to), solid, to);
+  const touch = readGap(
+    given,
+    holdRoot(writeRoot(body, to, last, 1), to),
+    solid,
+    to,
+  );
   if (touch.normal[1] === 1 && Math.abs(touch.gap) <= distance)
     return {
       kind: slides ? "slides" : "rolls",

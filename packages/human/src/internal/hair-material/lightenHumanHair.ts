@@ -15,9 +15,13 @@ import { resolveHumanHairPigment } from "./resolveHumanHairPigment";
  */
 export function lightenHumanHair(
   color: HumanHairColor,
-  turn: (color: IAutoMovieColor) => IAutoMovieColor = (own: IAutoMovieColor): IAutoMovieColor => own,
+  turn: (color: IAutoMovieColor) => IAutoMovieColor = (
+    own: IAutoMovieColor,
+  ): IAutoMovieColor => own,
 ): IAutoMovieColor {
-  const { base, white, dye }: IHumanHairPigment = resolveHumanHairPigment(color);
+  const { base, white, dye }: IHumanHairPigment = resolveHumanHairPigment(
+    color,
+  );
   const shown: IAutoMovieColor[] = [
     ...(white < 1 ? [base] : []), ...(white > 0 ? [humanHairTint("white")] : []), ...(dye === null ? [] : [dye.color]),
   ].map(turn);

@@ -10,7 +10,9 @@ import { readLightPatternSpec } from "./readLightPatternSpec";
  * List every patterned point and spot light under `root`, both the lights of the
  * scene and those that models carry.
  */
-export function listPatternedLights(root: THREE.Object3D): readonly IPatternedLight[] {
+export function listPatternedLights(
+  root: THREE.Object3D,
+): readonly IPatternedLight[] {
   const lights: IPatternedLight[] = [];
   root.traverse((object: THREE.Object3D): void => {
     if (!isPointLight(object) && !isSpotLight(object)) return;

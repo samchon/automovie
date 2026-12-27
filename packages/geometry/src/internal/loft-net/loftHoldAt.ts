@@ -5,5 +5,7 @@ import type { ILoftStand } from "./ILoftStand";
 export function loftHoldAt(
   { part: { holds } }: ILoftStand, { shares, vertices }: ILoftPlace, saved: number = 1,
 ): number {
-  return holds ? shares.reduce((sum, share, i) => sum + share * holds[vertices[i]!]!, 0) : saved;
+  return holds
+    ? shares.reduce((sum, share, i) => sum + share * holds[vertices[i]!]!, 0)
+    : saved;
 }

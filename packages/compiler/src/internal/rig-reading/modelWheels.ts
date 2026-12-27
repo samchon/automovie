@@ -95,7 +95,10 @@ export function modelWheels(
       on: {
         type: "link",
         id: spin,
-        frame: { position: { x: 0, y: 0, z: 0 }, rotation: synthesized.siteRotation },
+        frame: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: synthesized.siteRotation,
+        },
       },
       surface: { type: "solid", solid: id },
       material: synthesized.solid.material,
@@ -103,12 +106,16 @@ export function modelWheels(
     });
   }
   return {
-    links: !treads.size ? links : links.map((link): IAutoMovieRigLink => {
-      const tread: IAutoMovieRigSolidCylinder | undefined = treads.get(link.id);
-      return tread === undefined
-        ? link
-        : { ...link, solids: [...link.solids, tread] };
-    }),
+    links: !treads.size
+      ? links
+      : links.map((link): IAutoMovieRigLink => {
+          const tread: IAutoMovieRigSolidCylinder | undefined = treads.get(
+            link.id,
+          );
+          return tread === undefined
+            ? link
+            : { ...link, solids: [...link.solids, tread] };
+        }),
     sites,
   };
 }

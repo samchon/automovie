@@ -56,7 +56,10 @@ export function shirtWidths(
   });
   const widths = (level: string): Figure[] => FACES.map((face) => ({
     id: `${side}.${level}.${face}`,
-    value: { type: "sum", values: [`${side}.chest.${face}`, `${side}.${level}.out`] },
+    value: {
+      type: "sum",
+      values: [`${side}.chest.${face}`, `${side}.${level}.out`],
+    },
   }));
   const { levels } = params;
   return [

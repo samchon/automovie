@@ -27,7 +27,13 @@ export function factorRecoveryDesignStep(
   budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
 ): IRecoveryDesignStep {
   const factor: IAutoMovieRecoveryMapDesignFactor =
-    factorRecoveryMapDesign(design.rows, design.right, minimumRatio, budget, design.blocks);
+    factorRecoveryMapDesign(
+      design.rows,
+      design.right,
+      minimumRatio,
+      budget,
+      design.blocks,
+    );
   const { rank, scales, rows, solveRight, designRatio } = factor;
   const width: number = scales.length;
   const directions: IRecoveryDesignDirection[] = [];

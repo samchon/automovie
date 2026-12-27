@@ -46,7 +46,9 @@ export function modelState(
           channel: channel.id,
           direction: { x: 0, y: 0, z: 0 },
           unit: "m",
-          range: channel.range ? [channel.range.least, channel.range.most] : null,
+          range: channel.range
+            ? [channel.range.least, channel.range.most]
+            : null,
         },
       ],
     });
@@ -62,10 +64,19 @@ export function modelState(
     )
       throw new RangeError(`Invalid transmission at ${id}`);
     const drive: ILineDrive | undefined =
-      record.drives && Object.hasOwn(record.drives, id) ? record.drives[id] : undefined;
-    laws.set(id, { reversible, leaders, terms: terms.map((term) => prepareTerm(id, term, reversible, drive)) });
+      record.drives && Object.hasOwn(record.drives, id)
+        ? record.drives[id]
+        : undefined;
+    laws.set(id, {
+      reversible,
+      leaders,
+      terms: terms.map((term) => prepareTerm(id, term, reversible, drive)),
+    });
   }
-  for (const extra of statedPoseCouplings(record.joints, record.statedRig, new Set(laws.keys()))) {
+  for (
+    const extra of
+    statedPoseCouplings(record.joints, record.statedRig, new Set(laws.keys()))
+  ) {
     laws.set(extra.id, prepareStatedCoupling(extra));
   }
   const order: string[] = [];
@@ -107,7 +118,11 @@ export function modelState(
         ) {
           pushed.set(id, row);
         } else {
-          miss([name], `Drive ${law.leaders.join(" and ")} instead of ${name}`, name);
+          miss(
+            [name],
+            `Drive ${law.leaders.join(" and ")} instead of ${name}`,
+            name,
+          );
         }
       } else if (rows.has(id)) miss([name], `Multiple drives on ${id}`, name);
       else {
@@ -134,7 +149,11 @@ export function modelState(
             row = given;
             asked.add(id);
           } else {
-            miss([id], `Drive ${law.leaders.join(" and ")} instead of ${id}`, id);
+            miss(
+              [id],
+              `Drive ${law.leaders.join(" and ")} instead of ${id}`,
+              id,
+            );
             row = [computed];
           }
         } else {
@@ -193,8 +212,11 @@ export function modelState(
   function visit(id: string, path: readonly string[]): void {
     if (done.has(id)) return;
     const first: number = path.indexOf(id);
-    if (first >= 0) throw new RangeError(`Cyclic transmission through ${path.slice(first).join(", ")}`);
-    for (const leader of laws.get(id)?.leaders ?? []) visit(leader, [...path, id]);
+    if (first >= 0)
+      throw new RangeError(`Cyclic transmission through ${path.slice(first).join(", ")}`);
+    for (const leader of laws.get(id)?.leaders ??
+      [])
+      visit(leader, [...path, id]);
     order.push(id);
     done.add(id);
   }
@@ -208,8 +230,14 @@ function prepareTerm(
   const by = times === undefined ? {} : { times };
   if (term.type === "ratio") {
     const { ratio } = term;
-    if (!ratio && reversible) throw new RangeError("Cannot invert a zero ratio");
-    return { id, ...by, forward: { read: (x) => x * ratio }, ...(reversible && { backward: { read: (x: number) => x / ratio } }) };
+    if (!ratio && reversible)
+      throw new RangeError("Cannot invert a zero ratio");
+    return {
+      id,
+      ...by,
+      forward: { read: (x) => x * ratio },
+      ...(reversible && { backward: { read: (x: number) => x / ratio } }),
+    };
   }
   if (term.table.length < 2)
     throw new RangeError("Missing travel table intervals");
@@ -217,7 +245,14 @@ function prepareTerm(
   const ys: readonly number[] = term.table.map((row) => row.follower);
   const sign: number = Math.sign(ys[1]! - ys[0]!);
   for (let k: number = 1; k < xs.length; ++k)
-    if (xs[k]! <= xs[k - 1]! || (reversible && sign * (ys[k]! - ys[k - 1]!) <= 0))
+    if (
+      xs[k]! <= xs[k -
+      1]! ||
+      (reversible &&
+      sign * (ys[k]! -
+      ys[k -
+      1]!) <= 0)
+    )
       throw new RangeError(`Ambiguous transmission table at ${follower}`);
   const [least, most] = sign < 0 ? [ys.at(-1)!, ys[0]!] : [ys[0]!, ys.at(-1)!];
   return {
@@ -243,7 +278,9 @@ function prepareStatedCoupling(extra: IStatedPoseCoupling): ILaw {
       reversible: false,
       ...(push ? { push: true } : {}),
       leaders: [leader],
-      terms: [{ id: leader, forward: { read: (x: number): number => x * ratio } }],
+      terms: [
+        { id: leader, forward: { read: (x: number): number => x * ratio } },
+      ],
     };
   }
   const table = rows!;

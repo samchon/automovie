@@ -8,7 +8,7 @@ import type {
   IAutoMovieSemanticMaskEntry,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
-import { Mesh, Object3D, Scene, Camera } from "three";
+import { Camera, Mesh, Object3D, Scene } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
@@ -394,7 +394,9 @@ export function observeRequirements(
       context.getExtension("EXT_color_buffer_float") !== null;
     if (floatReady) {
       const binding: IAutoMovieSemanticMaskBinding | null =
-        pendingOcclusion.length > 0 ? readSceneSemanticMask(sample.scene) : null;
+        pendingOcclusion.length > 0
+          ? readSceneSemanticMask(sample.scene)
+          : null;
       const roots: ReadonlyMap<Object3D, IAutoMovieSemanticMaskEntry> | null =
         binding === null
           ? null
@@ -476,14 +478,20 @@ export function observeRequirements(
           runSparseOcclusionFallback(entry, audit);
       } else {
         for (const entry of pendingOcclusion) {
-          const failedAudit = tryPendingOcclusionPixels(entry, lease, undefined);
-          if (failedAudit !== null) runSparseOcclusionFallback(entry, failedAudit);
+          const failedAudit = tryPendingOcclusionPixels(
+            entry,
+            lease,
+            undefined,
+          );
+          if (failedAudit !== null)
+            runSparseOcclusionFallback(entry, failedAudit);
         }
       }
     } else {
       for (const entry of pendingOcclusion) {
         const failedAudit = tryPendingOcclusionPixels(entry, lease, undefined);
-        if (failedAudit !== null) runSparseOcclusionFallback(entry, failedAudit);
+        if (failedAudit !== null)
+          runSparseOcclusionFallback(entry, failedAudit);
       }
     }
   }
@@ -682,7 +690,9 @@ function listSubjectMeshes(
   if (!isDisplayed(scene, target)) return meshes;
   target.traverseVisible((object: Object3D): void => {
     if (!isMesh(object) || !object.layers.test(camera.layers)) return;
-    if (own !== undefined && nearestSemanticMaskRoot(object, roots!)?.id !== own)
+    if (
+      own !== undefined && nearestSemanticMaskRoot(object, roots!)?.id !== own
+    )
       return;
     meshes.add(object);
   });
@@ -768,7 +778,8 @@ function planSharedWholeWindows(
       if (win!.x < existing.x0) existing.x0 = win!.x;
       if (win!.y < existing.y0) existing.y0 = win!.y;
       if (win!.x + win!.width > existing.x1) existing.x1 = win!.x + win!.width;
-      if (win!.y + win!.height > existing.y1) existing.y1 = win!.y + win!.height;
+      if (win!.y + win!.height > existing.y1)
+        existing.y1 = win!.y + win!.height;
       ++existing.count;
     }
   }

@@ -60,7 +60,9 @@ export function tessellateGround(
     const key: number = i * stride + j;
     const known: number | undefined = lattice.get(key);
     if (known !== undefined) return known;
-    const index: number = weld.index(world(i * triangles.cell, j * triangles.cell));
+    const index: number = weld.index(
+      world(i * triangles.cell, j * triangles.cell),
+    );
     lattice.set(key, index);
     return index;
   }

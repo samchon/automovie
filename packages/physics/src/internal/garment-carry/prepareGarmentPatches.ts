@@ -49,7 +49,11 @@ export function prepareGarmentPatches(props: {
   turn: number,
 ) => void {
   const { count, sides, lengths, held, hold, grip } = props;
-  const { firsts, starts, patches, weights } = layPatches(count, sides, lengths);
+  const { firsts, starts, patches, weights } = layPatches(
+    count,
+    sides,
+    lengths,
+  );
   const wide: number = firsts.length;
   // Cholesky fills a row only from its first neighbour to its diagonal.
   const offsets = new Uint32Array(wide);
@@ -153,7 +157,9 @@ export function prepareGarmentPatches(props: {
           diag -= value * value;
           taken += value * value;
         }
-        if (diag > pivotTol * Math.max(1, taken)) lower[offI + i] = Math.sqrt(diag);
+        if (diag > pivotTol * Math.max(1, taken))
+          lower[offI +
+          i] = Math.sqrt(diag);
         else return false;
       }
       return true;
@@ -233,7 +239,11 @@ export function prepareGarmentPatches(props: {
             for (let c: number = 0; c < 3; ++c) {
               const val: number = both * block[3 * r + c]!;
               if (l + c <= k + r) lower[offsets[k + r]! + l + c]! += val;
-              if (a !== b && k + r <= l + c) lower[offsets[l + c]! + k + r]! += val;
+              if (a !== b && k + r <= l + c)
+                lower[offsets[l +
+                c]! +
+                k +
+                r]! += val;
             }
         }
     }
@@ -294,7 +304,9 @@ function solveFlatCholesky(
     const offI: number = offsets[i]!;
     const value: number = out[i]! / lower[offI + i]!;
     out[i] = value;
-    for (let j: number = firsts[i]!; j < i; ++j) out[j]! -= lower[offI + j]! * value;
+    for (let j: number = firsts[i]!; j < i; ++j)
+      out[j]! -= lower[offI +
+      j]! * value;
   }
 }
 
@@ -374,7 +386,10 @@ function layPatches(
 
   // Two patches act on each other where one particle, or both of a pair, follow them.
   const beside: Set<number>[] = Array.from({ length: size }, () => new Set());
-  const couple = (some: readonly [number, number][], others: readonly [number, number][]): void => {
+  const couple = (
+    some: readonly [number, number][],
+    others: readonly [number, number][],
+  ): void => {
     for (const [a] of some)
       for (const [b] of others)
         if (a !== b) {
@@ -383,7 +398,8 @@ function layPatches(
         }
   };
   for (const list of found) couple(list, list);
-  for (let i: number = 0; i < sides.length; i += 2) couple(found[sides[i]!]!, found[sides[i + 1]!]!);
+  for (let i: number = 0; i < sides.length; i += 2)
+    couple(found[sides[i]!]!, found[sides[i + 1]!]!);
   const seats: Uint32Array = orderPatches(beside);
   const firsts: Uint32Array = new Uint32Array(3 * size);
   for (const [patch, others] of beside.entries())

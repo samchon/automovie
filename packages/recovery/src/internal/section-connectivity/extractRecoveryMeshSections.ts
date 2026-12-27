@@ -74,7 +74,14 @@ export function extractRecoveryMeshSections(
   const input: IAutoMovieRecoveryInput = settleRecoverySettings(
     given,
     "$input",
-    ["stepMm", "toleranceMm", "chordToleranceMm", "maxSections", "maxSpans", "cornerDegrees"],
+    [
+      "stepMm",
+      "toleranceMm",
+      "chordToleranceMm",
+      "maxSections",
+      "maxSpans",
+      "cornerDegrees",
+    ],
     found,
   );
   // A checkpoint holds two stations, since one spans no body.
@@ -215,14 +222,37 @@ function extract(
   const cuts: ICut[] = [];
   const levels: IAutoMovieRecoveryLevel[] = [];
   const levelByAfterMm: Map<number, IAutoMovieRecoveryLevel> = new Map();
-  for (const { heightMm, before, after, ended, borders, junctions, groups } of plan.stations) {
-    cuts.push({ coordinateMm: heightMm, heightMm, contours: before, ended: ended.before, junctions: new Set() });
+  for (
+    const { heightMm, before, after, ended, borders, junctions, groups } of
+    plan.stations
+  ) {
+    cuts.push({
+      coordinateMm: heightMm,
+      heightMm,
+      contours: before,
+      ended: ended.before,
+      junctions: new Set(),
+    });
     if (after === null) continue;
     // Both cuts lie in one plane; the next number keeps their order.
-    const aboveMm: number = AutoMovieGeometryMath.adjacentFloat64(heightMm, true);
+    const aboveMm: number = AutoMovieGeometryMath.adjacentFloat64(
+      heightMm,
+      true,
+    );
     cuts[cuts.length - 1]!.junctions = junctions;
-    cuts.push({ coordinateMm: aboveMm, heightMm, contours: after, ended: ended.after, junctions, level: { groups, borders } });
-    const levelEntry: IAutoMovieRecoveryLevel = { coordinateMm: heightMm, beforeMm: heightMm, afterMm: aboveMm };
+    cuts.push({
+      coordinateMm: aboveMm,
+      heightMm,
+      contours: after,
+      ended: ended.after,
+      junctions,
+      level: { groups, borders },
+    });
+    const levelEntry: IAutoMovieRecoveryLevel = {
+      coordinateMm: heightMm,
+      beforeMm: heightMm,
+      afterMm: aboveMm,
+    };
     levels.push(levelEntry);
     levelByAfterMm.set(aboveMm, levelEntry);
   }
@@ -250,13 +280,17 @@ function extract(
     return observeRecoverySection({
       coordinateMm,
       plane,
-      contours: contours.map((contour: IRecoveryLevelContour): IAutoMovieMeshPlaneContour => ({
+      contours: contours.map((
+        contour: IRecoveryLevelContour,
+      ): IAutoMovieMeshPlaneContour => ({
         closed: contour.closed,
         pts: contour.points,
         exactSourceTriangleIds: listFaces(contour),
       })),
       level: {
-        faces: contours.map((contour: IRecoveryLevelContour): ReadonlySet<number> => contour.faces),
+        faces: contours.map((
+          contour: IRecoveryLevelContour,
+        ): ReadonlySet<number> => contour.faces),
         breaks: contours.map(({ nodes }: IRecoveryLevelContour): number[] =>
           nodes.flatMap((node: number, i: number): number[] => (junctions.has(node) ? [i] : [])),
         ),
@@ -265,7 +299,10 @@ function extract(
       vertexFaces,
       // The cut already runs with the material on its left. Project without
       // duplicating the frame across contours of the same plane.
-      orientation: (activePlane: IAutoMoviePlaneFrame, contour: IAutoMovieMeshPlaneContour): number => {
+      orientation: (
+        activePlane: IAutoMoviePlaneFrame,
+        contour: IAutoMovieMeshPlaneContour,
+      ): number => {
         const pts = contour.pts;
         const projected: AutoMovieVector2Tuple[] = new Array<AutoMovieVector2Tuple>(pts.length);
         for (let k: number = 0; k < pts.length; k++)
@@ -278,8 +315,16 @@ function extract(
     });
   }
   /** Fit one border line in the same way as the curves that may follow it. */
-  function fitBorder(cut: ICut, border: IRecoveryLevelContour, name: string): IAutoMovieContourLoft64.ISectionLoop | null {
-    const fitted: ReturnType<typeof observeRecoverySection> = observe(cut, [border], { name });
+  function fitBorder(
+    cut: ICut,
+    border: IRecoveryLevelContour,
+    name: string,
+  ): IAutoMovieContourLoft64.ISectionLoop | null {
+    const fitted: ReturnType<typeof observeRecoverySection> = observe(
+      cut,
+      [border],
+      { name },
+    );
     if (!fitted.success) return null;
     const [arc]: IAutoMovieRecoveryMeshSections["reports"][number]["open"] = fitted.value.report.open;
     return arc === undefined
@@ -288,9 +333,13 @@ function extract(
   }
   for (const requested of requestedLevels) {
     const { coordinateMm, contours, ended }: ICut = requested;
-    const observation: ReturnType<typeof observeRecoverySection> = observe(requested, contours, {
-      onSourceLineage: observeLineage,
-    });
+    const observation: ReturnType<typeof observeRecoverySection> = observe(
+      requested,
+      contours,
+      {
+        onSourceLineage: observeLineage,
+      },
+    );
     if (!observation.success) {
       stopped = observation;
       break;
@@ -338,7 +387,9 @@ function extract(
   const unconsumedEvents: IAutoMovieRecoveryMeshSections["unconsumedEvents"] =
     [];
   for (const vertex of plan.unresolved) {
-    const at: number = cuts.findIndex((cut: ICut): boolean => cut.heightMm >= vertex.level);
+    const at: number = cuts.findIndex(
+      (cut: ICut): boolean => cut.heightMm >= vertex.level,
+    );
     const reason: string = `The faces around the vertex at ${vertex.level} mm form neither a closed nor an open fan`;
     diagnostics.push(reason);
     topologyGaps.push({
@@ -373,8 +424,12 @@ function extract(
         cut.contours,
         before,
         after,
-        borders.map((border: IRecoveryLevelContour, k: number): IAutoMovieContourLoft64.ISectionLoop | null =>
-          fitBorder(cut, border, `border.${k}`),
+        borders.map(
+          (
+            border: IRecoveryLevelContour,
+            k: number
+          ): IAutoMovieContourLoft64.ISectionLoop | null =>
+            fitBorder(cut, border, `border.${k}`),
         ),
       );
       intervals.push({
@@ -382,7 +437,9 @@ function extract(
         afterMm: cut.coordinateMm,
         groups: joined.map(({ group }: ILevelGroup) => group),
       });
-      if (joined.some(({ piece }: ILevelGroup): boolean => piece.before.length + piece.after.length + piece.borders.length > 0))
+      if (
+        joined.some(({ piece }: ILevelGroup): boolean => piece.before.length + piece.after.length + piece.borders.length > 0)
+      )
         levelByAfterMm.get(cut.coordinateMm)!.pieces =
           joined.map(({ piece }: ILevelGroup): IAutoMovieRecoveryLevel.IPiece => piece);
       const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
@@ -577,7 +634,9 @@ function joinLevel(
       before: find(group.below, below, false, before.open),
       after: find(group.above, above, false, after.open),
       continues: group.kind === "pass",
-      borders: lines.filter((line): line is IAutoMovieContourLoft64.ISectionLoop => line !== null),
+      borders: lines.filter((
+        line
+      ): line is IAutoMovieContourLoft64.ISectionLoop => line !== null),
     };
     const lower: number[] = find(group.below, below, true, before.faces),
       upper: number[] = find(group.above, above, true, after.faces);

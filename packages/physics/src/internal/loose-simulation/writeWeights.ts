@@ -42,7 +42,13 @@ export function writeWeights(
     number,
   ) =>
     (pull.law.type === "field" && second > pull.law.during.start && second <= pull.law.during.end ? [[readLawFrame(one, pull, places, states, second), number] as const] : []));
-  const pushes: Float64Array | null = pushPoints(one, "force", places, states, second);
+  const pushes: Float64Array | null = pushPoints(
+    one,
+    "force",
+    places,
+    states,
+    second,
+  );
   for (let k: number = 0; k < 3 * strung; ++k)
     forces[k]! += (pushes?.[k] ?? 0) + (kicks?.[k] ?? 0) / rate;
   const falls: Float64Array = new Float64Array(3 * masses.length);
@@ -73,10 +79,28 @@ export function writeWeights(
     falls[at + 1] = fy;
     falls[at + 2] = fz;
     const inert: number = mass * invStep;
-    forces[at]! += mass * fx - inert * (places[at]! - old[at]! - length * drive[at]!);
-    forces[at + 1]! += mass * fy - inert * (places[at + 1]! - old[at + 1]! - length * drive[at + 1]!);
-    forces[at + 2]! += mass * fz - inert * (places[at + 2]! - old[at + 2]! - length * drive[at + 2]!);
-    for (let axis: number = 0; axis < 3 && points[point]! >= 0; ++axis) addDiagonal(system, points[point]!, axis, inert);
+    forces[at]! +=
+      mass * fx - inert * (places[at]! -
+      old[at]! -
+      length * drive[at]!);
+    forces[at +
+      1]! +=
+      mass * fy - inert * (places[at +
+      1]! -
+      old[at +
+      1]! -
+      length * drive[at +
+      1]!);
+    forces[at +
+      2]! +=
+      mass * fz - inert * (places[at +
+      2]! -
+      old[at +
+      2]! -
+      length * drive[at +
+      2]!);
+    for (let axis: number = 0; axis < 3 && points[point]! >= 0; ++axis)
+      addDiagonal(system, points[point]!, axis, inert);
   }
   for (const { law: number, piece, share, stream } of wetted) {
     const { law } = laws[number];
@@ -89,7 +113,9 @@ export function writeWeights(
     const way: readonly number[] = [0, 1, 2].map(
       (axis) => old[3 * ends[1] + axis] - old[3 * ends[0] + axis],
     );
-    const long: number = Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
+    const long: number = Math.sqrt(
+      way[0] * way[0] + way[1] * way[1] + way[2] * way[2],
+    );
     const across: readonly number[] = crossPart(
       way[0] / long,
       way[1] / long,

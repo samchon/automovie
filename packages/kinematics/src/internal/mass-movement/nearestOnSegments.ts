@@ -36,10 +36,15 @@ export function nearestOnSegments(
   else {
     // Subtracting the squared dot product from aa * bb loses shallow crossings.
     const normal = V.cross(along, beside);
-    const scale = Math.max(Math.abs(normal.x), Math.abs(normal.y), Math.abs(normal.z));
+    const scale = Math.max(
+      Math.abs(normal.x),
+      Math.abs(normal.y),
+      Math.abs(normal.z),
+    );
     if (scale > 0) {
       const unit = V.scale(normal, 1 / scale);
-      first = inside(V.dot(V.cross(beside, from), unit) / V.dot(unit, unit) / scale);
+      first =
+        inside(V.dot(V.cross(beside, from), unit) / V.dot(unit, unit) / scale);
     }
     const free: number = (ab * first + bf) / bb;
     second = inside(free);

@@ -52,7 +52,11 @@ export function prepareHumanTongueWeights(
       share,
     );
     const across: number = 1000 * point[2]!;
-    const edge: number = half === 0 ? 0 : AutoMovieGeometryUnitStepOperations.smootherstepClamped(Math.abs(across) / half);
+    const edge: number = half === 0
+      ? 0
+      : AutoMovieGeometryUnitStepOperations.smootherstepClamped(
+          Math.abs(across) / half,
+        );
     const weights: Map<string, number> = new Map();
     const add = (joint: string, weight: number): void => {
       if (weight > 0) weights.set(joint, weight);
@@ -61,9 +65,7 @@ export function prepareHumanTongueWeights(
     let holder: ILink | undefined = undefined;
     const settle = (next: number): void => {
       const own: number = held - next;
-      const margin: string | undefined = holder?.margins?.[across < 0
-        ? 0
-        : 1];
+      const margin: string | undefined = holder?.margins?.[across < 0 ? 0 : 1];
       add(
         holder?.helper ?? "tongueBase",
         margin === undefined ? own : own * (1 - edge),
@@ -72,7 +74,11 @@ export function prepareHumanTongueWeights(
       held = next;
     };
     for (const link of links) {
-      settle(AutoMovieGeometryUnitStepOperations.smootherstepClamped((link.from - (1 - share)) / (link.from - link.to)));
+      settle(
+        AutoMovieGeometryUnitStepOperations.smootherstepClamped(
+          (link.from - (1 - share)) / (link.from - link.to),
+        ),
+      );
       holder = link;
     }
     settle(0);

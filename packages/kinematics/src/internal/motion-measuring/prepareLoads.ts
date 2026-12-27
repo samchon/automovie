@@ -27,7 +27,9 @@ export function prepareLoads(
   second: number,
   side: AutoMovieCompilerSide,
   measure?: ReturnType<typeof prepareBearingMeasure>,
-): (statement: number) => AutoMovieKinematicsMassSupport.ILoad | IMeasureOpen | null {
+): (
+  statement: number,
+) => AutoMovieKinematicsMassSupport.ILoad | IMeasureOpen | null {
   const { distance } = context.staging.staging.tolerance;
   // The relations of one body share the answer of its contacts.
   const known: Map<string, IBearing | IMeasureOpen> = new Map();
@@ -50,10 +52,15 @@ export function prepareLoads(
     const { address, frames }: IAutoMovieResolvedStatement = context.staging.statements[statement]!;
     const [a, b]: readonly (readonly number[])[] = frames.slice(0, 2).map(
       (frame) =>
-        frameBodies(frame).filter((body) => !context.staging.bodies[body]!.fixed),
+        frameBodies(frame).filter(
+          (body) => !context.staging.bodies[body]!.fixed,
+        ),
     );
     let missing: IMeasureOpen | null = null;
-    for (const [own, other, sign] of [[b!, a!, 1], [a!, b!, -1]] as const) {
+    for (const [own, other, sign] of [
+      [b!, a!, 1],
+      [a!, b!, -1],
+    ] as const) {
       if (!own.length) continue;
       const found: IBearing | IMeasureOpen = bear(own);
       if ("type" in found) {

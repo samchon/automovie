@@ -56,7 +56,9 @@ export function readCameraLens(
   return perspective
     ? {
         type: "perspective",
-        fovDeg: THREE.MathUtils.radToDeg(2 * AutoMovieGeometryMath.atan2(half, 1)),
+        fovDeg: THREE.MathUtils.radToDeg(
+          2 * AutoMovieGeometryMath.atan2(half, 1),
+        ),
         ...clips,
       }
     : { type: "orthographic", height: 2 * half, ...clips };

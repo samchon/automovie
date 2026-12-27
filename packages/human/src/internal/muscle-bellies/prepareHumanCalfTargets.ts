@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieDrivenCurve,
@@ -53,9 +56,12 @@ export function prepareHumanCalfTargets(skin: {
   jointPositions: ReadonlyMap<string, AutoMovieVector3Tuple>;
   restFrames?: Readonly<Partial<Record<string, IHumanRestAngles>>>;
   accuracy: number;
-}, shape: ReturnType<typeof prepareHumanTargetShape> = prepareHumanTargetShape(skin)): IAutoMovieMeshMorphTarget[] {
+}, shape: ReturnType<typeof prepareHumanTargetShape> = prepareHumanTargetShape(
+  skin,
+)): IAutoMovieMeshMorphTarget[] {
   return (["left", "right"] as const).flatMap(
-    (side: "left" | "right"): IAutoMovieMeshMorphTarget[] => legOf(skin, side, shape),
+    (side: "left" | "right"): IAutoMovieMeshMorphTarget[] =>
+      legOf(skin, side, shape),
   );
 }
 
@@ -89,7 +95,12 @@ function legOf(
     const at: number = V.dot(from, up) / length;
     const x: number = V.dot(from, out);
     const z: number = V.dot(from, front);
-    if (at < 0.015 || at > 1 || AutoMovieGeometryMath.hypot(x, z) > 0.31 * length) continue;
+    if (
+      at < 0.015 ||
+      at > 1 ||
+      AutoMovieGeometryMath.hypot(x, z) > 0.31 * length
+    )
+      continue;
     samples.push({ v, at, x, z });
   }
 
@@ -185,7 +196,8 @@ function legOf(
 
   const shift: Float64Array = new Float64Array(positions.length);
   const leastShift: number = leastHumanShift(skin.accuracy);
-  const ankleRest: number = skin.restFrames?.[`${side}Foot`]?.flexion?.neutral ?? 0;
+  const ankleRest: number = skin.restFrames?.[`${side}Foot`]?.flexion?.neutral ??
+    0;
   return HUMAN_CALF_BELLIES.map((
     belly: IHumanMuscleBelly,
   ): IAutoMovieMeshMorphTarget => {
@@ -232,7 +244,8 @@ function anchorEffortAtRest(
   rest: number,
 ): IAutoMovieDrivenCurve {
   const first: IAutoMovieDrivenCurvePoint = curve.points[0]!;
-  const last: IAutoMovieDrivenCurvePoint = curve.points[curve.points.length - 1]!;
+  const last: IAutoMovieDrivenCurvePoint = curve.points[curve.points.length -
+    1]!;
   if (rest >= last.source) return curve;
   return {
     points: [

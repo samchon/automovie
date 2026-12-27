@@ -21,5 +21,8 @@ export function convertHumanMeasurements(
   prior: IAutoMovieHumanSurveyPrior,
   head: IAutoMovieHumanHeadIdentity,
 ): IAutoMovieResult<AutoMovieHumanMeasurements.IConversion, IAutoMovieHumanError, AutoMovieHumanMeasurements.IConversion | null> {
-  return resolveHumanParameters({ body: { anatomy: measurements }, head }, prior);
+  return resolveHumanParameters(
+    { body: { anatomy: measurements }, head },
+    prior,
+  );
 }

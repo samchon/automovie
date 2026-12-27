@@ -28,7 +28,10 @@ export function recordGraphicsAllocations(
   const indices: Map<object | null, object | null> = new Map();
 
   const undo: (() => void)[] = [];
-  function follow(name: string, note: (args: readonly unknown[]) => void): void {
+  function follow(
+    name: string,
+    note: (args: readonly unknown[]) => void,
+  ): void {
     const calls: Record<string, unknown> = gl as unknown as Record<string, unknown>;
     const original: (...args: unknown[]) => unknown =
       calls[name] as (...args: unknown[]) => unknown;
@@ -71,7 +74,9 @@ export function recordGraphicsAllocations(
   function textureOf(target: number): IGraphicsStorage | null {
     const face: number = target - gl.TEXTURE_CUBE_MAP_POSITIVE_X;
     return open(
-      bound.get(`${unit}:${face >= 0 && face < 6 ? gl.TEXTURE_CUBE_MAP : target}`),
+      bound.get(
+        `${unit}:${face >= 0 && face < 6 ? gl.TEXTURE_CUBE_MAP : target}`,
+      ),
       "texture",
     );
   }
@@ -86,7 +91,11 @@ export function recordGraphicsAllocations(
     levels: number,
     volume: boolean,
   ): void {
-    for (let at: number = 0, divisor: number = 1; at < levels; ++at, divisor *= 2)
+    for (
+      let at: number = 0, divisor: number = 1;
+      at < levels;
+      ++at, divisor *= 2
+    )
       storage.images.set(`${face}:${at}`, {
         ...base,
         width: Math.max(1, Math.floor(base.width / divisor)),
@@ -119,10 +128,18 @@ export function recordGraphicsAllocations(
     });
   }
 
-  follow("activeTexture", ([slot]): void => { unit = slot as number; });
-  follow("bindTexture", ([target, handle]): void => bind(`${unit}:${target as number}`, handle));
-  follow("bindRenderbuffer", ([, handle]): void => bind("renderbuffer", handle));
-  follow("bindVertexArray", ([handle]): void => { vertexArray = (handle ?? null) as object | null; });
+  follow("activeTexture", ([slot]): void => {
+    unit = slot as number;
+  });
+  follow("bindTexture", ([target, handle]): void =>
+    bind(`${unit}:${target as number}`, handle),
+  );
+  follow("bindRenderbuffer", ([, handle]): void =>
+    bind("renderbuffer", handle),
+  );
+  follow("bindVertexArray", ([handle]): void => {
+    vertexArray = (handle ?? null) as object | null;
+  });
   follow("bindBuffer", ([target, handle]): void => {
     if (target === gl.ELEMENT_ARRAY_BUFFER)
       indices.set(vertexArray, (handle ?? null) as object | null);
@@ -159,19 +176,43 @@ export function recordGraphicsAllocations(
   });
   follow("texImage3D", (args): void => {
     const [target, at, format, width, height, depth, , , type] = args as number[];
-    level(target!, at!, { format: format!, type: type!, width: width!, height: height!, count: depth! });
+    level(target!, at!, {
+      format: format!,
+      type: type!,
+      width: width!,
+      height: height!,
+      count: depth!,
+    });
   });
   follow("compressedTexImage2D", (args): void => {
     const [target, at, format, width, height] = args as number[];
-    level(target!, at!, { format: format!, type: null, width: width!, height: height!, count: 1 });
+    level(target!, at!, {
+      format: format!,
+      type: null,
+      width: width!,
+      height: height!,
+      count: 1,
+    });
   });
   follow("compressedTexImage3D", (args): void => {
     const [target, at, format, width, height, depth] = args as number[];
-    level(target!, at!, { format: format!, type: null, width: width!, height: height!, count: depth! });
+    level(target!, at!, {
+      format: format!,
+      type: null,
+      width: width!,
+      height: height!,
+      count: depth!,
+    });
   });
   follow("copyTexImage2D", (args): void => {
     const [target, at, format, , , width, height] = args as number[];
-    level(target!, at!, { format: format!, type: gl.UNSIGNED_BYTE, width: width!, height: height!, count: 1 });
+    level(target!, at!, {
+      format: format!,
+      type: gl.UNSIGNED_BYTE,
+      width: width!,
+      height: height!,
+      count: 1,
+    });
   });
   follow("generateMipmap", ([target]): void => {
     const storage: IGraphicsStorage | null = textureOf(target as number);
@@ -198,7 +239,7 @@ export function recordGraphicsAllocations(
     length: number,
   ): number {
     const element: number =
-      "BYTES_PER_ELEMENT" in source ? source.BYTES_PER_ELEMENT ?? 1 : 1;
+      "BYTES_PER_ELEMENT" in source ? (source.BYTES_PER_ELEMENT ?? 1) : 1;
     return length > 0 ? length * element : source.byteLength - offset * element;
   }
   follow("bufferData", ([target, data, , offset, length]): void => {
@@ -230,11 +271,16 @@ export function recordGraphicsAllocations(
     if (vertexArray === handle) vertexArray = null;
   });
 
-  function describe([handle, storage]: [object, IGraphicsStorage]): IAutoMovieRenderAllocations.IAllocation {
+  function describe(
+    [handle, storage]: [object, IGraphicsStorage],
+  ): IAutoMovieRenderAllocations.IAllocation {
     if (storage.type === "buffer")
       return { handle, type: "buffer", bytes: storage.bytes, text: "buffer" };
     let bytes: number | null = 0;
-    for (const { format, type, width, height, count } of storage.images.values()) {
+    for (
+      const { format, type, width, height, count } of
+      storage.images.values()
+    ) {
       const one: number | null = formats.bytes(format, type, width, height);
       bytes = one === null || bytes === null ? null : bytes + one * count;
     }
@@ -250,7 +296,8 @@ export function recordGraphicsAllocations(
     };
   }
   return {
-    list: (): IAutoMovieRenderAllocations.IAllocation[] => [...stored].map(describe),
+    list: (): IAutoMovieRenderAllocations.IAllocation[] =>
+      [...stored].map(describe),
     clear: (): void => {
       stored.clear();
       bound.clear();

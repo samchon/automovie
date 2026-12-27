@@ -11,7 +11,9 @@ import { AutoMovieKinematicsMotionDemand } from "@automovie/kinematics";
  * Normalize a data-only `IAutoMovieStagingDemand` into horizon, tolerance
  * relaxation and traced kinematics motion demand.
  */
-export function resolveDemand(demand?: IAutoMovieStagingDemand): resolveDemand.IResolved {
+export function resolveDemand(
+  demand?: IAutoMovieStagingDemand,
+): resolveDemand.IResolved {
   const horizon: number = Math.max(0, demand?.horizon ?? Infinity);
 
   function applyToStaging(staging: IAutoMovieStaging): IAutoMovieStaging {
@@ -61,7 +63,8 @@ export function resolveDemand(demand?: IAutoMovieStagingDemand): resolveDemand.I
             if (!names.has(id)) names.set(id, index);
           byLink.set(bodyIndex, names);
         }
-        links = Int32Array.from(one.links.flatMap((id) => names?.get(id) ?? []));
+        links =
+          Int32Array.from(one.links.flatMap((id) => names?.get(id) ?? []));
       }
       let channels: Int32Array | null = null;
       if (one.channels !== undefined) {
@@ -77,7 +80,8 @@ export function resolveDemand(demand?: IAutoMovieStagingDemand): resolveDemand.I
           }
           byChannel.set(bodyIndex, names);
         }
-        channels = Int32Array.from(one.channels.flatMap((name) => names?.get(name) ?? []));
+        channels =
+          Int32Array.from(one.channels.flatMap((name) => names?.get(name) ?? []));
       }
       outputs.push({
         body: bodyIndex,
@@ -87,7 +91,11 @@ export function resolveDemand(demand?: IAutoMovieStagingDemand): resolveDemand.I
         to: body.to,
       });
     }
-    return AutoMovieKinematicsMotionDemand.trace({ staging, reads, outputs }).value;
+    return AutoMovieKinematicsMotionDemand.trace({
+      staging,
+      reads,
+      outputs,
+    }).value;
   }
 
   return { horizon, applyToStaging, trace };

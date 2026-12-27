@@ -36,7 +36,12 @@ export function placeContactAt(
       const site = sites[i];
       const motion = motions[i];
       return motion
-        ? { ...site, at: Rigid.prepareCompose(displacement(motion, second, side))(site.at) }
+        ? {
+            ...site,
+            at: Rigid.prepareCompose(displacement(motion, second, side))(
+              site.at,
+            ),
+          }
         : site;
     };
     const area = outlineContactArea(moved(0), moved(1), tolerance);
@@ -59,8 +64,7 @@ function displacement(
   side: AutoMovieCompilerSide,
 ): IAutoMovieRigidTransform {
   const values: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
-  if (place)
-    Cubic.readStagedCurve(place, second, side, values, undefined, 0);
+  if (place) Cubic.readStagedCurve(place, second, side, values, undefined, 0);
   if (attitude)
     Cubic.readStagedCurve(attitude, second, side, values, undefined, 3);
   const { position, rotation: turned }: IAutoMovieRigidTransform = readLinkFrame(

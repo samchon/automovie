@@ -20,10 +20,16 @@ export function tellFreed(
   members: readonly ILooseRequest.IMember[],
 ): readonly IPasses.IFinding[] {
   const { staging } = timed;
-  return members.flatMap(({ part: { body, loose } }): readonly IPasses.IFinding[] => {
+  return members.flatMap((
+    { part: { body, loose } },
+  ): readonly IPasses.IFinding[] => {
     const { rig, fixed } = staging.bodies[body]!;
     const matter = loose === null ? undefined : rig.rig.loose?.[loose];
-    if (fixed || matter === undefined || matter.type === "joints" || matter.fixed.some(({ points }) => points.length > 0))
+    if (
+      fixed || matter === undefined || matter.type === "joints" || matter.fixed.some((
+      { points },
+    ) => points.length > 0)
+    )
       return [];
     const second: number | null = freedAt(timed, body);
     return second === null
@@ -48,9 +54,13 @@ function freedAt(timed: ITimed, body: number): number | null {
     ...rolling.led,
   ].flatMap((one) => (one.body === body ? [one.interval] : []));
   let carried: boolean = false;
-  for (const { phase, relations } of holders.filter((held) => held.body === body)) {
+  for (
+    const { phase, relations } of
+    holders.filter((held) => held.body === body)
+  ) {
     const { interval } = phases[phase]!;
-    const carries: boolean = relations.length > 0 || led.some((one) => overlapInTime(one, interval));
+    const carries: boolean = relations.length > 0 ||
+      led.some((one) => overlapInTime(one, interval));
     if (carried && !carries) return interval.start;
     carried ||= carries;
   }

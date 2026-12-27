@@ -10,7 +10,6 @@ import type {
 
 import type { IBedInputs } from "./IBedInputs";
 
-
 /** Both siderails of a care bed, for the declaration to spread. */
 export interface ICareRails {
   /** One panel along each side. */

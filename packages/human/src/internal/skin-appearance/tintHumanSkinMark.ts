@@ -22,7 +22,12 @@ export function tintHumanSkinMark(
   function reflect(
     { melanin, eumelaninShare, haemoglobin }: Parameters<typeof changeHumanSkinPigment>[0],
   ): readonly [number, number, number] {
-    return humanSkinReflectance(melanin, eumelaninShare, haemoglobin, resolveHumanSkinTissue(pigmentation)).rgb;
+    return humanSkinReflectance(
+      melanin,
+      eumelaninShare,
+      haemoglobin,
+      resolveHumanSkinTissue(pigmentation),
+    ).rgb;
   }
   const own: readonly [number, number, number] = reflect(pigmentation);
   const marked: readonly [number, number, number] = reflect(

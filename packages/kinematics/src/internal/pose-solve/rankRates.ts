@@ -19,8 +19,12 @@ export function rankRates(
   softness: Float64Array | null = null,
 ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> {
   const rows: readonly IRateRow[] = asked.flat();
-  const plain: readonly Float64Array[] = rows.map(({ change }: IRateRow): Float64Array => change);
-  const wide: readonly Float64Array[] = softness === null ? plain : softenRows(plain, softness);
+  const plain: readonly Float64Array[] = rows.map(
+    ({ change }: IRateRow): Float64Array => change,
+  );
+  const wide: readonly Float64Array[] = softness === null
+    ? plain
+    : softenRows(plain, softness);
   const size: number = wide[0]?.length ?? weights.length;
   const about = (change: Float64Array): number => change.reduce(
     (sum: number, share: number, unknown: number): number => sum + share * centre[unknown]!,
@@ -29,7 +33,12 @@ export function rankRates(
   let first: number = 0;
   return AutoMovieKinematicsRankedProgram.solve({
     size,
-    weights: size === weights.length ? weights : Float64Array.from({ length: size }, (_, place: number): number => weights[place] ?? 1),
+    weights: size === weights.length
+      ? weights
+      : Float64Array.from(
+          { length: size },
+          (_, place: number): number => weights[place] ?? 1,
+        ),
     start: null,
     rounds: Math.max(200, 10 * (size + rows.length)),
     ranks: asked.map(

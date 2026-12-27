@@ -113,7 +113,9 @@ export function writeTouches(
     // Deep inside the nearest surface changes, so what passes is held at its middle.
     const middle: boolean = rule.kind === "passes";
     const thick: number = points.length > 1 ? cords[cord].radius : radii[item];
-    const radius: number = middle ? 0 : Math.max(thick, solids[solid].clearance);
+    const radius: number = middle
+      ? 0
+      : Math.max(thick, solids[solid].clearance);
     const up: readonly [number, number, number] = [
       normal.x,
       normal.y,
@@ -162,7 +164,11 @@ export function writeTouches(
       blendAxis(from.speeds, points, shares, 2),
     ];
     const v: readonly number[] = readSpeed(before, at);
-    const slip: readonly [number, number, number] = [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
+    const slip: readonly [number, number, number] = [
+      u[0] - v[0],
+      u[1] - v[1],
+      u[2] - v[2],
+    ];
     const meets: number = weight * length + (sticks
       ? Math.sqrt(slip[0] * slip[0] + slip[1] * slip[1] + slip[2] * slip[2])
       : up[0] * (v[0] - u[0]) + up[1] * (v[1] - u[1]) + up[2] * (v[2] - u[2]));
@@ -184,7 +190,9 @@ export function writeTouches(
     let eased: readonly number[] = [0, 0, 0];
     if (sticks) {
       // The place of the touch turns with the solid, and the point with nothing.
-      const stuck: readonly [number, number, number] | undefined = had && mark === 3 ? had.anchor : held.get(slot);
+      const stuck: readonly [number, number, number] | undefined = had && mark === 3
+        ? had.anchor
+        : held.get(slot);
       const spot: [number, number, number] = [
         places[3 * item],
         places[3 * item + 1],
@@ -229,7 +237,12 @@ export function writeTouches(
       for (let axis: number = 0; axis < 3; ++axis) {
         let own: number = 0;
         for (const [k, point] of points.entries())
-          own += (shares[k] * (places[3 * point + axis] - old[3 * point + axis])) / reach;
+          own +=
+            (shares[k] *
+            (places[3 * point +
+            axis] -
+            old[3 * point +
+            axis])) / reach;
         goes[axis] = own - speed[axis];
       }
       const rate: number = -up[0] * goes[0] - up[1] * goes[1] - up[2] * goes[2];
@@ -270,7 +283,9 @@ export function writeTouches(
         blendAxis(from.places, points, shares, 1, -radius * up[1]) - before[1],
         blendAxis(from.places, points, shares, 2, -radius * up[2]) - before[2],
       );
-      const drawn: readonly [number, number, number] | null = had && (mark === 1 || mark === 5) ? had.anchor : null;
+      const drawn: readonly [number, number, number] | null = had && (mark === 1 || mark === 5)
+        ? had.anchor
+        : null;
       const kept: readonly [number, number, number] = drawn === null
         ? begun
         : points.length > 1

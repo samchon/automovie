@@ -10,15 +10,6 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Dimensionless sine limit (`1e-12`, ~2e-7 arcsec) below which two oppositely
- * directed unit vectors (`dot < 0`) are treated as antipodal so the cross-
- * product axis stays well-conditioned above binary64 unit roundoff (`2^-52`).
- * At or below this limit {@link blendAround} returns `null` because no unique
- * shortest great-circle arc or minimal aligning rotation exists.
- */
-const ANTIPODE_SINE_LIMIT: number = 1e-12;
-
-/**
  * Blend two camera poses around a region centre.
  *
  * Blends the unit direction from the centre to the camera along the shorter
@@ -101,7 +92,9 @@ export function blendAround(
   const tx1: number = r1.x / -r1.z;
   const ty1: number = r1.y / -r1.z;
   // The tangent of a centre at the very side of a camera can overflow.
-  if ([tx0, ty0, tx1, ty1].some((slope): boolean => Math.abs(slope) === Infinity))
+  if (
+    [tx0, ty0, tx1, ty1].some((slope): boolean => Math.abs(slope) === Infinity)
+  )
     return null;
   const ray: IAutoMovieVector3 = v.normalize({
     x: tx0 + (tx1 - tx0) * share,
@@ -135,3 +128,12 @@ export function blendAround(
         );
   return { position, rotation };
 }
+
+/**
+ * Dimensionless sine limit (`1e-12`, ~2e-7 arcsec) below which two oppositely
+ * directed unit vectors (`dot < 0`) are treated as antipodal so the cross-
+ * product axis stays well-conditioned above binary64 unit roundoff (`2^-52`).
+ * At or below this limit {@link blendAround} returns `null` because no unique
+ * shortest great-circle arc or minimal aligning rotation exists.
+ */
+const ANTIPODE_SINE_LIMIT: number = 1e-12;

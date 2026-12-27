@@ -10,8 +10,8 @@ import { setDrawFault } from "../draw-faults/setDrawFault";
 import { buildInstancedEffect } from "../formation-instancing/buildInstancedEffect";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
-import type { IMountedShotEffects } from "./IMountedShotEffects";
 import type { IMountedFluidFeature } from "./IMountedFluidFeature";
+import type { IMountedShotEffects } from "./IMountedShotEffects";
 import type { ISceneShotEffects } from "./ISceneShotEffects";
 import type { IShotEffectPlacement } from "./IShotEffectPlacement";
 import { mountFluidFeature } from "./mountFluidFeature";
@@ -36,11 +36,7 @@ export function buildSceneShotEffects(
       const effects: IAutoMovieRenderEffectViewerObject[] = [];
       for (const effect of declared.effects ?? []) {
         const built: IAutoMovieRenderEffectViewerObject =
-          buildInstancedEffect(
-            physics,
-            effect,
-            declared.materials?.resolve,
-          );
+          buildInstancedEffect(physics, effect, declared.materials?.resolve);
         retirements.push(built.dispose);
         built.object.visible = false;
         group.add(built.object);

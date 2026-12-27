@@ -32,8 +32,19 @@ function judge(
   const most: number = Math.max(range.least, range.most);
   const excess: number = Math.max(least - measured, measured - most);
   // A plant on a bound stands, whatever the rounding of its place.
-  if (excess <= weldDistance(Math.abs(measured) + Math.max(Math.abs(least), Math.abs(most)))) return [];
-  return [{ measure, measured, excess, reason: `needs ${short(least)} to ${short(most)} ${unit}, not ${short(measured)}` }];
+  if (
+    excess <=
+    weldDistance(Math.abs(measured) + Math.max(Math.abs(least), Math.abs(most)))
+  )
+    return [];
+  return [
+    {
+      measure,
+      measured,
+      excess,
+      reason: `needs ${short(least)} to ${short(most)} ${unit}, not ${short(measured)}`,
+    },
+  ];
 }
 
 function short(value: number): string {

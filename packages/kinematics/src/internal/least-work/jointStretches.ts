@@ -14,5 +14,7 @@ export function jointStretches(
   coordinates: readonly number[],
   interval: IAutoMovieMotionInterval,
 ): readonly IJointStretch[] {
-  return cutJoints(pieces, body, coordinates, interval).map(({ read }: IJointPart): IJointStretch => read());
+  return cutJoints(pieces, body, coordinates, interval).map(
+    ({ read }: IJointPart): IJointStretch => read(),
+  );
 }

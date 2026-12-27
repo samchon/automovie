@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { AXILLARY_CRUTCH_BANDS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_COLORS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_COLORS";
-import { AXILLARY_CRUTCH_UNITS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { AXILLARY_CRUTCH_DRESS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_DRESS";
+import { AXILLARY_CRUTCH_UNITS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_UNITS";
 import { createAxillaryCrutchArchetype } from "../../../internal/handheld-accessories/createAxillaryCrutchArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
     AutoMovieArchetypeAxillaryCrutch.Dimension
   > {
     const { detail, ...crutch } = params;
-    return dressModel(createAxillaryCrutchArchetype(crutch, seed), detail, AXILLARY_CRUTCH_DRESS);
+    return dressModel(
+      createAxillaryCrutchArchetype(crutch, seed),
+      detail,
+      AXILLARY_CRUTCH_DRESS,
+    );
   }
 
   /**

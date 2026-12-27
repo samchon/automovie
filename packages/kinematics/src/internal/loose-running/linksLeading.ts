@@ -18,9 +18,13 @@ export function linksLeading(
   const { rig, links }: IAutoMovieResolvedRig = bodies[body]!.rig;
   const all: readonly number[] = [...links.keys()];
   if ((rig.loose ?? []).length > 0) return all;
-  const bearers = statements.flatMap(({ frames }) => frames.flatMap((frame) => bearersOfFrame(frame, (own) => Array.from(own))));
+  const bearers = statements.flatMap(({ frames }) =>
+    frames.flatMap((frame) => bearersOfFrame(frame, (own) => Array.from(own))),
+  );
   if (bearers.some(({ link }) => link === "any")) return all;
-  const solid: ReadonlySet<string> = new Set(rig.links.flatMap(({ id, solids }) => (solids.length > 0 ? [id] : [])));
+  const solid: ReadonlySet<string> = new Set(
+    rig.links.flatMap(({ id, solids }) => (solids.length > 0 ? [id] : [])),
+  );
   return all.filter((link) =>
     link === 0 || solid.has(links[link]!.id) || bearers.some((one) => one.body === body && one.link === link));
 }

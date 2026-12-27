@@ -13,7 +13,10 @@ import { modelProviders } from "./modelProviders";
 
 /** Installation functions only. The session owns every registration and binding. */
 export const productionServices: IServices = Object.freeze({
-  model: (registry: IAutoMovieCompilerRegistry, { generators, modelFactories }: IServiceHost) =>
+  model: (
+    registry: IAutoMovieCompilerRegistry,
+    { generators, modelFactories }: IServiceHost,
+  ) =>
     AutoMovieGeometryModel.install(registry, [
       ...modelProviders(modelFactories),
       ...generators,

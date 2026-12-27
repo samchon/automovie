@@ -11,9 +11,6 @@ import type { INearSolid } from "./INearSolid";
 import type { ISpan } from "./ISpan";
 import { spanSolid } from "./spanSolid";
 
-/** Share of the greatest width of a solid below which its least one is not looked at, such as that of a sole. */
-const FLAT: number = 0.1;
-
 /**
  * List every solid at every second at which its box meets that of a surface.
  *
@@ -38,16 +35,23 @@ export function listNearSolids(
       position: { x: 0, y: 0, z: 0 },
       rotation: inverse(solid.transform.rotation),
     });
-    const widths: readonly number[] = own.most.map((value, axis) => value - own.least[axis]!);
-    const size: number = Math.max(Math.min(...widths), FLAT * Math.max(...widths)) / EDGES_ACROSS;
+    const widths: readonly number[] = own.most.map(
+      (value, axis) => value - own.least[axis]!,
+    );
+    const size: number = Math.max(Math.min(...widths), FLAT * Math.max(...widths)) /
+      EDGES_ACROSS;
     for (const [row, place] of places.entries()) {
       if (!place) continue;
       const span: ISpan = spanOf(place);
-      if (meets(span, whole)) near.push({ body: line.value, place, row, span, size });
+      if (meets(span, whole))
+        near.push({ body: line.value, place, row, span, size });
     }
   }
   return near;
 }
+
+/** Share of the greatest width of a solid below which its least one is not looked at, such as that of a sole. */
+const FLAT: number = 0.1;
 
 function meets(a: ISpan, b: ISpan): boolean {
   return [0, 1, 2].every(

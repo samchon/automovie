@@ -52,7 +52,8 @@ export function playOrnaments(
         while (base > length) base /= 2;
         const stroke: number =
           base / AutoMovieGeometryMath.pow(2, measured ? strokes : UNMEASURED);
-        count = Math.max(1 + Math.sign(other.length), Math.round(length / stroke));
+        count =
+          Math.max(1 + Math.sign(other.length), Math.round(length / stroke));
       }
       for (const [side, members] of [chord, other].entries())
         for (const member of members) {

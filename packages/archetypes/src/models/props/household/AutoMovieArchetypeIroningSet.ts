@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CLOTHES_IRON_BUILD } from "../../../internal/ironing-set/CLOTHES_IRON_BUILD";
 import { IRONING_BOARD_BUILD } from "../../../internal/ironing-set/IRONING_BOARD_BUILD";
 import { IRONING_SET_COLORS } from "../../../internal/ironing-set/IRONING_SET_COLORS";
+import { IRONING_SET_DRESSES } from "../../../internal/ironing-set/IRONING_SET_DRESSES";
 import { IRONING_SET_REFERENCE } from "../../../internal/ironing-set/IRONING_SET_REFERENCE";
 import { IRONING_SET_UNITS } from "../../../internal/ironing-set/IRONING_SET_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { IRONING_SET_DRESSES } from "../../../internal/ironing-set/IRONING_SET_DRESSES";
 import { createClothesIron } from "../../../internal/ironing-set/createClothesIron";
 import { createIroningBoard } from "../../../internal/ironing-set/createIroningBoard";
 import { detailIroningSet } from "../../../internal/ironing-set/detailIroningSet";
@@ -39,7 +39,9 @@ export namespace AutoMovieArchetypeIroningSet {
     const model = params.kind === "clothesIron"
       ? createClothesIron(params, seed)
       : createIroningBoard(params, seed);
-    return dressModel(model, detail, IRONING_SET_DRESSES[params.kind], () => detailIroningSet(params));
+    return dressModel(model, detail, IRONING_SET_DRESSES[params.kind], () =>
+      detailIroningSet(params),
+    );
   }
 
   /**

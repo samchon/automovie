@@ -7,12 +7,6 @@ import type {
 import type { IBodyChanges } from "../least-work/IBodyChanges";
 import { findChanges } from "../least-work/findChanges";
 
-/** A link of a body by its numbers. */
-interface ILinkName {
-  readonly body: number;
-  readonly link: number;
-}
-
 /**
  * Prepare to tell within which seconds two links can move otherwise to each other than in an earlier
  * movement of the same staging.
@@ -28,29 +22,48 @@ export function pairChanges(
   { bodies, statements }: IAutoMovieResolvedStaging,
   before: readonly IAutoMovieResolvedPieces[],
   after: readonly IAutoMovieResolvedPieces[],
-): (a: ILinkName, b: ILinkName, time: IAutoMovieMotionInterval) => IAutoMovieMotionInterval | null {
+): (
+  a: ILinkName,
+  b: ILinkName,
+  time: IAutoMovieMotionInterval,
+) => IAutoMovieMotionInterval | null {
   let changes: readonly IBodyChanges[] | undefined;
   const roots: Map<number, IRoot> = new Map();
   return (a, b, time) => {
     changes ??= findChanges(before, after, bodies.length);
     let start: number = Infinity;
     let end: number = -Infinity;
-    const note = (window: IAutoMovieMotionInterval, seconds: readonly IAutoMovieMotionInterval[] = []): void => {
+    const note = (
+      window: IAutoMovieMotionInterval,
+      seconds: readonly IAutoMovieMotionInterval[] = [],
+    ): void => {
       for (const one of seconds) {
-        if (window.start < window.end ? one.start >= window.end || one.end <= window.start : one.start > window.end || one.end < window.start)
+        if (
+          window.start < window.end ? one.start >= window.end || one.end <= window.start : one.start > window.end || one.end < window.start
+        )
           continue;
         start = Math.min(start, Math.max(one.start, window.start));
         end = Math.max(end, Math.min(one.end, window.end));
       }
     };
     /** Follow a link to a carrier of the same body, or with -1 through all holders. */
-    const follow = ({ body, link }: ILinkName, carrier: number, followed: readonly number[], window: IAutoMovieMotionInterval): void => {
+    const follow = (
+      { body, link }: ILinkName,
+      carrier: number,
+      followed: readonly number[],
+      window: IAutoMovieMotionInterval,
+    ): void => {
       const own: IBodyChanges = changes![body]!;
       const { links } = bodies[body]!.rig;
       const { holders, parted, isPlain }: IRoot = rootOf(body);
       for (let at: number = link; at !== carrier; at = links[at]!.parent) {
         const { count, first } = links[at]!;
-        for (let coordinate: number = first; coordinate < first + count; ++coordinate) note(window, own.coordinates[coordinate]);
+        for (
+          let coordinate: number = first;
+          coordinate < first + count;
+          ++coordinate
+        )
+          note(window, own.coordinates[coordinate]);
         // Once this branch comes off, the carrier moves the other branch relative to its world curve.
         if (carrier >= 0)
           for (const part of parted) {
@@ -64,9 +77,12 @@ export function pairChanges(
       if (carrier >= 0) return;
       note(window, own.root);
       if (!isPlain || followed.includes(body)) note(window, [window]);
-      else for (const holder of holders) follow(holder, -1, [...followed, body], window);
+      else for (const holder of holders)
+        follow(holder, -1, [...followed, body], window);
     };
-    const carrier: number = a.body === b.body ? carrierOf(a.body, a.link, b.link) : -1;
+    const carrier: number = a.body === b.body
+      ? carrierOf(a.body, a.link, b.link)
+      : -1;
     follow(a, carrier, [], time);
     follow(b, carrier, [], time);
     if (start > end) return null;
@@ -86,22 +102,35 @@ export function pairChanges(
   function rootOf(body: number): IRoot {
     const known: IRoot | undefined = roots.get(body);
     if (known !== undefined) return known;
-    const own: readonly IAutoMovieResolvedPieces[] = [...before, ...after].filter((one) => one.body === body);
+    const own: readonly IAutoMovieResolvedPieces[] = [...before, ...after].filter(
+      (one) => one.body === body,
+    );
     const holders: Map<string, ILinkName> = new Map();
     let isPlain: boolean = true;
     for (const holder of new Set(own.map((one) => one.holder)))
       if (holder >= 0)
         for (const frame of statements[holder]!.frames.slice(0, 2)) {
           if (frame.type !== "fixed") isPlain = false;
-          else if (frame.body >= 0 && frame.body !== body) holders.set(`${frame.body}/${frame.link}`, frame);
+          else if (frame.body >= 0 && frame.body !== body)
+            holders.set(`${frame.body}/${frame.link}`, frame);
         }
-    const parted = own.flatMap(({ interval, parted = [] }) => parted.map(({ link, place }) => ({
-      link, start: Math.max(interval.start, place.times[0]!), end: interval.end,
-    })));
+    const parted = own.flatMap(({ interval, parted = [] }) =>
+      parted.map(({ link, place }) => ({
+        link,
+        start: Math.max(interval.start, place.times[0]!),
+        end: interval.end,
+      })),
+    );
     const found: IRoot = { holders: [...holders.values()], parted, isPlain };
     roots.set(body, found);
     return found;
   }
+}
+
+/** A link of a body by its numbers. */
+interface ILinkName {
+  readonly body: number;
+  readonly link: number;
 }
 
 /** What carries the root of a body in either movement. */

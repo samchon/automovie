@@ -89,9 +89,20 @@ export function joinPoses(
       const shared: IPoseState | null = after && earlier === knot.after && count === told.length
         ? { values: after.values.slice(), rates: after.rates.slice() }
         : null;
-      const start = after ? subtractBase(after, props, unknown, relation, knot.second, "right", told) : undefined;
+      const start = after
+        ? subtractBase(
+            after,
+            props,
+            unknown,
+            relation,
+            knot.second,
+            "right",
+            told,
+          )
+        : undefined;
       const left: IPoseState | null = shared ?? read(earlier);
-      if (left) subtractBase(left, props, unknown, relation, knot.second, "left", told, relative);
+      if (left)
+        subtractBase(left, props, unknown, relation, knot.second, "left", told, relative);
       if (!after) continue;
       relative = start;
       const before: IPoseState = left ?? after;

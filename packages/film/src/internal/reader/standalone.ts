@@ -30,7 +30,9 @@ export function standalone(
     : request;
   const found: IFindings = { errors: [], warnings: [] };
   const read: ReturnType<typeof readShot> = readShot(local, input);
-  const [scene]: ReturnType<typeof compileScenes> = compileScenes(local, [read.value]);
+  const [scene]: ReturnType<typeof compileScenes> = compileScenes(local, [
+    read.value,
+  ]);
   const bound: IBinding | null = gather(found, bindShot(read, scene!));
   if (!bound) return conclude<IShotReader | null>(null, found);
   const { range, shot } = bound;

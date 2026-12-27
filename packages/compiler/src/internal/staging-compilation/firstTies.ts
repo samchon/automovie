@@ -1,8 +1,8 @@
 import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 import {
-  type AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsTieCarrying,
+  type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
 /**

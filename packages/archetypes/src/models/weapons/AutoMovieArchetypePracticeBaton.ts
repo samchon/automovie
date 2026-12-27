@@ -4,15 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { CLUB_BUILD_MODELS } from "../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import { CLUB_BUILD_MODELS } from "../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { CLUB_BUILD_UNITS } from "../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENCE";
 import type { ClubDimension } from "../../internal/stage-prop-geometry/ClubDimension";
-import { createPracticeBatonArchetype } from "../../internal/stage-prop-geometry/createPracticeBatonArchetype";
 import { PRACTICE_BATON_COLORS } from "../../internal/stage-prop-geometry/PRACTICE_BATON_COLORS";
+import { createPracticeBatonArchetype } from "../../internal/stage-prop-geometry/createPracticeBatonArchetype";
 import { drawPracticeBaton } from "../../internal/stage-prop-geometry/drawPracticeBaton";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A straight practice baton. */
@@ -37,7 +37,12 @@ export namespace AutoMovieArchetypePracticeBaton {
     ClubDimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createPracticeBatonArchetype(own, seed), detail, [], drawPracticeBaton);
+    return dressModel(
+      createPracticeBatonArchetype(own, seed),
+      detail,
+      [],
+      drawPracticeBaton,
+    );
   }
 
   /**
@@ -103,7 +108,9 @@ export namespace AutoMovieArchetypePracticeBaton {
 
   /** The baton's sizes and identity. */
   export interface IParams
-    extends Partial<Record<Shape | Followed, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Shape | Followed, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     mass: number;
 

@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { STYLUS_BANDS } from "../../../internal/digital-stylus/STYLUS_BANDS";
 import { STYLUS_COLORS } from "../../../internal/digital-stylus/STYLUS_COLORS";
 import { STYLUS_MODELS } from "../../../internal/digital-stylus/STYLUS_MODELS";
 import { STYLUS_REFERENCE } from "../../../internal/digital-stylus/STYLUS_REFERENCE";
 import { STYLUS_UNITS } from "../../../internal/digital-stylus/STYLUS_UNITS";
 import { createStylusArchetype } from "../../../internal/digital-stylus/createStylusArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeStylus {
     AutoMovieArchetypeStylus.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createStylusArchetype(own, seed), detail, PROP_DETAILS.stylus);
+    return dressModel(
+      createStylusArchetype(own, seed),
+      detail,
+      PROP_DETAILS.stylus,
+    );
   }
 
   /**
@@ -107,7 +111,10 @@ export namespace AutoMovieArchetypeStylus {
 
   /** Source location, optional scene ID, the layout and any fixed measurement. */
   export interface IParams
-    extends AutoMovieArchetypeDetail.IOptions, Record<Authored, number>, Partial<Record<Drawn, number>> {
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Record<Authored, number>,
+      Partial<Record<Drawn, number>> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

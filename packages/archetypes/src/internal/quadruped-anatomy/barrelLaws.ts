@@ -9,7 +9,11 @@ import { scaled } from "../authored-measures/scaled";
 export function barrelLaws(): Required<IAutoMovieModelOption>["laws"] {
   const along = {
     operator: "/",
-    left: { operator: "*", left: { dimension: "barrelWidthRadius" }, right: { dimension: "torsoAlong" } },
+    left: {
+      operator: "*",
+      left: { dimension: "barrelWidthRadius" },
+      right: { dimension: "torsoAlong" },
+    },
     right: { dimension: "torsoAcross" },
   } as const;
   return {

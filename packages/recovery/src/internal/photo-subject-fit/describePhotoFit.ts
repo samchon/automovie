@@ -1,8 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IPhotoSubjectFit } from "../../photo/IPhotoSubjectFit";
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IPhotoFitDesign } from "./IPhotoFitDesign";
 
 /**

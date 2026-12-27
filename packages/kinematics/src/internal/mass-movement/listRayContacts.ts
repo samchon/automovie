@@ -6,8 +6,6 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 
-type Contact = AutoMovieKinematicsMassSupport.IContact;
-
 /**
  * Tell contacts that slide or roll freely as contacts without friction that give the same forces.
  *
@@ -18,7 +16,9 @@ type Contact = AutoMovieKinematicsMassSupport.IContact;
  *
  * One that pulls as well moves its cone, and an axle that bounds a size stays a limit. Both stay as they are.
  */
-export function listRayContacts(contacts: readonly Contact[]): readonly Contact[] {
+export function listRayContacts(
+  contacts: readonly Contact[],
+): readonly Contact[] {
   if (!contacts.some(({ slides, passes }) => slides || passes)) return contacts;
   return contacts.flatMap((contact): readonly Contact[] => {
     const { slides, passes, ...held } = contact;
@@ -45,3 +45,5 @@ export function listRayContacts(contacts: readonly Contact[]): readonly Contact[
     return friction === 0 ? [{ ...held }] : [push(across, friction), push(across, -friction)];
   });
 }
+
+type Contact = AutoMovieKinematicsMassSupport.IContact;

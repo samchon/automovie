@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /**
  * Test the elements of a loose part at rest, each of which needs a size.
  *

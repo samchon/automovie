@@ -1,4 +1,7 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryIllinois,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 import type { IHumanBreastBase } from "./IHumanBreastBase";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
@@ -34,20 +37,34 @@ export function aimHumanBreast(
 ): { readonly direction: number; readonly ahead: number; readonly slant: number } {
   const base: IHumanBreastBase = { half, fold, upper };
   const lift = (off: number): number => height * moundHumanBreast(base, off, 0);
-  const steep = (read: (at: number) => number, at: number): number => (read(at + NEAR) - read(at - NEAR)) / (2 * NEAR);
+  const steep = (read: (at: number) => number, at: number): number => (read(at + NEAR) -
+    read(at - NEAR)) /
+    (2 *
+    NEAR);
   /** The skin at a direction, and how far beside it the middle of the breast has to lie. */
-  const stand = (direction: number): { readonly radius: number; readonly off: number; readonly slant: number } => {
+  const stand = (
+    direction: number,
+  ): { readonly radius: number; readonly off: number; readonly slant: number } => {
     const radius: number = ribs.radius(place, direction);
-    const turn: number = DEGREE * AutoMovieGeometryMath.cos(direction * DEGREE) / AutoMovieGeometryMath.sin(direction * DEGREE);
-    const rise: number = steep((at) => ribs.radius(place, at), direction) + radius * turn;
+    const turn: number = DEGREE * AutoMovieGeometryMath.cos(direction * DEGREE) /
+      AutoMovieGeometryMath.sin(direction * DEGREE);
+    const rise: number = steep((at) => ribs.radius(place, at), direction) +
+      radius * turn;
     /** How much the skin still comes forward towards the median, on a degree. */
-    const ahead = (off: number): number => rise + steep(lift, off) + lift(off) * turn;
+    const ahead = (off: number): number => rise +
+      steep(lift, off) +
+      lift(off) * turn;
     const most: number = FARTHEST * half;
-    const off: number = AutoMovieGeometryIllinois.root(ahead, -most, most, EXACT, ROUNDS) ?? (ahead(0) > 0 ? most : -most);
+    const off: number = AutoMovieGeometryIllinois.root(ahead, -most, most, EXACT, ROUNDS) ??
+      (ahead(0) > 0 ? most : -most);
     return { radius: radius + lift(off), off, slant: ahead(off) };
   };
   const point: number = AutoMovieGeometryIllinois.root(
     (direction) => stand(direction).radius * AutoMovieGeometryMath.cos(direction * DEGREE) - width / 2, SIDE, 90, EXACT, ROUNDS) ?? SIDE;
   const { radius, off, slant } = stand(point);
-  return { direction: point - off, ahead: radius * AutoMovieGeometryMath.sin(point * DEGREE), slant };
+  return {
+    direction: point - off,
+    ahead: radius * AutoMovieGeometryMath.sin(point * DEGREE),
+    slant,
+  };
 }

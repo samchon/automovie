@@ -41,5 +41,8 @@ export function strikeBodies(
     here.map(({ ends }) => ends),
     (body) => stopsBlow(staging.bodies[body]!),
   );
-  return new Set([...reached, ...here.filter(({ changes }) => changes).flatMap(({ ends }) => ends)]);
+  return new Set([
+    ...reached,
+    ...here.filter(({ changes }) => changes).flatMap(({ ends }) => ends),
+  ]);
 }

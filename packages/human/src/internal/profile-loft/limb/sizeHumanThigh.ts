@@ -20,7 +20,10 @@ export function sizeHumanThigh(
 ): readonly [side: number, front: number, back: number] {
   const whole: number = less / ROUND;
   const reach: number = Math.max(most, Math.abs(whole) / 3);
-  const hold = (change: number): number => Math.min(reach, Math.max(-reach, change));
+  const hold = (change: number): number => Math.min(
+    reach,
+    Math.max(-reach, change),
+  );
   const behind: number = hold(whole + side + front);
   const ahead: number = hold(whole + side - behind);
   return [whole - behind - ahead, ahead, behind];

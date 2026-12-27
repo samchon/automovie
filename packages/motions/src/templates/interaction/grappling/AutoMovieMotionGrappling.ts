@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import { act } from "../../../internal/statement/act";
 import { at } from "../../../internal/statement/at";
@@ -91,11 +94,14 @@ export namespace AutoMovieMotionGrappling {
   export function hold(props: IHold): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ holds, arrives, loads, lasts, stance, returns }) => {
-      const leaves: IAutoMovieInstantReference | null = lasts === null ? null : at("leaves");
+      const leaves: IAutoMovieInstantReference | null = lasts === null
+        ? null
+        : at("leaves");
       const back = leaves === null ? null : returned(location, leaves, returns);
       return {
         moments: [
-          comes("contact", at("begin"), arrives), follows("closed", at("contact"), loads),
+          comes("contact", at("begin"), arrives),
+          follows("closed", at("contact"), loads),
           ...(lasts === null || back === null ? [] : [comes("leaves", at("closed"), lasts), back.end]),
         ],
         lasting: borne(stance, lasts === null ? null : at("end")),

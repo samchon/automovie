@@ -20,14 +20,23 @@ export function prepareGarmentSectionRanges(
   height: (x: number, y: number, z: number) => number,
   meets: (low: number, high: number) => boolean,
 ) => (readonly [start: number, stop: number])[] {
-  const query: ReturnType<typeof prepareHumanTriangleRanges> = prepareHumanTriangleRanges(positions, indices);
+  const query: ReturnType<typeof prepareHumanTriangleRanges> = prepareHumanTriangleRanges(
+    positions,
+    indices,
+  );
   return (up, height, meets) => {
     const x: number = up.x < 0 ? 3 : 0;
     const y: number = up.y < 0 ? 3 : 0;
     const z: number = up.z < 0 ? 3 : 0;
-    return query((bounds: Float64Array, base: number): boolean => meets(
-      height(bounds[base + x]!, bounds[base + 1 + y]!, bounds[base + 2 + z]!),
-      height(bounds[base + 3 - x]!, bounds[base + 4 - y]!, bounds[base + 5 - z]!),
-    ));
+    return query((bounds: Float64Array, base: number): boolean =>
+      meets(
+        height(bounds[base + x]!, bounds[base + 1 + y]!, bounds[base + 2 + z]!),
+        height(
+          bounds[base + 3 - x]!,
+          bounds[base + 4 - y]!,
+          bounds[base + 5 - z]!,
+        ),
+      ),
+    );
   };
 }

@@ -23,10 +23,19 @@ export function exactLoftWitness(
   const b: number = 3 * triangles[3 * index + 1]!;
   const c: number = 3 * triangles[3 * index + 2]!;
   const grid: bigint[] = finiteBinary64Grid([
-    x, y, z,
-    positions[b]!, positions[b + 1]!, positions[b + 2]!,
-    positions[c]!, positions[c + 1]!, positions[c + 2]!,
-    1, positions[a]!, positions[a + 1]!, positions[a + 2]!,
+    x,
+    y,
+    z,
+    positions[b]!,
+    positions[b + 1]!,
+    positions[b + 2]!,
+    positions[c]!,
+    positions[c + 1]!,
+    positions[c + 2]!,
+    1,
+    positions[a]!,
+    positions[a + 1]!,
+    positions[a + 2]!,
   ]);
   for (let i: number = 0; i < 9; ++i) grid[i] = grid[i]! - grid[10 + i % 3]!;
   const pp: bigint = dot(0, 0);
@@ -52,10 +61,21 @@ export function exactLoftWitness(
   return { s, t, divisor, residual, denominator: divisor * units * units };
 
   function dot(i: number, j: number): bigint {
-    return grid[i]! * grid[j]! + grid[i + 1]! * grid[j + 1]! + grid[i + 2]! * grid[j + 2]!;
+    return grid[i]! * grid[j]! +
+      grid[i +
+      1]! * grid[j +
+      1]! +
+      grid[i +
+      2]! * grid[j +
+      2]!;
   }
 
-  function edge(index: 0 | 1 | 2, square: bigint, along: bigint, offset: bigint): void {
+  function edge(
+    index: 0 | 1 | 2,
+    square: bigint,
+    along: bigint,
+    offset: bigint,
+  ): void {
     if (square === 0n) return;
     const share: bigint = along <= 0n ? 0n : along >= square ? square : along;
     const distance: bigint = offset * square + share * (share - 2n * along);

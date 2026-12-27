@@ -39,12 +39,26 @@ export function settleJoint(
 ): AutoMovieKinematicsPoseSolve.ISolved | null {
   const { staging, part, near } = props;
   const [unknown, ...others] = part.unknowns;
-  if (unknown === undefined || others.length > 0 || unknown.root || unknown.coordinates.length !== 1) return null;
+  if (
+    unknown === undefined ||
+    others.length > 0 ||
+    unknown.root ||
+    unknown.coordinates.length !== 1
+  )
+    return null;
   const { body } = unknown;
   const coordinate: number = unknown.coordinates[0]!;
   const { id, rig } = staging.bodies[body]!;
-  const start: IAutoMovieResolvedPose.IBody | undefined = near.bodies.find((one) => one.body === body);
-  if (start === undefined || (start.velocity !== null && start.rates !== null) || isTied(rig, coordinate)) return null;
+  const start: IAutoMovieResolvedPose.IBody | undefined = near.bodies.find(
+    (one) => one.body === body,
+  );
+  if (
+    start === undefined ||
+    (start.velocity !== null &&
+    start.rates !== null) ||
+    isTied(rig, coordinate)
+  )
+    return null;
 
   const room: Room.IRigRoom = Room.roomOf(rig, coordinate, start.values);
   const target = part.statements[0];
@@ -55,7 +69,8 @@ export function settleJoint(
       // the world and this body may supply frames before the loads are placed.
       const value = start.values[coordinate]!;
       const margin = AT_LIMIT * (room.most - room.least);
-      const interior = value - room.least > margin && room.most - value > margin;
+      const interior = value - room.least > margin &&
+        room.most - value > margin;
       const resists = props.costs[0]! > 0;
       if (!staging.bodies[body]!.fixed || rig.coordinates[coordinate]!.motion !== "slide" ||
         rank === null || statement.aim.velocity !== undefined || props.habits.length ||
@@ -63,10 +78,25 @@ export function settleJoint(
         !frames.every((frame) => frame.type === "fixed" && (frame.body === body || frame.body < 0)) ||
         !statedBy(staging, bases)(body, coordinate)) return null;
       const measured = measureStatement({
-        staging, statement: target, pose: { bodies: [start] }, second: props.second, seconds: props.seconds,
-        side: props.side, unknowns: [], kept: [], ways: [], moved: [], solids: null, bases: null,
+        staging,
+        statement: target,
+        pose: { bodies: [start] },
+        second: props.second,
+        seconds: props.seconds,
+        side: props.side,
+        unknowns: [],
+        kept: [],
+        ways: [],
+        moved: [],
+        solids: null,
+        bases: null,
       });
-      if (!measured.success || measured.warnings?.length || !measured.value.rows.length) return null;
+      if (
+        !measured.success ||
+        measured.warnings?.length ||
+        !measured.value.rows.length
+      )
+        return null;
       // A tolerance is enough to pass a check, but even a smaller departure
       // might still change the best pose. Leave all active bounds to the solve.
       const { rows } = measured.value;
@@ -75,9 +105,15 @@ export function settleJoint(
       return {
         pose: { bodies: [{ ...start, velocity: null, rates: null }] },
         answers: rows.map(({ part, pair, unit }) => ({
-          statement: target, pair, part, outcome: { type: "met", remains: { value: 0, unit }, by: "samples" },
+          statement: target,
+          pair,
+          part,
+          outcome: { type: "met", remains: { value: 0, unit }, by: "samples" },
         })),
-        limits: [], rounds: 0, stopped: "settled", eased: true,
+        limits: [],
+        rounds: 0,
+        stopped: "settled",
+        eased: true,
       };
     }
   }
@@ -88,11 +124,25 @@ export function settleJoint(
   const findings: StagedFinding[] = [];
   for (const number of statements) {
     if (staging.statements[number]!.statement.type !== "goal") return null;
-    const asks: ReturnType<typeof askStatement> = askStatement({ ...props, ways: [], moved: [] }, number, findings);
+    const asks: ReturnType<typeof askStatement> = askStatement(
+      { ...props, ways: [], moved: [] },
+      number,
+      findings,
+    );
     const ask = asks[0];
-    if (asks.length !== 1 || ask?.type !== "measure" || ask.reader.type !== "coordinate") return null;
+    if (
+      asks.length !== 1 ||
+      ask?.type !== "measure" ||
+      ask.reader.type !== "coordinate"
+    )
+      return null;
     const { use } = ask.reader;
-    if (use.body !== body || use.coordinates.length !== 1 || use.coordinates[0] !== coordinate) return null;
+    if (
+      use.body !== body ||
+      use.coordinates.length !== 1 ||
+      use.coordinates[0] !== coordinate
+    )
+      return null;
     if (use.shares !== null && use.shares[0] !== 1) return null;
     low = Math.max(low, ask.asked.least);
     high = Math.min(high, ask.asked.most);
@@ -117,7 +167,10 @@ export function settleJoint(
   return {
     pose: { bodies: [{ ...start, values, velocity: null, rates: null }] },
     answers: statements.map((statement) => ({
-      statement, pair: -1, part: null, outcome: { type: "met", remains: { value: 0, unit }, by: "samples" },
+      statement,
+      pair: -1,
+      part: null,
+      outcome: { type: "met", remains: { value: 0, unit }, by: "samples" },
     })),
     limits,
     rounds: 0,
@@ -157,15 +210,28 @@ function easiest(
 ): number {
   const stay: number = Math.min(Math.max(from, low), high);
   // A joint that nothing draws away keeps its value to the last bit.
-  if (parts.length === 0 || (stay === from && slopeAt(parts, from) === 0)) return stay;
+  if (parts.length === 0 || (stay === from &&
+    slopeAt(parts, from) === 0))
+    return stay;
   let best: number = stay;
   let least: number = Infinity;
   for (const { least: begin, most: end, origin, value, slope, bend } of parts) {
-    const [below, above]: readonly [number, number] = [Math.max(low, begin), Math.min(high, end)];
+    const [below, above]: readonly [number, number] = [
+      Math.max(low, begin),
+      Math.min(high, end),
+    ];
     if (below > above) continue;
-    const at: number = Math.min(Math.max((cost * from + bend * origin - slope / 2) / (cost + bend), below), above);
+    const at: number = Math.min(
+      Math.max((cost * from + bend * origin - slope / 2) / (cost + bend), below),
+      above,
+    );
     const x: number = at - origin;
-    const sum: number = value + (slope + bend * x) * x + cost * (at - from) * (at - from);
+    const sum: number = value +
+      (slope +
+      bend * x) * x +
+      cost * (at -
+      from) * (at -
+      from);
     if (sum < least) [best, least] = [at, sum];
   }
   return best;
@@ -173,8 +239,12 @@ function easiest(
 
 /** How steeply the comfort rises at a value. */
 function slopeAt(parts: readonly IComfortPart[], at: number): number {
-  const part: IComfortPart | undefined = parts.find(({ least, most }) => at >= least && at <= most);
-  return part === undefined ? 0 : part.slope + 2 * part.bend * (at - part.origin);
+  const part: IComfortPart | undefined = parts.find(
+    ({ least, most }) => at >= least && at <= most,
+  );
+  return part === undefined
+    ? 0
+    : part.slope + 2 * part.bend * (at - part.origin);
 }
 
 const DEGREE: number = 180 / Math.PI;

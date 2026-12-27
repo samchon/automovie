@@ -17,12 +17,17 @@ export function listHumanLidMotions(
   joints: readonly IHumanChannelMotion[],
   rows: readonly IHumanLidKeyRow[] = listHumanLidKeyRows(),
 ): readonly HumanLidMotion[] {
-  const suffix: string = HUMAN_JOINT_TABLE.get(eye)?.side === "left" ? "Left" : "Right";
+  const suffix: string = HUMAN_JOINT_TABLE.get(eye)?.side === "left"
+    ? "Left"
+    : "Right";
   const motions: Map<string, HumanLidMotion> = new Map();
   for (const { channel, lid } of rows) {
     const name: string = `${channel}${suffix}`;
-    const own: IHumanChannelMotion | undefined = joints.find((row): boolean => row.channel === name);
-    if (own && !motions.has(name)) motions.set(name, { name, lid, ...(own.yields !== undefined && { yields: own.yields }) });
+    const own: IHumanChannelMotion | undefined = joints.find(
+      (row): boolean => row.channel === name,
+    );
+    if (own && !motions.has(name))
+      motions.set(name, { name, lid, ...(own.yields !== undefined && { yields: own.yields }) });
   }
   for (const { channel, joint, flexion, twist } of joints)
     if (joint === eye && (flexion !== 0 || twist !== 0))

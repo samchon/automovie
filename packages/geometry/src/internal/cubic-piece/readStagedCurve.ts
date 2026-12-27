@@ -27,7 +27,12 @@ export function readStagedCurve(
 ): void {
   const { times, width, coefficients, repeats } = curve;
   const passes: number = repeats !== undefined ? repeats.count : 1;
-  const { piece, pass, seconds: localSeconds, outside } = locateCurvePiece(times, second, side, passes);
+  const { piece, pass, seconds: localSeconds, outside } = locateCurvePiece(
+    times,
+    second,
+    side,
+    passes,
+  );
   const basePiece: number = width * piece;
   const riseVec: Float64Array | undefined =
     repeats !== undefined ? repeats.rise : undefined;
@@ -36,6 +41,8 @@ export function readStagedCurve(
     const rise: number = riseVec === undefined ? 0 : pass * riseVec[c]!;
     values[offset + c] = cubicValue(coefficients, at, localSeconds) + rise;
     if (rates !== null)
-      rates[offset + c] = outside ? 0 : cubicRate(coefficients, at, localSeconds);
+      rates[offset +
+        c] =
+        outside ? 0 : cubicRate(coefficients, at, localSeconds);
   }
 }

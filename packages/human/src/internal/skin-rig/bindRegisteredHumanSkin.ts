@@ -21,17 +21,25 @@ export function bindRegisteredHumanSkin(
   construction: IRegisteredHumanConstruction | IRegisteredHumanConstruction.IPacked,
   identity: string,
 ): IRegisteredHumanSkin {
-  const { prepared, rig, remap, followed } = prepareRegisteredHumanSkin(construction, identity);
+  const { prepared, rig, remap, followed } = prepareRegisteredHumanSkin(
+    construction,
+    identity,
+  );
   // The drawing and its archive address normalized motion channels. The
   // anatomical binding additionally names the joint that each influence follows
   // among those that one channel moves together. Only the joint indices change.
   const { joints, boneIndices }: IAutoMovieMeshSkin = prepared.bodyMesh.skin!;
   const skin: Pick<IAutoMovieMeshSkin, "joints" | "boneIndices"> = {
     joints: [...joints, ...rig.pivots.map(({ bone }) => bone)],
-    boneIndices: Uint16Array.from(boneIndices, (slot: number, k: number): number => {
-      const pivot: number = followed[k]!;
-      return pivot >= 0 && rig.pivots[pivot]!.carrier === joints[slot] ? joints.length + pivot : slot;
-    }),
+    boneIndices: Uint16Array.from(
+      boneIndices,
+      (slot: number, k: number): number => {
+        const pivot: number = followed[k]!;
+        return pivot >= 0 && rig.pivots[pivot]!.carrier === joints[slot]
+          ? joints.length + pivot
+          : slot;
+      },
+    ),
   };
   const { model, eyeMeshes, mouthMeshes, constructionDiagnostics, pieceDiagnostics } = prepared;
   const bodyMesh: IAutoMovieMesh = registeredBodyMesh(prepared.bodyMesh, skin);

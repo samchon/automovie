@@ -84,7 +84,9 @@ export function shareNeeds(
   // moments currently lie before the negative-weight (`from`) moments. Shift the crossing
   // intervals so `to` overtakes `from` instead of collapsing internal spans of `from` to `<= 0`.
   if (side < 0 && least >= 0) {
-    const isCrossing = ({ from: begin, to: end }: (typeof times)[number]): boolean =>
+    const isCrossing = (
+      { from: begin, to: end }: (typeof times)[number],
+    ): boolean =>
       (weights.get(begin) ?? 0) > 0 &&
       (weights.get(end) ?? 0) < 0;
     const crossWeight: number = times.reduce(

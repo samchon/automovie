@@ -35,10 +35,13 @@ export function admitViewerClock(
     throw new RangeError(
       `The transport cannot advance: playback grid must have a positive rate, got ${changed.grid.rate.numerator}/${changed.grid.rate.denominator} at ${changed.grid.origin}.`,
     );
-  readViewerClock({
-    transport: { ...changed, second: changed.interval[0], playing: false },
-    jump: 0,
-  }, 0);
+  readViewerClock(
+    {
+      transport: { ...changed, second: changed.interval[0], playing: false },
+      jump: 0,
+    },
+    0,
+  );
   // A placement belongs to the domain, grid and interval it was made in.
   return placed === undefined ||
     change.clock !== undefined ||

@@ -9,15 +9,25 @@ export function meetsCorrection(
   a: IAutoMovieResolvedPieces,
   b: IAutoMovieResolvedPieces,
 ): boolean {
-  if (a.body !== b.body || a.interval.start >= b.interval.end || b.interval.start >= a.interval.end) return false;
+  if (
+    a.body !== b.body ||
+    a.interval.start >= b.interval.end ||
+    b.interval.start >= a.interval.end
+  )
+    return false;
   if (movesRoot(a) && movesRoot(b)) return true;
-  return a.coordinates.some((_, coordinate) => moves(a, coordinate) && moves(b, coordinate));
+  return a.coordinates.some(
+    (_, coordinate) => moves(a, coordinate) && moves(b, coordinate),
+  );
 }
 
 function movesRoot({ place, attitude }: IAutoMovieResolvedPieces): boolean {
   return place !== null || attitude !== null;
 }
 
-function moves({ coordinates, still }: IAutoMovieResolvedPieces, coordinate: number): boolean {
+function moves(
+  { coordinates, still }: IAutoMovieResolvedPieces,
+  coordinate: number,
+): boolean {
   return coordinates[coordinate] !== null || still[coordinate] !== 0;
 }

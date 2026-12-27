@@ -59,7 +59,10 @@ export function humanToothCrownSections(
     });
   const reach: number = humanCrownReach(tooth.crown);
   return {
-    axis, u, v, at,
+    axis,
+    u,
+    v,
+    at,
     tip: at(reach, [0, 0]),
     rows: reach < height ? cut(rows, height, reach - RIM * height) : rows,
   };
@@ -71,17 +74,26 @@ function cut(
   height: number,
   above: number,
 ): IHumanToothCrownSections["rows"] {
-  const kept: IHumanToothCrownSections["rows"] = rows.filter((row) => row.above < above);
+  const kept: IHumanToothCrownSections["rows"] = rows.filter(
+    (row) => row.above < above,
+  );
   const from: IHumanToothCrownSections["rows"][number] = kept.at(-1)!;
   const to: IHumanToothCrownSections["rows"][number] =
-    rows[kept.length] ?? { above: height, outline: from.outline.map((): AutoMovieVector2Tuple => [0, 0]) };
+    rows[kept.length] ??
+      { above: height, outline: from.outline.map((): AutoMovieVector2Tuple => [0, 0]) };
   const share: number = (above - from.above) / (to.above - from.above);
-  return [...kept, {
-    above,
-    outline: from.outline.map(([side, front], i): AutoMovieVector2Tuple => [
-      side + share * (to.outline[i]![0] - side), front + share * (to.outline[i]![1] - front),
-    ]),
-  }];
+  return [
+    ...kept,
+    {
+      above,
+      outline: from.outline.map(
+        ([side, front], i): AutoMovieVector2Tuple => [
+          side + share * (to.outline[i]![0] - side),
+          front + share * (to.outline[i]![1] - front),
+        ],
+      ),
+    },
+  ];
 }
 
 /** Own: rounding of a worn edge, a share of the crown's height. */

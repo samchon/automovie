@@ -16,7 +16,9 @@ export function listAlphaScales(
   { data, width, height }: ICoverageMipmap,
   cutoff: number,
 ): Float64Array {
-  const scales: Float64Array = new Float64Array(Math.max(0, (width - 1) * (height - 1)));
+  const scales: Float64Array = new Float64Array(
+    Math.max(0, (width - 1) * (height - 1)),
+  );
   const corners: Float64Array = new Float64Array(4);
   let at: number = 0;
   for (let y: number = 0; y < height - 1; ++y)

@@ -10,5 +10,8 @@ export function pocket(
   radius?: number,
 ): readonly ICellDress.ISection[] {
   const section = outline(a, b, radius);
-  return [{ station: from, outline: section }, { station: to, outline: section }];
+  return [
+    { station: from, outline: section },
+    { station: to, outline: section },
+  ];
 }

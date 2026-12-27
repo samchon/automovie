@@ -103,7 +103,8 @@ export function findSpanProblem(
     }
     if (
       asksForForces(one) ||
-      (one.statement.type === "coupling" && resolveTie(staging, { ...one, statement: one.statement }).changes) ||
+      (one.statement.type === "coupling" &&
+        resolveTie(staging, { ...one, statement: one.statement }).changes) ||
       read.loose.length + read.carried.length + read.statements.length > 0
     )
       return null;

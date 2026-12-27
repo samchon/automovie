@@ -68,7 +68,11 @@ function admittedBeyondRounding(
   stretch: number,
   at: number,
 ): boolean {
-  const [i, j, k]: [number, number, number] = [indices[at]!, indices[at + 1]!, indices[at + 2]!];
+  const [i, j, k]: [number, number, number] = [
+    indices[at]!,
+    indices[at + 1]!,
+    indices[at + 2]!,
+  ];
   const u: number = flat[j]!.x - flat[i]!.x;
   const v: number = flat[j]!.y - flat[i]!.y;
   const s: number = flat[k]!.x - flat[i]!.x;
@@ -86,7 +90,11 @@ function admittedBeyondRounding(
   const first: number = limit * (u * u + v * v);
   const mixed: number = limit * (u * s + v * t);
   const second: number = limit * (s * s + t * t);
-  const [a, b, c]: [number, number, number] = [first - xx, mixed - xy, second - yy];
+  const [a, b, c]: [number, number, number] = [
+    first - xx,
+    mixed - xy,
+    second - yy,
+  ];
   const [across, along]: [number, number] = [first + xx, second + yy];
   return xx * yy - xy * xy > ROUNDING * xx * yy &&
     a > ROUNDING * across &&

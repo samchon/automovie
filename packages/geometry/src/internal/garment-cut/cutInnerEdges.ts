@@ -1,8 +1,8 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { placeInRing } from "../planar-outline/placeInRing";
 import { cutCross } from "./cutCross";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Lay drawn lines out as edges of the cloth between a cut ring and its holes. Lines share a

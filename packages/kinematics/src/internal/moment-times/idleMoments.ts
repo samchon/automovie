@@ -32,7 +32,9 @@ export function idleMoments(
   // A needed moment counts as decided, so what waits for it alone stays needed.
   return waitingMoments(
     ground,
-    seconds.map((second: number | null, moment: number): number | null => isOpen(moment) ? null : second ?? 0),
+    seconds.map((second: number | null, moment: number): number | null =>
+      isOpen(moment) ? null : (second ?? 0),
+    ),
     first,
   );
 }

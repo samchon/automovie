@@ -15,9 +15,9 @@ import type { ICarLayout } from "./ICarLayout";
 import { carRearLamps } from "./carRearLamps";
 import { declareCarDeck } from "./declareCarDeck";
 import { declareCarPanel } from "./declareCarPanel";
+import { grooveCarSide } from "./grooveCarSide";
 import { outlineCarArch } from "./outlineCarArch";
 import { outlineCarDoorEnd } from "./outlineCarDoorEnd";
-import { grooveCarSide } from "./grooveCarSide";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 import { thickenCarFlank } from "./thickenCarFlank";
 
@@ -123,10 +123,7 @@ function boot(l: ICarLayout): ICarGroup {
     { left: "boot-left", right: "boot-right" },
     inner,
     rim,
-    () => [
-      ...outlineCarDoorEnd(l),
-      ...(lidded ? [] : [{ x: z.back, y: rim }]),
-    ],
+    () => [...outlineCarDoorEnd(l), ...(lidded ? [] : [{ x: z.back, y: rim }])],
   );
   const deck = declareCarDeck({
     id: "boot",

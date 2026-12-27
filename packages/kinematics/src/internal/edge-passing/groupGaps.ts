@@ -7,10 +7,15 @@ import type { IKeptGap } from "./IKeptGap";
  * enter a group decides when its way is tried, as in incremental merging.
  * A point at a border joins both sides. Two spans just touching do not.
  */
-export function groupGaps<Gap extends IKeptGap>(gaps: readonly Gap[]): readonly IGapGroup<Gap>[] {
+export function groupGaps<Gap extends IKeptGap>(
+  gaps: readonly Gap[],
+): readonly IGapGroup<Gap>[] {
   const entries: { body: number; gap: Gap; order: number }[] = [];
   for (const gap of gaps)
-    for (const body of gap.yields === -1 ? new Set([gap.a.body, gap.b.body]) : [gap.yields])
+    for (
+      const body of
+      gap.yields === -1 ? new Set([gap.a.body, gap.b.body]) : [gap.yields]
+    )
       entries.push({ body, gap, order: entries.length });
   entries.sort((a, b) => a.body - b.body || a.gap.interval.start - b.gap.interval.start ||
     a.gap.interval.end - b.gap.interval.end);
@@ -20,7 +25,8 @@ export function groupGaps<Gap extends IKeptGap>(gaps: readonly Gap[]): readonly 
     const { start, end } = gap.interval;
     if (!last || last.body !== body || start > last.interval.end ||
       (start === last.interval.end && start < end && !last.point)) {
-      last = { body, interval: gap.interval, gaps: [gap], order, point: start === end };
+      last =
+        { body, interval: gap.interval, gaps: [gap], order, point: start === end };
       groups.push(last);
     } else {
       if (end > last.interval.end) {

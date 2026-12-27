@@ -55,7 +55,13 @@ export function buildRaisedLettering(
       for (const coordinate of mesh.uvs!) uvs.push(coordinate);
       for (const index of mesh.indices!) indices.push(base + index);
     }
-  const value: IAutoMovieMesh = { positions, normals, uvs, indices, skin: null };
+  const value: IAutoMovieMesh = {
+    positions,
+    normals,
+    uvs,
+    indices,
+    skin: null,
+  };
   return errors.length === 0
     ? { success: true, value }
     : { success: false, value: indices.length === 0 ? null : value, errors };

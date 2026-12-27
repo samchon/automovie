@@ -55,7 +55,10 @@ export function followTie(
     (one) => ("while" in one && one.while) || [],
   );
 
-  const poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(props, number);
+  const poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(
+    props,
+    number,
+  );
   const membersAt = (
     second: number,
     side: AutoMovieCompilerSide,
@@ -74,11 +77,12 @@ export function followTie(
       reading: { around },
     });
     const readFindings: StagedFinding[] = [];
-    const scene: IMeasuringScene | null = ask && sweepScene(ground, stood.pose, []);
+    const scene: IMeasuringScene | null = ask &&
+      sweepScene(ground, stood.pose, []);
     const read = ask && scene && readMembers(scene, ask, number, readFindings);
     return read
       ? { values: read.value, scene: scene!, findings }
-      : findings[0]?.reason ?? readFindings[0]?.reason ?? "The members of the tie cannot be read.";
+      : (findings[0]?.reason ?? readFindings[0]?.reason ?? "The members of the tie cannot be read.");
   };
   const valuesAt = (
     second: number,
@@ -96,14 +100,22 @@ export function followTie(
 
   /** The values on the straight way between two instants from which on every condition is met. */
   const metBetween = (from: Float64Array, to: Float64Array): Float64Array => {
-    const share: number = conditions.reduce((most, { coordinate, ...range }): number => {
-      const [begin, end]: readonly [number, number] = [from[coordinate]!, to[coordinate]!];
-      const bound: number = Math.min(range.most, Math.max(range.least, begin));
-      return bound === begin || end === begin
-        ? most
-        : Math.min(1, Math.max(most, (bound - begin) / (end - begin)));
-    }, 0);
-    const met: Float64Array = from.map((value, index) => value + share * (to[index]! - value));
+    const share: number = conditions.reduce(
+      (most, { coordinate, ...range }): number => {
+        const [begin, end]: readonly [number, number] = [
+          from[coordinate]!,
+          to[coordinate]!,
+        ];
+        const bound: number = Math.min(range.most, Math.max(range.least, begin));
+        return bound === begin || end === begin
+          ? most
+          : Math.min(1, Math.max(most, (bound - begin) / (end - begin)));
+      },
+      0,
+    );
+    const met: Float64Array = from.map(
+      (value, index) => value + share * (to[index]! - value),
+    );
     for (const { coordinate, least, most } of conditions)
       met[coordinate] = Math.min(most, Math.max(least, met[coordinate]!));
     return met;
@@ -115,26 +127,46 @@ export function followTie(
     if (typeof values === "string") return values;
     const state: Room.ITieState = carry(from.state, values);
     return finds && state.engaged && !from.state.engaged
-      ? { second, values, state: carry(carry(from.state, metBetween(from.values, values)), values) }
+      ? {
+          second,
+          values,
+          state: carry(
+            carry(from.state, metBetween(from.values, values)),
+            values,
+          ),
+        }
       : { second, values, state };
   };
 
   const end: number = seconds[resolved.to]!;
   const limit: number = Math.min(end, until ?? end);
-  const { cuts, knots } = tieCuts(props.pieces, tie, conditions, { start, end }, until);
+  const { cuts, knots } = tieCuts(
+    props.pieces,
+    tie,
+    conditions,
+    { start, end },
+    until,
+  );
   const steps: Set<number> = new Set(cuts.filter((second) => second < limit));
   if (tie.members.some((member) => member.type === "direction") ||
       rig.couplings.some((one) => "oneWay" in one && one.oneWay !== undefined))
-    for (let frame: number = 1; ; ++frame) {
-      const at: number = start + frame * AutoMovieGeometryMotionSampling.FRAME_STEP;
+    for (let frame: number = 1;; ++frame) {
+      const at: number = start +
+        frame * AutoMovieGeometryMotionSampling.FRAME_STEP;
       if (!(at < limit)) break;
       steps.add(at);
     }
   const known: IInstant[] = [];
   const history = (): { readonly second: number; readonly missing: string } | null => {
     let values: Float64Array | string = valuesAt(begin, "right", null);
-    const count: number = Math.ceil((start - begin) / AutoMovieGeometryMotionSampling.FRAME_STEP);
-    for (let step: number = 1; step <= count && typeof values !== "string"; ++step)
+    const count: number = Math.ceil(
+      (start - begin) / AutoMovieGeometryMotionSampling.FRAME_STEP,
+    );
+    for (
+      let step: number = 1;
+      step <= count && typeof values !== "string";
+      ++step
+    )
       values = valuesAt(
         step === count ? start : begin + step * AutoMovieGeometryMotionSampling.FRAME_STEP,
         "right",
@@ -172,7 +204,10 @@ export function followTie(
     if (typeof members === "string") return members;
     const { scene, findings } = members;
     const isFirst: boolean = second <= start;
-    const now: Room.ITieState = carry(isFirst ? null : last.state, members.values);
+    const now: Room.ITieState = carry(
+      isFirst ? null : last.state,
+      members.values,
+    );
     const state: Room.ITieState = !now.engaged
       ? now
       : !isFirst && last.state.engaged
@@ -180,7 +215,11 @@ export function followTie(
         : finds
           ? OFF
           : { ...now, caught: null };
-    return { tied: { statement: number, state, values: last.values }, scene, findings };
+    return {
+      tied: { statement: number, state, values: last.values },
+      scene,
+      findings,
+    };
   };
   const readTie = (
     second: number,

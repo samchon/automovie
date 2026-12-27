@@ -30,57 +30,117 @@ export function findFalls(
   const free: readonly (readonly number[])[] = listFree(held, size, rounding);
   if (free.length === 0) return none;
 
-  const images = free.map((column) => matrix.map((row) => row.reduce((sum: number, bend: number, index: number): number => sum + bend * column[index]!, 0)));
-  const reduced = free.map((column) => images.map((image) => image.reduce((sum: number, one: number, index: number): number => sum + one * column[index]!, 0)));
+  const images = free.map((column) =>
+    matrix.map((row) =>
+      row.reduce(
+        (sum: number, bend: number, index: number): number => sum + bend * column[index]!,
+        0,
+      ),
+    ),
+  );
+  const reduced = free.map((column) =>
+    images.map((image) =>
+      image.reduce(
+        (sum: number, one: number, index: number): number => sum + one * column[index]!,
+        0,
+      ),
+    ),
+  );
   // Shifted by a bound of its own values, the form has singular values that are those plus the shift.
-  const shift: number = reduced.reduce((most: number, row): number =>
-    Math.max(most, row.reduce((sum: number, one: number): number => sum + Math.abs(one), 0)), 0);
+  const shift: number = reduced.reduce(
+    (most: number, row): number =>
+      Math.max(
+        most,
+        row.reduce((sum: number, one: number): number => sum + Math.abs(one), 0),
+      ),
+    0,
+  );
   if (shift === 0) return none;
   const { singularValues, rightColumns } = AutoMovieGeometryMath.decomposeSingularMatrix(
-    reduced.map((row, index) => row.map((one, other) => one + (index === other ? shift : 0))),
+    reduced.map((row, index) =>
+      row.map((one, other) => one + (index === other ? shift : 0)),
+    ),
     { maxEntries: free.length * free.length, maxSweeps: 64 },
   );
-  const falling: Float64Array[] = Array.from({ length: size }, () => new Float64Array(size));
+  const falling: Float64Array[] = Array.from(
+    { length: size },
+    () => new Float64Array(size),
+  );
   let left: number = 0;
   singularValues.forEach((value: number, index: number): void => {
     const fall: number = shift - value;
     if (fall <= rounding * shift || !counts(fall)) return;
     ++left;
     const direction: readonly number[] = matrix.map((_, unknown) =>
-      free.reduce((sum: number, column, place: number): number => sum + column[unknown]! * rightColumns[index]![place]!, 0));
-    falling.forEach((row, unknown) => row.forEach((one, other) => {
-      row[other] = one + fall * direction[unknown]! * direction[other]!;
-    }));
+      free.reduce(
+        (sum: number, column, place: number): number => sum + column[unknown]! * rightColumns[index]![place]!,
+        0,
+      ),
+    );
+    falling.forEach((row, unknown) =>
+      row.forEach((one, other) => {
+        row[other] = one + fall * direction[unknown]! * direction[other]!;
+      }),
+    );
   });
   if (left === 0) return none;
   /** Take one way out of what falls, where `share` is what the form gives for the way that made it. */
   const takeOut = (way: Float64Array, share: number): void => {
     --left;
-    falling.forEach((row, unknown) => row.forEach((one, other) => {
-      row[other] = one - (way[unknown]! * way[other]!) / share;
-    }));
+    falling.forEach((row, unknown) =>
+      row.forEach((one, other) => {
+        row[other] = one - (way[unknown]! * way[other]!) / share;
+      }),
+    );
   };
   /** Count a way in its greatest share. */
   const scaled = (way: Float64Array): Float64Array => {
-    const greatest: number = way.reduce((most: number, one: number): number => Math.max(most, Math.abs(one)), 0);
+    const greatest: number = way.reduce(
+      (most: number, one: number): number => Math.max(most, Math.abs(one)),
+      0,
+    );
     return way.map((one) => one / greatest);
   };
 
-  const greatest: number = falling.reduce((most: number, row, unknown: number): number => Math.max(most, row[unknown]!), 0);
+  const greatest: number = falling.reduce(
+    (most: number, row, unknown: number): number =>
+      Math.max(most, row[unknown]!),
+    0,
+  );
   let preferred: Float64Array | null = null;
   for (const side of prefers) {
     const toward: Float64Array = Float64Array.from(falling, (row) =>
-      row.reduce((sum: number, one: number, unknown: number): number => sum + one * side[unknown]!, 0));
-    if (left === 0 || !toward.some((one) => Math.abs(one) > rounding * greatest)) continue;
-    takeOut(toward, toward.reduce((sum: number, one: number, unknown: number): number => sum + one * side[unknown]!, 0));
+      row.reduce(
+        (sum: number, one: number, unknown: number): number => sum + one * side[unknown]!,
+        0,
+      ),
+    );
+    if (
+      left === 0 ||
+      !toward.some((one) => Math.abs(one) > rounding * greatest)
+    )
+      continue;
+    takeOut(
+      toward,
+      toward.reduce(
+        (sum: number, one: number, unknown: number): number => sum + one * side[unknown]!,
+        0,
+      ),
+    );
     const stronger: Float64Array | null = preferred;
     const way: Float64Array = scaled(toward);
-    preferred = stronger === null ? way : scaled(way.map((one, unknown) => one + stronger[unknown]!));
+    preferred =
+      stronger === null ? way : scaled(way.map((one, unknown) => one + stronger[unknown]!));
   }
 
   const others: IFalls.ILed[] = [];
   while (left > 0) {
-    const lead: number = falling.reduce((best: number, row, unknown: number): number => (row[unknown]! > falling[best]![best]! ? unknown : best), 0);
+    const lead: number = falling.reduce(
+      (best: number, row, unknown: number): number => (row[unknown]! > falling[best]![best]!
+        ? unknown
+        : best),
+      0,
+    );
     const way: Float64Array = Float64Array.from(falling[lead]!);
     const share: number = way[lead]!;
     if (share <= rounding * greatest) break;

@@ -5,7 +5,11 @@ const NUMBER: HumanParameterForm = { optional: "number" };
 const COLOR: HumanParameterForm = {
   optional: {
     fields: {
-      r: "number", g: "number", b: "number", a: { nullable: "number" }, hex: { nullable: "string" },
+      r: "number",
+      g: "number",
+      b: "number",
+      a: { nullable: "number" },
+      hex: { nullable: "string" },
     },
   },
 };
@@ -36,7 +40,11 @@ export const HUMAN_SKIN_MARK_FORMS: {
       fields: {
         at: { fields: { owner: "string", station: "number", phase: "number" } },
         across: { optional: { list: "string" } },
-        widthMm: "number", heightMm: "number", angle: NUMBER, color: COLOR, reliefMm: NUMBER,
+        widthMm: "number",
+        heightMm: "number",
+        angle: NUMBER,
+        color: COLOR,
+        reliefMm: NUMBER,
         repeat: { optional: { fields: { seed: "number", density: "number" } } },
       },
     },
@@ -45,17 +53,36 @@ export const HUMAN_SKIN_MARK_FORMS: {
   own: {
     list: {
       fields: {
-        amount: "number", seed: NUMBER, sizeMm: NUMBER, contrast: NUMBER,
+        amount: "number",
+        seed: NUMBER,
+        sizeMm: NUMBER,
+        contrast: NUMBER,
         sites: {
           optional: {
             fields: {
-              forehead: NUMBER, nose: NUMBER, cheeks: NUMBER, perioral: NUMBER, scalp: NUMBER, neck: NUMBER, chest: NUMBER,
-              back: NUMBER, abdomen: NUMBER, arms: NUMBER, hands: NUMBER, legs: NUMBER, feet: NUMBER,
+              forehead: NUMBER,
+              nose: NUMBER,
+              cheeks: NUMBER,
+              perioral: NUMBER,
+              scalp: NUMBER,
+              neck: NUMBER,
+              chest: NUMBER,
+              back: NUMBER,
+              abdomen: NUMBER,
+              arms: NUMBER,
+              hands: NUMBER,
+              legs: NUMBER,
+              feet: NUMBER,
             },
           },
         },
         placed: { optional: PLACED },
-        perSquareCm: NUMBER, melanin: NUMBER, blood: NUMBER, edge: NUMBER, uneven: NUMBER, heightMm: NUMBER,
+        perSquareCm: NUMBER,
+        melanin: NUMBER,
+        blood: NUMBER,
+        edge: NUMBER,
+        uneven: NUMBER,
+        heightMm: NUMBER,
       },
     },
   },

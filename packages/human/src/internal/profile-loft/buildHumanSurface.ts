@@ -22,7 +22,10 @@ export function buildHumanSurface(
   assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>,
 ): IHumanSurface {
   const { tree, mirror, used } = composeHumanSkin(assembly, sketches);
-  const { turned, ...mesh }: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(tree, mirror);
+  const { turned, ...mesh }: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(
+    tree,
+    mirror,
+  );
   const notes: IAutoMovieConstructionDiagnostic[] = Object.keys(sketches).filter((
     name,
   ) => !used.has(name)).map(

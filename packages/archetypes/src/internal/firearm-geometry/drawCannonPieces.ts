@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { difference } from "../authored-measures/difference";
@@ -13,10 +16,24 @@ type Dimension = AutoMovieArchetypeCannon.Dimension;
 type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>;
 
 /** A cheek whose rear goes down in steps on which the handspikes bear. */
-const CHEEK = plateForm("x", [
-  [-1, -1], [-0.35, -1], [-0.35, -0.82], [0.1, -0.82], [0.1, -0.64], [0.55, -0.64], [0.55, -0.46], [1, -0.46],
-  [1, 0.92], [0.9, 1], [-1, 1],
-], [], { inset: 0.015, run: 0.06 });
+const CHEEK = plateForm(
+  "x",
+  [
+    [-1, -1],
+    [-0.35, -1],
+    [-0.35, -0.82],
+    [0.1, -0.82],
+    [0.1, -0.64],
+    [0.55, -0.64],
+    [0.55, -0.46],
+    [1, -0.46],
+    [1, 0.92],
+    [0.9, 1],
+    [-1, 1],
+  ],
+  [],
+  { inset: 0.015, run: 0.06 },
+);
 
 /** A beam of the carriage. */
 const BEAM = easedForm(0.06);

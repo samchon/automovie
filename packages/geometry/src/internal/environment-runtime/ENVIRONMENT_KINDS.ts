@@ -41,7 +41,9 @@ export const ENVIRONMENT_KINDS: {
       ...levels.flatMap(({ id, walls = [] }) =>
         walls.map((wall, i) => ({ finish: wall.finish, path: ["levels", id, "walls", i, "finish"] }))),
     ],
-    models: ({ levels }) => levels.flatMap(({ id: level, openings = [] }) => openings.flatMap(({ id, fill }) =>
+    models: ({ levels }) => levels.flatMap(({ id: level, openings = [] }) => openings.flatMap((
+      { id, fill }
+    ) =>
       fill.type === "model"
         ? [{ model: fill.model, stands: { name: level + "/" + id, values: fill.values,
             path: ["levels", level, "openings", id, "fill"] } }]
@@ -58,12 +60,18 @@ export const ENVIRONMENT_KINDS: {
   },
   terrain: {
     still: true,
-    finishes: ({ finish, paths = [], water = [], streams = [], regions = [] }) => [
+    finishes: (
+      { finish, paths = [], water = [], streams = [], regions = [] }
+    ) => [
       { finish, path: ["finish"] },
-      ...Object.entries({ paths, water, streams, regions }).flatMap(([field, rows]) =>
+      ...Object.entries({ paths, water, streams, regions }).flatMap((
+        [field, rows]
+      ) =>
         rows.map((row) => ({ finish: row.finish, path: [field, row.id, "finish"] }))),
     ],
-    models: ({ plantings = [] }) => plantings.flatMap(({ species }) => species.map(({ model }) => ({ model }))),
+    models: ({ plantings = [] }) => plantings.flatMap(({ species }) => species.map((
+      { model }
+    ) => ({ model }))),
     lay: (builder, id, body, { frame }) => environmentTerrain(builder, id, body, frame),
   },
   carrier: {

@@ -4,8 +4,8 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { geared } from "../rig-ties/geared";
 import type { IKendoPiece } from "./IKendoPiece";
-import { kendoPad } from "./kendoPad";
 import { SPORT_COLORS } from "./SPORT_COLORS";
+import { kendoPad } from "./kendoPad";
 
 type Dimension = AutoMovieArchetypeKendoTare.Dimension;
 

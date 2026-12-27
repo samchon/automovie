@@ -1,4 +1,5 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+
 import type { IPassChoice } from "./IPassChoice";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
@@ -187,7 +188,9 @@ export function findEntry(
 /** The first pass determines which cycles can be named with an explicit pass.
  * A name inside a group still explains a missing slash, even without a cycle.
  */
-function childNames(scope: IReadingScope): ReadonlyMap<string, readonly IReadingEntry[]> {
+function childNames(
+  scope: IReadingScope,
+): ReadonlyMap<string, readonly IReadingEntry[]> {
   if (scope.children) return scope.children;
   const names = new Map<string, IReadingEntry[]>();
   for (const entry of scope.entries.values()) {

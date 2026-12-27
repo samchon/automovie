@@ -12,9 +12,16 @@ export function humanResult<Value>(
   producer: string,
   result: IAutoMovieResult<Value, IAutoMovieHumanError, null>,
 ): IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
-  const notices = result.warnings?.length ? { warnings: result.warnings.map(locate) } : {};
+  const notices = result.warnings?.length
+    ? { warnings: result.warnings.map(locate) }
+    : {};
   if (result.success) return { success: true, value: result.value, ...notices };
-  return { success: false, value: null, errors: result.errors.map(locate), ...notices };
+  return {
+    success: false,
+    value: null,
+    errors: result.errors.map(locate),
+    ...notices,
+  };
 
   function locate(
     error: IAutoMovieHumanError,

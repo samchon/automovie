@@ -11,7 +11,9 @@ import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchet
  * drawn from the seed. A specimen has no bands and states every dimension.
  */
 export interface IBedInputs
-  extends Partial<Record<IBedInputs.Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  extends
+    Partial<Record<IBedInputs.Dimension, number>>,
+    AutoMovieArchetypeDetail.IOptions {
   readonly location?: IAutoMovieCompilerLocation;
 
   /** The model's id, unique in a scene; `bed` when absent. */

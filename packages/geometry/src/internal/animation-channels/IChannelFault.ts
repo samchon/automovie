@@ -5,11 +5,6 @@ export type IChannelFault =
   | IChannelFault.IOther
   | IChannelFault.IField;
 export namespace IChannelFault {
-  interface IBase {
-    /** What is wrong, as the end of a sentence about the channel. */
-    readonly reason: string;
-  }
-
   /** It is no canonical address of a value in this kind of record. */
   export interface IAddress extends IBase {
     readonly type: "address";
@@ -36,5 +31,10 @@ export namespace IChannelFault {
   export interface IField extends IBase {
     readonly type: "held" | "absent" | "shape";
     readonly key: string;
+  }
+
+  interface IBase {
+    /** What is wrong, as the end of a sentence about the channel. */
+    readonly reason: string;
   }
 }

@@ -86,6 +86,10 @@ export namespace AutoMovieArchetypeRailPlatform {
   export function create(
     params: IParams,
   ): IAutoMovieModelDeclaration<Affordance, never> {
-    return dressModel(createPlatformRailCarriageArchetype(params), params.detail, RAIL_PLATFORM_DRESS);
+    return dressModel(
+      createPlatformRailCarriageArchetype(params),
+      params.detail,
+      RAIL_PLATFORM_DRESS,
+    );
   }
 }

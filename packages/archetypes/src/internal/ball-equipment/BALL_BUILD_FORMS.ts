@@ -45,7 +45,12 @@ export const BALL_BUILD_FORMS: Readonly<
   bowling: { ...HARD, color: "#1f3a93" },
   pool: { ...HARD, color: "#faf5e8" },
   rugby: { shape: "oval", hollow: true, wall: 0.004, color: "#f2efe6" },
-  americanFootball: { shape: "oval", hollow: true, wall: 0.004, color: "#7a3e1d" },
+  americanFootball: {
+    shape: "oval",
+    hollow: true,
+    wall: 0.004,
+    color: "#7a3e1d",
+  },
   fieldHockey: { ...HARD, color: "#f5f5ec", restitution: 0.653 },
   lacrosse: { ...SOLID, color: "#fafafa" },
   puck: { shape: "disc", material: "rubber", color: "#111111" },

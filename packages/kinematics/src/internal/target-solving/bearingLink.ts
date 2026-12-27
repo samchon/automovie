@@ -16,5 +16,7 @@ export function bearingLink(
 ): IHung["on"] | null {
   if (by !== "rest" || holder === -1) return null;
   const on: IHung["on"] | null = holderLink(staging, body, holder);
-  return on === null || on.body < 0 || (staging.bodies[on.body]!.fixed && on.link === 0) ? null : on;
+  return on === null || on.body < 0 || (staging.bodies[on.body]!.fixed && on.link === 0)
+    ? null
+    : on;
 }

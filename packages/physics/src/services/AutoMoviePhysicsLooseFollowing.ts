@@ -12,7 +12,10 @@ import type { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSim
 /** Let hair, tails and hems follow what carries them, a little late and without a simulation. */
 export namespace AutoMoviePhysicsLooseFollowing {
   /** What is asked. */
-  export interface IProps extends Pick<AutoMoviePhysicsLooseSimulation.IProps, "led" | "contacts" | "gravity" | "tolerance" | "interval" | "start"> {
+  export interface IProps extends Pick<
+    AutoMoviePhysicsLooseSimulation.IProps,
+    "led" | "contacts" | "gravity" | "tolerance" | "interval" | "start"
+  > {
     /** Bodies with the loose parts that follow. */
     readonly bodies: readonly IBody[];
 
@@ -24,7 +27,10 @@ export namespace AutoMoviePhysicsLooseFollowing {
   }
 
   /** One body, whose movement is finished. */
-  export interface IBody extends Pick<AutoMoviePhysicsLooseSimulation.IBody, "body" | "rig" | "loose"> {
+  export interface IBody extends Pick<
+    AutoMoviePhysicsLooseSimulation.IBody,
+    "body" | "rig" | "loose"
+  > {
     /** The movement that places its root and its joints. */
     readonly pieces: IAutoMovieResolvedPieces;
   }

@@ -56,9 +56,7 @@ export function humanSegments(
     ]),
   );
   const weighed: number = add([...parts.values()].map(({ massKg }) => massKg));
-  const rest: string[] = [...shares.keys()].filter(
-    (bone) => !parts.has(bone),
-  );
+  const rest: string[] = [...shares.keys()].filter((bone) => !parts.has(bone));
   const restShare: number = add(rest.map((bone) => shares.get(bone)!));
   const partShare: number = add(
     [...parts.keys()].map((bone) => shares.get(bone)!),

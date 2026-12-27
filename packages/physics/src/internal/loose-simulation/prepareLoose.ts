@@ -9,8 +9,8 @@ import { prepareWaveFrame } from "../influence/prepareWaveFrame";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseCord } from "./ILooseCord";
-import type { ILooseGroup } from "./ILooseGroup";
 import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseGroup } from "./ILooseGroup";
 import type { ILooseHold } from "./ILooseHold";
 import type { ILooseLaw } from "./ILooseLaw";
 import type { ILooseMatter } from "./ILooseMatter";
@@ -26,8 +26,8 @@ import { labelPieces } from "./labelPieces";
 import { listClamps } from "./listClamps";
 import { listGripped } from "./listGripped";
 import { listMatters } from "./listMatters";
-import { measurePair } from "./measurePair";
 import { loadPoints } from "./loadPoints";
+import { measurePair } from "./measurePair";
 import { namesPart } from "./namesPart";
 import { prepareHolds } from "./prepareHolds";
 import { prepareLoops } from "./prepareLoops";
@@ -71,7 +71,9 @@ export function prepareLoose(
   );
   const read: AutoMoviePhysicsLooseSimulation.IProps = {
     ...given,
-    laws: given.laws.filter((law) => law.type !== "tie" || !stretched.includes(law)),
+    laws: given.laws.filter(
+      (law) => law.type !== "tie" || !stretched.includes(law),
+    ),
     interval: keepInterval(report, given),
     tolerance: keepTolerance(report, given),
   };
@@ -117,7 +119,9 @@ export function prepareLoose(
     for (let point: number = 0; point < count; ++point) {
       loads[first + point] = load.masses[point];
       masses[first + point] += load.masses[point];
-      radii[first + point] = Math.max(radii[first + point], load.reaches[point]);
+      radii[first +
+        point] =
+        Math.max(radii[first + point], load.reaches[point]);
     }
     if (declared.type !== "cord") continue;
     const strands: Map<number, number[]> = new Map();
@@ -160,7 +164,11 @@ export function prepareLoose(
     if (law.type === "tie") continue;
     if (law.type === "force" || law.type === "impulse") {
       if (!hasPoints(law.at)) continue;
-      const at: ILooseEnd | null = readEnd(law.statement, law.at, law.moment !== null);
+      const at: ILooseEnd | null = readEnd(
+        law.statement,
+        law.at,
+        law.moment !== null,
+      );
       const axes: ILooseEnd | null = readEnd(law.statement, law.in, true);
       if (!at || !axes) {
         lack(law.statement);
@@ -223,7 +231,11 @@ export function prepareLoose(
   ) => change.type === "shape" && namesPart([change.part], part))
     || (start !== "settled" && start.some((state) => state.rest !== null && state.part.body === part.body && state.part.loose === part.loose)));
   const { bends, curls } = bendCords(cords, pieces, rest, shaped);
-  const clamps: readonly ILooseClamp[] = listClamps(curls, pieces, tied.carriers);
+  const clamps: readonly ILooseClamp[] = listClamps(
+    curls,
+    pieces,
+    tied.carriers,
+  );
   const twisted = {
     curls,
     pushes,
@@ -236,9 +248,15 @@ export function prepareLoose(
     props,
     matters,
     cords,
-    meshes: prepareMeshes(report, matters, rest, pieces, holds.filter((hold) => joinsPoints(hold, props.interval)).map(
-      ({ a, b }) => [a.points[0]!, b.points[0]!],
-    )),
+    meshes: prepareMeshes(
+      report,
+      matters,
+      rest,
+      pieces,
+      holds.filter((hold) => joinsPoints(hold, props.interval)).map(
+        ({ a, b }) => [a.points[0]!, b.points[0]!],
+      ),
+    ),
     strung: cords.reduce((sum, { count }) => sum + count, 0),
     radii,
     carried: listed.carried,
@@ -367,11 +385,15 @@ function keepChanges(
         report.tell("range", [statement, change.path.length, change.seconds.length], "two places or more with rising seconds", `The line of cut ${statement} has no way that can be followed in time. Nothing is cut.`, "State three numbers for each place of the line and a later second for each next one.", [statement]);
         return [];
       }
-      const soft: readonly ILooseMatter[] = change.type === "edge" ? matters.filter((matter) => named.includes(matter) && matter.declared.type === "volume") : [];
+      const soft: readonly ILooseMatter[] = change.type === "edge" ? matters.filter((
+        matter,
+      ) => named.includes(matter) && matter.declared.type === "volume") : [];
       if (soft.length > 0)
         report.tell("unsupported", statement, "a known line through a volume", `Change ${statement} is an edge that is led through ${soft.map(({ declared: { id } }) => `"${id}"`).join(", ")}. A volume is divided before it moves, so it stays whole.`, "State the surface that the edge sweeps as a line with its way.", [statement]);
       return [
-        ...matters.filter((matter) => named.includes(matter) && !soft.includes(matter)).map(({ part: own }) => ({ ...change, part: own })),
+        ...matters.filter((matter) => named.includes(matter) && !soft.includes(matter)).map((
+          { part: own },
+        ) => ({ ...change, part: own })),
         ...(change.type === "cut" ? jointed.map(({ part: own }) => ({ ...change, part: own })) : []),
       ];
     }

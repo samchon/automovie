@@ -56,6 +56,12 @@ export function writeMotionPiece(
     }
   }
   AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-    out, offset, seconds, from, fromRate, to, toRate,
+    out,
+    offset,
+    seconds,
+    from,
+    fromRate,
+    to,
+    toRate,
   );
 }

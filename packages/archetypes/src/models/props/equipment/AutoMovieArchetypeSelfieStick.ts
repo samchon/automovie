@@ -31,7 +31,12 @@ export namespace AutoMovieArchetypeSelfieStick {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
-    return dressModel(createSelfieStickArchetype(own, seed), detail, SELFIE_STICK_DRESS, () => SPRUNG_CLAMP_DRAWINGS);
+    return dressModel(
+      createSelfieStickArchetype(own, seed),
+      detail,
+      SELFIE_STICK_DRESS,
+      () => SPRUNG_CLAMP_DRAWINGS,
+    );
   }
 
   /**

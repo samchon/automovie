@@ -29,12 +29,19 @@ export function colourHumanHair(
 ): Float32Array {
   const out: Float32Array = new Float32Array(3 * count * points);
   for (let i: number = 0; i < count; ++i) {
-    const own: number = 1 + 0.19 * Math.max(-1, Math.min(1, (tones[i]! - 1) / 0.28));
+    const own: number = 1 +
+      0.19 * Math.max(-1, Math.min(1, (tones[i]! - 1) / 0.28));
     for (let k: number = 0; k < points; ++k) {
       const point: number = points * i + k;
-      const dye: AutoMovieVector3Tuple = dyeHumanHair(keys[i]!, blend, k / (points - 1));
+      const dye: AutoMovieVector3Tuple = dyeHumanHair(
+        keys[i]!,
+        blend,
+        k / (points - 1),
+      );
       const light: number =
-        own * toneHumanHair(k / (points - 1)) * (0.67 + 0.47 * sky[point]!) / HUMAN_HAIR_BRIGHTEST;
+        own * toneHumanHair(k / (points - 1)) * (0.67 +
+          0.47 * sky[point]!) /
+          HUMAN_HAIR_BRIGHTEST;
       for (let c: number = 0; c < 3; ++c) out[3 * point + c] = light * dye[c]!;
     }
   }

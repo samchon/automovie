@@ -35,7 +35,9 @@ function isFrozenFrame(
   if (frame.type === "fixed") return frame.body === -1;
   if (frame.type !== "derived") return false;
   if (frame.rule.type === "held")
-    return seconds === undefined || at === undefined || seconds[frame.moment]! <= at;
+    return seconds === undefined ||
+      at === undefined ||
+      seconds[frame.moment]! <= at;
   if (
     frame.bodies.length === 0 &&
     (frame.rule.type === "offset" ||

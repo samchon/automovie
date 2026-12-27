@@ -10,6 +10,7 @@ export function nearTurn(
   const angle: number = nearestCycle(degrees, rest, 360);
   if (!range || (angle >= range.least && angle <= range.most)) return angle;
   return (
-    [angle - 360, angle + 360].find((one) => one >= range.least && one <= range.most) ?? angle
+    [angle - 360, angle + 360].find((one) => one >= range.least && one <= range.most) ??
+      angle
   );
 }

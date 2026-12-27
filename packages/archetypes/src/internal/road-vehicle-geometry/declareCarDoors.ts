@@ -147,7 +147,9 @@ function hinged(
       ...l.looks.glass,
     },
     // The leaf's window frame, outside the glass that goes down between its two posts.
-    ...([["fore", hinge, "max"], ["aft", end, "min"]] as const).map(([edge, station, by]) => ({
+    ...([["fore", hinge, "max"], ["aft", end, "min"]] as const).map((
+      [edge, station, by],
+    ) => ({
       id: `door-sash-${name}-${edge}`,
       size: [l.build.sheet.skin, windowHeight, l.build.door.inset + rebate] as const,
       on: shiftCarAnchor(station, { x: scaled(sign, difference(half, 0.5 * l.build.sheet.skin)), y: height }),

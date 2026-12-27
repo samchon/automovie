@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IPhotoDetectorResult } from "../../../photo/runtime/structures/IPhotoDetectorResult";
 import type { IPhotoDetectorSpec } from "../../../photo/runtime/structures/IPhotoDetectorSpec";
 import type { IPhotoEngineInstance } from "../../../photo/runtime/structures/IPhotoEngineInstance";
@@ -57,7 +58,8 @@ export function readPhotoInstance(
       };
     points.push({
       name,
-      x, y,
+      x,
+      y,
       confidence: point.confidence,
     });
   }

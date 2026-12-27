@@ -15,7 +15,9 @@ export function placeLink(
   if (velocityOnly) {
     const given = swept.velocities?.slice(6 * link, 6 * link + 6) ?? null;
     if (given !== null)
-      for (let axis = 3; axis < 6; ++axis) given[axis] = given[axis]! * (Math.PI / 180);
+      for (let axis = 3; axis < 6; ++axis)
+        given[axis] = given[axis]! * (Math.PI /
+        180);
     return {
       at: {
         position: { x: x!, y: y!, z: z! },

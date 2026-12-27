@@ -122,7 +122,8 @@ export function prepareGroundImprint(
     if (surface !== null) {
       const spots: IImprintSpot[] = [];
       for (const [x, row] of readLowerSide(surface, spacing))
-        for (const [z, lower] of row) spots.push({ column: columns(x, z), lower });
+        for (const [z, lower] of row)
+          spots.push({ column: columns(x, z), lower });
       if (spots.length === 0)
         warn(
           contact,
@@ -163,7 +164,10 @@ export function prepareGroundImprint(
         const height: number =
           touch === lift
             ? column.height
-            : Math.min(column.height, Math.max(lower + lift, column.ground - depth));
+            : Math.min(
+                column.height,
+                Math.max(lower + lift, column.ground - depth),
+              );
         if (height < column.height) moved.add(column);
         pressed.set(column, (column.height - height) * (1 - compression));
         column.height = height;

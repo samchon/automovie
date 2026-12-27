@@ -3,9 +3,9 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { validateColor } from "../validation-diagnostics/validateColor";
 import { validateFractal } from "./validateFractal";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Admit one material's wear record: a safe-integer seed within [0, 2³² − 1],

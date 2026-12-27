@@ -68,7 +68,11 @@ export function readSources(
       const follower: IReadSource = { ends: [], unknowns: [], world: false };
       for (const atom of atoms) {
         if (atom.path[0] !== "tie") continue;
-        const side: IReadSource | null = atom.path[1] === "leader" ? leader : atom.path[1] === "follower" ? follower : null;
+        const side: IReadSource | null = atom.path[1] === "leader"
+          ? leader
+          : atom.path[1] === "follower"
+            ? follower
+            : null;
         addNamed(source, atom);
         if (side) addNamed(side, atom);
         if (atom.type !== "statement") continue;
@@ -83,7 +87,10 @@ export function readSources(
       }
       sources.lets = "all";
       // A leader that has a way of its own keeps it. Without one, what moves the follower moves the leader.
-      if (bodiesOf(roots, leader).some(wished) && !bodiesOf(roots, follower).some(wished)) {
+      if (
+        bodiesOf(roots, leader).some(wished) &&
+        !bodiesOf(roots, follower).some(wished)
+      ) {
         sources.moved = follower;
         sources.lets = "moved";
       }
@@ -254,7 +261,10 @@ export function readSources(
 }
 
 /** Numbers of the bodies that own what a source reads. */
-function bodiesOf(roots: Int32Array, { ends, unknowns }: IReadSource): readonly number[] {
+function bodiesOf(
+  roots: Int32Array,
+  { ends, unknowns }: IReadSource,
+): readonly number[] {
   return [
     ...ends.map(({ body }) => body),
     ...unknowns.map((unknown) => {

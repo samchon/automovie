@@ -22,7 +22,10 @@ export function pullSlope(
     if (share === 0) continue;
     const { ask, statement } = row;
     if (!ask || row.implied || row.limit || row.pair >= 0 ||
-      (ask.type !== "hold" && ask.type !== "place" && ask.type !== "measure" && ask.type !== "values"))
+      (ask.type !== "hold" &&
+        ask.type !== "place" &&
+        ask.type !== "measure" &&
+        ask.type !== "values"))
       return null;
     const own = asks.get(statement) ?? [];
     if (!own.includes(ask)) own.push(ask);
@@ -42,10 +45,15 @@ export function pullSlope(
         own = measureAsk(props.staging, scene, ask, row.statement, []);
         readings.set(ask, own);
       }
-      const next = own.find((one) => one.part === row.part && one.key === row.key);
+      const next = own.find(
+        (one) => one.part === row.part && one.key === row.key,
+      );
       if (!next) return null;
       for (let i = 0; i < slope.length; ++i)
-        slope[i] = slope[i]! + share * ((next.change[i]! * freedoms[i]!.scale) / row.tolerance);
+        slope[i] =
+          slope[i]! + share * ((next.change[i]! *
+          freedoms[i]!.scale) /
+          row.tolerance);
     }
     return slope;
   };

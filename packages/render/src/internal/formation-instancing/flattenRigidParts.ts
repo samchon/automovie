@@ -81,7 +81,9 @@ export function flattenRigidParts(
   const geometries: THREE.BufferGeometry[] = [];
   let drawn: readonly IRigidPiece[] = pieces;
   let merged: THREE.BufferGeometry | undefined;
-  const { joints }: { readonly joints: readonly (number | null)[] } = listCycleRows(parts);
+  const { joints }: { readonly joints: readonly (number | null)[] } = listCycleRows(
+    parts,
+  );
   try {
     for (const { mesh, part, matrix, range, colorless } of pieces) {
       const flattened: THREE.BufferGeometry = mesh.geometry.clone();

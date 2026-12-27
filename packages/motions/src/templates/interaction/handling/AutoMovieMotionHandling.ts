@@ -398,7 +398,9 @@ export namespace AutoMovieMotionHandling {
    *   thing stays there.
    */
   export function feed(props: IFeed): IAutoMovieStagingGroup {
-    return act(props, ({ thing, rest, into, by, way, takes, arrives, lasts: stays }) => {
+    return act(props, (
+      { thing, rest, into, by, way, takes, arrives, lasts: stays },
+    ) => {
       const { moments, end } = lasts("home", stays);
       const moves = DIRECTIONS.map((direction) => ({
         direction,
@@ -418,7 +420,9 @@ export namespace AutoMovieMotionHandling {
         way: [
           ...(rest === null ? [] : [joined("waits", during(at("begin"), at("takes")), rest, thing, { lead: 1 })]),
           joined("rides", during(at("takes"), at("home")), into, thing, { hold, lead: 1 }),
-          ...moves.filter(({ rows }) => rows.length > 1).map(({ direction, rows }): StatementDraft =>
+          ...moves.filter(({ rows }) => rows.length > 1).map((
+            { direction, rows },
+          ): StatementDraft =>
             followed(`by ${direction}`, during(at("takes"), at("home")), { relation: "rides", direction }, by, rows)),
           ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { hold: keptFrom(at("home")), lead: 1 })]),
         ],
@@ -671,16 +675,29 @@ export namespace AutoMovieMotionHandling {
     { guide: { a, b, ...guide }, along }: IRam.IPushed,
     held: IAutoMovieDirection,
   ): StatementDraft {
-    return joined(id, interval, a, b, { ...guide, hold: { ...guide.hold, [along]: held }, lead: 1 });
+    return joined(id, interval, a, b, {
+      ...guide,
+      hold: { ...guide.hold, [along]: held },
+      lead: 1,
+    });
   }
 
   /** Both depths of the tool with those of the thing, the lower one of the tool first. */
   function risen({ meets, left }: IRam.IPushed): readonly IFollowed[] {
-    return (meets.tool < left.tool ? [meets, left] : [left, meets]).map(({ tool, thing }: IRam.IDepth): IFollowed => ({ at: tool, value: thing }));
+    return (meets.tool < left.tool ? [meets, left] : [left, meets]).map(
+      ({ tool, thing }: IRam.IDepth): IFollowed => ({ at: tool, value: thing }),
+    );
   }
 
   /** The directions between two frames. */
-  const DIRECTIONS: readonly (keyof IAutoMovieDirections)[] = ["x", "y", "z", "turnX", "turnY", "turnZ"];
+  const DIRECTIONS: readonly (keyof IAutoMovieDirections)[] = [
+    "x",
+    "y",
+    "z",
+    "turnX",
+    "turnY",
+    "turnZ",
+  ];
 
   /** The place that a thing leaves. */
   function leaving({ clear, b, ...bears }: IRest): IAutoMovieMotionJoin {

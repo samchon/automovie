@@ -87,11 +87,19 @@ export function boundPairWidth(
       let error: number = 0;
       if (ground) placePoint(places, 7 * link, hull, at, scratch);
       else {
-        const scale: number = projectCorner(places, 7 * link, 7 * a.link, hull, at, scratch);
+        const scale: number = projectCorner(
+          places,
+          7 * link,
+          7 * a.link,
+          hull,
+          at,
+          scratch,
+        );
         // The normal can pass through two more quaternion rotations in the carrier.
         error = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
       }
-      most = Math.max(most, sign * (x * scratch[0]! + y * scratch[1]! + z * scratch[2]!) + hull[at + 3]! + error);
+      most =
+        Math.max(most, sign * (x * scratch[0]! + y * scratch[1]! + z * scratch[2]!) + hull[at + 3]! + error);
     }
     return most;
   }

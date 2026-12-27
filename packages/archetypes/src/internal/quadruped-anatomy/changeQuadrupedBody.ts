@@ -14,7 +14,8 @@ export function changeQuadrupedBody(
   const jointed: boolean = stated?.chains === undefined
     && lengths.fore !== undefined && lengths.hind !== undefined
     && stance.fore !== undefined && stance.hind !== undefined;
-  const reaching: boolean = stated?.buttock !== undefined && stated.croup === undefined;
+  const reaching: boolean = stated?.buttock !== undefined &&
+    stated.croup === undefined;
   return {
     ...body,
     ...(jointed ? { chains: undefined } : {}),

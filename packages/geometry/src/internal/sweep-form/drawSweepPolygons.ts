@@ -1,4 +1,7 @@
-import type { IAutoMovieSweepSectionPolygon, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieSweepSectionPolygon,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { arcSegments } from "../model-form/arcSegments";
 import { ellipseAxes } from "../model-form/ellipseAxes";
@@ -19,14 +22,22 @@ export function drawSweepPolygons(
   const edges: number[] = [];
   for (const { points } of polygons) {
     const ways: readonly (readonly IAutoMovieVector2[])[] | null =
-      points.some((item) => "bow" in item) ? outlineWays(points, deviation) : null;
+      points.some((item) => "bow" in item)
+        ? outlineWays(points, deviation)
+        : null;
     points.forEach((item, i) => {
       if ("x" in item) return;
       const needed: number = "center" in item
-        ? arcSegments(item, ellipseAxes(item), deviation) : ways![i]!.length + 1;
+        ? arcSegments(item, ellipseAxes(item), deviation)
+        : ways![i]!.length + 1;
       edges[i] = Math.max(edges[i] ?? 0, needed);
     });
   }
   return polygons.map(({ points }) =>
-    outlinePoints(points.map((item, i) => "x" in item ? item : { ...item, segments: edges[i]! })));
+    outlinePoints(
+      points.map((item, i) =>
+        "x" in item ? item : { ...item, segments: edges[i]! },
+      ),
+    ),
+  );
 }

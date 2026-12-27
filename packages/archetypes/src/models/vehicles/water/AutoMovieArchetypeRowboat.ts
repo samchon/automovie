@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 

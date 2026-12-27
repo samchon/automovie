@@ -36,7 +36,9 @@ export function addressHumanSkinVertices(
   for (let i = 0; i < indices.length; ++i) ++starts[indices[i]! + 1]!;
   // A vertex that will be dropped or assigned to another part cannot
   // define either end of the remaining chart.
-  const spans = mesh.stations === "rows" ? new Map<number, [number, number]>() : undefined;
+  const spans = mesh.stations === "rows"
+    ? new Map<number, [number, number]>()
+    : undefined;
   for (let v = 0; v < labels.length; ++v) {
     if (spans && starts[v + 1] && !changed.has(v)) {
       const owner: number = coordinates[3 * v]!;
@@ -171,7 +173,10 @@ function continueChart(
     const [middle, centre] = [mix(stations, THIRDS), mix(phases, THIRDS)];
     const end: number = station < low ? low : high;
     const step: number = station - middle;
-    if (step !== 0) phase = centre + (end - middle) / step / 2 * (phase - centre);
+    if (step !== 0)
+      phase = centre + (end -
+      middle) / step / 2 * (phase -
+      centre);
     station = middle + (end - middle) / 2;
   }
   coordinates[3 * v] = coordinates[3 * corners[0]]!;

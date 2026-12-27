@@ -1,5 +1,5 @@
-import { writeAttitude } from "../influence/writeAttitude";
 import { readSliding } from "../impact/readSliding";
+import { writeAttitude } from "../influence/writeAttitude";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTouch } from "./IFlightTouch";
 import { readPassing } from "./readPassing";
@@ -22,7 +22,8 @@ export function bounceBall(
 ): { readonly state: Float64Array; readonly impulse: readonly [number, number, number] } {
   const { response } = solids[solid];
   const none: readonly [number, number, number] = [0, 0, 0];
-  if (response === null || response === "sticks") return { state, impulse: none };
+  if (response === null || response === "sticks")
+    return { state, impulse: none };
   const arm: readonly number[] = normal.map((one) => -ball! * one);
   const spin: readonly number[] = cross(state.subarray(10, 13), arm);
   const at: Float64Array = state.slice();

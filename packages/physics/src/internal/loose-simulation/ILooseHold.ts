@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { ILooseBreaks } from "./ILooseBreaks";
 import type { ILooseEnd } from "./ILooseEnd";

@@ -50,7 +50,8 @@ export function writeCurves(
     admitted,
     end,
   );
-  const { cover, join, relations: prepared, spans }: IWritingBase = base ?? prepareWriting(staging, schedule, end);
+  const { cover, join, relations: prepared, spans }: IWritingBase = base ??
+    prepareWriting(staging, schedule, end);
   const { numbers } = prepared;
   const grouped = groupPieces(pieces);
   const entries: readonly (readonly IAutoMovieResolvedPieces[])[] = spans.map(
@@ -76,10 +77,18 @@ export function writeCurves(
     instants,
     report,
   );
-  const numberCoordinates = (body: number): Pick<IAutoMovieStagedBody, "coordinates" | "still"> => {
-    const { curves, still }: IJoinedCoordinates = join(body, entries[body]!, report);
+  const numberCoordinates = (
+    body: number,
+  ): Pick<IAutoMovieStagedBody, "coordinates" | "still"> => {
+    const { curves, still }: IJoinedCoordinates = join(
+      body,
+      entries[body]!,
+      report,
+    );
     return {
-      coordinates: Int32Array.from(curves, (curve) => (curve === null ? -1 : list.add(curve))),
+      coordinates: Int32Array.from(curves, (curve) => (curve === null
+        ? -1
+        : list.add(curve))),
       still,
     };
   };
@@ -90,7 +99,9 @@ export function writeCurves(
   }
   const startOf = (number: number): Pick<IAutoMovieStagedBody, "start"> => {
     const own = starts.get(number);
-    return own === undefined ? {} : { start: { root: own.root, values: own.values } };
+    return own === undefined
+      ? {}
+      : { start: { root: own.root, values: own.values } };
   };
   const { bodies, holdings }: ReturnType<typeof openRings> = openRings(
     interval,
@@ -114,8 +125,17 @@ export function writeCurves(
     })),
     report,
   );
-  const surfaces: readonly IAutoMovieStagedSurface[] = writeSurfaces(staging, schedule, end, report);
-  const layers: readonly IAutoMovieStagedLayer[] = writeLayers(staging, schedule, end);
+  const surfaces: readonly IAutoMovieStagedSurface[] = writeSurfaces(
+    staging,
+    schedule,
+    end,
+    report,
+  );
+  const layers: readonly IAutoMovieStagedLayer[] = writeLayers(
+    staging,
+    schedule,
+    end,
+  );
   return {
     schedule,
     numbers,

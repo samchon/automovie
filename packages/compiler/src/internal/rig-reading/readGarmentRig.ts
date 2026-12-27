@@ -17,7 +17,8 @@ export function readGarmentRig(
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
   const cut = request.model.product(key, { type: "cut" });
   const { errors, warnings } = queryFindings([cut]);
-  if (cut.value === null) return { success: false, value: null, errors, warnings };
+  if (cut.value === null)
+    return { success: false, value: null, errors, warnings };
   const rig = garmentRig(key.id, cut.value);
   return rigAnswer<IMadeRig | null>(
     rig.value,

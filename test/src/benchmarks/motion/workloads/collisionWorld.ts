@@ -39,7 +39,10 @@ const DURATION: number = (FRAMES - 1) / FPS;
 const SPACING = 2;
 const SWAY = 0.3;
 
-const STAMPS: Readonly<Record<string, (source: ISource, observe: IMotionWorkload.ITrial["observe"]) => Stamp>> = {
+const STAMPS: Readonly<Record<string, (
+  source: ISource,
+  observe: IMotionWorkload.ITrial["observe"],
+) => Stamp>> = {
   /** A closed carton, one rigid part without a skeleton. */
   box: ({ archetypes, compiler: source, render }: ISource, observe): Stamp => {
     const model = withCompiler(source, (compiler: Compiler.AutoMovieCompiler) => compiler.model.product(
@@ -56,7 +59,10 @@ const STAMPS: Readonly<Record<string, (source: ISource, observe: IMotionWorkload
     };
   },
   /** A person of rigid parts, whose rig tells which of them may touch. */
-  person: ({ compiler: source, human, person, render }: ISource, observe): Stamp => {
+  person: (
+    { compiler: source, human, person, render }: ISource,
+    observe,
+  ): Stamp => {
     const { model, contacts } = withCompiler(source, (
       compiler: Compiler.AutoMovieCompiler,
     ) => {

@@ -39,7 +39,9 @@ export function nextSection(
         ? heldReadsOfFrame(section.by.way.in, seconds, section.interval.start)
             .filter(({ body, second }) => {
               const begin: number = seconds[staging.bodies[body]!.from]!;
-              if (second <= begin && (body === section.body || staging.bodies[body]!.start !== null))
+              if (
+                second <= begin && (body === section.body || staging.bodies[body]!.start !== null)
+              )
                 return false;
               return !isKnown(body, { start: second, end: second }, []);
             })

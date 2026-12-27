@@ -1,6 +1,7 @@
-import { AutoMovieGeometryMath,
+import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 

@@ -31,7 +31,9 @@ export function blendLoftReadings(
 ): ILoftComposition.IReading {
   const [low, high] = a.distance <= b.distance ? [a, b] : [b, a];
   const apart: number = high.distance - low.distance;
-  const radius: number = passing ? Math.min(widest, 1 / Math.max(low.fold, high.fold)) : widest;
+  const radius: number = passing
+    ? Math.min(widest, 1 / Math.max(low.fold, high.fold))
+    : widest;
   if (apart >= radius && gap.filled === 0) return low;
   const [ax, ay, az]: [number, number, number] = slopeLoftReading(low);
   const [bx, by, bz]: [number, number, number] = slopeLoftReading(high);
@@ -46,7 +48,10 @@ export function blendLoftReadings(
   for (const { part } of low.parts) cell = Math.min(cell, part.solid.detail);
   for (const { part } of high.parts) cell = Math.min(cell, part.solid.detail);
   // Skins that run level have one direction, so their mean needs no more room than the grid that carries it.
-  const narrow: number = Math.min(radius, Math.max(radius * Math.sqrt(crossing), SAME_SKIN * cell));
+  const narrow: number = Math.min(
+    radius,
+    Math.max(radius * Math.sqrt(crossing), SAME_SKIN * cell),
+  );
   const level: number = apart < narrow ? 1 - apart / narrow : 0;
   // Shares of both skins. Where the lower one runs out, the higher one remains.
   const own: number = passing ? low.hold : 1;
@@ -56,7 +61,10 @@ export function blendLoftReadings(
   // Of what neither skin holds, each has half where they run level, so the two shares are always one and
   // the skins change places without a crease. Their mean cannot swell, as a round of two ends would.
   const even: number = running * (both + (1 - own) * (1 - other));
-  const beside: number = both * crossing * share + even * level * (1.5 * level - 1) + over;
+  const beside: number = both * crossing * share +
+    even * level * (1.5 * level -
+    1) +
+    over;
   // Across a filled gap each skin takes over from the other one.
   const weight: number = beside + gap.behind * (1 - 2 * beside);
   return {

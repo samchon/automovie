@@ -81,11 +81,21 @@ export function prepareLooseParts(
     (loose: IAutoMovieRigLoose): IDrawn | null =>
       loose.type === "joints"
         ? null
-        : prepareMatter(loose, { object, parts }, root, own, every ??= new Set(parts.values())),
+        : prepareMatter(
+            loose,
+            { object, parts },
+            root,
+            own,
+            every ??= new Set(parts.values()),
+          ),
   );
-  const hasDrawn: boolean = drawn.some((part: IDrawn | null): boolean => part !== null);
+  const hasDrawn: boolean = drawn.some(
+    (part: IDrawn | null): boolean => part !== null,
+  );
   const toBody: THREE.Matrix4 = new THREE.Matrix4();
-  function writer(blocks: readonly IAutoMovieStagedLoose[]): ILooseParts["write"] {
+  function writer(
+    blocks: readonly IAutoMovieStagedLoose[],
+  ): ILooseParts["write"] {
     const grouped: IAutoMovieStagedLoose[][] = [];
     if (hasDrawn) for (const block of blocks) {
       const part: number = block.part;
@@ -107,7 +117,13 @@ export function prepareLooseParts(
         if (!part) continue;
         const raw: Uint32Array | null = cells[number] ?? null;
         const reader: IReader = readers[number]!;
-        part.write(loose[number], raw, reader.read(raw, second, side), reader, toBody);
+        part.write(
+          loose[number],
+          raw,
+          reader.read(raw, second, side),
+          reader,
+          toBody,
+        );
       }
     };
   }
@@ -167,10 +183,18 @@ function prepareMatter(
     loose.parts?.map((part: string): THREE.Object3D | undefined => parts.get(part)) ??
     [parts.get(loose.id) ?? parts.get(id)];
   const shown: readonly THREE.Mesh[] = named.flatMap(
-    (part: THREE.Object3D | undefined): readonly THREE.Mesh[] => meshesOf(part, every),
+    (part: THREE.Object3D | undefined): readonly THREE.Mesh[] =>
+      meshesOf(part, every),
   );
   const rest: Float32Array = moved(loose.rest, root);
-  const carried: ICarriedParts = followCarriedParts(loose, { object, parts }, root, own, rest, every);
+  const carried: ICarriedParts = followCarriedParts(
+    loose,
+    { object, parts },
+    root,
+    own,
+    rest,
+    every,
+  );
   const visible: ReadonlyMap<THREE.Mesh, boolean> = new Map(shown.map((
     mesh: THREE.Mesh,
   ): readonly [THREE.Mesh, boolean] => {
@@ -192,27 +216,44 @@ function prepareMatter(
       : null;
   const drawnParts: IDrawnParts | null = shown.length > 0
     ? prepareDrawnParts(
-      shown.map((mesh: THREE.Mesh): Parameters<typeof prepareDrawnParts>[0][number] => ({
-        mesh,
-        toBody: matrixIn(object, mesh),
-      })),
-    )
+        shown.map(
+          (mesh: THREE.Mesh): Parameters<typeof prepareDrawnParts>[0][number] => ({
+            mesh,
+            toBody: matrixIn(object, mesh),
+          }),
+        ),
+      )
     : null;
   const pattern: ISheetPattern | undefined = loose.type === "sheet"
     ? prepareSheetPattern(loose, drawnParts, rest)
     : undefined;
-  const whole: ILooseSurface = surfaceOf(loose, null, rest, restOrigins, flatOuts, restCount, pattern);
+  const whole: ILooseSurface = surfaceOf(
+    loose,
+    null,
+    rest,
+    restOrigins,
+    flatOuts,
+    restCount,
+    pattern,
+  );
   // A cord has texture coordinates of its own.
   const paint: readonly IPaint[] = drawnParts !== null && loose.type !== "cord"
     ? readPaint(drawnParts, whole, rest)
     : [];
-  function group(shape: ILooseSurface, places: Float32Array): IMaterialGrouping {
+  function group(
+    shape: ILooseSurface,
+    places: Float32Array,
+  ): IMaterialGrouping {
     return drawnParts
       ? groupByMaterial(shape, places, drawnParts)
       : { triangles: shape.triangles, groups: [], slots: [] };
   }
   const baseState: ITopologyState = {
-    paint, count: restCount, surface: whole, grouping: group(whole, rest), lostPattern: false,
+    paint,
+    count: restCount,
+    surface: whole,
+    grouping: group(whole, rest),
+    lostPattern: false,
   };
 
   const initialMaterial: THREE.Material =
@@ -228,12 +269,17 @@ function prepareMatter(
   object.add(mesh);
 
   let surface: ILooseSurface = whole;
-  let activeSlots: readonly IMaterialSlot[] = drawnParts?.slots.slice(0, 1) ?? [];
+  let activeSlots: readonly IMaterialSlot[] = drawnParts?.slots.slice(0, 1) ??
+    [];
   /** The cells and the number of points that the geometry is made for. */
   let made: Uint32Array | null = null;
   let active: ITopologyState | undefined;
   let count: number = -1;
-  function build(cells: Uint32Array | null, points: Float32Array, state: ITopologyState | undefined): void {
+  function build(
+    cells: Uint32Array | null,
+    points: Float32Array,
+    state: ITopologyState | undefined,
+  ): void {
     made = cells;
     active = state;
     count = points.length / 3;
@@ -249,7 +295,8 @@ function prepareMatter(
       (loose.carries?.length ?? 0) > 0 ||
       (drawnParts !== null && drawnParts.slots.length > 1) ||
       flatOuts !== null;
-    if (state?.lostPattern || (needsCutOrigin && state === undefined)) setDrawFault(mesh, {
+    if (state?.lostPattern || (needsCutOrigin &&
+      state === undefined)) setDrawFault(mesh, {
       code: "loose-cut-unknown",
       category: "warning",
       message: `The loose part "${loose.id}" was cut without a known origin for each new face or point. Its paint or thickness may be wrong there.`,
@@ -259,7 +306,8 @@ function prepareMatter(
     const geometry: THREE.BufferGeometry = mesh.geometry =
       new THREE.BufferGeometry();
     const vertices: number = surface.points.length;
-    const grouping: IMaterialGrouping = state?.grouping ?? group(surface, points);
+    const grouping: IMaterialGrouping = state?.grouping ??
+      group(surface, points);
     activeSlots = grouping.slots;
     geometry.setIndex([...grouping.triangles]);
     for (const group of grouping.groups)
@@ -273,10 +321,11 @@ function prepareMatter(
       geometry.setAttribute(name, attribute);
     }
     if (surface.coordinates) {
-      const names: readonly string[] = shown.flatMap((part: THREE.Mesh): readonly string[] =>
-        Object.keys(part.geometry.attributes).filter(
-          (name: string): boolean => /^uv\d*$/.test(name),
-        ),
+      const names: readonly string[] = shown.flatMap(
+        (part: THREE.Mesh): readonly string[] =>
+          Object.keys(part.geometry.attributes).filter(
+            (name: string): boolean => /^uv\d*$/.test(name),
+          ),
       );
       for (const name of new Set(["uv", ...names]))
         geometry.setAttribute(name, new THREE.BufferAttribute(surface.coordinates, 2));
@@ -332,7 +381,8 @@ function prepareMatter(
       const { ordered, read }: ReturnType<typeof prepareLooseBlocks> = prepareLooseBlocks(loose, blocks);
       const changes: IAutoMovieStagedLoose[] = [];
       for (const block of ordered) {
-        if (!block.from && (block.cells === undefined || block.cells === cells)) continue;
+        if (!block.from && (block.cells === undefined || block.cells === cells))
+          continue;
         changes.push(block);
         cells = block.cells ?? cells;
         if (lastPattern)
@@ -344,7 +394,8 @@ function prepareMatter(
             block.from,
             block.points,
           )[0]!.sides[0]!;
-          if (flatOuts) lastOrigins = cutOrigins(lastOrigins, block.from, block.points);
+          if (flatOuts)
+            lastOrigins = cutOrigins(lastOrigins, block.from, block.points);
         }
         const shape: ILooseSurface =
           surfaceOf(loose, cells, lastRest, lastOrigins, flatOuts, restCount, lastPattern);
@@ -484,7 +535,9 @@ function flatSectionOf(
     outOf: (from: number, to: number): THREE.Vector3 => {
       const a: number = origins[from] ?? Math.min(from, lastPiece);
       const b: number = origins[to] ?? Math.min(to, lastPiece);
-      if (loose.closed && ((a === restCount - 1 && b === 0) || (a === 0 && b === restCount - 1)))
+      if (
+        loose.closed && ((a === restCount - 1 && b === 0) || (a === 0 && b === restCount - 1))
+      )
         return flatOuts[Math.min(restCount - 1, lastPiece)]!;
       return flatOuts[Math.min(Math.min(a, b), lastPiece)]!;
     },
@@ -525,7 +578,9 @@ function plainMaterial(
   own: (resource: IOwnedResource) => void,
 ): THREE.Material {
   const material: THREE.Material =
-    createUnstatedMaterial(`The loose part "${id}", which no part of the model shows,`);
+    createUnstatedMaterial(
+      `The loose part "${id}", which no part of the model shows,`,
+    );
   own(material);
   return material;
 }
@@ -547,7 +602,10 @@ function movedInto(
     const y: number = out[first + 1]!;
     const z: number = out[first + 2]!;
     scratch.fromArray(points, first).applyMatrix4(by).toArray(out, first);
-    changed ||= out[first] !== x || out[first + 1] !== y || out[first + 2] !== z;
+    changed ||=
+      out[first] !== x || out[first +
+      1] !== y || out[first +
+      2] !== z;
   }
   return changed;
 }

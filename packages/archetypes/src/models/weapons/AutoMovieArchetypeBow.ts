@@ -7,9 +7,9 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { BOW_BANDS } from "../../internal/archery-geometry/BOW_BANDS";
 import { BOW_COLORS } from "../../internal/archery-geometry/BOW_COLORS";
+import { HAND_BOW_BUILD } from "../../internal/archery-geometry/HAND_BOW_BUILD";
 import { createBowArchetype } from "../../internal/archery-geometry/createBowArchetype";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BOW_BRACES } from "../../internal/stage-prop-geometry/BOW_BRACES";
@@ -18,7 +18,7 @@ import { BOW_DRAW_LENGTH } from "../../internal/stage-prop-geometry/BOW_DRAW_LEN
 import { BOW_MODELS } from "../../internal/stage-prop-geometry/BOW_MODELS";
 import { BOW_UNITS } from "../../internal/stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../../internal/stage-prop-geometry/BOW_WEIGHTS";
-import { HAND_BOW_BUILD } from "../../internal/archery-geometry/HAND_BOW_BUILD";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a bow that is braced, drawn and loosed, also as a stage prop: a bow

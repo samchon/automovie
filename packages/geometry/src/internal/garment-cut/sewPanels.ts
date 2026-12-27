@@ -10,11 +10,12 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { labelDisjointSet } from "../disjoint-set/labelDisjointSet";
 import { planarCross } from "../planar-intersection/planarCross";
+import { CutFault } from "./CutFault";
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
-import { CutFault } from "./CutFault";
 import { cutEdges } from "./cutEdges";
 import { cutInnerDarts } from "./cutInnerDarts";
 import { cutLay } from "./cutLay";
@@ -31,7 +32,6 @@ import { cutRun } from "./cutRun";
 import { cutStitch } from "./cutStitch";
 import { cutTriangles } from "./cutTriangles";
 import { splitSharedChords } from "./splitSharedChords";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Sew the drawn pieces together and divide their cloth into faces.
@@ -86,7 +86,9 @@ export function sewPanels(
       throw new CutFault(waiting.at(-1)!, `Overlays ${waiting.map(({ id }) => id).join(", ")} lie on each other in a circle`);
     const [overlay] = waiting.splice(next, 1);
     const piece = pieces.find(({ id }) => id === overlay!.panel)!;
-    const { pairs, lines: drawn } = CutFault.of(overlay!, () => cutLay(overlay!, piece, runs, near));
+    const { pairs, lines: drawn } = CutFault.of(overlay!, () =>
+      cutLay(overlay!, piece, runs, near),
+    );
     for (const { points } of drawn)
       cutLips(piece, points, runs.get(piece.id)!, near);
     laid.set(overlay!.id, pairs);
@@ -96,12 +98,17 @@ export function sewPanels(
     for (const { panel, point } of [left, right]) {
       const piece = pieces.find(({ id }) => id === panel);
       if (!piece) continue;
-      const { gap, run, share } = cutNearest({ edges: cutEdges(piece) }, point, near);
+      const { gap, run, share } = cutNearest(
+        { edges: cutEdges(piece) },
+        point,
+        near,
+      );
       if (gap > 2 * near) lines.get(panel)!.push({ points: [point] });
       else cutMark(runs.get(panel)!.get(run)!, share);
     }
   const pairs: ICutStitch[] = seams.map(
-    (seam: IAutoMovieGarmentSeam): ICutStitch => CutFault.of(seam, () => cutStitch(seam, runs)),
+    (seam: IAutoMovieGarmentSeam): ICutStitch =>
+      CutFault.of(seam, () => cutStitch(seam, runs)),
   );
   for (const piece of runs.values())
     for (const run of piece.values()) cutOpening(run);
@@ -255,7 +262,9 @@ export function sewPanels(
     // hangs, they are one particle and nothing is left to hold.
     const pairs: [number, number][] = a.map(({ index }, i): [number, number] => [index, b[i]!.index])
       .filter(([above, below]) => particles[above] !== particles[below]);
-    return { id, side, above: pairs.map(([above]) => above), below: pairs.map(([, below]) => below) };
+    return { id, side, above: pairs.map(([above]) => above), below: pairs.map((
+      [, below],
+    ) => below) };
   }).filter(({ above }) => above.length > 0);
   splitSharedChords({ flat, panels, indices }, particles, [
     ...creases.values(),

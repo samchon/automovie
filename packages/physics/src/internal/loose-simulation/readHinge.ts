@@ -28,7 +28,7 @@ export function readHinge(
 ): { readonly base: Float64Array; readonly link: Float64Array; readonly reading: IJointReading } {
   const { child, parent, mover, shift, frame, first, freedoms } = joint;
   const carrier: Float64Array = parent < 0
-    ? led ?? readMover(one.movers[mover], null, second, side)
+    ? (led ?? readMover(one.movers[mover], null, second, side))
     : readRigidFrame(one, states, parent, second, shift, side);
   const base: Float64Array = new Float64Array(FRAME);
   carryFrame(carrier, 0, frame, 0, base, 0);

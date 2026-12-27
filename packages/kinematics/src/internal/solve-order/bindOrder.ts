@@ -16,7 +16,11 @@ import { prepareOrder } from "./prepareOrder";
 export function bindOrder(): typeof AutoMovieKinematicsSolveOrder.order {
   let known: IPrepared | null = null;
   return ({ reads, staging, ...asked }) => {
-    if (known === null || known.reads !== reads || !isSame(known.staging, staging))
+    if (
+      known === null ||
+      known.reads !== reads ||
+      !isSame(known.staging, staging)
+    )
       known = { staging, reads, order: prepareOrder(staging, reads) };
     return { success: true, value: known.order(asked) };
   };

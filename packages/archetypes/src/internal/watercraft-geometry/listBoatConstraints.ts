@@ -53,7 +53,11 @@ export function listBoatConstraints(
 }
 
 /** What the seats owe the hull, whose stern takes `end` from the boat's length. */
-function seats(rowing: IBoatForm["rowing"], end: Row["terms"], thwarts: number): Row[] {
+function seats(
+  rowing: IBoatForm["rowing"],
+  end: Row["terms"],
+  thwarts: number,
+): Row[] {
   switch (rowing) {
     case "paddles":
       return [

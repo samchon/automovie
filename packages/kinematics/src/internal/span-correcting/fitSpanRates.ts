@@ -24,7 +24,11 @@ export function fitSpanRates(
     const right = seconds[i + 1]! - seconds[i]!;
     const after = (values[i + 1]! - values[i]!) / right;
     const pivot = 2 * (left + right) - right * upper[i - 1]!;
-    rates[i] = (3 * (right * before + left * after) - right * rates[i - 1]!) / pivot;
+    rates[i] =
+      (3 * (right * before +
+      left * after) -
+      right * rates[i -
+      1]!) / pivot;
     upper[i] = left / pivot;
     left = right;
     before = after;

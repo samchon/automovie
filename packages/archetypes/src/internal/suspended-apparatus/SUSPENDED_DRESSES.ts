@@ -9,8 +9,18 @@ const { bar } = ROUND_DRESSES;
 
 /** Cord wound round a rope's end, told from the end inward over so many radii. */
 const WHIPPED: IDetailForm.Meridian = [
-  [0.8, 0], [0.94, 0, 0.08], [0.94, 0, 0.5], [1, 0, 0.55], [1, 0, 1.1], [0.95, 0, 1.15], [1, 0, 1.2],
-  [1, 0, 1.75], [0.95, 0, 1.8], [1, 0, 1.85], [1, 0, 2.4], [0.96, 0, 2.5],
+  [0.8, 0],
+  [0.94, 0, 0.08],
+  [0.94, 0, 0.5],
+  [1, 0, 0.55],
+  [1, 0, 1.1],
+  [0.95, 0, 1.15],
+  [1, 0, 1.2],
+  [1, 0, 1.75],
+  [0.95, 0, 1.8],
+  [1, 0, 1.85],
+  [1, 0, 2.4],
+  [0.96, 0, 2.5],
 ];
 
 /** Which form draws each part of the apparatus that hangs or is hung from. */

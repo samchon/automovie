@@ -6,7 +6,10 @@ import { roundedBox } from "../detail-forms/roundedBox";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { workedEdge } from "../detail-forms/workedEdge";
 
-const strip = (size: IDetailForm.IPiece["size"], at: IDetailForm.IPiece["at"]): IDetailForm.IPiece =>
+const strip = (
+  size: IDetailForm.IPiece["size"],
+  at: IDetailForm.IPiece["at"],
+): IDetailForm.IPiece =>
   ({ dress: roundedBox(0.3), size, at });
 
 /** The visible forms of each kind's straight and round parts. */

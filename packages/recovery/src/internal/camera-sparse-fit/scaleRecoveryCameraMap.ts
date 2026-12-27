@@ -33,7 +33,11 @@ export function scaleRecoveryCameraMap(
   }
   const a: readonly [number, number, number] = find(first);
   const b: readonly [number, number, number] = find(second);
-  const measured: number = AutoMovieGeometryMath.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const measured: number = AutoMovieGeometryMath.hypot(
+    b[0] - a[0],
+    b[1] - a[1],
+    b[2] - a[2],
+  );
   if (measured <= 0 || length <= 0)
     throw new Error("camera-map: a positive length between distinct landmarks required");
   function scale(

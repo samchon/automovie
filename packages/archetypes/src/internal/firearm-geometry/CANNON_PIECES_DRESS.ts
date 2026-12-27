@@ -5,12 +5,29 @@ import { plateForm } from "../detail-forms/plateForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
 /** One cheek of a mortar's bed, sloped before and behind the trunnions that lie in it. */
-const BED_CHEEK = plateForm("x", [
-  [-1, -1], [-0.2, -1], [1, -0.55], [1, 0.45], [-0.2, 0.92], [-1, 0.92],
-], [], { inset: 0.03, run: 0.1 });
+const BED_CHEEK = plateForm(
+  "x",
+  [
+    [-1, -1],
+    [-0.2, -1],
+    [1, -0.55],
+    [1, 0.45],
+    [-0.2, 0.92],
+    [-1, 0.92],
+  ],
+  [],
+  { inset: 0.03, run: 0.1 },
+);
 
 /** The round end of a bolt by which the crew shifts the bed. */
-const BED_BOLT = turnedForm([[0, 0], [0.9, 0], [1, 0.04], [1, 0.96], [0.9, 1], [0, 1]]);
+const BED_BOLT = turnedForm([
+  [0, 0],
+  [0.9, 0],
+  [1, 0.04],
+  [1, 0.96],
+  [0.9, 1],
+  [0, 1],
+]);
 
 /** The wooden and iron parts of a naval gun, a mortar and a swivel gun. */
 export const CANNON_PIECES_DRESS: readonly IDetailForm.Row[] = [

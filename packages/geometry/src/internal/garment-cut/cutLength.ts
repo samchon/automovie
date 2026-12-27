@@ -1,4 +1,5 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
+
 import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function cutLength(points: readonly IAutoMovieVector2[]): number {

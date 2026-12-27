@@ -25,20 +25,26 @@ export function reachOf(
 ): number {
   // Whoever asks distances of a broken solid tells it. What can be read of it counts here.
   const { balls } = prepareClearance("reach", { rigs: [rig] }).value!.bodies;
-  const bounds = boundReach === AutoMovieKinematicsReach.bound ? chainBounds(rig, from) : null;
-  const values = bounds === null ? Float64Array.from(rig.coordinates, ({ rest }) => rest) : null;
+  const bounds = boundReach === AutoMovieKinematicsReach.bound
+    ? chainBounds(rig, from)
+    : null;
+  const values = bounds === null
+    ? Float64Array.from(rig.coordinates, ({ rest }) => rest)
+    : null;
   let greatest: number = 0;
   for (const link of links) {
     let most: number;
     if (bounds !== null) most = bounds[link]!;
     else {
-      const bound: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = boundReach({
-        rig,
-        from: { link: from, transform: WORLD.at },
-        to: { link, transform: WORLD.at },
-        free: null,
-        values: values!,
-      });
+      const bound: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = boundReach(
+        {
+          rig,
+          from: { link: from, transform: WORLD.at },
+          to: { link, transform: WORLD.at },
+          free: null,
+          values: values!,
+        },
+      );
       if (!bound.success) return Infinity;
       most = bound.value.most;
     }

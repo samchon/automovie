@@ -12,7 +12,9 @@ export function partOutline(
   const cut = cutOutline(outline);
   return cut.length
     ? cut
-    : outline.slice(2).map((corner, index) => [outline[0]!, outline[index + 1]!, corner] as const);
+    : outline.slice(2).map(
+        (corner, index) => [outline[0]!, outline[index + 1]!, corner] as const,
+      );
 }
 
 type Point = readonly [number, number];

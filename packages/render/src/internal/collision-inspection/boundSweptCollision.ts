@@ -2,12 +2,6 @@ import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
 import type { ICollisionMotionPose } from "./ICollisionMotionPose";
 
-/**
- * The most a box grows, in metres. A part whose movement is unknown moves without
- * end, but a sort and a tree of boxes need finite sides. This is past any scene.
- */
-const FARTHEST_GROWTH: number = 1e9;
-
 /** Half a chord of padding covers rotation up to half a turn between endpoints. */
 export function boundSweptCollision(
   a: ICollisionMotionPose,
@@ -28,3 +22,9 @@ export function boundSweptCollision(
     },
   };
 }
+
+/**
+ * The most a box grows, in metres. A part whose movement is unknown moves without
+ * end, but a sort and a tree of boxes need finite sides. This is past any scene.
+ */
+const FARTHEST_GROWTH: number = 1e9;

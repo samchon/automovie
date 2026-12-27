@@ -19,18 +19,22 @@ export function createStageMatchlockArchetype(
   const sizes = params.sizes ?? STAGE_MATCHLOCK_PROFILE.sizes;
   const build = { ...STAGE_MATCHLOCK_PROFILE.build, ...params.build };
   const colors = { ...STAGE_MATCHLOCK_COLORS, ...params.colors };
-  return dressModel(declarePeriodGun(
-    STAGE_MATCHLOCK_PROFILE.name,
-    sizes,
-    build,
-    colors,
-    declareMatchlock(
-      sizes.overall - sizes.barrel,
-      { ...MATCHLOCK_SIZES, ...params.lock },
+  return dressModel(
+    declarePeriodGun(
+      STAGE_MATCHLOCK_PROFILE.name,
+      sizes,
+      build,
       colors,
-      build.release * build.triggerTravel,
+      declareMatchlock(
+        sizes.overall - sizes.barrel,
+        { ...MATCHLOCK_SIZES, ...params.lock },
+        colors,
+        build.release * build.triggerTravel,
+      ),
+      params.location,
+      params.id ?? "stageMatchlock",
     ),
-    params.location,
-    params.id ?? "stageMatchlock",
-  ), params.detail, PERIOD_GUN_DRESS);
+    params.detail,
+    PERIOD_GUN_DRESS,
+  );
 }

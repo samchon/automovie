@@ -29,7 +29,12 @@ export function borderFaults(
   const x: Float64Array = curves[0]!;
   const y: Float64Array = curves[1]!;
   const read = (at: number): ISwing => {
-    const { angle, most } = Room.borderAround(ball, Cubic.cubicValue(x, 0, at), Cubic.cubicValue(y, 0, at), 0)!;
+    const { angle, most } = Room.borderAround(
+      ball,
+      Cubic.cubicValue(x, 0, at),
+      Cubic.cubicValue(y, 0, at),
+      0,
+    )!;
     return { at, excess: angle.most - most.least, limit: most.least };
   };
   const faults: IFault[] = [];
@@ -58,18 +63,42 @@ export function borderFaults(
     let peak: ISwing = left.excess >= right.excess ? left : right;
     if (best && best.excess >= peak.excess) peak = best;
     const upper: number = angle.most - most.least;
-    if (upper <= (best?.excess ?? allowance) && peak.excess <= (best?.excess ?? allowance)) return peak;
+    if (
+      upper <= (best?.excess ??
+      allowance) &&
+      peak.excess <= (best?.excess ??
+      allowance)
+    )
+      return peak;
     const center: number = (left.at + right.at) / 2;
-    const outside: boolean = best !== undefined || angle.least - most.most > allowance;
-    if (center > left.at && center < right.at && (!outside || upper > peak.excess)) {
+    const outside: boolean = best !== undefined ||
+      angle.least - most.most > allowance;
+    if (
+      center > left.at &&
+      center < right.at &&
+      (!outside ||
+      upper > peak.excess)
+    ) {
       const middle: ISwing = read(center);
       if (middle.excess > peak.excess) peak = middle;
       if (right.at - left.at > shortest) {
         const [ax, bx] = Bernstein.splitS(a, 0.5);
         const [ay, by] = Bernstein.splitS(b, 0.5);
-        const first: ISwing = visit(left, middle, ax, ay, outside ? peak : undefined);
+        const first: ISwing = visit(
+          left,
+          middle,
+          ax,
+          ay,
+          outside ? peak : undefined,
+        );
         if (first.excess > peak.excess) peak = first;
-        const last: ISwing = visit(middle, right, bx, by, outside ? peak : undefined);
+        const last: ISwing = visit(
+          middle,
+          right,
+          bx,
+          by,
+          outside ? peak : undefined,
+        );
         if (last.excess > peak.excess) peak = last;
         if (!outside) return peak;
       }
@@ -78,14 +107,21 @@ export function borderFaults(
     return peak;
   }
   // Even in a stretch shorter than the time tolerance, visit each turn.
-  const ends: number[] = [...Cubic.cubicTurns(x, 0, 0, seconds), ...Cubic.cubicTurns(y, 0, 0, seconds), seconds];
+  const ends: number[] = [
+    ...Cubic.cubicTurns(x, 0, 0, seconds),
+    ...Cubic.cubicTurns(y, 0, 0, seconds),
+    seconds,
+  ];
   let left: ISwing = read(0);
   if (seconds === 0) add(0, 0, left);
   for (const end of ends.sort((a, b) => a - b)) {
     if (end <= left.at) continue;
     const right: ISwing = read(end);
     const controls = (curve: Float64Array): readonly number[] =>
-      monomialControls(left.at === 0 ? curve : restartCubic(curve, left.at), end - left.at);
+      monomialControls(
+        left.at === 0 ? curve : restartCubic(curve, left.at),
+        end - left.at,
+      );
     visit(left, right, controls(x), controls(y));
     left = right;
   }

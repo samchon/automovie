@@ -47,7 +47,12 @@ export function keptFrames(
     frame: IAutoMovieResolvedFrame,
   ): IAutoMovieStagingResult<null> => {
     if (frame.type !== "derived") return { success: true, value: null };
-    const then: AutoMovieKinematicsFrameReading.IDelayed | null = frameSecond(timed, frame, second, side);
+    const then: AutoMovieKinematicsFrameReading.IDelayed | null = frameSecond(
+      timed,
+      frame,
+      second,
+      side,
+    );
     if (then === null) {
       for (const inner of frame.of) {
         const one: IAutoMovieStagingResult<null> = keep(inner);
@@ -61,9 +66,13 @@ export function keptFrames(
       : { success: true, value: [] };
     if (starts.warnings) warnings.push(...starts.warnings);
     if (!starts.success) return starts;
-    const stands: ReadonlySet<number> = new Set(starts.value.map(({ body }) => body));
+    const stands: ReadonlySet<number> = new Set(
+      starts.value.map(({ body }) => body),
+    );
     const read: readonly number[] = bodiesRead(staging, inner);
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read.length > 0 && read.every((body) => stands.has(body))
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read.length > 0 && read.every((
+      body,
+    ) => stands.has(body))
       ? { success: true, value: { bodies: starts.value } }
       : poseAt(then.second, then.side);
     if (pose.warnings) warnings.push(...pose.warnings);
@@ -81,7 +90,12 @@ export function keptFrames(
     const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({
       passes,
       staging,
-      pose: { bodies: [...starts.value, ...pose.value.bodies.filter(({ body }) => !stands.has(body))] },
+      pose: {
+        bodies: [
+          ...starts.value,
+          ...pose.value.bodies.filter(({ body }) => !stands.has(body)),
+        ],
+      },
       frames: [inner],
       relations: relationsRead(staging, seconds, [inner], then.second),
       kept: within.value,

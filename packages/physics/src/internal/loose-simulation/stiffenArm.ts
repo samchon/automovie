@@ -28,5 +28,10 @@ export function stiffenArm(
   const turns: number = offsets.get(node * sizes.length + node)! + 21;
   for (let row: number = 0; row < 3; ++row)
     for (let column: number = 0; column < 3; ++column)
-      values[turns + 6 * row + column] += pull * ((row === column ? 1 : 0) - (arm[row] * arm[column]) / square);
+      values[turns +
+        6 * row +
+        column] +=
+        pull * ((row === column ? 1 : 0) -
+        (arm[row] *
+        arm[column]) / square);
 }

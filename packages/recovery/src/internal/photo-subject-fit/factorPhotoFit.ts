@@ -3,10 +3,10 @@ import type {
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IRecoveryDesignDirection } from "../least-squares/IRecoveryDesignDirection";
 import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { reduceRecoveryDesign } from "../least-squares/reduceRecoveryDesign";
 import { solveRecoveryDampedStep } from "../least-squares/solveRecoveryDampedStep";
 import type { IPhotoFitDesign } from "./IPhotoFitDesign";
@@ -105,10 +105,16 @@ export function factorPhotoFit(
     return solveRecoveryDampedStep(directions, scales, damping);
   }
   return {
-    gradient, solve, held, scales, directions,
+    gradient,
+    solve,
+    held,
+    scales,
+    directions,
     get observed(): readonly (readonly number[])[] {
       const data = rows.slice(0, observations);
-      return active.length === width ? data : data.map((row) => spread(row, active, width));
+      return active.length === width
+        ? data
+        : data.map((row) => spread(row, active, width));
     },
   };
 }

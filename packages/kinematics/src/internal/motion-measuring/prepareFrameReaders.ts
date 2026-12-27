@@ -32,7 +32,11 @@ export function prepareFrameReaders(
   let current: ISelection | undefined;
   let original: ISelection | undefined;
   return (motion, named, roots) => {
-    const last: ISelection | undefined = motion === played ? current : motion === laid ? original : undefined;
+    const last: ISelection | undefined = motion === played
+      ? current
+      : motion === laid
+        ? original
+        : undefined;
     if (last && last.named.length === named.size &&
         last.named.every((body) => named.has(body)) &&
         (roots === null ? last.roots === null :
@@ -69,26 +73,65 @@ function build(
     const wants: Map<number, AutoMovieKinematicsTreeSweep.IWant> = new Map<number, AutoMovieKinematicsTreeSweep.IWant>();
     for (const body of weighed) wants.set(body, { mass: true });
     const playback: IPlayback = prepareStagedMotion(
-      motion, motion.bodies.map((_: IAutoMovieStagedBody, i: number): boolean => named.has(i) || weighed.has(i)), wants,
+      motion,
+      motion.bodies.map(
+        (_: IAutoMovieStagedBody, i: number): boolean => named.has(i) || weighed.has(i),
+      ),
+      wants,
     );
     const read: IFrameReader = (second, side, stated = false) => {
-      const played: IPlayedMoment = playMoment(playback, second, side, true, undefined, stated ? firstOf : undefined);
+      const played: IPlayedMoment = playMoment(
+        playback,
+        second,
+        side,
+        true,
+        undefined,
+        stated ? firstOf : undefined,
+      );
       return {
-        sweeps: motion.bodies.map((_: IAutoMovieStagedBody, i: number): IFrameReading["sweeps"][number] => played.bodies.get(i)?.links ?? null),
+        sweeps: motion.bodies.map(
+          (
+            _: IAutoMovieStagedBody,
+            i: number,
+          ): IFrameReading["sweeps"][number] => played.bodies.get(i)?.links ?? null,
+        ),
         relations: played.section.relations,
       };
     };
-    return { named: selection, roots: roots.slice(), read, complete: playback.findings.length === 0 };
-  }
-  const prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare({
-    motion, bodies: Int32Array.from(selection),
-  });
-  const read: IFrameReader = (second, side, stated = false) => {
-    const sample: IAutoMovieStagedSample = prepared.value.read({ second, side, rates: true, stated });
     return {
-      sweeps: sample.bodies.map((body: IAutoMovieStagedSample["bodies"][number]): IFrameReading["sweeps"][number] => body.type === "absent" ? null : {
-        frames: body.frames, velocities: body.velocities, derivatives: null, mass: null,
-      }),
+      named: selection,
+      roots: roots.slice(),
+      read,
+      complete: playback.findings.length === 0,
+    };
+  }
+  const prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare(
+    {
+      motion,
+      bodies: Int32Array.from(selection),
+    },
+  );
+  const read: IFrameReader = (second, side, stated = false) => {
+    const sample: IAutoMovieStagedSample = prepared.value.read({
+      second,
+      side,
+      rates: true,
+      stated,
+    });
+    return {
+      sweeps: sample.bodies.map(
+        (
+          body: IAutoMovieStagedSample["bodies"][number],
+        ): IFrameReading["sweeps"][number] =>
+          body.type === "absent"
+            ? null
+            : {
+                frames: body.frames,
+                velocities: body.velocities,
+                derivatives: null,
+                mass: null,
+              },
+      ),
       relations: sample.relations,
     };
   };

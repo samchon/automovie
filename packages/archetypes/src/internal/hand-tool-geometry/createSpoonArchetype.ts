@@ -4,8 +4,8 @@ import type { AutoMovieArchetypeSpoon } from "../../models/props/household/AutoM
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
-import { SPOON_COLORS } from "./SPOON_COLORS";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import { SPOON_COLORS } from "./SPOON_COLORS";
 import { declareCutleryBowl } from "./declareCutleryBowl";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";

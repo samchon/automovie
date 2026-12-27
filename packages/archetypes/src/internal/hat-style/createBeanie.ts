@@ -7,12 +7,12 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { HAT_BUILD } from "./HAT_BUILD";
 import { HAT_COLORS } from "./HAT_COLORS";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
 import { hatStyleChoice } from "./hatStyleChoice";
-import { sheetOf } from "../yielding-parts/sheetOf";
 
 type Dimension = AutoMovieArchetypeHat.Dimension;
 

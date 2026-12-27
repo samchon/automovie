@@ -26,7 +26,9 @@ export function influencedBody(
       { id },
       link,
     ): AutoMoviePhysicsInfluencePreparing.ILink => {
-      const { mass, contents, solids, flow }: IAutoMovieRigLink = rig.links.find((one) => one.id === id)!;
+      const { mass, contents, solids, flow }: IAutoMovieRigLink = rig.links.find((
+        one,
+      ) => one.id === id)!;
       const own: IAutoMovieRigMass | null = mass === null && !contents?.length
         ? null
         : masses[link]!;

@@ -43,25 +43,34 @@ export function prepareDressingCoverage(
   const { minimum, maximum } = coverage.standoff;
   const indices: ArrayLike<number> = wearer.indices;
   const range: IAutoMovieGarmentCoverage["standoff"] = { minimum, maximum };
-  const regions: IRegion[] = coverage.regions.map((region): IRegion => ({
-    region,
-    eligible: layers.flatMap(({ name }, i) => region.by.includes(name) ? [i] : []),
-    entries: [],
-  }));
+  const regions: IRegion[] = coverage.regions.map(
+    (region): IRegion => ({
+      region,
+      eligible: layers.flatMap(({ name }, i) =>
+        region.by.includes(name) ? [i] : [],
+      ),
+      entries: [],
+    }),
+  );
   let ready: boolean = false;
   // Keep the topology only for panels a valid coverage request reaches.
   const baseHierarchies: (IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined)[] = [];
 
   /** Defer the neutral sweep until a valid draw asks for a covered region. */
   function prepareNeutral(): void {
-    const active = regions.filter(({ eligible }) => eligible.length).map(({ region, entries }) => ({
-      entries,
-      parts: region.parts.map((part) => {
-        const bounds: ReturnType<typeof prepareGarmentBounds> = prepareGarmentBounds(wearer.joints, part);
-        return { part, bounds, sides: (bounds ?? []).map(sideOfGarmentBound) };
+    const active = regions.filter(({ eligible }) => eligible.length).map(
+      ({ region, entries }) => ({
+        entries,
+        parts: region.parts.map((part) => {
+          const bounds: ReturnType<typeof prepareGarmentBounds> = prepareGarmentBounds(
+            wearer.joints,
+            part,
+          );
+          return { part, bounds, sides: (bounds ?? []).map(sideOfGarmentBound) };
+        }),
+        failed: false,
       }),
-      failed: false,
-    }));
+    );
     for (let i: number = 0; i < indices.length; i += 3) {
       if (
         selected &&
@@ -91,10 +100,18 @@ export function prepareDressingCoverage(
           // Only a bound that runs through the triangle, or too near to a corner to tell, cuts it.
           const placed: (-1 | 0 | 1)[] = sides.map((side) => side(neutral));
           if (remaining.empty() || placed.includes(-1)) continue;
-          const near: typeof bounds = bounds.filter((_, at) => placed[at] === 0);
-          if (near.length) grid ??= AutoMovieGeometryBinary64Operations.finiteBinary64Grid([...neutral, 1]);
+          const near: typeof bounds = bounds.filter(
+            (_, at) => placed[at] === 0,
+          );
+          if (near.length)
+            grid ??=
+              AutoMovieGeometryBinary64Operations.finiteBinary64Grid([...neutral, 1]);
           const mask: GarmentCoverageMask =
-            remaining.take(near.length ? garmentRegionPlanes(wearer.joints, neutral, part, near, grid)! : []);
+            remaining.take(
+              near.length
+                ? garmentRegionPlanes(wearer.joints, neutral, part, near, grid)!
+                : [],
+            );
           if (!mask.empty()) patches.push({ mask, fraction: mask.fraction() });
         }
         if (!work.failed && patches.length)
@@ -120,7 +137,9 @@ export function prepareDressingCoverage(
       const worn: number[] = [];
       for (let i: number = 0; i < skin.length; i += 3) {
         const at: number[] = [skin[i]!, skin[i + 1]!, skin[i + 2]!];
-        if (roots.some((root): boolean => touches(root, { low: at, high: at }, maximum)))
+        if (
+          roots.some((root): boolean => touches(root, { low: at, high: at }, maximum))
+        )
           worn.push(...at);
       }
       return prepareHollowDepth(worn);
@@ -132,14 +151,17 @@ export function prepareDressingCoverage(
       if (known) return known;
       const triangles = layers[layer]!.indices;
       if (triangles.length === 0) {
-        const empty = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy<IClothFace>([]);
+        const empty = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy<IClothFace>(
+          [],
+        );
         prepared.set(layer, empty);
         return empty;
       }
       const buf = buffers[layer]!;
       let base: IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined = baseHierarchies[layer];
       if (base === undefined) {
-        base = buildBaseHierarchy(layers[layer]!.positions, triangles) ?? buildBaseHierarchy(buf, triangles, true);
+        base =
+          buildBaseHierarchy(layers[layer]!.positions, triangles) ?? buildBaseHierarchy(buf, triangles, true);
         if (base === undefined) return null;
         baseHierarchies[layer] = base;
       }
@@ -211,7 +233,8 @@ export function prepareDressingCoverage(
         const v: number = face[7]! - face[1]!;
         const w: number = face[8]! - face[2]!;
         const area: number =
-          AutoMovieGeometryMath.hypot(y * w - z * v, z * u - x * w, x * v - y * u) / 2;
+          AutoMovieGeometryMath.hypot(y * w - z * v, z * u - x * w, x * v - y * u) /
+            2;
         // Detects arithmetic overflow in the posed triangle area.
         if (area <= 0 || area === Infinity)
           return refuse("Degenerate posed skin face.");
@@ -228,7 +251,10 @@ export function prepareDressingCoverage(
             )
               break;
             direct ??= garmentProjection(face, range);
-            const projection: ReturnType<Project> = direct(candidate.cloth, () => gridOf(candidate));
+            const projection: ReturnType<Project> = direct(
+              candidate.cloth,
+              () => gridOf(candidate),
+            );
             if (projection === null) continue;
             if (projection.possible) pending.push(projection);
             for (const patch of patches)
@@ -246,7 +272,9 @@ export function prepareDressingCoverage(
             if (!root) return refuse("Nonfinite garment triangle.");
             roots.push(root);
           }
-          let depth: ReturnType<typeof prepareHollowDepth> | undefined = depths.get(worn);
+          let depth: ReturnType<typeof prepareHollowDepth> | undefined = depths.get(
+            worn,
+          );
           if (!depth) depths.set(worn, depth = hollow(roots));
           extra = depth(face);
           if (extra > 0) {
@@ -256,7 +284,10 @@ export function prepareDressingCoverage(
             };
             let bridge: Project | undefined;
             for (const [at, layer] of eligible.entries())
-              for (const candidate of candidates(roots[at]!, bounds, range.maximum)) {
+              for (
+                const candidate of
+                candidates(roots[at]!, bounds, range.maximum)
+              ) {
                 if (
                   patches.every((patch: GarmentCoverageMask): boolean => patch.empty())
                 )
@@ -265,7 +296,10 @@ export function prepareDressingCoverage(
                 // limb.
                 if (facing(face, candidate.cloth) <= 0) continue;
                 bridge ??= garmentProjection(face, range);
-                const projection: ReturnType<Project> = bridge(candidate.cloth, () => gridOf(candidate));
+                const projection: ReturnType<Project> = bridge(
+                  candidate.cloth,
+                  () => gridOf(candidate),
+                );
                 if (projection === null) continue;
                 if (projection.possible) pending.push(projection);
                 for (const patch of patches)
@@ -293,7 +327,8 @@ export function prepareDressingCoverage(
           }
         }
         if (uncovered - before > (worst?.amount ?? 0))
-          worst = { face, amount: uncovered - before, triangle: i / 3, depth: extra, required: entry.patches, patches };
+          worst =
+            { face, amount: uncovered - before, triangle: i / 3, depth: extra, required: entry.patches, patches };
       }
       // Detects arithmetic overflow in the integrated required area.
       if (required <= 0 || required === Infinity)
@@ -309,22 +344,39 @@ export function prepareDressingCoverage(
       };
     }
     /** Where the skin is uncovered, and the nearest of the cloths that should cover it. */
-    function tellBare(index: number, worst: IUncovered, eligible: readonly number[]): IAutoMovieGarmentStretchFit.IBare {
+    function tellBare(
+      index: number,
+      worst: IUncovered,
+      eligible: readonly number[],
+    ): IAutoMovieGarmentStretchFit.IBare {
       // Every eligible panel was refitted before this face was judged.
       const { face, triangle, depth } = worst;
-      const { at: [x, y, z], gap, panel, layer } = readGarmentGap(face, eligible.map((id) => faces(prepared.get(id)!)));
+      const { at: [x, y, z], gap, panel, layer } = readGarmentGap(
+        face,
+        eligible.map((id) => faces(prepared.get(id)!)),
+      );
       if (bare) {
-        const centre: string = worst.patches.some((patch) => patch.containsCentre())
+        const centre: string = worst.patches.some((patch) =>
+          patch.containsCentre(),
+        )
           ? "in the uncovered area"
           : worst.required.some(({ mask }) => mask.containsCentre())
-            ? "in the required area outside the uncovered part" : "outside the required area";
-        const rows: number[] = [indices[3 * triangle]!, indices[3 * triangle + 1]!, indices[3 * triangle + 2]!];
-        const chosen: number = selected ? rows.filter((row) => selected.has(row)).length : 3;
+            ? "in the required area outside the uncovered part"
+            : "outside the required area";
+        const rows: number[] = [
+          indices[3 * triangle]!,
+          indices[3 * triangle + 1]!,
+          indices[3 * triangle + 2]!,
+        ];
+        const chosen: number = selected
+          ? rows.filter((row) => selected.has(row)).length
+          : 3;
         let hit: string = "No nearby cloth face on the normal.";
         if (panel) {
           const outward: boolean = facing(face, panel.cloth) > 0;
           const limit: number = outward ? maximum + depth : maximum;
-          hit = `${layers[eligible[layer]!]!.name} triangle ${panel.ordinal / 3} faces ${outward ? "out" : "in"} with a limit of ${limit} m.`;
+          hit =
+            `${layers[eligible[layer]!]!.name} triangle ${panel.ordinal / 3} faces ${outward ? "out" : "in"} with a limit of ${limit} m.`;
         }
         bare(index, triangle, depth,
           `Skin triangle ${triangle}, standoff [${minimum}, ${maximum}] m, ` +
@@ -334,7 +386,9 @@ export function prepareDressingCoverage(
       }
       return { at: { x, y, z }, gap };
     }
-    const measured: IAutoMovieGarmentStretchFit.IRegion[] = regions.map(measure);
+    const measured: IAutoMovieGarmentStretchFit.IRegion[] = regions.map(
+      measure,
+    );
     return {
       regions: measured,
       success: measured.every(
@@ -347,7 +401,12 @@ export function prepareDressingCoverage(
 type Project = ReturnType<typeof garmentProjection>;
 
 /** Zero-based region and skin triangle, hollow depth in metres and the limit on the nearest panel. */
-type Describe = (region: number, triangle: number, depth: number, detail: string) => void;
+type Describe = (
+  region: number,
+  triangle: number,
+  depth: number,
+  detail: string,
+) => void;
 
 interface IUncovered {
   readonly face: number[];
@@ -438,11 +497,15 @@ function buildBaseHierarchy(
   }
   if (!allowCollapsed && maxX <= minX && maxY <= minY && maxZ <= minZ)
     return undefined;
-  return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(entries);
+  return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(
+    entries,
+  );
 }
 
 /** Visit each refitted triangle without reading the draw buffer a second time. */
-function* faces(root: IAutoMovieMeshQueryHierarchy<IClothFace>): Iterable<IClothFace> {
+function* faces(
+  root: IAutoMovieMeshQueryHierarchy<IClothFace>,
+): Iterable<IClothFace> {
   const pending = [root];
   while (pending.length) {
     const node = pending.pop()!;

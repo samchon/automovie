@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
-import { BATTLE_ROPE_UNITS } from "../../internal/strength-equipment/BATTLE_ROPE_UNITS";
-import { createBattleRope } from "../../internal/strength-equipment/createBattleRope";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { BATTLE_ROPE_UNITS } from "../../internal/strength-equipment/BATTLE_ROPE_UNITS";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { createBattleRope } from "../../internal/strength-equipment/createBattleRope";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A heavy rope round an anchor, whose two ends are whipped by the hands. */
@@ -36,7 +36,11 @@ export namespace AutoMovieArchetypeBattleRope {
     AutoMovieArchetypeBattleRope.Dimension
   > {
     const { detail, ...rope } = params;
-    return dressModel(createBattleRope(rope, seed), detail, STRENGTH_DRESSES.battleRope);
+    return dressModel(
+      createBattleRope(rope, seed),
+      detail,
+      STRENGTH_DRESSES.battleRope,
+    );
   }
 
   /**

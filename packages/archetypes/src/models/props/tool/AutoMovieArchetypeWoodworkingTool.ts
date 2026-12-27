@@ -7,15 +7,15 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { WOODWORKING_TOOL_DRESS } from "../../../internal/woodworking-tools/WOODWORKING_TOOL_DRESS";
-import { detailWoodworkingTool } from "../../../internal/woodworking-tools/detailWoodworkingTool";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { WOODWORKING_TOOLS_BANDS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_BANDS";
-import { WOODWORKING_TOOLS_REFERENCE } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_REFERENCE";
-import { WOODWORKING_TOOLS_UNITS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_UNITS";
-import { createWoodworkingToolArchetype } from "../../../internal/woodworking-tools/createWoodworkingToolArchetype";
 import { WOODWORKING_TOOLS_BUILDS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_BUILDS";
 import { WOODWORKING_TOOLS_COLORS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_COLORS";
+import { WOODWORKING_TOOLS_REFERENCE } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_REFERENCE";
+import { WOODWORKING_TOOLS_UNITS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_UNITS";
+import { WOODWORKING_TOOL_DRESS } from "../../../internal/woodworking-tools/WOODWORKING_TOOL_DRESS";
+import { createWoodworkingToolArchetype } from "../../../internal/woodworking-tools/createWoodworkingToolArchetype";
+import { detailWoodworkingTool } from "../../../internal/woodworking-tools/detailWoodworkingTool";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares woodworking tools: a sanding block, a retractable measuring tape
@@ -45,7 +45,9 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     AutoMovieArchetypeWoodworkingTool.Dimension
   > {
     const model = createWoodworkingToolArchetype(params, seed);
-    return dressModel(model, detail, WOODWORKING_TOOL_DRESS, () => detailWoodworkingTool(params));
+    return dressModel(model, detail, WOODWORKING_TOOL_DRESS, () =>
+      detailWoodworkingTool(params),
+    );
   }
 
   /** The three woodworking-tool kinds. */

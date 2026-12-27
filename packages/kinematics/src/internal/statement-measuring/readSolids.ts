@@ -101,7 +101,9 @@ export function readSolids(
   }
   if (valid.length === 0) return [];
 
-  const shared = scene.clearance?.solids === solids ? scene.clearance.reader() : undefined;
+  const shared = scene.clearance?.solids === solids
+    ? scene.clearance.reader()
+    : undefined;
   const reader = shared ?? prepareSolidReader(solids, valid);
   // Reserve the selected slots here so a reader copies only those poses.
   const places = new Float64Array(reader.width);
@@ -111,7 +113,9 @@ export function readSolids(
     if (start >= 0 && swept) places.set(swept.frames, 7 * start);
   }
   // Compact only the requested pairs. Physics numbers diagnostics in selection order.
-  const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = shared ? [] : reader.distinct;
+  const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = shared
+    ? []
+    : reader.distinct;
   const placedToUnique = new Int32Array(valid.length);
   const firstIndexOfUnique: number[] = [];
   const selection: number[] = [];
@@ -137,8 +141,11 @@ export function readSolids(
   const clearanceResult = reader.read
     ? reader.read(places, near ?? undefined, shared ? selection : undefined)
     : AutoMoviePhysicsClearanceReading.read({
-      bodies, places, pairs: uniquePairs, ...(near === null ? {} : { near }),
-    });
+        bodies,
+        places,
+        pairs: uniquePairs,
+        ...(near === null ? {} : { near }),
+      });
   const start: number = findings.length;
   let readUnique: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[];
   if (uniquePairs.length === valid.length) {
@@ -290,8 +297,24 @@ export function readSolids(
     const b: IMovedFrame = bEntry.value;
     const relative = relativeColumns(a, b);
     const indices: readonly number[] | null = relative?.indices ?? null;
-    projectGap(change, relative?.b ?? b.columns, indices, b.at.position, pointB, normal, 1);
-    projectGap(change, relative?.a ?? a.columns, indices, a.at.position, pointA, normal, -1);
+    projectGap(
+      change,
+      relative?.b ?? b.columns,
+      indices,
+      b.at.position,
+      pointB,
+      normal,
+      1,
+    );
+    projectGap(
+      change,
+      relative?.a ?? a.columns,
+      indices,
+      a.at.position,
+      pointA,
+      normal,
+      -1,
+    );
     uniqueGaps[u] = {
       gap: {
         distance,
@@ -309,9 +332,11 @@ export function readSolids(
     if (entry.gap === null) continue;
     const pair = valid[index]!;
     const request = pairs[pair]!.pair;
-    out.push(request.type === "inside"
-      ? { pair, ...entry.gap, inner: request.a }
-      : { pair, ...entry.gap });
+    out.push(
+      request.type === "inside"
+        ? { pair, ...entry.gap, inner: request.a }
+        : { pair, ...entry.gap },
+    );
   }
   return out;
 }
@@ -359,7 +384,11 @@ function replayClearanceFindings(
     for (let i: number = 0; i < result.errors.length; ++i) {
       const finding = result.errors[i]!;
       const head = finding.segments[0];
-      if (head === "near" || (head === "places" && finding.segments.length === 1)) {
+      if (
+        head === "near" ||
+        (head === "places" &&
+        finding.segments.length === 1)
+      ) {
         findings.push(finding);
         continue;
       }

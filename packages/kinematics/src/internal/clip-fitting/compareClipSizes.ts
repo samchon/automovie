@@ -29,10 +29,7 @@ export function compareClipSizes(
   const both = [...pairs, ...chains.flatMap(({ from, to }) => [{ from: from[0], to: to[0] }, { from: from[1], to: to[1] }])].map(
     ({ from, to }) => ({
       source: vectorAt(compared.places, 3 * findClipLink(links, from)),
-      target: vectorAt(
-        rested,
-        7 * rig.links.findIndex(({ id }) => id === to),
-      ),
+      target: vectorAt(rested, 7 * rig.links.findIndex(({ id }) => id === to)),
     }),
   );
   let farthest: number = 0;

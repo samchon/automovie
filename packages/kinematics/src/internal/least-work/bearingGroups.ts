@@ -31,14 +31,20 @@ export function bearingGroups(
   /** Whether a link behind a joint of a fixed body bears the body in one of these relations. */
   function isLifted(relations: Int32Array): boolean {
     return relations.some((relation: number): boolean =>
-      statements[relation]!.frames.slice(0, 2).some((frame: IAutoMovieResolvedFrame): boolean => {
+      statements[relation]!.frames.slice(0, 2).some((
+        frame: IAutoMovieResolvedFrame,
+      ): boolean => {
         const moving: readonly number[] = movingBodies(frame);
-        return frameUnknowns(staging, frame).some(({ body, coordinates }: IAutoMovieResolvedPart.IUnknown): boolean =>
+        return frameUnknowns(staging, frame).some((
+          { body, coordinates }: IAutoMovieResolvedPart.IUnknown,
+        ): boolean =>
           bodies[body]!.fixed && coordinates.length > 0 && moving.includes(body));
       }));
   }
   const lifted: ReadonlySet<number> = new Set(
-    held.filter(({ relations }): boolean => isLifted(relations)).map(({ body }): number => body),
+    held.filter(({ relations }): boolean => isLifted(relations)).map(
+      ({ body }): number => body,
+    ),
   );
   const bearers: ReadonlyMap<number, readonly number[]> = new Map(
     held.filter(({ body }): boolean => !bodies[body]!.fixed).map((
@@ -50,13 +56,21 @@ export function bearingGroups(
         .filter((other: number): boolean => other !== body && !bodies[other]!.fixed),
     ]),
   );
-  const carried: Map<number, number[]> = new Map([...bearers.keys()].map((body: number): [number, number[]] => [body, []]));
+  const carried: Map<number, number[]> = new Map(
+    [...bearers.keys()].map((body: number): [number, number[]] => [body, []]),
+  );
   for (const [body, own] of bearers)
     for (const bearer of own) carried.get(bearer)?.push(body);
   const groups: Map<string, IBearingGroup> = new Map();
   for (const [first, others] of bearers) {
     // A channel may change a payload's weight but gives it no joint to balance with.
-    if ((others.length > 0 || lifted.has(first)) && !bodies[first]!.rig.links.some(({ count }: IAutoMovieResolvedLink): boolean => count > 0))
+    if (
+      (others.length > 0 ||
+      lifted.has(first)) &&
+      !bodies[first]!.rig.links.some((
+      { count }: IAutoMovieResolvedLink,
+    ): boolean => count > 0)
+    )
       continue;
     // A set is read on while it grows, so what a carried body carries is reached too.
     const group: Set<number> = new Set([first]);

@@ -10,7 +10,9 @@ import { weighRows } from "./weighRows";
 export function heldSlip(samples: readonly ISampled[]): ISampled | null {
   if (samples.every(({ weight }) => weight <= 0.5)) return null;
   const fixed = (row: ISampledRow): boolean =>
-    row.unit === "m" && (row.part === "x" || row.part === "y" || row.part === "z") &&
+    row.unit === "m" && (row.part === "x" ||
+      row.part === "y" ||
+      row.part === "z") &&
     row.least === row.most && row.leastRate === 0 && row.mostRate === 0;
   const same = (a: ISampledRow, b: ISampledRow): boolean =>
     a.part === b.part && a.pair === b.pair && a.least === b.least &&
@@ -47,7 +49,8 @@ export function heldSlip(samples: readonly ISampled[]): ISampled | null {
     let key: string = "";
     for (const [k, row] of rows.entries())
       if (fixed(row))
-        key += `/${k}:${row.part}:${row.pair}:${row.least}:${row.tolerance}:${row.value}`;
+        key +=
+          `/${k}:${row.part}:${row.pair}:${row.least}:${row.tolerance}:${row.value}`;
     if (key === "" || seen.has(key)) continue;
     seen.add(key);
     distinct.push(i);

@@ -19,8 +19,6 @@ import { declareStorageFaces } from "./declareStorageFaces";
 import { declareStorageLegs } from "./declareStorageLegs";
 import { declareStorageShelves } from "./declareStorageShelves";
 
-type Dimension = AutoMovieArchetypeStorage.Dimension;
-
 /**
  * A hollow case with its front toward `+Z`, on the floor, on a base board or on
  * legs, with what its form puts before it and in it.
@@ -101,3 +99,5 @@ export function declareStorage(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeStorage.Dimension;

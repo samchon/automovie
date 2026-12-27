@@ -40,7 +40,10 @@ export function weighUnknowns(props: {
     return props.weights?.get(rig) ?? weighRig(rig);
   });
   const metre: number = Math.min(...rigs.map(({ shift }) => shift));
-  for (const [index, { body, root, coordinates }] of props.part.unknowns.entries()) {
+  for (
+    const [index, { body, root, coordinates }] of
+    props.part.unknowns.entries()
+  ) {
     const { rig } = props.staging.bodies[body]!;
     const { turn, shift, coordinates: own } = rigs[index]!;
     if (root) {
@@ -65,7 +68,9 @@ export function weighUnknowns(props: {
         if (comfortOf(rig, coordinate) !== null) eased.push(costs.length);
       }
       const stated: number | undefined = asked.get(coordinate);
-      costs.push(stated ?? own[coordinate]! * (rig.coordinates[coordinate]!.unit === "deg" ? 1 : metre / shift));
+      costs.push(
+        stated ?? own[coordinate]! * (rig.coordinates[coordinate]!.unit === "deg" ? 1 : metre / shift),
+      );
     }
   }
   // Below a millionth of the greatest cost the sums of the solve lose the small ones.

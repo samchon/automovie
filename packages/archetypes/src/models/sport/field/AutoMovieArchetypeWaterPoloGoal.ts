@@ -7,11 +7,11 @@ import type {
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ WATER_POLO_GOAL_BANDS } from "../../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
 import { WATER_POLO_GOAL_BUILD } from "../../../internal/field-and-court/WATER_POLO_GOAL_BUILD";
 import { WATER_POLO_GOAL_UNITS } from "../../../internal/field-and-court/WATER_POLO_GOAL_UNITS";
 import { createWaterPoloGoalArchetype } from "../../../internal/field-and-court/createWaterPoloGoalArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 
 /** A floating water polo goal with its frame, floats and net. */
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
     AutoMovieArchetypeWaterPoloGoal.Dimension
   > {
     const { detail, ...goal } = params;
-    return dressModel(createWaterPoloGoalArchetype(goal, seed), detail, COURT_DRESSES.waterPoloGoal);
+    return dressModel(
+      createWaterPoloGoalArchetype(goal, seed),
+      detail,
+      COURT_DRESSES.waterPoloGoal,
+    );
   }
 
   /**
@@ -111,7 +115,9 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
 
   /** The author states the pocket's depth and the mass. */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "drop" | "run" | "slope">, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Exclude<Dimension, "drop" | "run" | "slope">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

@@ -15,12 +15,19 @@ import { turnNearer } from "./turnNearer";
 export function beginPose(problem: IPoseProblem): IAutoMovieResolvedPose {
   const { props: { near, guess, former }, freedoms } = problem;
   const wholeOf = (pose: IAutoMovieResolvedPose): IAutoMovieResolvedPose => ({
-    bodies: near.bodies.map((one) => pose.bodies.find(({ body }) => body === one.body) ?? one),
+    bodies: near.bodies.map(
+      (one) => pose.bodies.find(({ body }) => body === one.body) ?? one,
+    ),
   });
-  if (former !== undefined) return movePose(problem, near, departPose(problem, wholeOf(former), near));
+  if (former !== undefined)
+    return movePose(problem, near, departPose(problem, wholeOf(former), near));
   if (guess === null)
     return movePose(problem, near, new Float64Array(freedoms.length));
-  const away: Float64Array = departPose(problem, turnNearer(problem, wholeOf(guess)), near);
+  const away: Float64Array = departPose(
+    problem,
+    turnNearer(problem, wholeOf(guess)),
+    near,
+  );
   return movePose(
     problem,
     near,

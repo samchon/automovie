@@ -28,7 +28,9 @@ export function tiedToLocked(
     size = all.size;
     for (const coupling of rig.couplings)
       for (const follower of followersOf(coupling)) {
-        const leaders = leadersOf(coupling, follower).filter((leader) => !all.has(leader));
+        const leaders = leadersOf(coupling, follower).filter(
+          (leader) => !all.has(leader),
+        );
         // Vary the open factors together. At x = y = 0 neither one alone moves x*y.
         const low = Array.from(values);
         const high = Array.from(values);
@@ -37,7 +39,9 @@ export function tiedToLocked(
           high[leader] = rig.coordinates[leader]!.most;
         }
         const room = boundsOf(rig, coupling, follower, low, high)!;
-        const open = leaders.filter((leader) => room.leaders.some((one) => one.leader === leader && one.way > 0));
+        const open = leaders.filter((leader) =>
+          room.leaders.some((one) => one.leader === leader && one.way > 0),
+        );
         if (open.length === 0) all.add(follower);
         if (open.length !== 1 || !all.has(follower)) continue;
         const leader = open[0]!;
@@ -47,12 +51,12 @@ export function tiedToLocked(
           : tolerance.distance;
         const at: number = values[leader]!;
         const moves = (from: number, to: number): boolean => {
-          low[leader] = from;
-          high[leader] = to;
-          return boundsOf(rig, coupling, follower, low, high)!.leaders.some(
-            (one) => one.leader === leader && one.way > 0,
-          );
-        };
+        low[leader] = from;
+        high[leader] = to;
+        return boundsOf(rig, coupling, follower, low, high)!.leaders.some(
+          (one) => one.leader === leader && one.way > 0,
+        );
+      };
         // At an end of its range a coordinate has no way on that side.
         if (
           (at <= least ||

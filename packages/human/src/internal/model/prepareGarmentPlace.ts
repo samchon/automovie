@@ -23,32 +23,84 @@ export function prepareGarmentPlace(
   const nx: number = uy * vz - uz * vy;
   const ny: number = uz * vx - ux * vz;
   const nz: number = ux * vy - uy * vx;
-  const size: number = Math.max(Math.abs(ux), Math.abs(uy), Math.abs(uz), Math.abs(vx), Math.abs(vy), Math.abs(vz));
+  const size: number = Math.max(
+    Math.abs(ux),
+    Math.abs(uy),
+    Math.abs(uz),
+    Math.abs(vx),
+    Math.abs(vy),
+    Math.abs(vz),
+  );
   const square: number = size * size;
   const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
   // The standoff as heights over the unnormalized normal, on both sides of their rounding.
-  const [short, long]: [number, number] = [length - ROUNDING * square, length + ROUNDING * square];
-  const [low, lowest]: [number, number] = [minimum * long * (1 + ROUNDING), minimum * short * (1 - ROUNDING)];
-  const [high, highest]: [number, number] = [maximum * short * (1 - ROUNDING), maximum * long * (1 + ROUNDING)];
+  const [short, long]: [number, number] = [
+    length - ROUNDING * square,
+    length + ROUNDING * square,
+  ];
+  const [low, lowest]: [number, number] = [
+    minimum * long * (1 + ROUNDING),
+    minimum * short * (1 - ROUNDING),
+  ];
+  const [high, highest]: [number, number] = [
+    maximum * short * (1 - ROUNDING),
+    maximum * long * (1 + ROUNDING),
+  ];
 
   return (cloth) => {
     let below: number = 0;
     let above: number = 0;
     let whole: boolean = true;
     for (let i: number = 0; i < 9; i += 3) {
-      const [px, py, pz]: [number, number, number] = [cloth[i]!, cloth[i + 1]!, cloth[i + 2]!];
+      const [px, py, pz]: [number, number, number] = [
+        cloth[i]!,
+        cloth[i + 1]!,
+        cloth[i + 2]!,
+      ];
       const [j, k]: [number, number] = [(i + 3) % 9, (i + 6) % 9];
-      const [ex, ey, ez]: [number, number, number] = [cloth[j]! - px, cloth[j + 1]! - py, cloth[j + 2]! - pz];
-      const [fx, fy, fz]: [number, number, number] = [cloth[k]! - px, cloth[k + 1]! - py, cloth[k + 2]! - pz];
-      const [gx, gy, gz]: [number, number, number] = [ax - px, ay - py, az - pz];
-      const [hx, hy, hz]: [number, number, number] = [bx - px, by - py, bz - pz];
-      const [kx, ky, kz]: [number, number, number] = [cx - px, cy - py, cz - pz];
+      const [ex, ey, ez]: [number, number, number] = [
+        cloth[j]! - px,
+        cloth[j + 1]! - py,
+        cloth[j + 2]! - pz,
+      ];
+      const [fx, fy, fz]: [number, number, number] = [
+        cloth[k]! - px,
+        cloth[k + 1]! - py,
+        cloth[k + 2]! - pz,
+      ];
+      const [gx, gy, gz]: [number, number, number] = [
+        ax - px,
+        ay - py,
+        az - pz,
+      ];
+      const [hx, hy, hz]: [number, number, number] = [
+        bx - px,
+        by - py,
+        bz - pz,
+      ];
+      const [kx, ky, kz]: [number, number, number] = [
+        cx - px,
+        cy - py,
+        cz - pz,
+      ];
       const edge: number = Math.max(
-        Math.abs(ex), Math.abs(ey), Math.abs(ez), Math.abs(fx), Math.abs(fy), Math.abs(fz),
+        Math.abs(ex),
+        Math.abs(ey),
+        Math.abs(ez),
+        Math.abs(fx),
+        Math.abs(fy),
+        Math.abs(fz),
       );
       const away: number = Math.max(
-        Math.abs(gx), Math.abs(gy), Math.abs(gz), Math.abs(hx), Math.abs(hy), Math.abs(hz),
-        Math.abs(kx), Math.abs(ky), Math.abs(kz),
+        Math.abs(gx),
+        Math.abs(gy),
+        Math.abs(gz),
+        Math.abs(hx),
+        Math.abs(hy),
+        Math.abs(hz),
+        Math.abs(kx),
+        Math.abs(ky),
+        Math.abs(kz),
       );
       const resolved: boolean = square > LEAST && square * edge > LEAST && square * edge * edge > LEAST &&
         square * edge * away > LEAST && square * edge * (edge + away) < MOST;

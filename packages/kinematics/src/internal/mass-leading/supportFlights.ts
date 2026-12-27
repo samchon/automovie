@@ -2,12 +2,6 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassGroup } from "./IMassGroup";
 import { isAloft } from "./isAloft";
 
-/** The two supports on either side of an uninterrupted flight of one body. */
-interface IFlight {
-  readonly before: IMassGroup.IPhase;
-  readonly after: IMassGroup.IPhase;
-}
-
 /**
  * Find the free intervals whose two supports can place the mass before solving
  * the joints. A change of support alone is no flight. A release without a
@@ -37,4 +31,10 @@ export function supportFlights(
       before = undefined;
   }
   return flights;
+}
+
+/** The two supports on either side of an uninterrupted flight of one body. */
+interface IFlight {
+  readonly before: IMassGroup.IPhase;
+  readonly after: IMassGroup.IPhase;
 }

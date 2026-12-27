@@ -20,17 +20,17 @@ import {
   AutoMovieKinematicsMovementWriting,
   AutoMovieKinematicsStagingOpening,
   AutoMovieKinematicsStagingReading,
-  type AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsTimeSetting,
+  type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
 import type { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
 import { equalValues } from "../records/equalValues";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { continueStaging } from "./continueStaging";
+import { drawnBodies } from "./drawnBodies";
 import { playStagingMotion } from "./playStagingMotion";
 import { resolveDemand } from "./resolveDemand";
-import { drawnBodies } from "./drawnBodies";
 
 /**
  * Compile one staging into its playable motion and deferred report basis,
@@ -66,8 +66,14 @@ export function compileStagingMotion(props: {
   const drawn = drawnBodies(stagingInput);
   // A shared declaration gives every occurrence the same rig, including its offsets.
   const references = new Set<string>();
-  const key = ({ target, id, scope }: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>): string =>
-    JSON.stringify([target, id, (scope ?? []).map((one) => [one.type, one.id])]);
+  const key = (
+    { target, id, scope }: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+  ): string =>
+    JSON.stringify([
+      target,
+      id,
+      (scope ?? []).map((one) => [one.type, one.id]),
+    ]);
   if (drawn && drawn.size)
     for (const { id, rig } of stagingInput.bodies)
       if (drawn.has(id) && rig.type !== "rig") references.add(key(rig));
@@ -75,7 +81,10 @@ export function compileStagingMotion(props: {
     AutoMovieKinematicsStagingOpening.read({
       ...props,
       staging: stagingInput,
-      rig: (reference) => props.rig(reference, { drawn: drawn === null || (references.size > 0 && references.has(key(reference))) }),
+      rig: (reference) =>
+        props.rig(reference, {
+          drawn: drawn === null || (references.size > 0 && references.has(key(reference))),
+        }),
     });
   if (declared.value === null)
     return answer(AutoMovieKinematicsFindingPlacing.read(declared), null);
@@ -89,12 +98,17 @@ export function compileStagingMotion(props: {
     continues,
   );
   const { id } = whole.staging;
-  const asked: IPlayedStaging.IAsked = { continues: props.continues, demand: demand ?? null };
+  const asked: IPlayedStaging.IAsked = {
+    continues: props.continues,
+    demand: demand ?? null,
+  };
   const played: ReturnType<typeof playStagingMotion> = playStagingMotion(
     passes,
     readLeg,
     resolvedDemand,
-    props.before?.asked && equalValues(props.before.asked, asked) ? props.before.legs ?? [] : [],
+    props.before?.asked && equalValues(props.before.asked, asked)
+      ? (props.before.legs ?? [])
+      : [],
   );
   if (played.success) {
     const { staging } = played.value.timed ?? { staging: whole };

@@ -96,9 +96,17 @@ export async function auditAlphaSamples(
   try {
     let index: number = 0;
     for (const sample of samples) {
-      const bytesRead: number = await readMp4Range(handle, bytes, sample.size, sample.offset);
+      const bytesRead: number = await readMp4Range(
+        handle,
+        bytes,
+        sample.size,
+        sample.offset,
+      );
       if (bytesRead !== sample.size) {
-        refuse(index, `The file ended after ${bytesRead} of ${sample.size} sample bytes`);
+        refuse(
+          index,
+          `The file ended after ${bytesRead} of ${sample.size} sample bytes`,
+        );
         break;
       }
       const observed: string = hashBytes(bytes.subarray(0, bytesRead));

@@ -16,5 +16,8 @@ export function landingLinks(
 ): readonly (readonly [body: number, link: number])[] {
   if (frame.type !== "derived" || frame.rule.type !== "projected") return [];
   return Array.from(frame.bodies).flatMap((body) =>
-    [...new Set(listSolids(bodies[body]!.rig).map(({ link }) => link))].map((link) => [body, link] as const));
+    [...new Set(listSolids(bodies[body]!.rig).map(({ link }) => link))].map(
+      (link) => [body, link] as const,
+    ),
+  );
 }

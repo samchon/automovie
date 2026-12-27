@@ -14,8 +14,8 @@ import { sum } from "../authored-measures/sum";
 import { geared } from "../rig-ties/geared";
 import type { ICableColumnIds } from "./ICableColumnIds";
 import type { ICableMachineForm } from "./ICableMachineForm";
-import { declareSwivel } from "./declareSwivel";
 import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
+import { declareSwivel } from "./declareSwivel";
 
 /**
  * One column with its weight stack, its pulley and the handle that hangs from

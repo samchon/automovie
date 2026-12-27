@@ -155,7 +155,9 @@ export function layTrack(
   let extra: (Float64Array | null)[] = every.map(() => null);
   let terms: ICurveTerm[] = [];
   // Without a turn, a requested rate or an early start, no solved size changes the next system.
-  const rounds: number = turns.length === 0 && asked.every((rate) => rate === null) && leads.every((lead) => lead === 0)
+  const rounds: number = turns.length === 0 && asked.every((rate) => rate === null) && leads.every((
+    lead,
+  ) => lead === 0)
     ? 1
     : ROUNDS;
   for (let round: number = 0; round < rounds; ++round) {
@@ -199,7 +201,9 @@ export function layTrack(
       if (next && leads[k]! > 0) {
         const square = dot(ways[k]!, ways[k]!);
         const ratio = square === 0 ? 0 : dot(ways[k]!, ways[k + 1]!) / square;
-        begins[k + 1] = second - earlyLead(next.step, shares[k + 1]!, next.second - second, leads[k]!, ratio);
+        begins[k +
+          1] =
+          second - earlyLead(next.step, shares[k + 1]!, next.second - second, leads[k]!, ratio);
       }
     }
 
@@ -207,13 +211,13 @@ export function layTrack(
     const one: Float64Array = Float64Array.of(1);
     const columns = every.flatMap((k) => {
       const { step, second, time } = targets[k]!;
-      const place: typeof placeStep = time.least !== undefined && shares[k]! < step.low ? placeEarlyStep : placeStep;
+      const place: typeof placeStep = time.least !== undefined && shares[k]! < step.low
+        ? placeEarlyStep
+        : placeStep;
       const move = {
         k,
         rate: false,
-        parts: [
-          place(step, begins[k]!, second - begins[k]!, shares[k]!, one),
-        ],
+        parts: [place(step, begins[k]!, second - begins[k]!, shares[k]!, one)],
       };
       return asked[k]
         ? [
@@ -226,7 +230,13 @@ export function layTrack(
           ]
         : [move];
     });
-    const { rows, right, band, index } = buildStepSystem(targets, columns, begins, ways, asked);
+    const { rows, right, band, index } = buildStepSystem(
+      targets,
+      columns,
+      begins,
+      ways,
+      asked,
+    );
     const solved = solveSizes(rows, right, band);
     if (typeof solved === "number") {
       const { number, second } = targets[columns[solved]!.k]!;
@@ -308,7 +318,9 @@ export function layTrack(
     const passed = missing.filter((one) => one.second > from);
     if (!passed.some((one) => one.value.some((part) => part !== 0))) continue;
     const spline = passThrough(
-      from, passed.map((one) => one.second), second,
+      from,
+      passed.map((one) => one.second),
+      second,
       [time.begin + whole * step.times[1]!, time.begin + whole * step.times[2]!],
       passed.map((one) => one.value),
     );

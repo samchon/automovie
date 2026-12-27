@@ -10,7 +10,9 @@ export function listHumanLidGroups(
   motions: readonly HumanLidMotion[],
 ): readonly (readonly HumanLidMotion[])[] {
   const groups: (readonly HumanLidMotion[])[] = [];
-  let last: readonly (readonly HumanLidMotion[])[] = motions.map((motion) => [motion]);
+  let last: readonly (readonly HumanLidMotion[])[] = motions.map((motion) => [
+    motion,
+  ]);
   while (last.length > 0) {
     last = last.flatMap((group) =>
       motions

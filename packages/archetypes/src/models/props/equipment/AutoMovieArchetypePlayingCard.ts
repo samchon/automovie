@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { PLAYING_CARD_COLORS } from "../../../internal/handheld-accessories/PLAYING_CARD_COLORS";
-import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PLAYING_CARD_COLORS } from "../../../internal/handheld-accessories/PLAYING_CARD_COLORS";
 import { PLAYING_CARD_DRESS } from "../../../internal/handheld-accessories/PLAYING_CARD_DRESS";
+import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createPlayingCardArchetype } from "../../../internal/handheld-accessories/createPlayingCardArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -33,7 +33,11 @@ export namespace AutoMovieArchetypePlayingCard {
     AutoMovieArchetypePlayingCard.Dimension
   > {
     const { detail, ...card } = params;
-    return dressModel(createPlayingCardArchetype(card), detail, PLAYING_CARD_DRESS);
+    return dressModel(
+      createPlayingCardArchetype(card),
+      detail,
+      PLAYING_CARD_DRESS,
+    );
   }
 
   /**

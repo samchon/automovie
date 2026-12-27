@@ -1,5 +1,11 @@
-import { AutoMovieGeometryBernsteinAlgebra64, AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieCubicBezierControls3, AutoMovieVector3Tuple } from "@automovie/interface";
+import {
+  AutoMovieGeometryBernsteinAlgebra64,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
+import type {
+  AutoMovieCubicBezierControls3,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /**
  * Find where along a cubic a point lies, at or after a given parameter.
@@ -17,18 +23,33 @@ export function locateRecoveryCubicPoint(
   point: Readonly<AutoMovieVector3Tuple>,
   from: number,
 ): number {
-  const polynomial: AutoMovieVector3Tuple[] = controls.map((p): AutoMovieVector3Tuple => [...p]);
+  const polynomial: AutoMovieVector3Tuple[] = controls.map(
+    (p): AutoMovieVector3Tuple => [...p],
+  );
   function along(t: number): number {
-    const at: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(polynomial, t),
+    const at: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
+      polynomial,
+      t,
+    ),
       tangent: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
         AutoMovieGeometryBernsteinAlgebra64.tangent(polynomial),
         t,
       );
-    return at.reduce((sum: number, x: number, axis: number): number => sum + (x - point[axis]!) * tangent[axis]!, 0);
+    return at.reduce(
+      (sum: number, x: number, axis: number): number => sum + (x - point[axis]!) * tangent[axis]!,
+      0,
+    );
   }
   function away(t: number): number {
-    const at: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(polynomial, t);
-    return AutoMovieGeometryMath.hypot(at[0] - point[0], at[1] - point[1], at[2] - point[2]);
+    const at: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
+      polynomial,
+      t,
+    );
+    return AutoMovieGeometryMath.hypot(
+      at[0] - point[0],
+      at[1] - point[1],
+      at[2] - point[2],
+    );
   }
   const step: number = (1 - from) / SAMPLES;
   let nearest: number = 0,
@@ -41,7 +62,9 @@ export function locateRecoveryCubicPoint(
     }
   }
   let low: number = from + Math.max(0, nearest - 1) * step,
-    high: number = nearest === SAMPLES ? 1 : Math.min(1, from + (nearest + 1) * step);
+    high: number = nearest === SAMPLES
+      ? 1
+      : Math.min(1, from + (nearest + 1) * step);
   // Before the nearest place the tangent leads to the point, after it away from it.
   for (;;) {
     const middle: number = low + (high - low) / 2;

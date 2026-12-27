@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { measureClearance } from "../edge-passing/measureClearance";
@@ -50,14 +53,18 @@ export function checkMovement(
     ...ways.value.map((one) => one.wanted),
     ...moved.flatMap((one) => one.wanted),
   ];
-  const forces: ILook["forces"] = alike?.outside === outside ? alike.forces : forcesOfPhases(timed, outside);
+  const forces: ILook["forces"] = alike?.outside === outside
+    ? alike.forces
+    : forcesOfPhases(timed, outside);
   const told: Parameters<ITimed["passes"]["tell"]>[] = [];
   const followed: ILook["followed"] = trackLoose(
     { ...timed, passes: { ...passes, tell: (...one) => told.push(one) } },
     { pieces, masses, runs },
     alike,
   );
-  const heard: ILook["heard"] = alike?.followed === followed ? alike.heard : told;
+  const heard: ILook["heard"] = alike?.followed === followed
+    ? alike.heard
+    : told;
   heard.forEach((one) => passes.tell(...one));
   const tracks: ILook["tracks"] = [...timed.tracks, ...followed];
   const distances: ReturnType<typeof measureClearance> = measureClearance(
@@ -66,12 +73,18 @@ export function checkMovement(
     step,
     known ?? (last?.staging === staging ? last.distances : null),
   );
-  const loose: ILook["loose"] = alike?.requests === timed.requests ? alike.loose : simulatedIn(timed);
+  const loose: ILook["loose"] = alike?.requests === timed.requests
+    ? alike.loose
+    : simulatedIn(timed);
   const { touches } = timed;
-  const isStruckAlike: boolean = alike !== null && alike.requests === timed.requests && alike.touches === touches;
+  const isStruckAlike: boolean = alike !== null &&
+    alike.requests === timed.requests &&
+    alike.touches === touches;
   const blows: ILook["blows"] = isStruckAlike ? alike!.blows : [...strikesAt(timed).values()].flat()
     .filter(({ kind }) => kind === "goal" || kind === "touch")
-    .map(({ second, a, b }) => ({ second, bodies: [a.body, b.body].filter((body) => body >= 0) }));
+    .map(({ second, a, b }) => ({ second, bodies: [a.body, b.body].filter((
+      body,
+    ) => body >= 0) }));
   const interval: IAutoMovieMotionInterval = {
     start: schedule.seconds[timed.begin]!,
     end: Math.min(until, schedule.seconds[1]!),

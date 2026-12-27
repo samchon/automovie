@@ -8,8 +8,8 @@ import type {
   IAutoMovieStagingGroup,
   IAutoMovieStagingKeys,
   IAutoMovieStagingPace,
-  IAutoMovieStagingValue,
   IAutoMovieStagingTolerance,
+  IAutoMovieStagingValue,
 } from "@automovie/interface";
 
 import type { IActParts } from "../../internal/statement/IActParts";

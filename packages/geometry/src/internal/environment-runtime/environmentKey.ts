@@ -8,7 +8,9 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
  * by whether its joints are read and by the states at which it stands, so that none of
  * its meshes is read.
  */
-export function environmentKey({ source, scope, models, unavailable }: IEnvironmentInput): object {
+export function environmentKey(
+  { source, scope, models, unavailable }: IEnvironmentInput,
+): object {
   return { source, scope, unavailable, models: nameTree(models) };
 }
 
@@ -21,14 +23,18 @@ interface INamed {
   readonly poses: ReadonlyMap<string, IAutoMovieModelReader.IState | undefined>;
 }
 
-function nameTree({ value, next }: IPathTree<string, IEnvironmentInput.IModel>): IPathTree<string, INamed> {
+function nameTree(
+  { value, next }: IPathTree<string, IEnvironmentInput.IModel>,
+): IPathTree<string, INamed> {
   return {
     ...(value && { value: nameModel(value) }),
     next: new Map([...next].map(([step, node]) => [step, nameTree(node)])),
   };
 }
 
-function nameModel({ publication: { key, model }, joints, laws, poses }: IEnvironmentInput.IModel): INamed {
+function nameModel(
+  { publication: { key, model }, joints, laws, poses }: IEnvironmentInput.IModel,
+): INamed {
   return {
     key,
     // The key of a publication leaves both labels out, and the layout shows them.

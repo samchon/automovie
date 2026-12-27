@@ -42,11 +42,14 @@ export function nearestPlace(
   const add = (place: IPlanePoint, one: IBroken, other?: IBroken): void => {
     const moved: number = fromWanted(place);
     if ((found !== null && moved >= found.moved) || !isAllowed(place)) return;
-    const by = other !== undefined && other.excess > one.excess ? other.by : one.by;
+    const by = other !== undefined && other.excess > one.excess
+      ? other.by
+      : one.by;
     found = { x: place.x, z: place.z, moved, by };
   };
   const limits: readonly IBroken[] = shapes.map((shape) => ({
-    by: shape.by, excess: excessOver(shape, wanted),
+    by: shape.by,
+    excess: excessOver(shape, wanted),
   }));
   shapes.forEach((shape, index) => {
     const { type, x, z, size } = shape;

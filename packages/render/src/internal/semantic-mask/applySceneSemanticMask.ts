@@ -98,7 +98,8 @@ export function applySceneSemanticMask(
   }
   const restore: () => void = restoreSceneRenderModeOnce((): void =>
     guardRenderModeRetirement(scene, {
-      run: (): void => restoreState(keepGuideMaterials(scene, "mask", swaps, created)),
+      run: (): void =>
+        restoreState(keepGuideMaterials(scene, "mask", swaps, created)),
     }),
   );
   let painted: number = 0;
@@ -164,9 +165,13 @@ export function applySceneSemanticMask(
     };
   } catch (error) {
     guardRenderModeRetirement(scene, {
-      run: (): void => restoreState(created.map(
-        (material: THREE.Material): (() => void) => (): void => material.dispose(),
-      )),
+      run: (): void =>
+        restoreState(
+          created.map(
+            (material: THREE.Material): (() => void) => (): void =>
+              material.dispose(),
+          ),
+        ),
       primary: { error },
     });
     throw error;

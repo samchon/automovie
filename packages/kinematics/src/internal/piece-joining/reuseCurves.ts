@@ -24,9 +24,14 @@ export function reuseCurves(
   const reuse = (
     curve: IAutoMovieStagedCurve | null,
     old: IAutoMovieStagedCurve | null,
-  ): IAutoMovieStagedCurve | null => (curve !== null && old !== null && equalCurves(curve, old) ? old : curve);
+  ): IAutoMovieStagedCurve | null => (curve !== null && old !== null && equalCurves(curve, old)
+    ? old
+    : curve);
   const place: IAutoMovieStagedCurve | null = reuse(piece.place, before.place);
-  const attitude: IAutoMovieStagedCurve | null = reuse(piece.attitude, before.attitude);
+  const attitude: IAutoMovieStagedCurve | null = reuse(
+    piece.attitude,
+    before.attitude,
+  );
   const coordinates: readonly (IAutoMovieStagedCurve | null)[] = piece.coordinates.map(
     (curve, coordinate) => reuse(curve, before.coordinates[coordinate]!),
   );

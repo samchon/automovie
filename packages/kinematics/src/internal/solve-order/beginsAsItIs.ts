@@ -4,7 +4,6 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
-
 /**
  * Whether a relation takes everything that it holds from its own begin.
  *

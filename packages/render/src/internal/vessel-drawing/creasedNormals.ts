@@ -26,7 +26,8 @@ export function creasedNormals(corners: ArrayLike<number>): Float32Array {
       ax! * by! - ay! * bx!,
     ]) - 1;
     const normal: readonly number[] = faces[face]!;
-    sizes[face] = AutoMovieGeometryMath.hypot(normal[0]!, normal[1]!, normal[2]!);
+    sizes[face] =
+      AutoMovieGeometryMath.hypot(normal[0]!, normal[1]!, normal[2]!);
     for (const corner of [0, 3, 6]) {
       const place: string = [0, 1, 2].map(
         (axis): number => Math.round(corners[at + corner + axis]! * 1e6) + 0,
@@ -44,11 +45,14 @@ export function creasedNormals(corners: ArrayLike<number>): Float32Array {
     const sum: number[] = [0, 0, 0];
     for (const face of around.get(place)!) {
       const other: readonly number[] = faces[face]!;
-      const along: number = own[0]! * other[0]! + own[1]! * other[1]! + own[2]! * other[2]!;
+      const along: number = own[0]! * other[0]! +
+        own[1]! * other[1]! +
+        own[2]! * other[2]!;
       if (along < CREASE * size * sizes[face]!) continue;
       for (const axis of [0, 1, 2]) sum[axis]! += other[axis]!;
     }
-    const length: number = AutoMovieGeometryMath.hypot(sum[0]!, sum[1]!, sum[2]!) || 1;
+    const length: number = AutoMovieGeometryMath.hypot(sum[0]!, sum[1]!, sum[2]!) ||
+      1;
     for (const axis of [0, 1, 2])
       normals[3 * corner + axis] = sum[axis]! / length;
   }

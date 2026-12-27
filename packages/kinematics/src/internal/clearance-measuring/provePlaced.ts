@@ -1,5 +1,8 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
-import { type AutoMoviePhysicsClearanceProof, AutoMoviePhysicsClearanceReading } from "@automovie/physics";
+import {
+  AutoMoviePhysicsClearanceReading,
+  type AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
 
 import type { IAskedPair } from "../staging-reporting/IAskedPair";
 import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
@@ -39,21 +42,38 @@ export function provePlaced(
     readonly index: number;
   }[]>();
   // One proof has one slack for all of its pairs.
-  const slacks: ReadonlySet<number> = new Set(pairs.map(({ law }) => law.slack));
+  const slacks: ReadonlySet<number> = new Set(
+    pairs.map(({ law }) => law.slack),
+  );
   for (const slack of slacks) {
     const own = proven.filter(({ pair }) => pair.law.slack === slack);
     const asked: readonly AutoMoviePhysicsClearanceProof.IPair[] = own.map(
       ({ pair: { a, b, law: { gap, isFirstInside, type } } }) => {
-        const [first, second] = type === "inside" && !isFirstInside ? [b, a] : [a, b];
-        return { type: type === "inside" ? "inside" : "apart", a: slots[first]!, b: slots[second]!, gap };
+        const [first, second] = type === "inside" && !isFirstInside
+          ? [b, a]
+          : [a, b];
+        return {
+          type: type === "inside" ? "inside" : "apart",
+          a: slots[first]!,
+          b: slots[second]!,
+          gap,
+        };
       },
     );
     for (let part: number = 1; part < borders.length; ++part) {
-      const interval: IAutoMovieMotionInterval = { start: borders[part - 1]!, end: borders[part]! };
+      const interval: IAutoMovieMotionInterval = {
+        start: borders[part - 1]!,
+        end: borders[part]!,
+      };
       const answers = prove({
         pairs: asked,
         domain: [{ from: interval.start, to: interval.end }],
-        place: (at, out) => place(at[0]!, at[0]! > interval.start && at[0]! >= interval.end ? "left" : "right", out),
+        place: (at, out) =>
+          place(
+            at[0]!,
+            at[0]! > interval.start && at[0]! >= interval.end ? "left" : "right",
+            out,
+          ),
         vary,
         bend,
         slack,
@@ -64,25 +84,36 @@ export function provePlaced(
       for (const { pair: number, least, reason, spans, type } of answers) {
         const one = own[number]!;
         one.least = Math.min(one.least, least);
-        if (type === "untested" || (type === "undecided" && spans.length === 0)) {
+        if (type === "untested" || (type === "undecided" &&
+          spans.length === 0)) {
           one.open.push({ interval, missing: reason! });
           continue;
         }
         for (const { from, to, missed, worst } of spans) {
-          const during: IAutoMovieMotionInterval = { start: from[0]!, end: to[0]! };
+          const during: IAutoMovieMotionInterval = {
+            start: from[0]!,
+            end: to[0]!,
+          };
           if (worst === null) {
             one.open.push({ interval: during, missing: reason ?? SPENT });
             continue;
           }
           // A flat minimum that lasts until the last pose cannot be avoided by an interior detour.
-          const { at, distance } = missed.to !== null && missed.to.distance <= worst.distance ? missed.to : worst;
+          const { at, distance } = missed.to !== null && missed.to.distance <= worst.distance
+            ? missed.to
+            : worst;
           one.breaches.push({
-            interval: during, startsBelow: missed.from !== null, endsBelow: missed.to !== null, least: distance, worst: at[0]!,
+            interval: during,
+            startsBelow: missed.from !== null,
+            endsBelow: missed.to !== null,
+            least: distance,
+            worst: at[0]!,
           });
           // Distance slack can settle a whole neighbourhood of the deepest
           // observation. Its piece may end at a still deeper turn. Compare
           // both ends inside this breach, leaving its proven borders intact.
-          if (knots === undefined || knots.length <= 2 || distance <= least) continue;
+          if (knots === undefined || knots.length <= 2 || distance <= least)
+            continue;
           let low = 0;
           let high = knots.length;
           while (low < high) {
@@ -93,9 +124,18 @@ export function provePlaced(
           const next = knots[low] === at[0] ? low + 1 : low;
           for (const i of [low - 1, next]) {
             const knot = knots[i];
-            if (knot === undefined || knot <= during.start || knot >= during.end) continue;
+            if (
+              knot === undefined ||
+              knot <= during.start ||
+              knot >= during.end
+            )
+              continue;
             const group = pending.get(knot) ?? [];
-            group.push({ pair: asked[number]!, breaches: one.breaches, index: one.breaches.length - 1 });
+            group.push({
+              pair: asked[number]!,
+              breaches: one.breaches,
+              index: one.breaches.length - 1,
+            });
             pending.set(knot, group);
           }
         }
@@ -108,13 +148,16 @@ export function provePlaced(
     for (const [second, group] of pending) {
       place(second, "right", places);
       const readings = AutoMoviePhysicsClearanceReading.read({
-        bodies, places, pairs: group.map(({ pair }) => pair),
+        bodies,
+        places,
+        pairs: group.map(({ pair }) => pair),
       }).value;
       for (const [i, { breaches, index }] of group.entries()) {
         const reading = readings[i];
         const before = breaches[index]!;
         if (reading?.exact && reading.distance < before.least)
-          breaches[index] = { ...before, least: reading.distance, worst: second };
+          breaches[index] =
+            { ...before, least: reading.distance, worst: second };
       }
     }
   }
@@ -130,6 +173,9 @@ const SPENT: string = "The distance was not proven within the poses that were al
  * parts. The walk does so once, and once more when it looks for the deepest place of each breach.
  * Finer than the resolution it halves only around single seconds, for which the rest is enough.
  */
-function mostPoses({ start, end }: IAutoMovieMotionInterval, time: number): number {
+function mostPoses(
+  { start, end }: IAutoMovieMotionInterval,
+  time: number,
+): number {
   return 4 * Math.ceil((end - start) / time) + 1024;
 }

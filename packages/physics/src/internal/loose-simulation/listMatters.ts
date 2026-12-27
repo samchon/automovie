@@ -66,11 +66,14 @@ export function listMatters(
         : dense.rest;
       if (rest !== dense.rest)
         report.tell("range", [body, part], "points of a cord that lie apart", `Neighbouring points of loose part "${dense.id}" of body ${body} lie in one place. They are set apart by up to ${APART * tolerance.distance} metres along it.`, "Leave out points that lie in one place.");
-      const declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = { ...dense, rest };
+      const declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = {
+        ...dense,
+        rest,
+      };
       const whole: ILooseMesh = createMesh(declared);
-      const cut: readonly ILooseMesh[] = meshes.flatMap((one) => (one.body === body && one.loose === part
-        ? [one.mesh]
-        : []));
+      const cut: readonly ILooseMesh[] = meshes.flatMap(
+        (one) => (one.body === body && one.loose === part ? [one.mesh] : []),
+      );
       const mesh: ILooseMesh = cut.find((one) => fits(one, whole)) ?? whole;
       if (cut.length > 0 && mesh === whole)
         report.tell(
@@ -90,7 +93,9 @@ export function listMatters(
         mesh,
         rest: blendPoints(mesh, declared.rest),
         radius: declared.type === "cord"
-          ? (declared.flat?.thickness === undefined ? declared.radius : declared.flat.thickness / 2)
+          ? declared.flat?.thickness === undefined
+            ? declared.radius
+            : declared.flat.thickness / 2
           : declared.type === "sheet"
             ? declared.thickness / 2
             : SKIN * tolerance.distance,

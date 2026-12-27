@@ -67,7 +67,13 @@ function staysBeside(
   const first: number = coefficients[offset + 1]! * seconds;
   const second: number = coefficients[offset + 2]! * seconds * seconds;
   const third: number = coefficients[offset + 3]! * seconds * seconds * seconds;
-  const near: number = 16 * Number.EPSILON * (Math.abs(begin) + Math.abs(first) + Math.abs(second) + Math.abs(third) + Math.abs(level));
+  const near: number = 16 *
+    Number.EPSILON *
+    (Math.abs(begin) +
+    Math.abs(first) +
+    Math.abs(second) +
+    Math.abs(third) +
+    Math.abs(level));
   const [one, two, end]: readonly [number, number, number] = [
     begin + first / 3,
     begin + (2 * first + second) / 3,

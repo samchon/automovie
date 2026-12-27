@@ -11,9 +11,6 @@ const TUBEROSITY: number = 1;
 const AHEAD: number = 0.3;
 /** Shares of the way from the tuberosity to the ankle at which the shin has a line of its own over and under the calf. The mark of the tuberosity runs out over the first. */
 const [HIGH, LOW]: readonly [number, number] = [0.1, 0.8];
-/** Girth of the leg at the tuberosity against that of the knee. It only starts the search. */
-const GIRTH: number = 0.96;
-
 /**
  * Lead the front of the lower leg from the tuberosity to the ankle.
  *
@@ -31,18 +28,47 @@ export function leadHumanShin(
   stations: readonly IHumanLimbForm.IStation[], place: number, body: Readonly<Partial<Record<HumanLimbTape, number>>> & { readonly stature: number },
 ): IHumanLimbForm.IStation[] {
   const [knee, ankle]: (IHumanLimbForm.IStation | undefined)[] = [
-    stations.find(({ girth }) => girth.kneeCircumference === 1), stations.find(({ least }) => least !== undefined)];
+    stations.find(({ girth }) => girth.kneeCircumference === 1),
+    stations.find(({ least }) => least !== undefined),
+  ];
   if (!knee || !ankle || knee.usual === undefined) return [...stations];
   const lean: number = knee.usual * body.stature / (2 * Math.PI);
-  const top: number = TUBEROSITY * lean + AHEAD * (body.kneeCircumference! / (2 * Math.PI) - lean);
-  const low: number = (ankle.front + 2 * ankle.ratio / (1 + ankle.ratio)) * body.ankleCircumference! / (2 * Math.PI);
+  const top: number = TUBEROSITY * lean +
+    AHEAD * (body.kneeCircumference! / (2 *
+    Math.PI) -
+    lean);
+  const low: number = (ankle.front +
+    2 * ankle.ratio / (1 +
+    ankle.ratio)) * body.ankleCircumference! /
+    (2 *
+    Math.PI);
   const frontAt = (at: number): number => {
     const way: number = (at - place) / (ankle.place - place);
-    return top + (low - top) * way + 2.26 * lean * way * way * (1 - way) * (0.68 - way);
+    return top +
+      (low -
+      top) * way +
+      2.26 * lean * way * way * (1 -
+      way) * (0.68 -
+      way);
   };
-  const alone = (at: number, girth: IHumanLimbForm.IStation["girth"], like: IHumanLimbForm.IStation): IHumanLimbForm.IStation =>
-    ({ place: at, girth, ratio: like.ratio, square: like.square, side: like.side, front: like.front, alone: "front", median: { front: frontAt(at), behind: null } });
-  const calves: readonly IHumanLimbForm.IStation[] = stations.filter(({ girth }) => girth.calfCircumference !== undefined);
+  const alone = (
+    at: number,
+    girth: IHumanLimbForm.IStation["girth"],
+    like: IHumanLimbForm.IStation,
+  ): IHumanLimbForm.IStation =>
+    ({
+      place: at,
+      girth,
+      ratio: like.ratio,
+      square: like.square,
+      side: like.side,
+      front: like.front,
+      alone: "front",
+      median: { front: frontAt(at), behind: null },
+    });
+  const calves: readonly IHumanLimbForm.IStation[] = stations.filter(
+    ({ girth }) => girth.calfCircumference !== undefined,
+  );
   return [
     ...stations.filter((station) => station.place < place && !calves.includes(station)),
     alone(place, { kneeCircumference: GIRTH }, knee),
@@ -52,3 +78,6 @@ export function leadHumanShin(
     ...stations.filter((station) => station.place >= ankle.place),
   ].sort((a, b) => a.place - b.place);
 }
+
+/** Girth of the leg at the tuberosity against that of the knee. It only starts the search. */
+const GIRTH: number = 0.96;

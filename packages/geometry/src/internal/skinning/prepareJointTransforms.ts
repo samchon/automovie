@@ -30,12 +30,14 @@ export function prepareJointTransforms(
   );
   const numberOf = (name: string): number => numbers.get(name) ?? -1;
   const above: readonly number[] = rest.map(({ parent }): number =>
-    typeof parent === "string" ? numberOf(parent) : -1);
+    typeof parent === "string" ? numberOf(parent) : -1,
+  );
   const bound: readonly number[] = joints.map(numberOf);
   // The links the joints hang on, parents first, as they are resolved.
   const carrying: Set<number> = new Set();
   for (const joint of bound)
-    for (let link: number = joint; link >= 0; link = above[link]!) carrying.add(link);
+    for (let link: number = joint; link >= 0; link = above[link]!)
+      carrying.add(link);
   const carriers: ICarrier[] = [...carrying]
     .sort((a: number, b: number): number => a - b)
     .map((link: number): ICarrier => ({
@@ -51,7 +53,9 @@ export function prepareJointTransforms(
       dual: { x: 0, y: 0, z: 0, w: 0 },
     }),
   );
-  return (posed: readonly IAutoMovieResolvedBone[]): readonly IJointTransform[] => {
+  return (
+    posed: readonly IAutoMovieResolvedBone[],
+  ): readonly IJointTransform[] => {
     placed.length = 0;
     for (const link of posed) {
       const number: number = numberOf(link.bone);
@@ -83,7 +87,10 @@ export function prepareJointTransforms(
       slot.rotation.y = ry;
       slot.rotation.z = rz;
       slot.rotation.w = rw;
-      const turned: IAutoMovieVector3 = rotateVector(slot.rotation, from.worldPosition);
+      const turned: IAutoMovieVector3 = rotateVector(
+        slot.rotation,
+        from.worldPosition,
+      );
       const tx: number = at.worldPosition.x - turned.x;
       const ty: number = at.worldPosition.y - turned.y;
       const tz: number = at.worldPosition.z - turned.z;

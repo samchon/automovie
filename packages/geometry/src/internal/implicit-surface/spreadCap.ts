@@ -26,7 +26,9 @@ export function spreadCap(
   });
   const places: number[][] = [];
   for (let i: number = 0; i < rim.length; i += 3) {
-    const way: number[] = middle.map((from: number, k: number): number => rim[i + k]! - from);
+    const way: number[] = middle.map(
+      (from: number, k: number): number => rim[i + k]! - from,
+    );
     const long: number = hypotBinary64(way[0]!, way[1]!, way[2]!);
     for (let at: number = spacing / 2; at < long; at += spacing / 2)
       places.push(middle.map((from: number, k: number): number => from + (at / long) * way[k]!));
@@ -39,7 +41,10 @@ export function spreadCap(
   });
   /** Places as far within the rounding of their coordinates count as equal. */
   const near: number = weldDistance(
-    [...rim, ...centres].reduce((most, value) => Math.max(most, Math.abs(value)), 0),
+    [...rim, ...centres].reduce(
+      (most, value) => Math.max(most, Math.abs(value)),
+      0,
+    ),
   );
   const added: number[] = [...middle];
   for (;;) {

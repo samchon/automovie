@@ -44,14 +44,19 @@ export function prepareHumanWrinkleSegments(
       const y0: number = Math.floor((Math.min(ay, by) - reach - bottom) / CELL);
       const y1: number = Math.floor((Math.max(ay, by) + reach - bottom) / CELL);
       for (let y: number = Math.max(0, y0); y <= Math.min(rows - 1, y1); ++y)
-        for (let x: number = Math.max(0, x0); x <= Math.min(columns - 1, x1); ++x)
+        for (
+          let x: number = Math.max(0, x0);
+          x <= Math.min(columns - 1, x1);
+          ++x
+        )
           (grid[y * columns + x] ??= []).push(index, k);
     }
   }
   return (across, up) => {
     const column: number = Math.floor((across - left) / CELL);
     const row: number = Math.floor((up - bottom) / CELL);
-    if (column < 0 || row < 0 || column >= columns || row >= rows) return undefined;
+    if (column < 0 || row < 0 || column >= columns || row >= rows)
+      return undefined;
     return grid[row * columns + column];
   };
 }

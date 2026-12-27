@@ -55,7 +55,9 @@ export function recordSkins(
           expected: "The id of a body that the motion has",
           reason: `The motion of ${staging.id} has no body "${body}". No skin is solved.`,
           fix: "Name a body of the staging that is played.",
-          feasible: { kind: "alternatives", values: motion.bodies.map(({ id }) => id) },
+          feasible: { kind: "alternatives", values: motion.bodies.map((
+            { id },
+          ) => id) },
         }],
       };
     },
@@ -68,7 +70,8 @@ export function recordSkins(
       const models = context.request!.model;
       const drawn = models.product(model, { type: "scene" });
       // What is wrong with a model that can be drawn is told by its own compile.
-      if (drawn.value === null) return { success: false, value: null, ...queryFindings([drawn]) };
+      if (drawn.value === null)
+        return { success: false, value: null, ...queryFindings([drawn]) };
       const prepared: AutoMovieGeometrySkinKeys.IModel = AutoMovieGeometrySkinKeys.prepareModel(drawn.value);
       // The garments of a dressing settle on the skin that wears them.
       const fit: IAutoMovieGarmentStretchFit | null = typeof model === "object" && model.target === "dressing"
@@ -116,5 +119,11 @@ const NAME: string = "stagingCompilation.skins";
 function identify(
   { staging: { id, scope }, body, interval: { start, end } }: Omit<ISkinInput, "model">,
 ): string {
-  return JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id, body, start, end]);
+  return JSON.stringify([
+    ...scope.map((owner) => [owner.type, owner.id]),
+    id,
+    body,
+    start,
+    end,
+  ]);
 }

@@ -59,7 +59,9 @@ export function preparePairGround(
       [...sets, ...rules].filter(({ length }) => length > 0),
     );
   });
-  const numbers: ReadonlyMap<ISolidUnit, number> = new Map(all.map((unit, number) => [unit, number]));
+  const numbers: ReadonlyMap<ISolidUnit, number> = new Map(
+    all.map((unit, number) => [unit, number]),
+  );
   const carries: boolean = meetings.some(({ a, b }) => a.carried || b.carried);
   const cuts: readonly number[] = [...new Set([
     ...motion.bodies.flatMap(existenceEdges),
@@ -86,8 +88,12 @@ export function preparePairGround(
     cuts,
     touchesOf: prepareTouches(context),
     during: (second, touches) => {
-      const near: readonly ITouch[] = touches.filter(({ interval }) => holds(interval, second));
-      const { known, meetings: active, present, units }: IStage = stageAt(second);
+      const near: readonly ITouch[] = touches.filter(({ interval }) =>
+        holds(interval, second),
+      );
+      const { known, meetings: active, present, units }: IStage = stageAt(
+        second,
+      );
       const key: string = near.map((touch) => `${numberOf(touch)}${placeOf(touch, second)}`).join();
       let found: IPairTable.IDuring | undefined = known.get(key);
       if (found === undefined) {
@@ -97,13 +103,17 @@ export function preparePairGround(
       return found;
     },
     pairsOf: (during, moves) => {
-      let known: Map<string, readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[]> | undefined = listed.get(during);
+      let known: Map<string, readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[]> | undefined = listed.get(
+        during,
+      );
       if (known === undefined) {
         known = new Map();
         listed.set(during, known);
       }
       const key: string = moves.map((one): string => (one ? "1" : "0")).join("");
-      let pairs: readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] | undefined = known.get(key);
+      let pairs: readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] | undefined = known.get(
+        key,
+      );
       if (pairs === undefined) {
         first ??= firstLinks();
         pairs = pairLinks(during, moves, first);
@@ -132,7 +142,11 @@ export function preparePairGround(
 
   /** At a cut both sides count, so determine membership at the cut itself. */
   function stageAt(second: number): IStage {
-    const at: number = AutoMovieGeometrySortedSearchOperations.searchSorted(cuts, second, "left");
+    const at: number = AutoMovieGeometrySortedSearchOperations.searchSorted(
+      cuts,
+      second,
+      "left",
+    );
     if (!isSteady || cuts[at] === second) return stand(second);
     const known: IStage | undefined = stages[at];
     if (known !== undefined) return known;
@@ -153,7 +167,9 @@ export function preparePairGround(
       }),
     );
     // A meeting can gain or lose a carried body without a change to the meeting itself.
-    const key: string = present.join() + active.map(({ statement, bodiesA, bodiesB }) =>
+    const key: string = present.join() + active.map((
+      { statement, bodiesA, bodiesB },
+    ) =>
       `/${statement}:${[...bodiesA].join()}:${[...bodiesB].join()}`).join("");
     const known: IStage | undefined = distinct.get(key);
     if (known !== undefined) return known;
@@ -188,7 +204,8 @@ export function preparePairGround(
       lawOf: (a, b) => {
         const one: number | undefined = numbers.get(a);
         const other: number | undefined = numbers.get(b);
-        if (one === undefined || other === undefined) return decide(rules, a, b);
+        if (one === undefined || other === undefined)
+          return decide(rules, a, b);
         const pair: number = one * all.length + other;
         let law: IPairLaw | string | null | undefined = laws.get(pair);
         if (law === undefined) {
@@ -200,7 +217,11 @@ export function preparePairGround(
     };
   }
 
-  function decide(rules: IPairRules, a: ISolidUnit, b: ISolidUnit): IPairLaw | string | null {
+  function decide(
+    rules: IPairRules,
+    a: ISolidUnit,
+    b: ISolidUnit,
+  ): IPairLaw | string | null {
     const law: IPairLaw | string | null = pairLaw(rules, a, b);
     if (
       law !== null &&
@@ -216,7 +237,10 @@ export function preparePairGround(
 }
 
 /** What exists and which meetings hold between two cuts, with what was decided there. */
-interface IStage extends Pick<IPairTable.IDuring, "present" | "units">, Pick<IPairRules, "meetings"> {
+interface IStage
+  extends
+    Pick<IPairTable.IDuring, "present" | "units">,
+    Pick<IPairRules, "meetings"> {
   /** What was prepared for each set of touches. */
   readonly known: Map<string, IPairTable.IDuring>;
 }
@@ -227,7 +251,10 @@ function placeOf({ core }: ITouch, second: number): string {
   return second > core.end ? "a" : "c";
 }
 
-function holds({ start, end }: IAutoMovieMotionInterval, second: number): boolean {
+function holds(
+  { start, end }: IAutoMovieMotionInterval,
+  second: number,
+): boolean {
   return start <= second && second <= end;
 }
 

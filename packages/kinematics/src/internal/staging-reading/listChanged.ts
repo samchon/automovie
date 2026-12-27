@@ -62,10 +62,20 @@ export function listChanged(
     { statement: { type }, statement: own }: IAutoMovieResolvedStatement,
     all: readonly IAutoMovieResolvedPart.IUnknown[],
   ): readonly IAutoMovieResolvedPart.IUnknown[] {
-    if ((type !== "relation" && type !== "meeting") || ("lead" in own && own.lead !== undefined)) return all;
-    const moving: readonly IAutoMovieResolvedPart.IUnknown[] = all.filter(({ body, coordinates }): boolean => {
+    if (
+      (type !== "relation" &&
+      type !== "meeting") ||
+      ("lead" in own &&
+      own.lead !== undefined)
+    )
+      return all;
+    const moving: readonly IAutoMovieResolvedPart.IUnknown[] = all.filter((
+      { body, coordinates },
+    ): boolean => {
       const { fixed, rig } = staging.bodies[body]!;
-      return !fixed || loose.has(body) || coordinates.some((number: number): boolean => {
+      return !fixed || loose.has(body) || coordinates.some((
+        number: number,
+      ): boolean => {
         const { least, most } = rig.coordinates[number]!;
         return least !== most;
       });

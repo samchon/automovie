@@ -54,7 +54,8 @@ export function declareJointedBuild<D extends string, Id extends string>(
     y: share(y),
     z: share(z),
   });
-  const colorOf = ({ color }: IJointedBuild.IPart): string => colors[color] ?? color;
+  const colorOf = ({ color }: IJointedBuild.IPart): string => colors[color] ??
+    color;
   const parts: Node<IAutoMovieModelElement, D>[] = [];
   const connections: Node<IAutoMovieModelConnection, D>[] = [];
   const fits: Node<IAutoMovieModelFit, D>[] = [];
@@ -80,14 +81,17 @@ export function declareJointedBuild<D extends string, Id extends string>(
         if (names === undefined) riders.set(joint, [id]);
         else names.push(id);
       }
-  const ridersOf = (joint: string): readonly string[] => riders.get(joint) ?? [];
+  const ridersOf = (joint: string): readonly string[] => riders.get(joint) ??
+    [];
 
   for (const body of build.bodies)
     for (const { sign, prefix } of jointedCopies(body)) {
       const id = `${prefix}${body.id}`;
       const { shape, joint } = body;
       const rides = carrier(body, prefix) ?? null;
-      const link: string | null = joint === undefined ? rides : `${prefix}${joint.id}`;
+      const link: string | null = joint === undefined
+        ? rides
+        : `${prefix}${joint.id}`;
       const side: 1 | -1 | 0 = body.paired ? (sign > 0 ? 1 : -1) : 0;
       if (shape.type === "rod") {
         parts.push(
@@ -221,7 +225,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
       const limbSide: 1 | -1 | 0 = limb.paired ? (sign > 0 ? 1 : -1) : 0;
       bones.forEach(({ part, joint, from, to, limits }, index) => {
         const boneRides: string | null =
-          index > 0 ? bones[index - 1]!.joint : carrier(limb, prefix) ?? null;
+          index > 0 ? bones[index - 1]!.joint : (carrier(limb, prefix) ?? null);
         parts.push({
           id: part,
           roughness: 0.8,
@@ -295,7 +299,9 @@ export function declareJointedBuild<D extends string, Id extends string>(
     joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
     // Such an animal also walks up walls, so its feet follow its body and not its weight.
     rig: stateLeggedRig<D>({
-      root: build.root, contacts, joints, sites: [], feet: contacts.map(({ id }) => id), hangs: false,
+      root: build.root, contacts, joints, sites: [], feet: contacts.map((
+        { id },
+      ) => id), hangs: false,
       paired: pairsOf(build),
       turned: build.bodies.flatMap(({ joint, paired }) =>
         joint?.type === "hinge" && paired !== true && joint.axis[0] === 0 ? [joint.id] : []),
@@ -304,7 +310,9 @@ export function declareJointedBuild<D extends string, Id extends string>(
 }
 
 /** Each joint and foot of a left copy with that of the right copy. */
-function pairsOf(build: IJointedBuild): (readonly [left: string, right: string])[] {
+function pairsOf(
+  build: IJointedBuild,
+): (readonly [left: string, right: string])[] {
   return [
     ...build.bodies.flatMap(({ paired, joint }) =>
       paired && joint !== undefined ? [joint.id] : []),

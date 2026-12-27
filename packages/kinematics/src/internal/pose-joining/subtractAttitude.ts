@@ -37,11 +37,13 @@ export function subtractAttitude(
   );
   if (previous) {
     let dot = 0;
-    for (let axis = 0; axis < 4; ++axis) dot += previous[axis]! * relative[axis]!;
+    for (let axis = 0; axis < 4; ++axis)
+      dot += previous[axis]! * relative[axis]!;
     if (dot !== 0) nearness = dot;
   }
   const sign: number = nearness < 0 ? -1 : 1;
-  if (sign < 0) for (let axis = 0; axis < 4; ++axis) relative[axis] = -relative[axis]!;
+  if (sign < 0)
+    for (let axis = 0; axis < 4; ++axis) relative[axis] = -relative[axis]!;
   // When the base curve dipped far off the unit sphere, scaling to its length amplifies
   // rates and keeps the sum off S^3; pull the sum back to unit length instead.
   if (square < 0.25) {

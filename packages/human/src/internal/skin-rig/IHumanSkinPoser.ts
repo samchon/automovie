@@ -15,5 +15,7 @@ export interface IHumanSkinPoser {
   readonly rest: readonly IAutoMovieResolvedBone[];
 
   /** Place the rig with the root at rest. */
-  readonly place: (values: readonly IAutoMovieRigPose.IValue[]) => IHumanPlacedRig;
+  readonly place: (
+    values: readonly IAutoMovieRigPose.IValue[],
+  ) => IHumanPlacedRig;
 }

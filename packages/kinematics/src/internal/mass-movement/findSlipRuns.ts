@@ -122,10 +122,13 @@ export function findSlipRuns(
       continue;
     }
     if (!isFast) continue;
-    const split = last ? part(last, sample, (one) => V.length(one) <= still) : [sample, sample];
+    const split = last
+      ? part(last, sample, (one) => V.length(one) <= still)
+      : [sample, sample];
     if (!split) return null;
     const first = split[1]!;
-    run = { first: first.second, parts: first === sample ? [sample] : [first, sample] };
+    run =
+      { first: first.second, parts: first === sample ? [sample] : [first, sample] };
   }
   if (run) close(before!.second);
 

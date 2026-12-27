@@ -8,7 +8,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refusePhotoInput } from "./refusePhotoInput";
 import type { IPhotoFamily } from "./IPhotoFamily";
 import type { IPhotoPreparedSubject } from "./IPhotoPreparedSubject";
 import type { IPhotoPreparedView } from "./IPhotoPreparedView";
@@ -18,6 +17,7 @@ import { findPhotoLink } from "./findPhotoLink";
 import { isPhotoLength } from "./isPhotoLength";
 import { preparePhotoFamilies } from "./preparePhotoFamilies";
 import { preparePhotoView } from "./preparePhotoView";
+import { refusePhotoInput } from "./refusePhotoInput";
 import { refusePhotoOverflow } from "./refusePhotoOverflow";
 import { scalePhotoViews } from "./scalePhotoViews";
 

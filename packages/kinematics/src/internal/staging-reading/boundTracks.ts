@@ -1,5 +1,5 @@
-import type { IReading } from "./IReading";
 import { orderTied } from "../moment-times/orderTied";
+import type { IReading } from "./IReading";
 import { addDuration } from "./addDuration";
 import { isWholeStaging } from "./isWholeStaging";
 
@@ -19,7 +19,13 @@ export function boundTracks(reading: IReading): void {
     );
     inTime.slice(1).forEach((moment: number, index: number): void => {
       const before: number = inTime[index]!;
-      addDuration(reading, address, before, moment, isWholeStaging(reading, before, moment) ? 0 : staging.tolerance.time);
+      addDuration(
+        reading,
+        address,
+        before,
+        moment,
+        isWholeStaging(reading, before, moment) ? 0 : staging.tolerance.time,
+      );
     });
   }
 }

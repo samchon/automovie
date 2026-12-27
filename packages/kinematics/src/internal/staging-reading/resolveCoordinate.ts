@@ -21,7 +21,9 @@ export function resolveCoordinate(
     [...segments, "body"],
     id,
   );
-  const layout: Reading.IRigLayout | null = body < 0 ? null : bodyLayout(reading, body);
+  const layout: Reading.IRigLayout | null = body < 0
+    ? null
+    : bodyLayout(reading, body);
   if (layout === null) return null;
   const found = layout.names.coordinates.get(of);
   if (found?.kind === "share" && axis === undefined) {

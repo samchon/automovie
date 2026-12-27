@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieSweep } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieSweep,
+} from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";

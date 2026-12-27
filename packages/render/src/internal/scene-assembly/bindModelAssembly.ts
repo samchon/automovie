@@ -27,7 +27,10 @@ export function bindModelAssembly(
 
   function read(): IModelAssembly {
     const ids: ReadonlyMap<string, string> = new Map(
-      Array.from(parts, ([id, { uuid }]): readonly [string, string] => [uuid, id]),
+      Array.from(parts, ([id, { uuid }]): readonly [string, string] => [
+        uuid,
+        id,
+      ]),
     );
     const depthOf: ReturnType<typeof readModelFits> = readModelFits(model);
     const overlaps = bindCollisionAssembly(

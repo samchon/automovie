@@ -24,7 +24,10 @@ export function scoreRecoveryCameraResiduals(
   function quantile(share: number): number {
     const at: number = share * (values.length - 1);
     const lower: number = Math.floor(at);
-    return values[lower]! + (values[Math.ceil(at)]! - values[lower]!) * (at - lower);
+    return values[lower]! +
+      (values[Math.ceil(at)]! -
+      values[lower]!) * (at -
+      lower);
   }
   function rank(): void {
     if (median !== undefined) return;
@@ -35,7 +38,13 @@ export function scoreRecoveryCameraResiduals(
   }
   return {
     indices,
-    get medianPx(): number { rank(); return median!; },
-    get p90Px(): number { rank(); return p90!; },
+    get medianPx(): number {
+      rank();
+      return median!;
+    },
+    get p90Px(): number {
+      rank();
+      return p90!;
+    },
   };
 }

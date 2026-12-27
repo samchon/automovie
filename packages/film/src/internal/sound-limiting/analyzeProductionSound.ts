@@ -9,21 +9,6 @@ import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
 import type { ISoundSampleClock } from "../sound-rendering/ISoundSampleClock";
 
 /**
- * Linear full-scale sample-peak floor (`1e-5`, dimensionless amplitude =
- * `-100 dBFS`, below the 16-bit PCM quantization floor `-96.3 dBFS`) separating
- * silent frames and inaudible events from audible sound across normalized
- * `[-1, 1]` PCM.
- */
-const SILENCE_PEAK_FLOOR: number = 1e-5;
-
-/**
- * Maximum event peak offset in video frames (`1` frame, matching the `±1` frame
- * search radius `clock.at(1)` and well inside the ITU-R BT.1359 A/V sync
- * tolerance) for an audible event to pass alignment verification.
- */
-const MAX_EVENT_ALIGNMENT_FRAMES: number = 1;
-
-/**
  * Analyze the exact limited master and measure mixed peaks near expected
  * event times.
  *
@@ -132,3 +117,18 @@ export function analyzeProductionSound(
     ),
   };
 }
+
+/**
+ * Linear full-scale sample-peak floor (`1e-5`, dimensionless amplitude =
+ * `-100 dBFS`, below the 16-bit PCM quantization floor `-96.3 dBFS`) separating
+ * silent frames and inaudible events from audible sound across normalized
+ * `[-1, 1]` PCM.
+ */
+const SILENCE_PEAK_FLOOR: number = 1e-5;
+
+/**
+ * Maximum event peak offset in video frames (`1` frame, matching the `±1` frame
+ * search radius `clock.at(1)` and well inside the ITU-R BT.1359 A/V sync
+ * tolerance) for an audible event to pass alignment verification.
+ */
+const MAX_EVENT_ALIGNMENT_FRAMES: number = 1;

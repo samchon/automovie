@@ -4,16 +4,16 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SKATEBOARD_MODELS } from "../../../internal/sport-implements/SKATEBOARD_MODELS";
 import { SKATEBOARD_REFERENCE } from "../../../internal/sport-implements/SKATEBOARD_REFERENCE";
 import { SKATEBOARD_UNITS } from "../../../internal/sport-implements/SKATEBOARD_UNITS";
-import { createSkateboardArchetype } from "../../../internal/sport-implements/createSkateboardArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createSkateboardArchetype } from "../../../internal/sport-implements/createSkateboardArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A skateboard with its trucks and wheels. */
 export namespace AutoMovieArchetypeSkateboard {
@@ -44,7 +44,10 @@ export namespace AutoMovieArchetypeSkateboard {
   > {
     const { detail, ...board } = params;
     return dressModel(
-      createSkateboardArchetype(board, seed), detail, SPORT_DRESSES.skateboard, () => SPORT_DRAWINGS.skateboard,
+      createSkateboardArchetype(board, seed),
+      detail,
+      SPORT_DRESSES.skateboard,
+      () => SPORT_DRAWINGS.skateboard,
     );
   }
 
@@ -191,7 +194,9 @@ export namespace AutoMovieArchetypeSkateboard {
    * its own.
    */
   export interface IParams
-    extends Partial<Record<Free | "width" | "length" | "wheelbase", number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Free | "width" | "length" | "wheelbase", number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

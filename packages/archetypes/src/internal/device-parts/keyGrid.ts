@@ -19,7 +19,10 @@ export function keyGrid<D extends string>(
   pitch: number,
   middle: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, D>,
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, D> {
-  const from = (count: number, index: number) => (index - (count - 1) / 2) * pitch;
+  const from = (count: number, index: number) => (index -
+    (count -
+    1) / 2) *
+    pitch;
   return {
     parts: ["key"],
     course: {

@@ -30,7 +30,11 @@ export namespace AutoMovieArchetypeComputerMouse {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
-    return dressModel(createMouseArchetype(own, seed), detail, PROP_DETAILS.mouse);
+    return dressModel(
+      createMouseArchetype(own, seed),
+      detail,
+      PROP_DETAILS.mouse,
+    );
   }
 
   /** `mouse`, or the `mousepad` it rests on. */
@@ -67,7 +71,10 @@ export namespace AutoMovieArchetypeComputerMouse {
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

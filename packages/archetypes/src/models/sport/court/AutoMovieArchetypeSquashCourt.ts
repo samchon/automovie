@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ SQUASH_COURT_REFERENCE } from "../../../internal/sport-implements/SQUASH_COURT_REFERENCE";
 import { SQUASH_COURT_UNITS } from "../../../internal/sport-implements/SQUASH_COURT_UNITS";
 import { createSquashCourtArchetype } from "../../../internal/sport-implements/createSquashCourtArchetype";
-import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A squash court with its four walls, tin and lines. */
 export namespace AutoMovieArchetypeSquashCourt {
@@ -41,7 +41,11 @@ export namespace AutoMovieArchetypeSquashCourt {
     AutoMovieArchetypeSquashCourt.Dimension
   > {
     const { detail, ...court } = params;
-    return dressModel(createSquashCourtArchetype(court, seed), detail, SPORT_DRESSES.squashCourt);
+    return dressModel(
+      createSquashCourtArchetype(court, seed),
+      detail,
+      SPORT_DRESSES.squashCourt,
+    );
   }
 
   /* Companion types and constants of {@link AutoMovieArchetypeSquashCourt.create}. */

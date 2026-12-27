@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CRUTCH_BANDS } from "../../../internal/handheld-accessories/CRUTCH_BANDS";
 import { CRUTCH_COLORS } from "../../../internal/handheld-accessories/CRUTCH_COLORS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CRUTCH_DRESS } from "../../../internal/handheld-accessories/CRUTCH_DRESS";
 import { createCrutchArchetype } from "../../../internal/handheld-accessories/createCrutchArchetype";
 import { drawCrutch } from "../../../internal/handheld-accessories/drawCrutch";
@@ -34,7 +34,12 @@ export namespace AutoMovieArchetypeCrutch {
     AutoMovieArchetypeCrutch.Dimension
   > {
     const { detail, ...crutch } = params;
-    return dressModel(createCrutchArchetype(crutch, seed), detail, CRUTCH_DRESS, drawCrutch);
+    return dressModel(
+      createCrutchArchetype(crutch, seed),
+      detail,
+      CRUTCH_DRESS,
+      drawCrutch,
+    );
   }
 
   /* The crutch's settings and local contacts. */

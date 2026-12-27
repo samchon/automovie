@@ -28,8 +28,10 @@ export function cutSkinMotion(
     const curve: IAutoMovieStagedCurve | undefined = motion.curves[number];
     return curve ? curves.push(cutCurve(curve, start, end)) - 1 : -1;
   });
-  const place: number = curves.push(holdValue("place", [0, 0, 0], interval)) - 1;
-  const attitude: number = curves.push(holdValue("attitude", [0, 0, 0, 1], interval)) - 1;
+  const place: number = curves.push(holdValue("place", [0, 0, 0], interval)) -
+    1;
+  const attitude: number = curves.push(holdValue("attitude", [0, 0, 0, 1], interval)) -
+    1;
   return {
     type: "staged-motion",
     staging: "",

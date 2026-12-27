@@ -103,10 +103,15 @@ export function buildGroundTree(
   // Between two triangles the face goes on, so only a side of a single one can lie on the rim.
   const firsts: Int32Array = firstCorners(Float64Array.from(corners));
   const sideOf = (from: number, to: number): number => {
-    const [a, b]: readonly [number, number] = [firsts[from / 3]!, firsts[to / 3]!];
+    const [a, b]: readonly [number, number] = [
+      firsts[from / 3]!,
+      firsts[to / 3]!,
+    ];
     return Math.min(a, b) * firsts.length + Math.max(a, b);
   };
-  const nextOf = (from: number): number => (from % 9 === 6 ? from - 6 : from + 3);
+  const nextOf = (from: number): number => (from % 9 === 6
+    ? from - 6
+    : from + 3);
   const single: Map<number, boolean> = new Map();
   for (let from: number = 0; from < face; from += 3) {
     const side: number = sideOf(from, nextOf(from));

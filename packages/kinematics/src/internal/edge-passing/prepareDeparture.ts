@@ -54,7 +54,10 @@ export function prepareDeparture(
   wayAt: (second: number) => IWayPose | null,
 ): Pick<AutoMoviePhysicsWaySearch.IProps, "pose" | "lean" | "hold"> & {
   /** Corrections that kept the held links in place, in the order of follow, in degrees or metres. */
-  readonly followed: (second: number, departures: Float64Array) => Float64Array | null;
+  readonly followed: (
+    second: number,
+    departures: Float64Array,
+  ) => Float64Array | null;
 } {
   const { rig } = staging.bodies[body]!;
   const { angle, distance } = staging.staging.tolerance;
@@ -68,7 +71,9 @@ export function prepareDeparture(
   let last: ILast | null = null;
 
   /** First coordinate of each swing of which one may leave its way. */
-  const swings: readonly number[] = [...new Set(coordinates.flatMap((coordinate) => {
+  const swings: readonly number[] = [...new Set(coordinates.flatMap((
+    coordinate,
+  ) => {
     const { motion } = rig.coordinates[coordinate]!;
     return motion === "swing-x" ? [coordinate] : motion === "swing-y" ? [coordinate - 1] : [];
   }))];
@@ -85,11 +90,17 @@ export function prepareDeparture(
 
   return { pose, lean, hold, followed };
 
-  function followed(second: number, departures: Float64Array): Float64Array | null {
+  function followed(
+    second: number,
+    departures: Float64Array,
+  ): Float64Array | null {
     const { stand } = standAt(second, departures);
     if (stand === null) return null;
     const original = stand.way.pose.bodies.find((one) => one.body === body)!;
-    return Float64Array.from(follow, (i) => stand.own.values[i]! - original.values[i]!);
+    return Float64Array.from(
+      follow,
+      (i) => stand.own.values[i]! - original.values[i]!,
+    );
   }
 
   function pose(
@@ -139,15 +150,23 @@ export function prepareDeparture(
   ): void {
     out.fill(0, 0, 3 * count);
     const asked: number = bodyOfLink(first, link);
-    const on: number | undefined = asked === body ? link - first[body]! : bearersAt(second).get(asked);
+    const on: number | undefined = asked === body
+      ? link - first[body]!
+      : bearersAt(second).get(asked);
     if (on === undefined) return;
     const known: ILast = standAt(second, departures);
     if (known.stand === null) return;
     const { swept, rates }: IMoves = (known.moves ??= movesOf(known.stand));
     const column: Float64Array = writeDerivative(rig, swept, on);
-    const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(point, frameOfLink(swept.frames, on).position);
+    const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      point,
+      frameOfLink(swept.frames, on).position,
+    );
     for (const [at, own] of rates.entries()) {
-      const [x, y, z, a, b, c] = shiftOf(column, own) as [number, number, number, number, number, number];
+      const [x, y, z, a, b, c] = shiftOf(
+        column,
+        own,
+      ) as [number, number, number, number, number, number];
       out[3 * at] = x + b * arm.z - c * arm.y;
       out[3 * at + 1] = y + c * arm.x - a * arm.z;
       out[3 * at + 2] = z + a * arm.y - b * arm.x;
@@ -186,7 +205,8 @@ export function prepareDeparture(
         const share: number = shareOfSwing(first, way, values);
         if (share === 1) continue;
         for (const [at, coordinate] of coordinates.entries())
-          if (coordinate === first || coordinate === first + 1) departures[at]! *= share;
+          if (coordinate === first || coordinate === first + 1)
+            departures[at]! *= share;
         isChanged = true;
       }
       if (!isChanged) break;
@@ -199,15 +219,26 @@ export function prepareDeparture(
       return permitted(values, way);
     };
     if (fits(1)) return;
-    const share = fits(0) ? AutoMovieGeometryMath.bracketedBisection(
-      fits, 0, 1, Number.EPSILON, "lower",
-    ) : 0;
+    const share = fits(0)
+      ? AutoMovieGeometryMath.bracketedBisection(
+          fits,
+          0,
+          1,
+          Number.EPSILON,
+          "lower",
+        )
+      : 0;
     for (let at = 0; at < coordinates.length; ++at) departures[at]! *= share;
   }
 
   /** Keep at most the original excess on its original side. A legal
    * position has no such allowance when its range contracts. */
-  function clamp(coordinate: number, value: number, values: Float64Array, way: Float64Array): number {
+  function clamp(
+    coordinate: number,
+    value: number,
+    values: Float64Array,
+    way: Float64Array,
+  ): number {
     const { roomOf } = AutoMovieGeometryRigRoomOperations;
     const { least, most } = roomOf(rig, coordinate, values);
     if (value >= least && value <= most) return value;
@@ -215,7 +246,10 @@ export function prepareDeparture(
     const own = way[coordinate]!;
     if (value > most)
       return Math.min(value, own <= before.most ? most : Math.min(own, most + (own - before.most)));
-    return Math.max(value, own >= before.least ? least : Math.max(own, least - (before.least - own)));
+    return Math.max(
+      value,
+      own >= before.least ? least : Math.max(own, least - (before.least - own)),
+    );
   }
 
   /** Test the coupled and closed coordinates on the resulting pose. */
@@ -236,7 +270,10 @@ export function prepareDeparture(
     to: Float64Array,
   ): number {
     const ball = ballOfSwing(rig, first);
-    const [x, y] = [to[first]! - from[first]!, to[first + 1]! - from[first + 1]!];
+    const [x, y] = [
+      to[first]! - from[first]!,
+      to[first + 1]! - from[first + 1]!,
+    ];
     const sideOf = (values: Float64Array, share: number): number => AutoMovieGeometryRigRoomOperations.swingOf(
       ball,
       {
@@ -264,7 +301,8 @@ export function prepareDeparture(
       last === null || last.second !== second ||
       last.departures.some((one, at) => one !== departures[at])
     )
-      last = { second, departures: departures.slice(), stand: leave(second, departures), moves: null };
+      last =
+        { second, departures: departures.slice(), stand: leave(second, departures), moves: null };
     return last;
   }
 
@@ -331,11 +369,20 @@ export function prepareDeparture(
 
   /** What each freedom of the search changes in the body, once the held links are led back. */
   function movesOf({ way, own, swept: known }: IStand): IMoves {
-    const swept: ISweptLinks = known !== null && known.turns.length > 0 ? known : sweepFrames(rig, own, null, false);
+    const swept: ISweptLinks = known !== null && known.turns.length > 0
+      ? known
+      : sweepFrames(rig, own, null, false);
     const alone: Float64Array[] = ratesOf(coordinates, own.values);
     if (root) {
       const toWorld = prepareDirection(axesAt(way));
-      for (const axis of [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]) {
+      for (
+        const axis of
+        [
+          { x: 1, y: 0, z: 0 },
+          { x: 0, y: 1, z: 0 },
+          { x: 0, y: 0, z: 1 },
+        ]
+      ) {
         const { x, y, z }: IAutoMovieVector3 = toWorld(axis);
         const rates: Float64Array = new Float64Array(width);
         rates.set([x, y, z]);
@@ -347,7 +394,9 @@ export function prepareDeparture(
     return {
       swept,
       rates: alone.map((rates) => {
-        const weights: readonly number[] | null = ties.lead(ties.shift(rates).map((one) => -one));
+        const weights: readonly number[] | null = ties.lead(ties.shift(rates).map((
+          one,
+        ) => -one));
         // Where the held links cannot be led back the freedom moves nothing.
         return rates.map((rate, freedom) => (weights === null ? 0 : weights.reduce(
           (sum, weight, at) => sum + weight * ties.rates[at]![freedom]!, rate)));
@@ -356,7 +405,10 @@ export function prepareDeparture(
   }
 
   /** The change of all freedoms of the rig with some coordinates, each by one radian or metre with all that follows it. */
-  function ratesOf(leaders: readonly number[], values: Float64Array): Float64Array[] {
+  function ratesOf(
+    leaders: readonly number[],
+    values: Float64Array,
+  ): Float64Array[] {
     const laws = Array.from(followers, ([coupling, follower]) => ({
       follower,
       slopes: AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values)!.slopes,
@@ -367,7 +419,10 @@ export function prepareDeparture(
       for (let pass: number = 0; pass < laws.length; ++pass) {
         let isChanged: boolean = false;
         for (const { follower, slopes } of laws) {
-          const rate: number = slopes.reduce((sum, one) => sum + ((one.falling + one.growing) / 2) * rates[6 + one.leader]!, 0);
+          const rate: number = slopes.reduce(
+            (sum, one) => sum + ((one.falling + one.growing) / 2) * rates[6 + one.leader]!,
+            0,
+          );
           isChanged ||= rates[6 + follower] !== rate;
           rates[6 + follower] = rate;
         }
@@ -379,13 +434,24 @@ export function prepareDeparture(
 
   /** What the joints between the held links and the root do to these links on a pose. */
   function tiesOf(swept: ISweptLinks, values: Float64Array): ITies {
-    const columns: readonly Float64Array[] = tied.map((link) => writeDerivative(rig, swept, link));
-    const shift = (rates: Float64Array): readonly number[] => columns.flatMap((column) => shiftOf(column, rates));
+    const columns: readonly Float64Array[] = tied.map((link) =>
+      writeDerivative(rig, swept, link),
+    );
+    const shift = (rates: Float64Array): readonly number[] => columns.flatMap(
+      (column) => shiftOf(column, rates),
+    );
     const rates: readonly Float64Array[] = ratesOf(follow, values);
     const shifts: readonly (readonly number[])[] = rates.map(shift);
-    const rows: readonly number[] = Array.from({ length: 6 * tied.length }, (_, row) => row);
+    const rows: readonly number[] = Array.from(
+      { length: 6 * tied.length },
+      (_, row) => row,
+    );
     const solve = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
-      rows.map((row) => rows.map((other) => shifts.reduce((sum, one) => sum + one[row]! * one[other]!, 0))),
+      rows.map((row) =>
+        rows.map((other) =>
+          shifts.reduce((sum, one) => sum + one[row]! * one[other]!, 0),
+        ),
+      ),
       DAMPING,
     );
     return {
@@ -394,7 +460,9 @@ export function prepareDeparture(
       lead: (missing) => {
         if (solve === null) return null;
         const weights: readonly number[] = solve(missing);
-        return shifts.map((one) => one.reduce((sum, value, row) => sum + value * weights[row]!, 0));
+        return shifts.map((one) =>
+          one.reduce((sum, value, row) => sum + value * weights[row]!, 0),
+        );
       },
     };
   }
@@ -417,8 +485,11 @@ export function prepareDeparture(
       const isBack = (share: number): boolean => missing.every(
         (one, row) => Math.abs(one) <= share * (row % 6 < 3 ? distance : angle / DEGREES),
       );
-      if (isBack(REST) || step === STEPS) return isBack(1) && permitted(values, way) ? swept : null;
-      const changes: readonly number[] | null = tiesOf(swept, values).lead(missing);
+      if (isBack(REST) || step === STEPS)
+        return isBack(1) && permitted(values, way) ? swept : null;
+      const changes: readonly number[] | null = tiesOf(swept, values).lead(
+        missing,
+      );
       if (changes === null) return null;
       follow.forEach((coordinate, at) => {
         const value: number = values[coordinate]!;
@@ -442,7 +513,9 @@ export function prepareDeparture(
         const link: ReturnType<typeof holderLink> = own === null || own.holder === -1
           ? null
           : holderLink(staging, other, own.holder);
-        const on: number | undefined = link?.body === body ? link.link : found.get(link?.body ?? -1);
+        const on: number | undefined = link?.body === body
+          ? link.link
+          : found.get(link?.body ?? -1);
         if (on === undefined) continue;
         found.set(other, on);
         isGrown = true;

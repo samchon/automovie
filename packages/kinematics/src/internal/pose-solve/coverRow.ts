@@ -30,7 +30,13 @@ export function coverRow(
   const tolerance = ask.tolerance.distance;
   const turn = new Float64Array(4);
   const distance = (at: Float64Array): number => {
-    Turns.turnOfVector(at[3]! * RADIAN, at[4]! * RADIAN, at[5]! * RADIAN, turn, 0);
+    Turns.turnOfVector(
+      at[3]! * RADIAN,
+      at[4]! * RADIAN,
+      at[5]! * RADIAN,
+      turn,
+      0,
+    );
     return cover.miss({
       position: { x: at[0]!, y: at[1]!, z: at[2]! },
       rotation: { x: turn[0]!, y: turn[1]!, z: turn[2]!, w: turn[3]! },
@@ -64,8 +70,14 @@ export function coverRow(
     }
   }
   return {
-    part: null, pair: -1, value: -miss, unit: "m", tolerance,
+    part: null,
+    pair: -1,
+    value: -miss,
+    unit: "m",
+    tolerance,
     asked: { least: 0, most: Infinity, leastRate: 0, mostRate: 0 },
-    change, drifts, ...(active && { active }),
+    change,
+    drifts,
+    ...(active && { active }),
   };
 }

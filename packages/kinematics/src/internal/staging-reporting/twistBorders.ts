@@ -16,8 +16,14 @@ export function twistBorders(
   // Samples on a grid name most of these lines many times, so each is written with 1 as its first weight.
   const add = (x: number, y: number, value: number): void => {
     const scale: number = x === 0 ? y : x;
-    const border: ILeadBorder = { weights: [x === 0 ? 0 : 1, y / scale], value: value / scale };
-    borders.set(`${border.weights[0]} ${border.weights[1]} ${border.value}`, border);
+    const border: ILeadBorder = {
+      weights: [x === 0 ? 0 : 1, y / scale],
+      value: value / scale,
+    };
+    borders.set(
+      `${border.weights[0]} ${border.weights[1]} ${border.value}`,
+      border,
+    );
   };
   for (const [index, a] of samples.entries())
     for (let second = index + 1; second < samples.length; ++second) {

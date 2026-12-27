@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { ISeam } from "./ISeam";
 import { compareSides } from "./compareSides";
@@ -9,7 +12,12 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
   const { times, coefficients, width, repeats } = curve;
   const last = times.length - 1;
   const count = repeats?.count ?? 1;
-  const at = (second: number) => Cubic.locateCurvePiece(times, second, "right", count);
+  const at = (second: number) => Cubic.locateCurvePiece(
+    times,
+    second,
+    "right",
+    count,
+  );
   const knot = (pass: number, piece: number): number =>
     piece === last && pass + 1 < count
       ? Cubic.curveKnotSecond(times, 0, pass + 1)
@@ -25,8 +33,15 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
     return { coefficients: shifted, first: 0, seconds };
   };
   const before = (pass: number, piece: number): compareSides.IPiece | null =>
-    piece > 0 ? read(pass, piece - 1) : pass > 0 ? read(pass - 1, last - 1) : null;
-  const rest = (one: compareSides.IPiece, seconds: number): compareSides.IPiece => ({
+    piece > 0
+      ? read(pass, piece - 1)
+      : pass > 0
+        ? read(pass - 1, last - 1)
+        : null;
+  const rest = (
+    one: compareSides.IPiece,
+    seconds: number,
+  ): compareSides.IPiece => ({
     coefficients: Float64Array.from({ length: 4 * width }, (_, i) =>
       (i % 4 ? 0 : Cubic.cubicValue(one.coefficients, one.first + i, seconds))),
     first: 0, seconds: one.seconds,
@@ -48,14 +63,25 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
     if (outside || seconds === 0) return false;
     for (let c = 0; c < width; ++c) {
       const i = 4 * (width * piece + c);
-      if (coefficients[i + 1] !== 0 || coefficients[i + 2] !== 0 || coefficients[i + 3] !== 0)
+      if (
+        coefficients[i +
+        1] !== 0 ||
+        coefficients[i +
+        2] !== 0 ||
+        coefficients[i +
+        3] !== 0
+      )
         return true;
     }
     return false;
   }
 
   /** Before the first knot and after the last one the value stays put. */
-  function walk({ start, end }: IAutoMovieMotionInterval, what: string, visit: (seam: ISeam) => void): void {
+  function walk(
+    { start, end }: IAutoMovieMotionInterval,
+    what: string,
+    visit: (seam: ISeam) => void,
+  ): void {
     if (start >= knot(count - 1, last) || end <= times[0]!) return;
     const first = at(start);
     let left: compareSides.IPiece | null = null;
@@ -71,9 +97,14 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
     const final = knot(count - 1, last);
     if (left && final < end) compare(final, left, rest(left, left.seconds));
 
-    function compare(second: number, a: compareSides.IPiece, b: compareSides.IPiece): void {
+    function compare(
+      second: number,
+      a: compareSides.IPiece,
+      b: compareSides.IPiece,
+    ): void {
       const apart = compareSides(width, a, b);
-      if (apart.value <= apart.valueSpan && apart.rate <= apart.rateSpan) return;
+      if (apart.value <= apart.valueSpan && apart.rate <= apart.rateSpan)
+        return;
       const sides: number[] = [];
       for (let c = 0; c < width; ++c)
         sides.push(Cubic.cubicValue(a.coefficients, a.first + 4 * c, a.seconds), b.coefficients[b.first + 4 * c]!);

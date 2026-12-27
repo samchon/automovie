@@ -1,4 +1,3 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
@@ -6,6 +5,7 @@ import type {
 
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { add, dot, normalize, scale } from "../vectors/vector3";
 
 /**

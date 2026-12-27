@@ -65,7 +65,9 @@ export function jerkRun(
           return paint(segmentPieces(from, start, fastest.segments));
         const { segments, beyond }: longJerkSegments.ICourse = longJerkSegments(limits, stretch, fastest, duration);
         const painted: IAutoMovieStagingResult<ITimingPieces> = paint(segmentPieces(from, start, segments));
-        if (!painted.success || beyond === null || scaleSeconds(beyond) <= 1 + DURATION_CLOSENESS)
+        if (
+          !painted.success || beyond === null || scaleSeconds(beyond) <= 1 + DURATION_CLOSENESS
+        )
           return painted;
         return { ...refusePath({
           kind: "missed",

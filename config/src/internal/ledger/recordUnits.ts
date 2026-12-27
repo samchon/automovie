@@ -22,7 +22,9 @@ import { relativeFile } from "./relativeFile.ts";
  * configuration states under the same name, so `buildUnitConfig` names every
  * setup file itself.
  */
-export function recordUnits(folder: string): NonNullable<ViteUserConfig["test"]> {
+export function recordUnits(
+  folder: string,
+): NonNullable<ViteUserConfig["test"]> {
   return {
     pool: {
       name: "limited-forks",
@@ -36,13 +38,18 @@ export function recordUnits(folder: string): NonNullable<ViteUserConfig["test"]>
             const file: string = relativeFile(options.project.config.root, name);
             return readLastStep(path.join(folder, "steps.jsonl"), file);
           },
-          onStop(name: string, step: IUnitStep | undefined, replayed: boolean): void {
+          onStop(
+            name: string,
+            step: IUnitStep | undefined,
+            replayed: boolean,
+          ): void {
             const file: string = relativeFile(options.project.config.root, name);
             const reason: string = `Stopped at its limit${step === undefined ? "" : ` in "${step.name}"`}${replayed ? ", and the file is played again without it" : ""}.`;
             options.project.vitest.logger.error(
               `not finished: ${file}\n${reason}`,
             );
-            if (replayed) appendJsonLine(path.join(folder, "stopped.jsonl"), step!);
+            if (replayed)
+              appendJsonLine(path.join(folder, "stopped.jsonl"), step!);
             appendJsonLine(path.join(folder, "units.jsonl"), {
               file,
               ...(replayed ? { id: step!.id, test: step!.name } : {}),

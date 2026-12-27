@@ -13,8 +13,6 @@ import { TOOTHBRUSH_BUILD } from "./TOOTHBRUSH_BUILD";
 import { TOOTHBRUSH_COLORS } from "./TOOTHBRUSH_COLORS";
 import { drawCareItem } from "./drawCareItem";
 
-type Dimension = GroomingPropDrawDimension;
-
 /**
  * A toothbrush lying along `+Z`: a round handle from its butt and, as wide as
  * the handle, the head that ends it with its rows of tufts standing up.
@@ -142,3 +140,5 @@ export function createToothbrushArchetype(
     },
   };
 }
+
+type Dimension = GroomingPropDrawDimension;

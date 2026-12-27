@@ -23,7 +23,12 @@ export function humanPolygon(
   if (!resolved.success) return resolved;
   const parts: IAutoMovieModelPart[] = [];
   const shapes: ReadonlyMap<string, IAutoMoviePhysicalShape> = new Map(
-    solids.flatMap((solid) => solid.shapes.map((shape): [string, IAutoMoviePhysicalShape] => [shape.id, shape])),
+    solids.flatMap((solid) =>
+      solid.shapes.map((shape): [string, IAutoMoviePhysicalShape] => [
+        shape.id,
+        shape,
+      ]),
+    ),
   );
   try {
     for (const module of resolved.value.modules)

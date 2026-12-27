@@ -27,7 +27,10 @@ export function slopeLoops(
   resolution: Float64Array,
 ): readonly (readonly number[])[] {
   const columns: ReadonlyMap<number, Float64Array> = new Map(
-    [...new Set(loops.flatMap(({ a, b }) => [a, b]))].map((link) => [link, writeDerivative(rig, swept, link)]),
+    [...new Set(loops.flatMap(({ a, b }) => [a, b]))].map((link) => [
+      link,
+      writeDerivative(rig, swept, link),
+    ]),
   );
   const laws = rules.map(({ coordinate, coupling }) => ({
     coordinate,
@@ -44,7 +47,9 @@ export function slopeLoops(
     for (const { coordinate, slopes } of laws)
       rates[coordinate] = slopes.reduce((sum, { leader, falling, growing }) =>
         sum + ((falling + growing) / 2) * rates[leader]!, 0);
-    const [before, after]: readonly (readonly number[])[] = [-1, 1].map((side) =>
+    const [before, after]: readonly (readonly number[])[] = [-1, 1].map((
+      side,
+    ) =>
       loops.flatMap(({ a, b, miss }) => {
         move(a, step === Infinity ? 0 : side * step);
         move(b, step === Infinity ? 0 : side * step);
@@ -64,8 +69,24 @@ export function slopeLoops(
       return way * sum;
     };
     const at: number = 7 * link;
-    for (let axis: number = 0; axis < 3; ++axis) moved[at + axis] = swept.frames[at + axis]! + along(axis);
-    AutoMovieGeometryRotationVectorOperations.turnOfVector(RADIAN * along(3), RADIAN * along(4), RADIAN * along(5), turn, 0);
-    AutoMovieGeometryRotationVectorOperations.multiplyTurns(turn, 0, swept.frames, at + 3, moved, at + 3);
+    for (let axis: number = 0; axis < 3; ++axis)
+      moved[at +
+      axis] = swept.frames[at +
+      axis]! + along(axis);
+    AutoMovieGeometryRotationVectorOperations.turnOfVector(
+      RADIAN * along(3),
+      RADIAN * along(4),
+      RADIAN * along(5),
+      turn,
+      0,
+    );
+    AutoMovieGeometryRotationVectorOperations.multiplyTurns(
+      turn,
+      0,
+      swept.frames,
+      at + 3,
+      moved,
+      at + 3,
+    );
   }
 }

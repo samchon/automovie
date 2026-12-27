@@ -29,14 +29,21 @@ export function partLeaders(
   const readBy = (statement: number): readonly number[] =>
     byBody.size === 0
       ? []
-      : bodiesOfStatement(staging.statements, staging.statements[statement]!).flatMap((body) => [...byBody.get(body) ?? []]);
+      : bodiesOfStatement(staging.statements, staging.statements[statement]!).flatMap(
+          (body) => [...byBody.get(body) ?? []],
+        );
   for (const { body, statement } of carried) {
-    const own: ReadonlySet<number> = new Set([...(statements.includes(statement) ? [statement] : []), ...readBy(statement)]);
+    const own: ReadonlySet<number> = new Set([
+      ...(statements.includes(statement) ? [statement] : []),
+      ...readBy(statement),
+    ]);
     if (own.size > 0) byBody.set(body, own);
   }
   const found: (readonly number[])[] = [];
   for (const part of parts) {
-    const own: readonly number[] = Array.from(part.statements).filter((one) => statements.includes(one));
+    const own: readonly number[] = Array.from(part.statements).filter((one) =>
+      statements.includes(one),
+    );
     found.push(own.length > 0
       ? own
       : [...new Set([

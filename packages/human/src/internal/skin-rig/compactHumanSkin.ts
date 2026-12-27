@@ -1,4 +1,7 @@
-import { AutoMovieGeometryArrayArchiveOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryArrayArchiveOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,

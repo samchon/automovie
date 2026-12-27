@@ -1,5 +1,10 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanNose } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanNose,
+} from "@automovie/interface";
 
 import { HUMAN_NOSTRIL_DROP } from "./HUMAN_NOSTRIL_DROP";
 import type { IHumanHead } from "./IHumanHead";
@@ -38,25 +43,9 @@ const BLADE: readonly [women: number, men: number] = [0.145, 0.138];
 const NOSTRIL = {
   length: [10.8 / 37.2, (12 + 12.1) / (2 * 40.7)],
   breadth: [6 / 37.2, 6.6 / 40.7],
-  angle: 33, ahead: 0.28,
+  angle: 33,
+  ahead: 0.28,
 } as const;
-/** The rear end of the opening stays this share of that way before the subnasale, where the upper lip begins. */
-const SILL: number = 0.05;
-/**
- * An opening that the person does not state is at most so long from end to end, a share of that way, so that a broad and flat nose keeps
- * the wall between the nostril and the front of its tip. A stated one stays as stated.
- */
-const ROOM: number = 0.485;
-/**
- * Degrees by which the opening rises forward. The angle of the lip is read to the columella, and the opening beside it lies flatter, or
- * one would look into it from the front. ESTIMATE: between the 1 to 19 degrees that surveys of the nostril's axis give.
- */
-const OPENING: number = 15;
-/** Steps that look for the skin of the face along the underside. Each leaves less than half of the error before it. */
-const ROUNDS: number = 5;
-/** A step in millimetres that nobody sees ends them. */
-const SEEN: number = 1e-3;
-
 /** Lay the frame of one person's nose by its landmarks on the midline and its own measures. */
 export function layHumanNose(
   { sellion, subnasale, pronasale }: Pick<IHumanHead["landmarks"], "sellion" | "subnasale" | "pronasale">,
@@ -65,15 +54,30 @@ export function layHumanNose(
   front: IHumanHead["front"],
 ): IHumanNose {
   const own: 0 | 1 = sex === "female" ? 0 : 1;
-  const chord: number = AutoMovieGeometryMath.atan2(pronasale[1] - subnasale[1], pronasale[2] - subnasale[2]);
+  const chord: number = AutoMovieGeometryMath.atan2(
+    pronasale[1] - subnasale[1],
+    pronasale[2] - subnasale[2],
+  );
   const rise: number = chord - UNDER[own] * Math.PI / 180;
-  const [sin, cos]: [number, number] = [AutoMovieGeometryMath.sin(rise), AutoMovieGeometryMath.cos(rise)];
-  const read = ([, up, forward]: AutoMovieVector3Tuple): AutoMovieVector2Tuple => {
-    const [y, z]: [number, number] = [up - subnasale[1], forward - subnasale[2]];
+  const [sin, cos]: [number, number] = [
+    AutoMovieGeometryMath.sin(rise),
+    AutoMovieGeometryMath.cos(rise),
+  ];
+  const read = (
+    [, up, forward]: AutoMovieVector3Tuple,
+  ): AutoMovieVector2Tuple => {
+    const [y, z]: [number, number] = [
+      up - subnasale[1],
+      forward - subnasale[2],
+    ];
     return [y * sin + z * cos, z * sin - y * cos];
   };
   const place: IHumanNose["place"] = (left, ahead, out) =>
-    [left, subnasale[1] + ahead * sin - out * cos, subnasale[2] + ahead * cos + out * sin];
+    [
+      left,
+      subnasale[1] + ahead * sin - out * cos,
+      subnasale[2] + ahead * cos + out * sin,
+    ];
   const tip: AutoMovieVector2Tuple = read(pronasale);
   const [long] = tip;
   const turned: number = nostrilAngle * Math.PI / 180;
@@ -92,8 +96,13 @@ export function layHumanNose(
   };
   const [back, far] = limits(NOSTRIL.length[own], NOSTRIL.breadth[own]);
   const size: number = Math.min(width, ROOM * long / (far - back));
-  const [length, breadth]: [number, number] = [nostrilLength ?? NOSTRIL.length[own] * size, nostrilBreadth ?? NOSTRIL.breadth[own] * size];
-  const deep: number = nostrilLength === undefined && nostrilBreadth === undefined ? -back * size : -limits(length, breadth)[0];
+  const [length, breadth]: [number, number] = [
+    nostrilLength ?? NOSTRIL.length[own] * size,
+    nostrilBreadth ?? NOSTRIL.breadth[own] * size,
+  ];
+  const deep: number = nostrilLength === undefined && nostrilBreadth === undefined
+    ? -back * size
+    : -limits(length, breadth)[0];
   const middle: number = Math.max(NOSTRIL.ahead * long, SILL * long + deep);
   const fall: number = rise - OPENING * Math.PI / 180;
   return {
@@ -115,3 +124,20 @@ export function layHumanNose(
     },
   };
 }
+/** The rear end of the opening stays this share of that way before the subnasale, where the upper lip begins. */
+const SILL: number = 0.05;
+/**
+ * An opening that the person does not state is at most so long from end to end, a share of that way, so that a broad and flat nose keeps
+ * the wall between the nostril and the front of its tip. A stated one stays as stated.
+ */
+const ROOM: number = 0.485;
+/**
+ * Degrees by which the opening rises forward. The angle of the lip is read to the columella, and the opening beside it lies flatter, or
+ * one would look into it from the front. ESTIMATE: between the 1 to 19 degrees that surveys of the nostril's axis give.
+ */
+const OPENING: number = 15;
+/** Steps that look for the skin of the face along the underside. Each leaves less than half of the error before it. */
+const ROUNDS: number = 5;
+
+/** A step in millimetres that nobody sees ends them. */
+const SEEN: number = 1e-3;

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryBernsteinAlgebra64 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBernsteinAlgebra64,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -26,8 +29,8 @@ import {
 } from "../event-curves/restrictRecoveryEventCurvePiece";
 import { sameRecoveryCurvePoint } from "../event-curves/sameRecoveryCurvePoint";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
-import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { RECOVERY_METRE_TOLERANCE } from "../operation-settings/RECOVERY_METRE_TOLERANCE";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
@@ -405,12 +408,15 @@ export function compileRecoveryEventDomain(
         }),
       );
   }
-  return noteRecoverySettings({
-    complete: true,
-    recipe,
-    sourcePieces,
-    u,
-    v,
-    maximumConstructedSharedEndpointDifferenceMm,
-  }, found);
+  return noteRecoverySettings(
+    {
+      complete: true,
+      recipe,
+      sourcePieces,
+      u,
+      v,
+      maximumConstructedSharedEndpointDifferenceMm,
+    },
+    found,
+  );
 }

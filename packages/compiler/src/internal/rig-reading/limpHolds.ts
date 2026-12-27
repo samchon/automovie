@@ -22,7 +22,9 @@ export function limpHolds(
     (source.statedRig?.loose ?? []).map((part) => part.id),
   );
   return rigLosses([...limpParts(source, "sheet"), ...limpParts(source, "cord")].flatMap(
-    ({ id, parts, give }): readonly (readonly [name: string, reason: string])[] => {
+    (
+      { id, parts, give },
+    ): readonly (readonly [name: string, reason: string])[] => {
       if (stated.has(id) || !parts.some((part) => limp.has(part))) return [];
       const own: ReadonlySet<string> = new Set([...parts, ...(give.carries ?? [])]);
       const lost: readonly string[] = give.held.filter((contact) => {

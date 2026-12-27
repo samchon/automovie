@@ -341,8 +341,9 @@ export function strikeRigids(
     const load: readonly number[] = pushOf(index).map((value) => value / time);
     return isBorne(holder.breaks, load.slice(3), load) ? [] : [holder];
   });
-  const [dropped, parted]: readonly (readonly number[])[] = (["joint", "hold"] as const).map((type) =>
-    broken.filter((one) => one.type === type).map(({ number }) => number),
+  const [dropped, parted]: readonly (readonly number[])[] = (["joint", "hold"] as const).map(
+    (type) =>
+      broken.filter((one) => one.type === type).map(({ number }) => number),
   );
   const gone: Uint8Array = state.parted.slice();
   for (const hold of parted) gone[hold] = 1;

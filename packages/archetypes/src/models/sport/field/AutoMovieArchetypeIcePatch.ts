@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createIcePatchArchetype } from "../../../internal/sport-implements/createIcePatchArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { createIcePatchArchetype } from "../../../internal/sport-implements/createIcePatchArchetype";
 
 /** A level patch of ice with a finite contact surface. */
 export namespace AutoMovieArchetypeIcePatch {

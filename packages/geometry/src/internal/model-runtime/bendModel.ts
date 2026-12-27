@@ -37,8 +37,7 @@ export function bendModel(
   cells: readonly IModelForm[],
 ): IBentPart {
   const { id, start: begin = 0, longest, halvings, shortest, turn, sag, wrap, by } = spec;
-  if (!cells.length)
-    throw new RangeError("A bend requires at least one cell");
+  if (!cells.length) throw new RangeError("A bend requires at least one cell");
   const courses: readonly ICellCourse[] = cells.map((cell) =>
     cellCourse(cell, shape.type),
   );
@@ -61,7 +60,10 @@ export function bendModel(
   if (!id || begin < 0 || length <= 0 || begin + length > total + weldDistance(total) || longest <= 0 ||
     halvings < 0 || halvings > 0xffffffff || !Number.isInteger(halvings))
     throw new RangeError("Invalid bending length or subdivision");
-  if ([shortest, turn, sag, wrap].filter((measure) => measure !== undefined).length !== 1)
+  if (
+    [shortest, turn, sag, wrap].filter((measure) => measure !== undefined).length !==
+    1
+  )
     throw new RangeError("A bend states one of its shortest span, its whole turn, its sag and its wrap");
   if ((shortest !== undefined && (shortest <= 0 || shortest >= 1)) ||
     (turn !== undefined && turn <= 0) || (sag !== undefined && sag <= 0))
@@ -175,7 +177,11 @@ export function bendModel(
       const { course, start: courseStart, first, bends, parts } = courseRuns[idx]!;
       if (parts === 0) {
         forms.push(course.cut(0, course.length));
-        spans.push({ from: course.from, to: course.to, link: Math.max(0, links.length - 1) });
+        spans.push({
+          from: course.from,
+          to: course.to,
+          link: Math.max(0, links.length - 1),
+        });
         continue;
       }
       const intervals: readonly IBendingInterval[] = bendingIntervals(
@@ -192,7 +198,11 @@ export function bendModel(
           i === intervals.length - 1 ? course.length : next,
         ];
         forms.push(course.cut(...cut));
-        spans.push({ from: course.at(cut[0]), to: course.at(cut[1]), link: links.length });
+        spans.push({
+          from: course.at(cut[0]),
+          to: course.at(cut[1]),
+          link: links.length,
+        });
         links.push({
           start: courseStart + near,
           bends: width,
@@ -202,7 +212,10 @@ export function bendModel(
       }
     }
   }
-  const points: readonly IAutoMovieVector3[] = [links[0]!.from, ...links.map(({ to }) => to)];
+  const points: readonly IAutoMovieVector3[] = [
+    links[0]!.from,
+    ...links.map(({ to }) => to),
+  ];
   const place: IAutoMovieModelBend["held"] = spec.held ?? "last";
   const held: number = heldLink(place);
   const both: boolean = spec.held === "both";
@@ -220,7 +233,9 @@ export function bendModel(
     const share: (at: number) => number = bendShare(spec.form);
     /** The bend of the hinge before each link, 0 before the first one. */
     const weights: number[] = links.map((link, i) =>
-      i === 0 ? 0 : share(link.start / length) * (links[i - 1]!.bends + link.bends) / 2,
+      i === 0
+        ? 0
+        : share(link.start / length) * (links[i - 1]!.bends + link.bends) / 2,
     );
     // Turning angle is integrated curvature. Each pin stands for the length around it.
     const rate: number = shortest !== undefined
@@ -228,8 +243,11 @@ export function bendModel(
       : turn !== undefined
         ? turn / weights.reduce((sum, weight) => sum + Math.abs(weight), 0)
         : bendRate(
-            points, weights.map((weight) => 0 - weight), axis,
-            both ? "both" : split ? { hinge: held } : held, sag!,
+            points,
+            weights.map((weight) => 0 - weight),
+            axis,
+            both ? "both" : split ? { hinge: held } : held,
+            sag!,
           );
     // Own curvature integration product can overflow binary64.
     if (links.length > 1 && !(rate > 0 && rate < Infinity))
@@ -277,7 +295,9 @@ export function bendModel(
     if (place < 0 || place > 1)
       throw new RangeError("A part is held within its bending length");
     const slack: number = by && !wrap ? weldDistance(length) : 0;
-    const next: number = links.findIndex((link) => link.start > place * length + slack);
+    const next: number = links.findIndex(
+      (link) => link.start > place * length + slack,
+    );
     return next < 0 ? links.length - 1 : Math.max(0, next - 1);
   }
 

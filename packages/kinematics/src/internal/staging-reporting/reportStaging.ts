@@ -16,11 +16,11 @@ import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinem
 import { findDeclared } from "../condition-judging/findDeclared";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { createContext } from "../motion-measuring/createContext";
-import { addressKey } from "../staging-reading/addressKey";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { addressKey } from "../staging-reading/addressKey";
+import type { IReportBasis } from "./IReportBasis";
 import { prepareInstants } from "./prepareInstants";
 import { prepareRanges } from "./prepareRanges";
-import type { IReportBasis } from "./IReportBasis";
 import { prepareStatementsAt } from "./prepareStatementsAt";
 import { reportAssumed } from "./reportAssumed";
 import { reportComfort } from "./reportComfort";
@@ -77,18 +77,25 @@ export function reportStaging(
     ...(props.ranges && { ranges: prepareRanges(props.ranges) }),
   };
   const basis: IReportBasis = {
-    context, reads, masses, held, wanted,
+    context,
+    reads,
+    masses,
+    held,
+    wanted,
     instants: prepareInstants(context, props.missedEvents),
     ...(props.missedEvents && { missedEvents: props.missedEvents }),
   };
-  const corrections: readonly IAutoMovieStagingReportCorrection[] | null = isAsked("corrections")
+  const corrections: readonly IAutoMovieStagingReportCorrection[] | null = isAsked(
+    "corrections",
+  )
     ? reportCorrections(basis, reads)
     : null;
   const declaredAt = findDeclared(staging.staging.statements);
   const decisions: IAutoMovieStagingAssumed[][] = [];
   const obstacles: IAutoMovieStagingHeld[][] = [];
   const unanswered = new Map<string, IAutoMovieStagingAnswer[]>();
-  for (const { statement, what } of assumed) (decisions[statement] ??= []).push(what);
+  for (const { statement, what } of assumed)
+    (decisions[statement] ??= []).push(what);
   for (const one of held) (obstacles[one.statement] ??= []).push(one);
   for (const { interval, missing, of } of untested) {
     if (of.type !== "statement") continue;
@@ -104,11 +111,14 @@ export function reportStaging(
     for (const { statement, bodies } of staging.statements)
       if (statement.type === "base" && statement.correction?.fade === undefined)
         implicit.add(bodies[0]!);
-  const changed = corrections ?? (implicit.size ? reportCorrections(basis, reads, implicit) : []);
+  const changed = corrections ??
+    (implicit.size ? reportCorrections(basis, reads, implicit) : []);
   const removed: ReturnType<typeof reportRemoved> = isAsked("removed")
     ? reportRemoved(context, props)
     : new Map();
-  const statementsAt: ReturnType<typeof prepareStatementsAt> = prepareStatementsAt(context);
+  const statementsAt: ReturnType<typeof prepareStatementsAt> = prepareStatementsAt(
+    context,
+  );
   const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(
     ({ address, location, statement }, number) => {
       const local = { ...basis, held: obstacles[number] ?? [] };
@@ -122,12 +132,18 @@ export function reportStaging(
       const own: readonly IAutoMovieStagingAnswer[] = missing === null
         ? found
         : [...found, untestedAnswer(motion.interval, "removed", missing)];
-      const declared: IAutoMovieStagingStatement | null = declaredAt(address.path);
+      const declared: IAutoMovieStagingStatement | null = declaredAt(
+        address.path,
+      );
       return {
         statement: address,
         location,
         ...((statement.type === "goal" || statement.type === "condition") && !statement.required && { wish: true }),
-        answers: own.length > 0 ? own : unanswered.size ? unanswered.get(addressKey(address)) ?? [] : [],
+        answers: own.length > 0
+          ? own
+          : unanswered.size
+            ? (unanswered.get(addressKey(address)) ?? [])
+            : [],
         unread: declared === null ? [] : reportUnread(declared),
         assumed: reportAssumed(
           context,

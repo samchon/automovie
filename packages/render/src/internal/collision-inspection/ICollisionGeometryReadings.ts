@@ -1,7 +1,7 @@
-import type { createFrameReadings } from "../scene-assembly/createFrameReadings";
 import type * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
+import type { createFrameReadings } from "../scene-assembly/createFrameReadings";
 import type { IJoinedTopology } from "./IJoinedTopology";
 
 /**

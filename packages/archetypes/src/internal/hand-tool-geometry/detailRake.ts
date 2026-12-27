@@ -9,13 +9,13 @@ import { GROUND_TOOL_DRESSES } from "./GROUND_TOOL_DRESSES";
 import { RAKE_COMB } from "./RAKE_COMB";
 import { RAKE_FORMS } from "./RAKE_FORMS";
 
-type Dimension = AutoMovieArchetypeRake.Dimension;
-
 /** The thinned tines of a rake or the ground blade of a hoe, and the handle in its socket. */
 export function detailRake(
   params: AutoMovieArchetypeRake.IParams,
 ): AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"] {
-  const bladed: boolean = (params.form ?? RAKE_FORMS[params.kind]).head === "blade";
+  const bladed: boolean = (params.form ??
+    RAKE_FORMS[params.kind]).head ===
+    "blade";
   const width = quantity<Dimension>("width");
   const headSize = quantity<Dimension>("headSize");
   const reach = quantity<Dimension>("reach");
@@ -52,3 +52,5 @@ export function detailRake(
     { part: "handle", form: GROUND_TOOL_DRESSES.pole },
   ];
 }
+
+type Dimension = AutoMovieArchetypeRake.Dimension;

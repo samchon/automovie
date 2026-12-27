@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import { HUMANOID_SKIN_GIVE } from "./HUMANOID_SKIN_GIVE";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import type { IPlaced } from "./IPlaced";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
@@ -33,10 +33,7 @@ export function humanoidSurfaceExtents(
       const bone: IAutoMovieRigidTransform = at(frame.bone);
       const frameBone: string = frame.bone;
       const origin: IAutoMovieVector3 = bone.position;
-      const point: IAutoMovieVector3 = rotateVector(
-        bone.rotation,
-        frame.point,
-      );
+      const point: IAutoMovieVector3 = rotateVector(bone.rotation, frame.point);
       point.x = origin.x + point.x;
       point.y = origin.y + point.y;
       point.z = origin.z + point.z;
@@ -69,9 +66,7 @@ export function humanoidSurfaceExtents(
   >;
   for (let i: number = 0; i < placed.length; i++) {
     const region: IPlaced = placed[i]!;
-    const box: IAutoMovieSubjectBox = bounds(
-      region.bone,
-    );
+    const box: IAutoMovieSubjectBox = bounds(region.bone);
     const breadth: number = Math.min(
       box.max.x - box.min.x,
       box.max.y - box.min.y,

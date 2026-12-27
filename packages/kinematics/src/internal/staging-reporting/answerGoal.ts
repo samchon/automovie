@@ -66,22 +66,40 @@ export function answerGoal(
     // The whole free interval must be present in the played motion.
     const second = time.whole.start;
     const frame = resolved.frames[1]!;
-    const since = frame.type === "fixed" ? freeSince(masses, frame.body, second) : null;
+    const since = frame.type === "fixed"
+      ? freeSince(masses, frame.body, second)
+      : null;
     if (since === null || since < context.motion.interval.start)
       answers.push(untestedAnswer(interval, "turns", "count of whole turns"));
     else {
       const at = { start: second, end: second };
       const { staging, schedule, pieces, tracks, motion } = context;
-      const measured = measureTurns({
-        staging, schedule, pieces, tracks, reads, masses, wanted,
-        interval: motion.interval, clearances: [], last: null,
-      }, number, aim.turns, since, second);
+      const measured = measureTurns(
+        {
+          staging,
+          schedule,
+          pieces,
+          tracks,
+          reads,
+          masses,
+          wanted,
+          interval: motion.interval,
+          clearances: [],
+          last: null,
+        },
+        number,
+        aim.turns,
+        since,
+        second,
+      );
       if (typeof measured === "string")
         answers.push(untestedAnswer(at, "turns", measured));
       else {
         const remains = { unit: "deg", value: measured.remains } as const;
         answers.push({
-          interval: at, part: "turns", worst: second,
+          interval: at,
+          part: "turns",
+          worst: second,
           outcome: measured.weight <= 1
             ? { type: "met", remains, by: "samples" }
             : { type: "nearest", remains, against: [] },

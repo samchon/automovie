@@ -28,7 +28,11 @@ export function declareVehicleLamps(
   readonly lights: readonly IAutoMovieModelLight[];
   readonly outputs: readonly IAutoMovieModelOutput[];
 } {
-  const lit = (channel: string, material: string, factor: number = 1): IAutoMovieModelOutput => ({
+  const lit = (
+    channel: string,
+    material: string,
+    factor: number = 1,
+  ): IAutoMovieModelOutput => ({
     channel,
     factor,
     rest: 0,
@@ -36,7 +40,11 @@ export function declareVehicleLamps(
   });
   const glow: IVehicleLenses.Rgb = beam.color ?? WARM;
   /** A smooth coloured lens, by its look in daylight and the light that it gives. */
-  const lens = (id: string, unlit: IVehicleLenses.Rgb, lighted: IVehicleLenses.Rgb): IAutoMovieMaterial => ({
+  const lens = (
+    id: string,
+    unlit: IVehicleLenses.Rgb,
+    lighted: IVehicleLenses.Rgb,
+  ): IAutoMovieMaterial => ({
     id,
     name: id,
     baseColor: { ...unlit, a: 1, hex: null },
@@ -92,4 +100,10 @@ export function declareVehicleLamps(
 /** Light of a head lamp whose author states none: estimated. */
 const WARM = { r: 1, g: 0.95, b: 0.85 } as const;
 
-const CHANNELS = ["headlamps", "tailLamps", "brakeLamps", "indicatorLeft", "indicatorRight"] as const;
+const CHANNELS = [
+  "headlamps",
+  "tailLamps",
+  "brakeLamps",
+  "indicatorLeft",
+  "indicatorRight",
+] as const;

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieRigRange, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigRange,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { solveSlides } from "./solveSlides";
 
@@ -21,10 +24,13 @@ export function fitSlides(
     const value = Math.max(least, Math.min(most, goal));
     return { values: [value], cut: [Math.abs(value - goal)] };
   }
-  const values = bounds.map(({ least, most }) => Math.max(least, Math.min(0, most)));
+  const values = bounds.map(({ least, most }) =>
+    Math.max(least, Math.min(0, most)),
+  );
   const fixed = new Set<number>();
   const cut = values.map(() => 0);
-  for (const [i, { least, most }] of bounds.entries()) if (least === most) fixed.add(i);
+  for (const [i, { least, most }] of bounds.entries())
+    if (least === most) fixed.add(i);
   // At most three independent directions. Guard against revisiting the
   // same face through roundoff at a degenerate corner.
   const visited = new Set<string>();
@@ -40,7 +46,12 @@ export function fitSlides(
     for (let i = 0; i < axes.length; ++i)
       if (fixed.has(i)) left = V.addScaled(left, axes[i]!, -values[i]!);
       else free.push(i);
-    const goal = free.length ? solveSlides(free.map((i) => axes[i]!), left) : [];
+    const goal = free.length
+      ? solveSlides(
+          free.map((i) => axes[i]!),
+          left,
+        )
+      : [];
     let share = 1;
     let stop = -1;
     let edge = 0;

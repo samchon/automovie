@@ -1,9 +1,13 @@
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
-import { expressionHelpers } from "../../../internal/expression/expressionHelpers";
 import type { IExpression as Expression } from "../../../internal/expression/IExpression";
 import type { IShown as Shown } from "../../../internal/expression/IShown";
 import type { IWorn } from "../../../internal/expression/IWorn";
+import { expressionHelpers } from "../../../internal/expression/expressionHelpers";
 import { pair } from "../../../internal/expression/pair";
 import { still } from "../../../internal/expression/still";
 import { valuesOf } from "../../../internal/expression/valuesOf";
@@ -14,9 +18,9 @@ import { bodyOf } from "../../../internal/statement/bodyOf";
 import { comes } from "../../../internal/statement/comes";
 import { sum } from "../../../internal/statement/sum";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionAttention } from "../../interaction/social/AutoMovieMotionAttention";
 
 /**
@@ -70,25 +74,61 @@ export namespace AutoMovieMotionExpression {
    */
   export function show(props: IShow): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, face, intensity, rises, holds, falls, blinks, toward }) => {
-      const worn: IExpression = typeof face === "string" ? expressionHelpers.named(face) : face;
-      const { shows, turns = {}, follow } = worn;
-      const { lag, linger } = follow ?? { lag: 0, linger: 0 };
-      const sized = (weights: IShown): IWorn => Object.fromEntries(Object.entries(weights).map(([key, weight]) => [key, sum({ value: weight, factor: intensity })]));
-      const envelope = (id: string, waits: number, shown: IWorn, there: AutoMovieMotionWhen, gone: AutoMovieMotionWhen): readonly IAutoMovieStagingGroup[] => Object.keys(shown).length === 0 ? [] : [AutoMovieMotionPosture.play({
-        id, location, from: at("begin", waits), body: bodyOf.id(body), pace: { type: "keyed" },
-        keys: [{ when: 0, values: valuesOf(body, still(shown)) }, { when: there, values: valuesOf(body, shown) }, { when: at("leaves"), values: valuesOf(body, shown) }, { when: gone, values: valuesOf(body, still(shown)) }],
-      })];
-      return {
-        moments: [comes("shown", at("begin"), rises), comes("leaves", at("shown"), holds), comes("gone", at("leaves"), falls), after("end", at("gone"), linger)],
-        way: [
-          ...envelope("face", 0, { ...sized(shows), ...turns }, at("shown"), at("gone")),
-          ...(follow === undefined ? [] : envelope("trail", lag, sized(follow.shows), at("shown", lag), at("gone", linger))),
-          ...(blinks === undefined ? [] : [blink({ id: "blinks", location, from: typeof blinks.at === "number" ? at("shown", blinks.at) : blinks.at, body, blinks: blinks.blinks })]),
-          ...(toward === undefined ? [] : [AutoMovieMotionAttention.eyes({ id: "eyes", location, from: at("begin"), body, toward, arrives: at("shown"), lasts: at("leaves") })]),
-        ],
-      };
-    });
+    return act(
+      props,
+      ({ body, face, intensity, rises, holds, falls, blinks, toward }) => {
+        const worn: IExpression = typeof face === "string"
+          ? expressionHelpers.named(face)
+          : face;
+        const { shows, turns = {}, follow } = worn;
+        const { lag, linger } = follow ?? { lag: 0, linger: 0 };
+        const sized = (weights: IShown): IWorn =>
+          Object.fromEntries(
+            Object.entries(weights).map(([key, weight]) => [
+              key,
+              sum({ value: weight, factor: intensity }),
+            ]),
+          );
+        const envelope = (
+          id: string,
+          waits: number,
+          shown: IWorn,
+          there: AutoMovieMotionWhen,
+          gone: AutoMovieMotionWhen,
+        ): readonly IAutoMovieStagingGroup[] =>
+          Object.keys(shown).length === 0
+            ? []
+            : [
+                AutoMovieMotionPosture.play({
+                  id,
+                  location,
+                  from: at("begin", waits),
+                  body: bodyOf.id(body),
+                  pace: { type: "keyed" },
+                  keys: [
+                    { when: 0, values: valuesOf(body, still(shown)) },
+                    { when: there, values: valuesOf(body, shown) },
+                    { when: at("leaves"), values: valuesOf(body, shown) },
+                    { when: gone, values: valuesOf(body, still(shown)) },
+                  ],
+                }),
+              ];
+        return {
+          moments: [
+            comes("shown", at("begin"), rises),
+            comes("leaves", at("shown"), holds),
+            comes("gone", at("leaves"), falls),
+            after("end", at("gone"), linger),
+          ],
+          way: [
+            ...envelope("face", 0, { ...sized(shows), ...turns }, at("shown"), at("gone")),
+            ...(follow === undefined ? [] : envelope("trail", lag, sized(follow.shows), at("shown", lag), at("gone", linger))),
+            ...(blinks === undefined ? [] : [blink({ id: "blinks", location, from: typeof blinks.at === "number" ? at("shown", blinks.at) : blinks.at, body, blinks: blinks.blinks })]),
+            ...(toward === undefined ? [] : [AutoMovieMotionAttention.eyes({ id: "eyes", location, from: at("begin"), body, toward, arrives: at("shown"), lasts: at("leaves") })]),
+          ],
+        };
+      },
+    );
   }
 
   /** Lids that blink. */
@@ -104,8 +144,13 @@ export namespace AutoMovieMotionExpression {
    *
    * @returns The act with the moments `begin` and `end`, at which the gap behind the last blink is over too.
    */
-  export function blink({ body, blinks: { count, gap, close, dwell, open }, ...start }: IBlink): IAutoMovieStagingGroup {
-    const [shut, wide] = [valuesOf(body, pair({ eyeBlink: 1 })), valuesOf(body, pair({ eyeBlink: 0 }))];
+  export function blink(
+    { body, blinks: { count, gap, close, dwell, open }, ...start }: IBlink,
+  ): IAutoMovieStagingGroup {
+    const [shut, wide] = [
+      valuesOf(body, pair({ eyeBlink: 1 })),
+      valuesOf(body, pair({ eyeBlink: 0 })),
+    ];
     const of = sum(close, dwell, open, gap);
     return AutoMovieMotionPosture.groove({
       ...start, period: { prefers: of }, count,

@@ -30,9 +30,11 @@ export function pullPoints(
   const falls: Float64Array = new Float64Array(places.length);
   for (const { point } of points)
     falls.set([gravity.x, gravity.y, gravity.z], 3 * point);
-  const acting: readonly ILooseLaw[] = laws.filter(({ law: { during: { start, end } } }) => (side === "right"
-    ? second >= start && second < end
-    : second > start && second <= end));
+  const acting: readonly ILooseLaw[] = laws.filter(
+    ({ law: { during: { start, end } } }) => (side === "right"
+      ? second >= start && second < end
+      : second > start && second <= end),
+  );
   if (acting.length === 0) return falls;
 
   const still: Float64Array = new Float64Array(0);
@@ -42,8 +44,15 @@ export function pullPoints(
     const frame: Float64Array = readLawFrame(one, pull, places, still, second);
     for (const { point } of points) {
       if (!matters.includes(owners[point])) continue;
-      const more: readonly number[] = readAcceleration(law, second, frame, places.subarray(3 * point, 3 * point + 3));
-      for (let axis: number = 0; axis < 3; ++axis) falls[3 * point + axis] += more[axis];
+      const more: readonly number[] = readAcceleration(
+        law,
+        second,
+        frame,
+        places.subarray(3 * point, 3 * point + 3),
+      );
+      for (let axis: number = 0; axis < 3; ++axis)
+        falls[3 * point +
+        axis] += more[axis];
     }
   }
   const pulls: Float64Array = falls.slice();
@@ -53,22 +62,39 @@ export function pullPoints(
     for (const pull of acting) {
       const { law, wave, matters } = pull;
       if (law.type !== "fluid" || law.bounded !== bounded) continue;
-      const frame: Float64Array = readLawFrame(one, pull, places, still, second);
+      const frame: Float64Array = readLawFrame(
+        one,
+        pull,
+        places,
+        still,
+        second,
+      );
       for (const { point, takes, faces } of points) {
         if (taken[point] === 1 || !matters.includes(owners[point])) continue;
-        const place: readonly number[] = [...places.subarray(3 * point, 3 * point + 3)];
+        const place: readonly number[] = [
+          ...places.subarray(3 * point, 3 * point + 3),
+        ];
         if (bounded) {
           const surface: Float64Array = readSurface(wave, frame, second, place);
-          const above: number = place.reduce((sum, value, axis) => sum + surface[4 + 3 * axis] * (value - surface[axis]), 0);
+          const above: number = place.reduce(
+            (sum, value, axis) => sum + surface[4 + 3 * axis] * (value - surface[axis]),
+            0,
+          );
           if (above > 0) continue;
         }
         taken[point] = 1;
         const stream: readonly number[] = readFluid(pull, law, frame, second, place).map(
           (value, axis) => value - speeds[3 * point + axis],
         );
-        const speed: number = Math.sqrt(stream[0] * stream[0] + stream[1] * stream[1] + stream[2] * stream[2]);
+        const speed: number = Math.sqrt(
+          stream[0] * stream[0] + stream[1] * stream[1] + stream[2] * stream[2],
+        );
         for (let axis: number = 0; axis < 3; ++axis)
-          pulls[3 * point + axis] += law.density * (faces * speed * stream[axis] - takes * falls[3 * point + axis]);
+          pulls[3 * point +
+            axis] +=
+            law.density * (faces * speed * stream[axis] -
+            takes * falls[3 * point +
+            axis]);
       }
     }
   return pulls;

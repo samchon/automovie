@@ -36,7 +36,10 @@ export function coneRows(
   // The laws bend sharply where one of them takes over from another, so each piece is sampled alone.
   const corners: readonly number[] = !bound
     ? []
-    : [greatest, max, -min, -lowest].flatMap((angle) => [beside(angle), -beside(angle)]);
+    : [greatest, max, -min, -lowest].flatMap((angle) => [
+        beside(angle),
+        -beside(angle),
+      ]);
   const ends: readonly number[] = [...new Set([...bends, ...corners])]
     .filter((bend) => bend >= flexion.min && bend <= flexion.max).sort((a, b) => a - b);
   const places: ReadonlySet<number> = new Set(

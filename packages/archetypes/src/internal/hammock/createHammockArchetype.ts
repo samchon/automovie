@@ -63,7 +63,9 @@ export function createHammockArchetype(
   const halfWidth = scaled<Dimension>(0.5, bedWidth);
   const halfThickness = scaled<Dimension>(0.5, bedThickness);
   /** The cloth whose middle hangs this far below its bars. */
-  const cloth = (low: Value): IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeLoft, Dimension> => ({
+  const cloth = (
+    low: Value,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeLoft, Dimension> => ({
     type: "loft",
     outer: SECTIONS.map(([along, depth]) => {
       const x = scaled<Dimension>(along, bedLength);

@@ -9,8 +9,8 @@ import type {
 
 import { familyFinding } from "../family/familyFinding";
 import { patternForms } from "../model-pattern/patternForms";
-import { bladeForm } from "../model-vegetation/bladeForm";
 import type { IGrowthEnvelope } from "../model-vegetation/IGrowthEnvelope";
+import { bladeForm } from "../model-vegetation/bladeForm";
 import { growthEnvelope } from "../model-vegetation/growthEnvelope";
 import { growthForm } from "../model-vegetation/growthForm";
 import { FormFailure } from "./FormFailure";
@@ -65,11 +65,18 @@ export function modelForms({ shape, physical }: {
   try {
     switch (shape.type) {
       case "box": {
-        if (!shape.edge) return { success: true, value: [primitiveForm(shape)] };
+        if (!shape.edge)
+          return { success: true, value: [primitiveForm(shape)] };
         const { edge, ...box } = shape;
-        if (edge.radius > 0 && 2 * edge.radius < Math.min(box.width, box.height, box.depth))
+        if (
+          edge.radius > 0 &&
+          2 * edge.radius < Math.min(box.width, box.height, box.depth)
+        )
           return { success: true, value: [roundedBox(box, edge)] };
-        tell("edge", "The radius of an edge is above 0 and less than half of the least side. The edges stay sharp.");
+        tell(
+          "edge",
+          "The radius of an edge is above 0 and less than half of the least side. The edges stay sharp.",
+        );
         return drawn([primitiveForm(box)]);
       }
       case "sphere":
@@ -117,13 +124,21 @@ export function modelForms({ shape, physical }: {
       case "loft":
         return drawn(loftForms(shape, tell));
       case "pattern": {
-        const grows = (_field: string, reason: string): void => tell("rule", reason);
+        const grows = (_field: string, reason: string): void => tell(
+          "rule",
+          reason,
+        );
         const envelope: IGrowthEnvelope | undefined = shape.rule.type === "growth" && shape.rule.within
-          ? growthEnvelope(shape.rule.within, modelForms({ shape: shape.rule.within.shape, physical: false }), grows)
+          ? growthEnvelope(
+              shape.rule.within,
+              modelForms({ shape: shape.rule.within.shape, physical: false }),
+              grows,
+            )
           : undefined;
         if (!("element" in shape)) {
           const { rule } = shape;
-          if (rule.type === "strings") return drawn([netForm(rule, (reason) => tell("rule", reason))]);
+          if (rule.type === "strings")
+            return drawn([netForm(rule, (reason) => tell("rule", reason))]);
           if (physical) told.push(familyFinding("model.form", "unsupported", ["rule"], rule.type,
             "Limbs without an element are a drawing and need an independent collider",
             "Mark the part as drawn and give the model a part that takes its loads."));

@@ -22,5 +22,7 @@ export function readStagedMarks(
     loads: () => props.loads,
     report: (error): void => void errors.push(error),
   });
-  return errors.length ? { success: false, errors, value } : { success: true, value };
+  return errors.length
+    ? { success: false, errors, value }
+    : { success: true, value };
 }

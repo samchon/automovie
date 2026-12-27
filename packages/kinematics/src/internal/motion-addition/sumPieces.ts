@@ -130,7 +130,9 @@ function isConstantCurve(curve: IAutoMovieStagedCurve): boolean {
 }
 
 /** Normalize `-0` coefficients and repeat rise to `+0` so `+ 0` parity holds bit-for-bit. */
-function normalizeZeroCurve(curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
+function normalizeZeroCurve(
+  curve: IAutoMovieStagedCurve,
+): IAutoMovieStagedCurve {
   let hasNegZero: boolean = false;
   for (let i: number = 0; i < curve.coefficients.length; ++i) {
     if (Object.is(curve.coefficients[i], -0)) {
@@ -186,7 +188,11 @@ function sumPlain(
       if (atJoinedKnot(own[own.length - 1]!, start, end) ||
         !atJoinedKnot(own[0]!, start, end)) continue;
       let cursor: number = at[index]!;
-      while (cursor < own.length - 2 && atJoinedKnot(own[cursor + 1]!, start, end)) ++cursor;
+      while (
+        cursor < own.length - 2 &&
+        atJoinedKnot(own[cursor + 1]!, start, end)
+      )
+        ++cursor;
       at[index] = cursor;
       AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
         cubic,

@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieResolvedSet } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedSet,
+} from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
@@ -8,23 +11,31 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { setLinks } from "../motion-measuring/setLinks";
 import { holdingRelations } from "./holdingRelations";
 
-type Pair = AutoMovieKinematicsStatementMeasuring.ISolidPair;
-
 /** Prepare explicit distances once per selection, retaining the link numbers of the pose. */
 export function prepareGoalPairs(
   { staging, schedule }: ITimed,
   { bodies, first }: AutoMovieKinematicsClearanceMeasuring.IPrepared,
-): (statement: number, second: number, side: AutoMovieCompilerSide) => readonly Pair[] {
+): (
+  statement: number,
+  second: number,
+  side: AutoMovieCompilerSide,
+) => readonly Pair[] {
   const known = new Map<number, Map<string, readonly Pair[]>>();
   const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
   return (statement, second, side) => {
     const { sets, statement: node, rank } = staging.statements[statement]!;
-    const inside = node.type === "goal" && node.aim.type === "measure" && node.aim.measure.type === "inside";
+    const inside = node.type === "goal" &&
+      node.aim.type === "measure" &&
+      node.aim.measure.type === "inside";
     const a = sets[0]!;
     const b = sets[1]!;
-    const relations = a.carried || b.carried ? holdingRelations(staging, schedule.seconds, second, side) : [];
+    const relations = a.carried || b.carried
+      ? holdingRelations(staging, schedule.seconds, second, side)
+      : [];
     const carried = (set: IAutoMovieResolvedSet) => set.carried
-      ? [...carriedThrough(relations, set.parts.map((part) => part.body), (body) => staging.bodies[body]!.fixed)]
+      ? [...carriedThrough(relations, set.parts.map((part) => part.body), (
+        body,
+      ) => staging.bodies[body]!.fixed)]
       : [];
     const left = carried(a);
     const right = carried(b);
@@ -59,3 +70,5 @@ export function prepareGoalPairs(
     return pairs;
   };
 }
+
+type Pair = AutoMovieKinematicsStatementMeasuring.ISolidPair;

@@ -132,7 +132,10 @@ export function holdPose(
           active.push(other);
         }
       }
-    solveBlock(active.sort((a, b) => a - b), columns.sort((a, b) => a - b));
+    solveBlock(
+      active.sort((a, b) => a - b),
+      columns.sort((a, b) => a - b),
+    );
   }
   for (let u = 0; u < count; ++u)
     if (!taken[u] && pressed[u] !== 0 && !(atLeast[u] && atMost[u]) &&
@@ -211,7 +214,9 @@ export function holdPose(
         const { side } = held[index]!;
         if (side === 0) continue;
         const diag: number = gram[m * p + p]!;
-        const pull: number = side * loads[index]! * (diag > 0 ? Math.sqrt(diag) : 0);
+        const pull: number = side *
+          loads[index]! *
+          (diag > 0 ? Math.sqrt(diag) : 0);
         // A load of no size holds nothing back either.
         if (pull > wrong || (worst < 0 && pull >= -PRESSES * size)) {
           worst = index;
@@ -301,7 +306,8 @@ export function holdPose(
               if (j !== i) gram[m * j + i] = gram[m * j + i]! + add;
             }
           }
-          if (hasRepeatAtOrAfter) factorRange(gram, lower, repeats, m, firstNonZero);
+          if (hasRepeatAtOrAfter)
+            factorRange(gram, lower, repeats, m, firstNonZero);
           else rankOneCholeskyUpdate(lower, repeats, m, firstNonZero, x);
         }
       }

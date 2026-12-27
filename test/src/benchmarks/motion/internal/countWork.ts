@@ -7,8 +7,12 @@ import type { IAutoMovieCompilerExecution } from "@automovie/compiler";
 export function countWork(): countWork.ICounter {
   const counts: Map<string, number> = new Map();
   const pending: Map<string, number> = new Map();
-  const snapshot = (entries: Map<string, number>): Readonly<Record<string, number>> =>
-    Object.fromEntries([...entries].sort(([a], [b]): number => a < b ? -1 : a > b ? 1 : 0));
+  const snapshot = (
+    entries: Map<string, number>,
+  ): Readonly<Record<string, number>> =>
+    Object.fromEntries(
+      [...entries].sort(([a], [b]): number => a < b ? -1 : a > b ? 1 : 0),
+    );
   return {
     observe: ({ name, type }: IAutoMovieCompilerExecution): void => {
       const key: string = `${name}.${type}`;

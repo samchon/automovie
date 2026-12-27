@@ -81,7 +81,8 @@ export namespace AutoMovieArchetypeHarp {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

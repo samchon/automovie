@@ -3,13 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { NEMATODE_BUILD } from "../../../internal/nematode-geometry/NEMATODE_BUILD";
 import { NEMATODE_COLORS } from "../../../internal/nematode-geometry/NEMATODE_COLORS";
 import { NEMATODE_REFERENCE } from "../../../internal/nematode-geometry/NEMATODE_REFERENCE";
 import { NEMATODE_UNITS } from "../../../internal/nematode-geometry/NEMATODE_UNITS";
 import { createNematodeArchetype } from "../../../internal/nematode-geometry/createNematodeArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a large roundworm as a chain of links. */
 export namespace AutoMovieArchetypeNematode {
@@ -60,7 +60,8 @@ export namespace AutoMovieArchetypeNematode {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

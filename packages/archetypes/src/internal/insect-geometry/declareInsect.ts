@@ -27,7 +27,11 @@ export function declareInsect(
   const { location, id, sizes, build, colors: own, detail, ...fixed } = params;
   const colors: Readonly<Record<string, string>> = { ...INSECT_COLORS, ...own };
   const { wings, ...body } = { ...INSECT_BUILD, ...build };
-  const jointed = declareJointedBuild<Dimension, Affordance>(body, { dimension: "length" }, colors);
+  const jointed = declareJointedBuild<Dimension, Affordance>(
+    body,
+    { dimension: "length" },
+    colors,
+  );
   const bodyIds: readonly string[] = body.bodies.flatMap((part) =>
     jointedCopies(part).map(({ prefix }) => `${prefix}${part.id}`),
   );

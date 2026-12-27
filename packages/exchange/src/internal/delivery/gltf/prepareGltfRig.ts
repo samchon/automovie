@@ -44,7 +44,9 @@ export function prepareGltfRig(
     errors.push(exportError("binding", JSON.stringify(path), skin.rig.id, "One or more links",
       "The rig has no link. The model is written without it.", "Resolve the complete rig."));
   else {
-    const carried: ReadonlySet<string> = new Set(skin.rig.joints?.map(({ child }) => child));
+    const carried: ReadonlySet<string> = new Set(
+      skin.rig.joints?.map(({ child }) => child),
+    );
     const first: string = skin.rig.links.find(({ id }) => !carried.has(id))!.id;
     const { rig, rest } = prepareRigPoser({
       ...skin,
@@ -57,11 +59,15 @@ export function prepareGltfRig(
         })),
       },
     });
-    for (const { bone, parent, worldPosition, worldRotation } of linkBones(rig, rest.frames))
+    for (
+      const { bone, parent, worldPosition, worldRotation } of
+      linkBones(rig, rest.frames)
+    )
       append(bone, parent, { position: worldPosition, rotation: worldRotation });
   }
   for (const [field, value] of Object.entries({ ...skin.rig, ...skin })) {
-    if (GLTF_RIG_FIELDS[field as keyof typeof GLTF_RIG_FIELDS] !== "driver") continue;
+    if (GLTF_RIG_FIELDS[field as keyof typeof GLTF_RIG_FIELDS] !== "driver")
+      continue;
     if (!Array.isArray(value) || value.length === 0) continue;
     outcomes.push({
       source: [...path, "rig", field],
@@ -79,7 +85,10 @@ export function prepareGltfRig(
   }
   return { scope, links, parts: new Map() };
 
-  function level(frame: IAutoMovieRigidTransform, link: string): IAutoMovieRigidTransform {
+  function level(
+    frame: IAutoMovieRigidTransform,
+    link: string,
+  ): IAutoMovieRigidTransform {
     const { position, rotation } = frame;
     const even: ReturnType<typeof levelGltfTransform> = levelGltfTransform({
       translation: position,
@@ -96,7 +105,9 @@ export function prepareGltfRig(
     parent: string | null | undefined,
     bind: IAutoMovieRigidTransform,
   ): void {
-    const above: IGltfJoint | undefined = parent ? links.get(parent) : undefined;
+    const above: IGltfJoint | undefined = parent
+      ? links.get(parent)
+      : undefined;
     const index: number = asset.nodes.length;
     const { position: t, rotation: q }: IAutoMovieRigidTransform = above
       ? AutoMovieGeometryRigidTransform.prepareCompose(

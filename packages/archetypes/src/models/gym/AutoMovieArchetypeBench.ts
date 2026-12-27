@@ -9,9 +9,9 @@ import type {
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { BENCH_BANDS } from "../../internal/load-models/BENCH_BANDS";
 import { BENCH_UNITS } from "../../internal/load-models/BENCH_UNITS";
-import { createBenchArchetype } from "../../internal/load-models/createBenchArchetype";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
+import { createBenchArchetype } from "../../internal/load-models/createBenchArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A weight bench, flat or adjustable, to lie or sit on for a press. */
@@ -43,7 +43,11 @@ export namespace AutoMovieArchetypeBench {
     AutoMovieArchetypeBench.Dimension
   > {
     const { detail, ...bench } = params;
-    return dressModel(createBenchArchetype(bench, seed), detail, LOAD_DRESSES.bench);
+    return dressModel(
+      createBenchArchetype(bench, seed),
+      detail,
+      LOAD_DRESSES.bench,
+    );
   }
 
   /**

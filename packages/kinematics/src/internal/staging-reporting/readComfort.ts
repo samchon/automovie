@@ -109,7 +109,11 @@ function boundComfort(
   const ranges: Map<number, { readonly to: number; readonly range: IMeasureRange | IMeasureOpen }> = new Map();
   let bound: number = 0;
   for (const [index, to] of cuts.slice(1).entries()) {
-    const range: IMeasureRange | IMeasureOpen = source.enclose(cuts[index]!, to, null);
+    const range: IMeasureRange | IMeasureOpen = source.enclose(
+      cuts[index]!,
+      to,
+      null,
+    );
     ranges.set(cuts[index]!, { to, range });
     if (range.type !== "open") bound = Math.max(bound, range.most);
   }

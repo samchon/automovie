@@ -18,7 +18,8 @@ export function compareScores(a: IMovementScore, b: IMovementScore): number {
     if (rank !== other) return rank < other ? 1 : -1;
     for (let j = 0; j < Math.min(misses.length, against.length); ++j)
       if (misses[j] !== against[j]) return misses[j]! < against[j]! ? -1 : 1;
-    if (misses.length !== against.length) return misses.length < against.length ? -1 : 1;
+    if (misses.length !== against.length)
+      return misses.length < against.length ? -1 : 1;
   }
   return a.length === b.length ? 0 : a.length < b.length ? -1 : 1;
 }

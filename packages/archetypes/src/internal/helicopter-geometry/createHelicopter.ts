@@ -17,13 +17,13 @@ import { dressHelicopter } from "../vehicle-detail/dressHelicopter";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
+import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { HELICOPTER_BANDS } from "./HELICOPTER_BANDS";
 import { HELICOPTER_BUILD } from "./HELICOPTER_BUILD";
 import { HELICOPTER_COLORS } from "./HELICOPTER_COLORS";
 import { HELICOPTER_UNITS } from "./HELICOPTER_UNITS";
 import type { HelicopterLength } from "./HelicopterLength";
 import { declareHelicopterBlades } from "./declareHelicopterBlades";
-import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { declareHelicopterCabin } from "./declareHelicopterCabin";
 
 type Dimension = AutoMovieArchetypeHelicopter.Dimension;

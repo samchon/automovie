@@ -24,7 +24,12 @@ export function scoreRecoveryResection(
   let cost: number = 0;
   const limitSq: number = limitPx * limitPx;
   for (let at: number = 0; at < points.length; at++) {
-    if (!projectRecoveryMapPixel(pose, points[at]!, intrinsic, projectedPixel)) {
+    if (!projectRecoveryMapPixel(
+      pose,
+      points[at]!,
+      intrinsic,
+      projectedPixel,
+    )) {
       cost += limitSq;
       continue;
     }

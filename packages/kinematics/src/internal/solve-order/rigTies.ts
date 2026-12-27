@@ -56,9 +56,15 @@ export function rigTies(
     const unknowns = wayBetween(links);
     ties.push({ by: "surface", reads: unknowns, unknowns, moves: false });
   }
-  return ties.filter(({ unknowns, reads }): boolean => unknowns.length > 1 || (includeConstants && reads.length > 1));
+  return ties.filter(
+    ({ unknowns, reads }): boolean => unknowns.length > 1 || (includeConstants && reads.length > 1),
+  );
 
-  function add(coordinates: ArrayLike<number>, moves: boolean, by: IRigTie["by"] = "coupling"): void {
+  function add(
+    coordinates: ArrayLike<number>,
+    moves: boolean,
+    by: IRigTie["by"] = "coupling",
+  ): void {
     ties.push({
       by,
       reads: Array.from(coordinates, (one) => roots[body]! + 1 + one),

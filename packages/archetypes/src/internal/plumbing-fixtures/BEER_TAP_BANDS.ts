@@ -28,41 +28,13 @@ const FAUCET: IAutoMovieModelSource = {
 export const BEER_TAP_BANDS: Readonly<
   Record<AutoMovieArchetypeBeerTap.Published, IAutoMovieModelValue>
 > = {
-  height: AutoMovieArchetypeBand.value(
-    "m",
-    (12 + 15 / 16) * INCH,
-    TOWER,
-  ),
-  columnDiameter: AutoMovieArchetypeBand.value(
-    "m",
-    (4 + 5 / 8) * INCH,
-    TOWER,
-  ),
+  height: AutoMovieArchetypeBand.value("m", (12 + 15 / 16) * INCH, TOWER),
+  columnDiameter: AutoMovieArchetypeBand.value("m", (4 + 5 / 8) * INCH, TOWER),
   baseDiameter: AutoMovieArchetypeBand.value("m", 6 * INCH, TOWER),
-  headDiameter: AutoMovieArchetypeBand.value(
-    "m",
-    (6 + 7 / 16) * INCH,
-    TOWER,
-  ),
+  headDiameter: AutoMovieArchetypeBand.value("m", (6 + 7 / 16) * INCH, TOWER),
   spacing: AutoMovieArchetypeBand.value("m", 5.5 * INCH, TOWER),
-  faucetLength: AutoMovieArchetypeBand.value(
-    "m",
-    62.67 * MILLIMETRE,
-    FAUCET,
-  ),
-  faucetOut: AutoMovieArchetypeBand.value(
-    "m",
-    44.03 * MILLIMETRE,
-    FAUCET,
-  ),
-  faucetDrop: AutoMovieArchetypeBand.value(
-    "m",
-    42.15 * MILLIMETRE,
-    FAUCET,
-  ),
-  studRise: AutoMovieArchetypeBand.value(
-    "m",
-    97.64 * MILLIMETRE,
-    FAUCET,
-  ),
+  faucetLength: AutoMovieArchetypeBand.value("m", 62.67 * MILLIMETRE, FAUCET),
+  faucetOut: AutoMovieArchetypeBand.value("m", 44.03 * MILLIMETRE, FAUCET),
+  faucetDrop: AutoMovieArchetypeBand.value("m", 42.15 * MILLIMETRE, FAUCET),
+  studRise: AutoMovieArchetypeBand.value("m", 97.64 * MILLIMETRE, FAUCET),
 };

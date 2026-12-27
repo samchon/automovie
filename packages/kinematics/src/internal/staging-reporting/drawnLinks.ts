@@ -5,7 +5,9 @@ export function drawnLinks(
   bodies: IAutoMovieResolvedStaging["bodies"],
 ): readonly (readonly (number | undefined)[])[] {
   return bodies.map(({ rig }) => {
-    const stated: ReadonlyMap<string, number | undefined> = new Map(rig.rig.links.map(({ drawn, id }) => [id, drawn]));
+    const stated: ReadonlyMap<string, number | undefined> = new Map(
+      rig.rig.links.map(({ drawn, id }) => [id, drawn]),
+    );
     return rig.links.map(({ id }) => stated.get(id));
   });
 }

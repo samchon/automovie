@@ -17,8 +17,6 @@ import { humanHeadParameterConstraints } from "../parameter-resolution/humanHead
 import { HUMAN_TAPE_LAW } from "./HUMAN_TAPE_LAW";
 import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
 
-type IParameters = IAutoMovieHumanParameters;
-
 /**
  * The relations among a person's measures that the figure and the skin are built
  * on, each judged by the law that builds the part.
@@ -104,8 +102,14 @@ export function humanMeasureLaws(): readonly IHumanMeasureLaw<IParameters>[] {
   ];
 }
 
+type IParameters = IAutoMovieHumanParameters;
+
 /** Keep what was prepared for the person asked last. A person who cannot be prepared is asked again. */
-function keepLast<Part>(prepare: (person: IParameters) => Part): (person: IParameters) => Part {
+function keepLast<Part>(
+  prepare: (person: IParameters) => Part,
+): (
+  person: IParameters,
+) => Part {
   let last: { readonly person: IParameters; readonly part: Part } | undefined;
   return (person: IParameters): Part => {
     if (last?.person !== person) last = { person, part: prepare(person) };

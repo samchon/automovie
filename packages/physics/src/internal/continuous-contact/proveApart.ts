@@ -23,12 +23,16 @@ export function proveApart(
   tolerance: ITightInclusionTolerances,
   boxes: number,
 ): boolean {
-  const filter: number = separation > 0 ? rounding.separated : rounding.touching;
-  const axes: readonly IAxis[] = (["x", "y", "z"] as const).map((axis): IAxis => {
-    const values: readonly number[] = corners.map((corner) => corner[axis]);
-    const size: number = Math.max(1, ...values.map(Math.abs));
-    return { values, least: filter * size * size * size + separation };
-  });
+  const filter: number = separation > 0
+    ? rounding.separated
+    : rounding.touching;
+  const axes: readonly IAxis[] = (["x", "y", "z"] as const).map(
+    (axis): IAxis => {
+      const values: readonly number[] = corners.map((corner) => corner[axis]);
+      const size: number = Math.max(1, ...values.map(Math.abs));
+      return { values, least: filter * size * size * size + separation };
+    },
+  );
 
   // Six numbers for each open box: both ends of the time and of the two coordinates.
   const open: number[] = [0, 1, 0, 1, 0, 1];
@@ -43,7 +47,15 @@ export function proveApart(
     let isApart: boolean = false;
     let isWithin: boolean = true;
     for (const { values, least } of axes) {
-      const [low, high]: readonly [number, number] = spread(values, tLo, tHi, uLo, uHi, vLo, vHi);
+      const [low, high]: readonly [number, number] = spread(
+        values,
+        tLo,
+        tHi,
+        uLo,
+        uHi,
+        vLo,
+        vHi,
+      );
       if (low > least || high < -least) {
         isApart = true;
         break;

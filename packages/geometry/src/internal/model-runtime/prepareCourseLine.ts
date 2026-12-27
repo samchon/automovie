@@ -1,6 +1,13 @@
-import type { IAutoMovieModelCourseOval, IAutoMovieModelCoursePath } from "@automovie/interface";
+import type {
+  IAutoMovieModelCourseOval,
+  IAutoMovieModelCoursePath,
+} from "@automovie/interface";
 
-import { cosBinary64, hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import {
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 
 /** Lay out every piece once. The resulting pitch line can carry points or rigid links. */
@@ -42,12 +49,18 @@ function lay(
     if (!(length > 0))
       throw new RangeError("A piece of a path needs a length, or a radius and a turn");
     const laying: ILaidPiece = {
-      way, x, z, heading, turn, length,
+      way,
+      x,
+      z,
+      heading,
+      turn,
+      length,
       radius: "radius" in piece ? piece.radius : 0,
     };
     laid.push(laying);
     const steps: number = arc ? Math.ceil(Math.abs(turn) / ARC) : 1;
-    for (let i: number = 1; i <= steps; ++i) ways.push(way + (length * i) / steps);
+    for (let i: number = 1; i <= steps; ++i)
+      ways.push(way + (length * i) / steps);
     ({ x, z } = placeOn(laying, length));
     way += length;
     heading += turn;
@@ -72,7 +85,8 @@ function lay(
       const [first] = laid;
       return placeOn({ ...first!, turn: 0 }, at);
     }
-    if (at > way) return placeOn({ way, x, z, heading, turn: 0, length: 1, radius: 0 }, at - way);
+    if (at > way)
+      return placeOn({ way, x, z, heading, turn: 0, length: 1, radius: 0 }, at - way);
     const piece: ILaidPiece = pieceAt(at);
     return placeOn(piece, at - piece.way);
   }

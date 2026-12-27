@@ -10,7 +10,13 @@ import { slab } from "./slab";
  */
 export function softPad(axis: IDetailForm.Axis): IDetailForm.Dress {
   return bodies(
-    slab(axis, [[-0.5, 0.18, 0.25], [-0.25, 0.05, 0.25], [0, 0, 0.25], [0.25, 0.05, 0.25], [0.5, 0.18, 0.25]]),
+    slab(axis, [
+      [-0.5, 0.18, 0.25],
+      [-0.25, 0.05, 0.25],
+      [0, 0, 0.25],
+      [0.25, 0.05, 0.25],
+      [0.5, 0.18, 0.25],
+    ]),
     ...[-0.31, 0.25].map((at) => slab(axis, [[at, 0.03, 0.25], [at + 0.06, 0.03, 0.25]])),
   );
 }

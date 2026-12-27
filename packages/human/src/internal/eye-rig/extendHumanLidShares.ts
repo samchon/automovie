@@ -52,10 +52,7 @@ export function extendHumanLidShares(
       rig.influence.set(v, 1);
       continue;
     }
-    const t: number = Math.min(
-      1,
-      (rig.upper[v]! + rig.lower[v]!) / SHARE_FADE,
-    );
+    const t: number = Math.min(1, (rig.upper[v]! + rig.lower[v]!) / SHARE_FADE);
     rig.influence.set(v, AutoMovieGeometryUnitStepOperations.smoothstep(t));
   }
   if (!face.length) return;

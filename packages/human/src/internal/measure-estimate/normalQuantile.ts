@@ -24,7 +24,11 @@ function density(z: number): number {
 function distribution(z: number): number {
   let term: number = z;
   let sum: number = z;
-  for (let n: number = 3; Math.abs(term) > Number.EPSILON * Math.abs(sum); n += 2) {
+  for (
+    let n: number = 3;
+    Math.abs(term) > Number.EPSILON * Math.abs(sum);
+    n += 2
+  ) {
     term *= (z * z) / n;
     sum += term;
   }

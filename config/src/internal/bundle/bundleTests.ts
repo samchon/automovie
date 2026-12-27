@@ -77,7 +77,9 @@ export async function bundleTests(
         !recordBrokenSources((error as { errors?: EsbuildMessage[] }).errors ?? [], root, broken)
       )
         throw error;
-      tell(`${passed()}, and once more because ${broken.size} sources do not compile`);
+      tell(
+        `${passed()}, and once more because ${broken.size} sources do not compile`,
+      );
     }
   }
   writeLocations(outdir);

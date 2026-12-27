@@ -15,22 +15,34 @@ export function markShape(
   const source: THREE.BufferGeometry = rest.clone();
   if (!source.attributes.normal) source.computeVertexNormals();
   const count: number = source.attributes.position!.count;
-  const marks: ReturnType<typeof AutoMovieGeometrySurfaceMarks.prepare> = AutoMovieGeometrySurfaceMarks.prepare({
-    ...presses,
-    positions: valuesOf(source.attributes.position!),
-    normals: valuesOf(source.attributes.normal!),
-    indices: source.index?.array ?? Uint32Array.from({ length: count }, (_, corner): number => corner),
-  });
+  const marks: ReturnType<typeof AutoMovieGeometrySurfaceMarks.prepare> = AutoMovieGeometrySurfaceMarks.prepare(
+    {
+      ...presses,
+      positions: valuesOf(source.attributes.position!),
+      normals: valuesOf(source.attributes.normal!),
+      indices: source.index?.array ?? Uint32Array.from({ length: count }, (
+        _,
+        corner,
+      ): number => corner),
+    },
+  );
   const { middles, indices, moved, read }: AutoMovieGeometrySurfaceMarks.IPrepared = marks.value;
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
   for (const [name, attribute] of Object.entries(source.attributes)) {
     const { itemSize: size }: { readonly itemSize: number } = attribute;
-    const values: Float32Array = new Float32Array(size * (count + middles.length / 2));
+    const values: Float32Array = new Float32Array(
+      size * (count + middles.length / 2),
+    );
     values.set(valuesOf(attribute));
     for (let i: number = 0; 2 * i < middles.length; ++i)
       for (let axis: number = 0; axis < size; ++axis)
         values[size * (count + i) + axis] =
-          (values[size * middles[2 * i]! + axis]! + values[size * middles[2 * i + 1]! + axis]!) / 2;
+          (values[size * middles[2 *
+            i]! +
+            axis]! +
+            values[size * middles[2 * i +
+            1]! +
+            axis]!) / 2;
     geometry.setAttribute(name, new THREE.BufferAttribute(values, size));
   }
   geometry.setIndex([...indices]);
@@ -46,21 +58,30 @@ export function markShape(
   const deep: ReadonlySet<number> = new Set(moved);
   const bent: Set<number> = new Set();
   for (let first: number = 0; first < indices.length; first += 3) {
-    const corners: readonly number[] = [indices[first]!, indices[first + 1]!, indices[first + 2]!];
+    const corners: readonly number[] = [
+      indices[first]!,
+      indices[first + 1]!,
+      indices[first + 2]!,
+    ];
     if (corners.some((corner): boolean => deep.has(corner)))
       for (const corner of corners) bent.add(corner);
   }
   /** The corners of all triangles that meet at a bent corner, three to a triangle. */
   const near: number[] = [];
   for (let first: number = 0; first < indices.length; first += 3)
-    if (bent.has(indices[first]!) || bent.has(indices[first + 1]!) || bent.has(indices[first + 2]!))
+    if (
+      bent.has(indices[first]!) ||
+      bent.has(indices[first + 1]!) ||
+      bent.has(indices[first + 2]!)
+    )
       near.push(indices[first]!, indices[first + 1]!, indices[first + 2]!);
   let drawn: Float32Array | null = null;
   return {
     errors: marks.success ? [] : marks.errors,
     draw: (second): void => {
       const depths: Float32Array = read(second);
-      if (drawn && depths.every((depth, i): boolean => depth === drawn![i])) return;
+      if (drawn && depths.every((depth, i): boolean => depth === drawn![i]))
+        return;
       drawn = depths;
       for (const [i, corner] of moved.entries())
         position!.setXYZ(
@@ -88,7 +109,11 @@ function shadeCorners(
   corners: ReadonlySet<number>,
   near: readonly number[],
 ): void {
-  const [a, b, c]: readonly THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const [a, b, c]: readonly THREE.Vector3[] = [
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+  ];
   for (const corner of corners) normal.setXYZ(corner, 0, 0, 0);
   for (let first: number = 0; first < near.length; first += 3) {
     a!.fromBufferAttribute(position, near[first]!);

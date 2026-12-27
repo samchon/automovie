@@ -5,22 +5,22 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import { dressModel } from "../detail-forms/dressModel";
-import { TACK_DRESSES } from "./TACK_DRESSES";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
+import { EQUID_JOINTS } from "../equid-body/EQUID_JOINTS";
 import { HORSE_COLORS } from "../quadruped-anatomy/HORSE_COLORS";
 import { QUADRUPED_MATERIALS } from "../quadruped-anatomy/QUADRUPED_MATERIALS";
-import { QUADRUPED_RESTS } from "../quadruped-anatomy/QUADRUPED_RESTS";
-import { EQUID_JOINTS } from "../equid-body/EQUID_JOINTS";
 import { QUADRUPED_PAIRS } from "../quadruped-anatomy/QUADRUPED_PAIRS";
+import { QUADRUPED_RESTS } from "../quadruped-anatomy/QUADRUPED_RESTS";
 import { barrelLaws } from "../quadruped-anatomy/barrelLaws";
 import { bendQuadrupedJoints } from "../quadruped-anatomy/bendQuadrupedJoints";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
 import { drawQuadrupedHead } from "../quadruped-anatomy/drawQuadrupedHead";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
-import { declareTackSites } from "./declareTackSites";
+import { TACK_DRESSES } from "./TACK_DRESSES";
 import { declareTack } from "./declareTack";
+import { declareTackSites } from "./declareTackSites";
 import { drawTack } from "./drawTack";
 
 /** Body and tack share one rest frame and a single measured total mass. */
@@ -31,8 +31,14 @@ export function createEquidArchetype(
   foal?: { age: number; maximum: number },
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquid.Affordance> {
   const { withersHeight, girth, mass, saddleBehind } = params;
-  const body = { ...params.body, colors: { ...HORSE_COLORS, ...params.colors } };
-  const forms = [declareTackSites(params), ...declareTack(params, params.tack ?? {})];
+  const body = {
+    ...params.body,
+    colors: { ...HORSE_COLORS, ...params.colors },
+  };
+  const forms = [
+    declareTackSites(params),
+    ...declareTack(params, params.tack ?? {}),
+  ];
   const worn = drawTack(forms);
   const animal = declareQuadrupedBody({
     body,
@@ -156,6 +162,7 @@ export function createEquidArchetype(
       ...(body.foot === undefined ? {} : { rests: body.foot }),
     },
   };
-  return dressModel(model, params.detail, TACK_DRESSES.worn,
-    () => drawQuadrupedHead(body.head, withersHeight));
+  return dressModel(model, params.detail, TACK_DRESSES.worn, () =>
+    drawQuadrupedHead(body.head, withersHeight),
+  );
 }

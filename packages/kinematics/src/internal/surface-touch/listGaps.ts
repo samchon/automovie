@@ -19,9 +19,11 @@ export function listGaps(
       (surface.type === "solid" ? [surface.solid] : [])),
   );
   return new Map(
-    listSolids(rig).filter(({ solid }) => named.has(solid.id)).map(({ solid }) => [
-      solid.id,
-      AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap(solid).value,
-    ]),
+    listSolids(rig).filter(({ solid }) => named.has(solid.id)).map(
+      ({ solid }) => [
+        solid.id,
+        AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap(solid).value,
+      ],
+    ),
   );
 }

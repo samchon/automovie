@@ -6,10 +6,6 @@ import type {
 
 import { nearestCrop } from "./nearestCrop";
 
-function unit(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
-
 /**
  * The nearest valid key at the same time. A valid key is returned itself.
  *
@@ -30,9 +26,21 @@ export function nearestKey(
   const matte: readonly IAutoMovieVector2[] | null | undefined = inside
     ? key.matte
     : key.matte!.length > 2
-      ? key.matte!.map(({ x, y }): IAutoMovieVector2 => ({ x: unit(x), y: unit(y) }))
+      ? key.matte!.map(
+          ({ x, y }): IAutoMovieVector2 => ({ x: unit(x), y: unit(y) }),
+        )
       : null;
   return weight === key.weight && crop === key.crop && place === key.place && inside
     ? key
-    : { at, weight, ...(crop && { crop }), ...(place && { place }), ...(matte && { matte }) };
+    : {
+        at,
+        weight,
+        ...(crop && { crop }),
+        ...(place && { place }),
+        ...(matte && { matte }),
+      };
+}
+
+function unit(value: number): number {
+  return Math.min(1, Math.max(0, value));
 }

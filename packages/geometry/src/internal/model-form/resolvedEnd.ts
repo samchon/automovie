@@ -1,4 +1,7 @@
-import type { IAutoMovieModelAnchor, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The point of an anchor that is already read in the frame of its own part. */
 export function resolvedEnd(anchor: IAutoMovieModelAnchor): IAutoMovieVector3 {

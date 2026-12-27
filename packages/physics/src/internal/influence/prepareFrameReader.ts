@@ -17,15 +17,15 @@ export function prepareFrameReader(
 ): IFrameReader | number {
   if (frame.type === "moves")
     return (second, _, out): null => {
-      readMoveFrame(frame.move, second, out, 0);
-      return null;
-    };
+    readMoveFrame(frame.move, second, out, 0);
+    return null;
+  };
   if (frame.type === "told")
     return (second, _, out): null => {
-      frame.read(second, out);
-      assertValidToldFrame(out);
-      return null;
-    };
+    frame.read(second, out);
+    assertValidToldFrame(out);
+    return null;
+  };
   if (frame.type === "made") {
     const made: ReturnType<typeof prepareMade> = prepareMade(frame, (member) =>
       prepareFrameReader(member, bodies),

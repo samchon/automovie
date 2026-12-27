@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
@@ -12,7 +15,12 @@ type Dimension = AutoMovieArchetypePracticeBaton.Dimension;
 const RINGS: number = 12;
 
 /** One ring from its groove over its crest, as shares of the radius and of the pitch. */
-const RING = [[0.88, 0.04], [0.88, 0.24], [0.97, 0.36], [0.97, 0.88]] as const;
+const RING = [
+  [0.88, 0.04],
+  [0.88, 0.24],
+  [0.97, 0.36],
+  [0.97, 0.88],
+] as const;
 
 /** A moulded baton with a rounded butt and tip and rings under the hand that holds it. */
 export function drawPracticeBaton(): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>[] {
@@ -20,7 +28,10 @@ export function drawPracticeBaton(): readonly IAutoMovieModelDeclaration.INode<I
   const length = quantity<Dimension>("length");
   const grip = quantity<Dimension>("gripLength");
   // The rings take the middle eight tenths of the hand's place.
-  const foot = sum(sum(quantity<Dimension>("hold"), scaled(-0.4, grip)), scaled(-0.5, length));
+  const foot = sum(
+    sum(quantity<Dimension>("hold"), scaled(-0.4, grip)),
+    scaled(-0.5, length),
+  );
   const end = (side: 1 | -1) => ([[0, 0], [0.5, 0.07], [0.8, 0.2], [0.95, 0.35], [1, 0.5]] as const)
     .map(([radius, rise]) => ({
       x: scaled(0.5 * radius, diameter),
@@ -31,7 +42,9 @@ export function drawPracticeBaton(): readonly IAutoMovieModelDeclaration.INode<I
     form: Sketch.revolve<Dimension>([
       ...end(-1),
       { x: scaled(0.5, diameter), y: foot },
-      ...Array.from({ length: RINGS }, (_, ring) => RING.map(([radius, height]) => ({
+      ...Array.from({ length: RINGS }, (_, ring) => RING.map((
+        [radius, height],
+      ) => ({
         x: scaled(0.5 * radius, diameter),
         y: sum(foot, scaled((0.8 * (ring + height)) / RINGS, grip)),
       }))).flat(),

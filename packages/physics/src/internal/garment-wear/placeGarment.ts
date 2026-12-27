@@ -25,11 +25,16 @@ export function placeGarment(
   rings?: ReadonlyMap<string, IGarmentRing>,
 ): Float64Array {
   const own: IGarmentRing.IFrame = {
-    origin: at, side: left, along: { x: 0, y: 1, z: 0 }, front: { x: -left.z, y: 0, z: left.x },
+    origin: at,
+    side: left,
+    along: { x: 0, y: 1, z: 0 },
+    front: { x: -left.z, y: 0, z: left.x },
   };
   const frames: Map<string, IGarmentRing.IFrame> = new Map(
     Object.entries(placements).map(([id, { around, within }]) => {
-      const ring: IGarmentRing | undefined = within && around !== undefined ? rings?.get(around) : undefined;
+      const ring: IGarmentRing | undefined = within && around !== undefined
+        ? rings?.get(around)
+        : undefined;
       return [id, ring ? frameGarmentPart(ring) : own];
     }),
   );
@@ -39,7 +44,9 @@ export function placeGarment(
     const { origin, side, along, front } = frames.get(id)!;
     const [aside, up, before] = standGarment(placements[id]!, x, y);
     for (const [k, axis] of (["x", "y", "z"] as const).entries())
-      positions[3 * i + k] = origin[axis] + aside * side[axis] + up * along[axis] + before * front[axis];
+      positions[3 * i +
+        k] =
+        origin[axis] + aside * side[axis] + up * along[axis] + before * front[axis];
   }
   return positions;
 }

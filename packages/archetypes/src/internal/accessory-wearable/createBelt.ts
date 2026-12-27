@@ -65,7 +65,10 @@ export function createBelt(
   const frame = scaled(0.5, quantity("length"));
   const buckle = difference(frame, scaled(0.5, buckleWidth));
   // The strap ends in the middle of the buckle's bar.
-  const east = sum(difference(frame, buckleWidth), scaled(0.5 * bar, thickness));
+  const east = sum(
+    difference(frame, buckleWidth),
+    scaled(0.5 * bar, thickness),
+  );
   const keeper = difference(east, scaled(loop.behind, buckleWidth));
   const side = sum(half, thickness);
   // The pin is as thick as the strap and lies on it and on the frame.

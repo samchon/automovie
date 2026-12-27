@@ -4,5 +4,7 @@ import type { IAutoMovieModelLine } from "@automovie/interface";
 export function isCordMatter(
   { stretch, bend, twist, damping }: IAutoMovieModelLine.IMatter,
 ): boolean {
-  return (stretch === null || stretch > 0) && Math.min(bend, twist, damping) >= 0;
+  return (stretch === null ||
+    stretch > 0) &&
+    Math.min(bend, twist, damping) >= 0;
 }

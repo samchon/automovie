@@ -1,6 +1,3 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -8,10 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SLEDGEHAMMER_COLORS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_COLORS";
 import { SLEDGEHAMMER_FORMS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_FORMS";
 import { SLEDGEHAMMER_UNITS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_UNITS";
 import { createSledgehammerArchetype } from "../../../internal/hand-tool-geometry/createSledgehammerArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A sledgehammer, a pickaxe or another tool swung in two hands. */
 export namespace AutoMovieArchetypeSledgehammer {
@@ -45,7 +45,11 @@ export namespace AutoMovieArchetypeSledgehammer {
     AutoMovieArchetypeSledgehammer.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createSledgehammerArchetype(physical, seed), detail, FITTING_DETAILS.sledgehammer);
+    return dressModel(
+      createSledgehammerArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.sledgehammer,
+    );
   }
 
   /**

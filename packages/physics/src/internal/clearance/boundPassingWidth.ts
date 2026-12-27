@@ -27,15 +27,37 @@ export function boundPassingWidth(
   const x: number = direction[0]!, y: number = direction[1]!, z: number = direction[2]!;
   between(to);
   if (common >= 0) {
-    turnDirection(to, 7 * common, -1, direction[0]!, direction[1]!, direction[2]!, scratch);
-    turnDirection(from, 7 * common, 1, scratch[0]!, scratch[1]!, scratch[2]!, direction);
+    turnDirection(
+      to,
+      7 * common,
+      -1,
+      direction[0]!,
+      direction[1]!,
+      direction[2]!,
+      scratch,
+    );
+    turnDirection(
+      from,
+      7 * common,
+      1,
+      scratch[0]!,
+      scratch[1]!,
+      scratch[2]!,
+      direction,
+    );
   }
-  const dx: number = direction[0]! - x, dy: number = direction[1]! - y, dz: number = direction[2]! - z;
+  const dx: number = direction[0]! -
+    x, dy: number = direction[1]! -
+    y, dz: number = direction[2]! -
+    z;
   const square: number = dx * dx + dy * dy + dz * dz;
   const along: number = -(x * dx + y * dy + z * dz);
   if (!(0 < along && along < square)) return -Infinity;
   const t: number = along / square;
-  const nx: number = x + t * dx, ny: number = y + t * dy, nz: number = z + t * dz;
+  const nx: number = x +
+    t * dx, ny: number = y +
+    t * dy, nz: number = z +
+    t * dz;
   const length: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
   if (!(length > 0)) return -Infinity;
   direction[0] = nx / length;

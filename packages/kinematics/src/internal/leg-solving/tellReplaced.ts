@@ -58,15 +58,17 @@ export function tellReplaced(
     );
     return;
   }
-  const [ended, begun] = [before, after].map(
-    (bodies) => sweepMasses(passes, staging, bodies),
+  const [ended, begun] = [before, after].map((bodies) =>
+    sweepMasses(passes, staging, bodies),
   ) as [ReturnType<typeof sweepMasses>, ReturnType<typeof sweepMasses>];
   for (const swept of [ended, begun])
     if (!swept.success) swept.errors.forEach(tell);
   if (!ended.success || !begun.success) return;
   const old: IMassState = joinMasses(ended.value, before);
   const now: IMassState = joinMasses(begun.value, after);
-  const whole: AutoMoviePhysicsBodyParting.IMass = joinInertias(ended.value.map(inertiaOf));
+  const whole: AutoMoviePhysicsBodyParting.IMass = joinInertias(
+    ended.value.map(inertiaOf),
+  );
 
   const parted: ReturnType<typeof AutoMoviePhysicsBodyParting.part> = AutoMoviePhysicsBodyParting.part(
     {
@@ -129,7 +131,10 @@ function inertiaOf(
 ): AutoMoviePhysicsBodyParting.IMass {
   const width: number = turning.length / 3;
   // Three turns of the root in degrees stand behind its three shifts.
-  const read = (row: number, column: number): number => turning[row * width + 3 + column]! / AutoMovieGeometryMath.radians(1);
+  const read = (row: number, column: number): number => turning[row * width +
+    3 +
+    column]! /
+    AutoMovieGeometryMath.radians(1);
   return {
     mass,
     centre,

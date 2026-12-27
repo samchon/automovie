@@ -15,14 +15,22 @@ export function findFollowed(
 ): ReadonlySet<number> {
   if (numbers.length === 0) return new Set();
   const alone: readonly (readonly number[])[] = reads.statements.map(bodiesOf);
-  const joined: readonly (readonly number[])[] = reads.statements.map(({ statements }, statement) => [
-    ...alone[statement]!, ...Array.from(statements).flatMap((named) => alone[named]!),
-  ]);
-  const found: Set<number> = new Set(numbers.flatMap((number) => joined[number]!));
-  const moving: ReadonlySet<number> = new Set(reads.statements.flatMap(({ changes }) => [...changes]));
+  const joined: readonly (readonly number[])[] = reads.statements.map(
+    ({ statements }, statement) => [
+      ...alone[statement]!,
+      ...Array.from(statements).flatMap((named) => alone[named]!),
+    ],
+  );
+  const found: Set<number> = new Set(
+    numbers.flatMap((number) => joined[number]!),
+  );
+  const moving: ReadonlySet<number> = new Set(
+    reads.statements.flatMap(({ changes }) => [...changes]),
+  );
   const readers: readonly number[][] = staging.bodies.map(() => []);
   joined.forEach((bodies, statement) => {
-    for (const body of bodies) if (moving.has(body)) readers[body]!.push(statement);
+    for (const body of bodies)
+      if (moving.has(body)) readers[body]!.push(statement);
   });
   // A set gives what is added while it is read, so each body is read once.
   for (const body of found)

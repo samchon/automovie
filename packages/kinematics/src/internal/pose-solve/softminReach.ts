@@ -1,8 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-/** Width of the soft border as a part of the chain's reach. */
-const MARGIN: number = 0.05;
-
 /**
  * Smoothly clamp a target distance strictly below a kinematic chain's full-extension reach
  * using a C-infinity softmin, avoiding exact full-extension Jacobian singularities while
@@ -23,3 +20,6 @@ export function softminReach(distance: number, maxReach: number): number {
   const clamped: number = maxReach - margin * softplus;
   return Math.max(0, Math.min(clamped, distance, maxReach));
 }
+
+/** Width of the soft border as a part of the chain's reach. */
+const MARGIN: number = 0.05;

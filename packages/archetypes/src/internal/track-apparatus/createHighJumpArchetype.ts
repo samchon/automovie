@@ -12,8 +12,6 @@ import { HIGH_JUMP_REFERENCE } from "./HIGH_JUMP_REFERENCE";
 import { HIGH_JUMP_UNITS } from "./HIGH_JUMP_UNITS";
 import { declareHighJump } from "./declareHighJump";
 
-type Dimension = AutoMovieArchetypeHighJump.Dimension;
-
 /** Declare the uprights and the bar of a vertical jump. */
 export function createHighJumpArchetype(
   params: AutoMovieArchetypeHighJump.IParams,
@@ -90,6 +88,13 @@ export function createHighJumpArchetype(
       },
     ),
     params,
-    { name: row?.name ?? "bar on two uprights", holds, box, clear: row?.clear ?? 0 },
+    {
+      name: row?.name ?? "bar on two uprights",
+      holds,
+      box,
+      clear: row?.clear ?? 0,
+    },
   );
 }
+
+type Dimension = AutoMovieArchetypeHighJump.Dimension;

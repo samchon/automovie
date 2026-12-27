@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { POGO_STICK_COLORS } from "../../../internal/pogo-stick/POGO_STICK_COLORS";
 import { POGO_STICK_DRESS } from "../../../internal/pogo-stick/POGO_STICK_DRESS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ POGO_STICK_REFERENCE } from "../../../internal/pogo-stick/POGO_STICK_REFERENCE";
 import { POGO_STICK_UNITS } from "../../../internal/pogo-stick/POGO_STICK_UNITS";
 import { createPogoStickArchetype } from "../../../internal/pogo-stick/createPogoStickArchetype";
-import { POGO_STICK_COLORS } from "../../../internal/pogo-stick/POGO_STICK_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pogo stick whose tip slides against its spring. */
 export namespace AutoMovieArchetypePogoStick {
@@ -37,7 +37,11 @@ export namespace AutoMovieArchetypePogoStick {
     AutoMovieArchetypePogoStick.Dimension
   > {
     const { detail, ...stick } = params;
-    return dressModel(createPogoStickArchetype(stick, seed), detail, POGO_STICK_DRESS);
+    return dressModel(
+      createPogoStickArchetype(stick, seed),
+      detail,
+      POGO_STICK_DRESS,
+    );
   }
 
   /**

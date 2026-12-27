@@ -64,7 +64,10 @@ export function placeLooseSite(
         AutoMovieGeometryVector3.scale(root.angular!, AutoMovieGeometryQuaternion.DEG2RAD),
       );
   } else {
-    const fit: ReturnType<typeof fitLooseSurface> = fitLooseSurface(places, site.rest);
+    const fit: ReturnType<typeof fitLooseSurface> = fitLooseSurface(
+      places,
+      site.rest,
+    );
     if (!fit) return null;
     turn = fit.rotation;
     if (speeds) spin = fit.speed(speeds);
@@ -80,7 +83,10 @@ export function placeLooseSite(
     at,
     velocity: {
       linear: sumPoints(speeds, site.weights),
-      angular: AutoMovieGeometryVector3.scale(spin, 1 / AutoMovieGeometryQuaternion.DEG2RAD),
+      angular: AutoMovieGeometryVector3.scale(
+        spin,
+        1 / AutoMovieGeometryQuaternion.DEG2RAD,
+      ),
     },
   };
 }

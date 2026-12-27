@@ -21,14 +21,28 @@ export function noteUnusualHumanMeasures(
 ): IAutoMovieHumanError[] {
   const sex: AutoMovieHumanSex | undefined = body.sex;
   const output: IAutoMovieHumanError[] = [];
-  function note(at: string, expected: string, reason: string, value: number): void {
-    output.push({ ...humanParameterError("measurement", at, expected, reason, value), severity: "warning" });
+  function note(
+    at: string,
+    expected: string,
+    reason: string,
+    value: number,
+  ): void {
+    output.push({
+      ...humanParameterError("measurement", at, expected, reason, value),
+      severity: "warning",
+    });
   }
   if (sex !== undefined)
-    for (const [name, [mean, spread]] of Object.entries(HUMAN_MEASURE_TABLE[sex])) {
+    for (
+      const [name, [mean, spread]] of
+      Object.entries(HUMAN_MEASURE_TABLE[sex])
+    ) {
       const value: unknown = body[name as keyof IAutoMovieHumanBodyAnatomy];
-      if (typeof value !== "number" || Math.abs(value - mean!) <= 3 * spread!) continue;
-      const unit: (typeof UNITS)[number] | undefined = UNITS.find(([, millimetres]) =>
+      if (typeof value !== "number" || Math.abs(value - mean!) <= 3 * spread!)
+        continue;
+      const unit: (typeof UNITS)[number] | undefined = UNITS.find((
+        [, millimetres],
+      ) =>
         Math.abs(value * millimetres - mean!) <= 3 * spread!);
       note(
         `${path}.${name}`,

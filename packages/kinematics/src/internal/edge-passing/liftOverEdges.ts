@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -63,7 +66,9 @@ export function liftOverEdges(
   const { passes, staging, schedule: { seconds } } = timed;
   const { pieces } = movement;
   // A laid base already has stated curves but no mass ranges or corrections to replay.
-  const fullMovement: IMovement | undefined = "masses" in movement ? movement : undefined;
+  const fullMovement: IMovement | undefined = "masses" in movement
+    ? movement
+    : undefined;
   const led: readonly IMovement.ILed[] = movement.led ?? [];
   const lifts: ReturnType<typeof findEdgeLifts> = findEdgeLifts(
     timed,
@@ -89,11 +94,16 @@ export function liftOverEdges(
     needed.add(pair[0]);
     needed.add(pair[1]);
   }
-  const sections: readonly IRootSection[] = needed.size === 0 ? [] : rootSections(timed, true);
+  const sections: readonly IRootSection[] = needed.size === 0
+    ? []
+    : rootSections(timed, true);
   const departures: IAutoMovieResolvedPieces[] = [];
   /** Lifts whose missing metres are told already. */
   const told: Set<IEdgeLift> = new Set();
-  for (const { lifts: own, interval, unknowns } of groupLifts([...lifts.value.filter((one) => needed.has(one)), ...inside])) {
+  for (
+    const { lifts: own, interval, unknowns } of
+    groupLifts([...lifts.value.filter((one) => needed.has(one)), ...inside])
+  ) {
     if (unknowns.length === 0) {
       for (const lift of own) if (lift.height > 0) tellLow(lift, lift.height);
       continue;
@@ -107,7 +117,11 @@ export function liftOverEdges(
     const moments: number[] = [...new Set([...inner, ...(own.some(({ lasts }) => lasts) ? [end] : [])])]
       .sort((a, b) => a - b);
     for (const second of moments) {
-      const knot: IAutoMovieStagingResult<ILiftedKnot> = solve(own, second, moments.length === 1);
+      const knot: IAutoMovieStagingResult<ILiftedKnot> = solve(
+        own,
+        second,
+        moments.length === 1,
+      );
       if (knot.success) solved.set(second, knot.value);
       else findings.push(...findingsOf(knot));
     }
@@ -117,9 +131,15 @@ export function liftOverEdges(
     for (const pair of pairLifts(own)) {
       const lows: IOpenedLift[] = [];
       while (![...pair, ...lows].some((lift) => told.has(lift))) {
-        const lifted: ReturnType<typeof foldAll> = foldAll(timed, pieces, joined.corrections);
+        const lifted: ReturnType<typeof foldAll> = foldAll(
+          timed,
+          pieces,
+          joined.corrections,
+        );
         const found: ReturnType<typeof findLowBetween> = lifted.success
-          ? findLowBetween(timed, pieces, lifted.value, pair, [...solved.keys()])
+          ? findLowBetween(timed, pieces, lifted.value, pair, [
+              ...solved.keys(),
+            ])
           : lifted;
         if (!found.success) {
           findings.push(...findingsOf(found));
@@ -132,17 +152,31 @@ export function liftOverEdges(
           tellLow(lift, missing);
           break;
         }
-        const { moved, open }: ReturnType<typeof openForLift> = openForLift(timed, pieces, lift.statement, lift.second, led, sections);
+        const { moved, open }: ReturnType<typeof openForLift> = openForLift(
+          timed,
+          pieces,
+          lift.statement,
+          lift.second,
+          led,
+          sections,
+        );
         const low: IOpenedLift = { ...lift, open };
-        const knot: IAutoMovieStagingResult<ILiftedKnot> = solve([...own, ...passed.flatMap((one) => one.lows), low], lift.second, false);
+        const knot: IAutoMovieStagingResult<ILiftedKnot> = solve(
+          [...own, ...passed.flatMap((one) => one.lows), low],
+          lift.second,
+          false,
+        );
         if (!knot.success) {
           findings.push(...findingsOf(knot));
           break;
         }
         lows.push(low);
         solved.set(lift.second, knot.value);
-        const known: IPassed | undefined = passed.find((one) => one.lows === lows);
-        if (known === undefined) passed.push({ lows, between: lift.interval, moved });
+        const known: IPassed | undefined = passed.find(
+          (one) => one.lows === lows,
+        );
+        if (known === undefined)
+          passed.push({ lows, between: lift.interval, moved });
         joined = join();
       }
     }
@@ -172,7 +206,9 @@ export function liftOverEdges(
   return answerWith(departures, findings);
 
   /** Lifts of one link behind a contact and before the next one, with the time from height to height. */
-  function pairLifts<Lift extends IEdgeLift>(own: readonly Lift[]): readonly (readonly [Lift, Lift])[] {
+  function pairLifts<Lift extends IEdgeLift>(
+    own: readonly Lift[],
+  ): readonly (readonly [Lift, Lift])[] {
     const arrivals = new Map<number, Lift[]>();
     for (const lift of own) {
       if (lift.edge !== "begin") continue;
@@ -184,7 +220,11 @@ export function liftOverEdges(
     for (const one of own) {
       if (one.edge !== "end" || one.lasts) continue;
       for (const other of arrivals.get(one.interval.start) ?? [])
-        if (one.second < other.second && other.interval.end === one.interval.end && movesSame(staging, one, other))
+        if (
+          one.second < other.second &&
+          other.interval.end === one.interval.end &&
+          movesSame(staging, one, other)
+        )
           pairs.push([one, other]);
     }
     return pairs;
@@ -255,8 +295,10 @@ export function liftOverEdges(
     );
     const open: readonly IAutoMovieResolvedPart.IUnknown[] = uniteUnknowns(
       acting.flatMap(
-        (lift: IOpenedLift): readonly IAutoMovieResolvedPart.IUnknown[] => lift.second === second ? lift.open :
-          openForLift(timed, pieces, lift.statement, second, led, sections).open,
+        (lift: IOpenedLift): readonly IAutoMovieResolvedPart.IUnknown[] =>
+          lift.second === second
+            ? lift.open
+            : openForLift(timed, pieces, lift.statement, second, led, sections).open,
       ),
     );
     if (open.length === 0)
@@ -296,13 +338,18 @@ export function liftOverEdges(
         if (below === undefined) return one;
         let rates: Float64Array | null = below.rates;
         if (pass !== undefined && rates !== null) {
-          const curves: IAutoMovieResolvedPieces["coordinates"] | undefined = pieces.find((entry) => entry.body === one.body &&
+          const curves: IAutoMovieResolvedPieces["coordinates"] | undefined = pieces.find((
+            entry,
+          ) => entry.body === one.body &&
             entry.interval.start <= pass.interval.start && pass.interval.end <= entry.interval.end)?.coordinates;
           if (curves !== undefined)
             for (const coordinate of rates.keys()) {
               const rate: number = rates[coordinate]!;
               const curve: IAutoMovieStagedCurve | null = curves[coordinate]!;
-              if (rate === 0 || curve === null || one.values[coordinate] === below.values[coordinate]) continue;
+              if (
+                rate === 0 || curve === null || one.values[coordinate] === below.values[coordinate]
+              )
+                continue;
               const next: number = throughRate(
                 curve, pass, one.values[coordinate]! - below.values[coordinate]!, rate,
                 coordinateTolerance(staging.bodies[one.body]!.rig, coordinate, staging.staging.tolerance),
@@ -315,7 +362,10 @@ export function liftOverEdges(
         return { ...one, velocity: below.velocity, rates };
       },
     );
-    return { success: true, value: { knot: { ...knot, pose: { bodies } }, below: near.value } };
+    return {
+      success: true,
+      value: { knot: { ...knot, pose: { bodies } }, below: near.value },
+    };
   }
 
   function tellLow(
@@ -325,8 +375,14 @@ export function liftOverEdges(
     if (told.has(lift)) return;
     told.add(lift);
     const { statement, edge, second, held }: IEdgeLift = lift;
-    const holder: number = held === null ? -1 : typeof held.by === "number" ? held.by : held.holder;
-    const leads: string = holder === -1 ? "its own stated way" : sayAddress(staging.statements[holder]!.address);
+    const holder: number = held === null
+      ? -1
+      : typeof held.by === "number"
+        ? held.by
+        : held.holder;
+    const leads: string = holder === -1
+      ? "its own stated way"
+      : sayAddress(staging.statements[holder]!.address);
     const cause: string = held === null
       ? "nothing that may move for it reaches it"
       : `${leads} has ${staging.bodies[held.body]!.id} there, and the other side does not go either`;
@@ -367,46 +423,85 @@ function throughRate(
   rate: number,
   seen: number,
 ): number {
-  const [first, last]: readonly [ICourse, ICourse] = [courseAt(curve, start, "right"), courseAt(curve, end, "left")];
+  const [first, last]: readonly [ICourse, ICourse] = [
+    courseAt(curve, start, "right"),
+    courseAt(curve, end, "left"),
+  ];
   const still: number = ROUNDING * Math.abs(rate);
   if (Math.abs(first.rate) > still || Math.abs(last.rate) > still) return rate;
   const sign: number = rate > 0 ? 1 : -1;
   const ahead: number = sign * lift;
-  const [before, behind]: readonly [number, number] = [second - start, end - second];
+  const [before, behind]: readonly [number, number] = [
+    second - start,
+    end - second,
+  ];
   const [left, right]: readonly [number, number] = [
-    sign * courseAt(curve, second, "left").acceleration, sign * courseAt(curve, second, "right").acceleration,
+    sign * courseAt(curve, second, "left").acceleration,
+    sign * courseAt(curve, second, "right").acceleration,
   ];
   const [rising, falling]: readonly [number, number] = [
-    (1.5 * ahead) / before - (left * before) / 4, (right * behind) / 4 - (1.5 * ahead) / behind,
+    (1.5 * ahead) / before - (left * before) / 4,
+    (right * behind) / 4 - (1.5 * ahead) / behind,
   ];
   // At its own rate each side comes to the point without acceleration. Between both rates the two accelerations are one.
-  const smooth: number = (behind * rising + before * falling) / (before + behind);
+  const smooth: number = (behind * rising +
+    before * falling) /
+    (before +
+    behind);
   /** How far the sum goes back beside an outer end, which is seen from there. */
-  const backOf = ({ acceleration, bend }: ICourse, turned: number, length: number): number => {
-    const square: number = (sign * acceleration) / 2 + (3 * ahead - turned * smooth * length) / (length * length);
-    const cube: number = turned * sign * bend + (turned * smooth * length - 2 * ahead) / (length * length * length);
-    const [begin, on]: readonly [number, number] = [turned * square, turned * cube];
+  const backOf = (
+    { acceleration, bend }: ICourse,
+    turned: number,
+    length: number,
+  ): number => {
+    const square: number = (sign *
+      acceleration) / 2 +
+      (3 * ahead -
+      turned * smooth * length) / (length *
+      length);
+    const cube: number = turned * sign * bend +
+      (turned * smooth * length -
+      2 * ahead) / (length *
+      length *
+      length);
+    const [begin, on]: readonly [number, number] = [
+      turned * square,
+      turned * cube,
+    ];
     if (begin >= 0) return 0;
     return on > 0 ? (-4 * begin * begin * begin) / (27 * on * on) : Infinity;
   };
-  if (Math.max(backOf(first, 1, before), backOf(last, -1, behind)) <= seen) return Math.abs(rate) + smooth > 0 ? rate + sign * smooth : rate;
+  if (Math.max(backOf(first, 1, before), backOf(last, -1, behind)) <= seen)
+    return Math.abs(rate) + smooth > 0 ? rate + sign * smooth : rate;
   const passing: number = Math.min(rising, falling);
   const forward: number = Math.min(
     (3 * ahead) / before + (sign * first.acceleration * before) / 2,
     (-3 * ahead) / behind - (sign * last.acceleration * behind) / 2,
   );
-  const next: number = Math.abs(rate) + Math.max(passing, Math.min(smooth, forward));
+  const next: number = Math.abs(rate) +
+    Math.max(passing, Math.min(smooth, forward));
   return next > 0 ? sign * next : rate;
 }
 
 /** How a curve of one coordinate goes at a second as seen from one side. */
-function courseAt({ times, coefficients, repeats }: IAutoMovieStagedCurve, second: number, side: AutoMovieCompilerSide): ICourse {
-  const { piece, seconds, outside }: ReturnType<typeof Cubic.locateCurvePiece> = Cubic.locateCurvePiece(times, second, side, repeats?.count ?? 1);
-  return outside ? { rate: 0, acceleration: 0, bend: 0 } : {
-    rate: Cubic.cubicRate(coefficients, 4 * piece, seconds),
-    acceleration: Cubic.cubicAcceleration(coefficients, 4 * piece, seconds),
-    bend: coefficients[4 * piece + 3]!,
-  };
+function courseAt(
+  { times, coefficients, repeats }: IAutoMovieStagedCurve,
+  second: number,
+  side: AutoMovieCompilerSide,
+): ICourse {
+  const { piece, seconds, outside }: ReturnType<typeof Cubic.locateCurvePiece> = Cubic.locateCurvePiece(
+    times,
+    second,
+    side,
+    repeats?.count ?? 1,
+  );
+  return outside
+    ? { rate: 0, acceleration: 0, bend: 0 }
+    : {
+        rate: Cubic.cubicRate(coefficients, 4 * piece, seconds),
+        acceleration: Cubic.cubicAcceleration(coefficients, 4 * piece, seconds),
+        bend: coefficients[4 * piece + 3]!,
+      };
 }
 
 /** Share of the rate at the lifted point below which a rate at an outer end is a rest. It covers the rounding of binary64 at every scale. */

@@ -42,7 +42,9 @@ export function readDeclaration(props: {
   const { passes } = props;
   const findings: IPasses.IFinding[] = [];
   const rigs: Record<string, IAutoMovieResolvedRig | null> = {};
-  const named: ReturnType<typeof AutoMovieKinematicsRigAdmission.named> = AutoMovieKinematicsRigAdmission.named(props.staging);
+  const named: ReturnType<typeof AutoMovieKinematicsRigAdmission.named> = AutoMovieKinematicsRigAdmission.named(
+    props.staging,
+  );
   props.staging.bodies.forEach((
     body: IAutoMovieStagingBody,
     index: number,
@@ -81,7 +83,11 @@ export function readDeclaration(props: {
 
   const staging: IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> = passes.readStaging(
     props.staging.id,
-    { staging: props.staging, rigs, ...goingOn(rigs, adoptState(props.continues ?? null, rigs)) },
+    {
+      staging: props.staging,
+      rigs,
+      ...goingOn(rigs, adoptState(props.continues ?? null, rigs)),
+    },
   );
   findings.push(...findingsOf(staging));
   let value: IRead | null = null;

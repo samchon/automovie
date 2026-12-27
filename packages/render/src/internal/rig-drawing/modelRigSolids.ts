@@ -29,7 +29,8 @@ export function modelRigSolids(
     rig.rig.links.map((link) => [link.id, link]),
   );
   const frames: Float64Array = stagedLinkFrames(rig, {
-    position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
   });
   const parts: IAutoMovieModelPart[] = [];
   const joints = rig.links.map(({ id }, link) => ({
@@ -37,7 +38,9 @@ export function modelRigSolids(
     parts: declared.get(id)!.solids.flatMap((solid): readonly string[] => {
       const geometry: IAutoMovieGeometry | null = drawRigSolid(
         solid,
-        (error): void => { errors.push(error); },
+        (error): void => {
+          errors.push(error);
+        },
       );
       if (geometry === null) return [];
       const place: THREE.Vector3 = new THREE.Vector3();
@@ -46,11 +49,20 @@ export function modelRigSolids(
         place.copy(solid.transform.position);
         turn.copy(solid.transform.rotation);
       }
-      const held: THREE.Quaternion = new THREE.Quaternion().fromArray(frames, 7 * link + 3);
-      place.applyQuaternion(held).add(new THREE.Vector3().fromArray(frames, 7 * link));
+      const held: THREE.Quaternion = new THREE.Quaternion().fromArray(
+        frames,
+        7 * link + 3,
+      );
+      place.applyQuaternion(held).add(
+        new THREE.Vector3().fromArray(frames, 7 * link),
+      );
       turn.premultiply(held).normalize();
       parts.push({
-        id: solid.id, name: null, geometry, material: null, attachedBone: null,
+        id: solid.id,
+        name: null,
+        geometry,
+        material: null,
+        attachedBone: null,
         transform: {
           translation: { x: place.x, y: place.y, z: place.z },
           rotation: { x: turn.x, y: turn.y, z: turn.z, w: turn.w },
@@ -62,8 +74,13 @@ export function modelRigSolids(
   }));
   const value: IAutoMovieRenderBody.ISolids = {
     model: {
-      id: rig.rig.id, name: null, origin: "generated", parts,
-      body: null, materials: [], asset: null,
+      id: rig.rig.id,
+      name: null,
+      origin: "generated",
+      parts,
+      body: null,
+      materials: [],
+      asset: null,
     },
     joints,
   };

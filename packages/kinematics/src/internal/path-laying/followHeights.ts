@@ -12,12 +12,6 @@ import { fitSpline } from "./fitSpline";
 import { measureWay } from "./measureWay";
 import { tellWay } from "./tellWay";
 
-/** Heights read over the length on which the body stands, one at each end and one between. */
-const READS = 2;
-
-/** Most parts of one piece, for a body that stands on nearly nothing. */
-const MOST_PARTS = 1024;
-
 /**
  * Lift a way over a ground, and keep the height over it that is there at the begin.
  *
@@ -68,10 +62,7 @@ export function followHeights(
     );
     const under = fields.find(({ rings }): boolean => {
       const [outer, ...inner]: readonly number[] = rings.map((ring) =>
-        AutoMovieGeometryPlanarGeometry.placeInRing(
-          { x: x!, y: z! },
-          ring,
-        ),
+        AutoMovieGeometryPlanarGeometry.placeInRing({ x: x!, y: z! }, ring),
       );
       return outer! >= 0 && !inner.some((one) => one > 0);
     });
@@ -110,7 +101,9 @@ export function followHeights(
   for (let run: number = 1; run < borders.length; ++run)
     heights.push(
       ...fitSpline(
-        spots.slice(borders[run - 1]!, borders[run]! + 1).map(({ at, height }) => ({
+        spots.slice(borders[run - 1]!, borders[run]! + 1).map((
+          { at, height },
+        ) => ({
           at,
           value: [height + above],
           slope: null,
@@ -134,6 +127,12 @@ export function followHeights(
   }
   return { times: spots.map(({ at }) => at), coefficients: [...coefficients] };
 }
+
+/** Heights read over the length on which the body stands, one at each end and one between. */
+const READS = 2;
+
+/** Most parts of one piece, for a body that stands on nearly nothing. */
+const MOST_PARTS = 1024;
 
 /** One place over the ground. */
 interface ISpot {

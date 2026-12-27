@@ -5,8 +5,8 @@ import type {
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";

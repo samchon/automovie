@@ -105,7 +105,9 @@ export function declareShipSails({
   });
   return {
     // Filled cloth, deepest in its middle, between the bolt ropes along both of its sides.
-    drawings: () => (sheet !== undefined ? [] : sails).map(({ id, z, yard, width, drop }) => ({
+    drawings: () => (sheet !== undefined ? [] : sails).map((
+      { id, z, yard, width, drop },
+    ) => ({
       part: `sail-${id}`,
       form: Sketch.loft<Dimension>([...CUTS].reverse().map(([down, filled]) => {
         const face = (side: 1 | -1) => FILL.map(([across, share, thick]) => ({

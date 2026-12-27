@@ -48,7 +48,9 @@ export function runRecord(
   try {
     saved = restoreAnswer(request, record.query, version, place);
     if (saved) {
-      store.observe?.(workOf(record, "reuse", place.forest.revision, place.entry));
+      store.observe?.(
+        workOf(record, "reuse", place.forest.revision, place.entry),
+      );
       const owned = asked?.own();
       return keepAnswer(request, record, place, {
         ...saved,
@@ -71,7 +73,9 @@ export function runRecord(
     );
     if (shared !== undefined) {
       try {
-        store.observe?.(workOf(record, "reuse", place.forest.revision, place.entry));
+        store.observe?.(
+          workOf(record, "reuse", place.forest.revision, place.entry),
+        );
         const owned = asked?.own();
         return keepAnswer(request, record, place, {
           answer: shared,

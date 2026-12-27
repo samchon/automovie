@@ -11,7 +11,8 @@ export function createBundleStore(): IBundleStore {
   let present: { readonly sdk: string; readonly bundles: Map<string, Promise<string>> } | undefined;
   return {
     open(sdk, replace) {
-      if (replace || present?.sdk !== sdk) present = { sdk, bundles: new Map() };
+      if (replace || present?.sdk !== sdk)
+        present = { sdk, bundles: new Map() };
       const { bundles } = present;
       return (key, build) => {
         const hit: Promise<string> | undefined = bundles.get(key);

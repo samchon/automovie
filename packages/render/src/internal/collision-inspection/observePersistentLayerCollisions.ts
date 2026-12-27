@@ -87,7 +87,14 @@ function readPersistentLayerCollisions(
     obligation: boolean = required,
     location?: Pick<IAutoMovieInspectionDiagnostics.ICoverage, "paths" | "basis">,
   ): void {
-    reportCollisionCoverage(coverage, identity, status, reason, obligation, location);
+    reportCollisionCoverage(
+      coverage,
+      identity,
+      status,
+      reason,
+      obligation,
+      location,
+    );
   }
 
   // Snapshot the current frame's immutable parts/surfaces/reasons for downstream

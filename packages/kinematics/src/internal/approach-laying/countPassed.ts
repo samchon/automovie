@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { ITrackLimits } from "./ITrackLimits";
@@ -19,11 +22,15 @@ export function countPassed(
   for (let piece: number = 0; piece + 1 < times.length; ++piece) {
     const seconds: number = times[piece + 1]! - times[piece]!;
     // The acceleration of a cubic is greatest at one of its ends.
-    const hardest: number = Math.max(...[0, seconds].map((at) => Math.abs(cubicAcceleration(coefficients, 4 * piece, at))));
+    const hardest: number = Math.max(
+      ...[0, seconds].map((at) => Math.abs(cubicAcceleration(coefficients, 4 * piece, at))),
+    );
     const rate = cubicRange(coefficients, 4 * piece, 0, seconds, 1);
     const value = cubicRange(coefficients, 4 * piece, 0, seconds);
-    isTooFast ||= hardest > acceleration * WITHIN || Math.max(-rate.least, rate.greatest) > speed * WITHIN;
-    isOutside ||= value.least < least - tolerance || value.greatest > most + tolerance;
+    isTooFast ||=
+      hardest > acceleration * WITHIN || Math.max(-rate.least, rate.greatest) > speed * WITHIN;
+    isOutside ||=
+      value.least < least - tolerance || value.greatest > most + tolerance;
   }
   return Number(isTooFast) + 2 * Number(isOutside);
 }

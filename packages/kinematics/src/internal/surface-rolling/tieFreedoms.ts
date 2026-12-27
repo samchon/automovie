@@ -31,7 +31,9 @@ export function tieFreedoms(
   };
   for (const coupling of rig.couplings)
     if (coupling.type === "sum" && coupling.least === coupling.most)
-      tie(AutoMovieGeometryRigRoomOperations.sumOf(coupling, values).slopes.map(({ leader, growing }) => [leader, growing] as const));
+      tie(AutoMovieGeometryRigRoomOperations.sumOf(coupling, values).slopes.map((
+        { leader, growing },
+      ) => [leader, growing] as const));
   for (const { coupling, follower } of listLedCoordinates(rig)) {
     const { slopes } = AutoMovieGeometryRigRoomOperations.followerOf(
       rig,

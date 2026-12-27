@@ -40,7 +40,8 @@ export function prepareLines(
     drawings.set(line.id, line);
     // Assembly reports duplicate grips and keeps the first line's frame.
     for (const end of [line.from, line.to])
-      if (end.overhang !== undefined && !grips.has(end.affordance)) grips.set(end.affordance, line);
+      if (end.overhang !== undefined && !grips.has(end.affordance))
+        grips.set(end.affordance, line);
   }
   return (movePart, moveSite, workingSite): ILinePose => {
     const resolved: Map<string, IResolvedLine> = new Map();
@@ -82,17 +83,27 @@ export function prepareLines(
       const line: Line | undefined = grips.get(site.id);
       // A line fastened to a joint uses its base. The working frame
       // exposed to the hand also travels relative to that base.
-      const raw: IAutoMovieModelPlace = workingSite && site.parts ? workingSite(site) : contact(i);
-      const value: IAutoMovieModelPlace = line ? { ...raw, frame: read(line).frames.get(site.id)! } : raw;
+      const raw: IAutoMovieModelPlace = workingSite && site.parts
+        ? workingSite(site)
+        : contact(i);
+      const value: IAutoMovieModelPlace = line
+        ? { ...raw, frame: read(line).frames.get(site.id)! }
+        : raw;
       working[i] = value;
       return value;
     }
 
-    function warnings(id?: string, site?: boolean): NonNullable<IResolvedLine["warnings"]> {
+    function warnings(
+      id?: string,
+      site?: boolean,
+    ): NonNullable<IResolvedLine["warnings"]> {
       if (id === undefined)
-        return lines.flatMap((line) => Object.hasOwn(paths!, line.id) ? read(line).warnings ?? [] : []);
+        return lines.flatMap((line) => Object.hasOwn(paths!, line.id) ? (read(line).warnings ?? []) : []);
       const line: Line | undefined = (site ? grips : drawings).get(id);
-      return (line && Object.hasOwn(paths!, line.id) && read(line).warnings) || [];
+      return (line &&
+        Object.hasOwn(paths!, line.id) &&
+        read(line).warnings) ||
+        [];
     }
 
     // A span may be requested before either table. Only its carriers move.

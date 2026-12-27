@@ -18,8 +18,7 @@ export function listLimits(
 ): readonly IAutoMovieStagingOpponentLimit[] {
   const found: Map<string, IAutoMovieStagingOpponentLimit> = new Map();
   const add = (limit: IAutoMovieStagingOpponentLimit | null): void => {
-    if (limit !== null)
-      found.set(limitKey(limit), limit);
+    if (limit !== null) found.set(limitKey(limit), limit);
   };
   pressed.forEach((side: number, unknown: number): void => {
     if (side !== 0)

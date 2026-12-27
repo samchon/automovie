@@ -7,7 +7,15 @@ import { measure } from "./measure.ts";
 import { sessionCounts } from "./sessionCounts.ts";
 
 const SCENES = [
-  "cart1", "cart2", "cart4", "cart8", "shared-hit", "shared-miss", "named-hit", "named-miss", "carry",
+  "cart1",
+  "cart2",
+  "cart4",
+  "cart8",
+  "shared-hit",
+  "shared-miss",
+  "named-hit",
+  "named-miss",
+  "carry",
 ] as const;
 
 interface ISource {
@@ -34,8 +42,15 @@ export const plan: IMotionWorkload<ISource> = {
     const before = keptBytes();
     const { value: { value, timing }, calls } = await sessionCounts(observe !== undefined, () => measure(run));
     report({
-      case: "warm", outcome: "measured", inputHash, outputHash: digest(value.answer),
-      timing, direct: value.calls, calls, openBytes: keptBytes() - before, rss: process.memoryUsage().rss,
+      case: "warm",
+      outcome: "measured",
+      inputHash,
+      outputHash: digest(value.answer),
+      timing,
+      direct: value.calls,
+      calls,
+      openBytes: keptBytes() - before,
+      rss: process.memoryUsage().rss,
     });
   },
 };

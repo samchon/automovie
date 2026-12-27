@@ -32,7 +32,9 @@ export namespace AutoMovieArchetypeWindInstrument {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
     const model = createWindInstrumentArchetype(own, seed);
-    return dressModel(model, detail, WIND_DRESS[own.kind], () => drawWindInstrument(model, own));
+    return dressModel(model, detail, WIND_DRESS[own.kind], () =>
+      drawWindInstrument(model, own),
+    );
   }
 
   /** The kind of instrument. */
@@ -127,7 +129,10 @@ export namespace AutoMovieArchetypeWindInstrument {
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

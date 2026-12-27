@@ -21,7 +21,8 @@ export function followShadowPalette(
   const key: string = projection.customProgramCacheKey();
   let identity: number = 0;
   let last: readonly unknown[] = [];
-  projection.customProgramCacheKey = (): string => `${key}:shadow-palette:${identity}`;
+  projection.customProgramCacheKey =
+    (): string => `${key}:shadow-palette:${identity}`;
   return (paletteMaterial: THREE.Material): void => {
     const state: readonly unknown[] = [
       projection.visible, projection.side,
@@ -29,10 +30,15 @@ export function followShadowPalette(
       projection.clipShadows, projection.clippingPlanes, projection.clipIntersection,
       projection.displacementMap, projection.displacementScale, projection.displacementBias,
       // Three writes these three on a distance material as well, whose type does not name them.
-      ...["wireframe", "wireframeLinewidth", "linewidth"].map((name: string): unknown =>
+      ...["wireframe", "wireframeLinewidth", "linewidth"].map((
+        name: string,
+      ): unknown =>
         Reflect.get(projection, name)),
     ];
-    if (state.length === last.length && state.every((value, at) => Object.is(value, last[at])))
+    if (
+      state.length === last.length &&
+      state.every((value, at) => Object.is(value, last[at]))
+    )
       return;
     last = state;
     identity = identities.get(paletteMaterial)!;

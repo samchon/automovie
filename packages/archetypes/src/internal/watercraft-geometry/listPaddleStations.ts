@@ -14,7 +14,10 @@ export function listPaddleStations<D extends string>({
   shaft,
   ridge,
 }: IPaddleBladeBuild<D>): readonly IStation<D>[] {
-  const at = (along: number): Length<D> => sum(shoulder, scaled(direction * along, length));
+  const at = (along: number): Length<D> => sum(
+    shoulder,
+    scaled(direction * along, length),
+  );
   return [
     { x: at(0), half: scaled(outline.root, shaft), rise: 0 },
     ...[outline.shoulder, outline.round, { along: 1, ...outline.tip }].map(

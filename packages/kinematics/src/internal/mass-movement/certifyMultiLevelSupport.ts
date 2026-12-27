@@ -13,9 +13,6 @@ import { measureRegionReserve } from "./measureRegionReserve";
 /** Rounding of a place that comes from a few products. */
 const ROUNDING: number = 64 * Number.EPSILON;
 
-/** Dimensionless simplex-barycentric rounding floor when locating an interior point in a fan triangle. */
-const BARYCENTRIC_FLOOR: number = -1e-12;
-
 /**
  * Certify feasibility (`reserve >= 0`) of a load over unrestricted plain upward contacts
  * distributed across multiple heights without solving an LP, by explicitly constructing
@@ -82,7 +79,9 @@ export function certifyMultiLevelSupport(
       const ty: number = py - fn * normal.y;
       const tz: number = push.z - fn * normal.z;
       const ft: number = Math.sqrt(tx * tx + ty * ty + tz * tz);
-      const fits = friction === 0 ? ft === 0 : ft <= friction * fn * (1 - ROUNDING);
+      const fits = friction === 0
+        ? ft === 0
+        : ft <= friction * fn * (1 - ROUNDING);
       if (!fits) continue;
       for (let k: number = 0; k < contact.corners.length; ++k) {
         const corner: Vector = contact.corners[k]!;
@@ -90,7 +89,10 @@ export function certifyMultiLevelSupport(
         const qx: number = corner.x + rise * push.x;
         const qz: number = corner.z + rise * push.z;
         // Reconstructing the force or its point of application can overflow.
-        if (AutoMovieGeometryMath.overflowsBinary64(qx) || AutoMovieGeometryMath.overflowsBinary64(qz))
+        if (
+          AutoMovieGeometryMath.overflowsBinary64(qx) ||
+          AutoMovieGeometryMath.overflowsBinary64(qz)
+        )
           return false;
         const cLen: number = V.length(corner);
         const qLen: number = AutoMovieGeometryMath.hypot(qx, qz);
@@ -335,10 +337,14 @@ export function certifyMultiLevelSupport(
   const momentErr: number = V.distance({ x: sumMx, y: sumMy, z: sumMz }, turn);
   const lever: number = Math.max(1, maxArm);
   // Dimensionless binary64 equilibrium verification ceiling (`1e-11`) paired with exact `near` positional bound.
-  const balanced = forceErr <= 1e-11 * pushLen && momentErr <= 1e-11 * pushLen * lever;
+  const balanced = forceErr <= 1e-11 * pushLen &&
+    momentErr <= 1e-11 * pushLen * lever;
   const posErr: number = (momentErr + forceErr * lever) / py;
   return balanced && posErr >= 0 && posErr <= near;
 }
+
+/** Dimensionless simplex-barycentric rounding floor when locating an interior point in a fan triangle. */
+const BARYCENTRIC_FLOOR: number = -1e-12;
 
 function triangleBarycentric(
   ax: number,

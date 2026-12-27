@@ -69,7 +69,9 @@ export function reconstructRecoveryWalls(
       arcs.push([]);
       continue;
     }
-    arcs.push(report.open.map(({ curve }): IAutoMovieCubicBezierCurve64 => curve));
+    arcs.push(
+      report.open.map(({ curve }): IAutoMovieCubicBezierCurve64 => curve),
+    );
     for (const diagnostic of report.diagnostics)
       diagnostics.push(`${section.coordinateMm} mm: ${diagnostic}`);
   }
@@ -125,7 +127,9 @@ export function reconstructRecoveryWalls(
   const lofted: IAutoMovieContourLoft64.IResult | null = contour.value;
   const joins: IAutoMovieRecoveryLevelJoin[] = [];
   const joinedWalls: IAutoMovieMesh[] = [];
-  const open: boolean = levels.some(({ pieces }: IAutoMovieRecoveryLevel): boolean => pieces !== undefined);
+  const open: boolean = levels.some(
+    ({ pieces }: IAutoMovieRecoveryLevel): boolean => pieces !== undefined,
+  );
   // An open mesh can have joints without a single closed curve.
   const generated: IAutoMovieContourLoft64.IResult | null =
     levels.length === 0 || (lofted === null && !open)
@@ -147,9 +151,14 @@ export function reconstructRecoveryWalls(
         (message: string): string => `${report.id}: ${message}`,
       ),
     );
-  function joinLevels(source: IAutoMovieContourLoft64.IResult): IAutoMovieContourLoft64.IResult {
+  function joinLevels(
+    source: IAutoMovieContourLoft64.IResult,
+  ): IAutoMovieContourLoft64.IResult {
     const frame: ReturnType<typeof createRecoveryPlaneFrame> = createRecoveryPlaneFrame(
-      [0, 0, 0], bundle.policy.axis, bundle.policy.reference, "$input.policy.axis",
+      [0, 0, 0],
+      bundle.policy.axis,
+      bundle.policy.reference,
+      "$input.policy.axis",
     );
     if (!frame.success) throw new Error(frame.errors[0]!.reason);
     const result: IRecoveryLevelJoin = joinRecoveryLevels({
@@ -158,7 +167,9 @@ export function reconstructRecoveryWalls(
       positions: source.mesh.positions,
       indices: source.mesh.indices!,
       ranges: source.primitiveRanges ?? [],
-      borders: source.construction.map(({ points }): AutoMovieVector3Tuple[] => points),
+      borders: source.construction.map(
+        ({ points }): AutoMovieVector3Tuple[] => points,
+      ),
       walls,
       open: arcs,
       frame: frame.value,
@@ -167,9 +178,17 @@ export function reconstructRecoveryWalls(
     });
     joins.push(...result.joins);
     const triangle = (_: unknown, i: number): [number, number, number] =>
-      [result.indices[3 * i]!, result.indices[3 * i + 1]!, result.indices[3 * i + 2]!];
+      [
+        result.indices[3 * i]!,
+        result.indices[3 * i + 1]!,
+        result.indices[3 * i + 2]!,
+      ];
     const point = (_: unknown, i: number): AutoMovieVector3Tuple =>
-      [result.positions[3 * i]!, result.positions[3 * i + 1]!, result.positions[3 * i + 2]!];
+      [
+        result.positions[3 * i]!,
+        result.positions[3 * i + 1]!,
+        result.positions[3 * i + 2]!,
+      ];
     // The normals see both sides of every joint, also where parts are kept apart.
     const whole: { positions: number[]; indices: number[]; normals: number[] } = {
       positions: result.positions,
@@ -190,7 +209,9 @@ export function reconstructRecoveryWalls(
       primitiveRanges: (source.primitiveRanges ?? []).map((range, i: number) => ({ ...range, ...result.ranges[i]! })),
       unresolved: [
         ...source.unresolved,
-        ...result.joins.flatMap(({ interval, group, reason }: IAutoMovieRecoveryLevelJoin): IAutoMovieContourLoft64.IUnresolvedRelationship[] =>
+        ...result.joins.flatMap((
+          { interval, group, reason }: IAutoMovieRecoveryLevelJoin,
+        ): IAutoMovieContourLoft64.IUnresolvedRelationship[] =>
           reason === null
             ? []
             : [{

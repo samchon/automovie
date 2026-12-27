@@ -31,16 +31,31 @@ export function prepareWriting(
   const shares: readonly (readonly IRelationShareRow[])[] = schedule.phases.map(
     (_, phase) => relationShares(staging, schedule, phase),
   );
-  const held: readonly AutoMovieKinematicsHolderReading.IHeld[] = readHolders(staging, schedule, shares);
+  const held: readonly AutoMovieKinematicsHolderReading.IHeld[] = readHolders(
+    staging,
+    schedule,
+    shares,
+  );
   const spans: readonly (readonly IAutoMovieMotionInterval[])[] = staging.bodies.map(
     ({ from, to }) => {
-      const span: IAutoMovieMotionInterval | null = spanOf(schedule, from, to, [], end);
+      const span: IAutoMovieMotionInterval | null = spanOf(
+        schedule,
+        from,
+        to,
+        [],
+        end,
+      );
       return span ? [span] : [];
     },
   );
   return {
     spans,
-    relations: prepareRelations(staging, schedule, { start: schedule.seconds[0]!, end }, shares),
+    relations: prepareRelations(
+      staging,
+      schedule,
+      { start: schedule.seconds[0]!, end },
+      shares,
+    ),
     cover: (body, entries, report) =>
       partLinks(
         staging.bodies[body]!.id,
@@ -56,6 +71,7 @@ export function prepareWriting(
         ),
         report,
       ),
-    join: (body, entries, report) => joinCoordinates(staging.bodies[body]!, entries, report),
+    join: (body, entries, report) =>
+      joinCoordinates(staging.bodies[body]!, entries, report),
   };
 }

@@ -17,14 +17,23 @@ export function underMoved(
   bodies: ReadonlySet<number>,
 ): readonly IAutoMovieResolvedPieces[] {
   if (bodies.size === 0) return pieces;
-  const out: IAutoMovieResolvedPieces[] = pieces.filter(({ body }) => !bodies.has(body));
+  const out: IAutoMovieResolvedPieces[] = pieces.filter(
+    ({ body }) => !bodies.has(body),
+  );
   for (const body of bodies) {
-    const earlier = (a: IAutoMovieResolvedPieces, b: IAutoMovieResolvedPieces) => a.interval.start - b.interval.start;
+    const earlier = (
+      a: IAutoMovieResolvedPieces,
+      b: IAutoMovieResolvedPieces,
+    ) => a.interval.start -
+      b.interval.start;
     const joints = pieces.filter((one) => one.body === body).sort(earlier);
     let first = 0;
-    for (const piece of moved.filter((one) => one.body === body).sort(earlier)) {
+    for (const piece of moved.filter((one) => one.body === body).sort(
+      earlier,
+    )) {
       const { start, end } = piece.interval;
-      while (first < joints.length && joints[first]!.interval.end <= start) ++first;
+      while (first < joints.length && joints[first]!.interval.end <= start)
+        ++first;
       let at = start;
       // Adjoining targets read opposite sides of the same cut. Keep both
       // sets of joints even when the mass has a single uninterrupted path.
@@ -32,10 +41,16 @@ export function underMoved(
         const { interval, coordinates, still } = joints[i]!;
         if (interval.start >= end) break;
         if (interval.end <= at) continue;
-        if (interval.start > at) out.push({ ...piece, interval: { start: at, end: interval.start } });
+        if (interval.start > at)
+          out.push({ ...piece, interval: { start: at, end: interval.start } });
         const left = Math.max(at, interval.start);
         at = Math.min(end, interval.end);
-        out.push({ ...piece, interval: { start: left, end: at }, coordinates, still });
+        out.push({
+          ...piece,
+          interval: { start: left, end: at },
+          coordinates,
+          still,
+        });
       }
       if (at === start) out.push(piece);
       else if (at < end) out.push({ ...piece, interval: { start: at, end } });

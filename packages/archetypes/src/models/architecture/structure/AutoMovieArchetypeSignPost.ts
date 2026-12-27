@@ -7,14 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
 import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createSignPostArchetype } from "../../../internal/street-fixtures/createSignPostArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an upright post with a sign on it. */
 export namespace AutoMovieArchetypeSignPost {
@@ -44,7 +44,11 @@ export namespace AutoMovieArchetypeSignPost {
     StreetFixtureDimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createSignPostArchetype(own, seed), detail, FIXTURE_DETAILS.signPost);
+    return dressModel(
+      createSignPostArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.signPost,
+    );
   }
 
   /**
@@ -110,7 +114,8 @@ export namespace AutoMovieArchetypeSignPost {
    * The numeric overrides and optional scene identifier. The model fixes the
    * size of the sign blank.
    */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Fixed, number>> {
+  export interface IParams
+    extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Fixed, number>> {
     location?: IAutoMovieCompilerLocation;
     mass: number;
     /** The sign blank's thickness, in metres. */

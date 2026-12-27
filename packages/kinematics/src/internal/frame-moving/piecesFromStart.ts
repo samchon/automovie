@@ -26,19 +26,29 @@ export function piecesFromStart(
   second: number,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const starts: IAutoMovieStagingResult<readonly IAutoMovieResolvedPose.IBody[]> = startsAt(
-    { passes: { sweepTree: AutoMovieKinematicsTreeSweep.sweep, placeFrames: AutoMovieKinematicsFrameReading.place }, staging },
+    {
+      passes: {
+        sweepTree: AutoMovieKinematicsTreeSweep.sweep,
+        placeFrames: AutoMovieKinematicsFrameReading.place,
+      },
+      staging,
+    },
     seconds,
     second,
   );
   if (!starts.success) return starts;
   if (starts.value.length === 0) return { success: true, value: pieces };
-  const stands: ReadonlySet<number> = new Set(starts.value.map(({ body }) => body));
+  const stands: ReadonlySet<number> = new Set(
+    starts.value.map(({ body }) => body),
+  );
   const interval: IAutoMovieMotionInterval = { start: second, end: second };
   return {
     success: true,
     value: [
       ...pieces.filter(({ body }) => !stands.has(body)),
-      ...starts.value.map(({ body, root: { position, rotation }, values }): IAutoMovieResolvedPieces => ({
+      ...starts.value.map((
+        { body, root: { position, rotation }, values },
+      ): IAutoMovieResolvedPieces => ({
         ...findPieces(pieces, body, second, "right"),
         body,
         interval,

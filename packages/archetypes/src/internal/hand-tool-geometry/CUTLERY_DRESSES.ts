@@ -1,11 +1,18 @@
-import { carvedForm } from "../detail-forms/carvedForm";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { carvedForm } from "../detail-forms/carvedForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
 /** A flat broad end, full where the fingers hold it, and a waist before the working end. */
 const STEEL: IDetailForm.Dress = carvedForm("y", [
-  [0, 0.28, 0.6], [0.015, 0.4, 0.84], [0.05, 0.46, 1], [0.2, 0.6, 0.98], [0.45, 0.95, 0.86],
-  [0.62, 1, 0.8], [0.8, 0.96, 0.7], [0.93, 0.8, 0.56], [1, 0.72, 0.6],
+  [0, 0.28, 0.6],
+  [0.015, 0.4, 0.84],
+  [0.05, 0.46, 1],
+  [0.2, 0.6, 0.98],
+  [0.45, 0.95, 0.86],
+  [0.62, 1, 0.8],
+  [0.8, 0.96, 0.7],
+  [0.93, 0.8, 0.56],
+  [1, 0.72, 0.6],
 ]);
 
 /** The visible forms of cutlery and small tools with a straight handle. */

@@ -33,10 +33,20 @@ export function suppliedJoint(
     const slides: boolean = first.motion === "slide";
     return {
       kind: slides ? "slider" : "hinge",
-      axes: [{ ...turn("travel", first.direction, first), unit: slides ? "m" : "deg" }],
+      axes: [
+        {
+          ...turn("travel", first.direction, first),
+          unit: slides ? "m" : "deg",
+        },
+      ],
     };
   }
-  if (first && second && more.length === 0 && motion.axes.every((axis) => axis.motion === "turn")) {
+  if (
+    first &&
+    second &&
+    more.length === 0 &&
+    motion.axes.every((axis) => axis.motion === "turn")
+  ) {
     if (third)
       return {
         kind: "ball",
@@ -57,7 +67,9 @@ export function suppliedJoint(
         ],
       };
   }
-  tell("A model poses a slide, a turn or up to three turns about different axes. The rig keeps this joint as it is stated.");
+  tell(
+    "A model poses a slide, a turn or up to three turns about different axes. The rig keeps this joint as it is stated.",
+  );
   return { kind: "ball", axes: [] };
 }
 

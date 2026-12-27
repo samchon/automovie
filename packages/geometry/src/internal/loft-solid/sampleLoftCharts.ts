@@ -2,12 +2,18 @@ import type { ILoftSolidSketch } from "./ILoftSolidSketch";
 import { prepareLoftCurves } from "./prepareLoftCurves";
 
 /** Evaluate only the requested pairs. A row of weights or a column of outline points serves every occurrence. */
-export function sampleLoftCharts(sketch: ILoftSolidSketch, charts: Float64Array): Float64Array {
-  if (charts.length % 2 !== 0) throw new RangeError("A loft chart needs a station and a turn.");
+export function sampleLoftCharts(
+  sketch: ILoftSolidSketch,
+  charts: Float64Array,
+): Float64Array {
+  if (charts.length % 2 !== 0)
+    throw new RangeError("A loft chart needs a station and a turn.");
   const positions = new Float64Array(3 * (charts.length / 2));
   if (!charts.length) return positions;
   const n: number = sketch.rows.length;
-  const { tips, spill, lines, phases, sequence, owned, outline } = prepareLoftCurves(sketch);
+  const { tips, spill, lines, phases, sequence, owned, outline } = prepareLoftCurves(
+    sketch,
+  );
   const m: number = phases.length - 1;
   const stations: Map<number, number> = new Map();
   const turns: Map<number, number> = new Map();
@@ -42,7 +48,9 @@ export function sampleLoftCharts(sketch: ILoftSolidSketch, charts: Float64Array)
   }
   if (!us.length) return positions;
   const along = lines.map(({ cubic }) => cubic.weigh(us, false).value);
-  const outlines: Float64Array[] = sequence.map((_, e) => outline(e, vs, false).places);
+  const outlines: Float64Array[] = sequence.map(
+    (_, e) => outline(e, vs, false).places,
+  );
   for (let k = 0; k < charts.length; k += 2) {
     const row: number | undefined = stations.get(charts[k]!);
     if (row === undefined) continue;
@@ -59,7 +67,10 @@ export function sampleLoftCharts(sketch: ILoftSolidSketch, charts: Float64Array)
         one += left[e]! * p;
         if (right !== left) other += right[e]! * p;
       }
-      positions[3 * (k / 2) + a] = right === left ? one : one + passed * (other - one);
+      positions[3 * (k /
+        2) +
+        a] =
+        right === left ? one : one + passed * (other - one);
     }
   }
   return positions;

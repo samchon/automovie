@@ -187,7 +187,10 @@ export function choosePlace(
     (most, { x, z, height }) => Math.max(most, AutoMovieGeometryMath.hypot(near.x - x, near.z - z, height)), 0,
   ) - reach.most;
   const missing: number = leastMissing({
-    spots, most: reach.most, told: TOLD * longest, by,
+    spots,
+    most: reach.most,
+    told: TOLD * longest,
+    by,
     nearest: (to, on) => find("origin", [...allowed, ...on], [], to),
     serves: (grown) => find("origin", reached(grown)) !== null,
   });

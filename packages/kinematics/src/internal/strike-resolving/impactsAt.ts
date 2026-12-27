@@ -57,11 +57,22 @@ export function impactsAt(
   ): ReturnType<ReturnType<typeof prepareGapReader>> =>
     (reader ??= prepareGapReader(timed, pieces))(...args);
   for (const strike of strikes) {
-    const arrival: ReturnType<typeof arrivesAt> = arrivesAt(timed, pieces, strike, gap);
+    const arrival: ReturnType<typeof arrivesAt> = arrivesAt(
+      timed,
+      pieces,
+      strike,
+      gap,
+    );
     if (arrival !== null) near.push(arrival.strike);
   }
   for (const strike of near) {
-    if (strike.kind === "end" || strike.kind === "touch" || !strike.answers[1] || wanted.has(strike.b.body)) continue;
+    if (
+      strike.kind === "end" ||
+      strike.kind === "touch" ||
+      !strike.answers[1] ||
+      wanted.has(strike.b.body)
+    )
+      continue;
     const pushed: ReturnType<typeof pushOfStrike> = pushOfStrike(
       timed,
       { pieces },
@@ -80,22 +91,27 @@ export function impactsAt(
   const [first] = near;
   if (first !== undefined) {
     const group = impactGroup(timed, near);
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readBefore(group.reached);
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readBefore(
+      group.reached,
+    );
     if (!pose.success) return { ...pose, value: result };
     const written: ReturnType<typeof writeImpact> = writeImpact(
       timed,
       pieces,
       pose.value,
       near,
-      near.map((strike) => strike.kind !== "touch" && strike.answers[1]
-        ? wanted.get(strike.b.body)?.normal ?? null
-        : null),
+      near.map((strike) =>
+        strike.kind !== "touch" && strike.answers[1]
+          ? (wanted.get(strike.b.body)?.normal ?? null)
+          : null,
+      ),
       group,
     );
-    if (!written.success)
-      return { ...written, value: result };
+    if (!written.success) return { ...written, value: result };
     const { request, bodies, touches, parts } = written.value;
-    const impact: ReturnType<typeof AutoMoviePhysicsImpact.resolve> = AutoMoviePhysicsImpact.resolve(request);
+    const impact: ReturnType<typeof AutoMoviePhysicsImpact.resolve> = AutoMoviePhysicsImpact.resolve(
+      request,
+    );
     const { statement } = first;
     findings.push(
       ...near.flatMap((strike) => strike.findings.map((finding) => placeFinding(staging, strike.statement, finding))),
@@ -133,14 +149,19 @@ export function impactsAt(
       }
       // A held joint may receive a reaction without being named by a
       // strike. Do not reconstruct rates on an unrelated, unpushed rig.
-      const remember = ({ a, b }: Pick<AutoMoviePhysicsImpact.ITouch, "a" | "b">): void => {
+      const remember = (
+        { a, b }: Pick<AutoMoviePhysicsImpact.ITouch, "a" | "b">,
+      ): void => {
         for (const side of [a, b])
-          if (side.answers && side.body >= 0) pushedBodies.add(bodies[side.body]!.pose.body);
+          if (side.answers && side.body >= 0)
+            pushedBodies.add(bodies[side.body]!.pose.body);
       };
       for (const [index, { impulse }] of impact.value.touches.entries())
-        if (impulse.x !== 0 || impulse.y !== 0 || impulse.z !== 0) remember(request.touches[index]!);
+        if (impulse.x !== 0 || impulse.y !== 0 || impulse.z !== 0)
+          remember(request.touches[index]!);
       for (const [index, amounts] of impact.value.joins.entries())
-        if (amounts.some((amount) => amount !== 0)) remember(request.joins[index]!);
+        if (amounts.some((amount) => amount !== 0))
+          remember(request.joins[index]!);
       for (const [index, one] of bodies.entries()) {
         const gain: IAutoMovieStagingResult<IStop | null> = gainOf(
           one,
@@ -158,7 +179,9 @@ export function impactsAt(
   return answerWith(result, findings);
 
   /** The state just before. A body that begins there has only that behind it. */
-  function readBefore(reached: ReadonlySet<number>): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
+  function readBefore(
+    reached: ReadonlySet<number>,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
     const asked = [...reached].sort((a, b) => a - b);
     const left: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
@@ -242,7 +265,9 @@ export function impactsAt(
     const named = (goal: number | undefined): string => goal === undefined
       ? ""
       : ` for ${staging.statements[goal]!.address.path.join("/")}`;
-    const turns: number = angular === null || turning === null ? 0 : AutoMovieGeometryVector3.distance(angular, turning);
+    const turns: number = angular === null || turning === null
+      ? 0
+      : AutoMovieGeometryVector3.distance(angular, turning);
     if (turns > turnTolerance)
       findings.push(placeFinding(staging, turnGoal ?? statement, stagingFinding({
         kind: "missed",
@@ -293,7 +318,9 @@ export function impactsAt(
       changed.set(body, outgoing);
     }
     // The impact leaves the pose as it is, so one sweep serves the speeds on both of its sides.
-    const swept: ReturnType<typeof sweepMasses> = sweepMasses(passes, staging, [pose]);
+    const swept: ReturnType<typeof sweepMasses> = sweepMasses(passes, staging, [
+      pose,
+    ]);
     if (!swept.success) return swept;
     const before: IMassState = joinMasses(swept.value, [pose]);
     const behind: IMassState = joinMasses(swept.value, [

@@ -1,16 +1,16 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import { CYCLING_HELMET_COLORS } from "../../../internal/wearable-geometry/CYCLING_HELMET_COLORS";
 import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
-import { CYCLING_HELMET_COLORS } from "../../../internal/wearable-geometry/CYCLING_HELMET_COLORS";
 import { createCyclingHelmetArchetype } from "../../../internal/wearable-geometry/createCyclingHelmetArchetype";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a cycling helmet with side grips and a crown seat. */
 export namespace AutoMovieArchetypeCyclingHelmet {
@@ -34,7 +34,11 @@ export namespace AutoMovieArchetypeCyclingHelmet {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...physical } = params;
-    return dressModel(createCyclingHelmetArchetype(physical, seed), detail, FITTING_DETAILS.cyclingHelmet);
+    return dressModel(
+      createCyclingHelmetArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.cyclingHelmet,
+    );
   }
 
   /** Side `grip` and `supportGrip`, and the downward crown `wear` socket. */

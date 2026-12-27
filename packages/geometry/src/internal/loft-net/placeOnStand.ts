@@ -6,8 +6,21 @@ import { placeOnLoft } from "./placeOnLoft";
 import { rescaleLoftStation } from "./rescaleLoftStation";
 
 /** The place of a part at a place along it and a share around it, where the part stands. The place counts on the scale of its sketches' places. */
-export function placeOnStand({ part: { frame, solid }, chart }: ILoftStand, along: number, turn: number): ILoftPlace {
-  const place: ILoftPlace = placeOnLoft(chart, rescaleLoftStation(solid, along, true), turn);
-  return frame === null ? place
-    : { ...place, at: leaveLoftFrame(frame, ...place.at), normal: turnLoftFrame(frame, ...place.normal) };
+export function placeOnStand(
+  { part: { frame, solid }, chart }: ILoftStand,
+  along: number,
+  turn: number,
+): ILoftPlace {
+  const place: ILoftPlace = placeOnLoft(
+    chart,
+    rescaleLoftStation(solid, along, true),
+    turn,
+  );
+  return frame === null
+    ? place
+    : {
+        ...place,
+        at: leaveLoftFrame(frame, ...place.at),
+        normal: turnLoftFrame(frame, ...place.normal),
+      };
 }

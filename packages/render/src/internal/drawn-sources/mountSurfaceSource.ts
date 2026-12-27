@@ -22,12 +22,15 @@ export function mountSurfaceSource(
     });
     return { update: (): void => {}, dispose: (): void => {} };
   }
-  const read: ReturnType<typeof prepareFilmSurfaces> = prepareFilmSurfaces({
-    production,
-    surfaces,
-    crop: readSceneDeliveryCrop(camera),
-    height,
-  }, playAt);
+  const read: ReturnType<typeof prepareFilmSurfaces> = prepareFilmSurfaces(
+    {
+      production,
+      surfaces,
+      crop: readSceneDeliveryCrop(camera),
+      height,
+    },
+    playAt,
+  );
   let told: readonly IDrawFault[] = [];
   return mountSoftPropSource({ scene }, ({ seconds, shot }) => {
     const { frames, faults }: ISurfaceFrames = read(seconds, shot);

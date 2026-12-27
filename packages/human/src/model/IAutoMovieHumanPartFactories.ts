@@ -93,9 +93,6 @@ export namespace IAutoMovieHumanPartFactories {
     readonly accuracyMm: number;
   }
 
-  type Frames = Record<"jaw" | "teeth" | "globe", undefined> &
-    Record<Exclude<IAutoMovieHumanParts.Feature, "jaw" | "teeth" | "globe">, IFeatureFrame>;
-
   /**
    * Draw a paired profile in the left frame. Skin coordinates are millimetres
    * left, up and forward. Inside the mouth they are forward, up and right.
@@ -120,7 +117,7 @@ export namespace IAutoMovieHumanPartFactories {
   }
 
   export type IFeature = {
-    [K in IAutoMovieHumanParts.Feature]: IFeatureBuilder<K>
+    [K in IAutoMovieHumanParts.Feature]: IFeatureBuilder<K>;
   }[IAutoMovieHumanParts.Feature];
 
   /** Geometry prepared for the present skin, before joint and lid binding. */
@@ -144,7 +141,9 @@ export namespace IAutoMovieHumanPartFactories {
     readonly seed?: number;
     readonly source: IAttachmentSources[K];
     /** Prepare this attachment alone with the built-in construction. */
-    readonly anatomical: (source?: IAttachmentSources[K]) => IAttachmentParts[K];
+    readonly anatomical: (
+      source?: IAttachmentSources[K]
+    ) => IAttachmentParts[K];
   }
 
   /** Draw one independent attachment. Name any missed controls in the result. */
@@ -223,4 +222,7 @@ export namespace IAutoMovieHumanPartFactories {
     readonly outline: boolean;
     readonly prepare: (input: IEarInput) => IEarProfile;
   }
+
+  type Frames = Record<"jaw" | "teeth" | "globe", undefined> &
+    Record<Exclude<IAutoMovieHumanParts.Feature, "jaw" | "teeth" | "globe">, IFeatureFrame>;
 }

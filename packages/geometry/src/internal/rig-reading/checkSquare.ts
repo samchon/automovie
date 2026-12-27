@@ -8,9 +8,6 @@ import { addFinding } from "./addFinding";
 import { checkDirection } from "./checkDirection";
 import { squareTo } from "./squareTo";
 
-/** A direction with the name of its field. */
-type INamedDirection = readonly [field: string, direction: IAutoMovieVector3];
-
 /**
  * Test whether two fields state unit directions that are square to each other.
  *
@@ -42,3 +39,6 @@ export function checkSquare(
     ...(square === null ? {} : { remedy: { at, to: square } }),
   });
 }
+
+/** A direction with the name of its field. */
+type INamedDirection = readonly [field: string, direction: IAutoMovieVector3];

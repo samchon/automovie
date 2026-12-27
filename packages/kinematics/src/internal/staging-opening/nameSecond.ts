@@ -15,7 +15,11 @@ export function nameSecond(
 ): string {
   const { moments, durations } = staging;
   const clock = replay?.clock;
-  if (clock?.moments === moments && clock.durations === durations && clock.seconds === seconds)
+  if (
+    clock?.moments === moments &&
+    clock.durations === durations &&
+    clock.seconds === seconds
+  )
     return clock.name(second);
   const keyOf = prepareMomentKey(staging);
   if (!replay) {
@@ -25,14 +29,18 @@ export function nameSecond(
       const at = seconds[index]!;
       if (at === second) return keyOf(index);
       if (at < second && (before < 0 || at > seconds[before]!)) before = index;
-      if (at > second && at < Infinity && (after < 0 || at < seconds[after]!)) after = index;
+      if (at > second && at < Infinity && (after < 0 ||
+        at < seconds[after]!))
+        after = index;
     }
     return between(second, before, after);
   }
   const first = new Map<number, number>();
   for (let i: number = 0; i < moments.length; ++i)
     if (!first.has(seconds[i]!)) first.set(seconds[i]!, i);
-  const ordered = [...first.keys()].filter((at) => at < Infinity).sort((a, b) => a - b);
+  const ordered = [...first.keys()].filter((at) => at < Infinity).sort(
+    (a, b) => a - b,
+  );
   if (replay) replay.clock = { moments, durations, seconds, name };
   return name(second);
 

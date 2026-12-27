@@ -59,13 +59,19 @@ export function followFrames(
     paths: readonly (readonly (string | number)[])[],
     stated: boolean,
   ): FramePlacer {
-    if (frames.every((frame) => frame === null)) return () => frames.map(() => null);
-    const wants = markChains(motion, frames.filter((frame) => frame !== null));
+    if (frames.every((frame) => frame === null))
+      return () => frames.map(() => null);
+    const wants = markChains(
+      motion,
+      frames.filter((frame) => frame !== null),
+    );
     let playback: IPlayback | undefined;
     if (wants.size) {
       // Frames at different moments can read exactly the same links. Numbered
       // dependencies here are local to this one motion, including all holders.
-      const key = JSON.stringify([...wants].map(([body, want]) => [body, want.mass, want.links]));
+      const key = JSON.stringify(
+        [...wants].map(([body, want]) => [body, want.mass, want.links]),
+      );
       playback = plans.get(key);
       if (!playback) {
         playback = prepareStagedMotion(
@@ -111,34 +117,37 @@ export function followFrames(
         true,
       );
       const answers = place(second, "left");
-      for (const [i, { frame }] of group.entries()) places.set(frame, answers[i]!);
+      for (const [i, { frame }] of group.entries())
+        places.set(frame, answers[i]!);
     }
     for (const { frame, index } of held.values()) {
-        const statedTime = seconds[frame.moment] ?? Infinity;
-        const second = statedTime === Infinity ? null : statedTime;
-        const placed = places.get(frame);
-        if (placed) {
-          kept.set(frame, { frame, at: placed.at });
-          continue;
-        }
-        const reason: string = second === null
-          ? "A frame stays where it is at a moment that never comes."
-          : `A frame stays where it is at ${second} s, and it has no place there.`;
-        told.push(
-          stagedFinding(producer, {
-            kind: "reference",
-            segments: [...paths[index]!],
-            value: second,
-            expected: "A moment at which the frame has a place",
-            reason,
-            fix: "Name a moment at which its bodies exist and the frame has one answer.",
-          }),
-        );
-        lost.add(index);
+      const statedTime = seconds[frame.moment] ?? Infinity;
+      const second = statedTime === Infinity ? null : statedTime;
+      const placed = places.get(frame);
+      if (placed) {
+        kept.set(frame, { frame, at: placed.at });
+        continue;
+      }
+      const reason: string = second === null
+        ? "A frame stays where it is at a moment that never comes."
+        : `A frame stays where it is at ${second} s, and it has no place there.`;
+      told.push(
+        stagedFinding(producer, {
+          kind: "reference",
+          segments: [...paths[index]!],
+          value: second,
+          expected: "A moment at which the frame has a place",
+          reason,
+          fix: "Name a moment at which its bodies exist and the frame has one answer.",
+        }),
+      );
+      lost.add(index);
     }
     if (held.size !== kept.size)
       for (const [index, own] of parts.entries())
-        if (own.some((part) => part.type === "derived" && held.has(part) && !kept.has(part)))
+        if (
+          own.some((part) => part.type === "derived" && held.has(part) && !kept.has(part))
+        )
           lost.add(index);
 
     const placeable: readonly number[] = [...frames.keys()].filter(
@@ -150,32 +159,59 @@ export function followFrames(
     const every: readonly IAutoMovieResolvedFrame[] = placeable.flatMap(
       (index) => parts[index]!,
     );
-    const tracks: readonly ILooseTrack[] = playback ? trackLoose(playback, every) : [];
+    const tracks: readonly ILooseTrack[] = playback
+      ? trackLoose(playback, every)
+      : [];
     const weighs: boolean = every.some(
       (one) => one.type === "derived" && one.rule.type === "mass",
     );
-    const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(motion.bodies, every);
+    const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(
+      motion.bodies,
+      every,
+    );
     const open = (second: number, side: AutoMovieCompilerSide) => {
       const played = playback
-        ? playMoment(playback, second, side, true, undefined, stated ? firstOf : undefined)
+        ? playMoment(
+            playback,
+            second,
+            side,
+            true,
+            undefined,
+            stated ? firstOf : undefined,
+          )
         : null;
       const at = played ?? momentWithin(motion.interval, second, side);
       const before = [...late].flatMap(
         ([frame, place]): readonly AutoMovieKinematicsFrameReading.IKept[] => {
-          const then = delayedSecond(frame, at.second, at.side, motion.interval.start, firstOf, clock);
+          const then = delayedSecond(
+            frame,
+            at.second,
+            at.side,
+            motion.interval.start,
+            firstOf,
+            clock,
+          );
           const there = place(then.second, then.side)[0]!;
           return there === null
             ? []
-            : [{ frame, at: there.at, ...(then.stands ? {} : { velocity: there.velocity }) }];
+            : [
+                {
+                  frame,
+                  at: there.at,
+                  ...(then.stands ? {} : { velocity: there.velocity }),
+                },
+              ];
         },
       );
       const scene: Omit<AutoMovieKinematicsFrameReading.IProps, "frames"> = {
         bodies,
         relations: weighs ? relationsAt(motion, at.second, at.side) : [],
         loose: played ? placeTracks(tracks, played) : [],
-        links: played ? motion.bodies.map(
-          (_, number) => played.bodies.get(number)?.links ?? null,
-        ) : [],
+        links: played
+          ? motion.bodies.map(
+              (_, number) => played.bodies.get(number)?.links ?? null,
+            )
+          : [],
         bases: null,
         kept: [...kept.values(), ...before],
         tolerance,
@@ -204,7 +240,9 @@ export function followFrames(
       // Split only a failing range. A missing body need not make every other
       // frame in the scene pay for a separate placing.
       const put = (from: number, end: number): void => {
-        const whole = place(from === 0 && end === asked.length ? asked : asked.slice(from, end));
+        const whole = place(
+          from === 0 && end === asked.length ? asked : asked.slice(from, end),
+        );
         if (whole.success) {
           for (const [i, { at, velocity }] of whole.value.entries())
             read[placeable[from + i]!] = { at, velocity: velocity! };

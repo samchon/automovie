@@ -5,15 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { JAVELIN_BANDS } from "../../../internal/sport-implements/JAVELIN_BANDS";
 import { JAVELIN_REFERENCE } from "../../../internal/sport-implements/JAVELIN_REFERENCE";
 import { JAVELIN_UNITS } from "../../../internal/sport-implements/JAVELIN_UNITS";
-import { createJavelinArchetype } from "../../../internal/sport-implements/createJavelinArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createJavelinArchetype } from "../../../internal/sport-implements/createJavelinArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a javelin for competition. */
 export namespace AutoMovieArchetypeJavelin {
@@ -89,7 +89,9 @@ export namespace AutoMovieArchetypeJavelin {
    * the rule's range or not.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -135,7 +137,11 @@ export namespace AutoMovieArchetypeJavelin {
     AutoMovieArchetypeJavelin.Dimension
   > {
     const { detail, ...javelin } = params;
-    return dressModel(createJavelinArchetype(javelin, seed), detail, SPORT_DRESSES.javelin);
+    return dressModel(
+      createJavelinArchetype(javelin, seed),
+      detail,
+      SPORT_DRESSES.javelin,
+    );
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */

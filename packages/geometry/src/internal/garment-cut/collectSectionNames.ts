@@ -12,7 +12,8 @@ export function collectSectionNames(
   function visit(term: IAutoMovieGarmentDeclaration.Formula): void {
     if (typeof term !== "object" || seen.has(term)) return;
     seen.add(term);
-    if (term.type === "section" || term.type === "section-height") names.add(term.section);
+    if (term.type === "section" || term.type === "section-height")
+      names.add(term.section);
     else if (term.type === "tan") visit(term.degrees);
     else if (term.type === "leastBy") {
       for (const { by, value } of term.values) {

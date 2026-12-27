@@ -1,14 +1,14 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { ROUNDABOUT_UNITS } from "../../../internal/mounted-fixtures/ROUNDABOUT_UNITS";
 import { declareRoundabout } from "../../../internal/mounted-fixtures/declareRoundabout";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a playground roundabout that its riders push round. */
 export namespace AutoMovieArchetypeRoundabout {
@@ -29,7 +29,11 @@ export namespace AutoMovieArchetypeRoundabout {
     AutoMovieArchetypeRoundabout.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(declareRoundabout(physical), detail, FITTING_DETAILS.roundabout);
+    return dressModel(
+      declareRoundabout(physical),
+      detail,
+      FITTING_DETAILS.roundabout,
+    );
   }
 
   /**
@@ -70,7 +74,9 @@ export namespace AutoMovieArchetypeRoundabout {
 
   /** Every size of the roundabout, metres, and its masses, kilograms. */
   export interface IParams
-    extends Readonly<Record<Exclude<Dimension, "barReach">, number>>, Detail.IOptions {
+    extends
+      Readonly<Record<Exclude<Dimension, "barReach">, number>>,
+      Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /**

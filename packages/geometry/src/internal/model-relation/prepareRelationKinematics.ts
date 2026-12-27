@@ -34,51 +34,6 @@ const DEG_TO_RAD: number = Math.PI / 180;
 /** Full circle in radians. */
 const TWO_PI: number = 2 * Math.PI;
 
-/** Conservative angular margin (rad) for stationary-point containment tests. */
-const ANGLE_MARGIN: number = 1e-11;
-
-/** Maximum number of single-driver poses cached within one `checkModelRelations` call. */
-const MAX_SINGLE_DRIVER_POSES: number = 256;
-
-/** Axis-aligned bounding box in 3D metres. */
-interface IBox {
-  readonly minX: number;
-  readonly maxX: number;
-  readonly minY: number;
-  readonly maxY: number;
-  readonly minZ: number;
-  readonly maxZ: number;
-}
-
-/** One elementary world-space axis motion belonging to a joint. */
-interface IWorldAxis {
-  readonly jointId: string;
-  readonly axisIndex: number;
-  readonly unit: "m" | "deg";
-  /** World translation vector (for `"m"`) or unit rotation axis (for `"deg"`). */
-  readonly vector: IAutoMovieVector3;
-  /** World joint frame origin (used for both `"deg"` pivot and `"m"` poseModel rounding scale). */
-  readonly pivot: IAutoMovieVector3;
-  /** Default `[lo, hi]` covering rest + ends + inner (`range ?? [0, 360]`). */
-  readonly fullRange: readonly [number, number];
-  /** True when all generated end and inner coordinates of this axis stay finite. */
-  readonly finiteSamples: boolean;
-}
-
-/** Right-handed orthonormal frame for directional swept-interval checks. */
-interface IBasis {
-  readonly u0: IAutoMovieVector3;
-  readonly u1: IAutoMovieVector3;
-  readonly u2: IAutoMovieVector3;
-}
-
-/** Precomputed full-travel swept boxes for one thing (cached per `checkModelRelations` call). */
-interface IThingSweep {
-  readonly thingBox: IBox;
-  readonly bodyCoreBoxes: readonly IBox[];
-  readonly bodyRadii: readonly number[];
-}
-
 /**
  * Prepare world-space joint axes, certified swept-motion bounds and a call-scoped
  * pose cache for {@link checkModelRelations}.
@@ -105,7 +60,10 @@ export function prepareRelationKinematics(
     const axes: IWorldAxis[] = [];
     for (const [axisIndex, axis] of joint.axes.entries()) {
       const worldDir: IAutoMovieVector3 =
-        AutoMovieGeometryQuaternion.rotateVector(frame.rotation, axis.direction);
+        AutoMovieGeometryQuaternion.rotateVector(
+          frame.rotation,
+          axis.direction,
+        );
       const [rLo, rHi]: readonly [number, number] = axis.range ?? CIRCLE;
       const fullRange: readonly [number, number] = [
         Math.min(0, rLo, rHi),
@@ -247,10 +205,10 @@ export function prepareRelationKinematics(
       const [least, most]: readonly [number, number] = range ?? CIRCLE;
       for (let part: number = 1; part < PARTS && most > least; ++part) {
         const value: number = least + ((most - least) * part) / PARTS;
-        finiteSamples &&= range === null || (value >= range[0] && value <= range[1]);
-        innerRows.push(
-          axes.map((_, axis) => (axis === index ? value : 0)),
-        );
+        finiteSamples &&=
+          range === null || (value >= range[0] &&
+          value <= range[1]);
+        innerRows.push(axes.map((_, axis) => (axis === index ? value : 0)));
       }
       const ends: readonly number[] = [...new Set([0, ...(range ?? [])])];
       axisEnds.push(ends);
@@ -258,7 +216,9 @@ export function prepareRelationKinematics(
       let eLo: number = 0;
       let eHi: number = 0;
       for (const end of ends) {
-        finiteSamples &&= range === null || (end >= range[0] && end <= range[1]);
+        finiteSamples &&=
+          range === null || (end >= range[0] &&
+          end <= range[1]);
         if (end < eLo) eLo = end;
         if (end > eHi) eHi = end;
       }
@@ -300,8 +260,7 @@ export function prepareRelationKinematics(
   }
 
   function canPrune(drivers: readonly IRelationKinematics.IDriver[]): boolean {
-    for (const driver of drivers)
-      if (!driver.finiteSamples) return false;
+    for (const driver of drivers) if (!driver.finiteSamples) return false;
     if (!lawsById.size) return true;
     const rest: IAutoMovieModelReader.IState = ensureRest();
     const driverSet: Set<string> = new Set(drivers.map(({ id }) => id));
@@ -346,7 +305,8 @@ export function prepareRelationKinematics(
         sumHi = t === 0 ? hi : sumHi + hi;
       }
       // An overflowed sum cannot certify pruning.
-      if (Math.abs(sumLo) === Infinity || Math.abs(sumHi) === Infinity) return false;
+      if (Math.abs(sumLo) === Infinity || Math.abs(sumHi) === Infinity)
+        return false;
       const followerJoint = jointById.get(lawId);
       const range = followerJoint?.axes[0]?.range;
       if (range && (sumLo < range[0] || sumHi > range[1])) return false;
@@ -449,11 +409,16 @@ export function prepareRelationKinematics(
     const map: Map<string, readonly (readonly [number, number])[]> = new Map();
     for (const driver of drivers) {
       const fixed: readonly number[] | undefined = assigned.get(driver.id);
-      const fallback = includeInner ? driver.fullIntervals : driver.endIntervals;
+      const fallback = includeInner
+        ? driver.fullIntervals
+        : driver.endIntervals;
       if (!fixed) {
         map.set(driver.id, fallback);
       } else if (fixed.length === fallback.length) {
-        map.set(driver.id, fixed.map((v) => [v, v] as const));
+        map.set(
+          driver.id,
+          fixed.map((v) => [v, v] as const),
+        );
       } else {
         // Partial axis assignment within one multi-axis driver.
         const merged: (readonly [number, number])[] = [];
@@ -502,7 +467,8 @@ export function prepareRelationKinematics(
           sumHi += hi + err;
         }
         // An overflowed sum cannot certify pruning.
-        if (Math.abs(sumLo) === Infinity || Math.abs(sumHi) === Infinity) return null;
+        if (Math.abs(sumLo) === Infinity || Math.abs(sumHi) === Infinity)
+          return null;
         map.set(lawId, [[sumLo, sumHi]]);
       }
     }
@@ -742,6 +708,51 @@ export function prepareRelationKinematics(
   };
 }
 
+/** Conservative angular margin (rad) for stationary-point containment tests. */
+const ANGLE_MARGIN: number = 1e-11;
+
+/** Maximum number of single-driver poses cached within one `checkModelRelations` call. */
+const MAX_SINGLE_DRIVER_POSES: number = 256;
+
+/** Axis-aligned bounding box in 3D metres. */
+interface IBox {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+/** One elementary world-space axis motion belonging to a joint. */
+interface IWorldAxis {
+  readonly jointId: string;
+  readonly axisIndex: number;
+  readonly unit: "m" | "deg";
+  /** World translation vector (for `"m"`) or unit rotation axis (for `"deg"`). */
+  readonly vector: IAutoMovieVector3;
+  /** World joint frame origin (used for both `"deg"` pivot and `"m"` poseModel rounding scale). */
+  readonly pivot: IAutoMovieVector3;
+  /** Default `[lo, hi]` covering rest + ends + inner (`range ?? [0, 360]`). */
+  readonly fullRange: readonly [number, number];
+  /** True when all generated end and inner coordinates of this axis stay finite. */
+  readonly finiteSamples: boolean;
+}
+
+/** Right-handed orthonormal frame for directional swept-interval checks. */
+interface IBasis {
+  readonly u0: IAutoMovieVector3;
+  readonly u1: IAutoMovieVector3;
+  readonly u2: IAutoMovieVector3;
+}
+
+/** Precomputed full-travel swept boxes for one thing (cached per `checkModelRelations` call). */
+interface IThingSweep {
+  readonly thingBox: IBox;
+  readonly bodyCoreBoxes: readonly IBox[];
+  readonly bodyRadii: readonly number[];
+}
+
 /** Check whether all end and inner sample coordinates for one axis stay finite and in range. */
 function axisSamplesInRange(
   range: readonly [number, number] | null,
@@ -798,7 +809,10 @@ function evaluatePairBound(
   first: IRelationThing,
   second: IRelationThing,
   jointAxes: ReadonlyMap<string, readonly IWorldAxis[]>,
-  readInterval: (jointId: string, axisIndex: number) => readonly [number, number],
+  readInterval: (
+    jointId: string,
+    axisIndex: number,
+  ) => readonly [number, number],
   basis: IBasis | null,
 ): number {
   const boxesA: IBox[] = [];
@@ -911,7 +925,10 @@ function centroidOf(thing: IRelationThing): IAutoMovieVector3 | null {
 function sweepBodyBox(
   body: IRelationBody,
   jointAxes: ReadonlyMap<string, readonly IWorldAxis[]>,
-  readInterval: (jointId: string, axisIndex: number) => readonly [number, number],
+  readInterval: (
+    jointId: string,
+    axisIndex: number,
+  ) => readonly [number, number],
   basis: IBasis | null,
 ): IBox | null {
   // Flatten active elementary axes in leaf-to-root order.
@@ -940,7 +957,11 @@ function sweepBodyBox(
   );
   // Projection onto a basis can overflow before the sweep.
   for (const point of currentPoints)
-    if (Math.abs(point.x) === Infinity || Math.abs(point.y) === Infinity || Math.abs(point.z) === Infinity)
+    if (
+      Math.abs(point.x) === Infinity ||
+      Math.abs(point.y) === Infinity ||
+      Math.abs(point.z) === Infinity
+    )
       return null;
 
   // Apply leading exact fixed transforms directly to points (no AABB wrapping loss)

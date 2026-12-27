@@ -1,4 +1,7 @@
-import type { IAutoMovieModelBow, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieModelBow,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { tanBinary64 } from "../binary64/binary64Operations";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
@@ -40,11 +43,15 @@ export function bowPlaces(
 }
 
 /** Smallest length of the way's direction, which runs evenly from one end to the other. */
-function leastDirection(across: IAutoMovieVector2, bow: IAutoMovieVector2): number {
+function leastDirection(
+  across: IAutoMovieVector2,
+  bow: IAutoMovieVector2,
+): number {
   const [x, y]: readonly [number, number] = [4 * bow.x, 4 * bow.y];
   const squared: number = x * x + y * y;
   const at: number = squared > 0
-    ? Math.min(1, Math.max(-1, -(across.x * x + across.y * y) / squared)) : 0;
+    ? Math.min(1, Math.max(-1, -(across.x * x + across.y * y) / squared))
+    : 0;
   return hypotBinary64(across.x + at * x, across.y + at * y);
 }
 

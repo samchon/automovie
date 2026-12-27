@@ -25,14 +25,27 @@ export function weighedExtrusion(
   const { depth } = shape;
   if (shape.edge)
     throw new RangeError("The size that a mass gives is that of an extrusion with sharp edges");
-  if ((depth === undefined) === (shape.course === undefined) || (depth !== undefined && !(depth > 0)))
+  if (
+    (depth ===
+    undefined) === (shape.course ===
+    undefined) ||
+    (depth !== undefined &&
+    !(depth >
+    0))
+  )
     throw new RangeError("An extrusion has either a positive depth or a course");
   const course: IAutoMovieModelShapeExtrusion.ICourse = shape.course ??
     { along: { pieces: [{ length: depth! }] } };
   const volume: number = mass / weight.density;
   // The size decides how many edges an arc takes, which moves the volume by their error.
-  const near: IAutoMovieModelShapeExtrusion = scaled(shape, sizeOf(shape, course, volume));
-  const sized: IAutoMovieModelShapeExtrusion = scaled(near, sizeOf(near, course, volume));
+  const near: IAutoMovieModelShapeExtrusion = scaled(
+    shape,
+    sizeOf(shape, course, volume),
+  );
+  const sized: IAutoMovieModelShapeExtrusion = scaled(
+    near,
+    sizeOf(near, course, volume),
+  );
   return shape.course ? sized : extrusionRings(sized);
 }
 
@@ -62,14 +75,21 @@ function sizeOf(
   };
   const { cuts } = coursedSections(fixed, course);
   const [one, two, three, four] = [1, 2, 3, 4].map((size) =>
-    volumeOf(coursedSections(scaled(fixed, size), course, cuts)));
+    volumeOf(coursedSections(scaled(fixed, size), course, cuts)),
+  );
   const first: number = two! - one!;
   const second: number = three! - 2 * two! + one!;
   const third: number = four! - 3 * three! + 3 * two! - one!;
   const sign: number = Math.sign(four!);
   const read = (size: number): number => {
     const u: number = size - 1;
-    return sign * (one! + u * (first + (u - 1) / 2 * (second + (u - 2) / 3 * third)));
+    return sign *
+      (one! +
+      u * (first +
+      (u -
+      1) / 2 * (second +
+      (u -
+      2) / 3 * third)));
   };
   let low: number = 0;
   let high: number = 1;
@@ -93,9 +113,13 @@ function volumeOf({ sections, faces }: ICoursedSections): number {
   for (let i: number = 1; i < sections.length; ++i) {
     if (sections[i]!.begins) continue;
     for (const face of faces)
-      for (const { points, turned } of stretchPrisms(sections[i - 1]!.points, sections[i]!.points, face))
+      for (
+        const { points, turned } of
+        stretchPrisms(sections[i - 1]!.points, sections[i]!.points, face)
+      )
         for (const corners of PRISM_TETRAHEDRA)
-          sum += (turned ? -1 : 1) * tetrahedronTurn(corners.map((k) => points[k]!));
+          sum +=
+            (turned ? -1 : 1) * tetrahedronTurn(corners.map((k) => points[k]!));
   }
   return sum / 6;
 }

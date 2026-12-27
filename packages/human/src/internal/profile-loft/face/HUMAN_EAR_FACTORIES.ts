@@ -6,19 +6,29 @@ import type { IAutoMovieHumanPartFactories } from "../../../model";
  * Each implementation owns its revision. Both processes construct the
  * profile locally from the same immutable selection.
  */
-export const HUMAN_EAR_FACTORIES: Readonly<Record<string, IAutoMovieHumanPartFactories.IEar>> = Object.freeze({
-  anatomical: Object.freeze({
-    revision: "1", outline: false,
-    prepare: ({ anatomical }: IAutoMovieHumanPartFactories.IEarInput) => anatomical(),
-  }),
-  outline: Object.freeze({
-    revision: "1", outline: true,
-    prepare: ({ anatomical, selection }: IAutoMovieHumanPartFactories.IEarInput) => anatomical(outline(selection)),
-  }),
-});
+export const HUMAN_EAR_FACTORIES: Readonly<Record<string, IAutoMovieHumanPartFactories.IEar>> = Object.freeze(
+  {
+    anatomical: Object.freeze({
+      revision: "1",
+      outline: false,
+      prepare: ({ anatomical }: IAutoMovieHumanPartFactories.IEarInput) =>
+        anatomical(),
+    }),
+    outline: Object.freeze({
+      revision: "1",
+      outline: true,
+      prepare: (
+        { anatomical, selection }: IAutoMovieHumanPartFactories.IEarInput,
+      ) =>
+        anatomical(outline(selection)),
+    }),
+  },
+);
 
 /** Join consecutive radii linearly, including the last to the first, without overshoot. */
-function outline({ reach }: IAutoMovieHumanParts.IEar): (turn: number) => number {
+function outline(
+  { reach }: IAutoMovieHumanParts.IEar,
+): (turn: number) => number {
   const widest: number = reach!.reduce((high, r) => Math.max(high, r), 0);
   const radii: readonly number[] = reach!.map((radius) => radius / widest);
   return (turn: number): number => {

@@ -1,14 +1,6 @@
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseSheet } from "./ILooseSheet";
 
-interface IDirections {
-  /** Length in metres for converting a cell strain to a residual. */
-  readonly widths: Float64Array;
-
-  /** Two components in the flat chart and their length, in metres per branch. */
-  readonly spans: Float64Array;
-}
-
 /**
  * The paths to the held points stay the same when the projection order
  * reverses. Their flat directions change only with the rest chart or the
@@ -48,10 +40,26 @@ export function prepareSheetDirections(): (
       const invFlat: number = 1 / (a * d - b * c);
       const c0: number = cells[3 * cell]!;
       const c1: number = cells[3 * cell + 1]!;
-      const fromU: number = parent === c0 ? 0 : parent === c1 ? d * invFlat : -c * invFlat;
-      const fromV: number = parent === c0 ? 0 : parent === c1 ? -b * invFlat : a * invFlat;
-      const toU: number = point === c0 ? 0 : point === c1 ? d * invFlat : -c * invFlat;
-      const toV: number = point === c0 ? 0 : point === c1 ? -b * invFlat : a * invFlat;
+      const fromU: number = parent === c0
+        ? 0
+        : parent === c1
+          ? d * invFlat
+          : -c * invFlat;
+      const fromV: number = parent === c0
+        ? 0
+        : parent === c1
+          ? -b * invFlat
+          : a * invFlat;
+      const toU: number = point === c0
+        ? 0
+        : point === c1
+          ? d * invFlat
+          : -c * invFlat;
+      const toV: number = point === c0
+        ? 0
+        : point === c1
+          ? -b * invFlat
+          : a * invFlat;
       const u: number = toU - fromU;
       const v: number = toV - fromV;
       spans[3 * i] = u;
@@ -62,4 +70,12 @@ export function prepareSheetDirections(): (
     last = { sheet, branches, value };
     return value;
   };
+}
+
+interface IDirections {
+  /** Length in metres for converting a cell strain to a residual. */
+  readonly widths: Float64Array;
+
+  /** Two components in the flat chart and their length, in metres per branch. */
+  readonly spans: Float64Array;
 }

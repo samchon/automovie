@@ -1,10 +1,5 @@
 import type { IAutoMovieSkinSurface } from "@automovie/interface";
 
-/** The displacements of a surface, stored or just solved. */
-type ISurface = Pick<IAutoMovieSkinSurface, "unit" | "vertices" | "shifts"> & {
-  readonly corrected: ArrayLike<number>;
-};
-
 /**
  * Prepare the largest distance of a solved surface from the line between two
  * others, in metres, or in shares of what each vertex may miss.
@@ -76,3 +71,8 @@ export function prepareSkinKeyMiss(
     return square;
   }
 }
+
+/** The displacements of a surface, stored or just solved. */
+type ISurface = Pick<IAutoMovieSkinSurface, "unit" | "vertices" | "shifts"> & {
+  readonly corrected: ArrayLike<number>;
+};

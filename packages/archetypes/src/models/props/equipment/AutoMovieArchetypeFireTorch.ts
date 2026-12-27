@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LIGHT_DRESSES";
+import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createFireTorchArchetype } from "../../../internal/practical-lighting/createFireTorchArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
@@ -32,7 +32,11 @@ export namespace AutoMovieArchetypeFireTorch {
     AutoMovieArchetypeFireTorch.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createFireTorchArchetype(own, seed), detail, HAND_LIGHT_DRESSES.fireTorch);
+    return dressModel(
+      createFireTorchArchetype(own, seed),
+      detail,
+      HAND_LIGHT_DRESSES.fireTorch,
+    );
   }
 
   /** Dimensions resolved in the shared practical-light draw. */

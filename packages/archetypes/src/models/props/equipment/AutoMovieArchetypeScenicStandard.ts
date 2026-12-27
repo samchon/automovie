@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { SCENIC_STANDARD_COLORS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_COLORS";
-import { SCENIC_STANDARD_UNITS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
 import { ROUND_DRESSES } from "../../../internal/detail-forms/ROUND_DRESSES";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SCENIC_POLE_DRESS } from "../../../internal/handheld-accessories/SCENIC_POLE_DRESS";
+import { SCENIC_STANDARD_COLORS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_COLORS";
+import { SCENIC_STANDARD_UNITS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
 import { createScenicStandardArchetype } from "../../../internal/handheld-accessories/createScenicStandardArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 

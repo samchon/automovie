@@ -26,7 +26,9 @@ export function decodeSrgbTexels(texture: THREE.Texture): void {
   if (data instanceof Uint16Array && texture.type === THREE.HalfFloatType) {
     // A picture holds each of the 65,536 half floats many times, so each is decoded once.
     const known: Int32Array = new Int32Array(65_536).fill(-1);
-    linear = decode(data, data.length / (width * height), (half: number): number => {
+    linear = decode(data, data.length / (width * height), (
+      half: number,
+    ): number => {
       if (known[half]! < 0)
         known[half] = THREE.DataUtils.toHalfFloat(light(THREE.DataUtils.fromHalfFloat(half)));
       return known[half]!;

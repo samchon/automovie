@@ -44,7 +44,9 @@ export function evaluateGroups(
     let seconds: number;
     let outside: boolean;
 
-    const endSecond: number = passes > 1 ? times[last]! + (passes - 1) * passLength : times[last]!;
+    const endSecond: number = passes > 1
+      ? times[last]! + (passes - 1) * passLength
+      : times[last]!;
     if (at !== undefined) {
       piece = 0;
       ({ pass, seconds, outside } = at);
@@ -71,11 +73,15 @@ export function evaluateGroups(
         if (c >= 0 && c < last) {
           const cStart: number = times[c]! + shift;
           const cEnd: number = times[c + 1]! + shift;
-          if (isLeft ? cStart < second && second <= cEnd : cStart <= second && second < cEnd)
+          if (
+            isLeft ? cStart < second && second <= cEnd : cStart <= second && second < cEnd
+          )
             found = c;
           else if (c + 1 < last) {
             const nEnd: number = times[c + 2]! + shift;
-            if (isLeft ? cEnd < second && second <= nEnd : cEnd <= second && second < nEnd)
+            if (
+              isLeft ? cEnd < second && second <= nEnd : cEnd <= second && second < nEnd
+            )
               found = c + 1;
           }
         }
@@ -94,9 +100,15 @@ export function evaluateGroups(
           low = bucketStart[b]!;
           high = Math.min(last, bucketStart[b + 1]! + 1);
           // Guard boundary rounding against shift/bucket edge.
-          if (low > 0 && (isLeft ? times[low]! + shift >= second : times[low]! + shift > second))
+          if (
+            low > 0 &&
+            (isLeft ? times[low]! + shift >= second : times[low]! + shift > second)
+          )
             low = 0;
-          if (high < last && (isLeft ? times[high]! + shift < second : times[high]! + shift <= second))
+          if (
+            high < last &&
+            (isLeft ? times[high]! + shift < second : times[high]! + shift <= second)
+          )
             high = last;
         }
         while (high - low > 1) {
@@ -120,7 +132,10 @@ export function evaluateGroups(
       const k2: number = coefficients[first + 2]!;
       const k3: number = coefficients[first + 3]!;
       const slot: number = slots[component]!;
-      values[slot] = k0 + seconds * (k1 + seconds * (k2 + seconds * k3)) + pass * rises[component]!;
+      values[slot] =
+        k0 + seconds * (k1 +
+        seconds * (k2 +
+        seconds * k3)) + pass * rises[component]!;
       if (rates !== null)
         rates[slot] = outside ? 0 : k1 + seconds * (2 * k2 + 3 * seconds * k3);
     }

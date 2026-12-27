@@ -37,7 +37,11 @@ export function writeGarmentSheet(
   points: readonly number[] | undefined,
   over: readonly string[],
   measured: ReturnType<typeof AutoMovieGeometryGarment.measureThickness> =
-    AutoMovieGeometryGarment.measureThickness({ panels, indices, plies }, pattern, fabric.thickness),
+    AutoMovieGeometryGarment.measureThickness(
+      { panels, indices, plies },
+      pattern,
+      fabric.thickness,
+    ),
   cuts: ReturnType<typeof prepareGarmentPanels> = prepareGarmentPanels(pattern),
 ): IAutoMovieRigLooseSheet & { readonly flat: Float64Array } {
   const counts: number[] = [];
@@ -70,7 +74,9 @@ export function writeGarmentSheet(
     const last = runs[runs.length - 1];
     if (last?.stack === stack && last.own === own) ++last.count;
     else runs.push({ from: first / 3, count: 1, stack, own });
-    const size: number = (stack * Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))) / 2;
+    const size: number = (stack *
+      Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))) /
+      2;
     if (own === undefined) area += size;
     else mass -= own.density * size;
     const at: number = 2 * first;
@@ -103,7 +109,9 @@ export function writeGarmentSheet(
       };
     },
   );
-  const pointOf = (row: number): number => points ? points[particles[row]!]! : particles[row]!;
+  const pointOf = (row: number): number => points
+    ? points[particles[row]!]!
+    : particles[row]!;
   const pressed: readonly IAutoMovieRigLooseSheet.IFold[] = (folds ?? []).map(
     ({ degrees, edges }) => ({
       degrees,

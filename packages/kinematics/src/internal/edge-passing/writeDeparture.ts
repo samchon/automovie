@@ -29,8 +29,12 @@ export function writeDeparture(
     still: new Float64Array(rig.coordinates.length),
   };
   const parts: IAutoMovieResolvedPieces[] = [];
-  const driven = new Map(coordinates.map((coordinate, index) => [coordinate, curves[index]!]));
-  const held = new Map(follow.map((coordinate, index) => [coordinate, followed[index]!]));
+  const driven = new Map(
+    coordinates.map((coordinate, index) => [coordinate, curves[index]!]),
+  );
+  const held = new Map(
+    follow.map((coordinate, index) => [coordinate, followed[index]!]),
+  );
   if (coordinates.length > 0 || held.size > 0)
     parts.push({
       ...none,

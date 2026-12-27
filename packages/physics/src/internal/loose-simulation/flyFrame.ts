@@ -82,7 +82,10 @@ export function flyFrame(
     );
     ways.push(flown);
     for (const way of flown)
-      for (const second of cutWay(shape, way, WAY_SHARE * distance, WAY_SHARE * angle))
+      for (
+        const second of
+        cutWay(shape, way, WAY_SHARE * distance, WAY_SHARE * angle)
+      )
         if (second > start && second < end) seconds.add(second);
   }
   const dt: number = end - start;

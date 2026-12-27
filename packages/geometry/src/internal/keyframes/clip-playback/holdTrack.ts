@@ -8,7 +8,9 @@ import type { IAutoMovieTrack } from "@automovie/interface";
  *
  * @returns Undefined where the value changes.
  */
-export function holdTrack({ values, times, interpolation }: IAutoMovieTrack): (() => number[]) | undefined {
+export function holdTrack(
+  { values, times, interpolation }: IAutoMovieTrack,
+): (() => number[]) | undefined {
   const stride: number = values.length / times.length;
   const cubic: boolean = interpolation === "cubicspline";
   // A cubic spline stores the tangent before, the value and the tangent after of each key.
@@ -19,7 +21,15 @@ export function holdTrack({ values, times, interpolation }: IAutoMovieTrack): ((
       const at: number = key * stride + first + c;
       if (!Object.is(values[at], values[first + c])) return undefined;
       // A lone key is never left, so nothing reads its tangents.
-      if (cubic && times.length > 1 && (values[at - width] !== 0 || values[at + width] !== 0)) return undefined;
+      if (
+        cubic &&
+        times.length > 1 &&
+        (values[at -
+        width] !== 0 ||
+        values[at +
+        width] !== 0)
+      )
+        return undefined;
     }
   const value: readonly number[] = values.slice(first, first + width);
   return () => value.slice();

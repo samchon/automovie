@@ -36,7 +36,10 @@ export function planOtioLayers(
   // The clips are counted on from the entries, layer by layer.
   let entry: number = cut.length;
   return (sequence.layers ?? []).map(
-    ({ id, clips }: IAutoMovieSequenceDisplay.ILayer, layer: number): IOtioTrack => {
+    (
+      { id, clips }: IAutoMovieSequenceDisplay.ILayer,
+      layer: number,
+    ): IOtioTrack => {
       const laid: IOtioClip[] = [];
       let cursor: number = 0;
       for (const [index, clip] of clips.entries()) {

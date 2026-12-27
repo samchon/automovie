@@ -81,7 +81,12 @@ export function answerPath(
   const led: AutoMovieKinematicsBaseChecking.IWanted | undefined = wanted.find(
     ({ statement }) => statement === number,
   );
-  if (led === undefined || led.place === null || (turns && led.attitude === null))
+  if (
+    led === undefined ||
+    led.place === null ||
+    (turns &&
+    led.attitude === null)
+  )
     return ["place", ...(turns ? ["heading"] : [])].map((part) => untestedAnswer(interval, part, "place to which the way leads its frame"));
   const frame: IAutoMovieResolvedFrame = resolved.frames[0]!;
   const track: AutoMovieKinematicsFrameReading.ITrack = wayFrame(
@@ -90,7 +95,10 @@ export function answerPath(
     interval,
   );
   const way: IAutoMovieResolvedFrame = track.frame;
-  const beside: IMeasureContext = { ...context, tracks: [track, ...context.tracks] };
+  const beside: IMeasureContext = {
+    ...context,
+    tracks: [track, ...context.tracks],
+  };
   const none = { least: null, most: boundNumber(0) };
   const place: readonly IAutoMovieStagingAnswer[] =
     askMeasures(

@@ -30,10 +30,7 @@ export function planScoreOrnament(
   const long: boolean = attributes.long === "yes" && kind.beats !== null;
   const count: number = kind.beats === null
     ? cycle.length
-    : Math.max(
-        2,
-        Math.round(stated("beats") ?? kind.beats + (long ? 2 : 0)),
-      );
+    : Math.max(2, Math.round(stated("beats") ?? kind.beats + (long ? 2 : 0)));
   const step: number = STEPS[attributes["trill-step"] ?? "whole"] ?? 2;
 
   let second: number = (stated("second-beat") ?? kind.second) / 100;
@@ -86,7 +83,11 @@ interface IKind {
 }
 
 /** Semitones of a step to the next note. */
-const STEPS: Readonly<Record<string, number>> = { whole: 2, half: 1, unison: 0 };
+const STEPS: Readonly<Record<string, number>> = {
+  whole: 2,
+  half: 1,
+  unison: 0,
+};
 
 const TRILL: IKind = {
   cycles: { upper: [1, 0], main: [0, 1], below: [-1, 0, 1, 0] },

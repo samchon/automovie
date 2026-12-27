@@ -6,8 +6,8 @@ import type {
   IAutoMovieHumanTusk,
 } from "@automovie/interface";
 
-import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import type { IHumanSkinPiece } from "../../skin-rig/IHumanSkinPiece";
+import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import { checkHumanTuskSpace } from "./checkHumanTuskSpace";
 import { meshHumanCrowns } from "./meshHumanCrowns";
 import { reflectHumanTooth } from "./reflectHumanTooth";
@@ -43,9 +43,14 @@ export function buildHumanMouthPieces(
   const selected: Parameters<typeof checkHumanTuskSpace>[0][number][] = [];
   const share: number = humanMouthAccuracy(accuracy);
   // A replacement and an empty socket both leave the other teeth on the same grid.
-  const meshOf: ReturnType<typeof meshHumanCrowns> = meshHumanCrowns(teeth, share);
+  const meshOf: ReturnType<typeof meshHumanCrowns> = meshHumanCrowns(
+    teeth,
+    share,
+  );
   const jaw = (name: "upper" | "lower"): IHumanMouthPiece[] => {
-    const row: IAutoMovieHumanToothPlacement[] = teeth.filter((tooth): boolean => tooth.jaw === name);
+    const row: IAutoMovieHumanToothPlacement[] = teeth.filter(
+      (tooth): boolean => tooth.jaw === name,
+    );
     const joint: string = name === "upper" ? "head" : "jaw";
     const crowns: IHumanMouthPiece = {
       name: `mouth.teeth.${name}`,
@@ -74,14 +79,22 @@ export function buildHumanMouthPieces(
     }
     return [
       crowns,
-      loft({ name: `mouth.gum.${name}`, joint, material: "human.gingiva" }, sketchHumanGum(row, gum, share)),
+      loft(
+        { name: `mouth.gum.${name}`, joint, material: "human.gingiva" },
+        sketchHumanGum(row, gum, share),
+      ),
     ];
   };
   const pieces = [
     ...jaw("upper"),
     ...jaw("lower"),
     loft(
-      { name: "mouth.tongue", joint: "jaw", material: "human.tongue", chain: "tongue" },
+      {
+        name: "mouth.tongue",
+        joint: "jaw",
+        material: "human.tongue",
+        chain: "tongue",
+      },
       sketchHumanTongue(tongue, share),
     ),
   ];
@@ -92,7 +105,8 @@ export function buildHumanMouthPieces(
         contract: "a present tooth at the selected root",
         detail: `No root for the requested ${exposedLength} mm crown. The gap remains.`,
       });
-    if (selected.length) checkHumanTuskSpace(selected, pieces, design.surface, design.notes);
+    if (selected.length)
+      checkHumanTuskSpace(selected, pieces, design.surface, design.notes);
   }
   return pieces;
 }

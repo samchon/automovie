@@ -2,7 +2,11 @@ import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 
 /** Keep the ordered operations that read a vertex's neighbours, shared by equal lists of occurrences. */
-export function compileLoftWalks(tree: ILoftComposition, starts: Uint32Array, near: Int32Array) {
+export function compileLoftWalks(
+  tree: ILoftComposition,
+  starts: Uint32Array,
+  near: Int32Array,
+) {
   const programs: ILoftSkinNet.IWalk[] = [];
   const known: Map<string, number> = new Map();
   const program = new Uint32Array(starts.length - 1);

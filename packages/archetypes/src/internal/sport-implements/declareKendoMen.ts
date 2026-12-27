@@ -5,8 +5,8 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import type { IKendoPiece } from "./IKendoPiece";
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
-import { kendoPad } from "./kendoPad";
 import { SPORT_COLORS } from "./SPORT_COLORS";
+import { kendoPad } from "./kendoPad";
 
 type Dimension = AutoMovieArchetypeKendoMen.Dimension;
 

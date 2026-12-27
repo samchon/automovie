@@ -61,7 +61,8 @@ export function checkHolders(
     const begins = new Set<number>();
     for (const [number, span] of order) {
       const { statement } = statements[number];
-      if (statement.type === "relation" && statement.begin !== undefined) begins.add(span.from);
+      if (statement.type === "relation" && statement.begin !== undefined)
+        begins.add(span.from);
     }
     let last: readonly [statement: number, span: IGroupSpan] | null = null;
     for (const next of order) {

@@ -1,3 +1,9 @@
+/** Whether two seconds differ by so little that they name one instant. */
+export function isOneSecond(one: number, other: number): boolean {
+  return Math.abs(other - one) <=
+    STEPS * Math.max(1, Math.abs(one), Math.abs(other)) * Number.EPSILON;
+}
+
 /**
  * Steps between neighbouring binary64 seconds that still tell nothing of a rate, about 2e-10 s
  * within the first second.
@@ -7,8 +13,3 @@
  * its unit changes it by thousands.
  */
 const STEPS: number = 1e6;
-
-/** Whether two seconds differ by so little that they name one instant. */
-export function isOneSecond(one: number, other: number): boolean {
-  return Math.abs(other - one) <= STEPS * Math.max(1, Math.abs(one), Math.abs(other)) * Number.EPSILON;
-}

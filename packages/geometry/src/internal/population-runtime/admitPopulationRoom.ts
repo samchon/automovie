@@ -5,8 +5,8 @@ import type {
   IAutoMovieWorldRoute,
 } from "@automovie/interface";
 
-import type { TellPopulation } from "./TellPopulation";
 import { prepareScatter } from "../population-formation/prepareScatter";
+import type { TellPopulation } from "./TellPopulation";
 import { populationRoom } from "./populationRoom";
 import { tellPopulationShortage } from "./tellPopulationShortage";
 

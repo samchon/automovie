@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigChannel } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigChannel,
+} from "@automovie/interface";
 
 /**
  * What the rig states of a channel, or `undefined` for a coordinate of a joint.

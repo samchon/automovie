@@ -14,7 +14,11 @@ const REMAINDER: Float64Array = new Float64Array(2);
  * @param x Angle in radians. Both values are NaN for an infinite one.
  * @param out Receives the sine at `at` and the cosine after it.
  */
-export function writeSineCosine(x: number, out: Float64Array, at: number): void {
+export function writeSineCosine(
+  x: number,
+  out: Float64Array,
+  at: number,
+): void {
   if (!(Math.abs(x) < Infinity)) {
     out[at] = NaN;
     out[at + 1] = NaN;

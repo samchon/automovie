@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPose,
@@ -85,8 +88,12 @@ export function straightWays(
       const { parts, includeCuts } = initial;
       const open = openDuring(run.movers);
       let previous = start;
-      for (const one of between(start, second, parts, includeCuts ? cuts : new Set())) {
-        if (one - previous < tolerance.time || second - one < tolerance.time) continue;
+      for (
+        const one of
+        between(start, second, parts, includeCuts ? cuts : new Set())
+      ) {
+        if (one - previous < tolerance.time || second - one < tolerance.time)
+          continue;
         const pose: IAutoMovieResolvedPose | null = poseAt(run, at, one, open(one));
         if (pose !== null)
           passed.push({ target: run.target, statement: run.statement, second: one, pose });
@@ -97,7 +104,9 @@ export function straightWays(
   );
   let drawn: IMovement = movement;
   if (passed.length > 0) {
-    const laid: IAutoMovieStagingResult<IMovement> = lay(passed.sort((a, b) => a.second - b.second));
+    const laid: IAutoMovieStagingResult<IMovement> = lay(
+      passed.sort((a, b) => a.second - b.second),
+    );
     if (!laid.success) return laid;
     drawn = laid.value;
   }
@@ -128,28 +137,48 @@ export function straightWays(
         tell(run, wanted);
         return null;
       }
-      const away = AutoMovieGeometryVector3.distance(wanted.value.original, wanted.value.place);
+      const away = AutoMovieGeometryVector3.distance(
+        wanted.value.original,
+        wanted.value.place,
+      );
       if (away > tolerance.distance && cuts.has(second)) includeCuts = true;
       missed = Math.max(missed, away);
     }
     if (missed <= tolerance.distance) return { parts: 1, includeCuts: false };
-    const parts = Math.max(1, Math.min(
-      Math.floor((end - start) / (2 * tolerance.time)),
-      Math.max(2, Math.ceil(Math.sqrt(missed / tolerance.distance))),
-    ));
+    const parts = Math.max(
+      1,
+      Math.min(
+        Math.floor((end - start) / (2 * tolerance.time)),
+        Math.max(2, Math.ceil(Math.sqrt(missed / tolerance.distance))),
+      ),
+    );
     // A materialized passage needs a pose per interior second. The
     // four comparisons per part must also have distinct representable times.
-    if (!(4 * parts < 0x100000000) || start + (end - start) / (4 * parts) === start ||
+    if (!(4 * parts <
+      0x100000000) || start + (end -
+      start) / (4 *
+      parts) === start ||
       end - (end - start) / (4 * parts) === end) {
       const { statement } = run;
-      passes.tell(placeFinding(staging, statement, stagingFinding({
-        kind: "undecided",
-        segments: [...(staging.statements[statement]!.statement.type === "relation" ? ["begin"] : []), "approach", "straight"],
-        value: [start, end],
-        expected: "Distinct intermediate times for the requested straight line",
-        reason: "The required passage or its checks cannot be represented at this precision.",
-        fix: "Split the way into shorter approaches with explicit targets.",
-      })), start);
+      passes.tell(
+        placeFinding(
+          staging,
+          statement,
+          stagingFinding({
+            kind: "undecided",
+            segments: [
+              ...(staging.statements[statement]!.statement.type === "relation" ? ["begin"] : []),
+              "approach",
+              "straight",
+            ],
+            value: [start, end],
+            expected: "Distinct intermediate times for the requested straight line",
+            reason: "The required passage or its checks cannot be represented at this precision.",
+            fix: "Split the way into shorter approaches with explicit targets.",
+          }),
+        ),
+        start,
+      );
       return null;
     }
     return { parts, includeCuts };
@@ -181,36 +210,32 @@ export function straightWays(
     });
     const part: string = `straight/${target}/${statement}`;
     const asked: number = staging.statements.length;
-    const wished: ITimed = askFrames(
-      timed,
-      second,
-      [
-        {
-          statement,
-          in: within!,
-          frame: frame!,
-          hold: {
-            ...OPEN_DIRECTIONS,
-            x: held(place.x),
-            y: held(place.y),
-            z: held(place.z),
-          },
-          rank,
+    const wished: ITimed = askFrames(timed, second, [
+      {
+        statement,
+        in: within!,
+        frame: frame!,
+        hold: {
+          ...OPEN_DIRECTIONS,
+          x: held(place.x),
+          y: held(place.y),
+          z: held(place.z),
         },
-        {
-          statement,
-          in: within!,
-          frame: frame!,
-          hold: {
-            ...OPEN_DIRECTIONS,
-            turnX: held(turnX!),
-            turnY: held(turnY!),
-            turnZ: held(turnZ!),
-          },
-          rank: null,
+        rank,
+      },
+      {
+        statement,
+        in: within!,
+        frame: frame!,
+        hold: {
+          ...OPEN_DIRECTIONS,
+          turnX: held(turnX!),
+          turnY: held(turnY!),
+          turnZ: held(turnZ!),
         },
-      ],
-    );
+        rank: null,
+      },
+    ]);
     const near: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
@@ -223,19 +248,16 @@ export function straightWays(
       tell(run, near);
       return null;
     }
-    const solved: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(
-      wished,
-      {
-        unit: `${staging.staging.id}/${nameSecond(timed, second)}/${part}`,
-        second,
-        pieces: movement.pieces,
-        open,
-        stated: () => true,
-        solved: knots,
-        needed: [asked],
-        near: near.value,
-      },
-    );
+    const solved: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(wished, {
+      unit: `${staging.staging.id}/${nameSecond(timed, second)}/${part}`,
+      second,
+      pieces: movement.pieces,
+      open,
+      stated: () => true,
+      solved: knots,
+      needed: [asked],
+      near: near.value,
+    });
     if (solved.success) return solved.value.pose;
     tell(run, solved);
     return null;
@@ -255,12 +277,22 @@ export function straightWays(
   ): boolean {
     const { subtract, addScaled } = AutoMovieGeometryVector3;
     const read = (second: number, side: "left" | "right") => {
-      const source = seeFrame(timed, movement.pieces, run.statement, second, side);
+      const source = seeFrame(
+        timed,
+        movement.pieces,
+        run.statement,
+        second,
+        side,
+      );
       if (!source.success) return tell(run, source);
-      const seen = target === movement ? source : seeFrame(timed, target.pieces, run.statement, second, side);
+      const seen = target === movement
+        ? source
+        : seeFrame(timed, target.pieces, run.statement, second, side);
       if (!seen.success) return tell(run, seen);
       const delta = (key: "place" | "rate"): IAutoMovieVector3 =>
-        transverse(addScaled(seen.value[key], source.value[key], run.straight - 1));
+        transverse(
+          addScaled(seen.value[key], source.value[key], run.straight - 1),
+        );
       return { place: delta("place"), rate: delta("rate") };
     };
     const times = [...cuts].sort((a, b) => a - b);
@@ -278,7 +310,12 @@ export function straightWays(
         const b = last.rate[axis] * gap;
         const d = way[axis];
         if (a === d && b === d) continue;
-        const polynomial = Float64Array.of(0, a, 3 * d - 2 * a - b, a + b - 2 * d);
+        const polynomial = Float64Array.of(
+          0,
+          a,
+          3 * d - 2 * a - b,
+          a + b - 2 * d,
+        );
         for (const u of Cubic.cubicTurns(polynomial, 0, 0, 1)) {
           const second = from + gap * u;
           if (from < second && second < to) cuts.add(second);
@@ -289,10 +326,20 @@ export function straightWays(
   }
 
   /** Tell the greatest distance from the line that is left. */
-  function tellBeside({ run, at, transverse, start, end, parts, cuts }: IDrawn): void {
+  function tellBeside(
+    { run, at, transverse, start, end, parts, cuts }: IDrawn,
+  ): void {
     const { statement, straight } = run;
     if (drawn !== movement) {
-      frameCuts(staging, drawn.pieces, staging.statements[statement]!.frames, start, end, cuts, true);
+      frameCuts(
+        staging,
+        drawn.pieces,
+        staging.statements[statement]!.frames,
+        start,
+        end,
+        cuts,
+        true,
+      );
       if (!cutBows(run, transverse, cuts, drawn)) return;
     }
     let [most, worst]: [number, number] = [0, start];
@@ -345,11 +392,14 @@ function* between(
   cuts: ReadonlySet<number>,
   includeEnd = false,
 ): Iterable<number> {
-  const sorted = [...cuts].filter((one) => start < one && one < end).sort((a, b) => a - b);
+  const sorted = [...cuts].filter((one) => start < one && one < end).sort(
+    (a, b) => a - b,
+  );
   let index = 0;
   for (let k = 1; k < parts; ++k) {
     const second = start + (k * (end - start)) / parts;
-    while (index < sorted.length && sorted[index]! < second) yield sorted[index++]!;
+    while (index < sorted.length && sorted[index]! < second)
+      yield sorted[index++]!;
     if (sorted[index] === second) ++index;
     if (start < second && second < end) yield second;
   }
@@ -382,7 +432,8 @@ function runsOf(
       const key: string = `${target}/${statement}`;
       let run = runs.get(key);
       if (!run) {
-        run = { target, statement, straight, time, movers: [], beside: new Set() };
+        run =
+          { target, statement, straight, time, movers: [], beside: new Set() };
         runs.set(key, run);
       }
       for (const one of beside) {

@@ -24,12 +24,6 @@ import { readMassBase } from "./readMassBase";
 const NONE: Vector = { x: 0, y: 0, z: 0 };
 const REST: IMassPoint = { place: NONE, rate: NONE };
 
-/** Upright part of a normal below which a plane is a wall, along which nothing rises by going on. */
-const WALL: number = 1e-3;
-
-/** Least part of the length of a swing that is left of its height at the greatest swing. */
-const SWUNG: number = 0.1;
-
 /**
  * Tell how far what bears a mass has carried it, without any key.
  *
@@ -54,7 +48,9 @@ export function prepareMassCarry(
 ): (stretch: number, second: number, side: AutoMovieCompilerSide) => IMassPoint {
   if (base) return (index, second, side) => {
     const lean: IMassLean | null = level ? null : leans[index]!;
-    return lean ? lean.read(second, side) : readMassBase(base, frame, second, side);
+    return lean
+      ? lean.read(second, side)
+      : readMassBase(base, frame, second, side);
   };
 
   const own = stretches.map((stretch, index) => {
@@ -62,11 +58,22 @@ export function prepareMassCarry(
     if (lean) return carryLeant(lean, stretch);
     const alone = carryLed(stretch, leads[index] ?? [], carryAlone(stretch));
     const { law, begin, source: { rise } } = stretch;
-    if (!level || law !== "borne" || !rise || leads[index]?.some(({ upright }) => upright)) return alone;
+    if (
+      !level || law !== "borne" || !rise || leads[index]?.some((
+      { upright },
+    ) => upright)
+    )
+      return alone;
     const from: Vector = readRise(rise, begin, "right").place;
     return (second: number, side: AutoMovieCompilerSide): IMassPoint => {
-      const [{ place, rate }, risen]: readonly IMassPoint[] = [alone(second, side), readRise(rise, second, side)];
-      return { place: V.add(place!, V.subtract(risen!.place, from)), rate: V.add(rate!, risen!.rate) };
+      const [{ place, rate }, risen]: readonly IMassPoint[] = [
+        alone(second, side),
+        readRise(rise, second, side),
+      ];
+      return {
+        place: V.add(place!, V.subtract(risen!.place, from)),
+        rate: V.add(rate!, risen!.rate),
+      };
     };
   });
   const before: Vector[] = [];
@@ -81,8 +88,15 @@ export function prepareMassCarry(
   };
 
   /** How the joints place the mass over its root. */
-  function readRise(rise: IAutoMovieStagedCurve, second: number, side: AutoMovieCompilerSide): IMassPoint {
-    const [place, rate]: readonly [Float64Array, Float64Array] = [new Float64Array(3), new Float64Array(3)];
+  function readRise(
+    rise: IAutoMovieStagedCurve,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMassPoint {
+    const [place, rate]: readonly [Float64Array, Float64Array] = [
+      new Float64Array(3),
+      new Float64Array(3),
+    ];
     Cubic.readStagedCurve(rise, second, side, place, rate);
     return {
       place: frame.enter({ x: place[0]!, y: place[1]!, z: place[2]! }),
@@ -115,9 +129,16 @@ export function prepareMassCarry(
         return { place: V.subtract(place, from), rate };
       };
     };
-    const ways: readonly IMassLed["read"][] = own.map(({ read }) => since(read));
+    const ways: readonly IMassLed["read"][] = own.map(({ read }) =>
+      since(read),
+    );
     const beside: IMassLed["read"] | null = level && since(level.read);
-    return (second, side) => followMassLeads(own, alone(second, side), ways.map((read) => read(second, side)), beside && beside(second, side));
+    return (second, side) => followMassLeads(
+      own,
+      alone(second, side),
+      ways.map((read) => read(second, side)),
+      beside && beside(second, side),
+    );
   }
 
   /** What one stretch adds since its begin. */
@@ -134,16 +155,17 @@ export function prepareMassCarry(
       const from: readonly Vector[] = known.map(
         (one) => one.read(begin, "right").place,
       );
-      return (second, side) => known.reduce<IMassPoint>(
-        (total, one, index) => {
-          const { place, rate }: IMassPoint = one.read(second, side);
-          return {
-            place: V.addScaled(total.place, V.subtract(place, from[index]!), 1 / known.length),
-            rate: V.addScaled(total.rate, rate, 1 / known.length),
-          };
-        },
-        REST,
-      );
+      return (second, side) => known.reduce<IMassPoint>((total, one, index) => {
+        const { place, rate }: IMassPoint = one.read(second, side);
+        return {
+          place: V.addScaled(
+            total.place,
+            V.subtract(place, from[index]!),
+            1 / known.length,
+          ),
+          rate: V.addScaled(total.rate, rate, 1 / known.length),
+        };
+      }, REST);
     }
     if (!level) return () => REST;
     const from: Vector = level.read(begin, "right").place;
@@ -153,13 +175,19 @@ export function prepareMassCarry(
       const pivot: Vector = V.mean(
         placed.flatMap(({ corners }) => corners.map(frame.enter)),
       );
-      const [x, z]: readonly [number, number] = [from.x - pivot.x, from.z - pivot.z];
+      const [x, z]: readonly [number, number] = [
+        from.x - pivot.x,
+        from.z - pivot.z,
+      ];
       const drop: number = pivot.y - start.place.y;
       const square: number = x * x + z * z + drop * drop;
       const least: number = SWUNG * SWUNG * square;
       return (second, side) => {
         const { place, rate }: IMassPoint = level.read(second, side);
-        const [a, b]: readonly [number, number] = [place.x - pivot.x, place.z - pivot.z];
+        const [a, b]: readonly [number, number] = [
+          place.x - pivot.x,
+          place.z - pivot.z,
+        ];
         const left: number = Math.sqrt(Math.max(least, square - a * a - b * b));
         return {
           place: { x: 0, y: drop - left, z: 0 },
@@ -182,3 +210,9 @@ export function prepareMassCarry(
     };
   }
 }
+
+/** Upright part of a normal below which a plane is a wall, along which nothing rises by going on. */
+const WALL: number = 1e-3;
+
+/** Least part of the length of a swing that is left of its height at the greatest swing. */
+const SWUNG: number = 0.1;

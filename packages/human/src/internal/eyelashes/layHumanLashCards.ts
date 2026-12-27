@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairCard } from "../scalp-hair/IHumanHairCard";
@@ -137,7 +140,11 @@ function chordGap(
       for (let k: number = from + 1; k < to; ++k) {
         const p: AutoMovieVector3Tuple = line[k]!;
         const t: number = span > 0
-          ? AutoMovieGeometryMath.clamp((wx * (p[0] - a[0]) + wy * (p[1] - a[1]) + wz * (p[2] - a[2])) / span, 0, 1)
+          ? AutoMovieGeometryMath.clamp(
+              (wx * (p[0] - a[0]) + wy * (p[1] - a[1]) + wz * (p[2] - a[2])) / span,
+              0,
+              1,
+            )
           : 0;
         const d: number = AutoMovieGeometryMath.hypot(
           p[0] - (a[0] + t * wx),

@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { HAND_FAN_UNITS } from "../../../internal/hand-fan/HAND_FAN_UNITS";
-import { createFoldingFan } from "../../../internal/hand-fan/createFoldingFan";
-import { createPaddleFan } from "../../../internal/hand-fan/createPaddleFan";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HAND_FAN_BUILDS } from "../../../internal/hand-fan/HAND_FAN_BUILDS";
 import { HAND_FAN_COLORS } from "../../../internal/hand-fan/HAND_FAN_COLORS";
 import { HAND_FAN_DRESS } from "../../../internal/hand-fan/HAND_FAN_DRESS";
+import { HAND_FAN_UNITS } from "../../../internal/hand-fan/HAND_FAN_UNITS";
+import { createFoldingFan } from "../../../internal/hand-fan/createFoldingFan";
+import { createPaddleFan } from "../../../internal/hand-fan/createPaddleFan";
 import { drawFanBlades } from "../../../internal/hand-fan/drawFanBlades";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a folding fan and a rigid paddle fan. */
@@ -42,7 +42,9 @@ export namespace AutoMovieArchetypeHandFan {
   > {
     const { detail, ...own } = params;
     return own.kind === "folding"
-      ? dressModel(createFoldingFan(own, seed), detail, HAND_FAN_DRESS, () => drawFanBlades(own))
+      ? dressModel(createFoldingFan(own, seed), detail, HAND_FAN_DRESS, () =>
+          drawFanBlades(own),
+        )
       : dressModel(createPaddleFan(own, seed), detail, HAND_FAN_DRESS);
   }
 

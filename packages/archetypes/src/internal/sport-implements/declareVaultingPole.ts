@@ -9,31 +9,6 @@ import { touching } from "../contact-surfaces/touching";
 import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
- * The longest link of the vaulting pole's chain, metres: Godot's even-length tessellation
- * of a curve halves a segment while it is longer than this
- * ([Godot](https://github.com/godotengine/godot), MIT, "Copyright (c) 2014-present Godot
- * Engine contributors").
- *
- * @reference [Godot](https://github.com/godotengine/godot): the even division of a
- * curve
- */
-const VAULTING_POLE_TOLERANCE: number = 0.2;
-
-/**
- * The most times the vaulting pole chain's arc is halved: the same
- * tessellation's `max_stages`, 5.
- */
-const VAULTING_POLE_STAGES: number = 5;
-
-/**
- * The shortest chord a bending vaulting pole reaches, a share of its arc from
- * the plant end to the top hand: a fibreglass pole breaks when bent further
- * than to about 60 % of its length (Linthorne 2000, Sports Engineering
- * 3:205-218, "Flexible-pole model").
- */
-const VAULTING_POLE_BREAK: number = 0.6;
-
-/**
  * One round pole standing on its plant end, which bends between that end and the
  * upper hand.
  */
@@ -160,3 +135,28 @@ export function declareVaultingPole(
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }
+
+/**
+ * The longest link of the vaulting pole's chain, metres: Godot's even-length tessellation
+ * of a curve halves a segment while it is longer than this
+ * ([Godot](https://github.com/godotengine/godot), MIT, "Copyright (c) 2014-present Godot
+ * Engine contributors").
+ *
+ * @reference [Godot](https://github.com/godotengine/godot): the even division of a
+ * curve
+ */
+const VAULTING_POLE_TOLERANCE: number = 0.2;
+
+/**
+ * The most times the vaulting pole chain's arc is halved: the same
+ * tessellation's `max_stages`, 5.
+ */
+const VAULTING_POLE_STAGES: number = 5;
+
+/**
+ * The shortest chord a bending vaulting pole reaches, a share of its arc from
+ * the plant end to the top hand: a fibreglass pole breaks when bent further
+ * than to about 60 % of its length (Linthorne 2000, Sports Engineering
+ * 3:205-218, "Flexible-pole model").
+ */
+const VAULTING_POLE_BREAK: number = 0.6;

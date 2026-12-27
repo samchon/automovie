@@ -45,7 +45,8 @@ export function searchLoftSubtree(
       if (hitOne && slabs !== undefined) {
         const s: number = 5 * first;
         if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-          one = refineLoftBoxDistance(slabs, s, bounds, first, x, y, z, one, ceiling);
+          one =
+            refineLoftBoxDistance(slabs, s, bounds, first, x, y, z, one, ceiling);
           hitOne = one <= ceiling;
         }
       }
@@ -54,7 +55,8 @@ export function searchLoftSubtree(
       if (hitTwo && slabs !== undefined) {
         const s: number = 5 * second;
         if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-          two = refineLoftBoxDistance(slabs, s, bounds, second, x, y, z, two, ceiling);
+          two =
+            refineLoftBoxDistance(slabs, s, bounds, second, x, y, z, two, ceiling);
           hitTwo = two <= ceiling;
         }
       }
@@ -84,10 +86,40 @@ export function searchLoftSubtree(
       if (triangleCoeffs !== undefined) {
         for (let k: number = first; k < end; ++k) {
           if (k === evaluatedHint) continue;
-          const d: number = projectLoftTriangle(solid, triangleCoeffs, k, x, y, z, limit2, ceiling, shared);
-          if (compareLoftWitness(vertices, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, shared, winners, lane)) {
+          const d: number = projectLoftTriangle(
+            solid,
+            triangleCoeffs,
+            k,
+            x,
+            y,
+            z,
+            limit2,
+            ceiling,
+            shared,
+          );
+          if (
+            compareLoftWitness(
+              vertices,
+              k,
+              x,
+              y,
+              z,
+              reach,
+              d,
+              best,
+              ceiling,
+              nearest,
+              s1,
+              s2,
+              shared,
+              winners,
+              lane,
+            )
+          ) {
             best = d;
-            ceiling = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE) + shared[0]!;
+            ceiling =
+              best + (8 * Number.EPSILON * best +
+              8 * Number.MIN_VALUE) + shared[0]!;
             nearest = k;
             s1 = shared[1]!;
             s2 = shared[2]!;
@@ -96,10 +128,38 @@ export function searchLoftSubtree(
       } else {
         for (let k: number = first; k < end; ++k) {
           if (k === evaluatedHint) continue;
-          const d: number = measureLoftTriangle(solid, k, x, y, z, shared, limit2);
-          if (compareLoftWitness(vertices, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, shared, winners, lane)) {
+          const d: number = measureLoftTriangle(
+            solid,
+            k,
+            x,
+            y,
+            z,
+            shared,
+            limit2,
+          );
+          if (
+            compareLoftWitness(
+              vertices,
+              k,
+              x,
+              y,
+              z,
+              reach,
+              d,
+              best,
+              ceiling,
+              nearest,
+              s1,
+              s2,
+              shared,
+              winners,
+              lane,
+            )
+          ) {
             best = d;
-            ceiling = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE) + shared[0]!;
+            ceiling =
+              best + (8 * Number.EPSILON * best +
+              8 * Number.MIN_VALUE) + shared[0]!;
             nearest = k;
             s1 = shared[1]!;
             s2 = shared[2]!;

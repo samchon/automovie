@@ -1,11 +1,11 @@
-import { createFrameReadings } from "../scene-assembly/createFrameReadings";
-import type { IJoinedTopology } from "./IJoinedTopology";
 import type * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import { readRigidDisplayedGeometry } from "../displayed-geometry/readRigidDisplayedGeometry";
+import { createFrameReadings } from "../scene-assembly/createFrameReadings";
 import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import type { IJoinedTopology } from "./IJoinedTopology";
 import type { ITopologyInput } from "./ITopologyInput";
 import type { IVersionedRigidGeometry } from "./IVersionedRigidGeometry";
 import { matchesTopologyInput } from "./matchesTopologyInput";

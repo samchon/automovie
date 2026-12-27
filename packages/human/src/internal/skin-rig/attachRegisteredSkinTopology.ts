@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanPreparedSkin, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 import { humanSkinPhysicalRows } from "./humanSkinPhysicalRows";
 import { restoreHumanSkin } from "./restoreHumanSkin";
@@ -16,15 +19,35 @@ export function attachRegisteredSkinTopology(
   return restoreHumanSkin({
     ...prepared,
     bodyMesh: drawings.get(prepared.bodyMesh)!,
-    eyeMeshes: prepared.eyeMeshes.map((eye: typeof prepared.eyeMeshes[number]): typeof prepared.eyeMeshes[number] => ({ ...eye, mesh: drawings.get(eye.mesh)! })),
-    mouthMeshes: prepared.mouthMeshes.map((part: typeof prepared.mouthMeshes[number]): typeof prepared.mouthMeshes[number] => ({ ...part, mesh: drawings.get(part.mesh)! })),
+    eyeMeshes: prepared.eyeMeshes.map(
+      (
+        eye: typeof prepared.eyeMeshes[number],
+      ): typeof prepared.eyeMeshes[number] => ({
+        ...eye,
+        mesh: drawings.get(eye.mesh)!,
+      }),
+    ),
+    mouthMeshes: prepared.mouthMeshes.map(
+      (
+        part: typeof prepared.mouthMeshes[number],
+      ): typeof prepared.mouthMeshes[number] => ({
+        ...part,
+        mesh: drawings.get(part.mesh)!,
+      }),
+    ),
     model: {
       ...prepared.model,
-      parts: prepared.model.parts.map((part: typeof prepared.model.parts[number]): typeof prepared.model.parts[number] => {
-        const { geometry } = part;
-        const mesh: IAutoMovieMesh | undefined = geometry.type === "mesh" ? drawings.get(geometry.mesh) : undefined;
-        return mesh ? { ...part, geometry: { type: "mesh", mesh } } : part;
-      }),
+      parts: prepared.model.parts.map(
+        (
+          part: typeof prepared.model.parts[number],
+        ): typeof prepared.model.parts[number] => {
+          const { geometry } = part;
+          const mesh: IAutoMovieMesh | undefined = geometry.type === "mesh"
+            ? drawings.get(geometry.mesh)
+            : undefined;
+          return mesh ? { ...part, geometry: { type: "mesh", mesh } } : part;
+        },
+      ),
     },
   });
 }

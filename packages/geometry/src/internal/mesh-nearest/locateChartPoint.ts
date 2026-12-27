@@ -4,7 +4,11 @@ import type { INearestSurfacePoint } from "./INearestSurfacePoint";
 import { chartPhase } from "./chartPhase";
 
 /** Break ties by increasing turn, then by input triangle order. */
-export function locateChartPoint(region: IChartRegion, u: number, phase: number): IChartPoint {
+export function locateChartPoint(
+  region: IChartRegion,
+  u: number,
+  phase: number,
+): IChartPoint {
   const { period, low, high } = region;
   const v: number = chartPhase(phase, period);
   for (const cap of region.caps) {
@@ -24,12 +28,14 @@ export function locateChartPoint(region: IChartRegion, u: number, phase: number)
     v + inside * period <= high && v + (inside + 1) * period > high &&
     v + (inside - 1) * period < low;
   let best: INearestSurfacePoint | null = unique
-    ? region.nearest([u, v + inside * period, 0]) : null;
+    ? region.nearest([u, v + inside * period, 0])
+    : null;
   let chosen: number = inside;
   for (let turn: number = first; turn <= last; ++turn) {
     if (unique && turn === inside) continue;
     const at: number = v + turn * period;
-    if (unique && best && Math.max(low - at, at - high) > best.distance) continue;
+    if (unique && best && Math.max(low - at, at - high) > best.distance)
+      continue;
     const found: INearestSurfacePoint | null = region.nearest([u, at, 0]);
     if (found !== null && (best === null || found.distance < best.distance ||
       (found.distance === best.distance && turn < chosen))) {

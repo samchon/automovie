@@ -65,8 +65,7 @@ export function prepareHumanJawPose(input: {
     const start: Int32Array = new Int32Array(vertexCount + 1);
     for (let k: number = 0; k < meshIndices.length; ++k)
       ++start[meshIndices[k]! + 1]!;
-    for (let v: number = 0; v < vertexCount; ++v)
-      start[v + 1]! += start[v]!;
+    for (let v: number = 0; v < vertexCount; ++v) start[v + 1]! += start[v]!;
     const write: Int32Array = start.slice(0, vertexCount);
     const fan: Int32Array = new Int32Array(meshIndices.length);
     for (let k: number = 0; k < meshIndices.length; ++k) {
@@ -152,11 +151,23 @@ export function prepareHumanJawPose(input: {
           const vOff: number = 3 * unique[u]!;
           if (vOff + 2 < delta.length) {
             combined[vOff] = combined[vOff]! + weight * delta[vOff]!;
-            combined[vOff + 1] = combined[vOff + 1]! + weight * delta[vOff + 1]!;
-            combined[vOff + 2] = combined[vOff + 2]! + weight * delta[vOff + 2]!;
+            combined[vOff +
+              1] =
+              combined[vOff +
+              1]! + weight * delta[vOff +
+              1]!;
+            combined[vOff +
+              2] =
+              combined[vOff +
+              2]! + weight * delta[vOff +
+              2]!;
           } else {
             for (let k: number = 0; k < 3 && vOff + k < delta.length; ++k)
-              combined[vOff + k] = combined[vOff + k]! + weight * delta[vOff + k]!;
+              combined[vOff +
+                k] =
+                combined[vOff +
+                k]! + weight * delta[vOff +
+                k]!;
           }
         }
       }
@@ -196,8 +207,16 @@ export function prepareHumanJawPose(input: {
               const vOff: number = 3 * rows[row]!;
               const rOff: number = 3 * row;
               combined[vOff] = combined[vOff]! + weight * delta[rOff]!;
-              combined[vOff + 1] = combined[vOff + 1]! + weight * delta[rOff + 1]!;
-              combined[vOff + 2] = combined[vOff + 2]! + weight * delta[rOff + 2]!;
+              combined[vOff +
+                1] =
+                combined[vOff +
+                1]! + weight * delta[rOff +
+                1]!;
+              combined[vOff +
+                2] =
+                combined[vOff +
+                2]! + weight * delta[rOff +
+                2]!;
             }
           } else {
             for (let k: number = 0; k < delta.length; ++k)

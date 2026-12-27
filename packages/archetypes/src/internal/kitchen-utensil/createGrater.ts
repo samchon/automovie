@@ -12,10 +12,6 @@ import { touching } from "../contact-surfaces/touching";
 import { KITCHEN_UTENSIL_COLORS } from "./KITCHEN_UTENSIL_COLORS";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
-type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
-type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A box grater standing on its open base, its cutting face toward `+Z`: a
  * raised tooth stands out over the lower edge of each opening. The openings
@@ -282,3 +278,7 @@ export function createGrater(
     },
   };
 }
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

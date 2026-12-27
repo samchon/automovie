@@ -1,4 +1,8 @@
-import type { IAutoMovieModelEdge, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelEdge,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import { clipPlanarPolygonEdge } from "../planar-region/clipPlanarPolygonEdge";
@@ -14,12 +18,18 @@ import { edgeRows } from "./edgeRows";
  * @param outline A convex outline in counterclockwise order.
  * @param depth More than twice the radius of the edge.
  */
-export function roundedPrism(outline: readonly IAutoMovieVector2[], depth: number, edge: IAutoMovieModelEdge): IModelForm | null {
+export function roundedPrism(
+  outline: readonly IAutoMovieVector2[],
+  depth: number,
+  edge: IAutoMovieModelEdge,
+): IModelForm | null {
   const points: IAutoMovieVector3[] = [];
   for (const { first: inset, second: down } of edgeRows(edge)) {
     let row: readonly IAutoMovieVector2[] = outline;
     if (inset > 0)
-      for (const [i, from] of outline.entries()) row = within(row, from, outline[(i + 1) % outline.length]!, inset);
+      for (const [i, from] of outline.entries())
+        row =
+        within(row, from, outline[(i + 1) % outline.length]!, inset);
     for (const { x, y } of row)
       points.push({ x, y, z: depth / 2 - down }, { x, y, z: down - depth / 2 });
   }
@@ -33,8 +43,16 @@ function within(
   const [x, y] = [b.x - a.x, b.y - a.y];
   const size: number = hypotBinary64(x, y);
   if (size === 0) return outline;
-  return clipPlanarPolygonEdge(outline, (point) => (x * (point.y - a.y) - y * (point.x - a.x)) / size, inset, (from, to, near, far) => {
-    const share: number = (inset - near) / (far - near);
-    return { x: from.x + share * (to.x - from.x), y: from.y + share * (to.y - from.y) };
-  });
+  return clipPlanarPolygonEdge(
+    outline,
+    (point) => (x * (point.y - a.y) - y * (point.x - a.x)) / size,
+    inset,
+    (from, to, near, far) => {
+      const share: number = (inset - near) / (far - near);
+      return {
+        x: from.x + share * (to.x - from.x),
+        y: from.y + share * (to.y - from.y),
+      };
+    },
+  );
 }

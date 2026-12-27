@@ -4,10 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { WEIGHT_PLATE_COLOR } from "../../internal/strength-equipment/WEIGHT_PLATE_COLOR";
-import { WEIGHT_PLATE_UNITS } from "../../internal/strength-equipment/WEIGHT_PLATE_UNITS";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { WEIGHT_PLATE_COLOR } from "../../internal/strength-equipment/WEIGHT_PLATE_COLOR";
+import { WEIGHT_PLATE_UNITS } from "../../internal/strength-equipment/WEIGHT_PLATE_UNITS";
 import { createWeightPlate } from "../../internal/strength-equipment/createWeightPlate";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -35,7 +35,11 @@ export namespace AutoMovieArchetypeWeightPlate {
     AutoMovieArchetypeWeightPlate.Dimension
   > {
     const { detail, ...plate } = params;
-    return dressModel(createWeightPlate(plate, seed), detail, STRENGTH_DRESSES.weightPlate);
+    return dressModel(
+      createWeightPlate(plate, seed),
+      detail,
+      STRENGTH_DRESSES.weightPlate,
+    );
   }
 
   /**

@@ -1,8 +1,8 @@
 import type { IAutoMovieModelShapeBar } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { roundSegments } from "./roundSegments";
-import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Boxes along a bent and tapered bar.

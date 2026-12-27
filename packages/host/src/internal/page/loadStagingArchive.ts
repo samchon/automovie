@@ -58,7 +58,11 @@ export async function loadStagingArchive(props: {
   ]);
   if (state !== "passed") write(`staging ${report.staging} ${state}`);
   const key: string = hashText(
-    JSON.stringify([motion.digest, hashBytes(AutoMovieCompiler.encode(report)), program]),
+    JSON.stringify([
+      motion.digest,
+      hashBytes(AutoMovieCompiler.encode(report)),
+      program,
+    ]),
   );
   const cache: IMotionArchive["cache"] = type === "restored" ? "hit" : "miss";
   const served: IMotionArchive | undefined = held?.get(key);
@@ -68,5 +72,10 @@ export async function loadStagingArchive(props: {
   if (!stored.success)
     throw new Error(JSON.stringify(stored.errors), { cause: stored.errors });
   const { buffer, byteOffset, byteLength }: Uint8Array = stored.value;
-  return { key, cache, bytes: Buffer.from(buffer, byteOffset, byteLength), identity: program };
+  return {
+    key,
+    cache,
+    bytes: Buffer.from(buffer, byteOffset, byteLength),
+    identity: program,
+  };
 }

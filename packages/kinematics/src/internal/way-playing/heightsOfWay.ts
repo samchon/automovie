@@ -11,8 +11,6 @@ import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
 import { rigidFrameLink } from "./rigidFrameLink";
 
-type Course = AutoMovieKinematicsPathLaying.ICourse;
-
 /**
  * Give a route that follows bodies in height the grounds of these bodies, or answer `null` when there are
  * none.
@@ -53,13 +51,20 @@ export function heightsOfWay(
     );
     return { course: plain, heights: null };
   }
-  return { course, heights: { grounds, span: spanOnGround(passes, staging, frame) } };
+  return {
+    course,
+    heights: { grounds, span: spanOnGround(passes, staging, frame) },
+  };
 }
+
+type Course = AutoMovieKinematicsPathLaying.ICourse;
 
 function isWorld(frame: IAutoMovieResolvedFrame): boolean {
   if (frame.type !== "fixed" || frame.body !== -1) return false;
   const { position, rotation: { x, y, z } } = frame.transform;
-  return [position.x, position.y, position.z, x, y, z].every((one) => one === 0);
+  return [position.x, position.y, position.z, x, y, z].every(
+    (one) => one === 0,
+  );
 }
 
 /**

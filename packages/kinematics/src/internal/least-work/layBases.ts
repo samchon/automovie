@@ -25,7 +25,9 @@ export function layBases(
   const bases: number[][] = staging.bodies.map((): number[] => []);
   for (const [number, { statement, bodies }] of staging.statements.entries())
     if (statement.type === "base") bases[bodies[0]!]!.push(number);
-  const ways: IAutoMovieResolvedPieces[][] = staging.bodies.map((): IAutoMovieResolvedPieces[] => []);
+  const ways: IAutoMovieResolvedPieces[][] = staging.bodies.map(
+    (): IAutoMovieResolvedPieces[] => [],
+  );
   for (const way of carried) ways[way.body]!.push(way);
 
   // Every body reads what was laid before it, so the list grows while they go on.
@@ -52,14 +54,16 @@ export function layBases(
       body = [...left.keys()].at(-1)!;
     }
     left.delete(body);
-    pieces.push(layBody(
-      { staging, schedule, pieces, tracks },
-      body,
-      bases[body]!,
-      ways[body]![0] ?? null,
-      findings,
-      curves,
-    ));
+    pieces.push(
+      layBody(
+        { staging, schedule, pieces, tracks },
+        body,
+        bases[body]!,
+        ways[body]![0] ?? null,
+        findings,
+        curves,
+      ),
+    );
   }
   return answerWith(
     pieces.sort((a, b): number => a.body - b.body),
@@ -68,7 +72,9 @@ export function layBases(
 }
 
 /** Find the first body that waits for none of those that are left. */
-function firstReady(left: ReadonlyMap<number, ReadonlySet<number>>): number | undefined {
+function firstReady(
+  left: ReadonlyMap<number, ReadonlySet<number>>,
+): number | undefined {
   search: for (const [body, waits] of left) {
     for (const one of waits) if (left.has(one)) continue search;
     return body;

@@ -311,6 +311,8 @@ export function declareShield(
       acoustic: form.acoustic,
     },
   };
-  return dressModel(
-    model, params.detail, shieldDress(form), () => [drawShieldBoss(form), ...drawShieldPlanks(form)]);
+  return dressModel(model, params.detail, shieldDress(form), () => [
+    drawShieldBoss(form),
+    ...drawShieldPlanks(form),
+  ]);
 }

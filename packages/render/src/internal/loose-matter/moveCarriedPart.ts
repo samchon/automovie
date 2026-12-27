@@ -1,5 +1,9 @@
 import { AutoMovieGeometryLooseSiteOperations } from "@automovie/geometry";
-import type { IAutoMovieRigLoose, IAutoMovieRigLooseMatter, IAutoMovieStagedLoose } from "@automovie/interface";
+import type {
+  IAutoMovieRigLoose,
+  IAutoMovieRigLooseMatter,
+  IAutoMovieStagedLoose,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { ICarriedPart } from "./ICarriedPart";
@@ -26,12 +30,16 @@ export function moveCarriedPart(
   turn: THREE.Quaternion,
 ): ICarriedPart {
   const [whole]: readonly (ISite | null)[] = AutoMovieGeometryLooseSiteOperations.followLooseSite(
-    loose, points, [{ points: rest.length / 3 }],
+    loose,
+    points,
+    [{ points: rest.length / 3 }],
   );
   const position: THREE.Vector3 = node.position.clone();
   const quaternion: THREE.Quaternion = node.quaternion.clone();
   const binds: readonly THREE.Matrix4[] =
-    skins.map(({ bindMatrix }: THREE.SkinnedMesh): THREE.Matrix4 => bindMatrix.clone());
+    skins.map(({ bindMatrix }: THREE.SkinnedMesh): THREE.Matrix4 =>
+      bindMatrix.clone(),
+    );
   let places = new Float64Array(3 * whole!.points.length);
   function frame(site: ISite, now: Float32Array): THREE.Matrix4 {
     if (places.length !== 3 * site.points.length)
@@ -48,7 +56,9 @@ export function moveCarriedPart(
   /** Where it stands in the frame of its site. */
   const beside: THREE.Matrix4 = toSite.clone().multiply(matrixIn(object, node));
   return {
-    learn: (blocks: readonly IAutoMovieStagedLoose[]): ReturnType<ICarriedPart["learn"]> => {
+    learn: (
+      blocks: readonly IAutoMovieStagedLoose[],
+    ): ReturnType<ICarriedPart["learn"]> => {
       if (blocks.length === 0)
         return (now: Float32Array | null, key: Uint32Array | null): boolean =>
           write(now, key === null ? whole! : null);
@@ -68,8 +78,11 @@ export function moveCarriedPart(
     if (now === null) {
       node.position.copy(position);
       node.quaternion.copy(quaternion);
-      for (const [i, { bindMatrix }] of skins.entries()) bindMatrix.copy(binds[i]!);
-    } else if (site?.points.every((one: number): boolean => 3 * one < now.length)) {
+      for (const [i, { bindMatrix }] of skins.entries())
+        bindMatrix.copy(binds[i]!);
+    } else if (
+      site?.points.every((one: number): boolean => 3 * one < now.length)
+    ) {
       const stands: THREE.Matrix4 = frame(site, now);
       if (skins.length === 0)
         matrixIn(object, node.parent!).invert()
@@ -95,7 +108,10 @@ function standing(
   { x, y, z, w }: THREE.Quaternion,
 ): THREE.Matrix4 {
   const place = AutoMovieGeometryLooseSiteOperations.placeLooseSite(
-    site, places, null, { rotation: { x, y, z, w } },
+    site,
+    places,
+    null,
+    { rotation: { x, y, z, w } },
   );
   const position: THREE.Vector3 = new THREE.Vector3();
   if (place) position.copy(place.at.position);
@@ -104,8 +120,11 @@ function standing(
     for (const [i, weight] of site.weights.entries())
       position.addScaledVector(one.fromArray(places, 3 * i), weight);
   }
-  const { x: a, y: b, z: c, w: d }: Pick<THREE.Quaternion, "x" | "y" | "z" | "w"> = place?.at.rotation ?? { x, y, z, w };
+  const { x: a, y: b, z: c, w: d }: Pick<THREE.Quaternion, "x" | "y" | "z" | "w"> = place?.at.rotation ??
+    { x, y, z, w };
   return new THREE.Matrix4().compose(
-    position, new THREE.Quaternion(a, b, c, d), new THREE.Vector3(1, 1, 1),
+    position,
+    new THREE.Quaternion(a, b, c, d),
+    new THREE.Vector3(1, 1, 1),
   );
 }

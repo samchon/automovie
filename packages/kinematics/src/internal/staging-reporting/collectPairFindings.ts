@@ -44,7 +44,10 @@ export function collectPairFindings(
   const rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[] =
     staging.bodies.map(({ rig }) => findRigRules(rig));
   const drawn: ReturnType<typeof drawnLinks> = drawnLinks(staging.bodies);
-  const { all, meetings, moves, shapes, times, touches }: IPairTable = preparePairTable(context, rigs);
+  const { all, meetings, moves, shapes, times, touches }: IPairTable = preparePairTable(
+    context,
+    rigs,
+  );
 
   const unitsByBody: ISolidUnit[][] = Array.from(
     { length: bodyCount },
@@ -366,9 +369,7 @@ export function collectPairFindings(
               addSame(tc.dirLo, tc.dirHi);
               addSame(tc.revLo, tc.revHi);
             }
-          const sorted: number[] = Array.from(candidates).sort(
-            (x, y) => x - y,
-          );
+          const sorted: number[] = Array.from(candidates).sort((x, y) => x - y);
           for (let c: number = 0; c < sorted.length; ++c) {
             const code: number = sorted[c]!;
             const u: number = Math.floor(code / nA);
@@ -507,7 +508,13 @@ export function collectPairFindings(
       law,
     }));
     const placed = placeUnits(motion, askedUnits, interval, shapes);
-    const read = readPairs(placed, remappedAsked, interval, near, staging.staging.tolerance.time);
+    const read = readPairs(
+      placed,
+      remappedAsked,
+      interval,
+      near,
+      staging.staging.tolerance.time,
+    );
     for (let i: number = 0; i < read.length; ++i) {
       const { pair, ...found } = read[i]!;
       findings.push({
@@ -617,7 +624,8 @@ function collectCrossCandidates(
   const add = (loList: readonly number[], hiList: readonly number[]): void => {
     for (let x: number = 0; x < loList.length; ++x) {
       const base: number = loList[x]! * nB;
-      for (let y: number = 0; y < hiList.length; ++y) set.add(base + hiList[y]!);
+      for (let y: number = 0; y < hiList.length; ++y)
+        set.add(base + hiList[y]!);
     }
   };
   if (meetings !== undefined)

@@ -100,9 +100,19 @@ export function searchSurfaces(
       const firstIndexA: number = a[fromA + 6]!;
       const firstIndexB: number = b[fromB + 6]!;
       for (let i: number = 0; i < countA; ++i) {
-        const triangleA = readSurfaceTriangle(work, a, cornersA, firstIndexA + i);
+        const triangleA = readSurfaceTriangle(
+          work,
+          a,
+          cornersA,
+          firstIndexA + i,
+        );
         for (let j: number = 0; j < countB; ++j) {
-          const triangleB = readSurfaceTriangle(work, b, cornersB, firstIndexB + j);
+          const triangleB = readSurfaceTriangle(
+            work,
+            b,
+            cornersB,
+            firstIndexB + j,
+          );
           if (
             Separation.separateCores(
               triangleA,
@@ -123,13 +133,26 @@ export function searchSurfaces(
     }
     const splitA: boolean =
       countB > 0 ||
-      (countA === 0 && ballsA[ballOf(a, ballsA, nodeA) + 3]! >= ballsB[ballOf(b, ballsB, nodeB) + 3]!);
+      (countA === 0 &&
+        ballsA[ballOf(a, ballsA, nodeA) +
+        3]! >= ballsB[ballOf(b, ballsB, nodeB) +
+        3]!);
     const firstNodeA: number = splitA ? nodeA + 1 : nodeA;
     const firstNodeB: number = splitA ? nodeB : nodeB + 1;
     const secondNodeA: number = splitA ? a[fromA + 6]! : nodeA;
     const secondNodeB: number = splitA ? nodeB : b[fromB + 6]!;
-    const one: number = between(ballsA, ballOf(a, ballsA, firstNodeA), ballsB, ballOf(b, ballsB, firstNodeB));
-    const other: number = between(ballsA, ballOf(a, ballsA, secondNodeA), ballsB, ballOf(b, ballsB, secondNodeB));
+    const one: number = between(
+      ballsA,
+      ballOf(a, ballsA, firstNodeA),
+      ballsB,
+      ballOf(b, ballsB, firstNodeB),
+    );
+    const other: number = between(
+      ballsA,
+      ballOf(a, ballsA, secondNodeA),
+      ballsB,
+      ballOf(b, ballsB, secondNodeB),
+    );
     if (one <= other) {
       if (one < Math.min(within, least)) descend(firstNodeA, firstNodeB);
       if (other < Math.min(within, least)) descend(secondNodeA, secondNodeB);
@@ -140,7 +163,12 @@ export function searchSurfaces(
   }
 
   /** The distance of two balls, each of four numbers: centre and radius. */
-  function between(ofA: Float64Array, ballA: number, ofB: Float64Array, ballB: number): number {
+  function between(
+    ofA: Float64Array,
+    ballA: number,
+    ofB: Float64Array,
+    ballB: number,
+  ): number {
     const bx: number = ofB[ballB]!;
     const by: number = ofB[ballB + 1]!;
     const bz: number = ofB[ballB + 2]!;

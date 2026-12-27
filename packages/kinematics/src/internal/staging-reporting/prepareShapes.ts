@@ -1,4 +1,7 @@
-import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
 
 import type { ISolidUnit } from "./ISolidUnit";
 import type { IUnitShapes } from "./IUnitShapes";

@@ -6,14 +6,14 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { JUMP_PIT_BANDS } from "../../../internal/track-apparatus/JUMP_PIT_BANDS";
 import { JUMP_PIT_REFERENCE } from "../../../internal/track-apparatus/JUMP_PIT_REFERENCE";
 import { JUMP_PIT_UNITS } from "../../../internal/track-apparatus/JUMP_PIT_UNITS";
+import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
 import { createJumpPitArchetype } from "../../../internal/track-apparatus/createJumpPitArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The board and the sand pit of the long jump or the triple jump. */
 export namespace AutoMovieArchetypeJumpPit {
@@ -41,7 +41,11 @@ export namespace AutoMovieArchetypeJumpPit {
     AutoMovieArchetypeJumpPit.Dimension
   > {
     const { detail, ...pit } = params;
-    return dressModel(createJumpPitArchetype(pit, seed), detail, TRACK_DRESSES.jumpPit);
+    return dressModel(
+      createJumpPitArchetype(pit, seed),
+      detail,
+      TRACK_DRESSES.jumpPit,
+    );
   }
 
   /**
@@ -111,7 +115,9 @@ export namespace AutoMovieArchetypeJumpPit {
    * sizes are then required.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

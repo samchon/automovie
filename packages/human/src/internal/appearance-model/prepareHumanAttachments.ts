@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanError, IAutoMovieHumanPreparedSkin } from "@automovie/interface";
+import type {
+  IAutoMovieHumanError,
+  IAutoMovieHumanPreparedSkin,
+} from "@automovie/interface";
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import type { IHumanBrowSet } from "../brow-appearance/IHumanBrowSet";
@@ -18,14 +21,21 @@ export function prepareHumanAttachments(
   findings: IHumanAppearanceFinding[],
 ): {
   readonly scalp?: IAutoMovieHumanPartFactories.IAttachmentBuilder<"scalp">;
-  readonly brows: (read: ReturnType<typeof prepareHumanBrowAppearance>) => readonly IHumanBrowSet[];
+  readonly brows: (
+    read: ReturnType<typeof prepareHumanBrowAppearance>,
+  ) => readonly IHumanBrowSet[];
   readonly lashes: (read: ReturnType<typeof prepareHumanEyelashes>) => {
     readonly value: readonly IHumanLashSet[];
     readonly diagnostics: readonly IHumanLashDiagnostic[];
   };
 } {
   const issues: IAutoMovieHumanError[] = [];
-  const choices = readHumanAttachmentSelection(appearance.attachments, "$.appearance.attachments", issues, factories);
+  const choices = readHumanAttachmentSelection(
+    appearance.attachments,
+    "$.appearance.attachments",
+    issues,
+    factories,
+  );
   for (const { path, reason } of issues) findings.push({ path, reason });
   const seed = appearance.skin?.seed;
   const scalp = choices?.find(({ region }) => region === "scalp");
@@ -40,7 +50,8 @@ export function prepareHumanAttachments(
         let original: IHumanBrowSet | undefined;
         let measured = false;
         const anatomical = (input = source) => {
-          if (input !== source) return read({ [side]: input }, findings, seed)[0];
+          if (input !== source)
+            return read({ [side]: input }, findings, seed)[0];
           if (!measured) {
             original = read({ [side]: source }, findings, seed)[0];
             measured = true;

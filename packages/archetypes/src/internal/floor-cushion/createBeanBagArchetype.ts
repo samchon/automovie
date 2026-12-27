@@ -4,13 +4,13 @@ import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/Auto
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { BEAN_BAG_SLUMP } from "./BEAN_BAG_SLUMP";
 import { FLOOR_CUSHION_BUILD } from "./FLOOR_CUSHION_BUILD";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A bean bag: a slumped round bag with a raised back bolster. With a `laden` outline the

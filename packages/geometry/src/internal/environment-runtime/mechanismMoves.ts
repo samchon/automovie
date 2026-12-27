@@ -1,4 +1,8 @@
-import type { IAutoMovieEnvironmentAnchor, IAutoMovieModelReader, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentAnchor,
+  IAutoMovieModelReader,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { lawLeaders } from "../articulated-rig/lawLeaders";
 import { modelState } from "../model-runtime/modelState";
@@ -15,7 +19,9 @@ import { carrierCourse } from "./carrierCourse";
  *   are at 0, and a car that is not named stays where it rests.
  */
 export function mechanismMoves(
-  { joints, laws, slides, ways }: IEnvironmentState.IMechanism, asked: readonly IMove[], tell: (fault: EnvironmentFault) => void,
+  { joints, laws, slides, ways }: IEnvironmentState.IMechanism, asked: readonly IMove[], tell: (
+    fault: EnvironmentFault,
+  ) => void,
 ): readonly IMove[] {
   const things: Map<string, IEnvironmentState.IJoint[]> = new Map();
   for (const joint of joints) {
@@ -43,7 +49,13 @@ export function mechanismMoves(
     for (const [joint, row] of Object.entries(state)) {
       let id: string | undefined = rows.find((one) => one.joint === joint)?.id;
       if (id === undefined) {
-        tell(new EnvironmentFault([], `Unknown joint ${joint} of ${path.join("/")}`, { kind: "alternatives", values: rows.map((one) => one.joint) }));
+        tell(
+          new EnvironmentFault(
+            [],
+            `Unknown joint ${joint} of ${path.join("/")}`,
+            { kind: "alternatives", values: rows.map((one) => one.joint) },
+          ),
+        );
         continue;
       }
       input[id] = row;
@@ -52,23 +64,51 @@ export function mechanismMoves(
     }
   }
   for (const { id, thing, rest } of joints)
-    if (!follows.has(id) && !moved.has(id) && (cars.has(id) || !named.has(JSON.stringify(thing)))) input[id] = rest;
-  const read: IAutoMovieModelReader.IState = modelState({ joints, laws })(input, (_, reason, value) =>
-    tell(new EnvironmentFault([], reason, undefined, undefined, typeof value === "number" ? value : undefined)));
+    if (
+      !follows.has(id) &&
+      !moved.has(id) &&
+      (cars.has(id) ||
+      !named.has(JSON.stringify(thing)))
+    )
+      input[id] = rest;
+  const read: IAutoMovieModelReader.IState = modelState({ joints, laws })(
+    input,
+    (_, reason, value) =>
+      tell(
+        new EnvironmentFault(
+          [],
+          reason,
+          undefined,
+          undefined,
+          typeof value === "number" ? value : undefined,
+        ),
+      ),
+  );
   // Each stands behind all that it follows.
   for (const id of Object.keys(read)) {
     const law = follows.get(id);
-    if (law && lawLeaders(law).some((leader) => moved.has(leader))) moved.add(id);
+    if (law && lawLeaders(law).some((leader) => moved.has(leader)))
+      moved.add(id);
   }
-  const carriers: ReadonlySet<string> = new Set(ways.map(({ path }) => JSON.stringify(path)));
+  const carriers: ReadonlySet<string> = new Set(
+    ways.map(({ path }) => JSON.stringify(path)),
+  );
   for (const [key, rows] of things)
-    if (!carriers.has(key) && (named.has(key) || rows.some(({ id }) => moved.has(id))))
-      moves.set(key, { path: rows[0]!.thing, state: Object.fromEntries(rows.flatMap(({ id, joint, driven, rest }) =>
+    if (
+      !carriers.has(key) &&
+      (named.has(key) ||
+      rows.some(({ id }) => moved.has(id)))
+    )
+      moves.set(key, { path: rows[0]!.thing, state: Object.fromEntries(rows.flatMap((
+        { id, joint, driven, rest },
+      ) =>
         (driven ? [] : [[joint, named.has(key) || moved.has(id) ? read[id]! : rest]]))) });
   for (const slide of slides) {
     if (!moved.has(slide.id)) continue;
     const key: string = JSON.stringify(slide.car);
-    const on: IAutoMovieRigidTransform = carrierCourse(slide)!.car(read[slide.id]![0]!);
+    const on: IAutoMovieRigidTransform = carrierCourse(slide)!.car(
+      read[slide.id]![0]!,
+    );
     moves.set(key, {
       path: slide.car,
       state: moves.get(key)?.state ?? slide.state,

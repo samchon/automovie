@@ -24,7 +24,8 @@ export function findDeclaration(
     node = lists[member]![item]!;
     if (i + 1 === path.length) return { node, at };
     if (node.type === "group") lists = [node.statements];
-    else if (node.type === "cycle") lists = node.members.map((one) => one.statements);
+    else if (node.type === "cycle")
+      lists = node.members.map((one) => one.statements);
     else if (node.type === "choice") {
       ++i;
       const group: number = node.groups.findIndex((one) => one.id === path[i]);

@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { SLED_MODELS } from "../../internal/training-apparatus/SLED_MODELS";
 import { SLED_UNITS } from "../../internal/training-apparatus/SLED_UNITS";
-import { createSledArchetype } from "../../internal/training-apparatus/createSledArchetype";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { createSledArchetype } from "../../internal/training-apparatus/createSledArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A push sled, also called a prowler, with two poles to push it by. */
@@ -42,7 +42,11 @@ export namespace AutoMovieArchetypeSled {
     AutoMovieArchetypeSled.Dimension
   > {
     const { detail, ...sled } = params;
-    return dressModel(createSledArchetype(sled, seed), detail, TRAINING_DRESSES.sled);
+    return dressModel(
+      createSledArchetype(sled, seed),
+      detail,
+      TRAINING_DRESSES.sled,
+    );
   }
 
   /**

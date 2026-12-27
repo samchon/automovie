@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  type AutoMoviePhysicsFlight,
   AutoMoviePhysicsFlightTiming,
+  type AutoMoviePhysicsFlight,
 } from "@automovie/physics";
 
 import { lineCurve } from "../curve-writing/lineCurve";
@@ -126,7 +126,11 @@ export function timeFlights(
       );
       return mass === null
         ? null
-        : { pose, root: pose.bodies.find((one) => one.body === body)!.root, mass };
+        : {
+            pose,
+            root: pose.bodies.find((one) => one.body === body)!.root,
+            mass,
+          };
     };
     const sides: readonly [AutoMovieCompilerSide, AutoMovieCompilerSide] = [
       seconds[born] === start ? "right" : "left",
@@ -218,10 +222,20 @@ export function timeFlights(
       ? null
       : take(inertiaOf(passes, staging, begun.pose, body));
     const timing = AutoMoviePhysicsFlightTiming.time({
-      body: { body, mass: begun.mass.mass, shape: [stiffShape(start, inertia)], solids: [] },
+      body: {
+        body,
+        mass: begun.mass.mass,
+        shape: [stiffShape(start, inertia)],
+        solids: [],
+      },
       gravity,
       tolerance,
-      start: { place: first, attitude: begun.root.rotation, velocity: leaving.linear, turning: leaving.angular },
+      start: {
+        place: first,
+        attitude: begun.root.rotation,
+        velocity: leaving.linear,
+        turning: leaving.angular,
+      },
       wishes,
       outside,
       begins: start,
@@ -266,13 +280,25 @@ export function timeFlights(
       const isJointed: boolean = rig.links.some(({ count }) => count > 0);
       let latest: number | undefined;
       let last = asked.interval.start;
-      for (const [number, { statement: { type } }] of staging.statements.entries()) {
+      for (
+        const [number, { statement: { type } }] of
+        staging.statements.entries()
+      ) {
         if (type !== "goal" && (type !== "relation" || !isJointed)) continue;
-        const { start: begins, end: ends } = statementInterval(staging, seconds, number);
+        const { start: begins, end: ends } = statementInterval(
+          staging,
+          seconds,
+          number,
+        );
         const inFlight = begins > asked.interval.start && begins <= asked.interval.end &&
           begins >= last && (type === "goal" || ends >= asked.interval.end);
         if (!inFlight) continue;
-        if (latest !== undefined && begins === last && rankOf(number) >= rankOf(latest)) continue;
+        if (
+          latest !== undefined &&
+          begins === last &&
+          rankOf(number) >= rankOf(latest)
+        )
+          continue;
         if (!mayMove(number, asked.body)) continue;
         latest = number;
         last = begins;

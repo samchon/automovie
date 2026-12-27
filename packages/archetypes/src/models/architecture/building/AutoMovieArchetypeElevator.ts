@@ -5,16 +5,16 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { ELEVATOR_BANDS } from "../../../internal/passenger-conveyance/ELEVATOR_BANDS";
 import { ELEVATOR_CARS } from "../../../internal/passenger-conveyance/ELEVATOR_CARS";
 import { ELEVATOR_COLORS } from "../../../internal/passenger-conveyance/ELEVATOR_COLORS";
 import { ELEVATOR_DOORS } from "../../../internal/passenger-conveyance/ELEVATOR_DOORS";
 import { ELEVATOR_REFERENCE } from "../../../internal/passenger-conveyance/ELEVATOR_REFERENCE";
 import { ELEVATOR_UNITS } from "../../../internal/passenger-conveyance/ELEVATOR_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createElevatorArchetype } from "../../../internal/passenger-conveyance/createElevatorArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares the car of a passenger lift at a landing. */
 export namespace AutoMovieArchetypeElevator {
@@ -50,7 +50,11 @@ export namespace AutoMovieArchetypeElevator {
     AutoMovieArchetypeElevator.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createElevatorArchetype(own, seed), detail, FIXTURE_DETAILS.conveyance);
+    return dressModel(
+      createElevatorArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.conveyance,
+    );
   }
 
   /**

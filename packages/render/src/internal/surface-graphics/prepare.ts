@@ -23,8 +23,8 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/material/IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/material/IAutoMovieRenderSurfaceGraphicsObject";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import type { IDrawFault } from "../draw-faults/IDrawFault";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
@@ -150,7 +150,8 @@ export async function prepare(
           layer.font !== undefined &&
           AutoMovieGeometryTypography.needsShaping(layer.text)
         )
-          for (const id of [layer.font, ...(layer.fallbacks ?? [])]) shaped.add(id);
+          for (const id of [layer.font, ...(layer.fallbacks ?? [])])
+            shaped.add(id);
     const { families, errors: untaken }: Awaited<ReturnType<typeof loadBrowserFonts>> =
       await loadBrowserFonts({
         ids: shaped,
@@ -415,7 +416,9 @@ export async function prepare(
             feed.group = group;
             for (const material of new Set(
               feed.meshes.map(
-                (mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>): THREE.Material =>
+                (
+                  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>,
+                ): THREE.Material =>
                   mesh.material,
               ),
             ))
@@ -542,5 +545,10 @@ export async function prepare(
   };
   return errors.length === 0
     ? { success: true, value: mounted, warnings }
-    : { success: false, value: roots.length === 0 ? null : mounted, errors, warnings };
+    : {
+        success: false,
+        value: roots.length === 0 ? null : mounted,
+        errors,
+        warnings,
+      };
 }

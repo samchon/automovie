@@ -3,13 +3,20 @@ import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieA
 import type { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
 import { quantity } from "../authored-measures/quantity";
 
-type Dimension = AutoMovieArchetypeDie.Dimension;
-
 /** A tumbled cube, round by its edge all about its flat faces. */
 export function drawDie(): AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"] {
   const side = quantity<Dimension>("side");
-  return [{
-    part: "cube",
-    form: Sketch.padded<Dimension>({ width: side, height: side, depth: side, round: quantity("edge") }),
-  }];
+  return [
+    {
+      part: "cube",
+      form: Sketch.padded<Dimension>({
+        width: side,
+        height: side,
+        depth: side,
+        round: quantity("edge"),
+      }),
+    },
+  ];
 }
+
+type Dimension = AutoMovieArchetypeDie.Dimension;

@@ -13,8 +13,10 @@ import type { IAutoMovieTransition } from "./IAutoMovieTransition";
  * trims, events, rates and transitions it turns into seconds. A field that is only
  * passed on has the type and the meaning that the declaration gives it.
  */
-export interface IAutoMovieSequenceDisplay
-  extends Pick<IAutoMovieSequence, "id" | "name" | "rate"> {
+export interface IAutoMovieSequenceDisplay extends Pick<
+  IAutoMovieSequence,
+  "id" | "name" | "rate"
+> {
   /** Half-open output span in production seconds, starting at zero. */
   readonly duration: number;
   readonly entries: readonly IAutoMovieSequenceDisplay.IEntry[];
@@ -37,7 +39,9 @@ export namespace IAutoMovieSequenceDisplay {
 
   /** A play above the entries, with the part of the picture that it covers. */
   export interface IClip
-    extends IAutoMovieSequenceDisplayPlay, Pick<IAutoMovieSequenceClip, "weights"> {}
+    extends
+      IAutoMovieSequenceDisplayPlay,
+      Pick<IAutoMovieSequenceClip, "weights"> {}
 
   export interface ISpan {
     readonly entryId: string;

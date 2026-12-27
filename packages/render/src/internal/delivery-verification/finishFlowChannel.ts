@@ -22,7 +22,9 @@ export function finishFlowChannel(
     },
     frameCount: writer.frames.length,
     sequenceSha256: digestFrameSequence(
-      writer.frames.map(({ sha256 }: IAutoMovieControlRecordFlow.IFrame): string =>
+      writer.frames.map((
+        { sha256 }: IAutoMovieControlRecordFlow.IFrame,
+      ): string =>
         sha256.flow,
       ),
     ),

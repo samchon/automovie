@@ -14,11 +14,13 @@ export function layeredForm(
   const height: number = 1 / (count + gap * (count - 1));
   return {
     type: "finish",
-    bodies: [{
-      form: dress,
-      size: { y: height },
-      at: { y: height - 1 },
-      repeat: { type: "row", count, step: { y: 2 * height * (1 + gap) } },
-    }],
+    bodies: [
+      {
+        form: dress,
+        size: { y: height },
+        at: { y: height - 1 },
+        repeat: { type: "row", count, step: { y: 2 * height * (1 + gap) } },
+      },
+    ],
   };
 }

@@ -1,8 +1,7 @@
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 
-import type { IUniqueByEntry } from "./IUniqueByEntry";
-
 import { pushViolation } from "../validation-shared/pushViolation";
+import type { IUniqueByEntry } from "./IUniqueByEntry";
 
 /** Scan ids with a seen set, reporting later occurrences at supplied paths. */
 export function validateUniqueBy(

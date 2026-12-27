@@ -25,8 +25,17 @@ export function readMotionState(
   { motion, second, side: facing }: AutoMovieKinematicsMotionPlaying.IMoment,
 ): IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState> {
   const { start, end } = motion.interval;
-  const moment: ReturnType<typeof momentWithin> = momentWithin(motion.interval, second >= start ? second : start, facing);
-  const playback: IPlayback = prepareStagedMotion(motion, motion.bodies.map(() => true), undefined, moment);
+  const moment: ReturnType<typeof momentWithin> = momentWithin(
+    motion.interval,
+    second >= start ? second : start,
+    facing,
+  );
+  const playback: IPlayback = prepareStagedMotion(
+    motion,
+    motion.bodies.map(() => true),
+    undefined,
+    moment,
+  );
 
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   if (!(second >= start && second <= end))

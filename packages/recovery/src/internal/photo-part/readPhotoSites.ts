@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IPhotoFacePoint } from "../../photo/runtime/structures/IPhotoFacePoint";
 import type { IFaceSiteTable } from "../photo-runtime/face-fit/IFaceSiteTable";
 
@@ -17,11 +18,13 @@ export function readPhotoSites(
       x += point.x / indices.length;
       y += point.y / indices.length;
       // Detect overflow of the running mean before adding the next term.
-      if (AutoMovieGeometryMath.overflowsBinary64(x) || AutoMovieGeometryMath.overflowsBinary64(y))
+      if (
+        AutoMovieGeometryMath.overflowsBinary64(x) ||
+        AutoMovieGeometryMath.overflowsBinary64(y)
+      )
         continue site;
     }
-    if (indices.length > 0)
-      places.set(name, { x, y });
+    if (indices.length > 0) places.set(name, { x, y });
   }
   return places;
 }

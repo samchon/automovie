@@ -1,6 +1,3 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -11,6 +8,9 @@ import { POUR_VESSEL_BUILDS } from "../../../internal/container-geometry/POUR_VE
 import { POUR_VESSEL_COLORS } from "../../../internal/container-geometry/POUR_VESSEL_COLORS";
 import { POUR_VESSEL_MODELS } from "../../../internal/container-geometry/POUR_VESSEL_MODELS";
 import { createPourVesselArchetype } from "../../../internal/container-geometry/createPourVesselArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A ceramic serving cup or pouring pitcher. */
 export namespace AutoMovieArchetypePourVessel {
@@ -42,7 +42,11 @@ export namespace AutoMovieArchetypePourVessel {
     AutoMovieArchetypePourVessel.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createPourVesselArchetype(physical, seed), detail, FITTING_DETAILS.pourVessel);
+    return dressModel(
+      createPourVesselArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.pourVessel,
+    );
   }
 
   /**

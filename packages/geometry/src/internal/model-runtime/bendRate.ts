@@ -32,18 +32,29 @@ export function bendRate(
   const square: number = dot(chord, chord);
   if (held === "both" && square <= 0)
     throw new RangeError("A part that is held at both ends needs them apart");
-  const total: number = weights.reduce((sum, weight) => sum + Math.abs(weight), 0);
+  const total: number = weights.reduce(
+    (sum, weight) => sum + Math.abs(weight),
+    0,
+  );
   if (!(total > 0))
     throw new RangeError("A part of one link does not sag: state shorter links or more halvings");
 
   const farthest = (rate: number): number => {
     const angles: number[] = [];
-    let angle: number = held === "both" ? chordTurn(points, weights, axis, rate) : 0;
+    let angle: number = held === "both"
+      ? chordTurn(points, weights, axis, rate)
+      : 0;
     for (const weight of weights) angles.push(angle += weight * rate);
-    const anchor: number = held === "both" ? 0 : typeof held === "number" ? held : held.hinge;
-    const still: number = held === "both" ? 0 : typeof held === "number"
-      ? angles[held]!
-      : (angles[anchor - 1]! + angles[anchor]!) / 2;
+    const anchor: number = held === "both"
+      ? 0
+      : typeof held === "number"
+        ? held
+        : held.hinge;
+    const still: number = held === "both"
+      ? 0
+      : typeof held === "number"
+        ? angles[held]!
+        : (angles[anchor - 1]! + angles[anchor]!) / 2;
     const moved: IAutoMovieVector3[] = [points[0]!];
     for (const [i, one] of angles.entries())
       moved.push(add(moved[i]!, rotateVector(turned(one - still), subtract(points[i + 1]!, points[i]!))));

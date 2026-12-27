@@ -2,9 +2,6 @@ import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
 import type { IHumanSkinHold } from "./IHumanSkinHold";
 
-/** Height of the top of the hip bone as a share of the stature. ESTIMATE from surveyed heights of the iliac crest, 0.60 in both sexes. */
-const CREST: number = 0.6;
-
 /**
  * State where the turns of the limbs end in the skin of a person.
  *
@@ -18,10 +15,15 @@ const CREST: number = 0.6;
  *
  * @param measures The person's measures, millimetres.
  */
-export function humanSkinHolds({ axillaHeight, stature }: Pick<IAutoMovieHumanBodyMeasures, "axillaHeight" | "stature">): readonly IHumanSkinHold[] {
+export function humanSkinHolds(
+  { axillaHeight, stature }: Pick<IAutoMovieHumanBodyMeasures, "axillaHeight" | "stature">,
+): readonly IHumanSkinHold[] {
   return [
     { bone: "chest", toward: null, height: axillaHeight / 1000 },
     { bone: "hips", toward: null, height: CREST * stature / 1000 },
     ...(["left", "right"] as const).map((side): IHumanSkinHold => ({ bone: `${side}UpperArm`, toward: `${side}LowerArm`, height: axillaHeight / 1000 })),
   ];
 }
+
+/** Height of the top of the hip bone as a share of the stature. ESTIMATE from surveyed heights of the iliac crest, 0.60 in both sexes. */
+const CREST: number = 0.6;

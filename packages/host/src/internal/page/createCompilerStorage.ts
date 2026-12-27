@@ -1,7 +1,6 @@
 import type { IAutoMovieCompilerStorage } from "@automovie/compiler";
 import { randomBytes } from "node:crypto";
 import {
-  type FileHandle,
   mkdir,
   mkdtemp,
   open,
@@ -9,6 +8,7 @@ import {
   rename,
   rm,
   writeFile,
+  type FileHandle,
 } from "node:fs/promises";
 import * as path from "node:path";
 
@@ -36,7 +36,10 @@ import { readPageArchiveLimit } from "./readPageArchiveLimit";
  */
 export function createCompilerStorage(
   root: string,
-  trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(root, readPageArchiveLimit(root)),
+  trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(
+    root,
+    readPageArchiveLimit(root),
+  ),
 ): IAutoMovieCompilerStorage {
   const folder: string = readProductionLayout(root).cache("compiler");
   function file(address: string): string {
@@ -59,7 +62,9 @@ export function createCompilerStorage(
         throw error;
       }
       if ((await readGeneration(target)) !== request.expected) return false;
-      await writeFile(stage, [randomBytes(GENERATION_BYTES), request.bytes], { flag: "wx" });
+      await writeFile(stage, [randomBytes(GENERATION_BYTES), request.bytes], {
+        flag: "wx",
+      });
       await rename(stage, target);
       return true;
     } finally {
@@ -72,7 +77,9 @@ export function createCompilerStorage(
     }
   }
   return {
-    async read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null> {
+    async read(
+      address: string,
+    ): Promise<IAutoMovieCompilerStorage.IStored | null> {
       try {
         const stored: Buffer = await readFile(file(address));
         await touchFile(file(address));
@@ -110,7 +117,11 @@ async function readGeneration(file: string): Promise<string | null> {
   }
   try {
     const head: Buffer = Buffer.alloc(GENERATION_BYTES);
-    return head.toString("hex", 0, (await handle.read(head, 0, head.length, 0)).bytesRead);
+    return head.toString(
+      "hex",
+      0,
+      (await handle.read(head, 0, head.length, 0)).bytesRead,
+    );
   } finally {
     await handle.close();
   }

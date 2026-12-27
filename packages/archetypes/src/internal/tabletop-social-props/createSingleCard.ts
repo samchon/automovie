@@ -105,7 +105,10 @@ export function createSingleCard(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: card,
-        length: difference<Dimension>(cardWidth, scaled(2, { dimension: "corner" })),
+        length: difference<Dimension>(
+          cardWidth,
+          scaled(2, { dimension: "corner" }),
+        ),
       },
     ]),
     stands: true,

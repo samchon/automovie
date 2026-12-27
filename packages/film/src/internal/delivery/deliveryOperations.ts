@@ -177,7 +177,11 @@ export function deliveryOperations(
       try {
         return planDelivery(input);
       } catch (error) {
-        return deliveryFailure(error instanceof Error ? error.message : "The generation could not be captured.");
+        return deliveryFailure(
+          error instanceof Error
+            ? error.message
+            : "The generation could not be captured.",
+        );
       }
     },
     admitDelivery,

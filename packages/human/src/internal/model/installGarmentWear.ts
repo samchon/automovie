@@ -23,10 +23,15 @@ export function installGarmentWear(
   readonly bear: typeof bearGarments;
   readonly solver: IAutoMovieGarmentSolver;
 } {
-  const bearing = registry.register<IBearing, IBorne, IAutoMovieModelReader.Finding, IBorne>({
-    name: "human.bearing",
-    execute: (_context, { input }) => ({ success: true, value: bearGarments(input.wearer, input.deviation) }),
-  });
+  const bearing = registry.register<IBearing, IBorne, IAutoMovieModelReader.Finding, IBorne>(
+    {
+      name: "human.bearing",
+      execute: (_context, { input }) => ({
+        success: true,
+        value: bearGarments(input.wearer, input.deviation),
+      }),
+    },
+  );
   const worn = registry.register<IWear, IWorn, IAutoMovieModelReader.Finding, IWorn>({
     name: "human.worn",
     // The findings name no layer yet, so they are part of the answer.

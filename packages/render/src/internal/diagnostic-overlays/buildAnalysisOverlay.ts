@@ -71,8 +71,7 @@ export function buildAnalysisOverlay(
     max = Math.max(max, value);
   }
   const { domain }: IBuildAnalysisOverlayObjectProps = props;
-  if (domain !== undefined && domain.max >= domain.min)
-    ({ min, max } = domain);
+  if (domain !== undefined && domain.max >= domain.min) ({ min, max } = domain);
   else if (domain !== undefined)
     faults.push({
       code: "analysis-domain",

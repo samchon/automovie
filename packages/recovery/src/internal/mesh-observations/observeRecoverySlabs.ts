@@ -12,13 +12,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
 import { completeRecovery } from "../operation-results/completeRecovery";

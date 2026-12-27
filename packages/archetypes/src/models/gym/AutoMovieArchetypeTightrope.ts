@@ -4,10 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { TIGHTROPE_UNITS } from "../../internal/balance-apparatus/TIGHTROPE_UNITS";
-import { createTightrope } from "../../internal/balance-apparatus/createTightrope";
 import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
+import { TIGHTROPE_UNITS } from "../../internal/balance-apparatus/TIGHTROPE_UNITS";
+import { createTightrope } from "../../internal/balance-apparatus/createTightrope";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeTightrope {
     AutoMovieArchetypeTightrope.Dimension
   > {
     const { detail, ...rope } = params;
-    return dressModel(createTightrope(rope, seed), detail, BALANCE_DRESSES.tightrope);
+    return dressModel(
+      createTightrope(rope, seed),
+      detail,
+      BALANCE_DRESSES.tightrope,
+    );
   }
 
   /**
@@ -77,7 +81,10 @@ export namespace AutoMovieArchetypeTightrope {
   export const COLORS: Readonly<Record<Colored, string>> = BALANCE_COLORS.tightrope;
 
   /** Measurements of one specimen. */
-  export interface IParams extends Record<Exclude<Dimension, "sag">, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Record<Exclude<Dimension, "sag">, number>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

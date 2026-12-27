@@ -104,32 +104,36 @@ export function meetGap(
     const wants: AutoMovieKinematicsMeetingTime.IWanted | null = unit === "m" && sides.length === 1
       ? wantedReach(timed, contact)
       : null;
-    const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find({
-      interval,
-      step: AutoMovieGeometryMotionSampling.FRAME_STEP,
-      tolerance: tolerance.time,
-      target: (second) => {
-        const there: ReturnType<typeof gapAt> = gapAt(second, unit);
-        if (!there.success) return there;
-        return {
-          success: true,
-          value: {
-            at: { x: there.value?.left ?? 0, y: 0, z: 0 },
-            recedes: sides.length === 1 ? Math.max(0, there.value?.rate ?? 0) : 0,
-          },
-        };
+    const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find(
+      {
+        interval,
+        step: AutoMovieGeometryMotionSampling.FRAME_STEP,
+        tolerance: tolerance.time,
+        target: (second) => {
+          const there: ReturnType<typeof gapAt> = gapAt(second, unit);
+          if (!there.success) return there;
+          return {
+            success: true,
+            value: {
+              at: { x: there.value?.left ?? 0, y: 0, z: 0 },
+              recedes: sides.length === 1
+                ? Math.max(0, there.value?.rate ?? 0)
+                : 0,
+            },
+          };
+        },
+        goers: bounds.map(({ speed, acceleration }) => ({
+          leaves,
+          at: origin,
+          start: 0,
+          speed,
+          acceleration,
+          braking: acceleration,
+          detour: 1,
+          wants,
+        })),
       },
-      goers: bounds.map(({ speed, acceleration }) => ({
-        leaves,
-        at: origin,
-        start: 0,
-        speed,
-        acceleration,
-        braking: acceleration,
-        detour: 1,
-        wants,
-      })),
-    });
+    );
     const { value: met } = found;
     if (met === null) return { ...found, value: null };
     const { limit }: Limits = bounds.reduce(

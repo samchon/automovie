@@ -49,7 +49,14 @@ export function observeLayer(
     obligation: boolean = required,
     location?: Pick<IAutoMovieInspectionDiagnostics.ICoverage, "paths" | "basis">,
   ): void {
-    reportCollisionCoverage(coverage, identity, status, reason, obligation, location);
+    reportCollisionCoverage(
+      coverage,
+      identity,
+      status,
+      reason,
+      obligation,
+      location,
+    );
   }
   const collected: AutoMovieRenderInspectionGeometry.IResult =
     collect(layer, budget);

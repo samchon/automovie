@@ -24,7 +24,9 @@ export function withSceneLightPatterns<Result>(
   scene: THREE.Scene,
   run: (store: ILightPatternStore | undefined) => Result,
 ): Result {
-  const existing: ILightPatternStore | undefined = readSceneLightPatterns(scene);
+  const existing: ILightPatternStore | undefined = readSceneLightPatterns(
+    scene,
+  );
   const lights: readonly IPatternedLight[] = listPatternedLights(scene);
   if (existing !== undefined) {
     syncSceneLightPatterns(lights, existing);

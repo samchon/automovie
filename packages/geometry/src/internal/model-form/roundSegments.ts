@@ -62,11 +62,17 @@ export function roundSegments(radius: number, degrees: number, { from, touch, wi
   // Reduce `from` modulo 90 degrees so large finite offsets never lose the +90
   // increment to floating-point ULP absorption.
   const phase: number = ((from % 90) + 90) % 90;
-  if (phase >= 0 && phase < 90) return aligned(phase, degrees, fewest, multiple);
+  if (phase >= 0 && phase < 90)
+    return aligned(phase, degrees, fewest, multiple);
   throw new RangeError("Round arc phase must reduce to a quarter turn");
 }
 
-function aligned(phase: number, degrees: number, fewest: number, multiple: number): number {
+function aligned(
+  phase: number,
+  degrees: number,
+  fewest: number,
+  multiple: number,
+): number {
   const quarters: number[] = [];
   for (let offset: number = 90 - phase; offset < degrees; offset += 90) {
     quarters.push(offset / degrees);

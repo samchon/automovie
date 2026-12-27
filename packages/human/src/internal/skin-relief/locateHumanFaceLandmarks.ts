@@ -242,22 +242,34 @@ function lookAtFace(
   const nearest = (y: number): number => Math.round((y - low) * 1000);
   const last: number = nearest(high);
   const band = (y: number): number => Math.max(0, Math.min(last, nearest(y)));
-  const bands: number[][] = Array.from({ length: last + 1 }, (): number[] => []);
+  const bands: number[][] = Array.from(
+    { length: last + 1 },
+    (): number[] => [],
+  );
   for (let i: number = 0; i < corners.length; i += 3) {
     const [a, b, c]: [number, number, number] = [
       3 * corners[i]!,
       3 * corners[i + 1]!,
       3 * corners[i + 2]!,
     ];
-    const bottom: number = Math.min(positions[a + 1]!, positions[b + 1]!, positions[c + 1]!);
-    const top: number = Math.max(positions[a + 1]!, positions[b + 1]!, positions[c + 1]!);
+    const bottom: number = Math.min(
+      positions[a + 1]!,
+      positions[b + 1]!,
+      positions[c + 1]!,
+    );
+    const top: number = Math.max(
+      positions[a + 1]!,
+      positions[b + 1]!,
+      positions[c + 1]!,
+    );
     if (
       top >= low && bottom <= high &&
       Math.max(positions[a + 2]!, positions[b + 2]!, positions[c + 2]!) >= 0 &&
       Math.min(positions[a + 2]!, positions[b + 2]!, positions[c + 2]!) <= reach
     ) {
       const end: number = band(top);
-      for (let row: number = band(bottom); row <= end; ++row) bands[row]!.push(a, b, c);
+      for (let row: number = band(bottom); row <= end; ++row)
+        bands[row]!.push(a, b, c);
     }
   }
   return (across: number, up: number): number | null => {

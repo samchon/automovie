@@ -1,14 +1,14 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CHOPSTICKS_COLORS } from "../../../internal/handheld-accessories/CHOPSTICKS_COLORS";
 import { createChopsticksArchetype } from "../../../internal/handheld-accessories/createChopsticksArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a pair of chopsticks as a hand holds them, or a single one. */
 export namespace AutoMovieArchetypeChopsticks {
@@ -34,7 +34,11 @@ export namespace AutoMovieArchetypeChopsticks {
     AutoMovieArchetypeChopsticks.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createChopsticksArchetype(physical), detail, FITTING_DETAILS.chopsticks);
+    return dressModel(
+      createChopsticksArchetype(physical),
+      detail,
+      FITTING_DETAILS.chopsticks,
+    );
   }
 
   /**

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import { drawsOpaque } from "../collision-inspection/drawsOpaque";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
@@ -7,7 +8,6 @@ import { drawChosenMaterials } from "../raster-processing/drawChosenMaterials";
 import { listShownObjects } from "../scene-assembly/listShownObjects";
 import { isDrawn } from "../three-kinds/isDrawn";
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
-import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { IFilmHaze } from "./IFilmHaze";
 import { readSceneMedia } from "./readSceneMedia";
 

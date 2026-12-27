@@ -40,7 +40,10 @@ export function swordBladeSections(
 
   /** Half the thickness and the place across of one flat's corners, from the edge to the back. */
   const flat = (at: number, ridge: number, back: number): readonly Corner[] => {
-    const edges: readonly [Corner, Corner] = [[half, 0.5], [back, -0.5]];
+    const edges: readonly [Corner, Corner] = [
+      [half, 0.5],
+      [back, -0.5],
+    ];
     if (fuller === null) return [edges[0], [ridge, crest], edges[1]];
     const thick = (share: number): number =>
       share >= crest

@@ -4,7 +4,6 @@ import type { INearestSurfacePoint } from "./INearestSurfacePoint";
 import { chartPhase } from "./chartPhase";
 import { prepareNearestSurfacePoint } from "./prepareNearestSurfacePoint";
 
-
 /** Copy the chart once and unwrap each region at its first use. */
 export function prepareChartRegions(
   chart: { coordinates: ArrayLike<number>; indices: ArrayLike<number> },
@@ -18,7 +17,10 @@ export function prepareChartRegions(
   const indices: Uint32Array = Uint32Array.from(chart.indices);
   const triangles: Map<number, number[]> = new Map();
   for (let i: number = 0; i < indices.length; i += 3)
-    for (const region of new Set([0, 1, 2].map((k: number): number => coordinates[3 * indices[i + k]!]!))) {
+    for (
+      const region of
+      new Set([0, 1, 2].map((k: number): number => coordinates[3 * indices[i + k]!]!))
+    ) {
       const rows: number[] | undefined = triangles.get(region);
       if (rows === undefined) triangles.set(region, [i]);
       else rows.push(i);
@@ -29,7 +31,10 @@ export function prepareChartRegions(
     return offset - period * Math.round(offset / period);
   }
 
-  function prepareRegion(region: number, rows: readonly number[]): IChartRegion {
+  function prepareRegion(
+    region: number,
+    rows: readonly number[],
+  ): IChartRegion {
     const caps: Locate[] = listCaps(region, rows);
     const slots: Uint8Array = new Uint8Array(3 * rows.length);
     const places: Float64Array = new Float64Array(9 * rows.length);
@@ -64,8 +69,12 @@ export function prepareChartRegions(
       point({ triangle, weights }: INearestSurfacePoint): IChartPoint {
         const i: number = rows[triangle]!;
         const shares: [number, number, number] = [0, 0, 0];
-        for (let k: number = 0; k < 3; ++k) shares[slots[3 * triangle + k]!]! += weights[k]!;
-        return { vertices: [indices[i]!, indices[i + 1]!, indices[i + 2]!], weights: shares };
+        for (let k: number = 0; k < 3; ++k)
+          shares[slots[3 * triangle + k]!]! += weights[k]!;
+        return {
+          vertices: [indices[i]!, indices[i + 1]!, indices[i + 2]!],
+          weights: shares,
+        };
       },
     };
   }
@@ -83,25 +92,43 @@ export function prepareChartRegions(
       last = Math.max(last, at(vertex));
     }
     return [first, last].flatMap((end: number): Locate[] => {
-      const poles: number[] = vertices.filter((vertex: number): boolean => at(vertex) === end);
-      const cap: Locate | null = poles.length === 1 ? prepareCap(region, rows, poles[0]!) : null;
+      const poles: number[] = vertices.filter(
+        (vertex: number): boolean => at(vertex) === end,
+      );
+      const cap: Locate | null = poles.length === 1
+        ? prepareCap(region, rows, poles[0]!)
+        : null;
       return cap === null ? [] : [cap];
     });
   }
 
-  function prepareCap(region: number, rows: readonly number[], pole: number): Locate | null {
+  function prepareCap(
+    region: number,
+    rows: readonly number[],
+    pole: number,
+  ): Locate | null {
     const end: number = coordinates[3 * pole + 1]!;
     const edges: [first: number, second: number, start: number, turn: number][] = [];
     for (const i of rows) {
-      const corner: number = [0, 1, 2].findIndex((k: number): boolean => indices[i + k] === pole);
+      const corner: number = [0, 1, 2].findIndex(
+        (k: number): boolean => indices[i + k] === pole,
+      );
       if (corner < 0) continue;
       const first: number = indices[i + (corner + 1) % 3]!;
       const second: number = indices[i + (corner + 2) % 3]!;
       const start: number = coordinates[3 * first + 2]!;
-      edges.push([first, second, start, short(coordinates[3 * second + 2]! - start)]);
+      edges.push([
+        first,
+        second,
+        start,
+        short(coordinates[3 * second + 2]! - start),
+      ]);
     }
     const rim: number = coordinates[3 * edges[0]![0] + 1]!;
-    const turned: number = edges.reduce((sum: number, edge: typeof edges[0]): number => sum + edge[3], 0);
+    const turned: number = edges.reduce(
+      (sum: number, edge: typeof edges[0]): number => sum + edge[3],
+      0,
+    );
     // Only an even rim that comes round leaves the pole no `v` of its own.
     if (
       edges.some(([first, second]: typeof edges[0]): boolean => [first, second].some(

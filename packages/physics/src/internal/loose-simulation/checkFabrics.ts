@@ -19,7 +19,9 @@ export function checkFabrics(
   // Of the sheet itself only what lies in no run counts.
   let bare: number = 0;
   while (bare < total) {
-    const panel = panels.find(({ from, count }) => from <= bare && bare < from + count);
+    const panel = panels.find(
+      ({ from, count }) => from <= bare && bare < from + count,
+    );
     if (!panel) break;
     bare = Math.ceil(panel.from + panel.count);
   }
@@ -28,7 +30,11 @@ export function checkFabrics(
     const run: IAutoMovieRigLooseSheet.IPanel | undefined = sheet.panels?.find(
       (one) => cell >= one.from && cell < one.from + one.count,
     );
-    const { stretch, shear, contraction } = readFabric(sheet, cell, run ?? null);
+    const { stretch, shear, contraction } = readFabric(
+      sheet,
+      cell,
+      run ?? null,
+    );
     const stated: number | null = run?.shear !== undefined
       ? run.shear
       : sheet.shear;

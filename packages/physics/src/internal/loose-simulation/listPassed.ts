@@ -2,9 +2,6 @@ import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geome
 
 import type { ILooseEndAlong } from "./ILooseEndAlong";
 
-/** Halvings after which the second at which a point is passed is as exact as its number. */
-const HALVINGS: number = 52;
-
 /**
  * List the seconds at which a place that goes along a cord passes a point of it, in no order. Between two of them it
  * lies on one piece.
@@ -30,7 +27,11 @@ export function listPassed(
           (u) => rise + Cubic.cubicValue(coefficients, 4 * piece, u),
         );
         for (const stop of stops) {
-          if (!((first - stop) * (last - stop) <= 0) || first === last) continue;
+          if (!((first -
+            stop) * (last -
+            stop) <=
+            0) || first === last)
+            continue;
           let [low, high]: [number, number] = [begin, end];
           for (let halving: number = 0; halving < HALVINGS; ++halving) {
             const middle: number = (low + high) / 2;
@@ -45,3 +46,6 @@ export function listPassed(
     }
   return found;
 }
+
+/** Halvings after which the second at which a point is passed is as exact as its number. */
+const HALVINGS: number = 52;

@@ -27,8 +27,7 @@ export function gatherHumanSkinRows<T extends number[] | Float32Array | Uint16Ar
     for (let v: number = 0; v < sources.length; ++v) {
       const dst: number = stride * v;
       const src: number = stride * sources[v]!;
-      for (let k: number = 0; k < stride; ++k)
-        out[dst + k] = values[src + k]!;
+      for (let k: number = 0; k < stride; ++k) out[dst + k] = values[src + k]!;
     }
   }
   return out;

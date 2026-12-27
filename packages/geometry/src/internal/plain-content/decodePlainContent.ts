@@ -1,6 +1,6 @@
 import { IS_LITTLE_ENDIAN } from "../array-archive/IS_LITTLE_ENDIAN";
-import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
 import type { IPlainBufferKind } from "./IPlainBufferKind";
+import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
 import { PLAIN_KINDS } from "./PLAIN_KINDS";
 
 /** Read the bytes of `encodePlainContent`. Give it only bytes whose digest was compared. */

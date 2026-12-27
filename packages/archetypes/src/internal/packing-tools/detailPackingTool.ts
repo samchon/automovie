@@ -19,26 +19,55 @@ const PAD: IDetailForm.Outline = ([
 export function detailPackingTool(
   params: AutoMovieArchetypePackingTools.IParams,
 ): AutoMovieArchetypeDetail.ISelection<AutoMovieArchetypePackingTools.Dimension>["drawings"] {
-  if (params.kind === "packingTapeDispenser") return [{ part: "handle", form: PISTOL_HANDLE }];
+  if (params.kind === "packingTapeDispenser")
+    return [{ part: "handle", form: PISTOL_HANDLE }];
   const { slant } = { ...BOX_CUTTER_BUILD, ...params.build };
   return [
     { part: "blade", form: scoredBlade(slant) },
-    { part: "slider", form: slabForm("z", PAD, [[0, 0.94], [0.08, 1], [0.92, 1], [1, 0.94]]) },
+    {
+      part: "slider",
+      form: slabForm("z", PAD, [
+        [0, 0.94],
+        [0.08, 1],
+        [0.92, 1],
+        [1, 0.94],
+      ]),
+    },
   ];
 }
 
 /** A thin core that shows in the scores between equal slanted sections. */
 function scoredBlade(slant: number): IDetailForm.Dress {
   /** Between two shares of the length on the long side, each running back over the width. */
-  const section = (from: number, to: number, thick: number): IDetailForm.Dress["bodies"][number] => {
+  const section = (
+    from: number,
+    to: number,
+    thick: number,
+  ): IDetailForm.Dress["bodies"][number] => {
     const corner = (side: 1 | -1, share: number) =>
-      [side, side === 1 || share === 0 ? 2 * share - 1 : [2 * share - 1, -2 * slant] as const] as const;
+      [
+        side,
+        side === 1 || share === 0
+          ? 2 * share - 1
+          : [2 * share - 1, -2 * slant] as const,
+      ] as const;
     return {
       form: {
         type: "drawn",
         axis: "z",
         stations: [
-          { at: 0, section: { type: "polygon", points: [corner(-1, from), corner(1, from), corner(1, to), corner(-1, to)] } },
+          {
+            at: 0,
+            section: {
+              type: "polygon",
+              points: [
+                corner(-1, from),
+                corner(1, from),
+                corner(1, to),
+                corner(-1, to),
+              ],
+            },
+          },
           { at: 1 },
         ],
       },
@@ -60,6 +89,17 @@ function scoredBlade(slant: number): IDetailForm.Dress {
 
 /** A pistol handle whose front has a place for each of four fingers. */
 const PISTOL_HANDLE: IDetailForm.Dress = carvedForm("y", [
-  [0, 0.84, 0.8], [0.02, 0.96, 0.95], [0.05, 1, 1], [0.12, 1, 1], [0.21, 0.92, 1, 2, -0.08], [0.31, 1, 1], [0.41, 0.92, 1, 2, -0.08],
-  [0.51, 1, 1], [0.61, 0.92, 1, 2, -0.08], [0.71, 1, 1], [0.81, 0.92, 1, 2, -0.08], [0.92, 1, 1], [1, 1, 1],
+  [0, 0.84, 0.8],
+  [0.02, 0.96, 0.95],
+  [0.05, 1, 1],
+  [0.12, 1, 1],
+  [0.21, 0.92, 1, 2, -0.08],
+  [0.31, 1, 1],
+  [0.41, 0.92, 1, 2, -0.08],
+  [0.51, 1, 1],
+  [0.61, 0.92, 1, 2, -0.08],
+  [0.71, 1, 1],
+  [0.81, 0.92, 1, 2, -0.08],
+  [0.92, 1, 1],
+  [1, 1, 1],
 ]);

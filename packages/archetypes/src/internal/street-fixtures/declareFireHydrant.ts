@@ -7,13 +7,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
-import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { FIRE_HYDRANT_OUTLETS } from "./FIRE_HYDRANT_OUTLETS";
 import { STREET_COLORS } from "./STREET_COLORS";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 
 /**
  * A barrel under its operating nut with the outlets it has: a pumper nozzle toward
@@ -47,7 +47,9 @@ export function declareFireHydrant(
   };
   // Out of the round barrel's axis, so a nozzle joins the barrel all round it.
   const nozzles = outlets.map(
-    (outlet): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => {
+    (
+      outlet,
+    ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => {
       const { part, axis: along, sign, bore, reach } = FIRE_HYDRANT_OUTLETS[outlet];
       return {
         id: part,
@@ -56,7 +58,10 @@ export function declareFireHydrant(
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>(bore)),
           from: axis,
-          to: { ...axis, reach: { [along]: scaled(sign, quantity<Dimension>(reach)) } },
+          to: {
+            ...axis,
+            reach: { [along]: scaled(sign, quantity<Dimension>(reach)) },
+          },
         },
       };
     },

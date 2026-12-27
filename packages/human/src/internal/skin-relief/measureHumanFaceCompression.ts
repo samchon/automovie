@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
 import type { IHumanFaceCompression } from "./IHumanFaceCompression";
@@ -29,7 +32,10 @@ export function measureHumanFaceCompression(
   const vertexCount: number = positions.length / 3;
   const strain: Float32Array = new Float32Array(vertexCount);
   const axis: Float32Array = new Float32Array(3 * vertexCount);
-  if (!targets?.some((target) => target.weight === undefined) || indices.length === 0)
+  if (
+    !targets?.some((target) => target.weight === undefined) ||
+    indices.length === 0
+  )
     return { strain, axis, active: false, hasExpressions: false };
 
   const triangleCount: number = indices.length / 3;
@@ -44,7 +50,9 @@ export function measureHumanFaceCompression(
   const degree: Uint32Array = new Uint32Array(vertexCount);
   for (let i: number = 0; i < indices.length; ++i) ++degree[indices[i]!]!;
   const offset: Uint32Array = new Uint32Array(vertexCount + 1);
-  for (let v: number = 0; v < vertexCount; ++v) offset[v + 1] = offset[v]! + degree[v]!;
+  for (let v: number = 0; v < vertexCount; ++v)
+    offset[v +
+    1] = offset[v]! + degree[v]!;
   const adj: Uint32Array = new Uint32Array(indices.length);
   const fill: Uint32Array = offset.slice();
   for (let t: number = 0; t < triangleCount; ++t) {
@@ -66,7 +74,9 @@ export function measureHumanFaceCompression(
     if (target.weight !== undefined) continue;
     const tPos: ArrayLike<number> = target.positions;
     const tIdx: ArrayLike<number> | null | undefined = target.indices;
-    const rows: number = tIdx ? tIdx.length : Math.min(vertexCount, tPos.length / 3);
+    const rows: number = tIdx
+      ? tIdx.length
+      : Math.min(vertexCount, tPos.length / 3);
     if (rows === 0) {
       hasExpressions = true;
       continue;
@@ -146,12 +156,18 @@ export function measureHumanFaceCompression(
         const daX: number = touchedMark[ia] === stamp ? disp[a3]! : 0;
         const daY: number = touchedMark[ia] === stamp ? disp[a3 + 1]! : 0;
         const daZ: number = touchedMark[ia] === stamp ? disp[a3 + 2]! : 0;
-        const d1x: number = e1x + (touchedMark[ib] === stamp ? disp[b3]! : 0) - daX;
-        const d1y: number = e1y + (touchedMark[ib] === stamp ? disp[b3 + 1]! : 0) - daY;
-        const d1z: number = e1z + (touchedMark[ib] === stamp ? disp[b3 + 2]! : 0) - daZ;
-        const d2x: number = e2x + (touchedMark[ic] === stamp ? disp[c3]! : 0) - daX;
-        const d2y: number = e2y + (touchedMark[ic] === stamp ? disp[c3 + 1]! : 0) - daY;
-        const d2z: number = e2z + (touchedMark[ic] === stamp ? disp[c3 + 2]! : 0) - daZ;
+        const d1x: number = e1x + (touchedMark[ib] === stamp ? disp[b3]! : 0) -
+          daX;
+        const d1y: number = e1y + (touchedMark[ib] === stamp ? disp[b3 + 1]! : 0) -
+          daY;
+        const d1z: number = e1z + (touchedMark[ib] === stamp ? disp[b3 + 2]! : 0) -
+          daZ;
+        const d2x: number = e2x + (touchedMark[ic] === stamp ? disp[c3]! : 0) -
+          daX;
+        const d2y: number = e2y + (touchedMark[ic] === stamp ? disp[c3 + 1]! : 0) -
+          daY;
+        const d2z: number = e2z + (touchedMark[ic] === stamp ? disp[c3 + 2]! : 0) -
+          daZ;
 
         // Columns of deformation gradient F = [d1, d2] * D_m^{-1}, where D_m = [[len1, proj], [0, len2]].
         const inv1: number = 1 / len1;
@@ -318,7 +334,11 @@ function principalAxis3x3(
   const eps: number = 1e-15 * trace;
   for (let sweep: number = 0; sweep < 8; ++sweep) {
     let changed: boolean = false;
-    for (const [p, q] of [[0, 1], [0, 2], [1, 2]] as const) {
+    for (const [p, q] of [
+      [0, 1],
+      [0, 2],
+      [1, 2],
+    ] as const) {
       const apq: number = a[3 * p + q]!;
       if (Math.abs(apq) <= eps) continue;
       changed = true;

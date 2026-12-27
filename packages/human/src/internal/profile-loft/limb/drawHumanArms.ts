@@ -1,4 +1,9 @@
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanFingerGirths, IAutoMovieHumanPair } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanFingerGirths,
+  IAutoMovieHumanPair,
+} from "@automovie/interface";
 
 import type { IHumanSkinForms } from "../IHumanSkinForms";
 import { readHumanJoint } from "../readHumanJoint";
@@ -30,15 +35,21 @@ interface IArms {
  * Draw one pair of arms, with their hands. The rows for the shoulder tape leave the arm independent of the trunk.
  * The caller reads its own findings on each side, even where two hands share one arm.
  */
-export function drawHumanArms({ body, hands, separateArm, shoulders }: IInput): IArms {
+export function drawHumanArms(
+  { body, hands, separateArm, shoulders }: IInput,
+): IArms {
   const draw = prepareHumanBodyDrawing.upper(body);
   const upper = separateArm ? hands : hands.slice(0, 1);
   const armNotes: IAutoMovieConstructionDiagnostic[][] = upper.map(() => []);
-  const arms = upper.map(({ own, drawing }, i) => draw.arm(own, armNotes[i]!, drawing));
+  const arms = upper.map(({ own, drawing }, i) =>
+    draw.arm(own, armNotes[i]!, drawing),
+  );
   return {
     armNotes,
     shoulders: shoulders ? arms.map(draw.shoulder) : [],
-    hands: hands.map(({ own, drawing, fingers }, i) => draw.hand(arms[separateArm ? i : 0]!, own, fingers, drawing)),
+    hands: hands.map(({ own, drawing, fingers }, i) =>
+      draw.hand(arms[separateArm ? i : 0]!, own, fingers, drawing),
+    ),
   };
 }
 
@@ -51,18 +62,28 @@ export namespace drawHumanArms {
     body: Measures, sides: readonly ISide[], separate: { readonly arm: boolean; readonly hand: boolean },
     fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths>,
   ): IInput {
-    const hands = (separate.hand ? sides : sides.slice(0, 1)).map(({ own, drawing }, i) => {
-      const { arm, palm, fingers: digits } = drawing ?? {};
-      const joints = new Set([
-        "leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal",
-        ...Object.values(digits ?? HUMAN_FINGER_FORMS).flatMap((digit) => digit.joints),
-      ]);
-      return {
-        own: Object.fromEntries(Array.from(joints, (name) => [name, readHumanJoint(own, name)])),
-        ...(arm || palm || digits ? { drawing: { arm, palm, fingers: digits } } : {}),
-        fingers: i ? fingers.right : fingers.left,
-      };
-    });
+    const hands = (separate.hand ? sides : sides.slice(0, 1)).map(
+      ({ own, drawing }, i) => {
+        const { arm, palm, fingers: digits } = drawing ?? {};
+        const joints = new Set([
+          "leftShoulder",
+          "leftUpperArm",
+          "leftLowerArm",
+          "leftHand",
+          "leftMiddleProximal",
+          "leftIndexProximal",
+          "leftLittleProximal",
+          ...Object.values(digits ?? HUMAN_FINGER_FORMS).flatMap((digit) => digit.joints),
+        ]);
+        return {
+          own: Object.fromEntries(
+            Array.from(joints, (name) => [name, readHumanJoint(own, name)]),
+          ),
+          ...(arm || palm || digits ? { drawing: { arm, palm, fingers: digits } } : {}),
+          fingers: i ? fingers.right : fingers.left,
+        };
+      },
+    );
     const {
       stature, sex, bodyFatPercentage, cervicaleForward, axillaHeight, acromialHeight, biacromialBreadth, bideltoidBreadth,
       sideNeckPointHeight, neckCircumference, axillaryArmCircumference, upperArmCircumference, elbowCircumference, elbowBreadth,

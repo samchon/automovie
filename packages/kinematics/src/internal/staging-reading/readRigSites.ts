@@ -33,7 +33,8 @@ export function readRigSites(
     Reading.checkDirection(report, [...segments, "rolls"], rolls);
     Reading.checkDirection(report, [...segments, "turns", "about"], turns?.about);
     Reading.checkNumber(report, [...segments, "turns", "count"], turns?.count, { least: 2, whole: true });
-    if (holds) Reading.checkRigHold(report, [...segments, "holds"], holds, true);
+    if (holds)
+      Reading.checkRigHold(report, [...segments, "holds"], holds, true);
     Reading.checkNumber(report, [...segments, "load"], load, { above: 0, unit: "N" });
     Reading.checkNumber(report, [...segments, "pull"], pull, { above: 0, unit: "N" });
     return {

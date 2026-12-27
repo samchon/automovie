@@ -36,7 +36,12 @@ export function packHalfFloatPixels(
     throw new Error(
       `Half-float buffer of ${width}x${height} needs ${expected} values, got ${halves.length}`,
     );
-  if (factor < 1 || factor % 1 !== 0 || width % factor !== 0 || height % factor !== 0)
+  if (
+    factor < 1 ||
+    factor % 1 !== 0 ||
+    width % factor !== 0 ||
+    height % factor !== 0
+  )
     throw new Error(
       `Cannot downsample ${width}x${height} half-float buffer by factor ${factor}`,
     );
@@ -44,7 +49,9 @@ export function packHalfFloatPixels(
   const outHeight: number = height / factor;
   const outBytes: number = outWidth * outHeight * 8;
   const target: Uint8Array =
-    out !== undefined && out.length === outBytes ? out : new Uint8Array(outBytes);
+    out !== undefined && out.length === outBytes
+      ? out
+      : new Uint8Array(outBytes);
 
   // Fast path for GPU-downsampled, already top-down straight-alpha frames.
   if (factor === 1 && !flipY && !premultiplied) {

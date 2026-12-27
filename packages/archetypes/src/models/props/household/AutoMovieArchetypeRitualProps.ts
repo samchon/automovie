@@ -7,14 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import { RITUAL_PROPS_BANDS } from "../../../internal/ritual-props/RITUAL_PROPS_BANDS";
+import { RITUAL_PROPS_BUILDS } from "../../../internal/ritual-props/RITUAL_PROPS_BUILDS";
+import { RITUAL_PROPS_COLORS } from "../../../internal/ritual-props/RITUAL_PROPS_COLORS";
 import { RITUAL_PROPS_REFERENCE } from "../../../internal/ritual-props/RITUAL_PROPS_REFERENCE";
 import { RITUAL_PROPS_UNITS } from "../../../internal/ritual-props/RITUAL_PROPS_UNITS";
 import { createRitualPropsArchetype } from "../../../internal/ritual-props/createRitualPropsArchetype";
-import { RITUAL_PROPS_BUILDS } from "../../../internal/ritual-props/RITUAL_PROPS_BUILDS";
-import { RITUAL_PROPS_COLORS } from "../../../internal/ritual-props/RITUAL_PROPS_COLORS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -44,7 +44,11 @@ export namespace AutoMovieArchetypeRitualProps {
     AutoMovieArchetypeRitualProps.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createRitualPropsArchetype(own, seed), detail, PROP_DETAILS.incenseBurner);
+    return dressModel(
+      createRitualPropsArchetype(own, seed),
+      detail,
+      PROP_DETAILS.incenseBurner,
+    );
   }
 
   /** The four props. */

@@ -30,7 +30,9 @@ export function carrySite(
   const site: IAutoMovieRigSite | undefined =
     number === undefined
       ? undefined
-      : rig.sites?.find((declared): boolean => declared.id === sites[number]!.id);
+      : rig.sites?.find(
+          (declared): boolean => declared.id === sites[number]!.id,
+        );
   if (site?.on.type === "link")
     return {
       link: sites[number!]!.link,

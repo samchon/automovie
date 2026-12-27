@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { SUSPENSION_TRAINER_UNITS } from "../../internal/strength-equipment/SUSPENSION_TRAINER_UNITS";
-import { createSuspensionTrainer } from "../../internal/strength-equipment/createSuspensionTrainer";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { SUSPENSION_TRAINER_UNITS } from "../../internal/strength-equipment/SUSPENSION_TRAINER_UNITS";
+import { createSuspensionTrainer } from "../../internal/strength-equipment/createSuspensionTrainer";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Two straps with handles and foot loops, hung from one place overhead. */
@@ -35,7 +35,11 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
     AutoMovieArchetypeSuspensionTrainer.Dimension
   > {
     const { detail, ...trainer } = params;
-    return dressModel(createSuspensionTrainer(trainer, seed), detail, STRENGTH_DRESSES.suspensionTrainer);
+    return dressModel(
+      createSuspensionTrainer(trainer, seed),
+      detail,
+      STRENGTH_DRESSES.suspensionTrainer,
+    );
   }
 
   /**

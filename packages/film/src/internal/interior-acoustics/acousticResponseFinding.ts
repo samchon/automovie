@@ -15,8 +15,14 @@ export function acousticResponseFinding(
     expected: string,
     reason: string,
   ): IAutoMovieConstraintError {
-    return productionSoundFinding("range", `$input.response.value.${field}`, response[field], expected, reason,
-      "Supply the measured room parameter for the selected response path.");
+    return productionSoundFinding(
+      "range",
+      `$input.response.value.${field}`,
+      response[field],
+      expected,
+      reason,
+      "Supply the measured room parameter for the selected response path.",
+    );
   }
   if (path === "outdoor") return null;
   if (path === "different-room")
@@ -27,7 +33,13 @@ export function acousticResponseFinding(
     return finding("reverberationTimeSeconds", "A positive duration.", "same-room response needs a positive reverberation time");
   if (directToDiffuseRatio === null || directToDiffuseRatio <= 0)
     return finding("directToDiffuseRatio", "A positive energy ratio.", "same-room response needs a positive direct-to-diffuse ratio");
-  if (room && (room.volumeCubicMeters <= 0 || room.surfaceSquareMeters <= 0 || (room.speedOfSoundMetersPerSecond ?? 1) <= 0))
+  if (
+    room &&
+    (room.volumeCubicMeters <= 0 ||
+    room.surfaceSquareMeters <= 0 ||
+    (room.speedOfSoundMetersPerSecond ??
+    1) <= 0)
+  )
     return finding("room", "A positive volume, surface and speed of sound.",
       "same-room response needs a room with a positive volume, surface and speed of sound");
   if (bands && (!bands.length || bands.some((band, i): boolean =>

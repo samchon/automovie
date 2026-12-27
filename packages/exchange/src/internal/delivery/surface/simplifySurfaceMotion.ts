@@ -69,7 +69,11 @@ export function simplifySurfaceMotion(
   }
 
   /** The greatest difference of the samples inside a gap. */
-  function worstOf(from: number, to: number, stream: "positions" | "normals"): IWorst {
+  function worstOf(
+    from: number,
+    to: number,
+    stream: "positions" | "normals",
+  ): IWorst {
     let worst: IWorst = { value: 0, moment: from, entry: 0 };
     for (let k: number = from + 1; k < to; ++k) {
       const one: IWorst = measure(from, to, k, stream);

@@ -17,5 +17,8 @@ export function placeImpact(
   const source = typeof index === "number" && (list === "touches" || list === "joins")
     ? request[list][index]!.statement
     : -1;
-  return placeFinding(staging, source >= 0 ? source : first, { ...finding, segments: [] });
+  return placeFinding(staging, source >= 0 ? source : first, {
+    ...finding,
+    segments: [],
+  });
 }

@@ -6,8 +6,6 @@ import type {
 import type { IDeliveryVideoLog } from "../delivery/IDeliveryVideoLog";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 
-type Outcome = IAutoMovieResult<IDeliveryVideoLog, IAutoMovieDeliveryDecodeError, null>;
-
 /** Keep the first decoder failure as evidence while encoding continues. */
 export function prepareReferenceVideo(
   pipe: IFfmpegPipe,
@@ -45,6 +43,8 @@ export function prepareReferenceVideo(
     },
   };
 }
+
+type Outcome = IAutoMovieResult<IDeliveryVideoLog, IAutoMovieDeliveryDecodeError, null>;
 
 /** Report the reference stream that could not be decoded during encoding. */
 function refusedReferenceVideo(

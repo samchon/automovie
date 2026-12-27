@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieNumberSum } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieNumberSum,
+} from "@automovie/interface";
 
 import { edge } from "./edge";
 

@@ -2,7 +2,10 @@ import {
   AutoMovieGeometrySolidVector as V,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+} from "@automovie/interface";
 
 import type { IHumanEar } from "./IHumanEar";
 import { drawHumanEarHollow } from "./drawHumanEarHollow";
@@ -12,9 +15,6 @@ import { traceHumanEar } from "./traceHumanEar";
 const DETAIL_WIDE: number = 0.8 / 34.6;
 const DETAIL_HELIX: number = 0.8 / 3.1;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.6, 1.0];
-/** Points of a sketch round the ear. */
-const POINTS: number = 72;
-
 /**
  * Draw the left ear in sketches round the middle of its concha. They widen over
  * the floor, rise along the wall, run over the antihelix and the scapha, turn
@@ -48,9 +48,13 @@ export function drawHumanEar(
     return { edge, out, at: ear.behind(turn) };
   });
   const traced = turns.map((turn, index) => {
-    const trace = traceHumanEar(ear, turn, rays[index]!, [
-      rays.at(index - 1)!, rays[(index + 1) % rays.length]!,
-    ], atMiddle);
+    const trace = traceHumanEar(
+      ear,
+      turn,
+      rays[index]!,
+      [rays.at(index - 1)!, rays[(index + 1) % rays.length]!],
+      atMiddle,
+    );
     if (ear.requestedEdge) {
       const [x, y] = ear.requestedEdge(turn);
       const delta = V.norm([trace.edge[0] - x, trace.edge[1] - y, 0]);
@@ -65,20 +69,39 @@ export function drawHumanEar(
     node: "ear", contract: "outline outside the concha",
     detail: `Moved the outline outward by up to ${missed} mm at turn ${worst} to fit the helix.`,
   });
-  const columns: readonly (readonly AutoMovieVector3Tuple[])[] = traced.map(({ section }) => section);
+  const columns: readonly (readonly AutoMovieVector3Tuple[])[] = traced.map(
+    ({ section }) => section,
+  );
   // The middle keeps under the rims as the ring round it does. Without that it would stand over the ring as a tip.
-  const middle: number = traced.reduce((sum, { middleHeight }) => sum + middleHeight, 0) / traced.length;
+  const middle: number = traced.reduce((sum, { middleHeight }) => sum + middleHeight, 0) /
+    traced.length;
   const detail: number = Math.max(
     DETAIL_BOUNDS[0],
-    Math.min(DETAIL_BOUNDS[1], Math.min(DETAIL_WIDE * ear.wide, DETAIL_HELIX * ear.helix)),
+    Math.min(
+      DETAIL_BOUNDS[1],
+      Math.min(DETAIL_WIDE * ear.wide, DETAIL_HELIX * ear.helix),
+    ),
   );
   return {
     ear: {
       detail,
-      rows: columns[0]!.map((_, k) => columns.map((column) => ear.place(column[k]!))),
+      rows: columns[0]!.map((_, k) =>
+        columns.map((column) => ear.place(column[k]!)),
+      ),
       start: ear.place([back, up, middle]),
-      end: ear.place(V.scale(columns.reduce((sum, column) => V.add(sum, column.at(-1)!), [0, 0, 0] as AutoMovieVector3Tuple), 1 / columns.length)),
+      end: ear.place(
+        V.scale(
+          columns.reduce(
+            (sum, column) => V.add(sum, column.at(-1)!),
+            [0, 0, 0] as AutoMovieVector3Tuple,
+          ),
+          1 / columns.length,
+        ),
+      ),
     },
     earHollow: drawHumanEarHollow(ear, traced),
   };
 }
+
+/** Points of a sketch round the ear. */
+const POINTS: number = 72;

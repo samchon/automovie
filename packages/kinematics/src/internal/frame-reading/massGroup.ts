@@ -11,5 +11,7 @@ export function massGroup(
   relations: IFrameScene["relations"],
   bodies: Int32Array,
 ): readonly number[] {
-  return [...carriedThrough(relations, bodies)].sort((a: number, b: number): number => a - b);
+  return [...carriedThrough(relations, bodies)].sort(
+    (a: number, b: number): number => a - b,
+  );
 }

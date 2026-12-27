@@ -99,7 +99,9 @@ export interface IPasses {
    * Gives where the bodies of a staging begin, kept by a play for everything that asks in it.
    * Absent, `placeStarts` places them for each question.
    */
-  readonly startsOf?: (staging: IAutoMovieResolvedStaging) => IAutoMovieStagingResult<IAutoMovieResolvedPose>;
+  readonly startsOf?: (
+    staging: IAutoMovieResolvedStaging,
+  ) => IAutoMovieStagingResult<IAutoMovieResolvedPose>;
 
   /**
    * Names something that is played otherwise than it was declared, at its place in the

@@ -22,9 +22,18 @@ export function humanCanonicalBodyDimensions(
   }
   const headRadius: number = girth(head.circumference);
   const wristRadius = girth(measures.wristCircumference);
-  const digitsOf = (girths: IAutoMovieHumanFingerGirths): Readonly<Record<string, number>> =>
-    humanCanonicalBodyDigitRadii(measures.sex, measures.handCircumference, girths);
-  const digits = { left: digitsOf(fingers.left), right: digitsOf(fingers.right) };
+  const digitsOf = (
+    girths: IAutoMovieHumanFingerGirths,
+  ): Readonly<Record<string, number>> =>
+    humanCanonicalBodyDigitRadii(
+      measures.sex,
+      measures.handCircumference,
+      girths,
+    );
+  const digits = {
+    left: digitsOf(fingers.left),
+    right: digitsOf(fingers.right),
+  };
   const sections: Record<string, IAutoMovieFigureBone.ISection> = {
     head: {
       breadth: head.length * head.cephalicIndex / 1e5,

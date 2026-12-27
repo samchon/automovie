@@ -10,8 +10,8 @@ import type {
 import {
   normalizeRecoveryImagePoints,
 } from "../camera-calibration/normalizeRecoveryImagePoints";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**

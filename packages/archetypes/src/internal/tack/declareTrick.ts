@@ -38,11 +38,7 @@ export function declareTrick(
   const place = (x: number, y: number, z: number) =>
     placeTackBack({ x, y, z });
   const hang = (sign: number, y: number) =>
-    placeTackBeside(
-      placeTackBack({ y, z: pommel }),
-      sign,
-      own.clear,
-    );
+    placeTackBeside(placeTackBack({ y, z: pommel }), sign, own.clear);
   return {
     parts: declareBars([
       {

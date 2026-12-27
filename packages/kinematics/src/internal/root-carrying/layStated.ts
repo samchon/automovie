@@ -46,11 +46,8 @@ export function layStated(timed: ITimed): Pick<IMovement, "stated" | "added"> {
   }
   // What an earlier answer has missed may be there in the last one.
   findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
-  return layOver(
-    timed,
-    id,
-    ways.value.carried,
-    (finding) => timed.passes.tell(finding),
+  return layOver(timed, id, ways.value.carried, (finding) =>
+    timed.passes.tell(finding),
   );
 }
 

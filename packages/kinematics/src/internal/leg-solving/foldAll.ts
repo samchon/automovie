@@ -34,16 +34,21 @@ export function foldAll(
     if (same === undefined) earlier.set(piece.body, same = []);
     let fold = 0;
     for (const prior of same)
-      if (prior.fold >= fold && meetsCorrection(piece, prior.piece)) fold = prior.fold + 1;
+      if (prior.fold >= fold && meetsCorrection(piece, prior.piece))
+        fold = prior.fold + 1;
     same.push({ piece, fold });
     (folds[fold] ??= []).push(piece);
   }
   for (const now of folds) {
     if (!sum.success) return sum;
-    sum = passes.foldMotion({ pieces: sum.value, corrections: now, demand: demand ?? null, tolerance, ...(replay && { replay }) });
+    sum =
+      passes.foldMotion({ pieces: sum.value, corrections: now, demand: demand ?? null, tolerance, ...(replay && { replay }) });
   }
   if (!skip || !sum.success) return sum;
   const folded = sum.value;
   let index = 0;
-  return { success: true, value: pieces.map((piece) => finished.has(piece) ? piece : folded[index++]!) };
+  return {
+    success: true,
+    value: pieces.map((piece) => finished.has(piece) ? piece : folded[index++]!),
+  };
 }

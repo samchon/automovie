@@ -211,7 +211,14 @@ export function collectEvents(
       }
       for (const joint of dropped) {
         const { child, parent, mover, shift } = one.joints[joint];
-        const [x, y, z] = readRigidFrame(one, state.rigids, child, second, -1, "left");
+        const [x, y, z] = readRigidFrame(
+          one,
+          state.rigids,
+          child,
+          second,
+          -1,
+          "left",
+        );
         events.push({
           second,
           // Without a cut it was the pull that parted it.

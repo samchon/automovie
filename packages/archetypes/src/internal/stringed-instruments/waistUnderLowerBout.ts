@@ -15,7 +15,11 @@ export function waistUnderLowerBout({
   waist,
 }: AutoMovieArchetypeCello.IOutline): IAutoMovieModelConstraint<"lowerBout" | "waist">["terms"] {
   return {
-    lowerBout: { operator: "/", left: { function: "cos", of: lowerEnd }, right: 2 },
+    lowerBout: {
+      operator: "/",
+      left: { function: "cos", of: lowerEnd },
+      right: 2,
+    },
     waist: -waist[0]!.wide,
   };
 }

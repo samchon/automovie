@@ -1,9 +1,9 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
 import {
   decomposeFiniteBinary64,
   hypotBinary64,
 } from "../binary64/binary64Operations";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { MAXIMUM_ASPECT_EDGE } from "./MAXIMUM_ASPECT_EDGE";
 import { MINIMUM_ASPECT_EDGE } from "./MINIMUM_ASPECT_EDGE";
 

@@ -442,7 +442,9 @@ export function applyRenderInspection(
 
     // Colours: the meshes the request colours, over whatever shade is on.
     const colours: ReturnType<typeof prepareInspectionPatterns> =
-      prepareInspectionPatterns(request.color.map(({ pattern }): string => pattern));
+      prepareInspectionPatterns(
+        request.color.map(({ pattern }): string => pattern),
+      );
     const coloured: AutoMovieRenderInspectionGeometry.IMeasuredMesh[] =
       shownMeshes.filter(
         ({
@@ -838,6 +840,8 @@ export function applyRenderInspection(
       }),
     };
   } catch (error) {
-    return restoreRenderModeState([...dress.steps(), ...ledger.steps()], { error });
+    return restoreRenderModeState([...dress.steps(), ...ledger.steps()], {
+      error,
+    });
   }
 }

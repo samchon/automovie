@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedClearance } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedClearance,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { sameContent } from "../frame-reading/sameContent";
@@ -19,10 +22,24 @@ import { pairChanges } from "./pairChanges";
  */
 export function prepareEarlier(
   { last, pieces, schedule, staging }: Pick<AutoMovieKinematicsClearanceMeasuring.IProps, "last" | "pieces" | "schedule" | "staging">,
-): (a: ISolidUnit, b: ISolidUnit, law: IPairLaw, time: IAutoMovieMotionInterval) => IEarlier | null {
+): (
+  a: ISolidUnit,
+  b: ISolidUnit,
+  law: IPairLaw,
+  time: IAutoMovieMotionInterval,
+) => IEarlier | null {
   if (last === null) return () => null;
-  const isMoved: ReturnType<typeof movedPairs> | null = sameContent(last.schedule.seconds, schedule.seconds) ? movedPairs(staging, last.pieces, pieces) : null;
-  const changesOf: ReturnType<typeof pairChanges> = pairChanges(staging, last.pieces, pieces);
+  const isMoved: ReturnType<typeof movedPairs> | null = sameContent(
+    last.schedule.seconds,
+    schedule.seconds,
+  )
+    ? movedPairs(staging, last.pieces, pieces)
+    : null;
+  const changesOf: ReturnType<typeof pairChanges> = pairChanges(
+    staging,
+    last.pieces,
+    pieces,
+  );
   const known: Map<number | string, IMeasured[]> = new Map();
   for (const one of last.measured) {
     const name: number | string = nameOf(one.clearance);
@@ -34,23 +51,38 @@ export function prepareEarlier(
   let looked: ReadonlySet<number> = new Set();
   let waited: ReadonlySet<number> = new Set();
   /** Whether that look has seen two bodies over this whole time. */
-  const wasAsked = (a: number, b: number, time: IAutoMovieMotionInterval): boolean => {
+  const wasAsked = (
+    a: number,
+    b: number,
+    time: IAutoMovieMotionInterval,
+  ): boolean => {
     if (time !== lookedAt) {
       lookedAt = time;
       const { start, end } = time;
-      looked = new Set(last.moving.filter((one) => one.interval.start <= start && end <= one.interval.end).map(({ body }) => body));
-      waited = new Set(last.later.filter((one) => one.interval.start < end && start < one.interval.end).map(({ body }) => body));
+      looked =
+        new Set(last.moving.filter((one) => one.interval.start <= start && end <= one.interval.end).map((
+        { body },
+      ) => body));
+      waited =
+        new Set(last.later.filter((one) => one.interval.start < end && start < one.interval.end).map((
+        { body },
+      ) => body));
     }
     return (looked.has(a) || looked.has(b)) && !waited.has(a) && !waited.has(b);
   };
   return (a, b, law, time) => {
-    const entries: readonly IMeasured[] = (known.get(nameOf({ a, b })) ?? []).filter(({ clearance }): boolean =>
+    const entries: readonly IMeasured[] = (known.get(nameOf({ a, b })) ?? []).filter((
+      { clearance },
+    ): boolean =>
       clearance.statement === law.statement && Object.is(clearance.gap, law.gap));
     if (entries.length === 0) return null;
     if (isMoved?.(a, b) === false && wasAsked(a.body, b.body, time)) {
-      const found: (readonly IKnownPair[] | null)[] = entries.map(({ clearance }) => clip(clearance, time));
+      const found: (readonly IKnownPair[] | null)[] = entries.map(
+        ({ clearance }) => clip(clearance, time),
+      );
       const whole: readonly IKnownPair[] = found.flatMap((one) => one ?? []);
-      if (whole.length > 0 && !found.includes(null)) return { of: entries[0]!, whole };
+      if (whole.length > 0 && !found.includes(null))
+        return { of: entries[0]!, whole };
     }
     // joinMeasured keeps the link numbers but loses which solids proved a clear interval.
     // A different unit of that link may even have breached the same gap inside it.
@@ -58,19 +90,32 @@ export function prepareEarlier(
     if (a.split || b.split) return null;
     // Entries of one pair that are clear do not touch each other, so the longest one tells the most.
     const reachOf = ({ clearance: { answer, interval } }: IMeasured): number =>
-      answer === "clear" ? Math.min(interval.end, time.end) - Math.max(interval.start, time.start) : -1;
-    const clear: IMeasured = entries.reduce((most, one) => (reachOf(one) > reachOf(most) ? one : most));
+      answer === "clear"
+        ? Math.min(interval.end, time.end) - Math.max(interval.start, time.start)
+        : -1;
+    const clear: IMeasured = entries.reduce(
+      (most, one) => (reachOf(one) > reachOf(most) ? one : most),
+    );
     const reach: number = reachOf(clear);
     if (reach < 0 || (reach === 0 && time.start < time.end)) return null;
     const { interval, least } = clear.clearance;
-    const seen: IAutoMovieMotionInterval = { start: Math.max(interval.start, time.start), end: Math.min(interval.end, time.end) };
+    const seen: IAutoMovieMotionInterval = {
+      start: Math.max(interval.start, time.start),
+      end: Math.min(interval.end, time.end),
+    };
     const moved: IAutoMovieMotionInterval | null = changesOf(a, b, seen);
     // What that look did not reach is asked as if it had changed.
-    const start: number = seen.start > time.start ? time.start : moved?.start ?? seen.end;
-    const end: number = seen.end < time.end ? time.end : moved?.end ?? seen.start;
+    const start: number = seen.start > time.start
+      ? time.start
+      : (moved?.start ?? seen.end);
+    const end: number = seen.end < time.end
+      ? time.end
+      : (moved?.end ?? seen.start);
     if (moved === null && seen.start === time.start && seen.end === time.end)
       return { of: clear, whole: [{ interval: time, answer: "clear", least, worst: null, missing: null }] };
-    return start === time.start && end === time.end ? null : { of: clear, changed: { start, end }, least };
+    return start === time.start && end === time.end
+      ? null
+      : { of: clear, changed: { start, end }, least };
   };
 }
 
@@ -82,10 +127,15 @@ type IEarlier =
   | { readonly of: IMeasured; readonly changed: IAutoMovieMotionInterval; readonly least: number | null };
 
 /** Name two links by one number, which is far cheaper than a text, and by a text where they are too many for one. */
-function nameOf({ a, b }: Pick<IAutoMovieResolvedClearance, "a" | "b">): number | string {
+function nameOf(
+  { a, b }: Pick<IAutoMovieResolvedClearance, "a" | "b">,
+): number | string {
   const numbers: readonly number[] = [a.body, a.link, b.body, b.link];
   return numbers.every((one: number): boolean => one >= 0 && one < SIDE)
-    ? numbers.reduce((name: number, one: number): number => name * SIDE + one, 0)
+    ? numbers.reduce(
+        (name: number, one: number): number => name * SIDE + one,
+        0,
+      )
     : numbers.join(" ");
 }
 
@@ -114,7 +164,12 @@ function clip(
   const { answer, least, missing, worst } = one;
   // An earlier answer records the minimum but not the state at a new cut.
   // Reobserve a split breach so that joining the two sides has both witnesses.
-  if (answer === "below" && (from !== one.interval.start || to !== one.interval.end)) return null;
+  if (
+    answer === "below" &&
+    (from !== one.interval.start ||
+    to !== one.interval.end)
+  )
+    return null;
   if (worst !== null && (worst < from || worst > to)) return null;
   return [
     {

@@ -5,15 +5,15 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
+import { geared } from "../rig-ties/geared";
 import { CABLE_CAR_BUILD } from "./CABLE_CAR_BUILD";
 import { CABLE_CAR_COLORS } from "./CABLE_CAR_COLORS";
 import { CABLE_CAR_UNITS } from "./CABLE_CAR_UNITS";
-import { sitting } from "../contact-surfaces/sitting";
-import { geared } from "../rig-ties/geared";
 
 type Dimension = AutoMovieArchetypeCableCar.Dimension;
 
@@ -35,7 +35,10 @@ export function createCableCarArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCableCar.Affordance, Dimension> {
   const { location, id, build, colors: stated, ...fixed } = params;
   const colors = { ...CABLE_CAR_COLORS, ...stated };
-  const { swing, grip, glazing: opacity, bench } = { ...CABLE_CAR_BUILD, ...build };
+  const { swing, grip, glazing: opacity, bench } = {
+    ...CABLE_CAR_BUILD,
+    ...build,
+  };
   const hangerLength = { dimension: "hangerLength" } as const;
   const hangerDiameter = { dimension: "hangerDiameter" } as const;
   const cabinLength = { dimension: "cabinLength" } as const;

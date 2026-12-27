@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentTopology,
+} from "@automovie/interface";
 
 /** Only a single flat panel with no cloth constraints can be placed and carried as a rigid chart. */
 export function requiresGarmentDrape(

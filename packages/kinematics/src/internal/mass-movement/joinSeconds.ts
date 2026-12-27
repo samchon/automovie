@@ -20,8 +20,15 @@ export function joinSeconds(
   const joined: number[] = [];
   let next: number = 0;
   for (const second of [...found].sort((a, b) => a - b)) {
-    while (next < fixed.length && fixed[next]! <= second) joined.push(fixed[next++]!);
-    if (second - (joined[joined.length - 1] ?? -Infinity) > fine && (fixed[next] ?? Infinity) - second > fine)
+    while (next < fixed.length && fixed[next]! <= second)
+      joined.push(fixed[next++]!);
+    if (
+      second - (joined[joined.length -
+      1] ??
+      -Infinity) > fine &&
+      (fixed[next] ??
+      Infinity) - second > fine
+    )
       joined.push(second);
   }
   return [...joined, ...fixed.slice(next)];

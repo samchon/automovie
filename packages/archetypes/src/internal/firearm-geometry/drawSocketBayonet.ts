@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
@@ -8,18 +11,33 @@ type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimensio
 type Point = readonly [out: number, along: number];
 
 /** The cosine and sine of 0, 15, 30 and 45 degrees. */
-const EIGHTH: readonly Point[] = [[1, 0], [0.9659, 0.2588], [0.866, 0.5], [Math.SQRT1_2, Math.SQRT1_2]];
+const EIGHTH: readonly Point[] = [
+  [1, 0],
+  [0.9659, 0.2588],
+  [0.866, 0.5],
+  [Math.SQRT1_2, Math.SQRT1_2],
+];
 
 /** A quarter about the direction in which its wall stands. */
 const QUARTER: readonly Point[] = [
-  ...EIGHTH.slice(1).reverse().map(([out, along]): Point => [out, -along]), ...EIGHTH,
+  ...EIGHTH.slice(1).reverse().map(([out, along]): Point => [out, -along]),
+  ...EIGHTH,
 ];
 
 /** The socket's lengths from its lower end, and how far a collar stands out there, a share of the wall. */
-const COLLAR = [[0, 0.8], [0.07, 0.8], [0.09, 0], [1, 0]] as const;
+const COLLAR = [
+  [0, 0.8],
+  [0.07, 0.8],
+  [0.09, 0],
+  [1, 0],
+] as const;
 
 /** A side of the blade from its edge to its ridge: shares of the way, and what is left of the triangle. */
-const HOLLOW = [[0.2, 0.86], [0.5, 0.7], [0.8, 0.86]] as const;
+const HOLLOW = [
+  [0.2, 0.86],
+  [0.5, 0.7],
+  [0.8, 0.86],
+] as const;
 
 /** The round slotted socket and the hollow three-edged blade of a socket bayonet for the stage. */
 export function drawSocketBayonet(
@@ -41,7 +59,13 @@ export function drawSocketBayonet(
     });
     return Sketch.sweep<Dimension>({
       correspondence: "parameter",
-      spine: { points: [{ x: 0, y: from, z: 0 }, { x: 0, y: to, z: 0 }], normal: { x: 0, y: 0, z: 1 } },
+      spine: {
+        points: [
+          { x: 0, y: from, z: 0 },
+          { x: 0, y: to, z: 0 },
+        ],
+        normal: { x: 0, y: 0, z: 1 },
+      },
       stations: stations.map(([at, proud]) => ({
         at,
         section: {
@@ -55,7 +79,12 @@ export function drawSocketBayonet(
     });
   };
   const half: number = 0.5 * socket;
-  const whole = (axis: Point) => piece(axis, [QUARTER, QUARTER], [-half, half], COLLAR);
+  const whole = (axis: Point) => piece(
+    axis,
+    [QUARTER, QUARTER],
+    [-half, half],
+    COLLAR,
+  );
   /** The arc from the slot's edge to the end of the quarter. */
   const beside = (radius: number): Point[] => {
     const edge: number = (0.5 * slot) / radius;
@@ -65,7 +94,9 @@ export function drawSocketBayonet(
     const size: number = Math.sqrt(sum[0] * sum[0] + sum[1] * sum[1]);
     return [start, [sum[0] / size, sum[1] / size], end];
   };
-  const mirrored = (arc: readonly Point[]): Point[] => [...arc].reverse().map(([out, along]) => [out, -along]);
+  const mirrored = (arc: readonly Point[]): Point[] => [...arc].reverse().map(
+    ([out, along]) => [out, -along],
+  );
   const arcs = [beside(bore), beside(bore + wall)] as const;
   const upper: Point = [-1, 0];
   const share: number = COLLAR[2][0] * socket / (socket - slotEnd);
@@ -90,9 +121,26 @@ export function drawSocketBayonet(
       form: {
         type: "group",
         bodies: [
-          { form: piece(upper, [QUARTER, QUARTER], [-slotEnd, 0], [[0, 0], [1, 0]]) },
+          {
+            form: piece(
+              upper,
+              [QUARTER, QUARTER],
+              [-slotEnd, 0],
+              [
+                [0, 0],
+                [1, 0],
+              ],
+            ),
+          },
           { form: piece(upper, arcs, [-socket, -slotEnd], slotted) },
-          { form: piece(upper, [mirrored(arcs[0]), mirrored(arcs[1])], [-socket, -slotEnd], slotted) },
+          {
+            form: piece(
+              upper,
+              [mirrored(arcs[0]), mirrored(arcs[1])],
+              [-socket, -slotEnd],
+              slotted,
+            ),
+          },
         ],
       },
     },
@@ -100,10 +148,19 @@ export function drawSocketBayonet(
       part: "blade",
       form: Sketch.sweep<Dimension>({
         correspondence: "parameter",
-        spine: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: blade, z: 0 }], normal: { x: 0, y: 0, z: 1 } },
+        spine: {
+          points: [
+            { x: 0, y: 0, z: 0 },
+            { x: 0, y: blade, z: 0 },
+          ],
+          normal: { x: 0, y: 0, z: 1 },
+        },
         stations: [[0, 1], [0.98, 0.02], [1, 0.004]].map(([at, left]) => ({
           at: at!,
-          section: { type: "polygon", points: section.map(([z, x]) => ({ x: left! * z, y: left! * x })) },
+          section: {
+            type: "polygon",
+            points: section.map(([z, x]) => ({ x: left! * z, y: left! * x })),
+          },
         })),
       }),
     },

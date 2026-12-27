@@ -51,7 +51,9 @@ export function prepareBoneEndTargets(
     readonly rests: Readonly<Partial<Record<string, IHumanRestAngles>>>;
   },
   ends: readonly IBoneEnd[],
-  shape: ReturnType<typeof prepareHumanTargetShape> = prepareHumanTargetShape(skin),
+  shape: ReturnType<typeof prepareHumanTargetShape> = prepareHumanTargetShape(
+    skin,
+  ),
 ): IAutoMovieMeshMorphTarget[] {
   const { positions, normals }: typeof skin = skin;
   const least: number = leastHumanShift(skin.accuracy);
@@ -85,7 +87,9 @@ export function prepareBoneEndTargets(
       const [along, x, z]: number[] = [V.dot(way, down), V.dot(way, across), V.dot(way, open)];
       const facing: number =
         normals[3 * v]! * way.x + normals[3 * v + 1]! * way.y + normals[3 * v + 2]! * way.z;
-      if (facing > 0 && Math.abs(along!) < NEAR * length && M.hypot(x!, z!) < NEAR * length)
+      if (
+        facing > 0 && Math.abs(along!) < NEAR * length && M.hypot(x!, z!) < NEAR * length
+      )
         near.push({ v, along: along!, x: x!, z: z! });
     }
     const level: ISample[] = near.filter(({ along }) => Math.abs(along) < LEVEL * length);

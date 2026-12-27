@@ -36,25 +36,34 @@ export function weighHumanSkinRegions(
     parts,
     face: stomion === undefined || width === undefined || subnasale === undefined || menton === undefined
       ? null
-      : locateHumanFaceLandmarks({ ...skin, mouth: { stomion, width, upper, lower, subnasale, menton } }),
+      : locateHumanFaceLandmarks({
+          ...skin,
+          mouth: { stomion, width, upper, lower, subnasale, menton },
+        }),
     seed,
   };
   const count: number = surface.positions.length / 3;
   const missing: string[] = [];
-  const own: readonly Float32Array[] = table.map((region: IHumanSkinRegion): Float32Array => {
-    const weights: Float32Array | null = region.weigh(surface);
-    if (weights !== null) return weights;
-    missing.push(region.name);
-    return new Float32Array(count);
-  });
+  const own: readonly Float32Array[] = table.map(
+    (region: IHumanSkinRegion): Float32Array => {
+      const weights: Float32Array | null = region.weigh(surface);
+      if (weights !== null) return weights;
+      missing.push(region.name);
+      return new Float32Array(count);
+    },
+  );
   const groups: Map<number, number[]> = new Map();
   table.forEach(({ layer }: IHumanSkinRegion, index: number): void => {
     const group: number[] | undefined = groups.get(layer);
     if (group) group.push(index);
     else groups.set(layer, [index]);
   });
-  const layers: number[][] = [...groups.keys()].sort((a, b) => b - a).map((layer) => groups.get(layer)!);
-  const weights: readonly Float32Array[] = own.map((): Float32Array => new Float32Array(count));
+  const layers: number[][] = [...groups.keys()].sort((a, b) => b - a).map(
+    (layer) => groups.get(layer)!,
+  );
+  const weights: readonly Float32Array[] = own.map(
+    (): Float32Array => new Float32Array(count),
+  );
   for (let v: number = 0; v < count; ++v) {
     let bare: number = 1;
     for (const layer of layers) {

@@ -61,7 +61,8 @@ export function trackLoose(
     reads.map(({ frame }) => frame),
   );
   followed.warnings?.forEach((finding) => passes.tell(finding));
-  if (!followed.success) followed.errors.forEach((finding) => passes.tell(finding));
+  if (!followed.success)
+    followed.errors.forEach((finding) => passes.tell(finding));
   if (followed.value === null) return [];
   const { bends, placeAt } = followed.value;
 

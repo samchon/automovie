@@ -12,7 +12,10 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  *
  * @reference [R. M. Murray, Z. Li, and S. S. Sastry, A Mathematical Introduction to Robotic Manipulation (CRC Press, 1994), Ch. 2.4]: rigid-body frame composition and linear/angular velocity transport.
  */
-export function placeAligned(place: IFramePlace, attitude: IFramePlace): IRuledFrame {
+export function placeAligned(
+  place: IFramePlace,
+  attitude: IFramePlace,
+): IRuledFrame {
   const value: IFramePlace = relayFrames(
     { position: place.at.position, rotation: attitude.at.rotation },
     [

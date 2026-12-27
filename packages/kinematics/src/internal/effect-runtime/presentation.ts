@@ -58,7 +58,10 @@ export const presentation: Pick<Motion["physics"], "fluid" | "effects" | "effect
     "motion.fluid",
     () => AutoMoviePhysicsFluid.prepare({ feature, domain }),
     (time, { state }) => {
-      if (feature.mode === "static" || state.step >= AutoMoviePhysicsFluid.stepAt(domain, time)) return null;
+      if (
+        feature.mode === "static" || state.step >= AutoMoviePhysicsFluid.stepAt(domain, time)
+      )
+        return null;
       const { maxSteps } = domain.solver;
       const spent: boolean = state.step >= maxSteps;
       return {

@@ -13,8 +13,8 @@ import type {
 
 import { AHEAD } from "../../internal/statement/AHEAD";
 import { LEVEL } from "../../internal/statement/LEVEL";
-import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import { OPEN_PLACE } from "../../internal/statement/OPEN_PLACE";
+import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
@@ -325,13 +325,17 @@ export namespace AutoMovieMotionStrike {
       return outward.statements(outward.statements(statements, [own]), [own]);
     };
     return stated({
-      type: "group" as const, id, location,
+      type: "group" as const,
+      id,
+      location,
       statements: located(location, [
         after("begin", outward(from), 0),
         {
-          type: "instant", id: "met",
+          type: "instant",
+          id: "met",
           at: {
-            type: "event", after: at("begin"),
+            type: "event",
+            after: at("begin"),
             that: {
               type: "any",
               of: [
@@ -342,7 +346,9 @@ export namespace AutoMovieMotionStrike {
           },
         },
         {
-          type: "choice", id: "outcome", at: at("met"),
+          type: "choice",
+          id: "outcome",
+          at: at("met"),
           groups: [
             ...cases.map(({ id: name, a, b, statements }: IOutcomes.ICase) => ({ id: name, when: touching(a, b), statements: answer(statements) })),
             { id: "otherwise", statements: answer(otherwise) },
@@ -403,8 +409,15 @@ export namespace AutoMovieMotionStrike {
   }
 
   /** The place to which a thing is sent. Its flight is found for it, so the place is a demand. */
-  function reached(moment: string, thing: IAutoMovieFrameReference, { target, hold }: ILeavesPlace): StatementDraft {
-    return { ...placed("arrives", at(moment), thing, target, hold), required: true };
+  function reached(
+    moment: string,
+    thing: IAutoMovieFrameReference,
+    { target, hold }: ILeavesPlace,
+  ): StatementDraft {
+    return {
+      ...placed("arrives", at(moment), thing, target, hold),
+      required: true,
+    };
   }
 
   function leaving(

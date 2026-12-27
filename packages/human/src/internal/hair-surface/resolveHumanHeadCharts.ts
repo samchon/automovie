@@ -13,6 +13,13 @@ export function resolveHumanHeadCharts(
   owners: readonly string[],
 ): ReadonlySet<number> {
   const { head, trunk }: typeof HUMAN_SURFACE_PARTS = HUMAN_SURFACE_PARTS;
-  const names: ReadonlySet<string> = new Set([...head!.owners, ...trunk!.owners]);
-  return new Set(owners.flatMap((name: string, i: number): number[] => (names.has(name) ? [i] : [])));
+  const names: ReadonlySet<string> = new Set([
+    ...head!.owners,
+    ...trunk!.owners,
+  ]);
+  return new Set(
+    owners.flatMap((name: string, i: number): number[] => (names.has(name)
+      ? [i]
+      : [])),
+  );
 }

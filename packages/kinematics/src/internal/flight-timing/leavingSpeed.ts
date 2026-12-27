@@ -58,7 +58,10 @@ export function leavingSpeed(
   }
   let travel: ISpeed | undefined;
   let turn: ISpeed | undefined;
-  for (const [number, { statement, frames, from: begin, rank }] of staging.statements.entries()) {
+  for (
+    const [number, { statement, frames, from: begin, rank }] of
+    staging.statements.entries()
+  ) {
     if (
       seconds[begin] !== start || statement.type !== "goal" ||
       statement.aim.type !== "frame" || statement.aim.velocity === undefined
@@ -69,9 +72,11 @@ export function leavingSpeed(
     const { linear, angular }: typeof statement.aim.velocity = statement.aim.velocity;
     const order: number = rank ?? Infinity;
     if (linear !== undefined && (travel === undefined || order < travel.order))
-      travel = { number, frames, order, value: linear, allowance: statement.aim.speedTolerance };
+      travel =
+        { number, frames, order, value: linear, allowance: statement.aim.speedTolerance };
     if (angular !== undefined && (turn === undefined || order < turn.order))
-      turn = { number, frames, order, value: angular, allowance: statement.aim.turnTolerance };
+      turn =
+        { number, frames, order, value: angular, allowance: statement.aim.turnTolerance };
   }
   if (travel === undefined && turn === undefined)
     return { success: true, value: { linear: null, angular: null } };
@@ -91,7 +96,10 @@ export function leavingSpeed(
     ? null
     : AutoMovieGeometryVector3.add(
         read.value[axis]!.velocity.angular,
-        AutoMovieGeometryQuaternion.rotateVector(read.value[axis]!.at.rotation, turn.value),
+        AutoMovieGeometryQuaternion.rotateVector(
+          read.value[axis]!.at.rotation,
+          turn.value,
+        ),
       );
   const turned: Pick<ILeaving, "angular" | "turnTolerance" | "turnGoal"> = {
     angular: turning,

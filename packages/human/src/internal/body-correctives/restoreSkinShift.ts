@@ -41,7 +41,9 @@ export function restoreSkinShift(
     volume * volume,
   );
   const share: number = Math.min(1, RESTORE_MOST * Math.sqrt(square));
-  const damping: number = (share <= 0.5 ? 0.25 : share * (1 - share)) / (RESTORE_MOST * RESTORE_MOST);
+  const damping: number = (share <= 0.5 ? 0.25 : share * (1 - share)) /
+    (RESTORE_MOST *
+    RESTORE_MOST);
   const xx: number = x2 + damping;
   const yy: number = y2 + damping;
   const zz: number = z2 + damping;
@@ -58,7 +60,11 @@ export function restoreSkinShift(
   offsets[to + 2] = offsets[to + 2]! + c * u + f * v + i * w;
 }
 
-function leastSingularSquare(sum: number, pairs: number, product: number): number {
+function leastSingularSquare(
+  sum: number,
+  pairs: number,
+  product: number,
+): number {
   let root: number = 0;
   while (root * RESTORE_MOST * RESTORE_MOST < 1) {
     const value: number = product - root * (pairs - root * (sum - root));

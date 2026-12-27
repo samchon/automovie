@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSkinUnwrap } from "./IHumanSkinUnwrap";
-import { gatherHumanSkinRows } from "./gatherHumanSkinRows";
 import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
+import { gatherHumanSkinRows } from "./gatherHumanSkinRows";
 
 /**
  * Give a prepared skin the vertices and texture coordinates of its unwrapping.

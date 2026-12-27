@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanError, IAutoMovieHumanParts } from "@automovie/interface";
+import type {
+  IAutoMovieHumanError,
+  IAutoMovieHumanParts,
+} from "@automovie/interface";
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { HUMAN_SECTION_PARTS } from "../profile-loft/limb/HUMAN_SECTION_PARTS";
@@ -7,13 +10,15 @@ import type { HumanParameterForm } from "./HumanParameterForm";
 import { copyHumanParameterForm } from "./copyHumanParameterForm";
 import { humanParameterError } from "./humanParameterError";
 
-const FORM: HumanParameterForm = { fields: {
-  region: Object.keys(HUMAN_SECTION_PARTS),
-  side: { optional: ["left", "right"] },
-  factory: "string",
-  revision: "string",
-  profile: { optional: { list: "number" } },
-} };
+const FORM: HumanParameterForm = {
+  fields: {
+    region: Object.keys(HUMAN_SECTION_PARTS),
+    side: { optional: ["left", "right"] },
+    factory: "string",
+    revision: "string",
+    profile: { optional: { list: "number" } },
+  },
+};
 
 /** Admit each region separately and keep the first valid choice for each side. */
 export function readHumanSectionSelection(
@@ -23,7 +28,14 @@ export function readHumanSectionSelection(
   factories?: IAutoMovieHumanPartFactories,
 ): IAutoMovieHumanParts["sections"] {
   if (!Array.isArray(input)) {
-    errors.push(humanParameterError("syntax", path, "a list of section choices", "Invalid sections."));
+    errors.push(
+      humanParameterError(
+        "syntax",
+        path,
+        "a list of section choices",
+        "Invalid sections.",
+      ),
+    );
     return undefined;
   }
   const owners = new Set<string>();

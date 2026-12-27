@@ -64,12 +64,19 @@ export function pickHumanHairRoots(
     normals: triple(roots.normals),
     edges: Float64Array.from(order, (i: number): number => roots.edges[i]!),
     keys: Uint32Array.from(order, (i: number): number => roots.keys[i]!),
-    stands: Float64Array.from(order, (i: number): number => 1 / (chances?.[i] ?? common)),
+    stands: Float64Array.from(
+      order,
+      (i: number): number => 1 / (chances?.[i] ?? common),
+    ),
   };
 }
 
 /** Draw the exposed roots first and spend the rest of the budget evenly. */
-function distribution(size: number, count: number, shown: (root: number) => number): Float64Array {
+function distribution(
+  size: number,
+  count: number,
+  shown: (root: number) => number,
+): Float64Array {
   const shares: Float64Array = Float64Array.from(
     { length: size },
     (_: unknown, i: number): number => shown(i),
@@ -90,7 +97,8 @@ function distribution(size: number, count: number, shown: (root: number) => numb
     if (sorted[i]! <= common) break;
     taken += sorted[i]!;
   }
-  for (let i: number = 0; i < size; ++i) shares[i] = Math.max(common, shares[i]!);
+  for (let i: number = 0; i < size; ++i)
+    shares[i] = Math.max(common, shares[i]!);
   return shares;
 }
 

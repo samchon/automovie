@@ -21,7 +21,9 @@ export function applyHumanEarPlate(
   const droop: number = M.radians(plate.droop);
   const horizontal: number = plate.length * M.cos(droop);
   const reach: number = horizontal * M.cos(sweep);
-  const lift: number = -plate.length * M.sin(droop) - (rise - up) * width * plate.taper;
+  const lift: number = -plate.length * M.sin(droop) -
+    (rise -
+    up) * width * plate.taper;
   const offset: number = horizontal * M.sin(sweep) - out;
   const place: IHumanEar["place"] = ([x, y, z]) => {
     if (x <= back) return ear.flat([x, y * width, z]);

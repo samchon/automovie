@@ -4,9 +4,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { gapToHumanSkin } from "./gapToHumanSkin";
 
-/** The trunk's skin is looked for this far from the bone of the thigh, as a share of the trunk's mean radius. */
-const LOOK: number = 2;
-
 /**
  * How far the half of the hip that belongs to one thigh reaches from the bone.
  *
@@ -22,7 +19,18 @@ export function reachHumanHalf(
 ): { readonly out: AutoMovieVector3Tuple; readonly skin: number; readonly wall: number } {
   const angle: number = turn * Math.PI / 180;
   const inward: number = AutoMovieGeometryMath.cos(angle);
-  const out: AutoMovieVector3Tuple = [-inward, 0, AutoMovieGeometryMath.sin(angle)];
+  const out: AutoMovieVector3Tuple = [
+    -inward,
+    0,
+    AutoMovieGeometryMath.sin(angle),
+  ];
   const far: number = LOOK * trunk.girdle;
-  return { out, skin: gapToHumanSkin(trunk, bone, out, far) ?? far, wall: inward > 0 ? (bone[0] - clear) / inward : Infinity };
+  return {
+    out,
+    skin: gapToHumanSkin(trunk, bone, out, far) ?? far,
+    wall: inward > 0 ? (bone[0] - clear) / inward : Infinity,
+  };
 }
+
+/** The trunk's skin is looked for this far from the bone of the thigh, as a share of the trunk's mean radius. */
+const LOOK: number = 2;

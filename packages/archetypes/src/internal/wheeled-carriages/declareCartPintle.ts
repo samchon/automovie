@@ -7,8 +7,6 @@ import type { ICartForm } from "./ICartForm";
 import { measureCartTerms } from "./measureCartTerms";
 import { placeCart } from "./placeCart";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-
 /** A hook behind a chest's frame, from which another load trails. */
 export function declareCartPintle(): ICartForm {
   const height = quantity<Dimension>("pintleHeight");
@@ -18,7 +16,11 @@ export function declareCartPintle(): ICartForm {
         id: "pintle",
         radius: scaled(0.5, quantity<Dimension>("pintleDiameter")),
         from: placeCart(0, height, measureCartTerms({ frameRear: -1 })),
-        to: placeCart(0, height, measureCartTerms({ frameRear: -1, pintleLength: -1 })),
+        to: placeCart(
+          0,
+          height,
+          measureCartTerms({ frameRear: -1, pintleLength: -1 }),
+        ),
         color: "metal",
         density: MATERIAL_DENSITIES.wroughtIron,
       },
@@ -26,8 +28,14 @@ export function declareCartPintle(): ICartForm {
     sites: [
       {
         id: "pintle",
-        at: placeCart(0, height, measureCartTerms({ frameRear: -1, pintleHook: -1 })),
+        at: placeCart(
+          0,
+          height,
+          measureCartTerms({ frameRear: -1, pintleHook: -1 }),
+        ),
       },
     ],
   };
 }
+
+type Dimension = AutoMovieArchetypeCart.Dimension;

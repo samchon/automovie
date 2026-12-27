@@ -1,7 +1,6 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
-
 /** Units of the limits of a carrier. */
 const LIMITS = {
   speed: "m/s",

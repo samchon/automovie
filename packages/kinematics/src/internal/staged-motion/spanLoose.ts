@@ -13,7 +13,8 @@ export function spanLoose(
   const parts: ILooseSpan[][] = (rig.rig.loose ?? []).map(() => []);
   for (const block of loose) {
     const list: ILooseSpan[] | undefined = parts[block.part];
-    if (list) list.push({ block, cells: block.cells ?? list.at(-1)?.cells ?? null });
+    if (list)
+      list.push({ block, cells: block.cells ?? list.at(-1)?.cells ?? null });
   }
   return parts;
 }

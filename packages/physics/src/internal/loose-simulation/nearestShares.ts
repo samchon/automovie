@@ -19,7 +19,12 @@ export function nearestShares(
   end: number,
   shares: Float64Array,
 ): number {
-  const [a, b, c, d]: readonly number[] = [3 * from, 3 * to, 3 * begin, 3 * end];
+  const [a, b, c, d]: readonly number[] = [
+    3 * from,
+    3 * to,
+    3 * begin,
+    3 * end,
+  ];
   const px: number = places[b] - places[a];
   const py: number = places[b + 1] - places[a + 1];
   const pz: number = places[b + 2] - places[a + 2];

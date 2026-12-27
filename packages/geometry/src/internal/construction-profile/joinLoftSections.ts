@@ -1,8 +1,8 @@
 import type { IAutoMovieConstructionLoft } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IJoinedLoftSections } from "./IJoinedLoftSections";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Give the knots of all sections one common phase in `[0, 1)`.

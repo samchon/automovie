@@ -69,7 +69,11 @@ export function solveClosestSegmentParameters(
   if (A > 0 || E > 0) {
     if (E > 0) {
       const t0: number = clampUnitInterval(F / E);
-      const d0: number = hypotBinary64(rx - vx * t0, ry - vy * t0, rz - vz * t0);
+      const d0: number = hypotBinary64(
+        rx - vx * t0,
+        ry - vy * t0,
+        rz - vz * t0,
+      );
       if (
         d0 < bestDist ||
         (d0 === bestDist &&
@@ -101,7 +105,11 @@ export function solveClosestSegmentParameters(
     }
     if (A > 0) {
       const s0: number = clampUnitInterval(-C / A);
-      const d2: number = hypotBinary64(rx + ux * s0, ry + uy * s0, rz + uz * s0);
+      const d2: number = hypotBinary64(
+        rx + ux * s0,
+        ry + uy * s0,
+        rz + uz * s0,
+      );
       if (
         d2 < bestDist ||
         (d2 === bestDist &&

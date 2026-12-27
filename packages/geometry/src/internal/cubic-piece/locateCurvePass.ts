@@ -30,7 +30,10 @@ export function locateCurvePass(
     const at = curveKnotSecond(times, 0, pass);
     return side === "left" ? at < second : at <= second;
   };
-  const guess = Math.min(passes - 1, Math.max(0, Math.floor((second - first) / period)));
+  const guess = Math.min(
+    passes - 1,
+    Math.max(0, Math.floor((second - first) / period)),
+  );
   let low = 0;
   let high = passes;
   if (guess > 0 && !begins(guess)) {

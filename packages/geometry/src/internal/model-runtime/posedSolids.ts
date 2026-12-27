@@ -25,7 +25,8 @@ export function posedSolids(
   for (const [index, part] of parts.entries()) {
     if (selected && !selected.has(part)) continue;
     const shapes = posedPartSolids(record, index, part);
-    if (!shapes.length && requireSolid) tell(`Missing collider on ${part.id}`, part.id);
+    if (!shapes.length && requireSolid)
+      tell(`Missing collider on ${part.id}`, part.id);
     for (const shape of shapes) result.push(shape);
   }
   return result;

@@ -20,7 +20,14 @@ export function boundAttitude(
   if (!(seconds > 0 && seconds <= Number.MAX_VALUE)) return "undecided";
   for (let at = base + 12; at >= base; at -= 4) {
     if (Math.abs(coefficients[at]!) < threshold) continue;
-    if (coefficients[at + 1] === 0 && coefficients[at + 2] === 0 && coefficients[at + 3] === 0)
+    if (
+      coefficients[at +
+      1] === 0 &&
+      coefficients[at +
+      2] === 0 &&
+      coefficients[at +
+      3] === 0
+    )
       return "safe";
     const { min, max } = Cubic.cubicHullBounds(coefficients, at, seconds);
     if (min >= threshold || max <= -threshold) return "safe";
@@ -28,7 +35,12 @@ export function boundAttitude(
 
   // Each source number is an integer divided by g. On [0,1], scale
   // the four powers by g^4 and the four cubic Bernstein controls by 3.
-  const grid = Binary.finiteBinary64Grid([1, seconds, threshold, ...coefficients.subarray(base, base + 16)]);
+  const grid = Binary.finiteBinary64Grid([
+    1,
+    seconds,
+    threshold,
+    ...coefficients.subarray(base, base + 16),
+  ]);
   const g = grid[0]!;
   const t = grid[1]!;
   const limit = 3n * grid[2]! * g * g * g;
@@ -39,13 +51,26 @@ export function boundAttitude(
     const c = grid[at + 2]! * t * t * g;
     const d = grid[at + 3]! * t * t * t;
     // Multiply each control by binomial(3,i) for the product convolution.
-    const row = [3n * a, 3n * (3n * a + b), 3n * (3n * a + 2n * b + c), 3n * (a + b + c + d)];
+    const row = [
+      3n * a,
+      3n * (3n * a + b),
+      3n * (3n * a + 2n * b + c),
+      3n * (a + b + c + d),
+    ];
     for (let i = 0; i <= 3; ++i)
       for (let j = i; j <= 3; ++j)
-        squares[i + j] = squares[i + j]! + row[i]! * row[j]! * (i === j ? 1n : 2n);
+        squares[i +
+          j] =
+          squares[i +
+          j]! + row[i]! * row[j]! * (i === j ? 1n : 2n);
   }
   // 60 is the least common multiple of the degree-six binomial coefficients.
-  return decide(squares.map((value, i) => value * (60n / SIX[i]!)), 0, 1, 0);
+  return decide(
+    squares.map((value, i) => value * (60n / SIX[i]!)),
+    0,
+    1,
+    0,
+  );
 }
 
 const SIX = [1n, 6n, 15n, 20n, 15n, 6n, 1n] as const;

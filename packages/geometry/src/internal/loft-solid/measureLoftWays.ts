@@ -28,7 +28,10 @@ export function measureLoftWays(
   const push = (way: number, v: number): void => {
     if (size === capacity) {
       capacity *= 2;
-      const [grownWay, grownNode]: [Float64Array, Int32Array] = [new Float64Array(capacity), new Int32Array(capacity)];
+      const [grownWay, grownNode]: [Float64Array, Int32Array] = [
+        new Float64Array(capacity),
+        new Int32Array(capacity),
+      ];
       grownWay.set(heapWay);
       grownNode.set(heapNode);
       [heapWay, heapNode] = [grownWay, grownNode];

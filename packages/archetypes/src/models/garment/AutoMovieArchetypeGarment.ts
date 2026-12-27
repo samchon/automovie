@@ -1,21 +1,21 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration as D,
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentFold,
   IAutoMovieGarmentOverlay,
   IAutoMovieGarmentSeam,
   IAutoMovieGarmentSpan,
 } from "@automovie/interface";
 
+import { addDart } from "../../internal/garment-assembly/addDart";
 import { assembleGarment } from "../../internal/garment-assembly/assembleGarment";
 import { declarePanel } from "../../internal/garment-assembly/declarePanel";
+import { declarePleat } from "../../internal/garment-assembly/declarePleat";
+import { declareStrap } from "../../internal/garment-assembly/declareStrap";
 import { declareStrip } from "../../internal/garment-assembly/declareStrip";
 import { declareTube } from "../../internal/garment-assembly/declareTube";
-import { declareStrap } from "../../internal/garment-assembly/declareStrap";
 import { joinPorts } from "../../internal/garment-assembly/joinPorts";
 import { overlayPort } from "../../internal/garment-assembly/overlayPort";
-import { addDart } from "../../internal/garment-assembly/addDart";
-import { declarePleat } from "../../internal/garment-assembly/declarePleat";
 import { scopeBlock } from "../../internal/garment-assembly/scopeBlock";
 import { GARMENT_QUARTERS } from "../../internal/garment-pattern/GARMENT_QUARTERS";
 
@@ -51,13 +51,17 @@ export namespace AutoMovieArchetypeGarment {
   }
 
   /** Fields on the assembly itself follow the contributions in `parts`. */
-  export interface IParams extends IPart, Pick<D, "id" | "density" | "fabric" | "spacing"> {
+  export interface IParams
+    extends IPart, Pick<D, "id" | "density" | "fabric" | "spacing"> {
     readonly name?: string;
     readonly parts: readonly (IPart | IComponent)[];
   }
 
   /** Width along X and length along Y. Name only the edges to leave free. */
-  export interface IStrip extends Pick<D.IPiece, "id" | "fabric" | "plies" | "placement" | "spacing" | "mirror"> {
+  export interface IStrip extends Pick<
+    D.IPiece,
+    "id" | "fabric" | "plies" | "placement" | "spacing" | "mirror"
+  > {
     readonly width: number;
     readonly length: number;
     readonly allowance: number;
@@ -94,14 +98,20 @@ export namespace AutoMovieArchetypeGarment {
   }
 
   /** Two pressed lines in the same direction, with opposite rest angles. */
-  export interface IPleat extends Omit<IAutoMovieGarmentFold, "points" | "degrees"> {
+  export interface IPleat extends Omit<
+    IAutoMovieGarmentFold,
+    "points" | "degrees"
+  > {
     readonly ridge: IAutoMovieGarmentFold["points"];
     readonly valley: IAutoMovieGarmentFold["points"];
     /** Magnitude in degrees. Defaults to a fully pressed fold. */
     readonly angle?: number;
   }
 
-  export function draft(location: IAutoMovieCompilerLocation | undefined, params: IParams): D {
+  export function draft(
+    location: IAutoMovieCompilerLocation | undefined,
+    params: IParams,
+  ): D {
     return assembleGarment(location, params);
   }
 

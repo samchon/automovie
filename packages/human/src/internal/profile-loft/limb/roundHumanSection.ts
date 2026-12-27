@@ -12,15 +12,24 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  * @returns Radius from the middle, for the cosine of a direction over the half breadth and its sine over the half depth on
  *   that side.
  */
-export function roundHumanSection(square: number): (across: number, ahead: number) => number {
+export function roundHumanSection(
+  square: number,
+): (
+  across: number,
+  ahead: number,
+) => number {
   if (square <= 0) return (across, ahead) => {
     const [x, y]: [number, number] = [across * across, ahead * ahead];
     return (1 + 4 * square * x * y / ((x + y) * (x + y))) / Math.sqrt(x + y);
   };
-  const power: number = 1 / (1 / 2 - AutoMovieGeometryMath.log(1 + square) / Math.LN2);
+  const power: number = 1 /
+    (1 / 2 -
+    AutoMovieGeometryMath.log(1 + square) / Math.LN2);
   return (across, ahead) => {
     const [x, y]: [number, number] = [Math.abs(across), Math.abs(ahead)];
     const high: number = Math.max(x, y);
-    return 1 / (high * AutoMovieGeometryMath.pow(1 + AutoMovieGeometryMath.pow(Math.min(x, y) / high, power), 1 / power));
+    return 1 /
+      (high *
+      AutoMovieGeometryMath.pow(1 + AutoMovieGeometryMath.pow(Math.min(x, y) / high, power), 1 / power));
   };
 }

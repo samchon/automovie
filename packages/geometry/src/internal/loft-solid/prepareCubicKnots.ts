@@ -1,5 +1,5 @@
-import type { ICubicKnots } from "./ICubicKnots";
 import type { ICubicKnotWeights } from "./ICubicKnotWeights";
+import type { ICubicKnots } from "./ICubicKnots";
 
 /**
  * Prepare the C2 cubic through values at increasing knots.
@@ -60,10 +60,15 @@ export function prepareCubicKnots(
   }
   const bend: Float64Array[] = system.map((row) => row.subarray(n));
   const beside = (side: 1 | -1): readonly Float64Array[] =>
-    turns.length === 0 ? bend : bend.map((own, i) => turns.includes(i) ? bend[wrap(i + side)]! : own);
+    turns.length === 0
+      ? bend
+      : bend.map((own, i) => turns.includes(i) ? bend[wrap(i + side)]! : own);
   const starts: readonly Float64Array[] = beside(1);
   const ends: readonly Float64Array[] = beside(-1);
-  const weigh = (places: readonly (readonly [number, number])[], derivatives = true): ICubicKnotWeights => {
+  const weigh = (
+    places: readonly (readonly [number, number])[],
+    derivatives = true,
+  ): ICubicKnotWeights => {
     const value: Float64Array[] = [];
     const slope: Float64Array[] = [];
     for (const [i, b] of places) {
@@ -82,7 +87,11 @@ export function prepareCubicKnots(
         const left: number = starts[i]![c]!;
         const right: number = ends[j]![c]!;
         v[c]! -= a * b * ((1 + a) * left + (1 + b) * right) * h * h / 6;
-        if (d) d[c]! += ((3 * b * b - 1) * right - (3 * a * a - 1) * left) * h / 6;
+        if (d)
+          d[c]! += ((3 * b * b -
+          1) * right -
+          (3 * a * a -
+          1) * left) * h / 6;
       }
       value.push(v);
       if (d) slope.push(d);

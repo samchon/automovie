@@ -73,7 +73,14 @@ export function solveSteps(
     series(null);
     /** Whether the shortest steps still find a better pose. If not, it tells how the search has ended. */
     const closesIn = (): boolean => {
-      const found = closeIn(problem, best, () => false, 1, limit - rounds, spared);
+      const found = closeIn(
+        problem,
+        best,
+        () => false,
+        1,
+        limit - rounds,
+        spared,
+      );
       rounds += found.rounds;
       if (comparePoses(found.state, best, gathered)) {
         [best, now, radius] = [found.state, found.state, SHORTEST];
@@ -81,9 +88,11 @@ export function solveSteps(
       }
       const { promised } = found;
       if (promised !== null)
-        stopped = compareMisses(promised, best.misses, gathered) > 0 ? "stalled" : "settled";
+        stopped =
+          compareMisses(promised, best.misses, gathered) > 0 ? "stalled" : "settled";
       // Without a step either nothing was missed, or there was no round or no answer left for one.
-      else if (best.misses.every(({ most }) => isMet(most))) stopped = "settled";
+      else if (best.misses.every(({ most }) => isMet(most)))
+        stopped = "settled";
       return false;
     };
     // Wishes that are all within their tolerance have nothing left to gather.
@@ -98,11 +107,22 @@ export function solveSteps(
         return { state: answer, rounds, stopped: "rounds", eased: false };
       const { promised } = asked;
       if (isOpen) {
-        const shared: IPoseProblem = keepPosture(problem, { rows: now.rows, misses: promised }, asked.missed);
+        const shared: IPoseProblem = keepPosture(
+          problem,
+          { rows: now.rows, misses: promised },
+          asked.missed,
+        );
         // A joint that the greatest length of a step cuts misses its wish for that alone.
-        const isCut = (unknown: number): boolean => Math.abs(asked.step[unknown]!) >= TOUCHES * radius * freedoms[unknown]!.step;
+        const isCut = (unknown: number): boolean => Math.abs(asked.step[unknown]!) >=
+          TOUCHES * radius * freedoms[unknown]!.step;
         if (shared !== problem && ![...shared.posture!.joints].some(isCut)) {
-          const rest: ISolvedSteps = solveSteps(shared, readState(shared, now.pose, spared, true), limit - rounds, spared, true);
+          const rest: ISolvedSteps = solveSteps(
+            shared,
+            readState(shared, now.pose, spared, true),
+            limit - rounds,
+            spared,
+            true,
+          );
           return { ...rest, rounds: rounds + rest.rounds, shared };
         }
         // At extension the first step can correct a lateral miss without
@@ -132,8 +152,18 @@ export function solveSteps(
         true,
       );
 
-      const agrees: boolean = promised.slice(0, wishes).every(({ most }) => isMet(most));
-      const back = bringBack(problem, best, trial, agrees, radius, limit - rounds, spared);
+      const agrees: boolean = promised.slice(0, wishes).every(({ most }) =>
+        isMet(most),
+      );
+      const back = bringBack(
+        problem,
+        best,
+        trial,
+        agrees,
+        radius,
+        limit - rounds,
+        spared,
+      );
       rounds += back.rounds;
       trial = back.state;
       if (comparePoses(trial, answer, 0)) answer = trial;

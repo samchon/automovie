@@ -44,7 +44,9 @@ export function keyedWay(
     }),
   );
   const way: IAutoMovieStagedCurve | null = knots.length > 1
-    ? (write ? write(name, kind, knots) : knotCurve(kind, knots))
+    ? write
+      ? write(name, kind, knots)
+      : knotCurve(kind, knots)
     : null;
   return {
     way,

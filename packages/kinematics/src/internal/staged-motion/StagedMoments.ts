@@ -50,12 +50,20 @@ export class StagedMoments {
         "from",
       ]);
       const to: number | null = this.find(reference.to, [...segments, "to"]);
-      if (reference.of !== undefined && !Reading.checkNumber(this.report, [...segments, "of"], reference.of, { above: 0 }))
+      if (
+        reference.of !== undefined &&
+        !Reading.checkNumber(this.report, [...segments, "of"], reference.of, { above: 0 })
+      )
         return null;
-      Reading.checkNumber(this.report, [...segments, "share"], reference.share, {
-        least: 0,
-        most: 1,
-      });
+      Reading.checkNumber(
+        this.report,
+        [...segments, "share"],
+        reference.share,
+        {
+          least: 0,
+          most: 1,
+        },
+      );
       const share: number = reference.share > 0
         ? Math.min(reference.share, 1)
         : 0;
@@ -74,10 +82,14 @@ export class StagedMoments {
     const index = this.index ??= indexMoments(this.motion);
     const known = index[kind];
     const pass = reference.pass ?? later;
-    const owner = pass === undefined ? undefined : index.owners.get(name.split("/", 1)[0]!);
+    const owner = pass === undefined
+      ? undefined
+      : index.owners.get(name.split("/", 1)[0]!);
     if (owner === null) {
       Reading.addFinding(this.report, {
-        kind: "ambiguous", segments: [...segments, field], value: name,
+        kind: "ambiguous",
+        segments: [...segments, field],
+        value: name,
         expected: "A name in a single cycle",
         reason: `More than one cycle has the first part of "${name}".`,
         fix: "Give the statements in different cycles distinct names.",
@@ -89,7 +101,8 @@ export class StagedMoments {
       : pass;
     const times = known.get(name);
     let found = times?.get(number);
-    if (found === undefined && later !== undefined) found = times?.get(undefined);
+    if (found === undefined && later !== undefined)
+      found = times?.get(undefined);
     if (found === undefined) {
       const what: string = kind === "instant"
         ? "an instant of the motion"

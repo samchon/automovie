@@ -29,7 +29,11 @@ export namespace AutoMovieKinematicsRigAdmission {
    * @param staging The staging as it was declared. It is read once, however many rigs are asked.
    * @returns Lists those of a rig as it was declared.
    */
-  export function named(staging: IAutoMovieStaging): (rig: IAutoMovieRig) => readonly string[] {
+  export function named(
+    staging: IAutoMovieStaging,
+  ): (
+    rig: IAutoMovieRig,
+  ) => readonly string[] {
     return namedParts(staging);
   }
 

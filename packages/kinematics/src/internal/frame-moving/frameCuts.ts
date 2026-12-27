@@ -44,8 +44,12 @@ export function frameCuts(
       const end = Math.min(to, part.interval.end);
       cuts.add(start);
       cuts.add(end);
-      const links = part.parted?.flatMap((one) => [one.place, one.attitude]) ?? [];
-      for (const curve of [part.place, part.attitude, ...part.coordinates, ...links]) {
+      const links = part.parted?.flatMap((one) => [one.place, one.attitude]) ??
+        [];
+      for (
+        const curve of
+        [part.place, part.attitude, ...part.coordinates, ...links]
+      ) {
         if (curve === null) continue;
         let at = start;
         while (at < end) {
@@ -53,12 +57,20 @@ export function frameCuts(
           if (!(at < next)) break;
           if (turns) {
             const { times, coefficients, repeats, width } = curve;
-            const spot = Cubic.locateCurvePiece(times, at, "right", repeats?.count ?? 1);
+            const spot = Cubic.locateCurvePiece(
+              times,
+              at,
+              "right",
+              repeats?.count ?? 1,
+            );
             if (!spot.outside) {
               const first = spot.seconds;
               const last = first + (next - at);
               for (let i = 0; i < width; ++i)
-                for (const root of Cubic.cubicTurns(coefficients, 4 * (spot.piece * width + i), first, last)) {
+                for (
+                  const root of
+                  Cubic.cubicTurns(coefficients, 4 * (spot.piece * width + i), first, last)
+                ) {
                   const second = at + (root - first);
                   if (at < second && second < next) cuts.add(second);
                 }

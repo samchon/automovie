@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IReplay } from "./IReplay";
@@ -32,7 +35,10 @@ export function repeatSolve<Value>(
   const ground: IReplay.IGround = replay.ground!;
   const prior: IReplay.ISolve<Value> | null | undefined = previous?.[saved.length];
   if (prior && replay.before) {
-    if (replay.comparison?.was !== prior.ground || replay.comparison.now !== ground)
+    if (
+      replay.comparison?.was !== prior.ground ||
+      replay.comparison.now !== ground
+    )
       replay.comparison = {
         was: prior.ground,
         now: ground,
@@ -52,14 +58,26 @@ export function repeatSolve<Value>(
   poses.begin();
   const answer: IAutoMovieStagingResult<Value> = solve({
     ...timed,
-    passes: { ...timed.passes, tell: (...args) => {
-      told = true;
-      timed.passes.tell(...args);
-    } },
+    passes: {
+      ...timed.passes,
+      tell: (...args) => {
+        told = true;
+        timed.passes.tell(...args);
+      },
+    },
   });
   const changes: IReplay.ISolve<Value>["changes"] = poses.end();
-  saved.push(answer.success && !told && !answer.warnings?.length
-    ? { ground, inputs, pieces, changes, value: answer.value, folded: replay.now.folds.slice(at) }
-    : null);
+  saved.push(
+    answer.success && !told && !answer.warnings?.length
+      ? {
+          ground,
+          inputs,
+          pieces,
+          changes,
+          value: answer.value,
+          folded: replay.now.folds.slice(at),
+        }
+      : null,
+  );
   return answer;
 }

@@ -13,11 +13,17 @@ export function prepareDeparture(motion: {
   const moving = new Set<number>();
   const children = new Map<number, number[]>();
   const bends = new Map<number, boolean>();
-  const varies = (curve: number): boolean => AutoMovieGeometryCubicPieceOperations.stagedCurveVaries(motion.curves[curve]!);
+  const varies = (curve: number): boolean => AutoMovieGeometryCubicPieceOperations.stagedCurveVaries(
+    motion.curves[curve]!,
+  );
   return (wearer, dressing) => {
     if (bending(wearer)) return true;
     const { placements } = motion.bodies[dressing]!;
-    if (placements.length && placements.every((part) => part.type === "held" && part.body === wearer)) return false;
+    if (
+      placements.length &&
+      placements.every((part) => part.type === "held" && part.body === wearer)
+    )
+      return false;
     if (visited.has(wearer)) return moving.has(wearer);
     const pending: number[] = [wearer];
     const changed: number[] = [];
@@ -40,7 +46,13 @@ export function prepareDeparture(motion: {
         pending.push(part.body);
       }
     }
-    for (const parent of changed) for (const child of children.get(parent) ?? []) mark(child);
+    for (const parent of changed)
+      for (
+      const child of
+      children.get(parent) ??
+      []
+    )
+      mark(child);
     return moving.has(wearer);
 
     function mark(body: number): void {

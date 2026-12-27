@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieStaging,
-  IAutoMovieStagingStatement,
   IAutoMovieStagingReport,
   IAutoMovieStagingResult,
+  IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import { AutoMovieKinematicsReportLocating } from "@automovie/kinematics";
 
@@ -44,7 +44,10 @@ export function locateReport(
   > = AutoMovieKinematicsReportLocating.locate({
     report: answer.value,
     staging: member.data as unknown as IAutoMovieStaging,
-    locationOf: (statement: IAutoMovieStagingStatement): IAutoMovieCompilerLocation | undefined => root.locations.get(statement),
+    locationOf: (
+      statement: IAutoMovieStagingStatement,
+    ): IAutoMovieCompilerLocation | undefined =>
+      root.locations.get(statement),
   });
   return report.success
     ? { ...answer, value: report.value }

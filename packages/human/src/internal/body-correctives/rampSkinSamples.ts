@@ -7,7 +7,10 @@
  * @param start Angle at rest, degrees.
  * @param values Angles of the shapes, from the nearest to rest on.
  */
-export function rampSkinSamples(start: number, values: readonly number[]): { source: number; output: number }[][] {
+export function rampSkinSamples(
+  start: number,
+  values: readonly number[],
+): { source: number; output: number }[][] {
   return values.map((value, i) => {
     const points: { source: number; output: number }[] = [
       { source: values[i - 1] ?? start, output: 0 },

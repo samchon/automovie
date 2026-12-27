@@ -149,7 +149,13 @@ export function productionSound(
         );
     const t: IRatio | null = frame === null ? null : heardAt(edit, span, frame);
     if (frame === null || !t) continue;
-    const heard: IHeard | null = propagate(span, frame, path, event.filmSecond, { rmsDistanceMeters, ...sample });
+    const heard: IHeard | null = propagate(
+      span,
+      frame,
+      path,
+      event.filmSecond,
+      { rmsDistanceMeters, ...sample },
+    );
     if (!heard) continue;
     let soundId: string = `${entry}:${shot}:${id}`;
     let seedKey: string = `${production.sequenceId}|${entry}|${shot}|${id}|${frame}`;
@@ -201,21 +207,45 @@ export function productionSound(
       const { second } = slide;
       const id: string = `${addressText(slide.relation.statement)}@slide`;
       const path: string = `$input.entries[${span.index}].events[${JSON.stringify(id)}]`;
-      const result: ReturnType<typeof slideOccurrence> = slideOccurrence(play, slide, rate, path);
-      warnings.push(...(result.warnings ?? []).map((finding) => ({ ...finding, location: { ...finding.location, filmTime: second } })));
-      if (!result.success) errors.push(...result.errors.map((error) => ({ ...error, location: { ...error.location, filmTime: second } })));
+      const result: ReturnType<typeof slideOccurrence> = slideOccurrence(
+        play,
+        slide,
+        rate,
+        path,
+      );
+      warnings.push(
+        ...(result.warnings ?? []).map((finding) => ({ ...finding, location: { ...finding.location, filmTime: second } })),
+      );
+      if (!result.success)
+        errors.push(...result.errors.map((error) => ({ ...error, location: { ...error.location, filmTime: second } })));
       if (!result.value) continue;
       const frame: number | null = frameIndex(
-        outputTime(span, subtractTime(exactSeconds(second), span.origin)), edit.display.rate, "ceiling");
-      const t: IRatio | null = frame === null ? null : heardAt(edit, span, frame);
-      const heard: IHeard | null = frame === null || !t ? null : propagate(span, frame, path, second, result.value);
+        outputTime(span, subtractTime(exactSeconds(second), span.origin)),
+        edit.display.rate,
+        "ceiling",
+      );
+      const t: IRatio | null = frame === null
+        ? null
+        : heardAt(edit, span, frame);
+      const heard: IHeard | null = frame === null || !t
+        ? null
+        : propagate(span, frame, path, second, result.value);
       if (frame === null || !t || !heard) continue;
       const { rmsDistanceMeters: _, ...sample } = result.value;
       const { id: shot } = play.binding.shot;
       const soundId: string = `${entry}:${shot}:${id}`;
       events.push({
-        ...sample, id: soundId, event: id, shot, kind: "contact", frame, timeSeconds: displayTime(t), ...heard,
-        seed: AutoMovieGeometryCounterRandomOperations.hashFnv1a32(`${production.sequenceId}|${soundId}|${frame}`),
+        ...sample,
+        id: soundId,
+        event: id,
+        shot,
+        kind: "contact",
+        frame,
+        timeSeconds: displayTime(t),
+        ...heard,
+        seed: AutoMovieGeometryCounterRandomOperations.hashFnv1a32(
+          `${production.sequenceId}|${soundId}|${frame}`,
+        ),
       });
     }
   }

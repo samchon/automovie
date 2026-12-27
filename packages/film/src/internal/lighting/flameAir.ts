@@ -35,5 +35,10 @@ export function flameAir(
         wind,
       )
     : { x: 0, y: 0, z: 0 };
-  return { gravity: pull / AutoMovieGeometryGravity.STANDARD, rotation, east, south };
+  return {
+    gravity: pull / AutoMovieGeometryGravity.STANDARD,
+    rotation,
+    east,
+    south,
+  };
 }

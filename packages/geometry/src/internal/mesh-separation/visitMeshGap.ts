@@ -34,13 +34,21 @@ export function visitMeshGap(
       for (let j: number = 0; j < secondTris.length; ++j) {
         const there: IMeshGapTriangle = secondTris[j]!;
         if (margins) {
-          const offset: number = (margins.first?.[here.ordinal] ?? 0) + (margins.second?.[there.ordinal] ?? 0);
+          const offset: number = (margins.first?.[here.ordinal] ??
+            0) +
+            (margins.second?.[there.ordinal] ??
+            0);
           if (past(here, there, offset, margins.gap)) continue;
-          const d2: number = triangleDistance2(here.corners, there.corners, scratch);
+          const d2: number = triangleDistance2(
+            here.corners,
+            there.corners,
+            scratch,
+          );
           const gap: number = Math.sqrt(d2) - offset;
           if (gap < margins.gap || (gap === margins.gap && (
             !best.first || here.ordinal < best.first.ordinal ||
-            (here.ordinal === best.first.ordinal && there.ordinal < best.second!.ordinal)
+            (here.ordinal === best.first.ordinal &&
+              there.ordinal < best.second!.ordinal)
           ))) {
             margins.gap = gap;
             best.distance2 = d2;
@@ -98,13 +106,23 @@ function past(
   offset: number,
   gap: number,
 ): boolean {
-  if (!(Math.abs(gap) < Number.MAX_VALUE && offset < Number.MAX_VALUE)) return false;
+  if (!(Math.abs(gap) < Number.MAX_VALUE &&
+    offset < Number.MAX_VALUE))
+    return false;
   const reach: number = gap + adjacentFloat64(offset, true);
   if (!(Math.abs(reach) < Number.MAX_VALUE)) return false;
   const bound: number = adjacentFloat64(reach, true);
   for (let i: number = 0; i < 3; ++i) {
-    const separation: number = Math.max(a.low[i]! - b.high[i]!, b.low[i]! - a.high[i]!);
-    if (separation > 0 && (separation === Infinity || adjacentFloat64(separation, false) > bound)) return true;
+    const separation: number = Math.max(
+      a.low[i]! - b.high[i]!,
+      b.low[i]! - a.high[i]!,
+    );
+    if (
+      separation > 0 &&
+      (separation === Infinity ||
+      adjacentFloat64(separation, false) > bound)
+    )
+      return true;
   }
   return false;
 }

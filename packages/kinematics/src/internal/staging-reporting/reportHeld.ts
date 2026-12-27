@@ -26,7 +26,10 @@ export function reportHeld(
   unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
   answers: readonly IAutoMovieStagingAnswer[],
 ): readonly IAutoMovieStagingAnswer[] {
-  const nearest = (second: number, part: string | null): IAutoMovieStagingHeld | null => {
+  const nearest = (
+    second: number,
+    part: string | null,
+  ): IAutoMovieStagingHeld | null => {
     const phases = context.schedule.phases.filter(
       ({ interval }) => interval.start <= second && second <= interval.end,
     );

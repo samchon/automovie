@@ -1,4 +1,7 @@
-import type { IAutoMovieMesh, IAutoMovieModelDrawingFinish } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieModelDrawingFinish,
+} from "@automovie/interface";
 
 import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { modelDrawingMesh } from "../model-form/modelDrawingMesh";
@@ -23,7 +26,10 @@ export function finishBlock(
   const radius: number = (corner ?? edge) * unit;
   const steps: number = cut ? 1 : roundSegments(worked, 90);
   const turns: number = radius > 0 ? roundSegments(radius, 90) : 0;
-  const lower: ISectionLoop.IRow[] = Array.from({ length: steps + 1 }, (_, k) => {
+  const lower: ISectionLoop.IRow[] = Array.from({ length: steps + 1 }, (
+    _,
+    k,
+  ) => {
     const angle: number = (k / steps) * (Math.PI / 2);
     const inset: number = worked * (1 - sinBinary64(angle));
     return {
@@ -32,5 +38,14 @@ export function finishBlock(
       ring: roundedRing([half[first] - inset, half[second] - inset], Math.max(0, radius - inset), turns),
     };
   });
-  return loopsMesh(axis, { rows: [...lower, ...lower.map(({ at, ring }) => ({ at: -at, ring })).reverse()] }, []);
+  return loopsMesh(
+    axis,
+    {
+      rows: [
+        ...lower,
+        ...lower.map(({ at, ring }) => ({ at: -at, ring })).reverse(),
+      ],
+    },
+    [],
+  );
 }

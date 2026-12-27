@@ -21,6 +21,8 @@ export function leafBodies(
   )
     return [];
   if (frame.rule.type === "mass") return massGroup(relations, frame.bodies);
-  const inner: readonly number[] = frame.of.flatMap((one) => leafBodies(relations, one));
+  const inner: readonly number[] = frame.of.flatMap((one) =>
+    leafBodies(relations, one),
+  );
   return frame.rule.type === "projected" ? [...inner, ...frame.bodies] : inner;
 }

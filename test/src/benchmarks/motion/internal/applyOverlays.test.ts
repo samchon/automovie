@@ -20,7 +20,10 @@ test("a session overlay reads all eleven selections together and applies disk an
   const sibling = "packages/compiler/src-old/kept.ts";
   const stored = new Map([[file(sibling), "earlier"], [file(deleted), "gone"]]);
   const log: string[] = [];
-  await applyOverlays(stored, root, [...edits, disk, first + anchor, last + anchor], async (revision, paths) => {
+  await applyOverlays(stored, root, [...edits, disk, first + anchor, last + anchor], async (
+    revision,
+    paths,
+  ) => {
     log.push(revision + "/" + paths.length);
     if (paths.length === 1) return new Map([[file(anchor), revision]]);
     assert.deepEqual(paths, edits.map((one) => one.slice(first.length)));
@@ -53,7 +56,9 @@ test("overlapping revision selections keep only explicitly selected tests and ch
       ++calls;
       assert.equal(tree, "1234567^");
       assert.equal(names.length, count + 3);
-      return new Map([[name, "test"], [code, "code"], ...paths.map((one): [string, string] =>
+      return new Map([[name, "test"], [code, "code"], ...paths.map((
+        one,
+      ): [string, string] =>
         [path.resolve(root, one.slice(one.indexOf(":") + 1)), "source"])]);
     };
     await applyOverlays(stored, root, [prefix + "one.test.ts", ...paths, prefix, "1234567^:packages/old.ts"], load, disk);
@@ -107,6 +112,7 @@ test("the rig session overlay keeps the original eleven selections and brings ea
     ]));
   }, async () => assert.fail("Requested tree only"));
   assert.equal(reads, 1);
-  for (const name of providers) assert.equal(stored.get(path.resolve(root, name)), "1234567^");
+  for (const name of providers)
+    assert.equal(stored.get(path.resolve(root, name)), "1234567^");
   assert.equal(stored.get(unrelated), "original");
 });

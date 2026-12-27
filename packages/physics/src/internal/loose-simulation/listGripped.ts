@@ -18,8 +18,16 @@ export function listGripped(
   if (clamps.length === 0) return new Set();
   const labels: readonly number[] = DisjointSet.labelDisjointSet(
     count,
-    curls.flatMap(({ pieces: [a, b], twist }): readonly [number, number][] => (twist > 0 ? [[a, b]] : [])),
+    curls.flatMap(
+      ({ pieces: [a, b], twist }): readonly [number, number][] => (twist > 0
+        ? [[a, b]]
+        : []),
+    ),
   );
-  const held: ReadonlySet<number> = new Set(clamps.map(({ piece }) => labels[piece]));
-  return new Set(labels.flatMap((label, piece) => (held.has(label) ? [piece] : [])));
+  const held: ReadonlySet<number> = new Set(
+    clamps.map(({ piece }) => labels[piece]),
+  );
+  return new Set(
+    labels.flatMap((label, piece) => (held.has(label) ? [piece] : [])),
+  );
 }

@@ -77,7 +77,10 @@ export function placeEnds(
       const on = sites.get(end.site);
       if (on?.type === "link") wanted.add(on.id);
     }
-    const placed = AutoMovieKinematicsTreeSweep.rest({ ...rig, ends: [] }, wanted);
+    const placed = AutoMovieKinematicsTreeSweep.rest(
+      { ...rig, ends: [] },
+      wanted,
+    );
     if (placed) return placed;
     const swept: IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> = sweepRest(
       rig,

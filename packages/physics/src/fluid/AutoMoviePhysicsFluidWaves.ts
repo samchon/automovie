@@ -1,10 +1,10 @@
 import type { IAutoMovieGeometryKernelError } from "@automovie/geometry";
 import type {
+  IAutoMovieFluidWavesGerstner,
+  IAutoMovieFluidWavesSea,
   IAutoMovieMotionGround,
   IAutoMovieResult,
   IAutoMovieVector3,
-  IAutoMovieFluidWavesGerstner,
-  IAutoMovieFluidWavesSea,
 } from "@automovie/interface";
 
 import { prepareFluidWaves } from "../internal/fluid-waves/prepareFluidWaves";

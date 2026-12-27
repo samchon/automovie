@@ -1,4 +1,7 @@
-import type { AutoMovieBodySide, IAutoMovieDirections } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieDirections,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IShown } from "../expression/IShown";
@@ -128,6 +131,9 @@ export namespace ISign {
   /** The name of a part for the side that leads. */
   export function named(name: string, side: AutoMovieBodySide): string {
     const other: AutoMovieBodySide = otherOf(side);
-    return name.replace(/^lead(?=[A-Z])/, side).replace(/^other(?=[A-Z])/, other);
+    return name.replace(/^lead(?=[A-Z])/, side).replace(
+      /^other(?=[A-Z])/,
+      other,
+    );
   }
 }

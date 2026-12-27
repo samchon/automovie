@@ -42,22 +42,36 @@ export function keepSwing(
   shortest: number,
 ): readonly [IAutoMovieStagedCurve, IAutoMovieStagedCurve] | null {
   if (staysWithin(curves.map(wholeRange))) return null;
-  const knots: readonly number[] = [...new Set(curves.flatMap(curveKnots))].sort((a, b) => a - b);
+  const knots: readonly number[] = [...new Set(curves.flatMap(curveKnots))].sort(
+    (a, b) => a - b,
+  );
   const pieces: readonly IPiece[] = knots.slice(1).map((end, index): IPiece => {
     const start: number = knots[index]!;
     const ranges: readonly IRange[] = curves.map((curve) => {
       const { coefficients, seconds } = curveStretch(curve, { start, end })!;
-      const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 0, 0, seconds);
+      const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(
+        coefficients,
+        0,
+        0,
+        seconds,
+      );
       return { least, most: greatest };
     });
     return { start, end, isWithin: staysWithin(ranges) };
   });
-  const swingAt = (second: number, side: "left" | "right"): readonly [ICurveKnot, ICurveKnot] =>
+  const swingAt = (
+    second: number,
+    side: "left" | "right",
+  ): readonly [ICurveKnot, ICurveKnot] =>
     [readKnot(curves[0], second, side), readKnot(curves[1], second, side)];
   const sizeAt = (second: number, side: "left" | "right"): ICurveKnot => {
     const [x, y] = swingAt(second, side);
     const { size, slope } = swingSize(ball, bounds, x.value[0]!, y.value[0]!);
-    return { second, value: [size], rate: [slope.x * x.rate[0]! + slope.y * y.rate[0]!] };
+    return {
+      second,
+      value: [size],
+      rate: [slope.x * x.rate[0]! + slope.y * y.rate[0]!],
+    };
   };
 
   const kept: IKept[] = [];
@@ -70,12 +84,25 @@ export function keepSwing(
     let widest = near;
     for (const second of run) {
       const [x, y] = swingAt(second, second === run[0] ? "right" : "left");
-      widest = Math.max(widest, AutoMovieGeometryMath.hypot(x.value[0]!, y.value[0]!));
+      widest =
+        Math.max(widest, AutoMovieGeometryMath.hypot(x.value[0]!, y.value[0]!));
     }
-    const size: IAutoMovieStagedCurve | string = fitCurve("scalar", sizeAt, run, near / widest / 2, shortest);
+    const size: IAutoMovieStagedCurve | string = fitCurve(
+      "scalar",
+      sizeAt,
+      run,
+      near / widest / 2,
+      shortest,
+    );
     // A swing that jumps through the middle has no direction there, and the check tells what is left of it.
     if (typeof size === "string") continue;
-    const rested: IAutoMovieStagedCurve = keepRange(size, -Infinity, 1, isRead, slack);
+    const rested: IAutoMovieStagedCurve = keepRange(
+      size,
+      -Infinity,
+      1,
+      isRead,
+      slack,
+    );
     if (rested === size) continue;
     const cuts = [...new Set([...run, ...rested.times])].sort((a, b) => a - b);
     let next = 0;
@@ -84,24 +111,39 @@ export function keepSwing(
       const interior = next;
       while (next < cuts.length && cuts[next]! < span.end) ++next;
       const seconds = [span.start, ...cuts.slice(interior, next), span.end];
-      const both: readonly (IAutoMovieStagedCurve | string)[] = [0, 1].map((slot) => fitCurve("scalar", (second, side) => {
-        const own: ICurveKnot = swingAt(second, side)[slot]!;
-        const from: ICurveKnot = sizeAt(second, side);
-        const to: ICurveKnot = readKnot(rested, second, side);
-        if (from.value[0] === 0) return own;
-        const share: number = to.value[0]! / from.value[0]!;
-        return {
-          second,
-          value: [own.value[0]! * share],
-          rate: [own.rate[0]! * share + (own.value[0]! * (to.rate[0]! - share * from.rate[0]!)) / from.value[0]!],
-        };
-      }, seconds, near, shortest));
-      if (both.every((curve): curve is IAutoMovieStagedCurve => typeof curve !== "string"))
+      const both: readonly (IAutoMovieStagedCurve | string)[] = [0, 1].map(
+        (slot) =>
+          fitCurve(
+            "scalar",
+            (second, side) => {
+              const own: ICurveKnot = swingAt(second, side)[slot]!;
+              const from: ICurveKnot = sizeAt(second, side);
+              const to: ICurveKnot = readKnot(rested, second, side);
+              if (from.value[0] === 0) return own;
+              const share: number = to.value[0]! / from.value[0]!;
+              return {
+                second,
+                value: [own.value[0]! * share],
+                rate: [
+                  own.rate[0]! * share + (own.value[0]! * (to.rate[0]! - share * from.rate[0]!)) / from.value[0]!,
+                ],
+              };
+            },
+            seconds,
+            near,
+            shortest,
+          ),
+      );
+      if (
+        both.every((curve): curve is IAutoMovieStagedCurve => typeof curve !== "string")
+      )
         kept.push({ ...span, curves: both as IKept["curves"] });
     }
   }
   if (kept.length === 0) return null;
-  const cuts = [...new Set([...knots, ...kept.flatMap(({ start, end }) => [start, end])])].sort((a, b) => a - b);
+  const cuts = [...new Set([...knots, ...kept.flatMap(({ start, end }) => [start, end])])].sort(
+    (a, b) => a - b,
+  );
   const compose = (slot: 0 | 1): IAutoMovieStagedCurve => {
     const parts: IAutoMovieStagedCurve[] = [];
     let next = 0;
@@ -115,7 +157,12 @@ export function keepSwing(
         while (cuts[i]! < stop.end) ++i;
       } else {
         const { coefficients } = curveStretch(curves[slot], { start, end })!;
-        parts.push({ kind: "scalar", width: 1, times: Float64Array.of(start, end), coefficients });
+        parts.push({
+          kind: "scalar",
+          width: 1,
+          times: Float64Array.of(start, end),
+          coefficients,
+        });
       }
     }
     return chainCurves(parts);
@@ -126,23 +173,38 @@ export function keepSwing(
   function staysWithin(ranges: readonly IRange[]): boolean {
     const [x, y] = ranges as readonly [IRange, IRange];
     if (ball.border === undefined)
-      return [x.least, x.most].every((first) => [y.least, y.most].every((second) =>
+      return [x.least, x.most].every((first) => [y.least, y.most].every((
+        second,
+      ) =>
         AutoMovieGeometryRigRoomOperations.swingOf(ball, bounds, first, second).share <= 1 + slack));
-    const reach: number = AutoMovieGeometryMath.hypot(x.most - x.least, y.most - y.least) / 2;
+    const reach: number = AutoMovieGeometryMath.hypot(x.most - x.least, y.most - y.least) /
+      2;
     if (!(reach < 180)) return false;
     const { angle, most } = AutoMovieGeometryRigRoomOperations.borderAround(
-      ball, (x.least + x.most) / 2, (y.least + y.most) / 2, reach,
+      ball,
+      (x.least + x.most) / 2,
+      (y.least + y.most) / 2,
+      reach,
     )!;
     return angle.most <= most.least;
   }
 }
 
 /** The values that a curve takes over all of its passes. */
-function wholeRange({ times, coefficients, repeats }: IAutoMovieStagedCurve): IRange {
-  const last: number = repeats === undefined ? 0 : (repeats.count - 1) * repeats.rise[0]!;
+function wholeRange(
+  { times, coefficients, repeats }: IAutoMovieStagedCurve,
+): IRange {
+  const last: number = repeats === undefined
+    ? 0
+    : (repeats.count - 1) * repeats.rise[0]!;
   let [least, most]: [number, number] = [Infinity, -Infinity];
   for (let piece: number = 0; piece < times.length - 1; ++piece) {
-    const one = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * piece, 0, times[piece + 1]! - times[piece]!);
+    const one = AutoMovieGeometryCubicPieceOperations.cubicRange(
+      coefficients,
+      4 * piece,
+      0,
+      times[piece + 1]! - times[piece]!,
+    );
     least = Math.min(least, one.least);
     most = Math.max(most, one.greatest);
   }
@@ -154,12 +216,18 @@ function changedSpans(
   before: IAutoMovieStagedCurve,
   after: IAutoMovieStagedCurve,
 ): readonly IAutoMovieMotionInterval[] {
-  const pieces: ReadonlyMap<number, number> = new Map(Array.from(before.times, (second, piece) => [second, piece]));
+  const pieces: ReadonlyMap<number, number> = new Map(
+    Array.from(before.times, (second, piece) => [second, piece]),
+  );
   const spans: { start: number; end: number }[] = [];
   for (let piece: number = 0; piece < after.times.length - 1; ++piece) {
-    const [start, end]: readonly [number, number] = [after.times[piece]!, after.times[piece + 1]!];
+    const [start, end]: readonly [number, number] = [
+      after.times[piece]!,
+      after.times[piece + 1]!,
+    ];
     const old: number | undefined = pieces.get(start);
-    const isSame: boolean = old !== undefined && before.times[old + 1] === end &&
+    const isSame: boolean = old !== undefined && before.times[old +
+      1] === end &&
       [0, 1, 2, 3].every((power) => before.coefficients[4 * old + power] === after.coefficients[4 * piece + power]);
     if (isSame) continue;
     const last = spans.at(-1);

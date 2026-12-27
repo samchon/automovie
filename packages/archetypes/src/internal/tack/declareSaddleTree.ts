@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { sitting } from "../contact-surfaces/sitting";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { HARNESS_SIDES } from "./HARNESS_SIDES";
 import type { ITackForm } from "./ITackForm";
 import type { ITackWearer } from "./ITackWearer";
 import { placeTackBack } from "./placeTackBack";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * One coarse connected riding saddle.

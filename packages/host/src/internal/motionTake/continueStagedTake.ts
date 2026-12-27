@@ -27,10 +27,12 @@ export function continueStagedTake(
     original.production.staging(entryId);
   if (!before.success)
     return { value: null, findings: [...before.errors, ...(before.warnings ?? [])] };
-  const compiled: ReturnType<IAutoMovieCompilerStaging["compile"]> = compiler.staging.compile({
-    staging,
-    continues: { motion: before.value.motion, second: filmSecond },
-  });
+  const compiled: ReturnType<IAutoMovieCompilerStaging["compile"]> = compiler.staging.compile(
+    {
+      staging,
+      continues: { motion: before.value.motion, second: filmSecond },
+    },
+  );
   return {
     value: compiled.value ?? null,
     findings: [

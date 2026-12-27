@@ -11,6 +11,12 @@ export function detailFieldGoal(
   detail: AutoMovieArchetypeDetail.TMode | undefined,
 ): typeof model {
   if (detail !== "high") return model;
-  const square = model.parts.some(({ id, shape }) => id === "crossbar" && shape.type === "box");
-  return dressModel(model, detail, square ? COURT_DRESSES.squareGoal : COURT_DRESSES.roundGoal);
+  const square = model.parts.some(
+    ({ id, shape }) => id === "crossbar" && shape.type === "box",
+  );
+  return dressModel(
+    model,
+    detail,
+    square ? COURT_DRESSES.squareGoal : COURT_DRESSES.roundGoal,
+  );
 }

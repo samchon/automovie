@@ -43,7 +43,8 @@ export function humanBiteClearance(
   /** The hull of a crown, prepared once a pair asks for it. */
   function solid(crown: ICrown): Separation.ISeparationCore {
     let core: Separation.ISeparationCore | undefined = cores.get(crown);
-    if (!core) cores.set(crown, core = Separation.prepareSeparationHull(crown.points, MARGIN));
+    if (!core)
+      cores.set(crown, core = Separation.prepareSeparationHull(crown.points, MARGIN));
     return core;
   }
   const still: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
@@ -53,11 +54,27 @@ export function humanBiteClearance(
   for (const { a, b, height } of pairs) {
     if (height - drop + REACH < 0) break;
     const [upper, under] = [solid(a), solid(b)];
-    const work: Separation.ISeparationWorkspace = Separation.createSeparationWorkspace([upper, under]);
+    const work: Separation.ISeparationWorkspace = Separation.createSeparationWorkspace(
+      [upper, under],
+    );
     /** Whether the crowns come closer than this after the lower one has slid down. */
-    const meet = (slide: number, within: number, out: Separation.ISeparation | null): boolean => {
+    const meet = (
+      slide: number,
+      within: number,
+      out: Separation.ISeparation | null,
+    ): boolean => {
       moved[1] = -slide;
-      return Separation.separateCores(upper, still, 0, under, moved, 0, within, work, out);
+      return Separation.separateCores(
+        upper,
+        still,
+        0,
+        under,
+        moved,
+        0,
+        within,
+        work,
+        out,
+      );
     };
     if (!meet(drop, 0, null)) continue;
     // The Minkowski difference is convex, so the vertical ray leaves it once, no later than where
@@ -66,8 +83,11 @@ export function humanBiteClearance(
     let slide: number = height + 4 * MARGIN;
     while (slide - drop > MARGIN) {
       meet(slide, Infinity, found);
-      const rise: number = found.normal.y < 0 ? -found.distance / found.normal.y : 0;
-      if (rise > MARGIN) slide = Math.max(drop + MARGIN / 2, slide - rise + MARGIN / 2);
+      const rise: number = found.normal.y < 0
+        ? -found.distance / found.normal.y
+        : 0;
+      if (rise > MARGIN)
+        slide = Math.max(drop + MARGIN / 2, slide - rise + MARGIN / 2);
       else if (!meet(slide - MARGIN, 0, null)) slide -= MARGIN;
       else break;
     }

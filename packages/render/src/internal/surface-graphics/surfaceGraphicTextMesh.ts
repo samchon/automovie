@@ -102,7 +102,10 @@ export function surfaceGraphicTextMesh(
   // Another font of the system would stand in for a missing letter in silence.
   const covered: ReturnType<typeof keepCoveredLetters> = held.length === 0
     ? { text: layer.text, missing: [] }
-    : keepCoveredLetters(layer.text, held.map((face): IAutoMovieFont => face.font));
+    : keepCoveredLetters(
+        layer.text,
+        held.map((face): IAutoMovieFont => face.font),
+      );
   for (const letter of covered.missing)
     errors.push(fontSourceFinding(`${path}.text`, letter,
       "A glyph for each authored letter.",
@@ -117,7 +120,8 @@ export function surfaceGraphicTextMesh(
     held.map(({ family }): string => family),
   );
   if (!text.success) errors.push(...text.errors);
-  if (text.value === null) return { success: false, value: null, errors, warnings };
+  if (text.value === null)
+    return { success: false, value: null, errors, warnings };
   const { at }: typeof text.value = text.value;
   owned.push(text.value);
   const quad: THREE.BufferGeometry = createSurfaceGraphicQuad(

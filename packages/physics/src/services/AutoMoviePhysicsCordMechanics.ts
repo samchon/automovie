@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { bendingFromMoments as transferBending } from "../internal/cord-mechanics/bendingFromMoments";
 import { catenaryCurvatureBound } from "../internal/cord-mechanics/catenaryCurvatureBound";

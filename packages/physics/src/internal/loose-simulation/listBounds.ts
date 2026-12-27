@@ -1,5 +1,8 @@
 import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieRigJointMotion } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigJointMotion,
+} from "@automovie/interface";
 
 import type { ILooseBound } from "./ILooseBound";
 import type { ILoosePose } from "./ILoosePose";
@@ -85,25 +88,48 @@ export function listBounds(
   for (const number of slack) {
     const coupling: Room.RigCoupling = engaged.couplings[number];
     if (coupling.type === "loop" || coupling.type === "latch") continue;
-    const { value, slopes: read }: Room.IRigFollow = Room.slackOf(engaged, coupling, values);
-    const own: number | undefined = read.find(({ leader }) => numbers[leader] >= 0)?.leader;
+    const { value, slopes: read }: Room.IRigFollow = Room.slackOf(
+      engaged,
+      coupling,
+      values,
+    );
+    const own: number | undefined = read.find(
+      ({ leader }) => numbers[leader] >= 0,
+    )?.leader;
     if (own === undefined) continue;
-    const [least, most]: readonly [number, number] = coupling.type === "sum" ? [coupling.least, coupling.most] : [0, 0];
-    const slopes: readonly ILooseRelation.ISlope[] = read.map(({ leader, falling, growing }) => ({
-      coordinate: leader,
-      slope: step[leader] < 0 ? falling : growing,
-    }));
+    const [least, most]: readonly [number, number] = coupling.type === "sum"
+      ? [coupling.least, coupling.most]
+      : [0, 0];
+    const slopes: readonly ILooseRelation.ISlope[] = read.map(
+      ({ leader, falling, growing }) => ({
+        coordinate: leader,
+        slope: step[leader] < 0 ? falling : growing,
+      }),
+    );
     const bears: number | undefined = !("holds" in coupling) || coupling.holds === undefined
       ? undefined
-      : coupling.type === "sum" ? coupling.holds : coupling.follower;
-    const held: Pick<ILooseBound, "held"> = bears !== undefined && numbers[bears] >= 0 ? { held: bears } : {};
+      : coupling.type === "sum"
+        ? coupling.holds
+        : coupling.follower;
+    const held: Pick<ILooseBound, "held"> = bears !== undefined && numbers[bears] >= 0
+      ? { held: bears }
+      : {};
     if (least === most) {
-      bounds.push({ coordinate: own, past: value - least, both: true, slopes, ...held });
+      bounds.push({
+        coordinate: own,
+        past: value - least,
+        both: true,
+        slopes,
+        ...held,
+      });
       continue;
     }
-    if (value > most) bounds.push({ coordinate: own, past: value - most, slopes, ...held });
+    if (value > most)
+      bounds.push({ coordinate: own, past: value - most, slopes, ...held });
     if (value < least)
-      bounds.push({ coordinate: own, past: least - value, slopes: slopes.map(({ coordinate, slope }) => ({ coordinate, slope: -slope })), ...held });
+      bounds.push({ coordinate: own, past: least - value, slopes: slopes.map((
+        { coordinate, slope },
+      ) => ({ coordinate, slope: -slope })), ...held });
   }
   return bounds;
 }

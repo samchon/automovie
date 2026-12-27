@@ -37,7 +37,9 @@ export function rankTargets(
     rows: statements.map((number) => {
       let group = byStatement.get(number);
       if (group === undefined) {
-        const joints = new Set(reads.statements[number]!.may.flatMap(({ body, coordinates }) =>
+        const joints = new Set(reads.statements[number]!.may.flatMap((
+          { body, coordinates },
+        ) =>
           Array.from(coordinates, (coordinate) => `${body}/${coordinate}`),
         ));
         const key = [...joints].sort((a, b) => a < b ? -1 : a > b ? 1 : 0).join(",");
@@ -56,26 +58,37 @@ export function rankTargets(
       return group;
     }),
   }));
-  const ordered = [...groups.values()].sort((a, b) => a.joints.size - b.joints.size);
+  const ordered = [...groups.values()].sort(
+    (a, b) => a.joints.size - b.joints.size,
+  );
   for (const outer of ordered) {
     for (const inner of ordered) {
       if (inner.joints.size >= outer.joints.size) break;
-      if (inner.joints.size === 0 || !belongs(inner.joints, outer.joints)) continue;
+      if (inner.joints.size === 0 || !belongs(inner.joints, outer.joints))
+        continue;
       for (const [second, pass] of outer.times) {
-        if (inner.first < second && (inner.last > second || inner.firstKey < second) && !inner.times.has(second)) {
+        if (
+          inner.first < second &&
+          (inner.last > second ||
+          inner.firstKey < second) &&
+          !inner.times.has(second)
+        ) {
           outer.times.set(second, Math.max(pass, inner.pass + 1));
           outer.pass = Math.max(outer.pass, inner.pass + 1);
         }
       }
     }
   }
-  return entries.map(({ second, rows }) => rows.reduce(
-    (best, group) => Math.max(best, group.times.get(second)!), 0,
-  ));
+  return entries.map(({ second, rows }) =>
+    rows.reduce((best, group) => Math.max(best, group.times.get(second)!), 0),
+  );
 }
 
 /** Whether every joint of one point can move the other. */
-function belongs(inner: ReadonlySet<string>, outer: ReadonlySet<string>): boolean {
+function belongs(
+  inner: ReadonlySet<string>,
+  outer: ReadonlySet<string>,
+): boolean {
   for (const joint of inner) if (!outer.has(joint)) return false;
   return true;
 }

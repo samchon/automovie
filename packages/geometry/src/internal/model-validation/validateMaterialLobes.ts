@@ -1,12 +1,8 @@
-import {
-  IAutoMovieMaterial,
-  IAutoMovieModelPart,
-} from "@automovie/interface";
+import { IAutoMovieMaterial, IAutoMovieModelPart } from "@automovie/interface";
 
 import type { IViolationAppendRangeItemsSink } from "../validation-diagnostics/IViolationAppendRangeItemsSink";
-import type { IValidateMaterialLobesProps } from "./IValidateMaterialLobesProps";
-
 import { validateColor } from "../validation-diagnostics/validateColor";
+import type { IValidateMaterialLobesProps } from "./IValidateMaterialLobesProps";
 import { validateMaterialCoordinates } from "./validateMaterialCoordinates";
 
 /**

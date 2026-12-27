@@ -7,8 +7,17 @@ export const HUMAN_PHALANGES: ReadonlyMap<string, IHumanPhalanx> = new Map(
     HUMAN_FINGERS.flatMap(({ name, phalanges, rolled, spread }) =>
       phalanges.map((phalanx, index): [string, IHumanPhalanx] => {
         const bone = `${side}${name}${phalanx}` as IHumanPhalanx["bone"];
-        return [bone, {
-          bone, side, spread, rolled: rolled.includes(phalanx), last: index === phalanges.length - 1,
-        }];
-      }))),
+        return [
+          bone,
+          {
+            bone,
+            side,
+            spread,
+            rolled: rolled.includes(phalanx),
+            last: index === phalanges.length - 1,
+          },
+        ];
+      }),
+    ),
+  ),
 );

@@ -21,7 +21,15 @@ const LIT: Readonly<Record<string, readonly Bar[]>> = {
   "5": ["top", "highLeft", "middle", "lowRight", "bottom"],
   "6": ["top", "highLeft", "middle", "lowLeft", "lowRight", "bottom"],
   "7": ["top", "highRight", "lowRight"],
-  "8": ["top", "highLeft", "highRight", "middle", "lowLeft", "lowRight", "bottom"],
+  "8": [
+    "top",
+    "highLeft",
+    "highRight",
+    "middle",
+    "lowLeft",
+    "lowRight",
+    "bottom",
+  ],
   "9": ["top", "highLeft", "highRight", "middle", "lowRight", "bottom"],
   "-": ["middle"],
 };
@@ -72,7 +80,10 @@ export function layClockReading(
   const signs = Array.from(reading, (shown) => {
     const dots = dotted[shown];
     return dots === undefined
-      ? { width: sign.width, strokes: (LIT[shown] ?? []).map((one) => bars[one]) }
+      ? {
+          width: sign.width,
+          strokes: (LIT[shown] ?? []).map((one) => bars[one]),
+        }
       : { width: bar, strokes: dots };
   });
   const to = (count: number): number =>

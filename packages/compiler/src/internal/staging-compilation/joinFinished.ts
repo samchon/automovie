@@ -30,9 +30,9 @@ export function joinFinished(props: {
   const isOfBegun = (statement: number): boolean => timed.reads.statements[statement]!.changes.some(
     (body) => bodies.has(body),
   );
-  const taken: ReadonlySet<string> = new Set(front.held.map(
-    (one) => `${one.statement}/${one.second}`,
-  ));
+  const taken: ReadonlySet<string> = new Set(
+    front.held.map((one) => `${one.statement}/${one.second}`),
+  );
   return {
     movement: joinMovement(),
     loose: [...front.loose, ...behind.loose.filter(({ runs }) => runs.length > 0)],
@@ -78,7 +78,9 @@ export function joinFinished(props: {
     pieces: readonly IAutoMovieResolvedPieces[],
   ): readonly IAutoMovieResolvedPieces[] {
     return pieces.flatMap((one) =>
-      shorten(one).map(({ interval }) => AutoMovieKinematicsMovementJoining.cut(one, interval)),
+      shorten(one).map(({ interval }) =>
+        AutoMovieKinematicsMovementJoining.cut(one, interval),
+      ),
     );
   }
 
@@ -109,14 +111,17 @@ function joinEntries(
   let next: number = 0;
   for (const one of behind) {
     // Of what is equal the front stays before what follows it.
-    while (next < front.length && compareEntries(front[next]!, one) <= 0) joined.push(front[next++]!);
+    while (next < front.length && compareEntries(front[next]!, one) <= 0)
+      joined.push(front[next++]!);
     const last: IAutoMovieResolvedPieces | undefined = joined.at(-1);
     const follows: boolean =
       last !== undefined &&
         last.body === one.body &&
         last.holder === one.holder &&
         last.interval.end === one.interval.start;
-    if (follows) joined[joined.length - 1] = AutoMovieKinematicsMovementJoining.follow(last!, one);
+    if (follows)
+      joined[joined.length -
+      1] = AutoMovieKinematicsMovementJoining.follow(last!, one);
     else joined.push(one);
   }
   for (; next < front.length; ++next) joined.push(front[next]!);
@@ -124,18 +129,27 @@ function joinEntries(
 }
 
 /** The same list where it is in order already, as everything is that was joined before. */
-function inOrder(entries: readonly IAutoMovieResolvedPieces[]): readonly IAutoMovieResolvedPieces[] {
-  return entries.every((one, index) => index === 0 || compareEntries(entries[index - 1]!, one) <= 0)
+function inOrder(
+  entries: readonly IAutoMovieResolvedPieces[],
+): readonly IAutoMovieResolvedPieces[] {
+  return entries.every(
+    (one, index) => index === 0 || compareEntries(entries[index - 1]!, one) <= 0,
+  )
     ? entries
     : [...entries].sort(compareEntries);
 }
 
-function compareEntries(a: IAutoMovieResolvedPieces, b: IAutoMovieResolvedPieces): number {
+function compareEntries(
+  a: IAutoMovieResolvedPieces,
+  b: IAutoMovieResolvedPieces,
+): number {
   return a.body - b.body || a.interval.start - b.interval.start;
 }
 
 /** Times of a root that follow each other are one, because nothing takes it over between them. */
-function joinLed(led: readonly AutoMovieKinematicsStepPlaying.ILed[]): readonly AutoMovieKinematicsStepPlaying.ILed[] {
+function joinLed(
+  led: readonly AutoMovieKinematicsStepPlaying.ILed[],
+): readonly AutoMovieKinematicsStepPlaying.ILed[] {
   const joined: AutoMovieKinematicsStepPlaying.ILed[] = [];
   for (
     const one of
@@ -158,7 +172,7 @@ function joinLed(led: readonly AutoMovieKinematicsStepPlaying.ILed[]): readonly 
 }
 
 function distinct<Entry>(entries: readonly Entry[]): readonly Entry[] {
-  return entries.length < 2 ? entries : [
-    ...new Map(entries.map((one) => [JSON.stringify(one), one])).values(),
-  ];
+  return entries.length < 2
+    ? entries
+    : [...new Map(entries.map((one) => [JSON.stringify(one), one])).values()];
 }

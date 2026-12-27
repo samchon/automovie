@@ -10,7 +10,12 @@ export function identifyHumanBodyRows(mesh: IAutoMovieMesh): IAutoMovieMesh {
   const count = mesh.positions.length / 3;
   if (mesh.physicalVertices !== undefined || count === 0) return mesh;
   const folds = mesh.skin?.correctives;
-  if (!mesh.skin?.strain && !mesh.contact && !(folds?.folds.length && folds.moved.length))
+  if (
+    !mesh.skin?.strain &&
+    !mesh.contact &&
+    !(folds?.folds.length &&
+    folds.moved.length)
+  )
     return mesh;
   return {
     ...mesh,

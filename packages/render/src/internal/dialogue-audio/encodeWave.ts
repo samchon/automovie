@@ -18,7 +18,9 @@ export function encodeWave(
 ): Uint8Array {
   const frames: number = channels[0]?.length ?? 0;
   // Channels of unequal lengths share no length, which is refused as an empty one.
-  const shared: number = channels.every((channel) => channel.length === frames) ? frames : 0;
+  const shared: number = channels.every((channel) => channel.length === frames)
+    ? frames
+    : 0;
   return writeWave(
     channels.map((channel) => ({ samples: channel, first: 0, step: 1 })),
     shared,

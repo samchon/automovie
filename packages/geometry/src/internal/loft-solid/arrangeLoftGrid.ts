@@ -22,7 +22,12 @@ export function arrangeLoftGrid(grid: {
   for (let c: number = 0; c < columns; ++c)
     for (let r: number = 1; r <= rows; ++r) {
       const at: number = c * (rows + 1) + r;
-      before[at + rows + 1] = before[at]! + starts[c * rows + r]! - starts[c * rows]!;
+      before[at +
+        rows +
+        1] =
+        before[at]! + starts[c * rows +
+        r]! - starts[c *
+        rows]!;
     }
   const countOf = (r0: number, r1: number, c0: number, c1: number): number =>
     before[c1 * (rows + 1) + r1]! - before[c1 * (rows + 1) + r0]!
@@ -38,13 +43,20 @@ export function arrangeLoftGrid(grid: {
     Math.max(apart(a, middle), apart(middle, b), apart(a, b));
 
   const triangles: Int32Array = new Int32Array(source.length);
-  const most: number = 2 * Math.max(1, Math.min(rows * columns, source.length / 3));
+  const most: number = 2 *
+    Math.max(1, Math.min(rows * columns, source.length / 3));
   const bounds: Float64Array = new Float64Array(6 * most);
   const nodes: Int32Array = new Int32Array(2 * most);
   let made: number = 0;
   /** Corners of triangles that the leaves hold so far. */
   let laid: number = 0;
-  const leaf = (node: number, r0: number, r1: number, c0: number, c1: number): void => {
+  const leaf = (
+    node: number,
+    r0: number,
+    r1: number,
+    c0: number,
+    c1: number,
+  ): void => {
     const box: number = 6 * node;
     const from: number = laid / 3;
     for (let a: number = 0; a < 3; ++a) {
@@ -52,7 +64,14 @@ export function arrangeLoftGrid(grid: {
       bounds[box + 3 + a] = -Infinity;
     }
     for (let c: number = c0; c < c1; ++c)
-      for (let k: number = 3 * starts[c * rows + r0]!; k < 3 * starts[c * rows + r1]!; ++k) {
+      for (
+        let k: number = 3 *
+        starts[c * rows +
+        r0]!;
+        k < 3 * starts[c * rows +
+        r1]!;
+        ++k
+      ) {
         const vertex: number = source[k]!;
         triangles[laid++] = vertex;
         for (let a: number = 0; a < 3; ++a) {
@@ -76,7 +95,9 @@ export function arrangeLoftGrid(grid: {
       const c: number = (c0 + c1) >> 1;
       const across: boolean = r1 - r0 > 1 && (c1 - c0 === 1 ||
         widest(corner(r0, c), corner(r, c), corner(r1, c)) >= widest(corner(r, c0), corner(r, c), corner(r, c1)));
-      const head: number = across ? countOf(r0, r, c0, c1) : countOf(r0, r1, c0, c);
+      const head: number = across
+        ? countOf(r0, r, c0, c1)
+        : countOf(r0, r1, c0, c);
       if (head === 0) {
         if (across) r0 = r;
         else c0 = c;
@@ -87,17 +108,30 @@ export function arrangeLoftGrid(grid: {
         else c1 = c;
         continue;
       }
-      const first: number = across ? split(r0, r, c0, c1) : split(r0, r1, c0, c);
-      const second: number = across ? split(r, r1, c0, c1) : split(r0, r1, c, c1);
+      const first: number = across
+        ? split(r0, r, c0, c1)
+        : split(r0, r1, c0, c);
+      const second: number = across
+        ? split(r, r1, c0, c1)
+        : split(r0, r1, c, c1);
       nodes[2 * node] = first;
       nodes[2 * node + 1] = second;
       for (let a: number = 0; a < 3; ++a) {
-        bounds[6 * node + a] = Math.min(bounds[6 * first + a]!, bounds[6 * second + a]!);
-        bounds[6 * node + 3 + a] = Math.max(bounds[6 * first + 3 + a]!, bounds[6 * second + 3 + a]!);
+        bounds[6 * node +
+          a] =
+          Math.min(bounds[6 * first + a]!, bounds[6 * second + a]!);
+        bounds[6 * node +
+          3 +
+          a] =
+          Math.max(bounds[6 * first + 3 + a]!, bounds[6 * second + 3 + a]!);
       }
       return node;
     }
   };
   split(0, rows, 0, columns);
-  return { triangles, bounds: bounds.slice(0, 6 * made), nodes: nodes.slice(0, 2 * made) };
+  return {
+    triangles,
+    bounds: bounds.slice(0, 6 * made),
+    nodes: nodes.slice(0, 2 * made),
+  };
 }

@@ -84,7 +84,9 @@ export function createDoubleScullArchetype(
     },
   ]);
   const sections = [...aft, ...fore].map(
-    ({ z, half, keel, chine }): IAutoMovieModelDeclaration.IBind<IHullSection, Dimension> => ({
+    (
+      { z, half, keel, chine },
+    ): IAutoMovieModelDeclaration.IBind<IHullSection, Dimension> => ({
       z,
       outer: [
         [scaled(section.rim, half), rim],

@@ -14,11 +14,18 @@ import { standOnLoft } from "./standOnLoft";
  *
  * @reference [V-Clip](https://doi.org/10.1145/285857.285860): closest features are walked to from the last ones
  */
-export function walkOnLoft(chart: ILoftChart, start: number, x: number, y: number, z: number): ILoftPlace {
+export function walkOnLoft(
+  chart: ILoftChart,
+  start: number,
+  x: number,
+  y: number,
+  z: number,
+): ILoftPlace {
   const { solid, columns, faces } = chart;
   const across: number = columns.length;
   const rows: number = faces.length / 2 / across;
-  const coeffs: Float64Array = solid.triangleCoeffs ?? prepareLoftTriangleCoeffs(solid.positions, solid.triangles);
+  const coeffs: Float64Array = solid.triangleCoeffs ??
+    prepareLoftTriangleCoeffs(solid.positions, solid.triangles);
   const shared: Float64Array = new Float64Array(3);
   let best: number = Infinity;
   let nearest: number = -1;
@@ -30,7 +37,17 @@ export function walkOnLoft(chart: ILoftChart, start: number, x: number, y: numbe
     for (let half: number = 0; half < 2; ++half) {
       const face: number = faces[2 * at + half]!;
       if (face < 0) continue;
-      const d: number = projectLoftTriangle(solid, coeffs, face, x, y, z, Infinity, best, shared);
+      const d: number = projectLoftTriangle(
+        solid,
+        coeffs,
+        face,
+        x,
+        y,
+        z,
+        Infinity,
+        best,
+        shared,
+      );
       if (!(d < best)) continue;
       [best, nearest, s, t] = [d, face, shared[1]!, shared[2]!];
       closer = true;
@@ -45,9 +62,15 @@ export function walkOnLoft(chart: ILoftChart, start: number, x: number, y: numbe
     for (let r: number = row - 1; r <= row + 1; ++r) {
       if (!solid.period && (r < 0 || r >= rows)) continue;
       // All cells round a tip lie beside each other, so the way over it is open.
-      const isRound: boolean = !solid.period && r === row && (r === 0 || r === rows - 1);
-      const [first, last]: [number, number] = isRound ? [0, across - 1] : [column - 1, column + 1];
-      for (let c: number = first; c <= last; ++c) cells.push(((r + rows) % rows) * across + (c + across) % across);
+      const isRound: boolean = !solid.period &&
+        r === row &&
+        (r === 0 ||
+        r === rows - 1);
+      const [first, last]: [number, number] = isRound
+        ? [0, across - 1]
+        : [column - 1, column + 1];
+      for (let c: number = first; c <= last; ++c)
+        cells.push(((r + rows) % rows) * across + (c + across) % across);
     }
     return cells;
   };
@@ -61,12 +84,29 @@ export function walkOnLoft(chart: ILoftChart, start: number, x: number, y: numbe
   const { triangles } = solid;
   const shares: readonly [number, number, number] = [1 - s - t, s, t];
   const place: ILoftPlace = standOnLoft(
-    chart, cell, [triangles[3 * nearest]!, triangles[3 * nearest + 1]!, triangles[3 * nearest + 2]!], shares,
+    chart,
+    cell,
+    [
+      triangles[3 * nearest]!,
+      triangles[3 * nearest + 1]!,
+      triangles[3 * nearest + 2]!,
+    ],
+    shares,
   );
   const { at, normal, rise } = place;
   const outside: boolean = readLoftSide(solid, {
-    nearest, shares, beside: () => around(cell).flatMap((other) => [faces[2 * other]!, faces[2 * other + 1]!]),
-    way: [x - at[0] + rise * normal[0], y - at[1] + rise * normal[1], z - at[2] + rise * normal[2]],
+    nearest,
+    shares,
+    beside: () =>
+      around(cell).flatMap((other) => [
+        faces[2 * other]!,
+        faces[2 * other + 1]!,
+      ]),
+    way: [
+      x - at[0] + rise * normal[0],
+      y - at[1] + rise * normal[1],
+      z - at[2] + rise * normal[2],
+    ],
   });
   return { ...place, distance: (outside ? 1 : -1) * Math.sqrt(best) - rise };
 }

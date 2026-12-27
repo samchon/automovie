@@ -40,16 +40,23 @@ export function drawWallMirror(
             size: {
               value: params.size,
               options: Object.fromEntries(
-                Object.entries(MIRROR_SIZES.wall).map(
-                  ([name, figures]) => [name, { figures }],
-                ),
+                Object.entries(MIRROR_SIZES.wall).map(([name, figures]) => [
+                  name,
+                  { figures },
+                ]),
               ),
             },
           },
         },
       ),
       parts: foreignSizes(MIRROR_UNITS, [
-        "width", "height", "bottom", "frame", "offset", "glass", "mass",
+        "width",
+        "height",
+        "bottom",
+        "frame",
+        "offset",
+        "glass",
+        "mass",
       ]),
     },
   };

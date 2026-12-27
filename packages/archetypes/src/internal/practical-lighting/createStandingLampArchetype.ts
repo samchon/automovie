@@ -7,7 +7,6 @@ import type {
 import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
-import { roundSection } from "../container-geometry/roundSection";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
@@ -16,6 +15,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { touching } from "../contact-surfaces/touching";
+import { roundSection } from "../container-geometry/roundSection";
 import { placeAt } from "../device-parts/placeAt";
 import { LIGHT_BANDS } from "./LIGHT_BANDS";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
@@ -182,15 +182,26 @@ export function createStandingLampArchetype(
   const shoulder = difference(radius, post);
   return Detail.apply(model, {
     detail,
-    drawings: [{
-      part: "base",
-      form: Sketch.loft([
-        roundSection(scaled(-0.5, plate), radius),
-        roundSection(scaled(-0.2, plate), difference(radius, scaled(0.08, shoulder))),
-        roundSection(scaled(0.25, plate), difference(radius, scaled(0.65, shoulder))),
-        roundSection(scaled(0.5, plate), difference(radius, scaled(0.8, shoulder))),
-      ]),
-    }],
+    drawings: [
+      {
+        part: "base",
+        form: Sketch.loft([
+          roundSection(scaled(-0.5, plate), radius),
+          roundSection(
+            scaled(-0.2, plate),
+            difference(radius, scaled(0.08, shoulder)),
+          ),
+          roundSection(
+            scaled(0.25, plate),
+            difference(radius, scaled(0.65, shoulder)),
+          ),
+          roundSection(
+            scaled(0.5, plate),
+            difference(radius, scaled(0.8, shoulder)),
+          ),
+        ]),
+      },
+    ],
   });
 }
 type Dimension = AutoMovieArchetypeStandingLamp.Dimension;
@@ -199,8 +210,16 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** What a lamp's maker or its author gives. */
 const SIZES = [
-  "overall", "stem", "base", "height", "shade", "wall", "plate", "post",
-  "shadeMass", "mass",
+  "overall",
+  "stem",
+  "base",
+  "height",
+  "shade",
+  "wall",
+  "plate",
+  "post",
+  "shadeMass",
+  "mass",
 ] as const;
 
 /** Rows that divide a lamp's height, its shade's width and its mass. */

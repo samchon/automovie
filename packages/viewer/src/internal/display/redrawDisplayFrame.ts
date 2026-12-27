@@ -11,8 +11,7 @@ export function redrawDisplayFrame(
   request: AutoMovieViewerDisplay.IRedrawCompletedFrameRequest,
 ): void {
   const { seconds, options } = request;
-  if (seconds < 0)
-    throw new Error("A redraw requires nonnegative seconds.");
+  if (seconds < 0) throw new Error("A redraw requires nonnegative seconds.");
   const before: number = options.completedCount();
   const previous: Omit<AutoMovieViewerDisplay.ICompletedFrame, "control"> | undefined =
     options.readFrame();

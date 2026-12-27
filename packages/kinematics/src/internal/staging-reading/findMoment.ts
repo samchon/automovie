@@ -54,7 +54,12 @@ function findResolved(
         from.pass === undefined && to.pass === undefined && from.later === undefined && to.later === undefined &&
         (from.offset ?? 0) === 0 && (to.offset ?? 0) === 0
       ) {
-        const owner = findEntry(reading, [...segments, "to", "statement"], reader.scope, to.statement);
+        const owner = findEntry(
+          reading,
+          [...segments, "to", "statement"],
+          reader.scope,
+          to.statement,
+        );
         if (owner === null) return -1;
         const { cycle } = owner.entry;
         const here: IReadingScope | null = cycle && passAround(cycle);
@@ -65,12 +70,21 @@ function findResolved(
             ? cycleEdge(cycle, "end")
             : passMoment(cycle, pass, reader.phase);
           const start: number = boundary(index);
-          if (start < 0 || share === whole || index > cycle.passes.length) return start;
+          if (start < 0 || share === whole || index > cycle.passes.length)
+            return start;
           const end: number = boundary(index + 1);
-          return end < 0 ? -1 : shareMoment(start, end, share - whole, reader.address, segments);
+          return end < 0
+            ? -1
+            : shareMoment(start, end, share - whole, reader.address, segments);
         }
       }
-      refuse("passed", "cycle", "The edges of an enclosing cycle", "These moments do not bound one pass.", "Name the begin and end of the same enclosing cycle.");
+      refuse(
+        "passed",
+        "cycle",
+        "The edges of an enclosing cycle",
+        "These moments do not bound one pass.",
+        "Name the begin and end of the same enclosing cycle.",
+      );
       return -1;
     }
     const from: number = findResolved(reading, reader, reference.from, [
@@ -81,7 +95,10 @@ function findResolved(
       ...segments,
       "to",
     ]);
-    if (reference.of !== undefined && !Reading.checkNumber(report, [...segments, "of"], reference.of, { above: 0 }))
+    if (
+      reference.of !== undefined &&
+      !Reading.checkNumber(report, [...segments, "of"], reference.of, { above: 0 })
+    )
       return -1;
     const sound: boolean = Reading.checkNumber(
       report,
@@ -249,7 +266,11 @@ function findResolved(
         );
   }
 
-  function derive(key: string, place: Reading.ReadingPath, make: () => number): number {
+  function derive(
+    key: string,
+    place: Reading.ReadingPath,
+    make: () => number,
+  ): number {
     const known: number | undefined = reading.derived.get(key);
     if (known !== undefined) return known;
     if (reading.closed) {

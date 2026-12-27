@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import type { ILooseCharts } from "../loose-simulation/ILooseCharts";
 import type { ILooseFacet } from "../loose-simulation/ILooseFacet";
@@ -37,7 +40,8 @@ export function prepareGarmentCharts(
         corners: [corner(i), corner(i + 1), corner(i + 2)],
       });
     }
-    charts = layCharts(Array.from(parts.values(), (facets) => ({ first: 0, facets })), count);
+    charts =
+      layCharts(Array.from(parts.values(), (facets) => ({ first: 0, facets })), count);
     return charts;
   };
 }

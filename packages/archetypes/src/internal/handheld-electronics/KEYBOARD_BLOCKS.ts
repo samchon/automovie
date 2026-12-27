@@ -109,19 +109,84 @@ export const KEYBOARD_BLOCKS: Readonly<
   ],
   functions: [
     { left: 0, rows: [{ row: -3.25, keys: [["escape", 1]] }] },
-    { left: 2, rows: [{ row: -3.25, keys: [["f1", 1], ["f2", 1], ["f3", 1], ["f4", 1]] }] },
-    { left: 6.5, rows: [{ row: -3.25, keys: [["f5", 1], ["f6", 1], ["f7", 1], ["f8", 1]] }] },
-    { left: 11, rows: [{ row: -3.25, keys: [["f9", 1], ["f10", 1], ["f11", 1], ["f12", 1]] }] },
+    {
+      left: 2,
+      rows: [
+        {
+          row: -3.25,
+          keys: [
+            ["f1", 1],
+            ["f2", 1],
+            ["f3", 1],
+            ["f4", 1],
+          ],
+        },
+      ],
+    },
+    {
+      left: 6.5,
+      rows: [
+        {
+          row: -3.25,
+          keys: [
+            ["f5", 1],
+            ["f6", 1],
+            ["f7", 1],
+            ["f8", 1],
+          ],
+        },
+      ],
+    },
+    {
+      left: 11,
+      rows: [
+        {
+          row: -3.25,
+          keys: [
+            ["f9", 1],
+            ["f10", 1],
+            ["f11", 1],
+            ["f12", 1],
+          ],
+        },
+      ],
+    },
   ],
   system: [
-    { left: 15.25, rows: [{ row: -3.25, keys: [["printScreen", 1], ["scrollLock", 1], ["pause", 1]] }] },
+    {
+      left: 15.25,
+      rows: [
+        {
+          row: -3.25,
+          keys: [
+            ["printScreen", 1],
+            ["scrollLock", 1],
+            ["pause", 1],
+          ],
+        },
+      ],
+    },
   ],
   navigation: [
     {
       left: 15.25,
       rows: [
-        { row: -2, keys: [["insert", 1], ["home", 1], ["pageUp", 1]] },
-        { row: -1, keys: [["delete", 1], ["end", 1], ["pageDown", 1]] },
+        {
+          row: -2,
+          keys: [
+            ["insert", 1],
+            ["home", 1],
+            ["pageUp", 1],
+          ],
+        },
+        {
+          row: -1,
+          keys: [
+            ["delete", 1],
+            ["end", 1],
+            ["pageDown", 1],
+          ],
+        },
       ],
     },
   ],
@@ -130,7 +195,14 @@ export const KEYBOARD_BLOCKS: Readonly<
       left: 15.25,
       rows: [
         { row: 1, left: 1, keys: [["arrowUp", 1]] },
-        { row: 2, keys: [["arrowLeft", 1], ["arrowDown", 1], ["arrowRight", 1]] },
+        {
+          row: 2,
+          keys: [
+            ["arrowLeft", 1],
+            ["arrowDown", 1],
+            ["arrowRight", 1],
+          ],
+        },
       ],
     },
   ],
@@ -138,13 +210,48 @@ export const KEYBOARD_BLOCKS: Readonly<
     {
       left: 18.5,
       rows: [
-        { row: -2, keys: [["numLock", 1], ["numpadDivide", 1], ["numpadMultiply", 1], ["numpadSubtract", 1]] },
-        { row: -1, keys: [["numpad7", 1], ["numpad8", 1], ["numpad9", 1]] },
+        {
+          row: -2,
+          keys: [
+            ["numLock", 1],
+            ["numpadDivide", 1],
+            ["numpadMultiply", 1],
+            ["numpadSubtract", 1],
+          ],
+        },
+        {
+          row: -1,
+          keys: [
+            ["numpad7", 1],
+            ["numpad8", 1],
+            ["numpad9", 1],
+          ],
+        },
         { row: -0.5, left: 3, depth: 2, keys: [["numpadAdd", 1]] },
-        { row: 0, keys: [["numpad4", 1], ["numpad5", 1], ["numpad6", 1]] },
-        { row: 1, keys: [["numpad1", 1], ["numpad2", 1], ["numpad3", 1]] },
+        {
+          row: 0,
+          keys: [
+            ["numpad4", 1],
+            ["numpad5", 1],
+            ["numpad6", 1],
+          ],
+        },
+        {
+          row: 1,
+          keys: [
+            ["numpad1", 1],
+            ["numpad2", 1],
+            ["numpad3", 1],
+          ],
+        },
         { row: 1.5, left: 3, depth: 2, keys: [["numpadEnter", 1]] },
-        { row: 2, keys: [["numpad0", 2], ["numpadDecimal", 1]] },
+        {
+          row: 2,
+          keys: [
+            ["numpad0", 2],
+            ["numpadDecimal", 1],
+          ],
+        },
       ],
     },
   ],

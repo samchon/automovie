@@ -47,14 +47,51 @@ export function sketchHumanSkin(
 } {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const accuracyMm: number = 1000 * (accuracy ?? HUMAN_SKIN_ACCURACY);
-  const features: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(parts?.features, factories, joints, measures, head, accuracyMm, notes);
+  const features: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(
+    parts?.features,
+    factories,
+    joints,
+    measures,
+    head,
+    accuracyMm,
+    notes,
+  );
   const body = parts?.sections?.length
-    ? prepareHumanSections(joints, measures, forms, parts.sections, factories, accuracyMm, notes)
+    ? prepareHumanSections(
+        joints,
+        measures,
+        forms,
+        parts.sections,
+        factories,
+        accuracyMm,
+        notes,
+      )
     : undefined;
   // The head and the trunk meet on one neck, whose throat leaves the chin its floor.
-  const floor: ReturnType<typeof floorHumanChin> = floorHumanChin(readHumanJoint(joints, "leftEye"), measures, head);
-  const trunk: IHumanTrunk = layHumanTrunk(joints, measures, notes, (body?.left ?? forms)?.trunk, floor);
-  const face: IHumanFace = drawHumanFace(joints, measures, head, trunk.neck, notes, forms, parts?.ears, factories, accuracy, features);
+  const floor: ReturnType<typeof floorHumanChin> = floorHumanChin(
+    readHumanJoint(joints, "leftEye"),
+    measures,
+    head,
+  );
+  const trunk: IHumanTrunk = layHumanTrunk(
+    joints,
+    measures,
+    notes,
+    (body?.left ?? forms)?.trunk,
+    floor,
+  );
+  const face: IHumanFace = drawHumanFace(
+    joints,
+    measures,
+    head,
+    trunk.neck,
+    notes,
+    forms,
+    parts?.ears,
+    factories,
+    accuracy,
+    features,
+  );
   return {
     ...(features && { features }),
     face,

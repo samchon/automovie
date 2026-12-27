@@ -14,10 +14,16 @@ export function keepBeside({ store, number, aside, units }: IRequest): void {
   for (const { unit, record } of aside.values())
     if (record.address === null) moveBeside(store, unit, record);
   for (const unit of units) {
-    const earlier: readonly IRecord[] = [...store.beside.get(unit) ?? []].filter(({ used }) => used !== number);
+    const earlier: readonly IRecord[] = [...store.beside.get(unit) ?? []].filter(
+      ({ used }) => used !== number,
+    );
     const present: number = store.records.get(unit)?.used ?? number;
-    const last: number = Math.max(present === number ? 0 : present, ...earlier.map(({ used }) => used));
+    const last: number = Math.max(
+      present === number ? 0 : present,
+      ...earlier.map(({ used }) => used),
+    );
     for (const record of earlier)
-      if (record.used !== last && record.readers === 0) releaseRecord(store, record);
+      if (record.used !== last && record.readers === 0)
+        releaseRecord(store, record);
   }
 }

@@ -6,12 +6,12 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "../../internal/training-apparatus/PULL_UP_BAR_UNITS";
-import { createPullUpBarArchetype } from "../../internal/training-apparatus/createPullUpBarArchetype";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { createPullUpBarArchetype } from "../../internal/training-apparatus/createPullUpBarArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A bar on two posts to hang or swing from: a pull-up bar or a horizontal bar. */
@@ -45,7 +45,11 @@ export namespace AutoMovieArchetypePullUpBar {
     AutoMovieArchetypePullUpBar.Dimension
   > {
     const { detail, ...bar } = params;
-    return dressModel(createPullUpBarArchetype(bar, seed), detail, TRAINING_DRESSES.pullUpBar);
+    return dressModel(
+      createPullUpBarArchetype(bar, seed),
+      detail,
+      TRAINING_DRESSES.pullUpBar,
+    );
   }
 
   /**

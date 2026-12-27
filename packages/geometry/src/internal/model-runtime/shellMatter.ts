@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IModelForm } from "../model-form/IModelForm";
 import { primitiveMatter } from "../model-form/primitiveMatter";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
@@ -13,7 +14,6 @@ import { physicalPrincipalAxes } from "../physical-mass-properties/physicalPrinc
 import { solidHullMass } from "../physical-mass-properties/solidHullMass";
 import { addScaled, scale } from "../vectors/vector3";
 import { insetHull } from "./insetHull";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * What a hollow form is made of: the solid less the solid that lies a wall's

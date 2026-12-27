@@ -6,7 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometrySurfaceLayer } from "../../space/AutoMovieGeometrySurfaceLayer";
-import { cosBinary64, powBinary64, tanBinary64 } from "../binary64/binary64Operations";
+import {
+  cosBinary64,
+  powBinary64,
+  tanBinary64,
+} from "../binary64/binary64Operations";
 import { missGeometry } from "../geometry-result/missGeometry";
 import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
@@ -31,9 +35,6 @@ import { readCorner } from "./readCorner";
 import { spanPoints } from "./spanPoints";
 import { weldSurface } from "./weldSurface";
 
-/** Slope from which on matter sticks to every face, degrees. */
-const STICKS: number = 90;
-
 /** Work out the depth of the matter over each corner row by row. */
 export function prepareSurfaceLayer({
   positions,
@@ -51,8 +52,13 @@ export function prepareSurfaceLayer({
   AutoMovieGeometrySurfaceLayer.IPrepared
 > {
   const errors: IAutoMovieGeometryError[] = [];
-  const welded: ReturnType<typeof weldSurface> = weldSurface(positions, indices);
-  const slope: number = repose < STICKS ? tanBinary64(repose * DEG2RAD) : Infinity;
+  const welded: ReturnType<typeof weldSurface> = weldSurface(
+    positions,
+    indices,
+  );
+  const slope: number = repose < STICKS
+    ? tanBinary64(repose * DEG2RAD)
+    : Infinity;
   const least: number = cosBinary64(repose * DEG2RAD);
   const spreads: readonly number[] = lays.map((lay) => spreadOf(lay, slope));
 
@@ -62,7 +68,10 @@ export function prepareSurfaceLayer({
     lays.reduce((sum, { volumes }, i) => sum + peakOf(sumOf(volumes), spreads[i]!), 0);
   const near: readonly INearSolid[] = listNearSolids(
     presses,
-    { least: whole.least.map((value) => value - reach), most: whole.most.map((value) => value + reach) },
+    {
+      least: whole.least.map((value) => value - reach),
+      most: whole.most.map((value) => value + reach),
+    },
     (error) => void errors.push(error),
   );
   // Refine the receiving surface even when the source is above it.
@@ -71,14 +80,18 @@ export function prepareSurfaceLayer({
     : undefined;
   function receiving(place: IAutoMovieVector3): IAutoMovieVector3 {
     const hit = nearest?.([place.x, place.y, place.z]);
-    return hit ? { x: hit.point[0]!, y: hit.point[1]!, z: hit.point[2]! } : place;
+    return hit
+      ? { x: hit.point[0]!, y: hit.point[1]!, z: hit.point[2]! }
+      : place;
   }
   const divided: ReturnType<typeof divideNear> = divideNear(
     welded.positions,
     welded.indices,
     joinSpans([
       ...near.map(({ span, size }) => ({
-        span: { least: span.least.map((value) => value - reach), most: span.most.map((value) => value + reach) },
+        span: { least: span.least.map((value) => value - reach), most: span.most.map((
+          value,
+        ) => value + reach) },
         size,
       })),
       ...patches.flatMap(({ within }) => (within ? [around(receiving(within.place), within.radius)] : [])),
@@ -92,9 +105,17 @@ export function prepareSurfaceLayer({
       fix: "Divide the surface into several, or shorten the time in which it is seen.",
     }));
   const count: number = divided.positions.length / 3;
-  const { normals, areas }: ReturnType<typeof measureCorners> = measureCorners(divided.positions, divided.indices);
-  const at: readonly IAutoMovieVector3[] = Array.from({ length: count }, (_, corner) => readCorner(divided.positions, corner));
-  const outward: readonly IAutoMovieVector3[] = at.map((_, corner) => readCorner(normals, corner));
+  const { normals, areas }: ReturnType<typeof measureCorners> = measureCorners(
+    divided.positions,
+    divided.indices,
+  );
+  const at: readonly IAutoMovieVector3[] = Array.from(
+    { length: count },
+    (_, corner) => readCorner(divided.positions, corner),
+  );
+  const outward: readonly IAutoMovieVector3[] = at.map((_, corner) =>
+    readCorner(normals, corner),
+  );
   const found: ICorners = prepareCorners(divided.positions);
 
   const depths: Float64Array = new Float64Array(count);
@@ -108,8 +129,11 @@ export function prepareSurfaceLayer({
         depths[corner] = depths[corner]! + depth;
         continue;
       }
-      const inside: number = middle < 0 ? 0 : within.radius - awayFrom(middle, corner);
-      if (inside > 0) depths[corner] = depths[corner]! + Math.min(depth, inside * slope);
+      const inside: number = middle < 0
+        ? 0
+        : within.radius - awayFrom(middle, corner);
+      if (inside > 0)
+        depths[corner] = depths[corner]! + Math.min(depth, inside * slope);
     }
   }
 
@@ -129,7 +153,8 @@ export function prepareSurfaceLayer({
   for (const [row, solids] of rows.entries()) {
     for (const [i, { places, volumes }] of lays.entries()) {
       const place: IAutoMovieVector3 | null = places[row] ?? null;
-      if (place && volumes[row]! > 0 && count > 0) lay(place, volumes[row]!, spreads[i]!);
+      if (place && volumes[row]! > 0 && count > 0)
+        lay(place, volumes[row]!, spreads[i]!);
     }
     for (const { body, place, span } of solids) {
       const back: IAutoMovieQuaternion = inverse(place.rotation);
@@ -138,7 +163,10 @@ export function prepareSurfaceLayer({
         if (depth === 0 || !holdsPoint(span, point, depth)) return;
         const off: number = depthAlong(
           body,
-          rotateVector(back, subtract(addScaled(point, outward[corner]!, depth), place.position)),
+          rotateVector(
+            back,
+            subtract(addScaled(point, outward[corner]!, depth), place.position),
+          ),
           rotateVector(back, outward[corner]!),
           depth,
         );
@@ -150,7 +178,9 @@ export function prepareSurfaceLayer({
     }
     if (leaves[row]! > 0) leave(leaves[row]!);
     for (const corner of changed)
-      if ((tracks[corner]!.at(-1)?.[1] ?? 0) !== depths[corner]!) tracks[corner]!.push([row, depths[corner]!]);
+      if ((tracks[corner]!.at(-1)?.[1] ??
+        0) !== depths[corner]!)
+        tracks[corner]!.push([row, depths[corner]!]);
     changed.clear();
   }
 
@@ -257,7 +287,10 @@ export function prepareSurfaceLayer({
 
   /** Thin the matter everywhere by the share that leaves. */
   function leave(volume: number): void {
-    const held: number = depths.reduce((sum, depth, corner) => sum + depth * areas[corner]!, 0);
+    const held: number = depths.reduce(
+      (sum, depth, corner) => sum + depth * areas[corner]!,
+      0,
+    );
     if (!(held > 0)) return;
     const share: number = Math.min(1, volume / held);
     taken += share * held;
@@ -276,16 +309,22 @@ export function prepareSurfaceLayer({
     for (let reach: number = found.edge; !(least <= reach); reach *= 2)
       found.within(pointSpan(place), reach, (corner, point) => {
         const away: number = distance(point, place);
-        if (away < least || (away === least && corner < best)) [best, least] = [corner, away];
+        if (away < least || (away === least && corner < best))
+          [best, least] = [corner, away];
       });
     return best;
   }
 
   /** How far a corner is from the middle of a round place, never reached through the body to its far side. */
   function awayFrom(middle: number, corner: number): number {
-    return dot(outward[middle]!, outward[corner]!) > 0 ? distance(at[middle]!, at[corner]!) : Infinity;
+    return dot(outward[middle]!, outward[corner]!) > 0
+      ? distance(at[middle]!, at[corner]!)
+      : Infinity;
   }
 }
+
+/** Slope from which on matter sticks to every face, degrees. */
+const STICKS: number = 90;
 
 /**
  * How wide matter lies in a track, so that no heap in it is steeper than its repose.
@@ -298,12 +337,18 @@ function spreadOf(
   slope: number,
 ): number {
   if (slope === Infinity) return radius;
-  const landed: readonly (readonly [IAutoMovieVector3, number])[] = places.flatMap((place, row) =>
+  const landed: readonly (readonly [IAutoMovieVector3, number])[] = places.flatMap((
+    place,
+    row,
+  ) =>
     (place && volumes[row]! > 0 ? [[place, volumes[row]!] as const] : []));
   const fullest: number = landed.reduce((most, [middle]) =>
     Math.max(most, landed.reduce((sum, [place, volume]) =>
       (distance(place, middle) <= radius ? sum + volume : sum), 0)), 0);
-  return Math.max(radius, powBinary64((4 * fullest) / (Math.PI * slope), 1 / 3));
+  return Math.max(
+    radius,
+    powBinary64((4 * fullest) / (Math.PI * slope), 1 / 3),
+  );
 }
 
 /** The depth in the middle of a round cap. */
@@ -326,7 +371,10 @@ function around(
   radius: number,
 ): { readonly span: ISpan; readonly size: number } {
   return {
-    span: { least: [x - radius, y - radius, z - radius], most: [x + radius, y + radius, z + radius] },
+    span: {
+      least: [x - radius, y - radius, z - radius],
+      most: [x + radius, y + radius, z + radius],
+    },
     size: 2 * radius / EDGES_ACROSS,
   };
 }

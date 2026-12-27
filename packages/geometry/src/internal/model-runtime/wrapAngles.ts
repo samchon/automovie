@@ -108,8 +108,10 @@ export function wrapAngles(
       sin0: prevSin,
       cos0: prevCos,
     };
-    startX += turn > 0 ? (pieceLength / turn) * (nextSin - prevSin) : pieceLength * prevCos;
-    startY += turn > 0 ? (pieceLength / turn) * (prevCos - nextCos) : pieceLength * prevSin;
+    startX +=
+      turn > 0 ? (pieceLength / turn) * (nextSin - prevSin) : pieceLength * prevCos;
+    startY +=
+      turn > 0 ? (pieceLength / turn) * (prevCos - nextCos) : pieceLength * prevSin;
     basePerimeter += pieceLength;
     prevHeading = nextHeading;
     prevSin = nextSin;
@@ -150,8 +152,7 @@ export function wrapAngles(
     let rounds: number = estimate;
     let len: number = roundsLength(rounds);
     // Accumulated hinge travel can overflow.
-    if (len === Infinity)
-      throw new RangeError("Unrepresentable hinge travel");
+    if (len === Infinity) throw new RangeError("Unrepresentable hinge travel");
     let adjustments: number = 0;
     while (rounds > 0 && len > way) {
       const prev: number = rounds - 1;
@@ -195,12 +196,16 @@ export function wrapAngles(
     let [first, last]: [number, number] = [0, PIECES - 1];
     while (first < last) {
       const middle: number = Math.ceil((first + last) / 2);
-      if (pieces[middle]!.way + offset * pieces[middle]!.h0 <= remaining) first = middle;
+      if (pieces[middle]!.way + offset * pieces[middle]!.h0 <= remaining)
+        first = middle;
       else last = middle - 1;
     }
     const piece: IPiece = pieces[first]!;
     const whole: number = piece.length + offset * piece.turn;
-    const rest: number = Math.min(whole, remaining - piece.way - offset * piece.h0);
+    const rest: number = Math.min(
+      whole,
+      remaining - piece.way - offset * piece.h0,
+    );
     const partial: number = whole > 0 ? (rest / whole) * piece.turn : 0;
     let x: number = piece.x + offset * piece.sin0;
     let y: number = piece.y + offset * (1 - piece.cos0);
@@ -215,7 +220,11 @@ export function wrapAngles(
     }
     const turn: number = turned + piece.h0 + partial;
     // Detect overflow of the endpoint translation and rotation.
-    if (Math.abs(x) === Infinity || Math.abs(y) === Infinity || Math.abs(turn) === Infinity)
+    if (
+      Math.abs(x) === Infinity ||
+      Math.abs(y) === Infinity ||
+      Math.abs(turn) === Infinity
+    )
       throw new RangeError("Unrepresentable hinge travel");
     return { x, y, turn };
   };

@@ -10,7 +10,10 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { prepareInstants } from "./prepareInstants";
 
 /** What every part of a report reads. */
-export interface IReportBasis extends Pick<AutoMovieKinematicsStagingReporting.IProps, "missedEvents"> {
+export interface IReportBasis extends Pick<
+  AutoMovieKinematicsStagingReporting.IProps,
+  "missedEvents"
+> {
   /** The finished motion with its staging, its seconds and the motion before the corrections. */
   readonly context: IMeasureContext;
 

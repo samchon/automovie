@@ -28,17 +28,19 @@ export function deriveSemanticMask(
     return {
       success: false,
       value: null,
-      errors: [{
-        domain: "semantic-mask",
-        kind: "duplicate-identity",
-        severity: "error",
-        path: "$input",
-        value: id,
-        semanticId: id,
-        expected: "One semantic claim per stable identity.",
-        reason: `The semantic mask has two claimants of "${id}".`,
-        fix: "Give each claimant a distinct authored identity.",
-      }],
+      errors: [
+        {
+          domain: "semantic-mask",
+          kind: "duplicate-identity",
+          severity: "error",
+          path: "$input",
+          value: id,
+          semanticId: id,
+          expected: "One semantic claim per stable identity.",
+          reason: `The semantic mask has two claimants of "${id}".`,
+          fix: "Give each claimant a distinct authored identity.",
+        },
+      ],
     };
   }
   for (const { id } of claims) {

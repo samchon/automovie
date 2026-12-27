@@ -71,7 +71,12 @@ export function modelMass(
   const open: Set<string> = new Set();
   for (const piece of pieces) {
     const { hollow } = piece.element;
-    if (piece.member !== undefined || piece.element.drawn || !(piece.form.volume || hollow === true))
+    if (
+      piece.member !== undefined ||
+      piece.element.drawn ||
+      !(piece.form.volume ||
+      hollow === true)
+    )
       continue;
     const name: string = piece.element.id;
     if (hollow === true && !shells.has(piece)) {
@@ -86,9 +91,17 @@ export function modelMass(
         }
       }
       const own: readonly IModelPiece[] = ownByElement.get(name) ?? [];
-      const laid = issues.attempt("model.mass", [...layout.partPath(name), "hollow"], () =>
-        thinShells(own.map(({ form }) => form), name));
-      for (const [i, each] of own.entries()) shells.set(each, laid?.[i] ?? each.form);
+      const laid = issues.attempt(
+        "model.mass",
+        [...layout.partPath(name), "hollow"],
+        () =>
+          thinShells(
+            own.map(({ form }) => form),
+            name,
+          ),
+      );
+      for (const [i, each] of own.entries())
+        shells.set(each, laid?.[i] ?? each.form);
     }
     // A part whose wall cannot be made is weighed as the solid it encloses.
     const matter: ReturnType<typeof shellMatter> = (hollow === undefined ? piece.form
@@ -108,8 +121,16 @@ export function modelMass(
   const untaken: Set<string> = new Set();
   for (const { element, member } of pieces) {
     const { id } = element;
-    if (member !== undefined || element.drawn || volumes.has(id) || untaken.has(id)) continue;
-    const basis = (["mass", "massPer", "share", "density"] as const).find((name) => element[name] !== undefined);
+    if (
+      member !== undefined ||
+      element.drawn ||
+      volumes.has(id) ||
+      untaken.has(id)
+    )
+      continue;
+    const basis = (["mass", "massPer", "share", "density"] as const).find(
+      (name) => element[name] !== undefined,
+    );
     if (basis === undefined) continue;
     untaken.add(id);
     const value = element[basis];

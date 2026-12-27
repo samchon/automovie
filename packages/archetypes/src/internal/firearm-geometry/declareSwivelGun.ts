@@ -48,7 +48,10 @@ export function declareSwivelGun(
   ] as const;
   // On the axis on which the tube tilts, so far from its middle.
   const across = (x: Quantity) => ({
-    part: "tube", align: { y: "center" }, axes: "model", offset: { x },
+    part: "tube",
+    align: { y: "center" },
+    axes: "model",
+    offset: { x },
   }) as const;
   return {
     type: "model",

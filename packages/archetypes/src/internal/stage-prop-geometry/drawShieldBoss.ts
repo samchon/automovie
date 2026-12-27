@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
@@ -10,12 +13,15 @@ type Dimension = AutoMovieArchetypeShield.Dimension;
 
 /** The bowl from the flange to its top, in shares of the boss's radius and height. */
 const BOWL: readonly (readonly [radius: number, height: number])[] = [
-  [1, 0.1], [0.985, 0.2], [0.95, 0.36], [0.88, 0.53], [0.77, 0.69], [0.62, 0.83], [0.43, 0.93], [0.22, 0.985],
+  [1, 0.1],
+  [0.985, 0.2],
+  [0.95, 0.36],
+  [0.88, 0.53],
+  [0.77, 0.69],
+  [0.62, 0.83],
+  [0.43, 0.93],
+  [0.22, 0.985],
 ];
-
-/** How wide the flange lies on the board, of the boss's radius, and its rivets. */
-const FLANGE: number = 1.24;
-const RIVETS: number = 8;
 
 /**
  * A hollow boss with the flange by which it is riveted to the board. One of foam is cast
@@ -41,15 +47,21 @@ export function drawShieldBoss(
     { x: 0, y: height },
   ]);
   const rivet = Sketch.revolve<Dimension>(
-    [[0, 0], [0.05, 0], [0.047, 0.018], [0.036, 0.032], [0.018, 0.04], [0, 0.042]].map(([out, up]) => ({
-      x: scaled(out!, radius), y: scaled(up!, radius),
-    })),
+    [[0, 0], [0.05, 0], [0.047, 0.018], [0.036, 0.032], [0.018, 0.04], [0, 0.042]].map(
+      ([out, up]) => ({
+        x: scaled(out!, radius),
+        y: scaled(up!, radius),
+      }),
+    ),
   );
   return {
     part: "boss",
     form: Sketch.group<Dimension>([
       { form: shell },
-      ...(material === "foam" ? [] : Array.from({ length: RIVETS }, (_, index) => ({
+      ...(material === "foam" ? [] : Array.from({ length: RIVETS }, (
+        _,
+        index,
+      ) => ({
         form: rivet,
         turn: { y: (360 * (index + 0.5)) / RIVETS },
         reach: { x: scaled(0.5 * (FLANGE + 1.03), radius), y: scaled(0.9, wall) },
@@ -57,3 +69,7 @@ export function drawShieldBoss(
     ]),
   };
 }
+/** How wide the flange lies on the board, of the boss's radius, and its rivets. */
+const FLANGE: number = 1.24;
+
+const RIVETS: number = 8;

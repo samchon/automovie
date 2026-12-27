@@ -4,6 +4,8 @@ import type { IDetailForm } from "./IDetailForm";
 export function easedForm(share: number): IDetailForm.Dress {
   return {
     type: "finish",
-    bodies: [{ form: { type: "block", unit: "shortest", edge: 2 * share, cut: true } }],
+    bodies: [
+      { form: { type: "block", unit: "shortest", edge: 2 * share, cut: true } },
+    ],
   };
 }

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPicture } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryPlainContentOperations as Plain,
+} from "@automovie/geometry";
 import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 
 import type { IAsked } from "./IAsked";
@@ -127,13 +130,19 @@ function indexChildren(
     if (existing !== undefined) {
       ++existing.references;
       recorded.add(child);
-      if (existing.digest === null) indexChildren(child, store, recorded, lookup);
+      if (existing.digest === null)
+        indexChildren(child, store, recorded, lookup);
       return;
     }
     const binary = ArrayBuffer.isView(child) || child instanceof ArrayBuffer;
     if (binary && child.byteLength < MIN_LARGE_BUFFER_BYTES) return;
     const { bytes } = Plain.encodePlainContent(child, undefined, lookup);
-    if (bytes.length < MIN_DIGESTED_BYTES || (binary && bytes.length < PLAIN_LARGE_BYTES)) return;
+    if (
+      bytes.length < MIN_DIGESTED_BYTES ||
+      (binary &&
+      bytes.length < PLAIN_LARGE_BYTES)
+    )
+      return;
     const digest: string | null = bytes.length >= PLAIN_LARGE_BYTES
       ? AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)
       : null;

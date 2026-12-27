@@ -5,9 +5,9 @@ import type {
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { SEPARATION_SHARE } from "./SEPARATION_SHARE";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationDisc } from "./ISeparationDisc";
+import { SEPARATION_SHARE } from "./SEPARATION_SHARE";
 import { encloseSeparationCore } from "./encloseSeparationCore";
 
 /**
@@ -109,7 +109,8 @@ export function assembleSeparationCore(
       z * ny, outY: number = z * nx -
       x * nz, outZ: number = x * ny -
       y * nx;
-    const opposed: boolean = nx * mx + ny * my + nz * mz <= -1 + SEPARATION_SHARE;
+    const opposed: boolean = nx * mx + ny * my + nz * mz <=
+      -1 + SEPARATION_SHARE;
     edges.push(
       nx,
       ny,
@@ -123,7 +124,12 @@ export function assembleSeparationCore(
     );
   }
   const packed: Float64Array = Float64Array.from(edges);
-  const capsule: Float64Array = encloseSeparationCore(vertices, centre, packed, around);
+  const capsule: Float64Array = encloseSeparationCore(
+    vertices,
+    centre,
+    packed,
+    around,
+  );
   const wide: number = disc === null ? 0 : disc.radius;
   return {
     count,

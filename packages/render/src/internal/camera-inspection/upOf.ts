@@ -18,7 +18,11 @@ export function upOf(
   const level: IAutoMovieVector3 =
     Math.abs(viewpoint.elevationDeg) !== 90
       ? { x: 0, y: 1, z: 0 }
-      : { x: -sign * AutoMovieGeometryMath.sin(azimuth), y: 0, z: -sign * AutoMovieGeometryMath.cos(azimuth) };
+      : {
+          x: -sign * AutoMovieGeometryMath.sin(azimuth),
+          y: 0,
+          z: -sign * AutoMovieGeometryMath.cos(azimuth),
+        };
   if ((viewpoint.rollDeg ?? 0) === 0) return level;
   const back: IAutoMovieVector3 = viewpointDirection(viewpoint);
   const { x, y, z }: THREE.Vector3 = new THREE.Vector3(

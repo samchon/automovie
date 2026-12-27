@@ -32,10 +32,14 @@ export function fillLightPattern(
   const oneHalf: number = THREE.DataUtils.toHalfFloat(1);
 
   const hasDist: boolean = distribution !== undefined;
-  const polarAngles: readonly number[] = hasDist ? distribution!.polar : EMPTY_ROW;
+  const polarAngles: readonly number[] = hasDist
+    ? distribution!.polar
+    : EMPTY_ROW;
   const polarLen: number = polarAngles.length;
   // Empty `polar` matches `degrees > undefined` (false) and falls through to `row[0] ?? 0`.
-  const polarLast: number = polarLen > 0 ? polarAngles[polarLen - 1]! : Infinity;
+  const polarLast: number = polarLen > 0
+    ? polarAngles[polarLen - 1]!
+    : Infinity;
   const azimuthAngles: readonly number[] = hasDist
     ? (distribution!.azimuth ?? DEFAULT_AZIMUTH)
     : DEFAULT_AZIMUTH;
@@ -113,7 +117,8 @@ export function fillLightPattern(
               (azimuthAngles[after]! - azimuthAngles[before]! + 360) % 360;
             const way: number =
               (around - azimuthAngles[before]! + 360) % 360;
-            const beforeRow: readonly number[] = distShares[before] ?? EMPTY_ROW;
+            const beforeRow: readonly number[] = distShares[before] ??
+              EMPTY_ROW;
             const afterRow: readonly number[] = distShares[after] ?? EMPTY_ROW;
             let lowShare: number;
             let highShare: number;

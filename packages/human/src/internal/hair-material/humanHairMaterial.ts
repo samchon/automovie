@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieColor,
-  IAutoMovieMaterial,
-} from "@automovie/interface";
+import type { IAutoMovieColor, IAutoMovieMaterial } from "@automovie/interface";
 
 import { HUMAN_HAIR_BRIGHTEST } from "./HUMAN_HAIR_BRIGHTEST";
 import type { HumanHairColor } from "./HumanHairColor";
@@ -38,7 +35,9 @@ export function humanHairMaterial(
   color: HumanHairColor,
   strands: boolean,
 ): IAutoMovieMaterial {
-  const tint: IAutoMovieColor = strands ? lightenHumanHair(color) : averageHumanHair(color);
+  const tint: IAutoMovieColor = strands
+    ? lightenHumanHair(color)
+    : averageHumanHair(color);
   const gain: number = strands ? HUMAN_HAIR_BRIGHTEST : 1;
   return {
     id: strands ? "hair.strands" : "hair.shaft",

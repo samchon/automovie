@@ -1,7 +1,7 @@
 import type { IAutoMovieModelShapeTorus } from "@automovie/interface";
 
-import { roundSegments } from "./roundSegments";
 import { sinBinary64, tanBinary64 } from "../binary64/binary64Operations";
+import { roundSegments } from "./roundSegments";
 
 /** The straight bars of a coil and what length of rope they take. */
 export function torusPlan(shape: IAutoMovieModelShapeTorus): {

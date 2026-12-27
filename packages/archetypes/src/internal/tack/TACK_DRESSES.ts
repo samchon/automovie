@@ -31,7 +31,12 @@ const COLLAR: IDetailForm.Dress = {
 };
 
 /** A row of tufts across a brush, spread at their tips. */
-const TUFTS: IDetailForm.Dress = edgedForm("y", "z", 0.3, [[0, 0.05], [0.12, 0], [0.7, 0.1], [1, 0.12]]);
+const TUFTS: IDetailForm.Dress = edgedForm("y", "z", 0.3, [
+  [0, 0.05],
+  [0.12, 0],
+  [0.7, 0.1],
+  [1, 0.12],
+]);
 const ROWS = 12;
 
 /** Rigid fittings follow their parts. Straps, draped pads and cords keep their own curves. */
@@ -87,7 +92,10 @@ export const TACK_DRESSES = {
   groomingBrush: [
     [/^back$/, edgedForm("y", "x", 0.25, [[0, 0.02], [0.15, 0], [0.55, 0], [0.85, 0.02], [1, 0.06]])],
     // The first and the last row follow the round ends of the back.
-    [/^bristles$/, piecedForm(...Array.from({ length: ROWS }, (_, row): IDetailForm.IPiece => ({
+    [/^bristles$/, piecedForm(...Array.from({ length: ROWS }, (
+      _,
+      row,
+    ): IDetailForm.IPiece => ({
       dress: TUFTS,
       size: [row === 0 || row === ROWS - 1 ? 0.8 : 0.96, 1, 0.9 / ROWS],
       at: [0, 0, (row + 0.5) / ROWS - 0.5],

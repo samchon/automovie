@@ -73,7 +73,10 @@ export function passBegin(
     )
       return;
     passed.add(index);
-    if (duration.most < 0 && to - from > duration.most + tolerance && ground.own[index]) late.add(index);
+    if (
+      duration.most < 0 && to - from > duration.most + tolerance && ground.own[index]
+    )
+      late.add(index);
   });
   return { ...plan, passed, late, before: seconds };
 }

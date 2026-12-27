@@ -16,7 +16,11 @@ const RANGE: ModelField.IRecord<IAutoMovieRigRange> = {
 };
 
 const COORDINATE: ModelField.IRecord<IAutoMovieModelRepeat.ICoordinate> = {
-  fields: { of: { text: "joint" }, axis: MODEL_PLACE.word, copy: { text: "which" } },
+  fields: {
+    of: { text: "joint" },
+    axis: MODEL_PLACE.word,
+    copy: { text: "which" },
+  },
 };
 
 const TIE: ModelField.Fields<IAutoMovieRigCouplingTie<IAutoMovieModelRepeat.ICoordinate>> = {
@@ -56,7 +60,11 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelRepeat.ICoup
             factor: MODEL_PLACE.own,
             table: {
               fields: {
-                rows: { list: { fields: { at: MODEL_PLACE.own, value: MODEL_PLACE.own } } },
+                rows: {
+                  list: {
+                    fields: { at: MODEL_PLACE.own, value: MODEL_PLACE.own },
+                  },
+                },
                 repeats: MODEL_PLACE.fixed,
               },
             },
@@ -70,7 +78,9 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelRepeat.ICoup
     table: {
       ...TIE,
       ...PAIR,
-      rows: { list: { fields: { leader: MODEL_PLACE.own, follower: MODEL_PLACE.own } } },
+      rows: {
+        list: { fields: { leader: MODEL_PLACE.own, follower: MODEL_PLACE.own } },
+      },
       repeats: MODEL_PLACE.fixed,
     },
     linkage: {
@@ -99,7 +109,10 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelRepeat.ICoup
 };
 
 /** What all couplings of two coordinates state. */
-interface IPair extends Omit<IAutoMovieModelCouplingStroke, "follower" | "leader" | "travel"> {
+interface IPair extends Omit<
+  IAutoMovieModelCouplingStroke,
+  "follower" | "leader" | "travel"
+> {
   readonly leader: IAutoMovieModelRepeat.ICoordinate;
   readonly follower: IAutoMovieModelRepeat.ICoordinate;
 }

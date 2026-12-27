@@ -121,7 +121,9 @@ export function createCannonArchetype(
     : params.kind === "mortar"
       ? declareMortar(location, id, draw, colors, params.build)
       : declareSwivelGun(location, id, draw, colors, params.build);
-  return dressModel(model, detail, CANNON_PIECES_DRESS, () => drawCannonPieces(params));
+  return dressModel(model, detail, CANNON_PIECES_DRESS, () =>
+    drawCannonPieces(params),
+  );
 }
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;

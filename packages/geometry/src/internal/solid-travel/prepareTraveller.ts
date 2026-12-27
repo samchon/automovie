@@ -88,7 +88,9 @@ export function prepareTraveller(
         else high = mid;
       }
       cursor = low;
-    } else while (cursor + 1 < kept.length && kept[cursor + 1]!.time <= time) ++cursor;
+    } else while (cursor + 1 < kept.length && kept[cursor +
+      1]!.time <= time)
+      ++cursor;
     return cursor;
   }
 

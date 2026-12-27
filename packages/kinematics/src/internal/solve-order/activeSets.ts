@@ -20,18 +20,29 @@ export function activeSets(
     one,
   ): readonly number[] => (one === null ? [] : [one.start, one.end]))))
     .sort((a: number, b: number): number => a - b);
-  const places: ReadonlyMap<number, number> = new Map(bounds.map((bound, index) => [bound, index]));
+  const places: ReadonlyMap<number, number> = new Map(
+    bounds.map((bound, index) => [bound, index]),
+  );
   // A bound stands at an even place and the span behind it at the next one.
-  const sets: number[][] = Array.from({ length: Math.max(0, 2 * bounds.length - 1) }, () => []);
+  const sets: number[][] = Array.from(
+    { length: Math.max(0, 2 * bounds.length - 1) },
+    () => [],
+  );
   intervals.forEach((one, statement: number): void => {
     if (one === null) return;
     const last: number = 2 * places.get(one.end)!;
-    for (let set: number = 2 * places.get(one.start)! + (late.has(statement) ? 1 : 0); set <= last; ++set)
+    for (
+      let set: number = 2 * places.get(one.start)! + (late.has(statement) ? 1 : 0);
+      set <= last;
+      ++set
+    )
       sets[set]!.push(statement);
   });
-  return sets.map((statements, set: number): IActiveSet => ({
-    start: bounds[set >> 1]!,
-    end: bounds[(set + 1) >> 1]!,
-    statements: Int32Array.from(statements),
-  }));
+  return sets.map(
+    (statements, set: number): IActiveSet => ({
+      start: bounds[set >> 1]!,
+      end: bounds[(set + 1) >> 1]!,
+      statements: Int32Array.from(statements),
+    }),
+  );
 }

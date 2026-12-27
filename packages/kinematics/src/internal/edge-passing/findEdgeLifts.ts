@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryVector3,
+  AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -63,7 +63,8 @@ export function findEdgeLifts(
   const lifts: IEdgeLift[] = [];
   const findings: IPasses.IFinding[] = [];
   let given: readonly IRootSection[] | undefined;
-  const sections = (): readonly IRootSection[] => (given ??= rootSections(timed, true));
+  const sections = (): readonly IRootSection[] => (given ??=
+    rootSections(timed, true));
   for (const [number, { statement, frames }] of staging.statements.entries()) {
     if (statement.type !== "relation") continue;
     const during: IAutoMovieMotionInterval = statementInterval(
@@ -77,7 +78,11 @@ export function findEdgeLifts(
       if (clear <= 0 || contact === undefined) continue;
       const pair: readonly IAutoMovieResolvedFrame[] = frames.slice(0, 2);
       const loose: number = pair.findIndex(isOnLoose);
-      const mover: IEdgeMover | null = findEdgeMover(timed, number, { edge, contact, sections });
+      const mover: IEdgeMover | null = findEdgeMover(timed, number, {
+        edge,
+        contact,
+        sections,
+      });
       if (mover === null) {
         // Two bodies of which none may move ask for nothing. What moves by itself goes where its laws lead it.
         if (loose !== -1)
@@ -258,19 +263,36 @@ export function findEdgeLifts(
     if (Reading.DIRECTION_NAMES.every(holds)) return true;
     if (!holds("y")) return false;
     const body: number = bodyOf(staging.statements[other]!.frames[moving]!);
-    const [frames, theirs] = [one, other].map((number) => staging.statements[number]!.frames.slice(0, 2));
-    const own: IAutoMovieResolvedFrame | undefined = frames!.find((frame) => bodyOf(frame) === body);
-    const under: IAutoMovieResolvedFrame | undefined = frames!.find((frame) => frame !== own);
+    const [frames, theirs] = [one, other].map((number) =>
+      staging.statements[number]!.frames.slice(0, 2),
+    );
+    const own: IAutoMovieResolvedFrame | undefined = frames!.find(
+      (frame) => bodyOf(frame) === body,
+    );
+    const under: IAutoMovieResolvedFrame | undefined = frames!.find(
+      (frame) => frame !== own,
+    );
     const point: IAutoMovieResolvedFrame = theirs![moving]!;
-    if (own?.type !== "fixed" || under === undefined || point.type !== "fixed") return false;
-    if (own.link !== point.link || AutoMovieGeometryVector3.distance(own.transform.position, point.transform.position) > distance)
+    if (own?.type !== "fixed" || under === undefined || point.type !== "fixed")
+      return false;
+    if (
+      own.link !== point.link ||
+      AutoMovieGeometryVector3.distance(own.transform.position, point.transform.position) > distance
+    )
       return false;
     if (holds("x") && holds("z")) return true;
     return times.every(([second, side]): boolean => {
-      const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [under, theirs![1 - moving]!], second, side);
+      const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+        timed,
+        pieces,
+        [under, theirs![1 - moving]!],
+        second,
+        side,
+      );
       if (!read.success) return false;
       const [mine, asked] = read.value.map(({ at: { rotation } }) =>
-        AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }));
+        AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
+      );
       return (AutoMovieGeometryVector3.angleBetween(mine!, asked!) * 180) / Math.PI <= staging.staging.tolerance.angle;
     });
   }
@@ -295,7 +317,10 @@ function bodyOf(frame: IAutoMovieResolvedFrame): number {
 }
 
 /** The second at which a frame that leaves or comes in this time has its height. */
-function riseIn({ start, end }: IAutoMovieMotionInterval, edge: "begin" | "end"): number {
+function riseIn(
+  { start, end }: IAutoMovieMotionInterval,
+  edge: "begin" | "end",
+): number {
   const rise: number = RISE_SHARE * (end - start);
   return edge === "end" ? start + rise : end - rise;
 }

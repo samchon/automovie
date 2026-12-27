@@ -21,9 +21,12 @@ export function createVaultingPoleArchetype(
       family: "vaultingPole",
       units: VAULTING_POLE_UNITS,
       seed,
-      limits: authoredLimits<AutoMovieArchetypeVaultingPole.Dimension>(VAULTING_POLE_UNITS, {
-        mass: "Weigh the pole.",
-      }),
+      limits: authoredLimits<AutoMovieArchetypeVaultingPole.Dimension>(
+        VAULTING_POLE_UNITS,
+        {
+          mass: "Weigh the pole.",
+        },
+      ),
       fixed: params,
       bands: VAULTING_POLE_BANDS,
       choices: {

@@ -16,13 +16,6 @@ const ORIGIN: readonly number[] = [0, 0, 0, 0, 0, 0, 1];
 /** A link that nothing carries. */
 const NOWHERE = { parent: -1, line: null };
 
-/** Prepare links that have no solids of their own. */
-function prepareEmpty(
-  links: readonly Pick<AutoMoviePhysicsClearancePreparing.ILink, "line" | "parent">[],
-): AutoMoviePhysicsClearancePreparing.IPrepared {
-  return AutoMoviePhysicsClearancePreparing.prepare({ links: links.map((link) => ({ ...link, solids: [] })) }).value;
-}
-
 /**
  * Prepare units of solids over a time in which no body changes its holder.
  *
@@ -41,11 +34,14 @@ export function placeUnits(
   const bodies: Int32Array = Int32Array.from(
     new Set(units.map(({ body }) => body)),
   );
-  const travel = prepareTravel({
-    movement: { type: "motion", motion },
-    bodies,
-    interval,
-  }, "units");
+  const travel = prepareTravel(
+    {
+      movement: { type: "motion", motion },
+      bodies,
+      interval,
+    },
+    "units",
+  );
   const { bend, breaks, first, jumps, links, placeAt, vary } = travel.value;
   const count: number = links.length;
   const parents: readonly number[] = units.map(
@@ -60,7 +56,9 @@ export function placeUnits(
   });
   const prepared: AutoMoviePhysicsClearancePreparing.IPrepared = {
     ...joined,
-    links: joined.links.map((link, number) => (number < count ? link : { ...link, parent: parents[number - count]! })),
+    links: joined.links.map((link, number) => (number < count
+      ? link
+      : { ...link, parent: parents[number - count]! })),
   };
   return {
     bodies: prepared,
@@ -83,6 +81,15 @@ export function placeUnits(
       else bend(from, to, out);
     },
   };
+}
+
+/** Prepare links that have no solids of their own. */
+function prepareEmpty(
+  links: readonly Pick<AutoMoviePhysicsClearancePreparing.ILink, "line" | "parent">[],
+): AutoMoviePhysicsClearancePreparing.IPrepared {
+  return AutoMoviePhysicsClearancePreparing.prepare({
+    links: links.map((link) => ({ ...link, solids: [] })),
+  }).value;
 }
 
 /** Whether one of some rising seconds lies between two others. */

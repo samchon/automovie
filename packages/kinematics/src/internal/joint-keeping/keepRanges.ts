@@ -20,7 +20,10 @@ import { stopSlack } from "./stopSlack";
 export function keepRanges(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
-  stopped?: (body: number, curves: ReadonlyMap<number, IAutoMovieStagedCurve>) => void,
+  stopped?: (
+    body: number,
+    curves: ReadonlyMap<number, IAutoMovieStagedCurve>,
+  ) => void,
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging } = timed;
   return pieces.map((one): IAutoMovieResolvedPieces => {

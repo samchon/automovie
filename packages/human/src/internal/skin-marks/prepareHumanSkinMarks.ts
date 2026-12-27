@@ -124,10 +124,15 @@ export function prepareHumanSkinMarks(
   if (markCount === 0) return emptyMarks(filter, triangleCount, fields);
 
   // The fields' marks follow one another, and each field's table views its part.
-  const owner = fields.length <= 256 ? new Uint8Array(markCount) :
-    fields.length <= 65536 ? new Uint16Array(markCount) : new Uint32Array(markCount);
+  const owner = fields.length <= 256
+    ? new Uint8Array(markCount)
+    : fields.length <= 65536
+      ? new Uint16Array(markCount)
+      : new Uint32Array(markCount);
   // Sample with the radii that defined support, even if the caller reuses its input.
-  const radiiOfFaces = typeof filter === "number" ? filter : Float64Array.from(filter);
+  const radiiOfFaces = typeof filter === "number"
+    ? filter
+    : Float64Array.from(filter);
   const centres: Float64Array = new Float64Array(3 * markCount);
   const radii: Float64Array = new Float64Array(markCount);
   const shares: Float32Array = new Float32Array(markCount);
@@ -152,7 +157,10 @@ export function prepareHumanSkinMarks(
     owner.fill(f, first, first + count);
     for (let m: number = first; m < first + count; ++m) {
       const r: number = radii[m]!;
-      const extent: number = (r * (1 + irregularity) + blur(widest, softness, r)) * invMmPerM;
+      const extent: number = (r * (1 +
+        irregularity) +
+        blur(widest, softness, r)) *
+        invMmPerM;
       // Detect overflow of the squared support used in the distance test.
       if (extent * extent === Infinity)
         throw new RangeError("prepareHumanSkinMarks: filter radius overflows the squared support");
@@ -296,7 +304,9 @@ export function prepareHumanSkinMarks(
 
 /** Radius of the disc that filters and blurs one mark, millimetres. */
 function blur(texel: number, softness: number, radius: number): number {
-  return softness === 0 ? texel : AutoMovieGeometryMath.hypot(texel, softness * radius);
+  return softness === 0
+    ? texel
+    : AutoMovieGeometryMath.hypot(texel, softness * radius);
 }
 
 /** Address every triangle that some field may populate and sort them by it. */

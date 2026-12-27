@@ -9,7 +9,10 @@ import { windLoftSolid } from "./windLoftSolid";
  * of the skin count as one. The first holds for the first step alone, where a
  * skin that is only a little hollow counts as flat: 32 and 20 degrees.
  */
-const APART = { flat: cosBinary64(32 * DEG2RAD), same: cosBinary64(20 * DEG2RAD) } as const;
+const APART = {
+  flat: cosBinary64(32 * DEG2RAD),
+  same: cosBinary64(20 * DEG2RAD),
+} as const;
 const STEPS: number = 30;
 const FOLD_LEAF_CAP: number = 32;
 const FOLD_GATHER_STEPS: number = 128;
@@ -23,61 +26,6 @@ interface IFoldScratch {
 // Depth-indexed scratch frames isolate reentrant calls cleanly.
 const foldFrames: IFoldScratch[] = [];
 let foldDepth: number = 0;
-
-function acquireFoldFrame(depth: number): IFoldScratch {
-  let frame: IFoldScratch | undefined = foldFrames[depth];
-  if (frame === undefined) {
-    frame = {
-      hitScratch: new Float64Array(3),
-      gatherStack: new Int32Array(128),
-      gatherKept: new Int32Array(FOLD_LEAF_CAP),
-    };
-    foldFrames[depth] = frame;
-  }
-  return frame;
-}
-
-function gatherSphereLeaves(
-  solid: ILoftSolid,
-  cx: number,
-  cy: number,
-  cz: number,
-  reach: number,
-  foldGatherStack: Int32Array,
-  foldGatherKept: Int32Array,
-): Int32Array | undefined {
-  const { bounds, nodes } = solid;
-  const reach2: number = reach * reach;
-  let stackTop: number = 1;
-  foldGatherStack[0] = 0;
-  let kept: number = 0;
-  let steps: number = 0;
-  while (stackTop > 0) {
-    if (++steps > FOLD_GATHER_STEPS) return undefined;
-    const node: number = foldGatherStack[--stackTop]!;
-    const k: number = 6 * node;
-    const lx: number = bounds[k]!;
-    const hx: number = bounds[k + 3]!;
-    const dx: number = cx < lx ? lx - cx : cx > hx ? cx - hx : 0;
-    const ly: number = bounds[k + 1]!;
-    const hy: number = bounds[k + 4]!;
-    const dy: number = cy < ly ? ly - cy : cy > hy ? cy - hy : 0;
-    const lz: number = bounds[k + 2]!;
-    const hz: number = bounds[k + 5]!;
-    const dz: number = cz < lz ? lz - cz : cz > hz ? cz - hz : 0;
-    if (dx * dx + dy * dy + dz * dz >= reach2) continue;
-    const first: number = nodes[2 * node]!;
-    const second: number = nodes[2 * node + 1]!;
-    if (second < 0) {
-      if (kept === FOLD_LEAF_CAP) return undefined;
-      foldGatherKept[kept++] = node;
-    } else {
-      foldGatherStack[stackTop++] = second;
-      foldGatherStack[stackTop++] = first;
-    }
-  }
-  return foldGatherKept.slice(0, kept);
-}
 
 /**
  * Radius of the largest ball outside of a solid that touches its skin at one
@@ -125,7 +73,14 @@ export function measureLoftFold(
     readonly root: number;
     readonly middle: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
     hint?: number;
-  } = { solid, positions, triangles, root: 0, middle, ...(initialHint !== undefined ? { hint: initialHint } : {}) };
+  } = {
+    solid,
+    positions,
+    triangles,
+    root: 0,
+    middle,
+    ...(initialHint !== undefined ? { hint: initialHint } : {}),
+  };
   let leafQuery:
     | {
         readonly solid: ILoftSolid;
@@ -155,7 +110,10 @@ export function measureLoftFold(
         s2 = step0.s2;
       } else {
         if (step === 1 && leafQuery === undefined) {
-          const nScale: number = Math.max(1, Math.sqrt(nx * nx + ny * ny + nz * nz));
+          const nScale: number = Math.max(
+            1,
+            Math.sqrt(nx * nx + ny * ny + nz * nz),
+          );
           const foldReach: number = (radius * nScale + rise) * (1 + 1e-9);
           const shrunkLeaves: Int32Array | undefined = gatherSphereLeaves(
             solid,
@@ -177,8 +135,10 @@ export function measureLoftFold(
             };
           }
         }
-        if (leafQuery !== undefined && query.hint !== undefined) leafQuery.hint = query.hint;
-        nearest = nearestLoftTriangle(leafQuery ?? query, cx, cy, cz, radius, foldHitScratch, query);
+        if (leafQuery !== undefined && query.hint !== undefined)
+          leafQuery.hint = query.hint;
+        nearest =
+          nearestLoftTriangle(leafQuery ?? query, cx, cy, cz, radius, foldHitScratch, query);
         best = foldHitScratch[0]!;
         s1 = foldHitScratch[1]!;
         s2 = foldHitScratch[2]!;
@@ -195,7 +155,8 @@ export function measureLoftFold(
             : windLoftSolid(query, cx, cy, cz);
         if (turns <= 0) break;
         knownTurns = turns;
-        nearest = nearestLoftTriangle(query, cx, cy, cz, Infinity, foldHitScratch, query);
+        nearest =
+          nearestLoftTriangle(query, cx, cy, cz, Infinity, foldHitScratch, query);
         if (nearest < 0) break;
         best = foldHitScratch[0]!;
         s1 = foldHitScratch[1]!;
@@ -283,4 +244,59 @@ export function measureLoftFold(
   } finally {
     --foldDepth;
   }
+}
+
+function acquireFoldFrame(depth: number): IFoldScratch {
+  let frame: IFoldScratch | undefined = foldFrames[depth];
+  if (frame === undefined) {
+    frame = {
+      hitScratch: new Float64Array(3),
+      gatherStack: new Int32Array(128),
+      gatherKept: new Int32Array(FOLD_LEAF_CAP),
+    };
+    foldFrames[depth] = frame;
+  }
+  return frame;
+}
+
+function gatherSphereLeaves(
+  solid: ILoftSolid,
+  cx: number,
+  cy: number,
+  cz: number,
+  reach: number,
+  foldGatherStack: Int32Array,
+  foldGatherKept: Int32Array,
+): Int32Array | undefined {
+  const { bounds, nodes } = solid;
+  const reach2: number = reach * reach;
+  let stackTop: number = 1;
+  foldGatherStack[0] = 0;
+  let kept: number = 0;
+  let steps: number = 0;
+  while (stackTop > 0) {
+    if (++steps > FOLD_GATHER_STEPS) return undefined;
+    const node: number = foldGatherStack[--stackTop]!;
+    const k: number = 6 * node;
+    const lx: number = bounds[k]!;
+    const hx: number = bounds[k + 3]!;
+    const dx: number = cx < lx ? lx - cx : cx > hx ? cx - hx : 0;
+    const ly: number = bounds[k + 1]!;
+    const hy: number = bounds[k + 4]!;
+    const dy: number = cy < ly ? ly - cy : cy > hy ? cy - hy : 0;
+    const lz: number = bounds[k + 2]!;
+    const hz: number = bounds[k + 5]!;
+    const dz: number = cz < lz ? lz - cz : cz > hz ? cz - hz : 0;
+    if (dx * dx + dy * dy + dz * dz >= reach2) continue;
+    const first: number = nodes[2 * node]!;
+    const second: number = nodes[2 * node + 1]!;
+    if (second < 0) {
+      if (kept === FOLD_LEAF_CAP) return undefined;
+      foldGatherKept[kept++] = node;
+    } else {
+      foldGatherStack[stackTop++] = second;
+      foldGatherStack[stackTop++] = first;
+    }
+  }
+  return foldGatherKept.slice(0, kept);
 }

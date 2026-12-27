@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionDiagnostic, IAutoMovieHumanPreparedSkin } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanPreparedSkin,
+} from "@automovie/interface";
 
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";

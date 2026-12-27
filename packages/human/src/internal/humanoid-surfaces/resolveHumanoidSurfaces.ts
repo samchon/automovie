@@ -38,8 +38,16 @@ export function resolveHumanoidSurfaces(
   for (const { region, definition } of HUMAN_SURFACE_REGION_LIST) {
     const { bone } = definition.station;
     try {
-      const ray = regionSurfaceRay(definition, station(definition.station), (o, d) => exit(bone, o, d));
-      const hit: IHumanoidSurfaceRayTools.ISurfacePoint = surface(bone, ray.origin, ray.direction);
+      const ray = regionSurfaceRay(
+        definition,
+        station(definition.station),
+        (o, d) => exit(bone, o, d),
+      );
+      const hit: IHumanoidSurfaceRayTools.ISurfacePoint = surface(
+        bone,
+        ray.origin,
+        ray.direction,
+      );
       regions[region] = local(bone, hit.point, hit.normal);
     } catch (error) {
       if (!missing) throw error;
@@ -67,7 +75,8 @@ export function resolveHumanoidSurfaces(
         at(bone("Hand")).position,
         at(bone("MiddleProximal")).position,
       )(0.5);
-      regions[`palm${Side}`] = local(bone("Hand"), exit(bone("Hand"), middle, down), down);
+      regions[`palm${Side}`] =
+        local(bone("Hand"), exit(bone("Hand"), middle, down), down);
     } catch (error) {
       if (!missing) throw error;
       missing(`palm${Side}`, error);
@@ -76,9 +85,15 @@ export function resolveHumanoidSurfaces(
       const foot = bounds(bone("Foot"));
       const front = profile.segments.some(
         (x: IHumanoidSurfaceSegment): boolean => x.bone === bone("Toes"),
-      ) ? bounds(bone("Toes")) : foot;
+      )
+        ? bounds(bone("Toes"))
+        : foot;
       const under = (z: number): IHumanoidSurfaceFrame =>
-        local(bone("Foot"), { x: at(bone("Foot")).position.x, y: foot.min.y, z }, down);
+        local(
+          bone("Foot"),
+          { x: at(bone("Foot")).position.x, y: foot.min.y, z },
+          down,
+        );
       regions[`sole${Side}`] = under((foot.min.z + front.max.z) / 2);
       regions[`heel${Side}`] = under(foot.min.z);
     } catch (error) {

@@ -21,7 +21,9 @@ export function compareLoftWitness(
   if (best === Infinity || reach <= 0) return d < best;
   // The current ceiling includes projection and final rounding error.
   // The candidate stores its own projection error beside its shares.
-  const error: number = shared[0]! + (8 * Number.EPSILON * d + 8 * Number.MIN_VALUE);
+  const error: number = shared[0]! +
+    (8 * Number.EPSILON * d +
+    8 * Number.MIN_VALUE);
   if (d + error < best - (ceiling - best)) {
     if (winners[lane] !== undefined) winners[lane] = undefined;
     return true;
@@ -36,7 +38,8 @@ export function compareLoftWitness(
   if (sameLoftFeature(solid, k, nearest, x, y, z, shared[1]!, shared[2]!, s, t))
     return k < nearest;
   const a: ILoftExactWitness = exactLoftWitness(solid, k, x, y, z);
-  const b: ILoftExactWitness = winners[lane] ?? exactLoftWitness(solid, nearest, x, y, z);
+  const b: ILoftExactWitness = winners[lane] ??
+    exactLoftWitness(solid, nearest, x, y, z);
   const left: bigint = a.residual * b.denominator;
   const right: bigint = b.residual * a.denominator;
   const closer: boolean = left < right || (left === right && k < nearest);

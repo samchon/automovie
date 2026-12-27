@@ -36,11 +36,14 @@ function prepareWinding(
     positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
   }
   if (positions.length === 0) return null;
-  return createMeshWindingQuery({
-    positions,
-    normals: null,
-    uvs: null,
-    indices: null,
-    skin: null,
-  }, true);
+  return createMeshWindingQuery(
+    {
+      positions,
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: null,
+    },
+    true,
+  );
 }

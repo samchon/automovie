@@ -30,8 +30,12 @@ export namespace AutoMovieArchetypeDrumKit {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...kit } = params;
-    return dressModel(createDrumKitArchetype(kit, seed), detail, drumKitDress(kit.build),
-      () => FOOTBOARD_DRAWINGS);
+    return dressModel(
+      createDrumKitArchetype(kit, seed),
+      detail,
+      drumKitDress(kit.build),
+      () => FOOTBOARD_DRAWINGS,
+    );
   }
 
   /**
@@ -121,7 +125,8 @@ export namespace AutoMovieArchetypeDrumKit {
     | "mass";
 
   /** Source location, optional scene ID and every dimension. */
-  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

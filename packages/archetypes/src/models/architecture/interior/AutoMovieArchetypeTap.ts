@@ -36,7 +36,11 @@ export namespace AutoMovieArchetypeTap {
     AutoMovieArchetypeTap.Affordance,
     AutoMovieArchetypeTap.Dimension
   > {
-    return dressModel(createTapArchetype(params, seed), detail, FIXTURE_DETAILS.sanitary);
+    return dressModel(
+      createTapArchetype(params, seed),
+      detail,
+      FIXTURE_DETAILS.sanitary,
+    );
   }
 
   /**

@@ -110,10 +110,19 @@ export function nearTarget(
         own.link !== 0 ||
         liveBodiesOfFrame(frames[0]!, schedule.seconds, second, true).includes(body)
       ) continue;
-      const met: IAutoMovieStagingResult<IAutoMovieResolvedPose> = meetByRoot(timed, pieces, pose, second, wish, body);
+      const met: IAutoMovieStagingResult<IAutoMovieResolvedPose> = meetByRoot(
+        timed,
+        pieces,
+        pose,
+        second,
+        wish,
+        body,
+      );
       if (!met.success) return met;
       const { hold } = statement.aim;
-      const turnsOnly: boolean = hold?.x?.type === "open" && hold.y?.type === "open" && hold.z?.type === "open";
+      const turnsOnly: boolean = hold?.x?.type === "open" &&
+        hold.y?.type === "open" &&
+        hold.z?.type === "open";
       const { bodies } = pose;
       pose = turnsOnly
         ? { bodies: met.value.bodies.map((one, index) => (one.body === body

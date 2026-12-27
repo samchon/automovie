@@ -35,7 +35,12 @@ export function resolveProductionLoudness(
   const applied: IAutoMovieLoudnessIntent = structuredClone(
     intent ?? AutoMovieGeometryEbuR128Loudness,
   );
-  function refuse(field: string, value: number, expected: string, instead: number): void {
+  function refuse(
+    field: string,
+    value: number,
+    expected: string,
+    instead: number,
+  ): void {
     errors.push(productionSoundFinding(
       "range", `$input.loudness.${field}`, value, expected,
       `The loudness intent's ${field} is ${value}, so ${instead} counts instead.`,
@@ -44,7 +49,12 @@ export function resolveProductionLoudness(
   }
   if (applied.toleranceLu < 0) {
     const { toleranceLu }: IAutoMovieLoudnessIntent = AutoMovieGeometryEbuR128Loudness;
-    refuse("toleranceLu", applied.toleranceLu, "A nonnegative number of LU", toleranceLu);
+    refuse(
+      "toleranceLu",
+      applied.toleranceLu,
+      "A nonnegative number of LU",
+      toleranceLu,
+    );
     applied.toleranceLu = toleranceLu;
   }
   for (const [field, instead] of [
@@ -53,8 +63,19 @@ export function resolveProductionLoudness(
     ["releaseSeconds", TRUE_PEAK_LIMITER.releaseSeconds],
   ] as const) {
     const value: number | undefined = applied.limiter?.[field];
-    if (value === undefined || value > 0 || (value === 0 && field !== "releaseSeconds")) continue;
-    refuse(`limiter.${field}`, value, field === "releaseSeconds" ? "A positive number" : "A nonnegative number", instead);
+    if (
+      value === undefined ||
+      value > 0 ||
+      (value === 0 &&
+      field !== "releaseSeconds")
+    )
+      continue;
+    refuse(
+      `limiter.${field}`,
+      value,
+      field === "releaseSeconds" ? "A positive number" : "A nonnegative number",
+      instead,
+    );
     const { [field]: _, ...limiter } = applied.limiter!;
     applied.limiter = limiter;
   }

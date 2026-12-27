@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIELD_IMPLEMENTS_BANDS } from "../../../internal/hand-tool-geometry/FIELD_IMPLEMENTS_BANDS";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
@@ -12,7 +13,6 @@ import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geo
 import { STAGE_TRAIL_HANDSPIKE_BUILD } from "../../../internal/hand-tool-geometry/STAGE_TRAIL_HANDSPIKE_BUILD";
 import { STAGE_TRAIL_HANDSPIKE_COLORS } from "../../../internal/hand-tool-geometry/STAGE_TRAIL_HANDSPIKE_COLORS";
 import { createStageTrailHandspikeArchetype } from "../../../internal/hand-tool-geometry/createStageTrailHandspikeArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -34,7 +34,11 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
     LongImplementDrawDimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createStageTrailHandspikeArchetype(own, seed), detail, PROP_DETAILS.handspike);
+    return dressModel(
+      createStageTrailHandspikeArchetype(own, seed),
+      detail,
+      PROP_DETAILS.handspike,
+    );
   }
 
   /**

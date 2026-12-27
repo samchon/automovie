@@ -15,14 +15,18 @@ import { turnsInItself } from "./turnsInItself";
  * that have the same list of solids share it, whatever carries them and whatever their numbers are.
  * Only whether the turn of a link leaves its solids where they are hangs on the link too.
  */
-export function prepareClearanceGrounds(): (bodies: AutoMoviePhysicsClearancePreparing.IPrepared) => IClearanceGrounds {
+export function prepareClearanceGrounds(): (
+  bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
+) => IClearanceGrounds {
   /** By the solids of a link, for each slack. */
   const shapes: Map<number, Map<readonly IAutoMovieRigSolid[], IShape>> = new Map();
   return (bodies) => {
     /** By link, for each slack. */
     const parts: Map<number, Map<number, IClearancePart>> = new Map();
     const still: Float64Array = new Float64Array(7 * bodies.links.length);
-    for (let link: number = 0; link < bodies.links.length; ++link) still[7 * link + 6] = 1;
+    for (let link: number = 0; link < bodies.links.length; ++link)
+      still[7 * link +
+      6] = 1;
     let work: IClearanceWorkspace | null = null;
     return {
       bodies,
@@ -50,7 +54,9 @@ export function prepareClearanceGrounds(): (bodies: AutoMoviePhysicsClearancePre
       },
       workspace: () => {
         work ??= createClearanceWorkspace(
-          [...parts.values()].flatMap((own) => [...own.values()].flatMap(({ solids }) => solids)),
+          [...parts.values()].flatMap((own) => [...own.values()].flatMap((
+            { solids },
+          ) => solids)),
         );
         return work;
       },
@@ -62,7 +68,10 @@ export function prepareClearanceGrounds(): (bodies: AutoMoviePhysicsClearancePre
 type IShape = ReturnType<typeof prepareClearancePart>;
 
 /** What is known for one slack. */
-function ownOf<Key, Value>(known: Map<number, Map<Key, Value>>, slack: number): Map<Key, Value> {
+function ownOf<Key, Value>(
+  known: Map<number, Map<Key, Value>>,
+  slack: number,
+): Map<Key, Value> {
   let own: Map<Key, Value> | undefined = known.get(slack);
   if (own === undefined) {
     own = new Map();

@@ -102,7 +102,9 @@ export function environmentLayout(
     state,
     seed: source.seed,
     unit,
-    record: (placement) => { placements.push(placement); },
+    record: (placement) => {
+      placements.push(placement);
+    },
     qualify,
     anchor,
     publish,
@@ -422,7 +424,11 @@ export function environmentLayout(
     const bounds: IAutoMovieWorldBounds | null = extent
       ? placedExtent(extent, transform)
       : null;
-    if (extent && bounds && environmentKind(entries.get(path[0])!.content.type).obstacle) {
+    if (
+      extent &&
+      bounds &&
+      environmentKind(entries.get(path[0])!.content.type).obstacle
+    ) {
       const { min, max } = extent;
       const center = {
         x: min.x / 2 + max.x / 2,
@@ -489,7 +495,15 @@ export function environmentLayout(
       anchoredParts: scene.parts.map((part) => part.id),
     });
     for (const shape of shapes) {
-      const solid = environmentShape(id, shape.id, 0, frame, shape, true, material ?? null);
+      const solid = environmentShape(
+        id,
+        shape.id,
+        0,
+        frame,
+        shape,
+        true,
+        material ?? null,
+      );
       state.collisions.push(solid);
       state.sweeps.obstacles.push({
         node: id,

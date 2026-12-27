@@ -77,11 +77,17 @@ export function mixEventEchoes(
     // What the air took on the direct way, it takes again for each such length.
     const ways: number = metres / Math.max(direct, 1e-6);
     function decibels(hz: number): number {
-      return losses.reduce((sum, loss): number => sum + loss.decibels(hz), ways * air(hz));
+      return losses.reduce(
+        (sum, loss): number => sum + loss.decibels(hz),
+        ways * air(hz),
+      );
     }
     const middle: number = decibels(MIDDLE);
     // A face that takes more of the middle than of the high tones leaves both at the middle's level.
-    const pole: number = highFrequencyPole(powBinary64(10, Math.min(0, decibels(HIGH) - middle) / 20), sampleRate);
+    const pole: number = highFrequencyPole(
+      powBinary64(10, Math.min(0, decibels(HIGH) - middle) / 20),
+      sampleRate,
+    );
     stage.place(
       listenerRotation
         ? scale(
@@ -93,13 +99,20 @@ export function mixEventEchoes(
     );
     const first: number = start +
       Math.round(((metres - direct) / echoes.speedOfSoundMetersPerSecond) * sampleRate);
-    const gain: number = own * level(metres) * powBinary64(10, middle / 20) * (1 - pole);
+    const gain: number = own *
+      level(metres) *
+      powBinary64(10, middle / 20) *
+      (1 -
+      pole);
     const end: number = Math.min(signal.length, frames - first);
     let heard: number = 0;
     for (let index: number = 0; index < end; ++index) {
       heard = signal[index]! * gain + heard * pole;
       for (let channel: number = 0; channel < gains.length; ++channel)
-        pcm[(first + index) * gains.length + channel]! += heard * gains[channel]!;
+        pcm[(first +
+          index) * gains.length +
+          channel]! +=
+          heard * gains[channel]!;
     }
   }
 }

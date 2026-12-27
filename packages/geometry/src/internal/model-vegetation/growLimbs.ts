@@ -43,7 +43,8 @@ import { growthRoots } from "./growthRoots";
  */
 export function growLimbs(rule: IGrowthRule): growLimbs.IGrown {
   const { seed, limbs, pull, radius: base, rounds, least = 0, most = Infinity, age } = rule;
-  const target: IAutoMovieVector3 | undefined = pull && normalize(pull.direction);
+  const target: IAutoMovieVector3 | undefined = pull &&
+    normalize(pull.direction);
   const wood: IGrownLimb[] = [];
   const pending: IBud[] = [];
   let sections: number = 0;
@@ -107,7 +108,13 @@ export function growLimbs(rule: IGrowthRule): growLimbs.IGrown {
   /** How much of its length a limb has at this age. */
   function extension(depth: number): number {
     if (!age) return 1;
-    return Math.max(0, Math.min(1, (age.stage - age.onset * depth) / (1 - age.onset * (rounds - 1))));
+    return Math.max(
+      0,
+      Math.min(
+        1,
+        (age.stage - age.onset * depth) / (1 - age.onset * (rounds - 1)),
+      ),
+    );
   }
 
   /** The buds of all that one limb, or the origin, bears. */
@@ -121,7 +128,9 @@ export function growLimbs(rule: IGrowthRule): growLimbs.IGrown {
     for (const [order, bearing] of bearings.entries()) {
       const { limb, count = 1, start = 0, end = 1, angle = 0, radius = 1, size = 1, shorter = 0, around, chance, vary } = bearing;
       const name: string = bearing.id ?? String(order);
-      const random: IAutoMovieRandom = createRandom(deriveSeed(owner.key, name));
+      const random: IAutoMovieRandom = createRandom(
+        deriveSeed(owner.key, name),
+      );
       let draw: number = 0;
       const signed = (amount: number | undefined): number =>
         amount ? (2 * random.float(draw++) - 1) * amount : 0;
@@ -134,20 +143,28 @@ export function growLimbs(rule: IGrowthRule): growLimbs.IGrown {
         let share: number;
         let turn: number;
         if (around) {
-          share = count === 1 ? start : start + (end - start) * (i / (count - 1));
+          share =
+            count === 1 ? start : start + (end - start) * (i / (count - 1));
           turn = around.from + around.step * i;
         } else {
           const j: number = i + Math.floor(random.float(draw++) * (count - i));
           const sector: number = moved.get(j) ?? j;
           moved.set(j, moved.get(i) ?? i);
           share = start + (end - start) * ((i + random.float(draw++)) / count);
-          turn = 360 * (azimuth + (sector + random.float(draw++) - 0.5) / count);
+          turn =
+            360 * (azimuth +
+            (sector + random.float(draw++) -
+            0.5) / count);
         }
-        const grows: boolean = chance === undefined || random.float(draw++) < chance;
+        const grows: boolean = chance === undefined ||
+          random.float(draw++) < chance;
         const larger: number = 1 + signed(vary?.size);
         const lean: number = angle + signed(vary?.angle);
         turn += signed(vary?.turn);
-        const own: number = owner.size * size * larger * (owner.id === null ? 1 : 1 - shorter * share);
+        const own: number = owner.size *
+          size *
+          larger *
+          (owner.id === null ? 1 : 1 - shorter * share);
         const reach: number = limbs[limb]!.length * own;
         if (!grows || reach <= 0 || reach < least) continue;
         const foot: IFoot = owner.at(share);
@@ -183,21 +200,31 @@ export function growLimbs(rule: IGrowthRule): growLimbs.IGrown {
     const random: IAutoMovieRandom = createRandom(bud.key);
     const rows: IGrownLimb.IRow[] = [];
     for (let i: number = 0; i <= limb.sections; ++i) {
-      const radius: number = bud.radius * (1 - limb.taper * (i / limb.sections));
+      const radius: number = bud.radius *
+        (1 -
+        limb.taper * (i /
+        limb.sections));
       rows.push({ ...of(translation, rotation), radius });
       if (i === limb.sections) break;
-      translation = add(translation, scale(rotateVector(rotation, UP), bud.length / limb.sections));
+      translation =
+        add(translation, scale(rotateVector(rotation, UP), bud.length / limb.sections));
       const wander: number = limb.gnarl * Math.max(1, 1 / Math.sqrt(radius));
       const x: number = (2 * random.float(draw++) - 1) * wander;
       const z: number = (2 * random.float(draw++) - 1) * wander;
-      rotation = unit(multiply(rotation, multiply(multiply(pitch(x), roll(z)), yaw(limb.twist))));
+      rotation =
+        unit(multiply(rotation, multiply(multiply(pitch(x), roll(z)), yaw(limb.twist))));
       if (!target || !pull) continue;
       const direction: IAutoMovieVector3 = rotateVector(rotation, UP);
       const axis: IAutoMovieVector3 = cross(direction, target);
       const sine: number = length(axis);
       if (sine <= 0) continue;
-      const turn: number = atan2Binary64(sine, dot(direction, target)) * (180 / Math.PI);
-      const step: number = Math.max(-turn, Math.min(turn, pull.strength / radius));
+      const turn: number = atan2Binary64(sine, dot(direction, target)) *
+        (180 /
+        Math.PI);
+      const step: number = Math.max(
+        -turn,
+        Math.min(turn, pull.strength / radius),
+      );
       rotation = unit(multiply(prepareAxisAngle(axis)(step), rotation));
     }
     return rows;

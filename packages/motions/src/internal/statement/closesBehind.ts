@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieInstantReference } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieInstantReference,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import { AutoMovieMotionClosing } from "../../primitives/closing/AutoMovieMotionClosing";
@@ -16,7 +19,17 @@ import { at } from "./at";
 export function closesBehind(
   location: IAutoMovieCompilerLocation | undefined, takes: string, from: IAutoMovieInstantReference, closes: AutoMovieMotionClosing.IGrasp | null, holds: AutoMovieMotionWhen | null,
 ): readonly StatementDraft[] {
-  return closes === null ? [] : [AutoMovieMotionClosing.close({
-    ...closes, id: "closes", location, from, arrives: at(`${takes}/contact`), closes: at(`${takes}/parts`), lasts: holds === null || holds === 0 ? holds : at(`${takes}/end`),
-  })];
+  return closes === null
+    ? []
+    : [
+        AutoMovieMotionClosing.close({
+          ...closes,
+          id: "closes",
+          location,
+          from,
+          arrives: at(`${takes}/contact`),
+          closes: at(`${takes}/parts`),
+          lasts: holds === null || holds === 0 ? holds : at(`${takes}/end`),
+        }),
+      ];
 }

@@ -5,11 +5,11 @@ import type {
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
-import { quantity } from "../authored-measures/quantity";
-import { scaled } from "../authored-measures/scaled";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { figureOptions } from "../authored-measures/figureOptions";
 import { limitWithin } from "../authored-measures/limitWithin";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { dressModel } from "../detail-forms/dressModel";
 import { BOW_BRACES } from "../stage-prop-geometry/BOW_BRACES";
@@ -51,7 +51,9 @@ export function createBowArchetype(
       ? null
       : { ...HAND_BOW_BUILD[params.kind], ...params.build };
   const rigid = (build?.riser ?? null) === null ? {} : { riserLength: riser };
-  const braced: boolean = params.brace !== undefined || (build?.brace ?? null) === null;
+  const braced: boolean = params.brace !== undefined ||
+    (build?.brace ??
+    null) === null;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension> = {
     family: "bow",
     units: BOW_UNITS,
@@ -175,7 +177,8 @@ export function createBowArchetype(
   model.parts = model.parts.map((part) => ({ roughness: 0.8, ...part }));
   model.lines = model.lines?.map((line) => ({ roughness: 0.8, ...line }));
   return dressModel(model, detail, BOW_DRESS, () =>
-    params.kind === "crossbow" ? [] : [{ part: "grip", form: palmSwell() }]);
+    params.kind === "crossbow" ? [] : [{ part: "grip", form: palmSwell() }],
+  );
 }
 
 /** A swell for the palm that wraps the rigid centre between the two bending limbs. */
@@ -185,11 +188,16 @@ function palmSwell() {
     const side = scaled(breadth, depth);
     const front = scaled(0.5, depth);
     return Sketch.section<AutoMovieArchetypeBow.Dimension>(scaled(at, depth), [
-      { point: [side, 0] }, { point: [0, front] },
-      { point: [scaled(-1, side), 0] }, { point: [0, scaled(-1, front)] },
+      { point: [side, 0] },
+      { point: [0, front] },
+      { point: [scaled(-1, side), 0] },
+      { point: [0, scaled(-1, front)] },
     ]);
   };
   return Sketch.loft([
-    section(-1.5, 0.58), section(-0.65, 0.68), section(0.5, 0.62), section(1.5, 0.58),
+    section(-1.5, 0.58),
+    section(-0.65, 0.68),
+    section(0.5, 0.62),
+    section(1.5, 0.58),
   ]);
 }

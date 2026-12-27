@@ -28,13 +28,22 @@ export function lippedWall<Id extends string, D extends string>(
   }> = {},
 ): AutoMovieArchetypeDetail.ISelection<D>["drawings"] {
   const form = lipped(rows, bead);
-  return parts.flatMap(({ id, shape }) => shape.type === "tube" && names.test(id) ? [{ part: id, form }] : []);
+  return parts.flatMap(({ id, shape }) =>
+    shape.type === "tube" && names.test(id) ? [{ part: id, form }] : [],
+  );
 }
 
 /** The lip is half a circle as thick as the wall and its bead. The wall is two units thick. */
-function lipped(rows: readonly (readonly [at: number, share: number])[], bead: number): IDetailForm.Dress {
+function lipped(
+  rows: readonly (readonly [at: number, share: number])[],
+  bead: number,
+): IDetailForm.Dress {
   const lip: number = 1 + bead;
-  const side = (across: 0 | 1): Points => rows.map(([at, share]) => [across, at, share]);
+  const side = (across: 0 | 1): Points => rows.map(([at, share]) => [
+    across,
+    at,
+    share,
+  ]);
   const points: Points = [
     ...side(1),
     // A bead leaves the wall on a slope below its widest place.
@@ -49,6 +58,10 @@ function lipped(rows: readonly (readonly [at: number, share: number])[], bead: n
   return {
     type: "finish",
     unit: "wall",
-    bodies: [{ form: { type: "turned", wall: true, meridian: [...points, points[0]!] } }],
+    bodies: [
+      {
+        form: { type: "turned", wall: true, meridian: [...points, points[0]!] },
+      },
+    ],
   };
 }

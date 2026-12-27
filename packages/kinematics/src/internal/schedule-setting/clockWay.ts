@@ -54,7 +54,10 @@ interface IMomentOrder {
 function orderMoments(
   { moments, durations }: IAutoMovieResolvedStaging,
 ): IMomentOrder {
-  const [earlier, later]: readonly number[][][] = [moments.map(() => []), moments.map(() => [])];
+  const [earlier, later]: readonly number[][][] = [
+    moments.map(() => []),
+    moments.map(() => []),
+  ];
   const order = (first: number, second: number): void => {
     earlier![first]!.push(second);
     later![second]!.push(first);
@@ -79,7 +82,9 @@ function orderMoments(
   }
   // A share is a position between two times, not a declaration of
   // their order. A nested share can establish the order of another.
-  let pending = moments.flatMap(({ between }, moment) => between ? [{ ...between, moment }] : []);
+  let pending = moments.flatMap(({ between }, moment) =>
+    between ? [{ ...between, moment }] : [],
+  );
   while (pending.length) {
     const before = pending.length;
     pending = pending.filter(({ moment, from, to, share }) => {

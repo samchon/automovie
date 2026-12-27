@@ -61,7 +61,11 @@ export function halveSpan(
   violations: readonly IViolation[],
   ids: readonly string[],
   tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
-  cornersOf?: (statement: number, within: IAutoMovieMotionInterval, worst: number) => readonly number[],
+  cornersOf?: (
+    statement: number,
+    within: IAutoMovieMotionInterval,
+    worst: number,
+  ) => readonly number[],
 ): IHalving {
   // Mostly the first and the last solve stand at the ends themselves.
   const solved: readonly number[] = [
@@ -106,12 +110,22 @@ export function halveSpan(
     const bends: readonly IBend[] = work.span.bends ?? [];
     const bend: number | null = nearestBend(bends, gap, violation.worst);
     const beside: boolean = around === null;
-    const asked: number = beside || tolerance === undefined ? 1 : countPieces(violation, gap, tolerance);
-    const preferred: number = Math.min(end - room, Math.max(start + room, violation.worst));
+    const asked: number = beside || tolerance === undefined
+      ? 1
+      : countPieces(violation, gap, tolerance);
+    const preferred: number = Math.min(
+      end - room,
+      Math.max(start + room, violation.worst),
+    );
     // A quarter can round back to the endpoint even when the middle is still representable.
     const second: number = bend ??
       (asked > 1 ? (start + end) / 2 : preferred <= start || preferred >= end ? start + (end - start) / 2 : preferred);
-    if ((bend === null && divided >= HALVINGS) || second <= start || second >= end) {
+    if (
+      (bend === null &&
+      divided >= HALVINGS) ||
+      second <= start ||
+      second >= end
+    ) {
       ended.push({
         work: "refinement",
         bodies: Array.from(violation.bodies, (body) => ids[body]!),
@@ -129,9 +143,12 @@ export function halveSpan(
       !isRateLimit(violation)
     ) jointLimited = true;
     const existing = chosen.get(start);
-    const pieces: number = Math.min(Math.max(asked, 2), 1 << (HALVINGS - divided));
+    const pieces: number = Math.min(
+      Math.max(asked, 2),
+      1 << (HALVINGS - divided),
+    );
     const corners: readonly number[] = bend === null && !beside && violation.statement >= 0
-      ? cornersOf?.(violation.statement, gap, violation.worst) ?? []
+      ? (cornersOf?.(violation.statement, gap, violation.worst) ?? [])
       : [];
     const seconds: readonly number[] = bend !== null && asked > 2
       ? bendsWithin(bends, gap, violation.worst)
@@ -150,13 +167,23 @@ export function halveSpan(
       gap,
       seconds,
       beside,
-      halvings: bend !== null ? 0 : corners.length > 0 ? 1 : pieces > 4 ? 3 : pieces > 2 ? 2 : 1,
+      halvings: bend !== null
+        ? 0
+        : corners.length > 0
+          ? 1
+          : pieces > 4
+            ? 3
+            : pieces > 2
+              ? 2
+              : 1,
     });
   }
   const halved: readonly IAutoMovieMotionInterval[] = [...chosen.values()].flatMap(
     ({ gap, halvings }) => Array.from({ length: halvings }, () => gap),
   );
-  const seconds: readonly number[] = [...chosen.values()].flatMap((one) => one.seconds);
+  const seconds: readonly number[] = [...chosen.values()].flatMap(
+    (one) => one.seconds,
+  );
   return {
     work: seconds.length === 0
       ? work
@@ -190,7 +217,8 @@ function nearestBend(
   for (const bend of bends)
     if (
       bend.second > start && bend.second < end && straysAcross(bend, length, (bend.second - start) / length) &&
-      (nearest === null || Math.abs(bend.second - second) < Math.abs(nearest - second))
+      (nearest === null ||
+        Math.abs(bend.second - second) < Math.abs(nearest - second))
     )
       nearest = bend.second;
   return nearest;
@@ -236,9 +264,11 @@ function gapBeside(
   ].filter(({ start, end }) => start < end);
   return beside.length === 0
     ? null
-    : beside.reduce((one, other) => (other.end - other.start > one.end - one.start
-        ? other
-        : one));
+    : beside.reduce(
+        (one, other) => (other.end - other.start > one.end - one.start
+          ? other
+          : one),
+      );
 }
 
 /** Whether a solve between two seconds could take a miss away that both of them do not have. */
@@ -265,7 +295,8 @@ function isMended(
         knot.parts.some(({ answers }) =>
           answers.some(
             (answer) => {
-              if (isOfMass) return isEdge(answer) && answer.outcome.type !== "met";
+              if (isOfMass)
+                return isEdge(answer) && answer.outcome.type !== "met";
               if (answer.statement !== violation.statement ||
                 (answer.outcome.type !== "nearest" && answer.outcome.type !== "impossible")) return false;
               // A smaller or differently measured residual at a knot cannot

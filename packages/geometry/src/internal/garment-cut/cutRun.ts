@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { ICutRun } from "./ICutRun";
 import { cutLength } from "./cutLength";
 import { cutMark } from "./cutMark";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * @param near Metres within which two stations share one vertex.

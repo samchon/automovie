@@ -16,7 +16,9 @@ export function predictFaceFit(
 ): Record<string, number | null> | null {
   const projection: IProjection | null = faceProjection(
     FACE_SPANS,
-    Object.fromEntries(Array.from(readPhotoSites(sites, face.points), ([name, point]) =>
+    Object.fromEntries(Array.from(readPhotoSites(sites, face.points), (
+      [name, point],
+    ) =>
       [name, { ...point, depth: 0 }] as const)),
   );
   return projection ? correctFaceSpans(model, projection) : null;

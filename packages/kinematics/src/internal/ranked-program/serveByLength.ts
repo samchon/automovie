@@ -32,11 +32,16 @@ export function serveByLength<
   const roots: Float64Array = weights.map(Math.sqrt);
   const original = new Map<IStructuredRank, readonly number[]>();
   const parted: readonly (readonly IStructuredRank[])[] = ranks.map(
-    (rank, place) => (place === 0 || isDamped(rank) ? [rank] : partRank(rank, roots, miss / 2, original)),
+    (rank, place) => (place === 0 || isDamped(rank)
+      ? [rank]
+      : partRank(rank, roots, miss / 2, original)),
   );
   if (parted.every(({ length }) => length === 1)) return solve(props);
 
-  const first: AutoMovieKinematicsRankedProgram.IStep = solve({ ...props, ranks: parted.flat() });
+  const first: AutoMovieKinematicsRankedProgram.IStep = solve({
+    ...props,
+    ranks: parted.flat(),
+  });
   // If all requests hold, the partition has the same feasible set and the
   // same shortest vector. Its pressures already balance the absolute step.
   // A solve about that vector would give only the pressure of the correction.
@@ -65,7 +70,10 @@ export function serveByLength<
         }
       const held = Int32Array.from(loads.keys()).sort();
       active.push(held);
-      if (first.pressures.length) pressures.push(Float64Array.from(held, (row) => loads.get(row)!));
+      if (first.pressures.length)
+        pressures.push(Float64Array.from(held, (
+        row,
+      ) => loads.get(row)!));
       return residual;
     });
     return { ...first, missed, active, pressures };
@@ -78,12 +86,16 @@ export function serveByLength<
   let place: number = 0;
   return {
     ...second,
-    step: second.step.map((change: number, unknown: number): number => first.step[unknown]! + change),
-    missed: second.missed.map((own: Float64Array, rank: number): Float64Array => {
-      const before: Float64Array = first.missed[place]!;
-      place += parted[rank]!.length;
-      return isDamped(ranks[rank]!) ? before : own;
-    }),
+    step: second.step.map(
+      (change: number, unknown: number): number => first.step[unknown]! + change,
+    ),
+    missed: second.missed.map(
+      (own: Float64Array, rank: number): Float64Array => {
+        const before: Float64Array = first.missed[place]!;
+        place += parted[rank]!.length;
+        return isDamped(ranks[rank]!) ? before : own;
+      },
+    ),
     rounds: first.rounds + second.rounds,
   };
 }
@@ -104,20 +116,30 @@ function partRank(
   room: number,
   original: Map<IStructuredRank, readonly number[]>,
 ): readonly IStructuredRank[] {
-  const lengths: Float64Array = rank.lower.map((_: number, row: number): number => {
+  const lengths: Float64Array = rank.lower.map((
+    _: number,
+    row: number,
+  ): number => {
     let peak: number = 0;
-    visitRow(rank, row, roots.length, (unknown: number, share: number): void => {
+    visitRow(rank, row, roots.length, (
+      unknown: number,
+      share: number,
+    ): void => {
       peak = Math.max(peak, Math.abs(share) / roots[unknown]!);
     });
     return peak * Math.sqrt((rank.kind === "room" ? null : rank.weights)?.[row] ?? 1);
   });
   // A row that changes with nothing, or weighs nothing, asks nothing of the step.
-  const order: number[] = [...lengths.keys()].sort((a: number, b: number): number => lengths[b]! - lengths[a]! || a - b);
+  const order: number[] = [...lengths.keys()].sort(
+    (a: number, b: number): number => lengths[b]! - lengths[a]! || a - b,
+  );
   const groups: number[][] = [];
   let before: number = 0;
   for (const row of order) {
     const length: number = lengths[row]!;
-    if (groups.length === 0 || (length > 0 && length < APART * before)) groups.push([]);
+    if (groups.length === 0 || (length > 0 &&
+      length < APART * before))
+      groups.push([]);
     groups.at(-1)!.push(row);
     if (length > 0) before = length;
   }
@@ -131,7 +153,12 @@ function partRank(
 }
 
 /** Some rows of a rank as a rank of their own, with room on both sides of their bounds. */
-function takeRows(rank: IStructuredRank, rows: readonly number[], size: number, room: number): IStructuredRank {
+function takeRows(
+  rank: IStructuredRank,
+  rows: readonly number[],
+  size: number,
+  room: number,
+): IStructuredRank {
   const pick = (values: Float64Array, more: number = 0): Float64Array =>
     Float64Array.from(rows, (row: number): number => values[row]! + more);
   return {
@@ -145,22 +172,33 @@ function takeRows(rank: IStructuredRank, rows: readonly number[], size: number, 
     }),
     lower: pick(rank.lower, -room),
     upper: pick(rank.upper, room),
-    weights: rank.kind === "room" || rank.weights === null ? null : pick(rank.weights),
+    weights: rank.kind === "room" || rank.weights === null
+      ? null
+      : pick(rank.weights),
   };
 }
 
 /** The same rank, with its bounds counted from a step. A damped one only keeps what that step gave it. */
 function countFrom(rank: IStructuredRank, step: Float64Array): IStructuredRank {
-  const values: Float64Array = rank.lower.map((_: number, row: number): number => {
-    let sum: number = 0;
-    visitRow(rank, row, step.length, (unknown: number, share: number): void => {
-      sum += share * step[unknown]!;
-    });
-    return sum;
-  });
+  const values: Float64Array = rank.lower.map(
+    (_: number, row: number): number => {
+      let sum: number = 0;
+      visitRow(
+        rank,
+        row,
+        step.length,
+        (unknown: number, share: number): void => {
+          sum += share * step[unknown]!;
+        },
+      );
+      return sum;
+    },
+  );
   const [lower, upper] = [rank.lower, rank.upper].map((bounds) =>
-    bounds.map((bound: number, row: number): number => bound - values[row]!)) as [Float64Array, Float64Array];
-  if (rank.kind !== "rows" || rank.damp === undefined) return { ...rank, lower, upper };
+    bounds.map((bound: number, row: number): number => bound - values[row]!),
+  ) as [Float64Array, Float64Array];
+  if (rank.kind !== "rows" || rank.damp === undefined)
+    return { ...rank, lower, upper };
   const { damp: _, ...kept } = rank;
   return {
     ...kept,
@@ -178,11 +216,16 @@ function visitRow(
 ): void {
   if (rank.kind === "room") {
     if (row < size) visit(row, 1);
-    else for (const [unknown, share] of rank.lines[row - size]!) visit(unknown, share);
+    else for (const [unknown, share] of rank.lines[row -
+      size]!)
+      visit(unknown, share);
     return;
   }
-  const [entries, from] = rank.kind === "rows" ? [rank.rows[row]!, 0] : [rank.matrix, size * row];
-  for (let unknown: number = 0; unknown < size; ++unknown) visit(unknown, entries[from + unknown]!);
+  const [entries, from] = rank.kind === "rows"
+    ? [rank.rows[row]!, 0]
+    : [rank.matrix, size * row];
+  for (let unknown: number = 0; unknown < size; ++unknown)
+    visit(unknown, entries[from + unknown]!);
 }
 
 /**

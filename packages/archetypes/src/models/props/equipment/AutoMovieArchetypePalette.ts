@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PALETTE_FORMS } from "../../../internal/handheld-accessories/PALETTE_FORMS";
 import { PALETTE_KINDS } from "../../../internal/handheld-accessories/PALETTE_KINDS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { createPaletteArchetype } from "../../../internal/handheld-accessories/createPaletteArchetype";
 import { drawPaletteBoard } from "../../../internal/handheld-accessories/drawPaletteBoard";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";

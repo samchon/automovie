@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { scaled } from "../authored-measures/scaled";
@@ -14,9 +17,15 @@ export function drawGauntlet(): readonly IAutoMovieModelDeclaration.INode<IAutoM
   // Half a wall is what one lame lies deeper than the other.
   const section = (inset: number) => {
     const half = [1, scaled<Dimension>(-inset, wall)] as const;
-    return { type: "rectangle" as const, half: [half, half] as const, round: scaled<Dimension>(3, wall) };
+    return {
+      type: "rectangle" as const,
+      half: [half, half] as const,
+      round: scaled<Dimension>(3, wall),
+    };
   };
-  return Object.entries(LAMES).map(([part, count]): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension> => ({
+  return Object.entries(LAMES).map((
+    [part, count],
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension> => ({
     part,
     form: {
       type: "finish",

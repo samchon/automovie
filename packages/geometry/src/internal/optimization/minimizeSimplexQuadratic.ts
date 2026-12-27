@@ -9,18 +9,6 @@ import {
 import type { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { hypotBinary64 } from "../binary64/binary64Operations";
 
-/** Admit the dimensions and stopping rule before charging any work. */
-function admit(width: number, count: number, tolerance: number, budget: IAutoMovieSimplexBudget): void {
-  if (
-    Number.isSafeInteger(width) && width > 0 && count > 0 && tolerance > 0 &&
-    [budget.maxIterations, budget.maxEntries, budget.maxWork].every(
-      (value) => Number.isSafeInteger(value) && value > 0,
-    ) &&
-    count <= budget.maxWork
-  ) return;
-  throw new Error("simplex-quadratic: bounded dimensions and tolerance required");
-}
-
 /**
  * Minimize `½‖Σ λᵢaᵢ‖² + Σ λᵢbᵢ` over the simplex of atom weights.
  *
@@ -272,4 +260,23 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
     weights[leaving] = wLeaving - fraction;
     iterations++;
   }
+}
+
+/** Admit the dimensions and stopping rule before charging any work. */
+function admit(
+  width: number,
+  count: number,
+  tolerance: number,
+  budget: IAutoMovieSimplexBudget,
+): void {
+  if (
+    Number.isSafeInteger(width) && width > 0 && count > 0 && tolerance > 0 &&
+    [budget.maxIterations, budget.maxEntries, budget.maxWork].every(
+      (value) => Number.isSafeInteger(value) && value > 0,
+    ) &&
+    count <= budget.maxWork
+  ) return;
+  throw new Error(
+    "simplex-quadratic: bounded dimensions and tolerance required",
+  );
 }

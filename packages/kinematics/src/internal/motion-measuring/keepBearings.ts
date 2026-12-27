@@ -18,14 +18,18 @@ export function keepBearings(
     ...measure,
     bearing: (bodies, second, side, resolution) => {
       const time = Object.is(second, -0) ? "-0" : second;
-      let answers: Map<string, ReturnType<typeof measure.bearing>> | undefined = known[side].get(time);
+      let answers: Map<string, ReturnType<typeof measure.bearing>> | undefined = known[side].get(
+        time,
+      );
       if (answers === undefined) {
         answers = new Map();
         known[side].set(time, answers);
       }
       const own: readonly number[] = [...bodies];
       const key: string = `${own.join()} ${Object.is(resolution, -0) ? "-0" : resolution}`;
-      let found: ReturnType<typeof measure.bearing> | undefined = answers.get(key);
+      let found: ReturnType<typeof measure.bearing> | undefined = answers.get(
+        key,
+      );
       if (found === undefined) {
         found = measure.bearing(own, second, side, resolution);
         answers.set(key, found);

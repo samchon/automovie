@@ -74,7 +74,14 @@ export function settleStep(
   ) => IRetiming,
   previous: ILooked | null = null,
   distances: ILedAround["distances"] = null,
-  first: ReturnType<typeof moveRound> = moveRound(declared, start, led, step, targets, "/0"),
+  first: ReturnType<typeof moveRound> = moveRound(
+    declared,
+    start,
+    led,
+    step,
+    targets,
+    "/0",
+  ),
 ): IAutoMovieStagingResult<ISettled | IRetimed> {
   let played: number = 0;
   const settled: IAutoMovieStagingResult<
@@ -115,9 +122,19 @@ export function settleStep(
     const read: IMovement = known ?? led;
     const moved: ReturnType<typeof moveRound> = best === null
       ? first
-      : moveRound(declared, start, read, step, targets, `/${++played}`, lists.masses, known?.corrections);
+      : moveRound(
+          declared,
+          start,
+          read,
+          step,
+          targets,
+          `/${++played}`,
+          lists.masses,
+          known?.corrections,
+        );
     const { timed, release } = moved;
-    const near: ILedAround["distances"] = best?.corrected.look.distances ?? distances;
+    const near: ILedAround["distances"] = best?.corrected.look.distances ??
+      distances;
     // Without a detour the bodies stay on their own ways.
     const { movement: around, distances: measured }: ILedAround =
       best === null && !moved.isMoved
@@ -137,8 +154,10 @@ export function settleStep(
         growths: SPAN_GROWTHS - lists.grown,
         known: lists.spans,
         distances: measured,
-        previous: best === null ? previous?.look ?? null : best.corrected.look,
-        stretch: best === null ? (violations) => stretch(violations, "before") : null,
+        previous: best === null ? (previous?.look ?? null) : best.corrected.look,
+        stretch: best === null
+          ? (violations) => stretch(violations, "before")
+          : null,
       },
     );
     if (!corrected.success) return corrected;
@@ -191,7 +210,9 @@ export function settleStep(
         },
         open: [
           ...(isMoved || isAsked ? [{ kind: "momentum", misses: scoreMovement(timed.staging, checked, isUnborne) } as const] : []),
-          ...(pairs.grown ? [{ kind: "clearance", misses: scoreMovement(timed.staging, checked, (miss) => isTooNear(timed.staging, miss)) } as const] : []),
+          ...(pairs.grown ? [{ kind: "clearance", misses: scoreMovement(timed.staging, checked, (
+            miss,
+          ) => isTooNear(timed.staging, miss)) } as const] : []),
         ],
         isRenewed: isLedAnew,
         corrected: corrected.value,

@@ -6,14 +6,14 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { VOLLEYBALL_NET_BUILD } from "../../../internal/field-and-court/VOLLEYBALL_NET_BUILD";
 import { VOLLEYBALL_NET_BANDS } from "../../../internal/field-and-court/VOLLEYBALL_NET_BANDS";
+import { VOLLEYBALL_NET_BUILD } from "../../../internal/field-and-court/VOLLEYBALL_NET_BUILD";
 import { VOLLEYBALL_NET_UNITS } from "../../../internal/field-and-court/VOLLEYBALL_NET_UNITS";
 import { createVolleyballNetArchetype } from "../../../internal/field-and-court/createVolleyballNetArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeFieldGoal } from "../field/AutoMovieArchetypeFieldGoal";
 
 /** A volleyball net between two posts at the height of its class, with its antennae. */
@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeVolleyballNet {
     AutoMovieArchetypeVolleyballNet.Dimension
   > {
     const { detail, ...net } = params;
-    return dressModel(createVolleyballNetArchetype(net, seed), detail, COURT_DRESSES.volleyballNet);
+    return dressModel(
+      createVolleyballNetArchetype(net, seed),
+      detail,
+      COURT_DRESSES.volleyballNet,
+    );
   }
 
   /**

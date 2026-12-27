@@ -1,4 +1,7 @@
-import type { IAutoMovieEnvironmentTerrain, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentTerrain,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import { terrainPatches } from "./terrainPatches";

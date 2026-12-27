@@ -33,7 +33,7 @@ export function prepareDrawnParts(
     index: number,
   ): number {
     const material: THREE.Material | undefined = Array.isArray(mesh.material)
-      ? mesh.material[index] ?? mesh.material[0]
+      ? (mesh.material[index] ?? mesh.material[0])
       : mesh.material;
     if (material === undefined) return 0;
     const existing: number | undefined = slotByMaterial.get(material);
@@ -51,12 +51,13 @@ export function prepareDrawnParts(
     const count: number = index?.count ?? vertices;
     const defaultSlot: number = registerSlot(mesh, 0);
     if (Array.isArray(mesh.material))
-      for (const group of groups)
-        registerSlot(mesh, group.materialIndex ?? 0);
+      for (const group of groups) registerSlot(mesh, group.materialIndex ?? 0);
 
     for (let vertex: number = 0; vertex < vertices; ++vertex) {
       owners.push(spans.length);
-      values.push(mesh.getVertexPosition(vertex, new THREE.Vector3()).applyMatrix4(toBody));
+      values.push(
+        mesh.getVertexPosition(vertex, new THREE.Vector3()).applyMatrix4(toBody),
+      );
     }
     const triangleCount: number = Math.floor(count / 3);
     for (let t: number = 0; t < triangleCount; ++t) {

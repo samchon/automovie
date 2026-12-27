@@ -35,7 +35,10 @@ export function prepareImplicitGrid(
   const slope: Float64Array = new Float64Array(1);
   return prepareImplicitGridLookup(
     field.bounds,
-    countImplicitSamples({ ...coefficients, radius, bounds: field.bounds }, deviation),
+    countImplicitSamples(
+      { ...coefficients, radius, bounds: field.bounds },
+      deviation,
+    ),
     (x: number, y: number, z: number, normal: Float64Array): number => {
       const distance: number = evaluateHermiteField(
         coefficients,

@@ -14,7 +14,10 @@ import { trimPageArchives } from "./trimPageArchives";
 export function createPageArchiveTrimmer(
   root: string,
   limit: IStorageLimit,
-  list: () => Promise<{ readonly kept: number }> = () => trimPageArchives(root, limit),
+  list: () => Promise<{ readonly kept: number }> = () => trimPageArchives(
+    root,
+    limit,
+  ),
 ): IPageArchiveTrimmer {
   /** Bytes that the last trim kept, or null before one has ended well. */
   let kept: number | null = null;

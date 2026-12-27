@@ -2,7 +2,10 @@ import {
   AutoMovieGeometryRotationOperations,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieRigSite, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigSite,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 import { HUMAN_EYE_GLOBE_MEAN } from "../head/eye-globe/HUMAN_EYE_GLOBE_MEAN";

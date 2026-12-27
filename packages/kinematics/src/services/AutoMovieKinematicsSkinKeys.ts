@@ -71,7 +71,9 @@ export namespace AutoMovieKinematicsSkinKeys {
    *
    * @param props.body Number of a body that the motion has.
    */
-  export function cut({ motion, body, interval }: Omit<IProps, "model" | "prepared">): IAutoMovieStagedMotion {
+  export function cut(
+    { motion, body, interval }: Omit<IProps, "model" | "prepared">,
+  ): IAutoMovieStagedMotion {
     return cutSkinMotion(motion, body, interval);
   }
 

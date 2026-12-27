@@ -47,7 +47,10 @@ export function mendSurface(
     indices: Uint32Array.from(kept),
   };
   const corners: Float64Array = placeSurfaceCorners(whole);
-  if (surfaceFault(whole, "positions", corners) === null) return { surface: whole, corners };
+  if (surfaceFault(whole, "positions", corners) === null)
+    return { surface: whole, corners };
   const open: IAutoMovieRigSolidMesh = { ...whole, closed: false };
-  return surfaceFault(open, "positions", corners) === null ? { surface: open, corners } : null;
+  return surfaceFault(open, "positions", corners) === null
+    ? { surface: open, corners }
+    : null;
 }

@@ -13,7 +13,10 @@ export function createBookcaseArchetype(
   AutoMovieArchetypeStorage.Dimension
 > {
   // Its form gives it no other contact than those of this door.
-  return createStorageArchetype({ ...params, kind: "bookcase" }, seed) as IAutoMovieModelDeclaration<
+  return createStorageArchetype(
+    { ...params, kind: "bookcase" },
+    seed,
+  ) as IAutoMovieModelDeclaration<
     AutoMovieArchetypeBookcase.Affordance,
     AutoMovieArchetypeStorage.Dimension
   >;

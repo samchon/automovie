@@ -11,9 +11,6 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IScatteredField } from "./IScatteredField";
 import { scatteredBlocks } from "./scatteredBlocks";
 
-/** Dimensions up to which the kernel is positive definite. */
-const DIMENSIONS: number = 5;
-
 /**
  * Prepare the smooth fields that take scattered places by stated shifts and leave everything beyond
  * one reach where it is.
@@ -104,8 +101,11 @@ export function prepareScatteredField({
         { path: "$input.indices", value: indices },
       );
     if (last?.solver !== solver) last = { indices: [...indices], solver };
-    const strengths: readonly number[][] = [0, 1, 2].map((axis: number): number[] =>
-      solver(shifts.map((shift: AutoMovieVector3Tuple): number => shift[axis]!)),
+    const strengths: readonly number[][] = [0, 1, 2].map(
+      (axis: number): number[] =>
+        solver(
+          shifts.map((shift: AutoMovieVector3Tuple): number => shift[axis]!),
+        ),
     );
     return {
       success: true,
@@ -114,7 +114,8 @@ export function prepareScatteredField({
           const shift: AutoMovieVector3Tuple = [0, 0, 0];
           for (let i: number = 0; i < named.length; ++i) {
             const own: number = share(point, named[i]!);
-            for (let k: number = 0; k < 3; ++k) shift[k]! += own * strengths[k]![i]!;
+            for (let k: number = 0; k < 3; ++k)
+              shift[k]! += own * strengths[k]![i]!;
           }
           return shift;
         },
@@ -124,6 +125,9 @@ export function prepareScatteredField({
 
   return { success: true, value: { solve } };
 }
+
+/** Dimensions up to which the kernel is positive definite. */
+const DIMENSIONS: number = 5;
 
 /** Distance between two points of the same one to five coordinates. */
 function measure(point: readonly number[], place: readonly number[]): number {

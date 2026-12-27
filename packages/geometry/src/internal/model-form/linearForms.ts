@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64, powBinary64 } from "../binary64/binary64Operations";
 import { facing } from "../rigid-transforms/transform/facing";
 import {
   add,
@@ -22,7 +23,6 @@ import { betweenForm } from "./betweenForm";
 import { pathPoints } from "./pathPoints";
 import { primitiveForm } from "./primitiveForm";
 import { resolvedEnd } from "./resolvedEnd";
-import { hypotBinary64, powBinary64 } from "../binary64/binary64Operations";
 
 export function linearForms(
   shape: IAutoMovieModelShapeBar | IAutoMovieModelShapePath | IAutoMovieModelShapePlate | IAutoMovieModelShapeStrut,

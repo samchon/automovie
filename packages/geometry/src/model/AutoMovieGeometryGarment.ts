@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { collectSectionNames } from "../internal/garment-cut/collectSectionNames";
 import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
+import { collectSectionNames } from "../internal/garment-cut/collectSectionNames";
 import { heldGarmentParticles } from "../internal/garment-cut/heldGarmentParticles";
 import { installCut } from "../internal/garment-cut/installCut";
 import { measureGarmentThickness } from "../internal/garment-cut/measureGarmentThickness";
@@ -136,7 +136,11 @@ export namespace AutoMovieGeometryGarment {
    * @param solid Id of the solid. Absent: the cloth of the layer.
    * @param form Which of the solid's forms, by its place in the cut.
    */
-  export function namePart(layer: string, solid?: string, form?: number): string {
+  export function namePart(
+    layer: string,
+    solid?: string,
+    form?: number,
+  ): string {
     return nameGarmentPart(layer, solid, form);
   }
 

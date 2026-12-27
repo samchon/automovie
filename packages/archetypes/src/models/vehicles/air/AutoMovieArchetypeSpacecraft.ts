@@ -33,8 +33,14 @@ export namespace AutoMovieArchetypeSpacecraft {
     AutoMovieArchetypeSpacecraft.Affordance,
     AutoMovieArchetypeSpacecraft.Dimension
   > {
-    const engine = params.engines === true ? params.build?.engine ?? SPACECRAFT_BUILD.engine : undefined;
-    return dressSpacecraft(createSpacecraftArchetype(params, seed), detail, engine);
+    const engine = params.engines === true
+      ? (params.build?.engine ?? SPACECRAFT_BUILD.engine)
+      : undefined;
+    return dressSpacecraft(
+      createSpacecraftArchetype(params, seed),
+      detail,
+      engine,
+    );
   }
 
   /* The spacecraft's typed contacts, dimensions and fictional staging bands. */
@@ -104,7 +110,9 @@ export namespace AutoMovieArchetypeSpacecraft {
    * bands.
    */
   export interface IParams
-    extends Partial<Record<DrawnDimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<DrawnDimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

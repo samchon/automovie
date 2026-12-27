@@ -6,13 +6,13 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry/IMobilityAidInputs";
 import { INFUSION_STAND } from "../../../internal/mobility-aid-geometry/INFUSION_STAND";
 import { INFUSION_STAND_BANDS } from "../../../internal/mobility-aid-geometry/INFUSION_STAND_BANDS";
 import { INFUSION_STAND_COLORS } from "../../../internal/mobility-aid-geometry/INFUSION_STAND_COLORS";
-import { MOBILITY_AID_UNITS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { MOBILITY_AID_DRESSES } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_DRESSES";
+import { MOBILITY_AID_UNITS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
 import { createInfusionStandArchetype } from "../../../internal/mobility-aid-geometry/createInfusionStandArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -36,7 +36,10 @@ export namespace AutoMovieArchetypeInfusionStand {
   > {
     const { detail, ...own } = params;
     return dressModel(
-      createInfusionStandArchetype(own, seed), detail, MOBILITY_AID_DRESSES.infusionStand);
+      createInfusionStandArchetype(own, seed),
+      detail,
+      MOBILITY_AID_DRESSES.infusionStand,
+    );
   }
 
   /**

@@ -59,7 +59,9 @@ export function gripEnd(
       grips: made.members.flatMap(({ end }, member): readonly ILooseGrip[] => {
         if (shares[member] === 0) return [];
         const pass: ILoosePass = passTo(member, ahead);
-        const spot: readonly number[] = seats[member].map((value, axis) => value + ahead[axis]);
+        const spot: readonly number[] = seats[member].map(
+          (value, axis) => value + ahead[axis],
+        );
         return gripEnd(one, system, end, sign * shares[member], spot, places, states, second, inner[member]).grips.map(
           (grip) => ({ ...grip, passes: [pass, ...(grip.passes ?? [])] }),
         );

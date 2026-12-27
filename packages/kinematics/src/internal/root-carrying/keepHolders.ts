@@ -309,7 +309,10 @@ export function keepHolders(
     );
     if (!before.success) return before;
     const [bearer, own] = before.value as readonly [IMoving, IMoving];
-    const there: ReturnType<typeof relativeMotion> = relativeMotion(bearer, own);
+    const there: ReturnType<typeof relativeMotion> = relativeMotion(
+      bearer,
+      own,
+    );
     const place: IOffset = offsetOf(entry.place, there.place);
     const attitude: IOffset = offsetOf(entry.attitude, there.attitude);
     // Behind a release the body is let go no longer, and no hold has reached for it anew.

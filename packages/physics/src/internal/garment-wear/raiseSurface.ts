@@ -20,7 +20,10 @@ export function raiseSurface(
   { positions, indices, incidence }: Pick<IGarmentObstacle, "positions" | "indices" | "incidence">,
   by: number,
   id: string,
-  close?: (surface: IAutoMovieRigSolidMesh, base: Float64Array) => IAutoMovieRigSolidMesh | null,
+  close?: (
+    surface: IAutoMovieRigSolidMesh,
+    base: Float64Array,
+  ) => IAutoMovieRigSolidMesh | null,
 ): IAutoMovieRigSolidMesh | null {
   const { corners, places } = joinCorners(positions, indices, incidence);
   const whole: number = corners.length - corners.length % 3;
@@ -30,7 +33,11 @@ export function raiseSurface(
   const sums: Float64Array = new Float64Array(places.length);
   let end: number = 0;
   for (let at: number = 0; at < whole; at += 3) {
-    const [a, b, c]: readonly number[] = [3 * corners[at]!, 3 * corners[at + 1]!, 3 * corners[at + 2]!];
+    const [a, b, c]: readonly number[] = [
+      3 * corners[at]!,
+      3 * corners[at + 1]!,
+      3 * corners[at + 2]!,
+    ];
     const ux: number = places[b!]! - places[a!]!;
     const uy: number = places[b! + 1]! - places[a! + 1]!;
     const uz: number = places[b! + 2]! - places[a! + 2]!;
@@ -54,8 +61,20 @@ export function raiseSurface(
       const last: number = 3 * corners[at + (i + 2) % 3]!;
       const dot: number =
         (places[next]! - places[start]!) * (places[last]! - places[start]!) +
-        (places[next + 1]! - places[start + 1]!) * (places[last + 1]! - places[start + 1]!) +
-        (places[next + 2]! - places[start + 2]!) * (places[last + 2]! - places[start + 2]!);
+        (places[next +
+          1]! -
+          places[start +
+          1]!) * (places[last +
+          1]! -
+          places[start +
+          1]!) +
+        (places[next +
+          2]! -
+          places[start +
+          2]!) * (places[last +
+          2]! -
+          places[start +
+          2]!);
       const angle: number = AutoMovieGeometryMath.atan2(length, dot);
       sums[start] = sums[start]! + angle * faces[end]!;
       sums[start + 1] = sums[start + 1]! + angle * faces[end + 1]!;
@@ -65,7 +84,11 @@ export function raiseSurface(
   }
   if (end === 0) return null;
   for (let at: number = 0; at < sums.length; at += 3) {
-    const [x, y, z]: readonly number[] = [sums[at]!, sums[at + 1]!, sums[at + 2]!];
+    const [x, y, z]: readonly number[] = [
+      sums[at]!,
+      sums[at + 1]!,
+      sums[at + 2]!,
+    ];
     const length: number = Math.sqrt(x! * x! + y! * y! + z! * z!);
     if (length === 0) continue;
     sums[at] = x! / length;
@@ -84,19 +107,24 @@ export function raiseSurface(
   }
   const raised: Float64Array = new Float64Array(places.length);
   for (let k: number = 0; k < raised.length; ++k)
-    raised[k] = places[k]! + (by * sums[k]!) / Math.max(SHARPEST, leans[(k - k % 3) / 3]!);
+    raised[k] =
+      places[k]! + (by *
+      sums[k]!) / Math.max(SHARPEST, leans[(k - k % 3) / 3]!);
   const mesh: IAutoMovieRigSolidMesh = {
     kind: "mesh",
     id,
     material: "",
-    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
     positions: raised,
     indices: kept.slice(0, end),
     closed: true,
   };
   if (surfaceFault(mesh, incidence) === null) return mesh;
   const open = { ...mesh, closed: false };
-  return by > 0 && close ? close(open, places) ?? open : open;
+  return by > 0 && close ? (close(open, places) ?? open) : open;
 }
 
 /** Number the corners in the order in which the faces name them, one for each place or each vertex. */
@@ -118,7 +146,9 @@ function joinCorners(
       const spot: string | null = incidence === "indices"
         ? null
         : `${positions[at]},${positions[at + 1]},${positions[at + 2]}`;
-      const twin: number | undefined = spot === null ? undefined : spots.get(spot);
+      const twin: number | undefined = spot === null
+        ? undefined
+        : spots.get(spot);
       if (twin === undefined) {
         places[3 * count] = positions[at]!;
         places[3 * count + 1] = positions[at + 1]!;

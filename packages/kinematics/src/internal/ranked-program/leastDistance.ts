@@ -73,8 +73,7 @@ export function leastDistance(
         for (let column: number = lo; column <= hi; ++column)
           vector[column] = vector[column]! - row[column]! * multiplier;
       }
-      if (soft[rowIdx])
-        distance += softness * multiplier * multiplier;
+      if (soft[rowIdx]) distance += softness * multiplier * multiplier;
     }
     for (let column: number = settled; column < size; ++column)
       distance += vector[column]! * vector[column]!;

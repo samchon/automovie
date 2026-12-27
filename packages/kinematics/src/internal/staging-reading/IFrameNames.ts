@@ -1,10 +1,9 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedFrame,
   IAutoMovieInstantReference,
+  IAutoMovieResolvedFrame,
   IAutoMovieStagingAddress,
 } from "@automovie/interface";
-
 
 /** What the names in a frame mean. */
 export interface IFrameNames {

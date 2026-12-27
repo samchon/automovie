@@ -79,13 +79,20 @@ export function layThreads(
     let best: { readonly facet: number; readonly way: AutoMovieVector3Tuple; readonly cosine: number } | null = null;
     for (let head: number = 0; head < queue.length; ++head) {
       const facet: number = queue[head];
-      const ways = [0, 1, 2].map((corner) => readSide(facets[facet], corner).way);
+      const ways = [0, 1, 2].map(
+        (corner) => readSide(facets[facet], corner).way,
+      );
       for (let corner: number = 0; corner < 3; ++corner) {
         const here = ways[corner], before = ways[(corner + 2) % 3];
         const cosine: number = Math.abs(
           here[0] * before[0] + here[1] * before[1] + here[2] * before[2],
         );
-        if (!best || cosine < best.cosine || (cosine === best.cosine && facet < best.facet))
+        if (
+          !best ||
+          cosine < best.cosine ||
+          (cosine === best.cosine &&
+          facet < best.facet)
+        )
           best = { facet, way: here, cosine };
         for (const { facet: other } of mates[3 * facet + corner]) {
           if (seen[other] || found[other]) continue;

@@ -1,5 +1,5 @@
-import { settlePlainDoubles } from "./settlePlainDoubles";
 import type { IPlainBufferKind } from "./IPlainBufferKind";
+import { settlePlainDoubles } from "./settlePlainDoubles";
 
 /** The number arrays that plain content may hold, by the name under which they are written. */
 export const PLAIN_BUFFERS: ReadonlyMap<string, IPlainBufferKind> = new Map<string, IPlainBufferKind>([

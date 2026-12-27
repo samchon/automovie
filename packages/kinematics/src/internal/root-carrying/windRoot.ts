@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 
 import type { ITurn } from "./ITurn";
 import type { IWindup } from "./IWindup";
@@ -10,7 +14,11 @@ import type { IWindup } from "./IWindup";
  * at the edge, with no acceleration at either. So it goes back at first, at most by 16/81 of what that speed does in its
  * time, and leaves the attitude at both ends.
  */
-export function windRoot(windups: readonly IWindup[], second: number, turn: ITurn): ITurn {
+export function windRoot(
+  windups: readonly IWindup[],
+  second: number,
+  turn: ITurn,
+): ITurn {
   let { rotation, angular } = turn;
   for (const { edge, sign, length, lack } of windups) {
     const u: number = 1 - (sign * (second - edge)) / length;
@@ -22,7 +30,8 @@ export function windRoot(windups: readonly IWindup[], second: number, turn: ITur
       AutoMovieGeometryVector3.scale(lack, AutoMovieGeometryMath.radians(way)),
     );
     rotation = AutoMovieGeometryQuaternion.multiply(by, rotation);
-    angular = AutoMovieGeometryVector3.addScaled(AutoMovieGeometryQuaternion.rotateVector(by, angular), lack, speed);
+    angular =
+      AutoMovieGeometryVector3.addScaled(AutoMovieGeometryQuaternion.rotateVector(by, angular), lack, speed);
   }
   return { rotation, angular };
 }

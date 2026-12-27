@@ -44,7 +44,8 @@ export function listHumanSkinMarkLayers(
     if (marks[name] !== undefined)
       lower(name, HUMAN_SKIN_MARK_KINDS[name], marks[name]);
   marks.own?.forEach((mark: IAutoMovieHumanOwnSkinMark, i: number): void =>
-    lower(`own[${i}]`, kindOf(mark, i), mark));
+    lower(`own[${i}]`, kindOf(mark, i), mark),
+  );
   return layers;
 
   function lower(

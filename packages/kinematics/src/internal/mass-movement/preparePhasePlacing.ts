@@ -73,11 +73,7 @@ export function preparePhasePlacing(
     own?: IAutoMovieResolvedPieces,
   ): IAutoMovieStagingResult<Sweep> {
     const { id, rig } = staging.bodies[body]!;
-    const parted = partedAt(
-      own,
-      second,
-      side,
-    );
+    const parted = partedAt(own, second, side);
     if (typeof parted === "string")
       return refuseMass(
         producer,
@@ -184,10 +180,14 @@ export function preparePhasePlacing(
     second: number,
     speeds: boolean = false,
   ): IBodyPlacing => {
-    const side: AutoMovieCompilerSide = second < interval.end ? "right" : "left";
+    const side: AutoMovieCompilerSide = second < interval.end
+      ? "right"
+      : "left";
     const effectiveSpeeds: boolean = speeds || alwaysSpeeds;
     const key: string | null = knots.has(second)
-      ? Object.is(second, -0) ? "-0" : String(second)
+      ? Object.is(second, -0)
+        ? "-0"
+        : String(second)
       : null;
     let byBody: Map<number, ISweepEntry> | undefined =
       key === null ? undefined : sweepCache[side].get(key);

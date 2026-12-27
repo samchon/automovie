@@ -23,7 +23,8 @@ export function estimateAlphaCoverageScale(
   let scale: number = 1;
   for (let step: number = 0; step < 10; ++step) {
     let count: number = 0;
-    for (let at: number = 0; at < passes.length; ++at) if (passes[at]! < scale) ++count;
+    for (let at: number = 0; at < passes.length; ++at)
+      if (passes[at]! < scale) ++count;
     const coverage: number = passes.length ? count / passes.length : 0;
     if (coverage < target) least = scale;
     else if (coverage > target) most = scale;

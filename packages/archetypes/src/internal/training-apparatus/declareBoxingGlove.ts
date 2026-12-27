@@ -65,8 +65,16 @@ export function declareBoxingGlove(
   const section = (z: Length, size: Length): Corner[] => {
     const cut: Length = { operator: "*", left: size, right: left };
     return CORNERS.map((corner) => ({
-      x: { operator: "*", left: scaled(corner.x * 0.5, width), right: corner.cut === "x" ? cut : size },
-      y: { operator: "*", left: scaled(corner.y * 0.5, height), right: corner.cut === "y" ? cut : size },
+      x: {
+        operator: "*",
+        left: scaled(corner.x * 0.5, width),
+        right: corner.cut === "x" ? cut : size,
+      },
+      y: {
+        operator: "*",
+        left: scaled(corner.y * 0.5, height),
+        right: corner.cut === "y" ? cut : size,
+      },
       z,
     }));
   };

@@ -48,7 +48,9 @@ export function createZipperPouchArchetype(
   params: AutoMovieArchetypeZipperPouch.IParams,
 ): IAutoMovieModelDeclaration<string, Dimension> {
   const colors = { ...ZIPPER_POUCH_COLORS, ...params.colors };
-  const cloth = params.colors?.cloth === undefined ? {} : { color: params.colors.cloth };
+  const cloth = params.colors?.cloth === undefined
+    ? {}
+    : { color: params.colors.cloth };
   const WIDTH = quantity<Dimension>("width");
   const DEPTH = quantity<Dimension>("depth");
   const HEIGHT = quantity<Dimension>("height");

@@ -125,7 +125,10 @@ export function lengthPieces(
         });
       const middle: number = (from + to) / 2;
       const split: End = at(middle);
-      open.push([middle, to, depth + 1, split, ends[1]], [from, middle, depth + 1, ends[0], split]);
+      open.push(
+        [middle, to, depth + 1, split, ends[1]],
+        [from, middle, depth + 1, ends[0], split],
+      );
     }
 
     function at(second: number): End {
@@ -133,7 +136,10 @@ export function lengthPieces(
       if (previous === undefined || !Object.is(length, previous.length))
         previous = { length, at: placeAtLength(track, table, length) };
       const [place, piece] = previous.at;
-      return [place, cubicRate(wanted, 0, second) / firstSlope(track, piece, place)];
+      return [
+        place,
+        cubicRate(wanted, 0, second) / firstSlope(track, piece, place),
+      ];
     }
   }
   return { success: true, value: { times, coefficients } };

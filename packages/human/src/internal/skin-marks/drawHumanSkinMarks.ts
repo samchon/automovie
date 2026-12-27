@@ -127,9 +127,16 @@ export function drawHumanSkinMarks(
   }
 
   if (field.population.type === "placed") {
-    field.population.marks.forEach(({ triangle, weights: held, diameterMm }: IHumanPlacedSkinMark, j: number): void => {
+    field.population.marks.forEach((
+      { triangle, weights: held, diameterMm }: IHumanPlacedSkinMark,
+      j: number,
+    ): void => {
       for (let axis: number = 0; axis < 3; ++axis)
-        out.centre.push(held.reduce((sum: number, weight: number, k: number): number =>
+        out.centre.push(held.reduce((
+          sum: number,
+          weight: number,
+          k: number,
+        ): number =>
           sum + weight * rest[3 * corners[3 * triangle + k]! + axis]!, 0));
       out.weights.push(...held);
       out.triangle.push(triangle);
@@ -146,7 +153,9 @@ export function drawHumanSkinMarks(
   /** Lay the outline of a mark on its own place of the noise. */
   function shift(own: readonly [number, number, number, number]): void {
     out.outline.push(
-      OUTLINE_SPAN * uniform(own[1]), OUTLINE_SPAN * uniform(own[2]), OUTLINE_SPAN * uniform(own[3]),
+      OUTLINE_SPAN * uniform(own[1]),
+      OUTLINE_SPAN * uniform(own[2]),
+      OUTLINE_SPAN * uniform(own[3]),
     );
   }
 
@@ -189,7 +198,9 @@ export function drawHumanSkinMarks(
   ): void {
     // At the full amount every mark of a density is there, so no arrival is needed. A
     // ranked population sorts by it at every amount.
-    const known: boolean = field.population.type === "density" && field.fade === 0 && field.amount === 1;
+    const known: boolean = field.population.type === "density" &&
+      field.fade === 0 &&
+      field.amount === 1;
     for (let r: number = 0; r < order.length; ++r) {
       const i: number = order[r]!;
       const sum: number = sumOf(i);
@@ -303,7 +314,8 @@ function place(
   // The Beta(2, 2) quantile solves 3x^2 - 2x^3 = u; with x = 1/2 + cos(phi),
   // 4cos^3(phi) - 3cos(phi) = cos(3 phi) = 1 - 2u, whose root in [0, 1] takes
   // phi = (acos(1 - 2u) + 4 pi) / 3.
-  const raw: number = 0.5 + AutoMovieGeometryMath.cos((AutoMovieGeometryMath.acos(1 - 2 * u1) + 4 * Math.PI) / 3);
+  const raw: number = 0.5 +
+    AutoMovieGeometryMath.cos((AutoMovieGeometryMath.acos(1 - 2 * u1) + 4 * Math.PI) / 3);
   const x: number = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
   const first: number = (1 - x) * u2;
   const second: number = 1 - x - first;

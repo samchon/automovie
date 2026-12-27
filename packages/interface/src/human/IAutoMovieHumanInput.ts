@@ -113,7 +113,10 @@ export namespace IAutoMovieHumanInput {
    * at any depth. The body is drawn with the likeliest value of every absent
    * measure, given all the stated ones.
    */
-  export interface IParameters extends Omit<IAutoMovieHumanParameters, "head" | "extremities"> {
+  export interface IParameters extends Omit<
+    IAutoMovieHumanParameters,
+    "head" | "extremities"
+  > {
     /** Cranial and facial dimensions. An absent size of the skull is estimated from all stated measures, an absent feature of the face from the sex. */
     readonly head?: IAutoMovieHumanHeadAnatomy.IInput;
     /** Dimensions of each hand, arm, foot and leg. An absent one is estimated from all stated measures, an absent thumb from the length of its hand, and an absent arm or leg is that of the body. */

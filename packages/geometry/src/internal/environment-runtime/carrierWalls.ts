@@ -24,12 +24,18 @@ export function carrierWalls(
     const across: "x" | "y" = side.endsWith("x") ? "y" : "x";
     const out: "x" | "y" = across === "x" ? "y" : "x";
     // The walls beside x reach round the corners, and those beside y stand between them.
-    const corner = (one: Side): number => across === "y" && shut(one) ? wall : 0;
+    const corner = (one: Side): number => across === "y" && shut(one)
+      ? wall
+      : 0;
     const first: number = inner.min[across] - corner("-y");
     const last: number = inner.max[across] + corner("+y");
-    const near: number = side.startsWith("-") ? inner.min[out] - wall : inner.max[out];
+    const near: number = side.startsWith("-")
+      ? inner.min[out] - wall
+      : inner.max[out];
     const doorways: readonly ICarrierHole[] = holes.get(side) ?? [];
-    const cuts: number[] = [...new Set([first, last, ...doorways.flatMap(({ low, high }) => [low, high])])]
+    const cuts: number[] = [...new Set([first, last, ...doorways.flatMap((
+      { low, high },
+    ) => [low, high])])]
       .filter((cut) => cut >= first && cut <= last)
       .sort((a, b) => a - b);
     for (const [i, high] of cuts.slice(1).entries()) {
@@ -38,16 +44,25 @@ export function carrierWalls(
       const run = (to: number): void => {
         if (to <= from) return;
         const [a, b] = [near, near + wall];
-        const corners: readonly (readonly [number, number])[] = [[a, low], [b, low], [b, high], [a, high]];
+        const corners: readonly (readonly [number, number])[] = [
+          [a, low],
+          [b, low],
+          [b, high],
+          [a, high],
+        ];
         runs.push({
-          outline: corners.map(([x, y]) => out === "x" ? { x, y } : { x: y, y: x }),
+          outline: corners.map(([x, y]) =>
+            out === "x" ? { x, y } : { x: y, y: x },
+          ),
           from,
           to,
         });
       };
       for (
         const hole of
-        doorways.filter((one) => one.low <= low && one.high >= high).sort((a, b) => a.from - b.from)
+        doorways.filter((one) => one.low <= low && one.high >= high).sort(
+          (a, b) => a.from - b.from,
+        )
       ) {
         run(Math.min(end, hole.from));
         from = Math.max(from, hole.to);

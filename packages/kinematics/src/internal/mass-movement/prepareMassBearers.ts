@@ -9,7 +9,10 @@ import type { IMassCourse } from "./IMassCourse";
  */
 export function prepareMassBearers(courses: readonly (IMassCourse | null)[]) {
   const cuts = [...new Set(courses.flatMap((one) =>
-    one?.stretches.flatMap(({ begin, end }) => [begin, end]) ?? []))].sort((a, b) => a - b);
+    one?.stretches.flatMap(({ begin, end }) => [begin, end]) ?? []))].sort((
+      a,
+      b,
+    ) => a - b);
 
   function build(second: number) {
     const active = courses.map((course) => {
@@ -39,7 +42,9 @@ export function prepareMassBearers(courses: readonly (IMassCourse | null)[]) {
         }
     const burdens = active.map((): number[] => []);
     const bearers = active.map((one, group) => {
-      const found = [...new Set(one?.holders)].filter((other) => depth[other]! < depth[group]!);
+      const found = [...new Set(one?.holders)].filter(
+        (other) => depth[other]! < depth[group]!,
+      );
       for (const other of found) burdens[other]!.push(group);
       return found;
     });
@@ -58,7 +63,12 @@ export function prepareMassBearers(courses: readonly (IMassCourse | null)[]) {
     let high = cuts.length;
     while (low < high) {
       const middle = (low + high) >>> 1;
-      if (cuts[middle]! < second || (side === "right" && cuts[middle] === second)) low = middle + 1;
+      if (
+        cuts[middle]! < second ||
+        (side === "right" &&
+        cuts[middle] === second)
+      )
+        low = middle + 1;
       else high = middle;
     }
     const interval = Math.min(cuts.length - 2, Math.max(0, low - 1));

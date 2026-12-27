@@ -4,14 +4,14 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieBuiltBoundary,
-  IAutoMovieSpaceLayer,
   IAutoMovieBuiltSpace,
   IAutoMovieConstraintValidation,
   IAutoMovieFluidDomain,
+  IAutoMovieFluidFeature,
+  IAutoMovieSpaceLayer,
   IAutoMovieValidateFluidFeatures,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
-  IAutoMovieFluidFeature,
 } from "@automovie/interface";
 
 const builtSpaceStatesVolume = SharedBuiltSpaceObservation.builtSpaceStatesVolume;

@@ -2,13 +2,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
 import { scaled as mul } from "../authored-measures/scaled";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
 import { thicknessAt } from "../soft-cushion/thicknessAt";
 import { FLOOR_CUSHION_BUILD } from "./FLOOR_CUSHION_BUILD";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { drawFloorCushion } from "./drawFloorCushion";
-import { sitting } from "../contact-surfaces/sitting";
 
 /** A flat stuffed Japanese floor cushion. */
 export function createZabutonArchetype(

@@ -2,12 +2,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sitting } from "../contact-surfaces/sitting";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
-import { sitting } from "../contact-surfaces/sitting";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 

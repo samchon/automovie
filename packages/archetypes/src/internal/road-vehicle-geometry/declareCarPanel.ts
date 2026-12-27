@@ -32,7 +32,9 @@ export function declareCarPanel(
   },
 ): ICarSheet {
   const { outer, holes, sign, inside, thickness, ...part } = sheet;
-  const view = (corner: Bind<IAutoMovieModelOutlinePoint>): Bind<IAutoMovieModelOutlinePoint> =>
+  const view = (
+    corner: Bind<IAutoMovieModelOutlinePoint>,
+  ): Bind<IAutoMovieModelOutlinePoint> =>
     "part" in corner ? viewCarAnchor(corner) : corner;
   return {
     part: {

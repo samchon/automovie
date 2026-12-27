@@ -50,7 +50,9 @@ export function exactInsphereBigInt(
   if (common === Infinity) return { det: 0n, exponent: 0 };
   const s = (i: number): bigint => {
     const p: IAutoMovieBinary64Dyadic = parts[i]!;
-    return p.significand === 0n ? 0n : p.significand << BigInt(p.exponent - common);
+    return p.significand === 0n
+      ? 0n
+      : p.significand << BigInt(p.exponent - common);
   };
   const eX: bigint = s(12);
   const eY: bigint = s(13);

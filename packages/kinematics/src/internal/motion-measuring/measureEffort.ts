@@ -33,9 +33,9 @@ import { listGearTies } from "./listGearTies";
 import { missingBody } from "./missingBody";
 import { nameCoordinate } from "./nameCoordinate";
 import type { prepareBearingMeasure } from "./prepareBearingMeasure";
-import { rangeOf } from "./rangeOf";
 import { prepareTied } from "./prepareTied";
 import type { prepareTransfers } from "./prepareTransfers";
+import { rangeOf } from "./rangeOf";
 import { readRelationForces } from "./readRelationForces";
 
 /**
@@ -66,7 +66,9 @@ export function measureEffort(
   side: AutoMovieCompilerSide,
   measure: ReturnType<typeof prepareBearingMeasure>,
   transfers?: ReturnType<typeof prepareTransfers>,
-): IMeasureOpen | ((coordinates: readonly number[]) => IMeasureRange | IMeasureOpen) {
+): IMeasureOpen | ((
+  coordinates: readonly number[],
+) => IMeasureRange | IMeasureOpen) {
   const { motion, staging } = context;
   const { gravity, tolerance } = staging.staging;
   const open = (missing: string): IMeasureOpen => ({
@@ -91,7 +93,8 @@ export function measureEffort(
   // A loop between two pieces of a body that came apart pulls on them from outside of their joints.
   const pieceOf = (link: number): number => {
     let at: number = link;
-    while (at > 0 && !own.moved.parted.has(at)) at = resolved.rig.links[at]!.parent;
+    while (at > 0 && !own.moved.parted.has(at))
+      at = resolved.rig.links[at]!.parent;
     return at;
   };
   if (resolved.rig.couplings.some((one, index) =>
@@ -124,9 +127,7 @@ export function measureEffort(
       lowering: strengthOf(stated, value, speed, false),
     };
   };
-  const borne = new Set(resolved.rig.couplings.map(
-    heldCoordinate,
-  ));
+  const borne = new Set(resolved.rig.couplings.map(heldCoordinate));
   // A joint whose link came off bears nothing.
   const bearing = (coordinate: number): boolean =>
     !borne.has(coordinate) && own.moved.freedoms[coordinate] !== null;
@@ -147,7 +148,9 @@ export function measureEffort(
     isOpen,
   );
   const reach = prepareTied(ties, isHeld);
-  const tiedCoordinates = new Set(ties.flatMap(({ coordinates }) => coordinates));
+  const tiedCoordinates = new Set(
+    ties.flatMap(({ coordinates }) => coordinates),
+  );
   const strengthsAt = new Map<number, ICoordinateStrength | null>();
   /**
    * Whether something that couplings tie to a coordinate can take its load: a strength, or the ties
@@ -160,7 +163,8 @@ export function measureEffort(
       ties.filter(({ coordinates: tied }) => tied.some((one) => reached.includes(one))).length >= reached.length
     );
   };
-  const isTied = (coordinate: number): boolean => !isHeld(coordinate) && tiedCoordinates.has(coordinate);
+  const isTied = (coordinate: number): boolean => !isHeld(coordinate) &&
+    tiedCoordinates.has(coordinate);
   const influence: string | null = actingInfluence(context, [body], {
     start: second,
     end: second,
@@ -173,9 +177,17 @@ export function measureEffort(
   );
   /** What a coordinate has to give alone, 0 where only rounding is left, or `null` where nothing tells it. */
   const needOf = (coordinate: number): IAutoMovieQuantity | null => {
-    if (!direct || isTied(coordinate) || direct.open.has(rig.coordinates[coordinate]!.link)) return null;
+    if (
+      !direct ||
+      isTied(coordinate) ||
+      direct.open.has(rig.coordinates[coordinate]!.link)
+    )
+      return null;
     const load: number = Math.abs(direct.loads[coordinate]!);
-    return { value: load <= slight ? 0 : load, unit: own.moved.freedoms[coordinate]!.slides ? "N" : "N*m" };
+    return {
+      value: load <= slight ? 0 : load,
+      unit: own.moved.freedoms[coordinate]!.slides ? "N" : "N*m",
+    };
   };
   /** Tell that a coordinate states no strength, and what it had to give. */
   const lacking = (coordinate: number): IMeasureOpen => {
@@ -217,7 +229,11 @@ export function measureEffort(
     if ("type" in together) return together;
     if (influence !== null) return open(influence);
     if (direct?.borne) {
-      const share: number = directEffort(direct.loads, { alone, together, ties }, transfers);
+      const share: number = directEffort(
+        direct.loads,
+        { alone, together, ties },
+        transfers,
+      );
       // The ties leave a part of the load to one that states nothing.
       const weak: ICoordinateStrength | undefined = share === Infinity
         ? together.find(({ coordinate }) => statedOf(coordinate) === undefined)

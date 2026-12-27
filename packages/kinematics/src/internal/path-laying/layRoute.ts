@@ -226,7 +226,8 @@ export function layRoute(
         Math.abs(spots[cursor + 1]!.ground - ground) < Math.abs(spots[cursor]!.ground - ground))
         ++cursor;
       const laid = spots[cursor]!;
-      farthest = Math.max(farthest, AutoMovieGeometryVector3.distance(next, laid));
+      farthest =
+        Math.max(farthest, AutoMovieGeometryVector3.distance(next, laid));
       ideal = next;
       passes.push(share(laid));
     }

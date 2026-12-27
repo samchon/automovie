@@ -55,7 +55,13 @@ export function resolveHumanParameters(
   const findings: IAutoMovieHumanError[] = [];
   const value: AutoMovieHumanParameters.IResolution = applyHumanEstimate(
     describeHumanAuthor(neutral),
-    inferHumanBody(neutral.body.anatomy, covariates, "$.body.anatomy", undefined, inferenceWarnings),
+    inferHumanBody(
+      neutral.body.anatomy,
+      covariates,
+      "$.body.anatomy",
+      undefined,
+      inferenceWarnings,
+    ),
     findings,
     observations,
     factories,
@@ -66,9 +72,15 @@ export function resolveHumanParameters(
   ];
   if (errors.length) {
     warnings.push(...observations);
-    return { success: false, value, errors: [...errors, ...findings], ...(warnings.length ? { warnings } : {}) };
+    return {
+      success: false,
+      value,
+      errors: [...errors, ...findings],
+      ...(warnings.length ? { warnings } : {}),
+    };
   }
-  for (const finding of findings) warnings.push({ ...finding, severity: "warning" });
+  for (const finding of findings)
+    warnings.push({ ...finding, severity: "warning" });
   warnings.push(...observations);
   return { success: true, value, ...(warnings.length ? { warnings } : {}) };
 }

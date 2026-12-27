@@ -8,9 +8,6 @@ import { listCurveKnots } from "./listCurveKnots";
 import { peakMagnitude } from "./peakMagnitude";
 import { tellMass } from "./tellMass";
 
-/** Part of the weight below which a force asks nothing of an axle, as its bounds are written. */
-const ASKED: number = 1e-3;
-
 /**
  * Name the axles of unknown strength that a movement asks for a force.
  *
@@ -26,8 +23,11 @@ export function tellUnknownAxles(
   fall: number,
 ): readonly StagedFinding[] {
   return phases.flatMap(({ phase, mass, contacts }, index) => {
-    if (contacts.some(({ passes }) => !passes || passes.least || passes.most)) return [];
-    return contacts.flatMap(({ at: { relation }, passes }): readonly StagedFinding[] => {
+    if (contacts.some(({ passes }) => !passes || passes.least || passes.most))
+      return [];
+    return contacts.flatMap((
+      { at: { relation }, passes },
+    ): readonly StagedFinding[] => {
       const { along } = passes!;
       let greatest: number = 0;
       for (const record of masses) {
@@ -42,7 +42,8 @@ export function tellUnknownAxles(
           const axis = cutVectorTerms(along, span);
           const terms = new Array<number>(7).fill(0);
           for (const [a, one] of push.entries())
-            for (const [b, two] of axis.entries()) terms[a + b]! += V.dot(one, two);
+            for (const [b, two] of axis.entries())
+              terms[a + b]! += V.dot(one, two);
           greatest = Math.max(greatest, peakMagnitude(terms.map((x) => ({ x, y: 0, z: 0 }))) / contacts.length);
         }
       }
@@ -57,3 +58,6 @@ export function tellUnknownAxles(
     });
   });
 }
+
+/** Part of the weight below which a force asks nothing of an axle, as its bounds are written. */
+const ASKED: number = 1e-3;

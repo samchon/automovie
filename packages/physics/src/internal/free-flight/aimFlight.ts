@@ -29,13 +29,6 @@ import { timeShot } from "./timeShot";
 import { writeRoot } from "./writeRoot";
 
 /**
- * Greatest number of shots, dimensionless. Without other forces the first one is exact. Where each shot
- * misses a third of the correction before it, even the plain correction leaves `(1/3)^16 < 3e-8` of the first
- * miss. Used up before the tolerance is met, the best flight counts and every wish that it misses is told.
- */
-const ROUNDS: number = 16;
-
-/**
  * Find how a body has to leave so that its wishes come true.
  *
  * It flies the parabola through its begin and its place, and turns evenly from its attitude at the begin to the
@@ -110,7 +103,8 @@ export function aimFlight(
   if (turned) {
     const own: Float64Array = new Float64Array(4);
     Cubic.readStagedCurve(turned.at, turned.second, "left", own);
-    target = Quaternion.normalize({ x: own[0], y: own[1], z: own[2], w: own[3] });
+    target =
+      Quaternion.normalize({ x: own[0], y: own[1], z: own[2], w: own[3] });
   }
   const short: IAutoMovieVector3 = turned
     ? Rotation.rotationVectorLog(
@@ -143,7 +137,12 @@ export function aimFlight(
 
   /** What is added to each aim to make up for what the forces do. */
   let carry = { place: zero, pass: zero, turn: zero, height: 0 };
-  const correct = prepareAiming([...Array.from({ length: 7 }, () => 1 / distance), 1 / angle, 1 / angle, 1 / angle]);
+  const correct = prepareAiming([
+    ...Array.from({ length: 7 }, () => 1 / distance),
+    1 / angle,
+    1 / angle,
+    1 / angle,
+  ]);
   /** The begin about the centre of mass, and how the axis of its turning is turned. */
   const launch = (speed: IAutoMovieVector3): ILaunch => {
     const back: number = turned ? 1 / (turned.second - begins) : 0;
@@ -159,11 +158,28 @@ export function aimFlight(
     const state: Float64Array = writeRoot(
       body,
       begins,
-      Float64Array.of(x, y, z, attitude.x, attitude.y, attitude.z, attitude.w, u, v, w, a, b, c),
+      Float64Array.of(
+        x,
+        y,
+        z,
+        attitude.x,
+        attitude.y,
+        attitude.z,
+        attitude.w,
+        u,
+        v,
+        w,
+        a,
+        b,
+        c,
+      ),
       -1,
     );
     if (!closed) state.set([speed.x, speed.y, speed.z], 7);
-    return { state, sway: turned?.turns ? [rest.x, rest.y, rest.z] : [0, 0, 0] };
+    return {
+      state,
+      sway: turned?.turns ? [rest.x, rest.y, rest.z] : [0, 0, 0],
+    };
   };
   const centre: IAutoMovieVector3 = vector(launch(zero).state, 0);
   const plain: boolean = body.firm &&
@@ -181,7 +197,10 @@ export function aimFlight(
       const { state, sway } = launch(zero);
       const own: Float64Array = new Float64Array(STATE);
       const second: number = begins + seconds;
-      prepareArc({ state, start: begins, end: second, pull: [0, 0, 0], twist: [0, 0, 0], sway }).read(second, own);
+      prepareArc({ state, start: begins, end: second, pull: [0, 0, 0], twist: [0, 0, 0], sway }).read(
+        second,
+        own,
+      );
       offset = Vector.subtract(
         vector(own, 0),
         vector(writeRoot(body, second, own, 1), 0),
@@ -212,7 +231,9 @@ export function aimFlight(
           pass,
           lift: carry.height,
           gravity,
-          wishes: wishes.filter((wish) => wish === passing || others.includes(wish)),
+          wishes: wishes.filter(
+            (wish) => wish === passing || others.includes(wish),
+          ),
           statement: last.statement,
           tolerance: near,
         });
@@ -230,7 +251,8 @@ export function aimFlight(
         arrival = found.prefers;
         off = Vector.distance(way, lead(last, arrival, carry.place));
         if (passing && pass)
-          off = Math.max(off, Vector.distance(pass, lead(passing, found.passes, carry.pass)));
+          off =
+            Math.max(off, Vector.distance(pass, lead(passing, found.passes, carry.pass)));
         [before, passes] = [arrival, found.passes];
       }
       if (arrival! > 0)
@@ -255,7 +277,10 @@ export function aimFlight(
     if (outside && until > 0) {
       /** What is missed: the place, the place on the way, the height and the turn. */
       const missed: Float64Array = new Float64Array(10);
-      const write = ({ x, y, z }: IAutoMovieVector3, at: number): void => missed.set([x, y, z], at);
+      const write = ({ x, y, z }: IAutoMovieVector3, at: number): void => missed.set(
+        [x, y, z],
+        at,
+      );
       const ways: readonly IFlightWay[] = fallFreely(
         { ...given, sway },
         state,
@@ -266,7 +291,10 @@ export function aimFlight(
         const own: Float64Array = readFlyingRoot(body, ways, begins + arrival!);
         const at: Float64Array = new Float64Array(3);
         Cubic.readStagedCurve(last.at, begins + arrival!, "left", at);
-        const miss: IAutoMovieVector3 = Vector.subtract(vector(at, 0), vector(own, 0));
+        const miss: IAutoMovieVector3 = Vector.subtract(
+          vector(at, 0),
+          vector(own, 0),
+        );
         off = Math.max(off, Vector.length(miss));
         write(miss, 0);
         if (passing && !told.left.has(passing.statement)) {
@@ -302,8 +330,12 @@ export function aimFlight(
         write(miss, 7);
       }
       const { place: p, pass: q, height: h, turn: r } = carry;
-      const next: Float64Array = correct([p.x, p.y, p.z, q.x, q.y, q.z, h, r.x, r.y, r.z], missed);
-      carry = { place: vector(next, 0), pass: vector(next, 3), height: next[6]!, turn: vector(next, 7) };
+      const next: Float64Array = correct(
+        [p.x, p.y, p.z, q.x, q.y, q.z, h, r.x, r.y, r.z],
+        missed,
+      );
+      carry =
+        { place: vector(next, 0), pass: vector(next, 3), height: next[6]!, turn: vector(next, 7) };
     }
     const miss: number = Math.max(off / distance, turn / angle);
     if (!best || miss < best.miss)
@@ -356,6 +388,13 @@ export function aimFlight(
     },
   };
 }
+
+/**
+ * Greatest number of shots, dimensionless. Without other forces the first one is exact. Where each shot
+ * misses a third of the correction before it, even the plain correction leaves `(1/3)^16 < 3e-8` of the first
+ * miss. Used up before the tolerance is met, the best flight counts and every wish that it misses is told.
+ */
+const ROUNDS: number = 16;
 
 /** A begin. */
 interface ILaunch {

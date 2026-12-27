@@ -127,7 +127,9 @@ function standing(
     id,
     rig: { type: "reference", target: "human", id: human.id },
     start: {
-      in: facing(beside(beside(on("floor", "top"), { x, z, turn }), { x: 0.1, z: 0.04 })),
+      in: facing(
+        beside(beside(on("floor", "top"), { x, z, turn }), { x: 0.1, z: 0.04 }),
+      ),
       frame: "leftSole",
       place: upright({ x: 0, z: 0 }),
     },

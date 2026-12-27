@@ -42,9 +42,9 @@ import type { IDrawAhead } from "../draw-session/IDrawAhead";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
 import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
-import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { isDeepPixelFormat } from "../encoded-media/isDeepPixelFormat";
 import { readDeliveryFormat } from "../encoded-media/readDeliveryFormat";
+import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { encodeDeepPng } from "../raster-processing/encodeDeepPng";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
@@ -354,12 +354,15 @@ export async function renderDrawnVideo(
     count: times.length,
   });
   if (transparent) {
-    const alpha: ReturnType<typeof planVideoAlphaWrap> = planVideoAlphaWrap({
-      frameDir: props.frameDir,
-      outputPath: props.outputPath,
-      frameRate,
-      frameCount: plan.frameCount,
-    }, streaming ? "pipe" : "files");
+    const alpha: ReturnType<typeof planVideoAlphaWrap> = planVideoAlphaWrap(
+      {
+        frameDir: props.frameDir,
+        outputPath: props.outputPath,
+        frameRate,
+        frameCount: plan.frameCount,
+      },
+      streaming ? "pipe" : "files",
+    );
     if (!alpha.success) return alpha;
     args = alpha.value;
   }
@@ -441,7 +444,9 @@ export async function renderDrawnVideo(
       async (): Promise<IDrawnFrame> => {
         const pictures: IAutoMovieDrawnPass[] = await drawn;
         const measured: Float32Array | undefined = await flow;
-        return measured === undefined ? { pictures } : { pictures, flow: measured };
+        return measured === undefined
+          ? { pictures }
+          : { pictures, flow: measured };
       },
     );
     void drawing.catch((): undefined => undefined);

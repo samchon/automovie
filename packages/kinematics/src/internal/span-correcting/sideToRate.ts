@@ -1,4 +1,8 @@
-import type { AutoMovieCompilerSide, IAutoMovieResolvedPose, IAutoMovieResolvedSpan } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedSpan,
+} from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
@@ -32,9 +36,15 @@ export function sideToRate(
     if (statement.type !== "relation") continue;
     const { start, end } = statementInterval(staging, seconds, index);
     if (start === end || second < start || end < second) continue;
-    const bodies: readonly number[] = frames.slice(0, 2).flatMap((frame) => (frame.type === "fixed" && frame.body >= 0 ? [frame.body] : []));
-    if (!bodies.some((body) => unknowns.some((one) => one.body === body && one.coordinates.length > 0))) continue;
-    if (!bodies.some((body) => isMovedAnew(staging, target.pose, pose, body))) continue;
+    const bodies: readonly number[] = frames.slice(0, 2).flatMap(
+      (frame) => (frame.type === "fixed" && frame.body >= 0 ? [frame.body] : []),
+    );
+    if (
+      !bodies.some((body) => unknowns.some((one) => one.body === body && one.coordinates.length > 0))
+    )
+      continue;
+    if (!bodies.some((body) => isMovedAnew(staging, target.pose, pose, body)))
+      continue;
     if (start < second && second < end) {
       side ??= "both";
       continue;

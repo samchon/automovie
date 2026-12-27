@@ -76,7 +76,8 @@ export function prepareCameraRayScene(
       keepsVertices(object.material, runtimes) &&
       !hasGeometryMorphTargets(object.geometry);
     if (!stockBounds) return { object, triangles: 0 };
-    if (object.frustumCulled && !frustum.intersectsObject(object)) return undefined;
+    if (object.frustumCulled && !frustum.intersectsObject(object))
+      return undefined;
     if (object.geometry.boundingBox === null)
       object.geometry.computeBoundingBox();
     const local: Box3 | null = object.geometry.boundingBox;

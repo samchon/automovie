@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
@@ -17,7 +18,6 @@ import { SPACECRAFT_COLORS } from "./SPACECRAFT_COLORS";
 import { SPACECRAFT_UNITS } from "./SPACECRAFT_UNITS";
 import { declareBars } from "./declareBars";
 import { declareBoxes } from "./declareBoxes";
-import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeSpacecraft.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;

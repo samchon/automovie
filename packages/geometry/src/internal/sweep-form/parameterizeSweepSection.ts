@@ -3,9 +3,9 @@ import type {
   IAutoMovieSweepSection,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
-import { powBinary64 } from "../binary64/binary64Operations";
 import { outlinePoints } from "../model-form/outlinePoints";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
@@ -33,8 +33,7 @@ export function parameterizeSweepSection(
       section.down,
     ];
     half.forEach((h: number): void => {
-      if (h <= 0)
-        throw new Error("superellipse half-axes must be positive");
+      if (h <= 0) throw new Error("superellipse half-axes must be positive");
     });
     const powers: number[] = [
       section.exponents.upperRight,

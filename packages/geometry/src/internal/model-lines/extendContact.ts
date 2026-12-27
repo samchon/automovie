@@ -1,9 +1,21 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import {
-  atan2Binary64, cosBinary64, hypotBinary64, logBinary64, sinBinary64,
+  atan2Binary64,
+  cosBinary64,
+  hypotBinary64,
+  logBinary64,
+  sinBinary64,
 } from "../binary64/binary64Operations";
-import { addScaled, distance, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import {
+  addScaled,
+  distance,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import type { IHangingContact } from "./IHangingContact";
 import type { ILineContact } from "./ILineContact";
 import { roundDistance } from "./roundDistance";
@@ -23,7 +35,9 @@ export function extendContact(
 ): ILineContact | undefined {
   if (!body) return undefined;
   const { radius, axis } = body;
-  const normal: IAutoMovieVector3 = normalize(roundDistance(body, [point]).radial);
+  const normal: IAutoMovieVector3 = normalize(
+    roundDistance(body, [point]).radial,
+  );
   if (normal.y <= 0 || outside(point, normal, end, budget)) return undefined;
   const delta: IAutoMovieVector3 = subtract(end, point);
   const rise: number = axis ? dot(delta, axis) : 0;
@@ -58,22 +72,38 @@ export function extendContact(
   }
   if (!turn || distance(to, point) === 0) return undefined;
   return {
-    body, type: "contact", from: point, to, radius, turn, length: turn * rate,
+    body,
+    type: "contact",
+    from: point,
+    to,
+    radius,
+    turn,
+    length: turn * rate,
     at: (share, r = radius) => position(turn * share, r, radial(turn * share)),
     tangent(share) {
       const angle: number = turn * share;
       const way: IAutoMovieVector3 = addScaled(
-        scale(side, radius * cosBinary64(angle)), normal, -radius * sinBinary64(angle),
+        scale(side, radius * cosBinary64(angle)),
+        normal,
+        -radius * sinBinary64(angle),
       );
       return normalize(axis ? addScaled(way, axis, pitch) : way);
     },
   };
 
   function radial(angle: number): IAutoMovieVector3 {
-    return addScaled(scale(normal, cosBinary64(angle)), side, sinBinary64(angle));
+    return addScaled(
+      scale(normal, cosBinary64(angle)),
+      side,
+      sinBinary64(angle),
+    );
   }
 
-  function position(angle: number, r: number, n: IAutoMovieVector3): IAutoMovieVector3 {
+  function position(
+    angle: number,
+    r: number,
+    n: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
     const q: IAutoMovieVector3 = addScaled(center, n, r);
     return axis ? addScaled(q, axis, angle * pitch) : q;
   }

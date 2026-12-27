@@ -8,9 +8,6 @@ import type {
 
 import type { IMirroredMember } from "./IMirroredMember";
 
-type Member = IAutoMovieStagingCouplingMember;
-type Tie = IAutoMovieStagingCoupling["tie"];
-
 /**
  * State the same tie between the images of its members.
  *
@@ -22,7 +19,10 @@ type Tie = IAutoMovieStagingCoupling["tie"];
  */
 export function mirrorTie(
   tie: Tie,
-  imageOf: (member: Member, path: Reading.ReadingPath) => IMirroredMember<Member>,
+  imageOf: (
+    member: Member,
+    path: Reading.ReadingPath,
+  ) => IMirroredMember<Member>,
 ): Tie {
   const held = tie.while === undefined
     ? {}
@@ -93,6 +93,9 @@ export function mirrorTie(
     }),
   };
 }
+type Member = IAutoMovieStagingCouplingMember;
+
+type Tie = IAutoMovieStagingCoupling["tie"];
 
 type Term = IAutoMovieRigCouplingSum.ITerm<Member>;
 

@@ -16,21 +16,44 @@ const dim = quantity<Dimension>;
 
 /** The steam vents of one side: shares of the sole's half width, and of its length from the heel. */
 const VENTS: readonly (readonly [across: number, along: number])[] =
-  [[0.62, 0.12], [0.62, 0.27], [0.6, 0.42], [0.5, 0.57], [0.36, 0.7], [0.18, 0.82]];
+  [
+    [0.62, 0.12],
+    [0.62, 0.27],
+    [0.6, 0.42],
+    [0.5, 0.57],
+    [0.36, 0.7],
+    [0.18, 0.82],
+  ];
 
 /** A sole with a worked edge and steam vents, and a tank that goes over in a curve to its top. */
-export function detailIroningSet(params: AutoMovieArchetypeIroningSet.IParams): Drawings {
+export function detailIroningSet(
+  params: AutoMovieArchetypeIroningSet.IParams,
+): Drawings {
   if (params.kind !== "clothesIron") return [];
-  const { plan, back, foot, waist, top } = { ...CLOTHES_IRON_BUILD, ...params.build };
-  const [length, sole, body] = [dim("soleLength"), dim("soleThickness"), dim("bodyHeight")];
+  const { plan, back, foot, waist, top } = {
+    ...CLOTHES_IRON_BUILD,
+    ...params.build,
+  };
+  const [length, sole, body] = [
+    dim("soleLength"),
+    dim("soleThickness"),
+    dim("bodyHeight"),
+  ];
   const half = scaled(0.5, dim("soleWidth"));
   const outline = [
     ...plan.map(({ across, along }) => [across, along] as const),
     [0, 1] as const,
     ...[...plan].reverse().map(({ across, along }) => [-across, along] as const),
   ];
-  const level = (at: number, share: number): readonly [at: number, wide: number, long: number] =>
-    [at, waist.wide + (top.wide - waist.wide) * share, waist.long + (top.long - waist.long) * share];
+  const level = (
+    at: number,
+    share: number,
+  ): readonly [at: number, wide: number, long: number] =>
+    [
+      at,
+      waist.wide + (top.wide - waist.wide) * share,
+      waist.long + (top.long - waist.long) * share,
+    ];
   const rest: number = 1 - waist.up;
   return [
     {
@@ -41,7 +64,9 @@ export function detailIroningSet(params: AutoMovieArchetypeIroningSet.IParams): 
           points: [{ x: 0, y: 0, z: scaled(-0.5, sole) }, { x: 0, y: 0, z: scaled(0.5, sole) }],
           normal: { x: 1, y: 0, z: 0 },
         },
-        stations: ([[0, 0.95], [0.1, 0.98], [0.3, 1], [1, 1]] as const).map(([at, share]) => ({
+        stations: ([[0, 0.95], [0.1, 0.98], [0.3, 1], [1, 1]] as const).map((
+          [at, share],
+        ) => ({
           at,
           section: {
             type: "polygon",
@@ -82,7 +107,9 @@ export function detailIroningSet(params: AutoMovieArchetypeIroningSet.IParams): 
           at,
           section: {
             type: "polygon",
-            points: [...outline].reverse().map(([across, along]): Readonly<Record<"x" | "y", Length>> => ({
+            points: [...outline].reverse().map((
+              [across, along],
+            ): Readonly<Record<"x" | "y", Length>> => ({
               x: difference(scaled(along * long, length), scaled(back, length)), y: scaled(across * wide, half),
             })),
           },

@@ -20,7 +20,10 @@ export function sharpnessOf(
 ): number {
   const arm: number = unit === "deg" || unit === "deg/s"
     ? DEGREE
-    : bodies.reduce((most: number, { reach }): number => Math.max(most, reach), 0);
+    : bodies.reduce(
+        (most: number, { reach }): number => Math.max(most, reach),
+        0,
+      );
   return (tolerance * arm) / (2 * scale * scale);
 }
 

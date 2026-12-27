@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
 import { keepShadows } from "../environment-lighting/keepShadows";
-import { createFullFrame } from "../raster-processing/createFullFrame";
 import type { IFullFrame } from "../raster-processing/IFullFrame";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
@@ -38,7 +38,9 @@ export function drawPanorama(
 ): void {
   const prior: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
   const { autoClear }: typeof renderer = renderer;
-  const viewport: THREE.Vector4 = renderer.getCurrentViewport(new THREE.Vector4());
+  const viewport: THREE.Vector4 = renderer.getCurrentViewport(
+    new THREE.Vector4(),
+  );
   // A view has w / 2 pixels to a radian at its middle, the panorama w / 2 pi.
   const width: number = Math.ceil(viewport.z / Math.PI);
   const height: number = Math.ceil((2 * viewport.w) / Math.PI);
@@ -50,14 +52,17 @@ export function drawPanorama(
   const { full }: IPanoramaFrame = kept;
   if (kept.face?.prior !== prior || kept.face.smooth !== smooth) {
     kept.face?.target.dispose();
-    kept.face = { target: createTarget(prior, smooth, width, height), prior, smooth };
+    kept.face =
+      { target: createTarget(prior, smooth, width, height), prior, smooth };
   }
   const { target }: IPanoramaFrame.IFace = kept.face;
   target.setSize(width, height);
   full.quad.material.uniforms.tView!.value = target.texture;
   const release: (() => void)[] = [
     () => renderer.setRenderTarget(prior),
-    () => { renderer.autoClear = autoClear; },
+    () => {
+      renderer.autoClear = autoClear;
+    },
   ];
   try {
     for (const [index, { camera: view, turn }] of camera.views().entries()) {

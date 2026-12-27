@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ KENDO_TARE_REFERENCE } from "../../../internal/sport-implements/KENDO_TARE_REFERENCE";
 import { KENDO_TARE_UNITS } from "../../../internal/sport-implements/KENDO_TARE_UNITS";
-import { createKendoTare } from "../../../internal/sport-implements/createKendoTare";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createKendoTare } from "../../../internal/sport-implements/createKendoTare";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The tare, the waist guard of kendo armour: a belt with three front flaps and two behind their gaps. */
 export namespace AutoMovieArchetypeKendoTare {
@@ -33,7 +33,11 @@ export namespace AutoMovieArchetypeKendoTare {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...armour } = params;
-    return dressModel(createKendoTare(armour, seed), detail, SPORT_DRESSES.kendoTare);
+    return dressModel(
+      createKendoTare(armour, seed),
+      detail,
+      SPORT_DRESSES.kendoTare,
+    );
   }
 
   /**
@@ -109,7 +113,9 @@ export namespace AutoMovieArchetypeKendoTare {
 
   /** The parameters. A lesser size follows the outer ones when absent. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

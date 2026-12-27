@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
-import type { AutoMovieHumanSex, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
 import { humanFootToeJointsOf } from "../../digit/foot-toe-joints/humanFootToeJointsOf";
@@ -7,8 +10,8 @@ import { humanFootToeLinesOf } from "../../digit/foot-toe-lines/humanFootToeLine
 import type { IHumanFootBones } from "../IHumanFootBones";
 import type { IHumanFootHeads } from "../IHumanFootHeads";
 import { humanFootFrameOf } from "../foot-frame/humanFootFrameOf";
-import { humanFootHeadsOf } from "../foot-heads/humanFootHeadsOf";
 import { humanFootGeometrySided } from "../foot-geometry/humanFootGeometrySided";
+import { humanFootHeadsOf } from "../foot-heads/humanFootHeadsOf";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /**
@@ -43,7 +46,9 @@ export function humanFootBonesOf(
     return humanFootGeometrySided(p, sign);
   }
   // The joint crosses the ankle-to-ball line at the calcaneus' front.
-  const ahead: number = (CALCANEUS[sex] - HUMAN_FOOT_PRIOR_PRIOR.ankle[0]) * frame.L;
+  const ahead: number = (CALCANEUS[sex] -
+    HUMAN_FOOT_PRIOR_PRIOR.ankle[0]) *
+    frame.L;
 
   return {
     ankle,

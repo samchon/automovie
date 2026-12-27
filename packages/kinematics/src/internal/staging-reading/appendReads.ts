@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { findReads } from "./findReads";
-import { prepareWishes } from "./prepareWishes";
 import { prepareWays } from "./prepareWays";
+import { prepareWishes } from "./prepareWishes";
 import { readStatementUnknowns } from "./readStatementUnknowns";
 
 /**
@@ -31,7 +31,8 @@ export function appendReads(
   const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
   const first: number = known.statements.length;
   const added: readonly IAutoMovieResolvedReads.IStatement[] = extra.map(
-    (_, index) => readStatementUnknowns(staging, roots, ways, first + index, wished),
+    (_, index) =>
+      readStatementUnknowns(staging, roots, ways, first + index, wished),
   );
   // Invert just the new incidences. A root uses slot zero, its coordinates follow.
   const changed = new Map<number, Map<number, number[]>>();
@@ -40,10 +41,10 @@ export function appendReads(
       let slots = changed.get(body);
       if (slots === undefined) changed.set(body, slots = new Map());
       const add = (slot: number): void => {
-        const row = slots.get(slot);
-        if (row === undefined) slots.set(slot, [first + index]);
-        else if (row.at(-1) !== first + index) row.push(first + index);
-      };
+      const row = slots.get(slot);
+      if (row === undefined) slots.set(slot, [first + index]);
+      else if (row.at(-1) !== first + index) row.push(first + index);
+    };
       if (root) add(0);
       for (const coordinate of coordinates) add(1 + coordinate);
     }
@@ -52,7 +53,9 @@ export function appendReads(
     const own = bodies[body]!;
     const coordinates = own.coordinates.slice();
     for (const [slot, more] of slots)
-      if (slot !== 0) coordinates[slot - 1] = join(coordinates[slot - 1]!, more);
+      if (slot !== 0)
+        coordinates[slot -
+        1] = join(coordinates[slot - 1]!, more);
     bodies[body] = { root: join(own.root, slots.get(0) ?? []), coordinates };
   }
   return { roots, ties, statements: [...known.statements, ...added], bodies };

@@ -12,13 +12,19 @@ export function createWindowOutline(
     { x: 0, y: 1 },
   ];
   // A matte without a corner holds no pixel, as one corner does.
-  const texels: Float32Array<ArrayBuffer> = new Float32Array(2 * Math.max(corners.length, 1));
+  const texels: Float32Array<ArrayBuffer> = new Float32Array(
+    2 * Math.max(corners.length, 1),
+  );
   corners.forEach(({ x, y }, index): void => {
     texels[2 * index] = place.left + x * (place.right - place.left);
     texels[2 * index + 1] = place.top + y * (place.bottom - place.top);
   });
   const texture: THREE.DataTexture = new THREE.DataTexture(
-    texels, texels.length / 2, 1, THREE.RGFormat, THREE.FloatType,
+    texels,
+    texels.length / 2,
+    1,
+    THREE.RGFormat,
+    THREE.FloatType,
   );
   texture.needsUpdate = true;
   return texture;

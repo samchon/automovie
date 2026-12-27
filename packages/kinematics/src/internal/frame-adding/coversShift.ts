@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { curveEnd } from "../staged-motion/curveEnd";
 import { holdsAt } from "../staged-motion/holdsAt";
@@ -9,5 +12,9 @@ export function coversShift(
   second: number,
   side: AutoMovieCompilerSide,
 ): boolean {
-  return holdsAt({ start: curve.times[0]!, end: curveEnd(curve) }, second, side);
+  return holdsAt(
+    { start: curve.times[0]!, end: curveEnd(curve) },
+    second,
+    side,
+  );
 }

@@ -4,7 +4,6 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { ApplianceDimension } from "./ApplianceDimension";
 import type { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -13,6 +12,7 @@ import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { keyGrid } from "../device-parts/keyGrid";
+import type { ApplianceDimension } from "./ApplianceDimension";
 import { MICROWAVE_BUILD } from "./MICROWAVE_BUILD";
 import { MICROWAVE_COLORS } from "./MICROWAVE_COLORS";
 import { drawAppliance } from "./drawAppliance";

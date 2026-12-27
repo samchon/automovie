@@ -38,7 +38,9 @@ export function ledSections(
  * Link filled slots to the next vacant one, so nested ways never paint the same slot twice.
  */
 function divide(own: readonly IMovement.ILed[]) {
-  const times = Array.from(new Set(own.flatMap(({ interval }) => [interval.start, interval.end]))).sort((a, b) => a - b);
+  const times = Array.from(new Set(own.flatMap(({ interval }) => [interval.start, interval.end]))).sort(
+    (a, b) => a - b,
+  );
   const positions = new Map(times.map((time, i) => [time, 2 * i]));
   const next = Int32Array.from({ length: times.length * 2 }, (_, i) => i);
   const ways: (IMovement.ILed | undefined)[] = [];
@@ -52,7 +54,11 @@ function divide(own: readonly IMovement.ILed[]) {
   for (let i = own.length - 1; i >= 0; --i) {
     const way = own[i]!;
     const end = positions.get(way.interval.end)!;
-    for (let slot = vacant(positions.get(way.interval.start)!); slot <= end; slot = next[slot]!) {
+    for (
+      let slot = vacant(positions.get(way.interval.start)!);
+      slot <= end;
+      slot = next[slot]!
+    ) {
       ways[slot] = way;
       next[slot] = vacant(slot + 1);
     }
@@ -62,17 +68,30 @@ function divide(own: readonly IMovement.ILed[]) {
   for (let i = 0; i < times.length; ++i) {
     const before = ways[2 * i - 1];
     const after = ways[2 * i + 1];
-    if ((before === undefined) === (after === undefined) && before?.in === after?.in) continue;
+    if (
+      (before ===
+      undefined) === (after ===
+      undefined) &&
+      before?.in === after?.in
+    )
+      continue;
     changes.push(times[i]!);
     leads.push(after);
   }
   return (section: IRootSection): readonly IRootSection[] => {
     const { start, end } = section.interval;
-    const part = (from: number, to: number, way: IMovement.ILed | undefined): IRootSection => ({
-      ...section, interval: { start: from, end: to }, by: way ? "base" : "rest",
+    const part = (
+      from: number,
+      to: number,
+      way: IMovement.ILed | undefined,
+    ): IRootSection => ({
+      ...section,
+      interval: { start: from, end: to },
+      by: way ? "base" : "rest",
       ...(way?.in === undefined ? {} : { in: way.in }),
     });
-    if (start === end) return [part(start, end, ways[positions.get(start) ?? (2 * after(times, start) - 1)])];
+    if (start === end)
+      return [part(start, end, ways[positions.get(start) ?? (2 * after(times, start) - 1)])];
     const result: IRootSection[] = [];
     let from = start;
     for (let i = after(changes, start); from < end; ++i) {

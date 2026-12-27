@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieCompilerLocation,
+} from "@automovie/interface";
 
 import { declareFootwear } from "../../internal/garment-footwear/declareFootwear";
 import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
@@ -25,7 +28,10 @@ export namespace AutoMovieArchetypeFootwear {
     readonly fastenings?: readonly G.IPart[];
   }
 
-  export function draft(location: IAutoMovieCompilerLocation | undefined, params: IParams): D {
+  export function draft(
+    location: IAutoMovieCompilerLocation | undefined,
+    params: IParams,
+  ): D {
     return declareFootwear(location, params);
   }
 }

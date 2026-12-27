@@ -3,13 +3,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-
+import { HAMMER_COLORS } from "../../../internal/hand-tool-geometry/HAMMER_COLORS";
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
-import { HAMMER_COLORS } from "../../../internal/hand-tool-geometry/HAMMER_COLORS";
 import { createHammerArchetype } from "../../../internal/hand-tool-geometry/createHammerArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an upright hammer with a butt grip and transverse face. */
 export namespace AutoMovieArchetypeHammer {

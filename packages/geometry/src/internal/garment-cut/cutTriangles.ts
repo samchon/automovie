@@ -57,13 +57,19 @@ export function cutTriangles(
     rings.flatMap((loop) => {
       const from: number = start;
       start += loop.length;
-      return loop.map((_, i) => [from + i, from + (i + 1) % loop.length] as const);
+      return loop.map(
+        (_, i) => [from + i, from + (i + 1) % loop.length] as const,
+      );
     }),
     [...held.values()],
   );
   if (plan.crossing) {
-    const [one, other] = plan.crossing.map(([a, b]) => `(${points[a]!.join(", ")}) to (${points[b]!.join(", ")})`);
-    throw new RangeError(`A line of ${panel} from ${one} crosses the one from ${other} without a shared point.`);
+    const [one, other] = plan.crossing.map(
+      ([a, b]) => `(${points[a]!.join(", ")}) to (${points[b]!.join(", ")})`,
+    );
+    throw new RangeError(
+      `A line of ${panel} from ${one} crosses the one from ${other} without a shared point.`,
+    );
   }
   const faces = spacing
     ? refinePlanarMesh(points, plan.triangles, spacing, plan.held)

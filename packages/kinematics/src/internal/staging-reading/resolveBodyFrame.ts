@@ -23,7 +23,9 @@ export function resolveBodyFrame(
   // A surface location may give findings at the occurrence that asks for it.
   return frame.at !== undefined || !names.fixed
     ? read(names, report, segments, frame)
-    : names.fixed(frame.body, frame.frame, () => read(names, report, segments, frame));
+    : names.fixed(frame.body, frame.frame, () =>
+        read(names, report, segments, frame),
+      );
 }
 
 function read(
@@ -39,7 +41,9 @@ function read(
     [...segments, "body"],
     frame.body,
   );
-  const layout: Reading.IRigLayout | null = body < 0 ? null : names.layoutOf(body);
+  const layout: Reading.IRigLayout | null = body < 0
+    ? null
+    : names.layoutOf(body);
   if (layout === null) return null;
   const found = frame.frame === undefined
     ? { kind: "link" as const, index: layout.places.indexOf(0) }

@@ -36,7 +36,11 @@ function state(
   usual: IHumanJointLimits,
   stated: Omit<IAutoMovieHumanJointRange, "joint">,
 ): IHumanJointLimits {
-  const abduction = narrow(usual.abduction, usual.abductionFlexed, stated.abduction);
+  const abduction = narrow(
+    usual.abduction,
+    usual.abductionFlexed,
+    stated.abduction,
+  );
   const twist = narrow(usual.twist, usual.twistFlexed, stated.twist);
   const { swingDeg } = usual;
   return {
@@ -68,8 +72,12 @@ function narrow(
   if (range === null || stated === undefined) return { range, flexed };
   const greatest: number = Math.max(range.max, flexed?.max ?? range.max);
   const lowest: number = Math.min(range.min, flexed?.min ?? range.min);
-  const max = (end: number): number => end === greatest ? stated.max : Math.min(end, stated.max);
-  const min = (end: number): number => end === lowest ? stated.min : Math.max(end, stated.min);
+  const max = (end: number): number => end === greatest
+    ? stated.max
+    : Math.min(end, stated.max);
+  const min = (end: number): number => end === lowest
+    ? stated.min
+    : Math.max(end, stated.min);
   return {
     range: { min: min(range.min), max: max(range.max) },
     flexed: flexed && {

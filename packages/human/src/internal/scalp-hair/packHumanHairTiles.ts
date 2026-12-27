@@ -29,8 +29,14 @@ export function packHumanHairTiles(
     size *= 2;
     best = pack(0);
   }
-  const widest: number = Math.max(1e-6, ...strips.map(({ width }): number => width));
-  const longest: number = Math.max(widest, ...strips.map(({ length }): number => length / STRETCH));
+  const widest: number = Math.max(
+    1e-6,
+    ...strips.map(({ width }): number => width),
+  );
+  const longest: number = Math.max(
+    widest,
+    ...strips.map(({ length }): number => length / STRETCH),
+  );
   let high: number = size / widest;
   // A finer density that gives no picture a texel more shows nothing more.
   while ((high - low) * longest > 1) {

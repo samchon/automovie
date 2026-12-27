@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryVector3,
+  AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
@@ -43,7 +43,10 @@ export function writeImpact(
   pose: IAutoMovieResolvedPose,
   strikes: readonly IStrike[],
   normals: readonly (IAutoMovieVector3 | null)[],
-  { reached, held }: ReturnType<typeof impactGroup> = impactGroup(timed, strikes),
+  { reached, held }: ReturnType<typeof impactGroup> = impactGroup(
+    timed,
+    strikes,
+  ),
 ): IAutoMovieStagingResult<IWritten> {
   const { staging } = timed;
   const { second } = strikes[0]!;
@@ -108,7 +111,8 @@ export function writeImpact(
       normal: strike.witness?.normal ?? normalOf(strike, normals[index] ?? null),
       response,
     }) - 1);
-    if (holds.length > 0) joins.push(joinOf(statement, a, on, holds, 0, strike.witness?.point));
+    if (holds.length > 0)
+      joins.push(joinOf(statement, a, on, holds, 0, strike.witness?.point));
   }
   return {
     success: true,

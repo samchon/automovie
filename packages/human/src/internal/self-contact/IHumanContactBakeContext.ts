@@ -1,4 +1,7 @@
-import type { IAutoMovieMeshSkin, IAutoMovieSkinRig } from "@automovie/interface";
+import type {
+  IAutoMovieMeshSkin,
+  IAutoMovieSkinRig,
+} from "@automovie/interface";
 
 import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
 

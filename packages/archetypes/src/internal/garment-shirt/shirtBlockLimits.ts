@@ -4,7 +4,9 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 
 /** What the shares of a body block must keep, each named by its public field. */
-export function shirtBlockLimits(block: Shirt.IBlock): readonly IAutoMovieGarmentLimit[] {
+export function shirtBlockLimits(
+  block: Shirt.IBlock,
+): readonly IAutoMovieGarmentLimit[] {
   const { cap } = block;
   return [
     ...garmentLimits("block", block, ["pitch"], { above: 0, reason: "an armhole lies outside the centre" }),

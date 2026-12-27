@@ -190,7 +190,12 @@ export function proveClearance(
       return `Link ${first.length === 0 ? pair.a : pair.b} has no solid.`;
     const fault: string | null = clearanceFault(pair.type, first, second);
     if (fault !== null || pair.type === "inside") return fault;
-    return proofFault(pair, partOf(pair.a, slack), partOf(pair.b, slack), slack);
+    return proofFault(
+      pair,
+      partOf(pair.a, slack),
+      partOf(pair.b, slack),
+      slack,
+    );
   }
 
   function prepare(
@@ -250,9 +255,7 @@ export function proveClearance(
       pair: number,
       type,
       least: least + gap,
-      spans: domain.length === 1
-        ? joinUnproven(spans)
-        : spans,
+      spans: domain.length === 1 ? joinUnproven(spans) : spans,
       reason: reasonOf(type, whole),
     };
   }

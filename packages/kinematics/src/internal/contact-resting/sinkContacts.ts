@@ -56,14 +56,23 @@ export function sinkContacts(
   /** What the relations of a phase bear, worked out where a contact asks for it. */
   const weights: Map<number, ReadonlyMap<number, IBearing>> = new Map();
   const material = prepareNamed<IAutoMovieRigMaterial>();
-  const side = (frame: IAutoMovieResolvedFrame): ISide => sideOf(staging.bodies, frame, material);
+  const side = (frame: IAutoMovieResolvedFrame): ISide => sideOf(
+    staging.bodies,
+    frame,
+    material,
+  );
   const weightsIn = (phase: number): ReadonlyMap<number, IBearing> => {
-    const before: ReadonlyMap<number, IBearing> | undefined = weights.get(phase);
+    const before: ReadonlyMap<number, IBearing> | undefined = weights.get(
+      phase,
+    );
     if (before !== undefined) return before;
     const { interval, relations }: IAutoMovieResolvedPhase = phases[phase]!;
     const second: number = interval.start + (interval.end - interval.start) / 2;
-    const found: readonly IBearing[] = bearingWeights(staging, relations, (relation: number, bearer: 0 | 1): number =>
-      leanOf(side(staging.statements[relation]!.frames[bearer]!), second),
+    const found: readonly IBearing[] = bearingWeights(
+      staging,
+      relations,
+      (relation: number, bearer: 0 | 1): number =>
+        leanOf(side(staging.statements[relation]!.frames[bearer]!), second),
     );
     const indexed: Map<number, IBearing> = new Map();
     for (const entry of found)
@@ -77,7 +86,8 @@ export function sinkContacts(
     if (statement.type !== "relation" || statement.hold?.y !== undefined)
       continue;
     const sides: readonly ISide[] = frames.slice(0, 2).map(side);
-    if (sides.every(({ material }) => material?.pressed === undefined)) continue;
+    if (sides.every(({ material }) => material?.pressed === undefined))
+      continue;
     const key: string = addressKey(address);
     const before: number | undefined = known.get(key);
     if (before !== undefined && seconds[from]! < seconds[timed.begin]!) {
@@ -110,7 +120,9 @@ export function sinkContacts(
       : 0;
     if (statement.load?.type !== "force")
       for (const [phase, { interval }] of phases.entries()) {
-        if (!overlapInTime(interval, statementInterval(staging, seconds, number)))
+        if (
+          !overlapInTime(interval, statementInterval(staging, seconds, number))
+        )
           continue;
         const borne: IBearing | undefined = weightsIn(phase).get(number);
         if (borne === undefined || force === null) continue;
@@ -125,11 +137,13 @@ export function sinkContacts(
       );
       continue;
     }
-    const pressed: ReturnType<typeof AutoMoviePhysicsPressing.press> = AutoMoviePhysicsPressing.press({
-      materials: [sides[0]!.material, sides[1]!.material],
-      force,
-      area: Math.min(...areas),
-    });
+    const pressed: ReturnType<typeof AutoMoviePhysicsPressing.press> = AutoMoviePhysicsPressing.press(
+      {
+        materials: [sides[0]!.material, sides[1]!.material],
+        force,
+        area: Math.min(...areas),
+      },
+    );
     findingsOf(pressed).forEach((finding) =>
       passes.tell(placeFinding(staging, number, finding)),
     );
@@ -191,10 +205,14 @@ function sideOf(
   return site === undefined
     ? none
     : {
-        frame: site.on.type === "loose" ? frame : { ...frame, transform: site.on.frame },
+        frame: site.on.type === "loose"
+          ? frame
+          : { ...frame, transform: site.on.frame },
         site,
         surface: site.surface,
-        material: site.material === undefined ? null : material(materials, site.material) ?? null,
+        material: site.material === undefined
+          ? null
+          : (material(materials, site.material) ?? null),
       };
 }
 

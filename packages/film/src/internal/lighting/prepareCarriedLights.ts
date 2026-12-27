@@ -29,7 +29,9 @@ export function prepareCarriedLights(
   function emitterOf(
     { entryId, affordanceId }: NonNullable<IAutoMovieEnvironmentLightSet.IEmitter["practical"]>,
   ): IEmitterAtRest | null {
-    let known: Map<string, IEmitterAtRest | null> | undefined = emitters.get(entryId);
+    let known: Map<string, IEmitterAtRest | null> | undefined = emitters.get(
+      entryId,
+    );
     if (known === undefined) emitters.set(entryId, known = new Map());
     let emitter: IEmitterAtRest | null | undefined = known.get(affordanceId);
     if (emitter === undefined) {

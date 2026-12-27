@@ -13,7 +13,12 @@ export function nextCurveKnot(
   const last = times.length - 1;
   const count = repeats?.count ?? 1;
   if (second < times[0]!) return times[0]!;
-  const { pass, piece, outside } = Cubic.locateCurvePiece(times, second, "right", count);
+  const { pass, piece, outside } = Cubic.locateCurvePiece(
+    times,
+    second,
+    "right",
+    count,
+  );
   if (outside) return Infinity;
   return piece + 1 === last && pass + 1 < count
     ? Cubic.curveKnotSecond(times, 0, pass + 1)

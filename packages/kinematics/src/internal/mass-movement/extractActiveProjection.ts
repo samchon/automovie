@@ -2,9 +2,6 @@ import type { AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/g
 
 import type { IActiveProjectionState } from "./IActiveProjectionState";
 
-/** Relative slack threshold below which an inequality row is recorded as active. */
-const ACTIVE_EXTRACT_TOL: number = 1e-6;
-
 /**
  * Extract the chronological active-basis warm-start state from a certified projection
  * solution `x` on CSC constraint matrix `matrix`.
@@ -68,3 +65,6 @@ export function extractActiveProjection(
     activeSides,
   };
 }
+
+/** Relative slack threshold below which an inequality row is recorded as active. */
+const ACTIVE_EXTRACT_TOL: number = 1e-6;

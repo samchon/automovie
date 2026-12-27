@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { CONVEX_CORE_REACH } from "./CONVEX_CORE_REACH";
 import type { IConvexCore } from "./IConvexCore";
-import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /** Lay out a shape's convex core for the searches that read its support vertices. */
 export function prepareConvexCore(shape: IAutoMoviePhysicalShape): IConvexCore {

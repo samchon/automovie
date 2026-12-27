@@ -7,7 +7,8 @@ import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
  * @param gap Distance from the surface of the globe, metres.
  */
 export function conformHumanLid(gap: number): number {
-  return 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(INNER, OUTER, gap);
+  return 1 -
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(INNER, OUTER, gap);
 }
 
 /**

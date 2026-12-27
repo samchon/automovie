@@ -13,7 +13,9 @@ export function readHumanFingerGirths(
 ): IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> {
   const read = (side: AutoMovieBodySide): IAutoMovieHumanFingerGirths => {
     const hand: IAutoMovieHumanFingerGirths = extremities?.hands?.[side] ?? {};
-    return Object.fromEntries(Object.values(HUMAN_FINGER_GIRTHS).flatMap((field) =>
+    return Object.fromEntries(Object.values(HUMAN_FINGER_GIRTHS).flatMap((
+      field,
+    ) =>
       (hand[field] === undefined ? [] : [[field, hand[field]]])));
   };
   return { left: read("left"), right: read("right") };

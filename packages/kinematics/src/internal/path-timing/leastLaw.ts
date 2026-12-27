@@ -38,7 +38,12 @@ export function leastLaw(
   let factor: number = factorAt(high);
   // A longer time may need a sharper deceleration into the middle.
   // Bracket from a feasible steady course before doubling past it.
-  if (steady !== undefined && steady !== high && (steady < high || factor > 1 + DURATION_CLOSENESS)) {
+  if (
+    steady !== undefined &&
+    steady !== high &&
+    (steady < high ||
+    factor > 1 + DURATION_CLOSENESS)
+  ) {
     const atSpeed = factorAt(steady);
     if (atSpeed <= 1 + DURATION_CLOSENESS) {
       high = steady;
@@ -67,7 +72,8 @@ export function leastLaw(
   let next: number = high * factor;
   for (
     let step: number = 1;
-    high - low > Math.max(tolerance, DURATION_CLOSENESS * high) && factor < 1 - DURATION_CLOSENESS;
+    high - low > Math.max(tolerance, DURATION_CLOSENESS * high) &&
+      factor < 1 - DURATION_CLOSENESS;
     ++step
   ) {
     // Every third step halves the bracket, whatever the guesses do.

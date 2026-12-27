@@ -21,7 +21,12 @@ export function createRecoveryChartBoundary(
 ): IAutoMovieRecoveryChartBoundary.IResult {
   const found: IAutoMovieRecoveryError.IAdmission[] = [];
   const policy: IAutoMovieRecoveryChartBoundary.IPolicy =
-    settleRecoverySettings(given, "$policy", ["toleranceMm", "maxSpans", "cornerDegrees"], found);
+    settleRecoverySettings(
+      given,
+      "$policy",
+      ["toleranceMm", "maxSpans", "cornerDegrees"],
+      found,
+    );
   type Value = {
     id: string;
     points: readonly Readonly<AutoMovieVector3Tuple>[];

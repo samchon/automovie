@@ -60,7 +60,8 @@ export function prepareHumanContactParity(
       ? new Map<string, [Uint8Array, Uint8Array]>()
       : parts;
     for (const [name, [referenced, visited]] of parts)
-      if (reading) active.set(name, [referenced, new Uint8Array(referenced.length)]);
+      if (reading)
+        active.set(name, [referenced, new Uint8Array(referenced.length)]);
       else visited.fill(0);
     reading = true;
     try {

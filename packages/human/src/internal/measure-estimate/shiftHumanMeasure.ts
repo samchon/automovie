@@ -6,13 +6,6 @@ import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import { HUMAN_STATURE_GROWTH } from "./HUMAN_STATURE_GROWTH";
 import type { HumanMeasureName } from "./HumanMeasureName";
 
-/** Share of the adult stature over which the surveys of growth take over from that of the adults, so that they hold alone at eight years. ESTIMATE. */
-const PASSAGE: number = 0.1;
-/** Age in years at which a person is grown. ESTIMATE: girls are some two years earlier. */
-const GROWN: number = 18;
-/** Greatest stature of the means through which the lines of growth run, in millimetres. */
-const LINES: number = 1400;
-
 /**
  * How far the mean of a measure lies from the line of the adults for a person who still grows, or is shorter than any adult, in its unit.
  *
@@ -28,18 +21,41 @@ const LINES: number = 1400;
  * @param stature The person's stature in millimetres, where it is known.
  * @param ageYears The person's age. Without one the person is grown, unless shorter than any adult.
  */
-export function shiftHumanMeasure(name: HumanMeasureName, sex: AutoMovieHumanSex, stature: number | undefined, ageYears: number = GROWN): number {
-  const measured: HumanMeasureName = name === "sideNeckPointHeight" ? "cervicaleHeight" : name;
+export function shiftHumanMeasure(
+  name: HumanMeasureName,
+  sex: AutoMovieHumanSex,
+  stature: number | undefined,
+  ageYears: number = GROWN,
+): number {
+  const measured: HumanMeasureName = name === "sideNeckPointHeight"
+    ? "cervicaleHeight"
+    : name;
   const growth: ((stature: number, sex: AutoMovieHumanSex) => number) | undefined = HUMAN_STATURE_GROWTH[measured];
   if ((!growth && name !== "faceWidth") || stature === undefined) return 0;
   const [middle, run, ...links]: readonly number[] = HUMAN_MEASURE_TABLE[sex].stature;
   const [mean, spread, ...ties]: readonly number[] = HUMAN_MEASURE_TABLE[sex][name];
   const lack: number = 1 - stature / middle!;
-  const way: number = Math.min(1, ageYears < GROWN ? 2 * (middle! - stature) / (middle! - LINES) : (lack - (HUMAN_MEASURE_EDGE[sex] * run!) / middle!) / PASSAGE);
+  const way: number = Math.min(
+    1,
+    ageYears < GROWN
+      ? 2 * (middle! - stature) / (middle! - LINES)
+      : (lack - (HUMAN_MEASURE_EDGE[sex] * run!) / middle!) / PASSAGE,
+  );
   if (way <= 0) return 0;
   const shared: number = ties.reduce((sum, tie, i) => sum + tie * links[i]!, 0);
   const adult: number = mean! + (shared * spread! * (stature - middle!)) / run!;
-  const under: number = (HUMAN_MEASURE_TABLE[sex][measured][0]! - mean!) * stature / middle!;
-  const grown: number = growth ? growth(stature, sex) - under : mean! * (1 - HUMAN_FACE_GROWTH[sex] * lack);
+  const under: number = (HUMAN_MEASURE_TABLE[sex][measured][0]! -
+    mean!) * stature /
+    middle!;
+  const grown: number = growth
+    ? growth(stature, sex) - under
+    : mean! * (1 - HUMAN_FACE_GROWTH[sex] * lack);
   return way * way * (3 - 2 * way) * (grown - adult);
 }
+/** Share of the adult stature over which the surveys of growth take over from that of the adults, so that they hold alone at eight years. ESTIMATE. */
+const PASSAGE: number = 0.1;
+/** Age in years at which a person is grown. ESTIMATE: girls are some two years earlier. */
+const GROWN: number = 18;
+
+/** Greatest stature of the means through which the lines of growth run, in millimetres. */
+const LINES: number = 1400;

@@ -8,12 +8,6 @@ import { sum } from "../authored-measures/sum";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 
-type Dimension = StationeryDrawDimension;
-type Declaration = IAutoMovieModelDeclaration<
-  AutoMovieArchetypeClipboard.Affordance,
-  Dimension
->;
-
 /**
  * A steel lever clip across the far edge of the part `board`: a bent sheet
  * between two cheeks, its jaw lying on the board and its tail standing up over
@@ -116,3 +110,9 @@ export function declareClipboardClip(color: string): Required<
     ],
   };
 }
+type Dimension = StationeryDrawDimension;
+
+type Declaration = IAutoMovieModelDeclaration<
+  AutoMovieArchetypeClipboard.Affordance,
+  Dimension
+>;

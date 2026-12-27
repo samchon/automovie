@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanOralAnatomy,
@@ -185,7 +188,8 @@ export function prepareHumanLipOpening(
       : [retreat, fall];
     const cornerX: number = forward * lowerX;
     const cornerY: number = up * lowerY;
-    const cornerZ: number = outward * AutoMovieGeometryMath.hypot(lowerX, lowerY);
+    const cornerZ: number = outward *
+      AutoMovieGeometryMath.hypot(lowerX, lowerY);
     // ESTIMATE from the unrounded vowels of Bonneau et al. (2009), Table 1.
     // doi:10.21437/Interspeech.2009-167. For the height B over the
     // corner distance, the open part falls as B - (B + 0.26) s³.
@@ -194,7 +198,9 @@ export function prepareHumanLipOpening(
     // a half times the combined height of the two vermilions.
     const gap: number = Math.max(0, -lowerY) * 1000;
     const height: number = gap / (2 * width);
-    const contact: number = fade(Math.max(0, Math.min(1, 2 * (gap / (mouth.upper + mouth.lower) - 1))));
+    const contact: number = fade(
+      Math.max(0, Math.min(1, 2 * (gap / (mouth.upper + mouth.lower) - 1))),
+    );
     const spread: number = height > 0 ? (height + 0.26) / height : 0;
 
     return (
@@ -209,7 +215,9 @@ export function prepareHumanLipOpening(
       const w: number = sampleWeight[slot]!;
       const lateral: number = Math.abs(sampleLateral[slot]!);
       const arc: number = sampleCorner[slot]!;
-      const speech: number = height > 0 ? Math.min(1, spread * lateral * lateral * lateral) : arc;
+      const speech: number = height > 0
+        ? Math.min(1, spread * lateral * lateral * lateral)
+        : arc;
       const c: number = arc + contact * (speech - arc);
       let dx: number;
       let dy: number;
@@ -217,7 +225,11 @@ export function prepareHumanLipOpening(
         dx = c * cornerX;
         dy = c * cornerY;
       } else {
-        const [baseX, baseY]: [number, number] = sink(rest[0]!, rest[1]!, sampleDepth[slot]!);
+        const [baseX, baseY]: [number, number] = sink(
+          rest[0]!,
+          rest[1]!,
+          sampleDepth[slot]!,
+        );
         dx = baseX + c * (cornerX - baseX);
         dy = baseY + c * (cornerY - baseY);
       }

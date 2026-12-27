@@ -4,14 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { BarSleeveAffordance } from "../../internal/strength-equipment/BarSleeveAffordance";
 import type { BarSleeveDimension } from "../../internal/strength-equipment/BarSleeveDimension";
 import { CURL_BAR_UNITS } from "../../internal/strength-equipment/CURL_BAR_UNITS";
 import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
-import { createCurlBar } from "../../internal/strength-equipment/createCurlBar";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { createCurlBar } from "../../internal/strength-equipment/createCurlBar";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A short bar with slanted grips: the EZ curl bar. */
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeCurlBar {
     AutoMovieArchetypeCurlBar.Dimension
   > {
     const { detail, ...bar } = params;
-    return dressModel(createCurlBar(bar, seed), detail, STRENGTH_DRESSES.curlBar);
+    return dressModel(
+      createCurlBar(bar, seed),
+      detail,
+      STRENGTH_DRESSES.curlBar,
+    );
   }
 
   /**
@@ -79,7 +83,8 @@ export namespace AutoMovieArchetypeCurlBar {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.curlBar;
 
   /** One curl bar. Lengths are in metres. */
-  export interface IParams extends IBarSleeveParams, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends IBarSleeveParams, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

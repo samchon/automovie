@@ -7,11 +7,11 @@ import type {
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import{ TENNIS_NET_BUILD } from "../../../internal/field-and-court/TENNIS_NET_BUILD";
 import { TENNIS_NET_BANDS } from "../../../internal/field-and-court/TENNIS_NET_BANDS";
+import{ TENNIS_NET_BUILD } from "../../../internal/field-and-court/TENNIS_NET_BUILD";
 import { TENNIS_NET_UNITS } from "../../../internal/field-and-court/TENNIS_NET_UNITS";
 import { createTennisNetArchetype } from "../../../internal/field-and-court/createTennisNetArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeFieldGoal } from "../field/AutoMovieArchetypeFieldGoal";
 
 /** A tennis net between two posts, taped, with its centre strap. */
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeTennisNet {
     AutoMovieArchetypeTennisNet.Dimension
   > {
     const { detail, ...net } = params;
-    return dressModel(createTennisNetArchetype(net, seed), detail, COURT_DRESSES.tennisNet);
+    return dressModel(
+      createTennisNetArchetype(net, seed),
+      detail,
+      COURT_DRESSES.tennisNet,
+    );
   }
 
   /**

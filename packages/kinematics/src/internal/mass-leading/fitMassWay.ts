@@ -20,7 +20,10 @@ import type { IMassState } from "./IMassState";
  */
 export function fitMassWay(props: {
   readonly seconds: readonly number[];
-  readonly read: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagingResult<IMassState>;
+  readonly read: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IAutoMovieStagingResult<IMassState>;
   readonly gravity: IAutoMovieVector3;
   readonly contacts?: readonly AutoMovieKinematicsMassMovement.IContact[];
   readonly tolerance: number;
@@ -36,7 +39,8 @@ export function fitMassWay(props: {
     if (!first.success) return first;
     for (const { at } of contacts)
       for (const corner of at.corners)
-        height = Math.max(height, Math.abs(V.dot(V.subtract(first.value.centre, corner), gravity)) / fall);
+        height =
+          Math.max(height, Math.abs(V.dot(V.subtract(first.value.centre, corner), gravity)) / fall);
   }
   return fitCurve({
     kind: "place",

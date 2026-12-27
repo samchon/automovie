@@ -26,13 +26,23 @@ export function checkStagedMotion(
   motion: IAutoMovieStagedMotion,
 ): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-  const report: ReportDamage = (segments, found, expected, kind = "damaged") => {
+  const report: ReportDamage = (
+    segments,
+    found,
+    expected,
+    kind = "damaged",
+  ) => {
     if (kind === "undecided") {
-      errors.push(stagedFinding(PRODUCER, {
-        kind, segments, value: found, expected,
-        reason: "The quaternion length could not be bounded over this piece.",
-        fix: "Supply shorter pieces with known rotations.",
-      }));
+      errors.push(
+        stagedFinding(PRODUCER, {
+          kind,
+          segments,
+          value: found,
+          expected,
+          reason: "The quaternion length could not be bounded over this piece.",
+          fix: "Supply shorter pieces with known rotations.",
+        }),
+      );
       return;
     }
     errors.push(stagedFinding(PRODUCER, {

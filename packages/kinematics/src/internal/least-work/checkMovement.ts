@@ -27,7 +27,11 @@ export function checkMovement(
     held,
   );
   if (!supports.success) return supports;
-  const requirements: readonly IFindings[] = findRequirements(props, keep, held);
+  const requirements: readonly IFindings[] = findRequirements(
+    props,
+    keep,
+    held,
+  );
   const clearances: readonly IFindings[] = [readClearances(props)];
   const found: readonly IFindings[] = [
     ...clearances,
@@ -46,7 +50,12 @@ export function checkMovement(
   for (const { parts } of requirements) {
     const first = parts?.[0]?.range;
     if (first === undefined) continue;
-    if (first.order === 0 && previous?.body === first.body && previous.coordinate === first.coordinate) continue;
+    if (
+      first.order === 0 &&
+      previous?.body === first.body &&
+      previous.coordinate === first.coordinate
+    )
+      continue;
     if (first.order === 0) previous = first;
     for (const { range } of parts!) if (range !== undefined) ranges.push(range);
   }

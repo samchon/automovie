@@ -139,10 +139,18 @@ export function prepareRouteBody(
       const contact = contacts[index]!;
       const x: number = pose.x + contact.x * cos + contact.z * sin;
       const z: number = pose.z - contact.x * sin + contact.z * cos;
-      const before: IRouteFoot | null = from === null ? null : from.feet[index]!;
-      const expected: number = before === null ? near
+      const before: IRouteFoot | null = from === null
+        ? null
+        : from.feet[index]!;
+      const expected: number = before === null
+        ? near
         : before.height + before.slopeX * (x - before.x) + before.slopeZ * (z - before.z);
-      const found: IRouteFoot | null = ground.foot(x, z, expected, before === null ? 0 : step);
+      const found: IRouteFoot | null = ground.foot(
+        x,
+        z,
+        expected,
+        before === null ? 0 : step,
+      );
       if (before !== null) follow(before.ground);
       if (found !== null && (before === null || found.ground !== before.ground))
         follow(found.ground);
@@ -159,7 +167,8 @@ export function prepareRouteBody(
         const wayX: number = way * goesX + spin * (z - pose.z);
         const wayZ: number = way * goesZ - spin * (x - pose.x);
         const speed: number = hypotBinary64(wayX, wayZ);
-        const over: IRouteGround.IGap | null = speed === 0 ? null
+        const over: IRouteGround.IGap | null = speed === 0
+          ? null
           : ground.gap(x, z, wayX / speed, wayZ / speed, expected, step);
         if (over !== null && (found === null || over.width <= gap)) {
           miss("gap", over.width - gap, over.width, gap);
@@ -176,7 +185,8 @@ export function prepareRouteBody(
         continue;
       }
       miss("gap", Infinity, null, gap);
-      feet[index] = { x, z, height: expected, slopeX: 0, slopeZ: 0, ground: -1 };
+      feet[index] =
+        { x, z, height: expected, slopeX: 0, slopeZ: 0, ground: -1 };
     }
 
     const half: number = pose.heading / 2;

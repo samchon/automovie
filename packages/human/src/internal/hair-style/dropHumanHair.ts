@@ -110,7 +110,11 @@ export function dropHumanHair(
         axis]! + step * way[axis]!;
     }
     holdHumanHair(path, at, step, shell, body, margin, side);
-    for (let axis: number = 0; axis < 3; ++axis) way[axis] = (path[at + axis]! - path[at - 3 + axis]!) / step;
+    for (let axis: number = 0; axis < 3; ++axis)
+      way[axis] = (path[at +
+      axis]! -
+      path[at - 3 +
+      axis]!) / step;
     // The body only holds the hair off. It gives it no way of its own. An ear
     // likewise, or a short end would stand out below it.
     if (met) {

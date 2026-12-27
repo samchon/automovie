@@ -4,15 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { RUNNER_SLED_MODELS } from "../../../internal/sport-implements/RUNNER_SLED_MODELS";
 import { RUNNER_SLED_REFERENCE } from "../../../internal/sport-implements/RUNNER_SLED_REFERENCE";
 import { RUNNER_SLED_UNITS } from "../../../internal/sport-implements/RUNNER_SLED_UNITS";
-import { createRunnerSledArchetype } from "../../../internal/sport-implements/createRunnerSledArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createRunnerSledArchetype } from "../../../internal/sport-implements/createRunnerSledArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A snow sled on two steel runners that a seated rider steers. */
 export namespace AutoMovieArchetypeRunnerSled {
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeRunnerSled {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...sled } = params;
-    return dressModel(createRunnerSledArchetype(sled, seed), detail, SPORT_DRESSES.runnerSled);
+    return dressModel(
+      createRunnerSledArchetype(sled, seed),
+      detail,
+      SPORT_DRESSES.runnerSled,
+    );
   }
 
   /**
@@ -153,7 +157,10 @@ export namespace AutoMovieArchetypeRunnerSled {
    * `specimen` states what a maker would list; a listed sled brings its own.
    */
   export interface IParams
-    extends Record<Authored, number>, Partial<Record<Listed | Shape, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Record<Authored, number>,
+      Partial<Record<Listed | Shape, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

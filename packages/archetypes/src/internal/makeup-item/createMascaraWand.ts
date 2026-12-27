@@ -8,8 +8,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
-import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_BUILDS } from "./MAKEUP_ITEM_BUILDS";
+import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 import { makeupCoat } from "./makeupCoat";
 
@@ -26,7 +26,10 @@ export function createMascaraWand(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, give, mascara, build, colors, ...fixed } = params;
-  const { belly: widest, tip, end, root } = { ...MAKEUP_ITEM_BUILDS.mascaraWand, ...build };
+  const { belly: widest, tip, end, root } = {
+    ...MAKEUP_ITEM_BUILDS.mascaraWand,
+    ...build,
+  };
   const painted = { ...MAKEUP_ITEM_COLORS, ...colors };
   const wall = quantity<Dimension>("wallThickness");
   const capLength = quantity<Dimension>("capLength");
@@ -50,7 +53,11 @@ export function createMascaraWand(
   const coat =
     mascara === undefined
       ? null
-      : makeupCoat({ channel: "mascara", material: "mascaraCoat", color: mascara });
+      : makeupCoat({
+          channel: "mascara",
+          material: "mascaraCoat",
+          color: mascara,
+        });
   const bend = bentByShare<Dimension>({
     name: "lean",
     part: "brush",

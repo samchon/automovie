@@ -44,18 +44,23 @@ export function drawChosenMaterials(
   ): void {
     const { material }: typeof object = object;
     if (!Array.isArray(material)) {
-      if (!shows(object, material)) hidden.push(applyAuxiliaryMaterial(object, null));
+      if (!shows(object, material))
+        hidden.push(applyAuxiliaryMaterial(object, null));
       return;
     }
-    const kept: boolean[] = material.map(
-      (one: THREE.Material): boolean => shows(object, one),
+    const kept: boolean[] = material.map((one: THREE.Material): boolean =>
+      shows(object, one),
     );
     if (!kept.includes(false)) return;
     if (kept.includes(true)) {
-      hidden.push(applyAuxiliaryMaterial(object, material.map(
-        (one: THREE.Material, i: number): THREE.Material =>
-          kept[i]! ? one : HIDDEN,
-      )));
+      hidden.push(
+        applyAuxiliaryMaterial(
+          object,
+          material.map((one: THREE.Material, i: number): THREE.Material =>
+            kept[i]! ? one : HIDDEN,
+          ),
+        ),
+      );
       return;
     }
     hidden.push(applyAuxiliaryMaterial(object, null));

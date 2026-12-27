@@ -10,11 +10,13 @@ export function scaleCubics(
   seconds: number,
 ): readonly Float64Array[] {
   let largest = 0;
-  const scaled = rows.map((row) => row.map((value, power) => {
-    for (let i = 0; i < power; ++i) value *= seconds;
-    largest = Math.max(largest, Math.abs(value));
-    return value;
-  }));
+  const scaled = rows.map((row) =>
+    row.map((value, power) => {
+      for (let i = 0; i < power; ++i) value *= seconds;
+      largest = Math.max(largest, Math.abs(value));
+      return value;
+    }),
+  );
   if (largest === 0) return scaled;
   const { exponent } = AutoMovieGeometryMath.decomposeFiniteBinary64(largest);
   const size = AutoMovieGeometryMath.pow(2, exponent + 52);

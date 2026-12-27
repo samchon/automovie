@@ -37,20 +37,27 @@ export function writeMassRecords(
   { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
   { frame: { leave }, gravity, near, tolerance, unresolvedMoment }:
     Pick<IMassWorld, "frame" | "gravity" | "near" | "tolerance" | "unresolvedMoment">,
-  burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => IWrench,
+  burdens: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    centre: Vector,
+  ) => IWrench,
   at: (second: number, side: AutoMovieCompilerSide) => number = (second) => second,
 ): readonly IAutoMovieResolvedMass[] {
   // Stretches and knots both come in time order. Adjacent stretches still read their
   // shared endpoint on opposite sides, even if no inner knot survives.
   let next: number = 0;
-  return stretches.map(({ begin, end, law, source, holders }): IAutoMovieResolvedMass => {
+  return stretches.map((
+    { begin, end, law, source, holders },
+  ): IAutoMovieResolvedMass => {
     const { phase, mass, applied, inner } = source;
     while (next < seconds.length && seconds[next]! <= begin + near) ++next;
     const firstKnot: number = next;
     while (next < seconds.length && seconds[next]! < end - near) ++next;
     let times: Float64Array = new Float64Array(next - firstKnot + 2);
     times[0] = begin;
-    for (let i: number = firstKnot; i < next; ++i) times[i - firstKnot + 1] = seconds[i]!;
+    for (let i: number = firstKnot; i < next; ++i)
+      times[i - firstKnot + 1] = seconds[i]!;
     times[times.length - 1] = end;
     let count: number = times.length - 1;
     const write = (): IAutoMovieStagedCurve => ({
@@ -106,7 +113,9 @@ export function writeMassRecords(
         widest = Math.max(widest, to - cuts.at(-1)!);
         const ratio = widest / length;
         const square = ratio * ratio;
-        if (bound > 0 && (length < 64 * digit || bound * square * square > 64 * budget))
+        if (
+          bound > 0 && (length < 64 * digit || bound * square * square > 64 * budget)
+        )
           unresolvedMoment?.(from, to, requested);
         cuts.push(to);
       } else if (load) writeLoad(piece, first!.place, last!.place, load);
@@ -122,13 +131,19 @@ export function writeMassRecords(
         load = { force: write(), moment: write() };
         for (let piece = 0; piece < count; ++piece) {
           const rows = cutCurveNumbers(original, { begin: times[piece]!, end: times[piece + 1]! });
-          for (const [axis, row] of rows.entries()) centre.coefficients.set(row, 4 * (3 * piece + axis));
+          for (const [axis, row] of rows.entries())
+            centre.coefficients.set(row, 4 * (3 * piece + axis));
         }
       }
       for (let piece = 0; piece < count; ++piece)
         writeLoad(piece, readVectorCurve(centre, times[piece]!, "right"), readVectorCurve(centre, times[piece + 1]!, "left"), load);
     }
-    function writeLoad(piece: number, start: Vector, finish: Vector, target: IAutoMovieResolvedMass.ILoad): void {
+    function writeLoad(
+      piece: number,
+      start: Vector,
+      finish: Vector,
+      target: IAutoMovieResolvedMass.ILoad,
+    ): void {
       const from = times[piece]!;
       const to = times[piece + 1]!;
       const [begun, ended]: readonly IWrench[] = [[from, "right"] as const, [to, "left"] as const].map(

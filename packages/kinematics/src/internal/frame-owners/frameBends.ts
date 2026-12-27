@@ -42,13 +42,15 @@ export function frameBends(
     }
     if (frame.type === "derived" && frame.bodies.length === 0 &&
       frame.rule.type !== "mass" && frame.rule.type !== "held" && frame.rule.type !== "base") {
-      const wait: number = delay + (frame.rule.type === "delayed" ? frame.rule.seconds : 0);
+      const wait: number = delay +
+        (frame.rule.type === "delayed" ? frame.rule.seconds : 0);
       for (const source of frame.of) visit(source, wait);
       return;
     }
     const all = bendsOf(staging, pieces, bodiesRead(staging, frame));
     const moments = readsMass(frame) || frame.type === "derived" ? seconds : [];
-    for (const cut of lateBends([...all, ...moments, ...loose], [frame])) cuts.add(cut + delay);
+    for (const cut of lateBends([...all, ...moments, ...loose], [frame]))
+      cuts.add(cut + delay);
   }
 
   function forLink(body: number, link: number, delay: number): void {
@@ -74,7 +76,8 @@ export function frameBends(
       add(piece.attitude);
       for (const one of path) {
         const { first, count } = rig.links[one]!;
-        for (let at = first; at < first + count; ++at) add(piece.coordinates[at]!);
+        for (let at = first; at < first + count; ++at)
+          add(piece.coordinates[at]!);
       }
       for (const part of piece.parted ?? []) if (path.includes(part.link)) {
         add(part.place);

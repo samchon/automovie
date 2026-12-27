@@ -6,8 +6,18 @@ import { formHumanDigit } from "./formHumanDigit";
 /** Plate of a small toe's nail on its distal phalanx. ESTIMATE: mean of the four toes of one woman. */
 const NAIL: IHumanDigitForm.INail = { from: 0.34, to: 0.93, breadth: 0.78 };
 
-const toe = (name: string, traits: Omit<IHumanDigitTraits, "joints" | "nail">): IHumanDigitForm => formHumanDigit(HUMAN_SMALL_TOE_FORM, {
-  joints: ["leftCalcaneus", `left${name}Proximal`, `left${name}Intermediate`, `left${name}Distal`], nail: NAIL, ...traits,
+const toe = (
+  name: string,
+  traits: Omit<IHumanDigitTraits, "joints" | "nail">,
+): IHumanDigitForm => formHumanDigit(HUMAN_SMALL_TOE_FORM, {
+  joints: [
+    "leftCalcaneus",
+    `left${name}Proximal`,
+    `left${name}Intermediate`,
+    `left${name}Distal`,
+  ],
+  nail: NAIL,
+  ...traits,
 });
 
 /**

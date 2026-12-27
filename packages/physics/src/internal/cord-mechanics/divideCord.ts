@@ -15,6 +15,9 @@ export function divideCord({
   });
   return {
     counts,
-    points: counts.reduce((sum, count) => sum + count, type === "closed" ? 0 : 1),
+    points: counts.reduce(
+      (sum, count) => sum + count,
+      type === "closed" ? 0 : 1,
+    ),
   };
 }

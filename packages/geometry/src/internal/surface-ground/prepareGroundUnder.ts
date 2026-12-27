@@ -11,7 +11,9 @@ export function prepareGroundUnder(
     readonly contains: (point: IAutoMovieGroundQueryPoint) => boolean;
     readonly height: (x: number, z: number) => number;
   }[],
-): (point: IAutoMovieGroundQueryPoint) => { readonly index: number; readonly height: number } | null {
+): (
+  point: IAutoMovieGroundQueryPoint,
+) => { readonly index: number; readonly height: number } | null {
   return (point) => {
     const { x, z, below } = point;
     let best: { readonly index: number; readonly height: number } | null = null;
@@ -20,7 +22,11 @@ export function prepareGroundUnder(
       const height: number = surface.height(x, z);
       if (best !== null && height <= best.height) continue;
       // What stands on a surface may state its height with another rounding.
-      if (below !== undefined && height > below + placeWeldDistance([{ x, y: height, z }])) continue;
+      if (
+        below !== undefined &&
+        height > below + placeWeldDistance([{ x, y: height, z }])
+      )
+        continue;
       best = { index, height };
     }
     return best;

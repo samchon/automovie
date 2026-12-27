@@ -61,9 +61,13 @@ export function applyMaskMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
     });
   } catch (error) {
     guardRenderModeRetirement(scene, {
-      run: (): void => restore(created.map(
-        (material: THREE.Material): (() => void) => (): void => material.dispose(),
-      )),
+      run: (): void =>
+        restore(
+          created.map(
+            (material: THREE.Material): (() => void) => (): void =>
+              material.dispose(),
+          ),
+        ),
       primary: { error },
     });
     throw error;
@@ -74,7 +78,8 @@ export function applyMaskMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
     semantic: null,
     restore: restoreSceneRenderModeOnce((): void =>
       guardRenderModeRetirement(scene, {
-        run: (): void => restore(keepGuideMaterials(scene, "mask", originals, created)),
+        run: (): void =>
+          restore(keepGuideMaterials(scene, "mask", originals, created)),
       }),
     ),
   };

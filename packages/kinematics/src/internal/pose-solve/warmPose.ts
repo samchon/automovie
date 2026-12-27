@@ -29,8 +29,6 @@ const ORIGIN: Vector = { x: 0, y: 0, z: 0 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const DEG_PER_RAD: number = 180 / Math.PI;
 const RAD_PER_DEG: number = Math.PI / 180;
-const PARALLEL_DOT: number = 0.99;
-
 /**
  * Start the search by placing a free root and folding the chains that reach from it.
  *
@@ -54,7 +52,8 @@ export function warmPose(
 
   let swept: IMeasuringScene | null = null;
   /** The pose as it stands, swept once a place is asked. */
-  const standing = (): IMeasuringScene => (swept ??= sweepScene(ground, pose, []));
+  const standing = (): IMeasuringScene => (swept ??=
+    sweepScene(ground, pose, []));
   const rootShifts: Map<number, Vector> = new Map();
   /** Bodies whose root an addition moves, so that its place is stated and the chains have to follow. */
   const added: Set<number> = new Set();
@@ -89,7 +88,12 @@ export function warmPose(
       let frame: IAutoMovieResolvedFrameFixed;
       let targetWorld: Vector;
       let attitude: IAutoMovieQuaternion | null = null;
-      if (ask.type === "place" && ask.shift && ask.kept !== true && ask.frame.type === "fixed") {
+      if (
+        ask.type === "place" &&
+        ask.shift &&
+        ask.kept !== true &&
+        ask.frame.type === "fixed"
+      ) {
         if (!frameMoves(ask.frame)) continue;
         if (ask.in.type === "fixed" && frameMoves(ask.in)) continue;
         const placedIn = placeFrame(standing().placing, ask.in);
@@ -114,7 +118,10 @@ export function warmPose(
       if (frame.link === 0 && own.root) {
         const placed = placeFrame(standing().placing, frame);
         if (placed.success && !rootShifts.has(bodyPlace)) {
-          rootShifts.set(bodyPlace, V.subtract(targetWorld, placed.value.at.position));
+          rootShifts.set(
+            bodyPlace,
+            V.subtract(targetWorld, placed.value.at.position),
+          );
           if (additions.includes(number)) added.add(bodyPlace);
         }
         continue;
@@ -134,8 +141,19 @@ export function warmPose(
         ? [chainOf(own.rig, frame.link), -1]
         : [[...end.links], end.bend];
       const list: IChainTarget[] = targetsByBody.get(bodyPlace) ?? [];
-      if (links.length > 0 && !list.some((one) => one.links.at(-1) === links.at(-1))) {
-        list.push({ links, bend, declared: end !== undefined, frame, world: targetWorld, attitude, tolerance: ask.tolerance.distance });
+      if (
+        links.length > 0 &&
+        !list.some((one) => one.links.at(-1) === links.at(-1))
+      ) {
+        list.push({
+          links,
+          bend,
+          declared: end !== undefined,
+          frame,
+          world: targetWorld,
+          attitude,
+          tolerance: ask.tolerance.distance,
+        });
         targetsByBody.set(bodyPlace, list);
       }
     }
@@ -157,8 +175,19 @@ export function warmPose(
       freedoms[own.first + 1]!.habit &&
       freedoms[own.first + 2]!.habit;
     const requested: Vector = rootShifts.get(bodyPlace) ?? ORIGIN;
-    if ((added.has(bodyPlace) || (rootShiftHabit && !targets.some(({ declared }) => declared))) && V.length(requested) > 0) {
-      [step[own.first], step[own.first + 1], step[own.first + 2]] = [requested.x, requested.y, requested.z];
+    if (
+      (added.has(bodyPlace) ||
+      (rootShiftHabit &&
+      !targets.some((
+      { declared },
+    ) => declared))) &&
+      V.length(requested) > 0
+    ) {
+      [
+        step[own.first],
+        step[own.first + 1],
+        step[own.first + 2],
+      ] = [requested.x, requested.y, requested.z];
       moved = true;
       continue;
     }
@@ -174,10 +203,14 @@ export function warmPose(
       if (!declared) continue;
       const baseLink: number = links[0]!;
       const baseFrame = frameOfLink(swept.frames, baseLink);
-      const boundReach = problem.props.boundReach ?? AutoMovieKinematicsReach.bound;
+      const boundReach = problem.props.boundReach ??
+        AutoMovieKinematicsReach.bound;
       const bound = boundReach({
         rig: own.rig,
-        from: { link: baseLink, transform: { position: ORIGIN, rotation: IDENTITY } },
+        from: {
+          link: baseLink,
+          transform: { position: ORIGIN, rotation: IDENTITY },
+        },
         to: { link: frame.link, transform: frame.transform },
         free: null,
         values: bodyPose.values,
@@ -186,7 +219,10 @@ export function warmPose(
       const maxReach: number = bound.most;
       // Ignore degenerate chains shorter than 1e-6 m (numerical floor well below any physical rig segment).
       if (!(maxReach > 1e-6 && maxReach < Infinity)) continue;
-      const diff: Vector = V.subtract(world, V.add(baseFrame.position, requested));
+      const diff: Vector = V.subtract(
+        world,
+        V.add(baseFrame.position, requested),
+      );
       const dist: number = V.length(diff);
       if (dist <= maxReach || dist === Infinity) continue;
       const allowed: number = softminReach(dist, maxReach);
@@ -209,7 +245,9 @@ export function warmPose(
   const currentPose: IAutoMovieResolvedPose = changed || moved
     ? movePose(problem, pose, step)
     : pose;
-  const afterRootScene = changed || moved ? sweepScene(ground, currentPose, []) : scene;
+  const afterRootScene = changed || moved
+    ? sweepScene(ground, currentPose, [])
+    : scene;
 
   // Step 2: Closed-form 2-link analytical IK warm-start (planar or spherical+hinge).
   const ikStep: Float64Array = new Float64Array(freedoms.length);
@@ -236,6 +274,8 @@ export function warmPose(
   if (!changed && !ikChanged) return null;
   return ikChanged ? movePose(problem, currentPose, ikStep) : currentPose;
 }
+
+const PARALLEL_DOT: number = 0.99;
 
 interface ITurn {
   readonly coord: number;
@@ -299,14 +339,24 @@ function solveTwoLinkChain(
     upperInfo.parent >= 0;
 
   // Behind the bend one more joint keeps the attitude of the end. A longer chain folds in more than one way.
-  if (links.length > 2 && ((bend < 0 && (declared || links.length > 3)) || !links.includes(upperLink)))
+  if (
+    links.length > 2 &&
+    ((bend < 0 &&
+    (declared ||
+    links.length > 3)) ||
+    !links.includes(upperLink))
+  )
     return false;
 
   // With a parallel turn beyond the bend, solve to its pivot and undo the net
   // rotation there. Every point carried farther down then translates together.
   let distal: number = -1;
   if (!isBallUpper) {
-    for (let link: number = frame.link; link > hingeLink; link = rig.links[link]!.parent)
+    for (
+      let link: number = frame.link;
+      link > hingeLink;
+      link = rig.links[link]!.parent
+    )
       distal = link;
     if (distal >= 0 && rig.links[distal]!.parent !== hingeLink) return false;
   }
@@ -319,18 +369,27 @@ function solveTwoLinkChain(
     Q.rotateVector(siteWorld.rotation, frame.transform.position),
   );
   if (V.distance(at, targetWorld) <= tolerance) return false;
-  const sitePos: Vector = distal < 0 ? at : frameOfLink(frames, distal).position;
+  const sitePos: Vector = distal < 0
+    ? at
+    : frameOfLink(frames, distal).position;
   // A chain of a stated posture that is bent already stays on its side, and its end takes the attitude that is asked.
   // A free root takes a part of the way, so each chain alone would go too far.
   const isPosed: boolean = !own.root && [hingeLink, upperLink].every((link) => {
     const { first, count } = rig.links[link]!;
-    const own: readonly number[] = Array.from(columns.subarray(first, first + count)).filter((unknown) => unknown >= 0);
+    const own: readonly number[] = Array.from(columns.subarray(first, first + count)).filter((
+      unknown,
+    ) => unknown >= 0);
     return own.length > 0 && own.every((unknown) => !freedoms[unknown]!.habit);
   });
   const back: IAutoMovieQuaternion = !isPosed || distal < 0 || attitude === null
     ? IDENTITY
-    : Q.multiply(attitude, Q.inverse(Q.multiply(siteWorld.rotation, frame.transform.rotation)));
-  const wanted: Vector = distal < 0 ? targetWorld : V.add(targetWorld, Q.rotateVector(back, V.subtract(sitePos, at)));
+    : Q.multiply(
+        attitude,
+        Q.inverse(Q.multiply(siteWorld.rotation, frame.transform.rotation)),
+      );
+  const wanted: Vector = distal < 0
+    ? targetWorld
+    : V.add(targetWorld, Q.rotateVector(back, V.subtract(sitePos, at)));
   const upperVec: Vector = V.subtract(hingeWorld.position, upperWorld.position);
   const lowerVec: Vector = V.subtract(sitePos, hingeWorld.position);
   const l1: number = V.length(upperVec);
@@ -341,7 +400,8 @@ function solveTwoLinkChain(
   const maxReach: number = l1 + l2;
   const curDist: number = V.distance(sitePos, upperWorld.position);
   // At its full length no slope shows a chain how it gets shorter.
-  const stretched: boolean = maxReach - curDist <= tolerance && rawDist < curDist;
+  const stretched: boolean = maxReach - curDist <= tolerance &&
+    rawDist < curDist;
   const isBent: boolean = isPosed && !isBallUpper && !stretched && rawDist <= maxReach && rawDist >= Math.abs(l1 - l2) &&
     (distal < 0 || attitude !== null);
   if (!declared && !stretched && !isBent) return false;
@@ -381,24 +441,34 @@ function solveTwoLinkChain(
   const hinge: ITurn | null = turnOf(hingeLink, null);
   if (hinge === null) return false;
   const { coord: hingeCoord, unknown: hingeUnknown, direction: hingeAxisWorld } = hinge;
-  const upper: ITurn | null = isBallUpper ? null : turnOf(upperLink, hingeAxisWorld);
-  const counter: ITurn | null = distal < 0 ? null : turnOf(distal, hingeAxisWorld);
+  const upper: ITurn | null = isBallUpper
+    ? null
+    : turnOf(upperLink, hingeAxisWorld);
+  const counter: ITurn | null = distal < 0
+    ? null
+    : turnOf(distal, hingeAxisWorld);
   if (!isBallUpper && (upper === null || (distal >= 0 && counter === null)))
     return false;
   if (upper !== null) {
-    const outOfPlane: number = V.dot(V.subtract(wanted, sitePos), upper.direction);
+    const outOfPlane: number = V.dot(
+      V.subtract(wanted, sitePos),
+      upper.direction,
+    );
     if (Math.abs(outOfPlane) > tolerance) return false;
     // Away from extension the bend already has leverage. Let the ranked solve
     // choose the distal attitude instead of imposing a translation on the chain.
     if (counter !== null && !stretched && !isBent) return false;
   }
   // A turn of the end out of the plane of the chain is none of its three turns.
-  const spin: number = 2 * M.atan2((back.w < 0 ? -1 : 1) * V.dot(back, hingeAxisWorld), Math.abs(back.w));
+  const spin: number = 2 *
+    M.atan2((back.w < 0 ? -1 : 1) * V.dot(back, hingeAxisWorld), Math.abs(back.w));
   if (V.length(V.cross(back, hingeAxisWorld)) > 1 - PARALLEL_DOT) return false;
   // Keep an interior request exact, especially when another rank already pins the end.
-  const targetDist: number = isBent ? rawDist : rawDist < curDist
-    ? Math.max(Math.abs(l1 - l2), rawDist)
-    : softminReach(rawDist, maxReach);
+  const targetDist: number = isBent
+    ? rawDist
+    : rawDist < curDist
+      ? Math.max(Math.abs(l1 - l2), rawDist)
+      : softminReach(rawDist, maxReach);
 
   const room = Room.roomOf(rig, hingeCoord, values);
   const current: number = values[hingeCoord]!;
@@ -406,42 +476,82 @@ function solveTwoLinkChain(
   // An open distal joint can change it in the same step as the bend.
   let rigid: boolean = true;
   if (counter === null) {
-    for (let link: number = frame.link; link > hingeLink; link = rig.links[link]!.parent) {
+    for (
+      let link: number = frame.link;
+      link > hingeLink;
+      link = rig.links[link]!.parent
+    ) {
       const info = rig.links[link]!;
       for (let offset: number = 0; offset < info.count; ++offset)
         if (columns[info.first + offset]! >= 0) rigid = false;
       if (!rigid) break;
     }
   }
-  const [least, most] = [(room.least - current) * RAD_PER_DEG, (room.most - current) * RAD_PER_DEG];
+  const [least, most] = [
+    (room.least - current) * RAD_PER_DEG,
+    (room.most - current) * RAD_PER_DEG,
+  ];
   const posed: boolean = !freedoms[hingeUnknown]!.habit;
   if (posed && !rigid) return false;
   let appliedHingeRad: number;
   if (rigid) {
-    appliedHingeRad = hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, targetDist, least, most, tolerance);
+    appliedHingeRad =
+      hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, targetDist, least, most, tolerance);
     // A chain that begins at a stated posture is folded only where its range or its own bend leaves it one side.
-    const straight: number = posed ? hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, maxReach, -Math.PI, Math.PI, 0) : 0;
+    const straight: number = posed
+      ? hingeTurn(
+          upperVec,
+          lowerVec,
+          hingeAxisWorld,
+          l1,
+          l2,
+          maxReach,
+          -Math.PI,
+          Math.PI,
+          0,
+        )
+      : 0;
     const other: number = 2 * straight - appliedHingeRad;
-    const isOther: boolean = isBent && (appliedHingeRad - straight) * straight > 0;
+    const isOther: boolean = isBent &&
+      (appliedHingeRad -
+      straight) * straight > 0;
     if (isOther) appliedHingeRad = other;
-    if (isOther ? other < least || other > most : posed && !isBent && other >= least && other <= most) return false;
+    if (
+      isOther ? other < least || other > most : posed && !isBent && other >= least && other <= most
+    )
+      return false;
   } else {
     // Start a compound chain with its local change in interior angle. A turn
     // about a nearly axial joint can sweep a full circle for negligible gain.
-    const cosine: number = (l1 * l1 + l2 * l2 - targetDist * targetDist) / (2 * l1 * l2);
-    const interior: number = V.dot(V.scale(upperVec, -1 / l1), V.scale(lowerVec, 1 / l2));
+    const cosine: number = (l1 * l1 + l2 * l2 -
+      targetDist * targetDist) /
+      (2 *
+      l1 *
+      l2);
+    const interior: number = V.dot(
+      V.scale(upperVec, -1 / l1),
+      V.scale(lowerVec, 1 / l2),
+    );
     const delta: number = M.acos(Math.min(1, Math.max(-1, interior))) -
       M.acos(Math.min(1, Math.max(-1, cosine)));
-    const slope: number = 2 * V.dot(V.add(upperVec, lowerVec), V.cross(hingeAxisWorld, lowerVec));
+    const slope: number = 2 *
+      V.dot(V.add(upperVec, lowerVec), V.cross(hingeAxisWorld, lowerVec));
     // A room open at either end has no midpoint. Keep the positive tie
     // direction there, even when the pose has already turned several times.
     const forward: boolean = room.least === -Infinity || room.most === Infinity ||
       0.5 * (room.least + room.most) >= current;
     // Below a relative squared-distance slope of 1e-9, turn into available room.
     const change: number = Math.abs(slope) > 1e-9 * maxReach * maxReach
-      ? (slope > 0 ? -delta : delta)
-      : (forward ? Math.abs(delta) : -Math.abs(delta));
-    const desired: number = Math.min(room.most, Math.max(room.least, current + change * DEG_PER_RAD));
+      ? slope > 0
+        ? -delta
+        : delta
+      : forward
+        ? Math.abs(delta)
+        : -Math.abs(delta);
+    const desired: number = Math.min(
+      room.most,
+      Math.max(room.least, current + change * DEG_PER_RAD),
+    );
     appliedHingeRad = (desired - current) / DEG_PER_RAD;
   }
   outStep[hingeUnknown] = appliedHingeRad;
@@ -460,21 +570,28 @@ function solveTwoLinkChain(
       const bounds = Room.roomOf(rig, axis.coord, values);
       const current: number = values[axis.coord]!;
       const desired: number = Math.min(
-        bounds.most, Math.max(bounds.least, current + angle * DEG_PER_RAD),
+        bounds.most,
+        Math.max(bounds.least, current + angle * DEG_PER_RAD),
       );
       const step: number = (desired - current) * RAD_PER_DEG;
       outStep[axis.unknown] = step;
       return step;
     };
     const normal: Vector = upper.direction;
-    const inPlane = (v: Vector): Vector => V.subtract(v, V.scale(normal, V.dot(v, normal)));
+    const inPlane = (v: Vector): Vector => V.subtract(
+      v,
+      V.scale(normal, V.dot(v, normal)),
+    );
     const a: Vector = inPlane(newEndVec);
     const b: Vector = inPlane(toTarget);
     const angle: number = M.atan2(V.dot(normal, V.cross(a, b)), V.dot(a, b));
     const applied: number = turn(upper, angle);
     movedRoot = applied !== 0;
     if (counter !== null) {
-      const rotation: Vector = V.add(V.scale(normal, applied), V.scale(hingeAxisWorld, appliedHingeRad - spin));
+      const rotation: Vector = V.add(
+        V.scale(normal, applied),
+        V.scale(hingeAxisWorld, appliedHingeRad - spin),
+      );
       turn(counter, -V.dot(rotation, counter.direction));
     }
   } else if (
@@ -516,7 +633,8 @@ function solveTwoLinkChain(
           const perpLen: number = V.length(perp);
           // Dimensionless unit-vector perpendicularity floor (1e-6) for 180-deg flip axis normalization.
           if (perpLen > 1e-6)
-            deltaWorld = Q.fromAxisAngleVector(V.scale(perp, Math.PI / perpLen));
+            deltaWorld =
+              Q.fromAxisAngleVector(V.scale(perp, Math.PI / perpLen));
         }
         const parentRot: IAutoMovieQuaternion = frameOfLink(
           frames,
@@ -564,10 +682,12 @@ function solveTwoLinkChain(
             z: -twistQuat.z,
             w: -twistQuat.w,
           };
-        let swingQuat: IAutoMovieQuaternion = Q.multiply(
-          localRot,
-          { x: -twistQuat.x, y: -twistQuat.y, z: -twistQuat.z, w: twistQuat.w },
-        );
+        let swingQuat: IAutoMovieQuaternion = Q.multiply(localRot, {
+          x: -twistQuat.x,
+          y: -twistQuat.y,
+          z: -twistQuat.z,
+          w: twistQuat.w,
+        });
         if (swingQuat.w < 0)
           swingQuat = {
             x: -swingQuat.x,
@@ -621,7 +741,9 @@ function solveTwoLinkChain(
             roomT.most,
             Math.max(roomT.least, twistRad * DEG_PER_RAD),
           );
-          const tStep: number = (newTwistDeg - values[twistCoord]!) / DEG_PER_RAD;
+          const tStep: number = (newTwistDeg -
+            values[twistCoord]!) /
+            DEG_PER_RAD;
           outStep[twistUnknown] = tStep;
           // 1e-5 rad minimum twist step threshold.
           if (Math.abs(tStep) > 1e-5) movedRoot = true;

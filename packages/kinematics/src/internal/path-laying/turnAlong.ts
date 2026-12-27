@@ -226,15 +226,28 @@ export function turnAlong(
     });
     const nearestUp = (ahead: IAutoMovieVector3): IAutoMovieVector3 => {
       const [x, y, z, w]: readonly number[] = before;
-      const former: IAutoMovieQuaternion = Q.normalize({ x: x!, y: y!, z: z!, w: w! });
-      const nearer: IAutoMovieQuaternion = AutoMovieGeometryMath.rotationBetween(Q.rotateVector(former, forward), ahead);
-      const turned: IAutoMovieVector3 = Q.rotateVector(nearer, Q.rotateVector(former, upward));
+      const former: IAutoMovieQuaternion = Q.normalize({
+        x: x!,
+        y: y!,
+        z: z!,
+        w: w!,
+      });
+      const nearer: IAutoMovieQuaternion = AutoMovieGeometryMath.rotationBetween(
+        Q.rotateVector(former, forward),
+        ahead,
+      );
+      const turned: IAutoMovieVector3 = Q.rotateVector(
+        nearer,
+        Q.rotateVector(former, upward),
+      );
       return V.normalize(V.addScaled(turned, ahead, -V.dot(turned, ahead)));
     };
     const carried = steep.map(([from, to]) => {
       const [enters, leaves]: readonly [boolean, boolean] = [from > way.times[first]!, to < way.times[last + 1]!];
       const nearest = (at: number): IAutoMovieVector3 => faceAlong(head(at), at, { own, up })!.upright;
-      const knots: readonly number[] = [from, ...way.times.subarray(first, last + 2).filter((at) => at > from && at < to), to];
+      const knots: readonly number[] = [from, ...way.times.subarray(first, last + 2).filter((
+        at,
+      ) => at > from && at < to), to];
       if (enters)
         return { from, to, upright: carryUpright(head, knots, nearest(from), leaves ? nearest(to) : null) };
       if (leaves)

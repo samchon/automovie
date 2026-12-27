@@ -28,29 +28,44 @@ export function fixedBends(
   for (const [{ ask, implied, part, tolerance }, share] of pulls) {
     if (share === 0) continue;
     if (!ask || implied) return null;
-    if (ask.type === "values" || (ask.type === "measure" && ask.reader.type === "coordinate")) continue;
+    if (
+      ask.type === "values" ||
+      (ask.type === "measure" &&
+      ask.reader.type === "coordinate")
+    )
+      continue;
     if (ask.type === "hold" && ask.surfaces !== null) return null;
     const place = placeOfAsk(ask);
     if (!place || place.a.type !== "fixed" || place.a.body >= 0 || place.b.type !== "fixed" ||
-      place.b.body < 0 || (part !== "x" && part !== "y" && part !== "z")) return null;
+      place.b.body < 0 || (part !== "x" &&
+        part !== "y" &&
+        part !== "z")) return null;
     const point = moveFrameColumns(scene, place.b);
-    if (!point.success || !point.value.chain || !point.value.active) return null;
+    if (!point.success || !point.value.chain || !point.value.active)
+      return null;
     const { columns, active } = point.value;
-    const pull = AutoMovieGeometryQuaternion.rotateVector(place.a.transform.rotation,
-      { x: 0, y: 0, z: 0, [part]: share / tolerance });
+    const pull = AutoMovieGeometryQuaternion.rotateVector(
+      place.a.transform.rotation,
+      { x: 0, y: 0, z: 0, [part]: share / tolerance },
+    );
     const read = (row: number, i: number): number =>
       columns[row * (n + 1) + i]! * freedoms[i]!.scale * steps[i]!;
     // The caller can name coordinates in any order. Count them in the
     // order in which the rig applies the axes of this chain.
-    const chain = [...active].sort((a, b) => freedoms[a]!.coordinate - freedoms[b]!.coordinate);
+    const chain = [...active].sort(
+      (a, b) => freedoms[a]!.coordinate - freedoms[b]!.coordinate,
+    );
     for (let k = 0; k < chain.length; ++k) {
       const i = chain[k]!;
       const { kind, coordinate, body } = freedoms[i]!;
       if (kind === "spin") return null;
       if (kind !== "turn") continue;
       const rig = bodies[body]!.rig;
-      const link = rig.links.find(({ first, count }) => coordinate >= first && coordinate < first + count);
-      if (!link || rig.rig.joints![link.joint]!.motion.type !== "axes") return null;
+      const link = rig.links.find(
+        ({ first, count }) => coordinate >= first && coordinate < first + count,
+      );
+      if (!link || rig.rig.joints![link.joint]!.motion.type !== "axes")
+        return null;
       const x = read(3, i);
       const y = read(4, i);
       const z = read(5, i);

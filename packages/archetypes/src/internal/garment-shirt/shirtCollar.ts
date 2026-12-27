@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
-import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
+import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";

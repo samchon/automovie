@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
@@ -58,12 +61,31 @@ const DRUM = turnedForm([
 
 /** A forged bar that swells to an eye at the shaft and at the grip. */
 const CRANK = turnedForm([
-  [0, 0], [0.8, 0], [1, 0, 0.3], [1, 0, 1.4], [0.72, 0, 2.2], [0.72, 1, -2.2], [1, 1, -1.4], [1, 1, -0.3], [0.8, 1], [0, 1],
+  [0, 0],
+  [0.8, 0],
+  [1, 0, 0.3],
+  [1, 0, 1.4],
+  [0.72, 0, 2.2],
+  [0.72, 1, -2.2],
+  [1, 1, -1.4],
+  [1, 1, -0.3],
+  [0.8, 1],
+  [0, 1],
 ]);
 
 /** A wooden handle that swells under the palm. */
 const HANDLE = turnedForm([
-  [0, 0], [0.7, 0], [0.8, 0.03], [0.82, 0.15], [0.96, 0.4], [1, 0.6], [0.94, 0.82], [0.98, 0.92], [0.9, 0.98], [0.6, 1], [0, 1],
+  [0, 0],
+  [0.7, 0],
+  [0.8, 0.03],
+  [0.82, 0.15],
+  [0.96, 0.4],
+  [1, 0.6],
+  [0.94, 0.82],
+  [0.98, 0.92],
+  [0.9, 0.98],
+  [0.6, 1],
+  [0, 1],
 ]);
 
 /**

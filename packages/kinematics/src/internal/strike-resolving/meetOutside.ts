@@ -23,7 +23,10 @@ export function meetOutside(
   pieces: readonly IAutoMovieResolvedPieces[],
   outside: IOutside,
   step: number,
-  onRates?: (second: number, changed: ReadonlyMap<number, ReadonlyMap<number, number>>) => readonly IAutoMovieResolvedPieces[],
+  onRates?: (
+    second: number,
+    changed: ReadonlyMap<number, ReadonlyMap<number, number>>,
+  ) => readonly IAutoMovieResolvedPieces[],
 ): IOutside {
   const pushes: IOutside.IPush[] = [];
   let current: readonly IAutoMovieResolvedPieces[] = pieces;

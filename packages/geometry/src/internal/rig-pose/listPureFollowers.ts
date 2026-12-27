@@ -35,7 +35,10 @@ export function listPureFollowers(
   const declared: ReadonlyMap<string, IAutoMovieRigLink> = new Map(
     rig.rig.links.map((link) => [link.id, link]),
   );
-  const least: Float64Array = Float64Array.from(coordinates, (one) => one.least);
+  const least: Float64Array = Float64Array.from(
+    coordinates,
+    (one) => one.least,
+  );
   const most: Float64Array = Float64Array.from(coordinates, (one) => one.most);
   const left: Set<number> = new Set(
     links.flatMap((_, link) => (isBare(link) ? [link] : [])),
@@ -51,11 +54,23 @@ export function listPureFollowers(
   /** Whether the link and its joint state nothing that a solve or a question could read. */
   function isBare(link: number): boolean {
     const { id, joint } = links[link]!;
-    const { solids, mass, contents, flow }: IAutoMovieRigLink = declared.get(id)!;
-    if (joint < 0 || used.has(id) || solids.length > 0 || mass?.mass !== 0 || contents || flow)
+    const { solids, mass, contents, flow }: IAutoMovieRigLink = declared.get(
+      id,
+    )!;
+    if (
+      joint < 0 ||
+      used.has(id) ||
+      solids.length > 0 ||
+      mass?.mass !== 0 ||
+      contents ||
+      flow
+    )
       return false;
     const { id: name, motion, breaks }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
-    return !used.has(name) && !breaks && motion.type === "axes" && motion.axes.every(isFree);
+    return !used.has(name) &&
+      !breaks &&
+      motion.type === "axes" &&
+      motion.axes.every(isFree);
   }
 
   /** The follower of each coupling that places a left link, by the coupling, behind its leaders. */
@@ -65,22 +80,45 @@ export function listPureFollowers(
     );
     // Each law waits for the leaders that another law has to give first.
     const followers: readonly number[] = listRigFollowers(rig, known);
-    const waits: readonly (ReadonlySet<number> | null)[] = followers.map((follower, index) =>
-      follower < 0 || !isInside(couplings[index]!, follower)
-        ? null
-        : new Set(leadersOf(couplings[index]!, follower).filter((one) => !known.has(one))),
+    const waits: readonly (ReadonlySet<number> | null)[] = followers.map(
+      (follower, index) =>
+        follower < 0 || !isInside(couplings[index]!, follower)
+          ? null
+          : new Set(
+              leadersOf(couplings[index]!, follower).filter(
+                (one) => !known.has(one),
+              ),
+            ),
     );
-    return new Map(orderFollowers(followers, waits).map((index) => [index, followers[index]!]));
+    return new Map(
+      orderFollowers(followers, waits).map((index) => [
+        index,
+        followers[index]!,
+      ]),
+    );
   }
 
   /** Whether a coupling does nothing but give the follower its value, whose range cuts it nowhere. */
   function isInside(coupling: RigCoupling, follower: number): boolean {
-    if (coupling.type === "sum" && (coupling.holds ?? follower) !== follower) return false;
-    const bounds: ReturnType<typeof boundsOf> = boundsOf(rig, coupling, follower, least, most);
-    const [low, high]: readonly [number, number] = [least[follower]!, most[follower]!];
+    if (coupling.type === "sum" && (coupling.holds ??
+      follower) !== follower)
+      return false;
+    const bounds: ReturnType<typeof boundsOf> = boundsOf(
+      rig,
+      coupling,
+      follower,
+      least,
+      most,
+    );
+    const [low, high]: readonly [number, number] = [
+      least[follower]!,
+      most[follower]!,
+    ];
     return bounds !== null &&
-      (low === -Infinity || bounds.least >= low - NEAR * Math.max(1, Math.abs(low))) &&
-      (high === Infinity || bounds.most <= high + NEAR * Math.max(1, Math.abs(high)));
+      (low === -Infinity ||
+        bounds.least >= low - NEAR * Math.max(1, Math.abs(low))) &&
+      (high === Infinity ||
+        bounds.most <= high + NEAR * Math.max(1, Math.abs(high)));
   }
 
   /**
@@ -95,10 +133,16 @@ export function listPureFollowers(
     const need = (link: number): void => {
       if (left.has(link)) needed.add(link);
     };
-    const lawOf: ReadonlyMap<number, number> = new Map([...laws].map(([index, follower]) => [follower, index]));
+    const lawOf: ReadonlyMap<number, number> = new Map(
+      [...laws].map(([index, follower]) => [follower, index]),
+    );
     couplings.forEach((coupling, index): void => {
-      if (coupling.type === "loop") [coupling.a, coupling.b].forEach(({ link }) => need(link));
-      else if (!laws.has(index)) numbersOf(coupling).forEach((one) => need(coordinates[one]!.link));
+      if (coupling.type === "loop")
+        [coupling.a, coupling.b].forEach((
+        { link },
+      ) => need(link));
+      else if (!laws.has(index))
+        numbersOf(coupling).forEach((one) => need(coordinates[one]!.link));
     });
     const led: ReadonlySet<number> = new Set(laws.values());
     coordinates.forEach(({ link, by }, coordinate): void => {
@@ -131,11 +175,16 @@ export function listPureFollowers(
 }
 
 /** Every coordinate that a coupling of coordinates reads or binds. */
-function numbersOf(coupling: Exclude<RigCoupling, { readonly type: "loop" }>): readonly number[] {
+function numbersOf(
+  coupling: Exclude<RigCoupling, { readonly type: "loop" }>,
+): readonly number[] {
   if (coupling.type === "latch") return [coupling.locked, coupling.by];
-  const when: readonly number[] = (coupling.while ?? []).map(({ coordinate }) => coordinate);
+  const when: readonly number[] = (coupling.while ?? []).map(
+    ({ coordinate }) => coordinate,
+  );
   if (coupling.type === "sum") return [...coordinatesOf(coupling), ...when];
-  if (coupling.type === "swing") return [coupling.ball, coupling.ball + 1, coupling.follower, ...when];
+  if (coupling.type === "swing")
+    return [coupling.ball, coupling.ball + 1, coupling.follower, ...when];
   return [coupling.leader, coupling.follower, ...when];
 }
 

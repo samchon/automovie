@@ -23,7 +23,9 @@ export function coordinatesOnWay(
 ): ReadonlyMap<number, ReadonlySet<number>> {
   const found: Map<number, Set<number>> = new Map();
   const bodies: Set<number> = new Set(whole);
-  const add = ({ body, coordinates }: IAutoMovieResolvedPart.IUnknown): void => {
+  const add = (
+    { body, coordinates }: IAutoMovieResolvedPart.IUnknown,
+  ): void => {
     bodies.add(body);
     if (whole.has(body)) return;
     const own: Set<number> = found.get(body) ?? new Set();
@@ -33,9 +35,19 @@ export function coordinatesOnWay(
   unknowns.forEach(add);
   // A set is read on while it grows, so the holder of a holder is found as well.
   for (const body of bodies) {
-    const holders: ReadonlySet<number> = new Set(pieces.flatMap((one) => (one.body === body && one.place !== null && one.holder >= 0 ? [one.holder] : [])));
+    const holders: ReadonlySet<number> = new Set(
+      pieces.flatMap(
+        (one) => (one.body === body && one.place !== null && one.holder >= 0
+          ? [one.holder]
+          : []),
+      ),
+    );
     for (const holder of holders) {
-      const frame: ReturnType<typeof carryingFrame> = carryingFrame(staging, holder, body);
+      const frame: ReturnType<typeof carryingFrame> = carryingFrame(
+        staging,
+        holder,
+        body,
+      );
       if (frame !== null) add(wayToLink(staging, frame.body, frame.link));
     }
   }

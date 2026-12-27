@@ -5,8 +5,6 @@ import { swapSkinJointSide } from "../skin-rig/swapSkinJointSide";
 import { HUMAN_SKIN_JOINTS } from "./limb/HUMAN_SKIN_JOINTS";
 import { matchHumanSides } from "./matchHumanSides";
 
-type IJoints = Readonly<Record<string, AutoMovieVector3Tuple>>;
-
 /**
  * Joints of a person in a mirror, where the right side stands on the left.
  *
@@ -17,7 +15,17 @@ type IJoints = Readonly<Record<string, AutoMovieVector3Tuple>>;
  * @returns Null where the right joints of the skin are the reflections of the left ones.
  */
 export function reflectHumanJoints(joints: IJoints): IJoints | null {
-  const mirror: IJoints = Object.fromEntries(Object.entries(joints).map(([name, [x, y, z]]) => [swapSkinJointSide(name), [0 - x, y, z]]));
-  return HUMAN_SKIN_JOINTS.every((name) => HUMAN_JOINT_TABLE.get(name)?.side !== "left" || !mirror[name] || matchHumanSides(joints[name], mirror[name], "joint"))
-    ? null : mirror;
+  const mirror: IJoints = Object.fromEntries(
+    Object.entries(joints).map(([name, [x, y, z]]) => [
+      swapSkinJointSide(name),
+      [0 - x, y, z],
+    ]),
+  );
+  return HUMAN_SKIN_JOINTS.every(
+    (name) => HUMAN_JOINT_TABLE.get(name)?.side !== "left" || !mirror[name] || matchHumanSides(joints[name], mirror[name], "joint"),
+  )
+    ? null
+    : mirror;
 }
+
+type IJoints = Readonly<Record<string, AutoMovieVector3Tuple>>;

@@ -66,7 +66,11 @@ export namespace AutoMovieArchetypeDrumstick {
     params: IParams,
   ): IAutoMovieModelDeclaration<Affordance, never> {
     const { detail, ...stick } = params;
-    return dressModel(createDrumstick(stick), detail, drumstickDress(stick.neckRatio));
+    return dressModel(
+      createDrumstick(stick),
+      detail,
+      drumstickDress(stick.neckRatio),
+    );
   }
 
   /** Reference measurements in metres and kilograms. */

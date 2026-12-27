@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { PLYO_BOX_UNITS } from "../../internal/training-apparatus/PLYO_BOX_UNITS";
-import { createPlyoBoxArchetype } from "../../internal/training-apparatus/createPlyoBoxArchetype";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { PLYO_BOX_UNITS } from "../../internal/training-apparatus/PLYO_BOX_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { createPlyoBoxArchetype } from "../../internal/training-apparatus/createPlyoBoxArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A plyo box to jump or step onto. */
@@ -33,7 +33,11 @@ export namespace AutoMovieArchetypePlyoBox {
     AutoMovieArchetypePlyoBox.Dimension
   > {
     const { detail, ...box } = params;
-    return dressModel(createPlyoBoxArchetype(box, seed), detail, TRAINING_DRESSES.plyoBox);
+    return dressModel(
+      createPlyoBoxArchetype(box, seed),
+      detail,
+      TRAINING_DRESSES.plyoBox,
+    );
   }
 
   /** The affordance ids: `top`, the top. */
@@ -67,7 +71,9 @@ export namespace AutoMovieArchetypePlyoBox {
 
   /** Where the box is declared, its sizes and its mass. */
   export interface IParams
-    extends Record<Exclude<Dimension, "board">, number>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Record<Exclude<Dimension, "board">, number>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

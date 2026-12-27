@@ -34,12 +34,17 @@ export function stepsToRaise(
     const { addition, target } = frame;
     const [, moved]: ReturnType<typeof comparedFrames> = comparedFrames(staging.statements[addition]!, { target });
     const owners: readonly number[] = ownersOfFrame(moved);
-    const movers: ReadonlySet<number> = new Set(reads.statements[addition]!.may.map(({ body }) => body));
+    const movers: ReadonlySet<number> = new Set(reads.statements[addition]!.may.map((
+      { body },
+    ) => body));
     const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(moved);
     const { start, end } = statementInterval(staging, seconds, addition);
     return steps.flatMap(({ stretches }, own): readonly IFound[] => {
       const lives = stretches.filter(({ body }) => movers.has(body));
-      if (lives.length === 0 || !stretches.some(({ body }) => owners.includes(body))) return [];
+      if (
+        lives.length === 0 || !stretches.some(({ body }) => owners.includes(body))
+      )
+        return [];
       const time: IAutoMovieMotionInterval = {
         start: Math.max(start, Math.min(...lives.map(({ from }) => seconds[from]!))),
         end: Math.min(end, Math.max(...lives.map(({ to }) => seconds[to]!))),
@@ -65,10 +70,18 @@ export function stepsToRaise(
     for (let i: number = 0; i < found.length; ++i)
       for (let j: number = i + 1; j < found.length; ++j) {
         const [a, b]: readonly [IFound, IFound] = [found[i]!, found[j]!];
-        if (![...a.bodies].some((body) => b.bodies.has(body)) || !a.steps.some((one) => b.steps.includes(one)))
+        if (
+          ![...a.bodies].some((body) => b.bodies.has(body)) ||
+          !a.steps.some((
+          one,
+        ) => b.steps.includes(one))
+        )
           continue;
-        const all: readonly number[] = [...new Set([...a.steps, ...b.steps])].sort((one, other) => one - other);
-        if (all.length === a.steps.length && all.length === b.steps.length) continue;
+        const all: readonly number[] = [...new Set([...a.steps, ...b.steps])].sort(
+          (one, other) => one - other,
+        );
+        if (all.length === a.steps.length && all.length === b.steps.length)
+          continue;
         found[i] = { ...a, steps: all };
         found[j] = { ...b, steps: all };
         changed = true;

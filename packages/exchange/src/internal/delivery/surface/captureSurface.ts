@@ -86,8 +86,7 @@ export function captureSurface(
   /** False when the budget is spent. */
   function own(time: number, sample: AutoMovieExport.ISurfaceSample): boolean {
     const { mesh } = sample;
-    if (mesh.skin || mesh.targets?.length || mesh.contact)
-      deformed = true;
+    if (mesh.skin || mesh.targets?.length || mesh.contact) deformed = true;
     const span: ISurfaceMoment[] | undefined = spans.at(-1);
     const first: IAutoMovieMesh | undefined = span?.[0]?.mesh;
     const same: boolean = first !== undefined && sameTopology(first, mesh);

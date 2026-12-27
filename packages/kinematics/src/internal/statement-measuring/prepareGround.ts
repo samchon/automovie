@@ -123,7 +123,15 @@ export function prepareGround(
       bodies: staging.bodies,
       relations: relationsAt.get(seconds[moment]!) ?? [],
     };
-    const { links, moves } = sweepBodies(then, pose, asked, null, false, null, precomputedMasses);
+    const { links, moves } = sweepBodies(
+      then,
+      pose,
+      asked,
+      null,
+      false,
+      null,
+      precomputedMasses,
+    );
     const own: AutoMovieKinematicsFrameReading.IKept[] = tracks.length === 0
       ? []
       : [...readTracks(tracks, asked, seconds[moment]!, side)];

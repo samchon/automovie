@@ -3,12 +3,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { RAIL_CARRIAGE_BUILD } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_BUILD";
 import { RAIL_CARRIAGE_COLORS } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_COLORS";
 import { RAIL_CARRIAGE_REFERENCE } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_REFERENCE";
 import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
 import { createRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createRailCarriageArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { RAIL_CARRIAGE_DRESS } from "../../../internal/vehicle-detail/RAIL_CARRIAGE_DRESS";
 import { RAIL_PLATFORM_DRESS } from "../../../internal/vehicle-detail/RAIL_PLATFORM_DRESS";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
@@ -404,7 +404,11 @@ export namespace AutoMovieArchetypeRailCarriage {
     AutoMovieArchetypeRailCarriage.Affordance,
     AutoMovieArchetypeRailCarriage.Dimension
   > {
-    return dressModel(createRailCarriageArchetype(params, seed), params.detail, RAIL_CARRIAGE_DRESS);
+    return dressModel(
+      createRailCarriageArchetype(params, seed),
+      params.detail,
+      RAIL_CARRIAGE_DRESS,
+    );
   }
 
   /** What the car is built to where `build` says nothing. */
@@ -448,7 +452,11 @@ export namespace AutoMovieArchetypeRailCarriage {
   export function createPlatform(
     params: IPlatformParams,
   ): IAutoMovieModelDeclaration<"platform" | "platformEdge", never> {
-    return dressModel(createPlatformRailCarriageArchetype(params), params.detail, RAIL_PLATFORM_DRESS);
+    return dressModel(
+      createPlatformRailCarriageArchetype(params),
+      params.detail,
+      RAIL_PLATFORM_DRESS,
+    );
   }
 
   /** The carriage's reference width and floor height, the shape of `REFERENCE`. */

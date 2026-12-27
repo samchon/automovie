@@ -1,5 +1,5 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieFilmSurfaceDetailOperations } from "@automovie/film";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieProductionReader,
   IAutoMovieRenderSoftPropFrame,
@@ -102,12 +102,15 @@ export function preparePlaySurfaces(
       const box: IAutoMovieSubjectBox | null = bounds(second, tell);
       if (box !== null) items.push({ id, levels, sphere: enclose(box, drift) });
     }
-    const { state }: IAutoMovieSurfaceDetail.IPlan = AutoMovieFilmSurfaceDetailOperations.plan(surfaces.detail, {
-      camera: readDetailCamera(placed.value, crop, height),
-      items,
-      previous,
-      elapsed: previous === null ? 0 : interval,
-    });
+    const { state }: IAutoMovieSurfaceDetail.IPlan = AutoMovieFilmSurfaceDetailOperations.plan(
+      surfaces.detail,
+      {
+        camera: readDetailCamera(placed.value, crop, height),
+        items,
+        previous,
+        elapsed: previous === null ? 0 : interval,
+      },
+    );
     chosen.push(state.items);
     previous = state;
   }
@@ -149,16 +152,22 @@ export function preparePlaySurfaces(
     for (let i: number = 0; i < shownList.length; ++i) {
       const { source, opened }: IShown = shownList[i]!;
       const level: number = stepChosen[source.id]?.level ?? 0;
-      let surface: IAutoMovieRenderSurfaces.IRead | undefined = opened.get(level);
+      let surface: IAutoMovieRenderSurfaces.IRead | undefined = opened.get(
+        level,
+      );
       if (surface === undefined) {
         surface = source.levels[level]!.open(tell);
         opened.set(level, surface);
       }
-      frames.push(...surface(clock.value.filmSecond, (fault): void => void faults.push(fault)));
+      frames.push(
+        ...surface(clock.value.filmSecond, (fault): void => void faults.push(fault)),
+      );
     }
     return {
       frames,
-      faults: faults.length === 0 ? lastingValues : [...lastingValues, ...faults],
+      faults: faults.length === 0
+        ? lastingValues
+        : [...lastingValues, ...faults],
     };
   }
 }
@@ -182,7 +191,11 @@ function enclose(
   drift: number,
 ): IAutoMovieSurfaceDetail.IItem["sphere"] {
   return {
-    center: { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 },
+    center: {
+      x: (min.x + max.x) / 2,
+      y: (min.y + max.y) / 2,
+      z: (min.z + max.z) / 2,
+    },
     radius: AutoMovieGeometryMath.hypot(max.x - min.x, max.y - min.y, max.z - min.z) / 2 + drift,
   };
 }

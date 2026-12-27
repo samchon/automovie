@@ -13,11 +13,22 @@ export function refitBoxTree(
 ): void {
   // A child stands behind its parent, so from the last node on every child is ready.
   for (let node: number = nexts.length - 1; node >= 0; --node) {
-    let [x, y, z, u, v, w]: number[] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    let [x, y, z, u, v, w]: number[] = [
+      Infinity,
+      Infinity,
+      Infinity,
+      -Infinity,
+      -Infinity,
+      -Infinity,
+    ];
     const first: number = firsts[node]!;
     const from: Float64Array = first >= 0 ? boxes : nodes;
     const end: number = first >= 0 ? first + counts[node]! : nexts[node]!;
-    for (let next: number = first >= 0 ? first : node + 1; next < end; next = first >= 0 ? next + 1 : nexts[next]!) {
+    for (
+      let next: number = first >= 0 ? first : node + 1;
+      next < end;
+      next = first >= 0 ? next + 1 : nexts[next]!
+    ) {
       const at: number = 6 * (first >= 0 ? order[next]! : next);
       x = Math.min(x!, from[at]!);
       y = Math.min(y!, from[at + 1]!);

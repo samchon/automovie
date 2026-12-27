@@ -36,8 +36,8 @@ export function admitInspectionPatterns(
       prepareInspectionPatterns([pattern]);
     return !paths.some((path: string): boolean => matches(path));
   }
-  const unknown: string[] = request.marks.filter(
-    (pattern: string): boolean => misses(available, pattern),
+  const unknown: string[] = request.marks.filter((pattern: string): boolean =>
+    misses(available, pattern),
   );
   if (unknown.length !== 0)
     throw new Error(

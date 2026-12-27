@@ -61,7 +61,9 @@ export function renderProductionSound(
   props: IAutoMovieRenderProductionSound.IProps,
 ): IAutoMovieResult<IAutoMovieRenderedProductionSound, IAutoMovieConstraintError> {
   const errors: IAutoMovieConstraintError[] = [];
-  const warnings: IAutoMovieConstraintError[] = [...silentEvents(props.plan.events)];
+  const warnings: IAutoMovieConstraintError[] = [
+    ...silentEvents(props.plan.events),
+  ];
   const plan: typeof props.plan = settleSoundPlan(props.plan, errors);
   const clock = prepareSoundSampleClock(plan);
   const sampleAtFrame: typeof clock.at = clock.at;
@@ -207,13 +209,22 @@ export function renderProductionSound(
     : 1;
   /** The sound of one source, made once for its direct way, its echoes and its room. */
   function signalOf(event: IAutoMovieProductionSoundEvent): Float64Array {
-    return renderEventSignal(event, plan.sampleRate,
-      Math.max(0, sampleFrames - eventStartSample(event, plan.sampleRate, sampleAtFrame)), recordingOf(event));
+    return renderEventSignal(
+      event,
+      plan.sampleRate,
+      Math.max(
+        0,
+        sampleFrames - eventStartSample(event, plan.sampleRate, sampleAtFrame),
+      ),
+      recordingOf(event),
+    );
   }
   for (const [index, event] of plan.events.entries()) {
     const response: IAutoMovieProductionAcousticResponse | undefined = event.acousticResponse;
     if (response) {
-      function locate(finding: IAutoMovieConstraintError): IAutoMovieConstraintError {
+      function locate(
+        finding: IAutoMovieConstraintError,
+      ): IAutoMovieConstraintError {
         return {
           ...finding,
           location: {
@@ -223,12 +234,26 @@ export function renderProductionSound(
           },
         };
       }
-      const fault: IAutoMovieConstraintError | null = response.success ? acousticResponseFinding(response.value) : null;
+      const fault: IAutoMovieConstraintError | null = response.success
+        ? acousticResponseFinding(response.value)
+        : null;
       if (!response.success) errors.push(...response.errors.map(locate));
       if (fault) errors.push(locate(fault));
       warnings.push(...(response.warnings ?? []).map(locate));
-      function heard(out: Float32Array<ArrayBufferLike>, level: number, at: ISoundStage, signal: Float64Array): void {
-        mixEvent(out, plan.sampleRate, { ...event, densityGain: event.densityGain * level }, sampleAtFrame, at, signal);
+      function heard(
+        out: Float32Array<ArrayBufferLike>,
+        level: number,
+        at: ISoundStage,
+        signal: Float64Array,
+      ): void {
+        mixEvent(
+          out,
+          plan.sampleRate,
+          { ...event, densityGain: event.densityGain * level },
+          sampleAtFrame,
+          at,
+          signal,
+        );
       }
       if (response.success && !fault && response.value.path === "same-room")
         rooms.respond(response.value, (bus, gain): void => {
@@ -242,7 +267,11 @@ export function renderProductionSound(
       continue;
     }
     const home: string | null = roomOfEvent(event, plan.rooms ?? []);
-    const echoes: IRoomEchoes | null = rooms.echoes(home, event.emitter, event.listener);
+    const echoes: IRoomEchoes | null = rooms.echoes(
+      home,
+      event.emitter,
+      event.listener,
+    );
     function direct(signal: Float64Array): void {
       mixEvent(pcm, plan.sampleRate, event, sampleAtFrame, stage, signal);
       if (echoes)
@@ -354,7 +383,10 @@ export function renderProductionSound(
         const value: number = shaped[at]! * level;
         const gains: ArrayLike<number> = gainsAt(at);
         for (let channel: number = 0; channel < heard.channels; ++channel)
-          out[(start + at) * heard.channels + channel]! += value * gains[channel]!;
+          out[(start +
+            at) * heard.channels +
+            channel]! +=
+            value * gains[channel]!;
       }
     }
   }

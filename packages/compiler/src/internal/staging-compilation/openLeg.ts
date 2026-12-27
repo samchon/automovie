@@ -1,6 +1,6 @@
 import {
-  type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsLooseStopping,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
@@ -51,12 +51,20 @@ export function openLeg(props: {
     bodies,
     (body) => staging.bodies[body]!.id,
   );
-  const membersOf = ({ members }: AutoMovieKinematicsLooseStopping.ILooseRequest): readonly string[] =>
+  const membersOf = (
+    { members }: AutoMovieKinematicsLooseStopping.ILooseRequest,
+  ): readonly string[] =>
     idsOf(members.map(({ part }) => part.body));
   /** What a run moves, and what it pushes behind the second. The way of the latter has counted that push. */
-  const movedBy = ({ bodies, runs }: AutoMovieKinematicsLooseStopping.ILooseCourse): readonly string[] => idsOf([
+  const movedBy = (
+    { bodies, runs }: AutoMovieKinematicsLooseStopping.ILooseCourse,
+  ): readonly string[] => idsOf([
     ...bodies,
-    ...runs.filter(({ interval }) => second < interval.end).flatMap(({ loads }) => loads.map(({ body }) => body)).filter(
+    ...runs.filter(({ interval }) => second < interval.end).flatMap((
+      { loads },
+    ) => loads.map((
+      { body },
+    ) => body)).filter(
       (body) => !staging.bodies[body]!.fixed,
     ),
   ]);
@@ -64,10 +72,17 @@ export function openLeg(props: {
     ({ runs }) => runs.length > 0 && second < runs.at(-1)!.interval.end,
   );
   const asked = requests.filter(({ to }) => second < schedule.seconds[to]!);
-  const names: readonly string[] = asked.map((one) => AutoMovieKinematicsStagingNaming.nameLoose(staging, one));
+  const names: readonly string[] = asked.map((one) =>
+    AutoMovieKinematicsStagingNaming.nameLoose(staging, one),
+  );
   const locked = props.numbers?.locked ?? (() => {
-    const locks = new Set(leg.locks.filter((one) => one.second === second).map(({ lock }) => lock));
-    return locks.size === 0 ? [] : staging.statements.flatMap(({ address }, number) =>
+    const locks = new Set(leg.locks.filter((one) => one.second === second).map((
+      { lock },
+    ) => lock));
+    return locks.size === 0 ? [] : staging.statements.flatMap((
+      { address },
+      number,
+    ) =>
       locks.has(AutoMovieKinematicsStagingNaming.nameAddress(address)) ? [number] : []);
   })();
   const moved = running.map(movedBy);
@@ -89,7 +104,11 @@ export function openLeg(props: {
         : [])),
       // An impact that no relation follows on changes both sides, whatever is stated of them.
       ...(timed.touches ?? []).flatMap(({ second: at, relation, a, b }) => (at === second && relation === -1
-        ? [a, b].map(({ body }) => staging.bodies[body]!).filter(({ fixed, rig }) => !fixed || rig.coordinates.length > 0).map(({ id }) => id)
+        ? [a, b].map(({ body }) => staging.bodies[body]!).filter((
+          { fixed, rig },
+        ) => !fixed || rig.coordinates.length > 0).map((
+          { id },
+        ) => id)
         : [])),
       ...locked.flatMap((number) => idsOf(reads.statements[number]!.changes)),
     ],

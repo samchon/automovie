@@ -1,14 +1,14 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { BELL_FRAME_UNITS } from "../../../internal/mounted-fixtures/BELL_FRAME_UNITS";
 import { createBellFrameArchetype } from "../../../internal/mounted-fixtures/createBellFrameArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a bell that swings in an open timber frame. */
 export namespace AutoMovieArchetypeBellFrame {
@@ -31,7 +31,11 @@ export namespace AutoMovieArchetypeBellFrame {
     AutoMovieArchetypeBellFrame.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createBellFrameArchetype(physical, seed), detail, FITTING_DETAILS.bellFrame);
+    return dressModel(
+      createBellFrameArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.bellFrame,
+    );
   }
 
   /**
@@ -124,8 +128,10 @@ export namespace AutoMovieArchetypeBellFrame {
 
   /** Source location, author-supplied dimensions and an optional model id. */
   export interface IParams
-    extends Record<AuthoredDimension, number>,
-      Partial<Record<OpenDimension, number>>, Detail.IOptions {
+    extends
+      Record<AuthoredDimension, number>,
+      Partial<Record<OpenDimension, number>>,
+      Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

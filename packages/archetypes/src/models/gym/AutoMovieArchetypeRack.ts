@@ -5,12 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { RACK_BANDS } from "../../internal/load-models/RACK_BANDS";
-import { RACK_UNITS } from "../../internal/load-models/RACK_UNITS";
-import { createRack } from "../../internal/load-models/createRack";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
+import { RACK_BANDS } from "../../internal/load-models/RACK_BANDS";
+import { RACK_UNITS } from "../../internal/load-models/RACK_UNITS";
+import { createRack } from "../../internal/load-models/createRack";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A squat rack: two uprights with hooks that hold a barbell. */

@@ -33,7 +33,11 @@ export namespace AutoMovieArchetypePendantLamp {
     AutoMovieArchetypePendantLamp.Affordance,
     AutoMovieArchetypePendantLamp.Dimension
   > {
-    return dressModel(createPendantLampArchetype(params, seed), detail, HOME_LIGHT_DRESSES.pendant);
+    return dressModel(
+      createPendantLampArchetype(params, seed),
+      detail,
+      HOME_LIGHT_DRESSES.pendant,
+    );
   }
 
   /** Dimensions resolved in the shared practical-light draw. */

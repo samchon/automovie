@@ -92,7 +92,9 @@ export function prepareIncrementalLdl(
     const rowKOff: number = own * stride;
     for (let it: number = 0; it < 2; ++it) {
       zldl.fill(0, 0, n);
-      for (let j: number = starts[own]!; j < stops[own]!; ++j) zldl[j] = rows[rowKOff + j]!;
+      for (let j: number = starts[own]!; j < stops[own]!; ++j)
+        zldl[j] = rows[rowKOff +
+        j]!;
       for (let i: number = 0; i < k; ++i) {
         const ci: number = L[newLStart + i]!;
         const slot: number = slots[i]!;
@@ -169,7 +171,9 @@ export function prepareIncrementalLdl(
     const to: number = Math.min(n, (last | 3) + 1);
     starts[own] = from;
     stops[own] = to;
-    for (let j: number = from, at: number = own * stride + from; j < to; ++j) rows[at++] = row[j]!;
+    for (let j: number = from, at: number = own * stride +
+      from; j < to; ++j)
+      rows[at++] = row[j]!;
     rhos[k] = rho;
 
     let nsActive: number = 0;
@@ -227,7 +231,9 @@ export function prepareIncrementalLdl(
   function dotSlots(a: number, b: number): number {
     const from: number = Math.max(starts[a]!, starts[b]!);
     const to: number = Math.min(stops[a]!, stops[b]!);
-    return from < to ? dotRows(rows, a * stride + from, b * stride + from, to - from) : 0;
+    return from < to
+      ? dotRows(rows, a * stride + from, b * stride + from, to - from)
+      : 0;
   }
 
   function removeRow(rmInd: number): void {

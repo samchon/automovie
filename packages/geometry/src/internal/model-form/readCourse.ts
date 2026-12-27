@@ -15,9 +15,15 @@ import { roundSegments } from "./roundSegments";
 export function readCourse(
   { along, segments }: Pick<IAutoMovieModelShapeExtrusion.ICourse, "along" | "segments">,
 ): ICourseLine {
-  if (segments !== undefined && !(Number.isSafeInteger(segments) && segments > 0))
+  if (
+    segments !== undefined &&
+    !(Number.isSafeInteger(segments) &&
+    segments > 0)
+  )
     throw new RangeError("A course needs a whole number of straight lengths");
-  const line: ICourseLine = "pieces" in along ? readPieces(along) : readPath(along);
+  const line: ICourseLine = "pieces" in along
+    ? readPieces(along)
+    : readPath(along);
   return segments === undefined
     ? line
     : { ...line, cuts: () => line.pieces.map(() => segments) };

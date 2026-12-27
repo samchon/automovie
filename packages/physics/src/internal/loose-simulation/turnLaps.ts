@@ -124,7 +124,9 @@ export function turnLaps(
       distance,
     );
     const lapBegins: boolean = begins ||
-      (freshMatters !== undefined && (freshMatters.has(cross.first) || freshMatters.has(cross.second)));
+      (freshMatters !== undefined &&
+        (freshMatters.has(cross.first) ||
+        freshMatters.has(cross.second)));
     if (!lapBegins) {
       if (depth <= distance) continue;
       for (const piece of own < 0 ? around[a] : [own]) loose(piece, b);

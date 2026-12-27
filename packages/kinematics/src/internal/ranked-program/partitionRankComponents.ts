@@ -112,9 +112,7 @@ export function partitionRankComponents(
           else unionCols(firstNz, c);
           lastNz = c;
           if (share !== 0) {
-            const absVal: number = Math.abs(
-              share * (raw * invSqrtWeights[c]!),
-            );
+            const absVal: number = Math.abs(share * (raw * invSqrtWeights[c]!));
             if (absVal > peak) peak = absVal;
           }
         }

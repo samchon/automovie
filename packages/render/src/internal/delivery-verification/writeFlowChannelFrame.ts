@@ -24,7 +24,9 @@ export async function writeFlowChannelFrame(
   width: number,
   height: number,
 ): Promise<void> {
-  const valid: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4).fill(255);
+  const valid: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4).fill(
+    255,
+  );
   let known: number = width * height;
   for (let at: number = 0; at < width * height; ++at)
     if (flow[at * 2] === FLOW_UNKNOWN) {

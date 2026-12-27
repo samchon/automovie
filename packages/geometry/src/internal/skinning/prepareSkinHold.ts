@@ -46,10 +46,19 @@ export function prepareSkinHold(
     bones.map((one) => [one.joint, one.pieces]),
   );
   /** The pieces of each slot of the skin, six numbers each: where one starts and its way. */
-  const lines: readonly Float64Array[] = skin.joints.map((joint): Float64Array =>
-    Float64Array.from((pieces.get(joint) ?? []).flatMap(({ from, to }): number[] => [
-      from.x, from.y, from.z, to.x - from.x, to.y - from.y, to.z - from.z,
-    ])));
+  const lines: readonly Float64Array[] = skin.joints.map(
+    (joint): Float64Array =>
+      Float64Array.from(
+        (pieces.get(joint) ?? []).flatMap(({ from, to }): number[] => [
+          from.x,
+          from.y,
+          from.z,
+          to.x - from.x,
+          to.y - from.y,
+          to.z - from.z,
+        ]),
+      ),
+  );
   /** The nearest point on a slot's bones, written by `reach`. */
   const near: Float64Array = new Float64Array(3);
 
@@ -62,24 +71,33 @@ export function prepareSkinHold(
   const kept: number[] = [];
   for (const { vertex: v, share } of listHeldVertices(skin, bones)) {
     let sum: number = 0;
-    for (let k: number = stride * v; k < stride * (v + 1); ++k) sum += skin.weights[k]!;
+    for (let k: number = stride *
+      v; k < stride * (v +
+      1); ++k)
+      sum += skin.weights[k]!;
     held.push(v);
     takes.push(share);
     for (let k: number = stride * v; k < stride * (v + 1); ++k) {
-      if (skin.weights[k]! <= 0 || lines[skin.boneIndices[k]!]!.length === 0) continue;
+      if (skin.weights[k]! <= 0 || lines[skin.boneIndices[k]!]!.length === 0)
+        continue;
       slots.push(skin.boneIndices[k]!);
       shares.push(skin.weights[k]! / sum);
-      kept.push(reach(
-        lines[skin.boneIndices[k]!]!,
-        mesh.positions[3 * v]!,
-        mesh.positions[3 * v + 1]!,
-        mesh.positions[3 * v + 2]!,
-      ));
+      kept.push(
+        reach(
+          lines[skin.boneIndices[k]!]!,
+          mesh.positions[3 * v]!,
+          mesh.positions[3 * v + 1]!,
+          mesh.positions[3 * v + 2]!,
+        ),
+      );
     }
     starts.push(slots.length);
   }
 
-  const transforms: ReturnType<typeof prepareJointTransforms> = prepareJointTransforms(skin.joints, rest);
+  const transforms: ReturnType<typeof prepareJointTransforms> = prepareJointTransforms(
+    skin.joints,
+    rest,
+  );
   const evaluate: ReturnType<typeof prepareSkinEvaluation> = prepareSkinEvaluation(
     { ...mesh, skin: { ...skin, correctives: undefined } },
     rest,
@@ -130,7 +148,15 @@ export function prepareSkinHold(
       }
       if (mean <= 0) continue;
       const whole: number = (-takes[i]! * agreed * agreed) / mean;
-      restoreSkinOffset(matrices, 9 * i, whole * backX, whole * backY, whole * backZ, offsets, o);
+      restoreSkinOffset(
+        matrices,
+        9 * i,
+        whole * backX,
+        whole * backY,
+        whole * backZ,
+        offsets,
+        o,
+      );
     }
   };
 
@@ -147,7 +173,15 @@ export function prepareSkinHold(
       const nx: number = line[p]! + along * dx;
       const ny: number = line[p + 1]! + along * dy;
       const nz: number = line[p + 2]! + along * dz;
-      const away: number = (x - nx) * (x - nx) + (y - ny) * (y - ny) + (z - nz) * (z - nz);
+      const away: number = (x -
+        nx) * (x -
+        nx) +
+        (y -
+        ny) * (y -
+        ny) +
+        (z -
+        nz) * (z -
+        nz);
       if (away >= least) continue;
       least = away;
       near[0] = nx;

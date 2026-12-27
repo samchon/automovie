@@ -17,36 +17,6 @@ const M256: number = M128 * M128;
 const P512: number = P256 * P256;
 const M512: number = M256 * M256;
 
-/** Exact power-of-two multiplier `s` bringing positive finite `maxAbs` into `[1, 2)` without rounding bits. */
-function invPow2(maxAbs: number): number {
-  let s: number = 1;
-  let v: number = maxAbs;
-  if (v >= 2) {
-    if (v >= P512) { v *= M512; s *= M512; }
-    if (v >= P256) { v *= M256; s *= M256; }
-    if (v >= P128) { v *= M128; s *= M128; }
-    if (v >= P64) { v *= M64; s *= M64; }
-    if (v >= P32) { v *= M32; s *= M32; }
-    if (v >= P16) { v *= M16; s *= M16; }
-    if (v >= P8) { v *= M8; s *= M8; }
-    if (v >= P4) { v *= M4; s *= M4; }
-    if (v >= P2) { v *= M2; s *= M2; }
-    if (v >= 2) { v *= 0.5; s *= 0.5; }
-  } else if (v < 1) {
-    if (v < M512) { v *= P512; s *= P512; }
-    if (v < M256) { v *= P256; s *= P256; }
-    if (v < M128) { v *= P128; s *= P128; }
-    if (v < M64) { v *= P64; s *= P64; }
-    if (v < M32) { v *= P32; s *= P32; }
-    if (v < M16) { v *= P16; s *= P16; }
-    if (v < M8) { v *= P8; s *= P8; }
-    if (v < M4) { v *= P4; s *= P4; }
-    if (v < M2) { v *= P2; s *= P2; }
-    if (v < 1) { v *= 2; s *= 2; }
-  }
-  return s;
-}
-
 /**
  * Turn a small square block into its inverse, with the greatest pivot of each column.
  *
@@ -162,7 +132,9 @@ export function invertBlock(
   const rowsLen: number = size * wide;
   const totalNeed: number = 3 * sq + 2 * size;
   const buf: Float64Array =
-    scratch && scratch.length >= totalNeed ? scratch : new Float64Array(totalNeed);
+    scratch && scratch.length >= totalNeed
+      ? scratch
+      : new Float64Array(totalNeed);
   const origOff: number = rowsLen;
   const rowScaleOff: number = rowsLen + sq;
   const colScaleOff: number = rowScaleOff + size;
@@ -263,7 +235,10 @@ export function invertBlock(
         xa += buf[xRow + k]! * buf[origOff + size * k + j]!;
       }
       const target: number = i === j ? 1 : 0;
-      if (Math.abs(ax - target) <= maxResidual && Math.abs(xa - target) <= maxResidual)
+      if (
+        Math.abs(ax - target) <= maxResidual &&
+        Math.abs(xa - target) <= maxResidual
+      )
         continue;
       return false;
     }
@@ -275,11 +250,105 @@ export function invertBlock(
     const dst: number = at + size * row;
     const cScale: number = buf[colScaleOff + row]!;
     for (let column: number = 0; column < size; ++column) {
-      const out: number = buf[src + column]! * cScale * buf[rowScaleOff + column]!;
+      const out: number = buf[src +
+        column]! *
+        cScale *
+        buf[rowScaleOff +
+        column]!;
       // Restoring the units can overflow the inverse.
       if (Math.abs(out) === Infinity) return false;
       values[dst + column] = out;
     }
   }
   return true;
+}
+
+/** Exact power-of-two multiplier `s` bringing positive finite `maxAbs` into `[1, 2)` without rounding bits. */
+function invPow2(maxAbs: number): number {
+  let s: number = 1;
+  let v: number = maxAbs;
+  if (v >= 2) {
+    if (v >= P512) {
+      v *= M512;
+      s *= M512;
+    }
+    if (v >= P256) {
+      v *= M256;
+      s *= M256;
+    }
+    if (v >= P128) {
+      v *= M128;
+      s *= M128;
+    }
+    if (v >= P64) {
+      v *= M64;
+      s *= M64;
+    }
+    if (v >= P32) {
+      v *= M32;
+      s *= M32;
+    }
+    if (v >= P16) {
+      v *= M16;
+      s *= M16;
+    }
+    if (v >= P8) {
+      v *= M8;
+      s *= M8;
+    }
+    if (v >= P4) {
+      v *= M4;
+      s *= M4;
+    }
+    if (v >= P2) {
+      v *= M2;
+      s *= M2;
+    }
+    if (v >= 2) {
+      v *= 0.5;
+      s *= 0.5;
+    }
+  } else if (v < 1) {
+    if (v < M512) {
+      v *= P512;
+      s *= P512;
+    }
+    if (v < M256) {
+      v *= P256;
+      s *= P256;
+    }
+    if (v < M128) {
+      v *= P128;
+      s *= P128;
+    }
+    if (v < M64) {
+      v *= P64;
+      s *= P64;
+    }
+    if (v < M32) {
+      v *= P32;
+      s *= P32;
+    }
+    if (v < M16) {
+      v *= P16;
+      s *= P16;
+    }
+    if (v < M8) {
+      v *= P8;
+      s *= P8;
+    }
+    if (v < M4) {
+      v *= P4;
+      s *= P4;
+    }
+    if (v < M2) {
+      v *= P2;
+      s *= P2;
+    }
+    if (v < 1) {
+      v *= 2;
+      s *= 2;
+    }
+  }
+  return s;
 }

@@ -9,5 +9,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 export function countCordSides(radius: number, error: number): number {
   return radius <= error
     ? 3
-    : Math.max(3, Math.ceil(Math.PI / AutoMovieGeometryMath.acos(1 - error / radius)));
+    : Math.max(
+        3,
+        Math.ceil(Math.PI / AutoMovieGeometryMath.acos(1 - error / radius)),
+      );
 }

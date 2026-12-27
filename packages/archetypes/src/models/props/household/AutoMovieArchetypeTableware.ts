@@ -8,13 +8,13 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { detailTableware } from "../../../internal/tableware-geometry/detailTableware";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { TABLEWARE_FORMS } from "../../../internal/tableware-geometry/TABLEWARE_FORMS";
 import { TABLEWARE_MODELS } from "../../../internal/tableware-geometry/TABLEWARE_MODELS";
 import { TABLEWARE_REFERENCE } from "../../../internal/tableware-geometry/TABLEWARE_REFERENCE";
 import { TABLEWARE_UNITS } from "../../../internal/tableware-geometry/TABLEWARE_UNITS";
 import { createTablewareArchetype } from "../../../internal/tableware-geometry/createTablewareArchetype";
+import { detailTableware } from "../../../internal/tableware-geometry/detailTableware";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs plates, platters, saucers and other flat pieces with stacking and
@@ -60,7 +60,9 @@ export namespace AutoMovieArchetypeTableware {
     AutoMovieArchetypeTableware.Dimension
   > {
     const { outline } = params.form ?? FORMS[params.kind];
-    return dressModel(createTablewareArchetype(params, seed), detail, [], () => detailTableware(outline));
+    return dressModel(createTablewareArchetype(params, seed), detail, [], () =>
+      detailTableware(outline),
+    );
   }
 
   /**

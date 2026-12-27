@@ -76,7 +76,10 @@ export function planFilmPasses(
     });
   }
   if (props.medium) {
-    const medium: IAutoMovieFilmPassPlan.ITarget = planFilmMediumTarget(width, height);
+    const medium: IAutoMovieFilmPassPlan.ITarget = planFilmMediumTarget(
+      width,
+      height,
+    );
     passes.push({
       owner: "render-pass:film-medium",
       source: "scene.media",

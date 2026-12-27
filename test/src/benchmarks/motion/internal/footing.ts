@@ -1,6 +1,9 @@
 import type * as Compiler from "@automovie/compiler";
 import type * as Human from "@automovie/human";
-import type { IAutoMovieHumanInput, IAutoMovieStaging } from "@automovie/interface";
+import type {
+  IAutoMovieHumanInput,
+  IAutoMovieStaging,
+} from "@automovie/interface";
 import type * as Motions from "@automovie/motions";
 import assert from "node:assert/strict";
 
@@ -31,7 +34,10 @@ export const footing: IMotionWorkload<ISource> = {
     motions: read<typeof Motions>("@automovie/motions"),
   }),
   required: () => ["outputHash", "findingsHash", "timing"],
-  async run({ compiler, human, motions }, { input, observe, report, enter, workSinceLast }) {
+  async run(
+    { compiler, human, motions },
+    { input, observe, report, enter, workSinceLast },
+  ) {
     const { scene } = input;
     assert(scene === "stance" || scene === "dance");
     const session = new compiler.AutoMovieCompiler(observe && { observe });

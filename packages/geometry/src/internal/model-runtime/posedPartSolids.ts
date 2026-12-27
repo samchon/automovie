@@ -17,7 +17,12 @@ import { invertFrame } from "./invertFrame";
 export function posedPartSolids(
   record: IModelRecord, index: number, part: IAutoMovieModelPart,
 ): readonly IAutoMoviePhysicalShape[] {
-  const shapes: readonly IAutoMoviePhysicalShape[] = Object.hasOwn(record.solids, part.id) ? record.solids[part.id]! : [];
+  const shapes: readonly IAutoMoviePhysicalShape[] = Object.hasOwn(
+    record.solids,
+    part.id,
+  )
+    ? record.solids[part.id]!
+    : [];
   const rest: IAutoMovieModelPart = record.model.parts[index]!;
   if (part === rest || shapes.length === 0) return shapes;
   const delta = compose(
@@ -28,5 +33,8 @@ export function posedPartSolids(
     position: delta.translation,
     rotation: delta.rotation,
   });
-  return shapes.map((shape) => ({ ...shape, transform: move(shape.transform) }));
+  return shapes.map((shape) => ({
+    ...shape,
+    transform: move(shape.transform),
+  }));
 }

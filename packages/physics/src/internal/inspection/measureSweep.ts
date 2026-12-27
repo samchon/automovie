@@ -41,8 +41,12 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
     return defer("budget", "No interval may be examined.", "Allow at least one interval.");
 
   const bodies: readonly Sweep.IBody[] = [first, second];
-  const slides: readonly number[] = bodies.map(({ shift }) => Vector.length(shift));
-  const turns: readonly number[] = bodies.map(({ turn }) => Vector.length(turn));
+  const slides: readonly number[] = bodies.map(({ shift }) =>
+    Vector.length(shift),
+  );
+  const turns: readonly number[] = bodies.map(({ turn }) =>
+    Vector.length(turn),
+  );
   const prepared = prepareClearance({
     links: bodies.map(({ solids }) => ({ parent: -1, line: null, solids })),
   }).value;
@@ -67,7 +71,9 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
     most: maxIntervals + 1,
   }).value[0]!;
 
-  const basis: Sweep.IBody["basis"] = bodies.every((body) => body.basis === "displayed")
+  const basis: Sweep.IBody["basis"] = bodies.every(
+    (body) => body.basis === "displayed",
+  )
     ? "displayed"
     : "proxy";
   if (answer.type === "clear")
@@ -93,7 +99,11 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
       "Give each body a solid whose distance to the other one can be read, and a motion with a bound.",
     );
   return placed > maxIntervals
-    ? defer("budget", `The ${maxIntervals} intervals were used up.`, "Allow more intervals, or ask for a shorter time.")
+    ? defer(
+        "budget",
+        `The ${maxIntervals} intervals were used up.`,
+        "Allow more intervals, or ask for a shorter time.",
+      )
     : defer(
         "precision",
         "The bodies come so near to the allowed depth that the tolerance does not tell on which side they are.",
@@ -103,7 +113,10 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
   function place([share]: Float64Array, out: Float64Array): void {
     ++placed;
     bodies.forEach(({ place: { position, rotation }, shift, turn }, k) => {
-      const { x, y, z }: IAutoMovieVector3 = Vector.add(position, Vector.scale(shift, share!));
+      const { x, y, z }: IAutoMovieVector3 = Vector.add(
+        position,
+        Vector.scale(shift, share!),
+      );
       const at = Quaternion.multiply(
         Quaternion.fromAxisAngleVector(Vector.scale(turn, share!)),
         rotation,
@@ -116,7 +129,11 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
     return startSeconds + share! * seconds;
   }
 
-  function defer(kind: Sweep.Deferral, reason: string, fix: string): Sweep.IResult {
+  function defer(
+    kind: Sweep.Deferral,
+    reason: string,
+    fix: string,
+  ): Sweep.IResult {
     const compared: number = Math.max(placed - 1, 0);
     return {
       success: false,
@@ -137,8 +154,10 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
   }
 }
 
-function isKnown({ place: { position, rotation }, shift, turn }: Sweep.IBody): boolean {
-  return [position, rotation, shift, turn].every(
-    (one) => Object.values(one).every(Number.isFinite),
+function isKnown(
+  { place: { position, rotation }, shift, turn }: Sweep.IBody,
+): boolean {
+  return [position, rotation, shift, turn].every((one) =>
+    Object.values(one).every(Number.isFinite),
   );
 }

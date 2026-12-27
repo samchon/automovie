@@ -38,7 +38,10 @@ export function beginMass(
     readonly isHeldAtStart?: boolean;
     readonly hasStartPush?: boolean;
   },
-  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
+    timed,
+    pieces,
+  ),
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IState> {
   const { passes, staging, schedule } = timed;
   const firstPhase = phases[0]!;

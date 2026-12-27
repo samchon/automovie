@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { reflectHumanPoint } from "../reflectHumanPoint";
@@ -29,8 +32,12 @@ interface ISection {
  * wings. Under the bone the walls lie in the wings, and the ridge widens into the tip.
  */
 const RIDGE: readonly ISection[] = [
-  { at: 0, base: 0.58, crest: 0.42, tip: 0 }, { at: 0.1, base: 0.61, crest: 0.4, tip: 0 }, { at: 0.25, base: 0.7, crest: 0.36, tip: 0 },
-  { at: 0.48, base: 0.8, crest: 0.31, tip: 0 }, { at: 0.7, base: 0.88, crest: 0.55, tip: 0.2 }, { at: 0.85, base: 0.93, crest: 0.7, tip: 0.6 },
+  { at: 0, base: 0.58, crest: 0.42, tip: 0 },
+  { at: 0.1, base: 0.61, crest: 0.4, tip: 0 },
+  { at: 0.25, base: 0.7, crest: 0.36, tip: 0 },
+  { at: 0.48, base: 0.8, crest: 0.31, tip: 0 },
+  { at: 0.7, base: 0.88, crest: 0.55, tip: 0.2 },
+  { at: 0.85, base: 0.93, crest: 0.7, tip: 0.6 },
   { at: 1, base: 0.94, crest: 0.55, tip: 1 },
 ];
 /** Millimetres of the radius in which the forehead goes over into the ridge under the root. ESTIMATE: the bend between both looks round on a face. */
@@ -50,7 +57,9 @@ const LEAST: number = 0.1;
 /** Under the skin of the face the side runs on aside by this much for each millimetre that it goes in. */
 const RUN: number = 0.4;
 /** Heights of a section over its foot at which its points lie. */
-const HEIGHTS: readonly number[] = [1, 0.985, 0.93, 0.83, 0.7, 0.54, 0.38, 0.23, 0.1, 0];
+const HEIGHTS: readonly number[] = [
+  1, 0.985, 0.93, 0.83, 0.7, 0.54, 0.38, 0.23, 0.1, 0,
+];
 /** The foot lies so far under the skin of the face that the side crosses it steeply, and the body still deeper beside the midline and on it. Shares of the length. */
 const UNDER: number = 0.2;
 const BEHIND = { beside: 0.35, middle: 0.5 } as const;
@@ -82,9 +91,12 @@ interface IOval {
  * rim 1.5 mm over the subnasale at the widest place, over which the columella shows by as much from the side.
  */
 const WING: readonly IOval[] = [
-  { ahead: -0.62, aside: 0.68, inside: 0.16, low: -0.12, high: -0.44 }, { ahead: -0.36, aside: 0.9, inside: 0.28, low: -0.09, high: -0.57 },
-  { ahead: -0.06, aside: 1, inside: 0.34, low: -0.075, high: -0.65 }, { ahead: 0.2, aside: 0.88, inside: 0.32, low: -0.035, high: -0.62 },
-  { ahead: 0.44, aside: 0.68, inside: 0.25, low: -0.005, high: -0.5 }, { ahead: 0.64, aside: 0.32, inside: 0.08, low: -0.04, high: -0.36 },
+  { ahead: -0.62, aside: 0.68, inside: 0.16, low: -0.12, high: -0.44 },
+  { ahead: -0.36, aside: 0.9, inside: 0.28, low: -0.09, high: -0.57 },
+  { ahead: -0.06, aside: 1, inside: 0.34, low: -0.075, high: -0.65 },
+  { ahead: 0.2, aside: 0.88, inside: 0.32, low: -0.035, high: -0.62 },
+  { ahead: 0.44, aside: 0.68, inside: 0.25, low: -0.005, high: -0.5 },
+  { ahead: 0.64, aside: 0.32, inside: 0.08, low: -0.04, high: -0.36 },
 ];
 /** Powers of its section: under the middle it is a rim round by about half its thickness beside the nostril, and upwards it thins out into the wall. */
 const RIM: readonly [under: number, upper: number] = [0.72, 1.35];
@@ -96,9 +108,12 @@ const WING_ENDS: readonly [behind: number, front: number] = [-0.85, 0.82];
  * tip, whose underside it touches, so that neither ends in a step.
  */
 const COLUMELLA: readonly IOval[] = [
-  { ahead: -0.3, aside: 0.72, inside: -0.72, low: -0.04, high: -0.5 }, { ahead: -0.1, aside: 0.66, inside: -0.66, low: -0.03, high: -0.5 },
-  { ahead: 0.04, aside: 0.4, inside: -0.4, low: 0, high: -0.45 }, { ahead: 0.2, aside: 0.24, inside: -0.24, low: 0.015, high: -0.4 },
-  { ahead: 0.42, aside: 0.21, inside: -0.21, low: 0.015, high: -0.4 }, { ahead: 0.62, aside: 0.24, inside: -0.24, low: -0.02, high: -0.4 },
+  { ahead: -0.3, aside: 0.72, inside: -0.72, low: -0.04, high: -0.5 },
+  { ahead: -0.1, aside: 0.66, inside: -0.66, low: -0.03, high: -0.5 },
+  { ahead: 0.04, aside: 0.4, inside: -0.4, low: 0, high: -0.45 },
+  { ahead: 0.2, aside: 0.24, inside: -0.24, low: 0.015, high: -0.4 },
+  { ahead: 0.42, aside: 0.21, inside: -0.21, low: 0.015, high: -0.4 },
+  { ahead: 0.62, aside: 0.24, inside: -0.24, low: -0.02, high: -0.4 },
 ];
 const COLUMELLA_ENDS: readonly [behind: number, front: number] = [-0.5, 0.8];
 
@@ -106,24 +121,43 @@ const COLUMELLA_ENDS: readonly [behind: number, front: number] = [-0.5, 0.8];
  * Draw the nose without its nostrils as the bodies that it is made of: the ridge from the root to the round of the tip, the left wing, and
  * the columella with the sills of the nostrils. The skin joins them, which leaves the grooves round the wing.
  */
-export function drawHumanNose(nose: IHumanNose): Readonly<Record<"nose" | "noseWing" | "columella", IHumanSkinSketch>> {
+export function drawHumanNose(
+  nose: IHumanNose,
+): Readonly<Record<"nose" | "noseWing" | "columella", IHumanSkinSketch>> {
   const { half, long, tip: [far, over], root: [root, top], slope, place, skin } = nose;
-  const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * long));
+  const detail: number = Math.max(
+    DETAIL_BOUNDS[0],
+    Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * long),
+  );
   const [round, wide]: [number, number] = [TIP.round * long, TIP.half * half];
 
   // The way straight ahead of the body on the frame of the nose, whose underside rises by the slope. The skin stands upright at the root.
   const upright: number = AutoMovieGeometryMath.atan2(slope, 1);
-  const towards = (angle: number): AutoMovieVector2Tuple => [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
-  const about = ([ahead, out]: AutoMovieVector2Tuple, size: number, angle: number): AutoMovieVector2Tuple => {
+  const towards = (angle: number): AutoMovieVector2Tuple => [
+    AutoMovieGeometryMath.cos(angle),
+    AutoMovieGeometryMath.sin(angle),
+  ];
+  const about = (
+    [ahead, out]: AutoMovieVector2Tuple,
+    size: number,
+    angle: number,
+  ): AutoMovieVector2Tuple => {
     const [on, down]: AutoMovieVector2Tuple = towards(angle);
     return [ahead + size * on, out + size * down];
   };
   const middle: AutoMovieVector2Tuple = about([far, over], -round, upright);
   const before: AutoMovieVector2Tuple = about([root, top], ROOT, upright);
   // One line touches the bend before the root and the round of the tip, the one from behind it and the other from before it.
-  const [run, fall]: [number, number] = [before[0] - middle[0], before[1] - middle[1]];
-  const lean: number = AutoMovieGeometryMath.atan2(fall, run) + AutoMovieGeometryMath.acos((ROOT + round) / AutoMovieGeometryMath.hypot(run, fall));
-  const [from, to]: [AutoMovieVector2Tuple, AutoMovieVector2Tuple] = [about(before, -ROOT, lean), about(middle, round, lean)];
+  const [run, fall]: [number, number] = [
+    before[0] - middle[0],
+    before[1] - middle[1],
+  ];
+  const lean: number = AutoMovieGeometryMath.atan2(fall, run) +
+    AutoMovieGeometryMath.acos((ROOT + round) / AutoMovieGeometryMath.hypot(run, fall));
+  const [from, to]: [AutoMovieVector2Tuple, AutoMovieVector2Tuple] = [
+    about(before, -ROOT, lean),
+    about(middle, round, lean),
+  ];
   /** The line of the ridge from the root to the round of the tip: ahead and out. */
   const ridges: readonly AutoMovieVector2Tuple[] = [
     ...BEND.map((share) => about(before, -ROOT, upright + share * (lean - upright))),
@@ -132,20 +166,31 @@ export function drawHumanNose(nose: IHumanNose): Readonly<Record<"nose" | "noseW
   const down: number = middle[1] - top;
 
   const read = (at: number): ISection => {
-    const next: number = Math.max(1, RIDGE.findIndex((section) => section.at >= at));
+    const next: number = Math.max(
+      1,
+      RIDGE.findIndex((section) => section.at >= at),
+    );
     const [a, b]: [ISection, ISection] = [RIDGE[next - 1]!, RIDGE[next]!];
     const share: number = Math.max(0, (at - a.at) / (b.at - a.at));
-    const mix = (key: keyof ISection): number => a[key] + share * (b[key] - a[key]);
+    const mix = (key: keyof ISection): number => a[key] +
+      share * (b[key] -
+      a[key]);
     return { at, base: mix("base"), crest: mix("crest"), tip: mix("tip") };
   };
   /** One half of a section from the ridge round the left side to the midline inside the head. The tip in it has that share of its size. */
-  const across = ([ridge, level]: AutoMovieVector2Tuple, { base, crest, tip }: ISection, size: number = 1): AutoMovieVector3Tuple[] => {
+  const across = (
+    [ridge, level]: AutoMovieVector2Tuple,
+    { base, crest, tip }: ISection,
+    size: number = 1,
+  ): AutoMovieVector3Tuple[] => {
     const [foot, own]: [number, number] = [base * half, crest * half];
     const cheek: number = Math.min(ridge - LEAST * long, skin(foot, level));
     const high: number = ridge - cheek;
     /** Way down from the crest for each millimetre by which the root grows. */
     const steep: number = high / (AutoMovieGeometryMath.hypot(foot, own) - own);
-    const side = HEIGHTS.map((height): readonly [left: number, ahead: number] => {
+    const side = HEIGHTS.map((
+      height,
+    ): readonly [left: number, ahead: number] => {
       const under: number = (1 - height) * (high + UNDER * long);
       if (under > high) return [foot + RUN * (under - high), ridge - under];
       const reach: number = own + under / steep;
@@ -161,7 +206,9 @@ export function drawHumanNose(nose: IHumanNose): Readonly<Record<"nose" | "noseW
     const back: number = skin(0, level) - BEHIND.middle * long;
     return [
       ...side.map(([left, on]) => place(left, on, level)),
-      place(0.95 * last, skin(last, level) - BEHIND.beside * long, level), place(0.5 * last, back, level), place(0, back, level),
+      place(0.95 * last, skin(last, level) - BEHIND.beside * long, level),
+      place(0.5 * last, back, level),
+      place(0, back, level),
     ];
   };
   /**
@@ -173,10 +220,16 @@ export function drawHumanNose(nose: IHumanNose): Readonly<Record<"nose" | "noseW
     const ridge: AutoMovieVector2Tuple = about(middle, round, angle);
     const free: number = Math.min(1, (angle - lean) / (FREE - lean));
     const points: number = HEIGHTS.length + 2;
-    const wall = free === 1 ? undefined : across(ridge, read(Math.min(1, (ridge[1] - top) / down)), size);
+    const wall = free === 1
+      ? undefined
+      : across(ridge, read(Math.min(1, (ridge[1] - top) / down)), size);
     return Array.from({ length: points + 1 }, (_, i): AutoMovieVector3Tuple => {
       const [on, left]: AutoMovieVector2Tuple = towards(Math.PI * i / points);
-      const ball: AutoMovieVector3Tuple = place(wide * size * left, middle[0] + round * size * on, middle[1] + round * out);
+      const ball: AutoMovieVector3Tuple = place(
+        wide * size * left,
+        middle[0] + round * size * on,
+        middle[1] + round * out,
+      );
       if (!wall) return ball;
       const point: AutoMovieVector3Tuple = wall[i]!;
       const mix = (axis: 0 | 1 | 2): number => point[axis] + free * (ball[axis] - point[axis]);
@@ -186,21 +239,48 @@ export function drawHumanNose(nose: IHumanNose): Readonly<Record<"nose" | "noseW
   /** Where the body starts under the skin between the brows. */
   const start: number = top - OVER * down;
 
-  const oval = ({ ahead: on, aside, inside, low, high }: IOval, [under, upper]: readonly [number, number]): AutoMovieVector3Tuple[] => Array.from({ length: POINTS }, (_, i) => {
+  const oval = (
+    { ahead: on, aside, inside, low, high }: IOval,
+    [under, upper]: readonly [number, number],
+  ): AutoMovieVector3Tuple[] => Array.from({ length: POINTS }, (_, i) => {
     const [cos, sin]: AutoMovieVector2Tuple = towards(2 * Math.PI * i / POINTS);
     const bent = (way: number, power: number): number => Math.sign(way) * AutoMovieGeometryMath.pow(Math.abs(way), power);
-    const [left, out]: [number, number] = i < POINTS / 2 ? [bent(cos, under), bent(sin, under)] : [bent(cos, upper), sin];
-    return place(half * ((aside + inside) / 2 + (aside - inside) / 2 * left), on * long, long * ((low + high) / 2 + (low - high) / 2 * out));
+    const [left, out]: [number, number] = i < POINTS / 2
+      ? [bent(cos, under), bent(sin, under)]
+      : [bent(cos, upper), sin];
+    return place(
+      half * ((aside + inside) / 2 + (aside - inside) / 2 * left),
+      on * long,
+      long * ((low + high) / 2 + (low - high) / 2 * out),
+    );
   });
-  const body = (ovals: readonly IOval[], ends: readonly [behind: number, front: number], power: readonly [number, number]): IHumanSkinSketch => {
-    const end = ({ aside, inside, low, high }: IOval, on: number): AutoMovieVector3Tuple => place(half * (aside + inside) / 2, on * long, long * (low + high) / 2);
-    return { detail, rows: ovals.map((one) => oval(one, power)), start: end(ovals[0]!, ends[0]), end: end(ovals.at(-1)!, ends[1]) };
+  const body = (
+    ovals: readonly IOval[],
+    ends: readonly [behind: number, front: number],
+    power: readonly [number, number],
+  ): IHumanSkinSketch => {
+    const end = (
+      { aside, inside, low, high }: IOval,
+      on: number,
+    ): AutoMovieVector3Tuple => place(
+      half * (aside + inside) / 2,
+      on * long,
+      long * (low + high) / 2,
+    );
+    return {
+      detail,
+      rows: ovals.map((one) => oval(one, power)),
+      start: end(ovals[0]!, ends[0]),
+      end: end(ovals.at(-1)!, ends[1]),
+    };
   };
   return {
     nose: {
       detail, half,
       rows: [
-        across([skin(0, start) - LEAST * long / 2, start], RIDGE[0]!), ...ridges.map((point) => across(point, read(Math.min(1, (point[1] - top) / down)))),
+        across([skin(0, start) - LEAST * long / 2, start], RIDGE[0]!), ...ridges.map((
+          point,
+        ) => across(point, read(Math.min(1, (point[1] - top) / down)))),
         ...Array.from({ length: TURN + 1 }, (_, i) => turned(lean + i / TURN * (LOWEST - lean))),
       ].map((points) => [...points, ...points.slice(1, -1).reverse().map(reflectHumanPoint)]),
       start: place(0, root - BEHIND.middle * long / 2, top - 2 * OVER * down),

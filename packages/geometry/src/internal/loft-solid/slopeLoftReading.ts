@@ -7,7 +7,9 @@ import type { ILoftComposition } from "./ILoftComposition";
  * may weigh one skin above one and the other below zero, but the angle to a further skin
  * is read from the direction.
  */
-export function slopeLoftReading({ parts }: ILoftComposition.IReading): [number, number, number] {
+export function slopeLoftReading(
+  { parts }: ILoftComposition.IReading,
+): [number, number, number] {
   const n: [number, number, number] = [0, 0, 0];
   for (const { weight, reading: { normal } } of parts)
     for (let i = 0; i < 3; ++i) n[i]! += weight * normal[i]!;

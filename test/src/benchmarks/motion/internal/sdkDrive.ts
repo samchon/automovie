@@ -23,8 +23,9 @@ export function sdkDrive(
 ): sdkDrive.IDrive {
   const joints = compiler.model.product(model, { type: "affordances" });
   if (!joints.success) throw new Error(JSON.stringify(joints.errors));
-  const wheels: sdkDrive.IWheel[] = joints.value.flatMap(({ id, rollingRadius: radius }) =>
-    radius === undefined ? [] : [{ spin: id, radius }],
+  const wheels: sdkDrive.IWheel[] = joints.value.flatMap(
+    ({ id, rollingRadius: radius }) =>
+      radius === undefined ? [] : [{ spin: id, radius }],
   );
   if (wheels.length === 0) throw new Error(`${model.id} has no wheels.`);
   return {

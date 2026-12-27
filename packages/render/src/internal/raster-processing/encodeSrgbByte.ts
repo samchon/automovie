@@ -19,13 +19,16 @@ const SHARES: number = 1_024;
 /** The byte at the start of each share. */
 const STARTS: ArrayLike<number> = Uint8Array.from(
   { length: SHARES + 1 },
-  (_: unknown, share: number): number => round((share / SHARES) * (share / SHARES)),
+  (_: unknown, share: number): number =>
+    round((share / SHARES) * (share / SHARES)),
 );
 
 /** The least light that rounds to more than each byte. */
 const STEPS: ArrayLike<number> = Float64Array.from(
   { length: 256 },
-  (_: unknown, byte: number): number => (byte === 255 ? Infinity : stepAbove(byte)),
+  (_: unknown, byte: number): number => (byte === 255
+    ? Infinity
+    : stepAbove(byte)),
 );
 
 function round(light: number): number {

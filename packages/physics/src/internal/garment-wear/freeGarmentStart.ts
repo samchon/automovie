@@ -27,17 +27,25 @@ export function freeGarmentStart(
   gap: number,
   begins?: (crossings: number) => void,
 ): ReturnType<typeof untangleGarmentStart> {
-  const faces: readonly number[] = topology.indices.map((draw) => topology.particles[draw]!);
+  const faces: readonly number[] = topology.indices.map(
+    (draw) => topology.particles[draw]!,
+  );
   const spots: (GarmentPoint | null)[] = topology.masses.map((_, i) => read(i));
-  const incident: IGarmentStartIncident = buildGarmentStartIncident(faces, spots.length);
+  const incident: IGarmentStartIncident = buildGarmentStartIncident(
+    faces,
+    spots.length,
+  );
   clearGarmentStart(spots, faces, surfaces, gap, undefined, incident);
   write();
   return untangleGarmentStart({
     points,
     faces,
-    charts: prepareGarmentCharts(faces, spots.length,
+    charts: prepareGarmentCharts(
+      faces,
+      spots.length,
       (corner) => topology.flat[topology.indices[corner]!]!,
-      (corner) => topology.panels[topology.indices[corner]!]!),
+      (corner) => topology.panels[topology.indices[corner]!]!,
+    ),
     thickness,
     begins,
     clear: (moved): void => {

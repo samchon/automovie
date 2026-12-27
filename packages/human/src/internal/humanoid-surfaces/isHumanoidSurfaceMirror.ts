@@ -13,5 +13,6 @@ export function isHumanoidSurfaceMirror(
   frame: IHumanoidSurfaceFrame,
   mirror: IHumanoidSurfaceFrame,
 ): boolean {
-  return AutoMovieGeometryVector3.distance(frame.point, mirror.point) <= SURFACE_BOUNDARY;
+  return AutoMovieGeometryVector3.distance(frame.point, mirror.point) <=
+    SURFACE_BOUNDARY;
 }

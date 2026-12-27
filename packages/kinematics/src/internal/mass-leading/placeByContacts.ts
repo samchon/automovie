@@ -19,21 +19,6 @@ import { massOver } from "./massOver";
 import { prepareMassReaders } from "./prepareMassReaders";
 import { supportAnchor } from "./supportAnchor";
 
-/** Where a contact wants a common mass. */
-interface IPlaced {
-  /** When the contact begins or ends. */
-  readonly second: number;
-
-  /** Number of the relation. */
-  readonly relation: number;
-
-  /** Place of the centre with which the contact is met, metres. */
-  readonly centre: IAutoMovieVector3;
-
-  /** Unit directions in the world along which the contact leaves the place free. */
-  readonly open: readonly IAutoMovieVector3[];
-}
-
 /**
  * Tell where a common mass has to be for the contacts with other moving bodies that no joint can meet.
  *
@@ -59,55 +44,110 @@ export function placeByContacts(
   let led: ReturnType<typeof findLed> | undefined;
   let massOf: ReturnType<typeof prepareMassReaders> | undefined;
   for (const [relation, { statement }] of staging.statements.entries()) {
-    if (statement.type !== "relation" || statement.meet !== "frames" || !placesRootAlone(timed, body, relation)) continue;
-    const { start, end } = statementInterval(staging, schedule.seconds, relation);
-    const seconds: readonly number[] = [...new Set([start, end])].filter((second) => begin < second && second <= last);
+    if (
+      statement.type !== "relation" ||
+      statement.meet !== "frames" ||
+      !placesRootAlone(timed, body, relation)
+    )
+      continue;
+    const { start, end } = statementInterval(
+      staging,
+      schedule.seconds,
+      relation,
+    );
+    const seconds: readonly number[] = [...new Set([start, end])].filter(
+      (second) => begin < second && second <= last,
+    );
     if (seconds.length === 0) continue;
-    const support: ReturnType<typeof supportAnchor> = supportAnchor(timed, pieces, body, relation, begin);
+    const support: ReturnType<typeof supportAnchor> = supportAnchor(
+      timed,
+      pieces,
+      body,
+      relation,
+      begin,
+    );
     if (!support.success) return support;
     if (support.value === null) continue;
     const { own, anchor, frames, read } = support.value;
-    const others: readonly number[] = ownersOfFrame(anchor).filter((one) => !staging.bodies[one]!.fixed);
-    if (others.length === 0 || others.some((one) => !isWeighed(staging.bodies[one]!.rig))) continue;
+    const others: readonly number[] = ownersOfFrame(anchor).filter(
+      (one) => !staging.bodies[one]!.fixed,
+    );
+    if (
+      others.length === 0 ||
+      others.some((one) => !isWeighed(staging.bodies[one]!.rig))
+    )
+      continue;
     massOf ??= prepareMassReaders(timed, pieces);
     for (const second of seconds) {
       // The start belongs to the opening phase. The end and an instantaneous
       // encounter use the closing phase, including its carried bodies.
-      const side: AutoMovieCompilerSide = second === start && start < end ? "right" : "left";
-      const contains = ({ interval }: Pick<IMassGroup.IPhase, "interval">): boolean => side === "right"
+      const side: AutoMovieCompilerSide = second === start && start < end
+        ? "right"
+        : "left";
+      const contains = (
+        { interval }: Pick<IMassGroup.IPhase, "interval">,
+      ): boolean => side === "right"
         ? interval.start <= second && second < interval.end
         : interval.start < second && second <= interval.end;
       const phase = phases.find(contains);
       if (!phase || phase.contacts.some(({ at }) => at.relation === relation) ||
           others.some((one) => phase.bodies.includes(one))) continue;
-      const at: ReturnType<typeof frameMotion> = frameMotion(timed, pieces, [own, ...frames], second, side);
+      const at: ReturnType<typeof frameMotion> = frameMotion(
+        timed,
+        pieces,
+        [own, ...frames],
+        second,
+        side,
+      );
       if (!at.success) return at;
       const [site, ...rest] = at.value;
       const { position, open } = read(rest);
-      const mass: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, phase.bodies, massOf)(second, side);
+      const mass: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, phase.bodies, massOf)(
+        second,
+        side,
+      );
       if (!mass.success) return mass;
       let share: number = 1;
       led ??= findLed(timed);
-      if (others.length === 1 && placesRootAlone(timed, others[0]!, relation) && isMovedWith(others[0]!, second, side, led)) {
-        const companion = groups.find((one) => one.isLed && one.body === others[0] && one.phases.some(contains));
+      if (
+        others.length === 1 &&
+        placesRootAlone(timed, others[0]!, relation) &&
+        isMovedWith(others[0]!, second, side, led)
+      ) {
+        const companion = groups.find(
+          (one) => one.isLed && one.body === others[0] && one.phases.some(contains),
+        );
         const peers = companion?.phases.find(contains)?.bodies ?? others;
         const other = massOver(timed, pieces, peers, massOf)(second, side);
         if (!other.success) return other;
         share = other.value.mass / (mass.value.mass + other.value.mass);
       }
       placed.push({
-        second, relation, open,
-        centre: V.addScaled(mass.value.centre, V.subtract(position, site!.at.position), share),
+        second,
+        relation,
+        open,
+        centre: V.addScaled(
+          mass.value.centre,
+          V.subtract(position, site!.at.position),
+          share,
+        ),
       });
     }
   }
   return { success: true, value: placed };
 
   /** Whether the mass of another body leads it at a second, in the step that moves this one then. */
-  function isMovedWith(other: number, second: number, side: AutoMovieCompilerSide, times: NonNullable<typeof led>): boolean {
+  function isMovedWith(
+    other: number,
+    second: number,
+    side: AutoMovieCompilerSide,
+    times: NonNullable<typeof led>,
+  ): boolean {
     const { seconds } = schedule;
     const holds = (start: number, end: number): boolean =>
-      side === "right" ? start <= second && second < end : start < second && second <= end;
+      side === "right"
+        ? start <= second && second < end
+        : start < second && second <= end;
     return times.some((one) => one.body === other && holds(one.interval.start, one.interval.end)) &&
       timed.steps.some(({ stretches }) =>
         [body, other].every((each) =>
@@ -115,4 +155,19 @@ export function placeByContacts(
         ),
       );
   }
+}
+
+/** Where a contact wants a common mass. */
+interface IPlaced {
+  /** When the contact begins or ends. */
+  readonly second: number;
+
+  /** Number of the relation. */
+  readonly relation: number;
+
+  /** Place of the centre with which the contact is met, metres. */
+  readonly centre: IAutoMovieVector3;
+
+  /** Unit directions in the world along which the contact leaves the place free. */
+  readonly open: readonly IAutoMovieVector3[];
 }

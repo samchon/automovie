@@ -1,7 +1,7 @@
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import type { IPasses } from "../leg-solving/IPasses";
 import { sameInput } from "../span-recalling/sameInput";
 import { hasCurve } from "../staging-opening/hasCurve";
-import type { IPasses } from "../leg-solving/IPasses";
 import { numberBodies } from "./numberBodies";
 
 /**
@@ -50,6 +50,9 @@ function repeatedGoal(props: AutoMovieKinematicsPoseSolve.IProps) {
   return {
     name: JSON.stringify(address),
     pass: passes.at(-1)!,
-    question: { ...props, staging: { ...staging, statements: [{ ...one, address }] } },
+    question: {
+      ...props,
+      staging: { ...staging, statements: [{ ...one, address }] },
+    },
   };
 }

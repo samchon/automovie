@@ -1,6 +1,6 @@
-import type { createFrameReadings } from "../scene-assembly/createFrameReadings";
 import type * as THREE from "three";
 
+import type { createFrameReadings } from "../scene-assembly/createFrameReadings";
 import type { IFlowTargets } from "./IFlowTargets";
 
 /** What forward flow keeps on the GPU between two seconds. */

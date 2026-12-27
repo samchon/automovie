@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPart, IAutoMovieResolvedSpan } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedSpan,
+} from "@automovie/interface";
 
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -30,7 +33,9 @@ export function findHeldSources(
 ): ReadonlyMap<number, IHeldSource> {
   const sources: Map<number, IHeldSource> = new Map();
   const open: ReadonlyMap<number, IAutoMovieResolvedPart.IUnknown> = new Map(
-    unknowns.filter(({ root, coordinates }) => root || coordinates.length > 0).map((one) => [one.body, one]),
+    unknowns.filter(({ root, coordinates }) => root || coordinates.length > 0).map(
+      (one) => [one.body, one],
+    ),
   );
   const holds = Array.from(statements).flatMap((number) => {
     const { statement, frames } = staging.statements[number]!;
@@ -39,22 +44,42 @@ export function findHeldSources(
       : [];
   });
   const openOf = (number: number): readonly IAutoMovieResolvedPart.IUnknown[] =>
-    reads.statements[number]!.unknowns.flatMap(({ body, root, coordinates }) => {
-      const own: IAutoMovieResolvedPart.IUnknown | undefined = open.get(body);
-      return own === undefined
-        ? []
-        : [{ body, root: root && own.root, coordinates: coordinates.filter((one) => own.coordinates.includes(one)) }];
-    });
+    reads.statements[number]!.unknowns.flatMap(
+      ({ body, root, coordinates }) => {
+        const own: IAutoMovieResolvedPart.IUnknown | undefined = open.get(body);
+        return own === undefined
+          ? []
+          : [
+              {
+                body,
+                root: root && own.root,
+                coordinates: coordinates.filter((one) =>
+                  own.coordinates.includes(one),
+                ),
+              },
+            ];
+      },
+    );
   const tie = (second: number, from: number): void => {
     if (targets.has(second) || sources.has(second)) return;
-    const between = holds.filter(({ start, end }) => start <= Math.min(second, from) && Math.max(second, from) <= end);
+    const between = holds.filter(
+      ({ start, end }) => start <= Math.min(second, from) && Math.max(second, from) <= end,
+    );
     if (between.length > 0)
       sources.set(second, { from, unknowns: between.flatMap(({ number }) => openOf(number)) });
   };
   const rising: readonly number[] = [...seconds].sort((a, b) => a - b);
-  const leads = (second: number): boolean => targets.has(second) || sources.has(second);
-  for (let i: number = 1; i < rising.length; ++i) if (leads(rising[i - 1]!)) tie(rising[i]!, rising[i - 1]!);
-  for (let i: number = rising.length - 2; i >= 0; --i) if (leads(rising[i + 1]!)) tie(rising[i]!, rising[i + 1]!);
-  for (let i: number = 1; i < rising.length; ++i) tie(rising[i]!, rising[i - 1]!);
+  const leads = (second: number): boolean => targets.has(second) ||
+    sources.has(second);
+  for (let i: number = 1; i < rising.length; ++i)
+    if (leads(rising[i - 1]!)) tie(rising[i]!, rising[i - 1]!);
+  for (let i: number = rising.length -
+    2; i >= 0; --i)
+    if (
+    leads(rising[i + 1]!)
+  )
+    tie(rising[i]!, rising[i + 1]!);
+  for (let i: number = 1; i < rising.length; ++i)
+    tie(rising[i]!, rising[i - 1]!);
   return sources;
 }

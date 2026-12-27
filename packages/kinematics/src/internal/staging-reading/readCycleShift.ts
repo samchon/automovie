@@ -24,11 +24,19 @@ import { splitFrame } from "./splitFrame";
  *
  * @returns `null` where it states none, runs once or has a fault, which is told.
  */
-export function readCycleShift(reading: IReading, cycle: IReadingCycle): ICycleShift | null {
-  return cycle.shift === undefined ? (cycle.shift = read(reading, cycle)) : cycle.shift;
+export function readCycleShift(
+  reading: IReading,
+  cycle: IReadingCycle,
+): ICycleShift | null {
+  return cycle.shift === undefined
+    ? (cycle.shift = read(reading, cycle))
+    : cycle.shift;
 }
 
-function read(reading: IReading, { entry, passes }: IReadingCycle): ICycleShift | null {
+function read(
+  reading: IReading,
+  { entry, passes }: IReadingCycle,
+): ICycleShift | null {
   const { shift } = entry.node as IAutoMovieStagingCycle;
   if (shift === undefined) return null;
   const segments: Reading.ReadingPath = [...entry.segments, "shift"];
@@ -58,9 +66,13 @@ function read(reading: IReading, { entry, passes }: IReadingCycle): ICycleShift 
   return {
     root,
     move: (pass, own) => {
-      let step: ReturnType<typeof Rigid.prepareCompose> | undefined = steps.get(pass);
+      let step: ReturnType<typeof Rigid.prepareCompose> | undefined = steps.get(
+        pass,
+      );
       if (step === undefined) {
-        const there: IAutoMovieRigidTransform = Rigid.prepareCompose(offset)(powerTransform(by, pass));
+        const there: IAutoMovieRigidTransform = Rigid.prepareCompose(offset)(
+          powerTransform(by, pass),
+        );
         step = Rigid.prepareCompose(Rigid.prepareCompose(there)(Rigid.inverse(offset)));
         steps.set(pass, step);
       }

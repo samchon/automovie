@@ -7,12 +7,12 @@ import type {
 import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
-import { roundedPanel } from "../table-geometry/roundedPanel";
-import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { roundedPanel } from "../table-geometry/roundedPanel";
 import { BOX_BUILD } from "./BOX_BUILD";
 import { BOX_COLORS } from "./BOX_COLORS";
 import { BOX_UNITS } from "./BOX_UNITS";
@@ -276,7 +276,12 @@ export function createBoxArchetype(
     corner: true,
   } as const);
   const cut: number = 1 - Math.SQRT1_2;
-  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
+  const corners = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ] as const;
   const folds = corners.map(([x, z], feature) => {
     const [u, v] = corners[(feature + 1) % corners.length]!;
     const alongX: number = x === u ? 0 : 1;
@@ -290,11 +295,19 @@ export function createBoxArchetype(
     ];
     return {
       part: { path: ["box"] as const, feature },
-      form: Sketch.loft<Dimension>([Sketch.section(0, ring), Sketch.section(walls, ring)]),
+      form: Sketch.loft<Dimension>([
+        Sketch.section(0, ring),
+        Sketch.section(walls, ring),
+      ]),
     };
   });
   const major = roundedPanel<Dimension>(width, board, scaled(0.5, depth), 0.4);
-  const minor = roundedPanel<Dimension>(quantity("minorReach"), board, depth, 0.4);
+  const minor = roundedPanel<Dimension>(
+    quantity("minorReach"),
+    board,
+    depth,
+    0.4,
+  );
   return Detail.apply(model, {
     detail,
     drawings: [

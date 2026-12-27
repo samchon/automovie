@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
+
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import { boundPairWidth } from "./boundPairWidth";
@@ -29,8 +33,7 @@ export function boxesStayApart(
   const widths = new Float64Array(2);
   let low: number = 0, high: number = 1;
   for (const own of [a, b])
-    for (const axis of own)
-      if (clip(axis[0]!, axis[1]!, axis[2]!)) return true;
+    for (const axis of own) if (clip(axis[0]!, axis[1]!, axis[2]!)) return true;
   for (const u of a)
     for (const v of b)
       if (clip(
@@ -40,13 +43,20 @@ export function boxesStayApart(
       )) return true;
   return false;
 
-  function axes({ link, solids }: IClearancePart): readonly Float64Array[] | null {
+  function axes(
+    { link, solids }: IClearancePart,
+  ): readonly Float64Array[] | null {
     const solid = solids[0]?.solid;
     if (solids.length !== 1 || solid?.kind !== "box") return null;
     return [0, 1, 2].map((axis) => {
-      const { x, y, z } = AutoMovieGeometryQuaternion.rotateVector(solid.transform.rotation, {
-        x: axis === 0 ? 1 : 0, y: axis === 1 ? 1 : 0, z: axis === 2 ? 1 : 0,
-      });
+      const { x, y, z } = AutoMovieGeometryQuaternion.rotateVector(
+        solid.transform.rotation,
+        {
+          x: axis === 0 ? 1 : 0,
+          y: axis === 1 ? 1 : 0,
+          z: axis === 2 ? 1 : 0,
+        },
+      );
       const out = new Float64Array(3);
       turnDirection(from, 7 * link, 1, x, y, z, out);
       return out;
@@ -68,8 +78,10 @@ export function boxesStayApart(
       if (!Number.isFinite(start - end)) continue;
       if (start === end) continue;
       // Expand the overlap for the rounded difference and ratio.
-      if (start > 0) low = Math.max(low, start / (start - end) - 4 * Number.EPSILON);
-      if (end > 0) high = Math.min(high, start / (start - end) + 4 * Number.EPSILON);
+      if (start > 0)
+        low = Math.max(low, start / (start - end) - 4 * Number.EPSILON);
+      if (end > 0)
+        high = Math.min(high, start / (start - end) + 4 * Number.EPSILON);
       if (low > high) return true;
     }
     return false;

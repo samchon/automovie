@@ -39,7 +39,8 @@ export function sourceCoordinate(
     let from: number = motion.interval.start;
     for (const number of numbers) {
       const curve: number = body.coordinates[number]!;
-      if (curve >= 0) from = Math.max(from, precedingKnot(motion.curves[curve]!, second));
+      if (curve >= 0)
+        from = Math.max(from, precedingKnot(motion.curves[curve]!, second));
     }
     const { cubicAcceleration, cubicRate, cubicValue } = AutoMovieGeometryCubicPieceOperations;
     return [cubicValue, cubicRate, cubicAcceleration][order]!(
@@ -61,9 +62,17 @@ export function sourceCoordinate(
 }
 
 /** The beginning of the piece actually played just before this second. */
-function precedingKnot({ times, repeats }: IAutoMovieStagedCurve, second: number): number {
+function precedingKnot(
+  { times, repeats }: IAutoMovieStagedCurve,
+  second: number,
+): number {
   if (times[0]! >= second) return -Infinity;
   const { curveKnotSecond, locateCurvePiece } = AutoMovieGeometryCubicPieceOperations;
-  const { pass, piece, outside } = locateCurvePiece(times, second, "left", repeats?.count ?? 1);
+  const { pass, piece, outside } = locateCurvePiece(
+    times,
+    second,
+    "left",
+    repeats?.count ?? 1,
+  );
   return curveKnotSecond(times, outside ? times.length - 1 : piece, pass);
 }

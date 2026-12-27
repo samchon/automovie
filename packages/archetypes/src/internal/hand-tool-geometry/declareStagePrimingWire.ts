@@ -47,7 +47,10 @@ export function declareStagePrimingWire(
           type: "tube",
           stations: [
             { y: 0, outer: scaled(0.5, wire) },
-            { y: difference(stem, quantity("pointLength")), outer: scaled(0.5, wire) },
+            {
+              y: difference(stem, quantity("pointLength")),
+              outer: scaled(0.5, wire),
+            },
             { y: stem, outer: 0 },
           ],
           segments: SIDES,

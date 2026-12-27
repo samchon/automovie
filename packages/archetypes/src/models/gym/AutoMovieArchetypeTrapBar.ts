@@ -4,14 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { BarSleeveAffordance } from "../../internal/strength-equipment/BarSleeveAffordance";
 import type { BarSleeveDimension } from "../../internal/strength-equipment/BarSleeveDimension";
 import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
-import { TRAP_BAR_UNITS } from "../../internal/strength-equipment/TRAP_BAR_UNITS";
-import { createTrapBar } from "../../internal/strength-equipment/createTrapBar";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { TRAP_BAR_UNITS } from "../../internal/strength-equipment/TRAP_BAR_UNITS";
+import { createTrapBar } from "../../internal/strength-equipment/createTrapBar";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A hexagonal bar that a lifter stands inside: the trap or hex bar. */
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeTrapBar {
     AutoMovieArchetypeTrapBar.Dimension
   > {
     const { detail, ...bar } = params;
-    return dressModel(createTrapBar(bar, seed), detail, STRENGTH_DRESSES.trapBar);
+    return dressModel(
+      createTrapBar(bar, seed),
+      detail,
+      STRENGTH_DRESSES.trapBar,
+    );
   }
 
   /**
@@ -82,7 +86,8 @@ export namespace AutoMovieArchetypeTrapBar {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.trapBar;
 
   /** One trap bar. Lengths are in metres. */
-  export interface IParams extends IBarSleeveParams, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends IBarSleeveParams, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

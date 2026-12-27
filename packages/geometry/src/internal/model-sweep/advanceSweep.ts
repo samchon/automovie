@@ -19,12 +19,7 @@ import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorksp
 import { createSeparation } from "../shape-separation/createSeparation";
 import { createSeparationWorkspace } from "../shape-separation/createSeparationWorkspace";
 import { separateCores } from "../shape-separation/separateCores";
-import {
-  add,
-  dot,
-  length,
-  scale,
-} from "../vectors/vector3";
+import { add, dot, length, scale } from "../vectors/vector3";
 import type { ISweepMeeting } from "./ISweepMeeting";
 import type { ISweepMoment } from "./ISweepMoment";
 import type { ISweepPair } from "./ISweepPair";
@@ -53,7 +48,9 @@ export function advanceSweep(
   type Joint = IAutoMovieModelProducts.IJoint;
   const still: Float64Array = packPlace(identity());
   const work: ISeparationWorkspace = createSeparationWorkspace([
-    ...[...new Set(pairs.map(({ part }) => part))].flatMap((part) => cores(part, record.model.parts[part]!).map(({ core }) => core)),
+    ...[...new Set(pairs.map(({ part }) => part))].flatMap((part) => cores(part, record.model.parts[part]!).map((
+      { core },
+    ) => core)),
     ...obstacles.filter((core) => core !== null),
   ]);
   const found: ISeparation = createSeparation();
@@ -71,7 +68,9 @@ export function advanceSweep(
     chains.set(joint.id, moves ? [...above, joint] : above);
     if (moves) moving.add(joint.id);
   }
-  const sites: Map<string, number> = new Map(record.model.affordances.map(({ id }, i) => [id, i]));
+  const sites: Map<string, number> = new Map(
+    record.model.affordances.map(({ id }, i) => [id, i]),
+  );
   const waiting = pairs.map((pair) => ({ pair, phase: 0, over: false }));
   let last: IScene | null = null;
   let best = null as ISweepMeeting | null;
@@ -136,18 +135,32 @@ export function advanceSweep(
     const { posed, solids } = scene(phase);
     let placed = solids.get(pair.part);
     if (!placed) {
-      placed = cores(pair.part, posed.part ? posed.part(pair.part) : posed.parts[pair.part]!);
+      placed =
+        cores(pair.part, posed.part ? posed.part(pair.part) : posed.parts[pair.part]!);
       solids.set(pair.part, placed);
     }
     const solid: IPlacedCore = placed[pair.shape]!;
-    separateCores(solid.core, solid.place, 0, obstacles[pair.obstacle]!, still, 0, Infinity, work, found);
+    separateCores(
+      solid.core,
+      solid.place,
+      0,
+      obstacles[pair.obstacle]!,
+      still,
+      0,
+      Infinity,
+      work,
+      found,
+    );
     const { distance, normal } = found;
     const k: number = piece(phase);
     const speed: number = closing(pair.part, solid, posed, k, phase, normal);
     const slack: number = speed > 0 ? SWEEP_GAP / speed : 0;
-    if (distance <= SWEEP_GAP) return { met: true, certain: true, phase, slack };
+    if (distance <= SWEEP_GAP)
+      return { met: true, certain: true, phase, slack };
     const end: number = moments[k + 1]!.phase;
-    const safe: number = speed > 0 ? Math.min(end, phase + distance / speed) : end;
+    const safe: number = speed > 0
+      ? Math.min(end, phase + distance / speed)
+      : end;
     // A way too fast for a phase to state its steps cannot be advanced.
     return safe > phase || phase >= 1
       ? { met: false, certain: true, phase: safe, slack }
@@ -177,7 +190,8 @@ export function advanceSweep(
     for (let j: number = chain.length - 1; j >= 0; --j) {
       const { id, axes } = chain[j]!;
       const at: number | undefined = sites.get(id);
-      if (at === undefined) throw new RangeError(`Missing posed joint frame of ${id}`);
+      if (at === undefined)
+        throw new RangeError(`Missing posed joint frame of ${id}`);
       const { frame } = posed.site ? posed.site(at) : posed.affordances[at]!;
       let slide: number = 0;
       let turn: number = 0;
@@ -190,7 +204,9 @@ export function advanceSweep(
         }
       }
       const left: number = b.phase - phase;
-      const reach: number = !turn ? 0 : drift + slide * left + farthestFrom(solid, frame.translation);
+      const reach: number = !turn
+        ? 0
+        : drift + slide * left + farthestFrom(solid, frame.translation);
       // A slide keeps its direction where nothing that carries it turns.
       const straight: boolean = axes.every(({ unit }) => unit === "m") &&
         !turning.slice(0, j).some(Boolean);
@@ -203,13 +219,17 @@ export function advanceSweep(
 }
 
 /** Distance of a point to the farthest point of a placed solid. */
-function farthestFrom({ core: { vertices, radius }, place }: IPlacedCore, point: IAutoMovieVector3): number {
+function farthestFrom(
+  { core: { vertices, radius }, place }: IPlacedCore,
+  point: IAutoMovieVector3,
+): number {
   const { x, y, z }: IAutoMovieVector3 = prepareLocalPoint({
     position: { x: place[0]!, y: place[1]!, z: place[2]! },
     rotation: { x: place[3]!, y: place[4]!, z: place[5]!, w: place[6]! },
   })(point);
   let most: number = 0;
   for (let at: number = 0; at < vertices.length; at += 3)
-    most = Math.max(most, hypotBinary64(vertices[at]! - x, vertices[at + 1]! - y, vertices[at + 2]! - z));
+    most =
+      Math.max(most, hypotBinary64(vertices[at]! - x, vertices[at + 1]! - y, vertices[at + 2]! - z));
   return most + radius;
 }

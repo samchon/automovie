@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
-import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { quantity } from "../authored-measures/quantity";
+import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { fixtureDrawObstacle } from "../mounted-fixtures/fixtureDrawObstacle";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { declareJerseyBarrier } from "./declareJerseyBarrier";
@@ -51,7 +51,14 @@ export function createJerseyBarrierArchetype(
     ],
     choices: {
       parts: foreignSizes(fixtureDrawObstacle, [
-        "length", "height", "width", "top", "curb", "lowerFace", "lowerAngle", "lowerRun",
+        "length",
+        "height",
+        "width",
+        "top",
+        "curb",
+        "lowerFace",
+        "lowerAngle",
+        "lowerRun",
         "massPerMetre",
       ]),
     },

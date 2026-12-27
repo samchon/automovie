@@ -48,9 +48,7 @@ export async function placeDrawPlacementSecond(
     : undefined;
   const placed = planned === undefined ? (preparedPlacement ?? null) : planned;
   const trails: IAutoMovieInspectionTrail[] =
-    request.trail.length === 0
-      ? []
-      : await placement.trails(request, seconds);
+    request.trail.length === 0 ? [] : await placement.trails(request, seconds);
 
   function forget(): void {
     placement.settled = null;

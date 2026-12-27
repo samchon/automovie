@@ -1,8 +1,11 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
-import type { ITimed } from "../leg-solving/ITimed";
 import { knotCurve } from "../least-work/knotCurve";
 import { readKnot } from "../least-work/readKnot";
+import type { ITimed } from "../leg-solving/ITimed";
 import { fitSpanRates } from "../span-correcting/fitSpanRates";
 import type { IDeparting } from "./IDeparting";
 import type { prepareDeparture } from "./prepareDeparture";
@@ -30,7 +33,13 @@ export function followDeparture(
   const read = (second: number) => {
     const before = known.get(second);
     if (before) return before;
-    const offsets = followed(second, Float64Array.from(curves, (curve) => readKnot(curve, second, "right").value[0]!));
+    const offsets = followed(
+      second,
+      Float64Array.from(
+        curves,
+        (curve) => readKnot(curve, second, "right").value[0]!,
+      ),
+    );
     if (offsets) known.set(second, offsets);
     return offsets;
   };
@@ -43,9 +52,14 @@ export function followDeparture(
     const result = follow.map((_, index) => {
       const values = times.map((second) => known.get(second)![index]!);
       const rates = fitSpanRates(times, values, 0, 0);
-      return knotCurve("scalar", times.map((second, at) => ({
-        second, value: [values[at]!], rate: [rates[at]!],
-      })));
+      return knotCurve(
+        "scalar",
+        times.map((second, at) => ({
+          second,
+          value: [values[at]!],
+          rate: [rates[at]!],
+        })),
+      );
     });
     const more: number[] = [];
     for (let at = 1; at < times.length; ++at) {
@@ -58,7 +72,8 @@ export function followDeparture(
         if (!actual) return null;
         if (result.every((curve, index) =>
           Math.abs(readKnot(curve, second, "right").value[0]! - actual[index]!) <= near[index]!)) continue;
-        if (to - from <= tolerance.time || middle <= from || middle >= to) return null;
+        if (to - from <= tolerance.time || middle <= from || middle >= to)
+          return null;
         more.push(middle);
         break;
       }

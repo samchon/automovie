@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryError,
@@ -215,7 +218,10 @@ function combine(
     const value: number | undefined = measure(family.fields[k]);
     if (value === undefined) return undefined;
     if (axis !== null) return value * share;
-    sum += family.power === 1 ? value * share : AutoMovieGeometryMath.pow(value * share, family.power);
+    sum +=
+      family.power === 1 ? value * share : AutoMovieGeometryMath.pow(value * share, family.power);
   }
-  return family.power === 1 ? sum : AutoMovieGeometryMath.pow(sum, 1 / family.power);
+  return family.power === 1
+    ? sum
+    : AutoMovieGeometryMath.pow(sum, 1 / family.power);
 }

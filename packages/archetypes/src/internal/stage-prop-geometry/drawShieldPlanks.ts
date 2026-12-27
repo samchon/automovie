@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
@@ -13,39 +16,81 @@ type Length = IDetailForm.Length<Dimension>;
 
 /** Where the board is cut from the hand's hole, 0, to its rim, 1, and the wood left there. */
 const OUTSIDE: readonly (readonly [at: number, left: number])[] = [
-  [0, 0.7], [0.012, 1], [0.1, 1], [0.188, 1], [0.2, 0.7], [0.212, 1], [0.35, 1], [0.488, 1], [0.5, 0.7],
-  [0.512, 1], [0.65, 1], [0.758, 1], [0.77, 0.7], [0.782, 1], [0.86, 1], [0.92, 1], [0.96, 1], [0.985, 1],
-  [0.996, 1], [0.9995, 1],
+  [0, 0.7],
+  [0.012, 1],
+  [0.1, 1],
+  [0.188, 1],
+  [0.2, 0.7],
+  [0.212, 1],
+  [0.35, 1],
+  [0.488, 1],
+  [0.5, 0.7],
+  [0.512, 1],
+  [0.65, 1],
+  [0.758, 1],
+  [0.77, 0.7],
+  [0.782, 1],
+  [0.86, 1],
+  [0.92, 1],
+  [0.96, 1],
+  [0.985, 1],
+  [0.996, 1],
+  [0.9995, 1],
 ];
 
 /** The same across the hole, from one of its sides to the other. */
-const ACROSS: readonly number[] = [0, 0.03, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 0.97, 1];
+const ACROSS: readonly number[] = [
+  0, 0.03, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 0.97, 1,
+];
 
 /** A round wooden board of planks side by side, with the hand's hole through them. */
 export function drawShieldPlanks(
   { acoustic, edge, hold, material }: Readonly<AutoMovieArchetypeShield.IForm>,
 ): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>[] {
-  if (hold === "strapped" || material === "foam" || acoustic === "metal") return [];
+  if (hold === "strapped" || material === "foam" || acoustic === "metal")
+    return [];
   const hole = quantity<Dimension>("holeRadius");
   const thickness = quantity<Dimension>("boardThickness");
   const half = scaled(0.5, quantity<Dimension>("diameter"));
-  const rim: Length = edge === "bound" ? difference(half, quantity<Dimension>("binding")) : half;
-  const square = (value: Length): Length => ({ operator: "*", left: value, right: value });
+  const rim: Length = edge === "bound"
+    ? difference(half, quantity<Dimension>("binding"))
+    : half;
+  const square = (value: Length): Length => ({
+    operator: "*",
+    left: value,
+    right: value,
+  });
   /** Half the chord of a circle at a distance from its middle. */
   const chord = (radius: Length, from: Length): Length =>
-    ({ function: "sqrt", of: { operator: "max", left: 0, right: difference(square(radius), square(from)) } });
+    ({
+      function: "sqrt",
+      of: {
+        operator: "max",
+        left: 0,
+        right: difference(square(radius), square(from)),
+      },
+    });
   /** The board's section where it runs from one place across the planks' run to another. */
   const section = (left: number, from: Length, to: Length) => {
     const deep = (side: number): Length => scaled(0.5 * side * left, thickness);
     return {
       type: "polygon" as const,
       points: [
-        { x: deep(-1), y: from }, { x: deep(1), y: from }, { x: deep(1), y: to }, { x: deep(-1), y: to },
+        { x: deep(-1), y: from },
+        { x: deep(1), y: from },
+        { x: deep(1), y: to },
+        { x: deep(-1), y: to },
       ],
     };
   };
   const spine = (from: Length, to: Length) =>
-    ({ points: [{ x: from, y: 0, z: 0 }, { x: to, y: 0, z: 0 }], normal: { x: 0, y: 1, z: 0 } });
+    ({
+      points: [
+        { x: from, y: 0, z: 0 },
+        { x: to, y: 0, z: 0 },
+      ],
+      normal: { x: 0, y: 1, z: 0 },
+    });
   const sides = [1, -1] as const;
   const wide = difference(rim, hole);
   return [{

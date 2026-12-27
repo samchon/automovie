@@ -1,7 +1,6 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { IValidateMaterialLobesProps } from "./IValidateMaterialLobesProps";
-
 import { materialTextureSlots } from "./materialTextureSlots";
 
 /** Require each further coordinate set a material reads on every part citing it. */

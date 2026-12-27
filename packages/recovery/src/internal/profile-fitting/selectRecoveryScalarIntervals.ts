@@ -21,7 +21,11 @@ export function selectRecoveryScalarIntervals(
   const { levelsMm, order = [], windowMm }: ReturnType<typeof settleRecoveryScalarIntervals> =
     settleRecoveryScalarIntervals(
       { levelsMm: givenLevelsMm, order: givenOrder, windowMm: givenWindowMm },
-      { levelsMm: "$input.levelsMm", order: "$input.order", windowMm: "$input.windowMm" },
+      {
+        levelsMm: "$input.levelsMm",
+        order: "$input.order",
+        windowMm: "$input.windowMm",
+      },
       found,
     );
   if (levelsMm.length < 2)
@@ -38,10 +42,13 @@ export function selectRecoveryScalarIntervals(
     lower = Math.min(lower, levelsMm[id]!);
     upper = Math.max(upper, levelsMm[id + 1]!);
   }
-  return noteRecoverySettings({
-    intervals,
-    windowMm: windowMm ? [windowMm.lowerMm, windowMm.upperMm] : null,
-    wholeSlabBoundsMm: intervals.length ? [lower, upper] : null,
-    excludedIntervals: order.length - intervals.length,
-  }, found);
+  return noteRecoverySettings(
+    {
+      intervals,
+      windowMm: windowMm ? [windowMm.lowerMm, windowMm.upperMm] : null,
+      wholeSlabBoundsMm: intervals.length ? [lower, upper] : null,
+      excludedIntervals: order.length - intervals.length,
+    },
+    found,
+  );
 }

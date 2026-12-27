@@ -1,12 +1,16 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
 import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
 import type { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
 import type { AutoMovieArchetypeKendoDo } from "../../models/sport/equipment/AutoMovieArchetypeKendoDo";
 import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
 import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
-import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -19,7 +23,13 @@ type Length<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
 type Point<D extends string> = IAutoMovieModelDeclaration.IBind<IAutoMovieVector2, D>;
 
 /** A quarter of a round corner from its first side to its second. */
-const QUARTER = [[1, 0], [0.9239, 0.3827], [0.7071, 0.7071], [0.3827, 0.9239], [0, 1]] as const;
+const QUARTER = [
+  [1, 0],
+  [0.9239, 0.3827],
+  [0.7071, 0.7071],
+  [0.3827, 0.9239],
+  [0, 1],
+] as const;
 
 /** Half a turn from +X over +Y to -X. */
 const HALF = [
@@ -36,18 +46,32 @@ function plate<D extends string>(
   return Sketch.sweep<D>({
     correspondence: "parameter",
     spine: {
-      points: [{ x: 0, y: 0, z: scaled(-0.5, depth) }, { x: 0, y: 0, z: scaled(0.5, depth) }],
+      points: [
+        { x: 0, y: 0, z: scaled(-0.5, depth) },
+        { x: 0, y: 0, z: scaled(0.5, depth) },
+      ],
       normal: { x: 1, y: 0, z: 0 },
     },
-    stations: edge.map(([at, inset]) => ({ at, section: { type: "polygon", points: outline(inset) } })),
+    stations: edge.map(([at, inset]) => ({
+      at,
+      section: { type: "polygon", points: outline(inset) },
+    })),
   });
 }
 
 /** One turned-up end of a skateboard: its root, two sides and two round corners. */
-function kick(run: AutoMovieArchetypeSkateboard.Free): Drawings<AutoMovieArchetypeSkateboard.Dimension>[number]["form"] {
+function kick(
+  run: AutoMovieArchetypeSkateboard.Free,
+): Drawings<AutoMovieArchetypeSkateboard.Dimension>[number]["form"] {
   type D = AutoMovieArchetypeSkateboard.Dimension;
-  const [width, thickness, corner] = [quantity<D>("width"), quantity<D>("thickness"), quantity<D>("corner")];
-  return plate<D>(thickness, [[0, 0.25], [0.25, 0], [0.75, 0], [1, 0.25]], (inset) => {
+  const [width, thickness, corner] = [
+    quantity<D>("width"),
+    quantity<D>("thickness"),
+    quantity<D>("corner"),
+  ];
+  return plate<D>(thickness, [[0, 0.25], [0.25, 0], [0.75, 0], [1, 0.25]], (
+    inset,
+  ) => {
     const half = difference(scaled(0.5, width), scaled(inset, thickness));
     const round = difference(corner, scaled(inset, thickness));
     const inward = difference(scaled(0.5, width), corner);
@@ -113,7 +137,9 @@ const GOLF_TEE = (() => {
     {
       part: "tee",
       // The shank runs into the cup in one hollow curve.
-      form: Sketch.revolve<D>(([[-1, 0], [0, 0], [0.35, 0.1], [0.6, 0.28], [0.8, 0.58], [1, 1]] as const).map(([up, out]) => ({
+      form: Sketch.revolve<D>(([[-1, 0], [0, 0], [0.35, 0.1], [0.6, 0.28], [0.8, 0.58], [1, 1]] as const).map((
+        [up, out],
+      ) => ({
         x: out === 0 ? stem : sum(stem, scaled(out, swell)),
         y: up < 0 ? 0 : difference(height, scaled(1 - up, flare)),
       }))),
@@ -135,7 +161,9 @@ const KENDO_DO = (() => {
   return [{
     part: "plate",
     // A binding stands round the two long edges of the lacquered plate.
-    form: plate<D>(quantity<D>("plateHeight"), [[0, 0], [0.05, 0], [0.055, 0.14], [0.945, 0.14], [0.95, 0], [1, 0]], (inset) => {
+    form: plate<D>(quantity<D>("plateHeight"), [[0, 0], [0.05, 0], [0.055, 0.14], [0.945, 0.14], [0.95, 0], [1, 0]], (
+      inset,
+    ) => {
       const arc = (within: number) => HALF.map(([u, v]): Point<D> => ({
         x: scaled(u, difference(half, scaled(within, pad))), y: scaled(v, difference(wrap, scaled(within, pad))),
       }));
@@ -144,7 +172,9 @@ const KENDO_DO = (() => {
   }] satisfies Drawings<D>;
 })();
 
-const POLO_MALLET: Drawings<AutoMovieArchetypePoloMallet.Dimension> = [{ part: "grip", form: woundGrip(12) }];
+const POLO_MALLET: Drawings<AutoMovieArchetypePoloMallet.Dimension> = [
+  { part: "grip", form: woundGrip(12) },
+];
 
 const VAULTING_TABLE = (() => {
   type D = AutoMovieArchetypeVaultingTable.Dimension;
@@ -153,7 +183,9 @@ const VAULTING_TABLE = (() => {
   return [{
     part: "top",
     // The padding is rolled over both long sides, with a seam along the middle of each.
-    form: plate<D>(quantity<D>("width"), [[0, 0.16], [0.02, 0.07], [0.05, 0.02], [0.09, 0], [0.91, 0], [0.95, 0.02], [0.98, 0.07], [1, 0.16]], (inset) => {
+    form: plate<D>(quantity<D>("width"), [[0, 0.16], [0.02, 0.07], [0.05, 0.02], [0.09, 0], [0.91, 0], [0.95, 0.02], [0.98, 0.07], [1, 0.16]], (
+      inset,
+    ) => {
       const drawn = scaled(inset, top);
       const inner = difference(half, drawn);
       return [

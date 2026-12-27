@@ -13,13 +13,19 @@ export function distinctFindings(
   const unique: StagedFinding[] = [];
   for (const finding of findings) {
     const place: string = JSON.stringify([
-      finding.producer, finding.severity, finding.kind, finding.segments, finding.reason,
+      finding.producer,
+      finding.severity,
+      finding.kind,
+      finding.segments,
+      finding.reason,
     ]);
     const prior = found.get(place);
     if (prior === finding) continue;
     if (prior === undefined) found.set(place, finding);
     else {
-      const names = prior instanceof Set ? prior : new Set([Plain.digestPlainContent(prior)]);
+      const names = prior instanceof Set
+        ? prior
+        : new Set([Plain.digestPlainContent(prior)]);
       if (prior !== names) found.set(place, names);
       const name = Plain.digestPlainContent(finding);
       if (names.has(name)) continue;

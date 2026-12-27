@@ -16,13 +16,18 @@ export function formulaRows(
   { value, within }: Pick<IAutoMovieModelCouplingFormula, "value" | "within">,
   [least, greatest]: readonly [number, number],
 ): IJointLaw.IRow[] {
-  const read = (leader: number): IJointLaw.IRow => ({ leader: leader || 0, follower: readFormula(value, leader) || 0 });
+  const read = (leader: number): IJointLaw.IRow => ({
+    leader: leader || 0,
+    follower: readFormula(value, leader) || 0,
+  });
   const seams: readonly IJointLaw.IRow[] = [...new Set([least, ...(least < 0 && greatest > 0 ? [0] : []), greatest])]
     .flatMap((leader, index, all) => (index === 0
       ? [leader]
       : Array.from({ length: PARTS }, (_, part) => all[index - 1]! + (leader - all[index - 1]!) * ((part + 1) / PARTS))))
     .map(read);
-  const farthest: number = Math.max(...seams.map(({ follower }) => Math.abs(follower)));
+  const farthest: number = Math.max(
+    ...seams.map(({ follower }) => Math.abs(follower)),
+  );
   const miss: number = within ?? farthest * SHARE;
   const rows: IJointLaw.IRow[] = [seams[0]!];
   for (const seam of seams.slice(1)) go(seam, HALVINGS);
@@ -33,14 +38,23 @@ export function formulaRows(
     if (row.leader !== 0 && last && next &&
       missOf(row, last, next, (row.leader - last.leader) / (next.leader - last.leader)) <= ROUNDING * farthest) continue;
     // The difference of two terms can leave their rounding where the formula gives 0.
-    bends.push(row.leader === 0 && Math.abs(row.follower) <= ROUNDING * farthest ? { leader: 0, follower: 0 } : row);
+    bends.push(
+      row.leader === 0 && Math.abs(row.follower) <= ROUNDING * farthest
+        ? { leader: 0, follower: 0 }
+        : row,
+    );
   }
   return bends;
 
   function go(to: IJointLaw.IRow, halvings: number): void {
     const from: IJointLaw.IRow = rows.at(-1)!;
-    const inner: readonly IJointLaw.IRow[] = QUARTERS.map((share) => read(from.leader + share * (to.leader - from.leader)));
-    if (halvings > 0 && inner.some((row, index) => missOf(row, from, to, QUARTERS[index]!) > miss)) {
+    const inner: readonly IJointLaw.IRow[] = QUARTERS.map((share) =>
+      read(from.leader + share * (to.leader - from.leader)),
+    );
+    if (
+      halvings > 0 &&
+      inner.some((row, index) => missOf(row, from, to, QUARTERS[index]!) > miss)
+    ) {
       go(inner[1]!, halvings - 1);
       go(to, halvings - 1);
     } else rows.push(to);
@@ -48,8 +62,15 @@ export function formulaRows(
 }
 
 /** How far a row lies from the straight way between two others, at its share of that way. */
-function missOf({ follower }: IJointLaw.IRow, from: IJointLaw.IRow, to: IJointLaw.IRow, share: number): number {
-  return Math.abs(follower - from.follower - share * (to.follower - from.follower));
+function missOf(
+  { follower }: IJointLaw.IRow,
+  from: IJointLaw.IRow,
+  to: IJointLaw.IRow,
+  share: number,
+): number {
+  return Math.abs(
+    follower - from.follower - share * (to.follower - from.follower),
+  );
 }
 
 /** Equal parts on each side of rest that are looked at before any is halved. */

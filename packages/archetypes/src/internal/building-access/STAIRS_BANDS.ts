@@ -31,6 +31,9 @@ export const STAIRS_BANDS: Readonly<
   railDiameter: AutoMovieArchetypeBand.metres(
     0.032,
     0.051,
-    noted(STAIRS_ADA, "505.7.1, circular gripping surface 1-1/4 to 2 in (32 to 51 mm)"),
+    noted(
+      STAIRS_ADA,
+      "505.7.1, circular gripping surface 1-1/4 to 2 in (32 to 51 mm)",
+    ),
   ),
 };

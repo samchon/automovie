@@ -127,7 +127,9 @@ export function declareStageBladeProp(
   if (bow) {
     // From the guard down before the knuckles and in to the handle's end.
     const reach = quantity<Dimension>("bowReach");
-    const start: Bind = guard === "bell" ? difference(gripLength, depth) : gripLength;
+    const start: Bind = guard === "bell"
+      ? difference(gripLength, depth)
+      : gripLength;
     const bar = scaled(0.5, wall);
     const knee = {
       part: null,

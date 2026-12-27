@@ -26,8 +26,10 @@ export namespace IAutoMovieEnvironmentRoomViews {
    * What counts as reading a face, and where a viewer can stand. An eye always
    * stands inside the room.
    */
-  export interface ILimits
-    extends Omit<IAutoMovieViewpointChoice.IInput, "mesh" | "triangles"> {}
+  export interface ILimits extends Omit<
+    IAutoMovieViewpointChoice.IInput,
+    "mesh" | "triangles"
+  > {}
 
   /** A place on a face that no tried eye reads. */
   export interface IUnread {

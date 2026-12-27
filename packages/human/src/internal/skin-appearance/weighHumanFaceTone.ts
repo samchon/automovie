@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { unwrapHumanFacePoint } from "../skin-relief/unwrapHumanFacePoint";

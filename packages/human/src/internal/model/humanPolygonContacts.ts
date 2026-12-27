@@ -100,13 +100,16 @@ export namespace humanPolygonContacts {
     partIds: readonly string[],
   ): IInput {
     const placed = restingLinks(profile);
-    if (!placed.success) return { partIds, segments: [], pairs: [], errors: placed.errors };
+    if (!placed.success)
+      return { partIds, segments: [], pairs: [], errors: placed.errors };
     const parts = placed.value;
     return {
       partIds,
       segments: parts.map(({ bone, shapes, meshes }) => ({
         bone,
-        shapes: shapes.map(({ id }) => id.startsWith(`${bone}/`) ? id.slice(bone.length + 1) : id),
+        shapes: shapes.map(({ id }) =>
+          id.startsWith(`${bone}/`) ? id.slice(bone.length + 1) : id,
+        ),
         ...(meshes.length && { meshes }),
       })),
       pairs: [

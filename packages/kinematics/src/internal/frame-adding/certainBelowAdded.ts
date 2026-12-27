@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { listKeys } from "../joint-keeping/listKeys";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -59,14 +62,19 @@ function prepareBound(
     if (repeats) repeated.push(curve);
     for (let i: number = 1; i < times.length - 1; ++i) inner.add(times[i]!);
   };
-  for (const layer of [movement.stated, movement.corrections, movement.raised]) {
+  for (const layer of [
+    movement.stated,
+    movement.corrections,
+    movement.raised,
+  ]) {
     // A split of one layer is not a required pose. Keep both outer
     // boundaries of each run as well as any independent constraints below.
     const starts = new Set<number>();
     const ends = new Set<number>();
     for (const piece of layer ?? []) {
       if (piece.body !== body) continue;
-      const curve: IAutoMovieStagedCurve | null = piece.coordinates[coordinate] ?? null;
+      const curve: IAutoMovieStagedCurve | null = piece.coordinates[coordinate] ??
+        null;
       if (curve === null) continue;
       collect(curve);
       starts.add(curve.times[0]!);
@@ -90,7 +98,12 @@ function prepareBound(
       if (piece.body !== body) continue;
       for (const second of piece.coordinates[coordinate]?.times ?? [])
         for (const { times, repeats } of repeated) {
-          const spot = Cubic.locateCurvePiece(times, second, "right", repeats!.count);
+          const spot = Cubic.locateCurvePiece(
+            times,
+            second,
+            "right",
+            repeats!.count,
+          );
           if (!spot.outside && second > times[0]! && spot.seconds === 0) {
             inner.add(second);
             break;
@@ -137,8 +150,12 @@ function prepareBound(
       if (typeof low === "number" && typeof high === "number" && low < high) {
         for (const second of [seconds[from]!, seconds[to]!]) {
           const prior = ranges.get(second);
-          ranges.set(second, prior === undefined ? [low, high]
-            : [Math.max(low, prior[0]), Math.min(high, prior[1])]);
+          ranges.set(
+            second,
+            prior === undefined
+              ? [low, high]
+              : [Math.max(low, prior[0]), Math.min(high, prior[1])],
+          );
         }
         continue;
       }
@@ -158,5 +175,13 @@ function prepareBound(
   }
   return inner.size === 0 && added.length === 0 && ranges.size === 0
     ? null
-    : certainBetweenPoses(movement.pieces, body, coordinate, added, inner, [...borders], ranges);
+    : certainBetweenPoses(
+        movement.pieces,
+        body,
+        coordinate,
+        added,
+        inner,
+        [...borders],
+        ranges,
+      );
 }

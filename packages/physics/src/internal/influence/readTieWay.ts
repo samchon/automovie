@@ -18,8 +18,12 @@ export function readTieWay(
   second: number,
   links: readonly Float64Array[],
 ): ITieWay {
-  const points: readonly Float64Array[] = readers.map(() => new Float64Array(FRAME));
-  const shares: readonly (IFrameShares | null)[] = readers.map((read, point) => read(second, links, points[point]));
+  const points: readonly Float64Array[] = readers.map(
+    () => new Float64Array(FRAME),
+  );
+  const shares: readonly (IFrameShares | null)[] = readers.map((read, point) =>
+    read(second, links, points[point]),
+  );
   const directions: Float64Array = new Float64Array(3 * (points.length - 1));
   let way: number = 0;
   let rate: number = 0;

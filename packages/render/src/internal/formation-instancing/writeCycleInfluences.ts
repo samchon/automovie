@@ -35,8 +35,14 @@ export function writeCycleInfluences(
       shares[4 * vertex + i] = weight / sum;
     }
   }
-  for (const name of ["skinIndex", "skinWeight", "skinRest", "skinSlope", "skinHome", "skinTurn"])
+  for (
+    const name of
+    ["skinIndex", "skinWeight", "skinRest", "skinSlope", "skinHome", "skinTurn"]
+  )
     geometry.deleteAttribute(name);
   geometry.setAttribute("automovieRows", new THREE.BufferAttribute(rows, 4));
-  geometry.setAttribute("automovieShares", new THREE.BufferAttribute(shares, 4));
+  geometry.setAttribute(
+    "automovieShares",
+    new THREE.BufferAttribute(shares, 4),
+  );
 }

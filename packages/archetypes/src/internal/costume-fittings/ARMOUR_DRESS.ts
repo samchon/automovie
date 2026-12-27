@@ -9,7 +9,11 @@ const PLATE: IDetailForm.Dress = easedForm(0.25);
 
 /** A plate hammered thinner than the rolls along its two upright edges and its hem. */
 const hemmed = (through: "x" | "z"): IDetailForm.Dress => {
-  const laid = (thick: number, long: number, wide: number): IDetailForm.IPiece["size"] =>
+  const laid = (
+    thick: number,
+    long: number,
+    wide: number,
+  ): IDetailForm.IPiece["size"] =>
     through === "x" ? [thick, long, wide] : [wide, long, thick];
   return piecedForm(
     { dress: PLATE, size: laid(0.7, 1, 1) },
@@ -21,8 +25,16 @@ const hemmed = (through: "x" | "z"): IDetailForm.Dress => {
 
 /** A shell with a roll along its lower and its upper edge. */
 const rolled = (width: number): IDetailForm.Dress => ringForm([
-  [0.8, 0], [1, 0.25 * width], [1, width], [0.75, 1.2 * width],
-  [0.75, 1 - 1.2 * width], [1, 1 - width], [1, 1 - 0.25 * width], [0.8, 1], [0, 1], [0, 0],
+  [0.8, 0],
+  [1, 0.25 * width],
+  [1, width],
+  [0.75, 1.2 * width],
+  [0.75, 1 - 1.2 * width],
+  [1, 1 - width],
+  [1, 1 - 0.25 * width],
+  [0.8, 1],
+  [0, 1],
+  [0, 0],
 ]);
 
 /**

@@ -1,6 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
-
-type IPart<D extends string> = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>;
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 /**
  * Paint the running gear and its fittings.
@@ -27,3 +28,5 @@ export function paintSlots<D extends string>(
     };
   });
 }
+
+type IPart<D extends string> = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>;

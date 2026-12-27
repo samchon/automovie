@@ -1,9 +1,9 @@
+import type { AutoMovieGeometryEllipticFunctions } from "../../../math/calculus/AutoMovieGeometryEllipticFunctions";
 import { asinBinary64 } from "../../binary64/binary64Operations/asinBinary64";
 import { atanBinary64 } from "../../binary64/binary64Operations/atanBinary64";
 import { cosBinary64 } from "../../binary64/binary64Operations/cosBinary64";
 import { expBinary64 } from "../../binary64/binary64Operations/expBinary64";
 import { sinBinary64 } from "../../binary64/binary64Operations/sinBinary64";
-import type { AutoMovieGeometryEllipticFunctions } from "../../../math/calculus/AutoMovieGeometryEllipticFunctions";
 import { MACHEP } from "./MACHEP";
 
 /**

@@ -8,7 +8,10 @@ import type { ILoftNode } from "../loft-solid/ILoftNode";
  * the authored numbers rather than the sampled solids. Equal coordinates
  * on two independent sketches need not denote a shared skin.
  */
-export function* loftNetSource(tree: ILoftNode, view: ILoftFrame | null): Generator<number> {
+export function* loftNetSource(
+  tree: ILoftNode,
+  view: ILoftFrame | null,
+): Generator<number> {
   const seen: Map<object, number> = new Map();
   function* frame(place: ILoftFrame): Generator<number> {
     yield* place.origin;
@@ -33,7 +36,10 @@ export function* loftNetSource(tree: ILoftNode, view: ILoftFrame | null): Genera
       yield row.length;
       for (const point of row) yield* point;
     }
-    for (const sequence of [sketch.start, sketch.end, sketch.places, sketch.corners]) {
+    for (
+      const sequence of
+      [sketch.start, sketch.end, sketch.places, sketch.corners]
+    ) {
       yield sequence?.length ?? -1;
       if (sequence) yield* sequence;
     }

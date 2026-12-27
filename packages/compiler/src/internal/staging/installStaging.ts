@@ -20,8 +20,8 @@ import { locateReport } from "../motion-archive/locateReport";
 import { recordCompilation } from "../motion-archive/recordCompilation";
 import { recordJoin } from "../motion-archive/recordJoin";
 import { tellBeside } from "../motion-archive/tellBeside";
-import type { IRigReader } from "../rig-reading/IRigReader";
 import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
+import type { IRigReader } from "../rig-reading/IRigReader";
 import { RIG_READERS } from "../rig-reading/RIG_READERS";
 import { isWornBy } from "../rig-reading/isWornBy";
 import { readFigureRig } from "../rig-reading/readFigureRig";
@@ -46,26 +46,31 @@ export function installStaging(
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
   const passes = registerPasses(records);
-  const { compile, motion, loads, prepareLoads } = registerStaging({
-    records,
-    rig: AutoMovieCompilerRigReading.install({
+  const { compile, motion, loads, prepareLoads } = registerStaging(
+    {
       records,
-      admit: (context, rig) => passes(context).admitRig(rig.id, { rig }),
-      readers: RIG_READERS,
-      resolveReader: (target) =>
-        DECLARATION_KINDS.has(target) ? undefined : (readFigureRig as IRigReader),
-      drawn: DRAWN_READERS,
-    }),
-    inspect: (context, played) =>
-      tellWorn(
-        played.bodies,
-        {
-          compilation: { motion: played.motion, report: undefined as never },
-          timed: played.timed,
-        },
-        isWornBy(context),
-      ),
-  }, passes);
+      rig: AutoMovieCompilerRigReading.install({
+        records,
+        admit: (context, rig) => passes(context).admitRig(rig.id, { rig }),
+        readers: RIG_READERS,
+        resolveReader: (target) =>
+          DECLARATION_KINDS.has(target)
+            ? undefined
+            : (readFigureRig as IRigReader),
+        drawn: DRAWN_READERS,
+      }),
+      inspect: (context, played) =>
+        tellWorn(
+          played.bodies,
+          {
+            compilation: { motion: played.motion, report: undefined as never },
+            timed: played.timed,
+          },
+          isWornBy(context),
+        ),
+    },
+    passes,
+  );
   const { compile: ask, report: askReport } = recordStagingReport(
     records,
     recordCompilation(records, compile),
@@ -129,7 +134,9 @@ export function installStaging(
     };
     return {
       compile(props) {
-        return lay(props).run({ selection: select(props.staging) }, (context) => {
+        return lay(props).run({ selection: select(props.staging) }, (
+          context,
+        ) => {
           const { input, told } = open(context, props);
           return tellBeside(
             locateCompilation(
@@ -142,13 +149,17 @@ export function installStaging(
         });
       },
       motion(props) {
-        return lay(props).run({ selection: select(props.staging) }, (context) => {
+        return lay(props).run({ selection: select(props.staging) }, (
+          context,
+        ) => {
           const { input, told } = open(context, props);
           return tellBeside(askMotion(context, input), told);
         });
       },
       report(props) {
-        return lay(props).run({ selection: select(props.staging) }, (context) => {
+        return lay(props).run({ selection: select(props.staging) }, (
+          context,
+        ) => {
           const { input, told } = open(context, props);
           return tellBeside(
             locateReport(
@@ -161,7 +172,9 @@ export function installStaging(
         });
       },
       prepareLoads(props) {
-        return lay(props).run({ selection: select(props.staging) }, (context) => {
+        return lay(props).run({ selection: select(props.staging) }, (
+          context,
+        ) => {
           const { input, told } = open(context, props);
           const { continues, demand } = input;
           const found: ReturnType<typeof findStaging> = findStaging(
@@ -194,7 +207,9 @@ export function installStaging(
       },
       loads(props) {
         const { second, side } = props;
-        return lay(props).run({ selection: select(props.staging) }, (context) => {
+        return lay(props).run({ selection: select(props.staging) }, (
+          context,
+        ) => {
           const { input, told } = open(context, props);
           const { continues, demand } = input;
           const found: ReturnType<typeof findStaging> = findStaging(

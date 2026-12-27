@@ -25,8 +25,14 @@ export function createStageBayonetArchetype(
     build,
     { ...STAGE_BAYONET_COLORS, ...params.colors },
   );
-  return dressModel(model, params.detail, [[/^crank$/, NECK]], () => drawSocketBayonet(barrel, build));
+  return dressModel(model, params.detail, [[/^crank$/, NECK]], () =>
+    drawSocketBayonet(barrel, build),
+  );
 }
 
 /** A forged neck, slimmer between the socket and the shoulder. */
-const NECK = carvedForm("z", [[0, 1, 1, 4], [0.5, 0.78, 0.82, 3], [1, 1, 1, 4]]);
+const NECK = carvedForm("z", [
+  [0, 1, 1, 4],
+  [0.5, 0.78, 0.82, 3],
+  [1, 1, 1, 4],
+]);

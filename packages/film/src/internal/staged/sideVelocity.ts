@@ -39,7 +39,10 @@ export function sideVelocity(
     if (body.type === "absent") return null;
     const part: number = motion.bodies[side.body]!.rig.sites[side.site]!.loose;
     const speeds: Float32Array | undefined = body.looseSpeeds?.[part];
-    const nearest: ReturnType<typeof nearestLoosePoint> = nearestLoosePoint(body.loose[part], point);
+    const nearest: ReturnType<typeof nearestLoosePoint> = nearestLoosePoint(
+      body.loose[part],
+      point,
+    );
     return speeds && nearest
       ? {
           x: speeds[3 * nearest.index]!,
@@ -65,7 +68,10 @@ export function sideVelocity(
     for (const number of side.bodies) {
       const body: IAutoMovieStagedSampleBody = sample.bodies[number]!;
       if (body.type === "absent") continue;
-      const nearest: ReturnType<ReturnType<typeof nearestSolid>> = search(motion.bodies[number]!.rig)(body, point);
+      const nearest: ReturnType<ReturnType<typeof nearestSolid>> = search(motion.bodies[number]!.rig)(
+        body,
+        point,
+      );
       if (!nearest || nearest.distance >= least) continue;
       least = nearest.distance;
       velocity = pointVelocity(body, nearest.link, point);

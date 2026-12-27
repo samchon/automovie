@@ -48,11 +48,16 @@ export function mendableSpans(
     }
     return byStatement.get(statement) ?? [];
   };
-  const isLost = (miss: IViolation, unknowns: IAutoMovieResolvedSpan["unknowns"]): boolean => {
+  const isLost = (
+    miss: IViolation,
+    unknowns: IAutoMovieResolvedSpan["unknowns"],
+  ): boolean => {
     if (isUnborne(miss))
       return !masses.some(
         ({ bodies, interval: { start, end }, leads }) =>
-          leads === false && start <= miss.worst && miss.worst <= end && bodies.some((body) => miss.bodies.includes(body)),
+          leads === false && start <= miss.worst && miss.worst <= end && bodies.some((
+            body,
+          ) => miss.bodies.includes(body)),
       );
     if (miss.statement < 0) return false;
     const asked = posesOf(miss.statement);
@@ -69,9 +74,16 @@ export function mendableSpans(
       : asked.slice(Math.max(0, after - 1), after + 1);
     if (sides.length === 1 && sides[0]!.second !== miss.worst) return false;
     const { value, unit } = miss.remains;
-    const spare: number = unit === "m" ? tolerance.distance : unit === "deg" ? tolerance.angle : 0;
-    const left: readonly (number | null)[] = sides.map(({ knot }) => leftAtRest(knot, miss.statement, unit, unknowns));
-    return left.every((one) => one !== null) && Math.abs(value) <= Math.max(...left as readonly number[]) + spare;
+    const spare: number = unit === "m"
+      ? tolerance.distance
+      : unit === "deg"
+        ? tolerance.angle
+        : 0;
+    const left: readonly (number | null)[] = sides.map(({ knot }) =>
+      leftAtRest(knot, miss.statement, unit, unknowns),
+    );
+    return left.every((one) => one !== null) &&
+      Math.abs(value) <= Math.max(...left as readonly number[]) + spare;
   };
 
   return spans.flatMap((span): readonly IAutoMovieResolvedSpan[] => {
@@ -103,17 +115,20 @@ function leftAtRest(
   for (const [index, part] of asked.entries()) {
     if (!part.statements.includes(statement)) continue;
     const solved: AutoMovieKinematicsPoseSolve.ISolved | undefined = parts[index];
-    if (solved === undefined || !unknowns.every((one) => opens(part, one))) return null;
+    if (solved === undefined || !unknowns.every((one) => opens(part, one)))
+      return null;
     let squared: number = 0;
     let lower: number = 0;
     for (const { statement: of, outcome } of solved.answers) {
       if (of !== statement || outcome.type === "met") continue;
-      if (outcome.type !== "nearest" && outcome.type !== "impossible") return null;
+      if (outcome.type !== "nearest" && outcome.type !== "impossible")
+        return null;
       if (outcome.remains.unit !== unit) continue;
       const { value } = outcome.remains;
       // Each impossible answer bounds the entire miss. A single reach proof
       // can occur on several axes. Only nearest answers measure components.
-      if (outcome.type === "impossible") lower = Math.max(lower, Math.abs(value));
+      if (outcome.type === "impossible")
+        lower = Math.max(lower, Math.abs(value));
       else squared += value * value;
     }
     if (lower > 0 || squared > 0)
@@ -127,6 +142,11 @@ function opens(
   { unknowns }: Pick<IAutoMovieResolvedPart, "unknowns">,
   { body, root, coordinates }: IAutoMovieResolvedPart.IUnknown,
 ): boolean {
-  const own: IAutoMovieResolvedPart.IUnknown | undefined = unknowns.find((one) => one.body === body);
-  return own !== undefined && (own.root || !root) && coordinates.every((one) => own.coordinates.includes(one));
+  const own: IAutoMovieResolvedPart.IUnknown | undefined = unknowns.find(
+    (one) => one.body === body,
+  );
+  return own !== undefined &&
+    (own.root ||
+    !root) &&
+    coordinates.every((one) => own.coordinates.includes(one));
 }

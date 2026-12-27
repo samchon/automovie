@@ -67,7 +67,14 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
       const { radius, halfLength } = solid;
       return between(
         [radius, radius / AutoMovieGeometryMath.cos(Math.PI / SIDES)],
-        (one) => lathe([[one, -halfLength], [one, halfLength]], halfLength),
+        (one) =>
+          lathe(
+            [
+              [one, -halfLength],
+              [one, halfLength],
+            ],
+            halfLength,
+          ),
         (x, y, z) => radius * Math.sqrt(x * x + z * z) + halfLength * Math.abs(y),
         2 * Math.PI * (radius * radius) * halfLength,
       );
@@ -77,19 +84,23 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
       const step: number = Math.PI / (2 * RINGS);
       // A chord of a circle comes nearer to its centre by the cosine of half its angle, along the
       // rings and across them.
-      const near: number = AutoMovieGeometryMath.cos(Math.PI / SIDES) * AutoMovieGeometryMath.cos(step / 2);
+      const near: number = AutoMovieGeometryMath.cos(Math.PI / SIDES) *
+        AutoMovieGeometryMath.cos(step / 2);
       return between(
         [radius, radius / near],
         (one) =>
           lathe(
             [-1, 1].flatMap((end) =>
-              Array.from({ length: RINGS }, (_, ring): readonly [number, number] => {
-                const angle: number = step * (end < 0 ? ring + 1 - RINGS : ring);
-                return [
-                  one * AutoMovieGeometryMath.cos(angle),
-                  end * halfLength + one * AutoMovieGeometryMath.sin(angle),
-                ];
-              }),
+              Array.from(
+                { length: RINGS },
+                (_, ring): readonly [number, number] => {
+                  const angle: number = step * (end < 0 ? ring + 1 - RINGS : ring);
+                  return [
+                    one * AutoMovieGeometryMath.cos(angle),
+                    end * halfLength + one * AutoMovieGeometryMath.sin(angle),
+                  ];
+                },
+              ),
             ),
             halfLength + one,
           ),
@@ -138,17 +149,17 @@ function between(
   reachOf: (x: number, y: number, z: number) => number,
   whole: number,
 ): ISubmergible {
-  const [inner, outer]: readonly [ISubmergible, ISubmergible] = [shape(radii[0]), shape(radii[1])];
+  const [inner, outer]: readonly [ISubmergible, ISubmergible] = [
+    shape(radii[0]),
+    shape(radii[1]),
+  ];
   return {
     arm: outer.arm,
     below: (height, x, y, z) => {
       const reach: number = reachOf(x, y, z);
       if (height >= reach) return [0, 0];
       if (height <= -reach) return [whole, whole];
-      return [
-        inner.below(height, x, y, z)[0],
-        outer.below(height, x, y, z)[1],
-      ];
+      return [inner.below(height, x, y, z)[0], outer.below(height, x, y, z)[1]];
     },
   };
 }
@@ -170,9 +181,16 @@ function lathe(
   const indices: number[] = [];
   for (let side: number = 0; side < SIDES; ++side) {
     const angle: number = (2 * Math.PI * side) / SIDES;
-    const [x, z] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
-    points.push(...rings.map(([radius, height]): Point => [radius * x, height, radius * z]));
-    const [own, next] = [side, (side + 1) % SIDES].map((one) => 2 + rings.length * one);
+    const [x, z] = [
+      AutoMovieGeometryMath.cos(angle),
+      AutoMovieGeometryMath.sin(angle),
+    ];
+    points.push(
+      ...rings.map(([radius, height]): Point => [radius * x, height, radius * z]),
+    );
+    const [own, next] = [side, (side + 1) % SIDES].map(
+      (one) => 2 + rings.length * one,
+    );
     const top: number = rings.length - 1;
     indices.push(0, own!, next!, 1, next! + top, own! + top);
     for (let ring: number = 0; ring < top; ++ring) {

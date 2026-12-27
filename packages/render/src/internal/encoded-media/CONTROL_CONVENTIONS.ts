@@ -1,4 +1,7 @@
-import type { IAutoMovieControlRecord, IAutoMovieMaskColor } from "@automovie/interface";
+import type {
+  IAutoMovieControlRecord,
+  IAutoMovieMaskColor,
+} from "@automovie/interface";
 
 import type { IControlFacts } from "./IControlFacts";
 

@@ -78,7 +78,8 @@ export function layRates(
       tolerance: AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance: staging.staging.tolerance }),
     });
     if (tell !== null)
-      for (const finding of findings) tell(placeFinding(staging, statement, finding), time.start);
+      for (const finding of findings)
+        tell(placeFinding(staging, statement, finding), time.start);
     const until: number = Math.min(
       life.end,
       ...bases.filter(({ end }) => end > time.end).map((base) => Math.max(base.start, time.end)),
@@ -100,7 +101,13 @@ export function layRates(
           ? written
           : one)),
       },
-      [{ freedom: coordinate, second: until, ramp: rampAt(timed, body, coordinate, until) }],
+      [
+        {
+          freedom: coordinate,
+          second: until,
+          ramp: rampAt(timed, body, coordinate, until),
+        },
+      ],
     );
     if (!over.success) return over;
     entry = over.value;

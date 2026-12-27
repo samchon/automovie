@@ -6,16 +6,16 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
-import { BED_BUILD } from "./BED_BUILD";
 import { dressModel } from "../detail-forms/dressModel";
+import { BED_BUILD } from "./BED_BUILD";
 import { BED_COLORS } from "./BED_COLORS";
 import { BED_DRESS } from "./BED_DRESS";
 import type { IBedInputs } from "./IBedInputs";
 import { declareCareRails } from "./declareCareRails";
 import { declareCareUndercarriage } from "./declareCareUndercarriage";
 import { drawBed } from "./drawBed";
-import { sitting } from "../contact-surfaces/sitting";
 
 /** A hospital bed whose litter lifts, whose backrest turns and whose rails drop. */
 export function createHospitalBedArchetype(

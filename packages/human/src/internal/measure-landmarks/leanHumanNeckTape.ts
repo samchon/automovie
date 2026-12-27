@@ -17,13 +17,24 @@ const HOLLOW: number = 0.9;
  * @param atlas Middle of the atlas.
  * @param neckCircumference Girth of the neck, in millimetres.
  */
-export function leanHumanNeckTape(point: AutoMovieVector3Tuple, atlas: AutoMovieVector3Tuple, neckCircumference: number): number {
-  const [, height, ahead]: AutoMovieVector3Tuple = leanHumanNeckTape.hollow(atlas, neckCircumference);
-  return AutoMovieGeometryMath.atan2(height - point[1], point[2] - ahead) * 180 / Math.PI;
+export function leanHumanNeckTape(
+  point: AutoMovieVector3Tuple,
+  atlas: AutoMovieVector3Tuple,
+  neckCircumference: number,
+): number {
+  const [, height, ahead]: AutoMovieVector3Tuple = leanHumanNeckTape.hollow(
+    atlas,
+    neckCircumference,
+  );
+  return AutoMovieGeometryMath.atan2(height - point[1], point[2] - ahead) * 180 /
+    Math.PI;
 }
 
 export namespace leanHumanNeckTape {
   /** The skin of the nape in its hollow behind the atlas. */
-  export const hollow = ([side, height, ahead]: AutoMovieVector3Tuple, neckCircumference: number): AutoMovieVector3Tuple =>
+  export const hollow = (
+    [side, height, ahead]: AutoMovieVector3Tuple,
+    neckCircumference: number,
+  ): AutoMovieVector3Tuple =>
     [side, height, ahead - HOLLOW * neckCircumference / (2 * Math.PI)];
 }

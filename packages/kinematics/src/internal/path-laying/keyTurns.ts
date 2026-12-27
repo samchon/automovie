@@ -53,7 +53,7 @@ export function keyTurns(
       const point: (typeof keyPoints)[number] | undefined = keyPoints[index];
       if (point === "begin") return 0;
       if (point === "end") return 1;
-      return point === null || point === undefined ? null : passes[point] ?? null;
+      return point === null || point === undefined ? null : (passes[point] ?? null);
     });
   else {
     const moments: Map<string, number> = new Map();
@@ -62,7 +62,8 @@ export function keyTurns(
       const name: string = JSON.stringify(referenceOf(at));
       if (!moments.has(name)) moments.set(name, passes[index]!);
     });
-    known = keys.map(({ at }) => moments.get(JSON.stringify(referenceOf(at))) ?? null);
+    known =
+      keys.map(({ at }) => moments.get(JSON.stringify(referenceOf(at))) ?? null);
   }
   const at: readonly number[] = spreadKeys(known);
   const coming: number[] = [];
@@ -178,7 +179,9 @@ export function keyTurns(
 }
 
 /** Reference identity for a course laid directly, without a resolved staging. */
-function referenceOf(reference: IAutoMovieInstantReference): readonly unknown[] {
+function referenceOf(
+  reference: IAutoMovieInstantReference,
+): readonly unknown[] {
   const at = readMoment(reference);
   if (at.type === "between")
     return [at.type, referenceOf(at.from), referenceOf(at.to), at.share];

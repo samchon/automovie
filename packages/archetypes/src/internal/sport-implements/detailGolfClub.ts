@@ -12,7 +12,16 @@ type Dimension = AutoMovieArchetypeGolfClub.Dimension;
 
 /** How far the ends of a head draw in from the middle, along it from one end to the other. */
 const ENDS: readonly (readonly [at: number, drawn: number])[] = [
-  [0, 1], [0.04, 0.59], [0.12, 0.29], [0.25, 0.09], [0.4, 0], [0.6, 0], [0.75, 0.09], [0.88, 0.29], [0.96, 0.59], [1, 1],
+  [0, 1],
+  [0.04, 0.59],
+  [0.12, 0.29],
+  [0.25, 0.09],
+  [0.4, 0],
+  [0.6, 0],
+  [0.75, 0.09],
+  [0.88, 0.29],
+  [0.96, 0.59],
+  [1, 1],
 ];
 
 /**
@@ -20,12 +29,22 @@ const ENDS: readonly (readonly [at: number, drawn: number])[] = [
  * height. A blade has small edges, and a hollow head is round.
  */
 const EDGE = {
-  hollow: [[1, 0.6], [0.93, 0.83], [0.7, 1]], solid: [[1, 0.8], [0.93, 0.95], [0.8, 1]],
+  hollow: [
+    [1, 0.6],
+    [0.93, 0.83],
+    [0.7, 1],
+  ],
+  solid: [
+    [1, 0.8],
+    [0.93, 0.95],
+    [0.8, 1],
+  ],
 } as const;
 
 /** How much of the half height and of the half depth each side of a head loses at its ends. */
 const DRAWN = {
-  hollow: { foot: 0.22, top: 0.28, back: 0.57 }, solid: { foot: 0.2, top: 0.34, back: 0 },
+  hollow: { foot: 0.22, top: 0.28, back: 0.57 },
+  solid: { foot: 0.2, top: 0.34, back: 0 },
 } as const;
 
 /** A club with a head rounded from heel to toe, a hollow one also toward its back. */
@@ -42,8 +61,10 @@ export function detailGolfClub(
   const fall = scaled<Dimension>(0.5, quantity("setback"));
   const rising = EDGE[kind];
   const side = [
-    ...rising, ...[...rising].reverse().map(([u, v]) => [-u, v] as const),
-    ...rising.map(([u, v]) => [-u, -v] as const), ...[...rising].reverse().map(([u, v]) => [u, -v] as const),
+    ...rising,
+    ...[...rising].reverse().map(([u, v]) => [-u, v] as const),
+    ...rising.map(([u, v]) => [-u, -v] as const),
+    ...[...rising].reverse().map(([u, v]) => [u, -v] as const),
   ];
   return dressModel(model, detail, SPORT_DRESSES.golfClub, () => [{
     part: "head",

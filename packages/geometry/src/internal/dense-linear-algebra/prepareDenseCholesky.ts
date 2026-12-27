@@ -23,5 +23,10 @@ export function prepareDenseCholesky(
   damping: number | readonly number[] = 0,
   scratch?: Float64Array,
 ): ((right: readonly number[]) => number[]) | null {
-  return factorCholeskyBlock(preparePivotGate(rows.length), rows, damping, scratch);
+  return factorCholeskyBlock(
+    preparePivotGate(rows.length),
+    rows,
+    damping,
+    scratch,
+  );
 }

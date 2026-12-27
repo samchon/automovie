@@ -3,10 +3,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { TRANSIT_BUS } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS";
 import { TRANSIT_BUS_COLORS } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS_COLORS";
 import { createTransitBusArchetype } from "../../../internal/road-vehicle-geometry/createTransitBusArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { TRANSIT_BUS_DRESS } from "../../../internal/vehicle-detail/TRANSIT_BUS_DRESS";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
@@ -51,7 +51,11 @@ export namespace AutoMovieArchetypeTransitBus {
     AutoMovieArchetypeTransitBus.Affordance,
     AutoMovieArchetypeTransitBus.Dimension
   > {
-    return dressModel(createTransitBusArchetype(params, seed), params.detail, TRANSIT_BUS_DRESS);
+    return dressModel(
+      createTransitBusArchetype(params, seed),
+      params.detail,
+      TRANSIT_BUS_DRESS,
+    );
   }
 
   /* Authorable passenger contacts and door controls in the bus frame. */

@@ -75,7 +75,9 @@ export function boundApproaches(
       const rawRate: number = rateAlong(led, one);
       const rate: number = Math.abs(rawRate) <= 1e-9 ? 0 : rawRate;
       // A way whose limits give no fastest course is played as one eased step.
-      const fastest: boolean = timed.ways.some(({ way: { statement, path, shortest } }) =>
+      const fastest: boolean = timed.ways.some((
+        { way: { statement, path, shortest } },
+      ) =>
         statement === meet.statement && path.pace.type === "fastest" && shortest !== null);
       const need: IAutoMovieStagingResult<INeed | null> = needOf(
         one,
@@ -130,7 +132,8 @@ export function boundApproaches(
     );
     if (rate !== 0)
       return { success: true, value: speed === null ? null : { seconds: way / speed.limit.value, limit: speed } };
-    if (fastest) return { success: true, value: fastestNeed(way, speed, acceleration) };
+    if (fastest)
+      return { success: true, value: fastestNeed(way, speed, acceleration) };
     const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
       {
         peak,

@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 import { holdsAt } from "../staged-motion/holdsAt";
 import type { IMeasureContext } from "./IMeasureContext";
@@ -23,8 +26,7 @@ export function actingInfluence(
       ? holdsAt(one.during, start, side)
       : one.during.start < end && one.during.end > start;
     if (!meets) continue;
-    for (const body of bodies)
-      if (one.bodies.has(body)) return one.name;
+    for (const body of bodies) if (one.bodies.has(body)) return one.name;
   }
   return null;
 }

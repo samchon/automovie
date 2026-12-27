@@ -38,7 +38,11 @@ export function placedUnknowns(
     interval: IAutoMovieMotionInterval,
     holder?: number,
   ): void => {
-    placed.push(holder === undefined ? { unknown, interval } : { unknown, interval, holder });
+    placed.push(
+      holder === undefined
+        ? { unknown, interval }
+        : { unknown, interval, holder },
+    );
   };
   const coordinate = (body: number, number: number): number => roots[body]! +
     1 +

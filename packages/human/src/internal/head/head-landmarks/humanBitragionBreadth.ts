@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanHeadIdentity,
+} from "@automovie/interface";
 
 import { shareHumanHeadMean } from "../head-anatomy/shareHumanHeadMean";
 

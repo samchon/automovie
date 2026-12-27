@@ -19,7 +19,10 @@ export function wayOfMass(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   { body, phases }: IMassGroup,
-  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
+    timed,
+    pieces,
+  ),
 ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
   const { staging } = timed;
   const curves: IAutoMovieStagedCurve[] = [];
@@ -30,7 +33,10 @@ export function wayOfMass(
       massOver(timed, pieces, bodies, massOf),
     );
     const curve: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitMassWay({
-      seconds, read, contacts, gravity: staging.staging.gravity,
+      seconds,
+      read,
+      contacts,
+      gravity: staging.staging.gravity,
       tolerance: staging.staging.tolerance.distance,
       name: `The mass of ${staging.bodies[body]!.id}`,
       tell: timed.passes.tell,

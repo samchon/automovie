@@ -12,13 +12,28 @@ import type { ICurveTerm } from "./ICurveTerm";
  * @param before Seconds in which the speed comes up, or 0 where it is there at the begin.
  * @param after Seconds in which it runs out.
  */
-export function placeReturn(second: number, before: number, after: number, sizes: Float64Array): ICurveTerm {
+export function placeReturn(
+  second: number,
+  before: number,
+  after: number,
+  sizes: Float64Array,
+): ICurveTerm {
   const out: readonly number[] = [0, 1, -2 / after, 1 / (after * after)];
   return before === 0
-    ? { times: Float64Array.of(second, second + after), coefficients: Float64Array.from(out), sizes }
+    ? {
+        times: Float64Array.of(second, second + after),
+        coefficients: Float64Array.from(out),
+        sizes,
+      }
     : {
         times: Float64Array.of(second - before, second, second + after),
-        coefficients: Float64Array.of(0, 0, -1 / before, 1 / (before * before), ...out),
+        coefficients: Float64Array.of(
+          0,
+          0,
+          -1 / before,
+          1 / (before * before),
+          ...out,
+        ),
         sizes,
       };
 }

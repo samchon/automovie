@@ -43,7 +43,8 @@ export function wetHumanLips(
       const z: number = positions[3 * v + 2]! - positions[3 * r + 2]!;
       square = Math.min(square, x * x + y * y + z * z);
     }
-    wet[v] = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(WHOLE, GONE, Math.sqrt(square));
+    wet[v] =
+      1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(WHOLE, GONE, Math.sqrt(square));
   }
   return wet;
 }

@@ -10,10 +10,12 @@ export function verifyHumanArchive(
   archive: Uint8Array,
 ): boolean {
   try {
-    const document = AutoMovieGeometryArrayArchiveOperations.describeArrayArchive({
-      bytes: archive,
-      metadata: skinArchiveMetadata(preparation.identity),
-    }).document as IDescribedSkin | null;
+    const document = AutoMovieGeometryArrayArchiveOperations.describeArrayArchive(
+      {
+        bytes: archive,
+        metadata: skinArchiveMetadata(preparation.identity),
+      },
+    ).document as IDescribedSkin | null;
     if (!document || typeof document !== "object" ||
         !("bodyMesh" in document &&
           "model" in document &&

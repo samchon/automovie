@@ -24,7 +24,11 @@ export async function recordPhotoFit(
         readPhotoField(prior.parameters, path) === readPhotoField(subject.parameters, path)));
     const { scale, findings } = saved;
     if (kept.length === 0 && findings === undefined) return null;
-    const carried: IPhotoFitEvidence = await digestPhotoRecord(subject.identity, scale, kept);
+    const carried: IPhotoFitEvidence = await digestPhotoRecord(
+      subject.identity,
+      scale,
+      kept,
+    );
     return findings === undefined ? carried : { ...carried, findings };
   }
   const { fit, parameters } = input;

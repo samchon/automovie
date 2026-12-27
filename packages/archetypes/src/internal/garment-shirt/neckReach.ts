@@ -16,7 +16,10 @@ export function neckReach(
       type: "product",
       values: [
         2,
-        { type: "sum", values: [params.torso, (params[side] ?? params.left).shoulder] },
+        {
+          type: "sum",
+          values: [params.torso, (params[side] ?? params.left).shoulder],
+        },
       ],
     },
   }));

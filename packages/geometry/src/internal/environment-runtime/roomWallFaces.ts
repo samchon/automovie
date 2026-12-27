@@ -55,7 +55,10 @@ export function roomWallFaces(
     const lean: number = -way * run.lean * Math.PI / 180;
     const up: number = cosBinary64(lean);
     const inward: number = sinBinary64(lean);
-    const lay = (ring: readonly IAutoMovieVector2[], whole: boolean): IAutoMovieVector3[] => {
+    const lay = (
+      ring: readonly IAutoMovieVector2[],
+      whole: boolean,
+    ): IAutoMovieVector3[] => {
       // The room sees the face from the side from which the ring runs the other way.
       const row = way > 0
         ? ring.map((_, i) => ring[(ring.length + 1 - i) % ring.length]!)

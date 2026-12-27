@@ -10,7 +10,11 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  * @param way Way toward the border, at least 0.
  * @param room What is left to the border behind the way.
  */
-export function rateBackWithin(way: number, room: number, seconds: number): number {
+export function rateBackWithin(
+  way: number,
+  room: number,
+  seconds: number,
+): number {
   if (room <= 0) return 0;
   const reach: number = way + room;
   if (reach === Infinity) return Infinity;

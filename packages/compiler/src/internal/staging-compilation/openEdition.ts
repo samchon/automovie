@@ -1,4 +1,7 @@
-import { AutoMovieKinematicsStagingNaming, type AutoMovieKinematicsStepPlaying } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 import type { IBegunLeg } from "./IBegunLeg";
 import type { IEditionLeg } from "./IEditionLeg";
@@ -30,13 +33,25 @@ export function openEdition(
 ): IKeptLeg {
   const { staging, reads, schedule } = timed;
   const others: readonly string[] = staging.bodies.flatMap(({ id }, body) =>
-    (alike === null || alike.has(id)) && opened.bodies.has(body) === before.begun.has(id) ? [] : [id]);
-  const same: ReadonlySet<number> = sameBodies(before.timed, timed, [...before.open, ...others]);
-  const now: ReadonlySet<string> = new Set(Array.from(same, (body) => staging.bodies[body]!.id));
-  const kept: ReadonlySet<number> = new Set([...opened.bodies].filter((body) => same.has(body)));
+    (alike === null || alike.has(id)) && opened.bodies.has(body) === before.begun.has(id)
+      ? []
+      : [id],
+  );
+  const same: ReadonlySet<number> = sameBodies(before.timed, timed, [
+    ...before.open,
+    ...others,
+  ]);
+  const now: ReadonlySet<string> = new Set(
+    Array.from(same, (body) => staging.bodies[body]!.id),
+  );
+  const kept: ReadonlySet<number> = new Set(
+    [...opened.bodies].filter((body) => same.has(body)),
+  );
   if (kept.size === 0) return { opened, behind: null, undone: [], alike: now };
 
-  const isKept = (statement: number): boolean => reads.statements[statement]!.changes.some((body) => kept.has(body));
+  const isKept = (statement: number): boolean => reads.statements[statement]!.changes.some(
+    (body) => kept.has(body),
+  );
   const finished: IFinished = renumberFinished(
     before.behind,
     numbersBetween(before.timed.staging, staging),
@@ -46,7 +61,9 @@ export function openEdition(
     {
       ...finished,
       held: finished.held.filter(({ statement }) => isKept(statement)),
-      rounds: finished.rounds.filter(({ bodies }) => bodies.some((id) => now.has(id))),
+      rounds: finished.rounds.filter(({ bodies }) =>
+        bodies.some((id) => now.has(id)),
+      ),
       assumed: finished.assumed.filter(({ statement }) => isKept(statement)),
       loose: [],
       untested: [],
@@ -59,17 +76,29 @@ export function openEdition(
   );
   const { movement } = front === null
     ? behind
-    : joinFinished({ front, behind, timed, bodies: kept, second: before.second });
+    : joinFinished({
+        front,
+        behind,
+        timed,
+        bodies: kept,
+        second: before.second,
+      });
   /** What was found for each contact, by its address: by the other edition where a body keeps its movement. */
   const choose = <Found>(
     earlier: ReadonlyMap<string, Found> | undefined,
     own: ReadonlyMap<string, Found> | undefined,
   ): ReadonlyMap<string, Found> =>
-    new Map(staging.statements.flatMap(({ address }, statement) => {
-      const name: string = AutoMovieKinematicsStagingNaming.nameAddress(address);
-      const found: Found | undefined = (isKept(statement) ? own : earlier)?.get(name);
-      return found === undefined ? [] : [[name, found] as const];
-    }));
+    new Map(
+      staging.statements.flatMap(({ address }, statement) => {
+        const name: string = AutoMovieKinematicsStagingNaming.nameAddress(
+          address,
+        );
+        const found: Found | undefined = (isKept(statement) ? own : earlier)?.get(
+          name,
+        );
+        return found === undefined ? [] : [[name, found] as const];
+      }),
+    );
   return {
     opened: {
       ...opened,

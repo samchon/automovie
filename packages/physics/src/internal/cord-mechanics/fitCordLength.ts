@@ -1,8 +1,5 @@
 import type { AutoMoviePhysicsCordMechanics } from "../../services/AutoMoviePhysicsCordMechanics";
 
-/** Relative allowance for rounding the separation of transformed anchors, 1 nm per metre. */
-const ROUNDING: number = 1e-9;
-
 /** Preserve both free ends when the span between holds must be lengthened. */
 export function fitCordLength({
   length,
@@ -12,7 +9,10 @@ export function fitCordLength({
   stretchable,
 }: AutoMoviePhysicsCordMechanics.IFitLengthProps): AutoMoviePhysicsCordMechanics.IFit {
   const left: number = length - before - after;
-  const short: boolean = left <= 0 || (!stretchable && left < apart * (1 - ROUNDING));
+  const short: boolean = left <= 0 ||
+    (!stretchable &&
+    left < apart * (1 -
+    ROUNDING));
   return {
     short,
     left,
@@ -20,3 +20,6 @@ export function fitCordLength({
     whole: short ? before + apart + after : length,
   };
 }
+
+/** Relative allowance for rounding the separation of transformed anchors, 1 nm per metre. */
+const ROUNDING: number = 1e-9;

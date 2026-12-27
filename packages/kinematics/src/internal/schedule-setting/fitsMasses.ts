@@ -28,7 +28,12 @@ export function fitsMasses(
   // Read its group only once, stopping at the first missed row.
   for (let row: number = 0; row < places.length;) {
     const { bodies } = places[row]!;
-    const mass: IAutoMovieStagingResult<IMassState> = massAt(passes, staging, pose, bodies);
+    const mass: IAutoMovieStagingResult<IMassState> = massAt(
+      passes,
+      staging,
+      pose,
+      bodies,
+    );
     if (!mass.success) return mass;
     const there: IAutoMovieVector3 = mass.value.centre;
     do {
@@ -36,7 +41,10 @@ export function fitsMasses(
       const isAt: boolean = [there.x, there.y, there.z].every(
         (value, axis) => Math.abs(value - (centre[axis] ?? value)) <= near,
       );
-      if (!isAt || edges.some(({ normal, most }) => AutoMovieGeometryVector3.dot(there, normal) > most + near))
+      if (
+        !isAt ||
+        edges.some(({ normal, most }) => AutoMovieGeometryVector3.dot(there, normal) > most + near)
+      )
         return { success: true, value: false };
     } while (places[row]?.bodies === bodies);
   }

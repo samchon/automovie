@@ -141,10 +141,15 @@ export function setTimes(props: ILegRead & {
   ];
   const first: Times = solve("", [...limits, ...found]);
   const initial = planOf(first);
-  const quicker: readonly IAskedDuration[] = boundRates(initial.staging, initial.plan.seconds);
+  const quicker: readonly IAskedDuration[] = boundRates(
+    initial.staging,
+    initial.plan.seconds,
+  );
   const asked: readonly IAskedDuration[] = [...limits, ...quicker, ...found];
   const times: Times = quicker.length === 0 ? first : solve("/rates", asked);
-  const { plan, cut, staging: playedAt } = times === first ? initial : planOf(times);
+  const { plan, cut, staging: playedAt } = times === first
+    ? initial
+    : planOf(times);
   const { seconds } = plan;
   const isShort = ({ bound: { from, to, least } }: IAskedDuration): boolean => seconds[to]! - seconds[from]! <
     least - tolerance;
@@ -268,7 +273,10 @@ export function setTimes(props: ILegRead & {
   const value: ITimed = { ...ordered, rolling: leadsOfRolling(ordered) };
   const lasting: IPassState["wanted"] = isRead ? [] : passesOnWays(value);
   return lasting.length === 0
-    ? { success: true, value: cut === null ? value : endAdditions(value, staging) }
+    ? {
+        success: true,
+        value: cut === null ? value : endAdditions(value, staging),
+      }
     : setTimes({
         ...props,
         state: { ...state, wanted: [...state.wanted, ...lasting] },
@@ -282,7 +290,9 @@ export function setTimes(props: ILegRead & {
     if (way.path.pace.type !== "fastest" || way.marks.length > 0) return;
     const { course, start } = way.course;
     if (start.rate !== null) return;
-    const end = course.type === "points" ? course.points.at(-1)?.velocity : undefined;
+    const end = course.type === "points"
+      ? course.points.at(-1)?.velocity
+      : undefined;
     if (end && (end.x !== 0 || end.y !== 0 || end.z !== 0)) return;
     const { from, to } = settled.statements[way.statement]!;
     if (!(schedule.seconds[to]! > schedule.seconds[from]!)) return;
@@ -296,11 +306,25 @@ export function setTimes(props: ILegRead & {
       if (distance === 0) continue;
       const { id, rig } = settled.bodies[body]!;
       const { speed, acceleration } = coordinateLimits(id, rig, coordinate);
-      const need: ReturnType<typeof fastestNeed> = fastestNeed(distance, speed, acceleration);
-      if (!need || need.seconds <= (approaches.get(name)?.bound.least ?? 0)) continue;
+      const need: ReturnType<typeof fastestNeed> = fastestNeed(
+        distance,
+        speed,
+        acceleration,
+      );
+      if (!need || need.seconds <= (approaches.get(name)?.bound.least ??
+        0))
+        continue;
       approaches.set(name, {
         statement: way.statement,
-        bound: { from, to, least: need.seconds, most: Infinity, prefers: null, statement: null, limit: need.limit },
+        bound: {
+          from,
+          to,
+          least: need.seconds,
+          most: Infinity,
+          prefers: null,
+          statement: null,
+          limit: need.limit,
+        },
       });
     }
   }
@@ -323,7 +347,10 @@ export function setTimes(props: ILegRead & {
   }
 
   /** Bounds of what turns or changes too fast at some seconds. */
-  function boundRates(at: IAutoMovieResolvedStaging, present: Float64Array): readonly IAskedDuration[] {
+  function boundRates(
+    at: IAutoMovieResolvedStaging,
+    present: Float64Array,
+  ): readonly IAskedDuration[] {
     const lasting: readonly IWay[] = ways.filter(({ statement }) => {
       const { statement: path, from, to } = at.statements[statement]!;
       return path.type === "path" && present[to]! > present[from]!;
@@ -374,7 +401,10 @@ type Times = ReturnType<IPasses["solveTimes"]>;
  * An undecided event or choice, and every moment waiting on it, has no second
  * and cannot end the ramp. A later leg can use the decision once it has come.
  */
-function endAdditions(timed: ITimed, declared: IAutoMovieResolvedStaging): ITimed {
+function endAdditions(
+  timed: ITimed,
+  declared: IAutoMovieResolvedStaging,
+): ITimed {
   const { staging, schedule: { seconds } } = timed;
   let statements: IAutoMovieResolvedStatement[] | undefined;
   for (const [index, one] of staging.statements.entries()) {
@@ -386,5 +416,7 @@ function endAdditions(timed: ITimed, declared: IAutoMovieResolvedStaging): ITime
     statements ??= [...staging.statements];
     statements[index] = { ...one, to };
   }
-  return statements === undefined ? timed : prepareRoots({ ...timed, staging: { ...staging, statements } });
+  return statements === undefined
+    ? timed
+    : prepareRoots({ ...timed, staging: { ...staging, statements } });
 }

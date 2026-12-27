@@ -56,22 +56,6 @@ export namespace AutoMovieArchetypeEnvironmentRide {
     readonly platform: IPlatform;
   }
 
-  /** Common fields of any additional car in a ride's train. */
-  interface ITrainCarBase {
-    /** Id, unique among the cars, and none of `track`, `stops` and `walls`. */
-    readonly id: string;
-
-    /** The car, its origin on the path, `+Z` along it and `+Y` off the rails. */
-    readonly model: IAutoMovieEnvironmentModelSource;
-
-    /**
-     * Metres along the path at which it stands.
-     *
-     * @minimum 0
-     */
-    readonly rest: number;
-  }
-
   /** One more car of a ride. A car that serves stops must name its boarding site. */
   export type ITrainCar =
     | (ITrainCarBase & {
@@ -159,6 +143,22 @@ export namespace AutoMovieArchetypeEnvironmentRide {
 
     /** Its faces. */
     readonly finish?: IAutoMovieEnvironmentFinish;
+  }
+
+  /** Common fields of any additional car in a ride's train. */
+  interface ITrainCarBase {
+    /** Id, unique among the cars, and none of `track`, `stops` and `walls`. */
+    readonly id: string;
+
+    /** The car, its origin on the path, `+Z` along it and `+Y` off the rails. */
+    readonly model: IAutoMovieEnvironmentModelSource;
+
+    /**
+     * Metres along the path at which it stands.
+     *
+     * @minimum 0
+     */
+    readonly rest: number;
   }
 
   /** The rails' drawing and finish where the author states none, authored. */

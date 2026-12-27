@@ -1,7 +1,10 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
-import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 
 /**
  * Cut a plan into convex pieces, one where it is convex itself.
@@ -14,7 +17,10 @@ export function planPieces(
   ring: IAutoMovieVector3[], holes: IAutoMovieVector3[][] = [], label: string = "plan",
   tell?: (reason: string) => void,
 ): IAutoMovieVector3[][] {
-  const project = (p: IAutoMovieVector3): IAutoMovieVector2 => ({ x: p.x, y: p.z });
+  const project = (p: IAutoMovieVector3): IAutoMovieVector2 => ({
+    x: p.x,
+    y: p.z,
+  });
   const result = triangulatePlanarParts(
     ring.map(project),
     holes.map((h) => h.map(project)),
@@ -26,7 +32,9 @@ export function planPieces(
     tell?.(reason);
   }
   const input: IAutoMovieVector3[] = [...ring, ...holes.flat()];
-  return result.value.flatMap(({ points: plan, sourceIndices, rings, triangles }) => {
+  return result.value.flatMap((
+    { points: plan, sourceIndices, rings, triangles },
+  ) => {
     const points: IAutoMovieVector3[] = result.success
       ? sourceIndices.map((i) => input[i]!)
       : plan.map(lift);
@@ -54,7 +62,8 @@ export function planPieces(
         const share: number = square === 0
           ? 0
           : Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / square));
-        const away: number = squareOf(a.x + share * dx - x) + squareOf(a.z + share * dz - z);
+        const away: number = squareOf(a.x + share * dx - x) +
+          squareOf(a.z + share * dz - z);
         if (away >= near) continue;
         near = away;
         y = a.y + share * (b.y - a.y);

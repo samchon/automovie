@@ -17,7 +17,10 @@ export function isWornBy(context: IAutoMovieCompilerQueryContext) {
     if (body.target !== "skin") return name;
     const known = figures.get(name);
     if (known !== undefined) return known;
-    const human = keyOf(context.member("skin", body.id, body.scope)?.field("human")?.value, body);
+    const human = keyOf(
+      context.member("skin", body.id, body.scope)?.field("human")?.value,
+      body,
+    );
     const result: string = human === null ? name : nameOf(human);
     figures.set(name, result);
     return result;
@@ -28,7 +31,10 @@ export function isWornBy(context: IAutoMovieCompilerQueryContext) {
     const name: string = nameOf(dressing);
     const known = wearers.get(name);
     if (known !== undefined) return known;
-    const worn = keyOf(context.member("dressing", dressing.id, dressing.scope)?.field("wearer")?.value, dressing);
+    const worn = keyOf(
+      context.member("dressing", dressing.id, dressing.scope)?.field("wearer")?.value,
+      dressing,
+    );
     const result = worn === null ? null : figure(worn);
     wearers.set(name, result);
     return result;
@@ -48,7 +54,11 @@ function keyOf(
 }
 
 function nameOf({ target, id, scope = [] }: IDeclarationKey): string {
-  return JSON.stringify([target, id, scope.map((owner) => [owner.type, owner.id])]);
+  return JSON.stringify([
+    target,
+    id,
+    scope.map((owner) => [owner.type, owner.id]),
+  ]);
 }
 
 /** What stands where a declaration uses another one: a reference, or the declaration itself. */

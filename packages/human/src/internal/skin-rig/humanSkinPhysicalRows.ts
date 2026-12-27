@@ -5,7 +5,6 @@ import type {
   IAutoMovieMeshPhysicalVertices,
 } from "@automovie/interface";
 
-
 /**
  * Publish each part's physical rows and their total source count in order.
  * The indexed construction has joined its material seams. Unassigned rows
@@ -13,7 +12,11 @@ import type {
  */
 export function humanSkinPhysicalRows(
   prepared: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "eyeMeshes" | "mouthMeshes" | "revision">,
-  emit: (mesh: IAutoMovieMesh, rows: IAutoMovieMeshPhysicalVertices, count: number) => void,
+  emit: (
+    mesh: IAutoMovieMesh,
+    rows: IAutoMovieMeshPhysicalVertices,
+    count: number,
+  ) => void,
 ): void {
   const parts = [
     { name: "body", mesh: prepared.bodyMesh },
@@ -29,8 +32,11 @@ export function humanSkinPhysicalRows(
   for (const [index, { mesh, name }] of parts.entries()) {
     const count: number = mesh.positions.length / 3;
     const existing: IAutoMovieMeshPhysicalVertices | undefined = tables[index];
-    const sources: IAutoMovieMeshPhysicalVertices["sources"] = existing?.sources ?? [];
-    const first: number = AutoMovieGeometryMeshTopologyOperations.countPhysicalSources(sources)!;
+    const sources: IAutoMovieMeshPhysicalVertices["sources"] = existing?.sources ??
+      [];
+    const first: number = AutoMovieGeometryMeshTopologyOperations.countPhysicalSources(
+      sources,
+    )!;
     let own: number = count;
     if (existing) {
       if (existing.vertices.length !== count)
@@ -56,6 +62,10 @@ export function humanSkinPhysicalRows(
     let next: number = first;
     for (let v: number = 0; v < count; ++v)
       vertices[v] = existing?.vertices[v] ?? next++;
-    emit(mesh, { sources: [...sources, { domain, id: 0, count: own }], vertices }, next);
+    emit(
+      mesh,
+      { sources: [...sources, { domain, id: 0, count: own }], vertices },
+      next,
+    );
   }
 }

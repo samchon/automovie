@@ -6,10 +6,10 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { EXERCISE_BALL_UNITS } from "../../internal/strength-equipment/EXERCISE_BALL_UNITS";
-import { createExerciseBall } from "../../internal/strength-equipment/createExerciseBall";
 import { EXERCISE_BALL_DRESSES } from "../../internal/ball-equipment/EXERCISE_BALL_DRESSES";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { EXERCISE_BALL_UNITS } from "../../internal/strength-equipment/EXERCISE_BALL_UNITS";
+import { createExerciseBall } from "../../internal/strength-equipment/createExerciseBall";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A ball to sit on, lie over, lift or throw: a stability, medicine or slam ball. */
@@ -36,7 +36,11 @@ export namespace AutoMovieArchetypeExerciseBall {
     AutoMovieArchetypeExerciseBall.Dimension
   > {
     const { detail, ...ball } = params;
-    return dressModel(createExerciseBall(ball, seed), detail, EXERCISE_BALL_DRESSES[ball.fill]);
+    return dressModel(
+      createExerciseBall(ball, seed),
+      detail,
+      EXERCISE_BALL_DRESSES[ball.fill],
+    );
   }
 
   /**

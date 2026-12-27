@@ -4,11 +4,9 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import {
-  type AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsTieCarrying,
+  type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
-
-type ITieState = AutoMovieGeometryRigRoomOperations.ITieState;
 
 /**
  * Read what the ties of the bodies that begin to exist in a leg remember from the poses in which it has
@@ -51,7 +49,9 @@ export function readBegunTies(props: {
       staging.tolerance,
     );
     states.set(body.id, read);
-    const miss: number = Math.min(...AutoMovieKinematicsTieCarrying.missesOf(body.rig, staging.tolerance));
+    const miss: number = Math.min(
+      ...AutoMovieKinematicsTieCarrying.missesOf(body.rig, staging.tolerance),
+    );
     const isNear = (one: number, other: number): boolean =>
       Math.abs(one - other) <= miss;
     isOther ||= read.some(({ engaged, at, caught }, index) => {
@@ -65,3 +65,5 @@ export function readBegunTies(props: {
   }
   return isOther ? { ...ties, states, isRead: true } : null;
 }
+
+type ITieState = AutoMovieGeometryRigRoomOperations.ITieState;

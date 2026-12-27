@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
 import { createHumanHairRandom } from "../scalp-hair/createHumanHairRandom";
@@ -42,8 +45,12 @@ export function layoutHumanBrowHairs(
   const { clamp, hypot, sin }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   const { stations, fullness = 0 }: IHumanBrowLine = line;
   const { perMm, cluster, segments, length: long, width: wide }: IHumanBrowGroom = HUMAN_BROW_GROOM;
-  const headWidth: number = (wide.head + MALE_HEAD_WIDTH_ADD * fullness) * thickness;
-  const tailWidth: number = (wide.tail + MALE_TAIL_WIDTH_ADD * fullness) * thickness;
+  const headWidth: number = (wide.head +
+    MALE_HEAD_WIDTH_ADD * fullness) *
+    thickness;
+  const tailWidth: number = (wide.tail +
+    MALE_TAIL_WIDTH_ADD * fullness) *
+    thickness;
   const guide: ReturnType<typeof interpolateHumanBrowGuide> = interpolateHumanBrowGuide(
     stations.map(
       (
@@ -96,7 +103,9 @@ export function layoutHumanBrowHairs(
   const rand: () => number = random.next;
   const noise: () => number = (): number => random.next() - 0.5;
   const way: Float64Array = new Float64Array(2 * rows);
-  const densityScale: number = (0.24 + 0.90 * density) * U.smoothstepBetween(0, 0.25, density);
+  const densityScale: number = (0.24 +
+    0.90 * density) *
+    U.smoothstepBetween(0, 0.25, density);
   const caliberGain: number = 1 + 0.12 * fullness;
   let vertex: number = 0;
   for (let n: number = 0; n < guides; ++n) {

@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
 import { restrictBernsteinScalar } from "../bernstein-polynomials/restrictBernsteinScalar";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -24,7 +25,6 @@ import type { ISectionSpan } from "./ISectionSpan";
 import type { ISupportLoftEvent } from "./ISupportLoftEvent";
 import { straightSectionSpan } from "./straightSectionSpan";
 import { supportSlackRounding } from "./supportSlackRounding";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Plan plane-pair boundary curves and feasible incidence events.

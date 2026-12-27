@@ -35,9 +35,6 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  */
 const LIMITER_BYPASS_MARGIN: number = 1 + 1e-5;
 
-/** Maximum gain-correction passes before returning the closest master. */
-const MAX_MASTER_ITERATIONS: number = 32;
-
 /**
  * Bring a mix to its integrated loudness under its true-peak ceiling.
  *
@@ -72,9 +69,11 @@ export function masterProductionSound(
   if (mixLufs !== null) {
     const target: number = loudness.intent.integratedLufs;
     const lookAheadSeconds: number =
-      loudness.intent.limiter?.attackSeconds ?? TRUE_PEAK_LIMITER.lookAheadSeconds;
+      loudness.intent.limiter?.attackSeconds ??
+        TRUE_PEAK_LIMITER.lookAheadSeconds;
     const releaseSeconds: number =
-      loudness.intent.limiter?.releaseSeconds ?? TRUE_PEAK_LIMITER.releaseSeconds;
+      loudness.intent.limiter?.releaseSeconds ??
+        TRUE_PEAK_LIMITER.releaseSeconds;
     const frames: number = mix.length / channels;
     const lookAhead: number = Math.round(lookAheadSeconds * sampleRate);
     const scratch: { required: Float32Array; held: Float32Array } = {
@@ -219,6 +218,9 @@ export function masterProductionSound(
     ],
   };
 }
+
+/** Maximum gain-correction passes before returning the closest master. */
+const MAX_MASTER_ITERATIONS: number = 32;
 
 /** A gain step that no loudness meter can tell, in dB. */
 const FINEST_STEP_DB: number = 0.001;

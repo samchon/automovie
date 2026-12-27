@@ -16,16 +16,23 @@ export function groupImpactRows(
   touches: number,
   rows: readonly (readonly IImpactShare[])[],
 ): readonly (readonly [label: number, indices: readonly number[]])[] {
-  const labels: readonly number[] = Sets.labelDisjointSet(count, rows.flatMap((sides) => {
-    const [a, b] = sides.filter(({ read }) => read.length > 0);
-    return a && b ? [[a.body, b.body] as const] : [];
-  }));
+  const labels: readonly number[] = Sets.labelDisjointSet(
+    count,
+    rows.flatMap((sides) => {
+      const [a, b] = sides.filter(({ read }) => read.length > 0);
+      return a && b ? [[a.body, b.body] as const] : [];
+    }),
+  );
   const groups: Map<number, number[]> = new Map();
   for (const label of labels) if (!groups.has(label)) groups.set(label, []);
   for (const [index, sides] of rows.entries()) {
-    const body: IImpactShare | undefined = sides.find(({ read }) => read.length > 0);
+    const body: IImpactShare | undefined = sides.find(
+      ({ read }) => read.length > 0,
+    );
     // Fixed sides still report the arriving speed and an impossible hold.
-    const label: number = body ? labels[body.body]! : -1 - (index < 3 * touches ? Math.floor(index / 3) : index);
+    const label: number = body
+      ? labels[body.body]!
+      : -1 - (index < 3 * touches ? Math.floor(index / 3) : index);
     const indices: number[] | undefined = groups.get(label);
     if (indices) indices.push(index);
     else groups.set(label, [index]);

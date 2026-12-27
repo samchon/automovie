@@ -1,5 +1,9 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanBodyMeasures,
+} from "@automovie/interface";
 
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import type { IHumanSkinForms } from "../IHumanSkinForms";
@@ -28,14 +32,8 @@ const UP: AutoMovieVector3Tuple = [0, 1, 0];
  */
 const HEEL: number = 0.42;
 /** Share of the foot's breadth that the outer metatarsal heads stand apart. */
-const HEADS: number = HUMAN_FOOT_PRIOR_PRIOR.toes.at(-1)!.head - HUMAN_FOOT_PRIOR_PRIOR.toes[0]!.head;
-
-/** Points of a sketch, reference distance of sketches and finest cell of the foot at adult scale, in millimetres. */
-const POINTS: number = 36;
-const STEP: number = 9;
-const DETAIL: number = 2.8;
-/** Reference ball-of-foot circumference for adult cell scaling (ANSUR II female mean, mm). */
-const FOOT_SCALE_REF: number = 224;
+const HEADS: number = HUMAN_FOOT_PRIOR_PRIOR.toes.at(-1)!.head -
+  HUMAN_FOOT_PRIOR_PRIOR.toes[0]!.head;
 
 /**
  * Draw the left foot of one person: the foot from the heel to the ball and the
@@ -53,32 +51,78 @@ export function sketchHumanFoot(
   forms?: Pick<IHumanSkinForms, "foot" | "toes">,
 ): { readonly sole: IHumanLimbTube; readonly parts: Readonly<Record<string, IHumanSkinSketch>> } {
   const [joint, ball, big, little]: AutoMovieVector3Tuple[] =
-    ["leftFoot", "leftToe2Proximal", "leftHalluxProximal", "leftToe5Proximal"].map((name) => readHumanJoint(joints, name));
+    ["leftFoot", "leftToe2Proximal", "leftHalluxProximal", "leftToe5Proximal"].map(
+      (name) => readHumanJoint(joints, name),
+    );
   const footForm = forms?.foot ?? HUMAN_FOOT_FORM;
   const across: AutoMovieVector3Tuple = V.sub(big!, little!);
   const heel0: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
   const foot: IHumanLimbTube = standHumanTube(
-    prepareHumanLimbTube(footForm, [heel0, ball!], UP, { ...body, ballBreadth: V.norm(across) / HEADS }, noteHumanGirths(notes, "foot"), across),
-    [heel0, ball!], "both");
+    prepareHumanLimbTube(
+      footForm,
+      [heel0, ball!],
+      UP,
+      { ...body, ballBreadth: V.norm(across) / HEADS },
+      noteHumanGirths(notes, "foot"),
+      across,
+    ),
+    [heel0, ball!],
+    "both",
+  );
   const heel: AutoMovieVector3Tuple = foot.frame(0).origin;
-  const turns: number[] = Array.from({ length: POINTS }, (_, i) => 360 * i / POINTS);
-  const scale: number = Math.min(1.2, Math.max(0.7, body.ballOfFootCircumference / FOOT_SCALE_REF));
+  const turns: number[] = Array.from(
+    { length: POINTS },
+    (_, i) => 360 * i / POINTS,
+  );
+  const scale: number = Math.min(
+    1.2,
+    Math.max(0.7, body.ballOfFootCircumference / FOOT_SCALE_REF),
+  );
   const footDetail: number = DETAIL * scale;
   const footStep: number = STEP * Math.min(1, scale);
   const toeDetail: number = HUMAN_DIGIT_DETAIL * scale;
   const parts: Record<string, IHumanSkinSketch> = {};
-  const formsList: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(forms?.toes ?? HUMAN_TOE_FORMS);
+  const formsList: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(
+    forms?.toes ?? HUMAN_TOE_FORMS,
+  );
   const bones = { ...joints, leftCalcaneus: heel };
-  const toes: readonly IHumanLimbTube[] = partHumanToes(formsList.map(([name, form]) =>
-    prepareHumanLimbTube(form.skin, ...layHumanDigit(form, bones, UP), body, noteHumanGirths(notes, name))), toeDetail);
+  const toes: readonly IHumanLimbTube[] = partHumanToes(
+    formsList.map(([name, form]) =>
+      prepareHumanLimbTube(
+        form.skin,
+        ...layHumanDigit(form, bones, UP),
+        body,
+        noteHumanGirths(notes, name),
+      ),
+    ),
+    toeDetail,
+  );
   for (const [i, [name, form]] of formsList.entries()) {
     const toe: IHumanLimbTube = raiseHumanDigit(toes[i]!, foot);
-    const { skin, nail } = drawHumanDigit(form, standHumanTube(toe, [toe.frame(1).origin, toe.frame(toe.reach.to).origin], "end"), toeDetail);
+    const { skin, nail } = drawHumanDigit(
+      form,
+      standHumanTube(
+        toe,
+        [toe.frame(1).origin, toe.frame(toe.reach.to).origin],
+        "end",
+      ),
+      toeDetail,
+    );
     parts[name] = skin;
     parts[`${name}Nail`] = nail;
   }
   // The leg passes onto the foot. Were the foot to pass onto the leg too, a groove would run round the ankle between them.
-  const tapes = footForm.stations.flatMap(({ place, calipers }) => calipers ? [place] : []);
-  parts.foot = { ...drawHumanTube(foot, turns, footStep, footDetail, foot.at, tapes), half: ankle.girdle };
+  const tapes = footForm.stations.flatMap(({ place, calipers }) =>
+    calipers ? [place] : [],
+  );
+  parts.foot =
+    { ...drawHumanTube(foot, turns, footStep, footDetail, foot.at, tapes), half: ankle.girdle };
   return { sole: foot, parts };
 }
+/** Points of a sketch, reference distance of sketches and finest cell of the foot at adult scale, in millimetres. */
+const POINTS: number = 36;
+const STEP: number = 9;
+const DETAIL: number = 2.8;
+
+/** Reference ball-of-foot circumference for adult cell scaling (ANSUR II female mean, mm). */
+const FOOT_SCALE_REF: number = 224;

@@ -48,7 +48,9 @@ export function curveChanges(
   const add = (start: number, end: number): void => {
     const last: IAutoMovieMotionInterval | undefined = changed.at(-1);
     if (last !== undefined && last.end >= start)
-      changed[changed.length - 1] = { start: last.start, end: Math.max(last.end, end) };
+      changed[changed.length -
+        1] =
+        { start: last.start, end: Math.max(last.end, end) };
     else changed.push({ start, end });
   };
   // Before its first knot a curve rests at the value with which its first piece begins.
@@ -70,7 +72,9 @@ export function curveChanges(
   }
   const [ended, ends]: readonly [number, number] = [old.at(-1)!, next.at(-1)!];
   // Behind its last knot a curve rests where its last piece has led it.
-  if (ended !== ends) add(Math.min(ended, ends), Math.max(ended, ends, interval.end));
-  else if (ended < interval.end && !same(old.length - 2, next.length - 2)) add(ended, interval.end);
+  if (ended !== ends)
+    add(Math.min(ended, ends), Math.max(ended, ends, interval.end));
+  else if (ended < interval.end && !same(old.length - 2, next.length - 2))
+    add(ended, interval.end);
   return changed;
 }

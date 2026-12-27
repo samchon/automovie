@@ -21,7 +21,8 @@ export function admitEffectTransport(
 ): admitEffectTransport.IResult {
   const findings: IAutoMovieCompilerFinding[] = [];
   let mended: IAutoMovieEffectRecipe | null = null;
-  const edit = (): IAutoMovieEffectRecipe => (mended ??= structuredClone(recipe));
+  const edit = (): IAutoMovieEffectRecipe => (mended ??=
+    structuredClone(recipe));
   const tell = (
     segments: readonly (string | number)[],
     value: IAutoMovieCompilerRegistry.IRelative<string>["value"],
@@ -44,9 +45,7 @@ export function admitEffectTransport(
   const { burst, rate, duration } = recipe.emission;
   if (!Number.isSafeInteger(burst) || burst < 0) {
     const fixed: number =
-      burst > 0
-        ? Math.min(Number.MAX_SAFE_INTEGER, Math.round(burst))
-        : 0;
+      burst > 0 ? Math.min(Number.MAX_SAFE_INTEGER, Math.round(burst)) : 0;
     tell(
       ["emission", "burst"],
       burst,
@@ -142,15 +141,23 @@ export function admitEffectTransport(
   if (Math.abs(wind.y + rise) === Infinity) {
     const limit: number = Number.MAX_VALUE - Math.abs(wind.y);
     edit().motion.rise = Math.sign(rise) * limit;
-    tell(["motion", "rise"], rise, "a rise that can be added to the vertical wind",
-      "The vertical speed overflows. The rise is limited to the remaining range.");
+    tell(
+      ["motion", "rise"],
+      rise,
+      "a rise that can be added to the vertical wind",
+      "The vertical speed overflows. The rise is limited to the remaining range.",
+    );
   }
   const lateral: number = Math.max(Math.abs(wind.x), Math.abs(wind.z));
   // The most extreme lateral speed can overflow before spread is added.
   if (lateral + turbulence === Infinity) {
     edit().motion.turbulence = Number.MAX_VALUE - lateral;
-    tell(["motion", "turbulence"], turbulence, "a deviation within the horizontal speed range",
-      "The horizontal speed overflows. Turbulence is limited to the remaining range.");
+    tell(
+      ["motion", "turbulence"],
+      turbulence,
+      "a deviation within the horizontal speed range",
+      "The horizontal speed overflows. Turbulence is limited to the remaining range.",
+    );
   }
   const motion: IAutoMovieEffectRecipe.IMotion = (mended ?? recipe).motion;
   const ballistic: IAutoMovieEffectRecipe["motion"]["ballistic"] =
@@ -167,10 +174,13 @@ export function admitEffectTransport(
     }
     // The widest stain is the landing extent times the multiplier. Detect product overflow.
     if (ballistic.stainSizeMultiplier !== undefined &&
-      (ballistic.stainSizeMultiplier <= 0 || widest * ballistic.stainSizeMultiplier === Infinity)) {
+      (ballistic.stainSizeMultiplier <= 0 ||
+        widest * ballistic.stainSizeMultiplier === Infinity)) {
       tell(
         ["motion", "ballistic", "stainSizeMultiplier"],
-        ballistic.stainSizeMultiplier <= 0 ? ballistic.stainSizeMultiplier : null,
+        ballistic.stainSizeMultiplier <= 0
+          ? ballistic.stainSizeMultiplier
+          : null,
         "a finite positive stain size multiplier",
         `Effect stain size multiplier ${ballistic.stainSizeMultiplier} is invalid; set to 1.`,
       );

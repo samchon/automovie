@@ -187,7 +187,9 @@ export function resolveFrame(
       if (moment < 0) return null;
       // A held frame already stands at every second. Resolve both names
       // for diagnostics, but keep only the reading that places this branch.
-      return of?.type === "derived" && of.rule.type === "held" ? of : derive([of], { moment });
+      return of?.type === "derived" && of.rule.type === "held"
+        ? of
+        : derive([of], { moment });
     }
     case "delayed": {
       const of: IAutoMovieResolvedFrame | null = resolveFrame(

@@ -304,7 +304,9 @@ export namespace AutoMoviePhysicsClearanceProof {
    * have the same lists of solids takes it over, whatever carries them there. All proofs over one set
    * share their buffers. The solids stay as they are for as long as the proofs are asked.
    */
-  export function prepare(): (bodies: AutoMoviePhysicsClearancePreparing.IPrepared) => Prove {
+  export function prepare(): (
+    bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
+  ) => Prove {
     const groundsOf: ReturnType<typeof prepareClearanceGrounds> = prepareClearanceGrounds();
     return (bodies) => {
       const grounds: IClearanceGrounds = groundsOf(bodies);

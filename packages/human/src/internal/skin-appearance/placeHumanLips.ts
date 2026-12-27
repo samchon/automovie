@@ -67,7 +67,12 @@ export function placeHumanLips(
     if (weight <= 1e-6) continue;
     const middle = sum / weight;
     for (let j = previous + 1; j < i; ++j)
-      seams[j] = seams[previous]! + (middle - seams[previous]!) * ((j - previous) / (i - previous));
+      seams[j] =
+        seams[previous]! + (middle -
+        seams[previous]!) * ((j -
+        previous) /
+        (i -
+        previous));
     seams[i] = middle;
     previous = i;
   }

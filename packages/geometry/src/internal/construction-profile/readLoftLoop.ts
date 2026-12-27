@@ -10,7 +10,9 @@ import { joinLoftSections } from "./joinLoftSections";
 import { prepareLoftOutline } from "./prepareLoftOutline";
 
 /** Give the sections and guides of a loop one shared phase, or tell what the loop lacks. */
-export function readLoftLoop(loop: IAutoMovieConstructionLoft.ILoop): ILoftLoop | string {
+export function readLoftLoop(
+  loop: IAutoMovieConstructionLoft.ILoop,
+): ILoftLoop | string {
   const stations: number[] = loop.sections.map((s): number => 1000 * s.station);
   if (
     stations.length < 2 ||

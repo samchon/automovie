@@ -11,5 +11,8 @@ export function addDiagonal(
   row: number,
   value: number = 1,
 ): void {
-  values[offsets.get(node * sizes.length + node)! + (sizes[node]! + 1) * row]! += value;
+  values[offsets.get(node * sizes.length + node)! +
+    (sizes[node]! +
+    1) * row]! +=
+    value;
 }

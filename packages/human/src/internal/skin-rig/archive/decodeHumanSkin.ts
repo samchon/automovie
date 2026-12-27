@@ -1,4 +1,7 @@
-import { AutoMovieGeometryArrayArchiveOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryArrayArchiveOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
@@ -43,7 +46,11 @@ export function decodeHumanSkin(
   // A cropped chart cannot recover its original endpoints from shares.
   // The capture host replaces old archives when their reader refuses them.
   const spans: Float64Array = stored.stationSpans;
-  if (!(spans instanceof Float64Array) || spans.length !== 2 * stored.owners.length)
+  if (
+    !(spans instanceof
+    Float64Array) ||
+    spans.length !== 2 * stored.owners.length
+  )
     throw new Error("Prepared skin needs station spans for all owners.");
   for (let i: number = 0; i < spans.length; i += 2)
     if (spans[i]! > spans[i + 1]!)
@@ -53,8 +60,12 @@ export function decodeHumanSkin(
   const { skin, positions }: IAutoMovieMesh = bodyMesh;
   if (skin === null) throw new Error("Prepared skin has no weights.");
   admitHumanSkinRows({
-    positions, joints: skin.joints.length, boneIndices: skin.boneIndices, weights: skin.weights,
-    owners: stored.owners, coordinates: stored.coordinates,
+    positions,
+    joints: skin.joints.length,
+    boneIndices: skin.boneIndices,
+    weights: skin.weights,
+    owners: stored.owners,
+    coordinates: stored.coordinates,
   });
   const eyeMeshes = stored.eyeMeshes.map((eye) => ({
     ...eye,

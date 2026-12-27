@@ -10,12 +10,25 @@ import type { standsOn } from "./standsOn";
  *
  * @param first Beat from which the first position sets out.
  */
-export function beatsOf(who: standsOn.IStanding, positions: readonly beatsOf.IPosition[], first: string = "still", carries?: readonly string[]): readonly AutoMovieMotionPassage.ICourse.IBeat[] {
-  return positions.map(({ name, arrives, sets = null, ...pose }, index) => beat(name, arrives, { ...stanceOf(who, pose, carries), sets: index === 0 ? first : sets }));
+export function beatsOf(
+  who: standsOn.IStanding,
+  positions: readonly beatsOf.IPosition[],
+  first: string = "still",
+  carries?: readonly string[],
+): readonly AutoMovieMotionPassage.ICourse.IBeat[] {
+  return positions.map(({ name, arrives, sets = null, ...pose }, index) =>
+    beat(name, arrives, {
+      ...stanceOf(who, pose, carries),
+      sets: index === 0 ? first : sets,
+    }),
+  );
 }
 export namespace beatsOf {
   /** How the body is at a beat, and when, counted from the one before. What its arms and hands do is a further act. */
-  export interface IPosition extends Omit<floorWays.IPosition, "arrives" | "arms" | "hands"> {
+  export interface IPosition extends Omit<
+    floorWays.IPosition,
+    "arrives" | "arms" | "hands"
+  > {
     readonly arrives: AutoMovieMotionWhen;
   }
 }

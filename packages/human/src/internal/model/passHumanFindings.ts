@@ -21,8 +21,12 @@ export function passHumanFindings<
   own?: IAutoMovieResult<unknown, Finding, unknown>,
 ): IAutoMovieResult<T, Finding, T | null> {
   const parts = own ? [part, own] : [part];
-  const errors: readonly Finding[] = parts.flatMap((one) => (one.success ? [] : one.errors));
-  const warnings: readonly Finding[] = parts.flatMap((one) => one.warnings ?? []);
+  const errors: readonly Finding[] = parts.flatMap((one) => (one.success
+    ? []
+    : one.errors));
+  const warnings: readonly Finding[] = parts.flatMap(
+    (one) => one.warnings ?? [],
+  );
   const beside = warnings.length ? { warnings } : {};
   return value === null || errors.length
     ? { success: false, value, errors, ...beside }

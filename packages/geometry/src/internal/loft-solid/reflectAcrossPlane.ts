@@ -10,6 +10,11 @@ export function reflectAcrossPlane({ point, normal }: ILoftPlane): ILoftFrame {
   if (!n) throw new RangeError("A plane needs a normal with a length.");
   const twice: number = 2 * V.dot(n, point);
   const axis = (k: 0 | 1 | 2): AutoMovieVector3Tuple =>
-    [0, 1, 2].map((a) => (a === k ? 1 : 0) - 2 * n[a]! * n[k]) as AutoMovieVector3Tuple;
-  return { axes: [axis(0), axis(1), axis(2)], origin: [twice * n[0], twice * n[1], twice * n[2]] };
+    [0, 1, 2].map(
+      (a) => (a === k ? 1 : 0) - 2 * n[a]! * n[k],
+    ) as AutoMovieVector3Tuple;
+  return {
+    axes: [axis(0), axis(1), axis(2)],
+    origin: [twice * n[0], twice * n[1], twice * n[2]],
+  };
 }

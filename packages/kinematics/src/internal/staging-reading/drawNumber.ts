@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as GeometryMath,
   AutoMovieGeometryRandom,
+  AutoMovieGeometryMath as GeometryMath,
   AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
 import type {
@@ -34,7 +34,9 @@ export function drawNumber(
   const { report } = reading;
   const { law, mean, deviation, most = Infinity, per } = value;
   const sound: readonly boolean[] = [
-    Reading.checkNumber(report, [...segments, "deviation"], deviation, { least: 0 }),
+    Reading.checkNumber(report, [...segments, "deviation"], deviation, {
+      least: 0,
+    }),
     Reading.checkNumber(report, [...segments, "most"], value.most, { least: 0 }),
     law !== "lognormal" || Reading.checkNumber(report, [...segments, "mean"], mean, { above: 0 }),
   ];
@@ -79,7 +81,8 @@ export function drawNumber(
   const upper: number = most === Infinity
     ? Infinity
     : GeometryMath.log((mean + most) / mean) / deviation;
-  const drawn: number = mean * GeometryMath.exp(deviation * drawCutNormal(draw, least, upper));
+  const drawn: number = mean *
+    GeometryMath.exp(deviation * drawCutNormal(draw, least, upper));
   return Math.min(mean + most, Math.max(mean - most, drawn));
 
   function holds({ segments: own }: IReadingEntry): boolean {

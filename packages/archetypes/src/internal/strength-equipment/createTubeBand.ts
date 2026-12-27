@@ -13,8 +13,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
-import { declareSwivel } from "./declareSwivel";
 import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
+import { declareSwivel } from "./declareSwivel";
 
 /**
  * An elastic tube held at its middle, with a handle on a strap at either end.

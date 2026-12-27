@@ -5,23 +5,23 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { dressModel } from "../detail-forms/dressModel";
-import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
-import { QUADRUPED_MATERIALS } from "./QUADRUPED_MATERIALS";
-import { QUADRUPED_RESTS } from "./QUADRUPED_RESTS";
-import type { ITackForm } from "../tack/ITackForm";
-import { declareTack } from "../tack/declareTack";
-import { declareTackBack } from "../tack/declareTackBack";
-import { drawTack } from "../tack/drawTack";
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import type { ITackForm } from "../tack/ITackForm";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
+import { declareTack } from "../tack/declareTack";
+import { declareTackBack } from "../tack/declareTackBack";
+import { drawTack } from "../tack/drawTack";
 import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProps";
+import { QUADRUPED_MATERIALS } from "./QUADRUPED_MATERIALS";
 import { QUADRUPED_PAIRS } from "./QUADRUPED_PAIRS";
+import { QUADRUPED_RESTS } from "./QUADRUPED_RESTS";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
 import type { QuadrupedProportion } from "./QuadrupedProportion";
 import { barrelLaws } from "./barrelLaws";
@@ -135,7 +135,9 @@ export function declareQuadrupedAnimal<Id extends string>(
       parts: [...skeleton.parts, ...[...fragments, ...worn].flatMap((f) => f.parts ?? [])].map((
         part,
       ) => ({ roughness: 0.8, ...part, when })),
-      connections: [...skeleton.connections, ...[...fragments, ...worn].flatMap((f) => f.connections ?? [])].map(
+      connections: [...skeleton.connections, ...[...fragments, ...worn].flatMap((
+        f,
+      ) => f.connections ?? [])].map(
         (connection) => ({ ...connection, when }),
       ),
       fits: [...skeleton.fits, ...[...fragments, ...worn].flatMap((f) => f.fits ?? [])].map(
@@ -144,7 +146,9 @@ export function declareQuadrupedAnimal<Id extends string>(
       lines: worn.flatMap((f) => f.lines ?? []).map((line) => ({ roughness: 0.8, ...line, when })),
       unknowns: skeleton.unknowns.map((unknown) => ({ ...unknown, when })),
       equations: skeleton.equations.map((equation) => ({ ...equation, when })),
-      joints: [...skeleton.joints, ...worn.flatMap((f) => f.joints ?? [])].map((joint) => ({ ...joint, when })),
+      joints: [...skeleton.joints, ...worn.flatMap((f) => f.joints ?? [])].map((
+        joint,
+      ) => ({ ...joint, when })),
       couplings: worn.flatMap((f) => f.couplings ?? []),
       sites: [
         ...own.flatMap((f) => f.sites ?? []),
@@ -212,8 +216,9 @@ export function declareQuadrupedAnimal<Id extends string>(
     }),
     physics: { mass: { dimension: "mass" }, material: "skin" },
   };
-  return dressModel(model, props.detail, TACK_DRESSES.worn,
-    () => variants.flatMap((variant) => variant.drawings));
+  return dressModel(model, props.detail, TACK_DRESSES.worn, () =>
+    variants.flatMap((variant) => variant.drawings),
+  );
 }
 
 /**
@@ -235,7 +240,10 @@ function neckOf(
   const length = measureQuadruped(poll.length, withers);
   return typeof length === "number"
     ? { figures: { neckPitch: poll.pitch, neckLength: length }, laws: {} }
-    : { figures: { neckPitch: poll.pitch }, laws: { neckLength: scaled(1, length) } };
+    : {
+        figures: { neckPitch: poll.pitch },
+        laws: { neckLength: scaled(1, length) },
+      };
 }
 
 /**

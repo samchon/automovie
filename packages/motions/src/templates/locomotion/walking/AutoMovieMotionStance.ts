@@ -1,4 +1,8 @@
-import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
@@ -9,20 +13,20 @@ import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { sum } from "../../../internal/statement/sum";
 import { FEET } from "../../../internal/whole-body/FEET";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { foothold } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { stanceWays } from "../../../internal/whole-body/stanceWays";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
-import { otherOf } from "../../../internal/whole-body/otherOf";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 /**
@@ -45,19 +49,34 @@ export namespace AutoMovieMotionStance {
   }
 
   /** Stand still. Both feet stay where they are, and hands, head and trunk are free for further acts. */
-  export function still({ body, lasts, stood, balanced = true, ...start }: IStill): IAutoMovieStagingGroup {
+  export function still(
+    { body, lasts, stood, balanced = true, ...start }: IStill,
+  ): IAutoMovieStagingGroup {
     const bears = (part: string): IAutoMovieMotionJoin => {
-      const { a, b, hold } = foothold({ body, stood: stood ?? start.from, part, span: { from: "begin", to: null, sets: null } });
+      const { a, b, hold } = foothold({
+        body,
+        stood: stood ?? start.from,
+        part,
+        span: { from: "begin", to: null, sets: null },
+      });
       return { a, b, hold };
     };
     const [first, ...others] = FEET.map(bears);
     return AutoMovieMotionContact.bear({
-      ...start, lasts, balanced: balanced ? [bodyOf.id(body)] : [], pose: UNSTATED, ends: [first!, ...others],
+      ...start,
+      lasts,
+      balanced: balanced ? [bodyOf.id(body)] : [],
+      pose: UNSTATED,
+      ends: [first!, ...others],
     });
   }
 
   /** A stance. Places are lengths of the body, or metres where they are plain numbers, counted from where each part stood. */
-  export interface IInto extends IAutoMovieMotionStart, Pick<stanceWays.IStance, "left" | "right" | "first">, Partial<AutoMovieMotionWalk.IStood> {
+  export interface IInto
+    extends
+      IAutoMovieMotionStart,
+      Pick<stanceWays.IStance, "left" | "right" | "first">,
+      Partial<AutoMovieMotionWalk.IStood> {
     readonly body: IAutoMovieMotionBody;
 
     /** Where the hips are in the stance, to the left, up and ahead. Where they were when absent. */
@@ -73,18 +92,33 @@ export namespace AutoMovieMotionStance {
    * @returns The act with the moments `begin`, `still`, `loads`, `lift0` and `set0` for a first of two
    *   feet, `stance` and `end`.
    */
-  export function into({ body, left, right, first, hips = {}, chest, stood, ...start }: IInto): IAutoMovieStagingGroup {
+  export function into(
+    { body, left, right, first, hips = {}, chest, stood, ...start }: IInto,
+  ): IAutoMovieStagingGroup {
     const who = { body, stood: stood ?? start.from };
     const { positions, contacts, on, balanced } = stanceWays(who).into({
-      ...(left === undefined ? {} : { left }), ...(right === undefined ? {} : { right }), ...(first === undefined ? {} : { first }), pose: { hips, ...(chest === undefined ? {} : { chest }), arms: [0, 5] },
+      ...(left === undefined ? {} : { left }),
+      ...(right === undefined ? {} : { right }),
+      ...(first === undefined ? {} : { first }),
+      pose: { hips, ...(chest === undefined ? {} : { chest }), arms: [0, 5] },
     });
     return AutoMovieMotionPassage.course({
-      ...start, beats: [beat("still", 0.3), ...beatsOf(who, positions)], contacts: [...contacts, ...on(null)], balanced: [...balanced, { bodies: [bodyOf.id(body)], from: "stance", to: null }],
+      ...start,
+      beats: [beat("still", 0.3), ...beatsOf(who, positions)],
+      contacts: [...contacts, ...on(null)],
+      balanced: [
+        ...balanced,
+        { bodies: [bodyOf.id(body)], from: "stance", to: null },
+      ],
     });
   }
 
   /** One step. */
-  export interface IStep extends IAutoMovieMotionStart, stanceWays.IStep, Partial<AutoMovieMotionWalk.IStood> {
+  export interface IStep
+    extends
+      IAutoMovieMotionStart,
+      stanceWays.IStep,
+      Partial<AutoMovieMotionWalk.IStood> {
     readonly body: IAutoMovieMotionBody;
   }
 
@@ -94,13 +128,26 @@ export namespace AutoMovieMotionStance {
    * @returns The act with the moments `begin`, `still`, `loads`, at which the foot leaves, `passes`,
    *   `plants`, `over` and `end`.
    */
-  export function step({ id, location, from, until, body, stood = from, ...goes }: IStep): IAutoMovieStagingGroup {
-    const { still: waits, positions, contacts, balanced } = stanceWays({ body, stood }).step(goes);
-    return AutoMovieMotionPassage.course({ id, location, from, ...(until === undefined ? {} : { until }), beats: [beat("still", waits), ...beatsOf({ body, stood }, positions)], contacts, balanced });
+  export function step(
+    { id, location, from, until, body, stood = from, ...goes }: IStep,
+  ): IAutoMovieStagingGroup {
+    const { still: waits, positions, contacts, balanced } = stanceWays({ body, stood }).step(
+      goes,
+    );
+    return AutoMovieMotionPassage.course({
+      id,
+      location,
+      from,
+      ...(until === undefined ? {} : { until }),
+      beats: [beat("still", waits), ...beatsOf({ body, stood }, positions)],
+      contacts,
+      balanced,
+    });
   }
 
   /** A foot that beats the ground where it stands. */
-  export interface ITap extends IAutoMovieMotionStart, Partial<AutoMovieMotionWalk.IStood> {
+  export interface ITap
+    extends IAutoMovieMotionStart, Partial<AutoMovieMotionWalk.IStood> {
     readonly body: IAutoMovieMotionBody;
 
     /** The foot that beats. The weight goes over to the other one. */
@@ -133,7 +180,9 @@ export namespace AutoMovieMotionStance {
    */
   export function tap(props: ITap): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, side, with: by, count, cycle, rests = 0.12, still: waits = 0.3, loads = 0.3, settles = 0.5, lifts, stood = at("begin") }) => {
+    return act(props, (
+      { body, side, with: by, count, cycle, rests = 0.12, still: waits = 0.3, loads = 0.3, settles = 0.5, lifts, stood = at("begin") },
+    ) => {
       const { hipsAt, massOver, footRaised, footing } = standsOn({ body, stood });
       const { leg, legs } = limbsOf(body);
       const toes: boolean = by === "toes";
@@ -145,7 +194,9 @@ export namespace AutoMovieMotionStance {
       const ball = onPart(body, `${side}Toes`);
       const raised = (y: number) => ({ frame: ball, in: held(ball, stood), place: legs({ y }), spread: { distance: leg(0.011), angle: 10 } });
       const stays: readonly string[] = [...FOOT_PARTS.map((part) => `${other}${part}`), ...(toes ? [`${side}Heel`] : [])];
-      const beats: readonly string[] = toes ? [`${side}ToePads`] : FOOT_PARTS.map((part) => `${side}${part}`);
+      const beats: readonly string[] = toes ? [`${side}ToePads`] : FOOT_PARTS.map((
+        part,
+      ) => `${side}${part}`);
       const pass: readonly AutoMovieMotionPassage.IRepeat.IPosition[] = toes
         ? [{ name: "up", share: half, of: whole, root: null, named: [raised(lifts ?? 0.038)], bends: [] }, { name: "tap", share: 1, root: null, named: [raised(0)], bends: [] }]
         : [
@@ -163,7 +214,9 @@ export namespace AutoMovieMotionStance {
           AutoMovieMotionPassage.course({
             id: "goes", location, from: at("begin"), balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
             beats: [beat("still", waits), beat("over", loads, { ...over, sets: "still" })],
-            contacts: [...stays.map((part) => footing(part, {}, { from: "begin", to: null, sets: null })), ...beats.map((part) => footing(part, {}, { from: "begin", to: "over", sets: null }))],
+            contacts: [...stays.map((part) => footing(part, {}, { from: "begin", to: null, sets: null })), ...beats.map((
+              part,
+            ) => footing(part, {}, { from: "begin", to: "over", sets: null }))],
           }),
           AutoMovieMotionPassage.repeat({
             id: "beats", location, from: at("goes/over"), period: { prefers: whole }, count,

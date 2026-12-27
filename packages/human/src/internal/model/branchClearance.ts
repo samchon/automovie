@@ -22,7 +22,11 @@ import { separated } from "./separated";
  */
 export function branchClearance(
   obstacles: readonly IAutoMovieGarmentWearer.IObstacle[],
-): (mesh: IAutoMovieMesh, box: IAutoMovieSoftBounds, margins: ReturnType<typeof garmentBranchMargins>) => string[] {
+): (
+  mesh: IAutoMovieMesh,
+  box: IAutoMovieSoftBounds,
+  margins: ReturnType<typeof garmentBranchMargins>,
+) => string[] {
   const checks = obstacles.map(({ id, mesh, closed }) => {
     const box: IAutoMovieSoftBounds = bounds(mesh.positions);
     let crossing: Crossing | undefined;
@@ -58,11 +62,14 @@ export function branchClearance(
     for (const check of checks) {
       if (separated(box, check.box, maximum)) continue;
       if (check.crosses(mesh)) findings.push(`The layer crosses ${check.id}.`);
-      else if (check.inside(mesh)) findings.push(`The layer enters ${check.id}.`);
+      else if (check.inside(mesh))
+        findings.push(`The layer enters ${check.id}.`);
       else if (maximum > 0) {
         garment ??= Separation.prepareMeshGapSurface(mesh, "layer");
         const { distance, first } = Separation.locateMeshGap(
-          garment, check.surface(), faces ? { first: faces } : undefined,
+          garment,
+          check.surface(),
+          faces ? { first: faces } : undefined,
         );
         if (faces && distance < 0)
           findings.push(`The layer lacks ${-distance} m of clearance from ${check.id} at [${first.join(", ")}] m.`);

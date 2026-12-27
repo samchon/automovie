@@ -6,8 +6,8 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { FRICTION_EDGES } from "./FRICTION_EDGES";
-import type { ILevelFrame } from "./ILevelFrame";
 import type { IBoundedWriter } from "./IBoundedWriter";
+import type { ILevelFrame } from "./ILevelFrame";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 
 /**
@@ -66,7 +66,9 @@ export function stateContactRows(
   const down: Vector = V.scale(normal, -1);
   const inside: number = (friction ?? 0) * INSET;
   const frame: ILevelFrame | null =
-    scalar || slides || friction === Infinity ? null : prepareLevelFrame(normal);
+    scalar || slides || friction === Infinity
+      ? null
+      : prepareLevelFrame(normal);
   const facets: readonly Vector[] = frame && friction
     ? EDGES.map(({ x, z }) => frame.leave({ x, y: -inside, z }))
     : [];

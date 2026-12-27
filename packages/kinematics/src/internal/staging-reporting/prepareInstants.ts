@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedDuration } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedDuration,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
@@ -22,7 +25,8 @@ export function prepareInstants(
     if (owner !== undefined && owner >= 0) group(owner).misses.push(miss);
   }
   if (events)
-    for (const { statement, interval } of events) group(statement).events.push(interval);
+    for (const { statement, interval } of events)
+      group(statement).events.push(interval);
   return (statement) => groups.get(statement) ?? empty;
 
   function group(statement: number): IInstant {

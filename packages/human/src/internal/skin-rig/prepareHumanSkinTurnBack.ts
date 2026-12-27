@@ -29,7 +29,8 @@ export function prepareHumanSkinTurnBack(
     // Cramer's rule on the turn's columns.
     return (v: number, shift: readonly number[], out: number[]): void => {
       if (!turns) {
-        for (let row: number = 0; row < vertices.length; ++row) rows.set(vertices[row]!, row);
+        for (let row: number = 0; row < vertices.length; ++row)
+          rows.set(vertices[row]!, row);
         turns = read(bones, vertices, new Float64Array(9 * vertices.length));
       }
       const o: number = 9 * rows.get(v)!;

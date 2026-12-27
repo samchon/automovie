@@ -35,7 +35,9 @@ export interface IBoneHeatInput {
    * Additional fixed shares that depend on the first solution. Existing holds
    * take precedence. Both solutions use the same surface and visibility.
    */
-  readonly holdMore?: (open: IBoneHeat) => ReadonlyMap<number, ReadonlyMap<number, number>>;
+  readonly holdMore?: (
+    open: IBoneHeat,
+  ) => ReadonlyMap<number, ReadonlyMap<number, number>>;
 
   /**
    * The joints, each with the way from the axis of the segment that turns there to its skin,

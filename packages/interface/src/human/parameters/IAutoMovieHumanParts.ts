@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanPair } from "../anatomy";
 import type { AutoMovieBodySide } from "../../skeleton";
+import type { IAutoMovieHumanPair } from "../anatomy";
 import type { IAutoMovieHumanEarPlate } from "./IAutoMovieHumanEarPlate";
 import type { IAutoMovieHumanTusk } from "./IAutoMovieHumanTusk";
 

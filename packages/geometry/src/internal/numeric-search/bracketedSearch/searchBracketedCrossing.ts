@@ -81,10 +81,19 @@ export function searchBracketedCrossing<ErrorT extends IAutoMovieError>(
   let { low, high }: Bracket = search.value;
   // A reading of exactly zero ends the search with one end on the root and the other one wherever it stood: the threshold
   // then lies beside that end.
-  const step: number = Math.max(props.tolerance, Number.EPSILON * Math.max(Math.abs(low), Math.abs(high)));
-  let beside: number = zero === low ? low + step : zero === high ? high - step : NaN;
+  const step: number = Math.max(
+    props.tolerance,
+    Number.EPSILON * Math.max(Math.abs(low), Math.abs(high)),
+  );
+  let beside: number = zero === low
+    ? low + step
+    : zero === high
+      ? high - step
+      : NaN;
   while (high - low > props.tolerance) {
-    const mid: number = beside > low && beside < high ? beside : (low + high) / 2;
+    const mid: number = beside > low && beside < high
+      ? beside
+      : (low + high) / 2;
     beside = NaN;
     if (mid <= low || mid >= high) break;
     const sampled: Reading = read(mid);

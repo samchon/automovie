@@ -101,7 +101,9 @@ export async function precheckFilmCamera(
       true,
     );
   } catch (error) {
-    return restoreRenderModeState([(): void => production.dispose()], { error });
+    return restoreRenderModeState([(): void => production.dispose()], {
+      error,
+    });
   }
   production.dispose();
   return checked;

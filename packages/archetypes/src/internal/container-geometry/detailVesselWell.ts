@@ -5,8 +5,6 @@ import { scaled } from "../authored-measures/scaled";
 import { turnedWall } from "../detail-forms/turnedWall";
 import type { IVesselInputs } from "./IVesselInputs";
 
-type Dimension = IVesselInputs.Dimension;
-
 /**
  * The turned wall and lip of a vessel well.
  *
@@ -32,8 +30,16 @@ export function detailVesselWell(
   return Array.from({ length: count }, (_, i) => ({
     part: `rim-${i}`,
     form: turnedWall<Dimension>({
-      foot: scaled(foot + (1 - foot) * (1 - depth), radius), rim: radius, wall, height: scaled(depth, height),
-      arc: { from: i * pitch - (pitch - turn) / 2, to: i * pitch + (pitch - turn) / 2 },
+      foot: scaled(foot + (1 - foot) * (1 - depth), radius),
+      rim: radius,
+      wall,
+      height: scaled(depth, height),
+      arc: {
+        from: i * pitch - (pitch - turn) / 2,
+        to: i * pitch + (pitch - turn) / 2,
+      },
     }),
   }));
 }
+
+type Dimension = IVesselInputs.Dimension;

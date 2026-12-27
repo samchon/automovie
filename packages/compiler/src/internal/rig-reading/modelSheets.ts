@@ -103,7 +103,10 @@ export function modelSheets(
   }));
   /** The parts whose contacts lie at each site. */
   const touched: Map<string, string[]> = new Map();
-  for (const [id, part] of new Map(source.contacts.map((contact) => [contact.id, contact.part]))) {
+  for (
+    const [id, part] of
+    new Map(source.contacts.map((contact) => [contact.id, contact.part]))
+  ) {
     const site: string = siteId(tree, id);
     const own: string[] | undefined = touched.get(site);
     if (own === undefined) touched.set(site, [part]);
@@ -133,7 +136,9 @@ export function modelSheets(
     }),
     loose: sheets.map((sheet): IAutoMovieRigLooseSheet => {
       const { fabric, open } = sheet.give;
-      const { carries, spread } = carriedParts(source, carriedBy(sheet), (place) =>
+      const { carries, spread } = carriedParts(source, carriedBy(sheet), (
+        place,
+      ) =>
         AutoMovieGeometrySheetMeshOperations.carryingPoints(
           sheet.points,
           sheet.triangles,
@@ -165,8 +170,12 @@ export function modelSheets(
   };
 
   /** Lay a part out, or say why it stays rigid. */
-  function lay({ id: part, parts: own, give }: ILimpPart<"sheet">): ILaidSheet | string {
-    const solids: readonly IAutoMoviePhysicalShape[] = own.flatMap((one) => source.solids[one] ?? []);
+  function lay(
+    { id: part, parts: own, give }: ILimpPart<"sheet">,
+  ): ILaidSheet | string {
+    const solids: readonly IAutoMoviePhysicalShape[] = own.flatMap(
+      (one) => source.solids[one] ?? [],
+    );
     const bare: number = weigh(own);
     const [solid] = solids;
     if (solid === undefined) return "A limp part without a solid stays rigid.";
@@ -174,7 +183,10 @@ export function modelSheets(
     // A wall that goes round has pieces through which its first thread runs. There the next axis is taken.
     const threads: readonly ("x" | "y" | "z")[] = solids.length === 1
       ? [give.along]
-      : [give.along, ...(["x", "y", "z"] as const).filter((axis) => axis !== give.along)];
+      : [
+          give.along,
+          ...(["x", "y", "z"] as const).filter((axis) => axis !== give.along),
+        ];
     const forms: readonly AutoMovieGeometrySheetMeshOperations.ISheetForm[] = solids.flatMap(
       (one): readonly AutoMovieGeometrySheetMeshOperations.ISheetForm[] => {
         const transform: IAutoMovieRigidTransform = toRoot(one.transform);
@@ -215,7 +227,9 @@ export function modelSheets(
       id: looseId(part, taken),
       give,
       ...laid,
-      triangles: Uint32Array.from(laid.pieces.flatMap(({ triangles }) => [...triangles])),
+      triangles: Uint32Array.from(
+        laid.pieces.flatMap(({ triangles }) => [...triangles]),
+      ),
       mass: bare,
       material: solid.material,
     };
@@ -243,7 +257,13 @@ export function modelSheets(
         placeOf(link, site?.on.type === "link" ? site.on.frame : STILL),
       );
       const own: number[] = fixed.get(link) ?? [];
-      for (const point of AutoMovieGeometrySheetMeshOperations.heldPoints(sheet, cornersOf(site).map(toSheet))) {
+      for (
+        const point of
+        AutoMovieGeometrySheetMeshOperations.heldPoints(
+          sheet,
+          cornersOf(site).map(toSheet),
+        )
+      ) {
         if (seen.has(point)) continue;
         seen.add(point);
         own.push(point);
@@ -279,7 +299,9 @@ interface ILying {
 }
 
 /** The other parts that lie on a sheet. */
-function carriedBy({ parts, give }: Pick<ILaidSheet, "give" | "parts">): readonly string[] {
+function carriedBy(
+  { parts, give }: Pick<ILaidSheet, "give" | "parts">,
+): readonly string[] {
   return (give.carries ?? []).filter((part) => !parts.includes(part));
 }
 

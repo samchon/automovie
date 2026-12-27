@@ -48,7 +48,9 @@ export function raiseFrames(
   );
   if (raises.length === 0) return movement;
   const tell = (answer: IAutoMovieStagingResult<unknown, unknown>): void =>
-    findingsOf(answer).forEach(tellAt(passes, ["bodies", timed.steps[step]!.stretches[0]!.body]));
+    findingsOf(answer).forEach(
+      tellAt(passes, ["bodies", timed.steps[step]!.stretches[0]!.body]),
+    );
 
   // What an earlier step has raised is no part of the place from which an addition counts.
   const below: IAutoMovieStagingResult<IMovement> =
@@ -62,7 +64,12 @@ export function raiseFrames(
   const { pieces } = below.value;
   const frames: readonly IMovedFrame[] = wantedFrames(timed, {
     pieces,
-    added: { ...movement.added, frames: movement.added.frames.filter((one) => raises.some(({ frame }) => frame === one)) },
+    added: {
+      ...movement.added,
+      frames: movement.added.frames.filter((one) =>
+        raises.some(({ frame }) => frame === one),
+      ),
+    },
   });
   if (frames.length === 0) return movement;
 
@@ -115,7 +122,8 @@ export function raiseFrames(
           found.push(now);
           break;
         }
-        group = openGroup([...found.splice(other, 1)[0]!.frames, ...now.frames]);
+        group =
+          openGroup([...found.splice(other, 1)[0]!.frames, ...now.frames]);
       }
     }
     return found;
@@ -127,7 +135,9 @@ export function raiseFrames(
       group.flatMap(({ targets }) => targets.map(({ statement }) => statement)),
     );
     const bodies: ReadonlySet<number> = new Set(
-      [...additions].flatMap((one) => reads.statements[one]!.may.map(({ body }) => body)),
+      [...additions].flatMap((one) =>
+        reads.statements[one]!.may.map(({ body }) => body),
+      ),
     );
     const stretches: readonly AutoMovieKinematicsStretchOrder.IStretch[] = [
       ...new Set(raises.flatMap(({ frame, steps }) =>
@@ -149,8 +159,15 @@ export function raiseFrames(
     return interval.end < interval.start
       ? null
       : {
-          frames: group, interval,
-          opened: openForRaise(timed, pieces, additions, new Set(stretches.map(({ body }) => body)), interval),
+          frames: group,
+          interval,
+          opened: openForRaise(
+            timed,
+            pieces,
+            additions,
+            new Set(stretches.map(({ body }) => body)),
+            interval,
+          ),
         };
   }
 
@@ -161,7 +178,11 @@ export function raiseFrames(
       interval,
       group.flatMap((one) => one.seconds),
     );
-    const own: ReadonlySet<number> = new Set(group.flatMap(({ targets }) => targets.flatMap(({ move, turn }) => [...move.times, ...turn.times])));
+    const own: ReadonlySet<number> = new Set(
+      group.flatMap(({ targets }) =>
+        targets.flatMap(({ move, turn }) => [...move.times, ...turn.times]),
+      ),
+    );
     return {
       interval,
       part,
@@ -176,7 +197,9 @@ export function raiseFrames(
       // A moment of the staging can belong to an act that touches none of these bodies.
       looks: bends.filter((second) => !own.has(second)),
       ramp: Math.min(
-        ...group.flatMap(({ targets }) => targets).flatMap(({ statement: number }) => {
+        ...group.flatMap(({ targets }) => targets).flatMap((
+          { statement: number },
+        ) => {
           const { statement } = staging.statements[number]!;
           return statement.type === "addition" ? [statement.ramp] : [];
         }),

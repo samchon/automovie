@@ -22,6 +22,6 @@ export function admitNoiseCoordinate(
   const cells: number = value * scale;
   if (Math.abs(cells) <= bound) return;
   throw new Error(
-      `Gradient noise ${name} = ${value} reaches ${cells} lattice cells at its finest octave, outside the domain bound of ±${bound} cells`,
-    );
+    `Gradient noise ${name} = ${value} reaches ${cells} lattice cells at its finest octave, outside the domain bound of ±${bound} cells`,
+  );
 }

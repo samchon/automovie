@@ -172,8 +172,14 @@ export function traceMotionDemand(
       one.statements.forEach(see);
     }
 
-  const ties: { row: Int32Array; spans: IMomentSpan[] }[][] = Array.from({ length: count }, () => []);
-  for (const { by, reads: row } of openUnknowns.length + openStatements.length + openMoments.length === 0 ? [] : reads.ties)
+  const ties: { row: Int32Array; spans: IMomentSpan[] }[][] = Array.from(
+    { length: count },
+    () => [],
+  );
+  for (
+    const { by, reads: row } of
+    openUnknowns.length + openStatements.length + openMoments.length === 0 ? [] : reads.ties
+  )
     if (by === "coupling" || by === "range") {
       const tie = { row, spans: [] };
       for (const unknown of row) ties[unknown]!.push(tie);
@@ -228,7 +234,10 @@ export function traceMotionDemand(
     );
   }
 
-  function addNumbers(numbers: readonly number[] | Int32Array, span: IMomentSpan): void {
+  function addNumbers(
+    numbers: readonly number[] | Int32Array,
+    span: IMomentSpan,
+  ): void {
     if (numbers.length > 0) [span.from, span.to].forEach(use);
     for (const unknown of numbers) {
       const first: boolean = spans[unknown]!.length === 0;

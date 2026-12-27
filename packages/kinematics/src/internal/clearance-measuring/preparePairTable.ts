@@ -48,7 +48,9 @@ export function preparePairTable(
     const cuts: readonly number[] = [
       ...edges,
       ...ground.cuts,
-      ...motion.bodies.flatMap(({ placements }) => placements.flatMap(({ interval }) => [interval.start, interval.end])),
+      ...motion.bodies.flatMap(({ placements }) => placements.flatMap((
+        { interval },
+      ) => [interval.start, interval.end])),
       ...touches.flatMap(({ core, interval }) => [interval.start, interval.end, core.start, core.end]),
     ];
     const inside: readonly number[] = [...new Set(cuts)].filter((cut) => cut > start && cut < end).sort(

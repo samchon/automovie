@@ -1,6 +1,3 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -8,12 +5,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { REMOTE_BUILD } from "../../../internal/handheld-electronics/REMOTE_BUILD";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import { REMOTE_BUILD } from "../../../internal/handheld-electronics/REMOTE_BUILD";
+import { REMOTE_COLORS } from "../../../internal/handheld-electronics/REMOTE_COLORS";
 import { REMOTE_MODELS } from "../../../internal/handheld-electronics/REMOTE_MODELS";
 import { createRemoteArchetype } from "../../../internal/handheld-electronics/createRemoteArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
-import { REMOTE_COLORS } from "../../../internal/handheld-electronics/REMOTE_COLORS";
 
 /** Constructs an upright remote with two grasp frames and front keys that press. */
 export namespace AutoMovieArchetypeRemote {
@@ -33,7 +33,11 @@ export namespace AutoMovieArchetypeRemote {
     AutoMovieArchetypeRemote.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createRemoteArchetype(physical, seed), detail, FITTING_DETAILS.remote);
+    return dressModel(
+      createRemoteArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.remote,
+    );
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRemote}. */

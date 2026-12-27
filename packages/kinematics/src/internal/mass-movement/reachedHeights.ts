@@ -28,9 +28,20 @@ export function reachedHeights(
   let [least, most]: [number, number] = [-Infinity, Infinity];
   const values: Float64Array = new Float64Array(3);
   for (const { middle, span, fixed } of reaches ?? []) {
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(middle, second, side, values);
-    const { x, y, z }: Vector = enter({ x: values[0]!, y: values[1]!, z: values[2]! });
-    const [ahead, across]: readonly [number, number] = fixed ? [place.x - x, place.z - z] : [0, 0];
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      middle,
+      second,
+      side,
+      values,
+    );
+    const { x, y, z }: Vector = enter({
+      x: values[0]!,
+      y: values[1]!,
+      z: values[2]!,
+    });
+    const [ahead, across]: readonly [number, number] = fixed
+      ? [place.x - x, place.z - z]
+      : [0, 0];
     const left: number = span * span - (ahead * ahead + across * across);
     if (left < 0) continue;
     const half: number = Math.sqrt(left);

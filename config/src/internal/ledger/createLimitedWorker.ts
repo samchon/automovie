@@ -77,7 +77,10 @@ export function createLimitedWorker(
     spent: boolean,
   ): Promise<void> {
     detach();
-    const replayed: boolean = !cancelled && !spent && step?.id !== undefined && !stopped.has(step.id);
+    const replayed: boolean = !cancelled &&
+      !spent &&
+      step?.id !== undefined &&
+      !stopped.has(step.id);
     if (replayed) {
       stopped.add(step!.id!);
       left.unshift(file);

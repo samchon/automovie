@@ -31,7 +31,8 @@ export function shareOf(
       if (table !== null || other === coordinate) return null;
       share += other < 0 ? factor : factor * values[other]!;
     } else if (other === coordinate)
-      share += factor * (table === null ? values[own]! : readRows(table, values[own]!).value);
+      share +=
+        factor * (table === null ? values[own]! : readRows(table, values[own]!).value);
     else rest += factor * readTerm(sum, slot, values).value;
   }
   return { share, rest };

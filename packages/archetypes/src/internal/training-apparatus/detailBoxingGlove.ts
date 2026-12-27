@@ -10,9 +10,6 @@ import { sum } from "../authored-measures/sum";
 import { dressModel } from "../detail-forms/dressModel";
 import { turnedForm } from "../detail-forms/turnedForm";
 
-type Dimension = AutoMovieArchetypeBoxingGlove.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A stuffed glove: the fist swells between the sizes that its sections state and turns round
  * at the knuckles, a welt stands round the wrist and the cuff has a bound mouth and a strap.
@@ -28,21 +25,40 @@ export function detailBoxingGlove(
   const wrist = quantity<Dimension>("cuffShare");
   const knuckles = quantity<Dimension>("knuckles");
   /** Sections along local Z, each a share of the glove's width and height. */
-  const padded = (length: Length, rows: readonly (readonly [at: number, size: Length, power: number])[]) =>
+  const padded = (
+    length: Length,
+    rows: readonly (readonly [at: number, size: Length, power: number])[],
+  ) =>
     Sketch.sweep<Dimension>({
       correspondence: "parameter",
       spine: {
-        points: [-0.5, 0.5].map((side) => ({ x: 0, y: 0, z: scaled(side, length) })),
+        points: [-0.5, 0.5].map((side) => ({
+          x: 0,
+          y: 0,
+          z: scaled(side, length),
+        })),
         normal: { x: 1, y: 0, z: 0 },
       },
       stations: rows.map(([at, size, power]) => {
-        const half = (side: Length): Length => ({ operator: "*", left: scaled(0.5, side), right: size });
+        const half = (side: Length): Length => ({
+          operator: "*",
+          left: scaled(0.5, side),
+          right: size,
+        });
         return {
           at,
           section: {
             type: "superellipse",
-            right: half(width), left: half(width), up: half(height), down: half(height),
-            exponents: { upperRight: power, upperLeft: power, lowerLeft: power, lowerRight: power },
+            right: half(width),
+            left: half(width),
+            up: half(height),
+            down: half(height),
+            exponents: {
+              upperRight: power,
+              upperLeft: power,
+              lowerLeft: power,
+              lowerRight: power,
+            },
           },
         };
       }),
@@ -50,7 +66,9 @@ export function detailBoxingGlove(
   /** The size a share of the way from one size to another. */
   const toward = (from: Length, to: Length, share: number): Length =>
     sum(from, scaled(share, difference(to, from)));
-  const drawn = (id: string): boolean => model.parts.some((part) => part.id === id && !part.yields);
+  const drawn = (id: string): boolean => model.parts.some(
+    (part) => part.id === id && !part.yields,
+  );
   return dressModel(model, detail, [
     [/^thumb$/, turnedForm([
       [0, 0], [0.24, 0, 0.034], [0.46, 0, 0.134], [0.66, 0, 0.294], [0.8, 0, 0.5], [0.89, 0, 0.75],
@@ -70,3 +88,6 @@ export function detailBoxingGlove(
     ]) },
   ]);
 }
+type Dimension = AutoMovieArchetypeBoxingGlove.Dimension;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

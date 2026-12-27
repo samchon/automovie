@@ -53,7 +53,12 @@ export function declareTarget(
   ];
   const cut: string[] = [];
   const repeats: Node<IAutoMovieModelRepeat>[] = [];
-  const whole = (id: string, outer: Bind, color: string, inner?: Bind): void => {
+  const whole = (
+    id: string,
+    outer: Bind,
+    color: string,
+    inner?: Bind,
+  ): void => {
     parts.push(roundPart<Dimension>(id, outer, layer, color, inner));
     connections.push(placeAt<Dimension>(id, onFace, undefined, { x: 90 }));
   };
@@ -105,7 +110,8 @@ export function declareTarget(
         digit,
         turn: (-360 * turn) / numbers.order.length,
         along: numbers.advance * (index - (digits.length - 1) / 2),
-      })));
+      })),
+    );
     for (const digit of new Set(written.map((sign) => sign.digit))) {
       const id = `digit${digit}`;
       parts.push({
@@ -142,12 +148,14 @@ export function declareTarget(
         parts: [id],
         course: {
           type: "places",
-          places: written.filter((sign) => sign.digit === digit).map(({ turn, along }) => ({
-            part: null,
-            offset: { y: middle, z: sum(sum(depth, layer), wire) },
-            turn: { z: turn },
-            reach: { x: scaled<Dimension>(along, tall), y: out },
-          })),
+          places: written.filter((sign) => sign.digit === digit).map(
+            ({ turn, along }) => ({
+              part: null,
+              offset: { y: middle, z: sum(sum(depth, layer), wire) },
+              turn: { z: turn },
+              reach: { x: scaled<Dimension>(along, tall), y: out },
+            }),
+          ),
         },
       });
     }
@@ -187,7 +195,9 @@ export function declareTarget(
       ),
       boxPart<Dimension>("ledge", width, ledge, depth, colors.stand),
     );
-    connections.push(placeAt<Dimension>("ledge", { y: low }, { y: "max", z: "min" }));
+    connections.push(
+      placeAt<Dimension>("ledge", { y: low }, { y: "max", z: "min" }),
+    );
   }
   return {
     type: "model",

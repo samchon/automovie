@@ -50,7 +50,15 @@ export function foldMotion({
   return {
     success: true,
     value: pieces.map((one: IAutoMovieResolvedPieces) =>
-      foldBody(one, byBody.get(one.body)?.(one.interval).sort(indexOverlays.byPriority).map(({ piece }) => piece) ?? [], read(one.body), last, replay),
+      foldBody(
+        one,
+        byBody.get(one.body)?.(one.interval).sort(indexOverlays.byPriority).map((
+          { piece },
+        ) => piece) ?? [],
+        read(one.body),
+        last,
+        replay,
+      ),
     ),
   };
 }
@@ -70,13 +78,16 @@ function readOf(
   const byBody: Map<number, { root: boolean; coordinates: Set<number> }> = new Map();
   for (const { unknown: { body, root, coordinates } } of demand.unknowns) {
     let own = byBody.get(body);
-    if (own === undefined) byBody.set(body, own = { root, coordinates: new Set() });
+    if (own === undefined)
+      byBody.set(body, own = { root, coordinates: new Set() });
     own.root ||= root;
     for (const coordinate of coordinates) own.coordinates.add(coordinate);
   }
   return (body) => {
     const own = byBody.get(body);
-    return own === undefined ? none : { root: own.root, coordinate: (number) => own.coordinates.has(number) };
+    return own === undefined
+      ? none
+      : { root: own.root, coordinate: (number) => own.coordinates.has(number) };
   };
 }
 
@@ -164,7 +175,9 @@ function foldBody(
       }
       return standCurve(name, folded, interval);
     }
-    return once(name === "attitude" && hasCorrection ? unitAttitude(folded) : folded);
+    return once(
+      name === "attitude" && hasCorrection ? unitAttitude(folded) : folded,
+    );
   };
   const [place, attitude, ...shared]: (IAutoMovieStagedCurve | null)[] = shareKnots(
     [root("place"), root("attitude"), ...coordinates],
@@ -186,7 +199,9 @@ function foldBody(
 
 /** Keep input priority for both the first conflict witness and the addition order. */
 function indexBodies(pieces: readonly IAutoMovieResolvedPieces[]) {
-  return new Map([...groupPieces(pieces)].map(([body, list]) => [body, indexOverlays(list)]));
+  return new Map(
+    [...groupPieces(pieces)].map(([body, list]) => [body, indexOverlays(list)]),
+  );
 }
 
 /** Say which correction has no movement to lie on, or changes what another one changes. */
@@ -202,13 +217,19 @@ function findFault(
     cursor.set(correction.body, index + 1);
     const { start, end } = correction.interval;
     const own = byBody.get(correction.body)!(correction.interval);
-    for (const { priority, piece: other } of own.sort(indexOverlays.byPriority)) {
+    for (const { priority, piece: other } of own.sort(
+      indexOverlays.byPriority,
+    )) {
       if (priority <= index) continue;
       if (meetsCorrection(other, correction))
         return `Two corrections of body ${correction.body} change one number at one time, from ${start} to ${end} s and from ${other.interval.start} to ${other.interval.end} s.`;
     }
     if (correction.place === null && correction.attitude === null) continue;
-    for (const { piece } of moved!.get(correction.body)?.(correction.interval).sort(indexOverlays.byPriority) ?? []) {
+    for (
+      const { piece } of
+      moved!.get(correction.body)?.(correction.interval).sort(indexOverlays.byPriority) ??
+      []
+    ) {
       if (overlap(piece, correction) === null) continue;
       if (piece.holder !== correction.holder)
         return `The correction of body ${correction.body} from ${start} to ${end} s states its root in another frame than the movement.`;

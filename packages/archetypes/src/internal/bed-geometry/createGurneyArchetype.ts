@@ -6,8 +6,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
-import { BED_BUILD } from "./BED_BUILD";
 import { dressModel } from "../detail-forms/dressModel";
+import { BED_BUILD } from "./BED_BUILD";
 import { BED_COLORS } from "./BED_COLORS";
 import { BED_DRESS } from "./BED_DRESS";
 import type { IBedInputs } from "./IBedInputs";
@@ -42,70 +42,74 @@ export function createGurneyArchetype(
     build.siderail === null
       ? undefined
       : declareCareRails({ ...build.siderail, color: colors.frame });
-  return dressModel<AutoMovieArchetypeGurney.Affordance, Dimension>({
-    type: "model",
-    location: params.location,
-    id: params.id ?? "bed",
-    name: "stretcher",
-    draw: drawBed("gurney", params, seed),
-    parts: [
-      ...under.parts,
-      {
-        id: "base",
-        shape: {
-          type: "box",
-          width,
-          height: build.deck,
-          depth: quantity<Dimension>("overallLength"),
+  return dressModel<AutoMovieArchetypeGurney.Affordance, Dimension>(
+    {
+      type: "model",
+      location: params.location,
+      id: params.id ?? "bed",
+      name: "stretcher",
+      draw: drawBed("gurney", params, seed),
+      parts: [
+        ...under.parts,
+        {
+          id: "base",
+          shape: {
+            type: "box",
+            width,
+            height: build.deck,
+            depth: quantity<Dimension>("overallLength"),
+          },
+          color: colors.frame,
         },
-        color: colors.frame,
-      },
-      {
-        id: "mattress",
-        shape: {
-          type: "box",
-          width,
-          height: quantity<Dimension>("thickness"),
-          depth: length,
+        {
+          id: "mattress",
+          shape: {
+            type: "box",
+            width,
+            height: quantity<Dimension>("thickness"),
+            depth: length,
+          },
+          color: colors.mattress,
+          density: build.mattressDensity,
+          ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
         },
-        color: colors.mattress,
-        density: build.mattressDensity,
-        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
-      },
-      ...(rails?.parts ?? []),
-    ],
-    fits: under.fits,
-    connections: [
-      ...under.connections,
-      {
-        parent: { part: null, offset: { y: quantity<Dimension>("litter") } },
-        child: { part: "base", align: { y: "max" } },
-      },
-      {
-        parent: { part: "base", align: { y: "max" } },
-        child: { part: "mattress", align: { y: "min" } },
-      },
-      ...(rails?.connections ?? []),
-    ],
-    joints: [...under.joints, ...(rails?.joints ?? [])],
-    sites: touching([
-      ...declareBedSites("mattress", width, length),
-      ...(rails?.sites ?? []),
-    ]),
-    rig: {
-      channels: [...under.channels, ...(rails?.channels ?? [])],
-      couplings: [...under.couplings, ...(rails?.couplings ?? [])],
-      symmetries: sidesAlike([
-        ["leftSide", "rightSide"],
-        ...(rails?.pairs ?? []),
+        ...(rails?.parts ?? []),
+      ],
+      fits: under.fits,
+      connections: [
+        ...under.connections,
+        {
+          parent: { part: null, offset: { y: quantity<Dimension>("litter") } },
+          child: { part: "base", align: { y: "max" } },
+        },
+        {
+          parent: { part: "base", align: { y: "max" } },
+          child: { part: "mattress", align: { y: "min" } },
+        },
+        ...(rails?.connections ?? []),
+      ],
+      joints: [...under.joints, ...(rails?.joints ?? [])],
+      sites: touching([
+        ...declareBedSites("mattress", width, length),
+        ...(rails?.sites ?? []),
       ]),
+      rig: {
+        channels: [...under.channels, ...(rails?.channels ?? [])],
+        couplings: [...under.couplings, ...(rails?.couplings ?? [])],
+        symmetries: sidesAlike([
+          ["leftSide", "rightSide"],
+          ...(rails?.pairs ?? []),
+        ]),
+      },
+      physics: {
+        mass: quantity<Dimension>("mass"),
+        material: "composite",
+        acoustic: "soft",
+      },
     },
-    physics: {
-      mass: quantity<Dimension>("mass"),
-      material: "composite",
-      acoustic: "soft",
-    },
-  }, detail, BED_DRESS.care);
+    detail,
+    BED_DRESS.care,
+  );
 }
 
 type Dimension = IBedInputs.Dimension;

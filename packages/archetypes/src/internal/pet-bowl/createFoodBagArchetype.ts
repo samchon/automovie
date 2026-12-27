@@ -12,14 +12,6 @@ import { PET_BOWL_COLORS } from "./PET_BOWL_COLORS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
-type Dimension = AutoMovieArchetypePetBowl.Dimension;
-
-/** Estimated density of dry food as it lies, kilograms per cubic metre. */
-const FOOD: number = 400;
-
-/** Estimated slope at which dry food still lies, degrees. */
-const REPOSE: number = 35;
-
 /**
  * An open bag of four walls on a floor, filled to a level with food. Walls of a
  * measured `sheet` yield between the floor and the bag's grip and mouth. The food
@@ -89,7 +81,12 @@ export function createFoodBagArchetype(
     squeeze === undefined
       ? contentsOf<Dimension>({
           id: "foodRoom",
-          shape: { type: "box", width: within(width), height: rise, depth: within(depth) },
+          shape: {
+            type: "box",
+            width: within(width),
+            height: rise,
+            depth: within(depth),
+          },
           color: food,
           on: { part: "floor", align: { y: "max" } },
           share: { operator: "/", left: fill, right: rise },
@@ -182,3 +179,11 @@ export function createFoodBagArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypePetBowl.Dimension;
+
+/** Estimated density of dry food as it lies, kilograms per cubic metre. */
+const FOOD: number = 400;
+
+/** Estimated slope at which dry food still lies, degrees. */
+const REPOSE: number = 35;

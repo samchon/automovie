@@ -11,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
-import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
@@ -19,6 +18,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
 import { cordOf } from "../yielding-parts/cordOf";
@@ -705,7 +705,11 @@ function declareCarry(
   const { site, feet } = CARRIES[id];
   const top: Quantity = sum(dim("height"), rise);
   const half: Quantity = scaled(0.5, span);
-  const foot = (out: number, y: Quantity) => ({ x: scaled(out, half), y, z: 0 });
+  const foot = (out: number, y: Quantity) => ({
+    x: scaled(out, half),
+    y,
+    z: 0,
+  });
   return {
     parts: [
       {

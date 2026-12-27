@@ -119,9 +119,15 @@ export function modelCords(
     if (from === null || to === null)
       return "A line that is made fast to no rigid part is drawn between its ends only.";
     const apart: number = AutoMovieGeometryVector3.distance(from.at, to.at);
-    const { left, short, free, whole } = AutoMoviePhysicsCordMechanics.fitLength({
-      length, before: from.beyond, after: to.beyond, apart, stretchable: matter.stretch !== null,
-    });
+    const { left, short, free, whole } = AutoMoviePhysicsCordMechanics.fitLength(
+      {
+        length,
+        before: from.beyond,
+        after: to.beyond,
+        apart,
+        stretchable: matter.stretch !== null,
+      },
+    );
     if (short)
       report.push(rigFinding({
         kind: "conflict",
@@ -132,37 +138,64 @@ export function modelCords(
         fix: "State its true length, bring the holds together, or state how its matter stretches.",
       }));
     if (free <= 0) return null;
-    const density: number = AutoMoviePhysicsCordMechanics.density({ mass, spread: 0, length: whole });
+    const density: number = AutoMoviePhysicsCordMechanics.density({
+      mass,
+      spread: 0,
+      length: whole,
+    });
     // A stretched line hangs taut at the anchor separation. Its mass still
     // belongs to the unstretched length.
-    const curvature: number | null = read(AutoMoviePhysicsCordMechanics.catenaryCurvature({
-      from: from.at,
-      to: to.at,
-      length: Math.max(free, apart),
-    }));
-    const bending: number | null = read(AutoMoviePhysicsCordMechanics.pieceLengthForBending({
-      bend: matter.bend,
-      density,
-      gravity: AutoMovieGeometryGravity.STANDARD,
-      whole,
-    }));
+    const curvature: number | null = read(
+      AutoMoviePhysicsCordMechanics.catenaryCurvature({
+        from: from.at,
+        to: to.at,
+        length: Math.max(free, apart),
+      }),
+    );
+    const bending: number | null = read(
+      AutoMoviePhysicsCordMechanics.pieceLengthForBending({
+        bend: matter.bend,
+        density,
+        gravity: AutoMovieGeometryGravity.STANDARD,
+        whole,
+      }),
+    );
     const limit: number | null = deviation === undefined || curvature === null
       ? Infinity
-      : read(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature, deviation }));
+      : read(
+          AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
+            curvature,
+            deviation,
+          }),
+        );
     const radius: number | null = line.section === null
       ? line.radius
-      : read(AutoMoviePhysicsCordMechanics.equivalentCircularRadius(line.section));
-    if (curvature === null || bending === null || limit === null || radius === null) return null;
+      : read(
+          AutoMoviePhysicsCordMechanics.equivalentCircularRadius(line.section),
+        );
+    if (
+      curvature === null ||
+      bending === null ||
+      limit === null ||
+      radius === null
+    )
+      return null;
     const { counts, points } = AutoMoviePhysicsCordMechanics.divide({
-      lengths: [from.beyond, free, to.beyond], bending, limit, type: "line",
+      lengths: [from.beyond, free, to.beyond],
+      bending,
+      limit,
+      type: "line",
     });
     if (!cordPointsFit(points, report, ["lines", index])) return null;
     const before: number = counts[0]!;
     const inside: number = counts[1]!;
     const after: number = counts[2]!;
-    const error: number | null = read(AutoMoviePhysicsCordMechanics.chordError({
-      curvature, piece: free / inside,
-    }));
+    const error: number | null = read(
+      AutoMoviePhysicsCordMechanics.chordError({
+        curvature,
+        piece: free / inside,
+      }),
+    );
     if (error === null) return null;
     const steps: readonly number[] = [
       ...evenly(from.beyond, before),
@@ -231,11 +264,17 @@ export function modelCords(
     const size: number = AutoMovieGeometryVector3.length(out);
     if (size <= ROUNDING) return null;
     const rigidity: number | null = rigProperty(
-      report, ["lines", index, "section"],
-      AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({ bend, width, thickness }),
+      report,
+      ["lines", index, "section"],
+      AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
+        bend,
+        width,
+        thickness,
+      }),
     );
     if (rigidity === null) return null;
-    turnToRoot ??= AutoMovieGeometryRigidTransform.prepareLocalDirection(tree.frames.get(tree.root)!);
+    turnToRoot ??=
+      AutoMovieGeometryRigidTransform.prepareLocalDirection(tree.frames.get(tree.root)!);
     const side: readonly number[] = AutoMovieGeometryVector3.toTuple(
       turnToRoot(AutoMovieGeometryVector3.scale(out, 1 / size)),
     );
@@ -258,7 +297,8 @@ export function modelCords(
       }
       const contact = contacts.get(end.affordance);
       if (contact === undefined) return null;
-      loose ??= new Set(sites.flatMap((site) => site.on.type === "loose" ? [site.id] : []));
+      loose ??=
+        new Set(sites.flatMap((site) => site.on.type === "loose" ? [site.id] : []));
       if (loose.has(siteId(tree, contact.id))) return null;
       joints ??= new Set(source.joints.map(({ id }) => id));
       return {
@@ -275,10 +315,10 @@ export function modelCords(
     ));
     const link: string | undefined = carriers.get(end.part);
     if (link === undefined || limp.has(end.part)) return null;
-    frames ??= new Map(source.features.map((feature) => [feature.partId, rigidFrame(feature.frame)]));
+    frames ??=
+      new Map(source.features.map((feature) => [feature.partId, rigidFrame(feature.frame)]));
     const frame: IAutoMovieRigidTransform | undefined = frames.get(end.part);
-    if (frame === undefined)
-      return null;
+    if (frame === undefined) return null;
     return {
       link,
       at: AutoMovieGeometryRigidTransform.preparePoint(frame)(end.at),

@@ -16,20 +16,24 @@ export function ribbedForm(
 ): IDetailForm.Dress {
   return {
     type: "finish",
-    bodies: [{
-      form: {
-        type: "drawn",
-        axis,
-        ...(axis === "y" && { bored: true }),
-        stations: stations.map(([at, body, raised]) => ({
-          at,
-          section: {
-            type: "ribs",
-            count,
-            pitch: pitch.map(([turn, rib]) => [turn, body + (raised - body) * rib] as const),
-          },
-        })),
+    bodies: [
+      {
+        form: {
+          type: "drawn",
+          axis,
+          ...(axis === "y" && { bored: true }),
+          stations: stations.map(([at, body, raised]) => ({
+            at,
+            section: {
+              type: "ribs",
+              count,
+              pitch: pitch.map(
+                ([turn, rib]) => [turn, body + (raised - body) * rib] as const,
+              ),
+            },
+          })),
+        },
       },
-    }],
+    ],
   };
 }

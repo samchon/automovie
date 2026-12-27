@@ -67,7 +67,11 @@ export namespace AutoMovieArchetypeBag {
     AutoMovieArchetypeBag.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createBagArchetype(own, seed), detail, PROP_DETAILS.suitcase);
+    return dressModel(
+      createBagArchetype(own, seed),
+      detail,
+      PROP_DETAILS.suitcase,
+    );
   }
 
   /** Estimated thickness of an open tote's wall and bottom, metres. */
@@ -559,6 +563,38 @@ export namespace AutoMovieArchetypeBag {
     form: ITopForm | IFrontForm;
   }
 
+  /** How a worn backpack's straps stand, metres. */
+  export interface IWear {
+    /** The clear gap between each strap and the back panel, for an arm. */
+    strapClearance: number;
+  }
+
+  /** A suitcase's wheels, metres. */
+  export interface IWheels {
+    /** The wheel's diameter. */
+    diameter: number;
+
+    /** The wheel's width along its axle. */
+    width: number;
+  }
+
+  /** A zip's pull tab, metres. */
+  export interface IZip {
+    /** The pull tab's length. */
+    pullLength: number;
+  }
+
+  /** A model's read figures, by dimension. */
+  export type Figures = Readonly<Partial<Record<Dimension, number>>>;
+
+  /**
+   * The suitcases read, each a cabin baggage limit:
+   *
+   * - `lufthansa`: Lufthansa's, 0.55 by 0.4 by 0.23 m.
+   * - `iata`: IATA's guide, 0.56 by 0.45 by 0.25 m.
+   */
+  export type Model = keyof typeof BAG_MODELS.suitcase;
+
   /**
    * A bag by its own parts. It has no cited sizes, so its author states each one
    * the parts need, and its build whole, for which one of {@link BUILDS} may
@@ -592,38 +628,6 @@ export namespace AutoMovieArchetypeBag {
     /** Never present: the author states `pullHeight`. */
     pull?: never;
   }
-
-  /** How a worn backpack's straps stand, metres. */
-  export interface IWear {
-    /** The clear gap between each strap and the back panel, for an arm. */
-    strapClearance: number;
-  }
-
-  /** A suitcase's wheels, metres. */
-  export interface IWheels {
-    /** The wheel's diameter. */
-    diameter: number;
-
-    /** The wheel's width along its axle. */
-    width: number;
-  }
-
-  /** A zip's pull tab, metres. */
-  export interface IZip {
-    /** The pull tab's length. */
-    pullLength: number;
-  }
-
-  /** A model's read figures, by dimension. */
-  export type Figures = Readonly<Partial<Record<Dimension, number>>>;
-
-  /**
-   * The suitcases read, each a cabin baggage limit:
-   *
-   * - `lufthansa`: Lufthansa's, 0.55 by 0.4 by 0.23 m.
-   * - `iata`: IATA's guide, 0.56 by 0.45 by 0.25 m.
-   */
-  export type Model = keyof typeof BAG_MODELS.suitcase;
 
   /**
    * Each kind's models whole: a suitcase's height x width x

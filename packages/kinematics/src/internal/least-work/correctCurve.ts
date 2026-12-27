@@ -26,7 +26,10 @@ export function correctCurve(
   ];
   return chainCurves([
     ...(first < start ? [coverTime(curve, { start: first, end: start })] : []),
-    addCurves(coverTime(curve, { start, end }), coverTime(correction, { start, end })),
+    addCurves(
+      coverTime(curve, { start, end }),
+      coverTime(correction, { start, end }),
+    ),
     ...(end < last ? [coverTime(curve, { start: end, end: last })] : []),
   ]);
 }

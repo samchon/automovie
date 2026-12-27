@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+} from "@automovie/interface";
 
 import { prepareGapReader } from "../contact-resting/prepareGapReader";
 import { rigidFrame } from "../frame-moving/rigidFrame";
@@ -41,5 +44,7 @@ export function blowsAt(
     .map((number) => statements[number]!)
     .filter(({ statement }) => statement.type === "relation")
     .map(({ frames }) => frames.slice(0, 2).map((frame) => rigidFrame(frame)?.body));
-  return blows.filter((pair) => !joined.some((ends) => pair.every((body) => ends.includes(body))));
+  return blows.filter(
+    (pair) => !joined.some((ends) => pair.every((body) => ends.includes(body))),
+  );
 }

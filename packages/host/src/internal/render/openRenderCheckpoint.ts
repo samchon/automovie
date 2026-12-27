@@ -418,7 +418,10 @@ function record(frames: number[], index: number): void {
  * length of the metadata and the metadata, and then the pixels where they lie. The digest
  * covers everything after itself.
  */
-function pack(metadata: object, pixels: readonly Uint8Array[] = []): readonly Uint8Array[] {
+function pack(
+  metadata: object,
+  pixels: readonly Uint8Array[] = [],
+): readonly Uint8Array[] {
   const json: Buffer = Buffer.from(JSON.stringify(metadata));
   const head: Buffer = Buffer.allocUnsafe(68 + json.length);
   head.writeUInt32BE(json.length, 64);

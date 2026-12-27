@@ -96,7 +96,8 @@ export function unwrapHumanSkin(
       const d: number = fine[c] === 1 ? fineDensity : coarse;
       density[c] = d;
       widths[c] = Math.ceil((high[2 * c]! - low[2 * c]!) * d) + 2 * GUTTER;
-      heights[c] = Math.ceil((high[2 * c + 1]! - low[2 * c + 1]!) * d) + 2 * GUTTER;
+      heights[c] =
+        Math.ceil((high[2 * c + 1]! - low[2 * c + 1]!) * d) + 2 * GUTTER;
     }
   }
 

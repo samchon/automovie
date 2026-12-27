@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, type AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  type AutoMovieGeometrySparseQuadratic as Quadratic,
+} from "@automovie/geometry";
 
 /**
  * Sum the violations of the support rows in units of each row's length.

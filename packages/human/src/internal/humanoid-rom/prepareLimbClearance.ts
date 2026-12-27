@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ILimbReach } from "./ILimbReach";
@@ -17,14 +20,25 @@ export function prepareLimbClearance(
 ): (direction: IAutoMovieVector3) => number {
   const ends: number[] = [];
   for (let azimuth: number = 0; azimuth < 360; ++azimuth) {
-    const [low, high]: readonly [number, number] = [most(azimuth), most(azimuth + 1)];
+    const [low, high]: readonly [number, number] = [
+      most(azimuth),
+      most(azimuth + 1),
+    ];
     const pieces: number = Math.ceil(1 + Math.abs(high - low));
     for (let piece: number = 0; piece < pieces; ++piece) {
       const share: number = piece / pieces;
       const turn: number = M.radians(azimuth + share);
       const swing: number = M.radians(low + share * (high - low));
-      const outward: IAutoMovieVector3 = V.addScaled(V.scale(from, M.cos(turn)), across, M.sin(turn));
-      const { x, y, z } = V.addScaled(V.scale(along, M.cos(swing)), outward, M.sin(swing));
+      const outward: IAutoMovieVector3 = V.addScaled(
+        V.scale(from, M.cos(turn)),
+        across,
+        M.sin(turn),
+      );
+      const { x, y, z } = V.addScaled(
+        V.scale(along, M.cos(swing)),
+        outward,
+        M.sin(swing),
+      );
       ends.push(x, y, z);
     }
   }
@@ -32,8 +46,10 @@ export function prepareLimbClearance(
   return ({ x, y, z }) => {
     let nearest: number = -1;
     for (let i: number = 0; i < table.length; i += 3)
-      nearest = Math.max(nearest, x * table[i]! + y * table[i + 1]! + z * table[i + 2]!);
-    return M.degrees(M.atan2(Math.sqrt(Math.max(0, 1 - nearest * nearest)), nearest)) - SLACK;
+      nearest =
+        Math.max(nearest, x * table[i]! + y * table[i + 1]! + z * table[i + 2]!);
+    return M.degrees(M.atan2(Math.sqrt(Math.max(0, 1 - nearest * nearest)), nearest)) -
+      SLACK;
   };
 }
 

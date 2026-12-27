@@ -35,9 +35,18 @@ export function prepareShotEasing(
       if (late < 0) lo = u;
       else hi = u;
       const rest: number = 1 - u;
-      const slope: number = 3 * (rest * rest * x1 + 2 * rest * u * (x2 - x1) + u * u * (1 - x2));
+      const slope: number = 3 *
+        (rest * rest * x1 +
+        2 * rest * u * (x2 -
+        x1) +
+        u * u * (1 -
+        x2));
       let next: number = u - late / slope;
-      if (!(next >= lo && next <= hi && 2 * Math.abs(next - u) <= last)) next = (lo + hi) / 2;
+      if (!(next >= lo &&
+        next <= hi &&
+        2 * Math.abs(next - u) <= last))
+        next = (lo +
+        hi) / 2;
       last = Math.abs(next - u);
       u = next;
       if (last <= SHARE) return point(y1, y2, u);

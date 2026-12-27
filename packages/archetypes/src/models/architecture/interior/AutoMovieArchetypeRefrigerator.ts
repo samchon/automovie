@@ -11,10 +11,10 @@ import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIAN
 import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceDimension";
 import { REFRIGERATOR_BUILD } from "../../../internal/cabinet-and-appliance/REFRIGERATOR_BUILD";
 import { REFRIGERATOR_COLORS } from "../../../internal/cabinet-and-appliance/REFRIGERATOR_COLORS";
+import { createRefrigeratorArchetype } from "../../../internal/cabinet-and-appliance/createRefrigeratorArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { createRefrigeratorArchetype } from "../../../internal/cabinet-and-appliance/createRefrigeratorArchetype";
 
 /** A fridge with a freezer, each behind a door with a handle. */
 export namespace AutoMovieArchetypeRefrigerator {
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeRefrigerator {
     ApplianceDimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createRefrigeratorArchetype(own, seed), detail, FIXTURE_DETAILS.appliance);
+    return dressModel(
+      createRefrigeratorArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.appliance,
+    );
   }
 
   /**
@@ -82,7 +86,10 @@ export namespace AutoMovieArchetypeRefrigerator {
   > = APPLIANCE_BANDS.refrigerator;
 
   /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;

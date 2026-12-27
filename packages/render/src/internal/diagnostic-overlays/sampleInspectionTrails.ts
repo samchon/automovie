@@ -58,7 +58,9 @@ export async function sampleInspectionTrails(
   );
   return tracks.flatMap(({ path }) =>
     cutTrailSegments(path, times, ordered, breaks).map(
-      ({ times, positions, reads }: IInspectionTrailSegment): IAutoMovieInspectionTrail => {
+      (
+        { times, positions, reads }: IInspectionTrailSegment,
+      ): IAutoMovieInspectionTrail => {
         const source: Pick<IAutoMovieInspectionTrail, "samples" | "channels"> = {
           ...(reads.length === 0
             ? {}

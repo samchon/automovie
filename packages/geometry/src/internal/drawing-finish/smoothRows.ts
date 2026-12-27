@@ -4,27 +4,37 @@ import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { interpolateMonotone } from "../monotone-cubic/interpolateMonotone";
 import type { ISectionLoop } from "./ISectionLoop";
 
-/** Most parts of the way from one station to the next. */
-const MOST: number = 32;
-
 /** Add the rows between stations that keep the sides within the drawn deviation of the curves through them. */
-export function smoothRows(rows: readonly ISectionLoop.IRow[]): readonly ISectionLoop.IRow[] {
+export function smoothRows(
+  rows: readonly ISectionLoop.IRow[],
+): readonly ISectionLoop.IRow[] {
   const knots: number[] = rows.map(({ at }) => at);
   const lines = rows[0]!.ring.map((_, j) => ({
-    x: interpolateMonotone({ knots, values: rows.map(({ ring }) => ring[j]!.x) }),
-    y: interpolateMonotone({ knots, values: rows.map(({ ring }) => ring[j]!.y) }),
+    x: interpolateMonotone({
+      knots,
+      values: rows.map(({ ring }) => ring[j]!.x),
+    }),
+    y: interpolateMonotone({
+      knots,
+      values: rows.map(({ ring }) => ring[j]!.y),
+    }),
   }));
-  const read = (at: number): IAutoMovieVector2[] => lines.map(({ x, y }) => ({ x: x(at), y: y(at) }));
+  const read = (at: number): IAutoMovieVector2[] => lines.map(({ x, y }) => ({
+    x: x(at),
+    y: y(at),
+  }));
   return rows.flatMap((row, k): ISectionLoop.IRow[] => {
     const next = rows[k + 1];
     if (!next) return [row];
-    const divide = (parts: number): ISectionLoop.IRow[] => Array.from({ length: parts }, (_, i) => {
-      if (i === 0) return row;
-      const at: number = row.at + (next.at - row.at) * (i / parts);
-      return { at, ring: read(at) };
-    });
+    const divide = (parts: number): ISectionLoop.IRow[] =>
+      Array.from({ length: parts }, (_, i) => {
+        if (i === 0) return row;
+        const at: number = row.at + (next.at - row.at) * (i / parts);
+        return { at, ring: read(at) };
+      });
     let drawn: ISectionLoop.IRow[] = divide(1);
-    while (drawn.length < MOST && misses([...drawn, next])) drawn = divide(2 * drawn.length);
+    while (drawn.length < MOST && misses([...drawn, next]))
+      drawn = divide(2 * drawn.length);
     return drawn;
   });
 
@@ -42,3 +52,6 @@ export function smoothRows(rows: readonly ISectionLoop.IRow[]): readonly ISectio
     });
   }
 }
+
+/** Most parts of the way from one station to the next. */
+const MOST: number = 32;

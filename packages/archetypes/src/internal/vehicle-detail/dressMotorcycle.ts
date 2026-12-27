@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeMotorcycle as Motorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -25,10 +25,17 @@ export function dressMotorcycle(
 ): IAutoMovieModelDeclaration<Motorcycle.Affordance, Motorcycle.Dimension> {
   if (detail !== "high") return model;
   const board: boolean = model.parts.some(({ id }) => id === "floorboard");
-  return dressModel(model, detail, board ? SCOOTER : MOTORCYCLE, () => [{ part: "handlebar", form: handlebar() }]);
+  return dressModel(model, detail, board ? SCOOTER : MOTORCYCLE, () => [
+    { part: "handlebar", form: handlebar() },
+  ]);
 }
 
-const across = (z: ICellDress.Place, wide: number, low: number, high: number): ICellDress.ISection =>
+const across = (
+  z: ICellDress.Place,
+  wide: number,
+  low: number,
+  high: number,
+): ICellDress.ISection =>
   ({ station: z, outline: outline([-wide, wide], [low, high], 0.12) });
 
 /**
@@ -53,13 +60,21 @@ const machine: IDetailForm.Dress = bodies(
 
 /** A shell that swells round the engine under the seat, with a louvred panel on each side. */
 const shell: IDetailForm.Dress = bodies(
-  slab("y", [[-0.5, 0.16, 0.2], [-0.1, 0, 0.3], [0.5, 0.1, 0.2]]),
+  slab("y", [
+    [-0.5, 0.16, 0.2],
+    [-0.1, 0, 0.3],
+    [0.5, 0.1, 0.2],
+  ]),
   ...[-0.24, -0.16, -0.08].map((y) => block([[-0.505, 0.505], [y - 0.02, y + 0.02], [-0.24, 0.24]], "x")),
 );
 
 /** A bucket that narrows behind the glass in front of it. */
 const bucket: IDetailForm.Dress = bodies(
-  slab("z", [[-0.5, 0.24, 0.24], [-0.1, 0.08, 0.3], [0.5, 0, 0.3]]),
+  slab("z", [
+    [-0.5, 0.24, 0.24],
+    [-0.1, 0.08, 0.3],
+    [0.5, 0, 0.3],
+  ]),
 );
 
 const SHARED: readonly IDetailForm.Row[] = [

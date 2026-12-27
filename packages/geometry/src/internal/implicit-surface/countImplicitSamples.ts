@@ -19,9 +19,12 @@ import { measureHermiteBend } from "./measureHermiteBend";
 export function countImplicitSamples(
   field: IAutoMovieImplicitRegion, deviation: number,
 ): [number, number, number] {
-  const bend: number = Math.sqrt(3) * measureHermiteBend(field) + 8 / (Math.sqrt(27) * field.radius);
+  const bend: number = Math.sqrt(3) * measureHermiteBend(field) +
+    8 / (Math.sqrt(27) *
+    field.radius);
   const width: number = Math.sqrt(8 * deviation / bend);
   const along = (axis: 0 | 1 | 2): number =>
-    1 + Math.max(1, Math.ceil((field.bounds[axis + 3]! - field.bounds[axis]!) / width));
+    1 +
+      Math.max(1, Math.ceil((field.bounds[axis + 3]! - field.bounds[axis]!) / width));
   return [along(0), along(1), along(2)];
 }

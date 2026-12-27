@@ -51,8 +51,11 @@ export function prepareFormationMotion(
         Math.max(most, corner.sub(way).distanceTo(before[i]!)),
       0,
     );
-    const size: THREE.Vector3 = new THREE.Box3().setFromPoints([...before]).getSize(new THREE.Vector3());
-    const closing: number = Math.max(size.x, size.y, size.z) * AutoMovieGeometrySkinKeys.SIZE_SHARE;
+    const size: THREE.Vector3 = new THREE.Box3().setFromPoints([...before]).getSize(
+      new THREE.Vector3(),
+    );
+    const closing: number = Math.max(size.x, size.y, size.z) *
+      AutoMovieGeometrySkinKeys.SIZE_SHARE;
     if (apart > closing) tell({
       domain: "constraint", kind: "range", severity: "error", path, value: apart,
       expected: `A period whose end meets its begin within ${closing.toPrecision(2)} m`,
@@ -73,13 +76,14 @@ export function prepareFormationMotion(
     strideMeters: way.length(),
     place: (sample): void => {
       const share: number = sample / (once ? samples - 1 : samples);
-      binding.write(read(start + share * (end - start), share < 1 ? "right" : "left"));
+      binding.write(
+        read(start + share * (end - start), share < 1 ? "right" : "left"),
+      );
       object.position.sub(lift).addScaledVector(way, -share);
       if (!object.matrixAutoUpdate) object.updateMatrix();
     },
   };
 }
-
 
 /** The corners of the box of a part, or the joints of its skin, where they stand now. */
 function corners(part: THREE.Mesh): readonly THREE.Vector3[] {

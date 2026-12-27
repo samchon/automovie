@@ -53,7 +53,9 @@ export function solveCatenaryRest(
         (hold.closes ?? 0) > 0
       )
         return state;
-      const [looseEnd, firmEnd] = hold.a.points.length > 0 ? [hold.a, hold.b] : [hold.b, hold.a];
+      const [looseEnd, firmEnd] = hold.a.points.length > 0
+        ? [hold.a, hold.b]
+        : [hold.b, hold.a];
       if (
         firmEnd.points.length > 0 ||
         firmEnd.rigid >= 0 ||
@@ -62,15 +64,19 @@ export function solveCatenaryRest(
       )
         return state;
       const point: number = looseEnd.points[0]!;
-      const { place } = readEnd(one, firmEnd, state.places, state.rigids, second);
+      const { place } = readEnd(
+        one,
+        firmEnd,
+        state.places,
+        state.rigids,
+        second,
+      );
       const offset = looseEnd.site?.offset;
-      const arm: number = offset ? Math3.hypot(offset.x, offset.y, offset.z) : 0;
+      const arm: number = offset
+        ? Math3.hypot(offset.x, offset.y, offset.z)
+        : 0;
       heldTargets.set(point, {
-        place: [
-          place[0] + arm * dx,
-          place[1] + arm * dy,
-          place[2] + arm * dz,
-        ],
+        place: [place[0] + arm * dx, place[1] + arm * dy, place[2] + arm * dz],
         arm,
       });
       tiedSet.add(point);
@@ -127,7 +133,9 @@ export function solveCatenaryRest(
       if (chain.length !== strand.length) continue;
       const endPt: number = chain[chain.length - 1]!;
       const target0 = heldTargets.get(startPt);
-      const target1 = fixedInStrand.length === 2 ? heldTargets.get(endPt) : undefined;
+      const target1 = fixedInStrand.length === 2
+        ? heldTargets.get(endPt)
+        : undefined;
       // An offset arm only aligns along gravity for a single free-hanging endpoint; skip 2-end catenaries with nonzero arm.
       if (
         fixedInStrand.length === 2 &&
@@ -172,7 +180,8 @@ export function solveCatenaryRest(
       const rz: number = z1 - z0;
       const spanDist: number = Math3.hypot(rx, ry, rz);
       let totalLen: number = 0;
-      for (let i: number = 0; i < segLengths.length; ++i) totalLen += segLengths[i]!;
+      for (let i: number = 0; i < segLengths.length; ++i)
+        totalLen += segLengths[i]!;
       if (totalLen <= spanDist + 1e-9) continue;
 
       // Vertical displacement along `up = -down`.
@@ -224,7 +233,8 @@ export function solveCatenaryRest(
       }
       const aParam: number = dh / (2 * z);
       if (aParam <= 0 || Math.abs(deltaY) >= totalLen) continue;
-      const tParam: number = 0.5 * Math3.log((totalLen + deltaY) / (totalLen - deltaY));
+      const tParam: number = 0.5 *
+        Math3.log((totalLen + deltaY) / (totalLen - deltaY));
       const xm: number = 0.5 * dh - aParam * tParam;
       // Scaling the horizontal offset can overflow near a vertical span.
       if (Math3.overflowsBinary64(xm)) continue;
@@ -258,7 +268,11 @@ export function solveCatenaryRest(
         const py: number = y0 + xi * uy + yi * upY;
         const pz: number = z0 + xi * uz + yi * upZ;
         // Translation by the first endpoint can overflow the world coordinates.
-        if (Math3.overflowsBinary64(px) || Math3.overflowsBinary64(py) || Math3.overflowsBinary64(pz)) {
+        if (
+          Math3.overflowsBinary64(px) ||
+          Math3.overflowsBinary64(py) ||
+          Math3.overflowsBinary64(pz)
+        ) {
           inReach = false;
           break;
         }
@@ -311,7 +325,8 @@ export function solveCatenaryRest(
       ) {
         // The space between independent cords is empty. Only refine the combined
         // box if it would cost a start, and leave possible interactions to settling.
-        if (cords.length < 2 || holds.length || one.props.contacts.length) return state;
+        if (cords.length < 2 || holds.length || one.props.contacts.length)
+          return state;
         const boxes = new Float64Array(6 * cords.length);
         for (const [index, { first, count }] of cords.entries())
           for (let axis: number = 0; axis < 3; ++axis) {
@@ -329,7 +344,8 @@ export function solveCatenaryRest(
         for (let solid: number = s; solid < solids.length; ++solid)
           if (findBoxes(tree, boxes, solidBoxes, solid).length) return state;
         for (let cord: number = 0; cord < cords.length; ++cord)
-          if (findBoxes(tree, boxes, boxes, cord, cord + 1).length) return state;
+          if (findBoxes(tree, boxes, boxes, cord, cord + 1).length)
+            return state;
         break;
       }
     }

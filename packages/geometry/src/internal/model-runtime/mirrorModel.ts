@@ -19,7 +19,12 @@ import type { ModelIssues } from "./ModelIssues";
 import type { expandModel } from "./expandModel";
 import { renameModel } from "./renameModel";
 
-const NONE: IModelImages = { parts: new Map(), contacts: new Map(), couplings: new Map(), mirrors: [] };
+const NONE: IModelImages = {
+  parts: new Map(),
+  contacts: new Map(),
+  couplings: new Map(),
+  mirrors: [],
+};
 
 /** Name the images after expanding rows, before placing or building any solid. */
 export function mirrorModel(
@@ -35,7 +40,8 @@ export function mirrorModel(
   const images: IModelImages = { parts, contacts, mirrors, couplings: links };
 
   const paths = new Map<object, ReturnType<typeof path>>();
-  const where = (node: object): ReturnType<typeof path> => paths.get(node) ?? path(node);
+  const where = (node: object): ReturnType<typeof path> => paths.get(node) ??
+    path(node);
   const rig = model.rig;
   const stated = new Set([
     ...rig?.channels ?? [], ...rig?.shares ?? [], ...rig?.ends ?? [],
@@ -53,8 +59,16 @@ export function mirrorModel(
   for (const row of model.mirrors) {
     const { id, across = "x", at = 0 } = row;
     const existing = planes.get(id);
-    if (!id || (existing && (existing.across !== across || existing.at !== at))) {
-      issues.tell("model.assembly", "conflict", path(row), "A mirror needs one name and one plane.", id);
+    if (!id || (existing &&
+      (existing.across !== across ||
+      existing.at !== at))) {
+      issues.tell(
+        "model.assembly",
+        "conflict",
+        path(row),
+        "A mirror needs one name and one plane.",
+        id,
+      );
       continue;
     }
     let plane = existing;
@@ -62,21 +76,30 @@ export function mirrorModel(
       const solids = new Map<string, string>();
       const faces = new Map<string, string>();
       const mirror: IModelMirror = {
-        id, parts: solids, contacts: faces,
+        id,
+        parts: solids,
+        contacts: faces,
         point: { x: 0, y: 0, z: 0, [across]: at },
         normal: { x: 0, y: 0, z: 0, [across]: 1 },
       };
-      plane = { across, at, mirror, solids, faces, taken: new Set(), sources: new Map(), fitted: new Set() };
+      plane =
+        { across, at, mirror, solids, faces, taken: new Set(), sources: new Map(), fitted: new Set() };
       planes.set(id, plane);
       mirrors.push(mirror);
     }
     // Consecutive rows may share a pass. Another plane in between can
     // produce a source for this one, without introducing a new symmetry.
-    if (passes.at(-1)?.plane !== plane) passes.push({ plane, pairs: new Map() });
+    if (passes.at(-1)?.plane !== plane)
+      passes.push({ plane, pairs: new Map() });
     for (const [from, to] of Object.entries(row.pairs)) {
       if (!to || from === to || plane.taken.has(from) || plane.taken.has(to)) {
-        issues.tell("model.assembly", "duplicate", [...path(row), "pairs", from],
-          "A mirror exchanges two distinct names once.", to);
+        issues.tell(
+          "model.assembly",
+          "duplicate",
+          [...path(row), "pairs", from],
+          "A mirror exchanges two distinct names once.",
+          to,
+        );
         continue;
       }
       passes.at(-1)!.pairs.set(from, to);
@@ -87,7 +110,9 @@ export function mirrorModel(
   // Classify in declaration order. Earlier planes can supply a source,
   // while a later row of this plane can name another rider of the same joint.
   const names = new Set(model.parts.map((part) => part.id));
-  const places = new Set([...model.joints, ...model.sites].map((node) => node.id));
+  const places = new Set(
+    [...model.joints, ...model.sites].map((node) => node.id),
+  );
   const ties = new Set(model.rig?.couplings?.map((node) => node.id));
   const generated = new Map<string, IModelMirror>();
   for (const { plane: { mirror, solids, faces, sources }, pairs } of passes) {
@@ -107,28 +132,38 @@ export function mirrorModel(
         ties.add(to);
       }
       if (!solids.has(from) && !faces.has(from) && !ties.has(from)) {
-        issues.tell("model.assembly", "reference", [...sources.get(from)!, "pairs", from],
-          `No mirror source or complete rig pair for ${from}.`, from);
+        issues.tell(
+          "model.assembly",
+          "reference",
+          [...sources.get(from)!, "pairs", from],
+          `No mirror source or complete rig pair for ${from}.`,
+          from,
+        );
       }
     }
   }
-  for (const { plane: { across, mirror, solids, faces, fitted }, pairs } of passes) {
+  for (
+    const { plane: { across, mirror, solids, faces, fitted }, pairs } of
+    passes
+  ) {
     const part = (name: string): string => solids.get(name) ?? name;
     const contact = (name: string): string => faces.get(name) ?? name;
     const partIndices: number[] = [];
-    const elements = input.parts.flatMap((node, i): IAutoMovieModelElement[] => {
-      const index: number = input.partIndices?.[i] ?? i;
-      partIndices.push(index);
-      const image = pairs.get(node.id);
-      if (!image || parts.get(image)?.mirror !== mirror) return [node];
-      partIndices.push(index);
-      let shape = node.shape;
-      if (shape.type === "strut" && shape.clear) {
-        const { clear, ...bar } = shape;
-        shape = bar;
-      }
-      return [node, { ...node, id: image, shape }];
-    });
+    const elements = input.parts.flatMap(
+      (node, i): IAutoMovieModelElement[] => {
+        const index: number = input.partIndices?.[i] ?? i;
+        partIndices.push(index);
+        const image = pairs.get(node.id);
+        if (!image || parts.get(image)?.mirror !== mirror) return [node];
+        partIndices.push(index);
+        let shape = node.shape;
+        if (shape.type === "strut" && shape.clear) {
+          const { clear, ...bar } = shape;
+          shape = bar;
+        }
+        return [node, { ...node, id: image, shape }];
+      },
+    );
     function reflect<T extends { readonly id: string }>(
       nodes: readonly T[], rename: (value: T) => T,
     ): T[] {
@@ -140,10 +175,12 @@ export function mirrorModel(
         return [node, copy];
       });
     }
-    const joints = reflect<IAutoMovieModelJoint>(input.joints,
-      (node) => renameModel(node, MODEL_JOINT_FIELD, part, contact));
-    const sites = reflect<IAutoMovieModelSite>(input.sites,
-      (node) => renameModel(node, MODEL_SITE_FIELD, part, contact));
+    const joints = reflect<IAutoMovieModelJoint>(input.joints, (node) =>
+      renameModel(node, MODEL_JOINT_FIELD, part, contact),
+    );
+    const sites = reflect<IAutoMovieModelSite>(input.sites, (node) =>
+      renameModel(node, MODEL_SITE_FIELD, part, contact),
+    );
     const fits = input.fits?.flatMap((fit): IAutoMovieModelFit[] => {
       if (fitted.has(fit) ||
         !fit.parts.some((key) => pairs.has(key) && parts.get(part(key))?.mirror === mirror) ||
@@ -154,20 +191,34 @@ export function mirrorModel(
       paths.set(copy, where(fit));
       return [fit, copy];
     });
-    const couplings = input.rig?.couplings?.flatMap((node): IAutoMovieModelCoupling[] => {
-      const image = pairs.get(node.id);
-      if (!image || generated.get(image) !== mirror) return [node];
-      const copy = { ...renameCoupling(node), id: image };
-      links.set(image, { of: node.id, mirror, source: node });
-      paths.set(copy, where(node));
-      return [node, copy];
-    });
-    function renameCoupling(node: IAutoMovieModelCoupling): IAutoMovieModelCoupling {
-      const coord = (key: IAutoMovieRigCoordinate): IAutoMovieRigCoordinate => ({ ...key, of: contact(key.of) });
-      if (node.type === "latch") return { ...node, locked: coord(node.locked), by: coord(node.by) };
-      if (node.type === "loop") return { ...node, a: contact(node.a), b: contact(node.b) };
+    const couplings = input.rig?.couplings?.flatMap(
+      (node): IAutoMovieModelCoupling[] => {
+        const image = pairs.get(node.id);
+        if (!image || generated.get(image) !== mirror) return [node];
+        const copy = { ...renameCoupling(node), id: image };
+        links.set(image, { of: node.id, mirror, source: node });
+        paths.set(copy, where(node));
+        return [node, copy];
+      },
+    );
+    function renameCoupling(
+      node: IAutoMovieModelCoupling,
+    ): IAutoMovieModelCoupling {
+      const coord = (key: IAutoMovieRigCoordinate): IAutoMovieRigCoordinate => ({
+        ...key,
+        of: contact(key.of),
+      });
+      if (node.type === "latch")
+        return { ...node, locked: coord(node.locked), by: coord(node.by) };
+      if (node.type === "loop")
+        return { ...node, a: contact(node.a), b: contact(node.b) };
       if (node.type === "linkage" && node.along) {
-        const renamed = renameModel<IAutoMovieModelRepeat.ICoupling>(node, MODEL_COUPLING_FIELD, part, contact);
+        const renamed = renameModel<IAutoMovieModelRepeat.ICoupling>(
+          node,
+          MODEL_COUPLING_FIELD,
+          part,
+          contact,
+        );
         if (renamed.type === "linkage")
           return { ...renamed, along: { ...node.along, [across]: 0 - node.along[across] } };
       }

@@ -11,7 +11,9 @@ import { createDefaultRenderMaterial } from "./createDefaultRenderMaterial";
  * alike until somebody states what they are made of. Both sides are drawn,
  * because nobody says whether the surface is closed.
  */
-export function createUnstatedMaterial(subject: string): THREE.MeshStandardMaterial {
+export function createUnstatedMaterial(
+  subject: string,
+): THREE.MeshStandardMaterial {
   const material: THREE.MeshStandardMaterial = createDefaultRenderMaterial();
   material.side = THREE.DoubleSide;
   setDrawFault(material, {

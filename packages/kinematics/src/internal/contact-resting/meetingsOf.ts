@@ -23,7 +23,9 @@ export function meetingsOf(
   const { staging, schedule: { seconds } } = timed;
   const found: IMeeting[] = [];
   for (const [number, { statement, sets }] of staging.statements.entries()) {
-    if (statement.type !== "meeting" || (asked !== null && number !== asked)) continue;
+    if (statement.type !== "meeting" || (asked !== null &&
+      number !== asked))
+      continue;
     const during: IAutoMovieMotionInterval = statementInterval(
       staging,
       seconds,

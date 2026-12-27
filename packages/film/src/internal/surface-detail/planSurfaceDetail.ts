@@ -10,18 +10,6 @@ import type {
 import { prepareCameraLocal } from "../camera-projection/prepareCameraLocal";
 import { prepareSphereSidePlanes } from "../camera-projection/prepareSphereSidePlanes";
 
-/** One surface on the way to its level. */
-interface IRow {
-  readonly given: Detail.IItem;
-  readonly center: IAutoMovieVector3;
-  readonly visible: boolean;
-  /** Pixels that one metre takes at the surface's nearest place within the lookahead. */
-  readonly scale: number;
-  readonly held: Detail.IItemState | undefined;
-  level: number;
-  eased: number;
-}
-
 /**
  * Choose each surface's level for one frame.
  *
@@ -45,9 +33,13 @@ export function planSurfaceDetail(
 ): Detail.IPlan {
   const { pixels, lookahead, promotions, demotion } = settings;
   const { near, far, height, crop } = camera;
-  const halfY: number = AutoMovieGeometryMath.tan((camera.fovY * Math.PI) / 360);
+  const halfY: number = AutoMovieGeometryMath.tan(
+    (camera.fovY * Math.PI) / 360,
+  );
   const window: number = crop ? crop.bottom - crop.top : 1;
-  const local: ReturnType<typeof prepareCameraLocal> = prepareCameraLocal(camera.camera);
+  const local: ReturnType<typeof prepareCameraLocal> = prepareCameraLocal(
+    camera.camera,
+  );
   const sides: ReturnType<typeof prepareSphereSidePlanes> =
     prepareSphereSidePlanes(halfY * camera.aspect, halfY, crop);
   /** Pixels that one metre takes at a depth. */
@@ -55,18 +47,25 @@ export function planSurfaceDetail(
     return height / (2 * halfY * window * Math.max(near, depth));
   }
   /** Whether the sphere can be in the picture on its way. */
-  function seen(center: IAutoMovieVector3, way: IAutoMovieVector3, radius: number): boolean {
+  function seen(
+    center: IAutoMovieVector3,
+    way: IAutoMovieVector3,
+    radius: number,
+  ): boolean {
     const middle: IAutoMovieVector3 = V.add(center, V.scale(way, 0.5));
     const reach: number = radius + V.length(way) / 2;
     const depth: number = -middle.z;
-    return depth + reach >= near && depth - reach <= far && sides(middle, depth, reach);
+    return depth + reach >= near &&
+      depth - reach <= far &&
+      sides(middle, depth, reach);
   }
 
   const rows: IRow[] = items.map((given): IRow => {
     const { sphere: { center: world, radius } } = given;
     const center: IAutoMovieVector3 = local(world);
     const held: Detail.IItemState | undefined = previous && Object.hasOwn(previous.items, given.id)
-      ? previous.items[given.id] : undefined;
+      ? previous.items[given.id]
+      : undefined;
     const way: IAutoMovieVector3 = held && elapsed > 0
       ? V.scale(V.subtract(center, held.center), lookahead / elapsed)
       : { x: 0, y: 0, z: 0 };
@@ -81,9 +80,13 @@ export function planSurfaceDetail(
     };
   });
   /** The coarsest level whose error stays within some pixels. The finest has none. */
-  function coarsest({ given: { levels }, visible, scale }: IRow, limit: number): number {
+  function coarsest(
+    { given: { levels }, visible, scale }: IRow,
+    limit: number,
+  ): number {
     let level: number = Math.max(0, levels.length - 1);
-    if (visible) while (level > 0 && levels[level]!.drift * scale > limit) --level;
+    if (visible)
+      while (level > 0 && levels[level]!.drift * scale > limit) --level;
     return level;
   }
 
@@ -107,7 +110,9 @@ export function planSurfaceDetail(
   for (const { row, level } of rising.slice(0, promotions)) row.level = level;
 
   return {
-    items: rows.map(({ given: { id, levels, sphere: { radius } }, level, center, visible }) => ({
+    items: rows.map((
+      { given: { id, levels, sphere: { radius } }, level, center, visible },
+    ) => ({
       id,
       visible,
       projectedPixels: 2 * radius * scaleAt(-center.z),
@@ -118,4 +123,16 @@ export function planSurfaceDetail(
       { given: { id }, level, eased, center },
     ) => [id, { level, eased, center }])) },
   };
+}
+
+/** One surface on the way to its level. */
+interface IRow {
+  readonly given: Detail.IItem;
+  readonly center: IAutoMovieVector3;
+  readonly visible: boolean;
+  /** Pixels that one metre takes at the surface's nearest place within the lookahead. */
+  readonly scale: number;
+  readonly held: Detail.IItemState | undefined;
+  level: number;
+  eased: number;
 }

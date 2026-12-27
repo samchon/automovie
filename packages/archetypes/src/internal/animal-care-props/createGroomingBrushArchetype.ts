@@ -26,90 +26,94 @@ export function createGroomingBrushArchetype(
   if (params.length !== undefined) fixed.length = params.length;
   if (params.width !== undefined) fixed.width = params.width;
   if (params.bristle !== undefined) fixed.bristle = params.bristle;
-  return dressModel<AutoMovieArchetypeGroomingBrush.Affordance, string>({
-    type: "model",
-    id: params.id ?? "groomingBrush",
-    location: params.location,
-    name: "body brush",
-    draw: {
-      family: "groomingBrush",
-      seed,
-      units: { ...GROOMING_BRUSH_UNITS, mass: "kg", backThickness: "m" },
-      fixed,
-      limits: {
-        mass: {
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          required: true,
-          unit: "kg",
-          source: "Weigh the complete brush.",
-        },
-        backThickness: {
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          required: true,
-          unit: "m",
-          source: "Measure the wooden back.",
-        },
-      },
-      choices: {
-        model: modelChoice<AutoMovieArchetypeGroomingBrush.Dimension>(
-          params.model,
-          GROOMING_BRUSH_MODELS,
-          GROOMING_BRUSH_UNITS,
-          {
-            length: "The specimen has a length.",
-            width: "The specimen has a width.",
-            bristle: "The specimen has a bristle depth.",
+  return dressModel<AutoMovieArchetypeGroomingBrush.Affordance, string>(
+    {
+      type: "model",
+      id: params.id ?? "groomingBrush",
+      location: params.location,
+      name: "body brush",
+      draw: {
+        family: "groomingBrush",
+        seed,
+        units: { ...GROOMING_BRUSH_UNITS, mass: "kg", backThickness: "m" },
+        fixed,
+        limits: {
+          mass: {
+            minimum: 0,
+            maximum: null,
+            open: "minimum",
+            required: true,
+            unit: "kg",
+            source: "Weigh the complete brush.",
           },
-        ),
+          backThickness: {
+            minimum: 0,
+            maximum: null,
+            open: "minimum",
+            required: true,
+            unit: "m",
+            source: "Measure the wooden back.",
+          },
+        },
+        choices: {
+          model: modelChoice<AutoMovieArchetypeGroomingBrush.Dimension>(
+            params.model,
+            GROOMING_BRUSH_MODELS,
+            GROOMING_BRUSH_UNITS,
+            {
+              length: "The specimen has a length.",
+              width: "The specimen has a width.",
+              bristle: "The specimen has a bristle depth.",
+            },
+          ),
+        },
       },
+      parts: [
+        {
+          id: "bristles",
+          color: colors.bristles,
+          shape: { type: "box", width, height: bristle, depth: length },
+        },
+        {
+          id: "back",
+          color: colors.back,
+          shape: {
+            type: "box",
+            width,
+            height: backThickness,
+            depth: length,
+          },
+        },
+      ],
+      connections: [
+        {
+          parent: { part: null },
+          child: { part: "bristles", align: { y: "min" } },
+        },
+        {
+          parent: { part: "bristles", align: { y: "max" } },
+          child: { part: "back", align: { y: "min" } },
+        },
+      ],
+      sites: touching([
+        {
+          id: "grip",
+          symmetry: "none",
+          at: { part: "back", align: { y: "max" } },
+          aperture: backThickness,
+        },
+        {
+          id: "face",
+          at: {
+            part: "bristles",
+            align: { y: "min" },
+            facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          },
+        },
+      ]),
+      physics: { mass: { dimension: "mass" }, material: "wood" },
     },
-    parts: [
-      {
-        id: "bristles",
-        color: colors.bristles,
-        shape: { type: "box", width, height: bristle, depth: length },
-      },
-      {
-        id: "back",
-        color: colors.back,
-        shape: {
-          type: "box",
-          width,
-          height: backThickness,
-          depth: length,
-        },
-      },
-    ],
-    connections: [
-      {
-        parent: { part: null },
-        child: { part: "bristles", align: { y: "min" } },
-      },
-      {
-        parent: { part: "bristles", align: { y: "max" } },
-        child: { part: "back", align: { y: "min" } },
-      },
-    ],
-    sites: touching([
-      {
-        id: "grip",
-        symmetry: "none",
-        at: { part: "back", align: { y: "max" } },
-        aperture: backThickness,
-      },
-      {
-        id: "face",
-        at: {
-          part: "bristles",
-          align: { y: "min" },
-          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-      },
-    ]),
-    physics: { mass: { dimension: "mass" }, material: "wood" },
-  }, params.detail, TACK_DRESSES.groomingBrush);
+    params.detail,
+    TACK_DRESSES.groomingBrush,
+  );
 }

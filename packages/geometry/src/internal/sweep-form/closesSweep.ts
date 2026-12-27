@@ -7,7 +7,9 @@ export function closesSweep(rings: readonly ISweepMeshRing[]): boolean {
   const first = rings[0]!.points;
   const last = rings.at(-1)!.points;
   let reach: number = 0;
-  for (const { x, y, z } of first) reach = Math.max(reach, Math.abs(x), Math.abs(y), Math.abs(z));
+  for (const { x, y, z } of first)
+    reach =
+    Math.max(reach, Math.abs(x), Math.abs(y), Math.abs(z));
   // Two rings between them leave a room inside the walls.
   return rings.length > 3 && first.length === last.length
     && first.every((point, k) => distance(point, last[k]!) <= weldDistance(reach));

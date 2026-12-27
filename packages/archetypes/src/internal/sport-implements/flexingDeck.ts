@@ -60,7 +60,12 @@ export function flexingDeck<D extends string>(deck: {
       ],
       by: { coordinate: { of: "flex" }, full: flex },
     },
-    channel: { id: "flex", unit: "m", range: { least: scaled<D>(-1, flex), most: flex }, rest: 0 },
+    channel: {
+      id: "flex",
+      unit: "m",
+      range: { least: scaled<D>(-1, flex), most: flex },
+      rest: 0,
+    },
   };
 }
 

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import type { IHumanEyePattern } from "./IHumanEyePattern";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
@@ -64,7 +67,8 @@ export function sampleHumanIris(
     smooth(0.4, 1.2, (aa * fibers) / (2 * Math.PI * Math.max(r, 0.1))),
   );
   const fiber: number = (fine - 0.5) * contrast;
-  const rings: number = 0.5 + 0.5 * AutoMovieGeometryMath.sin(r * 36 + broad * 6 + fine * 2);
+  const rings: number = 0.5 +
+    0.5 * AutoMovieGeometryMath.sin(r * 36 + broad * 6 + fine * 2);
   const inner: number =
     ring * (1 - smooth(pupil + 0.08, pupil + 0.4, r + broad * 0.055));
   const invFine: number = 1 - fine;

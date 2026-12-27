@@ -44,13 +44,19 @@ export function followLoose(
     return { ...written, value: null };
   const motion: IAutoMovieStagedMotion = written.value!;
   const wants: ReturnType<typeof markChains> = markChains(motion, frames);
-  const playback: IPlayback = prepareStagedMotion(motion, motion.bodies.map((_, body) => wants.has(body)), wants);
+  const playback: IPlayback = prepareStagedMotion(
+    motion,
+    motion.bodies.map((_, body) => wants.has(body)),
+    wants,
+  );
   const tracks: readonly ILooseTrack[] = trackLoose(playback, frames);
   return {
     ...written,
     value: {
       bends: tracks.flatMap(({ blocks }) =>
-        blocks.flatMap(({ block: { interval: { start, end }, step, points, places } }) => [
+        blocks.flatMap((
+          { block: { interval: { start, end }, step, points, places } },
+        ) => [
           end,
           ...Array.from({ length: places.length / (3 * points) }, (_, at) => Math.min(end, start + at * step)),
         ]),

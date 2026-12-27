@@ -25,7 +25,11 @@ export function criticalHingeDamping(
   );
 }
 
-function dampingOf(stiffness: number, inertia: number, damping: number): number {
+function dampingOf(
+  stiffness: number,
+  inertia: number,
+  damping: number,
+): number {
   // Split √(k J) = √k · √J and multiply largest by smallest first so extreme
   // exponents (e.g. k = J = 1e200 or 1e-200) neither overflow nor underflow.
   const rootStiffness: number = Math.sqrt(stiffness);

@@ -8,14 +8,6 @@ import type { IWaySearch } from "./IWaySearch";
 import { squareDirection } from "./squareDirection";
 
 /**
- * Octant azimuth stencil (8 directions at 45° intervals, dimensionless) around
- * the relative motion plane, forming a positive-spanning pattern-search set
- * (Kolda, Lewis and Torczon, *Optimization by Direct Search*, SIAM Review
- * 45(3), 2003).
- */
-const SIDES: number = 8;
-
-/**
  * List the directions in which a pair can be led apart, the one nearest to the shortest way out
  * first.
  *
@@ -38,7 +30,15 @@ export function listSides(
   const [first, last] = ([[a.link, points[0]], [b.link, points[1]]] as const).map(
     ([link, { x, y, z }]) => {
       const local: Float64Array = new Float64Array(3);
-      turnDirection(places, 7 * link, -1, x - places[7 * link]!, y - places[7 * link + 1]!, z - places[7 * link + 2]!, local);
+      turnDirection(
+        places,
+        7 * link,
+        -1,
+        x - places[7 * link]!,
+        y - places[7 * link + 1]!,
+        z - places[7 * link + 2]!,
+        local,
+      );
       return local;
     },
   );
@@ -56,7 +56,9 @@ export function listSides(
   );
   const [up, side] = squareDirection(
     normal,
-    AutoMovieGeometryMath.hypot(motion[0]!, motion[1]!, motion[2]!) < deepest.missing ? new Float64Array(3) : motion,
+    AutoMovieGeometryMath.hypot(motion[0]!, motion[1]!, motion[2]!) < deepest.missing
+      ? new Float64Array(3)
+      : motion,
     axes,
   );
   return Array.from({ length: SIDES }, (_, number) => {
@@ -75,3 +77,11 @@ export function listSides(
     return other.map((value, axis) => value - one[axis]!);
   }
 }
+
+/**
+ * Octant azimuth stencil (8 directions at 45° intervals, dimensionless) around
+ * the relative motion plane, forming a positive-spanning pattern-search set
+ * (Kolda, Lewis and Torczon, *Optimization by Direct Search*, SIAM Review
+ * 45(3), 2003).
+ */
+const SIDES: number = 8;

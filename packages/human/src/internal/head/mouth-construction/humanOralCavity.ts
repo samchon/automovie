@@ -33,7 +33,8 @@ export function humanOralCavity(
   const mucosa: number = HUMAN_MOUTH_PRIOR_MUCOSA;
   const { corner, molar: back } = findHumanArchTurns(upper);
   const [incisor, molar, last] = [upper[0]!, upper[back]!, upper.at(-1)!];
-  const occlusal: number = molar.neck[1] + molar.axis[1] * humanCrownReach(molar.crown);
+  const occlusal: number = molar.neck[1] +
+    molar.axis[1] * humanCrownReach(molar.crown);
   const palate: AutoMovieVector2Tuple = [
     molar.neck[0],
     Math.max(occlusal + index * 2 * molar.neck[2], tongue.dorsum + mucosa),
@@ -59,7 +60,10 @@ export function humanOralCavity(
   ];
   const cavity: IAutoMovieHumanOralCavitySection[] = stations.map(
     ({ neck, out, crown }): IAutoMovieHumanOralCavitySection => {
-      const t: number = Math.max(0, Math.min(1, (ridge[0] - neck[0]) / (ridge[0] - palate[0])));
+      const t: number = Math.max(
+        0,
+        Math.min(1, (ridge[0] - neck[0]) / (ridge[0] - palate[0])),
+      );
       return section(
         neck[0],
         neck[2] + (out[2] * crown.depth) / 2 + mucosa,

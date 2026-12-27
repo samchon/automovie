@@ -16,8 +16,6 @@ import { cordOf } from "../yielding-parts/cordOf";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
 
-type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
-
 /**
  * A stethoscope laid flat, its chestpiece at `+Z` on its diaphragm, the bell
  * up. The tube runs back to a yoke, from which two arms bow out and return to
@@ -220,3 +218,5 @@ export function declareStethoscope(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;

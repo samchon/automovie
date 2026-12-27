@@ -162,7 +162,8 @@ export function prepareMorphTargetShape(mesh: {
         const nx: number = uy * vz - uz * vy;
         const ny: number = uz * vx - ux * vz;
         const nz: number = ux * vy - uy * vx;
-        const reach: number = hypotBinary64(ux, uy, uz) * hypotBinary64(vx, vy, vz);
+        const reach: number = hypotBinary64(ux, uy, uz) *
+          hypotBinary64(vx, vy, vz);
         for (let k: number = 0; k < 3; ++k) {
           const w: number = indices[3 * t + k]!;
           if (turned[w] !== call) continue;

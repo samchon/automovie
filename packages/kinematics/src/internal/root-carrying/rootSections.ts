@@ -39,7 +39,9 @@ export function rootSections(
     return roots.sections;
   const holders: readonly IHeld[][] = staging.bodies.map((): IHeld[] => []);
   for (const held of timed.holders) holders[held.body]?.push(held);
-  const bases: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> = based ? listBases(timed) : new Map();
+  const bases: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> = based
+    ? listBases(timed)
+    : new Map();
   const sections: IRootSection[] = [];
   for (const body of staging.bodies.keys()) {
     const ways: readonly IPlayedWay[] = waysOfRoot(timed, body);
@@ -68,7 +70,9 @@ export function rootSections(
         const last: IRootSection | undefined = sections.at(-1);
         const middle: number = (interval.start + interval.end) / 2;
         const by: IRootSection["by"] =
-          bases.get(body)?.some(({ start, end }) => start <= middle && middle <= end)
+          bases.get(body)?.some(
+            ({ start, end }) => start <= middle && middle <= end,
+          )
             ? "base"
             : giverOf(timed, held, ways, interval, last);
         if (
@@ -90,11 +94,17 @@ export function rootSections(
 }
 
 /** When a base states places of the root, by body. */
-function listBases({ staging, schedule }: ITimed): ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> {
+function listBases(
+  { staging, schedule }: ITimed,
+): ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> {
   const bases: Map<number, IAutoMovieMotionInterval[]> = new Map();
   for (const [number, { statement, bodies }] of staging.statements.entries()) {
     if (statement.type !== "base" || statement.root === undefined) continue;
-    const interval: IAutoMovieMotionInterval = statementInterval(staging, schedule.seconds, number);
+    const interval: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      schedule.seconds,
+      number,
+    );
     const own: IAutoMovieMotionInterval[] | undefined = bases.get(bodies[0]!);
     if (own === undefined) bases.set(bodies[0]!, [interval]);
     else own.push(interval);
@@ -138,7 +148,11 @@ function giverOf(
   // Two that hold the root as a whole may ask for different places, so neither leads alone.
   if (holder === -1) {
     const anchors: Int32Array = relations.filter(whole);
-    if (anchors.length === 1 && holderLink(staging, body, anchors[0]!)?.body === -1) return anchors[0]!;
+    if (
+      anchors.length === 1 &&
+      holderLink(staging, body, anchors[0]!)?.body === -1
+    )
+      return anchors[0]!;
   }
   return "rest";
 }
@@ -192,17 +206,25 @@ function depthOf(
   const bearer: number = holder === -1
     ? -1
     : (holderLink(staging, body, holder)?.body ?? -1);
-  const beside: readonly number[] = waysOfRoot(timed, body).flatMap(({ way, interval }) =>
-    interval.start <= end && start <= interval.end
-      ? liveBodiesOfFrame(way.in, schedule.seconds, Math.max(start, interval.start))
-      : [],
+  const beside: readonly number[] = waysOfRoot(timed, body).flatMap(
+    ({ way, interval }) =>
+      interval.start <= end && start <= interval.end
+        ? liveBodiesOfFrame(
+            way.in,
+            schedule.seconds,
+            Math.max(start, interval.start),
+          )
+        : [],
   );
   const sources: readonly number[] = [bearer, ...beside].filter(
     (one) => one !== -1 && one !== body && !open.includes(one),
   );
   return sources.reduce(
     (deepest, one) =>
-      Math.max(deepest, 1 + depthOf(timed, holders, one, phase, [...open, body])),
+      Math.max(
+        deepest,
+        1 + depthOf(timed, holders, one, phase, [...open, body]),
+      ),
     0,
   );
 }

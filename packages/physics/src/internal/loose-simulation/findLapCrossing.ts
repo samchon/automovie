@@ -57,7 +57,13 @@ export function findLapCrossing(
         ? Math.min(cross.near, readFoot(one, masses.length + a, b, before).length) / 2
         : cross.near;
       if (!(least > 0)) continue;
-      const share: number | null = meetPieces(before, after, groups[a]!, groups[b]!, least);
+      const share: number | null = meetPieces(
+        before,
+        after,
+        groups[a]!,
+        groups[b]!,
+        least,
+      );
       if (share !== null && (earliest === null || share < earliest.share))
         earliest = { share, near: cross.near };
     }

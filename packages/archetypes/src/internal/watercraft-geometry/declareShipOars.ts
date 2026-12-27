@@ -5,11 +5,11 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ShipFittings } from "./ShipFittings";
 import { declareOar } from "./declareOar";
-import { sitting } from "../contact-surfaces/sitting";
-import { touching } from "../contact-surfaces/touching";
 
 /**
  * An oared ship's benches along both sides of the passage, and before each an
@@ -118,7 +118,9 @@ export function declareShipOars(
     fits: rows.flatMap(({ oar }) => oar.fits),
     connections: [...seats.connections, ...rows.flatMap(({ oar }) => oar.connections)],
     repeats: rows.map(({ side, oar }) => ({
-      parts: [`bench-${side}`, `bench-support-${side}`, ...oar.parts.map(({ id }) => id)],
+      parts: [`bench-${side}`, `bench-support-${side}`, ...oar.parts.map((
+        { id },
+      ) => id)],
       course: { type: "places", places: places.map((z) => ({ part: null, offset: { z } })) },
       joints: oar.joints,
       sites: touching([

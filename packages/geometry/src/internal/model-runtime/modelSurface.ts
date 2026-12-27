@@ -17,5 +17,7 @@ export function modelSurface(input:
   if (!("cell" in input)) return modelDrawingMesh(input.form);
   const mesh: IAutoMovieMesh = finishMesh(input.form, input.cell);
   const { middle } = input.cell;
-  return middle.x || middle.y || middle.z ? transformMesh(mesh, { translation: middle }) : mesh;
+  return middle.x || middle.y || middle.z
+    ? transformMesh(mesh, { translation: middle })
+    : mesh;
 }

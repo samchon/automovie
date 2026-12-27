@@ -1,15 +1,15 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryDimension";
 import type { AutoMovieArchetypeToilet } from "../../models/architecture/interior/AutoMovieArchetypeToilet";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import { TOILET_FLUSH } from "./TOILET_FLUSH";
 import { drawSanitary } from "./drawSanitary";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A wall-backed toilet with a hollow bowl, a seat ring to lift, a lid to lower and a

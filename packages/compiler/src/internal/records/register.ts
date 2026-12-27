@@ -94,12 +94,15 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   const present: IRecord | undefined = findRecord(store, query, frame, asked);
   const known: IRecord | undefined = present?.version === asked.version
     ? present
-    : findBeside(request, frame, query, asked) ?? present;
+    : (findBeside(request, frame, query, asked) ?? present);
   if (!known || isLeft(request, frame, known, asked)) {
     const { record, input } = begin(query, frame, asked);
     record.address = placeOf(query, frame.view, asked);
     store.records.set(record.address, record);
-    return { record, answer: runRecord(request, record, frame, input, known?.answer) };
+    return {
+      record,
+      answer: runRecord(request, record, frame, input, known?.answer),
+    };
   }
   if (known.busy) return findAside(request, frame, query, asked);
   if (known.version !== asked.version) return known.used === request.number
@@ -164,10 +167,19 @@ function findAside(
   const known: IRecord | undefined = request.aside.get(place)?.record;
   if (known?.answer) {
     refreshInputCharge(request.store, known);
-    return { record: known, answer: reuse(request.store, known, known.answer, frame) };
+    return {
+      record: known,
+      answer: reuse(request.store, known, known.answer, frame),
+    };
   }
   const { record, input } = begin(query, frame, asked);
-  const answer: IAnswer = runRecord(request, record, frame, input, present?.answer);
+  const answer: IAnswer = runRecord(
+    request,
+    record,
+    frame,
+    input,
+    present?.answer,
+  );
   request.aside.set(place, { unit, record });
   return { record, answer };
 }
@@ -202,7 +214,10 @@ function note(frame: IFrame, record: IRecord): void {
     edges = [];
     frame.called.set(record, edges);
   }
-  if (edges.some((edge) => edge.version === record.version && edge.serial === record.serial && edge.inner === frame.inner)) return;
+  if (
+    edges.some((edge) => edge.version === record.version && edge.serial === record.serial && edge.inner === frame.inner)
+  )
+    return;
   const edge: IRecordEdge = {
     type: "record",
     record,

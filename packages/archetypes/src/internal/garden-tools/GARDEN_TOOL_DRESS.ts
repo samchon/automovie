@@ -5,7 +5,14 @@ import { turnedForm } from "../detail-forms/turnedForm";
 import { workedEdge } from "../detail-forms/workedEdge";
 
 /** A six-sided nut whose flats lie inside the round it replaces. */
-const HEXAGON: IDetailForm.Outline = [[1, 0], [0.5, 0.866], [-0.5, 0.866], [-1, 0], [-0.5, -0.866], [0.5, -0.866]];
+const HEXAGON: IDetailForm.Outline = [
+  [1, 0],
+  [0.5, 0.866],
+  [-0.5, 0.866],
+  [-1, 0],
+  [-0.5, -0.866],
+  [0.5, -0.866],
+];
 
 /** A thin leaf with a rib from its foot toward its tip, thicker than the leaf. */
 const LEAF: IDetailForm.Dress = {
@@ -17,7 +24,9 @@ const LEAF: IDetailForm.Dress = {
     { form: {
       type: "drawn",
       axis: "x",
-      stations: ([[0.01, 0.09], [0.475, 0.068], [0.94, 0.024]] as const).map(([at, radius]) =>
+      stations: ([[0.01, 0.09], [0.475, 0.068], [0.94, 0.024]] as const).map((
+        [at, radius],
+      ) =>
         ({ at, section: { type: "ellipse", half: [radius, [0, radius]] } })),
     } },
   ],

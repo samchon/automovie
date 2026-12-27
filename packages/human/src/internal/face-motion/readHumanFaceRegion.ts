@@ -1,4 +1,3 @@
-
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanFaceRegion } from "./IHumanFaceRegion";
 import type { IHumanFaceStations } from "./IHumanFaceStations";
@@ -40,7 +39,9 @@ export function readHumanFaceRegion(input: {
     positions[3 * v + 1]! >= stations.sublabiale[1] / 1000 &&
     positions[3 * v + 1]! <= stations.subnasale[1] / 1000;
   const lipSides: Int8Array = spreadHumanRimSides(
-    positions, input.indices, rimSides,
+    positions,
+    input.indices,
+    rimSides,
     (v: number): boolean => !isLining(v) && besideMouth(v),
   );
   const moving: readonly boolean[] = palette.map((joint: string): boolean =>
@@ -78,4 +79,9 @@ export function readHumanFaceRegion(input: {
 }
 
 /** The joints that carry the skin of the head. */
-const HEAD_JOINTS: ReadonlySet<string> = new Set(["head", "jaw", "leftEye", "rightEye"]);
+const HEAD_JOINTS: ReadonlySet<string> = new Set([
+  "head",
+  "jaw",
+  "leftEye",
+  "rightEye",
+]);

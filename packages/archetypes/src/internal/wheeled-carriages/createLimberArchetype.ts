@@ -13,8 +13,6 @@ import { declareCartPintle } from "./declareCartPintle";
 import { designCart } from "./designCart";
 import { rollCartOnOneAxle } from "./rollCartOnOneAxle";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-
 /**
  * Two-wheeled towing limber: a chest on a frame, with a pole level ahead of the frame
  * and a hook behind it.
@@ -41,6 +39,8 @@ export function createLimberArchetype(
     seed,
   );
 }
+
+type Dimension = AutoMovieArchetypeCart.Dimension;
 
 /** Ahead from the middle of the frame's front end. */
 function declareFramePole(): ICartForm {

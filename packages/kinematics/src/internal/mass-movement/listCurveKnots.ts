@@ -38,7 +38,8 @@ export function listCurveKnots(
       ++knot;
       while (knot < high) {
         const middle: number = Math.floor((knot + high) / 2);
-        if (Cubic.curveKnotSecond(times, middle, pass) < from) knot = middle + 1;
+        if (Cubic.curveKnotSecond(times, middle, pass) < from)
+          knot = middle + 1;
         else high = middle;
       }
     } else {

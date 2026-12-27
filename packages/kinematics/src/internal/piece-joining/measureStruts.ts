@@ -42,14 +42,19 @@ export function measureStruts(
 ): readonly IPasses.IFinding[] {
   const { staging, schedule: { seconds }, requests } = timed;
   const { distance } = staging.staging.tolerance;
-  return staging.statements.flatMap((resolved, statement): readonly IPasses.IFinding[] => {
+  return staging.statements.flatMap((
+    resolved,
+    statement,
+  ): readonly IPasses.IFinding[] => {
     const { statement: influence, frames } = resolved;
     if (
       influence.type !== "influence" || influence.law.type !== "tie" || influence.law.stretch !== null
     )
       return [];
     const { law } = influence;
-    const tell = (...findings: readonly IPasses.IFinding[]): readonly IPasses.IFinding[] =>
+    const tell = (
+      ...findings: readonly IPasses.IFinding[]
+    ): readonly IPasses.IFinding[] =>
       findings.map((finding) => placeFinding(staging, statement, finding));
     const whole: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
     if (!(whole.start <= whole.end)) return [];
@@ -95,7 +100,10 @@ export function measureStruts(
 
     const own: Float64Array = new Float64Array(1);
     let worst: { readonly second: number; readonly over: number } | null = null;
-    for (const second of secondsWithin(life, [...seconds, ...bendsOf(staging, movement.pieces, staging.bodies.keys()), ...matter.value.bends])) {
+    for (
+      const second of
+      secondsWithin(life, [...seconds, ...bendsOf(staging, movement.pieces, staging.bodies.keys()), ...matter.value.bends])
+    ) {
       if (!isLed(second)) continue;
       const side = second === life.start ? "right" : "left";
       const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, movement.pieces, frames, second, side, matter.value.placeAt);
@@ -109,7 +117,8 @@ export function measureStruts(
         (sum, place, index) => sum + AutoMovieGeometryVector3.distance(way[index]!, place),
         -own[0]!,
       );
-      if (worst === null || beyond > worst.over) worst = { second, over: beyond };
+      if (worst === null || beyond > worst.over)
+        worst = { second, over: beyond };
     }
     if (worst === null || worst.over <= distance) return tell(...findings);
     return tell(

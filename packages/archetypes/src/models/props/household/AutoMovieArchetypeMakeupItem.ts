@@ -8,17 +8,17 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { MAKEUP_ITEM_BUILDS } from "../../../internal/makeup-item/MAKEUP_ITEM_BUILDS";
+import { MAKEUP_ITEM_COLORS } from "../../../internal/makeup-item/MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_DRESSES } from "../../../internal/makeup-item/MAKEUP_ITEM_DRESSES";
-import { detailMakeupItem } from "../../../internal/makeup-item/detailMakeupItem";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { MAKEUP_ITEM_REFERENCE } from "../../../internal/makeup-item/MAKEUP_ITEM_REFERENCE";
 import { MAKEUP_ITEM_UNITS } from "../../../internal/makeup-item/MAKEUP_ITEM_UNITS";
 import { createMakeupBrush } from "../../../internal/makeup-item/createMakeupBrush";
 import { createMakeupCompact } from "../../../internal/makeup-item/createMakeupCompact";
 import { createMascaraTube } from "../../../internal/makeup-item/createMascaraTube";
 import { createMascaraWand } from "../../../internal/makeup-item/createMascaraWand";
-import { MAKEUP_ITEM_BUILDS } from "../../../internal/makeup-item/MAKEUP_ITEM_BUILDS";
-import { MAKEUP_ITEM_COLORS } from "../../../internal/makeup-item/MAKEUP_ITEM_COLORS";
+import { detailMakeupItem } from "../../../internal/makeup-item/detailMakeupItem";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeCompactMirror } from "./AutoMovieArchetypeCompactMirror";
 
 /** Declares a powder compact, a makeup brush, and a mascara tube and its wand. */
@@ -44,26 +44,12 @@ export namespace AutoMovieArchetypeMakeupItem {
     AutoMovieArchetypeMakeupItem.Affordance,
     AutoMovieArchetypeMakeupItem.Dimension
   > {
-    return dressModel(createKind(params, seed), detail, MAKEUP_ITEM_DRESSES[params.kind], () => detailMakeupItem(params));
-  }
-
-  function createKind(
-    params: AutoMovieArchetypeMakeupItem.IParams,
-    seed?: number,
-  ): IAutoMovieModelDeclaration<
-    AutoMovieArchetypeMakeupItem.Affordance,
-    AutoMovieArchetypeMakeupItem.Dimension
-  > {
-    switch (params.kind) {
-      case "compactMirror":
-        return createMakeupCompact(params, seed);
-      case "makeupBrush":
-        return createMakeupBrush(params, seed);
-      case "mascaraTube":
-        return createMascaraTube(params, seed);
-      case "mascaraWand":
-        return createMascaraWand(params, seed);
-    }
+    return dressModel(
+      createKind(params, seed),
+      detail,
+      MAKEUP_ITEM_DRESSES[params.kind],
+      () => detailMakeupItem(params),
+    );
   }
 
   /**
@@ -128,6 +114,7 @@ export namespace AutoMovieArchetypeMakeupItem {
     | "buttDiameter"
     | "bristleBelly"
     | "bristleTip";
+
   /**
    * The mascara tube's measurements, metres except `mass` in kilograms.
    * `capLength` and `capDiameter` are those of the wand it takes.
@@ -139,13 +126,13 @@ export namespace AutoMovieArchetypeMakeupItem {
     | "capLength"
     | "capDiameter"
     | "mass";
-
   /**
    * What an author may state of a mascara tube, in metres: `neckLength`, how far
    * the neck stands out of the shoulder (0.4 of `capLength`). It fits a wand
    * whose `skirtDepth` is no shorter.
    */
   export type MascaraTubeOpenDimension = "neckLength";
+
   /**
    * The mascara wand's measurements, metres except `mass` in kilograms.
    * `tubeLength` and `wallThickness` are those of the tube it closes.
@@ -160,12 +147,12 @@ export namespace AutoMovieArchetypeMakeupItem {
     | "brushLength"
     | "brushDiameter"
     | "mass";
-
   /**
    * What an author may state of a mascara wand, in metres: `skirtDepth`, how far
    * the cap is hollow for the tube's neck (0.45 of `capLength`).
    */
   export type MascaraWandOpenDimension = "skirtDepth";
+
   /**
    * Every measurement of any kind:
    *
@@ -188,6 +175,24 @@ export namespace AutoMovieArchetypeMakeupItem {
     | MascaraTubeOpenDimension
     | MascaraWandDimension
     | MascaraWandOpenDimension;
+  function createKind(
+    params: AutoMovieArchetypeMakeupItem.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeMakeupItem.Affordance,
+    AutoMovieArchetypeMakeupItem.Dimension
+  > {
+    switch (params.kind) {
+      case "compactMirror":
+        return createMakeupCompact(params, seed);
+      case "makeupBrush":
+        return createMakeupBrush(params, seed);
+      case "mascaraTube":
+        return createMascaraTube(params, seed);
+      case "mascaraWand":
+        return createMascaraWand(params, seed);
+    }
+  }
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

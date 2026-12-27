@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { createCarriageArchetype } from "../../../internal/wheeled-carriages/createCarriageArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 

@@ -11,10 +11,10 @@ import { SALOON_DOOR_BANDS } from "../../../internal/building-openings/SALOON_DO
 import { SALOON_DOOR_BUILD } from "../../../internal/building-openings/SALOON_DOOR_BUILD";
 import { SALOON_DOOR_OPENINGS } from "../../../internal/building-openings/SALOON_DOOR_OPENINGS";
 import { SALOON_DOOR_UNITS } from "../../../internal/building-openings/SALOON_DOOR_UNITS";
+import { createSaloonDoorArchetype } from "../../../internal/building-openings/createSaloonDoorArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { createSaloonDoorArchetype } from "../../../internal/building-openings/createSaloonDoorArchetype";
 
 /** Constructs paired swinging saloon door leaves in a fixed passage. */
 export namespace AutoMovieArchetypeSaloonDoor {
@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeSaloonDoor {
     AutoMovieArchetypeSaloonDoor.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createSaloonDoorArchetype(own, seed), detail, FIXTURE_DETAILS.saloonDoor);
+    return dressModel(
+      createSaloonDoorArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.saloonDoor,
+    );
   }
 
   /**
@@ -91,7 +95,10 @@ export namespace AutoMovieArchetypeSaloonDoor {
   > = SALOON_DOOR_OPENINGS;
 
   /** Optional opening size, scene ID and applicable finite leaf measurements. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     gap: number;
     mass: number;

@@ -87,7 +87,11 @@ export function findFirstTouch(props: {
     let stalled: number = 0;
     for (
       let count: number = 0;
-      count < maxHalvings && (right - left > time || open > distance || (atCut && left === apart));
+      count < maxHalvings &&
+        (right - left > time ||
+        open > distance ||
+        (atCut &&
+        left === apart));
       ++count
     ) {
       // Once bracket width is within time tolerance, use a safeguarded secant step when
@@ -113,9 +117,12 @@ export function findFirstTouch(props: {
     }
     const crossing: IOpenCrossing = { apart: left, overlaps: right, gap: open };
     if (right - left > time || open > distance) return crossing;
-    if (!atCut || left !== apart) return { second: left, isOpen: false, through: right };
+    if (!atCut || left !== apart)
+      return { second: left, isOpen: false, through: right };
     // The gap closes at the boundary itself. Only the end of the bracket lies on the closing piece.
-    return closed === null || -closed > distance ? crossing : { second: right, isOpen: false };
+    return closed === null || -closed > distance
+      ? crossing
+      : { second: right, isOpen: false };
   }
 }
 

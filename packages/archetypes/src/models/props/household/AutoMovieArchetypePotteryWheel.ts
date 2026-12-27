@@ -1,13 +1,13 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { POTTERY_WHEEL_COLORS } from "../../../internal/handheld-accessories/POTTERY_WHEEL_COLORS";
 import { createPotteryWheelArchetype } from "../../../internal/handheld-accessories/createPotteryWheelArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a potter's wheel with the clay that is thrown on it. */
 export namespace AutoMovieArchetypePotteryWheel {
@@ -37,7 +37,11 @@ export namespace AutoMovieArchetypePotteryWheel {
     AutoMovieArchetypePotteryWheel.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createPotteryWheelArchetype(physical), detail, FITTING_DETAILS.potteryWheel);
+    return dressModel(
+      createPotteryWheelArchetype(physical),
+      detail,
+      FITTING_DETAILS.potteryWheel,
+    );
   }
 
   /**

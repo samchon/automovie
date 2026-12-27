@@ -4,12 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { LEVER_MACHINE_UNITS } from "../../internal/strength-equipment/LEVER_MACHINE_UNITS";
 import type { MachineSeatAffordance } from "../../internal/strength-equipment/MachineSeatAffordance";
 import type { MachineSeatDimension } from "../../internal/strength-equipment/MachineSeatDimension";
-import { createLeverMachine } from "../../internal/strength-equipment/createLeverMachine";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { createLeverMachine } from "../../internal/strength-equipment/createLeverMachine";
 import { leverMachineDress } from "../../internal/strength-equipment/leverMachineDress";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeLeverMachine {
     AutoMovieArchetypeLeverMachine.Dimension
   > {
     const { detail, ...machine } = params;
-    return dressModel(createLeverMachine(machine, seed), detail, leverMachineDress(machine));
+    return dressModel(
+      createLeverMachine(machine, seed),
+      detail,
+      leverMachineDress(machine),
+    );
   }
 
   /**

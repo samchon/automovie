@@ -16,7 +16,10 @@ export function proofFault(
   b: IClearancePart,
   slack: number,
 ): string | null {
-  for (const [one, other] of [[a, b], [b, a]] as const) {
+  for (const [one, other] of [
+    [a, b],
+    [b, a],
+  ] as const) {
     // The test on the other side is independent of which open surface it crosses.
     const surface = one.solids.find((part) =>
       part.type === "surface" && !part.closed && part.solid.kind !== "terrain",

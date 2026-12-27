@@ -44,8 +44,8 @@ import { configureDrawRaster } from "./configureDrawRaster";
 import { createDrawFilm } from "./createDrawFilm";
 import { frameDrawPlacement } from "./frameDrawPlacement";
 import { inspectDrawPlacement } from "./inspectDrawPlacement";
-import { prepareDrawPicture } from "./prepareDrawPicture";
 import { prepareDrawFilm } from "./prepareDrawFilm";
+import { prepareDrawPicture } from "./prepareDrawPicture";
 import { preparePlacedScene } from "./preparePlacedScene";
 import { readDrawResultParts } from "./readDrawResultParts";
 import { readDrawnFilmCameras } from "./readDrawnFilmCameras";
@@ -66,7 +66,9 @@ export async function submitDrawCall(
   call: IAutoMovieDrawCall,
   deep?: "srgb" | "pq" | "hlg",
 ): Promise<ISubmittedDrawCall> {
-  const drawing: ReturnType<typeof openDrawing> = openDrawing(loaded.scene.scene);
+  const drawing: ReturnType<typeof openDrawing> = openDrawing(
+    loaded.scene.scene,
+  );
   try {
     return await submit(loaded, call, drawing, deep);
   } finally {
@@ -361,7 +363,8 @@ async function submit(
     diagnosticLegend =
       budget === undefined ? drawShown() : budget.draw(drawShown);
     if (call.omitInspectionDiagnostics !== true)
-      diagnostics = drawing.report(diagnostics, placement.name, { filmTime: call.seconds });
+      diagnostics =
+        drawing.report(diagnostics, placement.name, { filmTime: call.seconds });
 
     // 6. Queue the readback before the task ends; the metadata reads the scene
     // now, while the transfer completes after the next call may have begun.
@@ -399,7 +402,9 @@ async function submit(
       ...(loaded.downsampler === undefined
         ? {}
         : { downsampler: loaded.downsampler }),
-    }).then(async (read: IReadDrawResultParts): Promise<IReadDrawResultParts> => {
+    }).then(async (
+      read: IReadDrawResultParts,
+    ): Promise<IReadDrawResultParts> => {
       if (read.readBuffer !== undefined) loaded.readBuffer = read.readBuffer;
       if (read.deepReadBuffer !== undefined)
         loaded.deepReadBuffer = read.deepReadBuffer;

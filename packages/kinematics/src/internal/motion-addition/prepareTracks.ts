@@ -20,9 +20,15 @@ export function prepareTracks(
     const { body, interval } = piece;
     const include = (times: Map<number, IAutoMovieMotionInterval>): void => {
       const prior = times.get(body);
-      times.set(body, prior === undefined ? interval : {
-        start: Math.min(interval.start, prior.start), end: Math.max(interval.end, prior.end),
-      });
+      times.set(
+        body,
+        prior === undefined
+          ? interval
+          : {
+              start: Math.min(interval.start, prior.start),
+              end: Math.max(interval.end, prior.end),
+            },
+      );
     };
     include(life);
     if (interval.start >= interval.end) continue;
@@ -31,9 +37,13 @@ export function prepareTracks(
     if (list === undefined) byBody.set(body, list = []);
     list.push(piece);
   }
-  for (const list of byBody.values()) list.sort((a, b) => a.interval.start - b.interval.start);
+  for (const list of byBody.values())
+    list.sort((a, b) => a.interval.start - b.interval.start);
   const known: Map<string, IAutoMovieStagedCurve | null> = new Map();
-  const trackOf = (body: number, coordinate: number): IAutoMovieStagedCurve | null => {
+  const trackOf = (
+    body: number,
+    coordinate: number,
+  ): IAutoMovieStagedCurve | null => {
     const key: string = `${body} ${coordinate}`;
     const before: IAutoMovieStagedCurve | null | undefined = known.get(key);
     if (before !== undefined) return before;

@@ -2,10 +2,7 @@ import type {
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
 } from "../export";
-import type {
-  IAutoMovieMeshMorphTarget,
-  IAutoMovieMeshSkin,
-} from "../model";
+import type { IAutoMovieMeshMorphTarget, IAutoMovieMeshSkin } from "../model";
 import type { IAutoMovieFilmDeliveryPlan } from "./IAutoMovieFilmDeliveryPlan";
 
 /**

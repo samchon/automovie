@@ -86,8 +86,7 @@ function hasNewlyKept(
   objects: ReadonlySet<object> | undefined,
 ): boolean {
   if (objects === undefined) return false;
-  for (const item of objects)
-    if (store.kept.has(item)) return true;
+  for (const item of objects) if (store.kept.has(item)) return true;
   return false;
 }
 

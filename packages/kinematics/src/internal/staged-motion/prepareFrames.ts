@@ -66,7 +66,8 @@ export function prepareFrames(
       Reading.findRigCoordinate(layout, report, segments, coordinate);
     if (number === null) return null;
     const { least, most } = motion.bodies[body]!.rig.coordinates[number]!;
-    if (least > -Infinity && most < Infinity && least <= most) return [least, most];
+    if (least > -Infinity && most < Infinity && least <= most)
+      return [least, most];
     Reading.addFinding(report, {
       kind: "missing",
       segments,
@@ -79,7 +80,9 @@ export function prepareFrames(
   };
 
   const known: Map<string, { reference: IAutoMovieFrameReference; frame: IAutoMovieResolvedFrame }> = new Map();
-  const count = (): number => report.errors.length + report.told.length + report.warnings.length;
+  const count = (): number => report.errors.length +
+    report.told.length +
+    report.warnings.length;
   const frames: readonly (IAutoMovieResolvedFrame | null)[] = props.frames.map(
     (reference: IAutoMovieFrameReference, index) => {
       const text: string = JSON.stringify(reference);
@@ -93,7 +96,8 @@ export function prepareFrames(
         segments,
         settleFrame(report, segments, reference, rangeOf),
       );
-      if (found && count() === start) known.set(text, { reference, frame: found });
+      if (found && count() === start)
+        known.set(text, { reference, frame: found });
       return found;
     },
   );

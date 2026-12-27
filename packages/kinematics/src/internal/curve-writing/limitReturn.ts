@@ -33,7 +33,8 @@ export function limitReturn(limit: number, side: 1 | -1) {
         const middle: number = Math.floor((low + high) / 2);
         const a: IPoint = hull[middle]!;
         const b: IPoint = hull[middle + 1]!;
-        if (side * slope * (b.point.at - a.point.at) > a.height - b.height) low = middle + 1;
+        if (side * slope * (b.point.at - a.point.at) > a.height - b.height)
+          low = middle + 1;
         else high = middle;
       }
       return hull[low]!.point;

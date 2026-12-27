@@ -15,16 +15,22 @@ interface IProgram {
 }
 
 function read(file: string): IProgram {
-  return JSON.parse(fs.readFileSync(path.join(findWorkspaceRoot(process.cwd()), file), "utf8"));
+  return JSON.parse(
+    fs.readFileSync(path.join(findWorkspaceRoot(process.cwd()), file), "utf8"),
+  );
 }
 
 function matches(patterns: readonly string[], entry: string): boolean {
-  return patterns.some((pattern: string): boolean => minimatch(entry, pattern) || minimatch(entry, `${pattern}/**`));
+  return patterns.some(
+    (pattern: string): boolean => minimatch(entry, pattern) || minimatch(entry, `${pattern}/**`),
+  );
 }
 
 /** The entries that a program leaves unchecked. */
 function unchecked(program: IProgram, entries: readonly string[]): string[] {
-  return entries.filter((entry: string): boolean => !matches(program.include, entry) || matches(program.exclude, entry));
+  return entries.filter(
+    (entry: string): boolean => !matches(program.include, entry) || matches(program.exclude, entry),
+  );
 }
 
 /** The entries of the published packages, as the folder `test` names them. */
@@ -55,13 +61,20 @@ test("the test program type-checks entries only outside excluded folders and glo
     include: ["../packages/*/src/**/*.ts", "src"],
     exclude: ["../packages/*/src/private/**", "src/executable"],
   };
-  assert.deepEqual(unchecked(program, [
-    "../packages/film/src/index.ts",
-    "../packages/film/src/private/index.ts",
-    "src/executable/run.ts",
-    "src/executable.test.ts",
-    "../website/src/index.ts",
-  ]), ["../packages/film/src/private/index.ts", "src/executable/run.ts", "../website/src/index.ts"]);
+  assert.deepEqual(
+    unchecked(program, [
+      "../packages/film/src/index.ts",
+      "../packages/film/src/private/index.ts",
+      "src/executable/run.ts",
+      "src/executable.test.ts",
+      "../website/src/index.ts",
+    ]),
+    [
+      "../packages/film/src/private/index.ts",
+      "src/executable/run.ts",
+      "../website/src/index.ts",
+    ],
+  );
 });
 
 test("the test program type-checks every entry that a package publishes", (): void => {
@@ -77,7 +90,9 @@ test("the test program type-checks every entry that a package publishes", (): vo
   // An entry that the program loses, by a missing pattern or an exclusion, is named.
   const [, photo]: string[] = known;
   assert.deepEqual(
-    unchecked({ ...program, include: program.include.filter((pattern: string): boolean => pattern !== photo) }, entries),
+    unchecked({ ...program, include: program.include.filter((
+      pattern: string,
+    ): boolean => pattern !== photo) }, entries),
     [photo],
   );
   assert.deepEqual(unchecked({ ...program, exclude: ["../packages/recovery/src/photo"] }, entries), [photo]);
@@ -85,7 +100,10 @@ test("the test program type-checks every entry that a package publishes", (): vo
 
 test("the build leaves out every suite and fixture, and the test program type-checks them", (): void => {
   const build: string[] = read("config/tsconfig.json").exclude;
-  assert.deepEqual(SUITES.filter((file: string): boolean => !matches(build, file)), []);
+  assert.deepEqual(
+    SUITES.filter((file: string): boolean => !matches(build, file)),
+    [],
+  );
   assert.equal(matches(build, "../packages/film/src/camera/fit.ts"), false);
   assert.deepEqual(
     unchecked(read("test/tsconfig.json"), [

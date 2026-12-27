@@ -44,7 +44,10 @@ export function skinBoneBars({ rest, parents, given, ends, branches, depth }: {
   ) => number | null;
 }): ReadonlyMap<string, readonly IBar[]> {
   const places: ReadonlyMap<string, IAutoMovieVector3> = new Map(
-    rest.map((one): [string, IAutoMovieVector3] => [one.bone, one.worldPosition]),
+    rest.map((one): [string, IAutoMovieVector3] => [
+      one.bone,
+      one.worldPosition,
+    ]),
   );
   const bars: Map<string, IBar[]> = new Map(
     rest
@@ -60,7 +63,9 @@ export function skinBoneBars({ rest, parents, given, ends, branches, depth }: {
     }
   }
   for (const { bone, worldPosition: place } of rest) {
-    (ends.get(bone) ?? []).forEach((to, i, way): void => lay(bone, i === 0 ? place : way[i - 1]!, to, 1));
+    (ends.get(bone) ?? []).forEach((to, i, way): void =>
+      lay(bone, i === 0 ? place : way[i - 1]!, to, 1),
+    );
     for (const [from, to] of branches?.get(bone) ?? []) lay(bone, from, to, 1);
   }
   for (const { bone, worldPosition: place, worldRotation } of rest) {

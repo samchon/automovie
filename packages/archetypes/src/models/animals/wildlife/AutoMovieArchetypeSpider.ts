@@ -3,7 +3,6 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 import { SPIDER_BUILD } from "../../../internal/spider-geometry/SPIDER_BUILD";
@@ -11,6 +10,7 @@ import { SPIDER_COLORS } from "../../../internal/spider-geometry/SPIDER_COLORS";
 import { SPIDER_REFERENCE } from "../../../internal/spider-geometry/SPIDER_REFERENCE";
 import { SPIDER_UNITS } from "../../../internal/spider-geometry/SPIDER_UNITS";
 import { createSpiderArchetype } from "../../../internal/spider-geometry/createSpiderArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a large ground spider standing on its eight legs. */
 export namespace AutoMovieArchetypeSpider {
@@ -62,7 +62,8 @@ export namespace AutoMovieArchetypeSpider {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -144,24 +144,32 @@ export function bendRow(
           scale(along, dot(lineMoves, vector)),
         ),
       );
-    const sideMoves: IAutoMovieVector3 = follow(
-      arm,
-      subtract(elbow, base),
-    );
+    const sideMoves: IAutoMovieVector3 = follow(arm, subtract(elbow, base));
     const goalMoves: IAutoMovieVector3 = follow(wanted, wantedMoves);
     const sineMoves: number = dot(lineMoves, cross(goal, side)) +
       dot(along, add(cross(goalMoves, side), cross(goal, sideMoves)));
     const cosineMoves: number = dot(goalMoves, side) + dot(goal, sideMoves);
     return (dot(side, sideMoves) / away) * angle +
-      (away * (cosine * sineMoves - sine * cosineMoves)) / (sine * sine + cosine * cosine);
+      (away *
+        (cosine * sineMoves -
+        sine * cosineMoves)) / (sine * sine +
+        cosine * cosine);
   };
   // The change is linear in these five, so one gradient serves every column.
   const count: number = scene.width + 1;
   const change: Float64Array = new Float64Array(count);
-  const inputs: readonly (readonly [IMovedFrame, number])[] = [[root, 0], [joint, 0], [site, 0], [from, 0], [from, 3]];
+  const inputs: readonly (readonly [IMovedFrame, number])[] = [
+    [root, 0],
+    [joint, 0],
+    [site, 0],
+    [from, 0],
+    [from, 3],
+  ];
   for (const [place, [{ columns }, first]] of inputs.entries())
     for (const [axis, unit] of units.entries()) {
-      const [base, elbow, end, shift, spin] = inputs.map((_, input) => (input === place ? unit : NONE));
+      const [base, elbow, end, shift, spin] = inputs.map(
+        (_, input) => (input === place ? unit : NONE),
+      );
       const share: number = changeBy(base!, elbow!, end!, shift!, spin!);
       if (share === 0) continue;
       const row: number = count * (first + axis);

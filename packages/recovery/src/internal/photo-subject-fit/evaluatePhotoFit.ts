@@ -1,10 +1,10 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
 import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
 import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IPhotoFitEvaluation } from "./IPhotoFitEvaluation";
 import type { IPhotoFitProblem } from "./IPhotoFitProblem";
 import type { IPhotoFitState } from "./IPhotoFitState";
@@ -48,7 +48,10 @@ export function evaluatePhotoFit(
     for (const { name, pixel, deviationPx } of view.landmarks ?? []) {
       const landmark = shape.landmarks.get(name);
       if (!landmark) return null;
-      const place: AutoMovieVector2Tuple | null = projectPhotoSubject(camera, landmark);
+      const place: AutoMovieVector2Tuple | null = projectPhotoSubject(
+        camera,
+        landmark,
+      );
       if (place === null) return null;
       put(
         [
@@ -89,5 +92,7 @@ export function evaluatePhotoFit(
   for (const { row, right } of prior)
     put([row.reduce((sum: number, value: number, k: number): number => sum + value * state.values[k]!, 0) - right], Infinity);
   // Detect overflow accumulating the nonnegative residual losses.
-  return cost >= 0 && cost < Infinity ? { cost, residuals, weights, shapes } : null;
+  return cost >= 0 && cost < Infinity
+    ? { cost, residuals, weights, shapes }
+    : null;
 }

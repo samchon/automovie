@@ -8,5 +8,7 @@ export function statedRates(
   rig: IAutoMovieResolvedRig,
   coordinate: number,
 ): { readonly speed?: number; readonly acceleration?: number } {
-  return channelOf(rig, coordinate) ?? coordinateFreedomOf(rig, coordinate) ?? {};
+  return channelOf(rig, coordinate) ??
+    coordinateFreedomOf(rig, coordinate) ??
+    {};
 }

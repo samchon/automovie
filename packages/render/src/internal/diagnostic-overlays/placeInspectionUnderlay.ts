@@ -69,7 +69,8 @@ export function placeInspectionUnderlay(
   const dv: number = second.pixel.v - first.pixel.v;
   const dx: number = second.floor.x - first.floor.x;
   const dz: number = second.floor.z - first.floor.z;
-  const scale: number = AutoMovieGeometryMath.hypot(dx, dz) / AutoMovieGeometryMath.hypot(du, dv);
+  const scale: number = AutoMovieGeometryMath.hypot(dx, dz) /
+    AutoMovieGeometryMath.hypot(du, dv);
   const turn: number = wrapInspectionAngle(
     AutoMovieGeometryMath.atan2(dz, dx) - AutoMovieGeometryMath.atan2(dv, du),
   );

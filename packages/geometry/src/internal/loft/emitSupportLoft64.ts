@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type {
@@ -23,7 +24,6 @@ import type { ISectionSpan } from "./ISectionSpan";
 import { incidenceRepresentative } from "./incidenceRepresentative";
 import { placeSectionPoint } from "./placeSectionPoint";
 import { straightSectionSpan } from "./straightSectionSpan";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Tessellate planned ruled support faces with their analytic normals.

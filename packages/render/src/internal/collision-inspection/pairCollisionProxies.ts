@@ -22,7 +22,8 @@ export function pairCollisionProxies(
     !areProxyBoxesOverlapping(a, b)
   )
     return;
-  const ordered: boolean = AutoMovieGeometryText.compareCodeUnits(a.id, b.id) < 0;
+  const ordered: boolean = AutoMovieGeometryText.compareCodeUnits(a.id, b.id) <
+    0;
   const first: IPersistentBodyProxy = ordered ? a : b;
   const second: IPersistentBodyProxy = ordered ? b : a;
   const pair: IPersistentBroadphasePair = {

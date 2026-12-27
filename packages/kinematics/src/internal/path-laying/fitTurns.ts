@@ -75,7 +75,8 @@ export function fitTurns(
       missed = Math.max(missed, worst);
       if (from < middle && middle < to) added.push(middle);
     }
-    if (!added.length || spots.length + added.length > MOST_KNOTS) return { part, missed };
+    if (!added.length || spots.length + added.length > MOST_KNOTS)
+      return { part, missed };
     spots = [...spots, ...added].sort((a, b) => a - b);
   }
 }

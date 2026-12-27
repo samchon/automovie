@@ -22,7 +22,10 @@ export function coordinateKnots(
   // time and the preceding end round to distinct seconds.
   const cuts: Set<number> = new Set();
   for (const curve of curves)
-    for (const second of listCurveKnots(motion.curves[curve]!, interval.start, interval.end))
+    for (
+      const second of
+      listCurveKnots(motion.curves[curve]!, interval.start, interval.end)
+    )
       if (interval.start < second && second < interval.end) cuts.add(second);
   return Array.from(cuts);
 }

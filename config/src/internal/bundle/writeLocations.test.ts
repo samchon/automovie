@@ -11,8 +11,12 @@ import { bundleTests } from "./bundleTests";
 type IWriter = (name: string, lines: readonly string[]) => string;
 
 /** Lends a folder of its own to one test. */
-async function inFolder(run: (root: string, write: IWriter) => Promise<void>): Promise<void> {
-  const root: string = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "beside-")));
+async function inFolder(
+  run: (root: string, write: IWriter) => Promise<void>,
+): Promise<void> {
+  const root: string = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), "beside-")),
+  );
   try {
     await run(root, (name: string, lines: readonly string[]): string => {
       const file: string = path.join(root, name);
@@ -38,7 +42,9 @@ test("a source that several bundled files share finds what lies beside it after 
       '  text: "__dirname",',
       "};",
     ]);
-    const entries: readonly string[] = ["one", "two"].map((name: string): string =>
+    const entries: readonly string[] = ["one", "two"].map((
+      name: string,
+    ): string =>
       write(`${name}.ts`, ['import { read } from "./deep/shared";', `export const ${name} = { read, folder: __dirname };`]),
     );
     const told: string[] = [];

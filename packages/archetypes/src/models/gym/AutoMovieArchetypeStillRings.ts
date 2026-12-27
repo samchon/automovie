@@ -6,12 +6,12 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STILL_RINGS_BANDS } from "../../internal/suspended-apparatus/STILL_RINGS_BANDS";
 import { STILL_RINGS_UNITS } from "../../internal/suspended-apparatus/STILL_RINGS_UNITS";
-import { createStillRingsArchetype } from "../../internal/suspended-apparatus/createStillRingsArchetype";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 import { SUSPENDED_DRESSES } from "../../internal/suspended-apparatus/SUSPENDED_DRESSES";
+import { createStillRingsArchetype } from "../../internal/suspended-apparatus/createStillRingsArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The still rings of men's gymnastics: two wooden rings on straps under a tall frame. */
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeStillRings {
     AutoMovieArchetypeStillRings.Dimension
   > {
     const { detail, ...rings } = params;
-    return dressModel(createStillRingsArchetype(rings, seed), detail, SUSPENDED_DRESSES.stillRings);
+    return dressModel(
+      createStillRingsArchetype(rings, seed),
+      detail,
+      SUSPENDED_DRESSES.stillRings,
+    );
   }
 
   /**
@@ -124,7 +128,10 @@ export namespace AutoMovieArchetypeStillRings {
   export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.stillRings;
 
   /** Fixed dimension overrides and the scene model id. */
-  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

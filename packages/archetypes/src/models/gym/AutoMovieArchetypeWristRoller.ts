@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { WRIST_ROLLER_UNITS } from "../../internal/strength-equipment/WRIST_ROLLER_UNITS";
-import { createWristRoller } from "../../internal/strength-equipment/createWristRoller";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { WRIST_ROLLER_UNITS } from "../../internal/strength-equipment/WRIST_ROLLER_UNITS";
+import { createWristRoller } from "../../internal/strength-equipment/createWristRoller";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A bar that both hands turn to wind up a strap with a load on it. */
@@ -34,7 +34,11 @@ export namespace AutoMovieArchetypeWristRoller {
     AutoMovieArchetypeWristRoller.Dimension
   > {
     const { detail, ...roller } = params;
-    return dressModel(createWristRoller(roller, seed), detail, STRENGTH_DRESSES.wristRoller);
+    return dressModel(
+      createWristRoller(roller, seed),
+      detail,
+      STRENGTH_DRESSES.wristRoller,
+    );
   }
 
   /**

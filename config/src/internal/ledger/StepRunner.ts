@@ -75,11 +75,16 @@ export default class StepRunner extends TestRunner {
   private beginHooks(suite: RunnerTestSuite): void {
     this.begin(suite.file, {
       id: suite.id,
-      name: ["hooks", nameTask(suite)].filter((name: string): boolean => name !== "").join(" of "),
+      name: ["hooks", nameTask(suite)].filter((name: string): boolean => name !== "").join(
+        " of ",
+      ),
     });
   }
 
-  private begin(file: RunnerTestFile, step: Pick<IUnitStep, "id" | "name">): void {
+  private begin(
+    file: RunnerTestFile,
+    step: Pick<IUnitStep, "id" | "name">,
+  ): void {
     appendJsonLine(path.join(this.folder, "steps.jsonl"), {
       file: relativeFile(this.config.root, file.filepath),
       ...step,

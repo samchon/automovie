@@ -43,7 +43,11 @@ export function settleLooseRest(
   if (whole.matters.length === 0)
     return { ...answerWith<Float64Array>(new Float64Array(0), report.findings), rests: false };
   const budget: { left: number } = { left: whole.props.most };
-  const { state: settled, rests }: { readonly state: ILooseState; readonly rests: boolean } = settleLoose(whole, budget, true);
+  const { state: settled, rests }: { readonly state: ILooseState; readonly rests: boolean } = settleLoose(
+    whole,
+    budget,
+    true,
+  );
   const start: number = whole.props.interval.start;
   if (isKnownSecond(whole, start)) {
     const span = prepareSpan(whole, start, whole.props.interval.end, settled);

@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ TRANSITION_RACK_REFERENCE } from "../../../internal/sport-implements/TRANSITION_RACK_REFERENCE";
 import { TRANSITION_RACK_UNITS } from "../../../internal/sport-implements/TRANSITION_RACK_UNITS";
 import { createTransitionRackArchetype } from "../../../internal/sport-implements/createTransitionRackArchetype";
-import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The rack of a triathlon's transition area, where bicycles hang by the saddle. */
 export namespace AutoMovieArchetypeTransitionRack {
@@ -36,7 +36,11 @@ export namespace AutoMovieArchetypeTransitionRack {
     AutoMovieArchetypeTransitionRack.Dimension
   > {
     const { detail, ...rack } = params;
-    return dressModel(createTransitionRackArchetype(rack, seed), detail, SPORT_DRESSES.transitionRack);
+    return dressModel(
+      createTransitionRackArchetype(rack, seed),
+      detail,
+      SPORT_DRESSES.transitionRack,
+    );
   }
 
   /**
@@ -76,7 +80,9 @@ export namespace AutoMovieArchetypeTransitionRack {
 
   /** The parameters: the bay as its author measured it; none is drawn. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

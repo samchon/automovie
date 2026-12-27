@@ -42,7 +42,9 @@ export function sourcePower(
   context: IMeasureContext,
   body: number,
   interval: IAutoMovieMotionInterval,
-  measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(context),
+  measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(
+    context,
+  ),
 ): IMeasureSource {
   const { motion, staging } = context;
   const { tolerance } = staging.staging;

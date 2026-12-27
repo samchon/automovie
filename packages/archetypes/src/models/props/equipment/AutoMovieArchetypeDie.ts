@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { DIE_COLORS } from "../../../internal/handheld-accessories/DIE_COLORS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { createDieArchetype } from "../../../internal/handheld-accessories/createDieArchetype";
 import { drawDie } from "../../../internal/handheld-accessories/drawDie";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";

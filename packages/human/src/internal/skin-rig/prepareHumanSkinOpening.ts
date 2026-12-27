@@ -59,7 +59,11 @@ export function prepareHumanSkinOpening(input: {
     ++starts[b + 1]!;
     ++starts[c + 1]!;
     const normal: AutoMovieVector3Tuple = area(positions, a, b, c);
-    const twiceArea: number = AutoMovieGeometryMath.hypot(normal[0], normal[1], normal[2]);
+    const twiceArea: number = AutoMovieGeometryMath.hypot(
+      normal[0],
+      normal[1],
+      normal[2],
+    );
     if (twiceArea < SLIVER) continue;
     faceOf[t / 3] = count;
     if (seen[a] !== 0 && seen[b] !== 0 && seen[c] !== 0) {
@@ -76,7 +80,8 @@ export function prepareHumanSkinOpening(input: {
   }
   for (let v: number = 1; v < starts.length; ++v) starts[v]! += starts[v - 1]!;
   const write: Int32Array = starts.slice(0, -1);
-  for (let k: number = 0; k < raw.length; ++k) fan[write[raw[k]!]!++] = Math.floor(k / 3);
+  for (let k: number = 0; k < raw.length; ++k)
+    fan[write[raw[k]!]!++] = Math.floor(k / 3);
   // Reusable posed position scratch; open() writes only corners of its local triangles.
   const posed: Float64Array = new Float64Array(positions.length);
   // Reusable stamp buffer to deduplicate visible faces across vertex fans in O(moved fan degree).
@@ -145,7 +150,10 @@ export function prepareHumanSkinOpening(input: {
     return { area: sum, triangles: Int32Array.from(list) };
   }
 
-  function incident(movedVertices: ArrayLike<number>, judged: boolean): Int32Array {
+  function incident(
+    movedVertices: ArrayLike<number>,
+    judged: boolean,
+  ): Int32Array {
     if (movedVertices.length === 0) return EMPTY_INT32;
     const list: number[] = [];
     const stamp: number = nextStamp();
@@ -179,7 +187,14 @@ export function prepareHumanSkinOpening(input: {
       return incident(list, true);
     },
     facesOf: (vertices) => incident(vertices, true),
-    turnsTogether: ([a, b], first, second, startWord, endWord, threshold): boolean => {
+    turnsTogether: (
+      [a, b],
+      first,
+      second,
+      startWord,
+      endWord,
+      threshold,
+    ): boolean => {
       // Only the threshold matters until we pose the pair. Visit low bits
       // first to keep the same area sum as the full inspection.
       let sum: number = 0;
@@ -293,7 +308,8 @@ export function prepareHumanSkinOpening(input: {
           }
         });
         if (lacking < lack) best = shift.slice();
-        if (!closed || round === limit || lacking > (over ? STAY : HELP) * lack) break;
+        if (!closed || round === limit || lacking > (over ? STAY : HELP) * lack)
+          break;
         lack = lacking;
         edges ??= prepareHumanSkinEdges(springs, shift.length);
         relaxHumanSkinShift(springs, shift, edges);
@@ -389,7 +405,10 @@ function within(
             []
           ) {
             const delta: AutoMovieVector3Tuple = edge(positions, seed, v);
-            if (AutoMovieGeometryMath.hypot(delta[0], delta[1], delta[2]) < REACH)
+            if (
+              AutoMovieGeometryMath.hypot(delta[0], delta[1], delta[2]) <
+              REACH
+            )
               return true;
           }
     return false;

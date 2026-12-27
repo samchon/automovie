@@ -5,28 +5,69 @@ import { ringForm } from "./ringForm";
 import { turnedForm } from "./turnedForm";
 
 /** A square tube with rolled corners and a plug set into either end. */
-const tubing = (axis: IDetailForm.Axis, across: IDetailForm.Axis): IDetailForm.Dress =>
+const tubing = (
+  axis: IDetailForm.Axis,
+  across: IDetailForm.Axis,
+): IDetailForm.Dress =>
   edgedForm(axis, across, 0.16, [
-    [0, 0.12], [0, 0.05, 0.05], [0, 0.05, 0.07], [0, 0, 0.1],
-    [1, 0, -0.1], [1, 0.05, -0.07], [1, 0.05, -0.05], [1, 0.12],
+    [0, 0.12],
+    [0, 0.05, 0.05],
+    [0, 0.05, 0.07],
+    [0, 0, 0.1],
+    [1, 0, -0.1],
+    [1, 0.05, -0.07],
+    [1, 0.05, -0.05],
+    [1, 0.12],
   ]);
 
 /** A sheet or board whose corners are round and whose two faces have broken edges. */
-const sheet = (axis: IDetailForm.Axis, unit: IDetailForm.Axis | "shortest" = axis): IDetailForm.Dress =>
-  edgedForm(axis, unit, 1, [[0, 0.15], [0.15, 0], [0.85, 0], [1, 0.15]]);
+const sheet = (
+  axis: IDetailForm.Axis,
+  unit: IDetailForm.Axis | "shortest" = axis,
+): IDetailForm.Dress =>
+  edgedForm(axis, unit, 1, [
+    [0, 0.15],
+    [0.15, 0],
+    [0.85, 0],
+    [1, 0.15],
+  ]);
 
 /** Foam in a cover on a board: the board stands in below, and a welt runs round the side. */
-const cushion = (axis: IDetailForm.Axis, unit: IDetailForm.Axis | "shortest" = axis): IDetailForm.Dress =>
+const cushion = (
+  axis: IDetailForm.Axis,
+  unit: IDetailForm.Axis | "shortest" = axis,
+): IDetailForm.Dress =>
   edgedForm(axis, unit, 0.5, [
-    [0, 0.3], [0.16, 0.3], [0.18, 0.12], [0.26, 0.03], [0.36, 0], [0.44, 0.02], [0.47, 0.05],
-    [0.5, 0], [0.54, 0], [0.57, 0.05], [0.6, 0.02], [0.7, 0], [0.82, 0.05], [0.92, 0.15], [1, 0.36],
+    [0, 0.3],
+    [0.16, 0.3],
+    [0.18, 0.12],
+    [0.26, 0.03],
+    [0.36, 0],
+    [0.44, 0.02],
+    [0.47, 0.05],
+    [0.5, 0],
+    [0.54, 0],
+    [0.57, 0.05],
+    [0.6, 0.02],
+    [0.7, 0],
+    [0.82, 0.05],
+    [0.92, 0.15],
+    [1, 0.36],
   ]);
 
 /** A foam mat in a welded cover: soft edges and a weld round the middle of the side. */
 const mat = (axis: IDetailForm.Axis): IDetailForm.Dress =>
   edgedForm(axis, axis, 0.4, [
-    [0, 0.14], [0.05, 0.05], [0.14, 0], [0.46, 0], [0.48, 0.03], [0.52, 0.03], [0.54, 0],
-    [0.86, 0], [0.95, 0.05], [1, 0.14],
+    [0, 0.14],
+    [0.05, 0.05],
+    [0.14, 0],
+    [0.46, 0],
+    [0.48, 0.03],
+    [0.52, 0.03],
+    [0.54, 0],
+    [0.86, 0],
+    [0.95, 0.05],
+    [1, 0.14],
   ]);
 
 /** Bars across a sheet. The first axis faces out and the second runs along each bar. */
@@ -37,8 +78,16 @@ const treaded = (
   unit: IDetailForm.Axis | "shortest" = axis,
 ): IDetailForm.Dress => {
   const count: number = 7;
-  const flat = (along: number, thick: number, wide: number): IDetailForm.IPiece["size"] => {
-    const size = (direction: IDetailForm.Axis) => direction === axis ? thick : direction === across ? wide : along;
+  const flat = (
+    along: number,
+    thick: number,
+    wide: number,
+  ): IDetailForm.IPiece["size"] => {
+    const size = (direction: IDetailForm.Axis) => direction === axis
+      ? thick
+      : direction === across
+        ? wide
+        : along;
     return [size("x"), size("y"), size("z")];
   };
   const face = sheet(axis, unit);
@@ -53,7 +102,12 @@ const treaded = (
 };
 
 /** Equal grooves round a sleeve between two shares of its length. */
-const rings = (from: number, to: number, count: number, floor: number): IDetailForm.Meridian =>
+const rings = (
+  from: number,
+  to: number,
+  count: number,
+  floor: number,
+): IDetailForm.Meridian =>
   Array.from({ length: count }, (_, ring): IDetailForm.Meridian => {
     const pitch: number = (to - from) / count;
     const start: number = from + ring * pitch;
@@ -76,7 +130,9 @@ export const APPARATUS_DRESSES = {
   /** A foot plate held down by a bolt near each corner. */
   boltedY: piecedForm(
     { dress: sheet("y"), size: [1, 0.6, 1], at: [0, -0.2, 0] },
-    ...([[1, 1], [-1, 1], [-1, -1], [1, -1]] as const).map(([x, z]): IDetailForm.IPiece => ({
+    ...([[1, 1], [-1, 1], [-1, -1], [1, -1]] as const).map((
+      [x, z],
+    ): IDetailForm.IPiece => ({
       dress: turnedForm([[1, 0], [1, 0.7], [0.8, 1]]),
       size: [0.12, 0.5, [0, 0.12]],
       at: [0.37 * x, 0.25, 0.37 * z],

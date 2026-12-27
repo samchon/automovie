@@ -10,7 +10,8 @@ export function locateSource(
   return (url, line, column) => {
     const file = url.startsWith("file:") ? fileURLToPath(url) : url;
     const bundle = bundles.get(file);
-    if (!bundle || "error" in bundle || line < 0 || column < 0) return { url, line };
+    if (!bundle || "error" in bundle || line < 0 || column < 0)
+      return { url, line };
     let map = maps.get(file);
     if (!map) {
       map = new SourceMap(JSON.parse(bundle.map));
@@ -18,7 +19,10 @@ export function locateSource(
     }
     const entry = map.findEntry(line, column);
     return "originalSource" in entry
-      ? { url: path.resolve(path.dirname(file), entry.originalSource), line: entry.originalLine }
+      ? {
+          url: path.resolve(path.dirname(file), entry.originalSource),
+          line: entry.originalLine,
+        }
       : { url, line };
   };
 }

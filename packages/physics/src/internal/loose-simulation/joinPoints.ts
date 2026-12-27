@@ -5,9 +5,15 @@
  * @param pairs Two points that are one.
  * @returns The least point of those that are one with each point, or `null` without a pair.
  */
-export function joinPoints(count: number, pairs: readonly (readonly [number, number])[]): Uint32Array | null {
+export function joinPoints(
+  count: number,
+  pairs: readonly (readonly [number, number])[],
+): Uint32Array | null {
   if (pairs.length === 0) return null;
-  const least: Uint32Array = Uint32Array.from({ length: count }, (_, point) => point);
+  const least: Uint32Array = Uint32Array.from(
+    { length: count },
+    (_, point) => point,
+  );
   function find(point: number): number {
     let at: number = point;
     while (least[at] !== at) at = least[at]!;
@@ -18,6 +24,7 @@ export function joinPoints(count: number, pairs: readonly (readonly [number, num
     least[Math.max(one, other)] = Math.min(one, other);
   }
   // No point names a later one, so what it names is final already.
-  for (let point: number = 0; point < count; ++point) least[point] = least[least[point]!]!;
+  for (let point: number = 0; point < count; ++point)
+    least[point] = least[least[point]!]!;
   return least;
 }

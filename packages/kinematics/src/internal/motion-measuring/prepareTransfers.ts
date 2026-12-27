@@ -13,17 +13,26 @@ import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 export function prepareTransfers() {
   let last: ReturnType<typeof basis> = null;
   return {
-    read(rows: readonly IAutoMovieQuadraticRow[], count: number): number | null {
+    read(
+      rows: readonly IAutoMovieQuadraticRow[],
+      count: number,
+    ): number | null {
       return last?.(rows, count) ?? null;
     },
-    remember(rows: readonly IAutoMovieQuadraticRow[], primal: ArrayLike<number>): number | null {
+    remember(
+      rows: readonly IAutoMovieQuadraticRow[],
+      primal: ArrayLike<number>,
+    ): number | null {
       last = basis(rows, primal);
       return last?.(rows, primal.length) ?? null;
     },
   };
 }
 
-function basis(rows: readonly IAutoMovieQuadraticRow[], primal: ArrayLike<number>) {
+function basis(
+  rows: readonly IAutoMovieQuadraticRow[],
+  primal: ArrayLike<number>,
+) {
   const count = primal.length;
   if (!(primal[0]! > 0)) return null;
   const active: number[] = [];
@@ -32,7 +41,9 @@ function basis(rows: readonly IAutoMovieQuadraticRow[], primal: ArrayLike<number
   // When every coordinate must bind, use the nearer side to nominate it.
   // A residual in force units can exceed the error in the peak by the
   // entire strength of a coordinate. Only the exact checks below certify it.
-  const slack = (row: IAutoMovieQuadraticRow): number => Math.abs(dot(row, primal) - row.upper!);
+  const slack = (row: IAutoMovieQuadraticRow): number => Math.abs(
+    dot(row, primal) - row.upper!,
+  );
   if (rows.length === 1 + 2 * count) {
     for (let i = 1; i < rows.length; i += 2) {
       const up = slack(rows[i]!);
@@ -61,8 +72,15 @@ function basis(rows: readonly IAutoMovieQuadraticRow[], primal: ArrayLike<number
   const dual = factor.solveTransposed(cost);
   if (!dual.every((weight) => weight > 0)) return null;
   for (let i = 0; i < count; ++i)
-    if (dual.reduce((sum, value, j) => sum + value * matrix[j]![i]!, 0) !== cost[i]) return null;
-  return (next: readonly IAutoMovieQuadraticRow[], width: number): number | null => {
+    if (
+      dual.reduce((sum, value, j) => sum + value * matrix[j]![i]!, 0) !==
+      cost[i]
+    )
+      return null;
+  return (
+    next: readonly IAutoMovieQuadraticRow[],
+    width: number,
+  ): number | null => {
     if (width !== count || next.length !== rows.length) return null;
     if (rows !== next)
       for (let i = 0; i < rows.length; ++i) {
@@ -91,6 +109,7 @@ function basis(rows: readonly IAutoMovieQuadraticRow[], primal: ArrayLike<number
 
 function dot(row: IAutoMovieQuadraticRow, vector: ArrayLike<number>): number {
   let total = 0;
-  for (let i = 0; i < row.indices.length; ++i) total += row.weights[i]! * vector[row.indices[i]!]!;
+  for (let i = 0; i < row.indices.length; ++i)
+    total += row.weights[i]! * vector[row.indices[i]!]!;
   return total;
 }

@@ -2,10 +2,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { dressModel } from "../detail-forms/dressModel";
-import { turnedForm } from "../detail-forms/turnedForm";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { dressModel } from "../detail-forms/dressModel";
+import { turnedForm } from "../detail-forms/turnedForm";
 import { placeAt } from "../device-parts/placeAt";
 import type { IRadialLimbs } from "../jointed-legs/IRadialLimbs";
 import { declareRadialLimbs } from "../jointed-legs/declareRadialLimbs";
@@ -201,10 +201,20 @@ export function createJellyfishArchetype(
   // The bell changes shape during a pulse. Keep that surface intact. The
   // oral arms have a gathered waist inside each rounded link's envelope.
   return dressModel(model, detail, [
-    [/^mouthArm/, turnedForm([
-      [0, 0], [0.5, 0, 0.134], [0.866, 0, 0.5], [1, 0, 1],
-      [0.82, 0.5], [1, 1, -1], [0.866, 1, -0.5], [0.5, 1, -0.134], [0, 1],
-    ])],
+    [
+      /^mouthArm/,
+      turnedForm([
+        [0, 0],
+        [0.5, 0, 0.134],
+        [0.866, 0, 0.5],
+        [1, 0, 1],
+        [0.82, 0.5],
+        [1, 1, -1],
+        [0.866, 1, -0.5],
+        [0.5, 1, -0.134],
+        [0, 1],
+      ]),
+    ],
   ]);
 }
 

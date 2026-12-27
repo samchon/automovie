@@ -11,11 +11,17 @@ import { sameInput } from "./sameInput";
  * a later moment. Keep changes to the clock, the selection or the rest of the
  * plan out of this shortcut altogether.
  */
-export function firstChangedWish(was: IReplay.IGround, now: IReplay.IGround): number {
+export function firstChangedWish(
+  was: IReplay.IGround,
+  now: IReplay.IGround,
+): number {
   if (was === now) return Infinity;
   const { staging: old, ...left } = was;
   const { staging: next, ...right } = now;
-  if (old.statements.length !== next.statements.length || !sameInput(left, right))
+  if (
+    old.statements.length !== next.statements.length ||
+    !sameInput(left, right)
+  )
     return -Infinity;
   const { statements: previous, staging: declaration, ...before } = old;
   const { statements: current, staging: edited, ...after } = next;
@@ -35,16 +41,25 @@ export function firstChangedWish(was: IReplay.IGround, now: IReplay.IGround): nu
       statement.type !== former.type || !sameInput(fields, wasRead) ||
       one.from < 0 || statement.id !== former.id) return -Infinity;
     let first: number = seconds[one.from]!;
-    for (const moment of one.moments) first = Math.min(first, seconds[moment] ?? -Infinity);
+    for (const moment of one.moments)
+      first =
+      Math.min(first, seconds[moment] ?? -Infinity);
     change = Math.min(change, first);
     for (const wish of [statement, former])
-      if (wish.type === "keys" || (wish.type === "goal" && wish.aim.type === "measure" && wish.aim.measure.type === "coordinate"))
+      if (
+        wish.type === "keys" ||
+        (wish.type === "goal" &&
+        wish.aim.type === "measure" &&
+        wish.aim.measure.type === "coordinate")
+      )
         posture = Math.min(posture, first);
   }
   if (change === Infinity) return Infinity;
   if (posture < Infinity) {
-    const adjacent: number = seconds.reduce((at, second) =>
-      second > seconds[0]! ? Math.min(at, second) : at, Infinity);
+    const adjacent: number = seconds.reduce(
+      (at, second) => second > seconds[0]! ? Math.min(at, second) : at,
+      Infinity,
+    );
     if (posture <= adjacent) return -Infinity;
     for (const one of current)
       if (one.statement.type === "relation" && seconds[one.to]! >= posture)

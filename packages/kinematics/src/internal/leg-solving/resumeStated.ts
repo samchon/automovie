@@ -46,12 +46,20 @@ export function resumeStated(
   const bases: readonly { readonly states: ReturnType<typeof statedBy>; readonly interval: IAutoMovieMotionInterval }[] =
     staging.statements.flatMap(({ statement, bodies }, number) =>
       statement.type === "base" && bodies[0] === body
-        ? [{ states: statedBy(staging, [number]), interval: statementInterval(staging, schedule.seconds, number) }]
-        : []);
+        ? [
+            {
+              states: statedBy(staging, [number]),
+              interval: statementInterval(staging, schedule.seconds, number),
+            },
+          ]
+        : [],
+    );
   const timesOf = (
     freedom: "root" | number,
   ): readonly IAutoMovieMotionInterval[] =>
-    bases.flatMap(({ states, interval }) => states(body, freedom) ? [interval] : []);
+    bases.flatMap(({ states, interval }) =>
+      states(body, freedom) ? [interval] : [],
+    );
   const covers = ({ start, end }: IAutoMovieMotionInterval): boolean => start <= second &&
     second < end;
 
@@ -62,11 +70,13 @@ export function resumeStated(
     at: number,
     isNew: boolean,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> =>
-    takeOver(timed, pieces, [{
-      freedom,
-      second: at,
-      ramp: isNew ? rampAt(timed, body, freedom, at) : null,
-    }]);
+    takeOver(timed, pieces, [
+      {
+        freedom,
+        second: at,
+        ramp: isNew ? rampAt(timed, body, freedom, at) : null,
+      },
+    ]);
 
   let entry: IAutoMovieResolvedPieces = followPieces(
     front,
@@ -202,7 +212,9 @@ export function resumeStated(
   }
 
   // A one-way catch counts from what the legs before have left, so its bound pushes from here on.
-  const isKnown = (coordinate: number): boolean => timesOf(coordinate).some(({ end }) => second < end);
+  const isKnown = (coordinate: number): boolean => timesOf(coordinate).some(
+    ({ end }) => second < end,
+  );
   for (const coupling of second < life.end ? rig.couplings : []) {
     const pushed: ReturnType<typeof followRange> = followRange(
       rig,
@@ -210,7 +222,8 @@ export function resumeStated(
       isKnown,
       entry,
       { start: second, end: life.end },
-      (coordinate) => coordinateTolerance(rig, coordinate, staging.staging.tolerance),
+      (coordinate) =>
+        coordinateTolerance(rig, coordinate, staging.staging.tolerance),
       staging.staging.tolerance.time,
     );
     if (!pushed) continue;
@@ -224,7 +237,8 @@ export function resumeStated(
       time: { start: second, end: life.end },
       life,
     });
-    entry = { ...entry, coordinates: entry.coordinates.map((one, index) => (index === follower ? whole : one)) };
+    entry =
+      { ...entry, coordinates: entry.coordinates.map((one, index) => (index === follower ? whole : one)) };
   }
   return { success: true, value: entry };
 }

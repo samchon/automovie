@@ -37,7 +37,10 @@ export function prepareSources(
     // A set that grows while it is walked is walked to its end.
     for (const one of found) {
       const { between } = moments[one]!;
-      for (const source of [bases.get(one), named.get(one), between?.from, between?.to, ...(before[one] ?? [])])
+      for (
+        const source of
+        [bases.get(one), named.get(one), between?.from, between?.to, ...(before[one] ?? [])]
+      )
         if (source !== undefined) found.add(source);
     }
     return found;

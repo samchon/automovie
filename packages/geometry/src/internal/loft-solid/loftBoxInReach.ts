@@ -16,13 +16,18 @@ export function loftBoxInReach(
   // An unordered length cannot establish an exterior miss.
   const ordered: boolean = distance >= 0;
   if (!ordered) return true;
-  if (threshold === Infinity || distance === Infinity || threshold === 0) return distance < threshold;
+  if (threshold === Infinity || distance === Infinity || threshold === 0)
+    return distance <
+    threshold;
   const error: number = 8 * Number.EPSILON * threshold + 8 * Number.MIN_VALUE;
   if (distance < threshold - error) return true;
   if (distance > threshold + error) return false;
   const i: number = 6 * node;
   const grid: bigint[] = finiteBinary64Grid([
-    x, y, z, reach,
+    x,
+    y,
+    z,
+    reach,
     Math.min(bounds[i + 3]!, Math.max(x, bounds[i]!)),
     Math.min(bounds[i + 4]!, Math.max(y, bounds[i + 1]!)),
     Math.min(bounds[i + 5]!, Math.max(z, bounds[i + 2]!)),

@@ -7,23 +7,6 @@ import { aimHumanBreast } from "./aimHumanBreast";
 import { raiseHumanBust } from "./raiseHumanBust";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
-/** Millimetres beside the last height between which the next one is looked for first. */
-const NEAR: number = 1;
-/** The tape has its girth to this length, in millimetres. */
-const EXACT: number = 1e-6;
-const ROUNDS: number = 40;
-
-/** The breasts on some ribs, and the section over both. */
-interface IFilled {
-  readonly mound: IHumanMound;
-  /** From the middle of the chest to the skin over the breasts, at `0..359` degrees. */
-  readonly full: Float64Array;
-  /** How far a bust point stands before the middle of the chest, in millimetres. */
-  readonly ahead: number;
-  /** By how many millimetres on a degree the skin still comes forward towards the median there. */
-  readonly slant: number;
-}
-
 /**
  * The breasts that fill the tape over the bust on given ribs, with their points as far apart as they were asked for.
  *
@@ -41,9 +24,41 @@ export function fillHumanBust(
   const fill = (out: number): IFilled => {
     const { direction, ahead, slant } = aimHumanBreast(ribs, base, width, out);
     const mound: IHumanMound = { ...base, height: out, direction };
-    return { mound, full: cage.map((radius, degree) => raiseHumanBust(radius, mound, degree, 0)), ahead, slant };
+    return {
+      mound,
+      full: cage.map((radius, degree) =>
+        raiseHumanBust(radius, mound, degree, 0),
+      ),
+      ahead,
+      slant,
+    };
   };
   const over = (out: number): number => tapeHumanSkin(fill(out).full) - girth;
-  const search = (from: number, to: number): number | null => AutoMovieGeometryIllinois.root(over, from, to, EXACT, ROUNDS);
-  return fill((height > NEAR ? search(height - NEAR, height + NEAR) : null) ?? search(0, girth / (2 * Math.PI)) ?? 0);
+  const search = (from: number, to: number): number | null => AutoMovieGeometryIllinois.root(
+    over,
+    from,
+    to,
+    EXACT,
+    ROUNDS,
+  );
+  return fill(
+    (height > NEAR ? search(height - NEAR, height + NEAR) : null) ?? search(0, girth / (2 * Math.PI)) ?? 0,
+  );
+}
+/** Millimetres beside the last height between which the next one is looked for first. */
+const NEAR: number = 1;
+/** The tape has its girth to this length, in millimetres. */
+const EXACT: number = 1e-6;
+
+const ROUNDS: number = 40;
+
+/** The breasts on some ribs, and the section over both. */
+interface IFilled {
+  readonly mound: IHumanMound;
+  /** From the middle of the chest to the skin over the breasts, at `0..359` degrees. */
+  readonly full: Float64Array;
+  /** How far a bust point stands before the middle of the chest, in millimetres. */
+  readonly ahead: number;
+  /** By how many millimetres on a degree the skin still comes forward towards the median there. */
+  readonly slant: number;
 }

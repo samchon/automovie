@@ -19,9 +19,7 @@ export function prepareCartoonEyeReader(
 ): (() => AutoMovieRenderHumanCartoon.IHeadPoseEyes) | undefined {
   const head: THREE.Object3D | undefined = bones.get(roles.head);
   const left: THREE.Object3D | undefined = bones.get(roles.eyes.left);
-  const right: THREE.Object3D | undefined = bones.get(
-    roles.eyes.right,
-  );
+  const right: THREE.Object3D | undefined = bones.get(roles.eyes.right);
   if (head === undefined || (left === undefined && right === undefined))
     return undefined;
   const inverse: THREE.Quaternion = new THREE.Quaternion();

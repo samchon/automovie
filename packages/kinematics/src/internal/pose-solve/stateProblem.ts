@@ -109,10 +109,13 @@ export function stateProblem(
   next -= 2 * bends.length;
   const limbs: IPoseProblem["limbs"] = prepareLimbs(
     bodies,
-    [...joints.map(({ number }) => number), ...statements, ...additions].flatMap((number) => asks.get(number)!),
+    [...joints.map(({ number }) => number), ...statements, ...additions].flatMap(
+      (number) => asks.get(number)!,
+    ),
   );
   // The sweep of a pose for everything else tells how their first joints move too.
-  for (const { from, placed } of limbs.values()) asks.set(next--, [readFrames(from, placed.b)]);
+  for (const { from, placed } of limbs.values())
+    asks.set(next--, [readFrames(from, placed.b)]);
   const wished: readonly IPoseProblem.ISpeed[] = askSpeeds(
     props,
     statements,
@@ -155,7 +158,10 @@ export function stateProblem(
   return {
     props,
     ground: {
-      ...ground, asks, masses: massMap, sweepPlan: prepareSweepPlan(ground, asks),
+      ...ground,
+      asks,
+      masses: massMap,
+      sweepPlan: prepareSweepPlan(ground, asks),
       paths: { unknowns: part.unknowns, bodies: new Map() },
       ...(ground.kept.size === 0 ? {} : { heldValues: new Map() }),
     },

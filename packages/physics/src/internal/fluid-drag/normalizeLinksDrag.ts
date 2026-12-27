@@ -41,10 +41,9 @@ export function normalizeLinksDrag(
   });
   if (!(shown > 0)) return links;
   const own: number = (drag.coefficient * drag.area) / shown;
-  return links.map(
-    (link: IAutoMovieRigLink): IAutoMovieRigLink =>
-      link.solids.length === 0
-        ? link
-        : { ...link, flow: { ...link.flow, drag: own } },
+  return links.map((link: IAutoMovieRigLink): IAutoMovieRigLink =>
+    link.solids.length === 0
+      ? link
+      : { ...link, flow: { ...link.flow, drag: own } },
   );
 }

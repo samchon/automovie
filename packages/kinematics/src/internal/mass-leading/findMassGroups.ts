@@ -80,8 +80,8 @@ export function findMassGroups(
     const middle = interval.start + (interval.end - interval.start) / 2;
     const overlaps = ({ start, end }: IAutoMovieMotionInterval): boolean =>
       start < interval.end && interval.start < end;
-    const now: readonly number[] = [...asked.keys()].filter(
-      (index) => overlaps(asked[index]!.interval),
+    const now: readonly number[] = [...asked.keys()].filter((index) =>
+      overlaps(asked[index]!.interval),
     );
     if (now.length === 0) continue;
     const tell: IPasses["tell"] = now.some(
@@ -94,7 +94,9 @@ export function findMassGroups(
       {
         staging,
         reads,
-        active: middle > interval.start && middle < interval.end ? active : active.filter((index) =>
+        active: middle > interval.start && middle < interval.end ? active : active.filter((
+          index,
+        ) =>
           staging.statements[index]!.statement.type !== "keys" &&
           overlaps(statementInterval(staging, schedule.seconds, index))),
         open: null,
@@ -110,9 +112,7 @@ export function findMassGroups(
         (one) => one === body || !isApart(one),
       );
     const isLed = (body: number): boolean =>
-      all.some(
-        (one) => one.body === body && overlaps(one.interval),
-      );
+      all.some((one) => one.body === body && overlaps(one.interval));
     const bondsOf = (bodies: readonly number[]): readonly IBond[] =>
       Array.from(relations).flatMap((relation): readonly IBond[] => {
         // What a run holds comes back as its load.

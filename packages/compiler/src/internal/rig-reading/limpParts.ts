@@ -17,7 +17,8 @@ export function limpParts<Type extends IAutoMovieModelYield["type"]>(
   for (const { partId, source: own } of source.features) {
     if (typeof own.feature === "string") continue;
     const before = sources.get(partId);
-    if (before === undefined || own.path.length > before.path.length) sources.set(partId, own);
+    if (before === undefined || own.path.length > before.path.length)
+      sources.set(partId, own);
   }
   const groups: Map<string, {
     readonly give: ILimpPart<Type>["give"];
@@ -28,9 +29,14 @@ export function limpParts<Type extends IAutoMovieModelYield["type"]>(
     const own = sources.get(part);
     const name: string = own === undefined
       ? part
-      : own.path.length === 1 ? own.path[0]! : JSON.stringify(own.path);
+      : own.path.length === 1
+        ? own.path[0]!
+        : JSON.stringify(own.path);
     const group = groups.get(name) ?? { give, solids: [] };
-    group.solids.push({ part, order: typeof own?.feature === "number" ? own.feature : 0 });
+    group.solids.push({
+      part,
+      order: typeof own?.feature === "number" ? own.feature : 0,
+    });
     groups.set(name, group);
   }
   return [...groups].map(([name, { give, solids }]) => ({

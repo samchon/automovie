@@ -26,7 +26,13 @@ export function mapLink(
       const last: Float64Array = slab.subarray(12, 24);
       writePlace(begin, link, first);
       writePlace(end, link, last);
-      return { seconds, places: [first, last], rates: [], spins: [], changes: [] };
+      return {
+        seconds,
+        places: [first, last],
+        rates: [],
+        spins: [],
+        changes: [],
+      };
     }
     const slab: Float64Array = new Float64Array(48);
     const first: Float64Array = slab.subarray(0, 12);

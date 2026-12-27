@@ -9,8 +9,8 @@ import type {
 
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import { linkChain } from "../motion-measuring/linkChain";
-import { addressKey } from "../staging-reading/addressKey";
 import { momentKeys } from "../staging-opening/momentKeys";
+import { addressKey } from "../staging-reading/addressKey";
 import type { IFoundTouch } from "./IFoundTouch";
 import type { ITouch } from "./ITouch";
 import { touchName } from "./touchName";
@@ -37,15 +37,20 @@ export function appendTouches(
   if (found.length === 0) return { staging, touches: [], seconds: [] };
   let keys: readonly string[] | undefined;
   const numbers: ReadonlyMap<string, number> = new Map(
-    staging.statements.flatMap(({ statement, address }, number): (readonly [string, number])[] =>
-      statement.type === "meeting" ? [[addressKey(address), number]] : []),
+    staging.statements.flatMap(
+      ({ statement, address }, number): (readonly [string, number])[] =>
+        statement.type === "meeting" ? [[addressKey(address), number]] : [],
+    ),
   );
   const statements: IAutoMovieResolvedStatement[] = [...staging.statements];
   const moments: IAutoMovieResolvedMoment[] = [...staging.moments];
   const seconds: number[] = [];
   const touches: ITouch[] = [];
   const counts: Map<number, number> = new Map();
-  for (const { meeting: name, moment, second, until, outside: on, a, b } of found) {
+  for (
+    const { meeting: name, moment, second, until, outside: on, a, b } of
+    found
+  ) {
     const meeting: number = numbers.get(name) ?? -1;
     const read: IAutoMovieResolvedStatement | undefined = staging.statements[meeting];
     if (read?.statement.type !== "meeting") continue;
@@ -70,7 +75,9 @@ export function appendTouches(
       return moments.push({ statement: address, side, second: at, between: null, shift: 0 }) -
         1;
     };
-    const known: number = moment === null ? -1 : (keys ??= momentKeys(staging)).indexOf(moment);
+    const known: number = moment === null
+      ? -1
+      : (keys ??= momentKeys(staging)).indexOf(moment);
     const id: string = address.path.at(-1)!;
     const world = { type: "world" } as const;
     const laid = {
@@ -87,8 +94,13 @@ export function appendTouches(
     if (law.type === "solid") {
       // The normal leads from `a` to `b`, so `b` stays before the plane on `a` and `a` behind the one on `b`.
       const isOnA: boolean = on === "a";
-      const yields: IAutoMovieResolvedFrameFixed | null = law.moves === "a" ? a : law.moves === "b" ? b : null;
-      const by: IAutoMovieResolvedCoordinateUse | null = yields && jointsOf(staging, yields);
+      const yields: IAutoMovieResolvedFrameFixed | null = law.moves === "a"
+        ? a
+        : law.moves === "b"
+          ? b
+          : null;
+      const by: IAutoMovieResolvedCoordinateUse | null = yields &&
+        jointsOf(staging, yields);
       const outside: number = statements.push({
         ...laid,
         statement: {
@@ -97,14 +109,18 @@ export function appendTouches(
             type: "measure", within: { least: 0 },
             measure: { type: "distance", from: world, to: world, along: { x: 0, y: isOnA ? 1 : -1, z: 0 } },
           },
-          ...(by === null ? {} : { by: Array.from(by.coordinates, (number: number) => {
+          ...(by === null ? {} : { by: Array.from(by.coordinates, (
+            number: number,
+          ) => {
             const { id: body, rig } = staging.bodies[by.body]!;
             const { of, axis } = rig.coordinates[number]!;
             return { body, of, ...(axis === null ? {} : { axis }) };
           }) }),
         },
         frames: isOnA ? [a, b] : [b, a],
-        coordinates: by === null ? [] : Array.from(by.coordinates, (number: number) => ({ ...by, coordinates: Int32Array.of(number) })),
+        coordinates: by === null ? [] : Array.from(by.coordinates, (
+          number: number,
+        ) => ({ ...by, coordinates: Int32Array.of(number) })),
         rank: read.rank ?? AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" }),
       }) - 1;
       touches.push({ meeting, relation: -1, outside, second, a, b });
@@ -135,11 +151,17 @@ function jointsOf(
 ): IAutoMovieResolvedCoordinateUse {
   const { rig } = staging.bodies[body]!;
   return {
-    body, shares: null,
-    coordinates: Int32Array.from(linkChain(rig, link).flatMap((one: number): readonly number[] => {
-      const { first, count } = rig.links[one]!;
-      return Array.from({ length: count }, (_: unknown, index: number): number => first + index);
-    })),
+    body,
+    shares: null,
+    coordinates: Int32Array.from(
+      linkChain(rig, link).flatMap((one: number): readonly number[] => {
+        const { first, count } = rig.links[one]!;
+        return Array.from(
+          { length: count },
+          (_: unknown, index: number): number => first + index,
+        );
+      }),
+    ),
   };
 }
 

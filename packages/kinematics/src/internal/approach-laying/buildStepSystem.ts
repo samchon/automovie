@@ -29,13 +29,16 @@ export function buildStepSystem(
     let last = k;
     for (const { times } of parts) {
       while (first > 0 && targets[first - 1]!.second > times[0]!) --first;
-      while (last + 1 < targets.length && targets[last]!.second < times.at(-1)!) ++last;
+      while (last + 1 < targets.length && targets[last]!.second < times.at(-1)!)
+        ++last;
     }
     reach = Math.max(reach, column - index[first]!, index[last]! + (asked[last] ? 1 : 0) - column);
     return { first, last };
   });
   const width = Math.min(columns.length, 3 * reach + 1);
-  const rows: number[][] = Array.from({ length: right.length }, () => new Array<number>(width).fill(0));
+  const rows: number[][] = Array.from({ length: right.length }, () =>
+    new Array<number>(width).fill(0),
+  );
   for (const [column, { parts }] of columns.entries()) {
     const { first, last } = ranges[column]!;
     const at = column % width;
@@ -49,5 +52,10 @@ export function buildStepSystem(
       if (asked[k]) rows[row + 1]![at] = rates[0]! * (second - begins[k]!);
     }
   }
-  return { rows, right, index, band: width < columns.length ? reach : undefined };
+  return {
+    rows,
+    right,
+    index,
+    band: width < columns.length ? reach : undefined,
+  };
 }

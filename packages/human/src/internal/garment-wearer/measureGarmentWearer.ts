@@ -106,7 +106,12 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   // The sweeps, the girths and the traces come back to the same levels.
   const levels: Map<number, IHumanSkinContour[]> = new Map();
   const tapes: Map<(y: number) => IAutoMovieVector3, Map<number, IHumanSkinTape>> =
-    new Map([trunk, ...arms, ...legs].map((axis) => [axis, new Map<number, IHumanSkinTape>()]));
+    new Map(
+      [trunk, ...arms, ...legs].map((axis) => [
+        axis,
+        new Map<number, IHumanSkinTape>(),
+      ]),
+    );
 
   /** The contour nearest each axis, all at one level. */
   const level = (
@@ -117,7 +122,8 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     const prior: IHumanSkinTape | undefined = known.get(y);
     if (prior) return prior;
     let contours: IHumanSkinContour[] | undefined = levels.get(y);
-    if (!contours) levels.set(y, contours = cut({ x: 0, y, z: 0 }, HUMAN_SKIN_PLANE.up));
+    if (!contours)
+      levels.set(y, contours = cut({ x: 0, y, z: 0 }, HUMAN_SKIN_PLANE.up));
     const tape: IHumanSkinTape = nearest(contours, axis(y), HUMAN_SKIN_PLANE);
     known.set(y, tape);
     return tape;
@@ -164,7 +170,9 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   /** The levels between two others, upwards. */
   const between = (from: number, to: number): number[] => {
     const levels: number[] = [];
-    for (let y: number = from + CLAD.sweep; y < to; y += CLAD.sweep) levels.push(y);
+    for (let y: number = from +
+      CLAD.sweep; y < to; y += CLAD.sweep)
+      levels.push(y);
     return levels;
   };
 
@@ -177,7 +185,9 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     let best: { readonly y: number; readonly score: number } | null = null;
     for (const y of levels) {
       const value: number | null = score(y);
-      if (value !== null && (!best || value > best.score)) best = { y, score: value };
+      if (value !== null && (!best ||
+        value > best.score))
+        best = { y, score: value };
     }
     if (!best)
       throw new Missing(path, "The skin leaves no level to measure there.");
@@ -288,7 +298,9 @@ function measureShoulders(
   // Square to the neck, at its middle.
   const up: IAutoMovieVector3 = V.normalize(V.subtract(head, base));
   const left: IAutoMovieVector3 =
-    V.normalize(V.addScaled(HUMAN_SKIN_PLANE.left, up, -V.dot(HUMAN_SKIN_PLANE.left, up)));
+    V.normalize(
+      V.addScaled(HUMAN_SKIN_PLANE.left, up, -V.dot(HUMAN_SKIN_PLANE.left, up)),
+    );
   const plane: IHumanSkinPlane = { up, left, front: V.cross(left, up) };
   const middle: IAutoMovieVector3 = V.scale(V.add(base, head), 0.5);
   const neck: number = nearest(cut(middle, up), middle, plane).girth;
@@ -297,7 +309,8 @@ function measureShoulders(
   const collar: IHumanSkinTape = level(base.y, trunk)[0]!;
   const back: number = Math.min(...crossings(collar, 0));
   const sides: IAutoMovieVector2[] = [1, -1].map((side) =>
-    collar.flat.reduce((best, one) => side * one.x > side * best.x ? one : best));
+    collar.flat.reduce((best, one) => side * one.x > side * best.x ? one : best),
+  );
 
   const around: number = CLAD.acromion *
     V.distance(joint("leftUpperArm"), joint("rightUpperArm"));
@@ -346,7 +359,11 @@ function measureShoulders(
     neck,
     shoulder,
     slope,
-    sides: sides.map(({ x, y }) => ({ x: base.x + y, y: base.y, z: base.z - x })),
+    sides: sides.map(({ x, y }) => ({
+      x: base.x + y,
+      y: base.y,
+      z: base.z - x,
+    })),
     tips,
   };
 }
@@ -378,16 +395,24 @@ function traceFromShoulder(
   readonly slopes: { readonly front: number; readonly back: number };
 } {
   const levels: number[] = [armpit, chest, waist];
-  for (let y: number = sides[0]!.y - free; y > waist; y -= CLAD.trace) levels.push(y);
+  for (let y: number = sides[0]!.y -
+    free; y > waist; y -= CLAD.trace)
+    levels.push(y);
   levels.sort((a, b) => b - a);
   /** A tape in the upright plane from a place on the shoulder to a level, where it ends so far to the side. */
-  const lay = (face: 1 | -1, side: IAutoMovieVector3, to: number, neck: IAutoMovieVector3): number => {
+  const lay = (
+    face: 1 | -1,
+    side: IAutoMovieVector3,
+    to: number,
+    neck: IAutoMovieVector3,
+  ): number => {
     const aside: number = (neck.z - side.z) / (side.y - to);
     const slant: number = AutoMovieGeometryMath.hypot(1, aside);
     // Along the diagonal the gap below the shoulder grows from zero at
     // the tip to the whole neck-to-armpit drop. The first contact lies
     // at this fraction of the diagonal, usually between two trace levels.
-    const contact: number = neck === side ? side.y - free
+    const contact: number = neck === side
+      ? side.y - free
       : side.y - (side.y - to) * (free / (neck.y - to));
     // The way down and the way out of each point that the tape rests on.
     const tape: IAutoMovieVector2[] = [{ x: 0, y: face * side.x }];
@@ -397,13 +422,23 @@ function traceFromShoulder(
       const across: number = trunk(y).z - side.z - aside * (side.y - y);
       const out: number = face * trunk(y).x + Math.max(...[
         ...crossings(skin, across),
-        ...skin.flat.filter(({ x }) => Math.abs(x - across) <= CLAD.tape).map((point) => point.y),
+        ...skin.flat.filter(({ x }) => Math.abs(x - across) <= CLAD.tape).map((
+          point,
+        ) => point.y),
       ].map((depth) => face * depth));
       foremost = Math.max(foremost, out);
-      const next: IAutoMovieVector2 = { x: slant * (side.y - y), y: face === 1 ? foremost : out };
+      const next: IAutoMovieVector2 = {
+        x: slant * (side.y - y),
+        y: face === 1 ? foremost : out,
+      };
       while (tape.length > 1) {
         const [a, b]: IAutoMovieVector2[] = tape.slice(-2);
-        if ((b!.y - a!.y) * (next.x - a!.x) > (next.y - a!.y) * (b!.x - a!.x)) break;
+        if ((b!.y -
+          a!.y) * (next.x -
+          a!.x) > (next.y -
+          a!.y) * (b!.x -
+          a!.x))
+          break;
         tape.pop();
       }
       tape.push(next);
@@ -414,9 +449,13 @@ function traceFromShoulder(
     return tape.slice(1).reduce((length, one, i) =>
       length + AutoMovieGeometryMath.hypot(one.x - tape[i]!.x, one.y - tape[i]!.y), 0);
   };
-  const mean = (of: (side: IAutoMovieVector3, index: number) => number): number =>
+  const mean = (
+    of: (side: IAutoMovieVector3, index: number) => number,
+  ): number =>
     sides.reduce((sum, side, i) => sum + of(side, i), 0) / sides.length;
-  const run = (face: 1 | -1, to: number): number => mean((side) => lay(face, side, to, side));
+  const run = (face: 1 | -1, to: number): number => mean((side) =>
+    lay(face, side, to, side),
+  );
   /**
    * Degrees by which the side along the shoulder falls. The triangle gives them from square to the tape under the neck. That
    * tape leans in flat cloth, because what of it lies on top of the shoulder is laid out square to the falling shoulder.
@@ -432,7 +471,12 @@ function traceFromShoulder(
       fall + AutoMovieGeometryMath.atan2(share * AutoMovieGeometryMath.sin(fall), 1 - share * AutoMovieGeometryMath.cos(fall)),
     );
   });
-  return { bust: run(1, chest), front: run(1, waist), back: run(-1, waist), slopes: { front: slope(1), back: slope(-1) } };
+  return {
+    bust: run(1, chest),
+    front: run(1, waist),
+    back: run(-1, waist),
+    slopes: { front: slope(1), back: slope(-1) },
+  };
 }
 
 /**

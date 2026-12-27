@@ -19,7 +19,9 @@ export function dressSeatbeltTongue(
   model: IAutoMovieModelDeclaration<Tongue.Affordance, Dimension>,
   detail: Detail.TMode | undefined,
 ): IAutoMovieModelDeclaration<Tongue.Affordance, Dimension> {
-  return dressModel(model, detail, [[/^grip$/, GRIP]], () => [{ part: "plate", form: plate() }]);
+  return dressModel(model, detail, [[/^grip$/, GRIP]], () => [
+    { part: "plate", form: plate() },
+  ]);
 }
 
 type Dimension = Tongue.Dimension;
@@ -32,7 +34,11 @@ const GRIP: IDetailForm.Dress = bodies(
     block([[[-0.5, 0.3], [0.5, -0.3]], [y - 0.04, y + 0.04], [-0.5, 0.5]], "x")),
 );
 
-const least = (left: Value, right: Value): Value => ({ operator: "min", left, right });
+const least = (left: Value, right: Value): Value => ({
+  operator: "min",
+  left,
+  right,
+});
 const back = (value: Value): Value => scaled(-1, value);
 
 /** The declared outline and openings, with the corners that a hand and a buckle meet cut round. */
@@ -48,7 +54,11 @@ function plate(): IDetailForm.Form<Dimension> {
   const lead = scaled(0.5, least(of("windowRib"), blade));
   const opening = (width: Value, from: Value, height: Value) => {
     const half = scaled(0.5, width);
-    return roundedRectangle([back(half), half], [from, sum(from, height)], scaled(0.3, least(width, height)));
+    return roundedRectangle(
+      [back(half), half],
+      [from, sum(from, height)],
+      scaled(0.3, least(width, height)),
+    );
   };
   // The upper corners are those of a rectangle on the shoulders.
   const crown = roundedRectangle<Dimension>(
@@ -56,13 +66,20 @@ function plate(): IDetailForm.Form<Dimension> {
   return outlineForm(
     [
       ...crown,
-      { x: back(head), y: 0 }, { x: back(blade), y: 0 },
-      { x: back(blade), y: sum(foot, lead) }, { x: difference(lead, blade), y: foot },
-      { x: difference(blade, lead), y: foot }, { x: blade, y: sum(foot, lead) },
-      { x: blade, y: 0 }, { x: head, y: 0 },
+      { x: back(head), y: 0 },
+      { x: back(blade), y: 0 },
+      { x: back(blade), y: sum(foot, lead) },
+      { x: difference(lead, blade), y: foot },
+      { x: difference(blade, lead), y: foot },
+      { x: blade, y: sum(foot, lead) },
+      { x: blade, y: 0 },
+      { x: head, y: 0 },
     ],
     of("thickness"),
-    [[0, 1], [1, 1]],
+    [
+      [0, 1],
+      [1, 1],
+    ],
     [
       opening(of("slotWidth"), slotFoot, of("slotHeight")),
       opening(of("windowWidth"), windowFoot, of("windowHeight")),

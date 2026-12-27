@@ -48,10 +48,17 @@ export function createFireRingArchetype(
       },
     ],
   };
-  return declareFireRing(draw, location, id, plates, {
-    ...FIRE_RING_COLORS,
-    ...colors,
-  }, detail);
+  return declareFireRing(
+    draw,
+    location,
+    id,
+    plates,
+    {
+      ...FIRE_RING_COLORS,
+      ...colors,
+    },
+    detail,
+  );
 }
 
 type Dimension = AutoMovieArchetypeFireRing.Dimension;

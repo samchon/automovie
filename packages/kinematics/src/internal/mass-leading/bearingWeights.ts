@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedBody, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBody,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import { statedMost } from "../curve-writing/statedMost";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
@@ -39,7 +42,10 @@ export function bearingWeights(
       }];
     },
   );
-  const neighbours: IBearingEdge[][] = Array.from({ length: bodies.length + 1 }, (): IBearingEdge[] => []);
+  const neighbours: IBearingEdge[][] = Array.from(
+    { length: bodies.length + 1 },
+    (): IBearingEdge[] => [],
+  );
   for (const edge of edges)
     for (const bearer of [0, 1] as const)
       neighbours[edge.ends[bearer] + 1]!.push({ ...edge, bearer });
@@ -73,7 +79,8 @@ export function bearingWeights(
   // normal to its patch. Only its component against gravity carries the body.
   const pull: number = AutoMovieGeometryVector3.length(staging.gravity);
   const weights: (number | null)[] = bodies.map(
-    ({ rig: { mass } }: IAutoMovieResolvedBody): number | null => mass === null ? null : mass * pull,
+    ({ rig: { mass } }: IAutoMovieResolvedBody): number | null =>
+      mass === null ? null : mass * pull,
   );
   const loads: IBearing[][] = bodies.map((): IBearing[] => []);
   for (let i: number = order.length - 1; i > 0; --i) {
@@ -88,19 +95,37 @@ export function bearingWeights(
       else if (share !== null) stated += share * (weight ?? 0);
       else ++open;
     }
-    const rest: number = open === 0 ? 0 : Math.max(0, (weight ?? 0) - stated) / open;
+    const rest: number = open === 0
+      ? 0
+      : Math.max(0, (weight ?? 0) - stated) / open;
     for (const { relation, ends, bearer, force, share, lean } of own) {
-      const carried: number | null = force !== null ? force * lean
-        : weight === null ? null : share === null ? rest : weight * share;
-      loads[body]!.push({ relation, bearer, weight: carried, normal: force ?? (carried === null ? null : carried * lean) });
+      const carried: number | null = force !== null
+        ? force * lean
+        : weight === null
+          ? null
+          : share === null
+            ? rest
+            : weight * share;
+      loads[body]!.push({
+        relation,
+        bearer,
+        weight: carried,
+        normal: force ?? (carried === null ? null : carried * lean),
+      });
       const below: number = ends[bearer];
       if (below >= 0 && weights[below] !== null)
         weights[below] = carried === null ? null : weights[below]! + carried;
     }
   }
-  const rank: ReadonlyMap<number, number> = new Map(edges.map(
-    ({ relation }: ILoadEdge, index: number): [number, number] => [relation, index],
-  ));
+  const rank: ReadonlyMap<number, number> = new Map(
+    edges.map(({ relation }: ILoadEdge, index: number): [number, number] => [
+      relation,
+      index,
+    ]),
+  );
   return loads.flatMap((row: IBearing[]): IBearing[] =>
-    row.sort((a: IBearing, b: IBearing): number => rank.get(a.relation)! - rank.get(b.relation)!));
+    row.sort(
+      (a: IBearing, b: IBearing): number => rank.get(a.relation)! - rank.get(b.relation)!,
+    ),
+  );
 }

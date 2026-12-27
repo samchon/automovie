@@ -38,7 +38,10 @@ export function independentTies(
     const coordinates: readonly number[] = [...row.keys()].filter(
       (one) => Math.abs(row[one]!) > SLIGHT * greatest,
     );
-    return { coordinates, factors: coordinates.map((one) => row[one]! / greatest) };
+    return {
+      coordinates,
+      factors: coordinates.map((one) => row[one]! / greatest),
+    };
   });
 }
 

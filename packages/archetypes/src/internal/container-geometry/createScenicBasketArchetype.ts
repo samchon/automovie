@@ -17,21 +17,6 @@ import { declareScenicStack } from "./declareScenicStack";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";
 
-type Affordance = AutoMovieArchetypeScenicBasket.Affordance;
-type Dimension = AutoMovieArchetypeScenicBasket.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type RoundSection = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelRoundSection,
-  Dimension
->;
-type Body = Pick<
-  IAutoMovieModelDeclaration<Affordance, Dimension>,
-  "parts" | "connections" | "joints" | "relations" | "sites" | "stands" | "rig"
->;
-
-/** Sides of the coil basket, enough to look round. */
-const SIDES: number = 24;
-
 /** A coil basket under a lid that lifts off, or an open fish basket flaring to its rim. */
 export function createScenicBasketArchetype(
   params: AutoMovieArchetypeScenicBasket.IParams,
@@ -68,6 +53,21 @@ export function createScenicBasketArchetype(
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }
+type Affordance = AutoMovieArchetypeScenicBasket.Affordance;
+type Dimension = AutoMovieArchetypeScenicBasket.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type RoundSection = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelRoundSection,
+  Dimension
+>;
+
+type Body = Pick<
+  IAutoMovieModelDeclaration<Affordance, Dimension>,
+  "parts" | "connections" | "joints" | "relations" | "sites" | "stands" | "rig"
+>;
+
+/** Sides of the coil basket, enough to look round. */
+const SIDES: number = 24;
 
 function declareCoilBasket(
   width: Value,

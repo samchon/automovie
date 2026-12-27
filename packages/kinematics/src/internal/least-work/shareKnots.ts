@@ -8,9 +8,13 @@ export function shareKnots(
   return curves.map(
     (curve: IAutoMovieStagedCurve | null): IAutoMovieStagedCurve | null => {
       if (curve === null) return null;
-      const times: Float64Array | undefined = lists.find((one) => isSame(one, curve.times));
+      const times: Float64Array | undefined = lists.find((one) =>
+        isSame(one, curve.times),
+      );
       if (times === undefined) lists.push(curve.times);
-      return times === undefined || times === curve.times ? curve : { ...curve, times };
+      return times === undefined || times === curve.times
+        ? curve
+        : { ...curve, times };
     },
   );
 }

@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IModelForm } from "../model-form/IModelForm";
 import { readTrackAt } from "../model-form/readTrackAt";
@@ -40,13 +41,12 @@ import { extrusionEdge } from "./extrusionEdge";
 import { extrusionLimb } from "./extrusionLimb";
 import { floorContact } from "./floorContact";
 import { loftStation } from "./loftStation";
+import { mirrorFrame } from "./mirrorFrame";
 import { modelPartForms } from "./modelPartForms";
 import { modelPartName } from "./modelPartName";
-import { mirrorFrame } from "./mirrorFrame";
 import { modelSurfaceFrame } from "./modelSurfaceFrame";
 import { placementExtent } from "./placementExtent";
 import { turnToPlane } from "./turnToPlane";
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The frame an anchor names. Its place and its axes are kept apart until its last reach is
@@ -78,7 +78,11 @@ export function modelAnchor(
         ? { ...anchor.part, path: [of, ...anchor.part.path.slice(1)] }
         : of,
     };
-    return mirrorFrame(modelAnchor(source, part, contact, all, copy, measure, tell, unknown), mirror, "x");
+    return mirrorFrame(
+      modelAnchor(source, part, contact, all, copy, measure, tell, unknown),
+      mirror,
+      "x",
+    );
   }
   let frame: IAutoMovieTransform = placed?.frame ??
     copy?.(anchor, resolve) ??
@@ -345,6 +349,15 @@ export function modelAnchor(
   return of(position, rotation);
 
   function resolve(input: IAutoMovieModelAnchor): IAutoMovieTransform {
-    return modelAnchor(input, part, contact, all, copy, undefined, tell, unknown);
+    return modelAnchor(
+      input,
+      part,
+      contact,
+      all,
+      copy,
+      undefined,
+      tell,
+      unknown,
+    );
   }
 }

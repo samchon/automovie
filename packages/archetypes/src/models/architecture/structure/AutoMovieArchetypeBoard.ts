@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { BOARD_BANDS } from "../../../internal/mounted-fixtures/BOARD_BANDS";
 import { BOARD_FORMS } from "../../../internal/mounted-fixtures/BOARD_FORMS";
 import { BOARD_SIZES } from "../../../internal/mounted-fixtures/BOARD_SIZES";
 import { BOARD_UNITS } from "../../../internal/mounted-fixtures/BOARD_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createBoardArchetype } from "../../../internal/mounted-fixtures/createBoardArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a whiteboard, a blackboard or a notice board on a wall. */
 export namespace AutoMovieArchetypeBoard {
@@ -42,7 +42,11 @@ export namespace AutoMovieArchetypeBoard {
     AutoMovieArchetypeBoard.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createBoardArchetype(own, seed), detail, FIXTURE_DETAILS.board);
+    return dressModel(
+      createBoardArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.board,
+    );
   }
 
   /**
@@ -168,18 +172,6 @@ export namespace AutoMovieArchetypeBoard {
     size?: never;
   }
 
-  /** What every board states. */
-  interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
-    /** Source position of the authored model declaration. */
-    location?: IAutoMovieCompilerLocation;
-
-    /** The model's id, unique in a scene; its kind or its name when absent. */
-    id?: string;
-
-    /** Colors in place of the authored ones, by part. */
-    colors?: Readonly<Partial<Record<Colored, string>>>;
-  }
-
   /**
    * Where a board takes its sizes from: `published` is its maker's catalogue and
    * `specimen` the author's own measures.
@@ -203,6 +195,21 @@ export namespace AutoMovieArchetypeBoard {
 
     /** One of the kind's standard sizes; drawn from the seed when absent. */
     size?: IKindSizes[K];
+  }
+
+  /** What every board states. */
+  interface ISharedParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; its kind or its name when absent. */
+    id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The published figure of each free dimension, by kind. */

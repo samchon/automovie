@@ -24,14 +24,24 @@ export function claimGarmentRings(
   readonly beside: readonly (readonly number[])[];
 } {
   const all: readonly [string, IGarmentRing][] = [...rings];
-  const named: ReadonlyMap<string, number> = new Map(names.map((name, i) => [name, i]));
+  const named: ReadonlyMap<string, number> = new Map(
+    names.map((name, i) => [name, i]),
+  );
   /** For each part of the wearer the named ones that go on into it. */
-  const claims: number[][] = all.map(([name]) => named.has(name) ? [named.get(name)!] : []);
+  const claims: number[][] = all.map(([name]) =>
+    named.has(name) ? [named.get(name)!] : [],
+  );
   for (const [i, name] of names.entries()) {
-    const reached: Set<number> = new Set([all.findIndex(([other]) => other === name)]);
+    const reached: Set<number> = new Set([
+      all.findIndex(([other]) => other === name),
+    ]);
     for (const from of reached)
       for (const [to, [other, ring]] of all.entries())
-        if (!reached.has(to) && !named.has(other) && goesOn(all[from]![1], ring)) {
+        if (
+          !reached.has(to) &&
+          !named.has(other) &&
+          goesOn(all[from]![1], ring)
+        ) {
           reached.add(to);
           claims[to]!.push(i);
         }
@@ -56,7 +66,9 @@ export function claimGarmentRings(
       return owner;
     },
     beside: names.map((_, i) => [
-      ...new Set(claims.filter((claimed) => claimed.includes(i)).flat().filter((other) => other !== i)),
+      ...new Set(claims.filter((claimed) => claimed.includes(i)).flat().filter((
+        other,
+      ) => other !== i)),
     ]),
   };
 }

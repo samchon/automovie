@@ -11,8 +11,14 @@ import { prepareRoomToneSlope } from "../room-tone/prepareRoomToneSlope";
  * Power that is constant over the frequency doubles with each octave, so a power
  * `p` of the frequency is a tilt of `p + 1` times 3.01 dB for each octave.
  */
-export function colourNoise(samples: Float64Array, power: number, rate: number): Float64Array {
-  const octaves: readonly number[] = AUTOMOVIE_ROOM_TONE.bandsHz.filter((hz): boolean => hz < rate / 2);
+export function colourNoise(
+  samples: Float64Array,
+  power: number,
+  rate: number,
+): Float64Array {
+  const octaves: readonly number[] = AUTOMOVIE_ROOM_TONE.bandsHz.filter(
+    (hz): boolean => hz < rate / 2,
+  );
   const slope: readonly IRoomToneSlope[] = prepareRoomToneSlope(
     ((power + 1) * 10 * AutoMovieGeometryMath.log(2)) / Math.LN10,
     rate,

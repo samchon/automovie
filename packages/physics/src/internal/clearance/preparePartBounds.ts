@@ -32,8 +32,12 @@ export function preparePartBounds(
     }
     return slot;
   };
-  const first: Int32Array = Int32Array.from(pairs, ({ a, common }) => slotOf(a, common));
-  const second: Int32Array = Int32Array.from(pairs, ({ b, common }) => slotOf(b, common));
+  const first: Int32Array = Int32Array.from(pairs, ({ a, common }) =>
+    slotOf(a, common),
+  );
+  const second: Int32Array = Int32Array.from(pairs, ({ b, common }) =>
+    slotOf(b, common),
+  );
   const values: Float64Array = new Float64Array(parts.length);
   /** The span for which a value was worked out. */
   const spans: Int32Array = new Int32Array(parts.length);

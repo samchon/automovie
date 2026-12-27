@@ -59,7 +59,10 @@ export function flightsOf(
       moments = new Map();
       for (const one of led)
         if (!moments.has(one.body)) moments.set(one.body, new Map());
-      for (const [index, { statement, from, to }] of staging.statements.entries()) {
+      for (
+        const [index, { statement, from, to }] of
+        staging.statements.entries()
+      ) {
         if (statement.type === "addition") continue;
         for (const part of reads.statements[index]!.may) {
           const names = moments.get(part.body);

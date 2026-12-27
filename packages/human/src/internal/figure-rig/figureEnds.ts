@@ -29,7 +29,9 @@ export function figureEnds(
   sites: readonly IAutoMovieRigSite[],
 ): readonly IAutoMovieRigEnd[] {
   const { ENDS, SITES } = AutoMovieHumanRigIds;
-  const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = restFrames(joints);
+  const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = restFrames(
+    joints,
+  );
   const elbow: IAutoMovieRigBendDirection = AutoMovieGeometryVector3.normalize({
     x: 0,
     y: -1,

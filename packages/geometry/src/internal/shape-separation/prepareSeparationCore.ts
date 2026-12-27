@@ -70,7 +70,9 @@ export function prepareSeparationCore(
     if (!vertexIndex.has(key)) vertexIndex.set(key, i);
   }
   const loops: number[][] = hull.faces.map(({ loop }) =>
-    loop.map((corner) => vertexIndex.get(vertexKey(corner.x, corner.y, corner.z)) ?? -1),
+    loop.map(
+      (corner) => vertexIndex.get(vertexKey(corner.x, corner.y, corner.z)) ?? -1,
+    ),
   );
   return assembleSeparationCore(
     shape.transform,

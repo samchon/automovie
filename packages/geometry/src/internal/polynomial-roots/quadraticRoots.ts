@@ -8,18 +8,6 @@ const DISCRIMINANT_UNDERFLOW_GUARD: number = powerOfTwo(-960);
 const WORD_VIEW: DataView = new DataView(new ArrayBuffer(8));
 
 /**
- * Extract the exact binary64 dyadic exponent (`-1074` for zero/subnormals,
- * `biased - 1075` for normals) from the high 11 IEEE-754 exponent bits using
- * explicit big-endian byte order.
- */
-function binary64Exponent(nonNegativeFinite: number): number {
-  if (nonNegativeFinite === 0) return -1074;
-  WORD_VIEW.setFloat64(0, nonNegativeFinite, false);
-  const biased: number = (WORD_VIEW.getUint32(0, false) >>> 20) & 0x7ff;
-  return biased === 0 ? -1074 : biased - 1075;
-}
-
-/**
  * The real roots of `a t^2 + b t + c`, by the cancellation-free formula with
  * exact power-of-two coefficient scaling and compensated discriminant, each
  * distinct root once.
@@ -83,4 +71,16 @@ export function quadraticRoots(a: number, b: number, c: number): number[] {
 
   const q: number = -(sb + (sb >= 0 ? 1 : -1) * Math.sqrt(discriminant)) / 2;
   return [q / sa, sc / q];
+}
+
+/**
+ * Extract the exact binary64 dyadic exponent (`-1074` for zero/subnormals,
+ * `biased - 1075` for normals) from the high 11 IEEE-754 exponent bits using
+ * explicit big-endian byte order.
+ */
+function binary64Exponent(nonNegativeFinite: number): number {
+  if (nonNegativeFinite === 0) return -1074;
+  WORD_VIEW.setFloat64(0, nonNegativeFinite, false);
+  const biased: number = (WORD_VIEW.getUint32(0, false) >>> 20) & 0x7ff;
+  return biased === 0 ? -1074 : biased - 1075;
 }

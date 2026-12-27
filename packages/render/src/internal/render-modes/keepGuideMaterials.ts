@@ -24,16 +24,23 @@ export function keepGuideMaterials(
   GUIDE_MATERIALS.set(scene, kept);
   const before: (() => void) | undefined = kept.get(mode);
   const originals: ReadonlySet<THREE.Material> = new Set(
-    swaps.flatMap(({ material }: IMaterialSwap): THREE.Material | THREE.Material[] => material),
+    swaps.flatMap(
+      ({ material }: IMaterialSwap): THREE.Material | THREE.Material[] => material,
+    ),
   );
   function release(): void {
-    for (const original of originals) original.removeEventListener("dispose", release);
+    for (const original of originals)
+      original.removeEventListener("dispose", release);
     if (kept.get(mode) === release) kept.delete(mode);
-    restoreRenderModeState([...made].map(
-      (material: THREE.Material): (() => void) => (): void => material.dispose(),
-    ));
+    restoreRenderModeState(
+      [...made].map(
+        (material: THREE.Material): (() => void) => (): void =>
+          material.dispose(),
+      ),
+    );
   }
-  for (const original of originals) original.addEventListener("dispose", release);
+  for (const original of originals)
+    original.addEventListener("dispose", release);
   kept.set(mode, release);
   return before === undefined ? [] : [before];
 }

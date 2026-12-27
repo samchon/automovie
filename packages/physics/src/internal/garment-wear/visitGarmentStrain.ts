@@ -46,7 +46,11 @@ export function visitGarmentStrain(
     const positive = x * v;
     const negative = y * u;
     // Detect overflow of the chart products before subtracting them.
-    if (AutoMovieGeometryMath.overflowsBinary64(positive) || AutoMovieGeometryMath.overflowsBinary64(negative)) return false;
+    if (
+      AutoMovieGeometryMath.overflowsBinary64(positive) ||
+      AutoMovieGeometryMath.overflowsBinary64(negative)
+    )
+      return false;
     const det: number = positive - negative;
     if (det <= 0 || det === Infinity) return false;
     let uu: number = 0;

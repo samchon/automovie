@@ -63,7 +63,9 @@ export function computeReachableRecoveryChartBox(
     const remainder: boolean =
       shift < 0 && magnitude !== units << BigInt(-shift);
     if (remainder && (negative ? direction < 0 : direction > 0)) units++;
-    return (negative ? -1 : 1) * Number(units) * AutoMovieGeometryMath.pow(2, quantum);
+    return (negative ? -1 : 1) *
+      Number(units) *
+      AutoMovieGeometryMath.pow(2, quantum);
   }
   const combined: Map<number, number> = new Map();
   for (const term of input.terms) {

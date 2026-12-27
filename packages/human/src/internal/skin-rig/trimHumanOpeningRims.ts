@@ -67,7 +67,11 @@ export function trimHumanOpeningRims(
             run.push(v);
             if (v < first) first = v;
           }
-          if (run.length > best.length || (run.length === best.length && first < least)) {
+          if (
+            run.length > best.length ||
+            (run.length === best.length &&
+            first < least)
+          ) {
             for (const v of best) dropped.add(v);
             best = run;
             least = first;

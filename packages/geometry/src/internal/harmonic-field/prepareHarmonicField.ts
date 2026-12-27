@@ -19,7 +19,9 @@ import type { IHarmonicFieldInput } from "./IHarmonicFieldInput";
  *
  * @returns The rows, their fixed neighbours and the solver.
  */
-export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField {
+export function prepareHarmonicField(
+  input: IHarmonicFieldInput,
+): IHarmonicField {
   const { positions, indices, free }: IHarmonicFieldInput = input;
   const count: number = positions.length / 3;
   const edgeKey: (from: number, to: number) => number | string =
@@ -90,7 +92,10 @@ export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField
         0,
       ),
   );
-  const couplings: IQuadraticEdge[] = inner.flatMap((list: [number, number][], i: number) =>
+  const couplings: IQuadraticEdge[] = inner.flatMap((
+    list: [number, number][],
+    i: number,
+  ) =>
     list.map(([vertex, weight]: [number, number]): IQuadraticEdge => ({ row: i, column: row[vertex]!, value: -weight }))
       .filter(({ column }: IQuadraticEdge): boolean => i < column));
 
@@ -125,7 +130,8 @@ export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField
   let whole: ISparseLdl | undefined;
   let fixed: ISparseLdl | undefined;
   function solve(load: Float64Array, channels: number): Float64Array {
-    if (!load.some((value) => value !== 0)) return new Float64Array(load.length);
+    if (!load.some((value) => value !== 0))
+      return new Float64Array(load.length);
     if (!active || load.some((value, k) =>
       value !== 0 && seen[Math.floor(k / channels)] === 2,
     )) {
@@ -134,7 +140,9 @@ export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField
     }
     if (!fixed) {
       const compact = new Int32Array(rows);
-      active.forEach((i, j) => { compact[i] = j; });
+      active.forEach((i, j) => {
+        compact[i] = j;
+      });
       fixed = prepareSparseLdl(
         Float64Array.from(active, (i) => diagonal[i]!),
         couplings.filter((edge) => seen[edge.row] === 1).map((edge) => ({

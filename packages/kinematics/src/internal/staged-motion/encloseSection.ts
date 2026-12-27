@@ -78,14 +78,19 @@ export function encloseSection(
           failed: null,
           rates: boxesOnly
             ? []
-            : early.rates.map(([begin], link) => [
-                begin,
-                late.rates[link]![1],
-              ]),
+            : early.rates.map(([begin], link) => [begin, late.rates[link]![1]]),
         };
   }
-  const begins: AutoMovieKinematicsTreeSweep.ISweep = placeLast(chain, start, sides[0]);
-  const ends: AutoMovieKinematicsTreeSweep.ISweep = placeLast(chain, end, sides[1]);
+  const begins: AutoMovieKinematicsTreeSweep.ISweep = placeLast(
+    chain,
+    start,
+    sides[0],
+  );
+  const ends: AutoMovieKinematicsTreeSweep.ISweep = placeLast(
+    chain,
+    end,
+    sides[1],
+  );
   const nLinks: number = sizes.length;
   const maps: ILinkMaps[] = new Array<ILinkMaps>(nLinks);
   for (let link: number = 0; link < nLinks; ++link) {
@@ -164,7 +169,15 @@ function placeLast(
     (holder, { rig, curves }, index) => {
       const next: IBoundChain | undefined = chain[index + 1];
       return placeBody(
-        rig, curves, second, side, true, holder, undefined, undefined, next && Int32Array.of(next.curves.link),
+        rig,
+        curves,
+        second,
+        side,
+        true,
+        holder,
+        undefined,
+        undefined,
+        next && Int32Array.of(next.curves.link),
       );
     },
     null,

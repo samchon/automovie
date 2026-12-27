@@ -94,7 +94,10 @@ export function prepareProblemContent(
       content.sorted(
         one.open.map(
           (coordinate: number) => (part: IContent): void =>
-            part.text(coordinates.get(coordinate)!, based?.has(coordinate) === true),
+            part.text(
+              coordinates.get(coordinate)!,
+              based?.has(coordinate) === true,
+            ),
         ),
       );
     }
@@ -154,7 +157,10 @@ export function prepareProblemContent(
   /** Coordinates that a base states in the span, by body. Their rest does not count for a correction. */
   function listStated(): ReadonlyMap<number, ReadonlySet<number>> {
     const known: Map<number, Set<number>> = new Map(
-      bodies.filter(({ open }) => open.length > 0).map(({ body }) => [body, new Set()]),
+      bodies.filter(({ open }) => open.length > 0).map(({ body }) => [
+        body,
+        new Set(),
+      ]),
     );
     if (known.size === 0) return known;
     for (const one of staging.statements) {

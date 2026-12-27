@@ -20,7 +20,10 @@ export function installHumanArms(
     IAutoMovieModelReader.Finding
   >({
     name: "human.armSketches",
-    execute: (_current, { input }) => ({ success: true, value: drawHumanArms(input) }),
+    execute: (_current, { input }) => ({
+      success: true,
+      value: drawHumanArms(input),
+    }),
   });
   return (current) => (input) => {
     const result = arms(current, { input });

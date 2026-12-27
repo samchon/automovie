@@ -7,7 +7,12 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * @param ray Direction, which keeps its length.
  * @param x Axis times the angle in radians, as `measureHumanLidTurn` gives it.
  */
-export function turnHumanLidRay(ray: AutoMovieVector3Tuple, x: number, y: number, z: number): AutoMovieVector3Tuple {
+export function turnHumanLidRay(
+  ray: AutoMovieVector3Tuple,
+  x: number,
+  y: number,
+  z: number,
+): AutoMovieVector3Tuple {
   const angle: number = AutoMovieGeometryMath.hypot(x, y, z);
   if (angle === 0) return [...ray];
   const [a, b, c]: AutoMovieVector3Tuple = [x / angle, y / angle, z / angle];

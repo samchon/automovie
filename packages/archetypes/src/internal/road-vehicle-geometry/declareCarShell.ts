@@ -9,6 +9,7 @@ import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieA
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -19,7 +20,6 @@ import { declareCarDeck } from "./declareCarDeck";
 import { declareCarPanel } from "./declareCarPanel";
 import { outlineCarArch } from "./outlineCarArch";
 import { shiftCarAnchor } from "./shiftCarAnchor";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The floor, open at each wheel, the bumper with the panel over it, the front
@@ -332,5 +332,9 @@ function bumper(half: Bind<number>, height: Bind<number>, depth: number) {
       { point: [scaled(-1, half), 0], corner: true },
     ]);
   };
-  return Sketch.loft([section(-0.5, 0.24), section(0, 0.42), section(0.5, 0.5)]);
+  return Sketch.loft([
+    section(-0.5, 0.24),
+    section(0, 0.42),
+    section(0.5, 0.5),
+  ]);
 }

@@ -40,9 +40,17 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
   { inner, solid },
 ) => {
   const beneath = meshOf(inner);
-  const below = radii({ ...beneath, indices: beneath.indices!, thickness: inner.thickness });
-  const query: AutoMovieGeometryMeshCrossingQuery = AutoMovieGeometryMeshCrossingQuery.prepare(beneath);
-  const buildSurface = (mesh: IAutoMovieMesh): ReturnType<typeof prepareMeshGapSurface> =>
+  const below = radii({
+    ...beneath,
+    indices: beneath.indices!,
+    thickness: inner.thickness,
+  });
+  const query: AutoMovieGeometryMeshCrossingQuery = AutoMovieGeometryMeshCrossingQuery.prepare(
+    beneath,
+  );
+  const buildSurface = (
+    mesh: IAutoMovieMesh,
+  ): ReturnType<typeof prepareMeshGapSurface> =>
     prepareMeshGapSurface(mesh, "A garment's surface");
   const pointProbe: AutoMovieGeometryMeshSeparationOperations.IPointMeshGapProbe =
     createPointMeshGapProbe();
@@ -73,7 +81,10 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
     for (const component of components) {
       for (const vertex of component) {
         const at: number = 3 * vertex;
-        if (nearest([positions[at]!, positions[at + 1]!, positions[at + 2]!]).gap < 0) {
+        if (
+          nearest([positions[at]!, positions[at + 1]!, positions[at + 2]!]).gap <
+          0
+        ) {
           buried.push(vertex);
           break;
         }
@@ -103,11 +114,13 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
     // offset retain the original traversal, including its order on ties.
     let upper: ReturnType<typeof prepareMeshGapSurface> | undefined;
     const varying: boolean = !!(above.faces || below.faces);
-    const constant: number = (above.faces ? 0 : above.base) + (below.faces ? 0 : below.base);
+    const constant: number = (above.faces ? 0 : above.base) +
+      (below.faces ? 0 : below.base);
     const nearestPair = () => {
       upper ??= buildSurface(cloth);
       const raw = locateMeshGap(
-        upper, readBeneathSurface(),
+        upper,
+        readBeneathSurface(),
         varying ? { first: above.faces, second: below.faces } : undefined,
       );
       return {
@@ -121,7 +134,10 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
         const other = nearestPair();
         if (other.distance < -depth) return other;
       }
-      return { distance: depth > 0 ? -depth : 0, at: { x: at[0]!, y: at[1]!, z: at[2]! } };
+      return {
+        distance: depth > 0 ? -depth : 0,
+        at: { x: at[0]!, y: at[1]!, z: at[2]! },
+      };
     };
     if (!crossings.length) {
       const buried: number[] = solid
@@ -140,7 +156,9 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
           at = point;
         },
         buildSurface,
-        pointProbe, above, below,
+        pointProbe,
+        above,
+        below,
         readBeneathSurface(),
         readBeneathBorder(),
       );
@@ -156,10 +174,7 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
       -1,
     );
     const buried: number[] = solid
-      ? buriedVertices(
-          cloth,
-          uncrossedComponents(cloth, crossings),
-        )
+      ? buriedVertices(cloth, uncrossedComponents(cloth, crossings))
       : [];
     reach(
       cloth,
@@ -173,7 +188,9 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
         at = point;
       },
       buildSurface,
-      pointProbe, above, below,
+      pointProbe,
+      above,
+      below,
       readBeneathSurface(),
       readBeneathBorder(),
     );
@@ -194,7 +211,9 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
         at = nearest;
       },
       buildSurface,
-      pointProbe, below, above,
+      pointProbe,
+      below,
+      above,
       upper,
     );
     return signed(depth, at);
@@ -203,14 +222,20 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
 
 /** Snapshot the material in the original triangle order. A vertex belongs to
  * every incident triangle, so its thickest side gives the least gap there. */
-function radii({ thickness, positions, indices }: IAutoMovieGarmentSolver.ISurface) {
+function radii(
+  { thickness, positions, indices }: IAutoMovieGarmentSolver.ISurface,
+) {
   const base: number = (thickness?.base ?? 0) / 2;
-  const faces = thickness?.faces ? Float64Array.from(thickness.faces, (t) => t / 2) : undefined;
+  const faces = thickness?.faces
+    ? Float64Array.from(thickness.faces, (t) => t / 2)
+    : undefined;
   let maximum: number = faces ? 0 : base;
   let vertices: Float64Array | undefined;
   if (faces) for (const radius of faces) maximum = Math.max(maximum, radius);
   return {
-    base, faces, maximum,
+    base,
+    faces,
+    maximum,
     at: (face: number): number => faces?.[face] ?? base,
     vertex: (i: number): number => {
       if (!faces) return base;
@@ -299,7 +324,9 @@ function reach(
     point: readonly number[],
     nearest: readonly number[],
   ) => void,
-  buildSurface: (mesh: IAutoMovieMesh) => ReturnType<typeof prepareMeshGapSurface>,
+  buildSurface: (
+    mesh: IAutoMovieMesh,
+  ) => ReturnType<typeof prepareMeshGapSurface>,
   pointProbe: AutoMovieGeometryMeshSeparationOperations.IPointMeshGapProbe,
   own: ReturnType<typeof radii>,
   facing: ReturnType<typeof radii>,
@@ -331,7 +358,9 @@ function reach(
       positions[3 * vertex + 2]!,
     ];
     const { distance, second } = locatePointMeshGap(point, surface, pointProbe);
-    const radius: number = facing.faces ? facing.at(pointProbe.best.second!.ordinal) : facing.base;
+    const radius: number = facing.faces
+      ? facing.at(pointProbe.best.second!.ordinal)
+      : facing.base;
     if (
       border &&
       locatePointMeshGap(point, border, pointProbe).distance <= distance * (1 +
@@ -358,7 +387,9 @@ function inspectTopology(mesh: SurfaceMesh): ITopology {
   const { positions } = mesh;
   const indices = mesh.indices!;
   const vertCount: number = Math.floor(positions.length / 3);
-  const weld = mesh.incidence === "indices" ? undefined : new Int32Array(vertCount);
+  const weld = mesh.incidence === "indices"
+    ? undefined
+    : new Int32Array(vertCount);
   const byCoord: Map<string, number> = new Map();
   let unique: number = weld ? 0 : vertCount;
   if (weld) for (let v: number = 0; v < vertCount; ++v) {
@@ -630,7 +661,17 @@ function volume(
   d: readonly number[],
 ): number {
   return -AutoMovieGeometryBinary64Operations.orient3d(
-    a[0]!, a[1]!, a[2]!, b[0]!, b[1]!, b[2]!,
-    c[0]!, c[1]!, c[2]!, d[0]!, d[1]!, d[2]!,
+    a[0]!,
+    a[1]!,
+    a[2]!,
+    b[0]!,
+    b[1]!,
+    b[2]!,
+    c[0]!,
+    c[1]!,
+    c[2]!,
+    d[0]!,
+    d[1]!,
+    d[2]!,
   );
 }

@@ -18,7 +18,10 @@ export interface IJointMaking {
   readonly riders: Map<string, string>;
 
   /** Take the joints, or tell that one of their names is taken and take none. */
-  readonly add: (joints: readonly IMadeJoint[], path: IMadeJoint["path"]) => boolean;
+  readonly add: (
+    joints: readonly IMadeJoint[],
+    path: IMadeJoint["path"],
+  ) => boolean;
 
   /** The joint that carries the place of an anchor at rest. */
   readonly carrier: (at: IAutoMovieModelAnchor | undefined) => string | null;

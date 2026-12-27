@@ -54,12 +54,22 @@ export function declareQuadrupedLimb(
     ? angles![3]
     : chain.offsets[3].ahead;
   // The right limb is the left one's mirror image, so the left one's sole decides for both.
-  const floor: Pick<Limb, "unknowns" | "equations"> = across < 0 ? { unknowns: [], equations: [] } : {
-    unknowns: [chain === undefined
-      ? { id: by, min: 0, max: 2 * withers, start: withers }
-      : { id: by, min: 0.1, max: 10, start: 1 }],
-    equations: [{ type: "on", of: soleQuadrupedLimb(bones[3], slope), plane: { part: null } }],
-  };
+  const floor: Pick<Limb, "unknowns" | "equations"> = across < 0
+    ? { unknowns: [], equations: [] }
+    : {
+        unknowns: [
+          chain === undefined
+            ? { id: by, min: 0, max: 2 * withers, start: withers }
+            : { id: by, min: 0.1, max: 10, start: 1 },
+        ],
+        equations: [
+          {
+            type: "on",
+            of: soleQuadrupedLimb(bones[3], slope),
+            plane: { part: null },
+          },
+        ],
+      };
   const bars: Part[] = bones.map(
     (
       bone: AutoMovieArchetypeQuadrupedBody.LimbBone,

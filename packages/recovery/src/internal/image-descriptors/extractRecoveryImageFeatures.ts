@@ -65,7 +65,8 @@ export function extractRecoveryImageFeatures(
       );
       // Only the layers that a feature names stay in memory.
       const picture: Float32Array = octave.layers[nearest]!;
-      const sigma: number = firstSigma * AutoMovieGeometryMath.pow(2, layer / intervals);
+      const sigma: number = firstSigma *
+        AutoMovieGeometryMath.pow(2, layer / intervals);
       for (
         const angle of
         measureRecoveryFeatureOrientations(

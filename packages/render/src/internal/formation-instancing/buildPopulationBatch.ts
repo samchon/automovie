@@ -9,8 +9,8 @@ import * as THREE from "three";
 import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
-import type { IPopulationBatch } from "./IPopulationBatch";
 import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
+import type { IPopulationBatch } from "./IPopulationBatch";
 import { bindFormationTierCycle } from "./bindFormationTierCycle";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
 
@@ -39,7 +39,9 @@ export function buildPopulationBatch(props: {
   readonly paint: (swatch: string) => THREE.Color;
   /** The matrix of a member at rest. */
   readonly matrix: (slot: IAutoMoviePopulationSlot) => THREE.Matrix4;
-  readonly own: <Resource extends IOwnedResource>(resource: Resource) => Resource;
+  readonly own: <Resource extends IOwnedResource>(
+    resource: Resource,
+  ) => Resource;
 }): IPopulationBatch["tiers"] {
   const { root, population, prototype, mirrored, slots, own } = props;
   const count: number = slots.length;
@@ -80,7 +82,8 @@ export function buildPopulationBatch(props: {
     const mesh: THREE.InstancedMesh = own(
       new THREE.InstancedMesh(geometry, representation.materials, count),
     );
-    mesh.name = `${population.id}:${props.chunk}:${prototype.id}:${tier}${mirrored ? ":mirrored" : ""}`;
+    mesh.name =
+      `${population.id}:${props.chunk}:${prototype.id}:${tier}${mirrored ? ":mirrored" : ""}`;
     if (mirrored) mesh.scale.x = -1;
     // The mask paints each instance as the member that it shows.
     mesh.userData.automovieSlots = [...members];

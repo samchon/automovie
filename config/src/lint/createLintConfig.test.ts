@@ -117,7 +117,14 @@ test("omits empty alternation patterns when a workspace has no private members o
   const onlyPublished: (specifier: string) => boolean = restrictions(
     buildLintConfig(
       undefined,
-      [{ name: "@unit/shape", folder: "packages/shape", pattern: "packages/*", private: false }],
+      [
+        {
+          name: "@unit/shape",
+          folder: "packages/shape",
+          pattern: "packages/*",
+          private: false,
+        },
+      ],
       "packages/shape",
     ),
   );

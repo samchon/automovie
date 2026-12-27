@@ -36,13 +36,16 @@ export function fitGarmentOutline(
         continue;
       }
       const delta: number = (a - b) / scale;
-      const edge: number = Math.sqrt(delta * delta + SQUARE * (a / scale) * (b / scale));
+      const edge: number = Math.sqrt(
+        delta * delta + SQUARE * (a / scale) * (b / scale),
+      );
       length += scale * edge;
       slope += SQUARE * (a / scale + b / scale) / (2 * edge);
     }
     if (offset === minimum && length >= width) return minimum;
     // The perimeter sums one rounded length per lane.
-    if (Math.abs(length - width) <= GARMENT_LANES * Number.EPSILON * width) return offset;
+    if (Math.abs(length - width) <= GARMENT_LANES * Number.EPSILON * width)
+      return offset;
     if (length > width) upper = offset;
     if (slope <= 0) return offset;
     const next: number = offset + (width - length) / slope;

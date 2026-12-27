@@ -43,7 +43,8 @@ export function humanCalibrationRig(
   })));
   const outstretched: Set<AutoMovieHumanJointName> = new Set();
   humanBranches((region, _side, _parent, stations): void => {
-    if (region === "arm" || region === "finger") outstretched.add(stations[0]![0]!);
+    if (region === "arm" || region === "finger")
+      outstretched.add(stations[0]![0]!);
   });
   const native: IObservation[] = [];
   const canonical: IObservation[] = [];

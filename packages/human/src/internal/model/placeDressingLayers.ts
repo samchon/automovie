@@ -75,7 +75,10 @@ export function placeDressingLayers(
   const surfaces: IAutoMovieGarmentSolver.ISurface[] = [];
   /** A drawing has copies along its seams. An obstacle has one row per
    * sewn particle, in the same triangle order as the local thicknesses. */
-  function obstacle(i: number, outer: number): IAutoMovieGarmentSolver.IObstacle {
+  function obstacle(
+    i: number,
+    outer: number,
+  ): IAutoMovieGarmentSolver.IObstacle {
     const thickness: ReturnType<typeof AutoMovieGeometryGarment.measureThickness> = thicknesses[i]!;
     let surface: IAutoMovieGarmentSolver.ISurface | undefined = surfaces[i];
     if (!surface) {
@@ -91,18 +94,26 @@ export function placeDressingLayers(
       };
       surfaces[i] = surface;
     }
-    return { ...surface, clearance: AutoMovieGeometryMath.midpoint(thickness.base, outer) };
+    return {
+      ...surface,
+      clearance: AutoMovieGeometryMath.midpoint(thickness.base, outer),
+    };
   }
   const axis = garmentLeftAxis(wearer);
   if (!axis.success) return {
     success: false, value: [],
     errors: [humanFinding("human.layers", "range", ["wearer", "pairs"], "a directed pair of joints", axis.errors[0]!.reason)],
   };
-  const { value: leaves, warnings: unread } = readWearerDeviation("human.layers", deviation);
+  const { value: leaves, warnings: unread } = readWearerDeviation(
+    "human.layers",
+    deviation,
+  );
   warnings.push(...unread);
   const left: IAutoMovieVector3 = axis.value;
   const body: IAutoMovieSoftBounds = bounds(wearer.positions);
-  const inspect = wearer.obstacles?.length ? branchClearance(wearer.obstacles) : undefined;
+  const inspect = wearer.obstacles?.length
+    ? branchClearance(wearer.obstacles)
+    : undefined;
   let section: ReturnType<typeof prepareGarmentSection> | undefined;
   let bearing: ReturnType<typeof bear> | undefined;
   for (const [index, layer] of layers.entries()) {
@@ -150,7 +161,9 @@ export function placeDressingLayers(
     } else origin = layer.at;
     const initialErrors: number = errors.length;
     // What is held round a part has its level on that part and not at this origin.
-    const holds: readonly IAutoMovieGarmentCut.IHold[] = cut.holds.filter(({ around }) => around === undefined);
+    const holds: readonly IAutoMovieGarmentCut.IHold[] = cut.holds.filter(
+      ({ around }) => around === undefined,
+    );
     if (holds.length) {
       // One origin places the garment, so it gives the level of one opening.
       if (holds.length !== 1) {
@@ -202,10 +215,17 @@ export function placeDressingLayers(
     }
     const drape: boolean = requiresGarmentDrape(cut, topology);
     const thickness: ReturnType<typeof AutoMovieGeometryGarment.measureThickness> =
-      AutoMovieGeometryGarment.measureThickness(topology, cut.pattern, layer.fabric.thickness);
+      AutoMovieGeometryGarment.measureThickness(
+        topology,
+        cut.pattern,
+        layer.fabric.thickness,
+      );
     // Detects overflow of the full thickness when the plies are joined.
     if (thickness.maximum === Infinity) {
-      refuse("range", "The thickness of a stack of cloth is outside the representable range.");
+      refuse(
+        "range",
+        "The thickness of a stack of cloth is outside the representable range.",
+      );
       continue;
     }
     const worn = {
@@ -265,7 +285,9 @@ export function placeDressingLayers(
       let rotation: IAutoMovieQuaternion | undefined = rotations.get(chart);
       if (!rotation) {
         const { x, y, z } = placement.turn;
-        const yaw: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(y);
+        const yaw: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+          y,
+        );
         // Quaternion products act from the right, first yaw, then pitch and roll.
         rotation = AutoMovieGeometryQuaternion.multiply(
           AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(z),
@@ -319,21 +341,33 @@ export function placeDressingLayers(
       const under: IAutoMovieGarmentSolver.IObstacle[] = [];
       for (const [i, other] of placed.entries()) {
         const lower = thicknesses[i]!;
-        if (separated(box, other.surface.bounds!, AutoMovieGeometryMath.midpoint(lower.maximum, thickness.maximum)))
+        if (
+          separated(box, other.surface.bounds!, AutoMovieGeometryMath.midpoint(lower.maximum, thickness.maximum))
+        )
           continue;
         under.push(obstacle(i, thickness.base));
       }
-      if (under.length || !separated(box, body, Math.max(layer.clearance, thickness.maximum / 2))) {
+      if (
+        under.length ||
+        !separated(box, body, Math.max(layer.clearance, thickness.maximum / 2))
+      ) {
         if (!solver) {
-          refuse("uncertain", "Rest bounds do not certify the required surface clearance.");
+          refuse(
+            "uncertain",
+            "Rest bounds do not certify the required surface clearance.",
+          );
           continue;
         }
         const clear = solver.prepareClearance({
-          support: { wearer, fabric: layer.fabric, clearance: layer.clearance }, under, thickness,
-          indices: topology.indices.map((row) => topology.particles[row]!), count: topology.masses.length,
+          support: { wearer, fabric: layer.fabric, clearance: layer.clearance },
+          under,
+          thickness,
+          indices: topology.indices.map((row) => topology.particles[row]!),
+          count: topology.masses.length,
         });
         const pose = new Float64Array(3 * topology.masses.length);
-        for (const [particle, { x, y, z }] of particles) pose.set([x, y, z], 3 * particle);
+        for (const [particle, { x, y, z }] of particles)
+          pose.set([x, y, z], 3 * particle);
         const conflicts = clear.success ? clear.value(pose) : clear.errors;
         if (conflicts)
           for (const { reason } of conflicts)

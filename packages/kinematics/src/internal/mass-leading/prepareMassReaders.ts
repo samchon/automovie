@@ -39,8 +39,15 @@ export function prepareMassReaders(
         side,
       });
       if (!pose.success) return pose;
-      const mass: IAutoMovieStagingResult<IMassState> = massAt(passes, staging, pose.value, bodies);
-      return mass.success ? { success: true, value: { pose: pose.value, mass: mass.value } } : mass;
+      const mass: IAutoMovieStagingResult<IMassState> = massAt(
+        passes,
+        staging,
+        pose.value,
+        bodies,
+      );
+      return mass.success
+        ? { success: true, value: { pose: pose.value, mass: mass.value } }
+        : mass;
     };
     return (second, side) => {
       const key = Object.is(second, -0) ? "-0" : second;

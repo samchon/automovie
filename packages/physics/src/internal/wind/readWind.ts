@@ -26,7 +26,11 @@ export function readWind(
         ? mean.y
         : mean.z;
     tellWind(
-      told, "wind", "mean", bad, "m/s",
+      told,
+      "wind",
+      "mean",
+      bad,
+      "m/s",
       "a finite mean velocity vector",
       "Still air (0, 0, 0) m/s is taken.",
     );
@@ -43,7 +47,8 @@ export function readWind(
   if (shear !== undefined) {
     const uniform: string = "The mean blows equally at every height.";
     const high: boolean = shear.height > 0 && Number.isFinite(shear.height);
-    const grows: boolean = shear.exponent >= 0 && Number.isFinite(shear.exponent);
+    const grows: boolean = shear.exponent >= 0 &&
+      Number.isFinite(shear.exponent);
     if (high && grows) read.shear = { ...shear };
     if (!high)
       tellWind(
@@ -59,7 +64,8 @@ export function readWind(
 
   if (gusts !== undefined) {
     const steady: string = "The wind blows without gusts.";
-    const sized: boolean = gusts.intensity >= 0 && Number.isFinite(gusts.intensity);
+    const sized: boolean = gusts.intensity >= 0 &&
+      Number.isFinite(gusts.intensity);
     const long: boolean = gusts.length > 0 && Number.isFinite(gusts.length);
     if (sized && long) read.gusts = { ...gusts };
     if (!sized)

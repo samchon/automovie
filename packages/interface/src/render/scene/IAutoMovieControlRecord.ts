@@ -60,7 +60,6 @@ export interface IAutoMovieControlRecord {
   /** One entry per requested track, in request order; empty when none was. */
   tracks: IAutoMovieControlRecordTrack[];
 
-
   /** The forward optical flow, or null when none was requested. */
   flow: IAutoMovieControlRecordFlow | null;
 

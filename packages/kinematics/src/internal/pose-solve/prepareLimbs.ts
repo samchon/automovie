@@ -17,15 +17,26 @@ export function prepareLimbs(
   const limbs: Map<StatementAsk, IPoseProblem.IHungLimb> = new Map();
   for (const ask of asks) {
     const placed: IAskedPlace | null = placeOfAsk(ask);
-    if (placed === null || placed.parts.length < 3 || placed.b.type !== "fixed") continue;
+    if (placed === null || placed.parts.length < 3 || placed.b.type !== "fixed")
+      continue;
     const { body, link } = placed.b;
-    const own: IPoseProblem.IBody | undefined = bodies.find((one) => one.body === body && one.root);
-    const first: number = own === undefined ? -1 : firstJointOf(own, link, null);
+    const own: IPoseProblem.IBody | undefined = bodies.find(
+      (one) => one.body === body && one.root,
+    );
+    const first: number = own === undefined
+      ? -1
+      : firstJointOf(own, link, null);
     if (first < 0) continue;
     const { parent, joint } = own!.rig.links[first]!;
     limbs.set(ask, {
       placed,
-      from: { type: "fixed", body, link: parent, site: -1, transform: own!.rig.rig.joints![joint]!.frame },
+      from: {
+        type: "fixed",
+        body,
+        link: parent,
+        site: -1,
+        transform: own!.rig.rig.joints![joint]!.frame,
+      },
     });
   }
   return limbs;

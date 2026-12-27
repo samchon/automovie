@@ -86,7 +86,9 @@ export function chooseProblemFrame(
       start,
       "right",
       new Map(),
-      coordinatesOnWay(staging, pieces, [{ body: rooted.body, root: true, coordinates: new Int32Array() }]),
+      coordinatesOnWay(staging, pieces, [
+        { body: rooted.body, root: true, coordinates: new Int32Array() },
+      ]),
     );
     return typeof pose === "string" ? null : pose.root;
   }

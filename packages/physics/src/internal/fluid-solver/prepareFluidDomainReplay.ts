@@ -8,19 +8,6 @@ import type { IFluidReplay } from "./IFluidReplay";
 import { advanceFluidReplay } from "./advanceFluidReplay";
 import { prepareFluidHistory } from "./prepareFluidHistory";
 
-type IStepHistory = AutoMoviePhysicsStepHistoryOperations.IStepHistory;
-
-/** One solved step, kept so that no read solves it again. */
-interface IBakedFluidStep {
-  readonly depth: Float64Array;
-  readonly velocityX: Float64Array;
-  readonly velocityZ: Float64Array;
-  readonly volume: number;
-  readonly sourceVolume: number;
-  readonly drainVolume: number;
-  readonly outflowVolume: number;
-}
-
 /**
  * Prepare a replay of a caller-admitted fluid domain from its authored depths
  * and still faces to absolute steps of its fixed clock.
@@ -72,7 +59,13 @@ export function prepareFluidDomainReplay(
   };
   const initialVolume: number = measureVolume();
   replay.volume = initialVolume;
-  const seek = prepareFluidHistory(domain, replay, initial, initialVolume, history);
+  const seek = prepareFluidHistory(
+    domain,
+    replay,
+    initial,
+    initialVolume,
+    history,
+  );
   if (seek === null) {
     const baked: IBakedFluidStep[] = [
       {
@@ -138,4 +131,17 @@ export function prepareFluidDomainReplay(
       outflowVolume: replay.outflowVolume,
     };
   };
+}
+
+type IStepHistory = AutoMoviePhysicsStepHistoryOperations.IStepHistory;
+
+/** One solved step, kept so that no read solves it again. */
+interface IBakedFluidStep {
+  readonly depth: Float64Array;
+  readonly velocityX: Float64Array;
+  readonly velocityZ: Float64Array;
+  readonly volume: number;
+  readonly sourceVolume: number;
+  readonly drainVolume: number;
+  readonly outflowVolume: number;
 }

@@ -55,11 +55,15 @@ export function prepareFrameLeaves(
         }
         return own;
       });
-    const inner: readonly IAutoMovieResolvedFrameFixed[] = frame.of.flatMap((one) => list(relations, one));
+    const inner: readonly IAutoMovieResolvedFrameFixed[] = frame.of.flatMap(
+      (one) => list(relations, one),
+    );
     if (frame.rule.type !== "projected") return inner;
     return [
       ...inner,
-      ...Array.from(frame.bodies, (body: number): IAutoMovieResolvedFrameFixed => ({ type: "fixed", body, link: 0, site: -1, transform: STILL })),
+      ...Array.from(frame.bodies, (
+        body: number,
+      ): IAutoMovieResolvedFrameFixed => ({ type: "fixed", body, link: 0, site: -1, transform: STILL })),
     ];
   }
 
@@ -68,10 +72,16 @@ export function prepareFrameLeaves(
     const { rig } = bodies[body]!;
     const { masses } = weighLinks(rig);
     const holds: ReadonlySet<string> = new Set(
-      rig.rig.links.flatMap(({ id, contents }) => (contents?.length ? [id] : [])),
+      rig.rig.links.flatMap(({ id, contents }) => (contents?.length
+        ? [id]
+        : [])),
     );
-    const alike: boolean = masses.every(({ mass }) => mass === 0) && holds.size === 0;
-    return rig.links.flatMap(({ id }, link): readonly IAutoMovieResolvedFrameFixed[] =>
+    const alike: boolean = masses.every(({ mass }) => mass === 0) &&
+      holds.size === 0;
+    return rig.links.flatMap((
+      { id },
+      link,
+    ): readonly IAutoMovieResolvedFrameFixed[] =>
       (alike || masses[link]!.mass > 0 || holds.has(id)
         ? [{ type: "fixed", body, link, site: -1, transform: STILL }]
         : []));

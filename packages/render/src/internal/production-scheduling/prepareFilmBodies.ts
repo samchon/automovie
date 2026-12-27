@@ -35,7 +35,9 @@ export function prepareFilmBodies(
   layout: IAutoMovieProductionReader["layout"] = production.layout,
   prepared?: ReturnType<typeof preparePlacedPlay>,
 ): IFilmBodies | undefined {
-  const staged: ReadonlySet<string> = new Set(listStagedPlays(production, layout));
+  const staged: ReadonlySet<string> = new Set(
+    listStagedPlays(production, layout),
+  );
   if (!staged.size) return undefined;
   const playAt: ReturnType<typeof preparePlacedPlay> = prepared ?? preparePlacedPlay(
     production, layout,
@@ -72,7 +74,9 @@ export function prepareFilmBodies(
     return contacts;
   }
   function objectOf(entryId: string, body: string): Object3D | undefined {
-    const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = modelsOf(entryId);
+    const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = modelsOf(
+      entryId,
+    );
     return Object.hasOwn(models, body) ? models[body]!.object : undefined;
   }
   function write(

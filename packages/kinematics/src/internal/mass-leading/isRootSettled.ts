@@ -29,13 +29,16 @@ export function isRootSettled(
   const { seconds, phases } = schedule;
   const own = staging.bodies[body]!;
   const placed: readonly IAutoMovieMotionInterval[] = staging.statements.flatMap(
-    (one, number) => placesRoot(one, body) ? [statementInterval(staging, seconds, number)] : [],
+    (one, number) =>
+      placesRoot(one, body) ? [statementInterval(staging, seconds, number)] : [],
   );
   const isPlaced = (second: number): boolean => placed.some(
     (one) => one.start <= second && second <= one.end,
   );
   if (!isPlaced(end)) return false;
-  if (!isPlaced(start) && !(own.start !== null && seconds[own.from] === start)) return false;
+  if (!isPlaced(start) && !(own.start !== null &&
+    seconds[own.from] === start))
+    return false;
 
   const ownersOf = (relation: number): readonly number[] =>
     staging.statements[relation]!.frames.slice(0, 2).flatMap(ownersOfFrame);
@@ -44,7 +47,9 @@ export function isRootSettled(
   );
   if (during.length === 0) return false;
   const touching = (phase: number, one: number): readonly number[] =>
-    Array.from(phases[phase]!.relations).filter((relation) => ownersOf(relation).includes(one));
+    Array.from(phases[phase]!.relations).filter((relation) =>
+      ownersOf(relation).includes(one),
+    );
   const first: readonly number[] = touching(during[0]!, body);
   return during.every((phase) => {
     const now: readonly number[] = touching(phase, body);
@@ -57,7 +62,9 @@ export function isRootSettled(
   function staysOut(phase: number, other: number): boolean {
     const { fixed, rig } = staging.bodies[other]!;
     return fixed || (!rig.links.some(({ count }) => count > 0) &&
-      touching(phase, other).every((relation) => ownersOf(relation).every((one) => one === other || one === body)));
+      touching(phase, other).every((relation) => ownersOf(relation).every((
+        one,
+      ) => one === other || one === body)));
   }
 }
 
@@ -68,9 +75,16 @@ function placesRoot(
 ): boolean {
   if (statement.type !== "goal" || statement.aim.type !== "frame") return false;
   const own = frames[1]!;
-  if (own.type !== "fixed" || own.body !== body || own.link !== 0 || ownersOfFrame(frames[0]!).includes(body))
+  if (
+    own.type !== "fixed" ||
+    own.body !== body ||
+    own.link !== 0 ||
+    ownersOfFrame(frames[0]!).includes(body)
+  )
     return false;
   const { hold } = statement.aim;
   // A place that is kept from another moment tells only that both agree, not where they are.
-  return (["x", "y", "z"] as const).every((name) => (hold?.[name]?.type ?? "held") === "held");
+  return (["x", "y", "z"] as const).every(
+    (name) => (hold?.[name]?.type ?? "held") === "held",
+  );
 }

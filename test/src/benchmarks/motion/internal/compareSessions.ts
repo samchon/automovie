@@ -3,27 +3,21 @@ import { inflateRawSync } from "node:zlib";
 import type { IMotionRow } from "../IMotionRow.ts";
 import { digest } from "./digest.ts";
 
-interface IReport {
-  readonly value?: {
-    readonly statements?: readonly { answers?: { part: string | null }[] }[];
-  } | null;
-}
-
-interface IWitness {
-  readonly answer: string;
-  readonly order?: readonly string[];
-  readonly events: Readonly<Record<string, readonly string[]>>;
-}
-
 /** Locate a failed equality without treating different amounts of work as failures. */
-export function compareSessions(base: IMotionRow, head: IMotionRow): readonly string[] {
+export function compareSessions(
+  base: IMotionRow,
+  head: IMotionRow,
+): readonly string[] {
   const faults: string[] = [];
   const pair = (field: "trace" | "closed") => {
     const left = base[field] as { witness?: string } | undefined;
     const right = head[field] as { witness?: string } | undefined;
     const present = [left?.witness !== undefined, right?.witness !== undefined];
-    if (present[0] !== present[1]) faults.push(field + ".witness present " + JSON.stringify(present));
-    return left?.witness === undefined || right?.witness === undefined ? null : [left.witness, right.witness] as const;
+    if (present[0] !== present[1])
+      faults.push(field + ".witness present " + JSON.stringify(present));
+    return left?.witness === undefined || right?.witness === undefined
+      ? null
+      : [left.witness, right.witness] as const;
   };
   const trace = pair("trace");
   const closed = pair("closed");
@@ -37,26 +31,42 @@ export function compareSessions(base: IMotionRow, head: IMotionRow): readonly st
   if (first) faults.push(first);
   const detail = change(former, latter, "answer", true);
   if (detail && detail !== first) faults.push(detail);
-  if (base.input.scene === "slides-held" || base.input.scene === "slides-report") {
+  if (
+    base.input.scene === "slides-held" ||
+    base.input.scene === "slides-report"
+  ) {
     const rates = (answer: IReport & { result?: IReport }) => {
       const statement = (answer?.result ?? answer)?.value?.statements?.[4];
       if (!statement?.answers) return null;
       const keys = statement.answers;
-      const rate = (row: typeof keys[number]) => row.part === "lower.rate" || row.part === "upper.rate";
+      const rate = (row: typeof keys[number]) => row.part === "lower.rate" ||
+        row.part === "upper.rate";
       statement.answers = keys.filter((row) => !rate(row));
       return keys.filter(rate);
     };
     const left = rates(former);
     const right = rates(latter);
-    faults.push(JSON.stringify({ rates: [left, right], other: change(former, latter, "answer") ?? null }));
+    faults.push(
+      JSON.stringify({
+        rates: [left, right],
+        other: change(former, latter, "answer") ?? null,
+      }),
+    );
   }
   const order = change(before.order, after.order, "order");
   if (order) faults.push(order);
   if (closed) {
-    const final = change(unpack(closed[0]).events, unpack(closed[1]).events, "closed");
+    const final = change(
+      unpack(closed[0]).events,
+      unpack(closed[1]).events,
+      "closed",
+    );
     if (final) faults.push(final);
   }
-  for (const kind of new Set([...Object.keys(before.events), ...Object.keys(after.events)])) {
+  for (
+    const kind of
+    new Set([...Object.keys(before.events), ...Object.keys(after.events)])
+  ) {
     const left = before.events[kind] ?? [];
     const right = after.events[kind] ?? [];
     let i = 0;
@@ -72,7 +82,10 @@ export function compareSessions(base: IMotionRow, head: IMotionRow): readonly st
     const pose = (record: typeof old) => record?.props?.near ?? record?.near ??
       record?.answer?.value?.pose ?? record?.solved?.pose ?? record?.pose;
     const difference = change(pose(old), pose(next), path + ".pose");
-    const context = (one: IWitness, event: { ordinal?: number } | undefined) => {
+    const context = (
+      one: IWitness,
+      event: { ordinal?: number } | undefined,
+    ) => {
       const index = kind === "pose-work" ? i : event?.ordinal;
       return index === undefined ? null : sourceOf(one, index);
     };
@@ -95,12 +108,17 @@ export function compareSessions(base: IMotionRow, head: IMotionRow): readonly st
       if (delta) faults.push(delta);
     }
     for (const key of ["place", "centre", "moment", "force"]) {
-      const curve = (row: typeof x) => key === "place" ? row.pieces?.[0]?.place
-        : key === "centre" ? row.masses?.[0]?.centre : row.masses?.[0]?.load?.[key];
+      const curve = (row: typeof x) => key === "place"
+        ? row.pieces?.[0]?.place
+        : key === "centre"
+          ? row.masses?.[0]?.centre
+          : row.masses?.[0]?.load?.[key];
       const left = curve(x);
       const right = curve(y);
       if (!left || !right) continue;
-      const values = (record: typeof x): number[] => Object.values(record.coefficients.data);
+      const values = (record: typeof x): number[] => Object.values(
+        record.coefficients.data,
+      );
       const former = values(left);
       const latter = values(right);
       let at = -1;
@@ -113,15 +131,37 @@ export function compareSessions(base: IMotionRow, head: IMotionRow): readonly st
             peak = difference;
           }
         }
-      faults.push(JSON.stringify({ curve: key, times: change(left.times, right.times, "times") ?? null,
-        lengths: [former.length, latter.length], ...(at >= 0 && { at, peak, values: [former[at], latter[at]] }) }));
+      faults.push(
+        JSON.stringify({
+          curve: key,
+          times: change(left.times, right.times, "times") ?? null,
+          lengths: [former.length, latter.length],
+          ...(at >= 0 && { at, peak, values: [former[at], latter[at]] }),
+        }),
+      );
     }
   }
   return faults;
 }
 
+interface IReport {
+  readonly value?: {
+    readonly statements?: readonly { answers?: { part: string | null }[] }[];
+  } | null;
+}
+
+interface IWitness {
+  readonly answer: string;
+  readonly order?: readonly string[];
+  readonly events: Readonly<Record<string, readonly string[]>>;
+}
+
 /** Positions refer to the original event stream before grouping. */
-function position(witness: IWitness, kind: string, index: number): number | undefined {
+function position(
+  witness: IWitness,
+  kind: string,
+  index: number,
+): number | undefined {
   return witness.order?.findIndex((one) => one === kind && index-- === 0);
 }
 
@@ -163,17 +203,38 @@ function summary(record: string | undefined) {
   const { unit, second, side, success, rounds, ...fields } = JSON.parse(record);
   const { type, version, props, addresses, columns, part, isMoved, isAsked, isLedAnew, from, to, piece } = fields;
   return {
-    unit, second, side, success, rounds, signature: digest(record),
-    type, version, addresses, ordinal: fields.ordinal, columns: columns ?? part?.unknowns ?? props?.part?.unknowns,
+    unit,
+    second,
+    side,
+    success,
+    rounds,
+    signature: digest(record),
+    type,
+    version,
+    addresses,
+    ordinal: fields.ordinal,
+    columns: columns ?? part?.unknowns ?? props?.part?.unknowns,
     narrowed: props && { second: props.second, side: props.side },
-    isMoved, isAsked, isLedAnew, from, to, piece,
+    isMoved,
+    isAsked,
+    isLedAnew,
+    from,
+    to,
+    piece,
     ...(isMoved !== undefined && { asked: fields.asked, violations: fields.violations }),
     ...(fields.wished && { wished: fields.wished }),
-    fields: Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, digest({ value })])),
+    fields: Object.fromEntries(
+      Object.entries(fields).map(([name, value]) => [name, digest({ value })]),
+    ),
   };
 }
 
-function change(left: unknown, right: unknown, path: string, contents = false): string | undefined {
+function change(
+  left: unknown,
+  right: unknown,
+  path: string,
+  contents = false,
+): string | undefined {
   if (Object.is(left, right)) return undefined;
   if (left && right && typeof left === "object" && typeof right === "object"
       && Array.isArray(left) === Array.isArray(right)) {
@@ -188,8 +249,12 @@ function change(left: unknown, right: unknown, path: string, contents = false): 
           next === undefined ? null : [next, Reflect.get(right, next)],
         ]);
       }
-      const found = change(Reflect.get(left, key), Reflect.get(right, key),
-        path + (Array.isArray(left) ? "[" + key + "]" : "." + key), contents);
+      const found = change(
+        Reflect.get(left, key),
+        Reflect.get(right, key),
+        path + (Array.isArray(left) ? "[" + key + "]" : "." + key),
+        contents,
+      );
       if (found) return found;
     }
     return undefined;

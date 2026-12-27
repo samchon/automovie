@@ -5,8 +5,6 @@ import type { ILoftSolid } from "../loft-solid/ILoftSolid";
 /** Share of a corner below which the closest place lies on the edge across from it. Shares are rounded on the way. */
 const NONE: number = 8 * Number.EPSILON;
 
-type Vector = [number, number, number];
-
 /**
  * Tell whether a point lies outside of a loft, from its closest place alone.
  *
@@ -30,27 +28,60 @@ export function readLoftSide({ positions, triangles }: Pick<ILoftSolid, "positio
     const at: number = 3 * triangles[3 * face + i % 3]!;
     return [positions[at]!, positions[at + 1]!, positions[at + 2]!];
   };
-  const touched: readonly Vector[] = [0, 1, 2].filter((i) => shares[i]! > NONE).map((i) => corner(nearest, i));
-  const faces: readonly number[] = touched.length === 3 ? [nearest] : [nearest, ...beside()];
+  const touched: readonly Vector[] = [0, 1, 2].filter((i) => shares[i]! > NONE).map(
+    (i) => corner(nearest, i),
+  );
+  const faces: readonly number[] = touched.length === 3
+    ? [nearest]
+    : [nearest, ...beside()];
   let sum: number = 0;
   for (const face of new Set(faces)) {
     if (face < 0) continue;
-    const corners: readonly Vector[] = [corner(face, 0), corner(face, 1), corner(face, 2)];
+    const corners: readonly Vector[] = [
+      corner(face, 0),
+      corner(face, 1),
+      corner(face, 2),
+    ];
     // Corners at one place can have several numbers, so their places are compared.
-    const on: readonly number[] = touched.map((point) => corners.findIndex((other) => other.every((v, a) => v === point[a])));
+    const on: readonly number[] = touched.map((point) =>
+      corners.findIndex((other) => other.every((v, a) => v === point[a])),
+    );
     if (on.includes(-1)) continue;
     const i: number = on[0]!;
-    const [u, v]: [Vector, Vector] = [minus(corners[(i + 1) % 3]!, corners[i]!), minus(corners[(i + 2) % 3]!, corners[i]!)];
-    const normal: Vector = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const [u, v]: [Vector, Vector] = [
+      minus(corners[(i + 1) % 3]!, corners[i]!),
+      minus(corners[(i + 2) % 3]!, corners[i]!),
+    ];
+    const normal: Vector = [
+      u[1] * v[2] - u[2] * v[1],
+      u[2] * v[0] - u[0] * v[2],
+      u[0] * v[1] - u[1] * v[0],
+    ];
     const size: number = hypotBinary64(...normal);
     if (size === 0) continue;
-    const angle: number = touched.length > 1 ? 1
-      : acosBinary64(Math.max(-1, Math.min(1, inner(u, v) / Math.sqrt(inner(u, u) * inner(v, v)))));
+    const angle: number = touched.length > 1
+      ? 1
+      : acosBinary64(
+          Math.max(
+            -1,
+            Math.min(1, inner(u, v) / Math.sqrt(inner(u, u) * inner(v, v))),
+          ),
+        );
     sum += angle * inner(normal, way) / size;
   }
   return sum >= 0;
 }
 
-const minus = ([a, b, c]: Readonly<Vector>, [x, y, z]: Readonly<Vector>): Vector => [a - x, b - y, c - z];
+type Vector = [number, number, number];
 
-const inner = ([a, b, c]: Readonly<Vector>, [x, y, z]: Readonly<Vector>): number => a * x + b * y + c * z;
+const minus = (
+  [a, b, c]: Readonly<Vector>,
+  [x, y, z]: Readonly<Vector>,
+): Vector => [a - x, b - y, c - z];
+
+const inner = (
+  [a, b, c]: Readonly<Vector>,
+  [x, y, z]: Readonly<Vector>,
+): number => a * x +
+  b * y +
+  c * z;

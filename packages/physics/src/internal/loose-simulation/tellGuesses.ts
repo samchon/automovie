@@ -49,14 +49,19 @@ export function tellGuesses(
     const { part, materials } = matters[matter];
     return { part, material: materials[kind].id };
   }
-  for (const { pair: { cord, solid, rule, kind = 0 }, strikes: jumps } of touches) {
+  for (
+    const { pair: { cord, solid, rule, kind = 0 }, strikes: jumps } of
+    touches
+  ) {
     if (rule.kind !== "meets") continue;
     tell(sideOfMatter(cord, kind), sideOf(solid), rule, "friction");
     if (jumps)
       tell(sideOfMatter(cord, kind), sideOf(solid), rule, "restitution");
   }
   for (
-    const { pair: { cross: { first, second: other, rule, kinds: [own, against] = [0, 0] } }, strikes: jumps } of
+    const { pair: { cross: { first, second: other, rule, kinds: [own, against] = [
+      0, 0,
+    ] } }, strikes: jumps } of
     laps
   ) {
     if (rule.kind !== "meets") continue;

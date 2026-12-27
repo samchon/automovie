@@ -1,17 +1,30 @@
-import { carvedForm } from "../detail-forms/carvedForm";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { carvedForm } from "../detail-forms/carvedForm";
 import { edgedForm } from "../detail-forms/edgedForm";
 import { grooves } from "../detail-forms/grooves";
 import { ringForm } from "../detail-forms/ringForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
 /** A sawn bar whose long edges are planed round and whose ends are broken. */
-const timber = (axis: IDetailForm.Axis, across: IDetailForm.Axis): IDetailForm.Dress =>
-  edgedForm(axis, across, 0.14, [[0, 0.1], [0, 0, 0.1], [1, 0, -0.1], [1, 0.1]]);
+const timber = (
+  axis: IDetailForm.Axis,
+  across: IDetailForm.Axis,
+): IDetailForm.Dress =>
+  edgedForm(axis, across, 0.14, [
+    [0, 0.1],
+    [0, 0, 0.1],
+    [1, 0, -0.1],
+    [1, 0.1],
+  ]);
 
 /** A round bar whose two rims are broken. */
 const rod = (axis: IDetailForm.Axis): IDetailForm.Dress =>
-  carvedForm(axis, [[0, 0.8, 0.8], [0.02, 1, 1], [0.98, 1, 1], [1, 0.8, 0.8]]);
+  carvedForm(axis, [
+    [0, 0.8, 0.8],
+    [0.02, 1, 1],
+    [0.98, 1, 1],
+    [1, 0.8, 0.8],
+  ]);
 
 /** Parts that hand props and worn things have in common. Design choices. */
 export const PROP_DRESSES = {

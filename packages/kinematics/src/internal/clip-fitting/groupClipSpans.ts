@@ -17,7 +17,13 @@ export function groupClipSpans(
     let list = ofTouch[contact];
     if (!list) {
       const { link, entry } = touches[contact]!;
-      const key = JSON.stringify([link, entry.a, entry.stands, entry.support, entry.scale ?? null]);
+      const key = JSON.stringify([
+        link,
+        entry.a,
+        entry.stands,
+        entry.support,
+        entry.scale ?? null,
+      ]);
       list = onSupport.get(key) ?? [];
       onSupport.set(key, list);
       ofTouch[contact] = list;

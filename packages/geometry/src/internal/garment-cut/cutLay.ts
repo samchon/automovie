@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { placeInRing } from "../planar-outline/placeInRing";
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
@@ -20,7 +21,6 @@ import { cutPairs } from "./cutPairs";
 import { cutRun } from "./cutRun";
 import { cutSide } from "./cutSide";
 import { cutStation } from "./cutStation";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Match the runs of an overlay to the line below them.
@@ -67,7 +67,9 @@ export function cutLay(
     for (let j: number = 1; j < stops.length; ++j) {
       const from: number = stops[j - 1]!;
       const to: number = stops[j]!;
-      if ((to - from) * hypotBinary64(b.x - a.x, b.y - a.y) <= 2 * near) continue;
+      if ((to -
+        from) * hypotBinary64(b.x - a.x, b.y - a.y) <= 2 * near)
+        continue;
       if (mouths.some((ring) => placeInRing(at((from + to) / 2), ring) > 0)) {
         open = null;
         continue;
@@ -124,7 +126,11 @@ export function cutLay(
             : t === 1
               ? edge.points[edge.points.length - 1]!
               : cutStation(edge.points, t * length);
-          const { gap, run, share, place } = cutNearest({ edges: cutEdges(panel) }, point, near);
+          const { gap, run, share, place } = cutNearest(
+            { edges: cutEdges(panel) },
+            point,
+            near,
+          );
           if (gap > 2 * near) return point;
           cutMark(loop.get(run)!, share);
           return place;

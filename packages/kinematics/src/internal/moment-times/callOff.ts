@@ -74,8 +74,15 @@ export function callOff(
   const cuts: readonly AutoMovieKinematicsMomentTimes.ICut[] = kept.cuts.filter(
     ({ moment }): boolean => moment !== cut,
   );
-  const open: ReadonlySet<number> = new Set(cuts.map(({ moment }): number => moment));
-  for (const moment of idleMoments(props, ground, seconds, (one: number): boolean => !open.has(one)))
+  const open: ReadonlySet<number> = new Set(
+    cuts.map(({ moment }): number => moment),
+  );
+  for (
+    const moment of
+    idleMoments(props, ground, seconds, (
+    one: number,
+  ): boolean => !open.has(one))
+  )
     inner.add(moment);
   return { ...kept, seconds, never, left, inner, cuts };
 }

@@ -19,9 +19,12 @@ export function modelKey(record: IModelRecord): string {
     if (kept.has(item)) return;
     const { bytes } = encodePlainContent(content, undefined, kept);
     // Large columns within it already stand by their digests, so a mesh itself is often small.
-    kept.set(item, bytes.length < PLAIN_LARGE
-      ? { digest: null, bytes: bytes.slice() }
-      : { digest: digestSha256Bytes(bytes) });
+    kept.set(
+      item,
+      bytes.length < PLAIN_LARGE
+        ? { digest: null, bytes: bytes.slice() }
+        : { digest: digestSha256Bytes(bytes) },
+    );
   };
   // The flat form and the edges of a hull follow from its faces and may not be built yet.
   const keepHull = (hull: IAutoMoviePhysicalHullFaces.IHull): void => {
@@ -53,7 +56,9 @@ export function modelKey(record: IModelRecord): string {
 }
 
 /** An entity without the id of its model. */
-function unnamed(entity: { readonly id: string } | null | undefined): object | null {
+function unnamed(
+  entity: { readonly id: string } | null | undefined,
+): object | null {
   if (!entity) return null;
   const { id: _id, ...content } = entity;
   return content;

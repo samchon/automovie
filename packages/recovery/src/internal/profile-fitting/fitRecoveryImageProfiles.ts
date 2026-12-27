@@ -58,5 +58,8 @@ export function fitRecoveryImageProfiles(
       centreZ: span.profiles[3]!,
     };
   }
-  return noteRecoverySettings({ loft: { spans: outSpans }, rankRatio: fitted.rankRatio }, fitted.findings ?? []);
+  return noteRecoverySettings(
+    { loft: { spans: outSpans }, rankRatio: fitted.rankRatio },
+    fitted.findings ?? [],
+  );
 }

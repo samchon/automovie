@@ -9,6 +9,7 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import { WHEELCHAIR_DRESS } from "../vehicle-detail/WHEELCHAIR_DRESS";
@@ -27,7 +28,6 @@ import { declareWheelchairWheels } from "./declareWheelchairWheels";
 import { drawWheelchair } from "./drawWheelchair";
 import { measureWheelchair } from "./measureWheelchair";
 import { paintSlots } from "./paintSlots";
-import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeWheelchair.Dimension;
 type Affordance = AutoMovieArchetypeWheelchair.Affordance;

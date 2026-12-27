@@ -40,7 +40,8 @@ export function bringBack(
   const holds = (miss: number): boolean => (agrees ? miss <= MET : isMet(miss));
   const open: number = before.misses.findIndex(({ most }) => !holds(most));
   const last: number = open < 0 ? before.rows.length - 1 : open;
-  const trades: boolean = open >= 0 && trial.misses[open]!.sum < before.misses[open]!.sum;
+  const trades: boolean = open >= 0 &&
+    trial.misses[open]!.sum < before.misses[open]!.sum;
   const missed: Set<string> = new Set();
   visitRows(before, (row: IPoseRow, key: string): void => {
     if (!holds(Math.abs(rowError(row)))) missed.add(key);
@@ -49,7 +50,8 @@ export function bringBack(
   const wanting = (state: IPoseState): number => {
     let sum: number = 0;
     visitRows(state, (row: IPoseRow, key: string, rank: number): void => {
-      if (rank === open && missed.has(key)) sum += row.weight * rowError(row) * rowError(row);
+      if (rank === open && missed.has(key))
+        sum += row.weight * rowError(row) * rowError(row);
     });
     return sum;
   };

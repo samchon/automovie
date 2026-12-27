@@ -19,8 +19,8 @@ import { fitCurve } from "../curve-writing/fitCurve";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { bendsOf } from "../frame-owners/bendsOf";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { movesLink } from "../frame-owners/movesLink";
 import type { ITimed } from "../leg-solving/ITimed";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
@@ -57,14 +57,23 @@ export function reachMass(
   { body, isLed, phases }: Pick<IMassGroup, "body" | "isLed" | "phases">,
   { bodies, contacts, interval }: IMassGroup.IPhase,
   up: IAutoMovieVector3,
-  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
+    timed,
+    pieces,
+  ),
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IReach[]> {
   const { passes, staging } = timed;
   if (!isLed) return { success: true, value: [] };
   type Support = NonNullable<ReturnType<typeof supportAnchor>["value"]>;
   const supports: { readonly support: Support; readonly relation: number }[] = [];
   for (const { at: { relation } } of contacts) {
-    const support = supportAnchor(timed, pieces, body, relation, phases[0]!.interval.start);
+    const support = supportAnchor(
+      timed,
+      pieces,
+      body,
+      relation,
+      phases[0]!.interval.start,
+    );
     if (!support.success) return support;
     if (support.value) supports.push({ support: support.value, relation });
   }
@@ -72,7 +81,16 @@ export function reachMass(
   const readBodies: IMassReader = massOf(bodies);
   const seconds: readonly number[] = secondsWithin(
     interval,
-    bendsOf(staging, pieces, [...bodies, ...supports.flatMap(({ support }) => bodiesOfFrame(support.anchor))], body, interval),
+    bendsOf(
+      staging,
+      pieces,
+      [
+        ...bodies,
+        ...supports.flatMap(({ support }) => bodiesOfFrame(support.anchor)),
+      ],
+      body,
+      interval,
+    ),
   );
   const reaches: AutoMovieKinematicsMassMovement.IReach[] = [];
   for (const { support, relation } of supports) {
@@ -84,12 +102,21 @@ export function reachMass(
     const { anchor } = support;
     if (anchor.type === "fixed" && anchor.body >= 0) {
       const bearer = staging.bodies[anchor.body]!;
-      const may = timed.reads.statements[relation]!.may.find((one) => one.body === anchor.body);
-      if (may?.coordinates.some((one) => movesLink(bearer.rig, one, anchor.link))) {
+      const may = timed.reads.statements[relation]!.may.find(
+        (one) => one.body === anchor.body,
+      );
+      if (
+        may?.coordinates.some((one) => movesLink(bearer.rig, one, anchor.link))
+      ) {
         // A free base gives no fixed endpoint for this chain. Nor can we
         // project an open displacement through an as yet unknown rotation.
-        if ((!bearer.fixed && may.root) || support.separation === null) continue;
-        const other = reachBetween(bearer.rig, anchor, { link: 0, transform: STILL });
+        if ((!bearer.fixed &&
+          may.root) || support.separation === null)
+          continue;
+        const other = reachBetween(bearer.rig, anchor, {
+          link: 0,
+          transform: STILL,
+        });
         if (!other.success) return other;
         added = other.value.most + support.separation;
         // The attitude at the tip of a bearer that still follows is not known yet.
@@ -113,10 +140,11 @@ export function reachMass(
     const middle: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
       kind: "place",
       seconds,
-      read: (second, side) => readMiddle(base, chain, second, side, (isHeld, isOver) => {
-        open ||= !isHeld;
-        over &&= isOver;
-      }),
+      read: (second, side) =>
+        readMiddle(base, chain, second, side, (isHeld, isOver) => {
+          open ||= !isHeld;
+          over &&= isOver;
+        }),
       tolerance: staging.staging.tolerance.distance,
       name: "The place of a mass over its contact",
       tell: passes.tell,
@@ -137,21 +165,38 @@ export function reachMass(
   function chainOf({ own, turns }: Support): IChain {
     const { rig } = staging.bodies[body]!;
     const links: number[] = [];
-    for (let link: number = own.link; link > 0; link = rig.links[link]!.parent) links.push(link);
+    for (let link: number = own.link; link > 0; link = rig.links[link]!.parent)
+      links.push(link);
     const centreOf = (link: number): IAutoMovieVector3 | null => {
       const { joint, first, count } = rig.links[link]!;
-      const slides: boolean = count > 0 && rig.coordinates.slice(first, first + count).some(({ motion }) => motion === "slide");
+      const slides: boolean = count > 0 &&
+        rig.coordinates.slice(first, first + count).some((
+        { motion },
+      ) => motion === "slide");
       return slides ? null : rig.rig.joints![joint]!.frame.position;
     };
     const first: number | undefined = links[links.length - 1];
-    const hip: IAutoMovieVector3 | null = first === undefined ? null : centreOf(first);
+    const hip: IAutoMovieVector3 | null = first === undefined
+      ? null
+      : centreOf(first);
     // With one joint both ends are its centre, and any other attitude of the root would be refused.
-    const ankle: IAutoMovieVector3 | null = turns && links.length > 1 ? centreOf(own.link) : null;
+    const ankle: IAutoMovieVector3 | null = turns && links.length > 1
+      ? centreOf(own.link)
+      : null;
     return {
-      to: hip ? { link: first!, transform: STILL } : { link: 0, transform: STILL },
+      to: hip
+        ? { link: first!, transform: STILL }
+        : { link: 0, transform: STILL },
       arm: hip ?? STILL.position,
-      from: ankle ? { link: rig.links[own.link]!.parent, transform: { ...STILL, position: ankle } } : own,
-      last: ankle ? AutoMovieGeometryVector3.scale(own.transform.position, -1) : null,
+      from: ankle
+        ? {
+            link: rig.links[own.link]!.parent,
+            transform: { ...STILL, position: ankle },
+          }
+        : own,
+      last: ankle
+        ? AutoMovieGeometryVector3.scale(own.transform.position, -1)
+        : null,
     };
   }
 
@@ -202,7 +247,10 @@ export function reachMass(
       subtract(mass.centre, add(root.position, begin)),
       add(anchor.position, end),
     );
-    note(anchor.holds(up), AutoMovieGeometryVector3.dot(subtract(mass.centre, at), up) > 0);
+    note(
+      anchor.holds(up),
+      AutoMovieGeometryVector3.dot(subtract(mass.centre, at), up) > 0,
+    );
     const rate: IAutoMovieVector3 = add(
       subtract(mass.velocity, speedOfPoint(velocity!, begin)),
       speedOfPoint({ linear: anchor.velocity, angular: anchor.angular }, end),

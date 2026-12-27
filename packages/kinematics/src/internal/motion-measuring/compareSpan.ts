@@ -90,7 +90,12 @@ function chordError(
     const [end, c] = samples[i + 1]!;
     const from: number = differences?.[i - 1] ?? a;
     const to: number = differences?.[i + 1] ?? c;
-    const chord: number = from + (to - from) * ((second - start) / (end - start));
+    const chord: number = from +
+      (to -
+      from) * ((second -
+      start) /
+      (end -
+      start));
     error = Math.max(error, Math.abs((differences?.[i] ?? b) - chord));
   }
   return error;

@@ -70,7 +70,9 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
     if (piece.primitive === "polynomialBezier") continue;
     assertCurve64Count(piece.weights, piece.degree + 1);
     for (const w of piece.weights)
-      if (!(w > 0)) throw new Error("Positive denominator coefficients required");
+      if (!(w >
+        0))
+        throw new Error("Positive denominator coefficients required");
     if (piece.controls !== undefined) {
       assertCurve64Count(piece.controls, coefficients.length);
       for (let i: number = 0; i < coefficients.length; i++)

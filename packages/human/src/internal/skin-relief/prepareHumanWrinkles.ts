@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import { HUMAN_WRINKLE_ZONE } from "./HUMAN_WRINKLE_ZONE";
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
@@ -181,12 +184,14 @@ export function prepareHumanWrinkles(
       let shown: number = 0;
       const z0: number = c.zone;
       if (z0 !== 0) {
-        if (masks[z0]! < 0) masks[z0] = mask(z0, across, up, c, signed, bestAlong) * front;
+        if (masks[z0]! < 0)
+          masks[z0] = mask(z0, across, up, c, signed, bestAlong) * front;
         shown += masks[z0]!;
       }
       const z1: number = c.pairZone;
       if (z1 !== 0) {
-        if (masks[z1]! < 0) masks[z1] = mask(z1, across, up, c, signed, bestAlong) * front;
+        if (masks[z1]! < 0)
+          masks[z1] = mask(z1, across, up, c, signed, bestAlong) * front;
         shown += masks[z1]!;
       }
       if (shown <= 0) continue;
@@ -300,7 +305,8 @@ function ellipse(
   ry: number,
   feather: number,
 ): number {
-  return 1 - U.smoothstepBetween(1 - feather, 1, AutoMovieGeometryMath.hypot(x / rx, y / ry));
+  return 1 -
+    U.smoothstepBetween(1 - feather, 1, AutoMovieGeometryMath.hypot(x / rx, y / ry));
 }
 
 /** The skin above the brow, lifted in the middle where the glabella takes over. */

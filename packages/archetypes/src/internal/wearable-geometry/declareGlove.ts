@@ -15,16 +15,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { GLOVE_COLORS } from "./GLOVE_COLORS";
 
-type Dimension = AutoMovieArchetypeGlove.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-type Connection = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelConnection,
-  Dimension
->;
-
-
 /**
  * A ball glove lying open on its back, the wrist's opening toward `-Z`, the
  * fingers toward `+Z` and the palm up, its length halved by the origin.
@@ -344,6 +334,15 @@ export function declareGlove(
     physics: { mass: quantity<Dimension>("mass"), material: "leather" },
   };
 }
+type Dimension = AutoMovieArchetypeGlove.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+
+type Connection = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelConnection,
+  Dimension
+>;
 
 /** What the tapering end leaves of a length at a stall's root. */
 function narrowed(length: Length): Length {

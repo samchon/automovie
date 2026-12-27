@@ -11,8 +11,8 @@ import { GOLF_CLUB_HEADS } from "./GOLF_CLUB_HEADS";
 import { GOLF_CLUB_REFERENCE } from "./GOLF_CLUB_REFERENCE";
 import { GOLF_CLUB_SHAFT } from "./GOLF_CLUB_SHAFT";
 import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
-import { declareGolfClub } from "./declareGolfClub";
 import { SPORT_COLORS } from "./SPORT_COLORS";
+import { declareGolfClub } from "./declareGolfClub";
 
 /** Declare a golf club. */
 export function createGolfClubArchetype(

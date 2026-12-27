@@ -18,13 +18,18 @@ export function trackAnswers<Value>(
 ) {
   let same = true;
   let index = 0;
-  return (solve: (key: IKey<Value>) => IAutoMovieStagingResult<Value | null>, pass: number = 0) => {
+  return (
+    solve: (key: IKey<Value>) => IAutoMovieStagingResult<Value | null>,
+    pass: number = 0,
+  ) => {
     const previous = same ? history?.[first + index] : undefined;
     const key = previous?.inputs as IKey<Value> | undefined;
     same = key !== undefined && key.index === index && key.pass === pass &&
       (index > 0 || sameInput(key.initial, targets));
     const answer = solve({
-      index, pass, initial: index === 0 ? targets : null,
+      index,
+      pass,
+      initial: index === 0 ? targets : null,
       prefix: same ? key!.prefix : Symbol(),
     });
     same = same && answer.success && sameInput(previous!.value, answer.value);

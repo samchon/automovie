@@ -11,16 +11,22 @@ export function sameValue(a: unknown, b: unknown): boolean {
   // A freshly owned buffer may have the same values in a different
   // allocation. Compare the view itself without enumerating its keys.
   if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
-    const indexed = (v: object): v is ArrayLike<unknown> => ArrayBuffer.isView(v) && "length" in v;
-    if (!indexed(a) || !indexed(b) || a.constructor !== b.constructor || a.length !== b.length) return false;
-    for (let i = 0; i < a.length; ++i)
-      if (!Object.is(a[i], b[i])) return false;
+    const indexed = (v: object): v is ArrayLike<unknown> => ArrayBuffer.isView(v) &&
+      "length" in v;
+    if (
+      !indexed(a) ||
+      !indexed(b) ||
+      a.constructor !== b.constructor ||
+      a.length !== b.length
+    )
+      return false;
+    for (let i = 0; i < a.length; ++i) if (!Object.is(a[i], b[i])) return false;
     return true;
   }
   if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-    for (let i = 0; i < a.length; ++i)
-      if (!sameValue(a[i], b[i])) return false;
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
+      return false;
+    for (let i = 0; i < a.length; ++i) if (!sameValue(a[i], b[i])) return false;
     return true;
   }
   const read = (value: object, key: string): unknown => (value as Readonly<Record<string, unknown>>)[key];

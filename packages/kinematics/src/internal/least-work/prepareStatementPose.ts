@@ -21,31 +21,52 @@ import { statementMoments } from "./statementMoments";
 export function prepareStatementPose(
   { staging, schedule, reads, pieces }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces">,
   number: number,
-): (second: number, side: AutoMovieCompilerSide) => Pick<AutoMovieKinematicsStatementMeasuring.IProps, "pose" | "kept"> | string {
+): (
+  second: number,
+  side: AutoMovieCompilerSide,
+) => Pick<AutoMovieKinematicsStatementMeasuring.IProps, "pose" | "kept"> | string {
   const listAsked = (): IAsked => {
     const { ends, unknowns, loose, masses, carried }: IAutoMovieResolvedReads.IStatement = reads.statements[number]!;
     return {
       bodies: [
-        ...new Set([...ends.map(({ body }): number => body), ...unknowns.map(({ body }): number => body), ...loose, ...masses, ...carried]),
+        ...new Set([...ends.map(({ body }): number => body), ...unknowns.map((
+          { body },
+        ): number => body), ...loose, ...masses, ...carried]),
       ].filter((body: number): boolean => body >= 0),
       coordinates: coordinatesOnWay(staging, pieces, unknowns, new Set([...loose, ...masses, ...carried])),
     };
   };
   let asked: IAsked | undefined;
-  const poseAt = (at: number, side: AutoMovieCompilerSide): IAutoMovieResolvedPose | string => {
+  const poseAt = (
+    at: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieResolvedPose | string => {
     const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
     asked ??= listAsked();
     for (const body of asked.bodies) {
-      const read = poseBody(staging, pieces, body, at, side, seen, asked.coordinates);
+      const read = poseBody(
+        staging,
+        pieces,
+        body,
+        at,
+        side,
+        seen,
+        asked.coordinates,
+      );
       if (typeof read === "string") return read;
     }
-    return { bodies: [...seen.values()].sort((a, b): number => a.body - b.body) };
+    return {
+      bodies: [...seen.values()].sort((a, b): number => a.body - b.body),
+    };
   };
   const readKept = (): readonly AutoMovieKinematicsStatementMeasuring.IKept[] | string => {
     const one = staging.statements[number]!;
     const list: AutoMovieKinematicsStatementMeasuring.IKept[] = [];
     for (const moment of statementMoments(one, reads.statements[number]!)) {
-      const before = poseAt(schedule.seconds[moment]!, moment === one.to ? "left" : "right");
+      const before = poseAt(
+        schedule.seconds[moment]!,
+        moment === one.to ? "left" : "right",
+      );
       if (typeof before === "string") return before;
       list.push({ moment, pose: before });
     }

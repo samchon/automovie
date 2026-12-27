@@ -12,7 +12,6 @@ import type { IQuadrupedProportionsRay } from "../../../internal/quadruped-anato
 import type { IQuadrupedProportionsSection } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsSection";
 import type { IQuadrupedProportionsStance } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 import type { IQuadrupedProportionsTail } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsTail";
-
 import type { QuadrupedProportion } from "../../../internal/quadruped-anatomy/QuadrupedProportion";
 import type { QuadrupedScapulaBone } from "../../../internal/quadruped-anatomy/QuadrupedScapulaBone";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";

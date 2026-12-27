@@ -27,7 +27,11 @@ export function seenSeconds(
     const from: number = borders[index]!;
     const middle: number = from + (to - from) / 2;
     let pending: boolean = middle > from && middle < to;
-    for (let step: number = Math.floor(from / frameStep); step * frameStep < to && step + 1 > step; ++step) {
+    for (
+      let step: number = Math.floor(from / frameStep);
+      step * frameStep < to && step + 1 > step;
+      ++step
+    ) {
       const frame: number = step * frameStep;
       if (frame <= seconds.at(-1)!) continue;
       if (pending && middle <= frame) {

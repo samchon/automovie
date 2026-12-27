@@ -260,28 +260,78 @@ export function reduceMesh(
   function meetsTri(a: number, b: number, c: number, pCount: number): boolean {
     const a3: number = 3 * a, b3: number = 3 * b, c3: number = 3 * c;
     const x: number = (positions[a3]! + positions[b3]! + positions[c3]!) / 3;
-    const y: number = (positions[a3 + 1]! + positions[b3 + 1]! + positions[c3 + 1]!) / 3;
-    const z: number = (positions[a3 + 2]! + positions[b3 + 2]! + positions[c3 + 2]!) / 3;
-    let dx: number = positions[a3]! - x, dy: number = positions[a3 + 1]! - y, dz: number = positions[a3 + 2]! - z;
+    const y: number = (positions[a3 +
+      1]! +
+      positions[b3 +
+      1]! +
+      positions[c3 +
+      1]!) /
+      3;
+    const z: number = (positions[a3 +
+      2]! +
+      positions[b3 +
+      2]! +
+      positions[c3 +
+      2]!) /
+      3;
+    let dx: number = positions[a3]! -
+      x, dy: number = positions[a3 +
+      1]! -
+      y, dz: number = positions[a3 +
+      2]! -
+      z;
     let least: number = dx * dx + dy * dy + dz * dz;
     let nearest: number = a;
-    dx = positions[b3]! - x; dy = positions[b3 + 1]! - y; dz = positions[b3 + 2]! - z;
+    dx =
+      positions[b3]! - x;
+    dy =
+      positions[b3 +
+      1]! - y;
+    dz =
+      positions[b3 +
+      2]! - z;
     let sq: number = dx * dx + dy * dy + dz * dz;
-    if (sq < least) { least = sq; nearest = b; }
-    dx = positions[c3]! - x; dy = positions[c3 + 1]! - y; dz = positions[c3 + 2]! - z;
+    if (sq < least) {
+      least = sq;
+      nearest = b;
+    }
+    dx =
+      positions[c3]! - x;
+    dy =
+      positions[c3 +
+      1]! - y;
+    dz =
+      positions[c3 +
+      2]! - z;
     sq = dx * dx + dy * dy + dz * dz;
-    if (sq < least) { least = sq; nearest = c; }
+    if (sq < least) {
+      least = sq;
+      nearest = c;
+    }
     for (let p: number = 0; p < pCount; ++p) {
       const v: number = pointsBuf[p]!;
       const v3: number = 3 * v;
-      dx = positions[v3]! - x; dy = positions[v3 + 1]! - y; dz = positions[v3 + 2]! - z;
+      dx =
+        positions[v3]! - x;
+      dy =
+        positions[v3 +
+        1]! - y;
+      dz =
+        positions[v3 +
+        2]! - z;
       sq = dx * dx + dy * dy + dz * dz;
-      if (sq < least) { least = sq; nearest = v; }
+      if (sq < least) {
+        least = sq;
+        nearest = v;
+      }
     }
     const nearRoots: readonly number[] = roots[nearest]!;
     for (let r: number = 0; r < nearRoots.length; ++r) {
       const f3: number = 3 * nearRoots[r]!;
-      if (distance(x, y, z, source[f3]!, source[f3 + 1]!, source[f3 + 2]!) <= limit)
+      if (
+        distance(x, y, z, source[f3]!, source[f3 + 1]!, source[f3 + 2]!) <=
+        limit
+      )
         return true;
     }
     return false;
@@ -293,23 +343,51 @@ export function reduceMesh(
     const x: number = (positions[a3]! + positions[b3]!) / 2;
     const y: number = (positions[a3 + 1]! + positions[b3 + 1]!) / 2;
     const z: number = (positions[a3 + 2]! + positions[b3 + 2]!) / 2;
-    let dx: number = positions[a3]! - x, dy: number = positions[a3 + 1]! - y, dz: number = positions[a3 + 2]! - z;
+    let dx: number = positions[a3]! -
+      x, dy: number = positions[a3 +
+      1]! -
+      y, dz: number = positions[a3 +
+      2]! -
+      z;
     let least: number = dx * dx + dy * dy + dz * dz;
     let nearest: number = a;
-    dx = positions[b3]! - x; dy = positions[b3 + 1]! - y; dz = positions[b3 + 2]! - z;
+    dx =
+      positions[b3]! - x;
+    dy =
+      positions[b3 +
+      1]! - y;
+    dz =
+      positions[b3 +
+      2]! - z;
     let sq: number = dx * dx + dy * dy + dz * dz;
-    if (sq < least) { least = sq; nearest = b; }
+    if (sq < least) {
+      least = sq;
+      nearest = b;
+    }
     for (let p: number = 0; p < pCount; ++p) {
       const v: number = pointsBuf[p]!;
       const v3: number = 3 * v;
-      dx = positions[v3]! - x; dy = positions[v3 + 1]! - y; dz = positions[v3 + 2]! - z;
+      dx =
+        positions[v3]! - x;
+      dy =
+        positions[v3 +
+        1]! - y;
+      dz =
+        positions[v3 +
+        2]! - z;
       sq = dx * dx + dy * dy + dz * dz;
-      if (sq < least) { least = sq; nearest = v; }
+      if (sq < least) {
+        least = sq;
+        nearest = v;
+      }
     }
     const nearRoots: readonly number[] = roots[nearest]!;
     for (let r: number = 0; r < nearRoots.length; ++r) {
       const f3: number = 3 * nearRoots[r]!;
-      if (distance(x, y, z, source[f3]!, source[f3 + 1]!, source[f3 + 2]!) <= limit)
+      if (
+        distance(x, y, z, source[f3]!, source[f3 + 1]!, source[f3 + 2]!) <=
+        limit
+      )
         return true;
     }
     return false;
@@ -398,17 +476,41 @@ export function reduceMesh(
     r: number,
   ): boolean {
     const a3: number = 3 * a, b3: number = 3 * b, c3: number = 3 * c;
-    const ax: number = positions[a3]!, ay: number = positions[a3 + 1]!, az: number = positions[a3 + 2]!;
-    const u1x: number = positions[b3]! - ax, u1y: number = positions[b3 + 1]! - ay, u1z: number = positions[b3 + 2]! - az;
-    const v1x: number = positions[c3]! - ax, v1y: number = positions[c3 + 1]! - ay, v1z: number = positions[c3 + 2]! - az;
+    const ax: number = positions[a3]!, ay: number = positions[a3 +
+      1]!, az: number = positions[a3 +
+      2]!;
+    const u1x: number = positions[b3]! -
+      ax, u1y: number = positions[b3 +
+      1]! -
+      ay, u1z: number = positions[b3 +
+      2]! -
+      az;
+    const v1x: number = positions[c3]! -
+      ax, v1y: number = positions[c3 +
+      1]! -
+      ay, v1z: number = positions[c3 +
+      2]! -
+      az;
     const n1x: number = u1y * v1z - u1z * v1y;
     const n1y: number = u1z * v1x - u1x * v1z;
     const n1z: number = u1x * v1y - u1y * v1x;
 
     const p3: number = 3 * p, q3: number = 3 * q, r3: number = 3 * r;
-    const px: number = positions[p3]!, py: number = positions[p3 + 1]!, pz: number = positions[p3 + 2]!;
-    const u2x: number = positions[q3]! - px, u2y: number = positions[q3 + 1]! - py, u2z: number = positions[q3 + 2]! - pz;
-    const v2x: number = positions[r3]! - px, v2y: number = positions[r3 + 1]! - py, v2z: number = positions[r3 + 2]! - pz;
+    const px: number = positions[p3]!, py: number = positions[p3 +
+      1]!, pz: number = positions[p3 +
+      2]!;
+    const u2x: number = positions[q3]! -
+      px, u2y: number = positions[q3 +
+      1]! -
+      py, u2z: number = positions[q3 +
+      2]! -
+      pz;
+    const v2x: number = positions[r3]! -
+      px, v2y: number = positions[r3 +
+      1]! -
+      py, v2z: number = positions[r3 +
+      2]! -
+      pz;
     const n2x: number = u2y * v2z - u2z * v2y;
     const n2y: number = u2z * v2x - u2x * v2z;
     const n2z: number = u2x * v2y - u2y * v2x;

@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { listTies } from "../solve-order/listTies";
-import { prepareWishes } from "./prepareWishes";
 import { numberUnknowns } from "./numberUnknowns";
 import { prepareWays } from "./prepareWays";
+import { prepareWishes } from "./prepareWishes";
 import { readStatementUnknowns } from "./readStatementUnknowns";
 
 /** List what every statement of a staging reads, and turn the lists around. */

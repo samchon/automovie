@@ -3,8 +3,8 @@ import * as THREE from "three";
 
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { DualQuaternionSkeleton } from "../skeletal-pose/DualQuaternionSkeleton";
-import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import type { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
 
 /**

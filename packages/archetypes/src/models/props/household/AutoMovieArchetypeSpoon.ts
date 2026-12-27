@@ -3,13 +3,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { SPOON_COLORS } from "../../../internal/hand-tool-geometry/SPOON_COLORS";
-import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
 import { createSpoonArchetype } from "../../../internal/hand-tool-geometry/createSpoonArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a steel spoon with a precision grip and outward bowl contact. */
@@ -32,7 +32,11 @@ export namespace AutoMovieArchetypeSpoon {
     AutoMovieArchetypeSpoon.Affordance,
     HandToolDrawDimension
   > {
-    return dressModel(createSpoonArchetype(params, seed), detail, CUTLERY_DRESSES.steel);
+    return dressModel(
+      createSpoonArchetype(params, seed),
+      detail,
+      CUTLERY_DRESSES.steel,
+    );
   }
 
   /** Precision `grip` facing `-Z` and `face` on the bowl's `+Z` side. */

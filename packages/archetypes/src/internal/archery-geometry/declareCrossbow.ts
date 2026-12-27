@@ -71,8 +71,20 @@ export function declareCrossbow(
     offset: { y: thickness, z: -build.handle },
   } as const;
   const limbs = [
-    { id: "upperLimb", bend: "upperBend", line: "string-upper", side: 1, face: "max" },
-    { id: "lowerLimb", bend: "lowerBend", line: "string-lower", side: -1, face: "min" },
+    {
+      id: "upperLimb",
+      bend: "upperBend",
+      line: "string-upper",
+      side: 1,
+      face: "max",
+    },
+    {
+      id: "lowerLimb",
+      bend: "lowerBend",
+      line: "string-lower",
+      side: -1,
+      face: "min",
+    },
   ] as const;
   const curve = bowLimbCurve<AutoMovieArchetypeBow.Dimension>(
     tip,

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieResolvedPhysicalVertices,
@@ -22,9 +25,12 @@ export function garmentWearerRows(
     throw new RangeError("Expected one seam reference per wearer vertex.");
   // Count even unreferenced runs before inspecting any vertex. Only the
   // resolver below needs a lookup table for the runs that carry seams.
-  const count = AutoMovieGeometryMeshTopologyOperations.countPhysicalSources(sources, () => {
-    throw new RangeError("Invalid wearer seam source.");
-  });
+  const count = AutoMovieGeometryMeshTopologyOperations.countPhysicalSources(
+    sources,
+    () => {
+      throw new RangeError("Invalid wearer seam source.");
+    },
+  );
   const references: number[] = [];
   const points: number[] = [];
   const rows: number[] = [];

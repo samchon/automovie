@@ -58,14 +58,16 @@ export function partCords(
   const root: IAutoMovieRigidTransform = tree.frames.get(tree.root)!;
   const toRoot = AutoMovieGeometryRigidTransform.prepareRelative(root);
   const pointToRoot = AutoMovieGeometryRigidTransform.prepareLocalPoint(root);
-  const cords: readonly ILaidCord[] = limpParts(source, "cord").flatMap((long): readonly ILaidCord[] => {
-    if (stated.has(long.id)) return [];
-    const laid: ILaidCord | string | null = lay(long);
-    if (laid === null) return [];
-    if (typeof laid !== "string") return [laid];
-    losses.push([long.id, laid]);
-    return [];
-  });
+  const cords: readonly ILaidCord[] = limpParts(source, "cord").flatMap(
+    (long): readonly ILaidCord[] => {
+      if (stated.has(long.id)) return [];
+      const laid: ILaidCord | string | null = lay(long);
+      if (laid === null) return [];
+      if (typeof laid !== "string") return [laid];
+      losses.push([long.id, laid]);
+      return [];
+    },
+  );
   report.push(...rigLosses(losses));
   const carriers: ReadonlyMap<string, string> = new Map(
     source.contacts.map((contact) => [siteId(tree, contact.id), contact.part]),
@@ -88,23 +90,34 @@ export function partCords(
   };
 
   /** Lay a part out, or say why it stays rigid. */
-  function lay({ id, parts, give }: ILimpPart<"cord">): ILaidCord | string | null {
+  function lay(
+    { id, parts, give }: ILimpPart<"cord">,
+  ): ILaidCord | string | null {
     const read = (result: IAutoMovieStagingResult<number>): number | null =>
       rigProperty(report, ["yields", parts[0]!], result);
     const course: AutoMovieGeometryCordCourseOperations.ICordCourse | null =
-      AutoMovieGeometryCordCourseOperations.cordCourse(parts.flatMap((part) =>
-        (source.solids[part] ?? []).map((solid): IAutoMoviePhysicalShape => ({
-          ...solid,
-          transform: toRoot(solid.transform),
-        }))));
+      AutoMovieGeometryCordCourseOperations.cordCourse(
+        parts.flatMap((part) =>
+          (source.solids[part] ?? []).map(
+            (solid): IAutoMoviePhysicalShape => ({
+              ...solid,
+              transform: toRoot(solid.transform),
+            }),
+          ),
+        ),
+      );
     if (course === null)
       return "A limp part whose solids follow no line stays rigid.";
     const own: number = weigh(parts);
     if (own <= 0) return "A limp part without a mass stays rigid.";
-    const carried: readonly string[] = (give.carries ?? []).filter((part) => !parts.includes(part));
+    const carried: readonly string[] = (give.carries ?? []).filter(
+      (part) => !parts.includes(part),
+    );
     const way = AutoMovieGeometryCordCourseOperations.cordWay(course);
     const { closed } = course;
-    const holds: readonly IHold[] = give.held.flatMap((contact): readonly IHold[] => {
+    const holds: readonly IHold[] = give.held.flatMap((
+      contact,
+    ): readonly IHold[] => {
       const site: IAutoMovieRigSite | undefined = sites.find((one) => one.id === siteId(tree, contact));
       if (site?.on.type === "loose") return [];
       // A joint whose contact is a bare point has no site. Its link is the same frame.
@@ -119,45 +132,79 @@ export function partCords(
       return "A limp part whose holds lie on no link stays rigid.";
     const same: number = ROUNDING * way.length;
     const marks: number[] = [];
-    for (const mark of [0, ...holds.map((hold) => hold.way), ...(closed ? [] : [way.length])].sort((a, b) => a - b))
-      if (marks.every((other) => Math.abs(other - mark) > same) && !(closed && way.length - mark <= same))
+    for (
+      const mark of
+      [0, ...holds.map((hold) => hold.way), ...(closed ? [] : [way.length])].sort((
+      a,
+      b,
+    ) => a - b)
+    )
+      if (
+        marks.every((other) => Math.abs(other - mark) > same) &&
+        !(closed &&
+        way.length - mark <= same)
+      )
         marks.push(mark);
-    const spans: readonly ISpan[] = marks.flatMap((from, index): readonly ISpan[] => {
+    const spans: readonly ISpan[] = marks.flatMap((
+      from,
+      index,
+    ): readonly ISpan[] => {
       const next: number | undefined = marks[index + 1] ?? (closed ? way.length : undefined);
       return next === undefined ? [] : [{ from, length: next - from }];
     });
     const curvature: number | null = hanging(holds.map((hold) => hold.way));
     // What the cord carries contributes to its bending load.
-    const bending: number | null = read(AutoMoviePhysicsCordMechanics.pieceLengthForBending({
-      bend: give.matter.bend,
-      density: AutoMoviePhysicsCordMechanics.density({
-        mass: own, spread: weigh(carried), length: way.length,
+    const bending: number | null = read(
+      AutoMoviePhysicsCordMechanics.pieceLengthForBending({
+        bend: give.matter.bend,
+        density: AutoMoviePhysicsCordMechanics.density({
+          mass: own,
+          spread: weigh(carried),
+          length: way.length,
+        }),
+        gravity: AutoMovieGeometryGravity.STANDARD,
+        whole: way.length,
       }),
-      gravity: AutoMovieGeometryGravity.STANDARD,
-      whole: way.length,
-    }));
+    );
     const limit: number | null = give.deviation === undefined || curvature === null
       ? Infinity
-      : read(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
-          curvature, deviation: give.deviation,
-        }));
+      : read(
+          AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
+            curvature,
+            deviation: give.deviation,
+          }),
+        );
     if (curvature === null || bending === null || limit === null) return null;
     const { counts, points: total } = AutoMoviePhysicsCordMechanics.divide({
-      lengths: spans.map(({ length }) => length), bending, limit, type: closed ? "closed" : "open",
+      lengths: spans.map(({ length }) => length),
+      bending,
+      limit,
+      type: closed ? "closed" : "open",
     });
     if (!cordPointsFit(total, report, ["yields", parts[0]!])) return null;
     const ways: number[] = [];
     for (const [index, { from, length }] of spans.entries()) {
       const count: number = counts[index]!;
-      for (let step: number = 0; step < count; ++step) ways.push(from + (length * step) / count);
+      for (let step: number = 0; step < count; ++step)
+        ways.push(from + (length * step) / count);
     }
     if (!closed) ways.push(way.length);
     const points: readonly IAutoMovieVector3[] = ways.map(way.at);
-    const lengths: readonly number[] = points.slice(closed ? 0 : 1).map((point, index) =>
-      AutoMovieGeometryVector3.distance(closed ? point : points[index]!, closed ? points[(index + 1) % points.length]! : point));
+    const lengths: readonly number[] = points.slice(closed ? 0 : 1).map(
+      (point, index) =>
+        AutoMovieGeometryVector3.distance(
+          closed ? point : points[index]!,
+          closed ? points[(index + 1) % points.length]! : point,
+        ),
+    );
     const whole: number = lengths.reduce((sum, length) => sum + length, 0);
-    const widest: number = lengths.reduce((largest, length) => Math.max(largest, length), 0);
-    const error: number | null = read(AutoMoviePhysicsCordMechanics.chordError({ curvature, piece: widest }));
+    const widest: number = lengths.reduce(
+      (largest, length) => Math.max(largest, length),
+      0,
+    );
+    const error: number | null = read(
+      AutoMoviePhysicsCordMechanics.chordError({ curvature, piece: widest }),
+    );
     if (error === null) return null;
     losses.push([
       id,
@@ -168,10 +215,17 @@ export function partCords(
     if (carried.length > 0)
       losses.push([id, "What lies on it follows its nearest place and weighs there. It touches others there as a ball of its least thickness. What has no solid bends with the cord, and its weight is spread over the whole."]);
     const { flat } = course;
-    const rigidity: number | null = flat === null ? null : read(AutoMoviePhysicsCordMechanics.bendingFromMoments({
-      bend: give.matter.bend,
-      ratio: flat.reduce((largest, side) => Math.max(largest, side.stiffer), 0),
-    }));
+    const rigidity: number | null = flat === null
+      ? null
+      : read(
+          AutoMoviePhysicsCordMechanics.bendingFromMoments({
+            bend: give.matter.bend,
+            ratio: flat.reduce(
+              (largest, side) => Math.max(largest, side.stiffer),
+              0,
+            ),
+          }),
+        );
     if (flat !== null)
       losses.push([id, rigidity === null
         ? "Its transverse rigidity cannot be represented. It bends and touches as a round cord of the same area."
@@ -184,8 +238,14 @@ export function partCords(
       seen.add(point);
       fixed.set(link, [...(fixed.get(link) ?? []), point]);
     }
-    const at = (place: IAutoMovieVector3): readonly IAutoMovieRigSiteOnLoose.IPoint[] => between(way.nearest(place));
-    const { carries, spread } = carriedParts(source, carried, (place) => at(pointToRoot(place)));
+    const at = (
+      place: IAutoMovieVector3,
+    ): readonly IAutoMovieRigSiteOnLoose.IPoint[] => between(
+      way.nearest(place),
+    );
+    const { carries, spread } = carriedParts(source, carried, (place) =>
+      at(pointToRoot(place)),
+    );
     return {
       parts: new Set(parts),
       carried,
@@ -223,7 +283,9 @@ export function partCords(
       flat: readonly AutoMovieGeometryCordCourseOperations.ICordCourse.ISide[],
       index: number,
     ): IAutoMovieVector3 {
-      const { out } = flat[way.side((ways[index]! + (ways[index + 1] ?? way.length)) / 2)]!;
+      const { out } = flat[way.side(
+        (ways[index]! + (ways[index + 1] ?? way.length)) / 2,
+      )]!;
       return AutoMovieGeometryCordCourseOperations.orthogonalizeSegmentNormal(
         out,
         points[index]!,
@@ -236,13 +298,17 @@ export function partCords(
       const order: readonly number[] = [...held].sort((a, b) => a - b);
       let bound: number | null = way.bend;
       for (const [index, from] of order.entries()) {
-        const to: number | undefined = order[index + 1] ?? (closed ? order[0]! + way.length : undefined);
+        const to: number | undefined = order[index +
+          1] ??
+          (closed ? order[0]! + way.length : undefined);
         if (to === undefined || to - from <= same) continue;
-        const curvature: number | null = read(AutoMoviePhysicsCordMechanics.catenaryCurvature({
-          from: way.at(from),
-          to: way.at(closed ? to % way.length : to),
-          length: to - from,
-        }));
+        const curvature: number | null = read(
+          AutoMoviePhysicsCordMechanics.catenaryCurvature({
+            from: way.at(from),
+            to: way.at(closed ? to % way.length : to),
+            length: to - from,
+          }),
+        );
         if (curvature === null) bound = null;
         else if (bound !== null) bound = Math.max(bound, curvature);
       }
@@ -250,7 +316,9 @@ export function partCords(
     }
 
     function nearestOf(held: number): number {
-      return between(held).reduce((best, one) => one.weight > best.weight ? one : best).index;
+      return between(held).reduce((best, one) =>
+        one.weight > best.weight ? one : best,
+      ).index;
     }
 
     /** The points on both sides of a way, by how near each is. */
@@ -258,10 +326,13 @@ export function partCords(
       const after: number = ways.findIndex((one) => one > held);
       const next: number = after === -1 ? ways.length : after;
       const from: number = next - 1;
-      const end: number | undefined = ways[next] ?? (closed ? way.length : undefined);
+      const end: number | undefined = ways[next] ??
+        (closed ? way.length : undefined);
       if (end === undefined) return [{ index: from, weight: 1 }];
       const weight: number = (held - ways[from]!) / (end - ways[from]!);
-      return [{ index: from, weight: 1 - weight }, { index: next % ways.length, weight }].filter((one) => one.weight > 0);
+      return [{ index: from, weight: 1 - weight }, { index: next % ways.length, weight }].filter(
+        (one) => one.weight > 0,
+      );
     }
   }
 
@@ -271,8 +342,13 @@ export function partCords(
   }
 
   /** A frame of a link in the root. */
-  function placeOf(link: string, frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
-    return AutoMovieGeometryRigidTransform.prepareCompose(toRoot(tree.frames.get(link)!))(frame);
+  function placeOf(
+    link: string,
+    frame: IAutoMovieRigidTransform,
+  ): IAutoMovieRigidTransform {
+    return AutoMovieGeometryRigidTransform.prepareCompose(toRoot(tree.frames.get(link)!))(
+      frame,
+    );
   }
 }
 
@@ -287,7 +363,9 @@ interface ILaidCord {
   readonly held: ReadonlySet<string>;
 
   /** The points that carry a place, given in the frame of the root. */
-  readonly at: (place: IAutoMovieVector3) => readonly IAutoMovieRigSiteOnLoose.IPoint[];
+  readonly at: (
+    place: IAutoMovieVector3,
+  ) => readonly IAutoMovieRigSiteOnLoose.IPoint[];
 
   readonly cord: IAutoMovieRigLooseCord;
 }

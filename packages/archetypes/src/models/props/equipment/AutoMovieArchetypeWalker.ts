@@ -7,7 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry/IMobilityAidInputs";
+import { MOBILITY_AID_DRESSES } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_DRESSES";
 import { MOBILITY_AID_MODELS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_MODELS";
 import { MOBILITY_AID_UNITS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
 import { ROLLATOR_BUILD as ROLLATOR_MADE } from "../../../internal/mobility-aid-geometry/ROLLATOR_BUILD";
@@ -16,8 +18,6 @@ import { WALKER_BANDS } from "../../../internal/mobility-aid-geometry/WALKER_BAN
 import { WALKER_FRAME_BUILD } from "../../../internal/mobility-aid-geometry/WALKER_FRAME_BUILD";
 import { WALKER_FRAME_COLORS } from "../../../internal/mobility-aid-geometry/WALKER_FRAME_COLORS";
 import { WALKER_HANDLE_HEIGHTS } from "../../../internal/mobility-aid-geometry/WALKER_HANDLE_HEIGHTS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { MOBILITY_AID_DRESSES } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_DRESSES";
 import { createRollatorArchetype } from "../../../internal/mobility-aid-geometry/createRollatorArchetype";
 import { createWalkerArchetype } from "../../../internal/mobility-aid-geometry/createWalkerArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -63,8 +63,16 @@ export namespace AutoMovieArchetypeWalker {
       > {
     const { detail, ...own } = params;
     return own.variant === "rollator"
-      ? dressModel(createRollatorArchetype(own, seed), detail, MOBILITY_AID_DRESSES.rollator)
-      : dressModel(createWalkerArchetype(own, seed), detail, MOBILITY_AID_DRESSES.walker);
+      ? dressModel(
+          createRollatorArchetype(own, seed),
+          detail,
+          MOBILITY_AID_DRESSES.rollator,
+        )
+      : dressModel(
+          createWalkerArchetype(own, seed),
+          detail,
+          MOBILITY_AID_DRESSES.walker,
+        );
   }
 
   /**
@@ -232,7 +240,9 @@ export namespace AutoMovieArchetypeWalker {
 
   /** The rollator's settings; the author states every dimension. */
   export interface IRollatorParams
-    extends Record<RollatorDimension, number>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Record<RollatorDimension, number>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     variant: "rollator";

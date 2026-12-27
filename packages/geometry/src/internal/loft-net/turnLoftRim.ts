@@ -3,9 +3,6 @@ import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { prepareLoftSlide } from "./prepareLoftSlide";
 
-/** A length along the part and a share round it, from the line of a crossing. */
-type Way = readonly [length: number, share: number];
-
 /**
  * Tell where the vertices beside a rim stand once the rim has moved over the skin of a part.
  *
@@ -25,13 +22,17 @@ export function turnLoftRim({ rim: { ways, closed }, slide, lines, at, near, str
   readonly rim: Pick<ILoftSkinNet.IRim, "ways" | "closed">;
   readonly slide: Pick<ReturnType<typeof prepareLoftSlide>, "slide" | "girth" | "between">;
   readonly lines: readonly { readonly station: number; readonly turn: number }[];
-  readonly at: (way: number) => { readonly low: ILoftPlace; readonly high: ILoftPlace; readonly share: number };
+  readonly at: (
+    way: number,
+  ) => { readonly low: ILoftPlace; readonly high: ILoftPlace; readonly share: number };
   readonly near: number;
   readonly stretch: number;
 }): readonly ((way: Way) => Way)[] {
   const count: number = lines.length;
   const whole: number = ways[ways.length - 1]!;
-  const before: readonly ILoftPlace[] = lines.map(({ station, turn }) => slide.slide(station, turn, 0, 0));
+  const before: readonly ILoftPlace[] = lines.map(({ station, turn }) =>
+    slide.slide(station, turn, 0, 0),
+  );
   /** The first crossing in a direction that is not too near, or the last one there. */
   const beside = (i: number, step: 1 | -1): number => {
     let gone: number = 0;
@@ -46,7 +47,9 @@ export function turnLoftRim({ rim: { ways, closed }, slide, lines, at, near, str
     }
     return last;
   };
-  const hold = (way: number): number => (closed ? way : Math.min(whole, Math.max(0, way)));
+  const hold = (way: number): number => (closed
+    ? way
+    : Math.min(whole, Math.max(0, way)));
   const step: number = near / Math.max(1, stretch);
   return lines.map(({ station, turn }, i) => {
     const girth: number = slide.girth(station);
@@ -76,3 +79,6 @@ export function turnLoftRim({ rim: { ways, closed }, slide, lines, at, near, str
     };
   });
 }
+
+/** A length along the part and a share round it, from the line of a crossing. */
+type Way = readonly [length: number, share: number];

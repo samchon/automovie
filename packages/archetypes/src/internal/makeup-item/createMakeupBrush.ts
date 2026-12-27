@@ -8,8 +8,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
-import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_BUILDS } from "./MAKEUP_ITEM_BUILDS";
+import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 import { makeupCoat } from "./makeupCoat";
 
@@ -42,7 +42,10 @@ export function createMakeupBrush(
     outer: [
       { y: 0, radius: ferruleRadius },
       { y: belly, radius: bristleRadius },
-      { y: bristleLength, radius: scaled(0.5, quantity<Dimension>("bristleTip")) },
+      {
+        y: bristleLength,
+        radius: scaled(0.5, quantity<Dimension>("bristleTip")),
+      },
     ],
   } as const;
   const coat =

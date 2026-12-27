@@ -51,11 +51,20 @@ export function weighTargets(
   const { staging, schedule } = timed;
   const places: Map<number, readonly IPlace[]> = new Map();
   // A way that goals settle asks for no mass, but its poses must not tip over either.
-  const asked: readonly IMassAsked[] = askLed(timed, step, findOpenRoots(timed));
+  const asked: readonly IMassAsked[] = askLed(
+    timed,
+    step,
+    findOpenRoots(timed),
+  );
   if (asked.length === 0) return { success: true, value: places };
   const { timed: silent } = holdFindings(timed);
   // The rounds measure along the way that the targets give, so this one serves only here.
-  const outside: IMovement["outside"] = measureOutside(silent, movement, bodiesOfStep(timed, step), movement.outside);
+  const outside: IMovement["outside"] = measureOutside(
+    silent,
+    movement,
+    bodiesOfStep(timed, step),
+    movement.outside,
+  );
   const found: ReturnType<typeof findMassGroups> = findMassGroups(
     silent,
     movement.pieces,
@@ -87,7 +96,9 @@ export function weighTargets(
     );
 
   const changed: Map<number, readonly number[]> = new Map();
-  const flights = groups.map((group) => group.isLed ? supportFlights(timed, group) : []);
+  const flights = groups.map((group) =>
+    group.isLed ? supportFlights(timed, group) : [],
+  );
   for (const second of seconds) {
     const own: IPlace[] = [];
     for (const [index, { body, isLed, phases }] of groups.entries()) {
@@ -155,7 +166,10 @@ export function weighTargets(
     for (const [index, own] of flights.entries())
       for (const { after } of own) {
         const second: number = after.interval.start;
-        arrivals.set(second, [...(arrivals.get(second) ?? []), groups[index]!.body]);
+        arrivals.set(second, [
+          ...(arrivals.get(second) ?? []),
+          groups[index]!.body,
+        ]);
       }
     onMoved(changed, moved.value.movement.pieces, arrivals);
   }

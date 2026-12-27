@@ -36,7 +36,13 @@ export function readRestFolds(
       const [a, b]: [number, number] = [edges[at], edges[at + 1]];
       const key: string = keyOf(a, b);
       if ((met.get(key) ?? 0) < 2) {
-        report.tell("reference", [body, loose!, a, b], "an edge between two triangles", `Sheet "${id}" of body ${body} states a fold from point ${a} to point ${b}, where no two triangles meet. It is left out.`, "Name both ends of an edge that two triangles share.");
+        report.tell(
+          "reference",
+          [body, loose!, a, b],
+          "an edge between two triangles",
+          `Sheet "${id}" of body ${body} states a fold from point ${a} to point ${b}, where no two triangles meet. It is left out.`,
+          "Name both ends of an edge that two triangles share.",
+        );
         continue;
       }
       const known: number | undefined = angles.get(key);

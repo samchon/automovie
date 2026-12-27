@@ -16,7 +16,13 @@ export function turnEndSite(
   second: number,
   demand: "all" | "root" = "all",
 ): AutoMovieGeometryLooseSiteOperations.ILooseSiteTurns {
-  const { rotation, own }: ReturnType<typeof placeEndSite> = placeEndSite(one, end, places, states, second);
+  const { rotation, own }: ReturnType<typeof placeEndSite> = placeEndSite(
+    one,
+    end,
+    places,
+    states,
+    second,
+  );
   return AutoMovieGeometryLooseSiteOperations.turnLooseSite(end.site, own, rotation, demand) ?? {
     points: demand === "root" ? [] : end.points.map((): readonly number[] => NONE),
     root: NONE,

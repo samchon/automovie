@@ -12,8 +12,11 @@ import { resolvedEnd } from "./resolvedEnd";
 export function pathPoints(
   { points, closed }: Pick<IAutoMovieModelShapePath, "points" | "closed">,
 ): IAutoMovieVector3[] {
-  const ways: (IAutoMovieVector3[] | IAutoMovieModelBow)[] = points.map((item) => {
-    if ("center" in item) return ellipsePoints(item).map(({ x, y }) => ({ x, y, z: 0 }));
+  const ways: (IAutoMovieVector3[] | IAutoMovieModelBow)[] = points.map((
+    item,
+  ) => {
+    if ("center" in item)
+      return ellipsePoints(item).map(({ x, y }) => ({ x, y, z: 0 }));
     if ("bow" in item) return item;
     return ["part" in item ? resolvedEnd(item) : item];
   });

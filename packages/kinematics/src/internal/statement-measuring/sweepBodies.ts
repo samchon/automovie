@@ -60,7 +60,8 @@ export function sweepBodies(
       }
     };
     const visit = (frame: IAutoMovieResolvedFrame): void => {
-      if (frame.type === "fixed" && frame.body >= 0) add(frame.body, frame.link);
+      if (frame.type === "fixed" && frame.body >= 0)
+        add(frame.body, frame.link);
       if (
         frame.type !== "derived" ||
         frame.rule.type === "held" ||

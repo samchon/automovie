@@ -22,7 +22,16 @@ export function readSurfaceSpot(
     point[2]!,
   ];
   const found: Float64Array = spot.subarray(1);
-  const length: number = nearestSurfacePoint(tree, x, y, z, weights, found, Infinity, deeperThan);
+  const length: number = nearestSurfacePoint(
+    tree,
+    x,
+    y,
+    z,
+    weights,
+    found,
+    Infinity,
+    deeperThan,
+  );
   if (length === Infinity && deeperThan >= 0) return Infinity;
   const inside: boolean = holds(tree, x, y, z);
   if (length > 0) {

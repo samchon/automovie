@@ -20,10 +20,18 @@ export function sweepSeparated(
   const origin: IAutoMovieVector3 = pivot ?? center;
   let reach: number = radius(moving) + radius(fixed);
   if (pivot)
-    for (const key of ["x", "y", "z"] as const) reach += Math.abs(center[key] - pivot[key]);
-  else reach += (Math.abs(direction.x) + Math.abs(direction.y) + Math.abs(direction.z)) * travel;
+    for (const key of ["x", "y", "z"] as const)
+      reach +=
+      Math.abs(center[key] - pivot[key]);
+  else reach +=
+    (Math.abs(direction.x) +
+    Math.abs(direction.y) +
+    Math.abs(direction.z)) * travel;
   return (["x", "y", "z"] as const).some((key): boolean => {
-    const [a, b]: [number, number] = [origin[key], fixed.transform.position[key]];
+    const [a, b]: [number, number] = [
+      origin[key],
+      fixed.transform.position[key],
+    ];
     return Math.abs(a - b) > reach + weldDistance(Math.abs(a) + Math.abs(b) + reach);
   });
 

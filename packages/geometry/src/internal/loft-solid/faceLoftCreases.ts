@@ -52,9 +52,12 @@ export function faceLoftCreases({ positions, normals, faces, creased, vertices }
     // Tangency gives a nondegenerate side no outward component either.
     const unsupported = adjacent.some((area) =>
       dot(area, sum) <= 0 && (area[0] !== 0 || area[1] !== 0 || area[2] !== 0));
-    const direction = unsupported ? supported(adjacent) ?? sum : sum;
+    const direction = unsupported ? (supported(adjacent) ?? sum) : sum;
     const size = hypotBinary64(...direction);
-    if (size) for (let a = 0; a < 3; ++a) normals[3 * id + a] = direction[a]! / size;
+    if (size)
+      for (let a = 0; a < 3; ++a)
+      normals[3 * id +
+      a] = direction[a]! / size;
   }
 }
 
@@ -71,9 +74,12 @@ function supported(areas: readonly Vector[]): Vector | undefined {
   const unit: Vector[] = [];
   for (const area of areas) {
     const length = hypotBinary64(...area);
-    if (length) unit.push([area[0] / length, area[1] / length, area[2] / length]);
+    if (length)
+      unit.push([area[0] / length, area[1] / length, area[2] / length]);
   }
-  const supports = (axis: Vector): boolean => unit.every((n) => dot(axis, n) > 0);
+  const supports = (axis: Vector): boolean => unit.every(
+    (n) => dot(axis, n) > 0,
+  );
   for (const [i, a] of unit.entries()) {
     for (let j = 0; j < i; ++j) {
       const b = unit[j]!;

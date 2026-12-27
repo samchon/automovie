@@ -33,6 +33,16 @@ export function measureGarmentStretch(
   const off: number = (xx - yy) / 2;
   const half: number = Math.sqrt(off * off + xy * xy);
   return {
-    most: Math.sqrt(mean + half), least: Math.sqrt(Math.max(0, mean - half)), off, half, xy, px, py, pz, qx, qy, qz,
+    most: Math.sqrt(mean + half),
+    least: Math.sqrt(Math.max(0, mean - half)),
+    off,
+    half,
+    xy,
+    px,
+    py,
+    pz,
+    qx,
+    qy,
+    qz,
   };
 }

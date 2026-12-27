@@ -6,8 +6,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { MOP_COLORS } from "./MOP_COLORS";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import { MOP_COLORS } from "./MOP_COLORS";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
 import { sweptGrips } from "./sweptGrips";
@@ -51,7 +51,12 @@ export function createMopArchetype(
     parts: [
       {
         id: "head",
-        shape: { type: "box", width, height: headHeight, depth: quantity("headDepth") },
+        shape: {
+          type: "box",
+          width,
+          height: headHeight,
+          depth: quantity("headDepth"),
+        },
         color: colors.pad,
         density: MATERIAL_DENSITIES.polypropylene,
       },
@@ -80,7 +85,10 @@ export function createMopArchetype(
         parent: { part: "head", align: { y: "max" } },
         child: { part: "foot", align: { y: "min" } },
       },
-      { parent: { part: null, offset: { y: middle } }, child: { part: "cross" } },
+      {
+        parent: { part: null, offset: { y: middle } },
+        child: { part: "cross" },
+      },
     ],
     joints: [
       {

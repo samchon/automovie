@@ -4,9 +4,18 @@ import { roundedBox } from "../detail-forms/roundedBox";
 import { turnedForm } from "../detail-forms/turnedForm";
 
 /** A steel face whose upper edge steps in to the collar of its knob. */
-const TAMPER_FACE: IDetailForm.Row = [/^tamperFace$/, turnedForm([
-  [0.94, 0], [1, 0.1], [1, 0.62], [0.96, 0.72], [0.7, 0.8], [0.52, 0.88], [0.48, 1],
-])];
+const TAMPER_FACE: IDetailForm.Row = [
+  /^tamperFace$/,
+  turnedForm([
+    [0.94, 0],
+    [1, 0.1],
+    [1, 0.62],
+    [0.96, 0.72],
+    [0.7, 0.8],
+    [0.52, 0.88],
+    [0.48, 1],
+  ]),
+];
 
 /** The visible forms of each kind's straight and round parts. */
 export const BAR_HOSPITALITY_DRESSES: Readonly<

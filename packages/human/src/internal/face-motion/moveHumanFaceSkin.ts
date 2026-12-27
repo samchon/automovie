@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -107,7 +107,10 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
       rows.push(row);
       shares.push(share);
     }
-    const result: IColumn = { rows: Int32Array.from(rows), shares: Float64Array.from(shares) };
+    const result: IColumn = {
+      rows: Int32Array.from(rows),
+      shares: Float64Array.from(shares),
+    };
     columns.set(centre, result);
     return result;
   }
@@ -118,8 +121,12 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     const found: ICentre | undefined = known.get(key);
     if (found !== undefined) return found;
     const at: AutoMovieVector3Tuple = [0, 0, 0];
-    for (const [station, share] of Object.entries(place.of) as [keyof IHumanFaceSideStations, number][])
-      for (let k: number = 0; k < 3; ++k) at[k]! += share * sides[side][station][k]!;
+    for (
+      const [station, share] of
+      Object.entries(place.of) as [keyof IHumanFaceSideStations, number][]
+    )
+      for (let k: number = 0; k < 3; ++k)
+        at[k]! += share * sides[side][station][k]!;
     for (let k: number = 0; k < 3; ++k) at[k]! += unit * (place.by?.[k] ?? 0);
     at[2] *= side;
     let nearest: number = Infinity;
@@ -127,13 +134,20 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     for (const n of mobile) {
       if (place.lip !== undefined && lips[n] !== place.lip) continue;
       const far: number = AutoMovieGeometryMath.hypot(
-        points[4 * n]! - at[0], points[4 * n + 1]! - at[1], points[4 * n + 2]! - at[2],
+        points[4 * n]! - at[0],
+        points[4 * n + 1]! - at[1],
+        points[4 * n + 2]! - at[2],
       );
       if (far >= nearest) continue;
       nearest = far;
       depth = points[4 * n]!;
     }
-    const centre: ICentre = [depth, at[1], at[2], part([depth, at[1], at[2]], place.lip ?? 0)];
+    const centre: ICentre = [
+      depth,
+      at[1],
+      at[2],
+      part([depth, at[1], at[2]], place.lip ?? 0),
+    ];
     known.set(key, centre);
     return centre;
   }
@@ -146,7 +160,10 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
   }
 
   /** One field through the shifts of some places, written as a target. */
-  function move(name: string, stated: readonly IStated[]): IAutoMovieMeshMorphTarget {
+  function move(
+    name: string,
+    stated: readonly IStated[],
+  ): IAutoMovieMeshMorphTarget {
     const groups: IGroup[] = [];
     for (const one of stated) {
       const centre: ICentre = find(one.place, one.side);
@@ -200,7 +217,9 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     return { name, indices: moved, positions: shifts, normals: null };
   }
 
-  return Object.entries(HUMAN_FACE_MOTIONS).flatMap(([name, motion]): IAutoMovieMeshMorphTarget[] => {
+  return Object.entries(HUMAN_FACE_MOTIONS).flatMap((
+    [name, motion],
+  ): IAutoMovieMeshMorphTarget[] => {
     if (motion.sides !== "each") {
       const all: readonly IStated[] = [
         ...state(motion.shifts, 1),
@@ -208,7 +227,9 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
       ];
       // One side states the same places, so its field is a part of the whole one: its own shifts,
       // half of those between the sides, and none across.
-      const part = (side: 1 | -1): readonly IStated[] => all.map((one: IStated): IStated => {
+      const part = (side: 1 | -1): readonly IStated[] => all.map((
+        one: IStated,
+      ): IStated => {
         const share: number = single(one.place) ? 0.5 : one.side === side ? 1 : 0;
         const [x, y, z]: AutoMovieVector3Tuple = one.shift;
         return { ...one, shift: [share * x, share * y, share * z] };
@@ -218,7 +239,9 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
         ...(motion.sides === "both" ? [move(`${name}Right`, part(1)), move(`${name}Left`, part(-1))] : []),
       ];
     }
-    return ([[1, "Right"], [-1, "Left"]] as const).map(([side, suffix]): IAutoMovieMeshMorphTarget =>
+    return ([[1, "Right"], [-1, "Left"]] as const).map((
+      [side, suffix],
+    ): IAutoMovieMeshMorphTarget =>
       move(`${name}${suffix}`, [
         ...state(motion.shifts, side),
         ...state(motion.across ?? {}, side === 1 ? -1 : 1),
@@ -249,7 +272,11 @@ interface IStated {
 
 function state(shifts: IHumanFaceMotion.IShifts, side: 1 | -1): IStated[] {
   return (Object.entries(shifts) as [IStated["place"], AutoMovieVector3Tuple][]).map(
-    ([place, [forward, up, out]]): IStated => ({ place, side, shift: [forward, up, side * out] }),
+    ([place, [forward, up, out]]): IStated => ({
+      place,
+      side,
+      shift: [forward, up, side * out],
+    }),
   );
 }
 

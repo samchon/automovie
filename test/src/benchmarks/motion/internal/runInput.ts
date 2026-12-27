@@ -19,7 +19,9 @@ export async function runInput<Source>(
   const reportedCases = new Set<string | undefined>();
   const rows: IMotionRow[] = [];
   const reached: string[] = [];
-  const cursor: { phase: InputFailure["progress"]["phase"] } = { phase: "setup" };
+  const cursor: { phase: InputFailure["progress"]["phase"] } = {
+    phase: "setup",
+  };
   try {
     await workload.run(source, {
       input,
@@ -40,8 +42,11 @@ export async function runInput<Source>(
       report: (reported: IMotionWorkload.IReport): void => {
         cursor.phase = "report";
         const label: string = reported.case ?? "without a label";
-        if (reportedCases.has(reported.case)) throw new Error(`Duplicate case ${label}`);
-        if (reportedCases.size >= labels.length || labels[reportedCases.size] !== reported.case)
+        if (reportedCases.has(reported.case))
+          throw new Error(`Duplicate case ${label}`);
+        if (
+          reportedCases.size >= labels.length || labels[reportedCases.size] !== reported.case
+        )
           throw new Error(`Unexpected case ${label} at row ${reportedCases.size + 1}`);
         reportedCases.add(reported.case);
         const row: IMotionRow = {

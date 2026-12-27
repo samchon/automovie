@@ -6,7 +6,10 @@ import type { IHumanMeasure } from "./IHumanMeasure";
 export function humanMeasurePlaces(
   { paths, tip }: IHumanMeasure.IJoint,
 ): readonly { readonly joint: AutoMovieHumanJointName; readonly tip: boolean }[] {
-  return paths.flatMap((path) => path.map((joint, index) => ({
-    joint, tip: tip === true && index === path.length - 1,
-  })));
+  return paths.flatMap((path) =>
+    path.map((joint, index) => ({
+      joint,
+      tip: tip === true && index === path.length - 1,
+    })),
+  );
 }

@@ -22,7 +22,10 @@ export function liftLoftCrossing(
       const [[a, b, c], [x, y, z]] = [places[i]!.normal, places[j]!.normal];
       const cosine: number = Math.max(-1, a * x + b * y + c * z);
       if (cosine >= 0 || !joined(i, j)) continue;
-      const ball: number = cosine * cosine * LOFT_ROOM * Math.min(stands[i]!.part.solid.detail, stands[j]!.part.solid.detail);
+      const ball: number = cosine *
+        cosine *
+        LOFT_ROOM *
+        Math.min(stands[i]!.part.solid.detail, stands[j]!.part.solid.detail);
       // As far below the middle of the ball as from it to the skins, by the sine of half of the gap.
       const half: number = Math.sqrt((1 + cosine) / 2);
       const share: number = loftHoldAt(stands[i]!, places[i]!, holds?.[i])

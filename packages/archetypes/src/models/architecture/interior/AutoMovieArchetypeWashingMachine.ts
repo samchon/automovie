@@ -11,10 +11,10 @@ import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIAN
 import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceDimension";
 import { WASHER_BUILD } from "../../../internal/cabinet-and-appliance/WASHER_BUILD";
 import { WASHER_COLORS } from "../../../internal/cabinet-and-appliance/WASHER_COLORS";
+import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";
 
 /** A front-loading washing machine, whose drum turns behind a round door. */
 export namespace AutoMovieArchetypeWashingMachine {
@@ -42,7 +42,11 @@ export namespace AutoMovieArchetypeWashingMachine {
     ApplianceDimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createWashingMachineArchetype(own, seed), detail, FIXTURE_DETAILS.appliance);
+    return dressModel(
+      createWashingMachineArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.appliance,
+    );
   }
 
   /**
@@ -107,7 +111,10 @@ export namespace AutoMovieArchetypeWashingMachine {
   > = APPLIANCE_BANDS.washingMachine;
 
   /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;

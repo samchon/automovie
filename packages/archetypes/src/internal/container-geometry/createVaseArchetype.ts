@@ -55,7 +55,22 @@ export function createVaseArchetype(
     ]),
     physics: { mass: { dimension: "mass" }, material: "glass" },
   };
-  return dressModel(model, params.detail, [
-    [/^floor$/, turnedForm([[0.7, 0.3], [0.8, 0.05], [0.88, 0], [0.96, 0.15], [1, 0.35], [1, 1]])],
-  ], () => detailVesselWell(build, { bead: 0.25 * build.wall }));
+  return dressModel(
+    model,
+    params.detail,
+    [
+      [
+        /^floor$/,
+        turnedForm([
+          [0.7, 0.3],
+          [0.8, 0.05],
+          [0.88, 0],
+          [0.96, 0.15],
+          [1, 0.35],
+          [1, 1],
+        ]),
+      ],
+    ],
+    () => detailVesselWell(build, { bead: 0.25 * build.wall }),
+  );
 }

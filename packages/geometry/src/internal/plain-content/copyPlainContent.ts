@@ -37,7 +37,9 @@ export function copyPlainContent<Value>(
     return copy;
   }
 
-  function visitMap(item: ReadonlyMap<unknown, unknown>): Map<unknown, unknown> {
+  function visitMap(
+    item: ReadonlyMap<unknown, unknown>,
+  ): Map<unknown, unknown> {
     const copy: Map<unknown, unknown> = new Map();
     for (const [key, part] of item) copy.set(visit(key), visit(part));
     return copy;
@@ -45,7 +47,8 @@ export function copyPlainContent<Value>(
 
   function visitRecord(item: object): unknown {
     const prototype: unknown = Object.getPrototypeOf(item);
-    if (prototype !== Object.prototype && prototype !== null) return structuredClone(item);
+    if (prototype !== Object.prototype && prototype !== null)
+      return structuredClone(item);
     const copy: Record<string, unknown> = { ...item };
     for (const name of Object.keys(copy)) {
       const part: unknown = copy[name];
@@ -63,5 +66,7 @@ export function copyPlainContent<Value>(
 
 /** Whether a part is held by reference, so that it needs a copy of its own. */
 function isHeld(part: unknown): part is object {
-  return (typeof part === "object" && part !== null) || typeof part === "function";
+  return (typeof part === "object" &&
+    part !== null) ||
+    typeof part === "function";
 }

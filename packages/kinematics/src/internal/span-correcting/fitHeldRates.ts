@@ -48,7 +48,8 @@ export function fitHeldRates(
     if (factor.repeats.includes(1)) return null;
     const next = i + 1 === last ? [] : directions(rows[i + 1]!, width);
     const response = next.map((axis) =>
-      factor.solve(Float64Array.from(basis, (own) => right * dot(own, axis))));
+      factor.solve(Float64Array.from(basis, (own) => right * dot(own, axis))),
+    );
     blocks.push({ basis, response, answer: factor.solve(rhs) });
     basis = next;
   }
@@ -67,7 +68,9 @@ export function fitHeldRates(
       const size = row.reduce((sum, entry, j) =>
         sum + Math.abs(entry) * (Math.abs(rate[j]!) + Math.abs(rates[i]![j]!)), 0);
       const error = Math.abs(dot(row, delta));
-      if (error <= 1e-9 && error <= (width + 2) * Number.EPSILON * size) continue;
+      if (error <= 1e-9 && error <= (width +
+        2) * Number.EPSILON * size)
+        continue;
       return null;
     }
     result[i] = rate;
@@ -82,10 +85,16 @@ interface IBlock {
 }
 
 /** Complete the row space with orthogonal coordinate directions. */
-function directions(rows: readonly Float64Array[], width: number): Float64Array[] {
+function directions(
+  rows: readonly Float64Array[],
+  width: number,
+): Float64Array[] {
   const basis: Float64Array[] = [];
   const add = (vector: Float64Array): void => {
-    const scale = vector.reduce((largest, value) => Math.max(largest, Math.abs(value)), 0);
+    const scale = vector.reduce(
+      (largest, value) => Math.max(largest, Math.abs(value)),
+      0,
+    );
     if (scale === 0) return;
     for (let j = 0; j < width; ++j) vector[j] = vector[j]! / scale;
     const length = Math.sqrt(dot(vector, vector));

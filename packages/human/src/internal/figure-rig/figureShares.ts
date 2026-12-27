@@ -14,7 +14,12 @@ export function figureShares(
   { limits }: Pick<IHumanFigure, "limits">,
 ): readonly IAutoMovieRigShare[] {
   const { SHARES } = AutoMovieHumanRigIds;
-  const share = (id: string, lower: string, upper: string, axis: ClinicalAxis): IAutoMovieRigShare =>
+  const share = (
+    id: string,
+    lower: string,
+    upper: string,
+    axis: ClinicalAxis,
+  ): IAutoMovieRigShare =>
     divide(limits, id, lower, upper, axis);
   return [
     share(SHARES.trunkFlexion, "spine", "chest", "flexion"),

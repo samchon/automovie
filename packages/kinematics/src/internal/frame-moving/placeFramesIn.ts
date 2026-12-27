@@ -52,10 +52,17 @@ export function placeFramesIn(props: {
         continue;
       const { lead } = resolved.statement;
       relations.push({
-        a, b,
-        lead: typeof lead === "number" ? lead
-          : lead !== undefined ? 0.5
-          : stands(a) ? 1 : stands(b) ? 0 : 0.5,
+        a,
+        b,
+        lead: typeof lead === "number"
+          ? lead
+          : lead !== undefined
+            ? 0.5
+            : stands(a)
+              ? 1
+              : stands(b)
+                ? 0
+                : 0.5,
       });
       for (const body of [...bodiesOfFrame(a), ...bodiesOfFrame(b)])
         named.add(body);
@@ -95,7 +102,8 @@ export function placeFramesIn(props: {
   const links: IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> = sweep(
     props.pose,
   );
-  if (!links.success) return addWarnings<readonly AutoMovieKinematicsFrameReading.IPlaced[]>(links, [{ warnings }]);
+  if (!links.success)
+    return addWarnings<readonly AutoMovieKinematicsFrameReading.IPlaced[]>(links, [{ warnings }]);
   let bases: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[] | null = props.bases === props.pose
     ? links.value
     : null;
@@ -103,7 +111,8 @@ export function placeFramesIn(props: {
     const swept: IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> = sweep(
       props.bases,
     );
-    if (!swept.success) return addWarnings<readonly AutoMovieKinematicsFrameReading.IPlaced[]>(swept, [{ warnings }]);
+    if (!swept.success)
+      return addWarnings<readonly AutoMovieKinematicsFrameReading.IPlaced[]>(swept, [{ warnings }]);
     bases = swept.value;
   }
   const placed = props.passes.placeFrames({

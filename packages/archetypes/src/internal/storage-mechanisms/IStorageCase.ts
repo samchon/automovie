@@ -5,11 +5,6 @@ import type {
 
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 
-type Value = IAutoMovieModelDeclaration.IBind<
-  number,
-  AutoMovieArchetypeStorage.Dimension
->;
-
 /** What the parts of a piece of storage read of its case. */
 export interface IStorageCase {
   /** From the floor to the sides' lower edge. */
@@ -36,3 +31,8 @@ export interface IStorageCase {
   /** The surface that every board shares. */
   readonly finish: Readonly<Pick<IAutoMovieModelElement, "surface" | "roughness">>;
 }
+
+type Value = IAutoMovieModelDeclaration.IBind<
+  number,
+  AutoMovieArchetypeStorage.Dimension
+>;

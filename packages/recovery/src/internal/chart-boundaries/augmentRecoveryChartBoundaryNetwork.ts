@@ -133,7 +133,9 @@ export function augmentRecoveryChartBoundaryNetwork(
             point.map((v: number, k: number): number => v - cut.point[k]!),
           ),
         );
-        if (point.some((v: number, k: number): boolean => !Object.is(v, cut.point[k])))
+        if (
+          point.some((v: number, k: number): boolean => !Object.is(v, cut.point[k]))
+        )
           moved.add(i);
         chart.verticesMm[i] = [...cut.point];
         chart.physicalKeys[i] = cut.key;
@@ -142,7 +144,11 @@ export function augmentRecoveryChartBoundaryNetwork(
     for (let face: number = 0; face < chart.triangles.length; face++) {
       const t: [number, number, number] = chart.triangles[face]!;
       if (!t.some((id: number): boolean => moved.has(id))) continue;
-      const after = normal(chart.verticesMm[t[0]]!, chart.verticesMm[t[1]]!, chart.verticesMm[t[2]]!);
+      const after = normal(
+        chart.verticesMm[t[0]]!,
+        chart.verticesMm[t[1]]!,
+        chart.verticesMm[t[2]]!,
+      );
       const before = originalNormals[face]!;
       originalNormals[face] = after;
       if (!coherent(after, before))
@@ -169,7 +175,8 @@ export function augmentRecoveryChartBoundaryNetwork(
         let qa = phase(chart.physicalKeys[side[0]!]!);
         for (let at = 0; at + 1 < side.length; at++) {
           const qb = phase(chart.physicalKeys[side[at + 1]!]!);
-          if (qa !== undefined && qb !== undefined) intervals.push({ at, qa, qb });
+          if (qa !== undefined && qb !== undefined)
+            intervals.push({ at, qa, qb });
           qa = qb;
         }
         return intervals;
@@ -239,9 +246,13 @@ export function augmentRecoveryChartBoundaryNetwork(
               [id, last, opposite],
             ],
               oldNormal: Readonly<AutoMovieVector3Tuple> = originalNormals[face]!;
-            const normals = children.map((child) => normal(
-              chart.verticesMm[child[0]]!, chart.verticesMm[child[1]]!, chart.verticesMm[child[2]]!,
-            ));
+            const normals = children.map((child) =>
+              normal(
+                chart.verticesMm[child[0]]!,
+                chart.verticesMm[child[1]]!,
+                chart.verticesMm[child[2]]!,
+              ),
+            );
             for (const direction of normals)
               if (!coherent(direction, oldNormal))
                 return refuse(

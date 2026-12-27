@@ -28,9 +28,17 @@ export function smoothHull<D extends string>(
   inner: readonly Corners<D>[],
   flat: number,
 ): Bound<IAutoMovieConstructionLoft, D> {
-  const between = (axis: "x" | "y", from: Corners<D>[number], to: Corners<D>[number], share: number) =>
+  const between = (
+    axis: "x" | "y",
+    from: Corners<D>[number],
+    to: Corners<D>[number],
+    share: number,
+  ) =>
     sum<D>(scaled<D>(1 - share, from[axis]), scaled<D>(share, to[axis]));
-  const face = (side: "outer" | "inner", corners: Corners<D>) => corners.flatMap((corner, order) => {
+  const face = (side: "outer" | "inner", corners: Corners<D>) => corners.flatMap((
+    corner,
+    order,
+  ) => {
     const next = corners[order + 1];
     // A side leaves the chine upright, and the bottom leaves its flat level.
     const down: boolean = order === flat - 1;
@@ -46,9 +54,17 @@ export function smoothHull<D extends string>(
     return [{ point: [corner.y, corner.x] as const, mark: `${side}${order}`, corner: true }, ...round];
   });
   return Sketch.loft<D>(
-    outer.map((points, station) => Sketch.section<D>(points[0]!.z, [
-      ...face("outer", points), ...face("inner", inner[station]!).reverse(),
-    ])),
-    { type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 } },
+    outer.map((points, station) =>
+      Sketch.section<D>(points[0]!.z, [
+        ...face("outer", points),
+        ...face("inner", inner[station]!).reverse(),
+      ]),
+    ),
+    {
+      type: "straight",
+      origin: { x: 0, y: 0, z: 0 },
+      u: { x: 0, y: 1, z: 0 },
+      v: { x: 1, y: 0, z: 0 },
+    },
   );
 }

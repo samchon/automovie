@@ -87,8 +87,17 @@ export function runLoose(
         // The holds have to know which turn they keep. What touches is read where everything then lies.
         state =
           layLengths(one, { ...state, bonds: turnMarks({ ...one, report: one.report.open() }, span, state, start, true).bonds }, start, budget);
-      const startFresh: ILooseFresh | undefined = number === 0 ? fresh : undefined;
-      const marks = turnMarks(one, span, state, start, begins && number === 0, startFresh);
+      const startFresh: ILooseFresh | undefined = number === 0
+        ? fresh
+        : undefined;
+      const marks = turnMarks(
+        one,
+        span,
+        state,
+        start,
+        begins && number === 0,
+        startFresh,
+      );
       // A law or a hold that begins makes the forces jump, so nothing before counts. A fluid
       // that begins to move along gets its momentum here and takes none from the body.
       const rigids: Float64Array = begins && number === 0
@@ -145,7 +154,13 @@ export function runLoose(
         });
         continue;
       }
-      if (rests && !kept && !stays && noReactionLoads && isQuiet(one, from, end)) {
+      if (
+        rests &&
+        !kept &&
+        !stays &&
+        noReactionLoads &&
+        isQuiet(one, from, end)
+      ) {
         state = stopState(one, state, from);
         frames.push(standFrame(one, span, state, from, end));
         break;
@@ -153,7 +168,7 @@ export function runLoose(
       const own: Float64Array = state.lengths;
       const wide: Float64Array = fitReach(one, span, state, [from, to]);
       const laid: ILooseState = { ...state, lengths: wide };
-      const read: ILooseFrame | null = (rests ? null : rideFrame(one, span, laid, from, to, budget) ?? flyFrame(one, span, laid, from, to, budget)) ??
+      const read: ILooseFrame | null = (rests ? null : (rideFrame(one, span, laid, from, to, budget) ?? flyFrame(one, span, laid, from, to, budget))) ??
         stepFrame(one, span, laid, from, to, false, budget, known);
       if (!read) {
         ended = true;
@@ -169,7 +184,12 @@ export function runLoose(
         continue;
       }
       // What was only seen while it was led to its rest must also bear the first picture and stay in it.
-      if (stays && (read.growth !== null || read.steps.some(comesApart) || measureApart(one, read.state, laid) > MOVES * one.distance))
+      if (
+        stays &&
+        (read.growth !== null ||
+        read.steps.some(comesApart) ||
+        measureApart(one, read.state, laid) > MOVES * one.distance)
+      )
         stays = false;
       else if (rests && read.growth === null) {
         // The step only tells what is borne. The places stay as they are.
@@ -205,6 +225,10 @@ export function runLoose(
 }
 
 /** Whether a hold, a joint, a tie or something that stuck let go in a step. */
-function comesApart({ parted, dropped, snapped, loosened, unlapped, freed }: ILooseStep): boolean {
-  return [parted, dropped, snapped, loosened, unlapped, freed].some(({ length }) => length > 0);
+function comesApart(
+  { parted, dropped, snapped, loosened, unlapped, freed }: ILooseStep,
+): boolean {
+  return [parted, dropped, snapped, loosened, unlapped, freed].some(
+    ({ length }) => length > 0,
+  );
 }

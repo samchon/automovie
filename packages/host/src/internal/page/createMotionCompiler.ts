@@ -40,7 +40,9 @@ export function createMotionCompiler(props: {
   let loaded: { readonly compilerDigest: string; readonly compiler: AutoMovieCompiler } | undefined;
 
   function resolve(): string {
-    return createRequire(path.join(root, "package.json")).resolve("@automovie/compiler");
+    return createRequire(path.join(root, "package.json")).resolve(
+      "@automovie/compiler",
+    );
   }
 
   async function bundle(identity: string): Promise<IKnownCompiler> {
@@ -52,7 +54,9 @@ export function createMotionCompiler(props: {
           absWorkingDir: root, entryPoints: [resolve()], bundle: true, write: false,
           platform: "node", format: "cjs", metafile: true, logLevel: "silent",
         });
-        inputs = Object.keys(output.metafile.inputs).map((file: string): string => path.resolve(root, file));
+        inputs = Object.keys(output.metafile.inputs).map((
+          file: string,
+        ): string => path.resolve(root, file));
         return output.outputFiles[0]!.contents;
       });
     if (!refreshed.success)
@@ -64,15 +68,22 @@ export function createMotionCompiler(props: {
 
   /** Take the stored digest of this SDK, or bundle it and store the digest. */
   async function find(identity: string): Promise<IKnownCompiler> {
-    const { version }: typeof Esbuild = loadProductionDependency(root, "esbuild");
-    const address: string = "motion-compiler:" + JSON.stringify([identity, version, root, resolve()]);
+    const { version }: typeof Esbuild = loadProductionDependency(
+      root,
+      "esbuild",
+    );
+    const address: string = "motion-compiler:" +
+      JSON.stringify([identity, version, root, resolve()]);
     let stored: IAutoMovieCompilerStorage.IStored | null = null;
     try {
       stored = await storage.read(address);
-      const kept: IPreparedValue | null = stored && readPreparedValue(stored.bytes, address);
+      const kept: IPreparedValue | null = stored &&
+        readPreparedValue(stored.bytes, address);
       if (kept) return AutoMovieCompiler.decode(kept.payload) as IKnownCompiler;
     } catch (error) {
-      write(`The stored digest of the compiler could not be read: ${String(error)}`);
+      write(
+        `The stored digest of the compiler could not be read: ${String(error)}`,
+      );
       return bundle(identity);
     }
     const built: IKnownCompiler = await bundle(identity);
@@ -82,10 +93,16 @@ export function createMotionCompiler(props: {
         await storage.store({
           address,
           expected: stored?.generation ?? null,
-          bytes: writePreparedValue({ address, lines: [], payload: AutoMovieCompiler.encode(built) }),
+          bytes: writePreparedValue({
+            address,
+            lines: [],
+            payload: AutoMovieCompiler.encode(built),
+          }),
         });
       } catch (error) {
-        write(`The digest of the compiler could not be stored: ${String(error)}`);
+        write(
+          `The digest of the compiler could not be stored: ${String(error)}`,
+        );
       }
     return built;
   }
@@ -100,11 +117,16 @@ export function createMotionCompiler(props: {
       return { program: programOf(known), inputs: known.inputs };
     },
     async load() {
-      if (loaded === undefined || loaded.compilerDigest !== known!.compilerDigest) {
+      if (
+        loaded === undefined || loaded.compilerDigest !== known!.compilerDigest
+      ) {
         if (bytes === null) known = await bundle(known!.identity);
         const { compilerDigest }: IKnownCompiler = known!;
         if (loaded?.compilerDigest !== compilerDigest) {
-          const SDK: typeof AutoMovieCompiler = loadCompilerBundle(resolve(), bytes!);
+          const SDK: typeof AutoMovieCompiler = loadCompilerBundle(
+            resolve(),
+            bytes!,
+          );
           const compiler: AutoMovieCompiler = new SDK({
             identity: (entry: string): IAutoMovieCompilerStorage.IIdentity => ({
               productionDigest: production(entry),
@@ -120,7 +142,10 @@ export function createMotionCompiler(props: {
       }
       bytes = null;
       const { compiler } = loaded;
-      return { program: programOf(known!), open: (entry: string): AutoMovieCompiler => compiler.open(entry) };
+      return {
+        program: programOf(known!),
+        open: (entry: string): AutoMovieCompiler => compiler.open(entry),
+      };
     },
     close(): void {
       loaded?.compiler.close();
@@ -139,5 +164,10 @@ interface IKnownCompiler {
 }
 
 function programOf({ compilerDigest }: IKnownCompiler): string {
-  return JSON.stringify([compilerDigest, process.version, process.platform, process.arch]);
+  return JSON.stringify([
+    compilerDigest,
+    process.version,
+    process.platform,
+    process.arch,
+  ]);
 }

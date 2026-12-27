@@ -89,8 +89,12 @@ export function prepareSurfaceMarks({
       own.set(row, Math.max(own.get(row) ?? 0, depth));
     });
   }
-  const moved: Uint32Array = Uint32Array.from([...rows.keys()].sort((a, b) => a - b));
-  const tracks: readonly ITrack[] = Array.from(moved, (corner) => trackOf(rows.get(corner)!));
+  const moved: Uint32Array = Uint32Array.from(
+    [...rows.keys()].sort((a, b) => a - b),
+  );
+  const tracks: readonly ITrack[] = Array.from(moved, (corner) =>
+    trackOf(rows.get(corner)!),
+  );
   const secondCount: number = seconds.length;
 
   const value: AutoMovieGeometrySurfaceMarks.IPrepared = {

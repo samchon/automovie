@@ -33,7 +33,12 @@ export function createMakeupCompact(
   const coat =
     powder === undefined
       ? null
-      : makeupCoat({ channel: "worn", material: "powderCoat", color: powder, worn: true });
+      : makeupCoat({
+          channel: "worn",
+          material: "powderCoat",
+          color: powder,
+          worn: true,
+        });
   return {
     type: "model",
     location,

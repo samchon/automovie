@@ -1,8 +1,17 @@
 import {
-  AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryUnitStepOperations as U, AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigCoordinate, IAutoMovieSkinRig, IAutoMovieVector3,
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigCoordinate,
+  IAutoMovieSkinRig,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanPlacedRig } from "../skin-rig/IHumanPlacedRig";
@@ -50,34 +59,69 @@ export function prepareClosingTargets(
   const { skin, positions, normals, indices } = mesh;
   if (!skin || !normals || !indices) return [];
   const joints = rig.rig.joints ?? [];
-  const parentOf: ReadonlyMap<string, string> = new Map(joints.map(({ parent, child }) => [child, parent]));
-  const turnsBy = ({ motion }: (typeof joints)[number], ...names: readonly string[]): boolean =>
-    motion.type === "axes" && names.every((name) => motion.axes.some(({ id }) => id === name));
+  const parentOf: ReadonlyMap<string, string> = new Map(
+    joints.map(({ parent, child }) => [child, parent]),
+  );
+  const turnsBy = (
+    { motion }: (typeof joints)[number],
+    ...names: readonly string[]
+  ): boolean =>
+    motion.type === "axes" &&
+      names.every((name) => motion.axes.some(({ id }) => id === name));
   // A helper that shares the twist of a bone hangs on it as well, but does not bend.
-  const nextOf = (link: string): string | undefined => joints.find((one) => one.parent === link && turnsBy(one, "flexion"))?.child;
+  const nextOf = (link: string): string | undefined => joints.find(
+    (one) => one.parent === link && turnsBy(one, "flexion"),
+  )?.child;
   const turning = joints.flatMap((one) => {
     const below: string | undefined = nextOf(one.child);
-    return turnsBy(one, "flexion", "abduction") && below !== undefined ? [{ id: one.id, parent: one.parent, child: one.child, end: nextOf(below) ?? below }] : [];
+    return turnsBy(one, "flexion", "abduction") && below !== undefined
+      ? [
+          {
+            id: one.id,
+            parent: one.parent,
+            child: one.child,
+            end: nextOf(below) ?? below,
+          },
+        ]
+      : [];
   });
   if (turning.length < 2) return [];
-  const { poser, rest, place, blend: skinInto } = prepared ?? prepareBodyTargetPoser(mesh, rig);
+  const { poser, rest, place, blend: skinInto } = prepared ??
+    prepareBodyTargetPoser(mesh, rig);
   const wayOf = ({ child, end }: (typeof turning)[number]): IAutoMovieVector3 =>
-    V.normalize(V.subtract(boneOf(rest, end).worldPosition, boneOf(rest, child).worldPosition));
+    V.normalize(
+      V.subtract(
+        boneOf(rest, end).worldPosition,
+        boneOf(rest, child).worldPosition,
+      ),
+    );
   // The trunk goes the other way than the legs, and the arms go apart. In a row of fingers each one has more than one beside it.
   const limbs = turning.flatMap((one) => {
-    const beside = turning.filter((other) => other.parent === one.parent && other !== one && V.dot(wayOf(one), wayOf(other)) > BESIDE);
+    const beside = turning.filter(
+      (other) => other.parent === one.parent && other !== one && V.dot(wayOf(one), wayOf(other)) > BESIDE,
+    );
     return beside.length === 1 ? [{ ...one, other: beside[0]!.child }] : [];
   });
   if (limbs.length === 0) return [];
-  const shape: ReturnType<typeof prepareHumanTargetShape> = reader ?? prepareHumanTargetShape({ positions, normals, indices });
+  const shape: ReturnType<typeof prepareHumanTargetShape> = reader ??
+    prepareHumanTargetShape({ positions, normals, indices });
   const least: number = leastHumanShift(accuracy);
   const posed: Float64Array = new Float64Array(positions.length);
 
-  const hung: ReturnType<typeof listHungVertices> = listHungVertices(skin, parentOf, limbs.map(({ child }) => child));
+  const hung: ReturnType<typeof listHungVertices> = listHungVertices(
+    skin,
+    parentOf,
+    limbs.map(({ child }) => child),
+  );
 
-  return limbs.flatMap(({ id, child, other, end }, limb): IAutoMovieMeshMorphTarget[] => {
+  return limbs.flatMap((
+    { id, child, other, end },
+    limb,
+  ): IAutoMovieMeshMorphTarget[] => {
     if (hung[limb]!.shared.length === 0) return [];
-    const [from, beside, tip]: IAutoMovieVector3[] = [child, other, end].map((link) => boneOf(rest, link).worldPosition);
+    const [from, beside, tip]: IAutoMovieVector3[] = [child, other, end].map((
+      link,
+    ) => boneOf(rest, link).worldPosition);
     const middle: IAutoMovieVector3 = V.scale(V.add(from!, beside!), 1 / 2);
     const out: IAutoMovieVector3 = V.normalize(V.subtract(from!, beside!));
     /** Way of a point from the middle to the side of this limb. */
@@ -90,7 +134,9 @@ export function prepareClosingTargets(
     const valueOf = poser.valueOf(coordinate)!;
     const start: number = valueOf(poser.rest);
     // Skin on this side that the limb carries in part and that faces the other limb.
-    const vertices: Int32Array = Int32Array.from(hung[limb]!.shared.filter((v) => V.dot(pointOf(normals, v), out) < 0 && asideOf(pointOf(positions, v)) > 0));
+    const vertices: Int32Array = Int32Array.from(hung[limb]!.shared.filter((
+      v,
+    ) => V.dot(pointOf(normals, v), out) < 0 && asideOf(pointOf(positions, v)) > 0));
     if (vertices.length === 0) return [];
     // One of the two turns by the whole lean brings the end in. It is the pose of a shape as well.
     const [under] = [lean, -lean].map((way) => {
@@ -115,23 +161,36 @@ export function prepareClosingTargets(
       return { value: valueOf(taken), shift, most };
     });
     if (samples.every(({ most }) => most < SEEN)) return [];
-    const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, samples.map(({ value }) => value));
+    const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, samples.map((
+      { value },
+    ) => value));
     const bend: IAutoMovieRigCoordinate = { of: id, axis: "flexion" };
     const upright: number = poser.valueOf(bend)!(poser.rest);
     // The reader wants the shift of every vertex. The samples of a limb write the same ones, so they take turns in one list.
     const whole: Float64Array = new Float64Array(positions.length);
     return samples.map(({ shift }, i): IAutoMovieMeshMorphTarget => ({
       name: `${id}_closing${i + 1}`,
-      ...shape(spreadSkinShift(shift, vertices, whole), Array.from(vertices).filter((v) => V.length(pointOf(whole, v)) >= least)),
+      ...shape(spreadSkinShift(shift, vertices, whole), Array.from(vertices).filter((
+        v,
+      ) => V.length(pointOf(whole, v)) >= least)),
       weight: {
         factors: [
           { coordinate, curve: { points: curves[i]! } },
-          { coordinate: bend, curve: { points: [[-APART, 0], [0, 1], [APART, 0]].map(([source, output]) => ({ source: upright + source!, output: output! })) } },
+          { coordinate: bend, curve: { points: [[-APART, 0], [0, 1], [APART, 0]].map((
+            [source, output],
+          ) => ({ source: upright + source!, output: output! })) } },
         ],
       },
     }));
   });
 }
 
-const boneOf = (bones: readonly IAutoMovieResolvedBone[], link: string): IAutoMovieResolvedBone => bones.find(({ bone }) => bone === link)!;
-const pointOf = (list: ArrayLike<number>, v: number): IAutoMovieVector3 => ({ x: list[3 * v]!, y: list[3 * v + 1]!, z: list[3 * v + 2]! });
+const boneOf = (
+  bones: readonly IAutoMovieResolvedBone[],
+  link: string,
+): IAutoMovieResolvedBone => bones.find(({ bone }) => bone === link)!;
+const pointOf = (list: ArrayLike<number>, v: number): IAutoMovieVector3 => ({
+  x: list[3 * v]!,
+  y: list[3 * v + 1]!,
+  z: list[3 * v + 2]!,
+});

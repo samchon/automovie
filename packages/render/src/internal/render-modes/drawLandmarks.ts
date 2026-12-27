@@ -5,8 +5,8 @@ import * as THREE from "three";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import type { ILandmarkFigure } from "./ILandmarkFigure";
 import type { ILandmarkFrame } from "./ILandmarkFrame";
-import type { ILandmarkScratch } from "./ILandmarkScratch";
 import type { ILandmarkPixel } from "./ILandmarkPixel";
+import type { ILandmarkScratch } from "./ILandmarkScratch";
 import type { IPrimaryFailure } from "./IPrimaryFailure";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
@@ -81,7 +81,9 @@ export function drawLandmarks(
     );
     for (let layer: number = 0; layer < depth; ++layer)
       for (const { set, points } of figures) {
-        const scale: number = set.height === undefined ? 1 : height / set.height;
+        const scale: number = set.height === undefined
+          ? 1
+          : height / set.height;
         for (const shape of set.layers[layer] ?? [])
           write(builder, points, shape, scale);
       }
@@ -126,7 +128,10 @@ function divideCircle(segments: number): IUnit[] {
     { length: segments },
     (_: unknown, index: number): IUnit => {
       const angle: number = ((index + 1) / segments) * Math.PI * 2;
-      return { cos: AutoMovieGeometryMath.cos(angle), sin: AutoMovieGeometryMath.sin(angle) };
+      return {
+        cos: AutoMovieGeometryMath.cos(angle),
+        sin: AutoMovieGeometryMath.sin(angle),
+      };
     },
   );
 }

@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IViolationAppendRotationSink } from "../validation-diagnostics/IViolationAppendRotationSink";
-
 import { validateTransformScalars } from "./validateTransformScalars";
 
 /**

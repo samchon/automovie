@@ -1,6 +1,6 @@
-import { createFrameReadings } from "../scene-assembly/createFrameReadings";
 import * as THREE from "three";
 
+import { createFrameReadings } from "../scene-assembly/createFrameReadings";
 import type { IFlowState } from "./IFlowState";
 import type { IFlowTargets } from "./IFlowTargets";
 import { makeFlowMaterial } from "./makeFlowMaterial";

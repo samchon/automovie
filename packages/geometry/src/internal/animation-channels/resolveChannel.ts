@@ -21,7 +21,10 @@ export function resolveChannel(
   field: IChannelField,
   { channel, interpolation }: Pick<IAutoMovieTrack, "channel" | "interpolation">,
 ): IChannelTarget | IChannelFault {
-  const address: IChannelFault = { type: "address", reason: "addresses no value of this record" };
+  const address: IChannelFault = {
+    type: "address",
+    reason: "addresses no value of this record",
+  };
   const keys: readonly string[] | null = channel.kind === "pointer"
     ? splitPointer(channel.pointer)
     : null;
@@ -63,14 +66,22 @@ export function resolveChannel(
     if (next.type === "value") {
       if (i < keys.length - 1) return address;
       const own: readonly string[] = next.at ?? [key];
-      if (own.slice(0, -1).some((step) => (node = inside(node, step)) === undefined))
+      if (
+        own.slice(0, -1).some((step) => (node = inside(node, step)) === undefined)
+      )
         return absent(key);
       const shape = CHANNEL_SHAPES[next.value];
       if (channel.valueType !== shape)
         return { type: "shape", key, reason: `addresses "${key}", whose samples are ${shape} and not ${channel.valueType}` };
       if (next.value === "flag" && interpolation !== "step")
         return { type: "shape", key, reason: `addresses "${key}", which changes in steps` };
-      return { type: "target", key, member, path: [...path, ...own], field: next };
+      return {
+        type: "target",
+        key,
+        member,
+        path: [...path, ...own],
+        field: next,
+      };
     }
     node = inside(node, key);
     if (node === undefined) return absent(key);
@@ -81,7 +92,11 @@ export function resolveChannel(
 }
 
 function absent(key: string): IChannelFault {
-  return { type: "absent", key, reason: `addresses "${key}", which this record does not state` };
+  return {
+    type: "absent",
+    key,
+    reason: `addresses "${key}", which this record does not state`,
+  };
 }
 
 /** A field of a record, or `undefined` where nothing is stated. */

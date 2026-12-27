@@ -19,7 +19,9 @@ export function sliceVisibility(
   const h0: number = n + Math.max(low - n, -Math.PI / 2);
   const h1: number = n + Math.min(high - n, Math.PI / 2);
   function arc(h: number): number {
-    return (cosBinary64(n) + 2 * h * sinBinary64(n) - cosBinary64(2 * h - n)) / 4;
+    return (cosBinary64(n) + 2 * h * sinBinary64(n) -
+      cosBinary64(2 * h - n)) /
+      4;
   }
   return length * (arc(h0) + arc(h1));
 }

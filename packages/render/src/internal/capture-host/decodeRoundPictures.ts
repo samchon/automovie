@@ -15,7 +15,9 @@ import { decodeRasterPng } from "../raster-processing/decodeRasterPng";
 export async function decodeRoundPictures(
   earlier: Uint8Array | null,
   current: Uint8Array | null,
-  decode: (file: Uint8Array) => Promise<IAutoMovieRasterImage> = (file) => decodeRasterPng(file),
+  decode: (file: Uint8Array) => Promise<IAutoMovieRasterImage> = (file) => decodeRasterPng(
+    file,
+  ),
 ): Promise<[earlier: IAutoMovieRasterImage | null, current: IAutoMovieRasterImage | null]> {
   const old: IAutoMovieRasterImage | null = earlier && await decode(earlier);
   if (current === null) return [old, null];

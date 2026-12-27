@@ -1,8 +1,5 @@
 import type * as THREE from "three";
 
-/** The longest side of the canvas into which the browser draws an image. */
-const SIDE: number = 64;
-
 /**
  * The texels of a texture's smallest level of detail, or null when there are
  * none to read: a texture still loading, in a compressed format, from another
@@ -35,6 +32,9 @@ export function readInspectorTexturePixels(
     return null;
   }
 }
+
+/** The longest side of the canvas into which the browser draws an image. */
+const SIDE: number = 64;
 
 /** Texels as given, when each channel is a byte or a plain number. */
 function readData(

@@ -27,7 +27,10 @@ export function solveBracket(
   if (fa === 0) return a;
   if (fb === 0) return b;
   // Binary64 ULP floor (64 * Number.EPSILON, dimensionless relative to bracket endpoints) so the bracket cannot stall below floating-point precision.
-  const tol: number = Math.max(tolerance, 64 * Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b)));
+  const tol: number = Math.max(
+    tolerance,
+    64 * Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b)),
+  );
   let lastSide: number = 0;
   // 64 iterations exceed the 53-bit binary64 significand, guaranteeing convergence even under worst-case bisection.
   for (let step: number = 0; step < 64 && b - a > tol; ++step) {

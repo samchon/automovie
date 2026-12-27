@@ -9,7 +9,8 @@ export function prepareTargets(
   return (statement) => {
     let seconds: readonly number[] | undefined = known.get(statement);
     if (seconds === undefined) {
-      seconds = targetSeconds(props, props.staging.statements[statement]!, statement);
+      seconds =
+        targetSeconds(props, props.staging.statements[statement]!, statement);
       known.set(statement, seconds);
     }
     return seconds;

@@ -33,8 +33,7 @@ export function limitWay(props: ILegRead & {
     limitTrack(laid.place, {}, null),
   ];
   const link = rigidFrameLink(way.frame);
-  if (link === null)
-    return { success: true, value: { along: tracks } };
+  if (link === null) return { success: true, value: { along: tracks } };
 
   const body: IAutoMovieResolvedBody = staging.bodies[link.body]!;
   const add = (
@@ -80,8 +79,14 @@ export function limitWay(props: ILegRead & {
 
   if (way.path.pace.type !== "fastest" || link.link === 0)
     return { success: true, value: { along: tracks } };
-  const joints: ReturnType<typeof wayTracks> = wayTracks({ ...props, body: link.body });
+  const joints: ReturnType<typeof wayTracks> = wayTracks({
+    ...props,
+    body: link.body,
+  });
   return joints.success
-    ? { success: true, value: { ...joints.value, along: [...tracks, ...joints.value.along] } }
+    ? {
+        success: true,
+        value: { ...joints.value, along: [...tracks, ...joints.value.along] },
+      }
     : joints;
 }

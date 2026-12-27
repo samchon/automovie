@@ -39,7 +39,10 @@ export function prepareMeshSpan(
   const others: number[] = [];
   const pairsHeld: number[] = [];
   const held: Set<number> = new Set(ties.map(({ point }) => point));
-  for (const [hold, { a, b, over, directions, turns, rows, closes }] of holds.entries()) {
+  for (
+    const [hold, { a, b, over, directions, turns, rows, closes }] of
+    holds.entries()
+  ) {
     const points: readonly number[] = listHeld({ a, b, over });
     if (!acts[hold] || points.every((point) => point < strung)) continue;
     const [own, other]: readonly ILooseEnd[] = a.points.length > 0
@@ -76,12 +79,21 @@ export function prepareMeshSpan(
       solids.entries()
     ) {
       // A statement names whole parts, so of the materials only the numbers of the rule differ.
-      const runs: readonly ILooseWall[] = materials.map(({ material }, kind) => ({
-        matter,
-        solid,
-        kind,
-        rule: readLooseRule(contacts, part, { ...side, solids: [id] }, material, other, middle),
-      }));
+      const runs: readonly ILooseWall[] = materials.map(
+        ({ material }, kind) => ({
+          matter,
+          solid,
+          kind,
+          rule: readLooseRule(
+            contacts,
+            part,
+            { ...side, solids: [id] },
+            material,
+            other,
+            middle,
+          ),
+        }),
+      );
       const [{ rule }] = runs;
       if (
         (rule.kind === "passes" &&
@@ -106,10 +118,15 @@ export function prepareMeshSpan(
     }
   }
   const activePoints: Uint32Array = Uint32Array.from(activePointList);
-  const lightness: Float64Array = one.masses.map((mass) => (mass > 0 ? 1 / mass : 0));
+  const lightness: Float64Array = one.masses.map((mass) => (mass > 0
+    ? 1 / mass
+    : 0));
   for (const { point } of ties) lightness[point] = 0;
   for (const { point } of pins) lightness[point] = 0;
-  const ledFlags: readonly boolean[] = Array.from(lightness, (value) => value === 0);
+  const ledFlags: readonly boolean[] = Array.from(
+    lightness,
+    (value) => value === 0,
+  );
   let maxRadius: number = 0;
   for (let i: number = 0; i < radii.length; ++i)
     if (radii[i]! > maxRadius) maxRadius = radii[i]!;
@@ -127,22 +144,22 @@ export function prepareMeshSpan(
     ) {
       const b = matters[second];
       function ruleOf(own: number, other: number): ILooseRule {
-        const read: ILooseRule = readLooseRule(
-          contacts,
-          a.part,
-          b.part,
-          a.materials[own].material,
-          b.materials[other].material,
-          middle,
-        );
-        return read.statement >= 0
-          ? read
-          : layers.has(first * matters.length + second)
-            ? { ...read, still: 1 }
-            : layers.has(second * matters.length + first)
-              ? { ...read, still: 0 }
-              : read;
-      }
+      const read: ILooseRule = readLooseRule(
+        contacts,
+        a.part,
+        b.part,
+        a.materials[own].material,
+        b.materials[other].material,
+        middle,
+      );
+      return read.statement >= 0
+        ? read
+        : layers.has(first * matters.length + second)
+          ? { ...read, still: 1 }
+          : layers.has(second * matters.length + first)
+            ? { ...read, still: 0 }
+            : read;
+    }
       const rule: ILooseRule = ruleOf(0, 0);
       if (
         (rule.kind === "passes" && rule.resists === 0) ||
@@ -179,8 +196,7 @@ export function prepareMeshSpan(
     return own.type === "ground" ? null : own;
   });
   const orders = matters.map((matter, number) => {
-    if (number < cords.length)
-      return { cells: [], threads: [], branches: [] };
+    if (number < cords.length) return { cells: [], threads: [], branches: [] };
     const own: ReadonlySet<number> = new Set(
       [...held].filter((point) => point >= matter.first && point < matter.first + matter.count).map(
         (point) => point - matter.first,
@@ -208,9 +224,13 @@ export function prepareMeshSpan(
         const matter: number = one.owners[point]!;
         const kind: number = meshes.kinds[point]!;
         for (let solid: number = 0; solid < solidCount; ++solid) {
-          const whole: ILooseWall | undefined = walls.get(matter * solidCount + solid);
+          const whole: ILooseWall | undefined = walls.get(
+            matter * solidCount + solid,
+          );
           if (whole === undefined) continue;
-          const rule: ILooseRule = whole.runs ? whole.runs[kind]!.rule : whole.rule;
+          const rule: ILooseRule = whole.runs
+            ? whole.runs[kind]!.rule
+            : whole.rule;
           built.push({
             item: point,
             points: [point],

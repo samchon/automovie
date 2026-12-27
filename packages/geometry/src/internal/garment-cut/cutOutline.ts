@@ -34,7 +34,8 @@ export function cutOutline(
       const q: IAutoMovieVector2 = edge.points[i]!;
       ring.push(p);
       allowances.push(edge.allowance);
-      const scale: number = edge.allowance / hypotBinary64(q.x - p.x, q.y - p.y);
+      const scale: number = edge.allowance /
+        hypotBinary64(q.x - p.x, q.y - p.y);
       const x: number = scale * (q.y - p.y);
       const y: number = scale * (p.x - q.x);
       offsets.push([
@@ -52,7 +53,11 @@ export function cutOutline(
     // Their unit normals can differ by a rounding bit after scaling.
     if ((b.x === c.x &&
       b.y === c.y) || (allowances[i] === allowances[previous] &&
-      (q.x - p.x) * (r.y - q.y) === (q.y - p.y) * (r.x - q.x))) rawPoints.push(b);
+      (q.x -
+        p.x) * (r.y -
+        q.y) === (q.y -
+        p.y) * (r.x -
+        q.x))) rawPoints.push(b);
     else if (allowances[i] === allowances[previous] &&
       (q.x - p.x) * (r.x - q.x) + (q.y - p.y) * (r.y - q.y) >= 0) {
       // The miter displacement has projection h on both outward unit
@@ -76,8 +81,17 @@ export function cutOutline(
     planarRingFailure(rawPoints, panel.id) === null
       ? rawPoints
       : resolveConcaveOffset(ring, allowances, offsets, rawPoints);
-  const holes: IAutoMovieVector2[][] = [...cutGaps(panel), ...cutHoles({ ...panel, darts: [] })];
-  return { panel: panel.id, points, ...(holes.length && { holes }), grossArea, cutArea: area(points) };
+  const holes: IAutoMovieVector2[][] = [
+    ...cutGaps(panel),
+    ...cutHoles({ ...panel, darts: [] }),
+  ];
+  return {
+    panel: panel.id,
+    points,
+    ...(holes.length && { holes }),
+    grossArea,
+    cutArea: area(points),
+  };
 
   function area(loop: IAutoMovieVector2[]): number {
     const error: string | null = planarRingFailure(loop, panel.id);
@@ -117,7 +131,12 @@ function resolveConcaveOffset(
     const sx: number = r.x - q.x;
     const sy: number = r.y - q.y;
     const cross: number = dx * sy - dy * sx;
-    if ((b.x === c.x && b.y === c.y) || (allowances[i] === allowances[previous] && cross === 0)) {
+    if (
+      (b.x === c.x &&
+      b.y === c.y) ||
+      (allowances[i] === allowances[previous] &&
+      cross === 0)
+    ) {
       pushUnique(bridged, b);
     } else if (cross === 0) {
       pushUnique(bridged, b);
@@ -169,6 +188,10 @@ function resolveConcaveOffset(
 
 function pushUnique(loop: IAutoMovieVector2[], point: IAutoMovieVector2): void {
   const previous: IAutoMovieVector2 | undefined = loop.at(-1);
-  if (previous === undefined || previous.x !== point.x || previous.y !== point.y)
+  if (
+    previous === undefined ||
+    previous.x !== point.x ||
+    previous.y !== point.y
+  )
     loop.push(point);
 }

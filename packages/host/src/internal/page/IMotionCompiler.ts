@@ -6,7 +6,10 @@ export interface IMotionCompiler {
   readonly identify: () => Promise<{ readonly program: string; readonly inputs: readonly string[] }>;
 
   /** Load what the last `identify` named. Its program differs when the files changed meanwhile. */
-  readonly load: () => Promise<{ readonly program: string; readonly open: (entry: string) => IMotionSession }>;
+  readonly load: () => Promise<{ readonly program: string; readonly open: (
+    entry: string,
+  ) => IMotionSession
+  }>;
 
   /** Close the sessions. */
   readonly close: () => void;

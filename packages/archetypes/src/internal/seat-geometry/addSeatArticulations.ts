@@ -9,8 +9,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * Adds the swivel of a seat on a column, the recline of a back on its pin, the
@@ -52,43 +52,42 @@ type Site = IAutoMovieModelDeclaration.INode<
   Dimension
 >;
 
-
 function declareSeatJoints(
   form: AutoMovieArchetypeSeat.IForm,
 ): readonly Joint[] {
   const { arms } = form;
   const turns = form.base === "column";
   const swivel: Joint = {
-      id: "swivel",
-      kind: "hinge",
-      endless: true,
-      at: {
-        part: "seat",
-        align: { x: "center", y: "min", z: "center" },
-        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-      },
+    id: "swivel",
+    kind: "hinge",
+    endless: true,
+    at: {
+      part: "seat",
+      align: { x: "center", y: "min", z: "center" },
+      facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+    },
 
-      carries: [
-        "seat",
-        ...(arms === "none" ? [] : ["arm-left", "arm-right"]),
-        ...(arms === "posts" ? ["arm-post-left", "arm-post-right"] : []),
-        ...(form.back === "reclining" ? ["back-pin"] : []),
-        ...(form.back === "fixed" ? ["back"] : []),
-      ],
-      rides: null,
-    };
+    carries: [
+      "seat",
+      ...(arms === "none" ? [] : ["arm-left", "arm-right"]),
+      ...(arms === "posts" ? ["arm-post-left", "arm-post-right"] : []),
+      ...(form.back === "reclining" ? ["back-pin"] : []),
+      ...(form.back === "fixed" ? ["back"] : []),
+    ],
+    rides: null,
+  };
   const recline: Joint = {
-      id: "recline",
-      kind: "hinge",
-      at: {
-        part: "seat",
-        align: { x: "center", y: "center", z: "min" },
-        facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-      },
-      travel: quantity<Dimension>("recline"),
-      carries: ["back"],
-      rides: turns ? "swivel" : null,
-    };
+    id: "recline",
+    kind: "hinge",
+    at: {
+      part: "seat",
+      align: { x: "center", y: "center", z: "min" },
+      facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+    },
+    travel: quantity<Dimension>("recline"),
+    carries: ["back"],
+    rides: turns ? "swivel" : null,
+  };
   return [
     ...(turns ? [swivel] : []),
     ...(form.back === "reclining" ? [recline] : []),

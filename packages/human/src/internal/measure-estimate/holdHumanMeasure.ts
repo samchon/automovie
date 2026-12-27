@@ -16,13 +16,25 @@ import type { HumanMeasureName } from "./HumanMeasureName";
  *
  * @param stature The person's stature in millimetres, where it is known.
  */
-export function holdHumanMeasure(name: HumanMeasureName, value: number, sex: AutoMovieHumanSex, stature?: number): number {
+export function holdHumanMeasure(
+  name: HumanMeasureName,
+  value: number,
+  sex: AutoMovieHumanSex,
+  stature?: number,
+): number {
   if (HUMAN_BONE_MEASURES.has(name)) return value;
   const [mean, spread, ...ties] = HUMAN_MEASURE_TABLE[sex][name] as readonly [number, number, ...number[]];
   const [middle, run, ...links] = HUMAN_MEASURE_TABLE[sex].stature as readonly [number, number, ...number[]];
-  const clamp = (expected: number, reach: number): number => Math.max(expected - reach, Math.min(expected + reach, value));
-  if (stature === undefined) return clamp(mean, HUMAN_MEASURE_EDGE[sex] * spread);
+  const clamp = (expected: number, reach: number): number => Math.max(
+    expected - reach,
+    Math.min(expected + reach, value),
+  );
+  if (stature === undefined)
+    return clamp(mean, HUMAN_MEASURE_EDGE[sex] * spread);
   // The two vary together by what they share of the traits.
   const shared: number = ties.reduce((sum, tie, i) => sum + tie * links[i]!, 0);
-  return clamp(mean + shared * spread * (stature - middle) / run, HUMAN_MEASURE_EDGE[sex] * spread * Math.sqrt(1 - shared * shared));
+  return clamp(
+    mean + shared * spread * (stature - middle) / run,
+    HUMAN_MEASURE_EDGE[sex] * spread * Math.sqrt(1 - shared * shared),
+  );
 }

@@ -46,7 +46,9 @@ export function fitSingle(
   );
   const depth: number = (high - low) / (upper - lower);
   const distances: readonly number[] = locals.map(({ z }): number => depth - z);
-  if (distances.some((distance): boolean => distance < p.near || distance > p.far))
+  if (
+    distances.some((distance): boolean => distance < p.near || distance > p.far)
+  )
     return null;
 
   const columns: readonly number[] = locals.map(

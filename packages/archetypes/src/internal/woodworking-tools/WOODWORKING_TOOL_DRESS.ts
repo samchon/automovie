@@ -1,15 +1,27 @@
-import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { workedEdge } from "../detail-forms/workedEdge";
 
 /** A cheek of a tape's case with a broken outer edge and a round badge that stands over it. */
-const cheek = (side: 1 | -1, edge: Parameters<typeof workedEdge>[1]): IDetailForm.Dress => ({
+const cheek = (
+  side: 1 | -1,
+  edge: Parameters<typeof workedEdge>[1],
+): IDetailForm.Dress => ({
   type: "finish",
   unit: "y",
   bodies: [
     { form: workedEdge("z", edge) },
     {
-      form: { type: "turned", axis: "z", meridian: [[0.944, 0], [1, 0.08], [1, 0.92], [0.944, 1]] },
+      form: {
+        type: "turned",
+        axis: "z",
+        meridian: [
+          [0.944, 0],
+          [1, 0.08],
+          [1, 0.92],
+          [0.944, 1],
+        ],
+      },
       size: { x: [0, 0.72], y: 0.72, z: 0.5 },
       at: { x: -0.08, y: 0.04, z: 0.8 * side },
     },

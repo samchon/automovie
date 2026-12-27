@@ -26,13 +26,17 @@ export function prepareWays(
   staging: IAutoMovieResolvedStaging,
   roots: Int32Array,
   holders: readonly (IBodyHolder | null)[],
-): (sources: Pick<IStatementSources, "compared" | "moved" | "lets">) => IReadWays {
+): (
+  sources: Pick<IStatementSources, "compared" | "moved" | "lets">,
+) => IReadWays {
   /** The walks of each body by its link, the root by -1. */
   const walked: Map<number, ILinkWalk>[] = staging.bodies.map(() => new Map());
 
   return ({ compared, moved, lets }) => {
     const between: readonly ReadonlySet<number>[] = compared.map(readBetween);
-    const reads: ReadonlySet<number> = between.length === 1 ? between[0]! : new Set(between.flatMap((one) => [...one]));
+    const reads: ReadonlySet<number> = between.length === 1
+      ? between[0]!
+      : new Set(between.flatMap((one) => [...one]));
     if (lets !== "moved" || moved === null)
       return { reads, may: lets === "none" ? new Set<number>() : reads };
     const goes = ({ body, link }: IReadSource["ends"][number]): boolean => moved.ends.some(
@@ -49,12 +53,15 @@ export function prepareWays(
         others.some((other) => [...bodies].some((body) => other.bodies.has(body))),
       );
       for (const unknown of between[index]!)
-        if (joined || own.some(({ unknowns }) => unknowns.has(unknown))) may.add(unknown);
+        if (joined || own.some(({ unknowns }) => unknowns.has(unknown)))
+          may.add(unknown);
     });
     return { reads, may };
   };
 
-  function readBetween({ ends, unknowns: named, world }: IReadSource): ReadonlySet<number> {
+  function readBetween(
+    { ends, unknowns: named, world }: IReadSource,
+  ): ReadonlySet<number> {
     const read: Set<number> = new Set(named);
     const [first, ...rest] = ends.map(walk);
     if (first === undefined) return read;
@@ -69,7 +76,9 @@ export function prepareWays(
     return read;
   }
 
-  function walk({ body, link }: Pick<IReadSource["ends"][number], "body" | "link">): ILinkWalk {
+  function walk(
+    { body, link }: Pick<IReadSource["ends"][number], "body" | "link">,
+  ): ILinkWalk {
     let found: ILinkWalk | undefined = walked[body]!.get(link);
     if (found === undefined)
       walked[body]!.set(link, found = walkUp(staging, roots, holders, { body, link }));

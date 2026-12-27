@@ -16,7 +16,9 @@ export class ShiftedCamera extends THREE.PerspectiveCamera {
     super.updateProjectionMatrix();
     // The picture's height at a depth of one.
     const height: number =
-      (2 * AutoMovieGeometryMath.tan(THREE.MathUtils.degToRad(this.fov) / 2)) / this.zoom;
+      (2 *
+        AutoMovieGeometryMath.tan(THREE.MathUtils.degToRad(this.fov) / 2)) /
+        this.zoom;
     const elements: number[] = this.projectionMatrix.elements;
     elements[8] = elements[8]! + this.shiftX * height * elements[0]!;
     elements[9] = elements[9]! + this.shiftY * height * elements[5]!;

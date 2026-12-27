@@ -36,10 +36,21 @@ export function declareBalancePole(
   ] as const;
   type Dimension = AutoMovieArchetypeBalancePole.Dimension;
   const radius = scaled(0.5, diameter);
-  const end = (side: 1 | -1) => ({ x: scaled(0.5 * side, length), y: scaled(-1, quantity<Dimension>("drop")), z: 0 });
+  const end = (side: 1 | -1) => ({
+    x: scaled(0.5 * side, length),
+    y: scaled(-1, quantity<Dimension>("drop")),
+    z: 0,
+  });
   // Each side leaves its hand level, so its middle stands a quarter of the drop over the straight way.
   const falls = { bow: { x: 0, y: scaled(0.25, quantity<Dimension>("drop")) } };
-  const bent = [end(-1), falls, { x: hands[1].x, y: 0, z: 0 }, { x: hands[0].x, y: 0, z: 0 }, falls, end(1)];
+  const bent = [
+    end(-1),
+    falls,
+    { x: hands[1].x, y: 0, z: 0 },
+    { x: hands[0].x, y: 0, z: 0 },
+    falls,
+    end(1),
+  ];
   return {
     type: "model",
     location: params.location,

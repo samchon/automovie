@@ -48,7 +48,11 @@ export function settleTurns(
     )
   ) {
     const resolved: IAutoMovieResolvedStatement = statements[number]!;
-    if (placesOfSite(staging, resolved.frames[0]!) === 1 && placesOfSite(staging, resolved.frames[1]!) === 1) continue;
+    if (
+      placesOfSite(staging, resolved.frames[0]!) === 1 &&
+      placesOfSite(staging, resolved.frames[1]!) === 1
+    )
+      continue;
     const before: Turned | undefined = [...settled].find(([one]) => {
       const { from, to } = statements[one]!;
       return schedule.seconds[to] === begins(number) && schedule.seconds[from]! < begins(number)
@@ -153,20 +157,34 @@ function findNearest(
     );
     // What it cannot read is told by whoever solves the relation.
     const { rows } = AutoMovieKinematicsStatementMeasuring.measure({
-      staging: { ...surfaced, statements }, statement: number, pose, second, side: "right", seconds: schedule.seconds,
-      kept: [], ways: waysAt(timed.ways, second, "right"), moved: [], solids: null, tracks, bases: null, unknowns: [],
+      staging: { ...surfaced, statements },
+      statement: number,
+      pose,
+      second,
+      side: "right",
+      seconds: schedule.seconds,
+      kept: [],
+      ways: waysAt(timed.ways, second, "right"),
+      moved: [],
+      solids: null,
+      tracks,
+      bases: null,
+      unknowns: [],
     }).value;
     const missOf = (unit: "deg" | "m"): number =>
-      Math.sqrt(rows.reduce((sum, { value, unit: own, least, most }) => {
-        if (own !== unit) return sum;
-        const miss = Math.max(0, least - value, value - most);
-        return sum + miss * miss;
-      }, 0));
+      Math.sqrt(
+        rows.reduce((sum, { value, unit: own, least, most }) => {
+          if (own !== unit) return sum;
+          const miss = Math.max(0, least - value, value - most);
+          return sum + miss * miss;
+        }, 0),
+      );
     return { turned, angle: missOf("deg"), distance: missOf("m") };
   };
   const drawn: IMiss = missOfPlace([0, 0]);
   // No miss is below 0, so the lowest place wins at once when it lies within both tolerances.
-  if (drawn.angle <= angle && drawn.distance <= distance) return { success: true, value: drawn.turned };
+  if (drawn.angle <= angle && drawn.distance <= distance)
+    return { success: true, value: drawn.turned };
   const a = placesOfSite(staging, resolved.frames[0]!);
   const b = placesOfSite(staging, resolved.frames[1]!);
   let leastAngle = drawn.angle;

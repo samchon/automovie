@@ -21,7 +21,9 @@ export async function recoverPhotoImages(
   const fitted: IAutoMovieResult<IPhotoRecovery, IAutoMovieRecoveryError.IAdmission> =
     fitPhotoObservations({ ...request, views: observed.value }, unread);
   if (observed.success) return fitted;
-  const told: ReadonlySet<string> = new Set(observed.errors.map(({ path }) => path));
+  const told: ReadonlySet<string> = new Set(
+    observed.errors.map(({ path }) => path),
+  );
   return {
     success: false,
     value: fitted.value,

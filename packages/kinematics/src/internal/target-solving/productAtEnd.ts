@@ -39,7 +39,9 @@ export function productAtEnd(
   const { passes, staging, schedule } = timed;
   let product: number = 0;
   const warnings: StagedFinding[] = [];
-  const keep = (answer: { readonly warnings?: readonly StagedFinding[] }): void => {
+  const keep = (
+    answer: { readonly warnings?: readonly StagedFinding[] },
+  ): void => {
     for (const warning of answer.warnings ?? []) warnings.push(warning);
   };
   for (const number of statements) {
@@ -50,10 +52,14 @@ export function productAtEnd(
     const pair = statement.type === "path"
       ? [frames[1]!, frames[0]!]
       : [frames[0]!, frames[1]!];
-    const bodies: readonly number[] = pair.flatMap((frame) => bodiesRead(staging, frame));
+    const bodies: readonly number[] = pair.flatMap((frame) =>
+      bodiesRead(staging, frame),
+    );
     const read: Parameters<typeof keptFrames>[4] = (at, side) =>
       readPose({ passes, staging, pieces, bodies, second: at, side });
-    const poseAt: typeof read = (at, side) => (at === second ? { success: true, value: knot.pose } : read(at, side));
+    const poseAt: typeof read = (at, side) => (at === second
+      ? { success: true, value: knot.pose }
+      : read(at, side));
     const kept: ReturnType<typeof keptFrames> = keptFrames(
       timed,
       pair,
@@ -92,7 +98,10 @@ export function productAtEnd(
         value: relativeTo(placed.value[0]!.at, placed.value[1]!.at).position,
       };
     };
-    const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(begin, "right");
+    const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
+      begin,
+      "right",
+    );
     if (!before.success) return addWarnings<number>(before, [{ warnings }]);
     keep(before);
     // The first entry of a frame counts. One that nobody reads at the begin stands there as at the end.
@@ -114,7 +123,11 @@ export function productAtEnd(
     product =
       Math.max(product, way * EASED_PRODUCT <= speed * (second - begin) ? EASED_PRODUCT : (speed * (second - begin)) / way);
   }
-  return { success: true, value: product, ...(warnings.length && { warnings }) };
+  return {
+    success: true,
+    value: product,
+    ...(warnings.length && { warnings }),
+  };
 }
 
 /** Metres that the stated speed counts: those of the end, or those by which the distance has changed whose rate is stated. */
@@ -127,5 +140,9 @@ function wayTo(
   if (statement.type !== "goal" || statement.aim.type !== "measure" || statement.aim.measure.type !== "rate" ||
     statement.aim.measure.of.type !== "distance") return length(subtract(to, from));
   const { along } = statement.aim.measure.of;
-  return Math.abs(along === undefined ? length(to) - length(from) : dot(along, subtract(to, from)));
+  return Math.abs(
+    along === undefined
+      ? length(to) - length(from)
+      : dot(along, subtract(to, from)),
+  );
 }

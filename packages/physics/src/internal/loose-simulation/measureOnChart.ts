@@ -12,7 +12,8 @@ export function measureOnChart(
   points: readonly number[],
   shares: readonly number[],
 ): number | null {
-  for (let at: number = starts[points[0]!]!; at < starts[points[0]! + 1]!; ++at) {
+  for (let at: number = starts[points[0]!]!; at < starts[points[0]! +
+    1]!; ++at) {
     const piece: number = pieces[at]!;
     let x: number = shares[0]! * places[2 * at]!;
     let y: number = shares[0]! * places[2 * at + 1]!;

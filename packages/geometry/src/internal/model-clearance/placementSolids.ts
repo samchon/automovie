@@ -14,5 +14,6 @@ export function placementSolids(
   if (!forms.length)
     throw new RangeError(`Missing clearance geometry on ${name}`);
   return forms.map((form, index) =>
-    clearanceSolid(forms.length === 1 ? name : `${name}[${index}]`, frame, form));
+    clearanceSolid(forms.length === 1 ? name : `${name}[${index}]`, frame, form),
+  );
 }

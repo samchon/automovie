@@ -11,7 +11,10 @@ import { renderScaffoldWorkspace } from "./renderScaffoldWorkspace";
  * @param member The member's path from the file's folder, with forward slashes.
  * @throws When the file is not valid or excludes the member.
  */
-export function planWorkspaceFile(file: string, member?: string): IWorkspaceCompletion {
+export function planWorkspaceFile(
+  file: string,
+  member?: string,
+): IWorkspaceCompletion {
   const target: string = fs.realpathSync(file);
   const source: string = fs.readFileSync(target, "utf8");
   try {

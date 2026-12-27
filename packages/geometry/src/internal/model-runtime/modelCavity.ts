@@ -86,7 +86,13 @@ export function modelCavity(
     }
     const lost = (reason: string, part: string): void =>
       issues.tell("model.cavity", "reference", [id, "gate"], reason, part);
-    const obstacles: readonly IPlacedCore[] = posedCores(record, cores, posed.parts, parts, lost);
+    const obstacles: readonly IPlacedCore[] = posedCores(
+      record,
+      cores,
+      posed.parts,
+      parts,
+      lost,
+    );
     if (!obstacles.length) lost(`Missing gate solids on ${joint.id}`, joint.id);
     const start = compose(site.frame, parent);
     const offset = rotateVector(site.frame.rotation, transfer);
@@ -94,9 +100,13 @@ export function modelCavity(
     const paths: readonly IPlacedCore[] = shapes.map((shape) => {
       // Translation of a convex core spans exactly the hull of its two endpoint copies.
       const { points, radius } = modelSolidCore(shape, start);
-      return { place, core: prepareSeparationHull([...points, ...points.map((p: IAutoMovieVector3) => add(p, offset))], radius) };
+      return { place, core: prepareSeparationHull([...points, ...points.map((
+        p: IAutoMovieVector3,
+      ) => add(p, offset))], radius) };
     });
-    const work: ISeparationWorkspace = createSeparationWorkspace([...paths, ...obstacles].map(({ core }) => core));
+    const work: ISeparationWorkspace = createSeparationWorkspace(
+      [...paths, ...obstacles].map(({ core }) => core),
+    );
     if (paths.some((a) => obstacles.some((b) =>
       separateCores(a.core, a.place, 0, b.core, b.place, 0, touchDistance(a, b), work, null))))
       issues.tell("model.cavity", "contact", [id, "gate"],

@@ -12,8 +12,16 @@ const { bar, easedRing } = ROUND_DRESSES;
 
 /** A saddle seen from above: broad behind, narrow at the nose toward +Z. */
 const SADDLE: IDetailForm.Dress = carvedForm("z", [
-  [0, 0.5, 0.5, 2.6], [0.05, 0.82, 0.8, 2.6], [0.16, 0.97, 0.96, 2.8], [0.26, 1, 1, 2.8], [0.4, 0.86, 1, 2.8],
-  [0.52, 0.6, 0.98, 2.6], [0.66, 0.38, 0.94, 2.5], [0.85, 0.3, 0.86, 2.4], [0.96, 0.24, 0.74, 2.3], [1, 0.14, 0.5, 2.2],
+  [0, 0.5, 0.5, 2.6],
+  [0.05, 0.82, 0.8, 2.6],
+  [0.16, 0.97, 0.96, 2.8],
+  [0.26, 1, 1, 2.8],
+  [0.4, 0.86, 1, 2.8],
+  [0.52, 0.6, 0.98, 2.6],
+  [0.66, 0.38, 0.94, 2.5],
+  [0.85, 0.3, 0.86, 2.4],
+  [0.96, 0.24, 0.74, 2.3],
+  [1, 0.14, 0.5, 2.2],
 ]);
 
 /** Blades on a hub between two rings, as in the fan of a rowing machine. */
@@ -30,9 +38,14 @@ const LAYERS = [0.27, 0.42, 0.57, 0.72, 0.87] as const;
 
 /** A coil seen at both ends of a rolled mat, whose edge ends at its side. */
 const ROLLED: IDetailForm.Dress = ringForm([
-  [0, 0], ...LAYERS.flatMap((at): IDetailForm.Meridian => [[at - 0.05, 0], [at, 0, 0.05], [at + 0.02, 0]]),
-  [0.96, 0], [1, 0, 0.04], [1, 1, -0.04], [0.96, 1],
-  ...[...LAYERS].reverse().flatMap((at): IDetailForm.Meridian => [[at + 0.02, 1], [at, 1, -0.05], [at - 0.05, 1]]), [0, 1],
+  [0, 0],
+  ...LAYERS.flatMap((at): IDetailForm.Meridian => [[at - 0.05, 0], [at, 0, 0.05], [at + 0.02, 0]]),
+  [0.96, 0],
+  [1, 0, 0.04],
+  [1, 1, -0.04],
+  [0.96, 1],
+  ...[...LAYERS].reverse().flatMap((at): IDetailForm.Meridian => [[at + 0.02, 1], [at, 1, -0.05], [at - 0.05, 1]]),
+  [0, 1],
 ]);
 
 /** Which form draws each part of the training apparatus. */

@@ -81,6 +81,13 @@ export function pairRigParts(
     reason: string,
     fix: string
   ): void {
-    Reading.addFinding(report, { kind, segments: place, value, expected, reason, fix });
+    Reading.addFinding(report, {
+      kind,
+      segments: place,
+      value,
+      expected,
+      reason,
+      fix,
+    });
   }
 }

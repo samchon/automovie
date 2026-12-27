@@ -42,10 +42,14 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
   const terrain = new Set(state.terrain.map((t) => t.placement));
   const mounts = new Map(state.mounts.map((m) => [m.node, m]));
   const groundOf = shareGroundRules();
-  const under = collisionIndex(state.patches.filter((p) => p.walkable).map(({ support, rule }) => ({
-    support, ground: groundOf(rule), bounds: planBounds(support.boundary, eps),
-    probes: prepareSupportProbes(support.boundary, support.holes),
-  })));
+  const under = collisionIndex(
+    state.patches.filter((p) => p.walkable).map(({ support, rule }) => ({
+      support,
+      ground: groundOf(rule),
+      bounds: planBounds(support.boundary, eps),
+      probes: prepareSupportProbes(support.boundary, support.holes),
+    })),
+  );
   const scenes = new Map(
     state.drawings.map((row) => [row.placement, row.model]),
   );

@@ -63,7 +63,8 @@ export function clinicalDress(
 ): readonly IDetailForm.Row[] {
   if (params.kind !== "stethoscope") return DRESSES[params.kind];
   const { neck, bell, cup, heights: { disc, rim, waist, bell: top } } = {
-    ...CLINICAL_BUILDS.stethoscope, ...params.build,
+    ...CLINICAL_BUILDS.stethoscope,
+    ...params.build,
   }.chest;
   const at = (height: number): number => (height - disc) / (top - disc);
   return [

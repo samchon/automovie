@@ -24,17 +24,30 @@ export function readJointLaw<Coordinate, Id>(
   if (coupling.type === "table") {
     const [id, leader] = [name(coupling.follower), name(coupling.leader)];
     if (id === null || leader === null || coupling.repeats) return null;
-    const terms: readonly IJointLaw.ITerm<Id>[] = [{ type: "table", id: leader, table: coupling.rows }];
+    const terms: readonly IJointLaw.ITerm<Id>[] = [
+      { type: "table", id: leader, table: coupling.rows },
+    ];
     return { id, reversible: free && isInvertible(terms), terms };
   }
   const { range: { least, most }, terms: [first, ...others] } = coupling;
   const id: Id | null = first ? name(first.coordinate) : null;
-  if (!first || id === null || first.table || first.times !== undefined || !first.factor || least !== 0 || most !== 0 || !others.length)
+  if (
+    !first ||
+    id === null ||
+    first.table ||
+    first.times !== undefined ||
+    !first.factor ||
+    least !== 0 ||
+    most !== 0 ||
+    !others.length
+  )
     return null;
   const terms: IJointLaw.ITerm<Id>[] = [];
   for (const { coordinate, factor, table, times: by } of others) {
     const leader: Id | null = name(coordinate);
-    const times: Id | null | undefined = by === undefined ? undefined : name(by);
+    const times: Id | null | undefined = by === undefined
+      ? undefined
+      : name(by);
     if (leader === null || times === null || table?.repeats) return null;
     const ratio: number = 0 - factor / first.factor;
     terms.push({

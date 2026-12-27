@@ -1,4 +1,9 @@
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { grip } from "../handling/grip";
@@ -77,7 +82,10 @@ export namespace IExerciseCourse {
     readonly sets: string | null;
 
     /** Its contact over a time. It lies where it came down at `lay`, or where it lay first when that is absent. */
-    readonly on: (span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, lay?: IAutoMovieInstantReference) => AutoMovieMotionPassage.ICourse.IContact;
+    readonly on: (
+      span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">,
+      lay?: IAutoMovieInstantReference,
+    ) => AutoMovieMotionPassage.ICourse.IContact;
   }
 
   /** A time in which something of `rests` is off. */

@@ -27,19 +27,28 @@ export const HIGH_JUMP_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       4.48,
       4.52,
-      noted(HIGH_JUMP_WA_SOURCE, "Technical Rule 26.7: the crossbar 4.50 m +/- 0.02 m long in the pole vault"),
+      noted(
+        HIGH_JUMP_WA_SOURCE,
+        "Technical Rule 26.7: the crossbar 4.50 m +/- 0.02 m long in the pole vault",
+      ),
     ),
     diameter: AutoMovieArchetypeBand.metres(0.029, 0.031, HIGH_JUMP_BAR_SOURCE),
     span: AutoMovieArchetypeBand.metres(
       4.28,
       4.37,
-      noted(HIGH_JUMP_WA_SOURCE, "Technical Rule 28.10: the pegs 4.28 to 4.37 m apart"),
+      noted(
+        HIGH_JUMP_WA_SOURCE,
+        "Technical Rule 28.10: the pegs 4.28 to 4.37 m apart",
+      ),
     ),
     ...END,
     setback: AutoMovieArchetypeBand.metres(
       0,
       0.8,
-      noted(HIGH_JUMP_WA_SOURCE, "Figure (c) TR28: the standards from the zero line to 0.80 m beyond it"),
+      noted(
+        HIGH_JUMP_WA_SOURCE,
+        "Figure (c) TR28: the standards from the zero line to 0.80 m beyond it",
+      ),
     ),
     boxLength: AutoMovieArchetypeBand.metres(1.07, 1.09, HIGH_JUMP_BOX_SOURCE),
     boxFloor: AutoMovieArchetypeBand.metres(0.99, 1.01, HIGH_JUMP_BOX_SOURCE),

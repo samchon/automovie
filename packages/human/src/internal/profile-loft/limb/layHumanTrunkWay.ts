@@ -16,7 +16,12 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 export function layHumanTrunkWay(
   hips: AutoMovieVector3Tuple, neck: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple[] {
-  const [first, second]: AutoMovieVector3Tuple[] = BETWEEN.map((share) => V.combine([[1 - share, hips], [share, neck]]));
+  const [first, second]: AutoMovieVector3Tuple[] = BETWEEN.map((share) =>
+    V.combine([
+      [1 - share, hips],
+      [share, neck],
+    ]),
+  );
   return [[first![0], hips[1], first![2]], first!, second!, neck];
 }
 

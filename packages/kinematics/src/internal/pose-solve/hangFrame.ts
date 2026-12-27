@@ -54,14 +54,29 @@ export function hangFrame(
   if (top < 0) return { success: true, value: still };
   // No joint moves what came off.
   if (parted !== undefined && parted.length > 0) {
-    const way: readonly number[] = walkBetweenLinks(rig, frame.link, joined ?? 0);
-    for (let link: number = frame.link; way.includes(link); link = rig.links[link]!.parent)
-      if (parted.some((one) => one.link === link)) return { success: true, value: still };
+    const way: readonly number[] = walkBetweenLinks(
+      rig,
+      frame.link,
+      joined ?? 0,
+    );
+    for (
+      let link: number = frame.link;
+      way.includes(link);
+      link = rig.links[link]!.parent
+    )
+      if (parted.some((one) => one.link === link))
+        return { success: true, value: still };
   }
 
   const { parent, joint } = rig.links[top]!;
   const transform: IAutoMovieRigidTransform = rig.rig.joints![joint]!.frame;
-  const from: IAutoMovieResolvedFrame = { type: "fixed", body: frame.body, link: parent, site: -1, transform };
+  const from: IAutoMovieResolvedFrame = {
+    type: "fixed",
+    body: frame.body,
+    link: parent,
+    site: -1,
+    transform,
+  };
   const hung = placeFrame(scene.placing, from);
   if (!hung.success) return hung;
   const bound = (props.boundReach ?? AutoMovieKinematicsReach.bound)({

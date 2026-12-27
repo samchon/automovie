@@ -22,11 +22,15 @@ import { stated } from "./stated";
  */
 export function act<Props extends IAutoMovieMotionStart>(
   props: Props,
-  write: (given: Omit<Props, "id" | "location">) => IActParts & Pick<IAutoMovieStagingGroup, "bindings">,
+  write: (
+    given: Omit<Props, "id" | "location">,
+  ) => IActParts & Pick<IAutoMovieStagingGroup, "bindings">,
 ): IAutoMovieStagingGroup {
   const { id, location, ...rest } = props;
   const given: Omit<Props, "id" | "location"> = outward(rest);
-  const { moments, lasting = [], way, bindings }: ReturnType<typeof write> = write(given);
+  const { moments, lasting = [], way, bindings }: ReturnType<typeof write> = write(
+    given,
+  );
   const inner: readonly IAutoMovieStagingStatement[] = located(location, way);
   const scope: readonly ReadonlySet<string>[] = [idsOf(inner)];
   const { from, until } = given as Pick<IAutoMovieMotionStart, "from" | "until">;

@@ -48,7 +48,11 @@ export function knotSeconds(
         duration,
         near,
       );
-      if (second > seconds[seconds.length - 1]! + near && second < duration - near)
+      if (
+        second > seconds[seconds.length -
+        1]! + near &&
+        second < duration - near
+      )
         seconds.push(second);
     }
     seconds.push(duration);

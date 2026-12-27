@@ -6,6 +6,8 @@ export function sum(
 ): IAutoMovieNumberSum {
   return {
     type: "sum",
-    terms: terms.map((term) => typeof term === "number" ? { value: term } : term),
+    terms: terms.map((term) =>
+      typeof term === "number" ? { value: term } : term,
+    ),
   };
 }

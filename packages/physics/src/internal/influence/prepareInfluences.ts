@@ -322,8 +322,8 @@ export function prepareInfluences(
       // Only what displaces some of a fluid with a weight swings on its surface.
       const swings: readonly number[] = law.bounded && law.density > 0
         ? [...new Set(own.flatMap(({ link, volume }) => (volume > 0 ? [link] : [])))].filter(
-          (link) => given.links[link].flow?.settles === undefined,
-        )
+            (link) => given.links[link].flow?.settles === undefined,
+          )
         : [];
       if (swings.length > 0)
         told.push(createFinding(

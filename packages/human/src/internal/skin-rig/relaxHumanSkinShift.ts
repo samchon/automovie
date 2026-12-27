@@ -16,7 +16,10 @@ import { prepareHumanSkinEdges } from "./prepareHumanSkinEdges";
 export function relaxHumanSkinShift(
   springs: IHumanSkinSprings,
   shift: Float64Array,
-  edges: ReturnType<typeof prepareHumanSkinEdges> = prepareHumanSkinEdges(springs, shift.length),
+  edges: ReturnType<typeof prepareHumanSkinEdges> = prepareHumanSkinEdges(
+    springs,
+    shift.length,
+  ),
 ): void {
   const { from, to, weight, want }: IHumanSkinSprings = springs;
   const length: number = shift.length;

@@ -5,8 +5,6 @@ import type {
 
 import type { AutoMovieKinematicsPhaseCut } from "../../services/AutoMovieKinematicsPhaseCut";
 
-type Cut = typeof AutoMovieKinematicsPhaseCut.cut;
-
 /**
  * Answer the cuts of one leg, and give the last one again where nothing that it reads has changed.
  *
@@ -19,16 +17,22 @@ export function bindPhases(cut: Cut): Cut {
     // A caller can set another time in the same numeric buffer. The answer
     // holds joined seconds, so it cannot double as the original input.
     if (known === null || !isSame(known.props, props))
-      known = { props: { ...props, seconds: props.seconds.slice() }, answer: cut(props) };
+      known =
+        { props: { ...props, seconds: props.seconds.slice() }, answer: cut(props) };
     return known.answer;
   };
 }
+
+type Cut = typeof AutoMovieKinematicsPhaseCut.cut;
 
 function isSame(
   one: AutoMovieKinematicsPhaseCut.IProps,
   other: AutoMovieKinematicsPhaseCut.IProps,
 ): boolean {
-  const [before, after]: readonly [IAutoMovieResolvedStaging, IAutoMovieResolvedStaging] = [one.staging, other.staging];
+  const [before, after]: readonly [IAutoMovieResolvedStaging, IAutoMovieResolvedStaging] = [
+    one.staging,
+    other.staging,
+  ];
   return before.staging === after.staging &&
     isEach(one.seconds, other.seconds, isOne) &&
     isEach(one.missed, other.missed, isAlike) &&

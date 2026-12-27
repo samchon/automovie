@@ -124,7 +124,10 @@ export function statementRequirements(
     case "path": {
       const { course, pace } = statement;
       if (course.type !== "rate") {
-        const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedOf(number, 0);
+        const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedOf(
+          number,
+          0,
+        );
         if (wanted === null)
           open("The place to which the way leads its frame is not given.", { target: 0 });
         else add((asked, stands) => statementFaults(props, number, wanted, asked, stands), whole, kept, { target: 0 });
@@ -151,7 +154,10 @@ export function statementRequirements(
       // What it adds to a coordinate is part of the base already, so only a moved frame is asked for.
       for (const [target, { type }] of statement.on.entries()) {
         if (type !== "frame") continue;
-        const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedOf(number, target);
+        const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedOf(
+          number,
+          target,
+        );
         if (wanted === null)
           open("The place that this addition gives its frame is not given.", { target });
         else add((asked, stands) => statementFaults(props, number, wanted, asked, stands), whole, kept, { target });
@@ -184,10 +190,24 @@ export function statementRequirements(
       const remembers: boolean = ground !== null && remembersTie(ground);
       // What it remembers can change with every second since it began.
       add(
-        (asked, stands) => tieFaults(props, number, remembers ? followTie(props, number, ground) : null, asked, ground, stands),
+        (asked, stands) =>
+          tieFaults(
+            props,
+            number,
+            remembers ? followTie(props, number, ground) : null,
+            asked,
+            ground,
+            stands,
+          ),
         whole,
         remembers
-          ? [...kept, { start: tieBegin(staging, schedule.seconds, number), end: whole.end }]
+          ? [
+              ...kept,
+              {
+                start: tieBegin(staging, schedule.seconds, number),
+                end: whole.end,
+              },
+            ]
           : kept,
       );
       break;
@@ -212,7 +232,12 @@ export function statementRequirements(
   }
 
   function touch(edge: "begin" | "end", speed: number, second: number): void {
-    add(() => touchFaults(props, number, edge, speed, second, rolledOf), at(second), kept, { part: edge });
+    add(
+      () => touchFaults(props, number, edge, speed, second, rolledOf),
+      at(second),
+      kept,
+      { part: edge },
+    );
   }
 
   function askFrame(

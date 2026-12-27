@@ -4,10 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { STILT_UNITS } from "../../internal/balance-apparatus/STILT_UNITS";
-import { createStilt } from "../../internal/balance-apparatus/createStilt";
 import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
+import { STILT_UNITS } from "../../internal/balance-apparatus/STILT_UNITS";
+import { createStilt } from "../../internal/balance-apparatus/createStilt";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -142,6 +142,12 @@ export namespace AutoMovieArchetypeStilt {
     platform: 0.03,
     mass: 2.5,
     strap: { width: 0.04, rise: 0.09, thickness: 0.004 },
-    brace: { height: 0.32, diameter: 0.014, cuff: 0.13, cuffHeight: 0.06, wall: 0.004 },
+    brace: {
+      height: 0.32,
+      diameter: 0.014,
+      cuff: 0.13,
+      cuffHeight: 0.06,
+      wall: 0.004,
+    },
   } as const;
 }

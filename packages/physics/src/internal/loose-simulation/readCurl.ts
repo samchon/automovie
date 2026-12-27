@@ -29,7 +29,9 @@ export function readCurl(
     first.unit[1] + second.unit[1],
     first.unit[2] + second.unit[2],
   ];
-  const size: number = Math.sqrt(line[0] * line[0] + line[1] * line[1] + line[2] * line[2]);
+  const size: number = Math.sqrt(
+    line[0] * line[0] + line[1] * line[1] + line[2] * line[2],
+  );
   // Folded flat back it has no line, and only the bend counts.
   for (let axis: number = 0; axis < 3; ++axis)
     line[axis] = size > 0 ? line[axis] / size : 0;
@@ -81,7 +83,11 @@ export function readCurl(
 function turnOfWay(
   { unit: [i, j, k], length }: ReturnType<typeof readWay>,
 ): readonly number[] {
-  const [x, y, z]: [number, number, number] = [i / length, j / length, k / length];
+  const [x, y, z]: [number, number, number] = [
+    i / length,
+    j / length,
+    k / length,
+  ];
   return [0, -z, y, z, 0, -x, -y, x, 0];
 }
 

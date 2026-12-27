@@ -4,7 +4,10 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieTolerance,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearance, AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
+import {
+  AutoMoviePhysicsClearance,
+  AutoMoviePhysicsClearancePreparing,
+} from "@automovie/physics";
 
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
@@ -61,11 +64,13 @@ export function prepareCameraLinks(
   const camera: number = ball("camera", radius + slack);
   const sight: number = ball("sight", slack);
   const first: number[] = [];
-  const loose: ICameraLinks["loose"] = motion.bodies.flatMap(({ id, rig: { rig } }, of) =>
-    (rig.loose ?? []).flatMap((one, part) => {
-      const cells: ReturnType<typeof looseCells> = looseCells(one);
-      return cells ? [{ ...cells, id: `${id}/${one.id}`, of, part }] : [];
-    }));
+  const loose: ICameraLinks["loose"] = motion.bodies.flatMap(
+    ({ id, rig: { rig } }, of) =>
+      (rig.loose ?? []).flatMap((one, part) => {
+        const cells: ReturnType<typeof looseCells> = looseCells(one);
+        return cells ? [{ ...cells, id: `${id}/${one.id}`, of, part }] : [];
+      }),
+  );
   for (const [body, { id, rig }] of motion.bodies.entries()) {
     first.push(links.length);
     for (const link of rig.links)
@@ -76,10 +81,14 @@ export function prepareCameraLinks(
   const reach: number = radius + slack;
   for (const shape of obstacles) {
     const { min, max } = shape.bounds;
-    add(shape.id, {
-      min: { x: min.x - reach, y: min.y - reach, z: min.z - reach },
-      max: { x: max.x + reach, y: max.y + reach, z: max.z + reach },
-    }, [obstacleSolid(shape)]);
+    add(
+      shape.id,
+      {
+        min: { x: min.x - reach, y: min.y - reach, z: min.z - reach },
+        max: { x: max.x + reach, y: max.y + reach, z: max.z + reach },
+      },
+      [obstacleSolid(shape)],
+    );
   }
   const prepared: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepare> =
     AutoMoviePhysicsClearancePreparing.prepare({ links });
@@ -94,11 +103,19 @@ export function prepareCameraLinks(
   });
   return conclude<ICameraLinks>(
     {
-      camera: { link: camera, pair: 0 }, sight: { link: sight, pair: solids.length },
-      slack, radius, first, solids, loose, count: links.length,
+      camera: { link: camera, pair: 0 },
+      sight: { link: sight, pair: solids.length },
+      slack,
+      radius,
+      first,
+      solids,
+      loose,
+      count: links.length,
       distances: AutoMoviePhysicsClearance.prepare({
         bodies: prepared.value,
-        pairs: [camera, sight].flatMap((a) => solids.map(({ link }) => ({ type: "apart", a, b: link, gap: 0 }))),
+        pairs: [camera, sight].flatMap((a) =>
+          solids.map(({ link }) => ({ type: "apart", a, b: link, gap: 0 })),
+        ),
       }),
     },
     { errors, warnings: [] },

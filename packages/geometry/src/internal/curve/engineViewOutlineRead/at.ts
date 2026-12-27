@@ -18,7 +18,10 @@ export function at(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> {
-  const mapped: IOutlineStation | null = readOutlineStation(outline.parameter, station);
+  const mapped: IOutlineStation | null = readOutlineStation(
+    outline.parameter,
+    station,
+  );
   const { bottom, top }: IAutoMovieViewOutline.IEnds = outline.ends;
   if (mapped === null)
     return refuseGeometry("measurement", `station ${station} overflows inside the source parameter domain`);

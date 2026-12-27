@@ -1,4 +1,8 @@
-import type { IAutoMovieRigLoose, IAutoMovieRigLooseMatter, IAutoMovieStagedLoose } from "@automovie/interface";
+import type {
+  IAutoMovieRigLoose,
+  IAutoMovieRigLooseMatter,
+  IAutoMovieStagedLoose,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
@@ -31,9 +35,13 @@ export function followCarriedParts(
   rest: Float32Array,
   every: ReadonlySet<THREE.Object3D>,
 ): ICarriedParts {
-  const turn: THREE.Quaternion = new THREE.Quaternion().setFromRotationMatrix(root);
+  const turn: THREE.Quaternion = new THREE.Quaternion().setFromRotationMatrix(
+    root,
+  );
   const riders: readonly IRider[] = (loose.carries ?? []).flatMap(
-    ({ part, points, bends }: IAutoMovieRigLooseMatter.ICarried): readonly IRider[] => {
+    (
+      { part, points, bends }: IAutoMovieRigLooseMatter.ICarried,
+    ): readonly IRider[] => {
       const node: THREE.Object3D | undefined = parts.get(part);
       if (!node) return [];
       // One that is hidden with its matter now was shown before that.
@@ -49,7 +57,9 @@ export function followCarriedParts(
     },
   );
   return {
-    learn: (blocks: readonly IAutoMovieStagedLoose[]): ReturnType<ICarriedParts["learn"]> => {
+    learn: (
+      blocks: readonly IAutoMovieStagedLoose[],
+    ): ReturnType<ICarriedParts["learn"]> => {
       const writes: readonly (readonly ReturnType<ICarriedPart["learn"]>[])[] = riders.map(
         ({ pieces }: IRider): readonly ReturnType<ICarriedPart["learn"]>[] =>
           pieces.map((piece: ICarriedPart): ReturnType<ICarriedPart["learn"]> => piece.learn(blocks)),
@@ -63,7 +73,8 @@ export function followCarriedParts(
           const pieces: readonly ReturnType<ICarriedPart["learn"]>[] = writes[i]!;
           let left: boolean = pieces.length === 0;
           if (cells !== undefined)
-            for (const write of pieces) if (write(points, cells, across)) left = true;
+            for (const write of pieces)
+              if (write(points, cells, across)) left = true;
           node.visible = visible && left;
           node.userData[GONE] = visible && !left;
         }

@@ -24,7 +24,10 @@ export function prepareLevelStep(peak: number, greatest: number): IUnitStep {
   let value: number = 0;
   for (let piece: number = 0; piece < 3; ++piece) {
     const u: number = times[piece + 1]! - times[piece]!;
-    const [from, to]: readonly [number, number] = [rates[piece]!, rates[piece + 1]!];
+    const [from, to]: readonly [number, number] = [
+      rates[piece]!,
+      rates[piece + 1]!,
+    ];
     coefficients.set([value, from, (to - from) / (2 * u), 0], 4 * piece);
     value += ((from + to) * u) / 2;
   }

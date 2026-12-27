@@ -11,4 +11,7 @@ export function isMap(value: object): value is Map<unknown, unknown> {
   }
 }
 
-const SIZE: () => number = Object.getOwnPropertyDescriptor(Map.prototype, "size")!.get!;
+const SIZE: () => number = Object.getOwnPropertyDescriptor(
+  Map.prototype,
+  "size",
+)!.get!;

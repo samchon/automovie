@@ -65,7 +65,9 @@ export function rateRows(
         most: side !== 0 || (arrives ? atLeast : atMost)[unknown] === 1 ? 0 : Infinity,
       };
     }),
-    ...box.lines.filter(({ room }) => room <= AT_LIMIT).map((line): IRateRow => {
+    ...box.lines.filter(({ room }) => room <= AT_LIMIT).map((
+      line,
+    ): IRateRow => {
       const { terms, limit } = line;
       const passes: boolean = passesLine(problem, line);
       const change: Float64Array = new Float64Array(count);

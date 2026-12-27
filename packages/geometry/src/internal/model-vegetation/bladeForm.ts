@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { formCapacityFailure } from "../form-geometry/formCapacityFailure";
 import { meshOf } from "../mesh-building/meshOf";
 import { FormFailure } from "../model-form/FormFailure";
@@ -10,7 +11,6 @@ import type { IModelForm } from "../model-form/IModelForm";
 import { bendAlong } from "./bendAlong";
 import { bladeProfile } from "./bladeProfile";
 import { plantForm } from "./plantForm";
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /** Draw a strip row by row along its midrib, and once more across itself where it is crossed. */
 export function bladeForm(shape: IAutoMovieModelShapeBlade): IModelForm {
@@ -41,11 +41,15 @@ export function bladeForm(shape: IAutoMovieModelShapeBlade): IModelForm {
         const u: number = width ? k / (columns - 1) : 0.5;
         const x: number = width * (u - 0.5);
         const rise: number = cup * x * x;
-        const p: IAutoMovieVector3 = bendAlong({
-          x: x * cosBinary64(twist) + rise * sinBinary64(twist),
-          y: length * at,
-          z: rise * cosBinary64(twist) - x * sinBinary64(twist),
-        }, length, arc);
+        const p: IAutoMovieVector3 = bendAlong(
+          {
+            x: x * cosBinary64(twist) + rise * sinBinary64(twist),
+            y: length * at,
+            z: rise * cosBinary64(twist) - x * sinBinary64(twist),
+          },
+          length,
+          arc,
+        );
         if (copy) positions.push(p.z, p.y, -p.x);
         else positions.push(p.x, p.y, p.z);
         uvs.push(u, at);

@@ -3,13 +3,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { BROOM_COLORS } from "../../../internal/hand-tool-geometry/BROOM_COLORS";
+import { GROUND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/GROUND_TOOL_DRESSES";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
-import { BROOM_COLORS } from "../../../internal/hand-tool-geometry/BROOM_COLORS";
-import { GROUND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/GROUND_TOOL_DRESSES";
 import { createBroomArchetype } from "../../../internal/hand-tool-geometry/createBroomArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a broom for two hands. */
@@ -28,7 +28,11 @@ export namespace AutoMovieArchetypeBroom {
     AutoMovieArchetypeBroom.Affordance,
     LongImplementDrawDimension
   > {
-    return dressModel(createBroomArchetype(params, seed), detail, GROUND_TOOL_DRESSES.broom);
+    return dressModel(
+      createBroomArchetype(params, seed),
+      detail,
+      GROUND_TOOL_DRESSES.broom,
+    );
   }
 
   /**

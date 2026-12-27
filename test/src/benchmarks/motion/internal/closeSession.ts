@@ -7,7 +7,11 @@ export function closeSession(
     session.close();
   } catch (error) {
     if (!failure) throw error;
-    throw new AggregateError([failure.cause, error], "Both the request and close failed", failure);
+    throw new AggregateError(
+      [failure.cause, error],
+      "Both the request and close failed",
+      failure,
+    );
   }
   if (failure) throw failure.cause;
 }

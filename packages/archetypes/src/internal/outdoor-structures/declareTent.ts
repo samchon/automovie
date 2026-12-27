@@ -280,7 +280,10 @@ export function declareTent(
   return AutoMovieArchetypeDetail.apply(model, {
     detail,
     drawings: SIDES.flatMap((side) =>
-      ["Front", "Middle", "Back"].map((row) => ({ part: `peg${row}${side}`, form })),
+      ["Front", "Middle", "Back"].map((row) => ({
+        part: `peg${row}${side}`,
+        form,
+      })),
     ),
   });
 }

@@ -38,18 +38,6 @@ const BENT: number = 32 / 3;
 /** Share of the tolerance below which two ends disagree with their rates by rounding alone. */
 const ROUNDING: number = Math.sqrt(Number.EPSILON);
 
-/** Share of parent miss above which a split counts as non-improving. */
-const STALL: number = 0.95;
-
-/** Consecutive non-improving halvings required before declaring a jump discontinuity stall. */
-const STALL_STREAK: number = 6;
-
-/** Minimum halving depth before a jump stall may stop refinement, protecting localized smooth pulses. */
-const STALL_DEPTH: number = 8;
-
-/** Maximum halvings allowed for an input knot span that starts at or below `shortest`. */
-const SHORTEST_HALVINGS: number = 4;
-
 /**
  * Write a movement that is known at every second as one curve.
  *
@@ -122,12 +110,20 @@ export function fitCurve(props: {
 
   /** Second that followed each one before. */
   const next: ReadonlyMap<number, number> = new Map(
-    before?.seconds.slice(1).map((second, index) => [before.seconds[index]!, second]),
+    before?.seconds.slice(1).map((second, index) => [
+      before.seconds[index]!,
+      second,
+    ]),
   );
   let old: number = 0;
   /** Take over what was written from one second to its neighbour, if it still holds. */
   const keep = (start: number, end: number): boolean => {
-    if (before === undefined || next.get(start) !== end || !before.isSame(start, end)) return false;
+    if (
+      before === undefined ||
+      next.get(start) !== end ||
+      !before.isSame(start, end)
+    )
+      return false;
     const { times, coefficients } = before.curves;
     while (times[old]! < start) ++old;
     let sign: number = 1;
@@ -166,7 +162,13 @@ export function fitCurve(props: {
       const sampleTime: number = start + samples[look]! * length;
       if (look === 0 && preMid !== null) {
         looks.push(nearSide(kind, preMid, from.values));
-        lookOffsets.push(sampleTime <= start ? 0 : sampleTime >= end ? length : sampleTime - start);
+        lookOffsets.push(
+          sampleTime <= start
+            ? 0
+            : sampleTime >= end
+              ? length
+              : sampleTime - start,
+        );
         continue;
       }
       if (sampleTime <= start) {
@@ -189,7 +191,8 @@ export function fitCurve(props: {
     // as rounding too.
     let scale: number = 0;
     for (let c: number = 0; c < width; ++c)
-      scale = Math.max(scale, Math.abs(from.values[c]!) + Math.abs(to.values[c]!));
+      scale =
+        Math.max(scale, Math.abs(from.values[c]!) + Math.abs(to.values[c]!));
     const precision: number = Math.min(
       tolerance,
       Math.max(Number.EPSILON * scale, ROUNDING * tolerance),
@@ -201,9 +204,13 @@ export function fitCurve(props: {
       );
     // Two values that err by a digit give a change of the rate that errs by 12 digits over the squared time.
     // A piece in which that alone is more than what is allowed is judged by its values.
-    const isReadable: boolean = change * length * length >= 12 * Number.EPSILON * Math.max(1, scale);
+    const isReadable: boolean = change * length * length >=
+      12 * Number.EPSILON * Math.max(1, scale);
     // Nobody knows the change of the rate at one second, so its error is taken from that of the rate.
-    const most: number = Math.min(rate, change === Infinity || !isReadable ? Infinity : (change * length) / BENT);
+    const most: number = Math.min(
+      rate,
+      change === Infinity || !isReadable ? Infinity : (change * length) / BENT,
+    );
     let worst: number = 0;
     for (let look: number = 0; look < looks.length; ++look) {
       const { values, rates } = looks[look]!;
@@ -212,13 +219,21 @@ export function fitCurve(props: {
         const valueMiss: number = Math.abs(
           AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, second) - values[c]!,
         );
-        const valueRatio: number = tolerance > 0 ? valueMiss / tolerance : valueMiss > 0 ? Infinity : 0;
+        const valueRatio: number = tolerance > 0
+          ? valueMiss / tolerance
+          : valueMiss > 0
+            ? Infinity
+            : 0;
         if (valueRatio > worst) worst = valueRatio;
         if (most !== Infinity) {
           const rateMiss: number = Math.abs(
             AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second) - rates[c]!,
           );
-          const rateRatio: number = most > 0 ? rateMiss / most : rateMiss > 0 ? Infinity : 0;
+          const rateRatio: number = most > 0
+            ? rateMiss / most
+            : rateMiss > 0
+              ? Infinity
+              : 0;
           if (rateRatio > worst) worst = rateRatio;
         }
       }
@@ -317,11 +332,27 @@ export function fitCurve(props: {
     value: {
       kind,
       width,
-      times: writtenPieces === capPieces ? outTimes : outTimes.slice(0, writtenPieces + 1),
-      coefficients: writtenPieces === capPieces ? outCoeffs : outCoeffs.slice(0, stride * writtenPieces),
+      times: writtenPieces === capPieces
+        ? outTimes
+        : outTimes.slice(0, writtenPieces + 1),
+      coefficients: writtenPieces === capPieces
+        ? outCoeffs
+        : outCoeffs.slice(0, stride * writtenPieces),
     },
   };
 }
+
+/** Share of parent miss above which a split counts as non-improving. */
+const STALL: number = 0.95;
+
+/** Consecutive non-improving halvings required before declaring a jump discontinuity stall. */
+const STALL_STREAK: number = 6;
+
+/** Minimum halving depth before a jump stall may stop refinement, protecting localized smooth pulses. */
+const STALL_DEPTH: number = 8;
+
+/** Maximum halvings allowed for an input knot span that starts at or below `shortest`. */
+const SHORTEST_HALVINGS: number = 4;
 
 /** Write an attitude on the side of another one, since both signs of all four numbers are one. */
 function nearSide(

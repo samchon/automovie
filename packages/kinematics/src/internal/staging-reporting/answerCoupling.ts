@@ -42,8 +42,7 @@ export function answerCoupling(
     from: AutoMovieCompilerSide,
   ): ISampled | string => sampleTie(movement, number, followed, second, from);
   const first: ISampled | string = read(interval.start, side);
-  if (typeof first === "string")
-    return [untestedAnswer(interval, null, first)];
+  if (typeof first === "string") return [untestedAnswer(interval, null, first)];
   const row: ISampledRow | undefined = first.rows[0];
   if (row === undefined)
     return [untestedAnswer(interval, null, "members of the tie")];

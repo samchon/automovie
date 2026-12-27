@@ -1,4 +1,8 @@
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentSolver, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentSolver,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IGarmentObstacle } from "./IGarmentObstacle";
 import { wearGarment } from "./wearGarment";
@@ -10,7 +14,12 @@ export function fitGarment(
   left: IAutoMovieVector3,
   under: readonly IGarmentObstacle[] = [],
 ): ReturnType<IAutoMovieGarmentSolver["wear"]> {
-  const prepared: ReturnType<typeof wearGarment> = wearGarment(cut, support, left, under);
+  const prepared: ReturnType<typeof wearGarment> = wearGarment(
+    cut,
+    support,
+    left,
+    under,
+  );
   if (!prepared.success) return prepared;
   const { draw, hang, finish } = prepared.value;
   return finish(hang(draw()));

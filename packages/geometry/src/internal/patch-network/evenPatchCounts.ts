@@ -10,7 +10,10 @@ export function evenPatchCounts(
   uses: readonly (readonly number[])[],
 ): { raised: number[]; refused?: number } {
   const outside = patches.length;
-  const links: [number, number][][] = Array.from({ length: outside + 1 }, () => []);
+  const links: [number, number][][] = Array.from(
+    { length: outside + 1 },
+    () => [],
+  );
   curves.forEach(({ free }, i) => {
     const [a, b = outside] = uses[i]!;
     if (free && a !== undefined) {

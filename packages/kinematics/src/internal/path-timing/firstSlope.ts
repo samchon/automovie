@@ -11,9 +11,18 @@ export function firstSlope(
   place: number,
 ): number {
   const { knots, cubics } = track;
-  const u: number = Math.max(0, Math.min(knots[piece + 1]!, place) - knots[piece]!);
+  const u: number = Math.max(
+    0,
+    Math.min(knots[piece + 1]!, place) - knots[piece]!,
+  );
   const at: number = 4 * piece;
   if (!track.along)
-    return ((0 * u + 3 * cubics[at + 3]!) * u + 2 * cubics[at + 2]!) * u + cubics[at + 1]!;
+    return ((0 * u +
+      3 * cubics[at +
+      3]!) * u +
+      2 * cubics[at +
+      2]!) * u +
+      cubics[at +
+      1]!;
   return Math.sqrt(Math.max(0, squaredSlopeAt(track, piece, (u + u) / 2)));
 }

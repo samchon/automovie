@@ -49,5 +49,11 @@ export function createPageArchiveMemory(
     remove(key);
   }
 
-  return { read: (key) => entries.get(key), write, beginFill, delete: invalidate, clear };
+  return {
+    read: (key) => entries.get(key),
+    write,
+    beginFill,
+    delete: invalidate,
+    clear,
+  };
 }

@@ -3,13 +3,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HAND_SAW_COLORS } from "../../../internal/hand-tool-geometry/HAND_SAW_COLORS";
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
+import { HAND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRESSES";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
-import { HAND_SAW_COLORS } from "../../../internal/hand-tool-geometry/HAND_SAW_COLORS";
-import { HAND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRESSES";
 import { createHandSawArchetype } from "../../../internal/hand-tool-geometry/createHandSawArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a hand saw with a heel grip and a full-length edge of teeth. */
@@ -32,7 +32,11 @@ export namespace AutoMovieArchetypeHandSaw {
     AutoMovieArchetypeHandSaw.Affordance,
     HandToolDrawDimension
   > {
-    return dressModel(createHandSawArchetype(params, seed), detail, HAND_TOOL_DRESSES.saw);
+    return dressModel(
+      createHandSawArchetype(params, seed),
+      detail,
+      HAND_TOOL_DRESSES.saw,
+    );
   }
 
   /** Power `grip` across the heel and positive-Z tooth ledge as `face`. */

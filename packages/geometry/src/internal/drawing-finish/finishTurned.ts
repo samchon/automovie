@@ -29,7 +29,9 @@ export function finishTurned(
   ruler: IFinishRuler,
   cell: IFinishCell,
 ): IAutoMovieMesh {
-  const round: IRoundWall | undefined = wall && axis === "y" ? cellWall(cell) : undefined;
+  const round: IRoundWall | undefined = wall && axis === "y"
+    ? cellWall(cell)
+    : undefined;
   const [first, second] = SECTION_AXES[axis];
   const profile: readonly ITurnedPoint[] = round
     ? followRoundWall(round, meridian, ruler, cell.middle.y)
@@ -39,16 +41,27 @@ export function finishTurned(
       const x: number = ruler.across(radius, second);
       return { x, y: ruler.along(height, axis), z: x * (ruler.half[first] / ruler.half[second]) };
     });
-  const mesh: IAutoMovieMesh = creaseMesh(modelDrawingMesh(
-    { type: "mesh", mesh: turnMeridian(wall ? openedAtAxis(profile) : profile, own ?? round?.arc) }));
+  const mesh: IAutoMovieMesh = creaseMesh(
+    modelDrawingMesh({
+      type: "mesh",
+      mesh: turnMeridian(
+        wall ? openedAtAxis(profile) : profile,
+        own ?? round?.arc,
+      ),
+    }),
+  );
   return axis === "y" ? mesh : transformMesh(mesh, { rotation: TURNS[axis] });
 }
 
 /** A ring whose inside lies on the axis is a solid that runs from the axis back to it. */
-function openedAtAxis(profile: readonly ITurnedPoint[]): readonly ITurnedPoint[] {
+function openedAtAxis(
+  profile: readonly ITurnedPoint[],
+): readonly ITurnedPoint[] {
   const [first, last] = [profile[0]!, profile.at(-1)!];
   if (first.x !== last.x || first.y !== last.y) return profile;
   const ring: readonly ITurnedPoint[] = profile.slice(1);
-  const start: number = ring.findIndex(({ x }, k) => x === 0 && ring.at(k - 1)!.x === 0);
+  const start: number = ring.findIndex(
+    ({ x }, k) => x === 0 && ring.at(k - 1)!.x === 0,
+  );
   return start < 0 ? profile : [...ring.slice(start), ...ring.slice(0, start)];
 }

@@ -62,7 +62,12 @@ export function readModelDrawn(
     (rig.loose ?? []).flatMap((part): readonly string[] =>
       part.type === "joints"
         ? []
-        : [part.id, ...(part.parts ?? []), ...(part.carries ?? []).map((one) => one.part)]),
+        : [
+            part.id,
+            ...(part.parts ?? []),
+            ...(part.carries ?? []).map((one) => one.part),
+          ],
+    ),
   );
   const drawing = scene.value.parts.filter(
     ({ id }) => !loose.has(id) && !loose.has(looseId(id)),

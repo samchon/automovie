@@ -3,10 +3,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
-import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
-import { dressModel } from "../detail-forms/dressModel";
-import { ringForm } from "../detail-forms/ringForm";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
@@ -14,7 +10,13 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { dressModel } from "../detail-forms/dressModel";
+import { ringForm } from "../detail-forms/ringForm";
+import { geared } from "../rig-ties/geared";
 import { AXLE } from "./AXLE";
 import { BICYCLE_BUILD } from "./BICYCLE_BUILD";
 import { BICYCLE_COLORS } from "./BICYCLE_COLORS";
@@ -24,8 +26,6 @@ import { declareBars } from "./declareBars";
 import { declareBicycleChain } from "./declareBicycleChain";
 import { declareSpokedWheel } from "./declareSpokedWheel";
 import { drawBicycle } from "./drawBicycle";
-import { sitting } from "../contact-surfaces/sitting";
-import { geared } from "../rig-ties/geared";
 
 type Dimension = AutoMovieArchetypeBicycle.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

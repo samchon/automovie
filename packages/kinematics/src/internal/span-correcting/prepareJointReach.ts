@@ -30,7 +30,8 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       }
     return Array.from(coordinates).flatMap((coordinate) => {
       const { motion, least, most, unit } = rig.coordinates[coordinate]!;
-      if (motion === "channel" || (unit === "deg" && most - least >= 360)) return [];
+      if (motion === "channel" || (unit === "deg" && most - least >= 360))
+        return [];
       const { speed } = coordinateLimits(id, rig, coordinate);
       return speed === null ? [] : [{ body, coordinate, part: speed.part, speed: speed.limit.value, ambiguous: ambiguous.has(speed.part) }];
     });
@@ -46,12 +47,15 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
     for (const { second, a, b } of strikesOf(timed, number))
       if (bodies.has(a.body) || bodies.has(b.body)) cuts.add(second);
   const cut = (start: number, end: number): boolean => {
-    for (const second of cuts) if (start <= second && second <= end) return true;
+    for (const second of cuts)
+      if (start <= second && second <= end) return true;
     return false;
   };
 
   /** Where the two speed intervals cannot meet at any intermediate second. */
-  const unreachable = (knots: readonly ISolvedKnot[]): NonNullable<ISpanWork["unreachable"]> => {
+  const unreachable = (
+    knots: readonly ISolvedKnot[],
+  ): NonNullable<ISpanWork["unreachable"]> => {
     const missed = [];
     for (let i = 1; i < knots.length; ++i) {
       const left = knots[i - 1]!;
@@ -60,11 +64,20 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       const end = right.second;
       if (cut(start, end)) continue;
       for (const { body, coordinate, speed, part, ambiguous } of joints) {
-        const a = left.pose.bodies.find((one) => one.body === body)?.values[coordinate];
-        const b = right.pose.bodies.find((one) => one.body === body)?.values[coordinate];
+        const a = left.pose.bodies.find(
+          (one) => one.body === body,
+        )?.values[coordinate];
+        const b = right.pose.bodies.find(
+          (one) => one.body === body,
+        )?.values[coordinate];
         if (a === undefined || b === undefined) continue;
         // Allow the rounding of both differences and the product before ruling out a pose.
-        const round = 4 * Number.EPSILON * (Math.abs(a) + Math.abs(b) + speed * (Math.abs(start) + Math.abs(end)));
+        const round = 4 *
+          Number.EPSILON *
+          (Math.abs(a) +
+          Math.abs(b) +
+          speed * (Math.abs(start) +
+          Math.abs(end)));
         if (Math.abs(a - b) > speed * (end - start) + round)
           missed.push({ start, end, body, part, ...(ambiguous && { ambiguous: true }) });
       }
@@ -79,12 +92,20 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
     right: ISolvedKnot | undefined,
   ): AutoMovieKinematicsPoseSolve.IReach | undefined => {
     const beside = [left, right].flatMap((one) => {
-      if (!one || one.second === second || cut(Math.min(second, one.second), Math.max(second, one.second))) return [];
-      if (span.unknowns.some(({ body }) => !one.pose.bodies.some((item) => item.body === body))) return [];
+      if (
+        !one || one.second === second || cut(Math.min(second, one.second), Math.max(second, one.second))
+      )
+        return [];
+      if (
+        span.unknowns.some(({ body }) => !one.pose.bodies.some((item) => item.body === body))
+      )
+        return [];
       return [{ from: one.pose, over: Math.abs(one.second - second) }];
     });
     const [first, other] = beside;
-    return first === undefined ? undefined : { ...first, jointsOnly: true, ...(other && { other }) };
+    return first === undefined
+      ? undefined
+      : { ...first, jointsOnly: true, ...(other && { other }) };
   };
   return { between, unreachable };
 }

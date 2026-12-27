@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { WOODEN_DUMMY_UNITS } from "../../internal/training-apparatus/WOODEN_DUMMY_UNITS";
-import { createWoodenDummyArchetype } from "../../internal/training-apparatus/createWoodenDummyArchetype";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { WOODEN_DUMMY_UNITS } from "../../internal/training-apparatus/WOODEN_DUMMY_UNITS";
+import { createWoodenDummyArchetype } from "../../internal/training-apparatus/createWoodenDummyArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A wing chun wooden dummy, the armed post of martial arts training. */
@@ -41,7 +41,11 @@ export namespace AutoMovieArchetypeWoodenDummy {
     AutoMovieArchetypeWoodenDummy.Dimension
   > {
     const { detail, ...dummy } = params;
-    return dressModel(createWoodenDummyArchetype(dummy, seed), detail, TRAINING_DRESSES.woodenDummy);
+    return dressModel(
+      createWoodenDummyArchetype(dummy, seed),
+      detail,
+      TRAINING_DRESSES.woodenDummy,
+    );
   }
 
   /**

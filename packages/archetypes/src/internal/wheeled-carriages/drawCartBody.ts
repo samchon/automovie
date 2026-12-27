@@ -38,7 +38,9 @@ export function drawCartBody(
         forms: [
           declareCartHandShafts(
             body,
-            measureCartTerms(addCartTerms([1, body.front], [1, { shaftLength: 1 }])),
+            measureCartTerms(
+              addCartTerms([1, body.front], [1, { shaftLength: 1 }]),
+            ),
           ),
         ],
         constraints: [

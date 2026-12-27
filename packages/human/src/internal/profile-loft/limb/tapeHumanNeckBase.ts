@@ -1,15 +1,12 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryIllinois,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { findHumanNeckSide } from "./findHumanNeckSide";
 import { tapeHumanPoints } from "./tapeHumanPoints";
-
-/** Directions between two points of the tape, in degrees. */
-const TURN: number = 3;
-/** The tape's plane is met this closely, in millimetres. */
-const PLANE: number = 1e-3;
-const ROUNDS: number = 30;
 
 /**
  * Length of a tape round the base of the neck, in millimetres.
@@ -33,20 +30,32 @@ export function tapeHumanNeckBase(
   },
 ): { readonly girth: number | null; readonly missing?: number; readonly back: AutoMovieVector3Tuple; readonly middle: AutoMovieVector3Tuple } {
   const back: AutoMovieVector3Tuple = at(cervicale, -90);
-  const side: AutoMovieVector3Tuple = findHumanNeckSide.locate(at, { sideNeck, low, high }, true)?.point ?? [0, sideNeck, back[2]];
+  const side: AutoMovieVector3Tuple = findHumanNeckSide.locate(at, { sideNeck, low, high }, true)?.point ??
+    [0, sideNeck, back[2]];
   const way: AutoMovieVector3Tuple = [0, side[1] - back[1], side[2] - back[2]];
   const reach: number = V.norm(way);
   const middle: AutoMovieVector3Tuple = [0, side[1], side[2]];
-  if (reach === 0 || side[0] === 0) return { girth: null, back, middle, missing: 0 };
+  if (reach === 0 || side[0] === 0)
+    return { girth: null, back, middle, missing: 0 };
   const normal: AutoMovieVector3Tuple = [0, way[2] / reach, -way[1] / reach];
-  const points: [number, number][] = [[0, 0], [side[0], reach], [-side[0], reach]];
+  const points: [number, number][] = [
+    [0, 0],
+    [side[0], reach],
+    [-side[0], reach],
+  ];
   for (let turn: number = TURN - 90; turn <= 90; turn += TURN) {
     const met: number | null = AutoMovieGeometryIllinois.root(
-      (place) => V.dot(normal, V.sub(at(place, turn), back)), low, high, PLANE, ROUNDS);
+      (place) => V.dot(normal, V.sub(at(place, turn), back)),
+      low,
+      high,
+      PLANE,
+      ROUNDS,
+    );
     if (met === null) return { girth: null, back, middle, missing: turn };
     const point: AutoMovieVector3Tuple = at(met, turn);
     // Under the side neck points the shoulders stand out beside the neck.
-    if (Math.abs(V.dot(normal, V.sub(point, back))) > PLANE) return { girth: null, back, middle, missing: turn };
+    if (Math.abs(V.dot(normal, V.sub(point, back))) > PLANE)
+      return { girth: null, back, middle, missing: turn };
     if (point[0] > side[0]) continue;
     const along: number = V.dot(way, V.sub(point, back)) / reach;
     if (along < 0) continue;
@@ -54,3 +63,9 @@ export function tapeHumanNeckBase(
   }
   return { girth: tapeHumanPoints(points), back, middle };
 }
+/** Directions between two points of the tape, in degrees. */
+const TURN: number = 3;
+/** The tape's plane is met this closely, in millimetres. */
+const PLANE: number = 1e-3;
+
+const ROUNDS: number = 30;

@@ -37,7 +37,16 @@ export function stepRanks(
   const { rows, ease, box } = state;
   const size: number = freedoms.length;
   let curves: readonly (readonly Float64Array[])[] = rows.map((own) =>
-    beyond === undefined ? [] : curveRows(problem, state, own.flatMap((row) => (beyond.has(row.statement) ? [[row, row.weight * rowError(row)] as const] : []))));
+    beyond === undefined
+      ? []
+      : curveRows(
+          problem,
+          state,
+          own.flatMap((row) => (beyond.has(row.statement)
+            ? [[row, row.weight * rowError(row)] as const]
+            : [])),
+        ),
+  );
   const weights: Float64Array =
     keep === null
       ? ease.weights
@@ -129,7 +138,10 @@ export function stepRanks(
           // with no linear coordinates. Restoration keeps the original ranks.
           ...(keep === null && ranks[rank]!.phase === 3 && count > 1
             ? {
-                damp: (columns: readonly number[] | Int32Array, length: number): boolean =>
+                damp: (
+                  columns: readonly number[] | Int32Array,
+                  length: number,
+                ): boolean =>
                   length > 1 && columns.every((column: number): boolean => {
                     const { kind } = freedoms[column]!;
                     return kind === "turn" || kind === "spin";

@@ -29,7 +29,12 @@ export function readTriangleRuns(
     kept.end === end
   )
     return kept.boxes;
-  const boxes: Float64Array | null = boundTriangleRuns(position.array, indices, start, end);
+  const boxes: Float64Array | null = boundTriangleRuns(
+    position.array,
+    indices,
+    start,
+    end,
+  );
   if (Object.isExtensible(geometry))
     TRIANGLE_RUNS.set(geometry, {
       positions: position.array,

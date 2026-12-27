@@ -48,7 +48,7 @@ export function humanAnthropometry(
       prior,
     );
     errors = estimate.success
-      ? estimate.warnings ?? []
+      ? (estimate.warnings ?? [])
       : [...estimate.errors, ...(estimate.warnings ?? [])];
     observed = estimate.value.observed;
     for (const item of estimate.value.inferred) predictions.set(item.key, item);

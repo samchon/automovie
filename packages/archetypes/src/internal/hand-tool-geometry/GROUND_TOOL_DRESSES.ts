@@ -4,11 +4,24 @@ import { slabForm } from "../detail-forms/slabForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
 /** The round butt of a pole, above the length that the hands hold. */
-const BUTT: IDetailForm.Meridian = [[1, 1, -1], [0.97, 1, -0.6], [0.85, 1, -0.22], [0.6, 1, -0.04], [0.4, 1]];
+const BUTT: IDetailForm.Meridian = [
+  [1, 1, -1],
+  [0.97, 1, -0.6],
+  [0.85, 1, -0.22],
+  [0.6, 1, -0.04],
+  [0.4, 1],
+];
 
 /** A pole in a short socket with a rolled mouth. */
 const SOCKETED: IDetailForm.Dress = turnedForm([
-  [1.12, 0], [1.2, 0, 0.15], [1.2, 0, 2.2], [1.26, 0, 2.3], [1.26, 0, 2.6], [1.12, 0, 2.7], [1, 0, 2.7], ...BUTT,
+  [1.12, 0],
+  [1.2, 0, 0.15],
+  [1.2, 0, 2.2],
+  [1.26, 0, 2.3],
+  [1.26, 0, 2.6],
+  [1.12, 0, 2.7],
+  [1, 0, 2.7],
+  ...BUTT,
 ]);
 
 /** The visible forms of the tools that stand on their working end. */

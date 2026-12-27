@@ -127,7 +127,9 @@ export function moveCommonMasses(
     for (const one of leaders) followers[one]!.push(group);
     return leaders.size;
   });
-  const ready = waiting.flatMap((count, group) => count || !courses[group] ? [] : [group]);
+  const ready = waiting.flatMap((count, group) =>
+    count || !courses[group] ? [] : [group],
+  );
   for (const group of ready) {
     laid[group] = place(group);
     for (const one of followers[group]!)
@@ -137,10 +139,14 @@ export function moveCommonMasses(
   // When the direction changes, neither whole course comes first. Lay the
   // independent movement of each, then carry it in time order, from the
   // nearest support out. All groups at a depth read the same earlier ways.
-  const changing = courses.flatMap((course, group) => !course || laid[group] ? [] : [group]);
+  const changing = courses.flatMap((course, group) =>
+    !course || laid[group] ? [] : [group],
+  );
   if (changing.length) {
     const first = changing.map(place);
-    changing.forEach((group, i) => { laid[group] = first[i]!; });
+    changing.forEach((group, i) => {
+      laid[group] = first[i]!;
+    });
     const turns = new Map<number, Map<number, Set<number>>>();
     for (const group of changing)
       for (const { begin } of courses[group]!.stretches) {
@@ -165,10 +171,18 @@ export function moveCommonMasses(
     const course = courses[group]!;
     if (!graph) return layMassCourse(course, world, laid, () => []);
     const stretches = course.stretches.map((one) =>
-      one.source.contacts.length || !one.holders.length ? one
-        : { ...one, holders: graph(one.begin).bearers[group]! });
-    return layMassCourse({ ...course, stretches }, world, laid, (second, side, centre) =>
-      graph(second, side).burdens[group]!.map((one) => weigh(one, group, second, side, centre)),
+      one.source.contacts.length || !one.holders.length
+        ? one
+        : { ...one, holders: graph(one.begin).bearers[group]! },
+    );
+    return layMassCourse(
+      { ...course, stretches },
+      world,
+      laid,
+      (second, side, centre) =>
+        graph(second, side).burdens[group]!.map((one) =>
+          weigh(one, group, second, side, centre),
+        ),
     );
   }
 
@@ -176,7 +190,12 @@ export function moveCommonMasses(
     for (const group of ready) {
       const world = worlds[group]!;
       const own = laid[group]!;
-      const seconds = joinSeconds(own.stated, own.seconds, world.near, world.fine);
+      const seconds = joinSeconds(
+        own.stated,
+        own.seconds,
+        world.near,
+        world.fine,
+      );
       written[group] = [...writeMassRecords(
         groups[group]!.bodies, courses[group]!.stretches, { read: own.read, seconds }, world,
         () => ({ force: NONE, moment: NONE }), readInstants(seconds, own.seconds, world.fine),
@@ -185,20 +204,32 @@ export function moveCommonMasses(
   } else {
     // A load travels in the opposite direction, independently in each
     // interval. A bearer can have more cuts than the group that it holds.
-    const tasks = courses.flatMap((course, group) => course?.stretches.map((stretch, index) =>
+    const tasks = courses.flatMap((course, group) => course?.stretches.map((
+      stretch,
+      index,
+    ) =>
       ({ group, index, stretch, depth: graph(stretch.begin).depth[group]! })) ?? []);
-    for (const { group, index, stretch } of tasks.sort((a, b) => b.depth - a.depth)) {
+    for (
+      const { group, index, stretch } of
+      tasks.sort((a, b) => b.depth - a.depth)
+    ) {
       const world = worlds[group]!;
       const { begin, end } = stretch;
       const own = laid[group]!;
       const stated = [begin, ...inside(own.stated, begin, end), end];
       const all = [begin, ...inside(own.seconds, begin, end), end];
       for (const other of graph(begin).burdens[group]!) {
-        for (const second of inside(laid[other]!.stated, begin, end)) stated.push(second);
+        for (const second of inside(laid[other]!.stated, begin, end))
+          stated.push(second);
         const records = written[other]!;
         const stretches = courses[other]!.stretches;
-        for (let i = indexAt(other, begin, "right"); i < stretches.length && stretches[i]!.begin < end; ++i)
-          for (const second of inside(records[i]!.centre.times, begin, end)) all.push(second);
+        for (
+          let i = indexAt(other, begin, "right");
+          i < stretches.length && stretches[i]!.begin < end;
+          ++i
+        )
+          for (const second of inside(records[i]!.centre.times, begin, end))
+            all.push(second);
       }
       const seconds = joinSeconds(stated, all, world.near, world.fine);
       written[group]![index] = writeMassRecords(
@@ -209,7 +240,11 @@ export function moveCommonMasses(
     }
   }
 
-  function indexAt(group: number, second: number, side: AutoMovieCompilerSide): number {
+  function indexAt(
+    group: number,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): number {
     const { stretches } = courses[group]!;
     let low = 0;
     let high = stretches.length;
@@ -222,7 +257,10 @@ export function moveCommonMasses(
     return Math.min(low, stretches.length - 1);
   }
 
-  const answers = groups.map((group, index): AutoMovieKinematicsMassMovement.IMovement => {
+  const answers = groups.map((
+    group,
+    index,
+  ): AutoMovieKinematicsMassMovement.IMovement => {
     const way: IMassLaid | undefined = laid[index];
     const masses: readonly IAutoMovieResolvedMass[] = written[index]!;
     if (!way) return {
@@ -265,7 +303,9 @@ export function moveCommonMasses(
     centre: Vector,
   ): IMassBurden {
     const { base, start, stretches }: IMassCourse = courses[group]!;
-    const isAlways = graph!(stretches[0]!.begin).bearers[group]!.includes(bearer);
+    const isAlways = graph!(stretches[0]!.begin).bearers[group]!.includes(
+      bearer,
+    );
     const { bearers, mass } = graph!(second, side);
     return {
       force: { x: 0, y: -mass[group]! * fall / bearers[group]!.length, z: 0 },
@@ -291,7 +331,10 @@ export function moveCommonMasses(
       if (!record.load) continue;
       const share: number = -1 / bearers[one]!.length;
       const push: Vector = readVectorCurve(record.load.force, second, side);
-      const arm: Vector = V.subtract(readVectorCurve(record.centre, second, side), centre);
+      const arm: Vector = V.subtract(
+        readVectorCurve(record.centre, second, side),
+        centre,
+      );
       force = V.addScaled(force, push, share);
       moment = V.addScaled(
         moment,
@@ -308,7 +351,9 @@ export function moveCommonMasses(
     return Int32Array.from(new Set([
       ...stretches
         .filter(({ begin, end }) => begin <= second && second <= end)
-        .flatMap(({ source: { contacts } }) => contacts.map(({ at: { relation } }) => relation)),
+        .flatMap(({ source: { contacts } }) => contacts.map((
+          { at: { relation } },
+        ) => relation)),
       ...holds
         .filter(({ a, b, interval: { start, end } }) => (a === group || b === group) && start <= second && second <= end)
         .map(({ relation }) => relation),
@@ -317,7 +362,11 @@ export function moveCommonMasses(
 }
 
 /** Sorted knots strictly inside one stretch. */
-function inside(times: ArrayLike<number>, begin: number, end: number): number[] {
+function inside(
+  times: ArrayLike<number>,
+  begin: number,
+  end: number,
+): number[] {
   let low = 0;
   let high = times.length;
   while (low < high) {

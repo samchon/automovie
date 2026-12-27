@@ -33,7 +33,8 @@ export function boundCycle(
   const { least, most, prefers } = node.period;
   const place: Reading.ReadingPath = [...segments, "period"];
   node.members.forEach(({ symmetries }, member: number): void =>
-    checkMirrors(reading, [...segments, "members", member], symmetries));
+    checkMirrors(reading, [...segments, "members", member], symmetries),
+  );
   const low: number = least === undefined
     ? reading.staging.tolerance.time
     : readNumber(reading, entry, [...place, "least"], least, {
@@ -53,8 +54,8 @@ export function boundCycle(
   const wish: IAutoMovieResolvedDuration["prefers"] = prefers === undefined
     ? null
     : typeof prefers === "object" && "metres" in prefers
-    ? wayOf(prefers)
-    : plain(prefers);
+      ? wayOf(prefers)
+      : plain(prefers);
   const from: number = findMoment(reading, entry, node.from, [
     ...segments,
     "from",

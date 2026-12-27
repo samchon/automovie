@@ -49,7 +49,11 @@ export function listCrossings(
     along((axis) => most(...ends.map((end) => end[axis]))),
   );
   /** Whether some points in a row stay beside the way of the edge along one axis. */
-  function misses(points: ArrayLike<number>, from: number, count: number): boolean {
+  function misses(
+    points: ArrayLike<number>,
+    from: number,
+    count: number,
+  ): boolean {
     for (let axis: number = 0; axis < 3; ++axis) {
       let [least, most]: [number, number] = [Infinity, -Infinity];
       for (let k: number = from; k < from + count; ++k) {

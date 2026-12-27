@@ -123,12 +123,7 @@ export function leastShare(
   for (const { coordinate, raising, lowering } of strengths) {
     const { axis, point, slides } = own!.moved.freedoms[coordinate]!;
     const { link } = own!.rig.coordinates[coordinate]!;
-    const { indices, weights } = sum(
-      0,
-      link,
-      axis,
-      slides ? null : point,
-    );
+    const { indices, weights } = sum(0, link, axis, slides ? null : point);
     for (const [tie, { coordinates, factors }] of ties.entries())
       for (const [term, one] of coordinates.entries())
         if (one === coordinate) {
@@ -174,27 +169,47 @@ export function leastShare(
       normal,
     );
     for (const { at } of corners) {
-      rows.push({ indices: [at, at + 1, at + 2], weights: [-normal.x, -normal.y, -normal.z], lower: null, upper: held });
+      rows.push({
+        indices: [at, at + 1, at + 2],
+        weights: [-normal.x, -normal.y, -normal.z],
+        lower: null,
+        upper: held,
+      });
       if (friction === Infinity) continue;
-      rubbing.push({ row: rows.length, at, turned, friction: friction ?? 0, held });
+      rubbing.push({
+        row: rows.length,
+        at,
+        turned,
+        friction: friction ?? 0,
+        held,
+      });
       rows.length += EDGES.length;
     }
   }
   const count: number = 1 + 3 * columns.length + ties.length;
   const least: number | null = solve(1);
-  return least === null ? null : { least, most: Math.max(least, solve(INNER) ?? Infinity) };
+  return least === null
+    ? null
+    : { least, most: Math.max(least, solve(INNER) ?? Infinity) };
 
   /** Solve with a part of the friction of each contact. */
   function solve(part: number): number | null {
     for (const { row, at, turned, friction, held } of rubbing) {
       const slope: number = friction * part;
       for (const [edge, { cos, sin }] of EDGES.entries()) {
-        const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turned, { x: cos, y: -slope, z: sin });
-        rows[row + edge] = { indices: [at, at + 1, at + 2], weights: [x, y, z], lower: null, upper: slope * held };
+        const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+          turned,
+          { x: cos, y: -slope, z: sin },
+        );
+        rows[row +
+          edge] =
+          { indices: [at, at + 1, at + 2], weights: [x, y, z], lower: null, upper: slope * held };
       }
     }
     const { primal, status } = AutoMovieGeometryMath.solveQuadraticProgram({
-      diagonal: Array.from({ length: count }, (_, index) => (index === 0 ? 2 : 0)),
+      diagonal: Array.from({ length: count }, (_, index) => (index === 0
+        ? 2
+        : 0)),
       linear: new Array<number>(count).fill(0),
       rows,
     });

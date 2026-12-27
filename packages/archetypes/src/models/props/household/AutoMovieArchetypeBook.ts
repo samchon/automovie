@@ -1,16 +1,16 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { BOOK_COLORS } from "../../../internal/handheld-accessories/BOOK_COLORS";
 import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createBookArchetype } from "../../../internal/handheld-accessories/createBookArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a closed book with independently moving cover and leaf. */
 export namespace AutoMovieArchetypeBook {
@@ -34,7 +34,11 @@ export namespace AutoMovieArchetypeBook {
     StationeryDrawDimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createBookArchetype(physical, seed), detail, FITTING_DETAILS.book);
+    return dressModel(
+      createBookArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.book,
+    );
   }
 
   /**

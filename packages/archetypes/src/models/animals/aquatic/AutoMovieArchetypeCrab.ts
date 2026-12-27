@@ -3,7 +3,6 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { CRAB_BUILD } from "../../../internal/crab-geometry/CRAB_BUILD";
 import { CRAB_COLORS } from "../../../internal/crab-geometry/CRAB_COLORS";
@@ -11,6 +10,7 @@ import { CRAB_REFERENCE } from "../../../internal/crab-geometry/CRAB_REFERENCE";
 import { CRAB_UNITS } from "../../../internal/crab-geometry/CRAB_UNITS";
 import { createCrabArchetype } from "../../../internal/crab-geometry/createCrabArchetype";
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a shore crab standing on its eight walking legs. */
 export namespace AutoMovieArchetypeCrab {
@@ -63,7 +63,8 @@ export namespace AutoMovieArchetypeCrab {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

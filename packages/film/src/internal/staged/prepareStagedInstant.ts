@@ -9,24 +9,6 @@ import type { IFilmResult } from "../binding/IFilmResult";
 import { refuse } from "../diagnostics/refuse";
 import { addressText } from "./addressText";
 
-interface IInstant {
-  readonly statement: IAutoMovieStagingAddress;
-  readonly second: number | null;
-}
-
-interface IBranch {
-  readonly children: Map<number, IBranch>;
-  last: number;
-  first?: IInstant;
-}
-
-interface IName {
-  readonly depths: Map<number, IBranch>;
-  readonly occurrences: IInstant[];
-}
-
-type Moment = Pick<IAutoMovieShotMoment, "path" | "passes" | "side">;
-
 /** Bind a shot's bounds and events to one motion, opening only the sides they request. */
 export function prepareStagedInstant(
   motion: Pick<IAutoMovieStagedMotion, "instants" | "events">,
@@ -34,21 +16,26 @@ export function prepareStagedInstant(
 ): (moment: Moment) => IFilmResult<number> {
   const sides = new Map<Moment["side"], Map<string, IName>>();
   function list(side: Moment["side"]): readonly IInstant[] {
-    return side === "at" ? motion.instants : motion.events.filter(({ kind }) => kind === side);
+    return side === "at"
+      ? motion.instants
+      : motion.events.filter(({ kind }) => kind === side);
   }
   function index(side: Moment["side"]): Map<string, IName> {
     const names = new Map<string, IName>();
     for (const instant of list(side)) {
       const { path, passes } = instant.statement;
       const key: string = JSON.stringify(path);
-      const name: IName = names.get(key) ?? { depths: new Map(), occurrences: [] };
+      const name: IName = names.get(key) ??
+        { depths: new Map(), occurrences: [] };
       name.occurrences.push(instant);
       names.set(key, name);
-      let branch: IBranch = name.depths.get(passes.length) ?? { children: new Map(), last: -Infinity };
+      let branch: IBranch = name.depths.get(passes.length) ??
+        { children: new Map(), last: -Infinity };
       name.depths.set(passes.length, branch);
       for (const pass of passes) {
         branch.last = Math.max(branch.last, pass);
-        const next: IBranch = branch.children.get(pass) ?? { children: new Map(), last: -Infinity };
+        const next: IBranch = branch.children.get(pass) ??
+          { children: new Map(), last: -Infinity };
         branch.children.set(pass, next);
         branch = next;
       }
@@ -95,3 +82,21 @@ export function prepareStagedInstant(
       "Correct the staging, or bind the shot to a moment that is reached.");
   };
 }
+
+interface IInstant {
+  readonly statement: IAutoMovieStagingAddress;
+  readonly second: number | null;
+}
+
+interface IBranch {
+  readonly children: Map<number, IBranch>;
+  last: number;
+  first?: IInstant;
+}
+
+interface IName {
+  readonly depths: Map<number, IBranch>;
+  readonly occurrences: IInstant[];
+}
+
+type Moment = Pick<IAutoMovieShotMoment, "path" | "passes" | "side">;

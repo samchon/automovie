@@ -6,7 +6,10 @@ import type {
 import type { IJointDrive } from "./IJointDrive";
 
 /** A loose coordinate that is driven toward its played motion for a time. */
-export interface ILooseDrive extends Pick<IJointDrive, "raising" | "lowering" | "yields"> {
+export interface ILooseDrive extends Pick<
+  IJointDrive,
+  "raising" | "lowering" | "yields"
+> {
   /** Number of the coordinate among those of the loose joints. */
   readonly number: number;
 

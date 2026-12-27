@@ -78,7 +78,11 @@ export function balanceWay(
       const middle: number = (from + to) / 2;
       if (
         missed === null ||
-        (missed > half && (to - from <= SHORTEST * (last - first) || middle <= from || middle >= to))
+        (missed > half &&
+          (to - from <= SHORTEST * (last -
+          first) ||
+          middle <= from ||
+          middle >= to))
       ) {
         loose ??= from;
         parts.push({ to, ends: null });
@@ -91,7 +95,12 @@ export function balanceWay(
       if (parts.length > MOST_PIECES) return parts.length;
     }
   }
-  return { curve: write(), error: stretches === pushes ? error : error + half, jumps, loose };
+  return {
+    curve: write(),
+    error: stretches === pushes ? error : error + half,
+    jumps,
+    loose,
+  };
 
   /**
    * Greatest error of one cubic, infinite where no bound shows one, or `null` where nothing pushes up at
@@ -112,7 +121,8 @@ export function balanceWay(
     // Next to straight down the least turn goes around with every small change, and its bound grows
     // with the inverse square of what is left of it. So the turn ends where nobody can tell the two.
     const down: number = 2 * half * half * least;
-    if (Math.max(lift(begin), lift(end)) + 2 * stray <= Math.max(none, down)) return null;
+    if (Math.max(lift(begin), lift(end)) + 2 * stray <= Math.max(none, down))
+      return null;
     if (least <= 0) return Infinity;
     const size: Bounds = chainBounds(
       [
@@ -142,10 +152,19 @@ export function balanceWay(
     if (level <= 0) return Infinity;
     const beside: Bounds = [
       Math.max(...[begin, end].map((one) => leastLength(levelOf(one), levelOf(one), 0))) + stray,
-      sizes[1], sizes[2], sizes[3], sizes[4],
+      sizes[1],
+      sizes[2],
+      sizes[3],
+      sizes[4],
     ];
-    const facing: Bounds = multiplyBounds(beside, inverseSize(beside, level * level));
-    const [turn, rest]: readonly [Bounds, Bounds] = [multiplyBounds(facing, plain), multiplyBounds(beside, facing)];
+    const facing: Bounds = multiplyBounds(
+      beside,
+      inverseSize(beside, level * level),
+    );
+    const [turn, rest]: readonly [Bounds, Bounds] = [
+      multiplyBounds(facing, plain),
+      multiplyBounds(beside, facing),
+    ];
     return share * multiplyBounds(
       turn.map((one, order) => one + rest[order]!) as readonly number[] as Bounds,
       inverseSize(plain, 2 * least * (least + downward)),

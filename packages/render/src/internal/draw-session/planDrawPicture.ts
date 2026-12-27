@@ -44,8 +44,9 @@ export function planDrawPicture(
         drawLayer(production, picture.outgoing, live, picture.weights[0]),
         drawLayer(production, picture.incoming, live, picture.weights[1]),
       ]
-    : picture.layers.map(({ layer, weight, window }): AutoMovieRenderDraw.ILayer =>
-        drawLayer(production, layer, live, weight, window),
+    : picture.layers.map(
+        ({ layer, weight, window }): AutoMovieRenderDraw.ILayer =>
+          drawLayer(production, layer, live, weight, window),
       );
   const placed: AutoMovieRenderDraw.ILayer =
     layers[pictureLayers(picture).findIndex(

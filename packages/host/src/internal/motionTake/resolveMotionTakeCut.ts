@@ -10,10 +10,6 @@ import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovie
 import type { IMotionTakeSelection } from "./IMotionTakeSelection";
 import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
 
-interface ICutCompiler extends Pick<AutoMovieCompiler, "replace"> {
-  readonly film: Pick<IAutoMovieCompilerFilm, "prepare" | "anchor">;
-}
-
 /**
  * Retain this source independently of subsequent edits to the same sequence.
  *
@@ -40,7 +36,9 @@ export function resolveMotionTakeCut(
   const cut: AutoMovieHostMotionTake.ICutTimeline = {
     production: prepared.value,
   };
-  function select(at: IMotionTakeSelection): ReturnType<IAutoMovieCompilerFilm["anchor"]> {
+  function select(
+    at: IMotionTakeSelection,
+  ): ReturnType<IAutoMovieCompilerFilm["anchor"]> {
     const result: ReturnType<IAutoMovieCompilerFilm["anchor"]> = compiler.film.anchor(
       {
         type: "selection",
@@ -53,7 +51,9 @@ export function resolveMotionTakeCut(
     warnings.push(...(result.warnings ?? []));
     return result;
   }
-  let anchored: ReturnType<IAutoMovieCompilerFilm["anchor"]> = select(selection);
+  let anchored: ReturnType<IAutoMovieCompilerFilm["anchor"]> = select(
+    selection,
+  );
   if (!anchored.success && mode === "reopen") {
     // A changed edit may no longer contain the saved occurrence.
     warnings.push(...anchored.errors);
@@ -73,4 +73,8 @@ export function resolveMotionTakeCut(
         warnings,
       }
     : { ...anchored, value: cut, warnings };
+}
+
+interface ICutCompiler extends Pick<AutoMovieCompiler, "replace"> {
+  readonly film: Pick<IAutoMovieCompilerFilm, "prepare" | "anchor">;
 }

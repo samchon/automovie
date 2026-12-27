@@ -1,8 +1,12 @@
-import type { IAutoMovieLight, IAutoMovieLightBase, IAutoMovieLightPattern } from "@automovie/interface";
+import type {
+  IAutoMovieLight,
+  IAutoMovieLightBase,
+  IAutoMovieLightPattern,
+} from "@automovie/interface";
 
-import type { ChannelFields } from "./ChannelFields";
 import { CHANNEL_BOUNDS } from "./CHANNEL_BOUNDS";
 import { CHANNEL_VALUES } from "./CHANNEL_VALUES";
+import type { ChannelFields } from "./ChannelFields";
 import { heldChannel } from "./heldChannel";
 import { numberChannel } from "./numberChannel";
 

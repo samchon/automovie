@@ -13,7 +13,12 @@ export function sameBinary(a: object, b: object): boolean | null {
     if (!ArrayBuffer.isView(a) || !ArrayBuffer.isView(b)) return false;
     try {
       const [one, two] = [readView(a), readView(b)];
-      if (one.brand !== two.brand || one.byteLength !== two.byteLength || isDetached(one.buffer) || isDetached(two.buffer))
+      if (
+        one.brand !== two.brand ||
+        one.byteLength !== two.byteLength ||
+        isDetached(one.buffer) ||
+        isDetached(two.buffer)
+      )
         return false;
       switch (one.brand) {
         case "Float64Array":
@@ -46,7 +51,9 @@ export function sameBinary(a: object, b: object): boolean | null {
   if (isBuffer !== isArrayBuffer(b)) return false;
   if (!isBuffer) return null;
   const [one, two] = [a as ArrayBuffer, b as ArrayBuffer];
-  return !isDetached(one) && !isDetached(two) && sameNumbers(new Uint8Array(one), new Uint8Array(two));
+  return !isDetached(one) &&
+    !isDetached(two) &&
+    sameNumbers(new Uint8Array(one), new Uint8Array(two));
 }
 
 function sameNumbers(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
@@ -60,7 +67,11 @@ function sameNumbers(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
 function sameFloat16(a: DataView, b: DataView): boolean {
   for (let at: number = 0; at < a.byteLength; at += 2) {
     const [one, two] = [a.getUint16(at, true), b.getUint16(at, true)];
-    if (one !== two && ((one & 0x7fff) <= 0x7c00 || (two & 0x7fff) <= 0x7c00)) return false;
+    if (one !== two && ((one &
+      0x7fff) <= 0x7c00 ||
+      (two &
+      0x7fff) <= 0x7c00))
+      return false;
   }
   return true;
 }

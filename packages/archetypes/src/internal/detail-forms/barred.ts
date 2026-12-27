@@ -18,6 +18,17 @@ export function barred(
   share: number = 0.8,
   rise: readonly [from: number, to: number] = [-0.36, 0.38],
 ): IDetailForm.Dress {
-  return bodies(slab(axis, [[-0.5, 0.2, 0.6], [0, 0, 0.6], [0.5, 0.2, 0.6]],
-    evenSpans(openings, share).map(([from, to]) => pocket(-0.5, 0.5, [0.92 * from, 0.92 * to], rise, 0.4))));
+  return bodies(
+    slab(
+      axis,
+      [
+        [-0.5, 0.2, 0.6],
+        [0, 0, 0.6],
+        [0.5, 0.2, 0.6],
+      ],
+      evenSpans(openings, share).map(([from, to]) =>
+        pocket(-0.5, 0.5, [0.92 * from, 0.92 * to], rise, 0.4),
+      ),
+    ),
+  );
 }

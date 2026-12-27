@@ -1,9 +1,9 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
 import {
   AutoMovieFilmParticleProfile,
   AutoMovieFilmRenderNode,
 } from "@automovie/film";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEffect,
   IAutoMovieCompilerFinding,
@@ -177,11 +177,17 @@ export function buildInstancedEffect(
     result: IAutoMovieResult<unknown, IAutoMovieCompilerFinding>,
     stage: "prepare" | "sample",
   ): void {
-    const code: string = stage === "prepare" ? "effect-preparation" : "effect-sample";
+    const code: string = stage === "prepare"
+      ? "effect-preparation"
+      : "effect-sample";
     if (!result.success) {
       const absent: boolean = result.value === null;
       setDrawFault(mesh, {
-        code: absent ? (stage === "prepare" ? "effect-undrawn" : "effect-unsampled") : code,
+        code: absent
+          ? stage === "prepare"
+            ? "effect-undrawn"
+            : "effect-unsampled"
+          : code,
         message: `Effect "${effect.id}" ${absent ? "is left out" : "is drawn as far as available"}. ${result.errors.map(({ reason }) => reason).join(" ")}`,
       });
     }
@@ -197,7 +203,10 @@ export function buildInstancedEffect(
 /** Buffers of a stated shape, with the ball that holds it. */
 function buildShape(mesh: IAutoMovieMesh): THREE.BufferGeometry {
   // Only an atlas can fail to give buffers.
-  const geometry: THREE.BufferGeometry = buildGeometry({ type: "mesh", mesh }).value!;
+  const geometry: THREE.BufferGeometry = buildGeometry({
+    type: "mesh",
+    mesh,
+  }).value!;
   geometry.computeBoundingSphere();
   return geometry;
 }

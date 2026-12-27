@@ -28,12 +28,18 @@ export function prepareWayCurves(
   relations: readonly AutoMovieKinematicsFrameReading.IRelation[] | null,
   interval: IAutoMovieMotionInterval,
 ) => readonly (IAutoMovieStagedCurve | null)[] | string {
-  const listLeaves: ReturnType<typeof prepareFrameLeaves> = prepareFrameLeaves(staging);
+  const listLeaves: ReturnType<typeof prepareFrameLeaves> = prepareFrameLeaves(
+    staging,
+  );
   const weighing: readonly boolean[] = frames.map(readsMass);
   return (relations, interval) => {
     const curves: Set<IAutoMovieStagedCurve | null> = new Set();
     const leaves = frames.flatMap((frame, number) =>
-      listLeaves(relations, frame).map((leaf) => ({ leaf, weighs: weighing[number]! })));
+      listLeaves(relations, frame).map((leaf) => ({
+        leaf,
+        weighs: weighing[number]!,
+      })),
+    );
     for (const { leaf, weighs } of leaves) {
       if (weighs && leaf.body >= 0) {
         // What a room holds moves the centre of the mass too.

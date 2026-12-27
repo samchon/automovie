@@ -4,12 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRAGGED_DIMENSIONS } from "../../../internal/wheeled-carriages/DRAGGED_DIMENSIONS";
 import { DRAGGED_UNITS } from "../../../internal/wheeled-carriages/DRAGGED_UNITS";
 import { createDraggedArchetype } from "../../../internal/wheeled-carriages/createDraggedArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a load that a horse draws along the ground, such as a plough, a harrow, a

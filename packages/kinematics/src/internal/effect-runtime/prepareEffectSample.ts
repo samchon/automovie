@@ -18,21 +18,6 @@ import { turnEffectParticle } from "./turnEffectParticle";
 
 const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
 
-interface IEffectSampler {
-  (time: number): IAutoMovieEffectSample;
-  readonly capacity: number;
-}
-
-/** The most particles of which one prepared stream keeps what they drew. */
-const MAX_DRAWN: number = 65_536;
-
-/** What one particle draws for its whole life. */
-interface IDrawn {
-  readonly size: number;
-  readonly opacity: number;
-  readonly turn: ReturnType<typeof turnEffectParticle>;
-}
-
 /**
  * Bind a compiled stream once and sample it at any second, in any order.
  *
@@ -111,25 +96,38 @@ export function prepareEffectSample(
     const intensity: number = effect.intensity.from +
       intensityChange * cueProgress;
     const elapsed: number = sampledTime - effect.start;
-    let regularSpawned: number = Math.min(maximumRegular, snapFloor(elapsed, rate));
-    // Subtracting a shifted cue start can lose the low bits of an exact tick.
-    if (regularSpawned < maximumRegular && effect.start + (regularSpawned + 1) / rate <= sampledTime)
-      ++regularSpawned;
-    const expired: number = retainsStains ? 0 : Math.min(
-      regularSpawned, Math.floor(Math.max(0, elapsed - maximumLifetime) * rate),
+    let regularSpawned: number = Math.min(
+      maximumRegular,
+      snapFloor(elapsed, rate),
     );
+    // Subtracting a shifted cue start can lose the low bits of an exact tick.
+    if (
+      regularSpawned < maximumRegular &&
+      effect.start + (regularSpawned +
+      1) / rate <= sampledTime
+    )
+      ++regularSpawned;
+    const expired: number = retainsStains
+      ? 0
+      : Math.min(
+          regularSpawned,
+          Math.floor(Math.max(0, elapsed - maximumLifetime) * rate),
+        );
     function regularAge(ordinal: number): number {
       return sampledTime - (effect.start + ordinal * invRate);
     }
     const particles: IAutoMovieEffectParticle[] = [];
     let omitted: number = 0;
     const rawStop = burst + regularSpawned;
-    const safeBurst: number = Number.isSafeInteger(burst) && burst >= 0 ? burst : 0;
+    const safeBurst: number = Number.isSafeInteger(burst) && burst >= 0
+      ? burst
+      : 0;
     let stop: number = rawStop;
     // Skip only a prefix whose last birth is old enough under the same clock as stateAt.
     let first: number = safeBurst;
     if (expired > 0 && regularAge(expired) >= maximumLifetime) first += expired;
-    else if (expired > 1 && regularAge(expired - 1) >= maximumLifetime) first += expired - 1;
+    else if (expired > 1 && regularAge(expired - 1) >= maximumLifetime)
+      first += expired - 1;
     if (!Number.isSafeInteger(rawStop)) {
       onUnrepresentable?.(rawStop);
       // Emission time times rate can overflow before the count can be rounded.
@@ -146,8 +144,14 @@ export function prepareEffectSample(
     for (let index = skipBurst ? first : 0; index < stop; ++index) {
       if (index >= safeBurst && index < first) index = first;
       if (index >= stop) break;
-      if (canCount && particles.length >= recipe.budget.maxParticles && minimumLifetime > 0) {
-        const age: number = index < safeBurst ? elapsed : regularAge(index - safeBurst + 1);
+      if (
+        canCount &&
+        particles.length >= recipe.budget.maxParticles &&
+        minimumLifetime > 0
+      ) {
+        const age: number = index < safeBurst
+          ? elapsed
+          : regularAge(index - safeBurst + 1);
         if (age < minimumLifetime) {
           omitted += stop - index;
           break;
@@ -163,7 +167,9 @@ export function prepareEffectSample(
       // A retained stain keeps the size, attitude and age of its live landing.
       const travel: number = Math.min(age, landing);
       const ageRatio: number = travel / lifetime;
-      const { size: initialSize, opacity: initialOpacity, turn }: IDrawn = drawnOf(index);
+      const { size: initialSize, opacity: initialOpacity, turn }: IDrawn = drawnOf(
+        index,
+      );
       let size: number = initialSize;
       if (finalSize !== undefined)
         size = initialSize * (1 - ageRatio) + finalSize * ageRatio;
@@ -194,4 +200,19 @@ export function prepareEffectSample(
     }
     return { time: sampledTime, active: true, intensity, particles, omitted };
   }
+}
+
+interface IEffectSampler {
+  (time: number): IAutoMovieEffectSample;
+  readonly capacity: number;
+}
+
+/** The most particles of which one prepared stream keeps what they drew. */
+const MAX_DRAWN: number = 65_536;
+
+/** What one particle draws for its whole life. */
+interface IDrawn {
+  readonly size: number;
+  readonly opacity: number;
+  readonly turn: ReturnType<typeof turnEffectParticle>;
 }

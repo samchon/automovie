@@ -2,8 +2,8 @@ import type {
   IAutoMovieMesh,
   IAutoMovieModelPart,
   IAutoMoviePrimitiveShape,
-  IAutoMovieRigidTransform,
   IAutoMovieRigSolid,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,8 +15,8 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import type { IOutsideSolid } from "./IOutsideSolid";
 
 const BOX_FACES: readonly number[] = [
-  0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1,
-  3, 2, 6, 3, 6, 7, 1, 5, 6, 1, 6, 2, 0, 3, 7, 0, 7, 4,
+  0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 1, 5,
+  6, 1, 6, 2, 0, 3, 7, 0, 7, 4,
 ];
 
 const PLANE_FACES: readonly number[] = [0, 1, 2, 0, 2, 3];
@@ -214,10 +214,13 @@ function enclosedByMatchingSolid(
     return offset + shape.radius * Math.max(sx, sy, sz) <= solid.radius;
   }
   if (dx !== 0 || dy !== 0 || dz !== 0) return false;
-  if (!sameExactRotation(frame.rotation, solid.transform.rotation)) return false;
+  if (!sameExactRotation(frame.rotation, solid.transform.rotation))
+    return false;
   const radial: number = shape.radius * Math.max(sx, sz);
   if (shape.type === "cylinder" && solid.kind === "cylinder") {
-    return radial <= solid.radius && (shape.height * sy) / 2 <= solid.halfLength;
+    return radial <= solid.radius &&
+      (shape.height *
+      sy) / 2 <= solid.halfLength;
   }
   if (shape.type === "capsule" && solid.kind === "capsule") {
     return (
@@ -227,7 +230,9 @@ function enclosedByMatchingSolid(
     );
   }
   if (shape.type === "cone" && solid.kind === "cylinder") {
-    return radial <= solid.radius && (shape.height * sy) / 2 <= solid.halfLength;
+    return radial <= solid.radius &&
+      (shape.height *
+      sy) / 2 <= solid.halfLength;
   }
   return false;
 }

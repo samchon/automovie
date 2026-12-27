@@ -42,14 +42,19 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
   readonly graph: Pick<ReturnType<typeof prepareLoftGraph>, "incident" | "starts">;
 }): void {
   const total: number = positions.length / 3;
-  const own: ReadonlyMap<number, number> = new Map(Array.from(thin.faces, (face, i) => [3 * face, thin.forms[i]!]));
+  const own: ReadonlyMap<number, number> = new Map(
+    Array.from(thin.faces, (face, i) => [3 * face, thin.forms[i]!]),
+  );
   /** Mean ratio of a face. One that is as thin in the net itself counts as open. */
   const formOf = (face: number): number => {
     const form: number = rateLoftFace(indices, positions, normals, face);
     return form > 0 && form >= KEPT * (own.get(face) ?? Infinity) ? 1 : form;
   };
   const { starts, incident } = graph;
-  const around = (id: number): Uint32Array => incident.subarray(starts[id]!, starts[id + 1]!);
+  const around = (id: number): Uint32Array => incident.subarray(
+    starts[id]!,
+    starts[id + 1]!,
+  );
   // A move affects the faces of both partners, including either diagonal across the plane.
   const rounds = new Set<number>();
   for (let face = 0; face < indices.length; face += 3) {
@@ -58,7 +63,11 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
   }
   if (!rounds.size) return;
 
-  const read = (from: Float64Array, id: number): Vector => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
+  const read = (from: Float64Array, id: number): Vector => [
+    from[3 * id]!,
+    from[3 * id + 1]!,
+    from[3 * id + 2]!,
+  ];
   const put = (id: number, point: Vector, normal: Vector): void => {
     positions.set(point, 3 * id);
     normals.set(normal, 3 * id);
@@ -89,10 +98,23 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
       if (worst >= 1) continue;
       const sides: [number, number][] = [];
       for (const face of around(id)) {
-        const corner = indices[face] === id ? 0 : indices[face + 1] === id ? 1 : 2;
-        sides.push([indices[face + (corner + 1) % 3]!, indices[face + (corner + 2) % 3]!]);
+        const corner = indices[face] === id
+          ? 0
+          : indices[face + 1] === id
+            ? 1
+            : 2;
+        sides.push([
+          indices[face + (corner + 1) % 3]!,
+          indices[face + (corner + 2) % 3]!,
+        ]);
       }
-      const way = findWidestLoftStep({ positions, normals, vertex: id, sides, form: worst });
+      const way = findWidestLoftStep({
+        positions,
+        normals,
+        vertex: id,
+        sides,
+        form: worst,
+      });
       if (!way) {
         observe?.(round, id, -1, null, 0, worst, worst);
         continue;
@@ -101,11 +123,18 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
       if (turned)
         for (let v = id; v < total; v += count) for (const face of around(v))
           if (formOf(face) <= 0) turned.add(face);
-      const [point, normal]: [Vector, Vector] = [read(positions, id), read(normals, id)];
+      const [point, normal]: [Vector, Vector] = [
+        read(positions, id),
+        read(normals, id),
+      ];
       let best: Landing = { point, normal };
       let share: number = 1;
       for (let trial: number = 0; trial < TRIES; ++trial) {
-        const landed = land(id, [point[0] + share * way[0], point[1] + share * way[1], point[2] + share * way[2]]);
+        const landed = land(id, [
+          point[0] + share * way[0],
+          point[1] + share * way[1],
+          point[2] + share * way[2],
+        ]);
         put(id, landed.point, landed.normal);
         const now: number = worstOf(id, turned);
         observe?.(round, id, trial, way, share, worst, now, landed);
@@ -118,7 +147,9 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
           const along: number = x * way[0] + y * way[1] + z * way[2];
           if (along !== 0) {
             const offset: number = x * (landed.point[0] - point[0])
-              + y * (landed.point[1] - point[1]) + z * (landed.point[2] - point[2]);
+              + y * (landed.point[1] -
+                point[1]) + z * (landed.point[2] -
+                point[2]);
             const edge: number = offset / along;
             if (edge > 0 && edge < share) share = edge;
           }

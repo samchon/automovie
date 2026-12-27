@@ -5,16 +5,16 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { VAULTING_TABLE_BANDS } from "../../../internal/sport-implements/VAULTING_TABLE_BANDS";
 import { VAULTING_TABLE_REFERENCE } from "../../../internal/sport-implements/VAULTING_TABLE_REFERENCE";
 import { VAULTING_TABLE_UNITS } from "../../../internal/sport-implements/VAULTING_TABLE_UNITS";
 import { createVaultingTableArchetype } from "../../../internal/sport-implements/createVaultingTableArchetype";
-import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The vaulting table or horse a gymnast's hands push off from. */
 export namespace AutoMovieArchetypeVaultingTable {
@@ -69,7 +69,9 @@ export namespace AutoMovieArchetypeVaultingTable {
    * one, inside the norm's range or not.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -82,8 +84,6 @@ export namespace AutoMovieArchetypeVaultingTable {
     topThickness: number;
     /** Whose norms it keeps; its author's own where absent, who then states its top. */
     kind?: Kind;
-
-
 
     /** The model's id, unique in a scene; `vaultingTable` when absent. */
     id?: string;
@@ -113,7 +113,10 @@ export namespace AutoMovieArchetypeVaultingTable {
   > {
     const { detail, ...table } = params;
     return dressModel(
-      createVaultingTableArchetype(table, seed), detail, SPORT_DRESSES.vaultingTable, () => SPORT_DRAWINGS.vaultingTable,
+      createVaultingTableArchetype(table, seed),
+      detail,
+      SPORT_DRESSES.vaultingTable,
+      () => SPORT_DRAWINGS.vaultingTable,
     );
   }
 

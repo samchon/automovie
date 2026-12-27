@@ -5,12 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { KEY_RING_COLORS } from "../../../internal/key-ring/KEY_RING_COLORS";
 import { KEY_RING_DRESS } from "../../../internal/key-ring/KEY_RING_DRESS";
 import { KEY_RING_UNITS } from "../../../internal/key-ring/KEY_RING_UNITS";
 import { SPLIT_RING } from "../../../internal/key-ring/SPLIT_RING";
 import { createKeyRingArchetype } from "../../../internal/key-ring/createKeyRingArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a split ring of hanging keys. */
@@ -31,7 +31,12 @@ export namespace AutoMovieArchetypeKeyRing {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
-    return dressModel(createKeyRingArchetype(own, seed), detail, KEY_RING_DRESS, () => [{ part: "ring", form: SPLIT_RING }]);
+    return dressModel(
+      createKeyRingArchetype(own, seed),
+      detail,
+      KEY_RING_DRESS,
+      () => [{ part: "ring", form: SPLIT_RING }],
+    );
   }
 
   /**
@@ -102,7 +107,9 @@ export namespace AutoMovieArchetypeKeyRing {
 
   /** Source location, optional scene ID, the key count and every dimension. */
   export interface IParams
-    extends Record<AuthoredDimension, number>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Record<AuthoredDimension, number>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     /**

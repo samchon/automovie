@@ -21,7 +21,13 @@ export function arrivalRates(
   const start = (leaves ?? 0) * seconds;
   const last = 6 * (way - start / 3);
   const first = 6 * way - 4 * start;
-  const least = Math.max((last - room) / (4 * seconds), (first - room) / (2 * seconds));
-  const most = Math.min((last + room) / (4 * seconds), (first + room) / (2 * seconds));
+  const least = Math.max(
+    (last - room) / (4 * seconds),
+    (first - room) / (2 * seconds),
+  );
+  const most = Math.min(
+    (last + room) / (4 * seconds),
+    (first + room) / (2 * seconds),
+  );
   return least <= most ? [least, most] : null;
 }

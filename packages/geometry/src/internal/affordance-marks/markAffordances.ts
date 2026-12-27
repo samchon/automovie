@@ -17,9 +17,6 @@ import { AFFORDANCE_MARK_COLORS } from "./AFFORDANCE_MARK_COLORS";
 import type { IAffordanceOutline } from "./IAffordanceOutline";
 import { outlineAffordance } from "./outlineAffordance";
 
-/** Length of an arrow as a share of the diagonal of the model's box. */
-const ARROW_SHARE: number = 0.2;
-
 /** Draw an arrow out of every joint and site, and the outline of its extent. */
 export function markAffordances({
   path,
@@ -82,6 +79,9 @@ export function markAffordances({
     },
   );
 }
+
+/** Length of an arrow as a share of the diagonal of the model's box. */
+const ARROW_SHARE: number = 0.2;
 
 function flatten({ x, y, z }: IAutoMovieVector3): number[] {
   return [x, y, z];

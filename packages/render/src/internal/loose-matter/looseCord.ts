@@ -37,16 +37,21 @@ export function looseCord(
   const triangles: number[] = [];
   const coordinates: number[] = [];
   const starts: number[] = [];
-  const rows: readonly (readonly IRow[])[] = chains.map(({ points: chain, closed }): readonly IRow[] => {
-    const dome: readonly number[] = closed || ends === "flat"
-      ? []
-      : Array.from({ length: AROUND / 4 }, (_, step): number => (Math.PI / 2) * (1 - (4 * step) / AROUND));
-    return [
-      ...dome.map((angle): IRow => ({ i: 0, angle: -angle })),
-      ...chain.map((_, i): IRow => ({ i, angle: 0 })),
-      ...dome.map((angle): IRow => ({ i: chain.length - 1, angle })).reverse(),
-    ];
-  });
+  const rows: readonly (readonly IRow[])[] = chains.map(
+    ({ points: chain, closed }): readonly IRow[] => {
+      const dome: readonly number[] = closed || ends === "flat"
+        ? []
+        : Array.from(
+            { length: AROUND / 4 },
+            (_, step): number => (Math.PI / 2) * (1 - (4 * step) / AROUND),
+          );
+      return [
+        ...dome.map((angle): IRow => ({ i: 0, angle: -angle })),
+        ...chain.map((_, i): IRow => ({ i, angle: 0 })),
+        ...dome.map((angle): IRow => ({ i: chain.length - 1, angle })).reverse(),
+      ];
+    },
+  );
   const restFrames: readonly (IRestFrame | null)[] = chains.map(
     ({ points: chain, closed }): IRestFrame | null =>
       flat === undefined ? null : readRestFrame(chain, closed, places, flat),
@@ -139,7 +144,10 @@ export function looseCord(
           normal.toArray(normals, 3 * vertex);
           ++vertex;
         }
-        const binormals: readonly THREE.Vector3[] = sides.map((side, i): THREE.Vector3 => tangents[i]!.clone().cross(side));
+        const binormals: readonly THREE.Vector3[] = sides.map((
+          side,
+          i,
+        ): THREE.Vector3 => tangents[i]!.clone().cross(side));
         for (const { i, angle } of rows[number]!) {
           // The last ring of a closed cord is the first one, without the rounding of the turn.
           const from: number = closed && i === at.length - 1 ? 0 : i;
@@ -274,9 +282,15 @@ function chainTangents(
   closed: boolean,
 ): readonly THREE.Vector3[] {
   return at.map((_, i): THREE.Vector3 => {
-    const [before, after]: readonly [number, number] = beside(i, at.length, closed);
+    const [before, after]: readonly [number, number] = beside(
+      i,
+      at.length,
+      closed,
+    );
     const tangent: THREE.Vector3 = at[after]!.clone().sub(at[before]!);
-    return tangent.lengthSq() > 0 ? tangent.normalize() : new THREE.Vector3(0, 1, 0);
+    return tangent.lengthSq() > 0
+      ? tangent.normalize()
+      : new THREE.Vector3(0, 1, 0);
   });
 }
 
@@ -297,9 +311,15 @@ function flatSides(
   tangents: readonly THREE.Vector3[],
   { firstTangent, firstOut, twists }: IRestFrame,
 ): THREE.Vector3[] {
-  const sides: THREE.Vector3[] = [transport(firstOut, firstTangent, tangents[0]!)];
+  const sides: THREE.Vector3[] = [
+    transport(firstOut, firstTangent, tangents[0]!),
+  ];
   for (let i: number = 1; i < tangents.length; ++i) {
-    const side: THREE.Vector3 = transport(sides[i - 1]!, tangents[i - 1]!, tangents[i]!);
+    const side: THREE.Vector3 = transport(
+      sides[i - 1]!,
+      tangents[i - 1]!,
+      tangents[i]!,
+    );
     const twist: number = twists[i]!;
     if (twist !== 0) side.applyAxisAngle(tangents[i]!, twist);
     side.addScaledVector(tangents[i]!, -side.dot(tangents[i]!));
@@ -315,15 +335,17 @@ function readRestFrame(
   places: ArrayLike<number>,
   flat: ILooseCordFlat,
 ): IRestFrame {
-  const at: readonly THREE.Vector3[] = chain.map(
-    (point): THREE.Vector3 => new THREE.Vector3().fromArray(places, 3 * point),
+  const at: readonly THREE.Vector3[] = chain.map((point): THREE.Vector3 =>
+    new THREE.Vector3().fromArray(places, 3 * point),
   );
   const tangents: readonly THREE.Vector3[] = chainTangents(at, closed);
   const pieceTangents: THREE.Vector3[] = [];
   const pieceOuts: THREE.Vector3[] = [];
   for (let k: number = 0; k < chain.length - 1; ++k) {
     const delta: THREE.Vector3 = at[k + 1]!.clone().sub(at[k]!);
-    const pt: THREE.Vector3 = delta.lengthSq() > 0 ? delta.normalize() : tangents[k]!.clone();
+    const pt: THREE.Vector3 = delta.lengthSq() > 0
+      ? delta.normalize()
+      : tangents[k]!.clone();
     pieceTangents.push(pt);
     const raw: THREE.Vector3 = flat.outOf(chain[k]!, chain[k + 1]!).clone();
     raw.addScaledVector(pt, -raw.dot(pt));
@@ -334,7 +356,11 @@ function readRestFrame(
         : squareTo(pt);
     // Align the sign with the previous piece so opposite sides of a flat band stay continuous.
     if (k > 0) {
-      const expected: THREE.Vector3 = transport(pieceOuts[k - 1]!, pieceTangents[k - 1]!, pt);
+      const expected: THREE.Vector3 = transport(
+        pieceOuts[k - 1]!,
+        pieceTangents[k - 1]!,
+        pt,
+      );
       if (expected.dot(out) < 0) out.negate();
     }
     pieceOuts.push(out);
@@ -347,7 +373,11 @@ function readRestFrame(
     if (i === 0 || (closed && i === chain.length - 1)) {
       sum.add(pieceOuts[0]!);
       if (closed && lastPiece > 0) {
-        const wrapped: THREE.Vector3 = transport(pieceOuts[lastPiece]!, pieceTangents[lastPiece]!, pieceTangents[0]!);
+        const wrapped: THREE.Vector3 = transport(
+          pieceOuts[lastPiece]!,
+          pieceTangents[lastPiece]!,
+          pieceTangents[0]!,
+        );
         sum.add(wrapped.dot(pieceOuts[0]!) < 0 ? wrapped.negate() : wrapped);
       }
     } else if (i === chain.length - 1) {
@@ -366,7 +396,11 @@ function readRestFrame(
   }
   const twists: number[] = [0];
   for (let i: number = 1; i < chain.length; ++i) {
-    const carried: THREE.Vector3 = transport(pointOuts[i - 1]!, tangents[i - 1]!, tangents[i]!);
+    const carried: THREE.Vector3 = transport(
+      pointOuts[i - 1]!,
+      tangents[i - 1]!,
+      tangents[i]!,
+    );
     const target: THREE.Vector3 = pointOuts[i]!;
     twists.push(
       AutoMovieGeometryMath.atan2(

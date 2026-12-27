@@ -1,16 +1,16 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { ROBOT_ARM_COLORS } from "../../../internal/robot-arm/ROBOT_ARM_COLORS";
 import { ROBOT_ARM_REFERENCE } from "../../../internal/robot-arm/ROBOT_ARM_REFERENCE";
 import { ROBOT_ARM_UNITS } from "../../../internal/robot-arm/ROBOT_ARM_UNITS";
 import { createRobotArmArchetype } from "../../../internal/robot-arm/createRobotArmArchetype";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an industrial arm with a two-finger gripper. */
 export namespace AutoMovieArchetypeRobotArm {
@@ -35,7 +35,11 @@ export namespace AutoMovieArchetypeRobotArm {
     AutoMovieArchetypeRobotArm.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createRobotArmArchetype(physical, seed), detail, FITTING_DETAILS.robotArm);
+    return dressModel(
+      createRobotArmArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.robotArm,
+    );
   }
 
   /**

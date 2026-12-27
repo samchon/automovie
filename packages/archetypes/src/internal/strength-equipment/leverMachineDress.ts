@@ -15,6 +15,9 @@ export function leverMachineDress(
     [/^(roller|lap-roller)$/, A.foam],
     [/^handle-/, A.grip],
     [/^(rod-|axle-|lap-post-)/, ROUND_DRESSES.bar],
-    [/^(skid|pillar|upright|cross|top|arm|seat-post|back-post|spine|hold-bar)/, A.tubeY],
+    [
+      /^(skid|pillar|upright|cross|top|arm|seat-post|back-post|spine|hold-bar)/,
+      A.tubeY,
+    ],
   ];
 }

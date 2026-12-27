@@ -47,8 +47,13 @@ export function undoHumanAttachment(
         drawnPositions[v3 + 1]! - oy,
         drawnPositions[v3 + 2]! - oz,
       ]);
-      const normal = solve([drawnNormals[v3]!, drawnNormals[v3 + 1]!, drawnNormals[v3 + 2]!]);
-      const invSize: number = 1 / AutoMovieGeometryMath.hypot(normal[0], normal[1], normal[2]);
+      const normal = solve([
+        drawnNormals[v3]!,
+        drawnNormals[v3 + 1]!,
+        drawnNormals[v3 + 2]!,
+      ]);
+      const invSize: number = 1 /
+        AutoMovieGeometryMath.hypot(normal[0], normal[1], normal[2]);
       let h0: number = ax + place[0] - positions[v3]!;
       let h1: number = ay + place[1] - positions[v3 + 1]!;
       let h2: number = az + place[2] - positions[v3 + 2]!;

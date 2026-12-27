@@ -8,11 +8,11 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieRigPose,
   IAutoMovieMeshSkin,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
+  IAutoMovieRigPose,
 } from "@automovie/interface";
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
@@ -51,7 +51,8 @@ export function installModelSkin(
   const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding>(
     {
       name: "human.skinSurface",
-      execute: (current, key) => prepareHumanSkinSurface(key.input, factories, arms(current)),
+      execute: (current, key) =>
+        prepareHumanSkinSurface(key.input, factories, arms(current)),
     },
   );
   const bound = registry.register<IPreparation, IRegisteredBoundSkin, IAutoMovieModelReader.Finding>(
@@ -89,17 +90,28 @@ export function installModelSkin(
   ): IAutoMovieHumanPreparedSkin {
     return attachRegisteredSkinTopology(data);
   }
-  const bake: ReturnType<typeof installHumanAppearance> = installHumanAppearance(registry, (current: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieHumanPreparedSkin> => {
-    const result: ReturnType<typeof bound> = bound(current, { input });
-    return result.success ? { success: true, value: restore(result.value.data) } : result;
-  }, factories);
+  const bake: ReturnType<typeof installHumanAppearance> = installHumanAppearance(
+    registry,
+    (
+      current: IAutoMovieCompilerQueryContext,
+      input: IPreparation,
+    ): IResult<IAutoMovieHumanPreparedSkin> => {
+      const result: ReturnType<typeof bound> = bound(current, { input });
+      return result.success
+        ? { success: true, value: restore(result.value.data) }
+        : result;
+    },
+    factories,
+  );
   // A drawing is the skin with its material coordinates left out, so one
   // binding serves both and each answer carries the name of its preparation.
   function readBound(
     context: IAutoMovieCompilerQueryContext,
     input: IPreparation,
   ): IResult<IRegisteredBoundSkin> {
-    const result: IResult<IRegisteredBoundSkin> = bound(context, { input: withCharts(context, input) });
+    const result: IResult<IRegisteredBoundSkin> = bound(context, {
+      input: withCharts(context, input),
+    });
     if (!result.success || input.construction.detail !== "draw") return result;
     const { identity } = input;
     const { data } = result.value;
@@ -113,7 +125,11 @@ export function installModelSkin(
           ...data,
           revision: identity,
           coordinates: new Float64Array(0),
-          model: { ...model, id: model.id.replace(revision, identity), name: model.name?.replace(revision, identity) ?? null },
+          model: {
+            ...model,
+            id: model.id.replace(revision, identity),
+            name: model.name?.replace(revision, identity) ?? null,
+          },
         },
       },
     };
@@ -150,11 +166,20 @@ export function installModelSkin(
     const size: number = sized ? asked : IMAGE_EDGE;
     const entries = factories?.attachments;
     const installed = author.appearance?.attachments?.map(({ factory }) => {
-      const implementation = entries && Object.hasOwn(entries, factory) ? entries[factory] : undefined;
-      return implementation ? [implementation.region, implementation.revision] as const : null;
+      const implementation = entries && Object.hasOwn(entries, factory)
+        ? entries[factory]
+        : undefined;
+      return implementation
+        ? [implementation.region, implementation.revision] as const
+        : null;
     });
     const result = bake(context, {
-      input: { preparation: input, author, size, ...(installed?.length && { installed }) },
+      input: {
+        preparation: input,
+        author,
+        size,
+        ...(installed?.length && { installed }),
+      },
     });
     if (!result.success) return result;
     const warnings = [
@@ -208,14 +233,20 @@ export function installModelSkin(
         errors: [humanFinding("human.encodeSkin", "reference", ["identity"],
           "the current preparation identity", "The resolved skin inputs have changed.")],
       };
-    const errors = checkHumanPartFactorySelections(input.parameters.design?.parts, factories);
+    const errors = checkHumanPartFactorySelections(
+      input.parameters.design?.parts,
+      factories,
+    );
     if (errors.length)
       return humanResult<IAutoMovieModelProducts.ISkinArchive>(
         "human.encodeSkin", { success: false, value: null, errors },
       );
-    const result: IResult<IAutoMovieModelProducts.ISkinArchive> = archive(context, {
-      input,
-    });
+    const result: IResult<IAutoMovieModelProducts.ISkinArchive> = archive(
+      context,
+      {
+        input,
+      },
+    );
     if (!result.success) return {
       ...result, errors: result.errors.map((error) =>
         error.producer === "human.skin" ? { ...error, producer: "human.encodeSkin" } : error),
@@ -260,7 +291,9 @@ export function installModelSkin(
       if (input.branches?.length) {
         const anchors = new Map(rig.skeleton.bones.map(({ bone }) => [bone, frames[bone]!]));
         const extension = extendFigureRig({ type: "rig", id: input.identity, links: [] }, input.branches, undefined, anchors.keys());
-        const pieces = new Map(bindFigureBranches(placeFigureBranches(extension, anchors)).map((piece) => [piece.name, piece.positions]));
+        const pieces = new Map(bindFigureBranches(placeFigureBranches(extension, anchors)).map((
+          piece,
+        ) => [piece.name, piece.positions]));
         obstacles = figureBranchObstacles(extension.rig.links, (part) => pieces.get(part)!);
       }
       const neutral: IRegisteredWearer["neutral"] = {
@@ -323,16 +356,22 @@ export function installModelSkin(
   );
   const wearerSkin: IQueries["wearerSkin"] = (current, input, stated) => {
     const preparation = withCharts(current, input);
-    const { value: deviation, warnings } = readWearerDeviation("human.wearerSkin", stated);
+    const { value: deviation, warnings } = readWearerDeviation(
+      "human.wearerSkin",
+      stated,
+    );
     const surface = contact(current, { input: { preparation, deviation } });
     const notices = [...warnings, ...surface.warnings ?? []];
-    if (!surface.success) return { ...surface, ...(notices.length && { warnings: notices }) };
+    if (!surface.success)
+      return { ...surface, ...(notices.length && { warnings: notices }) };
     const neutral = wearer(current, { input: preparation });
     if (neutral.warnings) notices.push(...neutral.warnings);
-    if (!neutral.success) return { ...neutral, ...(notices.length && { warnings: notices }) };
+    if (!neutral.success)
+      return { ...neutral, ...(notices.length && { warnings: notices }) };
     const registered = bound(current, { input: preparation });
     if (registered.warnings) notices.push(...registered.warnings);
-    if (!registered.success) return { ...registered, ...(notices.length && { warnings: notices }) };
+    if (!registered.success)
+      return { ...registered, ...(notices.length && { warnings: notices }) };
     const { bodyMesh, restBones } = restore(registered.value.data);
     return {
       success: true,
@@ -387,8 +426,10 @@ type IResult<Value> = IAutoMovieResult<Value, ReturnType<typeof humanFinding>, n
 // Store the normalized drawing once without reader closures so the session
 // boundary can clone it directly, skipping zlib archive encode/decode for
 // same-session readers. The anatomical palette differs only in its toe channels.
-interface IRegisteredBoundSkin
-  extends Pick<IAutoMovieModelProducts.ISkin, "joints" | "meshes"> {
+interface IRegisteredBoundSkin extends Pick<
+  IAutoMovieModelProducts.ISkin,
+  "joints" | "meshes"
+> {
   readonly identity: string;
   readonly data: Omit<
     IAutoMovieHumanPreparedSkin,

@@ -49,7 +49,8 @@ export function prepareElimination(
     const joined: readonly number[] = [...beside[next]];
     for (const a of rest) {
       near[a].delete(next);
-      for (const one of joined) if (beside[a].delete(one)) leaves[a] -= spare[one];
+      for (const one of joined)
+        if (beside[a].delete(one)) leaves[a] -= spare[one];
       beside[a].add(group);
       leaves[a] += spare[group];
       for (const b of rest) if (a !== b) near[a].add(b);

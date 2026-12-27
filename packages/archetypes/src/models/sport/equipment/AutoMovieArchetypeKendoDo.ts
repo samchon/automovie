@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ KENDO_DO_REFERENCE } from "../../../internal/sport-implements/KENDO_DO_REFERENCE";
 import { KENDO_DO_UNITS } from "../../../internal/sport-implements/KENDO_DO_UNITS";
-import { createKendoDo } from "../../../internal/sport-implements/createKendoDo";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
+import { createKendoDo } from "../../../internal/sport-implements/createKendoDo";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The do, the breastplate of kendo armour, with the padded chest that stands on its plate. */
 export namespace AutoMovieArchetypeKendoDo {
@@ -33,7 +33,12 @@ export namespace AutoMovieArchetypeKendoDo {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...armour } = params;
-    return dressModel(createKendoDo(armour, seed), detail, [], () => SPORT_DRAWINGS.kendoDo);
+    return dressModel(
+      createKendoDo(armour, seed),
+      detail,
+      [],
+      () => SPORT_DRAWINGS.kendoDo,
+    );
   }
 
   /**
@@ -95,7 +100,9 @@ export namespace AutoMovieArchetypeKendoDo {
 
   /** The parameters. A lesser size follows the outer ones when absent. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

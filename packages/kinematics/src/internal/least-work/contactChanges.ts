@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { sameContent } from "../frame-reading/sameContent";
 import type { IMovingContact as IContact } from "../mass-movement/IMovingContact";
@@ -29,7 +32,9 @@ export function contactChanges(
 }
 
 /** What a contact states once for all of the phase, and which of its curves it has. */
-function settledOf({ at, moves, patches, load, slides = [], passes }: IContact): unknown {
+function settledOf(
+  { at, moves, patches, load, slides = [], passes }: IContact,
+): unknown {
   return {
     at,
     patches,
@@ -41,10 +46,17 @@ function settledOf({ at, moves, patches, load, slides = [], passes }: IContact):
 }
 
 /** Its curves, in the same order for two contacts that state the same beside them. */
-function curvesOf({ moves, load, slides = [], passes }: IContact): readonly (IAutoMovieStagedCurve | null)[] {
+function curvesOf(
+  { moves, load, slides = [], passes }: IContact,
+): readonly (IAutoMovieStagedCurve | null)[] {
   return [
-    moves?.place ?? null, moves?.attitude ?? null, ...(moves?.coordinates ?? []), load ?? null,
+    moves?.place ?? null,
+    moves?.attitude ?? null,
+    ...(moves?.coordinates ?? []),
+    load ?? null,
     ...slides.map(({ against }): IAutoMovieStagedCurve => against),
-    passes?.along ?? null, passes?.least ?? null, passes?.most ?? null,
+    passes?.along ?? null,
+    passes?.least ?? null,
+    passes?.most ?? null,
   ];
 }

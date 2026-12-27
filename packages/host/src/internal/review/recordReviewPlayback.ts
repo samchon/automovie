@@ -213,7 +213,10 @@ async function fitWindow(
   silence: ISilenceLimit,
 ): Promise<IAutoMoviePlayback.ISize> {
   let window: IAutoMoviePlayback.ISize = evenSize(film);
-  await silence.wait("Sizing the playback window", page.setViewportSize(window));
+  await silence.wait(
+    "Sizing the playback window",
+    page.setViewportSize(window),
+  );
   for (let k: number = 0; k < FITS; k++) {
     const asked: IAutoMoviePlayback.ISize = evenSize(
       await readWithSilence(
@@ -224,7 +227,10 @@ async function fitWindow(
     );
     if (asked.width === window.width && asked.height === window.height) break;
     window = asked;
-    await silence.wait("Sizing the playback window", page.setViewportSize(window));
+    await silence.wait(
+      "Sizing the playback window",
+      page.setViewportSize(window),
+    );
   }
   return window;
 }

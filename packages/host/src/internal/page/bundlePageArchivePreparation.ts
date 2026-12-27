@@ -202,7 +202,9 @@ export async function bundlePageArchivePreparation(
 
   const textByOutput: Map<string, string> = new Map();
   for (const file of splitResult.outputFiles) {
-    const rel: string = path.relative(root, file.path).split(path.sep).join("/");
+    const rel: string = path.relative(root, file.path).split(path.sep).join(
+      "/",
+    );
     textByOutput.set(rel, file.text);
   }
   const outputs = splitResult.metafile.outputs;
@@ -253,7 +255,9 @@ export async function bundlePageArchivePreparation(
               namespace: "automovie-mem",
             }),
           );
-          build.onResolve({ filter: /./, namespace: "automovie-mem" }, (args) => {
+          build.onResolve({ filter: /./, namespace: "automovie-mem" }, (
+            args,
+          ) => {
             if (!args.path.startsWith("."))
               return { path: args.path, external: true };
             const resolved: string = path.posix.normalize(

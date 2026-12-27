@@ -18,7 +18,13 @@ export function skirtPanels(
       .map(({ id, when }) => ({ piece: panel.id, run: id, when }));
     return {
       runs,
-      spans: runs.map(({ piece, run, when }) => ({ panel: piece, edge: run, from: 0, to: 1, when })),
+      spans: runs.map(({ piece, run, when }) => ({
+        panel: piece,
+        edge: run,
+        from: 0,
+        to: 1,
+        when,
+      })),
     };
   };
   const [front, back] = part.pieces;
@@ -31,5 +37,7 @@ export function skirtPanels(
       "waist.backRight": waist(back!, "right"),
     },
   };
-  return options?.id === undefined ? block : G.block({ id: options.id, part: block });
+  return options?.id === undefined
+    ? block
+    : G.block({ id: options.id, part: block });
 }

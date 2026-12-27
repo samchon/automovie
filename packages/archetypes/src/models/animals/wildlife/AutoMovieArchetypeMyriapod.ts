@@ -3,7 +3,6 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 import { MYRIAPOD_BUILD } from "../../../internal/myriapod-geometry/MYRIAPOD_BUILD";
@@ -11,6 +10,7 @@ import { MYRIAPOD_COLORS } from "../../../internal/myriapod-geometry/MYRIAPOD_CO
 import { MYRIAPOD_REFERENCE } from "../../../internal/myriapod-geometry/MYRIAPOD_REFERENCE";
 import { MYRIAPOD_UNITS } from "../../../internal/myriapod-geometry/MYRIAPOD_UNITS";
 import { createMyriapodArchetype } from "../../../internal/myriapod-geometry/createMyriapodArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a large centipede of any number of segments. */
 export namespace AutoMovieArchetypeMyriapod {
@@ -65,7 +65,8 @@ export namespace AutoMovieArchetypeMyriapod {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

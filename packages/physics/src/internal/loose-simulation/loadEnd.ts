@@ -28,7 +28,10 @@ export function loadEnd(
   second: number,
   known?: ILooseEndReading,
 ): readonly ILooseLoad[] {
-  const { points, weights, mover, rigid, own, site, made }: ILooseEnd = spotEnd(given, second);
+  const { points, weights, mover, rigid, own, site, made }: ILooseEnd = spotEnd(
+    given,
+    second,
+  );
   const { statement, force, moment, point } = push;
   if (made) {
     const { place, parts } = known ?? readMade(
@@ -49,9 +52,27 @@ export function loadEnd(
     return made.members.flatMap(({ end }, member) => {
       const share: number = shares[member];
       if (share === 0) return [];
-      const [a, b, c]: readonly number[] = seats[member].map((value, axis) => value + ahead[axis]);
-      const [x, y, z, u, v, w] = passPush(passTo(member, ahead), [...force, ...moment]);
-      return loadEnd(one, end, { statement, force: [share * x, share * y, share * z], moment: [share * u, share * v, share * w], point: [a, b, c] }, places, states, second, inner[member]);
+      const [a, b, c]: readonly number[] = seats[member].map(
+        (value, axis) => value + ahead[axis],
+      );
+      const [x, y, z, u, v, w] = passPush(passTo(member, ahead), [
+        ...force,
+        ...moment,
+      ]);
+      return loadEnd(
+        one,
+        end,
+        {
+          statement,
+          force: [share * x, share * y, share * z],
+          moment: [share * u, share * v, share * w],
+          point: [a, b, c],
+        },
+        places,
+        states,
+        second,
+        inner[member],
+      );
     });
   }
   if (rigid >= 0) return [{ ...push, mover: -1, rigid }];

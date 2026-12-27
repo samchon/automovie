@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { quantity } from "../authored-measures/quantity";
-import { DOG_COLORS } from "./DOG_COLORS";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
+import { DOG_COLORS } from "./DOG_COLORS";
 import { DOG_JOINTS } from "./DOG_JOINTS";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";

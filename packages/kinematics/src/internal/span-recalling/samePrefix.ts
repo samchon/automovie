@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { sameInput } from "./sameInput";
 
@@ -10,13 +13,20 @@ export function samePrefix(
 ): boolean {
   if (before === after) return true;
   if (before.length !== after.length) return false;
-  const curve = (a: IAutoMovieStagedCurve | null, b: IAutoMovieStagedCurve | null): boolean => {
+  const curve = (
+    a: IAutoMovieStagedCurve | null,
+    b: IAutoMovieStagedCurve | null,
+  ): boolean => {
     if (a === b) return true;
     if (!a || !b || a.kind !== b.kind || a.width !== b.width) return false;
     if (a.repeats || b.repeats) return sameInput(a, b);
     const stride: number = 4 * a.width;
-    for (let i: number = 0; ; ++i) {
-      if (!Object.is(a.times[i], b.times[i]) || !Object.is(a.times[i + 1], b.times[i + 1])) return false;
+    for (let i: number = 0;; ++i) {
+      if (
+        !Object.is(a.times[i], b.times[i]) ||
+        !Object.is(a.times[i + 1], b.times[i + 1])
+      )
+        return false;
       for (let j: number = stride * i; j < stride * (i + 1); ++j)
         if (!Object.is(a.coefficients[j], b.coefficients[j])) return false;
       if (a.times[i + 1]! > until) return true;

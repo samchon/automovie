@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieSpaceLayer,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentBuilding,
   IAutoMovieEnvironmentLevel,
   IAutoMovieEnvironmentPlanPoint,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieRigidTransform,
+  IAutoMovieSpaceLayer,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -51,7 +51,8 @@ export function buildingStairs(
   const END: IWayTurn = wayTurn(undefined, undefined, 0, {}, () => {});
   const world = prepareCompose(frame);
   /** Whether the treads look up, as they do unless the building lies over. */
-  const bears: boolean = rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).y > 0;
+  const bears: boolean = rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).y >
+    0;
   const { qualify, publish, report, state } = builder;
   const seen = new Set<string>();
   const place = (id: string): string[] => [
@@ -90,7 +91,9 @@ export function buildingStairs(
     }
     let { thickness } = stair;
     if (thickness !== undefined && thickness <= 0) {
-      tell("Expected a thickness above 0 m, so the flight is solid down to its floor");
+      tell(
+        "Expected a thickness above 0 m, so the flight is solid down to its floor",
+      );
       thickness = undefined;
     }
     const y: number = storeys[index]!.y;
@@ -109,7 +112,9 @@ export function buildingStairs(
       const [low, high] = [climbed(i), climbed(i + 1)];
       return { base, point: preparePoint(base), plan: preparePoint(local),
         pieces: leg.pieces({ near: width / 2, far: width / 2, low: heights[low]!, high: heights[high]!,
-          steps: high > low ? heights.slice(low, high + 1) : null }).map((piece) => ({ ...piece, tread: piece.tread ? low + piece.index : null,
+          steps: high > low ? heights.slice(low, high + 1) : null }).map((
+            piece,
+          ) => ({ ...piece, tread: piece.tread ? low + piece.index : null,
           /** Steps up to its top. */
           done: piece.tread ? low + piece.index : piece.part === "start" ? low : high })) };
     });
@@ -131,7 +136,10 @@ export function buildingStairs(
           id: owner + "/" + side,
           spaceId,
           kind: "stair",
-          frame: { position, rotation: (side === "from" ? base : head.base).rotation },
+          frame: {
+            position,
+            rotation: (side === "from" ? base : head.base).rotation,
+          },
           width,
           height: side === "from" ? lower.height : upper.height,
         };
@@ -157,33 +165,64 @@ export function buildingStairs(
 
     /** Steps below one place of the way. Those of the whole flight share out over its legs by their length. */
     function climbed(index: number): number {
-      const before: number = way.slice(0, index).reduce((sum, { leg }) => sum + leg.climb, 0);
+      const before: number = way.slice(0, index).reduce(
+        (sum, { leg }) => sum + leg.climb,
+        0,
+      );
       return index === way.length ? count : Math.round(count * before / length);
     }
 
     /** What the flight covers on the plan from one of its steps on, along the clock from above. */
     function footprint(start: number): V[] {
-      const rows = legs.flatMap(({ plan, pieces }) => pieces.filter(({ done }) => done > start || !start)
+      const rows = legs.flatMap(({ plan, pieces }) => pieces.filter((
+        { done },
+      ) => done > start || !start)
         .map(({ near, far }) => corners(near, far, 0).map(plan)));
       if (legs.length === 1) {
         const [[left, right], [, , end, last]] = [rows[0]!, rows.at(-1)!];
         return [left!, right!, end!, last!];
       }
-      const joined = combinePlanarRegions(rows.map((ring) => ({ outer: apart(ring).map(({ x, z }) => ({ x, y: z })) })), [], "union");
-      if (joined.success) return joined.value[0]!.outer.map((p) => ({ x: p.x, y, z: p.y }));
-      tell("The outline of the flight has no width at one place, so the slab is cut by its extent: " + joined.errors[0]!.reason);
-      const [xs, zs] = (["x", "z"] as const).map((axis) => rows.flat().map((p) => p[axis])) as [number[], number[]];
-      const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-      return [{ x: x0, y, z: z0 }, { x: x1, y, z: z0 }, { x: x1, y, z: z1 }, { x: x0, y, z: z1 }];
+      const joined = combinePlanarRegions(
+        rows.map((ring) => ({
+          outer: apart(ring).map(({ x, z }) => ({ x, y: z })),
+        })),
+        [],
+        "union",
+      );
+      if (joined.success)
+        return joined.value[0]!.outer.map((p) => ({ x: p.x, y, z: p.y }));
+      tell(
+        "The outline of the flight has no width at one place, so the slab is cut by its extent: " + joined.errors[0]!.reason,
+      );
+      const [xs, zs] = (["x", "z"] as const).map((axis) =>
+        rows.flat().map((p) => p[axis]),
+      ) as [number[], number[]];
+      const [x0, x1, z0, z1] = [
+        Math.min(...xs),
+        Math.max(...xs),
+        Math.min(...zs),
+        Math.max(...zs),
+      ];
+      return [
+        { x: x0, y, z: z0 },
+        { x: x1, y, z: z0 },
+        { x: x1, y, z: z1 },
+        { x: x0, y, z: z1 },
+      ];
     }
 
     /** The legs of a flight over some places, as `layPassage` lays a way. */
-    function waysOf(from: P, over: readonly (P & { radius?: number; landing?: number })[], to: P) {
+    function waysOf(
+      from: P,
+      over: readonly (P & { radius?: number; landing?: number })[],
+      to: P,
+    ) {
       const stops = [{ ...from, index: -1 }, ...over.map((stop, index) => ({ ...stop, index }))]
         .filter((stop, i, all) => {
           const next: P = all[i + 1] ?? to;
           const same: boolean = stop.x === next.x && stop.z === next.z;
-          if (same) tell("Expected each place of the flight apart from the next");
+          if (same)
+            tell("Expected each place of the flight apart from the next");
           return !same;
         });
       if (!stops.length) throw new RangeError("A stair needs two places apart");
@@ -192,16 +231,38 @@ export function buildingStairs(
         const end: P = places[i + 1]!;
         const [dx, dz]: [number, number] = [end.x - start.x, end.z - start.z];
         const run: number = hypotBinary64(dx, dz);
-        return { from: { x: start.x, z: start.z }, angle: atan2Binary64(dx, dz) * 180 / Math.PI, run, x: dx / run, z: dz / run };
+        return {
+          from: { x: start.x, z: start.z },
+          angle: atan2Binary64(dx, dz) * 180 / Math.PI,
+          run,
+          x: dx / run,
+          z: dz / run,
+        };
       });
-      const turns = places.map((stop, i) => wayTurn(rows[i - 1], rows[i], width / 2, i && i < rows.length ? stop : {},
-        (_, reason) => tell(reason)));
-      const lay = (used: readonly IWayTurn[]) => rows.map((row, i) => ({ ...row, leg: prepareWayLeg(row.run, used[i]!, used[i + 1]!) }));
+      const turns = places.map((stop, i) =>
+        wayTurn(
+          rows[i - 1],
+          rows[i],
+          width / 2,
+          i && i < rows.length ? stop : {},
+          (_, reason) => tell(reason),
+        ),
+      );
+      const lay = (used: readonly IWayTurn[]) => rows.map((row, i) => ({
+        ...row,
+        leg: prepareWayLeg(row.run, used[i]!, used[i + 1]!),
+      }));
       const laid = lay(turns);
-      const weld: number = placeWeldDistance(places.map(({ x, z }) => ({ x, y: 0, z })));
-      if (laid.every(({ run, leg }, i) => leg.climb > 0 && run + weld >= turns[i]!.tangent + turns[i + 1]!.tangent))
+      const weld: number = placeWeldDistance(
+        places.map(({ x, z }) => ({ x, y: 0, z })),
+      );
+      if (
+        laid.every(({ run, leg }, i) => leg.climb > 0 && run + weld >= turns[i]!.tangent + turns[i + 1]!.tangent)
+      )
         return laid;
-      tell("The flight has no room between its landings and bends, so it has none");
+      tell(
+        "The flight has no room between its landings and bends, so it has none",
+      );
       return lay(places.map(() => END));
     }
 
@@ -210,15 +271,25 @@ export function buildingStairs(
       const sections: IAutoMovieEnvironmentRouteGraph.ISection[] = [];
       const elements: string[] = [];
       const finish = body.floor ?? body.finish;
-      const bottom = (y: number): number => thickness === undefined ? 0 : Math.max(0, y - thickness);
-      const parts = legs.flatMap(({ base, plan, point, pieces }) => pieces.map(({ near, far, tread, done }) =>
-        ({ base, point, near, far, tread, done, y: near.y, ring: apart(corners(near, far, 0)).map(plan).map(({ x, z }) => ({ x, y: z })) })));
+      const bottom = (y: number): number => thickness === undefined
+        ? 0
+        : Math.max(0, y - thickness);
+      const parts = legs.flatMap(({ base, plan, point, pieces }) => pieces.map((
+        { near, far, tread, done },
+      ) =>
+        ({ base, point, near, far, tread, done, y: near.y, ring: apart(corners(near, far, 0)).map(plan).map((
+          { x, z },
+        ) => ({ x, y: z })) })));
       const middle = (ring: readonly IAutoMovieVector2[]): IAutoMovieVector2 => ({
-        x: ring.reduce((sum, p) => sum + p.x, 0) / ring.length, y: ring.reduce((sum, p) => sum + p.y, 0) / ring.length });
+        x: ring.reduce((sum, p) => sum + p.x, 0) / ring.length,
+        y: ring.reduce((sum, p) => sum + p.y, 0) / ring.length,
+      });
       let landings: number = 0;
       let buried: boolean = false;
       for (const { base, point, near, far, tread, done, y, ring } of parts) {
-        const name: string = tread === null ? "landing" + ++landings : "step" + tread;
+        const name: string = tread === null
+          ? "landing" + ++landings
+          : "step" + tread;
         const path: Path = [...key, name];
         const polygon: V[] = apart(corners(near, far, y));
         const low: number = bottom(y);
@@ -232,31 +303,46 @@ export function buildingStairs(
           builder.built(path, base, scene, shapes, finish.material);
           const element = path.slice(1).join("/");
           elements.push(element);
-          layer.elements.push({ id: element, kind: tread === null ? "landing" : "tread", space: from });
+          layer.elements.push({
+            id: element,
+            kind: tread === null ? "landing" : "tread",
+            space: from,
+          });
         }
-        const patch = bears ? environmentPatch(
-          owner,
-          owner,
-          {
-            id: name,
-            kind: "floor",
-            height: { kind: "constant", value: y },
-            material: finish.material,
-            polygon,
-          },
-          base,
-          true,
-        ) : null;
+        const patch = bears
+          ? environmentPatch(
+              owner,
+              owner,
+              {
+                id: name,
+                kind: "floor",
+                height: { kind: "constant", value: y },
+                material: finish.material,
+                polygon,
+              },
+              base,
+              true,
+            )
+          : null;
         // A flight that winds over itself is its own ceiling.
-        let height: number = (done <= first ? lower!.height : rise + upper!.height) - y;
+        let height: number = (done <= first ? lower!.height : rise + upper!.height) -
+          y;
         if (legs.length > 1) for (const other of parts) {
-          if (other.y <= y || !(placeInRing(middle(ring), other.ring) > 0 || placeInRing(middle(other.ring), ring) > 0)) continue;
+          if (
+            other.y <= y ||
+            !(placeInRing(middle(ring), other.ring) > 0 ||
+            placeInRing(middle(other.ring), ring) > 0)
+          )
+            continue;
           const clear: number = bottom(other.y) - y;
           if (clear > 0) height = Math.min(height, clear);
           else buried = true;
         }
         if (patch) rows.push({ ...patch, headroom: height, depth: y - low });
-        const [a, b] = [near, far].map(({ left, right }) => ({ x: (left.x + right.x) / 2, z: (left.z + right.z) / 2 })) as [P, P];
+        const [a, b] = [near, far].map(({ left, right }) => ({
+          x: (left.x + right.x) / 2,
+          z: (left.z + right.z) / 2,
+        })) as [P, P];
         const [start, end] = [point({ ...a, y }), point({ ...b, y })];
         sections.push({
           kind: tread !== null ? "tread" : start.y === end.y ? "level" : "grade",
@@ -265,22 +351,41 @@ export function buildingStairs(
           surfaceId: patch?.support.surfaceId ?? null,
           spaceId: owner,
           availableStart: null,
-          points: tread === null ? [start, end] : [point({ ...a, y: heights[tread - 1]! }), start, end],
+          points: tread === null
+            ? [start, end]
+            : [point({ ...a, y: heights[tread - 1]! }), start, end],
         });
       }
-      if (buried) tell("The flight stands on its own lower steps. State a thickness that leaves room below it.");
+      if (buried)
+        tell("The flight stands on its own lower steps. State a thickness that leaves room below it.");
       builder.space(owner, key, rows);
       routeLink(state, owner, ends[0]!, ends[1]!, sections);
-      layer.connectors.push({ id: "stairs/" + id, kind: "stair", spaces: [from, to], elements });
+      layer.connectors.push({
+        id: "stairs/" + id,
+        kind: "stair",
+        spaces: [from, to],
+        elements,
+      });
     }
   }
 
   /** The inner borders of a corner meet in one point. */
   function apart(ring: readonly V[]): V[] {
-    return ring.filter((p, i) => ring.findIndex((q) => p.x === q.x && p.z === q.z) === i);
+    return ring.filter(
+      (p, i) => ring.findIndex((q) => p.x === q.x && p.z === q.z) === i,
+    );
   }
 
-  function corners({ left, right }: IPassageLine, far: IPassageLine, y: number): V[] {
-    return [{ ...left, y }, { ...right, y }, { ...far.right, y }, { ...far.left, y }];
+  function corners(
+    { left, right }: IPassageLine,
+    far: IPassageLine,
+    y: number,
+  ): V[] {
+    return [
+      { ...left, y },
+      { ...right, y },
+      { ...far.right, y },
+      { ...far.left, y },
+    ];
   }
 }

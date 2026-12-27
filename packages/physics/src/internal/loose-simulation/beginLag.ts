@@ -42,11 +42,29 @@ export function beginLag(
   const { start: second } = one.props.interval;
   const bases: Float64Array = layBases(one, second);
   const base = (at: number): Float64Array => readBase(one, bases, at);
-  const state: ILooseState = createState(one, layStart(one, second), second, bases);
-  const { from: places, speeds } = courseOfLag(one, lag, base, second, second + length);
+  const state: ILooseState = createState(
+    one,
+    layStart(one, second),
+    second,
+    bases,
+  );
+  const { from: places, speeds } = courseOfLag(
+    one,
+    lag,
+    base,
+    second,
+    second + length,
+  );
   keepWays(lag, places, base(second));
   return {
-    state: { ...state, places, speeds, before: places, past: speeds, rest: places },
+    state: {
+      ...state,
+      places,
+      speeds,
+      before: places,
+      past: speeds,
+      rest: places,
+    },
     goesOn: false,
     freshMatters: new Set<number>(),
   };
@@ -59,10 +77,19 @@ function keepShapes(
   only: ReadonlySet<number> | null,
 ): Float64Array {
   const kept: Float64Array = bases.slice();
-  for (const [number, { index, declared, first, count }] of one.matters.entries()) {
+  for (
+    const [number, { index, declared, first, count }] of
+    one.matters.entries()
+  ) {
     if (only !== null && !only.has(number)) continue;
     if (isHeld(declared)) continue;
-    const root: Float64Array | null = readRootFrame(one, index, rigids, one.props.interval.start, "right");
+    const root: Float64Array | null = readRootFrame(
+      one,
+      index,
+      rigids,
+      one.props.interval.start,
+      "right",
+    );
     if (root === null) continue;
     for (let at: number = 3 * first; at < 3 * (first + count); at += 3)
       kept.set(turnInto(root, 0, places[at] - root[0], places[at + 1] - root[1], places[at + 2] - root[2]), at);

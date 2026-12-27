@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ ICE_SKATE_REFERENCE } from "../../../internal/sport-implements/ICE_SKATE_REFERENCE";
 import { ICE_SKATE_UNITS } from "../../../internal/sport-implements/ICE_SKATE_UNITS";
-import { createIceSkateArchetype } from "../../../internal/sport-implements/createIceSkateArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createIceSkateArchetype } from "../../../internal/sport-implements/createIceSkateArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs one hockey skate. */
 export namespace AutoMovieArchetypeIceSkate {
@@ -37,7 +37,11 @@ export namespace AutoMovieArchetypeIceSkate {
     AutoMovieArchetypeIceSkate.Dimension
   > {
     const { detail, ...skate } = params;
-    return dressModel(createIceSkateArchetype(skate, seed), detail, SPORT_DRESSES.iceSkate);
+    return dressModel(
+      createIceSkateArchetype(skate, seed),
+      detail,
+      SPORT_DRESSES.iceSkate,
+    );
   }
 
   /**

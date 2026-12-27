@@ -62,7 +62,10 @@ function respond(
   );
 }
 
-function createProcess(failing: string | undefined, onHang: () => boolean): IProcess {
+function createProcess(
+  failing: string | undefined,
+  onHang: () => boolean,
+): IProcess {
   const events: EventEmitter = new EventEmitter();
   const sent: WorkerRequest[] = [];
   const own: IProcess = {
@@ -246,7 +249,9 @@ describe("a worker with a limit for each file", () => {
     assert.deepEqual(processes.map(played), [[FIRST, LAST]]);
   });
 
-  test.each([false, true])("plays no further file of a cancelled run with a named step %s", async (named): Promise<void> => {
+  test.each([false, true])("plays no further file of a cancelled run with a named step %s", async (
+    named,
+  ): Promise<void> => {
     vi.useFakeTimers();
     try {
       const { worker, processes, end, cancel, stops, open }: IScene = await play(

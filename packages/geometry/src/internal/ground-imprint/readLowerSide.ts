@@ -46,7 +46,13 @@ export function readLowerSide(
         const whole: number = u + v + w;
         if (u < 0 || v < 0 || w < 0 || whole === 0) continue;
         const height: number =
-          (u * positions[a + 1]! + v * positions[b + 1]! + w * positions[c + 1]!) / whole;
+          (u * positions[a +
+            1]! +
+            v * positions[b +
+            1]! +
+            w * positions[c +
+            1]!) /
+            whole;
         const row: Map<number, number> = lower.get(x) ?? new Map();
         lower.set(x, row);
         const before: number | undefined = row.get(z);

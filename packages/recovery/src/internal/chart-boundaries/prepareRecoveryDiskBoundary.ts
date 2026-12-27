@@ -156,7 +156,8 @@ export function prepareRecoveryDiskBoundary(
   const perimeterParts: IPrepareRecoveryDiskBoundaryScaledResult =
       scaled(total),
     perimeterMm: number =
-      perimeterParts.mantissa * AutoMovieGeometryMath.pow(2, exponent + perimeterParts.shift);
+      perimeterParts.mantissa *
+        AutoMovieGeometryMath.pow(2, exponent + perimeterParts.shift);
   if (perimeterMm <= 0)
     fail("physical boundary perimeter is unrepresentable", "collapsed");
   return {

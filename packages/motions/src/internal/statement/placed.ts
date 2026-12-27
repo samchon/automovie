@@ -24,6 +24,12 @@ export function placed(
     type: "goal",
     id,
     when: windowOf(when),
-    aim: stated({ type: "frame" as const, in: target, frame, hold: { ...OPEN_TURNS, ...hold }, tolerance }),
+    aim: stated({
+      type: "frame" as const,
+      in: target,
+      frame,
+      hold: { ...OPEN_TURNS, ...hold },
+      tolerance,
+    }),
   };
 }

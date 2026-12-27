@@ -14,7 +14,8 @@ export function correctFaceSpans(
   const row: number[] = [];
   for (const [j, name] of model.inputs.entries()) {
     const span = projection.spans[name];
-    if (span === undefined) return Object.fromEntries(model.axes.map((axis) => [axis, null]));
+    if (span === undefined)
+      return Object.fromEntries(model.axes.map((axis) => [axis, null]));
     row.push((span / projection.unit - model.mean[j]!) / model.scale[j]!);
   }
   return Object.fromEntries(model.weights.map((

@@ -26,7 +26,12 @@ test("garment counts retain each solve, the first look and all frame displacemen
       marks.publish({ kind: "begin", phase: "sewing" });
       marks.publish({ kind: "look", movement: null });
       marks.publish({ kind: "look", movement: 0.002 });
-      marks.publish({ kind: "end", phase: "sewing", gap: 0.003, extension: 0.07 });
+      marks.publish({
+        kind: "end",
+        phase: "sewing",
+        gap: 0.003,
+        extension: 0.07,
+      });
       marks.publish({ kind: "begin", phase: "weight" });
       for (let i = 0; i < count; ++i) marks.publish({ kind: "sweep" });
       marks.publish({ kind: "frame", movement: 0.01, steps: 3 });
@@ -40,9 +45,16 @@ test("garment counts retain each solve, the first look and all frame displacemen
       return count;
     });
     assert.equal(value, count);
-    assert.deepEqual(stages.map(({ phase, sweeps, rounds }) => [phase, sweeps, rounds]), [
-      ["sewing", 0, 0], ["weight", count, 0], ["carry", 0, 0], ["settle", 0, 1], ["check", 0, 0],
-    ]);
+    assert.deepEqual(
+      stages.map(({ phase, sweeps, rounds }) => [phase, sweeps, rounds]),
+      [
+        ["sewing", 0, 0],
+        ["weight", count, 0],
+        ["carry", 0, 0],
+        ["settle", 0, 1],
+        ["check", 0, 0],
+      ],
+    );
     assert.deepEqual(stages[0]!.looks, [null, 0.002]);
     assert.deepEqual(stages[1]!.frames, [0.01, 0]);
     assert.equal(stages[0]!.steps, 0);
@@ -56,13 +68,29 @@ test("garment counts retain each solve, the first look and all frame displacemen
 
 test("failed and truncated trials release their subscriptions and cannot pass as an empty measurement", () => {
   const marks = channel("automovie.benchmark.garment");
-  assert.throws(() => traceGarment(() => { throw new Error("interrupted"); }), /interrupted/u);
-  assert.throws(() => traceGarment(() => marks.publish({ kind: "sweep" })), /outside/u);
-  assert.throws(() => traceGarment(() => marks.publish({ kind: "begin", phase: "weight" })), /Unfinished/u);
-  assert.throws(() => traceGarment(() => {
-    marks.publish({ kind: "begin", phase: "carry" });
-    marks.publish({ kind: "end", phase: "check" });
-  }), /Mismatched/u);
+  assert.throws(
+    () =>
+      traceGarment(() => {
+        throw new Error("interrupted");
+      }),
+    /interrupted/u,
+  );
+  assert.throws(
+    () => traceGarment(() => marks.publish({ kind: "sweep" })),
+    /outside/u,
+  );
+  assert.throws(
+    () => traceGarment(() => marks.publish({ kind: "begin", phase: "weight" })),
+    /Unfinished/u,
+  );
+  assert.throws(
+    () =>
+      traceGarment(() => {
+        marks.publish({ kind: "begin", phase: "carry" });
+        marks.publish({ kind: "end", phase: "check" });
+      }),
+    /Mismatched/u,
+  );
   assert.throws(() => traceGarment(() => 0), /No garment/u);
   assert.equal(marks.hasSubscribers, false);
 });

@@ -14,8 +14,8 @@ import { GARMENT_STEP } from "./GARMENT_STEP";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import type { IRaisedSolid } from "./IRaisedSolid";
 import type { prepareGarmentPanels } from "./prepareGarmentPanels";
-import { requestGarment } from "./requestGarment";
 import { readGarmentNear } from "./readGarmentNear";
+import { requestGarment } from "./requestGarment";
 import { weighGarment } from "./weighGarment";
 import { writeGarmentSheet } from "./writeGarmentSheet";
 
@@ -62,32 +62,57 @@ export function settleGarment(
     measured,
     panels,
   );
-  const answer = seconds === undefined ? move(sheet.rest, 1, undefined) : moveFor(seconds);
+  const answer = seconds === undefined
+    ? move(sheet.rest, 1, undefined)
+    : moveFor(seconds);
   return { ...answer, value: answer.value.length > 0 ? answer.value : start };
 
   /** Let it move for a time, first with its true mass and then with the one by which the steps tell its places. */
   function moveFor(seconds: number): ReturnType<typeof settleLooseRest> {
     const { falls, times } = weighGarment(
-      sheet, extension, GARMENT_STEP, seconds, readGarmentNear(fabric.thickness),
-      Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z),
+      sheet,
+      extension,
+      GARMENT_STEP,
+      seconds,
+      readGarmentNear(fabric.thickness),
+      Math.sqrt(
+        gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
+      ),
     );
     if (falls === 0) return move(sheet.rest, times, seconds);
     const findings: IFinding[] = [];
     const first = takeAnswer(move(sheet.rest, 1, falls), findings);
-    const last = move(first.length ? first : sheet.rest, times, seconds - falls);
-    return { ...answerWith(takeAnswer(last, findings), findings), rests: last.rests };
+    const last = move(
+      first.length ? first : sheet.rest,
+      times,
+      seconds - falls,
+    );
+    return {
+      ...answerWith(takeAnswer(last, findings), findings),
+      rests: last.rests,
+    };
   }
 
   /** Move it on with so many times its mass and the same weight. */
-  function move(rest: Float64Array, times: number, lasts: number | undefined): ReturnType<typeof settleLooseRest> {
+  function move(
+    rest: Float64Array,
+    times: number,
+    lasts: number | undefined,
+  ): ReturnType<typeof settleLooseRest> {
     return settleLooseRest(
       requestGarment(
         {
-          ...sheet, rest, density: times * sheet.density,
+          ...sheet,
+          rest,
+          density: times * sheet.density,
           ...(sheet.panels && { panels: sheet.panels.map((panel) => ({ ...panel, density: times * (panel.density ?? sheet.density) })) }),
         },
-        fabric.thickness, solids, levels, stitches,
-        { x: gravity.x / times, y: gravity.y / times, z: gravity.z / times }, lasts,
+        fabric.thickness,
+        solids,
+        levels,
+        stitches,
+        { x: gravity.x / times, y: gravity.y / times, z: gravity.z / times },
+        lasts,
       ),
     );
   }

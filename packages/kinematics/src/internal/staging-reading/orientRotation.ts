@@ -34,11 +34,16 @@ export function orientRotation(
     for (const turn of stated.turns) {
       const degrees: number = readSum(turn.degrees);
       if (degrees === 0) continue;
-      const next: IAutoMovieQuaternion = Rotation.axisAngle(AXES[turn.axis], degrees);
+      const next: IAutoMovieQuaternion = Rotation.axisAngle(
+        AXES[turn.axis],
+        degrees,
+      );
       from = from ? Q.multiply(from, next) : next;
     }
   if (!from) return { x, y, z, w };
-  return w === 1 && x === 0 && y === 0 && z === 0 ? from : Q.multiply(from, stated);
+  return w === 1 && x === 0 && y === 0 && z === 0
+    ? from
+    : Q.multiply(from, stated);
 }
 
 function aligned(
@@ -48,7 +53,9 @@ function aligned(
 ): IAutoMovieQuaternion | undefined {
   if (ahead.x === 0 && ahead.y === 0 && ahead.z === 0) {
     Reading.addFinding(report, {
-      kind: "range", segments: [...segments, "ahead"], value: [ahead.x, ahead.y, ahead.z],
+      kind: "range",
+      segments: [...segments, "ahead"],
+      value: [ahead.x, ahead.y, ahead.z],
       expected: "A nonzero forward direction",
       reason: "A zero vector gives no direction for the local Z axis. The initial axes are unchanged.",
       fix: "Give a nonzero direction or leave out the alignment.",
@@ -65,7 +72,9 @@ function aligned(
       return M.quaternionFromBasis(x, V.cross(z, x), z);
     }
     Reading.addFinding(report, {
-      kind: "range", segments: [...segments, "up"], value: [up.x, up.y, up.z],
+      kind: "range",
+      segments: [...segments, "up"],
+      value: [up.x, up.y, up.z],
       expected: "An up direction independent of the forward direction",
       reason: "The up direction has no component perpendicular to the local Z axis. Only the forward direction is used.",
       fix: "Give an independent direction or leave out the up direction.",
@@ -75,7 +84,9 @@ function aligned(
   return Rotation.shortestArcBetween(AXES.z, forward);
 
   function image(direction: IAutoMovieVector3): IAutoMovieVector3 {
-    return reflect ? { ...direction, [reflect]: -direction[reflect] } : direction;
+    return reflect
+      ? { ...direction, [reflect]: -direction[reflect] }
+      : direction;
   }
 }
 

@@ -16,7 +16,10 @@ export interface IGarmentRing {
    *
    * @param beyond Whether the line goes straight on past both its ends.
    */
-  readonly nearest: (point: IAutoMovieVector3, beyond: boolean) => IGarmentRing.INearest;
+  readonly nearest: (
+    point: IAutoMovieVector3,
+    beyond: boolean,
+  ) => IGarmentRing.INearest;
 
   /** The section square to the line at a level, which may lie past its ends. */
   readonly frame: (level: number) => IGarmentRing.IFrame;

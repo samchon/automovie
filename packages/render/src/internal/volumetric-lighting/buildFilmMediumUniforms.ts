@@ -47,7 +47,9 @@ export function buildFilmMediumUniforms(
     uPlaced: { value: media.map((item): number => item.within ? 1 : 0) },
     uToPlace: { value: media.map(toPlace) },
     uShift: { value: (props.index * FILM_MEDIUM_DITHER_STEP) % 1 },
-    uSteps: { value: Math.min(64, Math.max(8, Math.ceil(256 / (props.count ?? 1)))) },
+    uSteps: {
+      value: Math.min(64, Math.max(8, Math.ceil(256 / (props.count ?? 1)))),
+    },
     uMatte: { value: props.alpha === "coverage" ? 1 : 0 },
   };
   lights.forEach(({ kind, values, shadow }: IMediumLight, i: number): void => {

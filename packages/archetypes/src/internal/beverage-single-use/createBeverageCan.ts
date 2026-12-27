@@ -158,8 +158,18 @@ export function createBeverageCan(
           },
         ],
         holes: [
-          ellipse(0, scaled(rivet.hole, tabWidth), scaled(rivet.hole, tabWidth), 10),
-          ellipse(fingerEnd, scaled(finger, tabWidth), scaled(finger, tabWidth), 12),
+          ellipse(
+            0,
+            scaled(rivet.hole, tabWidth),
+            scaled(rivet.hole, tabWidth),
+            10,
+          ),
+          ellipse(
+            fingerEnd,
+            scaled(finger, tabWidth),
+            scaled(finger, tabWidth),
+            12,
+          ),
         ],
         depth: tabThickness,
       },

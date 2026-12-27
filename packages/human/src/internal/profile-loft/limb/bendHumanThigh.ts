@@ -1,11 +1,6 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-/** ESTIMATE: each side of the turn spans at least this share of the distance from seat to fold. */
-const CLOSE: number = 0.35;
-/** ESTIMATE: radius in millimetres of the tight turn where bands hold the back of the thigh. */
-const TIGHT: number = 32;
-
 /**
  * Two parabolas with a common tangent from the seat to the fold.
  *
@@ -36,16 +31,43 @@ export function bendHumanThigh(
   const z: number = change[2] - (leave[2] + reach[2]) / 2;
   const twice: number = 2 * (x * x + z * z);
   const dot: number = x * (reach[0] - leave[0]) + z * (reach[2] - leave[2]);
-  const offset: number = twice > 0 ? dot / (Math.sqrt(twice * twice + dot * dot) + twice) : 0;
+  const offset: number = twice > 0
+    ? dot / (Math.sqrt(twice * twice + dot * dot) + twice)
+    : 0;
   const free: number = Math.min(1 - CLOSE, Math.max(CLOSE, (1 + offset) / 2));
   // Behind, the seat stays full longer where the bands hold it.
   const across: number = V.norm([change[0], 0, change[2]]);
-  const fold: number = change[1] === 0 ? 0.5 : 1 - Math.min(0.5, Math.max(CLOSE, 2 * TIGHT * across / (change[1] * change[1])));
+  const fold: number = change[1] === 0
+    ? 0.5
+    : 1 - Math.min(0.5, Math.max(CLOSE, 2 * TIGHT * across / (change[1] * change[1])));
   const bend: number = free + held * (fold - free);
   const rest: number = 1 - bend;
   return {
-    bend, from, leave, to, reach,
-    upper: V.scale(V.combine([[1, change], [-bend - rest / 2, leave], [-rest / 2, reach]]), 1 / bend),
-    lower: V.scale(V.combine([[1, change], [-bend / 2, leave], [-rest - bend / 2, reach]]), -1 / rest),
+    bend,
+    from,
+    leave,
+    to,
+    reach,
+    upper: V.scale(
+      V.combine([
+        [1, change],
+        [-bend - rest / 2, leave],
+        [-rest / 2, reach],
+      ]),
+      1 / bend,
+    ),
+    lower: V.scale(
+      V.combine([
+        [1, change],
+        [-bend / 2, leave],
+        [-rest - bend / 2, reach],
+      ]),
+      -1 / rest,
+    ),
   };
 }
+/** ESTIMATE: each side of the turn spans at least this share of the distance from seat to fold. */
+const CLOSE: number = 0.35;
+
+/** ESTIMATE: radius in millimetres of the tight turn where bands hold the back of the thigh. */
+const TIGHT: number = 32;

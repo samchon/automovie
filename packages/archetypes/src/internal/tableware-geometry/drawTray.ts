@@ -5,8 +5,6 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { TRAY_UNITS } from "./TRAY_UNITS";
 
-type Dimension = AutoMovieArchetypeServingTray.Dimension;
-
 /**
  * The sizes of a walled carrier: one of the read models whole, or an author's own
  * outside. What it has beside its well, its builder adds.
@@ -39,3 +37,5 @@ export function drawTray(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeServingTray.Dimension;

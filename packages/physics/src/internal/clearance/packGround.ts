@@ -18,6 +18,8 @@ export function packGround(
     slopeX,
     slopeZ,
     steep: AutoMovieGeometryMath.hypot(slopeX, 1, slopeZ),
-    rings: [boundary, ...holes].map((ring) => ring.map(({ x, z }) => ({ x, y: z }))),
+    rings: [boundary, ...holes].map((ring) =>
+      ring.map(({ x, z }) => ({ x, y: z })),
+    ),
   };
 }

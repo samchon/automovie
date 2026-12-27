@@ -22,8 +22,17 @@ export function keepOut(
 ): Pick<ILooseState, "marks"> & { readonly depth: number } {
   const begun: Float64Array = places.slice();
   const marks: ILooseState["marks"] = new Map();
-  for (const [slot, mark] of known ?? []) if (mark.mark !== 0) marks.set(slot, { ...mark, sunk: 0 });
-  const readings = readPairs(one, pairs, places, new Float64Array(0), second, one.distance);
+  for (const [slot, mark] of known ??
+    [])
+    if (mark.mark !== 0) marks.set(slot, { ...mark, sunk: 0 });
+  const readings = readPairs(
+    one,
+    pairs,
+    places,
+    new Float64Array(0),
+    second,
+    one.distance,
+  );
   if (readings.length === 0) return { marks, depth: 0 };
   /** Metres that a point went along the way out of a solid since the distances were read. */
   function wentOut(index: number): number {
@@ -37,8 +46,11 @@ export function keepOut(
     const { distance, normal: { x, y, z } } = readings[index];
     const depth: number = -distance;
     if (!(depth > 0)) continue;
-    const sunk: number = known ? Math.min(known.get(slot)?.sunk ?? 0, depth) : depth;
-    if (sunk > 0) marks.set(slot, { mark: 0, anchor: [0, 0, 0], ...marks.get(slot), sunk });
+    const sunk: number = known
+      ? Math.min(known.get(slot)?.sunk ?? 0, depth)
+      : depth;
+    if (sunk > 0)
+      marks.set(slot, { mark: 0, anchor: [0, 0, 0], ...marks.get(slot), sunk });
     const out: number = depth - sunk - wentOut(index);
     if (!(out > 0)) continue;
     places[3 * item] += out * x;
@@ -46,7 +58,9 @@ export function keepOut(
     places[3 * item + 2] += out * z;
   }
   const depth: number = readings.reduce(
-    (most, { distance }, index) => (distance < 0 ? Math.max(most, -distance - wentOut(index)) : most),
+    (most, { distance }, index) => (distance < 0
+      ? Math.max(most, -distance - wentOut(index))
+      : most),
     0,
   );
   return { marks, depth };

@@ -9,12 +9,22 @@ import { seatCushions } from "./seatCushions";
 
 /** A turned pan with a flat top, whose rim is rounded and whose underside lies a little in. */
 const ROUND_PAN: IDetailForm.Dress = turnedForm([
-  [0.985, 0], [0.995, 0.2], [1, 0.4], [1, 0.7], [0.99, 0.88], [0.96, 1],
+  [0.985, 0],
+  [0.995, 0.2],
+  [1, 0.4],
+  [1, 0.7],
+  [0.99, 0.88],
+  [0.96, 1],
 ]);
 
 /** A turned leg from a slim foot over a swell to the tenon in the pan. */
 const TENONED_LEG: IDetailForm.Dress = turnedForm([
-  [0.6, 0], [0.7, 0, 0.1], [0.86, 0.3], [1, 0.6], [0.8, 0.9], [0.5, 1],
+  [0.6, 0],
+  [0.7, 0, 0.1],
+  [0.86, 0.3],
+  [1, 0.6],
+  [0.8, 0.9],
+  [0.5, 1],
 ]);
 
 /**

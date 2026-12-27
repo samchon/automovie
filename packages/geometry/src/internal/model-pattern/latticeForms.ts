@@ -52,13 +52,17 @@ export function latticeForms(
     : undefined;
   const rotation: IAutoMovieQuaternion = turnXYZ(rule.turn ?? {});
   const parted: ReturnType<typeof partPlanarRegion> | undefined = "outline" in fill
-    ? partPlanarRegion({
-        outer: outlinePoints(fill.outline),
-        holes: (fill.holes ?? []).map(outlinePoints),
-      }, "area")
+    ? partPlanarRegion(
+        {
+          outer: outlinePoints(fill.outline),
+          holes: (fill.holes ?? []).map(outlinePoints),
+        },
+        "area",
+      )
     : undefined;
   if (parted && !parted.success) {
-    if (!parted.value.length) throw new FormFailure("model.pattern", parted.errors);
+    if (!parted.value.length)
+      throw new FormFailure("model.pattern", parted.errors);
     tell("rule", parted.errors[0]!.reason);
   }
   const area: readonly IAutoMoviePlanarRegion[] | undefined = parted?.value;
@@ -73,15 +77,21 @@ export function latticeForms(
   let joined: number = 0;
   for (
     const place of
-    latticePlaces(rule, area?.flatMap(({ outer }) => outer) ?? [], cut?.corners ?? [{ x: 0, y: 0 }])
+    latticePlaces(
+      rule,
+      area?.flatMap(({ outer }) => outer) ?? [],
+      cut?.corners ?? [{ x: 0, y: 0 }],
+    )
   ) {
     let pieces: readonly IModelForm[] = forms;
     if (cut) pieces = cut.at(place)?.flatMap(face!.build) ?? forms;
-    else if (area && !area.some((part) => inPlanarRegion(place, part))) continue;
+    else if (area && !area.some((part) => inPlanarRegion(place, part)))
+      continue;
     const frame: IAutoMovieTransform = of(place, rotation);
     const laid: IModelForm[] = pieces.map((piece: IModelForm): IModelForm =>
       ({ ...piece, frame: compose(frame, piece.frame) }));
-    if (!laid.length || !loose?.some((part) => liesWithin(middle(laid), part))) copies.push(...laid);
+    if (!laid.length || !loose?.some((part) => liesWithin(middle(laid), part)))
+      copies.push(...laid);
     else if (laid.length === 1) free.push({ ...laid[0]!, loose: true });
     else {
       copies.push(...laid);
@@ -99,7 +109,10 @@ export function latticeForms(
 }
 
 /** Whether a point lies in a region and not on its rings. */
-function liesWithin(point: IAutoMovieVector3, { outer, holes }: IAutoMoviePlanarRegion): boolean {
+function liesWithin(
+  point: IAutoMovieVector3,
+  { outer, holes }: IAutoMoviePlanarRegion,
+): boolean {
   return placeInRing(point, outer) > 0 &&
     !(holes ?? []).some((hole): boolean => placeInRing(point, hole) >= 0);
 }
@@ -109,7 +122,10 @@ function middle(pieces: readonly IModelForm[]): IAutoMovieVector3 {
   let volume: number = 0;
   let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const { frame, centroid, volume: own } of pieces) {
-    const at = preparePoint({ position: frame.translation, rotation: frame.rotation });
+    const at = preparePoint({
+      position: frame.translation,
+      rotation: frame.rotation,
+    });
     sum = add(sum, scale(at(centroid), own));
     volume += own;
   }

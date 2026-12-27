@@ -21,17 +21,28 @@ export function prepareAsking(
   { seconds, cuts, left, inner, never: called }: IMomentPlan,
 ): IMomentAsking {
   const gone: ReadonlySet<number> = waitingMoments(ground, seconds, called);
-  const never: readonly boolean[] = props.moments.map((_, moment) => gone.has(moment));
-  const coming: readonly AutoMovieKinematicsMomentTimes.ICut[] = cuts.filter(({ moment }) => !never[moment]);
+  const never: readonly boolean[] = props.moments.map((_, moment) =>
+    gone.has(moment),
+  );
+  const coming: readonly AutoMovieKinematicsMomentTimes.ICut[] = cuts.filter(
+    ({ moment }) => !never[moment],
+  );
   const loose: Set<number> = new Set(
     waitingMoments(
       ground,
       seconds,
-      coming.flatMap(({ from, to }) => [from, to].filter((moment) => seconds[moment] === null)),
+      coming.flatMap(({ from, to }) =>
+        [from, to].filter((moment) => seconds[moment] === null),
+      ),
     ),
   );
   for (const { moment } of coming) loose.delete(moment);
-  const idle: ReadonlySet<number> = idleMoments(props, ground, seconds, (cut) => !never[cut]);
+  const idle: ReadonlySet<number> = idleMoments(
+    props,
+    ground,
+    seconds,
+    (cut) => !never[cut],
+  );
   return {
     never,
     asks: props.durations.map(({ from, limit, statement }, duration) => {

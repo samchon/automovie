@@ -232,7 +232,10 @@ export function writeRolled({
     const around: IPlaceState | string = placeFixed(
       staging,
       pieces,
-      { ...frame, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+      {
+        ...frame,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+      },
       second,
       side,
     );

@@ -121,7 +121,10 @@ export function softPropCordSurface(
     const frame: ICordFrame = frames[ring]!;
     const width: number = curve.radii[ring]!;
     for (let step: number = 0; step < steps; ++step) {
-      const angle: number = (Math.PI / 2) * ((turn < 0 ? step : step + 1) / steps);
+      const angle: number = (Math.PI /
+        2) *
+        ((turn < 0 ? step : step + 1) /
+        steps);
       const [across, along]: readonly [number, number] = turn < 0
         ? [AutoMovieGeometryMath.sin(angle), -AutoMovieGeometryMath.cos(angle)]
         : [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
@@ -133,7 +136,10 @@ export function softPropCordSurface(
       const arc: number = turn < 0 ? angle - Math.PI / 2 : angle;
       for (let side: number = 0; side <= sides; ++side) {
         aim(frame, side);
-        normal.copy(outward).multiplyScalar(across).addScaledVector(frame.tangent, along);
+        normal.copy(outward).multiplyScalar(across).addScaledVector(
+          frame.tangent,
+          along,
+        );
         push(center, width * across, side / sides, frame.length + width * arc);
       }
     }

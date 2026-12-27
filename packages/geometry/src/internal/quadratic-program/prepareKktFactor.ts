@@ -1,4 +1,3 @@
-import { readKktPanel } from "./readKktPanel";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IKktNumericFactor } from "./IKktNumericFactor";
 import type { IKktSolveWorkspace } from "./IKktSolveWorkspace";
@@ -11,6 +10,7 @@ import { SAFE_OPERAND_BOUND } from "./SAFE_OPERAND_BOUND";
 import { SPLIT_FACTOR } from "./SPLIT_FACTOR";
 import { addCompensatedProduct } from "./addCompensatedProduct";
 import { orderKktPattern } from "./orderKktPattern";
+import { readKktPanel } from "./readKktPanel";
 
 /**
  * Bind numeric data to one ordered KKT sparsity pattern.
@@ -620,7 +620,11 @@ export function prepareKktFactor(
       // (`1e-12`) + relative (`1e-13 * ||b||_inf`) infinity-norm bound (units of RHS);
       // up to 10 fast sweeps stopping when residual reduction ratio < 5 (dimensionless).
       const tolerance: number = 1e-12 + 1e-13 * normb;
-      for (let pass: number = startPass; !skipFast && pass < 10 && norm > tolerance; pass++) {
+      for (
+        let pass: number = startPass;
+        !skipFast && pass < 10 && norm > tolerance;
+        pass++
+      ) {
         substituteSupernodal(
           superStarts,
           superCount,
@@ -958,8 +962,7 @@ export function prepareKktFactor(
         );
         if (finalA === undefined) return undefined;
       }
-      for (let at: number = 0; at < size; at++)
-        destA[order[at]!] = finalA[at]!;
+      for (let at: number = 0; at < size; at++) destA[order[at]!] = finalA[at]!;
       // Escalate RHS B to scalar compensated refinement under the same `1e-8 * (1 + ||b||_inf)` floor.
       let finalB: Float64Array | undefined = solB;
       if (!fastDoneB || resNormB > 1e-8 * (1 + normB)) {
@@ -980,8 +983,7 @@ export function prepareKktFactor(
         );
         if (finalB === undefined) return undefined;
       }
-      for (let at: number = 0; at < size; at++)
-        destB[order[at]!] = finalB[at]!;
+      for (let at: number = 0; at < size; at++) destB[order[at]!] = finalB[at]!;
       return pairOut;
     }
 
@@ -1049,7 +1051,15 @@ export function prepareKktFactor(
         updateBuf ??= new Float64Array(size);
         if (!refactor(factor, h, updateY, updateBuf)) return null;
         const panel = panelLength > 0 && panelBlockOffsets !== undefined
-          ? readKktPanel(() => packSupernodePanels(superStarts, superCount, lp, factor.lx, panelLength))
+          ? readKktPanel(() =>
+              packSupernodePanels(
+                superStarts,
+                superCount,
+                lp,
+                factor.lx,
+                panelLength,
+              ),
+            )
           : undefined;
         return (rhs: Float64Array): Float64Array | undefined =>
           solveFactor(factor, rhs, undefined, panel?.());

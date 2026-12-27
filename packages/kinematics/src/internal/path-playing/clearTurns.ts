@@ -67,7 +67,11 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
     }
     last = read(own, seconds);
   }
-  if (passed === null && undecided === null && times.length === curve.times.length)
+  if (
+    passed === null &&
+    undecided === null &&
+    times.length === curve.times.length
+  )
     return { curve, passed, undecided };
   return {
     curve: {
@@ -103,7 +107,10 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
       const to: number = high - begin;
       const first = read(own, from);
       const last = read(own, to);
-      if (first.every((value) => value === 0) || last.every((value) => value === 0))
+      if (
+        first.every((value) => value === 0) ||
+        last.every((value) => value === 0)
+      )
         return "zero";
       const bend: number = Math.max(
         ...[from, to].map((at) => lengthOf(COMPONENTS.map((c) => cubicAcceleration(own, 4 * c, at)))),
@@ -116,7 +123,11 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
         continue;
       }
       const middle: number = low + (high - low) / 2;
-      if (middle > low && middle < high && cuts.length + open.length < MOST_PARTS)
+      if (
+        middle > low &&
+        middle < high &&
+        cuts.length + open.length < MOST_PARTS
+      )
         open.push(middle);
       else return "undecided";
     }

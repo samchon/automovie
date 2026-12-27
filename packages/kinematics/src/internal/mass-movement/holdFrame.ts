@@ -2,8 +2,8 @@ import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedStaging,
-  IAutoMovieRigidTransform,
   IAutoMovieRigSite,
+  IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -26,8 +26,12 @@ export function holdFrame(
 ): IAutoMovieStagingResult<IHeldFrame> {
   const { body, link, site, transform } = base;
   // A fixed frame may already include an offset. Its site still covers the original surface.
-  const on: IAutoMovieRigSite.IOwner | undefined = site < 0 ? undefined : staging.bodies[body]!.rig.rig.sites?.[site]?.on;
-  const place: IAutoMovieRigidTransform | undefined = on?.type === "link" ? on.frame : undefined;
+  const on: IAutoMovieRigSite.IOwner | undefined = site < 0
+    ? undefined
+    : staging.bodies[body]!.rig.rig.sites?.[site]?.on;
+  const place: IAutoMovieRigidTransform | undefined = on?.type === "link"
+    ? on.frame
+    : undefined;
   if (frame === base)
     return { success: true, value: { body, link, site, place: place ?? transform, at: transform } };
 

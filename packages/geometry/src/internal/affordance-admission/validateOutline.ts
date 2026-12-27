@@ -62,7 +62,8 @@ export function validateOutline(
     for (let j: number = i + 2; j < n; ++j) {
       if (i === 0 && j === n - 1) continue;
       if (
-        segmentsMeet(plan[i]!, plan[i + 1]!, plan[j]!, plan[(j + 1) % n]!) !== null
+        segmentsMeet(plan[i]!, plan[i + 1]!, plan[j]!, plan[(j + 1) % n]!) !==
+          null
       ) {
         collector.push(
           "type",

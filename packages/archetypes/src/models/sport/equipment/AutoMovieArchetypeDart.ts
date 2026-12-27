@@ -4,14 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { DART_DRESS } from "../../../internal/dart/DART_DRESS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ DART_BUILD } from "../../../internal/dart/DART_BUILD";
 import { DART_COLORS } from "../../../internal/dart/DART_COLORS";
+import { DART_DRESS } from "../../../internal/dart/DART_DRESS";
 import { DART_REFERENCE } from "../../../internal/dart/DART_REFERENCE";
 import { DART_UNITS } from "../../../internal/dart/DART_UNITS";
 import { createDartArchetype } from "../../../internal/dart/createDartArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a dart that is thrown at a dartboard. */
 export namespace AutoMovieArchetypeDart {
@@ -120,7 +120,9 @@ export namespace AutoMovieArchetypeDart {
 
   /** The parameters, all of which may be left out. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

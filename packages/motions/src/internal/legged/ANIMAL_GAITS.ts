@@ -1,7 +1,12 @@
 import type { IAnimalGait } from "./IAnimalGait";
 
 /** The four feet of a quadruped. */
-function four(leftFore: number, rightFore: number, leftHind: number, rightHind: number): Readonly<Record<string, number>> {
+function four(
+  leftFore: number,
+  rightFore: number,
+  leftHind: number,
+  rightHind: number,
+): Readonly<Record<string, number>> {
   return { leftFore, rightFore, leftHind, rightHind };
 }
 
@@ -9,20 +14,35 @@ type Pair = readonly [left: number, right: number];
 
 /** Pairs of legs from the front to the back, each with its two phases. */
 function pairs(...phases: readonly Pair[]): Readonly<Record<string, number>> {
-  return Object.fromEntries(phases.flatMap(([left, right]: Pair, index: number): readonly PairEntry[] => [
-    [`leftLeg${index + 1}`, left],
-    [`rightLeg${index + 1}`, right],
-  ]));
+  return Object.fromEntries(
+    phases.flatMap(
+      ([left, right]: Pair, index: number): readonly PairEntry[] => [
+        [`leftLeg${index + 1}`, left],
+        [`rightLeg${index + 1}`, right],
+      ],
+    ),
+  );
 }
 
 type PairEntry = readonly [leg: string, phase: number];
 
 const LEFT: Pair = [0, 0.5];
 const RIGHT: Pair = [0.5, 0];
-const ALTERNATING: Readonly<Record<string, number>> = pairs(LEFT, RIGHT, LEFT, RIGHT);
+const ALTERNATING: Readonly<Record<string, number>> = pairs(
+  LEFT,
+  RIGHT,
+  LEFT,
+  RIGHT,
+);
 
 /** Five pairs to each wave, with the right legs half a cycle ahead. */
-const WAVE: readonly Pair[] = [LEFT, [0.8, 0.3], [0.6, 0.1], [0.4, 0.9], [0.2, 0.7]];
+const WAVE: readonly Pair[] = [
+  LEFT,
+  [0.8, 0.3],
+  [0.6, 0.1],
+  [0.4, 0.9],
+  [0.2, 0.7],
+];
 
 /**
  * Gaits of bodies on two, four, six, eight or more feet.

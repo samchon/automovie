@@ -1,3 +1,4 @@
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentTopology,
   IAutoMovieModelProducts,
@@ -5,7 +6,6 @@ import type {
   IAutoMovieRigSite,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import {
   AutoMoviePhysicsGarmentSheet,
   AutoMoviePhysicsLinkInertia,
@@ -59,7 +59,10 @@ export function dressingRig(
     if (shut.length > 0)
       losses.push([layer.id, "A closure that is shut stays shut throughout the staging."]);
     const ties: number[] = [];
-    const points: readonly number[] = sewnPoints(topology, shut, { cut: layer.cut, ties });
+    const points: readonly number[] = sewnPoints(topology, shut, {
+      cut: layer.cut,
+      ties,
+    });
     const sheet: IAutoMovieRigLooseSheet = AutoMoviePhysicsGarmentSheet.write(
       layer.cut,
       topology,
@@ -92,7 +95,13 @@ export function dressingRig(
   const rig: IMadeRig = {
     type: "rig",
     id,
-    links: [{ id: ROOT, mass: AutoMoviePhysicsLinkInertia.combine({ parts: [] }), solids: [] }],
+    links: [
+      {
+        id: ROOT,
+        mass: AutoMoviePhysicsLinkInertia.combine({ parts: [] }),
+        solids: [],
+      },
+    ],
     sites,
     materials: clothMaterials(loose),
     ...(loose.length === 0 ? {} : { loose }),

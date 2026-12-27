@@ -85,11 +85,16 @@ export function sweepRun(
         else if (right < 0) hasLoss = true;
       }
       if (left > 0) {
-        const bound: number = Math.max(1 - right * low, 1 - right * high) / left;
+        const bound: number = Math.max(1 - right * low, 1 - right * high) /
+          left;
         if (bound < widest) widest = bound;
       }
     }
-    const free: "gain" | "loss" | null = !hasGain ? "gain" : !hasLoss ? "loss" : null;
+    const free: "gain" | "loss" | null = !hasGain
+      ? "gain"
+      : !hasLoss
+        ? "loss"
+        : null;
     if (free !== null)
       return refusePath({
         kind: "missing",
@@ -204,7 +209,9 @@ export function sweepRun(
     success: true,
     value: profileRun(fast, slow, false, (profile: ITimingProfile) => {
       const value = profilePieces(profile);
-      if (value.times.every((time, at) => at === 0 || time > value.times[at - 1]))
+      if (
+        value.times.every((time, at) => at === 0 || time > value.times[at - 1])
+      )
         return { success: true, value };
       return refusePath({
         kind: "undecided",

@@ -66,7 +66,9 @@ export function limitRequirements(
         reads: [{ body, root: false, coordinates: Int32Array.of(number) }],
         interval,
         anchors: [],
-        test: ({ joints }, asked, kept) => testJoints(joints([number], asked), kept, (stretch) => {
+        test: ({ joints }, asked, kept) => testJoints(joints([number], asked), kept, (
+          stretch,
+        ) => {
           const { start, seconds, curves } = stretch;
           const coefficients: Float64Array = curves[0]!;
           const own: Float64Array = order === 0 ? coefficients : cubicDerivative(coefficients, order);
@@ -103,7 +105,9 @@ export function limitRequirements(
         ) => a - b) }],
         interval,
         anchors: [],
-        test: ({ joints }, asked, kept) => testJoints(joints([number, by.coordinate], asked), kept, (stretch) =>
+        test: ({ joints }, asked, kept) => testJoints(joints([number, by.coordinate], asked), kept, (
+          stretch,
+        ) =>
           tableFaults(stretch, by.rows, 3, side, {
             least: side === 1 ? 0 : -Infinity,
             most: side === 1 ? Infinity : 0,

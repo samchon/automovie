@@ -22,7 +22,9 @@ export function readSkinnedDisplayEnvelope(
     if (sphere.radius === Infinity) {
       if (!admitExact()) return "budget";
       mesh.computeBoundingBox();
-      const { min, max } = mesh.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+      const { min, max } = mesh.boundingBox.clone().applyMatrix4(
+        mesh.matrixWorld,
+      );
       return min.x <= max.x ? { min, max } : null;
     }
     const center = sphere.center.clone().applyMatrix4(mesh.matrixWorld);

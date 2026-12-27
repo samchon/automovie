@@ -35,7 +35,9 @@ export function pressMaterials(
       return Math.min((material?.compliance ?? 0) * load, material?.maximumCompression ?? Infinity);
     const { pressed } = material;
     const [depth] = prepareLayers([{ side: 0, pressed }]).reach(pressure, true);
-    const most: number = pressed.rows[pressed.rows.length - 1].force / pressed.area;
+    const most: number = pressed.rows[pressed.rows.length -
+      1].force /
+      pressed.area;
     if (pressure > most && area > 0)
       told.push(createFinding(PRODUCER, "range", [pressure, most], "a pressure within the measured rows", `"${material.id}" was pressed with at most ${most} pascals and carries ${pressure} here. Its rows go on as steeply as before, and it gives way by ${depth} metres.`, "Measure it under a greater force, or let the load lie on a larger area."));
     return depth;

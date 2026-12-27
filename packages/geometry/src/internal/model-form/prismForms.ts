@@ -22,7 +22,9 @@ export function prismForms(prism: readonly IAutoMovieVector3[]): IModelForm[] {
   return flatSided(cell, prism, SIDES)
     ? [cell]
     : PRISM_TETRAHEDRA.flatMap((corners): IModelForm[] => {
-        const part: IModelForm | null = convexCell(corners.map((k) => prism[k]!));
+        const part: IModelForm | null = convexCell(
+          corners.map((k) => prism[k]!),
+        );
         return part === null ? [] : [part];
       });
 }

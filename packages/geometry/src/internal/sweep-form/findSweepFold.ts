@@ -20,8 +20,14 @@ export function findSweepFold(
 ): { readonly ring: number; readonly fits: number } | null {
   let worst: { ring: number; fits: number } | null = null;
   for (let ring: number = 0; ring + 1 < rings.length; ++ring) {
-    const [near, far]: [ISweepMeshRing, ISweepMeshRing] = [rings[ring]!, rings[ring + 1]!];
-    const way: IAutoMovieVector3 = subtract(far.frame.origin, near.frame.origin);
+    const [near, far]: [ISweepMeshRing, ISweepMeshRing] = [
+      rings[ring]!,
+      rings[ring + 1]!,
+    ];
+    const way: IAutoMovieVector3 = subtract(
+      far.frame.origin,
+      near.frame.origin,
+    );
     const advance: number = dot(way, way);
     for (const [j, point] of near.points.entries()) {
       const own: number = dot(subtract(far.points[j]!, point), way);

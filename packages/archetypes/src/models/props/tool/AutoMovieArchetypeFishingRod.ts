@@ -4,15 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
+import { FISHING_ROD_COLORS } from "../../../internal/hand-tool-geometry/FISHING_ROD_COLORS";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_MODELS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_MODELS";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import type { LongImplementDrawFigures } from "../../../internal/hand-tool-geometry/LongImplementDrawFigures";
-import { FISHING_ROD_COLORS } from "../../../internal/hand-tool-geometry/FISHING_ROD_COLORS";
-import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
 import { createFishingRodArchetype } from "../../../internal/hand-tool-geometry/createFishingRodArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a fishing rod standing on its butt, with a bending blank. */
@@ -32,7 +32,11 @@ export namespace AutoMovieArchetypeFishingRod {
     AutoMovieArchetypeFishingRod.Affordance,
     LongImplementDrawDimension
   > {
-    return dressModel(createFishingRodArchetype(params, seed), detail, CUTLERY_DRESSES.fishingRod);
+    return dressModel(
+      createFishingRodArchetype(params, seed),
+      detail,
+      CUTLERY_DRESSES.fishingRod,
+    );
   }
 
   /**

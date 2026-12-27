@@ -32,14 +32,22 @@ export function groupCurves(
       const { times, repeats, coefficients, width } = curves[index]!;
       const passes = repeats?.count ?? 1;
       const at = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
-        times, only.second, only.side, passes,
+        times,
+        only.second,
+        only.side,
+        passes,
       );
       const first = 4 * width * at.piece;
       const piece = coefficients.subarray(first, first + 4 * width);
       // A constant segment of a moving curve still goes through the cubic.
       // Only the sign of zero can distinguish that reading from a direct copy.
-      if (isStill(piece, width) && (!repeats || repeats.rise.every((rise) => rise === 0))) {
-        const signed = piece.some(isNegativeZero) || coefficients.subarray(0, 4 * width).some(isNegativeZero);
+      if (
+        isStill(piece, width) &&
+        (!repeats ||
+        repeats.rise.every((rise) => rise === 0))
+      ) {
+        const signed = piece.some(isNegativeZero) ||
+          coefficients.subarray(0, 4 * width).some(isNegativeZero);
         if (!signed || isStill(coefficients, width)) {
           const values = signed ? coefficients : piece;
           for (let c = 0; c < width; ++c) still[place + c] = values[4 * c]!;
@@ -66,7 +74,11 @@ export function groupCurves(
     const place: number = places[number]!;
     if (place < 0) continue;
     const { times, width, coefficients, repeats } = curves[number]!;
-    if (isStill(coefficients, width) && (!repeats || repeats.rise.every((one) => one === 0))) {
+    if (
+      isStill(coefficients, width) &&
+      (!repeats ||
+      repeats.rise.every((one) => one === 0))
+    ) {
       for (let c = 0; c < width; ++c) still[place + c] = coefficients[4 * c]!;
       continue;
     }
@@ -82,8 +94,8 @@ export function groupCurves(
     if (group) group.push(number);
     else bucket.push([number]);
   }
-  return [...buckets.values()].flatMap((series) => [...series.values()].flat()).map((numbers) =>
-    layGroup(curves, places, numbers),
+  return [...buckets.values()].flatMap((series) => [...series.values()].flat()).map(
+    (numbers) => layGroup(curves, places, numbers),
   );
 }
 

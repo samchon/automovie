@@ -34,18 +34,6 @@ const GREATEST: number = 16 / 15;
 /** Rounding of a sum over the links of a body. */
 const ROUNDING: number = 64 * Number.EPSILON;
 
-/** Share of parent raw turning miss above which a split counts as non-improving. */
-const STALL: number = 0.85;
-
-/** Consecutive non-improving halvings required before declaring a jump discontinuity stall. */
-const STALL_STREAK: number = 5;
-
-/** Minimum halving depth before a jump stall may stop refinement, protecting localized smooth turns. */
-const STALL_DEPTH: number = 8;
-
-/** Maximum halvings allowed for an input knot span that starts at or below `shortest`. */
-const SHORTEST_HALVINGS: number = 4;
-
 /**
  * Write the angular momentum of some bodies about their common centre over time.
  *
@@ -98,9 +86,7 @@ export function fitTurning(
       if (sampleTime >= end) return { success: true, value: d };
       return read(sampleTime, "right");
     };
-    const lookTimes: number[] = LOOKS.map(
-      (share) => start + share * length,
-    );
+    const lookTimes: number[] = LOOKS.map((share) => start + share * length);
     const looks: IMassState[] = [];
     for (let look: number = 0; look < lookTimes.length; ++look) {
       const one: IAutoMovieStagingResult<IMassState> = readInside(
@@ -177,13 +163,26 @@ export function fitTurning(
             ? length
             : sampleTime - start;
       const at = (axis: number): number =>
-        piece[4 * axis]! + u * (piece[4 * axis + 1]! + u * (piece[4 * axis + 2]! + u * piece[4 * axis + 3]!));
-      const missed: IAutoMovieVector3 = { x: at(0) - turning.x, y: at(1) - turning.y, z: at(2) - turning.z };
+        piece[4 *
+          axis]! +
+          u * (piece[4 * axis +
+          1]! +
+          u * (piece[4 * axis +
+          2]! +
+          u * piece[4 * axis +
+          3]!));
+      const missed: IAutoMovieVector3 = {
+        x: at(0) - turning.x,
+        y: at(1) - turning.y,
+        z: at(2) - turning.z,
+      };
       const missLen: number = AutoMovieGeometryVector3.length(missed);
       if (missLen <= scale) continue;
       if (missLen > worstRaw) worstRaw = missLen;
       const limit: number = mass * pull * tolerance;
-      const ratio: number = limit > 0 ? (18 * GREATEST * missLen) / (length * limit) : Infinity;
+      const ratio: number = limit > 0
+        ? (18 * GREATEST * missLen) / (length * limit)
+        : Infinity;
       if (ratio > worst) worst = ratio;
     }
     const isMet: boolean = worst <= 1;
@@ -229,7 +228,16 @@ export function fitTurning(
       inner && [before, inner[0]],
     );
     return first.success
-      ? lay(middle, end, half, d, depth + 1, worstRaw, nextStreak, inner && [inner[1], after])
+      ? lay(
+          middle,
+          end,
+          half,
+          d,
+          depth + 1,
+          worstRaw,
+          nextStreak,
+          inner && [inner[1], after],
+        )
       : first;
   };
 
@@ -265,6 +273,18 @@ export function fitTurning(
     },
   };
 }
+
+/** Share of parent raw turning miss above which a split counts as non-improving. */
+const STALL: number = 0.85;
+
+/** Consecutive non-improving halvings required before declaring a jump discontinuity stall. */
+const STALL_STREAK: number = 5;
+
+/** Minimum halving depth before a jump stall may stop refinement, protecting localized smooth turns. */
+const STALL_DEPTH: number = 8;
+
+/** Maximum halvings allowed for an input knot span that starts at or below `shortest`. */
+const SHORTEST_HALVINGS: number = 4;
 
 /** The cubic through four values at equal steps over a length, the lowest power first. */
 function throughFour(

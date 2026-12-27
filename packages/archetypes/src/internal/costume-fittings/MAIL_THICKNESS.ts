@@ -20,7 +20,11 @@ export const MAIL_THICKNESS: IAutoMovieModelLaw<AutoMovieArchetypeArmour.Dimensi
   ],
   value: {
     operator: "/",
-    left: { operator: "/", left: { dimension: "mass" }, right: MATERIAL_DENSITIES.steel },
+    left: {
+      operator: "/",
+      left: { dimension: "mass" },
+      right: MATERIAL_DENSITIES.steel,
+    },
     right: {
       operator: "*",
       left: { dimension: "sheetWidth" },

@@ -165,10 +165,7 @@ export function prepareRollSection(
       w: qw!,
     });
     const lever: Vector = scale(rotateVector(stated.at.rotation, pivot), -1);
-    const swings: Vector = cross(
-      scale(stated.velocity.angular, radian),
-      lever,
-    );
+    const swings: Vector = cross(scale(stated.velocity.angular, radian), lever);
     const arm: Vector = rotateVector(turned, lever);
     const middle: Vector = add(subtract(stated.at.position, lever), {
       x: dx!,

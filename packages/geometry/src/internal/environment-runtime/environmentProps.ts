@@ -43,7 +43,9 @@ export function environmentProps(
   const eps = placeWeldDistance(
     [...staged.values()].flatMap(({ box }) => [box.min, box.max]),
   );
-  const near = collisionIndex([...staged].map(([node, { box }]) => ({ node, bounds: box })));
+  const near = collisionIndex(
+    [...staged].map(([node, { box }]) => ({ node, bounds: box })),
+  );
   /** What a surface that something is declared to stand on holds up, and where. */
   const grounds = new Map<IEnvironmentState.IPatch, {
     readonly probes: ReturnType<typeof prepareSupportProbes>;
@@ -67,7 +69,10 @@ export function environmentProps(
         continue;
       }
       const keep = placedExtent(c, transform);
-      for (const { node, bounds } of near(keep)) if (node !== id && overlap(keep, bounds))
+      for (const { node, bounds } of near(keep)) if (
+        node !== id &&
+        overlap(keep, bounds)
+      )
         errors.push(new EnvironmentFault(at, 'clearance "' + c.id + '" intersects staged prop "' + node + '"'));
     }
     const seen: IPathTree<string, true> = { next: new Map() };
@@ -121,7 +126,13 @@ export function environmentProps(
           continue;
         }
         links.add(target.prop);
-        bearers.push({ id: target.prop + "/" + site.id, host: target.prop, at, most: site.load ?? null, pressure: null });
+        bearers.push({
+          id: target.prop + "/" + site.id,
+          host: target.prop,
+          at,
+          most: site.load ?? null,
+          pressure: null,
+        });
         const pose = compose(host.transform, site.frame);
         if (kind !== "on-support") {
           if (relation.site === undefined) continue;
@@ -150,13 +161,19 @@ export function environmentProps(
         });
         const { points, normal: outward, lift } = affordanceContact(site);
         const placed = points.map((p) =>
-          world({ x: p.x * pose.scale.x, y: p.y * pose.scale.y, z: p.z * pose.scale.z }),
+          world({
+            x: p.x * pose.scale.x,
+            y: p.y * pose.scale.y,
+            z: p.z * pose.scale.z,
+          }),
         );
         if (outward === null) {
           // Every stretch of a bent line may carry it.
           const probes = placed.length < 2
             ? lineProbes(box, placed)
-            : placed.slice(1).flatMap((p, i) => lineProbes(box, [placed[i]!, p]));
+            : placed.slice(1).flatMap((p, i) =>
+                lineProbes(box, [placed[i]!, p]),
+              );
           bearing(at, probes, (p) => p.y + lift);
           continue;
         }
@@ -207,7 +224,10 @@ export function environmentProps(
           let ground = grounds.get(patch);
           if (!ground) {
             const { height } = groundOf(patch.rule);
-            ground = { probes: prepareSupportProbes(boundary, holes), height: (p) => height(p.x, p.z) };
+            ground =
+              { probes: prepareSupportProbes(boundary, holes), height: (
+              p,
+            ) => height(p.x, p.z) };
             grounds.set(patch, ground);
           }
           bearing(at, ground.probes(box), ground.height);
@@ -260,7 +280,10 @@ export function environmentProps(
   const pending = new Set<string>();
   const visited = new Set<string>();
   for (const id of contacts.keys()) visit(id);
-  for (const [id, a] of staged) if (a.prop.placement) for (const { node: other, bounds } of near(a.box)) {
+  for (const [id, a] of staged) if (a.prop.placement) for (
+    const { node: other, bounds } of
+    near(a.box)
+  ) {
     if (
       id === other ||
       staged.get(other)!.prop.placement && id > other ||

@@ -11,7 +11,8 @@ export function recoveryNorm(values: ArrayLike<number>): number {
   if (values.length <= 4)
     return AutoMovieGeometryMath.hypot(values[0]!, values[1]!, values[2], values[3]);
   let scale = 0;
-  for (let i = 0; i < values.length; i++) scale = Math.max(scale, Math.abs(values[i]!));
+  for (let i = 0; i < values.length; i++)
+    scale = Math.max(scale, Math.abs(values[i]!));
   // An overflowed residual gives an unbounded norm without dividing infinity by itself.
   if (scale === 0 || scale === Infinity) return scale;
   let sum = 0;

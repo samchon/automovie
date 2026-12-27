@@ -13,23 +13,41 @@ type Drawings = AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"];
 const quantityOf = quantity<Dimension>;
 
 /** The turned handle of a trowel, or the soft grips of shears. */
-export function detailGardenTool(params: AutoMovieArchetypeGardenTool.IParams): Drawings {
-  if (params.kind === "handTrowel") return [trowelHandle({ ...GARDEN_TOOLS_FORMS.handTrowel, ...params.form })];
+export function detailGardenTool(
+  params: AutoMovieArchetypeGardenTool.IParams,
+): Drawings {
+  if (params.kind === "handTrowel")
+    return [trowelHandle({ ...GARDEN_TOOLS_FORMS.handTrowel, ...params.form })];
   if (params.kind !== "pruningShears") return [];
   const form = { ...GARDEN_TOOLS_FORMS.pruningShears, ...params.form };
-  return ([["lowerGrip", 1], ["upperGrip", -1]] as const).map(([part, side]) => ({ part, form: softGrip(form, side) }));
+  return ([["lowerGrip", 1], ["upperGrip", -1]] as const).map(
+    ([part, side]) => ({ part, form: softGrip(form, side) }),
+  );
 }
 
 /** A handle turned to its own swell, with a round butt and a collar at the neck. */
-function trowelHandle({ handle }: AutoMovieArchetypeGardenTool.IHandTrowelForm): Drawings[number] {
+function trowelHandle(
+  { handle }: AutoMovieArchetypeGardenTool.IHandTrowelForm,
+): Drawings[number] {
   const [first, last] = [handle[0]!.size, handle.at(-1)!.size];
   return {
     part: "handle",
-    form: turnedForm([
-      [0, 0], [0.5 * first, 0, 0.1], [0.87 * first, 0, 0.36], [first, 0.06],
-      ...handle.slice(1, -1).map(({ along, size }) => [size, along] as const),
-      [last, 0.88], [0.86 * last, 0.89], [0.86 * last, 0.91], [last, 0.92], [last, 0.98], [0.7 * last, 1],
-    ], "z"),
+    form: turnedForm(
+      [
+        [0, 0],
+        [0.5 * first, 0, 0.1],
+        [0.87 * first, 0, 0.36],
+        [first, 0.06],
+        ...handle.slice(1, -1).map(({ along, size }) => [size, along] as const),
+        [last, 0.88],
+        [0.86 * last, 0.89],
+        [0.86 * last, 0.91],
+        [last, 0.92],
+        [last, 0.98],
+        [0.7 * last, 1],
+      ],
+      "z",
+    ),
   };
 }
 
@@ -38,9 +56,16 @@ function softGrip(
   { grip }: AutoMovieArchetypeGardenTool.IPruningShearsForm,
   side: 1 | -1,
 ): Drawings[number]["form"] {
-  const [length, width, thickness] = [quantityOf("gripLength"), quantityOf("handleWidth"), quantityOf("handleThickness")];
+  const [length, width, thickness] = [
+    quantityOf("gripLength"),
+    quantityOf("handleWidth"),
+    quantityOf("handleThickness"),
+  ];
   const tang = sum(quantityOf("handleLength"), scaled(-1, length));
-  const middle = scaled(0.5 * Math.max(...grip.map(({ size }) => size)), thickness);
+  const middle = scaled(
+    0.5 * Math.max(...grip.map(({ size }) => size)),
+    thickness,
+  );
   const [butt, front] = [grip[0]!, grip.at(-1)!];
   return Sketch.sweep<Dimension>({
     correspondence: "parameter",

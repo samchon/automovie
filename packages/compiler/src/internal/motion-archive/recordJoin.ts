@@ -40,10 +40,16 @@ export function recordJoin(records: IAutoMovieCompilerRecords): (
   });
   return (context, continues) => {
     if (!continues) return readJoin(continues);
-    const { bodies, relations, findings }: IKeptJoin = ask(context, continues).value;
+    const { bodies, relations, findings }: IKeptJoin = ask(
+      context,
+      continues,
+    ).value;
     return {
       state: {
-        bodies: bodies.map((body, index) => ({ ...body, rig: continues.motion.bodies[index]!.rig })),
+        bodies: bodies.map((body, index) => ({
+          ...body,
+          rig: continues.motion.bodies[index]!.rig,
+        })),
         relations,
       },
       findings,

@@ -209,7 +209,13 @@ export function captureEditedShape(
     (part: IAutoMovieModelPart): IAutoMovieModelPart => {
       const piece: IShapePiece | undefined = pieces.get(part);
       return piece
-        ? { ...part, geometry: { type: "mesh", mesh: copyShapePiece(piece, frame, support) } }
+        ? {
+            ...part,
+            geometry: {
+              type: "mesh",
+              mesh: copyShapePiece(piece, frame, support),
+            },
+          }
         : part;
     },
   );

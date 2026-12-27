@@ -41,17 +41,25 @@ import { squared } from "./squared";
 export function layStart(
   one: ILooseCase,
   second: number,
-  begun?: { readonly rigids: Float64Array; readonly isKnown: (group: number) => boolean },
+  begun?: { readonly rigids: Float64Array; readonly isKnown: (
+    group: number,
+  ) => boolean },
 ): Pick<ILooseState, "places" | "speeds" | "rigids" | "turns"> {
   const { report, matters, cords, owners, ties, props: { bodies, gravity }, masses, holds, lengths, rest: shape, distance, groups, joints, coordinates } = one;
   const turns: Float64Array = new Float64Array(coordinates);
   for (const { first, freedoms } of joints)
     turns.set(freedoms.map(({ rest }) => rest), first);
   const rigids: Float64Array = new Float64Array(STATE * one.rigids.length);
-  for (const [group, { first, joints: hinges, part: { body } }] of groups.entries()) {
+  for (
+    const [group, { first, joints: hinges, part: { body } }] of
+    groups.entries()
+  ) {
     if (hinges > 0) continue;
     if (begun?.isKnown(group)) {
-      rigids.set(begun.rigids.subarray(STATE * first, STATE * (first + 1)), STATE * first);
+      rigids.set(
+        begun.rigids.subarray(STATE * first, STATE * (first + 1)),
+        STATE * first,
+      );
       continue;
     }
     report.tell(
@@ -144,15 +152,29 @@ export function layStart(
         : undefined;
     if (ways !== undefined && ways.length === 0) continue;
     if (wide) {
-      seats.push({ points: loose.points, weights: loose.weights, place: seat, ways });
+      seats.push({
+        points: loose.points,
+        weights: loose.weights,
+        place: seat,
+        ways,
+      });
     } else if (ways !== undefined) {
       const point: number = loose.points[0]!;
       const at: number = 3 * point;
       const dx: number = seat[0]! - places[at]!;
       const dy: number = seat[1]! - places[at + 1]!;
       const dz: number = seat[2]! - places[at + 2]!;
-      const proj: readonly [number, number, number] = projectAlong(dx, dy, dz, ways);
-      spots.set(point, [places[at]! + proj[0], places[at + 1]! + proj[1], places[at + 2]! + proj[2]]);
+      const proj: readonly [number, number, number] = projectAlong(
+        dx,
+        dy,
+        dz,
+        ways,
+      );
+      spots.set(point, [
+        places[at]! + proj[0],
+        places[at + 1]! + proj[1],
+        places[at + 2]! + proj[2],
+      ]);
     } else {
       spots.set(loose.points[0], seat);
     }
@@ -277,7 +299,11 @@ function basisOf(
   const basis: [number, number, number][] = [];
   for (let at: number = 0; at + 2 < directions.length; at += 3) {
     const raw: readonly number[] = frame
-      ? turnVector(frame, { x: directions[at]!, y: directions[at + 1]!, z: directions[at + 2]! }, 1)
+      ? turnVector(
+          frame,
+          { x: directions[at]!, y: directions[at + 1]!, z: directions[at + 2]! },
+          1,
+        )
       : [directions[at]!, directions[at + 1]!, directions[at + 2]!];
     let x: number = raw[0]!;
     let y: number = raw[1]!;
@@ -330,7 +356,11 @@ function seatPoints(
       : raw;
   }
   const misses: readonly (readonly number[])[] = seats.map(miss);
-  if (misses.some(([x, y, z]) => x! * x! + y! * y! + z! * z! > distance * distance)) {
+  if (
+    misses.some(
+      ([x, y, z]) => x! * x! + y! * y! + z! * z! > distance * distance,
+    )
+  ) {
     const move: readonly number[] = [0, 1, 2].map(
       (axis) => misses.reduce((sum, own) => sum + own[axis]!, 0) / misses.length,
     );
@@ -373,7 +403,9 @@ function sag(
     [0, 0, 1],
   ];
   for (const axis of axes) {
-    const size: number = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+    const size: number = Math.sqrt(
+      axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2],
+    );
     if (size === 0) continue;
     const lies: number = (axis[0] * along[0] +
       axis[1] * along[1] +

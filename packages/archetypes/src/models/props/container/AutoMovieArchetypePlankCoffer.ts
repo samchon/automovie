@@ -1,12 +1,12 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
 import { PLANK_COFFER_BUILD } from "../../../internal/container-geometry/PLANK_COFFER_BUILD";
 import { PLANK_COFFER_COLORS } from "../../../internal/container-geometry/PLANK_COFFER_COLORS";
 import { createPlankCofferArchetype } from "../../../internal/container-geometry/createPlankCofferArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a hollow plank coffer with a hinged lid that things rest on. */
 export namespace AutoMovieArchetypePlankCoffer {
@@ -29,7 +29,11 @@ export namespace AutoMovieArchetypePlankCoffer {
     AutoMovieArchetypePlankCoffer.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createPlankCofferArchetype(physical, seed), detail, FITTING_DETAILS.plankCoffer);
+    return dressModel(
+      createPlankCofferArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.plankCoffer,
+    );
   }
 
   /**

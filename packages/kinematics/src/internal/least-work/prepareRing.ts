@@ -29,7 +29,11 @@ export function prepareRing(
   { staging, reads }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "reads">,
   body: number,
   { a, b, hold }: IAutoMovieResolvedRig.ILoop,
-): (props: AutoMovieKinematicsBaseChecking.IProps, interval: IAutoMovieMotionInterval, kept: KeptPart) => IFaults {
+): (
+  props: AutoMovieKinematicsBaseChecking.IProps,
+  interval: IAutoMovieMotionInterval,
+  kept: KeptPart,
+) => IFaults {
   const directions: { -readonly [Name in keyof IDirections]: IDirections[Name] } = {};
   for (const name of Reading.DIRECTION_NAMES) {
     const stated: IAutoMovieDirection | undefined = hold[name];
@@ -82,7 +86,10 @@ export function prepareRing(
     target,
   });
   const read: IAutoMovieResolvedReads.IStatement = {
-    reads: Int32Array.from({ length: reads.roots[body + 1]! - reads.roots[body]! }, (_, index) => reads.roots[body]! + index),
+    reads: Int32Array.from(
+      { length: reads.roots[body + 1]! - reads.roots[body]! },
+      (_, index) => reads.roots[body]! + index,
+    ),
     moves: new Int32Array(0),
     ends: [end(a.link, true), end(b.link, false)],
     world: false,
@@ -95,8 +102,14 @@ export function prepareRing(
     masses: new Int32Array(0),
     carried: new Int32Array(0),
   };
-  const statements: readonly IAutoMovieResolvedStatement[] = [...staging.statements, asked];
-  const whole: IAutoMovieResolvedReads = { ...reads, statements: [...reads.statements, read] };
+  const statements: readonly IAutoMovieResolvedStatement[] = [
+    ...staging.statements,
+    asked,
+  ];
+  const whole: IAutoMovieResolvedReads = {
+    ...reads,
+    statements: [...reads.statements, read],
+  };
   return (props, interval, kept) => statementFaults(
     { ...props, staging: { ...props.staging, statements }, reads: whole },
     statements.length - 1,

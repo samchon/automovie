@@ -123,7 +123,9 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   const binding: IAutoMovieMeshSkin | null = skin.bodyMesh.skin;
   if (binding === null) throw new Error("A hairline needs a skinned head.");
   const stride: number = binding.influences ?? 4;
-  const parents: ReadonlyMap<string, string | null> = listLinkParents(skin.model.rig!.rig);
+  const parents: ReadonlyMap<string, string | null> = listLinkParents(
+    skin.model.rig!.rig,
+  );
   /** Whether a joint is the head or one that it carries. */
   function hangs(joint: string): boolean {
     const parent: string | null | undefined = parents.get(joint);

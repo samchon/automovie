@@ -117,11 +117,7 @@ export function prepareFlowSolid(
     ? measureVolume(points)
     : [0, ...middle];
   return place(
-    [
-      (high[0] - low[0]) / 2,
-      (high[1] - low[1]) / 2,
-      (high[2] - low[2]) / 2,
-    ],
+    [(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2],
     shown,
     volume,
     centre,

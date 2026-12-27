@@ -34,19 +34,24 @@ export function tellWorn(
   // Without times every body only stands.
   if (timed === undefined) return [];
   const declared = new Map<string, IAutoMovieStagingBody>();
-  for (const one of bodies) if (!declared.has(one.id)) declared.set(one.id, one);
+  for (const one of bodies)
+    if (!declared.has(one.id)) declared.set(one.id, one);
   const numbers = new Map<string, number>();
-  for (const [index, one] of motion.bodies.entries()) if (!numbers.has(one.id)) numbers.set(one.id, index);
+  for (const [index, one] of motion.bodies.entries())
+    if (!numbers.has(one.id)) numbers.set(one.id, index);
   const drawn = new Map<string, IDrawnBody>();
   for (const [number, { id }] of timed.staging.bodies.entries()) {
     const reference = referenceOf(declared.get(id));
     const body = numbers.get(id);
-    if (reference && body !== undefined) drawn.set(id, { number, body, reference });
+    if (reference && body !== undefined)
+      drawn.set(id, { number, body, reference });
   }
   const figures = new Map<string, [string, IDrawnBody][]>();
   const remaining = drawn.entries();
   const leaves = prepareDeparture(motion);
-  return [...drawn].flatMap(([id, { number, body, reference }]): readonly AutoMovieKinematicsStepPlaying.IFinding[] => {
+  return [...drawn].flatMap((
+    [id, { number, body, reference }],
+  ): readonly AutoMovieKinematicsStepPlaying.IFinding[] => {
     const stiff: readonly IAutoMovieRigLoose[] = (timed.staging.bodies[number]!.rig.rig.loose ?? []).filter(
       (part, loose) => part.type !== "joints" && AutoMovieKinematicsLooseStopping.moverOf(timed, { body: number, link: null, loose }) === "lag",
     );
@@ -68,7 +73,10 @@ export function tellWorn(
   });
 
   // Stop at the first match so later skins never become dependencies unnecessarily.
-  function firstOther(target: string, body: number): [string, IDrawnBody] | undefined {
+  function firstOther(
+    target: string,
+    body: number,
+  ): [string, IDrawnBody] | undefined {
     const match = figures.get(target)?.find(([, other]) => other.body !== body);
     if (match) return match;
     for (let next = remaining.next(); !next.done; next = remaining.next()) {
@@ -92,6 +100,8 @@ interface IDrawnBody {
   readonly reference: IReference;
 }
 
-function referenceOf(body: IAutoMovieStagingBody | undefined): IReference | null {
+function referenceOf(
+  body: IAutoMovieStagingBody | undefined,
+): IReference | null {
   return body?.rig.type === "reference" ? body.rig : null;
 }

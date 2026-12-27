@@ -114,7 +114,12 @@ export function bindHumanBrowHairs(
         s) * positions[a]! +
         r * positions[b]! +
         s * positions[c]!;
-      if (depth <= foremost || (width > 0 && Math.abs(depth - front) >= 1.15 * width)) continue;
+      if (
+        depth <= foremost ||
+        (width > 0 &&
+        Math.abs(depth - front) >= 1.15 * width)
+      )
+        continue;
       foremost = depth;
       const first: number = Math.max(0, 1 - r - s);
       const total: number = first + Math.max(0, r) + Math.max(0, s);

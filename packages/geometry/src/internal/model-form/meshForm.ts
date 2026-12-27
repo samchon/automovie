@@ -78,8 +78,14 @@ export function meshForm(
   if (!topology.triangles || topology.degenerate)
     throw new RangeError("A surface needs triangles with an area");
   const frame = identity();
-  const drawing: IModelForm = { geometry: { type: "mesh", mesh }, frame, volume: 0, centroid: frame.translation,
-    unit: { x: 0, y: 0, z: 0 }, inertiaRotation: frame.rotation };
+  const drawing: IModelForm = {
+    geometry: { type: "mesh", mesh },
+    frame,
+    volume: 0,
+    centroid: frame.translation,
+    unit: { x: 0, y: 0, z: 0 },
+    inertiaRotation: frame.rotation,
+  };
   if (!solid || shape.type !== "mesh") return drawing;
   const only = (reason: string): IModelForm => {
     solid("mesh", `${reason}, so the mesh is drawn and has no solid`);

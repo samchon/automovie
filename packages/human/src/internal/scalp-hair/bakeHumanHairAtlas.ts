@@ -40,7 +40,11 @@ export function bakeHumanHairAtlas(
   edge: number,
   hair: number = HUMAN_HAIR_RADIUS,
 ): IHumanHairAtlas {
-  const { size, tiles }: ReturnType<typeof packHumanHairTiles> = packHumanHairTiles(cards, edge, GAP);
+  const { size, tiles }: ReturnType<typeof packHumanHairTiles> = packHumanHairTiles(
+    cards,
+    edge,
+    GAP,
+  );
   const shade: Uint8Array = new Uint8Array(4 * size * size);
   const flow: Uint8Array = new Uint8Array(4 * size * size).fill(255);
   for (let at: number = 0; at < flow.length; at += 4) {
@@ -107,7 +111,10 @@ export function bakeHumanHairAtlas(
           const over: number = (paths[b]! - paths[a]!) * wing;
           const down: number = (v1 - v0) * length;
           const square: number = over * over + down * down || 1;
-          const slant: number = Math.min(4, Math.sqrt(square) / Math.max(1e-9, down));
+          const slant: number = Math.min(
+            4,
+            Math.sqrt(square) / Math.max(1e-9, down),
+          );
           const cosine: number = (down * down - over * over) / square;
           const sine: number = 2 * over * down / square;
           const from: number = points * member + j - 1;

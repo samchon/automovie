@@ -19,7 +19,8 @@ export function rowPlane(
   const last: number = rows.length / width - 1;
   const at = (row: number, of: number): number => rows[width * row + of]!;
   if (change < at(0, 0) - value) return { base: at(0, column), slopes: [0] };
-  if (change >= at(last, 0) - value) return { base: at(last, column), slopes: [0] };
+  if (change >= at(last, 0) - value)
+    return { base: at(last, column), slopes: [0] };
   let below = 0;
   let row = last;
   while (row - below > 1) {

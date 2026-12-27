@@ -35,29 +35,57 @@ export function drawHumanOpenings(
   accuracy: number = HUMAN_SKIN_ACCURACY, features?: ReturnType<typeof prepareHumanFeatures>,
 ): Readonly<Record<string, IHumanSkinSketch>> {
   const { earPair } = identity;
-  const drawEar = (side: "left" | "right"): Readonly<Record<"ear" | "earHollow", IHumanSkinSketch>> => {
-    const selection = ears?.[side] ?? { factory: "anatomical", revision: HUMAN_EAR_FACTORIES.anatomical!.revision };
+  const drawEar = (
+    side: "left" | "right",
+  ): Readonly<Record<"ear" | "earHollow", IHumanSkinSketch>> => {
+    const selection = ears?.[side] ??
+      { factory: "anatomical", revision: HUMAN_EAR_FACTORIES.anatomical!.revision };
     const builder = humanEarFactory(selection.factory, factories)!;
     const measurements = earPair[side];
     const report = (note: IAutoMovieConstructionDiagnostic): void => {
-      notes.push(side === "right" ? { ...note, node: note.node + ".right" } : note);
+      notes.push(
+        side === "right" ? { ...note, node: note.node + ".right" } : note,
+      );
     };
     const profile: IHumanEar = builder.prepare({
-      side, measurements, selection, accuracyMm: 1000 * accuracy,
-      tragion: head.tragion, skull: head.side,
-      anatomical: (outline) => shapeHumanEar(head, measurements, forms?.ear, outline, selection.reach?.length, report),
+      side,
+      measurements,
+      selection,
+      accuracyMm: 1000 * accuracy,
+      tragion: head.tragion,
+      skull: head.side,
+      anatomical: (outline) =>
+        shapeHumanEar(
+          head,
+          measurements,
+          forms?.ear,
+          outline,
+          selection.reach?.length,
+          report,
+        ),
       report,
     });
-    const plate = selection.plate ? applyHumanEarPlate(profile, selection.plate) : profile;
-    const { ear, earHollow } = drawHumanEar(plate, selection.reach?.length, report);
+    const plate = selection.plate
+      ? applyHumanEarPlate(profile, selection.plate)
+      : profile;
+    const { ear, earHollow } = drawHumanEar(
+      plate,
+      selection.reach?.length,
+      report,
+    );
     return { ear: { ...ear, half: measurements.breadth / 2 }, earHollow };
   };
-  const pocket = (own: IHumanLidOpening, side: "left" | "right"): IHumanSkinSketch =>
+  const pocket = (
+    own: IHumanLidOpening,
+    side: "left" | "right",
+  ): IHumanSkinSketch =>
     features?.draw("socket", side, own, (): IHumanSkinSketch => drawHumanEyePocket(own),
       (cut) => fitsHumanOpening(cut, own.eye, [0, 0, 1], -1)) ?? drawHumanEyePocket(own);
   const nostril = (side: "left" | "right"): IHumanSkinSketch => {
     const anatomical = (): IHumanSkinSketch => drawHumanNostril(head.nose);
-    const cut: IHumanSkinSketch = features?.draw("nostril", side, head, anatomical, (part) => {
+    const cut: IHumanSkinSketch = features?.draw("nostril", side, head, anatomical, (
+      part,
+    ) => {
       const { nostril: { left, ahead, tilt, rear }, out, place } = head.nose;
       return fitsHumanOpening(part, place(left, ahead, tilt * (ahead - rear)), [0, -out[1], -out[2]], 1, tilt);
     }) ?? anatomical();
@@ -82,13 +110,17 @@ export function drawHumanOpenings(
 }
 
 /** Factory controls are authored values. Even a submillimetre difference is intentional. */
-function sameContour(left?: IAutoMovieHumanParts.IEar, right?: IAutoMovieHumanParts.IEar): boolean {
+function sameContour(
+  left?: IAutoMovieHumanParts.IEar,
+  right?: IAutoMovieHumanParts.IEar,
+): boolean {
   // A supplied builder reads the side even when both declarations are equal.
   if (left && !Object.hasOwn(HUMAN_EAR_FACTORIES, left.factory)) return false;
   if (left === right) return true;
   if (left?.plate || right?.plate) return false;
   if (!left || !right) return (left ?? right)?.factory === "anatomical";
-  if (left?.factory !== right?.factory || left?.revision !== right?.revision) return false;
+  if (left?.factory !== right?.factory || left?.revision !== right?.revision)
+    return false;
   const a = left?.reach;
   const b = right?.reach;
   return a === b || (a !== undefined && b !== undefined &&

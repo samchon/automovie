@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieQuaternion, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieQuaternion,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { IMassGroup } from "../mass-leading/IMassGroup";
 

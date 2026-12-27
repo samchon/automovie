@@ -1,7 +1,5 @@
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 
-type Dimension = AutoMovieArchetypeSeat.Dimension;
-
 /** The sizes of the parts one seat has. */
 export function seatSizes(form: AutoMovieArchetypeSeat.IForm): Dimension[] {
   const having = (
@@ -53,3 +51,5 @@ export function seatSizes(form: AutoMovieArchetypeSeat.IForm): Dimension[] {
     ]),
   ];
 }
+
+type Dimension = AutoMovieArchetypeSeat.Dimension;

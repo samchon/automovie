@@ -52,34 +52,56 @@ export function turnFrames(
     return followed.push(frame) - 1;
   };
   const errors: StagedFinding[] = [];
-  const turners: readonly FrameTurner[] = frames.map((frame, index): FrameTurner => {
-    if (!comes(frame)) return () => null;
-    if (frame.type !== "fixed") {
-      const slot: number = follow(frame, index);
+  const turners: readonly FrameTurner[] = frames.map(
+    (frame, index): FrameTurner => {
+      if (!comes(frame)) return () => null;
+      if (frame.type !== "fixed") {
+        const slot: number = follow(frame, index);
+        return (second, side) => {
+          const placed = placeAt(second, side)[slot];
+          return placed
+            ? { at: placed.at, angular: placed.velocity.angular }
+            : null;
+        };
+      }
+      if (frame.body < 0)
+        return () => ({ at: frame.transform, angular: STILL.position });
+      const key: string = `${frame.body} ${frame.link}`;
+      const slot: number = links.get(key) ?? follow({ ...frame, site: -1, transform: STILL }, index);
+      links.set(key, slot);
       return (second, side) => {
         const placed = placeAt(second, side)[slot];
-        return placed ? { at: placed.at, angular: placed.velocity.angular } : null;
+        return placed
+          ? {
+              at: AutoMovieGeometryRigidTransform.prepareCompose(placed.at)(
+                frame.transform,
+              ),
+              angular: placed.velocity.angular,
+            }
+          : null;
       };
-    }
-    if (frame.body < 0) return () => ({ at: frame.transform, angular: STILL.position });
-    const key: string = `${frame.body} ${frame.link}`;
-    const slot: number = links.get(key) ?? follow({ ...frame, site: -1, transform: STILL }, index);
-    links.set(key, slot);
-    return (second, side) => {
-      const placed = placeAt(second, side)[slot];
-      return placed
-        ? { at: AutoMovieGeometryRigidTransform.prepareCompose(placed.at)(frame.transform), angular: placed.velocity.angular }
-        : null;
-    };
-  });
+    },
+  );
   const placer: FramePlacer = followed.length === 0
     ? () => []
-    : followFrames(producer, motion, followed, seconds, places, tolerance, errors);
+    : followFrames(
+        producer,
+        motion,
+        followed,
+        seconds,
+        places,
+        tolerance,
+        errors,
+      );
   let last: { readonly second: number; readonly side: AutoMovieCompilerSide; readonly placed: ReturnType<FramePlacer> } | null = null;
   return { turners, errors };
 
-  function placeAt(second: number, side: AutoMovieCompilerSide): ReturnType<FramePlacer> {
-    if (last?.second !== second || last.side !== side) last = { second, side, placed: placer(second, side) };
+  function placeAt(
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ReturnType<FramePlacer> {
+    if (last?.second !== second || last.side !== side)
+      last = { second, side, placed: placer(second, side) };
     return last.placed;
   }
 }

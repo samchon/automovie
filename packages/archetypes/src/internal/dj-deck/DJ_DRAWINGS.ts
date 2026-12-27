@@ -4,10 +4,27 @@ import { plateForm } from "../detail-forms/plateForm";
 
 /** A cap seen from its side: a ridge for the mark between two hollows for the finger. */
 const RIDGED: IDetailForm.Outline = [
-  [-1, -1], [0.62, -0.95], [0.7, -0.85], [0.7, -0.72], [0.45, -0.5], [0.6, -0.26], [0.94, -0.2], [1, -0.14], [1, 0.14],
-  [0.94, 0.2], [0.6, 0.26], [0.45, 0.5], [0.7, 0.72], [0.7, 0.85], [0.62, 0.95], [-1, 1],
+  [-1, -1],
+  [0.62, -0.95],
+  [0.7, -0.85],
+  [0.7, -0.72],
+  [0.45, -0.5],
+  [0.6, -0.26],
+  [0.94, -0.2],
+  [1, -0.14],
+  [1, 0.14],
+  [0.94, 0.2],
+  [0.6, 0.26],
+  [0.45, 0.5],
+  [0.7, 0.72],
+  [0.7, 0.85],
+  [0.62, 0.95],
+  [-1, 1],
 ];
-const CAP: IDetailForm.Dress = plateForm("x", RIDGED, [], { inset: 0.05, run: 0.08 });
+const CAP: IDetailForm.Dress = plateForm("x", RIDGED, [], {
+  inset: 0.05,
+  run: 0.08,
+});
 
 /** A rectangle with cut corners, by the shares that a corner takes from each half side. */
 const cornered = (u: number, v: number): IDetailForm.Outline =>
@@ -16,7 +33,10 @@ const cornered = (u: number, v: number): IDetailForm.Outline =>
     return x === y ? corner : [...corner].reverse();
   });
 
-const CUE: IDetailForm.Dress = plateForm("y", cornered(0.3, 0.3), [], { inset: 0.08, run: 0.12 });
+const CUE: IDetailForm.Dress = plateForm("y", cornered(0.3, 0.3), [], {
+  inset: 0.08,
+  run: 0.12,
+});
 
 /** The housing with its seam, the ridged fader caps and the round-cornered cue buttons. */
 export const DJ_DRAWINGS = [

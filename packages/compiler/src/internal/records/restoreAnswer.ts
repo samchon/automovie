@@ -48,12 +48,14 @@ export function restoreAnswer(
     }
     return {
       answer: decoded,
-      edges: row.reads.map((read): IInputEdge => ({
-        ...read,
-        type: "input",
-        inner: [],
-        field: undefined,
-      })),
+      edges: row.reads.map(
+        (read): IInputEdge => ({
+          ...read,
+          type: "input",
+          inner: [],
+          field: undefined,
+        }),
+      ),
     };
   }
   return undefined;
@@ -65,17 +67,22 @@ function isArchiveAnswer(value: unknown): value is IAnswer {
   const answer = value as Readonly<Record<string, unknown>>;
   if (typeof answer.success !== "boolean" || !("value" in answer)) return false;
   if (!answer.success) {
-    if (!Array.isArray(answer.errors) || !everyDense(answer.errors, isArchiveFinding))
+    if (
+      !Array.isArray(answer.errors) ||
+      !everyDense(answer.errors, isArchiveFinding)
+    )
       return false;
   } else if (
     answer.errors !== undefined &&
-    (!Array.isArray(answer.errors) || !everyDense(answer.errors, isArchiveFinding))
+    (!Array.isArray(answer.errors) ||
+      !everyDense(answer.errors, isArchiveFinding))
   ) {
     return false;
   }
   if (
     answer.warnings !== undefined &&
-    (!Array.isArray(answer.warnings) || !everyDense(answer.warnings, isArchiveFinding))
+    (!Array.isArray(answer.warnings) ||
+      !everyDense(answer.warnings, isArchiveFinding))
   )
     return false;
   return true;
@@ -125,6 +132,7 @@ function isArchiveFinding(value: unknown): boolean {
     (finding.via === undefined ||
       (Array.isArray(finding.via) && everyDense(finding.via, isHop))) &&
     (finding.causes === undefined ||
-      (Array.isArray(finding.causes) && everyDense(finding.causes, isArchiveFinding)))
+      (Array.isArray(finding.causes) &&
+        everyDense(finding.causes, isArchiveFinding)))
   );
 }

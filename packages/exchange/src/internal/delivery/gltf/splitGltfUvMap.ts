@@ -22,7 +22,10 @@ export function splitGltfUvMap(map: IGltfUvMap): IGltfTextureTransform | null {
   const first: number = AutoMovieGeometryMath.hypot(uu, vu);
   const second: number = AutoMovieGeometryMath.hypot(uv, vv);
   // An angle below the last place of a binary32 number is not a shear.
-  if (Math.abs(uu * uv + vu * vv) > (1 / (1 << 24)) * first * second) return null;
+  if (Math.abs(uu * uv + vu * vv) > (1 /
+    (1 <<
+    24)) * first * second)
+    return null;
   const scale: [number, number] = straight
     ? [uu, vv]
     : [first, Math.sign(uu * vv - uv * vu) * second];
@@ -36,5 +39,9 @@ export function splitGltfUvMap(map: IGltfUvMap): IGltfTextureTransform | null {
   if (!readable) return null;
   return straight
     ? { offset: [u0, v0], scale }
-    : { offset: [u0, v0], rotation: AutoMovieGeometryMath.atan2(-vu, uu), scale };
+    : {
+        offset: [u0, v0],
+        rotation: AutoMovieGeometryMath.atan2(-vu, uu),
+        scale,
+      };
 }

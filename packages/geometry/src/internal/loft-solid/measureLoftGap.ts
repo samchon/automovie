@@ -34,12 +34,16 @@ export function measureLoftGap(
     // It shrinks to nothing where the skins stand at a right angle, so a wide edge stays sharp.
     const ball: number = cosine * cosine * LOFT_ROOM * cell;
     const low: number = Math.min(one.distance, next.distance);
-    const [f, g]: [number, number] = [low - ball, Math.max(one.distance, next.distance) - ball];
+    const [f, g]: [number, number] = [
+      low - ball,
+      Math.max(one.distance, next.distance) - ball,
+    ];
     if (f >= cosine * g || g >= cosine * f) continue;
     const both: number = passing ? one.hold * next.hold : 1;
     // The law of cosines, with the sum squared so that no rounding takes it below zero.
     const across: number = (f + g) * (f + g) - 2 * (1 + cosine) * f * g;
-    const depth: number = both * Math.min(ball, f + Math.sqrt(across / (1 - cosine * cosine)));
+    const depth: number = both *
+      Math.min(ball, f + Math.sqrt(across / (1 - cosine * cosine)));
     // A third skin that stands nearer has filled a part of it already.
     const own: number = depth - (low - nearest);
     if (own <= filled) continue;

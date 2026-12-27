@@ -138,9 +138,18 @@ export function createPageArchivePlugin(
   const holds: IPageArchiveHolds = createPageArchiveHolds(resolvedRoot);
 
   /** Bundle an entry as its sources stand now, or anew for a replacement. */
-  async function programOf(entry: string, replace: boolean): Promise<IPageArchiveProgram> {
+  async function programOf(
+    entry: string,
+    replace: boolean,
+  ): Promise<IPageArchiveProgram> {
     const sdk: string = await sdkIdentity();
-    return readPageArchiveProgram(resolvedRoot, entry, sdk, bundles.open(sdk, replace), replace);
+    return readPageArchiveProgram(
+      resolvedRoot,
+      entry,
+      sdk,
+      bundles.open(sdk, replace),
+      replace,
+    );
   }
 
   function configure(server: IPageArchiveServer): void {
@@ -228,7 +237,9 @@ export function createPageArchivePlugin(
       resolvedRoot,
       producer,
       match[1]!,
-      source === undefined ? await sdkIdentity() : (await programOf(source, false)).identity,
+      source === undefined
+        ? await sdkIdentity()
+        : (await programOf(source, false)).identity,
     );
     if (req.method === "GET" || req.method === "PUT") await holds.hold(file);
     if (req.method === "GET") {
@@ -489,8 +500,14 @@ export function createPageArchivePlugin(
     if (res.headersSent) {
       const result: object = outcome.success
         ? { success: true, identity, bytes: outcome.bytes, source: "prepared" }
-        : { success: false, status: outcome.type === "build" ? 501 : 500, ...failureOf(subject, outcome) };
-      res.end(`\x1e${JSON.stringify({ type: "result", invocation, ...result })}\n`);
+        : {
+            success: false,
+            status: outcome.type === "build" ? 501 : 500,
+            ...failureOf(subject, outcome),
+          };
+      res.end(
+        `\x1e${JSON.stringify({ type: "result", invocation, ...result })}\n`,
+      );
       return;
     }
     if (!outcome.success)

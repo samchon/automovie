@@ -37,7 +37,11 @@ export namespace AutoMovieArchetypeSideDrum {
     InstrumentDimension
   > {
     const { detail, ...drum } = params;
-    return dressModel(createSideDrumArchetype(drum, seed), detail, sideDrumDress(drum.build));
+    return dressModel(
+      createSideDrumArchetype(drum, seed),
+      detail,
+      sideDrumDress(drum.build),
+    );
   }
 
   /**

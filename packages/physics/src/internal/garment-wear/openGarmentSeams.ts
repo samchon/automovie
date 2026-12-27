@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentPattern, IAutoMovieGarmentTopology } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentPattern,
+  IAutoMovieGarmentTopology,
+} from "@automovie/interface";
 
 import type { IOpenGarment } from "./IOpenGarment";
 import { weighGarmentVertices } from "./weighGarmentVertices";
@@ -21,8 +24,12 @@ export function openGarmentSeams(
   const areas: Float64Array = weighGarmentVertices(topology);
   const own: Map<string, number> = new Map();
   for (const panel of pattern.panels)
-    if (panel.fabric && panel.fabric.density !== density) own.set(panel.id, panel.fabric.density);
-  const masses: readonly number[] = Array.from(areas, (area, draw) => (own.get(panels[draw]!) ?? density) * area);
+    if (panel.fabric && panel.fabric.density !== density)
+      own.set(panel.id, panel.fabric.density);
+  const masses: readonly number[] = Array.from(
+    areas,
+    (area, draw) => (own.get(panels[draw]!) ?? density) * area,
+  );
   const copies: number[][] = topology.masses.map(() => []);
   for (const [draw, particle] of particles.entries())
     copies[particle]!.push(draw);

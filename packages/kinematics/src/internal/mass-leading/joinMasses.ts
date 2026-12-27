@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedPose, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IMassState } from "./IMassState";
@@ -16,19 +19,28 @@ export function joinMasses(
   masses: readonly AutoMovieKinematicsTreeSweep.IMass[],
   speeds: readonly Pick<IAutoMovieResolvedPose.IBody, "velocity" | "rates">[],
 ): IMassState {
-  const own: readonly IMassState[] = masses.map(({ mass, centre, derivative, turning }, index): IMassState => {
-    const { velocity, rates } = speeds[index]!;
-    const { linear, angular } = velocity ?? { linear: ZERO, angular: ZERO };
-    const freedoms: Float64Array = new Float64Array(derivative.length / 3);
-    freedoms.set([linear.x, linear.y, linear.z, angular.x, angular.y, angular.z]);
-    if (rates !== null) freedoms.set(rates, 6);
-    return {
-      mass,
-      centre,
-      velocity: times(derivative, freedoms),
-      turning: times(turning, freedoms),
-    };
-  });
+  const own: readonly IMassState[] = masses.map(
+    ({ mass, centre, derivative, turning }, index): IMassState => {
+      const { velocity, rates } = speeds[index]!;
+      const { linear, angular } = velocity ?? { linear: ZERO, angular: ZERO };
+      const freedoms: Float64Array = new Float64Array(derivative.length / 3);
+      freedoms.set([
+        linear.x,
+        linear.y,
+        linear.z,
+        angular.x,
+        angular.y,
+        angular.z,
+      ]);
+      if (rates !== null) freedoms.set(rates, 6);
+      return {
+        mass,
+        centre,
+        velocity: times(derivative, freedoms),
+        turning: times(turning, freedoms),
+      };
+    },
+  );
   const mass: number = own.reduce((sum, one) => sum + one.mass, 0);
   const mean = (name: "centre" | "velocity"): IAutoMovieVector3 =>
     AutoMovieGeometryVector3.scale(

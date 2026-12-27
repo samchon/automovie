@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { ITrackLimits } from "../approach-laying/ITrackLimits";
 import { countPassed } from "../approach-laying/countPassed";
@@ -31,10 +34,13 @@ export function easeSpanRates(
 ): IAutoMovieStagedCurve {
   const { staging, schedule, reads } = timed;
   const cuts = new Set<number>(timed.touches?.map(({ second }) => second));
-  for (const index of timed.struck ?? []) cuts.add(schedule.seconds[staging.statements[index]!.from]!);
+  for (const index of timed.struck ??
+    [])
+    cuts.add(schedule.seconds[staging.statements[index]!.from]!);
   for (const index of reads.bodies[body]!.coordinates[axis]!) {
     const one = staging.statements[index]!;
-    if (one.statement.type !== "relation" && one.statement.type !== "meeting") continue;
+    if (one.statement.type !== "relation" && one.statement.type !== "meeting")
+      continue;
     const interval = statementInterval(one, schedule);
     if (interval !== null) {
       cuts.add(interval.start);
@@ -52,16 +58,23 @@ export function easeSpanRates(
     const end = knots[i]!.second;
     while (next < boundaries.length && boundaries[next]! <= start) ++next;
     const base = start < end && start >= reached && end <= last && (boundaries[next] ?? Infinity) >= end
-      ? under({ start, end }) : null;
+      ? under({ start, end })
+      : null;
     if (base === null) {
       finish(i - 1);
       continue;
     }
     bases.push(base);
-    if (i === knots.length - 1 || cuts.has(end) || !independent(knots[i]!, body, axis)) finish(i);
+    if (
+      i === knots.length - 1 ||
+      cuts.has(end) ||
+      !independent(knots[i]!, body, axis)
+    )
+      finish(i);
   }
   if (pieces.length === 0) return given;
-  if (reached < last) pieces.push(coverTime(given, { start: reached, end: last }));
+  if (reached < last)
+    pieces.push(coverTime(given, { start: reached, end: last }));
   return chainCurves(pieces);
 
   function finish(to: number): void {
@@ -74,16 +87,31 @@ export function easeSpanRates(
     const time = { start: knots[from]!.second, end: knots[to]!.second };
     const old = addCurves(base, coverTime(given, time));
     if ((countPassed(old, limits, tolerance) & 1) === 0) return;
-    const times = Float64Array.from(knots.slice(from, to + 1), ({ second }) => second);
-    const values = times.map((at, i) => readTerm(old, at, i === to - from ? "left" : "right")[0]);
-    const rates = fitSpanRates(times, values, readTerm(old, time.start, "right")[1], readTerm(old, time.end, "left")[1]);
+    const times = Float64Array.from(
+      knots.slice(from, to + 1),
+      ({ second }) => second,
+    );
+    const values = times.map(
+      (at, i) => readTerm(old, at, i === to - from ? "left" : "right")[0],
+    );
+    const rates = fitSpanRates(
+      times,
+      values,
+      readTerm(old, time.start, "right")[1],
+      readTerm(old, time.end, "left")[1],
+    );
     const coefficients = new Float64Array(4 * (to - from));
     for (let i = 0; i < to - from; ++i)
       Cubic.writeCubicPiece(coefficients, 4 * i, times[i + 1]! - times[i]!, values[i]!, rates[i]!, values[i + 1]!, rates[i + 1]!);
-    const change = addCurves({ ...old, times, coefficients }, { ...base, coefficients: base.coefficients.map((one) => -one) });
+    const change = addCurves(
+      { ...old, times, coefficients },
+      { ...base, coefficients: base.coefficients.map((one) => -one) },
+    );
     const sum = addCurves(base, change);
-    if (countPassed(sum, limits, tolerance) !== 0 || peak(sum) > peak(old)) return;
-    if (reached < time.start) pieces.push(coverTime(given, { start: reached, end: time.start }));
+    if (countPassed(sum, limits, tolerance) !== 0 || peak(sum) > peak(old))
+      return;
+    if (reached < time.start)
+      pieces.push(coverTime(given, { start: reached, end: time.start }));
     pieces.push(change);
     reached = time.end;
   }
@@ -100,7 +128,11 @@ function independent(knot: ISolvedKnot, body: number, axis: number): boolean {
       if (unknown.body === body) {
         if (free !== -1) return false;
         const column = unknown.coordinates.indexOf(axis);
-        if (column < 0 || !knot.parts[index]?.freeRates?.includes(offset + column)) return false;
+        if (
+          column < 0 ||
+          !knot.parts[index]?.freeRates?.includes(offset + column)
+        )
+          return false;
         free = index;
       }
       offset += unknown.coordinates.length;

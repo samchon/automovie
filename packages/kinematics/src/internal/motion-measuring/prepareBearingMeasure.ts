@@ -57,7 +57,8 @@ export function prepareBearingMeasure(
   // Joint effort and contact balance both need the very same link accelerations.
   // Only this instant holds onto the links. Earlier readings keep their answers alone.
   function at(second: number, side: AutoMovieCompilerSide): IInstant {
-    if (current && Object.is(current.second, second) && current.side === side) return current;
+    if (current && Object.is(current.second, second) && current.side === side)
+      return current;
     const read = moveBodies(motion, second, side);
     const known: Map<number, IWeighedBody | string> = new Map();
     const weigh = (body: number): IWeighedBody | string => {
@@ -189,7 +190,9 @@ export function prepareBearingMeasure(
   }
 
   /** Whether the support itself has to answer, because a friction is unknown or no force is left to bear. */
-  function asksSupport({ placed, mass, whole, acceleration }: ISampleInput): boolean {
+  function asksSupport(
+    { placed, mass, whole, acceleration }: ISampleInput,
+  ): boolean {
     const terms: number =
       mass *
       (AutoMovieGeometryVector3.length(acceleration) +
@@ -212,16 +215,37 @@ export function prepareBearingMeasure(
       side,
     );
     if ("type" in sample) return sample;
-    const props: AutoMovieKinematicsMassSupport.IProps = supportOf(sample, resolution, true);
-    const answer = (loads: IBearing["loads"]): IBearing => ({ bodies: sample.group, contacts: sample.placed, loads });
+    const props: AutoMovieKinematicsMassSupport.IProps = supportOf(
+      sample,
+      resolution,
+      true,
+    );
+    const answer = (loads: IBearing["loads"]): IBearing => ({
+      bodies: sample.group,
+      contacts: sample.placed,
+      loads,
+    });
     if (asksSupport(sample)) {
-      const support = measureMassSupport(props, (solver ??= prepareBoundedFeasibility()).search);
-      return support.success ? answer(support.value.loads) : openMeasure(support);
+      const support = measureMassSupport(
+        props,
+        (solver ??= prepareBoundedFeasibility()).search,
+      );
+      return support.success
+        ? answer(support.value.loads)
+        : openMeasure(support);
     }
-    const kept: IAutoMovieStagingResult<number> = readReserve(sample, resolution, false);
+    const kept: IAutoMovieStagingResult<number> = readReserve(
+      sample,
+      resolution,
+      false,
+    );
     if (!kept.success) return openMeasure(kept);
     if (kept.value < 0) return answer(null);
-    const loads = measureContactLoads(turnSupportQuestion(props, readContactWrench(props)), SERVICE, kept.value);
+    const loads = measureContactLoads(
+      turnSupportQuestion(props, readContactWrench(props)),
+      SERVICE,
+      kept.value,
+    );
     return loads.success ? answer(loads.value) : openMeasure(loads);
   }
 
@@ -239,10 +263,17 @@ export function prepareBearingMeasure(
     );
     if ("type" in sample) return sample;
     if (asksSupport(sample)) {
-      const support = measureMassSupport(supportOf(sample, resolution, false), (solver ??= prepareBoundedFeasibility()).search);
+      const support = measureMassSupport(
+        supportOf(sample, resolution, false),
+        (solver ??= prepareBoundedFeasibility()).search,
+      );
       return support.success ? support.value.reserve : openMeasure(support);
     }
-    const found: IAutoMovieStagingResult<number> = readReserve(sample, resolution, exact);
+    const found: IAutoMovieStagingResult<number> = readReserve(
+      sample,
+      resolution,
+      exact,
+    );
     return found.success ? found.value : openMeasure(found);
   }
 
@@ -259,7 +290,8 @@ export function prepareBearingMeasure(
     ) {
       reader = lastBearing.reader;
     } else {
-      reader = prepareBearingReader(placed, gravity, resolution, solver ??= prepareBoundedFeasibility());
+      reader =
+        prepareBearingReader(placed, gravity, resolution, solver ??= prepareBoundedFeasibility());
       lastBearing = { contacts: placed, resolution, reader };
     }
     return reader.read(

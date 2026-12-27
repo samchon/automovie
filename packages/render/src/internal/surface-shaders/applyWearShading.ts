@@ -21,18 +21,8 @@ import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { editShader } from "../shader-program/editShader";
 import type { IApplyMaterialWearResult } from "./IApplyMaterialWearResult";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
-import { proceduralFractalGlsl } from "./proceduralFractalGlsl";
-
 import { WEAR_EDGE_TEXTURE_ROW } from "./WEAR_EDGE_TEXTURE_ROW";
-
-/** The arguments of the noise that the engine's wear weight reads for a layer. */
-function noiseOf(
-  { noise = AutoMovieGeometryMaterial.wearNoise }: IAutoMovieMaterialWear.ILayer,
-): string {
-  return proceduralFractalGlsl(noise, (value: number): string =>
-    value.toExponential(),
-  );
-}
+import { proceduralFractalGlsl } from "./proceduralFractalGlsl";
 
 /**
  * Measure the feature edges that the layers read, prepare worn geometry and
@@ -231,11 +221,20 @@ export function applyWearShading(
         {
           place: "metalnessmap_fragment",
           before: layers.map((_: unknown, i: number): string =>
-            `roughnessFactor = mix( roughnessFactor, uWearRoughness${i}, autoMovieWear${i} );`
+            `roughnessFactor = mix( roughnessFactor, uWearRoughness${i}, autoMovieWear${i} );`,
           ).join("\n"),
         },
       ]);
     },
   });
   return { geometry: worn, texture };
+}
+
+/** The arguments of the noise that the engine's wear weight reads for a layer. */
+function noiseOf(
+  { noise = AutoMovieGeometryMaterial.wearNoise }: IAutoMovieMaterialWear.ILayer,
+): string {
+  return proceduralFractalGlsl(noise, (value: number): string =>
+    value.toExponential(),
+  );
 }

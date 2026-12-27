@@ -25,8 +25,12 @@ export function linearizeRecoveryFeasibleMap(
   intrinsics: readonly (readonly number[])[],
   policy: IAutoMovieRecoveryCameraMapPolicy,
 ): IAutoMovieRecoveryFeasibleMapLinearization {
-  const layout: IRecoveryMapCameraBlock[] = layoutRecoveryMapCameras(state.poses.length);
-  const cameraWidth: number = countRecoveryMapCameraUnknowns(state.poses.length);
+  const layout: IRecoveryMapCameraBlock[] = layoutRecoveryMapCameras(
+    state.poses.length,
+  );
+  const cameraWidth: number = countRecoveryMapCameraUnknowns(
+    state.poses.length,
+  );
   const width: number = cameraWidth + 3 * state.landmarks.length;
   const gradient: number[] = new Array<number>(width).fill(0);
   const constraints: IAutoMovieSimplexAtom[] = [];
@@ -57,7 +61,10 @@ export function linearizeRecoveryFeasibleMap(
       const offset: number = 1 - normRatio * normRatio;
       if (offset < 0)
         throw new Error("camera-feasible: feasible pixel disk required");
-      const hypotenuse: number = AutoMovieGeometryMath.hypot(1, norm / policy.lossScalePx);
+      const hypotenuse: number = AutoMovieGeometryMath.hypot(
+        1,
+        norm / policy.lossScalePx,
+      );
       const weight: number = 1 / Math.sqrt(hypotenuse);
       const { offset: start, size: cameraCount }: IRecoveryMapCameraBlock = layout[view]!;
       const indLen: number = cameraCount + 3;
@@ -75,7 +82,11 @@ export function linearizeRecoveryFeasibleMap(
         const scaledRes: number = (2 * resAxis) / maxErrPx;
         const camera: number[] = new Array<number>(cameraWidth).fill(0);
         const local: number[] =
-          projectRecoveryMapCameraRow(layout[view]!, tangents[view]!, projection.cameraJacobian[axis]!);
+          projectRecoveryMapCameraRow(
+            layout[view]!,
+            tangents[view]!,
+            projection.cameraJacobian[axis]!,
+          );
         for (let entry: number = 0; entry < cameraCount; entry++) {
           const col: number = start + entry;
           const deriv: number = local[entry]!;

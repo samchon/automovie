@@ -23,8 +23,6 @@ import { readContactWrench } from "./readContactWrench";
 import { refuseMass } from "./refuseMass";
 import { turnSupportQuestion } from "./turnSupportQuestion";
 
-const SERVICE: string = "AutoMovieKinematicsMassSupport.measure";
-
 /**
  * Compare a motion with what all its contacts together can bear, at one moment.
  *
@@ -48,11 +46,20 @@ export function measureMassSupport(
     return refuseMass(SERVICE, "missing", unknown.relation, "A coefficient of friction", `Relation ${unknown.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
 
   const wrench: IContactWrench = readContactWrench(props);
-  const asked: ReturnType<typeof turnSupportQuestion> = turnSupportQuestion(props, wrench);
+  const asked: ReturnType<typeof turnSupportQuestion> = turnSupportQuestion(
+    props,
+    wrench,
+  );
   const { frame, line, question } = asked;
   if (V.length(wrench.force) === 0) {
     // With no resultant, translating the centre leaves the moment unchanged.
-    const loads = measureMassLoads(contacts, wrench, props.centre, 0, props.loads);
+    const loads = measureMassLoads(
+      contacts,
+      wrench,
+      props.centre,
+      0,
+      props.loads,
+    );
     if (loads === "undecided")
       return refuseMass(SERVICE, "undecided", null, "Equilibrium of the contacts", "The search for reactions with zero resultant ended without an answer.", "Check the stated contact forces and the moment about the centre.");
     return {
@@ -70,7 +77,9 @@ export function measureMassSupport(
   const { force, near } = question;
   const shift: Vector = asked.asked.shift;
   const flat: ILoadRegion | undefined = measureFlatSupport(question);
-  const bearers: IBearingQuestion["contacts"] = flat ? question.contacts : listRayContacts(question.contacts);
+  const bearers: IBearingQuestion["contacts"] = flat
+    ? question.contacts
+    : listRayContacts(question.contacts);
   const pressed: IBearingQuestion = { ...question, contacts: bearers };
   const region: ILoadRegion | undefined = flat ??
     (bearers.some(isLimitedContact) ? measureBoundedSupport(pressed, tolerance, true, prepareSearch) : measureSupportRegion(pressed, tolerance));
@@ -118,6 +127,8 @@ export function measureMassSupport(
     },
   };
 }
+
+const SERVICE: string = "AutoMovieKinematicsMassSupport.measure";
 
 /** Whether a corner lies on a side. */
 function touches(

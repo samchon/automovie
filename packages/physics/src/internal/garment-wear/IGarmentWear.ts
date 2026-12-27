@@ -11,8 +11,12 @@ export interface IGarmentWear {
   draw(): IAutoMovieStagingResult<Float64Array, Float64Array> | null;
 
   /** Weld the copies, retain the sewing findings and let the sewn particles settle. */
-  hang(drawing: IAutoMovieStagingResult<Float64Array, Float64Array> | null): ReturnType<typeof settleGarment>;
+  hang(
+    drawing: IAutoMovieStagingResult<Float64Array, Float64Array> | null,
+  ): ReturnType<typeof settleGarment>;
 
   /** Report the final extension and all findings in the order encountered. */
-  finish(settled: ReturnType<typeof settleGarment>): ReturnType<IAutoMovieGarmentSolver["wear"]>;
+  finish(
+    settled: ReturnType<typeof settleGarment>,
+  ): ReturnType<IAutoMovieGarmentSolver["wear"]>;
 }

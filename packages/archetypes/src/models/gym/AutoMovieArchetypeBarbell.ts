@@ -9,9 +9,9 @@ import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { BARBELL_BANDS } from "../../internal/load-models/BARBELL_BANDS";
 import { BARBELL_UNITS } from "../../internal/load-models/BARBELL_UNITS";
-import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
+import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A weightlifting barbell: the long steel bar that weight plates slide onto. */
@@ -77,7 +77,10 @@ export namespace AutoMovieArchetypeBarbell {
    * rules where the author states none. A bar without one is its author's own, who
    * states all three.
    */
-  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -122,7 +125,11 @@ export namespace AutoMovieArchetypeBarbell {
     AutoMovieArchetypeBarbell.Dimension
   > {
     const { detail, ...bar } = params;
-    return dressModel(createBarbellArchetype(bar, seed), detail, LOAD_DRESSES.barbell);
+    return dressModel(
+      createBarbellArchetype(bar, seed),
+      detail,
+      LOAD_DRESSES.barbell,
+    );
   }
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

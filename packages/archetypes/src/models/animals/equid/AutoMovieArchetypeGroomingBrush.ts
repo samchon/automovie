@@ -56,7 +56,10 @@ export namespace AutoMovieArchetypeGroomingBrush {
    * The parameters: which brush it is, any dimension the author states, and the
    * model's id.
    */
-  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /**
      * Which maker's brush it is, or a specimen, whose dimensions the author states
      * all; drawn from the seed when absent.

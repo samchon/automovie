@@ -4,12 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { createUprightPianoArchetype } from "../../internal/instrument-construction/createUprightPianoArchetype";
 import { UPRIGHT_PIANO_BUILD } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_BUILD";
 import { UPRIGHT_PIANO_COLORS } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_COLORS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares an upright piano whose keys, pedals and lids move. */
 export namespace AutoMovieArchetypeUprightPiano {

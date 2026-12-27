@@ -52,9 +52,7 @@ export function joinRunning(
     curves: readonly (IAutoMovieStagedCurve | null)[],
   ): IAutoMovieStagedCurve | null => {
     const parts: readonly IAutoMovieStagedCurve[] = curves.flatMap(
-      (curve, index) => (curve
-        ? [coverTime(curve, spans[index]!)]
-        : []),
+      (curve, index) => (curve ? [coverTime(curve, spans[index]!)] : []),
     );
     if (parts.length === 0) return null;
     return chainCurves(

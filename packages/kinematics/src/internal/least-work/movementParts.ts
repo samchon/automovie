@@ -60,12 +60,18 @@ export function movementParts(
     [...bounds].every(({ least, most }): boolean => [least, most].every(
       (bound): boolean => bound === null || bound.cuts.length === 0,
     ));
-  const curvesOver: ReturnType<typeof prepareWayCurves> = prepareWayCurves(staging, pieces, frames);
+  const curvesOver: ReturnType<typeof prepareWayCurves> = prepareWayCurves(
+    staging,
+    pieces,
+    frames,
+  );
   return seams.slice(1).flatMap((end: number, index: number) => {
     const part: IAutoMovieMotionInterval = { start: seams[index]!, end };
     const curves = curvesOver(carriedRelations(props, frames, (part.start + part.end) / 2), part);
     if (typeof curves === "string") return [{ ...part, still: false }];
-    const moving: readonly IAutoMovieStagedCurve[] = [...curves, ...followed].flatMap((curve) =>
+    const moving: readonly IAutoMovieStagedCurve[] = [...curves, ...followed].flatMap((
+      curve,
+    ) =>
       (curve !== null && changesDuring(curve, part) ? [curve] : []));
     if (rests && moving.length === 0) return [{ ...part, still: true }];
     const cuts: readonly number[] = cutSeconds(curves, part, []);

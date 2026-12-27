@@ -38,7 +38,10 @@ export function createChessBoardArchetype(
     },
   } as const);
   /** Where a file runs beside the first one. */
-  const beside = (index: number) => ({ part: null, offset: { x: scaled<Dimension>(-index, field) } });
+  const beside = (index: number) => ({
+    part: null,
+    offset: { x: scaled<Dimension>(-index, field) },
+  });
   const course = { type: "line", along: "z", align: "min" } as const;
   return {
     type: "model", location: params.location,
@@ -64,7 +67,9 @@ export function createChessBoardArchetype(
         shape: { type: "box", width: side, height: { dimension: "thickness" }, depth: side },
         color: colors.light,
       },
-      ...CHESS_BOARD_FILES.map((file): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+      ...CHESS_BOARD_FILES.map((
+        file,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
         id: `dark-${file}`,
         shape: { type: "sheet", outline: rectangleOutline<Dimension>(field, field) },
         color: colors.dark,
@@ -84,7 +89,9 @@ export function createChessBoardArchetype(
       // The first square of the first file is dark, and dark squares touch dark ones by
       // their corners only.
       ...[0, 1].map((from) => ({
-        parts: CHESS_BOARD_FILES.filter((_, index) => index % 2 === from).map((file) => `dark-${file}`),
+        parts: CHESS_BOARD_FILES.filter((_, index) => index % 2 === from).map((
+          file,
+        ) => `dark-${file}`),
         at: rank(from),
         course,
         count: 4,

@@ -17,7 +17,12 @@ export function firstJointOf(
   let top: number = -1;
   for (let at: number = link; way.includes(at); at = rig.links[at]!.parent) {
     const { first, count } = rig.links[at]!;
-    if (columns.subarray(first, first + count).some((unknown: number): boolean => unknown >= 0)) top = at;
+    if (
+      columns.subarray(first, first + count).some((
+      unknown: number,
+    ): boolean => unknown >= 0)
+    )
+      top = at;
   }
   return top;
 }

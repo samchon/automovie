@@ -12,7 +12,10 @@ import { prepareStagedInstant } from "./prepareStagedInstant";
 export function stagedBound(
   { motion, report }: Pick<IAutoMovieStagingCompilation, "motion" | "report">,
   bound: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotMoment>,
-  instant: ReturnType<typeof prepareStagedInstant> = prepareStagedInstant(motion, report),
+  instant: ReturnType<typeof prepareStagedInstant> = prepareStagedInstant(
+    motion,
+    report,
+  ),
 ): IFilmResult<number> {
   const found: IFilmResult<number> = instant(bound);
   if (!found.success) return found;

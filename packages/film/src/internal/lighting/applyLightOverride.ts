@@ -28,7 +28,12 @@ export function applyLightOverride(
     case "directional":
       return { ...base, type: "directional" };
     case "point":
-      return { ...base, ...lightPattern(light), type: "point", range: override.range ?? light.range };
+      return {
+        ...base,
+        ...lightPattern(light),
+        type: "point",
+        range: override.range ?? light.range,
+      };
     case "spot":
       return {
         ...base,

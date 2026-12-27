@@ -42,7 +42,8 @@ function noteNodes(object: THREE.Object3D): readonly (() => void)[] {
       node.scale.copy(scale);
       node.matrix.copy(matrix);
       if (isMesh(node))
-        for (const [target, weight] of weights.entries()) node.morphTargetInfluences![target] = weight;
+        for (const [target, weight] of weights.entries())
+          node.morphTargetInfluences![target] = weight;
     });
   });
   return notes;

@@ -28,7 +28,9 @@ export function drawWithStrands(
   draw: () => void,
   shown?: readonly THREE.Object3D[],
 ): void {
-  const report: ReturnType<typeof startSurfaceDrawing> = startSurfaceDrawing(scene);
+  const report: ReturnType<typeof startSurfaceDrawing> = startSurfaceDrawing(
+    scene,
+  );
   const restore: Array<() => void> = [];
   try {
     if (scene.overrideMaterial === null)

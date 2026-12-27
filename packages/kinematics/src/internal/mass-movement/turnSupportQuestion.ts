@@ -31,7 +31,9 @@ export function turnSupportQuestion(
       : up,
   );
   const origin = contacts[0]?.corners[0] ?? about;
-  const relative = (point: Vector): Vector => frame.enter(V.subtract(point, origin));
+  const relative = (point: Vector): Vector => frame.enter(
+    V.subtract(point, origin),
+  );
   const turned: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
     (contact) => ({
       ...contact,
@@ -59,6 +61,12 @@ export function turnSupportQuestion(
     asked,
     centre,
     line,
-    question: { contacts: turned, force: asked.force, twist: asked.twist, height: line.y, near },
+    question: {
+      contacts: turned,
+      force: asked.force,
+      twist: asked.twist,
+      height: line.y,
+      near,
+    },
   };
 }

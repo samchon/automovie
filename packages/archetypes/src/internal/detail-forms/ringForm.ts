@@ -9,7 +9,10 @@ import type { IDetailForm } from "./IDetailForm";
  * @param bore The bore's share of the radius, or `"square"` for a wall as thick as the ring is
  *   high. That of the part itself when absent, which a solid part does not have.
  */
-export function ringForm(section: IDetailForm.Meridian, bore?: number | "square"): IDetailForm.Dress {
+export function ringForm(
+  section: IDetailForm.Meridian,
+  bore?: number | "square",
+): IDetailForm.Dress {
   // The wall is two of its units, and a stated one is a share of the radius.
   const wall: number = typeof bore === "number" ? 1 - bore : 2;
   const points = section.map(([share, height, rise = 0]) => [
@@ -19,12 +22,14 @@ export function ringForm(section: IDetailForm.Meridian, bore?: number | "square"
   return {
     type: "finish",
     unit: bore === undefined ? "wall" : bore === "square" ? "y" : "x",
-    bodies: [{
-      form: {
-        type: "turned",
-        ...(bore === undefined && { wall: true as const }),
-        meridian: [...points, points[0]!],
+    bodies: [
+      {
+        form: {
+          type: "turned",
+          ...(bore === undefined && { wall: true as const }),
+          meridian: [...points, points[0]!],
+        },
       },
-    }],
+    ],
   };
 }

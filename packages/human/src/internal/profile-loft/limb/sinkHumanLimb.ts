@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 
@@ -14,7 +17,16 @@ export function sinkHumanLimb(
   place: number, direction: number,
 ): number {
   const before: number = place < root ? (root - place) / (root - from) : 0;
-  const after: number = tip === undefined ? 0 : Math.max(0, (place - tip) / (to - tip));
-  const share: number = sides ? U.smoothstepBetween(...SIDES, Math.abs(AutoMovieGeometryMath.cos(direction * Math.PI / 180))) : 1;
-  return depth * girdle * share * before * before + tipDepth * (tipGirdle ?? girdle) * after * after;
+  const after: number = tip === undefined
+    ? 0
+    : Math.max(0, (place - tip) / (to - tip));
+  const share: number = sides
+    ? U.smoothstepBetween(
+        ...SIDES,
+        Math.abs(AutoMovieGeometryMath.cos(direction * Math.PI / 180)),
+      )
+    : 1;
+  return depth * girdle * share * before * before +
+    tipDepth * (tipGirdle ??
+    girdle) * after * after;
 }

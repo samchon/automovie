@@ -79,8 +79,11 @@ export function prepareClearance(
             reason: `Solid ${solid.id} ${fault}`,
             fix: "Repair the triangles, or state that the surface is open.",
           });
-        const kept: ReturnType<typeof mendSurface> = fault === null ? { surface: solid, corners } : mendSurface(solid);
-        if (kept) add(link, solids, kept.surface, buildSurfaceTree(kept.corners), fault === null);
+        const kept: ReturnType<typeof mendSurface> = fault === null
+          ? { surface: solid, corners }
+          : mendSurface(solid);
+        if (kept)
+          add(link, solids, kept.surface, buildSurfaceTree(kept.corners), fault === null);
         continue;
       }
       if (
@@ -146,7 +149,8 @@ export function prepareClearance(
     trees[link]!.push(tree);
     cores[link]!.push(form);
     // Broken shapes must produce diagnostics at each occurrence in the new order.
-    if (known && valid && !temporary?.has(solid)) known.set(solid, { tree, core: form });
+    if (known && valid && !temporary?.has(solid))
+      known.set(solid, { tree, core: form });
   }
 
   function core(solid: IAutoMovieRigSolid): Separation.ISeparationCore | null {
@@ -208,8 +212,7 @@ function nonFiniteSolidFault(solid: IAutoMovieRigSolid): string | null {
       return "has a non-finite ground plane.";
     return null;
   }
-  if (!isFiniteTransform(solid.transform))
-    return "has a non-finite placement.";
+  if (!isFiniteTransform(solid.transform)) return "has a non-finite placement.";
   if (solid.kind === "mesh") return null;
   if (solid.kind === "box") {
     const { x, y, z } = solid.halfExtents;

@@ -11,8 +11,8 @@ import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieA
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
+import { touching } from "../contact-surfaces/touching";
 import { geared } from "../rig-ties/geared";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";
 

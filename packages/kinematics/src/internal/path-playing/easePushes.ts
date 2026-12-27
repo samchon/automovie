@@ -63,7 +63,13 @@ export function easePushes(
     const angle: number = between(before.value, after.value);
     const spin: number = turnsApart(before, after);
     if (angle <= tolerance && spin <= tolerance) return;
-    changes.push({ second, value: apart(before.value, after.value), rate: apart(before.rate, after.rate), spin, ahead });
+    changes.push({
+      second,
+      value: apart(before.value, after.value),
+      rate: apart(before.rate, after.rate),
+      spin,
+      ahead,
+    });
     if (angle <= tolerance) return;
     const middle: readonly number[] = before.value.map(
       (one, axis) => one + ahead * (after.value[axis]! - one),
@@ -101,7 +107,9 @@ export function easePushes(
     const round: ReturnType<typeof roundOfRate> = roundOfRate(spin, tolerance, early, late);
     // An end of the way has no seconds on its other side, so it keeps its value there.
     const reach: number = reachOfRate(spin, tolerance, early + late);
-    const times = (all: readonly number[], factor: number): readonly number[] => all.map((one) => factor * one);
+    const times = (all: readonly number[], factor: number): readonly number[] => all.map((
+      one,
+    ) => factor * one);
     return [
       { from: second - early, to: second, amount: times(value, ahead), shape: EASES.rises, sizes: VALUE },
       { from: second, to: second + late, amount: times(value, ahead - 1), shape: EASES.falls, sizes: VALUE },
@@ -164,7 +172,10 @@ interface IEase {
   readonly sizes: Bounds;
 }
 
-function apart(one: readonly number[], other: readonly number[]): readonly number[] {
+function apart(
+  one: readonly number[],
+  other: readonly number[],
+): readonly number[] {
   return other.map((value, axis) => value - one[axis]!);
 }
 
@@ -175,7 +186,10 @@ function vectorOf([x, y, z]: readonly number[]): IAutoMovieVector3 {
 /** Degrees between two pushes. One that is 0 has no direction, so nothing turns. */
 function between(a: readonly number[], b: readonly number[]): number {
   const V = AutoMovieGeometryVector3;
-  const [one, other]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [vectorOf(a), vectorOf(b)];
+  const [one, other]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
+    vectorOf(a),
+    vectorOf(b),
+  ];
   return AutoMovieGeometryMath.degrees(
     AutoMovieGeometryMath.atan2(
       V.length(V.cross(one, other)),
@@ -187,11 +201,15 @@ function between(a: readonly number[], b: readonly number[]): number {
 /** Degrees per second between the turns of two pushes. One that is 0 has no direction to turn. */
 function turnsApart(before: IPush, after: IPush): number {
   const V = AutoMovieGeometryVector3;
-  const [one, other]: readonly IAutoMovieVector3[] = [before, after].map(({ value, rate }): IAutoMovieVector3 => {
-    const push: IAutoMovieVector3 = vectorOf(value);
-    const square: number = V.dot(push, push);
-    return square === 0 ? push : V.scale(V.cross(push, vectorOf(rate)), 1 / square);
-  });
+  const [one, other]: readonly IAutoMovieVector3[] = [before, after].map(
+    ({ value, rate }): IAutoMovieVector3 => {
+      const push: IAutoMovieVector3 = vectorOf(value);
+      const square: number = V.dot(push, push);
+      return square === 0
+        ? push
+        : V.scale(V.cross(push, vectorOf(rate)), 1 / square);
+    },
+  );
   return AutoMovieGeometryMath.degrees(V.length(V.subtract(other!, one!)));
 }
 

@@ -29,11 +29,14 @@ export function createElevatorArchetype(
     ...declareLanding(params, colors.landing),
   ]);
   // Midway across the wall beside the door.
-  const call = declareElevatorCall({
-    part: "landing-left",
-    align: { y: "min", z: "max" },
-    offset: { y: quantity("callHeight") },
-  }, colors);
+  const call = declareElevatorCall(
+    {
+      part: "landing-left",
+      align: { y: "min", z: "max" },
+      offset: { y: quantity("callHeight") },
+    },
+    colors,
+  );
   const panel = params.panel === undefined
     ? undefined
     : declareElevatorPanel(params.panel, colors);
@@ -89,7 +92,10 @@ function declareLanding(
   const door = quantity<Dimension>("door");
   const height = quantity<Dimension>("height");
   const doorHeight = quantity<Dimension>("doorHeight");
-  const layers: number = 1 + Math.max(...elevatorLeaves(leaves).map(({ layer }) => layer));
+  const layers: number = 1 +
+    Math.max(...elevatorLeaves(leaves).map((
+    { layer },
+  ) => layer));
   const face = scaled(layers, sum(leaf, quantity<Dimension>("leafGap")));
   return [
     {

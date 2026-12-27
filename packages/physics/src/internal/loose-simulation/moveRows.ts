@@ -141,9 +141,27 @@ export function moveRows(
         const scale: number = square * lightness[pt]!;
         const k3: number = 3 * k;
         const p3: number = 3 * pt;
-        const fx: number = -(p0 * moves[k3]! + p1 * moves[wide + k3]! + p2 * moves[w2 + k3]!);
-        const fy: number = -(p0 * moves[k3 + 1]! + p1 * moves[wide + k3 + 1]! + p2 * moves[w2 + k3 + 1]!);
-        const fz: number = -(p0 * moves[k3 + 2]! + p1 * moves[wide + k3 + 2]! + p2 * moves[w2 + k3 + 2]!);
+        const fx: number = -(p0 * moves[k3]! +
+          p1 * moves[wide +
+          k3]! +
+          p2 * moves[w2 +
+          k3]!);
+        const fy: number = -(p0 * moves[k3 +
+          1]! +
+          p1 * moves[wide +
+          k3 +
+          1]! +
+          p2 * moves[w2 +
+          k3 +
+          1]!);
+        const fz: number = -(p0 * moves[k3 +
+          2]! +
+          p1 * moves[wide +
+          k3 +
+          2]! +
+          p2 * moves[w2 +
+          k3 +
+          2]!);
         forces[p3]! += fx;
         forces[p3 + 1]! += fy;
         forces[p3 + 2]! += fz;

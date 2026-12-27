@@ -9,6 +9,9 @@ import type { ILoftSkinNet } from "./ILoftSkinNet";
  *
  * @param places Closest place on every part, as `meetLoftStands` and `leaveLoftStand` find them.
  */
-export function tellLoftLift(places: readonly ILoftPlace[], comes: ILoftSkinNet.IComing | null): number {
+export function tellLoftLift(
+  places: readonly ILoftPlace[],
+  comes: ILoftSkinNet.IComing | null,
+): number {
   return Math.max(0, places[comes ? 1 - comes.which : 0]!.distance);
 }

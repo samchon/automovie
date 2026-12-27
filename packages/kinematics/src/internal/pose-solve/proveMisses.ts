@@ -35,13 +35,21 @@ export function proveMisses(
       ({ lower, upper }) => lower > 1 || upper < -1,
     );
     // What only stays although nobody asks for it is no wish.
-    const asks = ground.asks.get(statement)!.filter((one) => one.type !== "place" || one.kept !== true);
+    const asks = ground.asks.get(statement)!.filter(
+      (one) => one.type !== "place" || one.kept !== true,
+    );
     const [ask] = asks;
     if (missed.length === 0 || ask === undefined || asks.length > 1) continue;
     if (ask.type === "values")
       for (const row of missed) {
         if (row.ask !== ask || row.key === undefined) continue;
-        const proof = proveValue(problem, state, row, row.key.use, row.key.asked);
+        const proof = proveValue(
+          problem,
+          state,
+          row,
+          row.key.use,
+          row.key.asked,
+        );
         if (proof !== null) found.push({ statement, ...proof });
       }
     else if (ask.type === "measure" && ask.reader.type === "coordinate") {
@@ -69,11 +77,15 @@ export function proveMisses(
         ),
         findings,
       );
-      if (proof !== null) found.push({ statement, rows: [missed[0]!], ...proof });
+      if (proof !== null)
+        found.push({ statement, rows: [missed[0]!], ...proof });
     } else {
       const placed: IAskedPlace | null = placeOfAsk(ask);
       if (placed === null) continue;
-      const proof = takeStaged(provePlace(problem, scene, placed, own), findings);
+      const proof = takeStaged(
+        provePlace(problem, scene, placed, own),
+        findings,
+      );
       if (proof !== null) found.push({ statement, ...proof });
     }
   }

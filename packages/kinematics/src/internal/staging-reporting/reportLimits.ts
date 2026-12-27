@@ -52,13 +52,17 @@ export function reportLimits(
       of,
       answer: untestedAnswer(interval, null, missing),
     })),
-    ...violations.map(({ of, interval, worst, remains, against = [] }): IHanded => ({
+    ...violations.map((
+      { of, interval, worst, remains, against = [] },
+    ): IHanded => ({
       of,
       answer: { interval, part: null, outcome: { type: "nearest", remains, against }, worst },
     })),
   ];
   // The limits of all bodies ask at the same seconds what the same contacts bear.
-  const measure: ReturnType<typeof keepBearings> = keepBearings(prepareBearingMeasure(context));
+  const measure: ReturnType<typeof keepBearings> = keepBearings(
+    prepareBearingMeasure(context),
+  );
   return motion.bodies.flatMap((body, number) => {
     const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval);
     const stated: readonly IAutoMovieMotionInterval[] = meetings.filter((
@@ -86,10 +90,19 @@ export function reportLimits(
         .flatMap((interval) => answerSources(direction, ask(interval), any, interval, "right", time, true))
         .filter(({ outcome }) => outcome.type !== "met")
         .map((answer): IAutoMovieStagingReportLimit => ({ limit: { type: "limit", body: body.id, part, field, limit }, answer })));
-    const handed: readonly IAutoMovieStagingReportLimit[] = checked.flatMap(({ of, answer }) => {
-      if (of.type !== "limit" || of.body !== body.id || PAIRED.has(of.field) || (!effort && of.field === "strength")) return [];
-      const isOwn = ({ field, part }: { readonly field: string; readonly part: string }): boolean => part === of.part && field === of.field;
-      const isOpen = answer.outcome.type === "nearest" && read.some(({ limit, answer: { interval, outcome } }) =>
+    const handed: readonly IAutoMovieStagingReportLimit[] = checked.flatMap((
+      { of, answer },
+    ) => {
+      if (
+        of.type !== "limit" || of.body !== body.id || PAIRED.has(of.field) || (!effort && of.field === "strength")
+      )
+        return [];
+      const isOwn = (
+        { field, part }: { readonly field: string; readonly part: string },
+      ): boolean => part === of.part && field === of.field;
+      const isOpen = answer.outcome.type === "nearest" && read.some((
+        { limit, answer: { interval, outcome } },
+      ) =>
         isOwn(limit) && outcome.type === "undecided" && interval.start <= answer.interval.end && answer.interval.start <= interval.end);
       return isOpen || !asked.some(isOwn) ? [{ limit: of, answer }] : [];
     });

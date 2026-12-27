@@ -110,8 +110,9 @@ export function observeRecoverySection(
         maxSpans: policy.maxSpans,
         parameterization: "chord",
       };
-      const breaks: readonly number[] = (input.level?.breaks[ci] ?? []).map((at: number): number =>
-        reversed ? (points.length - at) % points.length : at,
+      const breaks: readonly number[] = (input.level?.breaks[ci] ?? []).map(
+        (at: number): number =>
+          reversed ? (points.length - at) % points.length : at,
       );
       const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = breaks.length > 0
         ? fitRecoveryLevelCurve(path, reversed ? [...breaks].reverse() : breaks)
@@ -235,6 +236,15 @@ export function observeRecoverySection(
   if (interrupted?.success === false) return interrupted;
   return {
     success: true,
-    value: { section, report, supports, faces, open, defects, observations, spans },
+    value: {
+      section,
+      report,
+      supports,
+      faces,
+      open,
+      defects,
+      observations,
+      spans,
+    },
   };
 }

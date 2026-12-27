@@ -32,7 +32,9 @@ export function standingLoads(
                     point: { ...answer.point },
                     moment: { ...answer.moment },
                   });
-        if (second < interval.start || (second === interval.start && side === "left"))
+        if (
+          second < interval.start || (second === interval.start && side === "left")
+        )
           high = middle - 1;
         else low = middle + 1;
       }

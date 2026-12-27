@@ -1,6 +1,6 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IGroundRule } from "../surface-ground/IGroundRule";
 import type { ILatticeCellResult } from "../surface-ground/ILatticeCellResult";
 import { prepareHeightfieldSample } from "../surface-ground/prepareHeightfieldSample";
@@ -88,7 +88,9 @@ export function prepareGroundBend(
         const next: IAutoMovieHeightRule.IBedCorner = polygon[(corner +
           1) %
           polygon.length]!;
-        const side: number = Math.sqrt(squareOf(next.x - x) + squareOf(next.z - z));
+        const side: number = Math.sqrt(
+          squareOf(next.x - x) + squareOf(next.z - z),
+        );
         if (side > 0) finest = Math.min(finest, side);
       }
     const step: number = STEP * finest;

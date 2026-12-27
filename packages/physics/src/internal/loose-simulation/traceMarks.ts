@@ -22,26 +22,35 @@ export function traceMarks(
       (at) => weights[at]! > 0,
     );
     for (let solid: number = 0; solid < solids; ++solid) {
-      const found: readonly (ILooseMark | undefined)[] = own.map((at) => marks.get(points[at]! * solids + solid));
+      const found: readonly (ILooseMark | undefined)[] = own.map((at) =>
+        marks.get(points[at]! * solids + solid),
+      );
       if (found.every((one) => !one)) continue;
       const kinds: readonly number[] = found.map((one) => one?.mark ?? 0);
       const mark: number = kinds.every((kind) => kind === kinds[0])
         ? kinds[0]!
-        : kinds.every((kind) => kind % 2 > 0) ? 1 : 0;
+        : kinds.every((kind) => kind % 2 > 0)
+          ? 1
+          : 0;
       const anchor: [number, number, number] = [0, 0, 0];
       let sunk: number = 0;
       for (const [index, one] of found.entries()) {
         if (!one) continue;
         const weight: number = weights[own[index]!]!;
         sunk += weight * one.sunk;
-        if (mark % 2 > 0) for (let axis: number = 0; axis < 3; ++axis) anchor[axis]! += weight * one.anchor[axis]!;
+        if (mark % 2 > 0)
+          for (let axis: number = 0; axis < 3; ++axis)
+          anchor[axis]! += weight * one.anchor[axis]!;
       }
-      if (mark !== 0 || sunk > 0) out.set(point * solids + solid, { mark, anchor, sunk });
+      if (mark !== 0 || sunk > 0)
+        out.set(point * solids + solid, { mark, anchor, sunk });
     }
   }
   for (const [piece, from] of pieces.entries())
     for (let solid: number = 0; solid < solids; ++solid) {
-      const one: ILooseMark | undefined = marks.get((masses.length + from) * solids + solid);
+      const one: ILooseMark | undefined = marks.get(
+        (masses.length + from) * solids + solid,
+      );
       if (one) out.set((count + piece) * solids + solid, one);
     }
   return { marks: out };

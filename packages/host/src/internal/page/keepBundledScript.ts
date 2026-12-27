@@ -26,11 +26,18 @@ export async function keepBundledScript(
   if (kept !== null) return kept.script;
   const started: number = Date.now();
   const files: Set<string> = new Set();
-  const script: string = await build((all) => all.forEach((one) => files.add(one)));
-  const states: Record<string, string | null> | null = readBundleInputs([...files], started);
+  const script: string = await build((all) =>
+    all.forEach((one) => files.add(one)),
+  );
+  const states: Record<string, string | null> | null = readBundleInputs(
+    [...files],
+    started,
+  );
   if (states === null) return script;
   const folders: Record<string, string> = Object.fromEntries(
-    [...new Set(Array.from(files, (one) => path.dirname(one)))].map((folder) => [folder, listNames(folder)]),
+    [...new Set(Array.from(files, (one) => path.dirname(one)))].map(
+      (folder) => [folder, listNames(folder)],
+    ),
   );
   try {
     write(file, { script, states, folders });
@@ -77,5 +84,9 @@ function write(file: string, kept: IKept): void {
 }
 
 function listNames(folder: string): string {
-  return fs.existsSync(folder) ? hashText(fs.readdirSync(folder).sort((a, b) => (a < b ? -1 : 1)).join("\0")) : "";
+  return fs.existsSync(folder)
+    ? hashText(
+        fs.readdirSync(folder).sort((a, b) => (a < b ? -1 : 1)).join("\0"),
+      )
+    : "";
 }

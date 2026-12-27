@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
@@ -14,14 +17,42 @@ type Edge = readonly (readonly [out: number, up: number])[];
 
 /** How the wall ends, from its outer edge to its inner one. */
 const RIMS = {
-  bead: [[-1.8, -2.24], [-1.2, -2.4], [-0.35, -2.05], [0, -1.2], [-0.35, -0.35], [-1.2, 0]],
-  band: [[-0.4, -1.4], [0, -1.1], [0, -0.3], [-0.25, 0], [-0.85, 0], [-1, -0.25]],
-  lips: [[0, -0.4], [-0.12, -0.1], [-0.4, 0], [-0.75, -0.04], [-1, -0.3]],
-  cut: [[0, 0], [-1, 0]],
+  bead: [
+    [-1.8, -2.24],
+    [-1.2, -2.4],
+    [-0.35, -2.05],
+    [0, -1.2],
+    [-0.35, -0.35],
+    [-1.2, 0],
+  ],
+  band: [
+    [-0.4, -1.4],
+    [0, -1.1],
+    [0, -0.3],
+    [-0.25, 0],
+    [-0.85, 0],
+    [-1, -0.25],
+  ],
+  lips: [
+    [0, -0.4],
+    [-0.12, -0.1],
+    [-0.4, 0],
+    [-0.75, -0.04],
+    [-1, -0.3],
+  ],
+  cut: [
+    [0, 0],
+    [-1, 0],
+  ],
 } as const satisfies Readonly<Record<string, Edge>>;
 
 /** A band round the foot, from the outer edge up. */
-const BANDED_FOOT: Edge = [[0, 0], [0.35, 0.15], [0.35, 1.6], [0, 1.9]];
+const BANDED_FOOT: Edge = [
+  [0, 0],
+  [0.35, 0.15],
+  [0.35, 1.6],
+  [0, 1.9],
+];
 
 /**
  * Turned walls drawn from the stations of their own cells: the corners between the stations
@@ -38,7 +69,10 @@ export function drawFlares<Id extends string, D extends string>(
     const first = stations[0]!;
     const before = stations.at(-2)!;
     const last = stations.at(-1)!;
-    const edge = (steps: Edge, { y, outer, inner = 0 }: typeof first): Point<D>[] => {
+    const edge = (
+      steps: Edge,
+      { y, outer, inner = 0 }: typeof first,
+    ): Point<D>[] => {
       const wall = difference<D>(outer, inner);
       return steps.map(([out, up]) => ({ x: sum(outer, scaled(out, wall)), y: sum(y, scaled(up, wall)) }));
     };
@@ -66,17 +100,29 @@ export function drawFlares<Id extends string, D extends string>(
 }
 
 /** The line between its ends with every corner cut twice, a quarter from it each time. */
-function rounded<D extends string>(points: readonly Point<D>[], rounds: number = 2): readonly Point<D>[] {
+function rounded<D extends string>(
+  points: readonly Point<D>[],
+  rounds: number = 2,
+): readonly Point<D>[] {
   if (rounds === 0) return points;
   const between = (share: number, from: Point<D>, to: Point<D>): Point<D> =>
     ({ x: mix(share, from.x, to.x), y: mix(share, from.y, to.y) });
-  return rounded(points.flatMap((point, i) => {
-    const before = points[i - 1];
-    const after = points[i + 1];
-    return before && after ? [between(0.75, before, point), between(0.25, point, after)] : [point];
-  }), rounds - 1);
+  return rounded(
+    points.flatMap((point, i) => {
+      const before = points[i - 1];
+      const after = points[i + 1];
+      return before && after
+        ? [between(0.75, before, point), between(0.25, point, after)]
+        : [point];
+    }),
+    rounds - 1,
+  );
 }
 
-function mix<D extends string>(share: number, from: Length<D>, to: Length<D>): Length<D> {
+function mix<D extends string>(
+  share: number,
+  from: Length<D>,
+  to: Length<D>,
+): Length<D> {
   return sum(scaled(1 - share, from), scaled(share, to));
 }

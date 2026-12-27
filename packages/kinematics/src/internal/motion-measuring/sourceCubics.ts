@@ -44,7 +44,9 @@ export function sourceCubics(
       return range(least, greatest, at(curve, 0, 0), at(curve, 0, end - start));
     },
     read: (second, side) => {
-      const value: Float64Array | number | IMeasureOpen = side === "right" ? cubic(second) : left(second);
+      const value: Float64Array | number | IMeasureOpen = side === "right"
+        ? cubic(second)
+        : left(second);
       if (typeof value === "number") return range(value, value, value, value);
       if (!(value instanceof Float64Array)) return value;
       const one: number = at(value, 0, 0);
@@ -53,13 +55,20 @@ export function sourceCubics(
     less: (start, end, bound) => {
       const curve: Float64Array | IMeasureOpen = cubic(start);
       if (!(curve instanceof Float64Array)) return [-Infinity, Infinity];
-      const { least, greatest } = cubicRange(apart(curve, bound), 0, 0, end - start);
+      const { least, greatest } = cubicRange(
+        apart(curve, bound),
+        0,
+        0,
+        end - start,
+      );
       return [least, greatest];
     },
     passes: (start, end, bound, difference) => {
       const curve: Float64Array | IMeasureOpen = cubic(start);
       return curve instanceof Float64Array
-        ? cubicLevels(apart(curve, bound), end - start, difference).map((second) => start + second)
+        ? cubicLevels(apart(curve, bound), end - start, difference).map(
+            (second) => start + second,
+          )
         : [];
     },
   };

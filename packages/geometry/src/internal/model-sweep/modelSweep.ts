@@ -141,7 +141,11 @@ export function modelSweep(
     );
     if (carrier === undefined) continue;
     const shapes: readonly IAutoMoviePhysicalShape[] =
-      posedPartSolids(record, index, base.part ? base.part(index) : base.parts[index]!);
+      posedPartSolids(
+        record,
+        index,
+        base.part ? base.part(index) : base.parts[index]!,
+      );
     if (!shapes.length) {
       issues.tell(
         producer,
@@ -199,7 +203,15 @@ export function modelSweep(
     return order === undefined || order < 0 || (order === 0 && pair.part < winner);
   }).map(([pair]) => pair);
   const met = rest.length
-    ? advanceSweep(record, cores, pose, moments, rest, placeObstacles(rest), exact?.phase ?? 1)
+    ? advanceSweep(
+        record,
+        cores,
+        pose,
+        moments,
+        rest,
+        placeObstacles(rest),
+        exact?.phase ?? 1,
+      )
     : null;
   if (
     !met ||
@@ -219,9 +231,13 @@ export function modelSweep(
   }
 
   /** Prepare the obstacles that these pairs name. */
-  function placeObstacles(pairs: readonly ISweepPair[]): readonly (ISeparationCore | null)[] {
+  function placeObstacles(
+    pairs: readonly ISweepPair[],
+  ): readonly (ISeparationCore | null)[] {
     const named: Set<number> = new Set(pairs.map(({ obstacle }) => obstacle));
-    return solids.map((solid, i) => solid && named.has(i) ? prepareSeparationCore(solid) : null);
+    return solids.map((solid, i) =>
+      solid && named.has(i) ? prepareSeparationCore(solid) : null,
+    );
   }
 
   /** Read an exact answer, or nothing where the arithmetic cannot certify one. */

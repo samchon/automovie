@@ -1,5 +1,11 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import { BORNE } from "./BORNE";
 import type { IMassCourse } from "./IMassCourse";
@@ -21,7 +27,12 @@ const BESIDE: number = AutoMovieGeometryMath.pow(2, -12);
  * at both ends. Of all such ways with these pieces this one adds the least behind the edge, a third in either direction.
  */
 const ADDED: readonly (readonly [way: number, rate: number, change: number])[] = [
-  [0, 0, 1], [1 / 90, 1 / 15, -1 / 3], [4 / 225, 0, -1 / 3], [11 / 900, -1 / 20, -1 / 6], [1 / 450, -1 / 30, 1 / 3], [0, 0, 0],
+  [0, 0, 1],
+  [1 / 90, 1 / 15, -1 / 3],
+  [4 / 225, 0, -1 / 3],
+  [11 / 900, -1 / 20, -1 / 6],
+  [1 / 450, -1 / 30, 1 / 3],
+  [0, 0, 0],
 ];
 
 /** Pieces of an eased time. */
@@ -64,12 +75,20 @@ export function easeLoads(
   if (base || !(fall > 0)) return { seconds, read };
   const isBorne = (index: number): boolean => {
     const one: IMassStretch | undefined = stretches[index];
-    return one !== undefined && one.law === "borne" && one.source.contacts.length > 0 && one.holders.length === 0 && leads[index]!.length === 0;
+    return one !== undefined &&
+      one.law === "borne" &&
+      one.source.contacts.length > 0 &&
+      one.holders.length === 0 &&
+      leads[index]!.length === 0;
   };
   /** Whether the movement goes on from the stretch before without a jump of its rate. */
-  const goesOn = (index: number): boolean => stretches[index]!.pushes.length === 0 && stretches[index]!.joins.length === 0;
+  const goesOn = (index: number): boolean => stretches[index]!.pushes.length === 0 &&
+    stretches[index]!.joins.length === 0;
 
-  const eased: readonly IEased[] = stretches.flatMap(({ law, begin, end }, index): readonly IEased[] =>
+  const eased: readonly IEased[] = stretches.flatMap((
+    { law, begin, end },
+    index,
+  ): readonly IEased[] =>
     (law !== "free"
       ? []
       : [
@@ -81,7 +100,10 @@ export function easeLoads(
   return {
     seconds: [
       ...seconds,
-      ...eased.flatMap(({ edge, sign, length }) => Array.from({ length: PIECES }, (_, index) => edge + (sign * length * (index + 1)) / PIECES)),
+      ...eased.flatMap(({ edge, sign, length }) => Array.from({ length: PIECES }, (
+        _,
+        index,
+      ) => edge + (sign * length * (index + 1)) / PIECES)),
     ],
     read: (second, side) => {
       let { place, rate }: IMassPoint = read(second, side);
@@ -103,18 +125,35 @@ export function easeLoads(
    * @param sign Whether it lies behind the edge or before it.
    * @param flight Seconds of the flight on the other side.
    */
-  function ease(index: number, edge: number, sign: 1 | -1, flight: number): readonly IEased[] {
-    const [borne, free]: readonly AutoMovieCompilerSide[] = sign > 0 ? ["right", "left"] : ["left", "right"];
+  function ease(
+    index: number,
+    edge: number,
+    sign: 1 | -1,
+    flight: number,
+  ): readonly IEased[] {
+    const [borne, free]: readonly AutoMovieCompilerSide[] = sign > 0
+      ? ["right", "left"]
+      : ["left", "right"];
     const start: IMassPoint = read(edge, borne!);
     const { rate } = start;
     const duration: number = Math.abs(rate.y) / fall;
     const room: number = roomFrom(index, edge, sign);
-    const span: number = Math.min(duration, room, sign > 0 ? stopBehind(edge, Math.abs(rate.y)) / 2 : Infinity);
+    const span: number = Math.min(
+      duration,
+      room,
+      sign > 0 ? stopBehind(edge, Math.abs(rate.y)) / 2 : Infinity,
+    );
     if (!(span > near)) return [];
     const changeOver = (dt: number, side: AutoMovieCompilerSide): Vector =>
-      V.scale(V.subtract(read(edge + dt, side).rate, read(edge, side).rate), 1 / dt);
+      V.scale(
+        V.subtract(read(edge + dt, side).rate, read(edge, side).rate),
+        1 / dt,
+      );
     const flying: Vector = changeOver(-sign * BESIDE * flight, free!);
-    const change: Vector = V.subtract(flying, changeOver(sign * BESIDE * span, borne!));
+    const change: Vector = V.subtract(
+      flying,
+      changeOver(sign * BESIDE * span, borne!),
+    );
     // When even a free fall from rest would take longer to attain this
     // speed than remains to brake it, keep the load reserved by lower()
     // throughout the uncommanded stop, including its first instant.
@@ -123,12 +162,24 @@ export function easeLoads(
       !wants.some(({ second }) => second - edge > near);
     const desired: number = braking ? change.y + fall * BORNE : change.y;
     if (desired >= 0) return [];
-    const [length, y] = braking ? [span, desired] as const : roomForPush(edge, span, -desired, sign);
+    const [length, y] = braking
+      ? [span, desired] as const
+      : roomForPush(edge, span, -desired, sign);
     // A load that is less than nothing at the edge is no push, and nobody sees what stays within the tolerance.
     if (y >= 0 || !(length > near)) return [];
-    const adjusted = !braking && y !== change.y && !leans[index] ? V.scale(change, y / change.y) : change;
-    if ((leans[index] ? -y : V.length(adjusted)) * length * length * FARTHEST <= tolerance) return [];
-    const lack: Vector = leans[index] ? beside() : braking ? V.scale(change, y / change.y) : adjusted;
+    const adjusted = !braking && y !== change.y && !leans[index]
+      ? V.scale(change, y / change.y)
+      : change;
+    if (
+      (leans[index] ? -y : V.length(adjusted)) * length * length * FARTHEST <=
+      tolerance
+    )
+      return [];
+    const lack: Vector = leans[index]
+      ? beside()
+      : braking
+        ? V.scale(change, y / change.y)
+        : adjusted;
     return [{ edge, sign, length, lack }];
 
     /** Keep the reaction parallel at both ends of the first cubic over a leaning support. */
@@ -136,7 +187,8 @@ export function easeLoads(
       const vertical: Vector = { x: 0, y, z: 0 };
       const { inner, applied } = stretches[index]!.source;
       // A separate push or turn can require a change of direction unrelated to lift.
-      if (applied.length || V.length(readInnerRate(inner, edge, borne!)) > 0) return vertical;
+      if (applied.length || V.length(readInnerRate(inner, edge, borne!)) > 0)
+        return vertical;
       let step: number = length / PIECES;
       for (const second of seconds) {
         const distance: number = sign * (second - edge);
@@ -147,11 +199,17 @@ export function easeLoads(
       const next: IMassPoint = read(edge + dt, free!);
       // The two accelerations of the Hermite piece, relative to free flight. The
       // change in velocity gives their mean, the displacement gives their difference.
-      const mean: Vector = V.subtract(V.scale(V.subtract(next.rate, rate), 1 / dt), flying);
-      const bend: Vector = V.scale(V.subtract(
-        V.scale(V.subtract(next.place, start.place), 1 / dt),
-        V.scale(V.add(rate, next.rate), 0.5),
-      ), 6 / dt);
+      const mean: Vector = V.subtract(
+        V.scale(V.subtract(next.rate, rate), 1 / dt),
+        flying,
+      );
+      const bend: Vector = V.scale(
+        V.subtract(
+          V.scale(V.subtract(next.place, start.place), 1 / dt),
+          V.scale(V.add(rate, next.rate), 0.5),
+        ),
+        6 / dt,
+      );
       const a: Vector = V.add(mean, bend);
       const b: Vector = V.subtract(mean, bend);
       // The correction D acts in full at the edge and by a fraction f at the next
@@ -179,7 +237,12 @@ export function easeLoads(
    * gives its value at that quarter, so two differences of rates locate the
    * first crossing exactly, even when the acceleration jumps at a key.
    */
-  function roomForPush(edge: number, span: number, wanted: number, sign: 1 | -1): readonly [length: number, change: number] {
+  function roomForPush(
+    edge: number,
+    span: number,
+    wanted: number,
+    sign: 1 | -1,
+  ): readonly [length: number, change: number] {
     let push: number = wanted;
     let length: number = span;
     const start: number = edge + sign * span;
@@ -195,7 +258,9 @@ export function easeLoads(
       const half: number = (end - begin) / 2;
       const middle: number = read(begin + half, "right").rate.y;
       const late: number = fall + (read(end, inward).rate.y - middle) / half;
-      const early: number = fall + (middle - read(begin, outward).rate.y) / half;
+      const early: number = fall +
+        (middle -
+        read(begin, outward).rate.y) / half;
       const last: number = late + (late - early) / 2;
       const first: number = early + (early - late) / 2;
       if (end === edge) push = sign > 0 ? last : Math.min(wanted, last);
@@ -203,14 +268,21 @@ export function easeLoads(
       const needed: number = push * ADDED[PIECES - 1]![2];
       // On one cubic the only interior minimum that can go below zero
       // lies one fifth from the start. Keep an already sound push intact.
-      if (cuts.length === 1 && first >= 0 && first + (last - first) / PIECES >= needed) break;
+      if (
+        cuts.length === 1 &&
+        first >= 0 &&
+        first + (last -
+        first) / PIECES >= needed
+      )
+        break;
       if (last < needed) {
         length = Math.min(length, sign * (end - edge));
         break;
       }
       limitAt(end, last);
       if (first < needed) {
-        length = Math.min(length, sign * (end - edge + (begin - end) * (last - needed) / (last - first)));
+        length =
+          Math.min(length, sign * (end - edge + (begin - end) * (last - needed) / (last - first)));
         break;
       }
       limitAt(begin, first);
@@ -224,7 +296,8 @@ export function easeLoads(
     function limitAt(second: number, available: number): void {
       if (available >= push) return;
       const slope: number = (1 - ADDED[1]![2]) * PIECES;
-      length = Math.min(length, sign * (second - edge) * slope * push / (push - available));
+      length =
+        Math.min(length, sign * (second - edge) * slope * push / (push - available));
     }
   }
 
@@ -233,7 +306,8 @@ export function easeLoads(
    * all the way there, and in the first half of that time it still has the room to sink a little more.
    */
   function stopBehind(edge: number, speed: number): number {
-    const sinks = (second: number): boolean => read(second, "left").rate.y < -STILL * speed;
+    const sinks = (second: number): boolean => read(second, "left").rate.y <
+      -STILL * speed;
     const keys: readonly number[] = [...seconds, ...stretches.map(({ end }) => end)]
       .filter((second) => second > edge + near).sort((a, b) => a - b);
     const index: number = keys.findIndex((second) => !sinks(second));
@@ -250,8 +324,11 @@ export function easeLoads(
   /** Seconds from an edge to the next place that is wanted, or to where something else decides the movement. */
   function roomFrom(index: number, edge: number, sign: 1 | -1): number {
     let last: number = index;
-    while (isBorne(last + sign) && goesOn(Math.max(last, last + sign))) last += sign;
-    const until: number = sign > 0 ? stretches[last]!.end : stretches[last]!.begin;
+    while (isBorne(last + sign) && goesOn(Math.max(last, last + sign)))
+      last += sign;
+    const until: number = sign > 0
+      ? stretches[last]!.end
+      : stretches[last]!.begin;
     let room: number = sign * (until - edge);
     for (const { second } of wants) {
       const distance: number = sign * (second - edge);
@@ -269,8 +346,14 @@ export function easeLoads(
 function addedAt(v: number): readonly [way: number, rate: number] {
   const piece: number = Math.min(PIECES - 1, Math.floor(v * PIECES));
   const [[way, rate, change], [, , next]] = [ADDED[piece]!, ADDED[piece + 1]!];
-  const [t, bend]: readonly [number, number] = [v - piece / PIECES, (next - change) * PIECES];
-  return [way + t * (rate + t * (change / 2 + (t * bend) / 6)), rate + t * (change + (t * bend) / 2)];
+  const [t, bend]: readonly [number, number] = [
+    v - piece / PIECES,
+    (next - change) * PIECES,
+  ];
+  return [
+    way + t * (rate + t * (change / 2 + (t * bend) / 6)),
+    rate + t * (change + (t * bend) / 2),
+  ];
 }
 
 /** What is added beside one edge of a flight. */

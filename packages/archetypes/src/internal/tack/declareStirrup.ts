@@ -57,11 +57,7 @@ export function declareStirrup({
     });
   /** The middle of the tread's top, clear of the barrel. */
   const tread = (z: number): IAutoMovieModelAnchor =>
-    placeTackBeside(
-      placeTackBack({ y: treadHeight, z }),
-      sign,
-      clear,
-    );
+    placeTackBeside(placeTackBack({ y: treadHeight, z }), sign, clear);
   const metal = { color: metalColor, share: 0 } as const;
   const leather = { color, share: 0 } as const;
   const last: number = segments - 1;

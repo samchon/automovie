@@ -8,8 +8,12 @@ import { digestSha256InScript } from "./digestSha256InScript";
  */
 export function digestSha256Bytes(bytes: Uint8Array): string {
   const host: { readonly process?: IHostProcess } = globalThis as { process?: IHostProcess };
-  const crypto: IHostCrypto | undefined = host.process?.getBuiltinModule?.("node:crypto");
-  return crypto ? `sha256:${crypto.hash("sha256", bytes, "hex")}` : digestSha256InScript(bytes);
+  const crypto: IHostCrypto | undefined = host.process?.getBuiltinModule?.(
+    "node:crypto",
+  );
+  return crypto
+    ? `sha256:${crypto.hash("sha256", bytes, "hex")}`
+    : digestSha256InScript(bytes);
 }
 
 interface IHostProcess {

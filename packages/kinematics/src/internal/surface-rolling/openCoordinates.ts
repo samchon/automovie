@@ -22,10 +22,15 @@ export function openCoordinates(
   const { coordinatesOf, followersOf, leadersOf } = AutoMovieGeometryRigRoomOperations;
   const led: readonly ILedCoordinate[] = listLedCoordinates(rig);
   /** What a sum gives whose slopes change with its coordinates. */
-  const summed: readonly Pick<ILedCoordinate, "follower" | "leaders">[] = rig.couplings.flatMap((coupling) =>
-    coupling.type === "sum" && (coupling.tables || coupling.times)
-      ? followersOf(coupling).map((follower) => ({ follower, leaders: leadersOf(coupling, follower) }))
-      : []);
+  const summed: readonly Pick<ILedCoordinate, "follower" | "leaders">[] = rig.couplings.flatMap(
+    (coupling) =>
+      coupling.type === "sum" && (coupling.tables || coupling.times)
+        ? followersOf(coupling).map((follower) => ({
+            follower,
+            leaders: leadersOf(coupling, follower),
+          }))
+        : [],
+  );
   const ties: readonly (readonly number[])[] = [
     ...rig.couplings.flatMap((coupling): (readonly number[])[] => (coupling.type === "sum" && coupling.least === coupling.most ? [coordinatesOf(coupling)] : [])),
     ...led.map(({ follower, leaders }): readonly number[] => [...leaders, follower]),
@@ -45,8 +50,7 @@ export function openCoordinates(
   for (const one of found)
     for (const tie of ties)
       if (tie.includes(one))
-        for (const other of tie)
-          if (isOpen(other)) found.add(other);
+        for (const other of tie) if (isOpen(other)) found.add(other);
   const rest: Float64Array = Float64Array.from(
     rig.coordinates,
     (one): number => one.rest,

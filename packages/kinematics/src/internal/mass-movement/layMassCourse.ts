@@ -38,35 +38,58 @@ export function layMassCourse(
   course: IMassCourse,
   world: IMassWorld,
   leaders: readonly (IMassLaid | undefined)[],
-  burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => readonly IMassBurden[],
+  burdens: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    centre: Vector,
+  ) => readonly IMassBurden[],
 ): IMassLaid {
   const { stretches, base } = course;
-  const leads: readonly (readonly IMassLed[])[] = stretches.map((one) => (base ? [] : readMassLeads(one, world.frame)));
-  const alone: IMassTrack | null = isAlone() ? layTrack({ seconds: [], read: () => STILL }, []) : null;
+  const leads: readonly (readonly IMassLed[])[] = stretches.map((one) => (base
+    ? []
+    : readMassLeads(one, world.frame)));
+  const alone: IMassTrack | null = isAlone()
+    ? layTrack({ seconds: [], read: () => STILL }, [])
+    : null;
   const leans: readonly (IMassLean | null)[] = base
     ? leanBase(course, base, world, burdens)
-    : leanMass(course, world, burdens, rises() ? ease(alone ?? layTrack(layTrack(null, stretches.map(() => null)), []), []) : null).map((lean, index) => {
-        const own: readonly IMassLed[] = leads[index]!;
-        return lean && own.length > 0
-          ? {
-              ...lean,
-              read: (second: number, side: AutoMovieCompilerSide) =>
-                followMassLeads(own, lean.read(second, side), own.map(({ read }) => read(second, side)), null),
-            }
-          : lean;
-      });
+    : leanMass(course, world, burdens, rises() ? ease(alone ?? layTrack(layTrack(null, stretches.map(() => null)), []), []) : null).map(
+        (lean, index) => {
+          const own: readonly IMassLed[] = leads[index]!;
+          return lean && own.length > 0
+            ? {
+                ...lean,
+                read: (second: number, side: AutoMovieCompilerSide) =>
+                  followMassLeads(
+                    own,
+                    lean.read(second, side),
+                    own.map(({ read }) => read(second, side)),
+                    null,
+                  ),
+              }
+            : lean;
+        },
+      );
   const level: IMassTrack = layTrack(null, leans);
   const height: IMassTrack = alone ?? layTrack(level, leans);
-  const eased: IMassTrack = ease({
-    seconds: [...level.seconds, ...height.seconds, ...leans.flatMap((lean) => lean?.seconds ?? [])],
-    read: (second, side) => {
-      const [a, b] = [level.read(second, side), height.read(second, side)];
-      return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
+  const eased: IMassTrack = ease(
+    {
+      seconds: [
+        ...level.seconds,
+        ...height.seconds,
+        ...leans.flatMap((lean) => lean?.seconds ?? []),
+      ],
+      read: (second, side) => {
+        const [a, b] = [level.read(second, side), height.read(second, side)];
+        return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
+      },
     },
-  }, leans.map((lean) => lean !== null));
+    leans.map((lean) => lean !== null),
+  );
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
-  const isInside = (second: number): boolean => second > from + world.near && second < to - world.near;
+  const isInside = (second: number): boolean => second > from + world.near &&
+    second < to - world.near;
   const heldBy = (own: "seconds" | "stated"): readonly number[] =>
     stretches.flatMap(({ begin, end, holders, source: { contacts } }) => (contacts.length ? [] : holders)
       .flatMap((holder) => leaders[holder]?.[own] ?? []).filter((second) => begin < second && second < end));
@@ -79,7 +102,9 @@ export function layMassCourse(
   const found: readonly number[] = [
     ...eased.seconds, ...heldBy("seconds"),
     ...(base ? listCurveKnots(base, from, to) : []),
-    ...stretches.flatMap(({ begin, end, source: { contacts, applied, inner, rise, leads: led } }) =>
+    ...stretches.flatMap((
+      { begin, end, source: { contacts, applied, inner, rise, leads: led } },
+    ) =>
       [
         inner,
         rise,
@@ -107,7 +132,10 @@ export function layMassCourse(
     return stretches.some(({ law, source: { contacts } }) => law === "borne" && contacts.length > 0) && (
       start.rate.y !== 0 || (end?.place ?? start.place).y !== start.place.y ||
       wants.some(({ along }) => along.some(({ direction }) => direction.y !== 0)) ||
-      stretches.some(({ law, joins, pushes, source: { reaches, rise } }, index) =>
+      stretches.some((
+        { law, joins, pushes, source: { reaches, rise } },
+        index,
+      ) =>
         law === "free" || leads[index]!.length > 0 || joins.length > 0 || pushes.length > 0 || Boolean(reaches?.length) || Boolean(rise))
     );
   }
@@ -116,7 +144,9 @@ export function layMassCourse(
   function isAlone(): boolean {
     return !base && leads.every((own) => own.length === 0) &&
       stretches.every(({ law, source: { reaches } }) => (law === "borne" || law === "free") && !reaches?.length) &&
-      course.wants.every(({ along }) => along.every(({ direction: { x, y, z } }) => y === 0 || (x === 0 && z === 0)));
+      course.wants.every(({ along }) => along.every((
+        { direction: { x, y, z } },
+      ) => y === 0 || (x === 0 && z === 0)));
   }
 
   /** Let the load set in and run out beside each flight. A lean needs the height with it, because it follows the force that lifts the mass. */
@@ -125,7 +155,18 @@ export function layMassCourse(
   }
 
   /** Lay the level way over its leans, or the height over a level way. */
-  function layTrack(level: IMassTrack | null, leans: readonly (IMassLean | null)[]): IMassTrack {
-    return layMassTrack(course, world, prepareMassCarry(course, world, level, leans, leaders, leads), level, leans, burdens, leads);
+  function layTrack(
+    level: IMassTrack | null,
+    leans: readonly (IMassLean | null)[],
+  ): IMassTrack {
+    return layMassTrack(
+      course,
+      world,
+      prepareMassCarry(course, world, level, leans, leaders, leads),
+      level,
+      leans,
+      burdens,
+      leads,
+    );
   }
 }

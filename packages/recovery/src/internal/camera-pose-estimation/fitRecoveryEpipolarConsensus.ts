@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+} from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieVector3Tuple,
@@ -118,7 +121,9 @@ export function fitRecoveryEpipolarConsensus(
           multiply(essential, first.inverse),
         );
         let norm: number = 0;
-        for (const value of pixel) norm = AutoMovieGeometryMath.hypot(norm, value);
+        for (const value of pixel)
+          norm =
+          AutoMovieGeometryMath.hypot(norm, value);
         const matrix: number[] = pixel.map(
           (value: number): number => value / norm,
         );
@@ -171,14 +176,20 @@ export function fitRecoveryEpipolarConsensus(
       ) {
         localRefinements++;
         const hypothesis: IRecoveryLeastSquaresRules = trialRules(
-          policy.maximumSampsonErrorPx, candidate.score.indices.length, firstPoints.length,
+          policy.maximumSampsonErrorPx,
+          candidate.score.indices.length,
+          firstPoints.length,
           best?.score.indices.length,
         );
-        let refined: IAutoMovieRecoveryEpipolarModelRefinement.IResult | null = refine(candidate, hypothesis);
+        let refined: IAutoMovieRecoveryEpipolarModelRefinement.IResult | null = refine(
+          candidate,
+          hypothesis,
+        );
         if (
           hypothesis !== RECOVERY_LEAST_SQUARES_RULES &&
           refined?.fits.some(({ termination }) => termination === "step") &&
-          (!refined.converged || refined.score.indices.length <= candidate.score.indices.length)
+          (!refined.converged ||
+            refined.score.indices.length <= candidate.score.indices.length)
         ) refined = refine(candidate, RECOVERY_LEAST_SQUARES_RULES);
         // Subset stability belongs to final qualification, not hypothesis
         // discovery. A spent continuous optimizer still cannot compete.

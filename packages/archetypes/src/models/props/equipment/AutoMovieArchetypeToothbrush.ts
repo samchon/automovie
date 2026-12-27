@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
 import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import { TOOTHBRUSH_BUILD } from "../../../internal/handheld-accessories/TOOTHBRUSH_BUILD";
 import { TOOTHBRUSH_COLORS } from "../../../internal/handheld-accessories/TOOTHBRUSH_COLORS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { TOOTHBRUSH_DRESS } from "../../../internal/handheld-accessories/TOOTHBRUSH_DRESS";
 import { createToothbrushArchetype } from "../../../internal/handheld-accessories/createToothbrushArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -37,7 +37,11 @@ export namespace AutoMovieArchetypeToothbrush {
     GroomingPropDrawDimension
   > {
     const { detail, ...brush } = params;
-    return dressModel(createToothbrushArchetype(brush, seed), detail, TOOTHBRUSH_DRESS);
+    return dressModel(
+      createToothbrushArchetype(brush, seed),
+      detail,
+      TOOTHBRUSH_DRESS,
+    );
   }
 
   /** Power `grip` at the handle midpoint and upward `face` on the bristle head. */

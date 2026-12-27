@@ -1,4 +1,8 @@
-import type { IAutoMovieBoxShape, IAutoMovieModelEdge, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBoxShape,
+  IAutoMovieModelEdge,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import type { IModelForm } from "./IModelForm";
@@ -11,10 +15,16 @@ import { edgeRows } from "./edgeRows";
  *
  * @param edge Its radius is less than half of the least side.
  */
-export function roundedBox({ width, height, depth }: IAutoMovieBoxShape, edge: IAutoMovieModelEdge): IModelForm {
+export function roundedBox(
+  { width, height, depth }: IAutoMovieBoxShape,
+  edge: IAutoMovieModelEdge,
+): IModelForm {
   const { radius } = edge;
   const [x, y, z] = [width / 2, height / 2, depth / 2];
-  const corner: IAutoMovieVector3[] = edgeRows(edge).flatMap(({ first: down, second }, row) =>
+  const corner: IAutoMovieVector3[] = edgeRows(edge).flatMap((
+    { first: down, second },
+    row,
+  ) =>
     Array.from({ length: row + 1 }, (_, step): IAutoMovieVector3 => {
       // The first and the last of a row lie on two edges, whose rows they share.
       const out: number = radius - second;
@@ -27,6 +37,17 @@ export function roundedBox({ width, height, depth }: IAutoMovieBoxShape, edge: I
         z: z - radius + out * sinBinary64(angle),
       };
     }));
-  return convexForm([1, -1].flatMap((across) => [1, -1].flatMap((up) => [1, -1].flatMap((deep) =>
-    corner.map((point) => ({ x: across * point.x, y: up * point.y, z: deep * point.z }))))));
+  return convexForm(
+    [1, -1].flatMap((across) =>
+      [1, -1].flatMap((up) =>
+        [1, -1].flatMap((deep) =>
+          corner.map((point) => ({
+            x: across * point.x,
+            y: up * point.y,
+            z: deep * point.z,
+          })),
+        ),
+      ),
+    ),
+  );
 }

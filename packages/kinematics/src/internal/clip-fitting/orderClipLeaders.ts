@@ -12,7 +12,9 @@ export function orderClipLeaders(
   rig: Pick<IAutoMovieResolvedRig, "couplings">,
 ): readonly ILedCoordinate[] {
   const stated: readonly ILedCoordinate[] = listLedCoordinates(rig);
-  const byFollower = new Map(stated.map((entry, index) => [entry.follower, { entry, index }]));
+  const byFollower = new Map(
+    stated.map((entry, index) => [entry.follower, { entry, index }]),
+  );
   const ordered: Set<ILedCoordinate> = new Set();
   const seen: Set<ILedCoordinate> = new Set();
   const visit = (one: ILedCoordinate): void => {
@@ -22,7 +24,8 @@ export function orderClipLeaders(
       const found = byFollower.get(leader);
       return found ? [found] : [];
     });
-    for (const { entry } of sources.sort((a, b) => a.index - b.index)) visit(entry);
+    for (const { entry } of sources.sort((a, b) => a.index - b.index))
+      visit(entry);
     ordered.add(one);
   };
   stated.forEach(visit);

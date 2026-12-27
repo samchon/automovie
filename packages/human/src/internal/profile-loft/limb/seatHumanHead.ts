@@ -1,4 +1,8 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
@@ -10,15 +14,11 @@ type ITrunk = Pick<IHumanLimbTube, "reach" | "frame" | "at" | "placeOf" | "beari
 /** The root's first ring keeps this share of the room round it at least, so that no ring shrinks to a point. */
 const KEPT: number = 0.1;
 /** Places below and above the first ring, and directions, on which the trunk's skin nearest to it is looked for. */
-const AROUND: { readonly place: number; readonly steps: number; readonly turn: number } = { place: 0.36, steps: 12, turn: 15 };
-
-/** The room in the trunk where the root of the head begins. */
-interface IRoom {
-  /** Middle between the back and the front of the trunk there, before its bones, in millimetres. */
-  readonly middle: number;
-  /** Radius of the root's first ring round that middle, in millimetres. */
-  readonly ring: number;
-}
+const AROUND: { readonly place: number; readonly steps: number; readonly turn: number } = {
+  place: 0.36,
+  steps: 12,
+  turn: 15,
+};
 
 /**
  * Seat the head on the neck of the trunk. Up to where the trunk's end dives, the neck's
@@ -36,11 +36,18 @@ interface IRoom {
  * @param girdle Mean radius of the neck, in millimetres.
  * @param half Radius of the neck by which its join with the head is measured, in millimetres.
  */
-export function seatHumanHead(head: ISketch, trunk: ITrunk, girdle: number, half: number): ISketch {
+export function seatHumanHead(
+  head: ISketch,
+  trunk: ITrunk,
+  girdle: number,
+  half: number,
+): ISketch {
   const { near, over, depth } = HUMAN_HEAD_REACH;
   const { tip = trunk.reach.to - over } = trunk.reach;
   const firstPlaces = head.rows[0]!.map((point) => trunk.placeOf(point));
-  const start: number[] = firstPlaces.flatMap((place) => (place === null || place >= tip ? [] : [place]));
+  const start: number[] = firstPlaces.flatMap(
+    (place) => (place === null || place >= tip ? [] : [place]),
+  );
   if (!start.length) return head;
   // The rows of the head lean over the sections of the trunk. The whole first one lies at the full depth.
   const from: number = Math.max(...start);
@@ -64,7 +71,19 @@ export function seatHumanHead(head: ISketch, trunk: ITrunk, girdle: number, half
     });
   });
   const first: readonly AutoMovieVector3Tuple[] = rows[0]!;
-  return { ...head, rows, start: V.combine(first.map((point) => [1 / first.length, point])) };
+  return {
+    ...head,
+    rows,
+    start: V.combine(first.map((point) => [1 / first.length, point])),
+  };
+}
+
+/** The room in the trunk where the root of the head begins. */
+interface IRoom {
+  /** Middle between the back and the front of the trunk there, before its bones, in millimetres. */
+  readonly middle: number;
+  /** Radius of the root's first ring round that middle, in millimetres. */
+  readonly ring: number;
 }
 
 function meanOf(values: readonly number[]): number {
@@ -76,12 +95,23 @@ function roomOf({ at, frame }: ITrunk, from: number, deep: number): IRoom {
   const { origin, front } = frame(from);
   const fore = at(from, 90);
   const back = at(from, -90);
-  const middle: number = V.dot(front, V.sub(V.scale(V.add(fore, back), 0.5), origin));
+  const middle: number = V.dot(
+    front,
+    V.sub(V.scale(V.add(fore, back), 0.5), origin),
+  );
   const centre: AutoMovieVector3Tuple = V.add(origin, V.scale(front, middle));
   let room: number = Infinity;
-  for (let i: number = -AROUND.steps; i <= AROUND.steps; ++i) for (let turn: number = -90; turn <= 90; turn += AROUND.turn)
+  for (let i: number = -AROUND.steps; i <= AROUND.steps; ++i) for (
+    let turn: number = -90;
+    turn <= 90;
+    turn += AROUND.turn
+  )
     {
-      const point = i === 0 && turn === 90 ? fore : i === 0 && turn === -90 ? back : at(from + AROUND.place * i / AROUND.steps, turn);
+      const point = i === 0 && turn === 90
+        ? fore
+        : i === 0 && turn === -90
+          ? back
+          : at(from + AROUND.place * i / AROUND.steps, turn);
       room = Math.min(room, V.norm(V.sub(point, centre)));
     }
   return { middle, ring: Math.max(KEPT * room, room - deep) };

@@ -86,7 +86,8 @@ export function seatLaws(
     const { frames, reaches } = read(law);
     if (!reaches) return [];
     const strange: IFrame | undefined = frames.flatMap(leavesOf).find((frame) => (frame.type === "link" || frame.type === "points") && !carries(frame) && !follow(law.statement, frame));
-    if (strange?.type !== "link" && strange?.type !== "points") return [place(law)];
+    if (strange?.type !== "link" && strange?.type !== "points")
+      return [place(law)];
     const [own, name]: [number, string] = strange.type === "link"
       ? [strange.link, "link"]
       : [strange.part, "loose part"];

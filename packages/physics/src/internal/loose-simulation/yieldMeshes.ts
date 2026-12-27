@@ -43,7 +43,15 @@ export function yieldMeshes(
       if (areas[cell] === 0) continue;
       for (let corner: number = 0; corner < 3; ++corner)
         points[corner] = first + cells[3 * cell + corner]!;
-      const { values } = strainFacet(places, slopes, own, cell, points, strain, "values");
+      const { values } = strainFacet(
+        places,
+        slopes,
+        own,
+        cell,
+        points,
+        strain,
+        "values",
+      );
       const more: Float64Array = values.map((value) => (Math.abs(value) > yields
         ? value - Math.sign(value) * yields
         : 0));

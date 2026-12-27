@@ -6,10 +6,10 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOAT_BANDS } from "../../../internal/watercraft-geometry/BOAT_BANDS";
+import { BOAT_COLORS } from "../../../internal/watercraft-geometry/BOAT_COLORS";
+import type { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
 import { BOAT_RECIPE_CANOE } from "../../../internal/watercraft-geometry/BOAT_RECIPE_CANOE";
 import { BOAT_RECIPE_LAUNCH } from "../../../internal/watercraft-geometry/BOAT_RECIPE_LAUNCH";
 import { BOAT_RECIPE_ROWBOAT } from "../../../internal/watercraft-geometry/BOAT_RECIPE_ROWBOAT";
@@ -17,8 +17,8 @@ import { BOAT_RECIPE_SIZES } from "../../../internal/watercraft-geometry/BOAT_RE
 import { BOAT_RECIPE_UNITS } from "../../../internal/watercraft-geometry/BOAT_RECIPE_UNITS";
 import { BOAT_REFERENCE } from "../../../internal/watercraft-geometry/BOAT_REFERENCE";
 import type { IBoatForm } from "../../../internal/watercraft-geometry/IBoatForm";
-import { BOAT_COLORS } from "../../../internal/watercraft-geometry/BOAT_COLORS";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
@@ -363,7 +363,10 @@ export namespace AutoMovieArchetypeBoat {
    * any free dimension the boat has. A size that differs from the catalogue hull's is
    * taken with a finding.
    */
-  export interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface ISharedParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

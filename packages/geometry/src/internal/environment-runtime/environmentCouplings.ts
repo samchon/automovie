@@ -24,7 +24,9 @@ export function environmentCouplings(
   things: ReadonlyMap<string, { readonly path: IAutoMovieEnvironmentAnchor["path"]; readonly model: IEnvironmentInput.IModel }>,
 ): void {
   const { joints, laws } = mechanism;
-  const known: Map<string, IEnvironmentState.IJoint> = new Map(joints.map((joint) => [joint.id, joint]));
+  const known: Map<string, IEnvironmentState.IJoint> = new Map(
+    joints.map((joint) => [joint.id, joint]),
+  );
   const added: Set<string> = new Set();
   for (const { coupling, segments } of couplings) attempt(segments, () => {
     const read = readJointLaw(coupling, (joint) => find(joint).id);
@@ -38,12 +40,16 @@ export function environmentCouplings(
     laws.push(law);
   });
 
-  function named({ thing, joint }: IAutoMovieEnvironmentCoupling.IJoint): string {
+  function named(
+    { thing, joint }: IAutoMovieEnvironmentCoupling.IJoint,
+  ): string {
     return `Joint "${joint}" of "${thing.join("/")}"`;
   }
 
   /** The joint of a placed thing, whose others and own couplings come with it. */
-  function find(asked: IAutoMovieEnvironmentCoupling.IJoint): IEnvironmentState.IJoint {
+  function find(
+    asked: IAutoMovieEnvironmentCoupling.IJoint,
+  ): IEnvironmentState.IJoint {
     const path = asked.thing as IAutoMovieEnvironmentAnchor["path"];
     const thing: string = qualify(path);
     const placed = things.get(thing);
@@ -56,10 +62,18 @@ export function environmentCouplings(
       for (const law of placed.model.laws)
         laws.push(renameLaw(law, (id) => qualify([...path, id]))!);
     }
-    const joint: IEnvironmentState.IJoint | undefined = known.get(qualify([...path, asked.joint]));
+    const joint: IEnvironmentState.IJoint | undefined = known.get(
+      qualify([...path, asked.joint]),
+    );
     if (joint) return joint;
-    const values: string[] = joints.filter((one) => qualify(one.thing) === thing).map((one) => one.joint);
-    throw new EnvironmentFault([], `${named(asked)} is not there`, values.length ? { kind: "alternatives", values } : undefined);
+    const values: string[] = joints.filter((one) => qualify(one.thing) === thing).map(
+      (one) => one.joint,
+    );
+    throw new EnvironmentFault(
+      [],
+      `${named(asked)} is not there`,
+      values.length ? { kind: "alternatives", values } : undefined,
+    );
   }
 
   /** The rows of a table with the outer ones kept to the ends of their leader. */

@@ -13,7 +13,10 @@ import type { IAutoMovieStagingStatement } from "@automovie/interface";
  */
 export function findDeclared(
   statements: readonly IAutoMovieStagingStatement[],
-  generates?: (statement: IAutoMovieStagingStatement, rest: readonly string[]) => boolean,
+  generates?: (
+    statement: IAutoMovieStagingStatement,
+    rest: readonly string[],
+  ) => boolean,
 ): (path: readonly string[]) => IAutoMovieStagingStatement | null {
   type Statement = IAutoMovieStagingStatement;
   type Lookup = (path: readonly string[], at: number) => Statement | null;
@@ -44,16 +47,24 @@ export function findDeclared(
     if (statement.type === "cycle")
       return index(statement.members.map((member) => member.statements));
     if (statement.type === "choice") {
-      const groups = statement.groups.map(({ id, statements }) => ({ id, find: index([statements]) }));
+      const groups = statement.groups.map(({ id, statements }) => ({
+        id,
+        find: index([statements]),
+      }));
       return (path, at) => {
         for (const { id, find } of groups) {
-          const found = find(path, id === path[at] && at + 1 < path.length ? at + 1 : at);
+          const found = find(
+            path,
+            id === path[at] && at + 1 < path.length ? at + 1 : at,
+          );
           if (found) return found;
         }
         return null;
       };
     }
-    const authored = statement.type === "group" ? index([statement.statements]) : null;
+    const authored = statement.type === "group"
+      ? index([statement.statements])
+      : null;
     return (path, at) => authored?.(path, at) ??
       (generates?.(statement, path.slice(at)) ? statement : null);
   }

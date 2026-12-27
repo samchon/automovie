@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
@@ -20,7 +23,10 @@ export function drawBullet(): readonly IAutoMovieModelDeclaration.INode<IAutoMov
   const radius = scaled<Dimension>(0.5, quantity("tipDiameter"));
   const round = (along: Length) => ({
     type: "superellipse" as const,
-    right: along, left: along, up: radius, down: radius,
+    right: along,
+    left: along,
+    up: radius,
+    down: radius,
     exponents: { upperRight: 2, upperLeft: 2, lowerLeft: 2, lowerRight: 2 },
   });
   return [{

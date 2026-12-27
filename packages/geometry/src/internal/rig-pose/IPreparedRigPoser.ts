@@ -1,4 +1,7 @@
-import type { IAutoMovieRigCoordinate, IAutoMovieRigPose } from "@automovie/interface";
+import type {
+  IAutoMovieRigCoordinate,
+  IAutoMovieRigPose,
+} from "@automovie/interface";
 
 import type { IRigPoseInspection } from "./IRigPoseInspection";
 import type { IRigPoser } from "./IRigPoser";

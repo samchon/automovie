@@ -15,13 +15,26 @@ const LEVELS = ["crotch", "seat", "highHip", "waist"] as const;
  * @param way Points between which the places of the form are counted, in millimetres.
  * @returns The form on the person, or `null` where the levels would lie in another order. A form without these levels stays as it is.
  */
-export function layHumanHipLevels(form: IHumanLimbForm, way: readonly AutoMovieVector3Tuple[], heights: IHumanHipHeights): IHumanLimbForm | null {
+export function layHumanHipLevels(
+  form: IHumanLimbForm,
+  way: readonly AutoMovieVector3Tuple[],
+  heights: IHumanHipHeights,
+): IHumanLimbForm | null {
   const { hip } = form;
   if (!hip) return form;
-  const to: readonly (number | null)[] = [...LEVELS.map((name) => placeHumanHeight(way, heights[name])), hip.end];
-  return isRising(to) ? carryHumanForm(form, [...LEVELS.map((name) => hip[name]), hip.end], to) : null;
+  const to: readonly (number | null)[] = [
+    ...LEVELS.map((name) => placeHumanHeight(way, heights[name])),
+    hip.end,
+  ];
+  return isRising(to)
+    ? carryHumanForm(form, [...LEVELS.map((name) => hip[name]), hip.end], to)
+    : null;
 }
 
-function isRising(places: readonly (number | null)[]): places is readonly number[] {
-  return places.every((place, i) => place !== null && (i === 0 || places[i - 1]! < place));
+function isRising(
+  places: readonly (number | null)[],
+): places is readonly number[] {
+  return places.every(
+    (place, i) => place !== null && (i === 0 || places[i - 1]! < place),
+  );
 }

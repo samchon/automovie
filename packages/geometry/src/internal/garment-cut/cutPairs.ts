@@ -81,8 +81,7 @@ export function cutPairs(
         stops.push([t, t]);
       }
     }
-    for (const t of others)
-      if (!matchedOthers.has(t)) stops.push([t, t]);
+    for (const t of others) if (!matchedOthers.has(t)) stops.push([t, t]);
     // Subdivide each interval between compulsory corners independently. A
     // separate grid across the whole seam can land arbitrarily near a corner.
     stops.sort((x, y): number => x[0] - y[0]);
@@ -187,7 +186,10 @@ export function cutPairs(
       let matched: number | undefined;
       if (lo > 0 && Math.abs(keys[lo - 1]! - at) * run.length <= near)
         matched = keys[lo - 1]!;
-      else if (lo < keys.length && Math.abs(keys[lo]! - at) * run.length <= near)
+      else if (
+        lo < keys.length &&
+        Math.abs(keys[lo]! - at) * run.length <= near
+      )
         matched = keys[lo]!;
       if (matched !== undefined) {
         at = matched;

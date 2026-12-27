@@ -1,5 +1,8 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieModelDeclaration, IAutoMovieStaging } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieStaging,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import type { IMotionEvent } from "../IMotionEvent.ts";
@@ -37,7 +40,9 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
     source: loadCast.ISource,
     { input, report, observe }: IMotionWorkload.ITrial,
   ): Promise<void> {
-    report(withCompiler(source.compiler, (compiler: AutoMovieCompiler): IMotionWorkload.IReport => {
+    report(withCompiler(source.compiler, (
+      compiler: AutoMovieCompiler,
+    ): IMotionWorkload.IReport => {
       if ((compiler as Partial<AutoMovieCompiler>).staging === undefined)
         return { outcome: "unsupported", reason: "the compiler compiles no staging" };
       const depth: number = Number(input.depth);
@@ -49,9 +54,12 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
       const inputHash: string = digest([model, staging]);
       const { value: compiled, timing } = measure(() => compiler.staging.compile({ staging }));
       const findings: readonly unknown[] = compiled.success ? [] : compiled.errors;
-      if (compiled.value === null) return { outcome: "refused", inputHash, errors: findings };
+      if (compiled.value === null)
+        return { outcome: "refused", inputHash, errors: findings };
 
-      const pair = compiled.value.report.pairs.find(({ a, b, answer }): boolean =>
+      const pair = compiled.value.report.pairs.find((
+        { a, b, answer },
+      ): boolean =>
         [a, b].includes(LEFT) && [a, b].includes(RIGHT) && answer.outcome.type === "nearest");
       const second: number | null | undefined = pair?.answer.worst;
       assert.ok(pair?.least && typeof second === "number", "The report does not tell the overlap");
@@ -68,7 +76,9 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
       );
       const told: string | undefined = [...findings as readonly { readonly reason: string }[], ...(compiled.warnings ?? [])]
         .map(({ reason }): string => reason)
-        .find((reason: string): boolean => [LEFT, RIGHT, `${second} s`].every((part: string): boolean => reason.includes(part)));
+        .find((reason: string): boolean => [LEFT, RIGHT, `${second} s`].every((
+          part: string,
+        ): boolean => reason.includes(part)));
       assert.ok(told !== undefined, "No finding names both subjects and the instant");
       return {
         outcome: "measured",

@@ -46,8 +46,12 @@ export function chooseSpans(
   // The movement of a common mass decides the roots of its bodies, unless it only shares their weight.
   const placed: readonly IPlacedUnknown[] = [
     ...declared.value,
-    ...props.masses.flatMap(({ bodies, interval, leads }): readonly IPlacedUnknown[] =>
-      leads === false ? [] : Array.from(bodies, (body: number): IPlacedUnknown => ({ unknown: roots[body]!, interval }))),
+    ...props.masses.flatMap((
+      { bodies, interval, leads },
+    ): readonly IPlacedUnknown[] =>
+      leads === false ? [] : Array.from(bodies, (
+        body: number,
+      ): IPlacedUnknown => ({ unknown: roots[body]!, interval }))),
   ];
 
   const byUnknown: Map<number, IPlacedUnknown[]> = new Map();
@@ -57,7 +61,11 @@ export function chooseSpans(
     else previous.push(row);
   }
   const targetsOf: ReturnType<typeof prepareTargets> = prepareTargets(props);
-  const grow: ReturnType<typeof growOpenSet> = growOpenSet(props, graph, heldByAll);
+  const grow: ReturnType<typeof growOpenSet> = growOpenSet(
+    props,
+    graph,
+    heldByAll,
+  );
 
   let drafts: readonly ISpanDraft[] = findings
     .map((_, index: number): ISpanDraft => settle([index]))
@@ -69,12 +77,17 @@ export function chooseSpans(
     if (edges.length === 0) break;
     apart = new Set(drafts);
     const groups: Map<number, ISpanDraft[]> = new Map();
-    for (const [index, group] of AutoMovieGeometryDependency.group(count, edges).entries()) {
+    for (
+      const [index, group] of
+      AutoMovieGeometryDependency.group(count, edges).entries()
+    ) {
       const own: ISpanDraft[] | undefined = groups.get(group);
       if (own === undefined) groups.set(group, [drafts[index]!]);
       else own.push(drafts[index]!);
     }
-    drafts = [...groups.values()].map((own: readonly ISpanDraft[]): ISpanDraft => (own.length === 1
+    drafts = [...groups.values()].map((
+      own: readonly ISpanDraft[],
+    ): ISpanDraft => (own.length === 1
       ? own[0]!
       : settle(own.flatMap((draft: ISpanDraft): readonly number[] => draft.findings).sort(rising))));
   }
@@ -130,7 +143,9 @@ export function chooseSpans(
       }
       for (let cursor: number = 0; cursor < affectedQueue.length; ++cursor) {
         const u: number = affectedQueue[cursor]!;
-        const tieIds: readonly number[] | undefined = graph.tiesByUnknown.get(u);
+        const tieIds: readonly number[] | undefined = graph.tiesByUnknown.get(
+          u,
+        );
         if (tieIds !== undefined) {
           for (let i: number = 0; i < tieIds.length; ++i) {
             const tieId: number = tieIds[i]!;
@@ -146,7 +161,8 @@ export function chooseSpans(
             for (let i: number = 0; i < holders.length; ++i) {
               const { relation, interval: holdSpan } = holders[i]!;
               if (!meetsTime(holdSpan, violated)) continue;
-              for (const member of props.reads.statements[relation]!.reads) addUnknown(member);
+              for (const member of props.reads.statements[relation]!.reads)
+                addUnknown(member);
             }
           }
         }
@@ -190,7 +206,12 @@ export function chooseSpans(
             targets.push(second);
       }
     }
-    const bends: ReturnType<typeof listBends> = listBends(props, roots, affectedUnknowns, interval);
+    const bends: ReturnType<typeof listBends> = listBends(
+      props,
+      roots,
+      affectedUnknowns,
+      interval,
+    );
     spans.push({
       interval,
       violated,
@@ -221,9 +242,10 @@ export function chooseSpans(
         plan.carried(unknown, violated),
     };
     const seeds: readonly number[] = own.flatMap(
-      ({ statement, reads }: IFinding) => statement < 0
-        ? reads.flatMap((unknown) => unknownNumbers(roots, unknown))
-        : Array.from(props.reads.statements[statement]!.moves),
+      ({ statement, reads }: IFinding) =>
+        statement < 0
+          ? reads.flatMap((unknown) => unknownNumbers(roots, unknown))
+          : Array.from(props.reads.statements[statement]!.moves),
     );
     const initialStatements: Set<number> = new Set(
       own.map((one: IFinding): number => one.statement).filter(
@@ -249,10 +271,14 @@ export function chooseSpans(
       statements: initialStatements,
     });
     // The time follows from what is open and what is open from the time, until neither changes the other.
-    for (let size: number = -1; size < open.unknowns.size + open.statements.size;) {
+    for (
+      let size: number = -1;
+      size < open.unknowns.size + open.statements.size;
+    ) {
       size = open.unknowns.size + open.statements.size;
       const before: IAutoMovieMotionInterval = interval;
-      interval = correctionTime(props, plan, byUnknown, violated, own, open, targetsOf);
+      interval =
+        correctionTime(props, plan, byUnknown, violated, own, open, targetsOf);
       if (interval.start === before.start && interval.end === before.end) break;
       open = grow(decided, interval, open);
     }

@@ -28,7 +28,9 @@ export function coverWeights(
   // a bar outside only if a face is certifiably violated at both ends, and
   // evaluate the remaining boundary/grazing faces with the exact point test.
   const barStatus: Int8Array = new Int8Array(barCount);
-  const barActiveFaces: (Int32Array | null)[] = new Array<Int32Array | null>(barCount).fill(null);
+  const barActiveFaces: (Int32Array | null)[] = new Array<Int32Array | null>(barCount).fill(
+    null,
+  );
   const activeScratch: number[] = [];
   for (let b: number = 0; b < barCount; ++b) {
     const [from, to] = bars[b]!;

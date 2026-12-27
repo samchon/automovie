@@ -16,12 +16,17 @@ export function bakeMorphShape(
   geometry: THREE.BufferGeometry,
   influences: readonly number[] = [],
 ): void {
-  const layout: ISparseMorphLayout | undefined = readSparseMorphLayout(geometry);
+  const layout: ISparseMorphLayout | undefined = readSparseMorphLayout(
+    geometry,
+  );
   const { morphAttributes, morphTargetsRelative } = geometry;
   if (influences.some((influence): boolean => influence !== 0)) {
     for (const [name, targets] of Object.entries(morphAttributes))
       shift(name, (values, size): void => {
-        const own: number = morphTargetsRelative ? 1 : 1 - influences.reduce((sum, one) => sum + one, 0);
+        const own: number = morphTargetsRelative ? 1 : 1 - influences.reduce((
+          sum,
+          one,
+        ) => sum + one, 0);
         for (let at: number = 0; at < values.length; ++at) values[at]! *= own;
         for (const [target, attribute] of targets!.entries()) {
           const influence: number = influences[target] ?? 0;
@@ -33,7 +38,8 @@ export function bakeMorphShape(
     if (layout !== undefined) {
       const { posOffsets, posEntries, normOffsets, normEntries }: ISparseMorphLayout = layout;
       shift("position", (values): void =>
-        addEntries(values, posOffsets, (at): number => posEntries[at]!));
+        addEntries(values, posOffsets, (at): number => posEntries[at]!),
+      );
       if (normOffsets !== null && normEntries !== null)
         shift("normal", (values): void =>
           addEntries(values, normOffsets, (at): number => THREE.DataUtils.fromHalfFloat(normEntries[at]!)));
@@ -46,7 +52,9 @@ export function bakeMorphShape(
     name: string,
     change: (values: Float32Array<ArrayBuffer>, size: number) => void,
   ): void {
-    const base: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = geometry.getAttribute(name);
+    const base: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = geometry.getAttribute(
+      name,
+    );
     if (base === undefined) return;
     const size: number = base.itemSize;
     const values: Float32Array<ArrayBuffer> = readAttributeFloats(base);
@@ -61,7 +69,12 @@ export function bakeMorphShape(
     read: (at: number) => number,
   ): void {
     for (let vertex: number = 0; 3 * vertex < values.length; ++vertex)
-      for (let entry: number = offsets[vertex]!; entry < offsets[vertex + 1]!; ++entry) {
+      for (
+        let entry: number = offsets[vertex]!;
+        entry < offsets[vertex +
+        1]!;
+        ++entry
+      ) {
         const influence: number = influences[read(4 * entry + 3)] ?? 0;
         for (let axis: number = 0; axis < 3; ++axis)
           values[3 * vertex + axis]! += influence * read(4 * entry + axis);

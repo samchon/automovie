@@ -31,7 +31,9 @@ import { openPassage } from "./openPassage";
  */
 export function openingFill(
   builder: IEnvironmentBuilder, entry: string, fill: IAutoMovieEnvironmentOpeningFill,
-  at: readonly (string | number)[], posed?: (model: IEnvironmentInput.IModel) => IEnvironmentInput.IModel | undefined,
+  at: readonly (string | number)[], posed?: (
+    model: IEnvironmentInput.IModel,
+  ) => IEnvironmentInput.IModel | undefined,
 ): {
   width: number; height: number; clear: IAutoMovieVector3 | null;
   model?: IEnvironmentInput.IModel; leaves: IOpeningLeaf[]; passage: IAutoMovieVector3 | null;
@@ -82,14 +84,15 @@ export function openingFill(
   const members: Map<string, string> = new Map();
   for (const joint of model.joints) {
     const leaf: Joint | undefined = leafOf(joint);
-    if (leaf)
-      for (const part of joint.parts) members.set(part, leaf.id);
+    if (leaf) for (const part of joint.parts) members.set(part, leaf.id);
   }
   const frameParts = model.scene.parts.filter((p) => !members.has(p.id));
   const bounds = restExtent(frameParts.length ? frameParts : model.scene.parts);
   const width: number = bounds.max.x - bounds.min.x;
   const height: number = bounds.max.y - bounds.min.y;
-  const aperture = fill.aperture === undefined ? null : carrierEdge(model, fill.aperture, bounds);
+  const aperture = fill.aperture === undefined
+    ? null
+    : carrierEdge(model, fill.aperture, bounds);
   if (fill.aperture !== undefined && !aperture?.height)
     tell("Missing or unmeasured aperture");
   const clear = aperture?.height
@@ -113,9 +116,15 @@ export function openingFill(
     const asked: number | undefined = state?.[joint.id]?.[0] ??
       fill.values?.[joint.id];
     values.set(joint.id, stop(asked ?? 0));
-    const own = model.scene.parts.filter((part) => members.get(part.id) === joint.id);
+    const own = model.scene.parts.filter(
+      (part) => members.get(part.id) === joint.id,
+    );
     const carried = riding(joint);
-    const leaf = restExtent(own.length ? own : model.scene.parts.filter((part) => carried.includes(part.id)));
+    const leaf = restExtent(
+      own.length
+        ? own
+        : model.scene.parts.filter((part) => carried.includes(part.id)),
+    );
     const { axis, translation } = hinge(joint);
     const origin = { ...leaf.min, z: (leaf.min.z + leaf.max.z) / 2 };
     const carrier: Joint | undefined = above(joint) && leafOf(above(joint)!);
@@ -131,7 +140,9 @@ export function openingFill(
     });
   }
   if (clear) for (const id of selected) {
-    const parts = model.scene.parts.filter((part) => members.get(part.id) === id);
+    const parts = model.scene.parts.filter(
+      (part) => members.get(part.id) === id,
+    );
     if (!parts.length) continue;
     covers.push(...leafCovers(parts, moved(joints.get(id)!)));
     closed.push(...leafCovers(parts, identity()));
@@ -158,10 +169,16 @@ export function openingFill(
   }
 
   /** Where a joint stands at rest in the frame of the model, with its axis there. */
-  function hinge(joint: Joint): { translation: IAutoMovieVector3; axis: IAutoMovieVector3 } {
+  function hinge(
+    joint: Joint,
+  ): { translation: IAutoMovieVector3; axis: IAutoMovieVector3 } {
     let rest: IAutoMovieTransform = joint.rest;
-    for (let at = above(joint); at; at = above(at)) rest = compose(at.rest, rest);
-    return { translation: rest.translation, axis: rotateVector(rest.rotation, joint.axes[0]!.direction) };
+    for (let at = above(joint); at; at = above(at))
+      rest = compose(at.rest, rest);
+    return {
+      translation: rest.translation,
+      axis: rotateVector(rest.rotation, joint.axes[0]!.direction),
+    };
   }
 
   /** How a leaf has moved from its rest, with every leaf that carries it. */

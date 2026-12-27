@@ -20,7 +20,8 @@ export function readFirmness(
   if (declared.type === "sheet") {
     const fabrics = isLooseSheet(matter) ? matter.fabrics : null;
     for (let cell: number = 0; cell < parents.length; ++cell) {
-      const { bend, density } = fabrics?.[cell] ?? readFabric(declared, parents[cell]);
+      const { bend, density } = fabrics?.[cell] ??
+        readFabric(declared, parents[cell]);
       for (let at: number = 3 * cell; at < 3 * cell + 3; ++at) {
         const point = cells[at];
         stiff[point] = Math.max(stiff[point], bend / density);

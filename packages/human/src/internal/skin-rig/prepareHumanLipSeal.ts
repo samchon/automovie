@@ -57,11 +57,30 @@ export function prepareHumanLipSeal(input: {
   const lowerLine: number[] = [...lower];
   if (positions[3 * upperLine[0]! + 2]! < positions[3 * lowerLine[0]! + 2]!)
     lowerLine.unshift(upperLine[0]!);
-  else if (positions[3 * lowerLine[0]! + 2]! < positions[3 * upperLine[0]! + 2]!)
+  else if (
+    positions[3 * lowerLine[0]! +
+    2]! <
+    positions[3 * upperLine[0]! +
+    2]!
+  )
     upperLine.unshift(lowerLine[0]!);
-  if (positions[3 * upperLine[upperLine.length - 1]! + 2]! > positions[3 * lowerLine[lowerLine.length - 1]! + 2]!)
+  if (
+    positions[3 * upperLine[upperLine.length -
+    1]! +
+    2]! >
+    positions[3 * lowerLine[lowerLine.length -
+    1]! +
+    2]!
+  )
     lowerLine.push(upperLine[upperLine.length - 1]!);
-  else if (positions[3 * lowerLine[lowerLine.length - 1]! + 2]! > positions[3 * upperLine[upperLine.length - 1]! + 2]!)
+  else if (
+    positions[3 * lowerLine[lowerLine.length -
+    1]! +
+    2]! >
+    positions[3 * upperLine[upperLine.length -
+    1]! +
+    2]!
+  )
     upperLine.push(lowerLine[lowerLine.length - 1]!);
 
   // Distances run over the edges near the mouth.
@@ -242,7 +261,9 @@ export function prepareHumanLipSeal(input: {
     }
 
     const ways: number[][] = [uWayX, lWayX, uWayY, lWayY];
-    const sums: number[][] = ways.map((way: number[]): number[] => accumulate(stations, way));
+    const sums: number[][] = ways.map((way: number[]): number[] =>
+      accumulate(stations, way),
+    );
     const values: Float64Array = new Float64Array(4);
     shares.forEach(([v, uFade, lFade, away], i): void => {
       const z: number = Math.max(from, Math.min(to, posed[3 * v + 2]!));
@@ -280,7 +301,10 @@ export function prepareHumanLipSeal(input: {
             if (lowerHits[byHeight[mid]!]![1] < y) low = mid + 1;
             else high = mid;
           }
-          near = byHeight.slice(Math.max(0, low - 1), low + 1).sort((a, b) => a - b).map((i) => lowerHits[i]!);
+          near =
+            byHeight.slice(Math.max(0, low - 1), low + 1).sort((a, b) => a - b).map((
+            i,
+          ) => lowerHits[i]!);
         }
         for (const [otherX, otherY] of near) {
           const distance: number = Math.abs(y - otherY);
@@ -313,8 +337,7 @@ export function prepareHumanLipSeal(input: {
       const { ordered, readPair } = prepare(posed);
       let worst: number = 0;
       for (const z of ordered) {
-        if (readPair(z, pair))
-          worst = Math.max(worst, pair[3]! - pair[1]!);
+        if (readPair(z, pair)) worst = Math.max(worst, pair[3]! - pair[1]!);
       }
       return worst;
     },
@@ -469,7 +492,9 @@ function accumulate(
 /** Walk the posed edge once for ascending lateral queries. A folded
  * edge keeps all its crossings in the original order for ties. */
 function prepareEdge(posed: ArrayLike<number>, edge: readonly number[]) {
-  const points = edge.map((v) => [posed[3 * v]!, posed[3 * v + 1]!, posed[3 * v + 2]!] as const);
+  const points = edge.map(
+    (v) => [posed[3 * v]!, posed[3 * v + 1]!, posed[3 * v + 2]!] as const,
+  );
   const stations = points.map((point) => point[2]);
   const backwards: boolean = stations[0]! > stations[stations.length - 1]!;
   if (backwards) {
@@ -497,5 +522,10 @@ function prepareEdge(posed: ArrayLike<number>, edge: readonly number[]) {
     }
     return backwards ? hits.reverse() : hits;
   }
-  return { stations, low: Math.min(...stations), high: Math.max(...stations), at };
+  return {
+    stations,
+    low: Math.min(...stations),
+    high: Math.max(...stations),
+    at,
+  };
 }

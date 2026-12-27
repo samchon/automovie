@@ -4,14 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
 import { LEG_PRESS_UNITS } from "../../internal/strength-equipment/LEG_PRESS_UNITS";
 import type { MachineSeatAffordance } from "../../internal/strength-equipment/MachineSeatAffordance";
 import type { MachineSeatDimension } from "../../internal/strength-equipment/MachineSeatDimension";
-import { createLegPress } from "../../internal/strength-equipment/createLegPress";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { createLegPress } from "../../internal/strength-equipment/createLegPress";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A machine whose loaded sled the legs press up two sloped rails. */
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeLegPress {
     AutoMovieArchetypeLegPress.Dimension
   > {
     const { detail, ...press } = params;
-    return dressModel(createLegPress(press, seed), detail, STRENGTH_DRESSES.legPress);
+    return dressModel(
+      createLegPress(press, seed),
+      detail,
+      STRENGTH_DRESSES.legPress,
+    );
   }
 
   /**

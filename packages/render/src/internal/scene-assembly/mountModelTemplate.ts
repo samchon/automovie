@@ -275,7 +275,8 @@ export function mountModelTemplate(
   // Without a rig every part is fixed to the root: one rigid assembly
   // for placed collision checks while its parts keep their built placement.
   if (template.rest === null)
-    template.assembly = bindModelAssembly(model, group, parts, template.assembly);
+    template.assembly =
+      bindModelAssembly(model, group, parts, template.assembly);
   for (const fault of template.overlaps) setDrawFault(group, fault);
   group.userData.automovieMorphBytes = template.morphBytes;
 

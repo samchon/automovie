@@ -158,7 +158,8 @@ export function nameParts(
     );
     for (const number of found) statements.push(number);
     if (statement.type === "manner") return;
-    const node: IReadingEntry["node"] | undefined = reading.numbered[found[0] ?? -1]?.node;
+    const node: IReadingEntry["node"] | undefined = reading.numbered[found[0] ??
+      -1]?.node;
     const fits: boolean = found.length === 1 &&
       node !== undefined &&
       (reader === "active" ? node.type !== "instant" : node.type === "relation");

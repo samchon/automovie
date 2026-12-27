@@ -9,10 +9,10 @@ import type {
 import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
 import { BED_COLORS } from "./BED_COLORS";
-import { dressModel } from "../detail-forms/dressModel";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { BED_DRESS } from "./BED_DRESS";
 import type { IBedInputs } from "./IBedInputs";

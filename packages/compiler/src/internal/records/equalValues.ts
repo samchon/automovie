@@ -12,12 +12,22 @@ export function equalValues(before: unknown, after: unknown): boolean {
 
   function same(left: unknown, right: unknown): boolean {
     if (Object.is(left, right)) return true;
-    if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+    if (
+      !left ||
+      !right ||
+      typeof left !== "object" ||
+      typeof right !== "object"
+    )
+      return false;
     return matched(left, right, () => compare(left, right, same));
   }
 }
 
-function compare(before: object, after: object, same: typeof equalValues): boolean {
+function compare(
+  before: object,
+  after: object,
+  same: typeof equalValues,
+): boolean {
   if (Array.isArray(before))
     return Array.isArray(after) &&
     equalLists(before, after, same);

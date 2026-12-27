@@ -1,16 +1,16 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { COMB_COLORS } from "../../../internal/handheld-accessories/COMB_COLORS";
 import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
 import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import { createCombArchetype } from "../../../internal/handheld-accessories/createCombArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs a pocket comb with a sideways spine grip and downward working
@@ -37,7 +37,11 @@ export namespace AutoMovieArchetypeComb {
     GroomingPropDrawDimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createCombArchetype(physical, seed), detail, FITTING_DETAILS.comb);
+    return dressModel(
+      createCombArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.comb,
+    );
   }
 
   /** Lateral `grip` along the spine and downward `face` along the teeth. */

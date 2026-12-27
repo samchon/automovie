@@ -18,12 +18,12 @@ import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmission
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCameraViewSelection } from "./IRecoveryCameraViewSelection";
 import { admitRecoveryCameraScene } from "./admitRecoveryCameraScene";
-import { settleRecoveryCameraScene } from "./settleRecoveryCameraScene";
 import { createRecoveryCameraScene } from "./createRecoveryCameraScene";
 import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
 import { relocateRecoveryCameraViews } from "./relocateRecoveryCameraViews";
 import { restoreRecoveryCameraScene } from "./restoreRecoveryCameraScene";
 import { selectRecoveryCameraViews } from "./selectRecoveryCameraViews";
+import { settleRecoveryCameraScene } from "./settleRecoveryCameraScene";
 
 /**
  * Estimate sparse components from two or more fixed calibrated RGB images. The
@@ -77,7 +77,10 @@ export function estimateRecoveryCameraScene(
           "Name two usable views or leave the choice to the evidence.",
         ));
     }
-    const { seedViews: _named, ...given } = settleRecoveryCameraScene(input, findings);
+    const { seedViews: _named, ...given } = settleRecoveryCameraScene(
+      input,
+      findings,
+    );
     const chosen: IAutoMovieRecoveryCameraSceneInput = {
       ...given,
       objectId,

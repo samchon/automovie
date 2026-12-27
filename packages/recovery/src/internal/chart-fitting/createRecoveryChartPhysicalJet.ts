@@ -93,9 +93,7 @@ export function createRecoveryChartPhysicalJet(
   const reconstructionErrorMm: number = Math.max(
     recoveryNorm(a.map((x: number, k: number): number => x - q1[k]! * r11)),
     recoveryNorm(
-      b.map(
-        (x: number, k: number): number => x - q1[k]! * r12 - q2[k]! * r22,
-      ),
+      b.map((x: number, k: number): number => x - q1[k]! * r12 - q2[k]! * r22),
     ),
   );
   const shear: number = r12 / r11;

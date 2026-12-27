@@ -17,10 +17,16 @@ export function curveState(
     new Float64Array(width),
     new Float64Array(width),
   ];
-  const { piece, pass, seconds, outside } = locateCurvePiece(times, second, side, repeats?.count ?? 1);
+  const { piece, pass, seconds, outside } = locateCurvePiece(
+    times,
+    second,
+    side,
+    repeats?.count ?? 1,
+  );
   for (let component: number = 0; component < width; ++component) {
     const at: number = 4 * (width * piece + component);
-    values[component] = cubicValue(coefficients, at, seconds) + (repeats ? pass * repeats.rise[component]! : 0);
+    values[component] =
+      cubicValue(coefficients, at, seconds) + (repeats ? pass * repeats.rise[component]! : 0);
     if (outside) continue;
     rates[component] = cubicRate(coefficients, at, seconds);
     accelerations[component] = cubicAcceleration(coefficients, at, seconds);

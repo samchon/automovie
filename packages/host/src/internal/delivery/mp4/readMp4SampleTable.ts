@@ -215,7 +215,10 @@ function readChunks(movie: Buffer, table: IMp4Box): IChunks {
   const runStart: number = readMp4Field(runBox, 8, runs * 12);
   let runsByChunk: ISpan[] | undefined;
   function spans(): ISpan[] {
-    runsByChunk ??= Array.from({ length: runs }, (_: unknown, run: number): ISpan => {
+    runsByChunk ??= Array.from({ length: runs }, (
+      _: unknown,
+      run: number,
+    ): ISpan => {
       const at: number = runStart + run * 12;
       const next: number =
         run + 1 < runs ? movie.readUInt32BE(at + 12) - 1 : chunks;

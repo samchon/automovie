@@ -50,33 +50,58 @@ export async function keepResult<
     kind: IAutoMovieCompilerKeepRequest.FindingKind,
     reason: string,
   ): IAutoMovieCompilerFinding<IAutoMovieCompilerKeepRequest.FindingKind> =>
-    finding(kind, segments, [], entry, "Stored bytes of the present declarations", reason,
-      kind === "stale" ? "Ask again." : "Check the identity and the storage of the session.");
+    finding(
+      kind,
+      segments,
+      [],
+      entry,
+      "Stored bytes of the present declarations",
+      reason,
+      kind === "stale"
+        ? "Ask again."
+        : "Check the identity and the storage of the session.",
+    );
   const warnings: IAutoMovieCompilerFinding<IAutoMovieCompilerKeepRequest.FindingKind>[] = [];
   const warn = (reason: string): void => {
     warnings.push({ ...tell("storage", reason), severity: "warning" });
   };
-  function beside(reported: readonly Finding[] = []): { readonly warnings?: readonly Problem[] } {
-    return reported.length || warnings.length ? { warnings: [...reported, ...warnings] } : {};
+  function beside(
+    reported: readonly Finding[] = [],
+  ): { readonly warnings?: readonly Problem[] } {
+    return reported.length || warnings.length
+      ? { warnings: [...reported, ...warnings] }
+      : {};
   }
-  function stale(reason: string, prior?: IAutoMovieResult<Value, Finding, Fallback>): Failure {
+  function stale(
+    reason: string,
+    prior?: IAutoMovieResult<Value, Finding, Fallback>,
+  ): Failure {
     return {
       success: false,
       value: null,
-      errors: [...(prior && !prior.success ? prior.errors : []), tell("stale", reason)],
+      errors: [
+        ...(prior && !prior.success ? prior.errors : []),
+        tell("stale", reason),
+      ],
       ...beside(prior?.warnings),
     };
   }
 
   const base: object | null = look();
-  if (base === null) return stale("The session closed or its compiler bundle changed.");
+  if (base === null)
+    return stale("The session closed or its compiler bundle changed.");
   const program: string | null = identity
     ? describeSession(identity(entry))
     : null;
   const isCurrent = (): boolean =>
     look() === base &&
     (identity ? describeSession(identity(entry)) : null) === program;
-  const address: string = Plain.digestPlainContent(["kept-result", entry, request.key, program]);
+  const address: string = Plain.digestPlainContent([
+    "kept-result",
+    entry,
+    request.key,
+    program,
+  ]);
 
   let stored: IAutoMovieCompilerStorage.IStored | null = null;
   // Without the generation that was read nobody knows what a write would replace.
@@ -133,11 +158,16 @@ export async function keepResult<
     warn("The result asked the session for nothing that can be stored.");
   else if (!isRestored && isRead) {
     const bytes: Uint8Array = writeArchive(
-      [...archive.asked.values()].map((row) => ({ ...row, answer: Plain.encodePlainContent(row.answer).bytes })),
+      [...archive.asked.values()].map((row) => ({
+        ...row,
+        answer: Plain.encodePlainContent(row.answer).bytes,
+      })),
     );
     const length: number = bytes.length;
     try {
-      if (await storage.store({ address, expected: stored?.generation ?? null, bytes }))
+      if (
+        await storage.store({ address, expected: stored?.generation ?? null, bytes })
+      )
         size = length;
       else warn("Another process wrote the stored result first.");
     } catch (error) {
@@ -152,8 +182,17 @@ export async function keepResult<
     size,
   };
   return made.success
-    ? { success: true, value: { ...kept, value: made.value }, ...beside(made.warnings) }
-    : { success: false, value: { ...kept, value: made.value! }, errors: made.errors, ...beside(made.warnings) };
+    ? {
+        success: true,
+        value: { ...kept, value: made.value },
+        ...beside(made.warnings),
+      }
+    : {
+        success: false,
+        value: { ...kept, value: made.value! },
+        errors: made.errors,
+        ...beside(made.warnings),
+      };
 }
 
 /** Name the program and the machine that compile. Another one may compute another last bit. */

@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieNumberSum } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieNumberSum,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
@@ -16,14 +19,31 @@ import type { armsOf } from "./armsOf";
  * Each position lies at the seconds up to it out of those of the pass. What bears the body over the
  * border of two passes is one contact that lasts into the next one, unless it comes or goes there.
  */
-export function exerciseSet({ who, bodies, set: { count, turns }, rests, begins, seconds, arms }: exerciseSet.IProps): exerciseSet.ICycle {
+export function exerciseSet(
+  { who, bodies, set: { count, turns }, rests, begins, seconds, arms }: exerciseSet.IProps,
+): exerciseSet.ICycle {
   const [body, ...weights] = bodies;
   const all: readonly IStep[] = turns.flatMap(({ positions }, turn) => {
-    const own = timed(positions.map(({ as, ...position }) => ({ ...position, name: (as ?? ((n: number) => `${position.name}${n}`))(turn + 1) })), seconds);
-    return positions.map((position, index): IStep => ({ position, turn, seconds: own[index]!.arrives, id: `${position.name}${turn + 1}x` }));
+    const own = timed(
+      positions.map(({ as, ...position }) => ({
+        ...position,
+        name: (as ?? ((n: number) => `${position.name}${n}`))(turn + 1),
+      })),
+      seconds,
+    );
+    return positions.map(
+      (position, index): IStep => ({
+        position,
+        turn,
+        seconds: own[index]!.arrives,
+        id: `${position.name}${turn + 1}x`,
+      }),
+    );
   });
   const last: number = all.length - 1;
-  const terms: readonly IAutoMovieNumberSum.ITerm[] = all.map(({ seconds }) => ({ value: seconds }));
+  const terms: readonly IAutoMovieNumberSum.ITerm[] = all.map(
+    ({ seconds }) => ({ value: seconds }),
+  );
   const period: IAutoMovieNumberSum = { type: "sum", terms };
   const boundaries: number[] = [0];
   const names = turns.map(({ positions }) => {
@@ -35,30 +55,56 @@ export function exerciseSet({ who, bodies, set: { count, turns }, rests, begins,
     return first;
   });
   /** Index of the position with a name in a turn, and of its last one without a name. -1 is the begin of the pass. */
-  const indexOf = (turn: number, name: string | null): number => name === "begin" ? boundaries[turn]! - 1
-    : name === null || name === "end" ? boundaries[turn + 1]! - 1 : names[turn]!.get(name) ?? -1;
+  const indexOf = (turn: number, name: string | null): number => name === "begin"
+    ? boundaries[turn]! - 1
+    : name === null || name === "end"
+      ? boundaries[turn + 1]! - 1
+      : (names[turn]!.get(name) ?? -1);
   const sums: Map<number, IAutoMovieNumberSum> = new Map([[last, period]]);
   /** Seconds of the pass up to a position, and those of a whole pass more. */
-  const until = (index: number, wraps: boolean = false): number | IAutoMovieNumberSum => {
+  const until = (
+    index: number,
+    wraps: boolean = false,
+  ): number | IAutoMovieNumberSum => {
     const end: number = wraps ? terms.length + index : index;
     if (end < 0) return 0;
     const known = sums.get(end);
     if (known !== undefined) return known;
     // Keep the addition order even over a pass boundary. Repeated names share the same written time.
     const prefix = terms.slice(0, index + 1);
-    const value: IAutoMovieNumberSum = { type: "sum", terms: wraps ? terms.concat(prefix) : prefix };
+    const value: IAutoMovieNumberSum = {
+      type: "sum",
+      terms: wraps ? terms.concat(prefix) : prefix,
+    };
     sums.set(end, value);
     return value;
   };
-  const touched = ({ from: _from, to: _to, sets: _sets, ...join }: IContact, { from, to, wraps, comes }: ISpan): AutoMovieMotionReach.IRepeat.ITouch =>
-    ({ ...join, from: until(from), to: until(to, wraps), of: period, sets: null, ...(comes === undefined ? {} : { comes: until(comes) }) });
+  const touched = (
+    { from: _from, to: _to, sets: _sets, ...join }: IContact,
+    { from, to, wraps, comes }: ISpan,
+  ): AutoMovieMotionReach.IRepeat.ITouch =>
+    ({
+      ...join,
+      from: until(from),
+      to: until(to, wraps),
+      of: period,
+      sets: null,
+      ...(comes === undefined ? {} : { comes: until(comes) }),
+    });
 
-  const borne = rests.map(({ part, since, sets, on }): Pick<exerciseSet.ICycle, "contacts" | "beside"> => {
-    const lifts = turns.flatMap((repetition, turn) => (repetition.lifts ?? []).filter((lift) => lift.part === part).map((lift): ISpan => ({
+  const borne = rests.map((
+    { part, since, sets, on },
+  ): Pick<exerciseSet.ICycle, "contacts" | "beside"> => {
+    const lifts = turns.flatMap((repetition, turn) => (repetition.lifts ?? []).filter((
+      lift,
+    ) => lift.part === part).map((
+      lift,
+    ): ISpan => ({
       from: indexOf(turn, lift.leaves), to: indexOf(turn, lift.comes), ...(lift.sets === undefined ? {} : { comes: indexOf(turn, lift.sets) }),
     })));
     const [first, final] = [lifts[0], lifts.at(-1)];
-    if (first === undefined || final === undefined) return { contacts: [], beside: [on({ from: since, to: null, sets })] };
+    if (first === undefined || final === undefined)
+      return { contacts: [], beside: [on({ from: since, to: null, sets })] };
     const wraps: boolean = first.from >= 0 && final.to < last;
     const bears: readonly ISpan[] = [
       ...(wraps ? [] : [{ from: -1, to: first.from }]),
@@ -86,9 +132,13 @@ export function exerciseSet({ who, bodies, set: { count, turns }, rests, begins,
         from: indexOf(turn, contact.from), to: indexOf(turn, contact.to), ...(contact.sets === null ? {} : { comes: indexOf(turn, contact.sets) }),
       }))),
     ],
-    balanced: turns.flatMap(({ balanced = [] }, turn) => balanced.map(({ from, to }) => ({ bodies: [body, ...weights], from: until(indexOf(turn, from)), to: until(indexOf(turn, to)), of: period }))),
+    balanced: turns.flatMap(({ balanced = [] }, turn) => balanced.map((
+      { from, to },
+    ) => ({ bodies: [body, ...weights], from: until(indexOf(turn, from)), to: until(indexOf(turn, to)), of: period }))),
     beside: borne.flatMap(({ beside }) => beside),
-    moments: Array.from({ length: count }, (_, pass) => all.map(({ position: { name, as = (n) => `${name}${n}` }, turn, id }) => [as(pass * turns.length + turn + 1), `reps/way/${id}${pass}`] as const)).flat(),
+    moments: Array.from({ length: count }, (_, pass) => all.map((
+      { position: { name, as = (n) => `${name}${n}` }, turn, id },
+    ) => [as(pass * turns.length + turn + 1), `reps/way/${id}${pass}`] as const)).flat(),
   };
 }
 export namespace exerciseSet {
@@ -112,7 +162,10 @@ export namespace exerciseSet {
   }
 
   /** What the cycle states, and what stands beside it. */
-  export interface ICycle extends Pick<AutoMovieMotionPassage.IRepeat, "count" | "period">, Pick<AutoMovieMotionPassage.IRepeat.IPart, "positions" | "contacts"> {
+  export interface ICycle
+    extends
+      Pick<AutoMovieMotionPassage.IRepeat, "count" | "period">,
+      Pick<AutoMovieMotionPassage.IRepeat.IPart, "positions" | "contacts"> {
     readonly balanced: readonly AutoMovieMotionPassage.IRepeat.IBalance[];
 
     /** What bears the body before the first and after the last lift, or all the time, as contacts of the way in. */

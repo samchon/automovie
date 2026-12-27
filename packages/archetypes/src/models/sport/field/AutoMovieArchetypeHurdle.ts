@@ -5,14 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HURDLE_BANDS } from "../../../internal/track-apparatus/HURDLE_BANDS";
 import { HURDLE_REFERENCE } from "../../../internal/track-apparatus/HURDLE_REFERENCE";
 import { HURDLE_UNITS } from "../../../internal/track-apparatus/HURDLE_UNITS";
+import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
 import { createHurdleArchetype } from "../../../internal/track-apparatus/createHurdleArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** One hurdle of a hurdle race. */
 export namespace AutoMovieArchetypeHurdle {
@@ -76,7 +76,9 @@ export namespace AutoMovieArchetypeHurdle {
    * rule does not bound it, and its `height` and `width` are then required too.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */
@@ -124,7 +126,11 @@ export namespace AutoMovieArchetypeHurdle {
     AutoMovieArchetypeHurdle.Dimension
   > {
     const { detail, ...hurdle } = params;
-    return dressModel(createHurdleArchetype(hurdle, seed), detail, TRACK_DRESSES.hurdle);
+    return dressModel(
+      createHurdleArchetype(hurdle, seed),
+      detail,
+      TRACK_DRESSES.hurdle,
+    );
   }
 
   /** What each size is where its author says nothing. */

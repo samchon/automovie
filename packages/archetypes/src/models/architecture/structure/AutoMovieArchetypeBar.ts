@@ -7,15 +7,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { BAR_BANDS } from "../../../internal/mounted-fixtures/BAR_BANDS";
-import { BAR_FORMS } from "../../../internal/mounted-fixtures/BAR_FORMS";
-import { BAR_UNITS } from "../../../internal/mounted-fixtures/BAR_UNITS";
-import { BAR_WALLS } from "../../../internal/mounted-fixtures/BAR_WALLS";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { createBarArchetype } from "../../../internal/mounted-fixtures/createBarArchetype";
+import { BAR_BANDS } from "../../../internal/mounted-fixtures/BAR_BANDS";
+import { BAR_FORMS } from "../../../internal/mounted-fixtures/BAR_FORMS";
 import { BAR_REFERENCE } from "../../../internal/mounted-fixtures/BAR_REFERENCE";
+import { BAR_UNITS } from "../../../internal/mounted-fixtures/BAR_UNITS";
+import { BAR_WALLS } from "../../../internal/mounted-fixtures/BAR_WALLS";
+import { createBarArchetype } from "../../../internal/mounted-fixtures/createBarArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a level bar that a person holds or hangs from. */
 export namespace AutoMovieArchetypeBar {
@@ -44,7 +44,11 @@ export namespace AutoMovieArchetypeBar {
     AutoMovieArchetypeBar.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createBarArchetype(own, seed), detail, FIXTURE_DETAILS.bar);
+    return dressModel(
+      createBarArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.bar,
+    );
   }
 
   /**
@@ -187,7 +191,10 @@ export namespace AutoMovieArchetypeBar {
   }
 
   /** What every bar states. */
-  interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  interface ISharedParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

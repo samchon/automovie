@@ -7,10 +7,12 @@ import { measureScene } from "../../internal/inspection/measureScene";
 import { measureSweep } from "../../internal/inspection/measureSweep";
 
 /** Measurements over already placed world geometry and film-second intervals. */
-export const AutoMoviePhysicsInspection: IAutoMovieCompilerInspection = Object.freeze({
-  continuity: measureContinuity,
-  sweep: measureSweep,
-  scene: measureScene,
-  allowances: activeAllowances,
-  classify: classifyContact,
-});
+export const AutoMoviePhysicsInspection: IAutoMovieCompilerInspection = Object.freeze(
+  {
+    continuity: measureContinuity,
+    sweep: measureSweep,
+    scene: measureScene,
+    allowances: activeAllowances,
+    classify: classifyContact,
+  },
+);

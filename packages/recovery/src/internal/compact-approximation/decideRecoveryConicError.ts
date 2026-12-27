@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryBernsteinSubdivision64 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBernsteinSubdivision64,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieRegisteredPlanarCurvePieceConic,

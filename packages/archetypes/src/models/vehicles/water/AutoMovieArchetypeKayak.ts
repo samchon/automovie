@@ -95,7 +95,9 @@ export namespace AutoMovieArchetypeKayak {
     | "plateTilt";
   /** Source location, optional scene ID and any of the sizes. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

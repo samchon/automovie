@@ -141,7 +141,8 @@ export function captureDeliveryTracks(
   }
 
   let previous: readonly Float64Array[] | undefined;
-  const breaks: ReadonlySet<number> | undefined = clip.breaks && new Set(clip.breaks);
+  const breaks: ReadonlySet<number> | undefined = clip.breaks &&
+    new Set(clip.breaks);
   for (const t of times) {
     const actual: readonly Float64Array[] | null = sample(t);
     if (!actual) return loss!;

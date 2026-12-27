@@ -40,13 +40,23 @@ export function readSheetPotential(
       energy += gradient[k]! * (places[k]! - rest[k]!);
   }
   for (const [index, { points, angle }] of folds.entries()) {
-    const turns: Float64Array = derivatives.subarray(12 * index, 12 * index + 12);
+    const turns: Float64Array = derivatives.subarray(
+      12 * index,
+      12 * index + 12,
+    );
     angles[index] = readFoldOpening(foldMoves(places, ...points, turns), angle);
   }
   for (let cell: number = 0; cell < areas.length; ++cell) {
     const area: number = areas[cell]!;
     const points: Uint32Array = cells.subarray(3 * cell, 3 * cell + 3);
-    const { values, moves } = strainFacet(places, slopes, wear, cell, points, strain);
+    const { values, moves } = strainFacet(
+      places,
+      slopes,
+      wear,
+      cell,
+      points,
+      strain,
+    );
     const { stretch, across, shear, bend } = fabrics[cell]!;
     const u: number = area * stretch! * values[0]!;
     const v: number = area * across! * values[1]!;
@@ -69,6 +79,9 @@ export function readSheetPotential(
   }
   for (const [index, { points }] of folds.entries())
     for (let i: number = 0; i < 12; ++i)
-      gradient[3 * points[Math.floor(i / 3)]! + i % 3]! += moments[index]! * derivatives[12 * index + i]!;
+      gradient[3 * points[Math.floor(i / 3)]! +
+        i % 3]! +=
+        moments[index]! * derivatives[12 * index +
+        i]!;
   return energy;
 }

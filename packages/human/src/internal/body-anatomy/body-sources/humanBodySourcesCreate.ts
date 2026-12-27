@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanHeadIdentity, IAutoMovieLoftContract } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadIdentity,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
 
 import { humanShoulderDatumCreate } from "../../arm/shoulder-datum/humanShoulderDatumCreate";
 import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
@@ -25,17 +28,12 @@ export function humanBodySourcesCreate(
   const { params, measures } = definition;
   const { stature } = measures;
   const posture: IHumanPosture = resolveHumanPosture(params.body.posture);
-  const limbs: IHumanBodyLaw.ILimbInputs = humanBodyLawLimbInputs(
-    definition,
-  );
+  const limbs: IHumanBodyLaw.ILimbInputs = humanBodyLawLimbInputs(definition);
   const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(
     params,
     measures,
   );
-  const headJoints: IHumanSkeletonLaw.IHead = humanHeadJointsOf(
-    measures,
-    head,
-  );
+  const headJoints: IHumanSkeletonLaw.IHead = humanHeadJointsOf(measures, head);
   const shoulder: IHumanLimbRest.IShoulder = humanShoulderDatumCreate(measures);
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
     ...humanBodyBoxDiagnose(measures),

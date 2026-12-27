@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
@@ -32,7 +32,8 @@ export function assumedPlace(
 ): readonly IAutoMovieStagingAssumedPlace[] {
   const { motion, schedule: { seconds }, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
-  if (resolved.statement.type !== "relation" || typeof time === "string") return [];
+  if (resolved.statement.type !== "relation" || typeof time === "string")
+    return [];
   const [a, b]: readonly IAutoMovieResolvedFrame[] = resolved.frames;
   const named: readonly number[] = statementBodies(resolved);
   return keptSeconds(resolved, seconds, time.interval.start).flatMap(

@@ -3,13 +3,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CHESS_PIECE_BUILD } from "../../../internal/handheld-accessories/CHESS_PIECE_BUILD";
 import { CHESS_PIECE_COLORS } from "../../../internal/handheld-accessories/CHESS_PIECE_COLORS";
+import { CHESS_PIECE_DRESS } from "../../../internal/handheld-accessories/CHESS_PIECE_DRESS";
 import { CHESS_PIECE_HEADS } from "../../../internal/handheld-accessories/CHESS_PIECE_HEADS";
 import { CHESS_PIECE_KINDS } from "../../../internal/handheld-accessories/CHESS_PIECE_KINDS";
 import { CHESS_PIECE_SIDES } from "../../../internal/handheld-accessories/CHESS_PIECE_SIDES";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { CHESS_PIECE_DRESS } from "../../../internal/handheld-accessories/CHESS_PIECE_DRESS";
 import { createChessPieceArchetype } from "../../../internal/handheld-accessories/createChessPieceArchetype";
 import { drawChessPiece } from "../../../internal/handheld-accessories/drawChessPiece";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -40,7 +40,9 @@ export namespace AutoMovieArchetypeChessPiece {
   > {
     const { detail, ...piece } = params;
     const model = createChessPieceArchetype(piece);
-    return dressModel(model, detail, CHESS_PIECE_DRESS, () => drawChessPiece(model.parts));
+    return dressModel(model, detail, CHESS_PIECE_DRESS, () =>
+      drawChessPiece(model.parts),
+    );
   }
 
   /**

@@ -7,12 +7,12 @@ import type {
   IAutoMovieStagedBody,
 } from "@automovie/interface";
 
+import { cubicLevels } from "../least-work/cubicLevels";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { coordinateValue } from "../motion-measuring/coordinateValue";
-import { cubicLevels } from "../least-work/cubicLevels";
 import { existenceEdges } from "../motion-measuring/existenceEdges";
 import { missingBody } from "../motion-measuring/missingBody";
 import { sourceCubics } from "../motion-measuring/sourceCubics";
@@ -33,7 +33,10 @@ export function sourceFollower(
   number: number,
   follower: number,
   leaders: readonly number[],
-  borders: readonly ILeadBorder[] | ((leader: Float64Array, duration: number) => readonly number[]),
+  borders: readonly ILeadBorder[] | ((
+    leader: Float64Array,
+    duration: number,
+  ) => readonly number[]),
   plane: (values: readonly number[], change?: number) => ILeadPlane,
   interval: IAutoMovieMotionInterval,
 ): IMeasureSource {
@@ -79,7 +82,10 @@ export function sourceFollower(
       const { base, slopes, origin } = typeof borders === "function"
         ? plane([one[0]!], middle * (one[1]! + middle * (one[2]! + middle * one[3]!)))
         : plane(cubics.map((curve) => AutoMovieGeometryCubicPieceOperations.cubicValue(curve, 0, middle)));
-      return coordinateCubic(motion, body, follower, second).map((value, power) => {
+      return coordinateCubic(motion, body, follower, second).map((
+        value,
+        power,
+      ) => {
         if (power === 0 && origin)
           return value - (base + slopes[0]! * (one[0]! - origin[0]!));
         return value - (power === 0 ? base : 0) - slopes.reduce(

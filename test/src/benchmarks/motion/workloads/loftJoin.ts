@@ -62,7 +62,10 @@ function hand(
         const turn: number = Math.PI * (i + 1) / (ROWS + 1);
         // The sine alone makes an ellipsoid, and its root a body of nearly even width.
         const wide: number = Math.sqrt(sin(turn));
-        return Array.from({ length: POINTS }, (_point, j): AutoMovieVector3Tuple => {
+        return Array.from({ length: POINTS }, (
+          _point,
+          j,
+        ): AutoMovieVector3Tuple => {
           const around: number = 2 * Math.PI * j / POINTS;
           return [x + breadth * wide * cos(around), y + length * (1 - cos(turn)) / 2, z + depth * wide * sin(around)];
         });

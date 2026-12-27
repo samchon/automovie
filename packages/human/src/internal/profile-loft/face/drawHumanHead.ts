@@ -1,4 +1,7 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryUnitStepOperations as U,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
@@ -17,8 +20,10 @@ const DETAIL_BOUNDS: readonly [min: number, max: number] = [1.0, 1.8];
 
 /** Directions of half a sketch in degrees: the back and the side of the head, the cheek, the outer half of the eye, and the nose and the mouth. */
 const TURNS: readonly number[] = [
-  ...Array.from({ length: 21 }, (_, i) => -90 + 6 * i), ...Array.from({ length: 5 }, (_, i) => 33 + 3 * i),
-  ...Array.from({ length: 14 }, (_, i) => 46.5 + 1.5 * i), ...Array.from({ length: 31 }, (_, i) => 67.5 + 0.75 * i),
+  ...Array.from({ length: 21 }, (_, i) => -90 + 6 * i),
+  ...Array.from({ length: 5 }, (_, i) => 33 + 3 * i),
+  ...Array.from({ length: 14 }, (_, i) => 46.5 + 1.5 * i),
+  ...Array.from({ length: 31 }, (_, i) => 67.5 + 0.75 * i),
 ];
 /** Distances of the sketches at the reference head height: on the neck, over the face from the border of the jaw to the brow, and over the vault. */
 const BROW: number = 2.25;
@@ -46,18 +51,30 @@ const BEHIND_SHARE: number = 2 / 25;
 export function drawHumanHead(
   { tube, at, steep, landmarks }: IHumanHead, lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening], mouth: IHumanMouth,
 ): AutoMovieGeometryLoftAssembly.ISketch {
-  const height: number = Math.max(100, landmarks.vertex[1] - landmarks.menton[1]);
+  const height: number = Math.max(
+    100,
+    landmarks.vertex[1] - landmarks.menton[1],
+  );
   const scale: number = height / REF_HEIGHT;
-  const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL * scale));
+  const detail: number = Math.max(
+    DETAIL_BOUNDS[0],
+    Math.min(DETAIL_BOUNDS[1], DETAIL * scale),
+  );
   const step: number = STEP * scale;
   const fine: number = FINE * scale;
   const { from, to } = tube.reach;
   const border: number = HUMAN_HEAD_SITES.landmarks.cervical.place;
   const along = (place: number, turn: number): number =>
-    place + (borderHumanJaw(turn).place - border) * U.smoothstepBetween(from, border, place) * U.smoothstepBetween(LEVEL, border, place);
-  const drawn: Pick<IHumanLimbTube, "reach" | "at"> = { reach: tube.reach, at: (place, turn) => tube.at(along(place, turn), turn) };
+    place +
+      (borderHumanJaw(turn).place -
+      border) * U.smoothstepBetween(from, border, place) * U.smoothstepBetween(LEVEL, border, place);
+  const drawn: Pick<IHumanLimbTube, "reach" | "at"> = {
+    reach: tube.reach,
+    at: (place, turn) => tube.at(along(place, turn), turn),
+  };
   const places: number[] = [
-    ...placeHumanSketches(drawn, TURNS, step, [from, border]), ...placeHumanSketches(drawn, TURNS, fine, [border, BROW]).slice(1),
+    ...placeHumanSketches(drawn, TURNS, step, [from, border]),
+    ...placeHumanSketches(drawn, TURNS, fine, [border, BROW]).slice(1),
     ...placeHumanSketches(drawn, TURNS, step, [BROW, to - CLOSE]).slice(1),
   ];
   const rows: AutoMovieVector3Tuple[][] = places.map((place) => {
@@ -65,14 +82,25 @@ export function drawHumanHead(
       const [x, y, z] = at(along(place, turn), turn);
       return i === 0 || i === TURNS.length - 1 ? [0, y, z] : [x, y, z];
     });
-    const sink = (own: IHumanLidOpening): AutoMovieVector3Tuple[] => bare.map((point, i) =>
+    const sink = (own: IHumanLidOpening): AutoMovieVector3Tuple[] => bare.map((
+      point,
+      i,
+    ) =>
       (TURNS[i]! > 0 ? sinkUnderLips(sinkUnderLids(point, own, steep), mouth, steep) : point));
     const left: AutoMovieVector3Tuple[] = sink(lids[0]);
     const right: AutoMovieVector3Tuple[] = lids[1] ? sink(lids[1]) : left;
-    return [...left, ...right.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z])];
+    return [...left, ...right.slice(1, -1).reverse().map((
+      [x, y, z],
+    ): AutoMovieVector3Tuple => [-x, y, z])];
   });
-  const middle = (row: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple =>
-    [0, row.reduce((sum, [, y]) => sum + y, 0) / row.length, row.reduce((sum, [, , z]) => sum + z, 0) / row.length];
+  const middle = (
+    row: readonly AutoMovieVector3Tuple[],
+  ): AutoMovieVector3Tuple =>
+    [
+      0,
+      row.reduce((sum, [, y]) => sum + y, 0) / row.length,
+      row.reduce((sum, [, , z]) => sum + z, 0) / row.length,
+    ];
   return { detail, rows, places, start: middle(rows[0]!), end: at(to, 0) };
 }
 
@@ -104,5 +132,9 @@ function sinkUnderLips(
   if (way <= 0) return [x, y, z];
   const [, ahead] = contact(side);
   if (z < ahead - half) return [x, y, z];
-  return [x, y, z - goUnder(way, z - ahead + BEHIND_SHARE * half) - lapHumanSkin(way) * steep(x, y)];
+  return [
+    x,
+    y,
+    z - goUnder(way, z - ahead + BEHIND_SHARE * half) - lapHumanSkin(way) * steep(x, y),
+  ];
 }

@@ -27,9 +27,12 @@ export function planVideoAlphaWrap(
     );
   const [format, source]: readonly [readonly string[], string] = frames === "pipe"
     ? [["-f", "image2pipe", "-vcodec", "png"], "pipe:0"]
-    : [[], framePattern(
-      describeFrames({ folder: props.frameDir, count: props.frameCount }),
-    )];
+    : [
+        [],
+        framePattern(
+          describeFrames({ folder: props.frameDir, count: props.frameCount }),
+        ),
+      ];
   const value: string[] = [
     "-y",
     "-v",

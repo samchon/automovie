@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelEllipticArc } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelEllipticArc,
+} from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
@@ -16,7 +19,12 @@ export function roundedRectangle<D extends string>(
 ): readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelEllipticArc, D>[] {
   const [west, east] = [sum(left, radius), difference(right, radius)];
   const [south, north] = [sum(foot, radius), difference(head, radius)];
-  return [[east, north], [west, north], [west, south], [east, south]].map(([x, y], order) => ({
-    center: { x: x!, y: y! }, radii: { x: radius, y: radius }, from: 90 * order, to: 90 * (order + 1),
-  }));
+  return [[east, north], [west, north], [west, south], [east, south]].map(
+    ([x, y], order) => ({
+      center: { x: x!, y: y! },
+      radii: { x: radius, y: radius },
+      from: 90 * order,
+      to: 90 * (order + 1),
+    }),
+  );
 }

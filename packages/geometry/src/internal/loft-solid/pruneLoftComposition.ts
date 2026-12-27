@@ -61,7 +61,14 @@ export function pruneLoftComposition(
     const bounds: Float64Array = solid.bounds;
     function inReach(node: number): boolean {
       return loftBoxInReach(
-        bounds, node, px, py, pz, reach, reach2, loftBoxDistance(bounds, node, px, py, pz),
+        bounds,
+        node,
+        px,
+        py,
+        pz,
+        reach,
+        reach2,
+        loftBoxDistance(bounds, node, px, py, pz),
       );
     }
     let canFilterLeaves: boolean = false;
@@ -71,7 +78,8 @@ export function pruneLoftComposition(
       tree.reach !== undefined &&
       tree.reach >= reach
     ) {
-      canFilterLeaves = containsLoftReach(tree.middle, px, py, pz, tree.reach - reach);
+      canFilterLeaves =
+        containsLoftReach(tree.middle, px, py, pz, tree.reach - reach);
     }
     let root: number | null = null;
     let leaves: Int32Array | undefined;
@@ -80,8 +88,7 @@ export function pruneLoftComposition(
       let keptCount: number = 0;
       for (let i: number = 0; i < parentLeaves.length; ++i) {
         const leaf: number = parentLeaves[i]!;
-        if (inReach(leaf))
-          gatherKept[keptCount++] = leaf;
+        if (inReach(leaf)) gatherKept[keptCount++] = leaf;
       }
       if (keptCount > 0) {
         root = keptCount === 1 ? gatherKept[0]! : tree.root;
@@ -153,7 +160,9 @@ export function pruneLoftComposition(
         }
       }
     }
-    const evidence: ILoftWindingEvidence | undefined = windingEvidence?.get(tree);
+    const evidence: ILoftWindingEvidence | undefined = windingEvidence?.get(
+      tree,
+    );
     const evidenceMatch: boolean =
       evidence !== undefined &&
       evidence.x === px &&

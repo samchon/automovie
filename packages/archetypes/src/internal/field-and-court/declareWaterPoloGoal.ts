@@ -137,7 +137,14 @@ export function declareWaterPoloGoal(
   }
   const net = params.mesh === undefined
     ? undefined
-    : declareWaterPoloNet({ mesh: params.mesh, color: colors.net, twine: 2 * line, rear, deep: 4 * stay.radius, post });
+    : declareWaterPoloNet({
+        mesh: params.mesh,
+        color: colors.net,
+        twine: 2 * line,
+        rear,
+        deep: 4 * stay.radius,
+        post,
+      });
   return {
     type: "model",
     location: params.location,

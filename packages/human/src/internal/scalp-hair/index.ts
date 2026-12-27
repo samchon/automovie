@@ -1,7 +1,7 @@
 export type { IHumanHairAtlas } from "./IHumanHairAtlas";
 export type { IHumanHairCover } from "./IHumanHairCover";
-export type { IHumanHairPicture } from "./IHumanHairPicture";
 export type { IHumanHairDetail } from "./IHumanHairDetail";
+export type { IHumanHairPicture } from "./IHumanHairPicture";
 export type { IHumanHairPreparedSurface } from "./IHumanHairPreparedSurface";
 export type { IHumanHairStrands } from "./IHumanHairStrands";
 export type { IHumanHairlineSkin } from "./IHumanHairlineSkin";

@@ -40,7 +40,8 @@ export function refinePatchNetwork(
   }
   for (const [key, edge] of edges) {
     const { a, b } = edge;
-    edge.id = points.push(mean(border.has(key) ? [a, b] : [a, b, ...edge.faces])) - 1;
+    edge.id =
+      points.push(mean(border.has(key) ? [a, b] : [a, b, ...edge.faces])) - 1;
   }
   const next = points.slice(0, count);
   for (let i = 0; i < count; ++i) {
@@ -48,14 +49,22 @@ export function refinePatchNetwork(
     if (pinned[i] || !n) continue;
     const f = mean(adjacent[i]!);
     const around = mean(neighbours[i]!);
-    next[i] = points[i]!.map((value, k) => (f[k]! + around[k]! + (n - 2) * value) / n);
+    next[i] =
+      points[i]!.map((value, k) => (f[k]! + around[k]! + (n - 2) * value) / n);
   }
-  next.forEach((point, i) => { points[i] = point; });
+  next.forEach((point, i) => {
+    points[i] = point;
+  });
   const mid = (a: number, b: number): number => edges.get(pair(a, b))!.id;
   curves.forEach((curve, j) => {
     curves[j] = curve.flatMap((id, i) => i ? [mid(curve[i - 1]!, id), id] : [id]);
   });
-  return faces.flatMap((face, i) => face.map((a, k) => [
-    a, mid(a, face[(k + 1) % 4]!), count + i, mid(a, face[(k + 3) % 4]!),
-  ]));
+  return faces.flatMap((face, i) =>
+    face.map((a, k) => [
+      a,
+      mid(a, face[(k + 1) % 4]!),
+      count + i,
+      mid(a, face[(k + 3) % 4]!),
+    ]),
+  );
 }

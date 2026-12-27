@@ -53,7 +53,10 @@ export function lengthTable(
         depth < HALVINGS &&
         Math.abs(first + second - total) > near
       ) {
-        open.push([middle, end, depth + 1, second], [begin, middle, depth + 1, first]);
+        open.push(
+          [middle, end, depth + 1, second],
+          [begin, middle, depth + 1, first],
+        );
         continue;
       }
       const sum: number = lengths[lengths.length - 1];

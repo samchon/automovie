@@ -21,9 +21,17 @@ export function poseModel(
 ) => ILinePose {
   const model = record.model;
   const lines = model.spans.length
-    ? prepareLines(model.spans, model.parts, model.affordances, record.linePaths)
+    ? prepareLines(
+        model.spans,
+        model.parts,
+        model.affordances,
+        record.linePaths,
+      )
     : undefined;
-  const restLines: ILinePose | undefined = lines?.((part) => part, (site) => site);
+  const restLines: ILinePose | undefined = lines?.(
+    (part) => part,
+    (site) => site,
+  );
   const atRest: ILinePose = {
     parts: model.parts,
     affordances: model.affordances,
@@ -39,9 +47,14 @@ export function poseModel(
     const turns = joint.axes.map((axis) => prepareAxisAngle(axis.direction));
     return { joint, frame, inverse: invertFrame(frame), turns };
   });
-  const order: Map<string, number> = new Map(steps.map(({ joint }, k) => [joint.id, k]));
+  const order: Map<string, number> = new Map(
+    steps.map(({ joint }, k) => [joint.id, k]),
+  );
   return (state: IAutoMovieModelReader.IState): ILinePose => {
-    if (!record.joints.some(({ id, axes }) => axes.some((_, i) => state[id]![i]))) return atRest;
+    if (
+      !record.joints.some(({ id, axes }) => axes.some((_, i) => state[id]![i]))
+    )
+      return atRest;
     /** How far each joint has moved from rest, solved with the joints above it when first asked. */
     const deltas: (IAutoMovieTransform | null | undefined)[] = [];
     if (lines) return lines(movePart, moveBase, moveSite);
@@ -61,8 +74,12 @@ export function poseModel(
       span: missing,
     };
 
-    function deltaOf(id: string | null | undefined): IAutoMovieTransform | null {
-      const k: number | undefined = id === null || id === undefined ? undefined : order.get(id);
+    function deltaOf(
+      id: string | null | undefined,
+    ): IAutoMovieTransform | null {
+      const k: number | undefined = id === null || id === undefined
+        ? undefined
+        : order.get(id);
       if (k === undefined) return null;
       const known: IAutoMovieTransform | null | undefined = deltas[k];
       if (known !== undefined) return known;
@@ -78,7 +95,9 @@ export function poseModel(
         else offset.translation = scale(axis.direction, coordinate);
         value = compose(value, offset);
       }
-      const delta: IAutoMovieTransform | null = value ? compose(value, inverse) : parent;
+      const delta: IAutoMovieTransform | null = value
+        ? compose(value, inverse)
+        : parent;
       deltas[k] = delta;
       return delta;
     }

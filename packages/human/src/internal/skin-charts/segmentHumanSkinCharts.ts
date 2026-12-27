@@ -69,9 +69,15 @@ export function segmentHumanSkinCharts(
   let nextSeed: number = 0;
 
   /** Least cosine between an axis and the triangles of some facets, or one that is less already. */
-  function facing(some: readonly number[], axis: readonly number[], least: number): number {
+  function facing(
+    some: readonly number[],
+    axis: readonly number[],
+    least: number,
+  ): number {
     for (const f of some)
-      for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i) least = Math.min(least, dot(faces, 3 * triangles[i]!, axis));
+      for (let i: number = offsets[f]!; i < offsets[f +
+        1]!; ++i)
+        least = Math.min(least, dot(faces, 3 * triangles[i]!, axis));
     return least;
   }
 
@@ -82,14 +88,19 @@ export function segmentHumanSkinCharts(
   ): boolean {
     // Widest angle between any triangle and the axis `chart.axis`.
     const axis: readonly number[] = chart.axis;
-    const bound: number = Math.max(chart.reach, angleOf(facing([added], axis, 1)));
+    const bound: number = Math.max(
+      chart.reach,
+      angleOf(facing([added], axis, 1)),
+    );
     if (bound + angleOf(dot(plane, 6, axis)) < GROWTH_ANGLE) {
       chart.reach = bound;
       return true;
     }
     // The bound is inconclusive, so measure every triangle and restart it.
     const normal: readonly number[] = plane.slice(6, 9);
-    const reach: number = angleOf(facing([added], normal, facing(chart.facets, normal, 1)));
+    const reach: number = angleOf(
+      facing([added], normal, facing(chart.facets, normal, 1)),
+    );
     if (reach >= GROWTH_ANGLE) return false;
     chart.axis = normal;
     chart.reach = reach;
@@ -107,7 +118,12 @@ export function segmentHumanSkinCharts(
         const pair: number = opposite[edge]!;
         const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
         if (other === added) continue;
-        changeHumanSkinBoundary(chart.boundary, edgeIndex, changes, other >= 0 && owner[other] === chartId ? ~pair : edge);
+        changeHumanSkinBoundary(
+          chart.boundary,
+          edgeIndex,
+          changes,
+          other >= 0 && owner[other] === chartId ? ~pair : edge,
+        );
       }
     }
     return changes;
@@ -169,7 +185,13 @@ export function segmentHumanSkinCharts(
       if (!admissible(chart, plane, f)) return false;
       const delta = applyBoundary(chart, f);
       if (
-        crossesHumanSkinBoundary(positions, corners, physical, chart.boundary, plane)
+        crossesHumanSkinBoundary(
+          positions,
+          corners,
+          physical,
+          chart.boundary,
+          plane,
+        )
       ) {
         changeHumanSkinBoundary(chart.boundary, edgeIndex, delta);
         chart.axis = axis;
@@ -229,13 +251,17 @@ export function segmentHumanSkinCharts(
       if (value === Infinity) continue;
       chart.costs.push(value);
       chart.options.push(other);
-      if (before(chart, chart.costs.length - 1, chart.best)) chart.best = chart.costs.length - 1;
+      if (before(chart, chart.costs.length - 1, chart.best))
+        chart.best = chart.costs.length - 1;
     }
   }
 
   /** Whether one candidate goes before another: the cheaper one, and of equal ones the smaller facet. */
   function before({ costs, options }: IChart, a: number, b: number): boolean {
-    return b < 0 || costs[a]! < costs[b]! || (costs[a] === costs[b] && options[a]! < options[b]!);
+    return b < 0 ||
+      costs[a]! < costs[b]! ||
+      (costs[a] === costs[b] &&
+      options[a]! < options[b]!);
   }
 
   /** Cost of the cheapest candidate that no chart has taken. The accepted face changes them all, so they are never sorted. */
@@ -245,7 +271,11 @@ export function segmentHumanSkinCharts(
       chart.best = -1;
       for (let i: number = costs.length - 1; i >= 0; --i)
         if (owner[options[i]!] !== -1) drop(chart, i);
-      for (let i: number = 0; i < costs.length; ++i) if (before(chart, i, chart.best)) chart.best = i;
+      for (let i: number = 0; i < costs.length; ++i)
+        if (
+        before(chart, i, chart.best)
+      )
+        chart.best = i;
     }
     return chart.best < 0 ? Infinity : costs[chart.best]!;
   }
@@ -315,7 +345,9 @@ export function segmentHumanSkinCharts(
           if (leftChild >= n) break;
           const rightChild: number = leftChild + 1;
           const smallest: number =
-            rightChild < n && less(rightChild, leftChild) ? rightChild : leftChild;
+            rightChild < n && less(rightChild, leftChild)
+              ? rightChild
+              : leftChild;
           if (!less(smallest, i)) break;
           const tc: number = heapCost[smallest]!;
           const th: IChart = heapChart[smallest]!;
@@ -406,7 +438,9 @@ export function segmentHumanSkinCharts(
           if (leftChild >= n) break;
           const rightChild: number = leftChild + 1;
           const largest: number =
-            rightChild < n && queue[rightChild]! > queue[leftChild]! ? rightChild : leftChild;
+            rightChild < n && queue[rightChild]! > queue[leftChild]!
+              ? rightChild
+              : leftChild;
           if (queue[i]! >= queue[largest]!) break;
           const swap: number = queue[largest]!;
           queue[largest] = queue[i]!;
@@ -484,7 +518,9 @@ export function segmentHumanSkinCharts(
     );
     if (normal === null) return false;
     const plane: number[] = frame(normal);
-    const reach: number = angleOf(facing(other.facets, normal, facing(chart.facets, normal, 1)));
+    const reach: number = angleOf(
+      facing(other.facets, normal, facing(chart.facets, normal, 1)),
+    );
     if (reach >= GROWTH_ANGLE) return false;
     const boundary: number[] = [...chart.boundary, ...other.boundary].filter(
       (edge: number): boolean => {

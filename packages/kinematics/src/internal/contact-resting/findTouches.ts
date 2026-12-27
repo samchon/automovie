@@ -38,8 +38,8 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { isRunAt } from "../loose-running/isRunAt";
 import { nearestCut } from "../phase-cut/nearestCut";
 import { statementInterval } from "../schedule-setting/statementInterval";
-import { addressKey } from "../staging-reading/addressKey";
 import { momentKeys } from "../staging-opening/momentKeys";
+import { addressKey } from "../staging-reading/addressKey";
 import type { IStrike } from "../strike-resolving/IStrike";
 import { strikesOf } from "../strike-resolving/strikesOf";
 import { arrivesAt } from "../target-solving/arrivesAt";
@@ -97,7 +97,9 @@ export function findTouches(timed: ITimed, props: {
   const { staging, schedule: { seconds } } = timed;
   const { pieces, measured, touches, counts, begin } = props;
   const { tolerance } = staging.staging;
-  const laws: ReadonlySet<string> = new Set(staging.statements.flatMap(({ statement }) => lawOf(statement)?.type ?? []));
+  const laws: ReadonlySet<string> = new Set(
+    staging.statements.flatMap(({ statement }) => lawOf(statement)?.type ?? []),
+  );
   if (laws.size === 0) return { next: null, open: [], fresh: [] };
   // A round changes no statement, so each of these is written once, by the first that asks for it.
   let names: readonly string[] | undefined;
@@ -175,8 +177,12 @@ export function findTouches(timed: ITimed, props: {
 
   /** The seconds at which the links of a touch were measured to overlap most. */
   function overlapsOf(touch: IFoundTouch): readonly number[] {
-    return measured.flatMap(({ clearance: { a, b, answer, worst } }): readonly number[] =>
-      answer === "below" && worst !== null && isTouchPair(touch, a, b) ? [worst] : []);
+    return measured.flatMap(
+      ({ clearance: { a, b, answer, worst } }): readonly number[] =>
+        answer === "below" && worst !== null && isTouchPair(touch, a, b)
+          ? [worst]
+          : [],
+    );
   }
 
   /**
@@ -187,9 +193,19 @@ export function findTouches(timed: ITimed, props: {
     const changes: Map<number, number> = new Map();
     const change = ({ a, b }: IFoundTouch, second: number): void =>
       [a.body, b.body].forEach((body) =>
-        changes.set(body, Math.min(second, changes.get(body) ?? Infinity)));
+        changes.set(body, Math.min(second, changes.get(body) ?? Infinity)),
+      );
     const added: ReadonlySet<IFoundTouch> = new Set(
-      fresh.map(({ touch }) => stayOutside(timed, pieces, touch, meetingOf(touch.meeting) ?? -1, cutsOf(touch.a, touch.b), overlapsOf(touch))),
+      fresh.map(({ touch }) =>
+        stayOutside(
+          timed,
+          pieces,
+          touch,
+          meetingOf(touch.meeting) ?? -1,
+          cutsOf(touch.a, touch.b),
+          overlapsOf(touch),
+        ),
+      ),
     );
     added.forEach((touch) => change(touch, touch.second));
     parted.forEach((touch) => change(touch, touch.until!));
@@ -272,7 +288,10 @@ export function findTouches(timed: ITimed, props: {
           moment === undefined || holds.length === 0 || second <= begin || b.body === -1 || isJoined(a, b, second)
         )
           return [];
-        if (known.some((touch: IFoundTouch): boolean => touch.moment === moment && isTouchPair(touch, a, b))) return [];
+        if (
+          known.some((touch: IFoundTouch): boolean => touch.moment === moment && isTouchPair(touch, a, b))
+        )
+          return [];
         const arrival: ReturnType<typeof arrivesAt> = arrivesAt(timed, pieces, strike, read);
         if (!arrival?.end) return [];
         const side: AutoMovieCompilerSide = sideAt([a, b], second);
@@ -305,7 +324,9 @@ export function findTouches(timed: ITimed, props: {
       const resting: boolean = law.type === "stick" && answer === "clear" && least !== null && least <= 0 &&
         interval.start === opens;
       if (!resting && answer !== "below") return [];
-      function sample(at: number): AutoMoviePhysicsClearanceReading.IReading | null {
+      function sample(
+        at: number,
+      ): AutoMoviePhysicsClearanceReading.IReading | null {
         return read(a, b, at, at <= opens ? "right" : "left", statement);
       }
       const entry: AutoMoviePhysicsClearanceReading.IReading | null = sample(interval.start);
@@ -316,7 +337,8 @@ export function findTouches(timed: ITimed, props: {
       // A touch that lasts already keeps one point of both outside. Only another one can come in there.
       const lasting: readonly IFoundTouch[] = known.filter((touch) => touch.outside !== undefined && isTouchPair(touch, a, b) &&
         touch.second <= from && (touch.until === null || from <= touch.until));
-      if (lasting.length > 0) return listCorner(a, b, statement, lasting, worst ?? from);
+      if (lasting.length > 0)
+        return listCorner(a, b, statement, lasting, worst ?? from);
       const closed: AutoMoviePhysicsClearanceReading.IReading | null = from === interval.start ? entry : sample(from);
       if (closed === null || (!resting && closed.distance >= 0)) return [];
       let low: number = Math.max(opens, begin);
@@ -400,7 +422,10 @@ export function findTouches(timed: ITimed, props: {
         }
         if (!parted) {
           const at: AutoMoviePhysicsClearanceReading.IReading | null = read(a, b, prior.second, "right", statement);
-          if (at !== null && at.distance <= tolerance.distance && later <= at.distance) return [];
+          if (
+            at !== null && at.distance <= tolerance.distance && later <= at.distance
+          )
+            return [];
         }
       }
       if (
@@ -412,12 +437,15 @@ export function findTouches(timed: ITimed, props: {
       // A crossing after a goal can still need a plane that keeps the links apart.
       // Moving it to that goal first would make the goal swallow the crossing.
       if (isStruckNext(a, b, second, sample)) return [];
-      const at = (when: number, near: AutoMoviePhysicsClearanceReading.IReading): readonly IMet[] =>
+      const at = (
+        when: number,
+        near: AutoMoviePhysicsClearanceReading.IReading,
+      ): readonly IMet[] =>
         listMet({
           a, b, second: when, side: isOpen || when <= opens ? "right" : "left", moment: null,
           position: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(near.pointA, near.pointB), 1 / 2),
           normal: near.normal, statement,
-          through: when < second ? through ?? second : through !== undefined && when < through ? through : undefined,
+          through: when < second ? (through ?? second) : through !== undefined && when < through ? through : undefined,
         });
       // The crossing decides whether the links come together. A nearby cut can
       // carry their contact frames even when the links were still at that cut.
@@ -454,8 +482,12 @@ export function findTouches(timed: ITimed, props: {
     isLate: boolean,
   ): number {
     const nearest: number = nearestCut(tolerance.time);
-    const isBeside = (at: number | null): boolean => at !== null && Math.abs(at - second) < nearest;
-    if (known.some((touch) => isTouchPair(touch, a, b) && (isBeside(touch.second) || isBeside(touch.until)))) return second;
+    const isBeside = (at: number | null): boolean => at !== null &&
+      Math.abs(at - second) < nearest;
+    if (
+      known.some((touch) => isTouchPair(touch, a, b) && (isBeside(touch.second) || isBeside(touch.until)))
+    )
+      return second;
     let before: number | undefined;
     let after: number | undefined;
     for (const at of seconds) {
@@ -479,10 +511,13 @@ export function findTouches(timed: ITimed, props: {
     sample: (at: number) => AutoMoviePhysicsClearanceReading.IReading | null,
   ): boolean {
     return staging.statements.some(({ statement, from }, number): boolean => {
-      if (statement.type !== "goal" || !(seconds[from]! >= second)) return false;
+      if (statement.type !== "goal" || !(seconds[from]! >= second))
+        return false;
       return strikesOf(timed, number).some((strike): boolean =>
         isTouchPair(strike, a, b) &&
-        [...cutsOf(a, b).filter((cut) => second < cut && cut < strike.second), strike.second].every((at) => {
+        [...cutsOf(a, b).filter((cut) => second < cut && cut < strike.second), strike.second].every((
+          at,
+        ) => {
           const gap: number | undefined = sample(at)?.distance;
           return gap !== undefined && Math.abs(gap) <= tolerance.distance;
         }) &&
@@ -506,37 +541,72 @@ export function findTouches(timed: ITimed, props: {
     lasting: readonly IFoundTouch[],
     at: number,
   ): readonly IMet[] {
-    const deepest: AutoMoviePhysicsClearanceReading.IReading | null = read(a, b, at, sideAt([a, b], at), statement);
+    const deepest: AutoMoviePhysicsClearanceReading.IReading | null = read(
+      a,
+      b,
+      at,
+      sideAt([a, b], at),
+      statement,
+    );
     if (deepest === null || lasting.length >= CORNERS) return [];
     const touch: IFoundTouch = lasting[0]!;
     const isOnA: boolean = touch.outside === "a";
-    const [plane, held]: readonly IAutoMovieResolvedFrameFixed[] = isOnA ? [touch.a, touch.b] : [touch.b, touch.a];
+    const [plane, held]: readonly IAutoMovieResolvedFrameFixed[] = isOnA
+      ? [touch.a, touch.b]
+      : [touch.b, touch.a];
     const isHeldA: boolean = held!.body === a.body && held!.link === a.link;
     /** Both frames in the world, or nothing where that is told. */
-    const placesAt = (frames: readonly IAutoMovieResolvedFrameFixed[], second: number): readonly IMoving[] | null => {
-      const both: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, frames, second, sideAt([a, b], second));
+    const placesAt = (
+      frames: readonly IAutoMovieResolvedFrameFixed[],
+      second: number,
+    ): readonly IMoving[] | null => {
+      const both: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+        timed,
+        pieces,
+        frames,
+        second,
+        sideAt([a, b], second),
+      );
       findingsOf(both).forEach((finding) => timed.passes.tell(finding, second));
       return both.success ? both.value : null;
     };
-    const link: IMoving | undefined = placesAt([frameOn(held!, WORLD.at)], at)?.[0];
+    const link: IMoving | undefined = placesAt(
+      [frameOn(held!, WORLD.at)],
+      at,
+    )?.[0];
     if (link === undefined) return [];
-    const corner: IAutoMovieResolvedFrameFixed = frameOn(held!, relativeTo(link.at, {
-      ...WORLD.at, position: isHeldA ? deepest.pointA : deepest.pointB,
-    }));
+    const corner: IAutoMovieResolvedFrameFixed = frameOn(
+      held!,
+      relativeTo(link.at, {
+        ...WORLD.at,
+        position: isHeldA ? deepest.pointA : deepest.pointB,
+      }),
+    );
     if (lasting.some((one: IFoundTouch): boolean => AutoMovieGeometryVector3.distance(
       (isOnA ? one.b : one.a).transform.position, corner.transform.position,
     ) <= tolerance.distance)) return [];
     const gapAt = (second: number): number | null => {
-      const both: readonly IMoving[] | null = placesAt([plane!, corner], second);
+      const both: readonly IMoving[] | null = placesAt(
+        [plane!, corner],
+        second,
+      );
       if (both === null) return null;
-      const { y }: IAutoMovieVector3 = relativeTo(both[0]!.at, both[1]!.at).position;
+      const { y }: IAutoMovieVector3 = relativeTo(
+        both[0]!.at,
+        both[1]!.at,
+      ).position;
       return isOnA ? y : -y;
     };
     const gap: number | null = gapAt(at);
     const penetrates = gap !== null && gap < -tolerance.distance;
     if (!penetrates) return [];
     const first: IFirstTouch | IOpenCrossing | null = findFirstTouch({
-      gapAt, from: at, low: touch.second, gap, tolerance, cuts: cutsOf(a, b),
+      gapAt,
+      from: at,
+      low: touch.second,
+      gap,
+      tolerance,
+      cuts: cutsOf(a, b),
     });
     if (first === null) return [];
     if ("gap" in first) {
@@ -554,18 +624,34 @@ export function findTouches(timed: ITimed, props: {
     // The plane leads from the first side of its touch to the other one.
     const isAlong: boolean = touch.a.body === a.body && touch.a.link === a.link;
     return listMet({
-      a, b, second, side: sideAt([a, b], second), moment: null, position: both[1]!.at.position,
-      normal: AutoMovieGeometryQuaternion.rotateVector(both[0]!.at.rotation, { x: 0, y: isAlong ? 1 : -1, z: 0 }),
+      a,
+      b,
+      second,
+      side: sideAt([a, b], second),
+      moment: null,
+      position: both[1]!.at.position,
+      normal: AutoMovieGeometryQuaternion.rotateVector(both[0]!.at.rotation, {
+        x: 0,
+        y: isAlong ? 1 : -1,
+        z: 0,
+      }),
       statement,
     });
   }
 
   /** Tell a pair that overlaps without a second at which it touched, so that its law cannot answer. */
-  function tellCrossing(a: IPart, b: IPart, statement: number, { apart, overlaps, gap }: IOpenCrossing): void {
-    const [one, other]: readonly string[] = [a, b].map(({ body, link }: IPart): string => {
-      const { id, rig }: IAutoMovieResolvedBody = staging.bodies[body]!;
-      return `${rig.links[link]!.id} of ${id}`;
-    });
+  function tellCrossing(
+    a: IPart,
+    b: IPart,
+    statement: number,
+    { apart, overlaps, gap }: IOpenCrossing,
+  ): void {
+    const [one, other]: readonly string[] = [a, b].map(
+      ({ body, link }: IPart): string => {
+        const { id, rig }: IAutoMovieResolvedBody = staging.bodies[body]!;
+        return `${rig.links[link]!.id} of ${id}`;
+      },
+    );
     timed.passes.tell(stagingFinding({
       kind: "undecided",
       severity: "warning",
@@ -592,12 +678,21 @@ export function findTouches(timed: ITimed, props: {
         event.normal === null
       )
         continue;
-      const statement: number | undefined = meetingOf(addressKey(event.statement));
-      if (statement === undefined || lawOf(staging.statements[statement]!.statement)?.type !== "stick") continue;
+      const statement: number | undefined = meetingOf(
+        addressKey(event.statement),
+      );
+      if (
+        statement === undefined ||
+        lawOf(staging.statements[statement]!.statement)?.type !== "stick"
+      )
+        continue;
       const bodyA: number = event.bodies[0]!;
       const bodyB: number = event.bodies[1]!;
       const side: AutoMovieCompilerSide = sideAt(
-        [{ body: bodyA, link: 0 }, { body: bodyB, link: 0 }],
+        [
+          { body: bodyA, link: 0 },
+          { body: bodyB, link: 0 },
+        ],
         event.second,
       );
       const pair: readonly [IPart, IPart] | null = nearestStuckLinks(
@@ -621,8 +716,12 @@ export function findTouches(timed: ITimed, props: {
         continue;
       // Behind its impact the run shows them parting again, so no later moment can take the touch.
       const when: number = beside(a, b, event.second, false);
-      const near = when === event.second ? null : read(a, b, when, sideAt(pair, when), statement);
-      const hit = near !== null && Math.abs(near.distance) <= tolerance.distance ? near : null;
+      const near = when === event.second
+        ? null
+        : read(a, b, when, sideAt(pair, when), statement);
+      const hit = near !== null && Math.abs(near.distance) <= tolerance.distance
+        ? near
+        : null;
       const second: number = hit === null ? event.second : when;
       found.push(
         ...listMet({
@@ -655,11 +754,22 @@ export function findTouches(timed: ITimed, props: {
     let bestGap: number = Infinity;
     for (let linkA: number = 0; linkA < linksA; ++linkA) {
       const a: IPart = { body: bodyA, link: linkA };
-      const [meeting]: ReturnType<typeof meetingsOf> = meetingsOf(timed, second, a, statement);
+      const [meeting]: ReturnType<typeof meetingsOf> = meetingsOf(
+        timed,
+        second,
+        a,
+        statement,
+      );
       if (meeting === undefined) continue;
       for (const b of meeting.others) {
         if (b.body !== bodyB) continue;
-        const measured: AutoMoviePhysicsClearanceReading.IReading | null = read(a, b, second, side, statement);
+        const measured: AutoMoviePhysicsClearanceReading.IReading | null = read(
+          a,
+          b,
+          second,
+          side,
+          statement,
+        );
         if (measured === null) continue;
         const gap: number = Math.abs(measured.distance);
         if (gap < bestGap) {
@@ -766,10 +876,20 @@ export function findTouches(timed: ITimed, props: {
   function listJoins(): ReadonlyMap<number, readonly IJoin[]> {
     const found: Map<number, IJoin[]> = new Map();
     for (const [number, resolved] of staging.statements.entries()) {
-      if (resolved.statement.type !== "relation" && !keepsClosed(resolved.statement)) continue;
-      const [one, other] = sidesOf(staging, resolved).map((frames) => frames.flatMap((frame) => rigidFrame(frame) ?? []));
+      if (
+        resolved.statement.type !== "relation" &&
+        !keepsClosed(resolved.statement)
+      )
+        continue;
+      const [one, other] = sidesOf(staging, resolved).map((frames) =>
+        frames.flatMap((frame) => rigidFrame(frame) ?? []),
+      );
       if (one === undefined || other === undefined) continue;
-      const interval: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
+      const interval: IAutoMovieMotionInterval = statementInterval(
+        staging,
+        seconds,
+        number,
+      );
       for (const a of one)
         for (const b of other) {
           const pair: number = pairOf(a.body, b.body);
@@ -784,7 +904,11 @@ export function findTouches(timed: ITimed, props: {
 
   /** One number for two bodies in either order. The world counts as body -1. */
   function pairOf(a: number, b: number): number {
-    return (Math.min(a, b) + 1) * (staging.bodies.length + 1) + Math.max(a, b) + 1;
+    return (Math.min(a, b) +
+      1) * (staging.bodies.length +
+      1) +
+      Math.max(a, b) +
+      1;
   }
 
   function momentNames(): readonly string[] {
@@ -794,7 +918,10 @@ export function findTouches(timed: ITimed, props: {
 
   /** The number of the meeting that has an address. */
   function meetingOf(address: string): number | undefined {
-    numbers ??= new Map(staging.statements.flatMap(({ statement, address: own }, number): (readonly [string, number])[] =>
+    numbers ??= new Map(staging.statements.flatMap((
+      { statement, address: own },
+      number,
+    ): (readonly [string, number])[] =>
       statement.type === "meeting" ? [[addressKey(own), number]] : []));
     return numbers.get(address);
   }
@@ -811,7 +938,8 @@ const CORNERS: number = 4;
 type IPart = Pick<IStrike.IStruck, "body" | "link">;
 
 /** Two links that a relation or a goal keeps together, with the time over which it does. */
-interface IJoin extends IAutoMovieMotionInterval, Pick<IFoundTouch, "a" | "b"> {}
+interface IJoin
+  extends IAutoMovieMotionInterval, Pick<IFoundTouch, "a" | "b"> {}
 
 /** A touch with the speed at which both came together, metres per second. */
 interface IMet {
@@ -843,8 +971,15 @@ interface IFound {
 }
 
 /** Whether a goal wants two groups of solids without a gap between them. */
-function keepsClosed(statement: IAutoMovieResolvedStatement["statement"]): boolean {
-  if (statement.type !== "goal" || statement.aim.type !== "measure" || statement.aim.measure.type !== "clearance") return false;
+function keepsClosed(
+  statement: IAutoMovieResolvedStatement["statement"],
+): boolean {
+  if (
+    statement.type !== "goal" ||
+    statement.aim.type !== "measure" ||
+    statement.aim.measure.type !== "clearance"
+  )
+    return false;
   const { most } = statement.aim.within;
   return typeof most === "number" && most <= 0;
 }

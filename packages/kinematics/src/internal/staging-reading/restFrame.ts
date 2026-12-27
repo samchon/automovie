@@ -27,7 +27,13 @@ export function restFrame(
     const answer: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep(
       {
         rig,
-        pose: { body, root: Reading.IDENTITY, values, velocity: null, rates: null },
+        pose: {
+          body,
+          root: Reading.IDENTITY,
+          values,
+          velocity: null,
+          rates: null,
+        },
         want: {},
       },
     );

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -14,5 +17,7 @@ export function wantedWays(
   pieces: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsBaseChecking.IWanted[]> {
   const led: ReturnType<typeof followWays> = followWays(timed, pieces, null);
-  return led.success ? { success: true, value: led.value.map(({ wanted }) => wanted) } : led;
+  return led.success
+    ? { success: true, value: led.value.map(({ wanted }) => wanted) }
+    : led;
 }

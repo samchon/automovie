@@ -14,13 +14,19 @@ import { orderSheet } from "./orderSheet";
  * @reference T. A. Davis, Algorithm 849: a concise sparse Cholesky factorization package, ACM Trans. Mathematical Software
  *   31, 2005: row after row along the elimination tree, here with three by three blocks
  */
-export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): ISheetFactor {
+export function prepareSheetFactor(
+  rows: Int32Array,
+  columns: Int32Array,
+): ISheetFactor {
   const count: number = rows.length - 1;
   const order: Int32Array = orderSheet(rows, columns);
   const turns: Int32Array = new Int32Array(count);
   for (let turn: number = 0; turn < count; ++turn) turns[order[turn]!] = turn;
   /** At which turn the other place of each slot is taken out. */
-  const befores: Int32Array = Int32Array.from(columns, (other) => turns[other / 3]!);
+  const befores: Int32Array = Int32Array.from(
+    columns,
+    (other) => turns[other / 3]!,
+  );
   const parents: Int32Array = new Int32Array(count);
   const marks: Int32Array = new Int32Array(count);
   const starts: Int32Array = new Int32Array(count + 1);
@@ -39,21 +45,26 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
   /** The first tie that is read at each turn, and the one after each. */
   const firsts: Int32Array = new Int32Array(count);
   let nexts: Int32Array = new Int32Array(0);
-  let [lower, values]: [Int32Array, Float64Array] = [new Int32Array(0), new Float64Array(0)];
+  let [lower, values]: [Int32Array, Float64Array] = [
+    new Int32Array(0),
+    new Float64Array(0),
+  ];
   return { lay, solve };
 
   function lay(blocks: Float64Array, ties: ISheetFactor.ITies): number {
     if (!matches(ties)) connect(ties);
     ends.set(starts.subarray(0, count));
     let done: number = 0;
-    for (let turn: number = 0; turn < count; ++turn) done += take(turn, blocks, ties);
+    for (let turn: number = 0; turn < count; ++turn)
+      done += take(turn, blocks, ties);
     return done;
   }
 
   /** Both the endpoints and their order determine the path along which the contributions are summed. */
   function matches({ count, nodes }: ISheetFactor.ITies): boolean {
     if (known !== count) return false;
-    for (let k: number = 0; k < 2 * count; ++k) if (nodes[k] !== pairs[k]) return false;
+    for (let k: number = 0; k < 2 * count; ++k)
+      if (nodes[k] !== pairs[k]) return false;
     return true;
   }
 
@@ -65,7 +76,10 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
     if (nexts.length < ties.count) nexts = new Int32Array(2 * ties.count);
     firsts.fill(-1);
     for (let tie: number = 0; tie < ties.count; ++tie) {
-      const turn: number = Math.max(turns[ties.nodes[2 * tie]!]!, turns[ties.nodes[2 * tie + 1]!]!);
+      const turn: number = Math.max(
+        turns[ties.nodes[2 * tie]!]!,
+        turns[ties.nodes[2 * tie + 1]!]!,
+      );
       nexts[tie] = firsts[turn]!;
       firsts[turn] = tie;
     }
@@ -76,11 +90,21 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
       marks[turn] = turn;
       stops[turn + 1] = stops[turn]!;
       const node: number = order[turn]!;
-      for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) if (befores[slot]! < turn) climb(befores[slot]!, turn);
-      for (let tie: number = firsts[turn]!; tie >= 0; tie = nexts[tie]!) climb(firstOf(ties, tie), turn);
+      for (let slot: number = rows[node]!; slot < rows[node +
+        1]!; ++slot)
+        if (
+        befores[slot]! <
+        turn
+      )
+        climb(befores[slot]!, turn);
+      for (let tie: number = firsts[turn]!; tie >= 0; tie = nexts[tie]!)
+        climb(firstOf(ties, tie), turn);
     }
-    for (let turn: number = 0; turn < count; ++turn) starts[turn + 1]! += starts[turn]!;
-    if (lower.length < starts[count]!) [lower, values] = [new Int32Array(2 * starts[count]!), new Float64Array(18 * starts[count]!)];
+    for (let turn: number = 0; turn < count; ++turn)
+      starts[turn +
+      1]! += starts[turn]!;
+    if (lower.length < starts[count]!)
+      [lower, values] = [new Int32Array(2 * starts[count]!), new Float64Array(18 * starts[count]!)];
   }
 
   /** The place of a tie that comes first. */
@@ -108,7 +132,11 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
   }
 
   /** Take out what the places before it already hold of one place. */
-  function take(turn: number, blocks: Float64Array, ties: ISheetFactor.ITies): number {
+  function take(
+    turn: number,
+    blocks: Float64Array,
+    ties: ISheetFactor.ITies,
+  ): number {
     // Both lists change between two calls alone, and a loop reads a name of its own faster.
     const others: Int32Array = lower;
     const shares: Float64Array = values;
@@ -205,7 +233,11 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
       ends[at] = end + 1;
     }
     // The inverse of a symmetric matrix by its cofactors.
-    const [a, b, c]: [number, number, number] = [yy * zz - yz * yz, xz * yz - xy * zz, xy * yz - xz * yy];
+    const [a, b, c]: [number, number, number] = [
+      yy * zz - yz * yz,
+      xz * yz - xy * zz,
+      xy * yz - xz * yy,
+    ];
     const by: number = 1 / (xx * a + xy * b + xz * c);
     const six: number = 6 * turn;
     inverses[six] = a * by;
@@ -218,9 +250,18 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
   }
 
   /** Add a block to what one place asks for, with its rows and columns as they are or changed. */
-  function add(to: number, blocks: Float64Array, from: number, turned: boolean): void {
+  function add(
+    to: number,
+    blocks: Float64Array,
+    from: number,
+    turned: boolean,
+  ): void {
     for (let a: number = 0; a < 3; ++a)
-      for (let b: number = 0; b < 3; ++b) work[9 * to + 3 * a + b]! += blocks[from + (turned ? 3 * b + a : 3 * a + b)]!;
+      for (let b: number = 0; b < 3; ++b)
+        work[9 * to +
+        3 * a +
+        b]! += blocks[from +
+        (turned ? 3 * b + a : 3 * a + b)]!;
   }
 
   function solve(own: Float64Array): number {
@@ -239,16 +280,44 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
         const to: number = 3 * lower[p]!;
         const v: number = 9 * p;
         sorted[to]! -= values[v]! * x + values[v + 1]! * y + values[v + 2]! * z;
-        sorted[to + 1]! -= values[v + 3]! * x + values[v + 4]! * y + values[v + 5]! * z;
-        sorted[to + 2]! -= values[v + 6]! * x + values[v + 7]! * y + values[v + 8]! * z;
+        sorted[to +
+          1]! -=
+          values[v +
+          3]! * x + values[v +
+          4]! * y + values[v +
+          5]! * z;
+        sorted[to +
+          2]! -=
+          values[v +
+          6]! * x + values[v +
+          7]! * y + values[v +
+          8]! * z;
       }
     }
     for (let turn: number = count - 1; turn >= 0; --turn) {
       const [at, six]: [number, number] = [3 * turn, 6 * turn];
-      const [a, b, c]: [number, number, number] = [sorted[at]!, sorted[at + 1]!, sorted[at + 2]!];
-      let x: number = inverses[six]! * a + inverses[six + 1]! * b + inverses[six + 2]! * c;
-      let y: number = inverses[six + 1]! * a + inverses[six + 3]! * b + inverses[six + 4]! * c;
-      let z: number = inverses[six + 2]! * a + inverses[six + 4]! * b + inverses[six + 5]! * c;
+      const [a, b, c]: [number, number, number] = [
+        sorted[at]!,
+        sorted[at + 1]!,
+        sorted[at + 2]!,
+      ];
+      let x: number = inverses[six]! * a +
+        inverses[six +
+        1]! * b +
+        inverses[six +
+        2]! * c;
+      let y: number = inverses[six +
+        1]! * a +
+        inverses[six +
+        3]! * b +
+        inverses[six +
+        4]! * c;
+      let z: number = inverses[six +
+        2]! * a +
+        inverses[six +
+        4]! * b +
+        inverses[six +
+        5]! * c;
       for (let p: number = starts[turn]!; p < ends[turn]!; ++p) {
         const from: number = 3 * lower[p]!;
         const v: number = 9 * p;

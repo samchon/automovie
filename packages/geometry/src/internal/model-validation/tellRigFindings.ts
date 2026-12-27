@@ -18,7 +18,9 @@ export function tellRigFindings(
     collector.push(
       kind === "range" || kind === "missing" ? kind : "type",
       segments.reduce<string>(
-        (place, segment) => (typeof segment === "number" ? `${place}[${segment}]` : `${place}.${segment}`),
+        (place, segment) => (typeof segment === "number"
+          ? `${place}[${segment}]`
+          : `${place}.${segment}`),
         path,
       ),
       `${expected}. ${reason}`,

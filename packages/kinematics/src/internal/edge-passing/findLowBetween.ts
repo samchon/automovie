@@ -35,13 +35,21 @@ export function findLowBetween(
   const looks: ILook[] = [];
   const lows: ILook[] = [];
   const lookAt = (second: number): IAutoMovieStagingResult<ILook> => {
-    const read: IAutoMovieStagingResult<readonly [number, number][]> = heightsAt(lifted, second);
+    const read: IAutoMovieStagingResult<readonly [number, number][]> = heightsAt(
+      lifted,
+      second,
+    );
     if (!read.success) return read;
     const [[one, oneRate], [other, otherRate]] = read.value as [[number, number], [number, number]];
-    const [first, last]: readonly [number, number] = [one - pair[0].level, other - pair[1].level];
+    const [first, last]: readonly [number, number] = [
+      one - pair[0].level,
+      other - pair[1].level,
+    ];
     return {
       success: true,
-      value: first >= last ? { second, by: 0, over: first, rate: oneRate } : { second, by: 1, over: last, rate: otherRate },
+      value: first >= last
+        ? { second, by: 0, over: first, rate: oneRate }
+        : { second, by: 1, over: last, rate: otherRate },
     };
   };
   const keep = (look: ILook): void => {
@@ -50,7 +58,11 @@ export function findLowBetween(
   // A base can rise and fall several times without a solved pose. A cubic
   // across one of its knots need not see any of those changes of direction.
   const frames = pair.flatMap(({ frames }) => frames.slice(0, 2));
-  const cuts = new Set([from, to, ...solved.filter((one) => from < one && one < to)]);
+  const cuts = new Set([
+    from,
+    to,
+    ...solved.filter((one) => from < one && one < to),
+  ]);
   frameCuts(timed.staging, lifted, frames, from, to, cuts, false);
   for (const second of [...cuts].sort((a, b) => a - b)) {
     const look: IAutoMovieStagingResult<ILook> = lookAt(second);
@@ -61,9 +73,20 @@ export function findLowBetween(
   const isFound: boolean = lows.length > 0;
   const piece: Float64Array = new Float64Array(4);
   for (let index: number = 1; !isFound && index < looks.length; ++index) {
-    const [one, other]: readonly [ILook, ILook] = [looks[index - 1]!, looks[index]!];
+    const [one, other]: readonly [ILook, ILook] = [
+      looks[index - 1]!,
+      looks[index]!,
+    ];
     const lasts: number = other.second - one.second;
-    Cubic.writeCubicPiece(piece, 0, lasts, one.over, one.rate, other.over, other.rate);
+    Cubic.writeCubicPiece(
+      piece,
+      0,
+      lasts,
+      one.over,
+      one.rate,
+      other.over,
+      other.rate,
+    );
     const lowest: number = Cubic.cubicTurns(piece, 0, 0, lasts)
       .filter((after) => Cubic.cubicAcceleration(piece, 0, after) > 0)[0] ?? lasts / 2;
     const second = one.second + lowest;
@@ -73,14 +96,25 @@ export function findLowBetween(
     keep(look.value);
   }
   if (lows.length === 0) return { success: true, value: null };
-  const { second, by, over }: ILook = lows.reduce((least, one) => (one.over < least.over ? one : least));
-  const plain: IAutoMovieStagingResult<readonly [number, number][]> = heightsAt(below, second);
+  const { second, by, over }: ILook = lows.reduce(
+    (least, one) => (one.over < least.over ? one : least),
+  );
+  const plain: IAutoMovieStagingResult<readonly [number, number][]> = heightsAt(
+    below,
+    second,
+  );
   if (!plain.success) return plain;
   return {
     success: true,
     value: {
       missing: -over,
-      lift: { ...pair[by], interval: { start: from, end: to }, second, height: pair[by].level - plain.value[by]![0], lasts: false },
+      lift: {
+        ...pair[by],
+        interval: { start: from, end: to },
+        second,
+        height: pair[by].level - plain.value[by]![0],
+        lasts: false,
+      },
     },
   };
 
@@ -90,7 +124,11 @@ export function findLowBetween(
     second: number,
   ): IAutoMovieStagingResult<readonly [number, number][]> {
     const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-      timed, pieces, frames, second, "left",
+      timed,
+      pieces,
+      frames,
+      second,
+      "left",
     );
     if (!read.success) return read;
     return {

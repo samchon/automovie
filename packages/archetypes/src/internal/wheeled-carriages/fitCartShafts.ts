@@ -6,8 +6,6 @@ import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
 import type { ICartFigures } from "./ICartFigures";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-
 /**
  * Shafts that reach from an animal's withers back past its buttock to the single tree:
  * their length or the room behind the animal is given, and the other of the two follows.
@@ -49,3 +47,5 @@ export function fitCartShafts(
         }),
   };
 }
+
+type Dimension = AutoMovieArchetypeCart.Dimension;

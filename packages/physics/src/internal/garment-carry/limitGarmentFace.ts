@@ -14,7 +14,10 @@ export function limitGarmentFace(
   positions: Float64Array,
   face: IGarmentFaceLimit,
 ): void {
-  const { most, least, off, half, xy, px, py, pz, qx, qy, qz } = measureGarmentStretch(positions, face);
+  const { most, least, off, half, xy, px, py, pz, qx, qy, qz } = measureGarmentStretch(
+    positions,
+    face,
+  );
   const { corners, flat, limit } = face;
   if (most <= limit) return;
   // The products of the longest direction on the pattern, by the double angle. A face that is drawn out alike has none.

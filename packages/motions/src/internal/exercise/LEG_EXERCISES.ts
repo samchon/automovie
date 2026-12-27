@@ -33,17 +33,41 @@ export const LEG_EXERCISES = {
   buttKicks: (p) => marching(p, { hip: 0, knee: 120 }),
   skip,
   jumpingJack,
-  mountainPose: (p) => tall(p, 1.5, { ...STANDS, hands: p.both({ ...p.reach(0.414, -0.638, 0.034), fingers: HEADINGS.down, palm: HEADINGS.ahead }, FINGERS.flat) }),
+  mountainPose: (p) =>
+    tall(p, 1.5, {
+      ...STANDS,
+      hands: p.both(
+        {
+          ...p.reach(0.414, -0.638, 0.034),
+          fingers: HEADINGS.down,
+          palm: HEADINGS.ahead,
+        },
+        FINGERS.flat,
+      ),
+    }),
   quietStand: (p) => tall(p, 0.5, STANDS),
 } as const satisfies Record<string, (p: IBody) => IExerciseCourse>;
 
 /** Both feet stay, the hips go down and back, and level arms go ahead against them: `bottom<n>`, `held<n>` and `top<n>`. */
 function squat(p: IBody, hips: sized.IPlace, chest: number): IExerciseCourse {
-  const low: IPose = { hips: p.legs(hips), chest: p.legs({ z: chest }), arms: [90, 3] };
+  const low: IPose = {
+    hips: p.legs(hips),
+    chest: p.legs({ z: chest }),
+    arms: [90, 3],
+  };
   return {
-    goes: { positions: [{ ...STANDS, name: "ready", arrives: 0.4 }], balanced: [{ from: "begin", to: null }] }, rests: p.feet(),
+    goes: {
+      positions: [{ ...STANDS, name: "ready", arrives: 0.4 }],
+      balanced: [{ from: "begin", to: null }],
+    },
+    rests: p.feet(),
     set: p.set(p.same(3), () => ({
-      positions: [{ ...low, name: "bottom", arrives: 1.5 }, { ...low, name: "held", arrives: 0.2 }, { ...STANDS, name: "top", arrives: 1.2 }, { ...STANDS, name: "rest", arrives: 0.3 }],
+      positions: [
+        { ...low, name: "bottom", arrives: 1.5 },
+        { ...low, name: "held", arrives: 0.2 },
+        { ...STANDS, name: "top", arrives: 1.2 },
+        { ...STANDS, name: "rest", arrives: 0.3 },
+      ],
     })),
   };
 }
@@ -74,24 +98,62 @@ function lunge(p: IBody, twists: boolean): IExerciseCourse {
 
 /** One step ahead, and then the hips go down and up between feet that stay. */
 function splitSquat(p: IBody): IExerciseCourse {
-  const over: IPose = { hips: null, bears: { [`${p.other}Sole`]: 1 }, arms: HANGING };
+  const over: IPose = {
+    hips: null,
+    bears: { [`${p.other}Sole`]: 1 },
+    arms: HANGING,
+  };
   const high: IPose = { hips: p.legs({ y: -0.14, z: 0.366 }), arms: HANGING };
-  const swing: IPose = { hips: null, bears: { [`${p.other}ToePads`]: 1 }, arms: HANGING, feet: [p.footRaised(p.side, p.legs({ y: 0.065, z: HALFWAY }))] };
+  const swing: IPose = {
+    hips: null,
+    bears: { [`${p.other}ToePads`]: 1 },
+    arms: HANGING,
+    feet: [p.footRaised(p.side, p.legs({ y: 0.065, z: HALFWAY }))],
+  };
   return {
     goes: {
-      positions: [{ ...over, name: "load", arrives: 0.35 }, { ...swing, name: "out", arrives: 0.3 }, { ...high, name: "apart", arrives: 0.3 }],
-      contacts: [
-        ...p.stands(p.side, "begin", "load"), ...p.stands(p.side, "apart", SET_END, p.legs({ z: STRIDE })),
-        p.footing(`${p.other}Heel`, {}, { from: "begin", to: "out", sets: null }), p.footing(`${p.other}ToePads`, {}, { from: "begin", to: null, sets: null }),
+      positions: [
+        { ...over, name: "load", arrives: 0.35 },
+        { ...swing, name: "out", arrives: 0.3 },
+        { ...high, name: "apart", arrives: 0.3 },
       ],
-      balanced: [{ from: "begin", to: "load" }, { from: "apart", to: SET_END }],
+      contacts: [
+        ...p.stands(p.side, "begin", "load"),
+        ...p.stands(p.side, "apart", SET_END, p.legs({ z: STRIDE })),
+        p.footing(
+          `${p.other}Heel`,
+          {},
+          { from: "begin", to: "out", sets: null },
+        ),
+        p.footing(
+          `${p.other}ToePads`,
+          {},
+          { from: "begin", to: null, sets: null },
+        ),
+      ],
+      balanced: [
+        { from: "begin", to: "load" },
+        { from: "apart", to: SET_END },
+      ],
     },
     set: p.set(p.same(3), () => ({
-      positions: [{ ...deep(p), name: "bottom", arrives: 1.5 }, { ...deep(p), name: "held", arrives: 0.2 }, { ...high, name: "top", arrives: 1.2 }, { ...high, name: "rest", arrives: 0.3 }],
+      positions: [
+        { ...deep(p), name: "bottom", arrives: 1.5 },
+        { ...deep(p), name: "held", arrives: 0.2 },
+        { ...high, name: "top", arrives: 1.2 },
+        { ...high, name: "rest", arrives: 0.3 },
+      ],
     })),
     closes: {
-      positions: [{ ...swing, name: "in", arrives: 0.3 }, { ...over, name: "home", arrives: 0.3 }, { ...STANDS, name: "stood", arrives: 0.4 }],
-      contacts: [...p.stands(p.side, "home", null), p.footing(`${p.other}Heel`, {}, { from: "in", to: null, sets: null })],
+      positions: [
+        { ...swing, name: "in", arrives: 0.3 },
+        { ...over, name: "home", arrives: 0.3 },
+        { ...STANDS, name: "stood", arrives: 0.4 },
+      ],
+      contacts: [
+        ...p.stands(p.side, "home", null),
+        p.footing(`${p.other}Heel`, {}, { from: "in", to: null, sets: null }),
+      ],
       balanced: [{ from: "home", to: null }],
     },
   };
@@ -100,17 +162,44 @@ function splitSquat(p: IBody): IExerciseCourse {
 /** The legs come up in turn, and the arm of the other side goes ahead with each: `top<n>`, `bottom<n>` and `rest<n>`, where the weight is on the foot that stays next. */
 function marching(p: IBody, bent: limbsBent.IDegrees): IExerciseCourse {
   /** The weight on one foot while the other leg is the one that comes up. */
-  const over = (raised: AutoMovieBodySide): Pick<IPose, "hips" | "bears"> => ({ hips: null, bears: { [`${otherOf(raised)}Sole`]: 1 } });
+  const over = (raised: AutoMovieBodySide): Pick<IPose, "hips" | "bears"> => ({
+    hips: null,
+    bears: { [`${otherOf(raised)}Sole`]: 1 },
+  });
   return {
-    goes: { positions: [{ ...over(p.side), arms: HANGING, name: "load", arrives: 0.4 }], balanced: [{ from: "begin", to: "load" }] }, rests: p.feet(),
+    goes: {
+      positions: [
+        { ...over(p.side), arms: HANGING, name: "load", arrives: 0.4 },
+      ],
+      balanced: [{ from: "begin", to: "load" }],
+    },
+    rests: p.feet(),
     set: p.set(p.alternating(3), (leg) => ({
       positions: [
-        { ...over(leg), arms: HANGING, bends: limbsBent(bent, [leg]), hands: { [otherOf(leg)]: { arm: [35, 85] }, [leg]: { arm: [-25, 75] } }, name: "top", arrives: 0.35 },
-        { hips: {}, arms: [0, 60], name: "bottom", arrives: 0.35 }, { ...over(otherOf(leg)), arms: [0, 60], name: "rest", arrives: 0.1 },
+        {
+          ...over(leg),
+          arms: HANGING,
+          bends: limbsBent(bent, [leg]),
+          hands: {
+            [otherOf(leg)]: { arm: [35, 85] },
+            [leg]: { arm: [-25, 75] },
+          },
+          name: "top",
+          arrives: 0.35,
+        },
+        { hips: {}, arms: [0, 60], name: "bottom", arrives: 0.35 },
+        { ...over(otherOf(leg)), arms: [0, 60], name: "rest", arrives: 0.1 },
       ],
-      lifts: FOOT_PARTS.map((part) => ({ part: `${leg}${part}`, leaves: "begin", comes: "bottom" })),
+      lifts: FOOT_PARTS.map((part) => ({
+        part: `${leg}${part}`,
+        leaves: "begin",
+        comes: "bottom",
+      })),
     })),
-    closes: { positions: [{ ...STANDS, name: "stood", arrives: 0.5 }], balanced: [{ from: "begin", to: null }] },
+    closes: {
+      positions: [{ ...STANDS, name: "stood", arrives: 0.5 }],
+      balanced: [{ from: "begin", to: null }],
+    },
   };
 }
 
@@ -147,32 +236,129 @@ function skip(p: IBody): IExerciseCourse {
 
 /** Jumps with the feet apart and the arms over the head, and back: `open<n>`, `closed<n>` and `top<n>`. */
 function jumpingJack(p: IBody): IExerciseCourse {
-  const overhead = p.both({ ...p.reach(0.483, 1.259, 0.034), fingers: { x: -0.2, y: 1, z: 0 }, palm: { x: -1, y: -0.2, z: 0 } }, FINGERS.flat);
-  const wide = p.both({ ...p.reach(1.31, 0.345, 0.034), fingers: HEADINGS.outward, palm: HEADINGS.down }, FINGERS.flat);
-  const feet = SIDES.map((side) => p.footRaised(side, p.legs({ x: p.aside(side, 0.14), y: 0.075 })));
+  const overhead = p.both(
+    {
+      ...p.reach(0.483, 1.259, 0.034),
+      fingers: { x: -0.2, y: 1, z: 0 },
+      palm: { x: -1, y: -0.2, z: 0 },
+    },
+    FINGERS.flat,
+  );
+  const wide = p.both(
+    {
+      ...p.reach(1.31, 0.345, 0.034),
+      fingers: HEADINGS.outward,
+      palm: HEADINGS.down,
+    },
+    FINGERS.flat,
+  );
+  const feet = SIDES.map((side) =>
+    p.footRaised(side, p.legs({ x: p.aside(side, 0.14), y: 0.075 })),
+  );
   return {
-    goes: { positions: [], balanced: [{ from: SET_END, to: null }] }, rests: p.feet(),
+    goes: { positions: [], balanced: [{ from: SET_END, to: null }] },
+    rests: p.feet(),
     set: p.set(p.same(3), () => ({
       positions: [
-        { hips: p.legs({ y: -0.075 }), arms: HANGING, name: "dips", arrives: 0.3 }, { hips: p.legs({ y: 0.054 }), arms: HANGING, hands: wide, name: "takeoffOut", arrives: 0.12 },
-        { hips: null, arms: HANGING, hands: wide, feet, name: "flyOut", arrives: 0.09 }, { hips: null, arms: HANGING, hands: overhead, name: "landOut", arrives: 0.09 }, { hips: p.legs({ y: -0.086 }), arms: HANGING, hands: overhead, name: "open", arrives: 0.2 },
-        { hips: p.legs({ y: 0.011 }), arms: HANGING, hands: wide, name: "takeoffIn", arrives: 0.14 }, { hips: null, arms: HANGING, hands: wide, feet, name: "flyIn", arrives: 0.09 }, { hips: null, arms: HANGING, name: "landIn", arrives: 0.09 },
-        { hips: p.legs({ y: -0.054 }), arms: HANGING, name: "closed", arrives: 0.2 }, { ...STANDS, name: "top", arrives: 0.25 },
+        {
+          hips: p.legs({ y: -0.075 }),
+          arms: HANGING,
+          name: "dips",
+          arrives: 0.3,
+        },
+        {
+          hips: p.legs({ y: 0.054 }),
+          arms: HANGING,
+          hands: wide,
+          name: "takeoffOut",
+          arrives: 0.12,
+        },
+        {
+          hips: null,
+          arms: HANGING,
+          hands: wide,
+          feet,
+          name: "flyOut",
+          arrives: 0.09,
+        },
+        {
+          hips: null,
+          arms: HANGING,
+          hands: overhead,
+          name: "landOut",
+          arrives: 0.09,
+        },
+        {
+          hips: p.legs({ y: -0.086 }),
+          arms: HANGING,
+          hands: overhead,
+          name: "open",
+          arrives: 0.2,
+        },
+        {
+          hips: p.legs({ y: 0.011 }),
+          arms: HANGING,
+          hands: wide,
+          name: "takeoffIn",
+          arrives: 0.14,
+        },
+        {
+          hips: null,
+          arms: HANGING,
+          hands: wide,
+          feet,
+          name: "flyIn",
+          arrives: 0.09,
+        },
+        { hips: null, arms: HANGING, name: "landIn", arrives: 0.09 },
+        {
+          hips: p.legs({ y: -0.054 }),
+          arms: HANGING,
+          name: "closed",
+          arrives: 0.2,
+        },
+        { ...STANDS, name: "top", arrives: 0.25 },
       ],
-      lifts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => ({ part: `${side}${part}`, leaves: "takeoffOut", comes: "landIn" }))),
-      contacts: SIDES.flatMap((side) => p.stands(side, "landOut", "takeoffIn", p.legs({ x: p.aside(side, 0.258) }))),
+      lifts: SIDES.flatMap((side) =>
+        FOOT_PARTS.map((part) => ({
+          part: `${side}${part}`,
+          leaves: "takeoffOut",
+          comes: "landIn",
+        })),
+      ),
+      contacts: SIDES.flatMap((side) =>
+        p.stands(
+          side,
+          "landOut",
+          "takeoffIn",
+          p.legs({ x: p.aside(side, 0.258) }),
+        ),
+      ),
     })),
   };
 }
 
 /** A tall stand for ten seconds: `settled` and `held`. */
 function tall(p: IBody, enters: number, pose: IPose): IExerciseCourse {
-  return { goes: { positions: [{ ...pose, name: "settled", arrives: enters }, { ...pose, name: "held", arrives: 10 }], contacts: p.planted(), balanced: [{ from: "begin", to: null }] } };
+  return {
+    goes: {
+      positions: [
+        { ...pose, name: "settled", arrives: enters },
+        { ...pose, name: "held", arrives: 10 },
+      ],
+      contacts: p.planted(),
+      balanced: [{ from: "begin", to: null }],
+    },
+  };
 }
 
 /** The lowest place of a lunge. */
 function deep(p: IBody): IPose {
-  return { hips: p.legs({ y: -0.43, z: 0.409 }), chest: p.legs({ z: 0.43 }), arms: [5, 10] };
+  return {
+    hips: p.legs({ y: -0.43, z: 0.409 }),
+    chest: p.legs({ z: 0.43 }),
+    arms: [5, 10],
+  };
 }
 
 /** Legs of the step into a lunge, and to its middle. */

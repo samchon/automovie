@@ -4,10 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { BALANCE_POLE_UNITS } from "../../internal/balance-apparatus/BALANCE_POLE_UNITS";
-import { createBalancePole } from "../../internal/balance-apparatus/createBalancePole";
 import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
+import { BALANCE_POLE_UNITS } from "../../internal/balance-apparatus/BALANCE_POLE_UNITS";
+import { createBalancePole } from "../../internal/balance-apparatus/createBalancePole";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -36,7 +36,11 @@ export namespace AutoMovieArchetypeBalancePole {
     AutoMovieArchetypeBalancePole.Dimension
   > {
     const { detail, ...pole } = params;
-    return dressModel(createBalancePole(pole, seed), detail, BALANCE_DRESSES.balancePole);
+    return dressModel(
+      createBalancePole(pole, seed),
+      detail,
+      BALANCE_DRESSES.balancePole,
+    );
   }
 
   /** The affordance ids: `leftGrip` and `rightGrip`, `+Y` up, held from above. */

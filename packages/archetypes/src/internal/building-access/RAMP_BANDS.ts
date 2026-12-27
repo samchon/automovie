@@ -12,12 +12,18 @@ export const RAMP_BANDS: Readonly<Record<"slope" | "rise", IAutoMovieModelBand>>
     "",
     1 / 20,
     1 / 12,
-    noted(RAMP_ADA, "405.2, a ramp run no steeper than 1:12; a surface no steeper than 1:20 is a walk, not a ramp (106.5, the definition of a ramp, not re-read)"),
+    noted(
+      RAMP_ADA,
+      "405.2, a ramp run no steeper than 1:12; a surface no steeper than 1:20 is a walk, not a ramp (106.5, the definition of a ramp, not re-read)",
+    ),
   ),
   rise: AutoMovieArchetypeBand.of(
     "m",
     0.15,
     0.76,
-    noted(RAMP_ADA, "405.6, a run rises at most 30 in (760 mm); 405.8 requires handrails above 6 in (150 mm), taken as the least rise worth a ramp"),
+    noted(
+      RAMP_ADA,
+      "405.6, a run rises at most 30 in (760 mm); 405.8 requires handrails above 6 in (150 mm), taken as the least rise worth a ramp",
+    ),
   ),
 };

@@ -44,17 +44,20 @@ export function changedBodies(props: {
       changed.add(staging.bodies[body]!.id),
     );
 
-  const old: ReadonlyMap<string, number> | undefined = props.previous ? undefined : new Map(
-    before.staging.statements.map(({ address }, number) => [
-      AutoMovieKinematicsStagingNaming.nameAddress(address),
-      number,
-    ]),
-  );
+  const old: ReadonlyMap<string, number> | undefined = props.previous
+    ? undefined
+    : new Map(
+        before.staging.statements.map(({ address }, number) => [
+          AutoMovieKinematicsStagingNaming.nameAddress(address),
+          number,
+        ]),
+      );
   const met: Set<number> = new Set();
   for (const [number, { address }] of after.staging.statements.entries()) {
     const index: number | undefined = props.previous?.[number];
-    const earlier: number | undefined = index === -1 ? undefined
-      : index ?? old?.get(AutoMovieKinematicsStagingNaming.nameAddress(address));
+    const earlier: number | undefined = index === -1
+      ? undefined
+      : (index ?? old?.get(AutoMovieKinematicsStagingNaming.nameAddress(address)));
     if (earlier !== undefined) met.add(earlier);
     if (earlier !== undefined && isSame(before, earlier, after, number))
       continue;
@@ -79,7 +82,10 @@ export function changedBodies(props: {
     const life: readonly number[] | undefined = lives.get(id);
     // A kept piece must fit its new lifetime exactly, even at adjacent floating-point seconds.
     const next: readonly number[] = momentsOf(after, [from, to]);
-    if (life === undefined || !life.every((at, index) => Object.is(at, next[index])))
+    if (
+      life === undefined ||
+      !life.every((at, index) => Object.is(at, next[index]))
+    )
       changed.add(id);
   }
 
@@ -91,7 +97,9 @@ export function changedBodies(props: {
   const leaders = after.steps.map(({ stretches, runs }) =>
     join([
       ...stretches.map(({ body }) => body),
-      ...runs.flatMap(({ request }) => after.requests[request]!.members.map(({ part }) => part.body)),
+      ...runs.flatMap(({ request }) => after.requests[request]!.members.map((
+        { part },
+      ) => part.body)),
     ].map((body) => after.staging.bodies[body]!.id)),
   );
   for (const [step, { after: earlier }] of after.steps.entries()) {
@@ -105,7 +113,8 @@ export function changedBodies(props: {
   for (const group of together) join(group);
   for (const { bodies, leaders: sources } of led) {
     const reader = join(bodies);
-    if (reader !== undefined) for (const source of sources) link(source, reader);
+    if (reader !== undefined)
+      for (const source of sources) link(source, reader);
   }
 
   // Set iteration visits each newly reached body once, including in cycles.

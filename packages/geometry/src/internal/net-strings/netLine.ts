@@ -34,10 +34,17 @@ export function netLine(
     read: (place: IAutoMovieVector2) => number,
   ): readonly { readonly at: number; readonly whole: number }[] => {
     const [start, end] = [read(from), read(to)];
-    if (Math.abs(end - start) <= weldDistance(Math.max(1, Math.abs(start), Math.abs(end))))
+    if (
+      Math.abs(end - start) <=
+      weldDistance(Math.max(1, Math.abs(start), Math.abs(end)))
+    )
       return [];
     const found: { at: number; whole: number }[] = [];
-    for (let whole: number = Math.ceil(Math.min(start, end)); whole <= Math.max(start, end); ++whole) {
+    for (
+      let whole: number = Math.ceil(Math.min(start, end));
+      whole <= Math.max(start, end);
+      ++whole
+    ) {
       const at: number = (whole - start) / (end - start);
       if (at > SAME && at < 1 - SAME) found.push({ at, whole });
       else if (closed && at <= SAME) found.push({ at: 0, whole });
@@ -46,7 +53,9 @@ export function netLine(
   };
   const own: number = Math.round(number(place(0.5)));
   const knots: readonly IKnot[] = lift === 0 && !knotted ? [] : distinct(
-    families.flatMap((other, i): IKnot[] => i === order ? [] : wholes(other.number).map(({ at, whole }) =>
+    families.flatMap((other, i): IKnot[] => i === order ? [] : wholes(other.number).map((
+      { at, whole },
+    ) =>
       ({ at, rise: ((own + whole) % 2 === 0) === (order < i) ? lift : -lift }))));
   const shares: readonly number[] = distinct([
     { at: 0 }, ...panel.bends.flatMap(wholes), ...knots, { at: 1 },
@@ -58,14 +67,18 @@ export function netLine(
     const marks: readonly IKnot[] = closed
       ? [{ ...last, at: last.at - 1 }, ...knots, { ...first, at: first.at + 1 }]
       : [{ at: 0, rise: 0 }, ...knots, { at: 1, rise: 0 }];
-    const i: number = Math.max(1, marks.findIndex((mark) => mark.at >= at));
+    const i: number = Math.max(
+      1,
+      marks.findIndex((mark) => mark.at >= at),
+    );
     const [a, b] = [marks[i - 1]!, marks[i]!];
     return a.rise + (b.rise - a.rise) * ((at - a.at) / (b.at - a.at));
   };
   const stations: INetLine.IStation[] = shares.map((at) =>
     ({ point: panel.at(place(at)), offset: offset + rise(at) }));
   const normals: IAutoMovieVector3[] = shares.slice(1).map((at, i) =>
-    panel.normal(place((shares[i]! + at) / 2)));
+    panel.normal(place((shares[i]! + at) / 2)),
+  );
   return {
     closed,
     normals,
@@ -115,7 +128,10 @@ function seated(
     normals.splice(i, 0, normals[i - 1]!);
   }
   return laid.map(({ point, offset }, i) => {
-    const down: number = Math.max(0, 1 - Math.min(ways[i]!, whole - ways[i]!) / length);
+    const down: number = Math.max(
+      0,
+      1 - Math.min(ways[i]!, whole - ways[i]!) / length,
+    );
     return { point, offset: offset - depth * down };
   });
 }

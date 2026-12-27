@@ -69,7 +69,8 @@ export function layKeys(
     }
     const rate = row.get(coordinate)?.rate;
     if (rate === undefined || rate === null) return null;
-    if (!added.has(second)) added.set(second, sumAdded(props.added, now.body, second, "left"));
+    if (!added.has(second))
+      added.set(second, sumAdded(props.added, now.body, second, "left"));
     return rate - (added.get(second)?.rates[coordinate] ?? 0);
   };
   const poses = targets.map(({ knot }) =>
@@ -83,8 +84,13 @@ export function layKeys(
     left: number,
     time: number,
   ): number | null => {
-    const step: ReturnType<typeof passes.shapeStep> = passes.shapeStep({ peak, meets: { type: "share", share } });
-    return step.success ? (step.value.product * (way - (left * time) / 2)) / time : null;
+    const step: ReturnType<typeof passes.shapeStep> = passes.shapeStep({
+      peak,
+      meets: { type: "share", share },
+    });
+    return step.success
+      ? (step.value.product * (way - (left * time) / 2)) / time
+      : null;
   };
 
   const body = staging.bodies[now.body]!;

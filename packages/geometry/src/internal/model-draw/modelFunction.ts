@@ -23,7 +23,9 @@ export function modelFunction(
       return root(Math.sqrt(value), 1 / 2);
     case "cbrt":
       return root(
-        value === 0 ? value : (value < 0 ? -1 : 1) * powBinary64(Math.abs(value), 1 / 3),
+        value === 0
+          ? value
+          : (value < 0 ? -1 : 1) * powBinary64(Math.abs(value), 1 / 3),
         1 / 3,
       );
     case "exp":

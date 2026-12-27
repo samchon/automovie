@@ -13,8 +13,8 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import { shutUntil } from "../rig-ties/shutUntil";
-import { flexingDeck } from "./flexingDeck";
 import { SPORT_COLORS } from "./SPORT_COLORS";
+import { flexingDeck } from "./flexingDeck";
 
 /**
  * A deck through seven sections, waisted in a curve and turned up at both ends,
@@ -86,13 +86,15 @@ export function declareSnowboard(
     from,
     to,
   });
-  const flexing = params.flex === undefined ? null : flexingDeck<Dimension>({
-    part: "deck",
-    length,
-    flex: quantity<Dimension>("flex"),
-    middle: 0,
-    stiff: sum(quantity<Dimension>("stance"), padDepth),
-  });
+  const flexing = params.flex === undefined
+    ? null
+    : flexingDeck<Dimension>({
+        part: "deck",
+        length,
+        flex: quantity<Dimension>("flex"),
+        middle: 0,
+        stiff: sum(quantity<Dimension>("stance"), padDepth),
+      });
   return {
     type: "model",
     location: params.location,

@@ -4,14 +4,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { IHumanChinFloor } from "../profile-loft/face/IHumanChinFloor";
 
 /**
- * ESTIMATE. The former drop of one tenth of the neck radius gives shares 0.29 and 0.35 on
- * the female and male means and 0.16 on a high chin. No fixed drop fits a chin below the ring.
- * The survey specifies the infrathyroid landmark and plane, not this approximation to the landmark.
- * @reference Hotzman et al. 2011, ANSUR II Measurer's Handbook, sections 6.4.63–64.
- */
-const DOWN: number = 0.3;
-
-/**
  * Point of the throat through which the girth of the neck is taped.
  *
  * It lies between two landmarks: the corner in which the throat turns into the floor under the chin, and the point at which the ring of
@@ -33,8 +25,12 @@ export function placeHumanNeckTape(
   const off: AutoMovieVector3Tuple = V.sub(end, notch);
   // Parallel lines leave only the stipulated shortest floor. No extension may pass below the notch.
   const cross: number = way[1] * delta[2] - way[2] * delta[1];
-  const past: number = cross === 0 ? 0 : Math.max(0, (off[2] * delta[1] - off[1] * delta[2]) / cross);
-  const corner: AutoMovieVector3Tuple = way[1] * past < -off[1] ? end : V.add(end, V.scale(way, past));
+  const past: number = cross === 0
+    ? 0
+    : Math.max(0, (off[2] * delta[1] - off[1] * delta[2]) / cross);
+  const corner: AutoMovieVector3Tuple = way[1] * past < -off[1]
+    ? end
+    : V.add(end, V.scale(way, past));
   const [, up, ahead]: AutoMovieVector3Tuple = V.sub(middle, nape);
   const normal: AutoMovieVector3Tuple = [0, ahead, -up];
   const from: number = V.dot(normal, V.sub(nape, notch));
@@ -48,3 +44,11 @@ export function placeHumanNeckTape(
   }
   return corner;
 }
+
+/**
+ * ESTIMATE. The former drop of one tenth of the neck radius gives shares 0.29 and 0.35 on
+ * the female and male means and 0.16 on a high chin. No fixed drop fits a chin below the ring.
+ * The survey specifies the infrathyroid landmark and plane, not this approximation to the landmark.
+ * @reference Hotzman et al. 2011, ANSUR II Measurer's Handbook, sections 6.4.63–64.
+ */
+const DOWN: number = 0.3;

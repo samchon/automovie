@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import { quantity } from "../authored-measures/quantity";
@@ -15,7 +18,11 @@ export function drawBugle(
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, InstrumentDimension>[] {
   const { fold = BUGLE_BUILD.fold } = build ?? {};
   const bow = (id: string, share: number) => drawBow<InstrumentDimension>({
-    id, radius: scaled(share / 2, quantity<InstrumentDimension>("bell")), tube: tube / 2, half: true, ferrules: true,
+    id,
+    radius: scaled(share / 2, quantity<InstrumentDimension>("bell")),
+    tube: tube / 2,
+    half: true,
+    ferrules: true,
   });
   return [
     ...drawFlares(model, { bell: { rim: "bead" }, mouthpiece: { rim: "lips" } }),

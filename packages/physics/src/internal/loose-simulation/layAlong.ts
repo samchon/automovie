@@ -43,7 +43,10 @@ export function layAlong(
       );
     }
     const whole: number = ways[ways.length - 1];
-    const reaches = Array.from(mesh.parents, (parent, piece): ILooseEndAlong.IReach => {
+    const reaches = Array.from(mesh.parents, (
+      parent,
+      piece,
+    ): ILooseEndAlong.IReach => {
       const [a, b]: [number, number] = [
         mesh.cells[2 * piece],
         mesh.cells[2 * piece + 1],

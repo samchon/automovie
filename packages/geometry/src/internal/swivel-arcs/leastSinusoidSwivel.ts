@@ -1,7 +1,6 @@
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
-import type { ISwivelSinusoid } from "./ISwivelSinusoid";
-
 import { DEG2RAD } from "../rotation/quaternion";
+import type { ISwivelSinusoid } from "./ISwivelSinusoid";
 
 export function leastSinusoidSwivel(
   f: ISwivelSinusoid,

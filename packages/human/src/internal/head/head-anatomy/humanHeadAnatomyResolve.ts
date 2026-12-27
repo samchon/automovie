@@ -26,7 +26,10 @@ import { shareHumanHeadMean } from "./shareHumanHeadMean";
  * `HUMAN_FACE_GROWTH`. What the person's own face differs from its growth, the jaw follows by the correlation of the two among
  * adults, 0.40 and 0.37, times the ratio of their relative spreads (Lewin and Hedegård 1970; the face's own from `HUMAN_MEASURE_TABLE`).
  */
-const JAW: Readonly<Record<"growth" | "own", readonly [women: number, men: number]>> = { growth: [0.389, 0.402], own: [0.56, 0.516] };
+const JAW: Readonly<Record<"growth" | "own", readonly [women: number, men: number]>> = {
+  growth: [0.389, 0.402],
+  own: [0.56, 0.516],
+};
 
 /**
  * Every head measure of a person, supplied or derived. The body predicts the length, the
@@ -48,14 +51,18 @@ export function humanHeadAnatomyResolve(
   const S: number = body.stature;
   const given: IAutoMovieHumanHeadAnatomy.IInput = params.head ?? {};
   const stated: Partial<IAutoMovieHumanHeadIdentity> =
-    Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined)) as Partial<IAutoMovieHumanHeadIdentity>;
+    Object.fromEntries(
+      Object.entries(given).filter(([, value]) => value !== undefined),
+    ) as Partial<IAutoMovieHumanHeadIdentity>;
   const likely: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(
     { ...readHumanMeasures(params), stature: S },
     body.sex,
     params.body.ageYears,
   );
   const length: number = likely.headLength.value;
-  const cephalicIndex: number = given.cephalicIndex ?? (100 * likely.headBreadth.value) / length;
+  const cephalicIndex: number = given.cephalicIndex ??
+    (100 *
+    likely.headBreadth.value) / length;
   const { headLength: [meanLength], headBreadth: [meanBreadth], faceWidth: [meanFace], stature: [meanStature] } = HUMAN_MEASURE_TABLE[body.sex];
   const lack: number = 1 - S / meanStature!;
   const { menton: [, meanHeight] }: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[k];
@@ -71,8 +78,15 @@ export function humanHeadAnatomyResolve(
     const { mean, along } = HUMAN_HEAD_ANATOMY_FACE[measure];
     return mean[k] * sizes[along];
   }
-  const profile = estimateHumanHeadProfile(given, params.body.ageYears, k, findings);
-  const faceHeight: number = given.faceHeight ?? profile.faceHeight ?? of("faceHeight");
+  const profile = estimateHumanHeadProfile(
+    given,
+    params.body.ageYears,
+    k,
+    findings,
+  );
+  const faceHeight: number = given.faceHeight ??
+    profile.faceHeight ??
+    of("faceHeight");
   sizes.face = faceHeight / HUMAN_HEAD_ANATOMY_FACE.faceHeight.mean[k];
   function eye(
     side: Partial<IAutoMovieHumanEye> | undefined,
@@ -80,7 +94,8 @@ export function humanHeadAnatomyResolve(
     const {
       palpebralFissureLength = of("palpebralFissureLength"),
       // An eye is as round as those on which both its height and its length were measured.
-      palpebralFissureHeight = shareHumanHeadMean(body.sex, "palpebralFissureHeight", "lidFissureLength") * palpebralFissureLength,
+      palpebralFissureHeight = shareHumanHeadMean(body.sex, "palpebralFissureHeight", "lidFissureLength") *
+        palpebralFissureLength,
       ...detail
     } = side ?? {};
     return { palpebralFissureLength, palpebralFissureHeight, ...detail };

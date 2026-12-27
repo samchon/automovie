@@ -58,7 +58,8 @@ export function listFreedoms(
           : { kind: "spin", axis: axis - 3, coordinate: -1, scale: DEGREE, width: 2 * Math.PI, step: TURN, comfort: null });
     const columns: Int32Array = new Int32Array(rig.coordinates.length).fill(-1);
     const travel = time?.jointsOnly || time?.other !== undefined
-      ? new Map<number, IPoseProblem.ITravel>() : undefined;
+      ? new Map<number, IPoseProblem.ITravel>()
+      : undefined;
     const neighbours = time && travel ? (time.other ? [time, time.other] : [time])
       .filter(({ over }) => over > 0)
       .map(({ from, over }) => ({ values: from.bodies.find((one) => one.body === body)?.values, over }))
@@ -80,7 +81,10 @@ export function listFreedoms(
             upper = Math.min(upper, at + speed * over);
           }
           // The span must reopen incompatible neighbours. The rig still takes precedence here.
-          if (lower !== -Infinity && Math.max(lower, least) <= Math.min(upper, most))
+          if (
+            lower !== -Infinity &&
+            Math.max(lower, least) <= Math.min(upper, most)
+          )
             travel.set(coordinate, { least: lower, most: upper, speed });
         }
       }
@@ -107,7 +111,16 @@ export function listFreedoms(
       inside[coordinate] =
         Math.min(Math.max(inside[coordinate]!, range.least), range.most);
     }
-    bodies.push({ body, rig, root, first, columns, reach, near: inside, travel });
+    bodies.push({
+      body,
+      rig,
+      root,
+      first,
+      columns,
+      reach,
+      near: inside,
+      travel,
+    });
   }
   const bodyIndex: Map<number, IPoseProblem.IBody> = new Map(
     bodies.map((one) => [one.body, one]),

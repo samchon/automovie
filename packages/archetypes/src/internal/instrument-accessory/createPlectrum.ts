@@ -8,8 +8,6 @@ import { INSTRUMENT_ACCESSORY_COLORS } from "./INSTRUMENT_ACCESSORY_COLORS";
 import { INSTRUMENT_ACCESSORY_OPTIONS } from "./INSTRUMENT_ACCESSORY_OPTIONS";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
-type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
-
 /** A thin plate lying flat with its tip toward `+Z`, a rounded triangle by default. */
 export function createPlectrum(
   params: AutoMovieArchetypeInstrumentAccessory.IPlectrumParams,
@@ -19,7 +17,10 @@ export function createPlectrum(
   Dimension
 > {
   const { kind: _kind, location, id, build, colors: own, ...fixed } = params;
-  const { outline, pick } = { ...INSTRUMENT_ACCESSORY_BUILD.plectrum, ...build };
+  const { outline, pick } = {
+    ...INSTRUMENT_ACCESSORY_BUILD.plectrum,
+    ...build,
+  };
   const colors = { ...INSTRUMENT_ACCESSORY_COLORS.plectrum, ...own };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
@@ -94,3 +95,5 @@ export function createPlectrum(
     physics: { mass: { dimension: "mass" }, material: "plastic" },
   };
 }
+
+type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;

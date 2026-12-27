@@ -25,7 +25,6 @@ export function readShot(
         : { target: "shot", id: input.shotId, scope: input.scope ?? [] };
   return request.run<IBinding.IProjected, AutoMovieFilmFindingKind, IBinding.IProjected | null>(
     { selection },
-    (context: IAutoMovieCompilerQueryContext) =>
-      projectShot(context, selection),
+    (context: IAutoMovieCompilerQueryContext) => projectShot(context, selection),
   );
 }

@@ -8,7 +8,10 @@ test("the ledger counts each verdict once, including unfinished tests and retrie
   const states: IUnitRow["state"][] = ["failed", "not finished", "not run", "failed", "passed", "skipped"];
   for (const times of [1, 2]) {
     let reads = 0;
-    const rows = Array.from({ length: times * states.length }, (_, i): IUnitRow => ({
+    const rows = Array.from({ length: times * states.length }, (
+      _,
+      i,
+    ): IUnitRow => ({
       file: String(i),
       get state() {
         ++reads;

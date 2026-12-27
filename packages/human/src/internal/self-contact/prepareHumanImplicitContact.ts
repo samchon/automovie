@@ -15,8 +15,8 @@ import type {
   IAutoMovieSkinRig,
 } from "@automovie/interface";
 
-import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
+import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { listLinkParents } from "../skin-rig/listLinkParents";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
@@ -176,13 +176,15 @@ export function prepareHumanImplicitContact(input: {
       if (!resolvedNames.has(bone)) return [];
       const regionVertices: Int32Array = members[r]!;
       const { segment, joined } = carrierSegment(bone, regionVertices);
-      return [{
-        region: r,
-        vertices: regionVertices,
-        segment,
-        joined,
-        samples: CENTRES,
-      }];
+      return [
+        {
+          region: r,
+          vertices: regionVertices,
+          segment,
+          joined,
+          samples: CENTRES,
+        },
+      ];
     },
   );
 
@@ -190,7 +192,10 @@ export function prepareHumanImplicitContact(input: {
   work("contactField", {
     positions: positionsF64,
     normals,
-  })(fieldTasks).forEach((field: IAutoMovieImplicitRegion | null, i: number): void => {
+  })(fieldTasks).forEach((
+    field: IAutoMovieImplicitRegion | null,
+    i: number,
+  ): void => {
     fields[fieldTasks[i]!.region] = field;
   });
   const fitted = (
@@ -233,10 +238,16 @@ export function prepareHumanImplicitContact(input: {
   const jobs: IHumanContactBakeJob[] = [];
   for (const { bone, pair } of declared.baked) {
     const { least, most }: IBend = bends.get(bone)!;
-    const still: number = poser.valueOf({ of: bone, axis: "flexion" })!(poser.rest)!;
+    const still: number = poser.valueOf({ of: bone, axis: "flexion" })!(
+      poser.rest,
+    )!;
     // Each side starts at the rest pose, which therefore is a knot of both.
-    for (const [bend, range] of [[-least, [least, still]], [most, [still, most]]] as const)
-      if (bend > FOLD && range[0] < range[1]) jobs.push({ bone, pair: indexPair(pair), rest: still, range });
+    for (
+      const [bend, range] of
+      [[-least, [least, still]], [most, [still, most]]] as const
+    )
+      if (bend > FOLD && range[0] < range[1])
+        jobs.push({ bone, pair: indexPair(pair), rest: still, range });
   }
 
   const bakeContext: IHumanContactBakeContext = {
@@ -291,7 +302,10 @@ export function prepareHumanImplicitContact(input: {
         const x: number = sample.shifts[3 * i]!;
         const y: number = sample.shifts[3 * i + 1]!;
         const z: number = sample.shifts[3 * i + 2]!;
-        if (AutoMovieGeometryMath.hypot(stored(x), stored(y), stored(z)) <= leastShift) continue;
+        if (
+          AutoMovieGeometryMath.hypot(stored(x), stored(y), stored(z)) <= leastShift
+        )
+          continue;
         indices.push(sample.vertices[i]!);
         positions.push(x, y, z);
       }
@@ -408,7 +422,8 @@ export function prepareHumanImplicitContact(input: {
         end[2] = end[2]! + child.worldPosition.z / children.length;
       }
       if (
-        AutoMovieGeometryMath.hypot(end[0]! - start.x, end[1]! - start.y, end[2]! - start.z) > 0
+        AutoMovieGeometryMath.hypot(end[0]! - start.x, end[1]! - start.y, end[2]! - start.z) >
+          0
       )
         return {
           segment: [start.x, start.y, start.z, ...end],
@@ -422,7 +437,11 @@ export function prepareHumanImplicitContact(input: {
       start.y - from.y,
       start.z - from.z,
     ];
-    const length: number = AutoMovieGeometryMath.hypot(axis[0]!, axis[1]!, axis[2]!);
+    const length: number = AutoMovieGeometryMath.hypot(
+      axis[0]!,
+      axis[1]!,
+      axis[2]!,
+    );
     if (length <= 0) return { segment: null, joined: [false, false] };
     let reach: number = 0;
     for (let i: number = 0; i < vertices.length; ++i) {
@@ -463,7 +482,10 @@ interface IBend extends IAutoMovieRigRange {
  */
 function bendOf(motion: IAutoMovieRigJointMotion): IBend {
   if (motion.type === "ball") {
-    const swings: readonly IAutoMovieRigRange[] = [motion.x.range ?? ROUND, motion.y.range ?? ROUND];
+    const swings: readonly IAutoMovieRigRange[] = [
+      motion.x.range ?? ROUND,
+      motion.y.range ?? ROUND,
+    ];
     return {
       least: Math.min(...swings.map(({ least }) => least)),
       most: Math.max(...swings.map(({ most }) => most)),
@@ -471,8 +493,14 @@ function bendOf(motion: IAutoMovieRigJointMotion): IBend {
     };
   }
   const flexion = motion.axes.find(({ id }) => id === "flexion");
-  const { least, most }: IAutoMovieRigRange = flexion ? flexion.range ?? ROUND : { least: 0, most: 0 };
-  return { least, most, hinge: !motion.axes.some(({ id }) => id === "abduction") };
+  const { least, most }: IAutoMovieRigRange = flexion
+    ? (flexion.range ?? ROUND)
+    : { least: 0, most: 0 };
+  return {
+    least,
+    most,
+    hinge: !motion.axes.some(({ id }) => id === "abduction"),
+  };
 }
 
 const ROUND: IAutoMovieRigRange = { least: -180, most: 180 };
@@ -510,14 +538,15 @@ function declarePairs(
     while (at !== null && !held.has(at)) at = parents.get(at) ?? null;
     return at;
   };
-  const parts: readonly string[] = [...parents.keys()].filter((link) => held.has(link));
+  const parts: readonly string[] = [...parents.keys()].filter((link) =>
+    held.has(link),
+  );
   parts.forEach((bone: string, i: number): void => {
     const neighbour: string | null = neighbourOf(bone);
     const bend: IBend | undefined = bends.get(bone);
     if (neighbour !== null && bend !== undefined) {
       if (Math.max(-bend.least, bend.most) > FOLD)
-        if (bend.hinge)
-          baked.push({ bone, pair: [bone, neighbour] });
+        if (bend.hinge) baked.push({ bone, pair: [bone, neighbour] });
         else resolved.push([bone, neighbour]);
     }
     for (const other of parts.slice(i + 1))

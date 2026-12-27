@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPicture } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryPlainContentOperations as Plain,
+} from "@automovie/geometry";
 import type {
   IAutoMovieStagingCompilation,
   IAutoMovieStagingResult,

@@ -29,6 +29,13 @@ export function layHumanFace(
   neck: IHumanNeck, notes: IAutoMovieConstructionDiagnostic[], headForm?: IHumanLimbForm,
   features?: ReturnType<typeof prepareHumanFeatures>,
 ): Omit<IHumanFace, "sketches"> & { readonly head: IHumanHead; readonly lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening] } {
-  const head: IHumanHead = layHumanHead(joints, measures, identity, neck, notes, prepareHumanHeadForm(features, headForm));
+  const head: IHumanHead = layHumanHead(
+    joints,
+    measures,
+    identity,
+    neck,
+    notes,
+    prepareHumanHeadForm(features, headForm),
+  );
   return layHumanOpenings(head, joints, measures, identity, features);
 }

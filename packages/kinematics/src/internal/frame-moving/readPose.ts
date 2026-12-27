@@ -103,7 +103,15 @@ export function readPose(props: {
       body,
       root,
       velocity,
-      values: readJointValues(pieces, props.second, props.side, rates, links === null ? undefined : jointsAbove(props.staging.bodies[body]!.rig, links)),
+      values: readJointValues(
+        pieces,
+        props.second,
+        props.side,
+        rates,
+        links === null
+          ? undefined
+          : jointsAbove(props.staging.bodies[body]!.rig, links),
+      ),
       rates,
       ...partedOf(pieces, props.second, props.side),
     };
@@ -128,11 +136,13 @@ export function readPose(props: {
       props.second,
       props.side,
     );
-    if (pieces === null || pieces.place === null || pieces.attitude === null) return null;
+    if (pieces === null || pieces.place === null || pieces.attitude === null)
+      return null;
     const holder: IEntry["holder"] | null = pieces.holder === -1
       ? { body: -1, link: -1 }
       : holderLink(props.staging, body, pieces.holder);
-    return holder && { pieces, place: pieces.place, attitude: pieces.attitude, holder };
+    return holder &&
+      { pieces, place: pieces.place, attitude: pieces.attitude, holder };
   }
 }
 
@@ -145,12 +155,20 @@ interface IEntry extends Record<"place" | "attitude", IAutoMovieStagedCurve> {
 }
 
 /** The coordinates of all joints that move some links of a rig against its root. */
-function jointsAbove(rig: IAutoMovieResolvedRig, links: Iterable<number>): Iterable<number> {
+function jointsAbove(
+  rig: IAutoMovieResolvedRig,
+  links: Iterable<number>,
+): Iterable<number> {
   const found: Set<number> = new Set();
   for (const link of links)
     for (const one of linkChain(rig, link)) {
       const { first, count } = rig.links[one]!;
-      for (let coordinate: number = first; coordinate < first + count; ++coordinate) found.add(coordinate);
+      for (
+        let coordinate: number = first;
+        coordinate < first + count;
+        ++coordinate
+      )
+        found.add(coordinate);
     }
   return found;
 }

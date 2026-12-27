@@ -165,7 +165,10 @@ export namespace AutoMovieMotionClosing {
           }]),
           // The meeting applies before the opening pose. Give each member its own
           // freedoms at entry so an overlapping rest pose can clear the object, which itself stays.
-          ...members.map(({ solid, by }: IClose.IMember, index: number): StatementDraft => ({
+          ...members.map((
+            { solid, by }: IClose.IMember,
+            index: number,
+          ): StatementDraft => ({
             ...measured(`enters${index}`, at("begin"), { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, { least: sum({ value: depth, factor: -1 }) }),
             by, roots: [],
           })),

@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { EASEL_COLORS } from "../../../internal/handheld-accessories/EASEL_COLORS";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { EASEL_COLORS } from "../../../internal/handheld-accessories/EASEL_COLORS";
 import { EASEL_DRESS } from "../../../internal/handheld-accessories/EASEL_DRESS";
 import { createEaselArchetype } from "../../../internal/handheld-accessories/createEaselArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";

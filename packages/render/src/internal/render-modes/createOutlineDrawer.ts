@@ -2,8 +2,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
-import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import type { IFullFrame } from "../raster-processing/IFullFrame";
+import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { createFullFrame } from "../raster-processing/createFullFrame";
 import { OUTLINE_SHADERS } from "./OUTLINE_SHADERS";
 

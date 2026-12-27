@@ -64,7 +64,11 @@ export function checkRigMass(
   const z = moments.z / scale;
   const half: number = (x + y + z) / 2;
   const [xx, yy, zz] = [half - x, half - y, half - z];
-  const [yz, zx, xy] = [-products.x / scale, -products.y / scale, -products.z / scale];
+  const [yz, zx, xy] = [
+    -products.x / scale,
+    -products.y / scale,
+    -products.z / scale,
+  ];
   const slack: number = Reading.ROUNDING * half;
   const first: number = xx + slack;
   const second: number = yy + slack - (xy * xy) / first;
@@ -75,7 +79,9 @@ export function checkRigMass(
     (cross *
     cross) / second;
   if (first > 0 && second > 0 && third > 0) return;
-  const miss: number = -2 * leastPrincipalValue([xx, yy, zz, yz, zx, xy]) * scale;
+  const miss: number = -2 *
+    leastPrincipalValue([xx, yy, zz, yz, zx, xy]) *
+    scale;
   Reading.addFinding(report, {
     kind: "range",
     segments: [...segments, "moments"],

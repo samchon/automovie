@@ -8,8 +8,8 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CAMERA_STAND_BUILD } from "../../../internal/camera-stand/CAMERA_STAND_BUILD";
 import { CAMERA_STAND_COLORS } from "../../../internal/camera-stand/CAMERA_STAND_COLORS";
-import { CAMERA_STAND_UNITS } from "../../../internal/camera-stand/CAMERA_STAND_UNITS";
 import { CAMERA_STAND_DRESS } from "../../../internal/camera-stand/CAMERA_STAND_DRESS";
+import { CAMERA_STAND_UNITS } from "../../../internal/camera-stand/CAMERA_STAND_UNITS";
 import { createCameraStandArchetype } from "../../../internal/camera-stand/createCameraStandArchetype";
 import { drawCameraStand } from "../../../internal/camera-stand/drawCameraStand";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -34,7 +34,11 @@ export namespace AutoMovieArchetypeCameraStand {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
     return dressModel(
-      createCameraStandArchetype(own, seed), detail, CAMERA_STAND_DRESS, () => drawCameraStand(own));
+      createCameraStandArchetype(own, seed),
+      detail,
+      CAMERA_STAND_DRESS,
+      () => drawCameraStand(own),
+    );
   }
 
   /** The plain tripod, or the one with a ring light round the clamp. */
@@ -158,7 +162,9 @@ export namespace AutoMovieArchetypeCameraStand {
 
   /** Source location, optional scene ID, the kind, its dimensions and build. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

@@ -23,8 +23,8 @@ export function createReading(
     closed,
     decisions,
     report: Reading.openReport(producer),
-    rigs: staging.bodies.map(
-      ({ id }): IAutoMovieResolvedRig | null => Object.hasOwn(rigs, id) ? rigs[id]! : null,
+    rigs: staging.bodies.map(({ id }): IAutoMovieResolvedRig | null =>
+      Object.hasOwn(rigs, id) ? rigs[id]! : null,
     ),
     top: {
       parent: null,

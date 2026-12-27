@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedSpan,
@@ -10,8 +13,6 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { carriedReaches } from "../rig-asking/carriedReaches";
 import { coordinateTolerance } from "./coordinateTolerance";
 import { straysAcross } from "./straysAcross";
-
-type IBend = IAutoMovieResolvedSpan.IBend;
 
 /**
  * List the seconds at which the movement of some roots and coordinates bends, rising.
@@ -48,7 +49,12 @@ export function listBends(
     /** Degrees by which a link may turn otherwise, so that nothing that it carries is farther off than a place may be. */
     const turnOf = (link: number): number => {
       const reach: number = (reaches ??= carriedReaches(rig))[link]!;
-      return Math.min(tolerance.angle, reach > 0 ? AutoMovieGeometryMath.degrees(tolerance.distance / reach) : Infinity);
+      return Math.min(
+        tolerance.angle,
+        reach > 0
+          ? AutoMovieGeometryMath.degrees(tolerance.distance / reach)
+          : Infinity,
+      );
     };
     if (unknowns.has(root)) {
       add(place, tolerance.distance, time);
@@ -59,10 +65,16 @@ export function listBends(
       if (curve !== null && unknowns.has(root + 1 + number)) {
         const { link, unit } = rig.coordinates[number]!;
         const own: number = coordinateTolerance(rig, number, tolerance);
-        add(curve, link >= 0 && unit === "deg" ? Math.min(own, turnOf(link)) : own, time);
+        add(
+          curve,
+          link >= 0 && unit === "deg" ? Math.min(own, turnOf(link)) : own,
+          time,
+        );
       }
   }
-  return Array.from(found.values()).sort((a: IBend, b: IBend): number => a.second - b.second);
+  return Array.from(found.values()).sort(
+    (a: IBend, b: IBend): number => a.second - b.second,
+  );
 
   function add(
     curve: IAutoMovieStagedCurve | null,
@@ -79,18 +91,36 @@ export function listBends(
       end: Math.ceil((end - times[0]!) / period) + 1,
     };
     bend(0, null, 0, 0, 0);
-    for (let piece: number = 1; piece <= last; ++piece) bend(piece, piece - 1, piece, 0, passes - 1);
+    for (let piece: number = 1; piece <= last; ++piece)
+      bend(piece, piece - 1, piece, 0, passes - 1);
     // The first piece follows the last one of the pass before.
     bend(0, last, 0, 1, passes - 1);
     bend(last + 1, last, null, passes - 1, passes - 1);
 
     /** Note a knot between two pieces, or between a piece and rest, in each of some passes. */
-    function bend(knot: number, before: number | null, after: number | null, first: number, final: number): void {
+    function bend(
+      knot: number,
+      before: number | null,
+      after: number | null,
+      first: number,
+      final: number,
+    ): void {
       const { rate, acceleration } = jumpBetween(curve!, before, after);
-      const jump = { rate: rate / allowed, acceleration: acceleration / allowed };
+      const jump = {
+        rate: rate / allowed,
+        acceleration: acceleration / allowed,
+      };
       if (!straysAcross(jump, within.end - within.start)) return;
-      for (let pass: number = Math.max(first, near.start); pass <= Math.min(final, near.end); ++pass) {
-        const second: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, knot, pass);
+      for (
+        let pass: number = Math.max(first, near.start);
+        pass <= Math.min(final, near.end);
+        ++pass
+      ) {
+        const second: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+          times,
+          knot,
+          pass,
+        );
         if (second <= start || second >= end) continue;
         const known: IBend | undefined = found.get(second);
         found.set(second, {
@@ -103,6 +133,8 @@ export function listBends(
   }
 }
 
+type IBend = IAutoMovieResolvedSpan.IBend;
+
 /** By how much the rate and the acceleration of a curve jump from the end of a piece to the begin of another one. `null` is rest. */
 function jumpBetween(
   { times, coefficients, width }: IAutoMovieStagedCurve,
@@ -110,14 +142,24 @@ function jumpBetween(
   after: number | null,
 ): Pick<IBend, "rate" | "acceleration"> {
   const { cubicAcceleration, cubicRate } = AutoMovieGeometryCubicPieceOperations;
-  const span: number = before === null ? 0 : times[before + 1]! - times[before]!;
+  const span: number = before === null
+    ? 0
+    : times[before + 1]! - times[before]!;
   let rate: number = 0;
   let acceleration: number = 0;
   for (let component: number = 0; component < width; ++component) {
-    const read = (of: typeof cubicRate, piece: number | null, seconds: number): number =>
-      piece === null ? 0 : of(coefficients, 4 * (width * piece + component), seconds);
-    const faster: number = read(cubicRate, after, 0) - read(cubicRate, before, span);
-    const harder: number = read(cubicAcceleration, after, 0) - read(cubicAcceleration, before, span);
+    const read = (
+      of: typeof cubicRate,
+      piece: number | null,
+      seconds: number,
+    ): number =>
+      piece === null
+        ? 0
+        : of(coefficients, 4 * (width * piece + component), seconds);
+    const faster: number = read(cubicRate, after, 0) -
+      read(cubicRate, before, span);
+    const harder: number = read(cubicAcceleration, after, 0) -
+      read(cubicAcceleration, before, span);
     rate += faster * faster;
     acceleration += harder * harder;
   }

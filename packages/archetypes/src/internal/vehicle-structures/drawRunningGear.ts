@@ -1,11 +1,14 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { scaled } from "../authored-measures/scaled";
+import { roundSection } from "../container-geometry/roundSection";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
-import { roundSection } from "../container-geometry/roundSection";
 import { roundedPanel } from "../table-geometry/roundedPanel";
 
 /**
@@ -32,10 +35,16 @@ export function drawRunningGear<Id extends string, D extends string>(
     else if (shape.type === "tube" && id === "clamp")
       drawings.push({ part: id, form: ROUND_DRESSES.easedRing });
     else if (shape.type === "box") {
-      drawings.push({ part: id, form: roundedPanel<D>(shape.width, shape.height, shape.depth, 1 / 8) });
+      drawings.push({
+        part: id,
+        form: roundedPanel<D>(shape.width, shape.height, shape.depth, 1 / 8),
+      });
     } else if (shape.type === "cylinder") {
       const { radius, height } = shape;
-      const end: IAutoMovieModelDeclaration.IExpression<D> = scaled(7 / 8, radius);
+      const end: IAutoMovieModelDeclaration.IExpression<D> = scaled(
+        7 / 8,
+        radius,
+      );
       drawings.push({
         part: id,
         form: Sketch.loft<D>([

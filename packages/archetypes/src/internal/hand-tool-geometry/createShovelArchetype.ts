@@ -11,8 +11,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
-import { SHOVEL_COLORS } from "./SHOVEL_COLORS";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import { SHOVEL_COLORS } from "./SHOVEL_COLORS";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
 
@@ -42,10 +42,7 @@ export function createShovelArchetype(
   const barDiameter = quantity<LongImplementDrawDimension>("barDiameter");
   const radius = scaled<LongImplementDrawDimension>(0.5, barDiameter);
   const bar = difference<LongImplementDrawDimension>(length, radius);
-  const yoke = difference<LongImplementDrawDimension>(
-    gripHeight,
-    barDiameter,
-  );
+  const yoke = difference<LongImplementDrawDimension>(gripHeight, barDiameter);
   const fork = quantity<LongImplementDrawDimension>("forkHeight");
   /** One side of the yoke from the shaft out and up to the bar and back in. */
   const arm = (side: 1 | -1): readonly Point[] => {

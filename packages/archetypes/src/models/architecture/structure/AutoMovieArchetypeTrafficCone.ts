@@ -1,6 +1,3 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -9,11 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
 import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
 import { TRAFFIC_CONE_NIGHT_COLLARS } from "../../../internal/street-fixtures/TRAFFIC_CONE_NIGHT_COLLARS";
 import { createTrafficConeArchetype } from "../../../internal/street-fixtures/createTrafficConeArchetype";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a hollow traffic cone on its square foot. */
 export namespace AutoMovieArchetypeTrafficCone {
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeTrafficCone {
     StreetFixtureDimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createTrafficConeArchetype(physical, seed), detail, FITTING_DETAILS.trafficCone);
+    return dressModel(
+      createTrafficConeArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.trafficCone,
+    );
   }
 
   /**
@@ -108,7 +112,8 @@ export namespace AutoMovieArchetypeTrafficCone {
    * The numeric overrides and optional scene identifier. The model fixes the
    * height class. A cone whose `wall` is absent is an estimated 4 mm thick.
    */
-  export interface IParams extends Partial<Record<Fixed, number>>, Detail.IOptions {
+  export interface IParams
+    extends Partial<Record<Fixed, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Plate thickness in metres. */
     baseHeight: number;

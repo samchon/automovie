@@ -48,10 +48,18 @@ export function closeIn(
     visitRows(state, (row: IPoseRow, key: string, rank: number): void => {
       if (gives(key, rank)) kept.add(row);
     });
-    const asked = takeStaged(stepRanks(problem, state, radius, (row) => kept.has(row)), problem.findings);
+    const asked = takeStaged(
+      stepRanks(problem, state, radius, (row) => kept.has(row)),
+      problem.findings,
+    );
     if (asked === null) break;
     promised ??= asked.promised;
-    const next: IPoseState = readState(problem, movePose(problem, state.pose, asked.step), spared, true);
+    const next: IPoseState = readState(
+      problem,
+      movePose(problem, state.pose, asked.step),
+      spared,
+      true,
+    );
     const left: number = straying(next);
     if (left >= strays) break;
     state = next;

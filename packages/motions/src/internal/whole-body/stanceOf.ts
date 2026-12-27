@@ -10,14 +10,29 @@ import { standsOn } from "./standsOn";
  *
  * @param carries Further bodies whose weight counts with that of the body.
  */
-export function stanceOf(who: standsOn.IStanding, { over, bears, hips, leans, chest = bears === undefined && leans === undefined ? hips : null, feet = [], bends = {} }: stanceOf.IPose, carries?: readonly string[]): stanceOf.IStance {
+export function stanceOf(
+  who: standsOn.IStanding,
+  { over, bears, hips, leans, chest = bears === undefined && leans === undefined
+    ? hips
+    : null, feet = [], bends = {} }: stanceOf.IPose,
+  carries?: readonly string[],
+): stanceOf.IStance {
   const { hipsAt, massOver, chestAt, trunkAt } = standsOn(who);
   // The centre of mass over what bears it carries an upright trunk, unless the position says another one.
-  const lean: number | null = leans !== undefined ? leans : bears === undefined || chest !== null ? null : 0;
+  const lean: number | null = leans !== undefined
+    ? leans
+    : bears === undefined || chest !== null
+      ? null
+      : 0;
   const placed = hips ?? (bears === undefined ? null : OPEN_HIPS);
   return {
     root: placed === null ? null : hipsAt(placed, over),
-    named: [...(bears === undefined ? [] : [massOver(bears, carries)]), ...(chest === null ? [] : [chestAt(chest, over)]), ...(lean === null ? [] : [trunkAt(lean)]), ...feet],
+    named: [
+      ...(bears === undefined ? [] : [massOver(bears, carries)]),
+      ...(chest === null ? [] : [chestAt(chest, over)]),
+      ...(lean === null ? [] : [trunkAt(lean)]),
+      ...feet,
+    ],
     bends: bendsOf(who.body, bends),
   };
 }
@@ -26,7 +41,10 @@ export namespace stanceOf {
   export type IPose = Omit<floorWays.IPosition, "name" | "arrives" | "arms" | "hands" | "sets">;
 
   /** What is wished then. Each joint gives way to the root and the frames, and to those before it. */
-  export interface IStance extends Pick<IAutoMovieMotionPose, "root" | "named"> {
+  export interface IStance extends Pick<
+    IAutoMovieMotionPose,
+    "root" | "named"
+  > {
     readonly bends: readonly IAutoMovieMotionBend[];
   }
 }

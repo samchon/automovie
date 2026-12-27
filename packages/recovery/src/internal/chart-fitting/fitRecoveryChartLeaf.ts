@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBernsteinSubdivision64, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBernsteinSubdivision64,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePolylineFit,
@@ -44,14 +47,18 @@ const LEAF_PLACES: Readonly<Record<string, string>> = {
 export function fitRecoveryChartLeaf(
   input: IAutoMovieRecoveryChartLeafFit.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartLeafFit.IResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartLeafFit.IResult | null> {
-  return settleRecoveryInput(input, [
-    "toleranceMm",
-    "maxPatches",
-    "maxIterations",
-    "maxObservationRows",
-    "maxRefinements",
-    "physicalGradientLengthMm",
-  ], fit);
+  return settleRecoveryInput(
+    input,
+    [
+      "toleranceMm",
+      "maxPatches",
+      "maxIterations",
+      "maxObservationRows",
+      "maxRefinements",
+      "physicalGradientLengthMm",
+    ],
+    fit,
+  );
 }
 
 function fit(
@@ -228,13 +235,17 @@ function fit(
     let initialControlsMm: Readonly<AutoMovieVector3Tuple>[] | undefined,
       prolongationDifferenceMm: number = 0;
     if (previous) {
-      const ancestors = prepareRecoveryChartWindows(previous.leafLayout.leaves.map(({ bounds }) => bounds));
+      const ancestors = prepareRecoveryChartWindows(
+        previous.leafLayout.leaves.map(({ bounds }) => bounds),
+      );
       const values: (Readonly<AutoMovieVector3Tuple> | null)[] = new Array(
         registry.controls,
       ).fill(null);
       for (let index: number = 0; index < layout.leaves.length; index++) {
         const bounds: readonly number[] = layout.leaves[index]!.bounds;
-        const old: number = ancestors.containing(...layout.leaves[index]!.bounds);
+        const old: number = ancestors.containing(
+          ...layout.leaves[index]!.bounds,
+        );
         if (old < 0)
           throw new Error(
             "A refinement leaf is not contained in its retained predecessor",
@@ -308,7 +319,9 @@ function fit(
       );
     }
     const leaves = layout.leaves;
-    const windows = prepareRecoveryChartWindows(leaves.map(({ bounds }) => bounds));
+    const windows = prepareRecoveryChartWindows(
+      leaves.map(({ bounds }) => bounds),
+    );
     function locate(uCoord: number, vCoord: number): number {
       const patch: number = windows.containing(uCoord, uCoord, vCoord, vCoord);
       if (patch >= 0) return patch;

@@ -23,11 +23,16 @@ export function prepareEfforts(
   context: IMeasureContext,
   body: number,
   asked: readonly (readonly number[])[],
-  measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(context),
+  measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(
+    context,
+  ),
 ): IEfforts {
   const { rig } = context.staging.bodies[body]!;
   const transfers = prepareTransfers();
-  const stretches: ReturnType<typeof tieStretches> = tieStretches(context, body);
+  const stretches: ReturnType<typeof tieStretches> = tieStretches(
+    context,
+    body,
+  );
   const known: Readonly<Record<AutoMovieCompilerSide, Map<number | "-0", readonly (IMeasureRange | IMeasureOpen)[]>>> = {
     left: new Map(),
     right: new Map(),
@@ -36,10 +41,18 @@ export function prepareEfforts(
     cuts: stretches.slice(1).map((one) => one.interval.start),
     read: (question, second, side) => {
       const key = Object.is(second, -0) ? "-0" : second;
-      let answers: readonly (IMeasureRange | IMeasureOpen)[] | undefined = known[side].get(key);
+      let answers: readonly (IMeasureRange | IMeasureOpen)[] | undefined = known[side].get(
+        key,
+      );
       if (answers === undefined) {
         const found: ReturnType<typeof measureEffort> = measureEffort(
-          context, body, stretches.find((one) => holdsAt(one.interval, second, side))?.rig ?? rig, second, side, measure, transfers,
+          context,
+          body,
+          stretches.find((one) => holdsAt(one.interval, second, side))?.rig ?? rig,
+          second,
+          side,
+          measure,
+          transfers,
         );
         answers = asked.map((coordinates) => (typeof found === "function" ? found(coordinates) : found));
         known[side].set(key, answers);
@@ -55,5 +68,9 @@ interface IEfforts {
   readonly cuts: readonly number[];
 
   /** Answers a question, by its place among those that are asked. */
-  readonly read: (question: number, second: number, side: AutoMovieCompilerSide) => IMeasureRange | IMeasureOpen;
+  readonly read: (
+    question: number,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IMeasureRange | IMeasureOpen;
 }

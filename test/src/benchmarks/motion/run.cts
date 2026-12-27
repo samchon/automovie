@@ -24,7 +24,11 @@ const { loadSources }: {
 /** The modules of the version under test, and where the functions of their bundle stand. */
 interface ILoaded {
   readonly read: IMotionWorkload.IRead;
-  locate(url: string, line: number, column: number): { url: string; line: number };
+  locate(
+    url: string,
+    line: number,
+    column: number,
+  ): { url: string; line: number };
 }
 
 interface IEsbuild {
@@ -109,15 +113,24 @@ async function prepareInputs(
   const { runInput } = await import("./internal/runInput.ts");
   const inputs = planInputs(workload, chosen);
   const target: string = nodeTarget(path.join(benchmarkRoot, "test"));
-  const expanded = await expandOverlay(workload.name === "reach"
-    ? [...overlay, "b6195a79fa1^:packages/compiler/src/internal/test/trial/"]
-    : overlay);
+  const expanded = await expandOverlay(
+    workload.name === "reach"
+      ? [...overlay, "b6195a79fa1^:packages/compiler/src/internal/test/trial/"]
+      : overlay,
+  );
   const { markWorkload } = await import("./internal/markWorkload.ts");
   const markers = await markWorkload(workload.name, counts, castCounts);
   const before: number = performance.now();
   const { read, locate }: ILoaded = await loadSources({
-    root, benchmarkRoot, target, tree, overlay: expanded, instrument: markers?.instrument,
-    sessions: workload.name === "sessions", plan: workload.name === "plan", loose: workload.name === "loose",
+    root,
+    benchmarkRoot,
+    target,
+    tree,
+    overlay: expanded,
+    instrument: markers?.instrument,
+    sessions: workload.name === "sessions",
+    plan: workload.name === "plan",
+    loose: workload.name === "loose",
   });
   const bundleMs: number = performance.now() - before;
   const load = measure((): unknown => workload.load(read));
@@ -137,7 +150,11 @@ async function prepareInputs(
       const { input } = plan;
       try {
         const work = await runInput(
-          workload, load.value, plan, seed, counts,
+          workload,
+          load.value,
+          plan,
+          seed,
+          counts,
           (row: IMotionRow): void => {
             if (row.outcome !== "measured") process.exitCode = 1;
             print("row", marked ? { ...row, marked } : row);
@@ -145,17 +162,26 @@ async function prepareInputs(
           (error: Error, label?: string): void =>
             printError({ workload: workload.name, input, case: label }, error),
           counts && workload.name === "sessions"
-            ? (phase: string, label?: string) => print("progress", {
-                workload: workload.name, input, phase, case: label, elapsedMs: performance.now() - before,
-              })
+            ? (phase: string, label?: string) =>
+                print("progress", {
+                  workload: workload.name,
+                  input,
+                  phase,
+                  case: label,
+                  elapsedMs: performance.now() - before,
+                })
             : undefined,
         );
         if (work) print("work-total", { workload: workload.name, input, work });
       } catch (error: unknown) {
-        printError({
-          workload: workload.name, input,
-          ...(error instanceof InputFailure && error.progress),
-        }, error);
+        printError(
+          {
+            workload: workload.name,
+            input,
+            ...(error instanceof InputFailure && error.progress),
+          },
+          error,
+        );
       }
     }
   };
@@ -187,9 +213,13 @@ async function main(): Promise<void> {
   if (workload === undefined)
     throw new Error(`Unknown workload ${values.workload}. There are ${[...workloads.keys()].join(", ")}.`);
   const castCounts = values["cast-counts"];
-  if (castCounts && workload.name !== "cast") throw new Error("--cast-counts needs cast");
-  const counted = castCounts || values["owner-counts"] || values.count.length !== 0;
-  if (values.profile && counted) throw new Error("Record counts and processor profiles separately");
+  if (castCounts && workload.name !== "cast")
+    throw new Error("--cast-counts needs cast");
+  const counted = castCounts ||
+    values["owner-counts"] ||
+    values.count.length !== 0;
+  if (values.profile && counted)
+    throw new Error("Record counts and processor profiles separately");
   if (workload.name === "reach" && (!counted || !values.tree))
     throw new Error("Reach needs --owner-counts and --tree");
   const run: IRun = {
@@ -212,7 +242,9 @@ async function main(): Promise<void> {
     workload: workload.name,
     ...summarizeCpuProfile({
       ...profile,
-      nodes: profile.nodes.map((node: Profiler.ProfileNode): Profiler.ProfileNode => {
+      nodes: profile.nodes.map((
+        node: Profiler.ProfileNode,
+      ): Profiler.ProfileNode => {
         const { callFrame } = node;
         const { url, line } = locate(callFrame.url, callFrame.lineNumber, callFrame.columnNumber);
         return { ...node, callFrame: { ...callFrame, url, lineNumber: line } };

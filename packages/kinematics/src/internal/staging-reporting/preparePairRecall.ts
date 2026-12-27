@@ -24,7 +24,14 @@ export function preparePairRecall(
   for (let i: number = 0; i < measured.length; ++i) {
     const entry: AutoMovieKinematicsClearanceMeasuring.IMeasured = measured[i]!;
     const { a, b, statement, gap } = entry.clearance;
-    const key: string = linkPairKey(a.body, a.link, b.body, b.link, statement, gap);
+    const key: string = linkPairKey(
+      a.body,
+      a.link,
+      b.body,
+      b.link,
+      statement,
+      gap,
+    );
     let bucket = byPair.get(key);
     if (bucket === undefined) {
       bucket = [];

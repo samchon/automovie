@@ -15,7 +15,11 @@ export function sampleHumanLipWays(
         values[k] = ways[k]![low < 0 ? 0 : last]!;
       return;
     }
-    const t: number = (z - stations[low]!) / (stations[low + 1]! - stations[low]!);
+    const t: number = (z -
+      stations[low]!) /
+      (stations[low +
+      1]! -
+      stations[low]!);
     for (let k: number = 0; k < ways.length; ++k) {
       const way: readonly number[] = ways[k]!;
       values[k] = way[low]! + t * (way[low + 1]! - way[low]!);

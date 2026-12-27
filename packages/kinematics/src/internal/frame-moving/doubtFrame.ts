@@ -3,8 +3,6 @@ import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
 
-type FrameDoubt = AutoMovieGeometryFrameRuleOperations.FrameDoubt;
-
 /** Tell which frame is assumed where the rule of one names no single one. */
 export function doubtFrame(
   second: number,
@@ -21,6 +19,8 @@ export function doubtFrame(
     fix,
   });
 }
+
+type FrameDoubt = AutoMovieGeometryFrameRuleOperations.FrameDoubt;
 
 /** What is assumed, and what the author can state in its place. */
 const WORDS: Readonly<

@@ -54,7 +54,10 @@ export function prepareFocus(
       // The reciprocal of a tiny depth, or of a tiny sum, can overflow.
       return depth > 0 && depth < Infinity ? { depth, point: null } : null;
     }
-    return { depth: near.depth + (far.depth - near.depth) * share, point: null };
+    return {
+      depth: near.depth + (far.depth - near.depth) * share,
+      point: null,
+    };
   };
 }
 

@@ -26,15 +26,20 @@ const NO_SHIFTS: Float64Array = new Float64Array(0);
  * differs from its rest, so the strain finds nothing to fit, no fold sets in, and the contact
  * holds what already touches at rest.
  */
-export function prepareSkinSolver({ mesh, rest, reach, index }: ISkinSource): ISkinSolver {
+export function prepareSkinSolver(
+  { mesh, rest, reach, index }: ISkinSource,
+): ISkinSolver {
   const correctives: IAutoMovieMeshSkinCorrectives | undefined = mesh.skin?.correctives;
   const size: number = mesh.positions.length;
   const isResting = prepareRestingLinks(rest, [
     ...(mesh.skin?.joints ?? []),
     ...(mesh.contact?.carriers ?? []),
-    ...(correctives?.folds ?? []).flatMap(({ swings }) => swings.flatMap(({ bone, parent }) => [bone, parent])),
+    ...(correctives?.folds ?? []).flatMap(({ swings }) => swings.flatMap((
+      { bone, parent },
+    ) => [bone, parent])),
   ]);
-  const presses: boolean = mesh.contact !== undefined || mesh.skin?.strain !== undefined;
+  const presses: boolean = mesh.contact !== undefined ||
+    mesh.skin?.strain !== undefined;
   let correct: ReturnType<typeof prepareSkinOffsets> | undefined;
   let press: AutoMovieGeometryImplicitSkinning.IProjectMeshContact | undefined;
   /** Where the strain writes what it adds to the normals. */
@@ -66,11 +71,14 @@ export function prepareSkinSolver({ mesh, rest, reach, index }: ISkinSource): IS
         ? undefined
         : (correct ??= prepareSkinOffsets(mesh, rest))(bones);
     if (presses)
-      press ??= prepareMeshContact(mesh, rest, index && { index }).instantiate();
+      press ??=
+        prepareMeshContact(mesh, rest, index && { index }).instantiate();
     const pressed: AutoMovieGeometryImplicitSkinning.IDisplacement | undefined =
       press?.(bones, driven, strain, () => resolved, offsets);
     const shaded: Int32Array =
-      strain === undefined ? NO_VERTICES : (pressed?.normalVertices?.slice() ?? NO_VERTICES);
+      strain === undefined
+        ? NO_VERTICES
+        : (pressed?.normalVertices?.slice() ?? NO_VERTICES);
     return {
       ...still,
       ...(offsets && {
@@ -93,7 +101,10 @@ export function prepareSkinSolver({ mesh, rest, reach, index }: ISkinSource): IS
     const { moved }: IAutoMovieMeshSkinCorrectives = correctives!;
     spread ??= new Float64Array(size);
     for (let i: number = 0; i < moved.length; ++i)
-      for (let k: number = 0; k < 3; ++k) spread[3 * moved[i]! + k] = offsets[3 * i + k]!;
+      for (let k: number = 0; k < 3; ++k)
+        spread[3 * moved[i]! +
+        k] = offsets[3 * i +
+        k]!;
     added ??= new Float64Array(size);
     (shade ??= prepareSkinNormals(mesh, reach, rest))(bones, spread, added);
     const shading: Float32Array = Float32Array.from(
@@ -105,9 +116,15 @@ export function prepareSkinSolver({ mesh, rest, reach, index }: ISkinSource): IS
 }
 
 /** The vectors of the listed vertices, one after another. */
-function gather(vectors: Float64Array, vertices: ArrayLike<number>): Float64Array {
+function gather(
+  vectors: Float64Array,
+  vertices: ArrayLike<number>,
+): Float64Array {
   const out: Float64Array = new Float64Array(3 * vertices.length);
   for (let i: number = 0; i < vertices.length; ++i)
-    for (let k: number = 0; k < 3; ++k) out[3 * i + k] = vectors[3 * vertices[i]! + k]!;
+    for (let k: number = 0; k < 3; ++k)
+      out[3 * i +
+      k] = vectors[3 * vertices[i]! +
+      k]!;
   return out;
 }

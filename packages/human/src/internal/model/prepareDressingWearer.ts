@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometrySkinning,
+  AutoMovieGeometryRigPoseOperations as RigPose,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
@@ -24,15 +24,22 @@ export function prepareDressingWearer(
   positions: ArrayLike<number>,
   stance: readonly IAutoMovieRigPose.IValue[] = [],
 ): IDressingWearer | null {
-  const skin: IAutoMovieMesh | undefined = model.parts.flatMap(({ id, geometry }) =>
-    id === "body" && geometry.type === "mesh" ? [geometry.mesh] : [])[0];
-  if (!model.rig || !skin?.skin || skin.positions.length !== positions.length) return null;
-  if (!stance.length) return { model, hang: AutoMovieGeometrySkinning.prepareHanging(skin) };
+  const skin: IAutoMovieMesh | undefined = model.parts.flatMap(
+    ({ id, geometry }) =>
+      id === "body" && geometry.type === "mesh" ? [geometry.mesh] : [],
+  )[0];
+  if (!model.rig || !skin?.skin || skin.positions.length !== positions.length)
+    return null;
+  if (!stance.length)
+    return { model, hang: AutoMovieGeometrySkinning.prepareHanging(skin) };
   const poser: RigPose.IPreparedRigPoser = RigPose.prepareRigPoser(model.rig);
   const { frames } = prepareAdmitHumanSkinPose(poser).admit({ root: null, values: stance }).place();
-  return { model, hang: AutoMovieGeometrySkinning.prepareHanging(skin, {
-    rest: RigPose.linkBones(poser.rig, poser.rest.frames),
-    bones: RigPose.linkBones(poser.rig, frames),
-    positions,
-  }) };
+  return {
+    model,
+    hang: AutoMovieGeometrySkinning.prepareHanging(skin, {
+      rest: RigPose.linkBones(poser.rig, poser.rest.frames),
+      bones: RigPose.linkBones(poser.rig, frames),
+      positions,
+    }),
+  };
 }

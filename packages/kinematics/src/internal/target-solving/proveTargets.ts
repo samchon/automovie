@@ -1,5 +1,12 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieResolvedStaging, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedStaging,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { placeFinding } from "../finding-placing/placeFinding";
@@ -25,19 +32,34 @@ export function proveTargets(
   const { staging, part: { statements } } = asked;
   // narrowPose preserves each address, but omits the original tree and normalizes time.
   const sourceOf = (): IAutoMovieResolvedStaging => full === undefined
-    ? staging : { ...staging, staging: full.staging };
+    ? staging
+    : { ...staging, staging: full.staging };
   if (statements.length < 2) return false;
   const places: IPlace[] = [];
   const limits = new Map<string, { low: IBound; high: IBound }>();
   for (const number of statements) {
     const { statement, frames } = staging.statements[number]!;
     if (statement.type !== "goal") continue;
-    if (statement.aim.type === "measure" && statement.aim.measure.type === "coordinate") {
+    if (
+      statement.aim.type === "measure" &&
+      statement.aim.measure.type === "coordinate"
+    ) {
       const findings: StagedFinding[] = [];
       const [one] = askStatement(asked, number, findings);
-      if (findings.length > 0 || one?.type !== "measure" || one.reader.type !== "coordinate") continue;
+      if (
+        findings.length > 0 ||
+        one?.type !== "measure" ||
+        one.reader.type !== "coordinate"
+      )
+        continue;
       const { body, coordinates, shares } = one.reader.use;
-      if (coordinates.length !== 1 || (shares !== null && (shares.length !== 1 || shares[0] !== 1))) continue;
+      if (
+        coordinates.length !== 1 ||
+        (shares !== null &&
+        (shares.length !== 1 ||
+        shares[0] !== 1))
+      )
+        continue;
       const coordinate = coordinates[0]!;
       const key = `${body}/${coordinate}`;
       const low = { number, value: one.asked.least - one.tolerance };
@@ -49,9 +71,17 @@ export function proveTargets(
         if (high.value < bounds.high.value) bounds.high = high;
         if (bounds.low.value <= bounds.high.value) continue;
         const { unit, of } = staging.bodies[body]!.rig.coordinates[coordinate]!;
-        const names = [bounds.low, bounds.high].map((bound) => staging.statements[bound.number]!.statement.id);
+        const names = [bounds.low, bounds.high].map(
+          (bound) => staging.statements[bound.number]!.statement.id,
+        );
         const reason = `At ${second} s, "${names[0]}" requires at least ${bounds.low.value} ${unit} of ${of} and "${names[1]}" allows at most ${bounds.high.value} ${unit}, including both tolerances.`;
-        for (const source of [bounds.low.number, bounds.high.number].sort((a, b) => a - b))
+        for (
+          const source of
+          [bounds.low.number, bounds.high.number].sort((
+          a,
+          b,
+        ) => a - b)
+        )
           passes.tell(placeFinding(sourceOf(), source, stagingFinding({
             kind: "conflict", severity: "warning", segments: ["aim"], value: bounds.low.value - bounds.high.value,
             expected: "A common value of the coordinate", reason,
@@ -63,7 +93,13 @@ export function proveTargets(
     }
     if (statement.aim.type !== "frame") continue;
     const [inFrame, end] = frames;
-    if (inFrame?.type !== "fixed" || end?.type !== "fixed" || end.body < 0 || end.link < 0) continue;
+    if (
+      inFrame?.type !== "fixed" ||
+      end?.type !== "fixed" ||
+      end.body < 0 ||
+      end.link < 0
+    )
+      continue;
     const findings: StagedFinding[] = [];
     const [hold] = askStatement(asked, number, findings);
     if (findings.length > 0 || hold?.type !== "hold") continue;
@@ -71,25 +107,46 @@ export function proveTargets(
     if (x?.type !== "range" || y?.type !== "range" || z?.type !== "range" ||
       x.least !== x.most || y.least !== y.most || z.least !== z.most) continue;
     const local = { x: x.least, y: y.least, z: z.least };
-    const point = AutoMovieGeometryVector3.add(inFrame.transform.position,
-      AutoMovieGeometryQuaternion.rotateVector(inFrame.transform.rotation, local));
+    const point = AutoMovieGeometryVector3.add(
+      inFrame.transform.position,
+      AutoMovieGeometryQuaternion.rotateVector(
+        inFrame.transform.rotation,
+        local,
+      ),
+    );
     for (const other of places) {
-      if (other.end.body !== end.body || other.inFrame.body !== inFrame.body || other.inFrame.link !== inFrame.link)
+      if (
+        other.end.body !== end.body ||
+        other.inFrame.body !== inFrame.body ||
+        other.inFrame.link !== inFrame.link
+      )
         continue;
       const shared = sameContent(other.inFrame.transform, inFrame.transform);
       const distance: number = shared
         ? AutoMovieGeometryVector3.distance(other.local, local)
         : AutoMovieGeometryVector3.distance(other.point, point);
-      const slack: number = Math.sqrt(3) * (hold.tolerance.distance + other.tolerance);
+      const slack: number = Math.sqrt(3) *
+        (hold.tolerance.distance +
+        other.tolerance);
       const { rig } = staging.bodies[end.body]!;
-      const reach = passes.boundReach({ rig, from: other.end, to: end, free: null, values: new Float64Array(0) });
+      const reach = passes.boundReach({
+        rig,
+        from: other.end,
+        to: end,
+        free: null,
+        values: new Float64Array(0),
+      });
       if (!reach.success) continue;
       let most = reach.value.most;
       if (!(distance > most + slack || distance < reach.value.least - slack)) {
         // The swept bound includes the error of every rotation. A single
         // component in shared axes can prove a miss without those rotations.
         if (!shared || distance <= slack) continue;
-        const gap = Math.max(Math.abs(local.x - other.local.x), Math.abs(local.y - other.local.y), Math.abs(local.z - other.local.z));
+        const gap = Math.max(
+          Math.abs(local.x - other.local.x),
+          Math.abs(local.y - other.local.y),
+          Math.abs(local.z - other.local.z),
+        );
         most = boundTranslations(rig, other.end, end);
         if (!(gap > most + slack)) continue;
       }
@@ -102,7 +159,15 @@ export function proveTargets(
         })), second);
       return true;
     }
-    places.push({ number, id: statement.id, inFrame, end, local, point, tolerance: hold.tolerance.distance });
+    places.push({
+      number,
+      id: statement.id,
+      inFrame,
+      end,
+      local,
+      point,
+      tolerance: hold.tolerance.distance,
+    });
   }
   return false;
 }

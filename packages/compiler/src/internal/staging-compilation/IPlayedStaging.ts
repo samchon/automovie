@@ -8,8 +8,8 @@ import type {
 import type {
   AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsLooseStopping,
-  AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsStagingReporting,
+  AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
 import type { IEditionLeg } from "./IEditionLeg";

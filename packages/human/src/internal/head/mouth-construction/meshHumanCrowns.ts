@@ -1,5 +1,8 @@
 import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanToothPlacement } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanToothPlacement,
+} from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_CROWN } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
@@ -7,9 +10,6 @@ import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
 import { humanCrownReach } from "./humanCrownReach";
 import { humanToothCrownSections } from "./humanToothCrownSections";
 import { sketchHumanTooth } from "./sketchHumanTooth";
-
-type Crown = IAutoMovieHumanToothPlacement["crown"];
-type Mesh = Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "indices">;
 
 /**
  * Mesh the crowns of a mouth, one for each kind of tooth and share of its height that wear has left.
@@ -40,9 +40,12 @@ export function meshHumanCrowns(
   const meshes: Map<string, AutoMovieGeometryLoftAssembly.IMesh> = new Map();
   return (tooth) => {
     const kind: string = kindOf(tooth.crown);
-    const alike: readonly IAutoMovieHumanToothPlacement[] = kinds.get(kind) ?? [tooth];
+    const alike: readonly IAutoMovieHumanToothPlacement[] = kinds.get(kind) ??
+      [tooth];
     const model: Crown = alike[0]!.crown;
-    let mesh: AutoMovieGeometryLoftAssembly.IMesh | undefined = meshes.get(kind);
+    let mesh: AutoMovieGeometryLoftAssembly.IMesh | undefined = meshes.get(
+      kind,
+    );
     if (!mesh) {
       // A cell grows with the root of the accuracy and of the radius (`humanMouthCell`).
       const finest: number = Math.min(...alike.map(({ crown }) => {
@@ -56,22 +59,44 @@ export function meshHumanCrowns(
 
     const { crown } = tooth;
     if (crown.kind === "incisor" || crown.kind === "canine") {
-      const node: AutoMovieGeometryLoftAssembly.INode = sketchHumanTooth(tooth, accuracy);
-      if (node.type !== "part") throw new Error("A cut crown has no single chart.");
-      return { positions: AutoMovieGeometryLoftAssembly.sample(node.sketch, mesh.charts), indices: mesh.indices };
+      const node: AutoMovieGeometryLoftAssembly.INode = sketchHumanTooth(
+        tooth,
+        accuracy,
+      );
+      if (node.type !== "part")
+        throw new Error("A cut crown has no single chart.");
+      return {
+        positions: AutoMovieGeometryLoftAssembly.sample(
+          node.sketch,
+          mesh.charts,
+        ),
+        indices: mesh.indices,
+      };
     }
     const { at }: IHumanToothCrownSections = humanToothCrownSections(tooth);
     const root: number = rootOf(crown) / rootOf(model);
     const positions: Float64Array = new Float64Array(mesh.positions.length);
     for (let i: number = 0; i < mesh.positions.length; i += 3) {
-      const [side, above, front]: AutoMovieVector3Tuple = [mesh.positions[i]!, mesh.positions[i + 1]!, mesh.positions[i + 2]!];
+      const [side, above, front]: AutoMovieVector3Tuple = [
+        mesh.positions[i]!,
+        mesh.positions[i + 1]!,
+        mesh.positions[i + 2]!,
+      ];
       const share: number = above / model.height;
-      positions.set(at(above < 0 ? above * root : share * crown.height,
-        [side * widthAt(crown, share) / widthAt(model, share), front * crown.depth / model.depth]), i);
+      positions.set(
+        at(above < 0 ? above * root : share * crown.height, [
+          side * widthAt(crown, share) / widthAt(model, share),
+          front * crown.depth / model.depth,
+        ]),
+        i,
+      );
     }
     return { positions, indices: mesh.indices };
   };
 }
+type Crown = IAutoMovieHumanToothPlacement["crown"];
+
+type Mesh = Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "indices">;
 
 /** What two crowns have to share to be one body. */
 function kindOf(crown: Crown): string {
@@ -86,5 +111,7 @@ function rootOf({ recession = 0 }: Crown): number {
 /** Width of a crown at a share of its height, from the neck to the contacts and on. */
 function widthAt({ kind, neck, width }: Crown, share: number): number {
   const { contact } = HUMAN_MOUTH_PRIOR_CROWN[kind];
-  return share < contact ? neck + (width - neck) * Math.max(0, share) / contact : width;
+  return share < contact
+    ? neck + (width - neck) * Math.max(0, share) / contact
+    : width;
 }

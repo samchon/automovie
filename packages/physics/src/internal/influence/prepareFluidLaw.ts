@@ -55,7 +55,9 @@ export function prepareFluidLaw(
   const carrier: Float64Array = new Float64Array(FRAME);
   const other: Float64Array = new Float64Array(FRAME);
   /** The frame of the surface of each fluid before this one. */
-  const borders: readonly Float64Array[] = rivals.map(() => new Float64Array(FRAME));
+  const borders: readonly Float64Array[] = rivals.map(
+    () => new Float64Array(FRAME),
+  );
 
   /** The fluids before this one that are there at a second, each with the frame of its surface. */
   function readRivals(
@@ -64,7 +66,9 @@ export function prepareFluidLaw(
   ): readonly (readonly [rival: IFluidRival, frame: Float64Array])[] {
     return rivals.flatMap((rival, index) => {
       const { during: { start, end }, surface } = rival;
-      if (second < start || (second >= end && !(second === end && end >= until)))
+      if (
+        second < start || (second >= end && !(second === end && end >= until))
+      )
         return [];
       const frame: Float64Array = borders[index];
       if (rival.bounded) surface.read(second, links, frame);
@@ -130,7 +134,14 @@ export function prepareFluidLaw(
   ): readonly number[] => surfaces.flatMap((surface) => {
     surface.read(second, links, other);
     return solids.flatMap((solid) => {
-      const points: readonly IFlowPoint[] = readFlowPoints(solid, links[body], second, other, surface, width);
+      const points: readonly IFlowPoint[] = readFlowPoints(
+        solid,
+        links[body],
+        second,
+        other,
+        surface,
+        width,
+      );
       let lowest: number = Infinity;
       let highest: number = -Infinity;
       for (const { height, span } of points) {

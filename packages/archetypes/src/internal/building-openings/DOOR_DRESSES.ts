@@ -8,11 +8,24 @@ import { workedEdge } from "../detail-forms/workedEdge";
 
 /** The latch spindle and the raised rim around the cylinder, from the leaf outwards. */
 const SPINDLE = turnedForm([
-  [1, 0], [1, 0.1], [0.94, 0.15], [0.78, 0.17], [0.73, 0.25],
-  [0.73, 0.79], [0.81, 0.86], [0.85, 0.88], [0.85, 1],
+  [1, 0],
+  [1, 0.1],
+  [0.94, 0.15],
+  [0.78, 0.17],
+  [0.73, 0.25],
+  [0.73, 0.79],
+  [0.81, 0.86],
+  [0.85, 0.88],
+  [0.85, 1],
 ]);
 const ROSE = turnedForm([
-  [1, 0], [1, 0.76], [0.97, 0.9], [0.9, 1], [0.77, 1], [0.72, 0.89], [0.7, 1],
+  [1, 0],
+  [1, 0.76],
+  [0.97, 0.9],
+  [0.9, 1],
+  [0.77, 1],
+  [0.72, 0.89],
+  [0.7, 1],
 ]);
 
 /** A pair of raised panels between the stiles, and the metalwork of either face. */

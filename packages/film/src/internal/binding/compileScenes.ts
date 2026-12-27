@@ -64,7 +64,8 @@ function compileScene(
   at: IBinding.IEarlier["at"] | undefined,
 ): ICompiledScene {
   const faults: ICompiledScene["faults"][number][] = [];
-  const before: IAutoMovieStagingCompilation | null = earlier && earlier.result.value;
+  const before: IAutoMovieStagingCompilation | null = earlier &&
+    earlier.result.value;
   const asked: IAutoMovieCompilerStaging.IRequest = {
     staging,
     ...(before && at && {

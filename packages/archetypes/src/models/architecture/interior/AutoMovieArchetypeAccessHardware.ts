@@ -8,11 +8,11 @@ import type {
 import { ACCESS_BUILD } from "../../../internal/access-hardware/ACCESS_BUILD";
 import { ACCESS_COLORS } from "../../../internal/access-hardware/ACCESS_COLORS";
 import { ACCESS_UNITS } from "../../../internal/access-hardware/ACCESS_UNITS";
+import { createAccessHardwareArchetype } from "../../../internal/access-hardware/createAccessHardwareArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { createAccessHardwareArchetype } from "../../../internal/access-hardware/createAccessHardwareArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares the hardware that opens a door: key, card, keypad or bell. */
 export namespace AutoMovieArchetypeAccessHardware {
@@ -30,7 +30,11 @@ export namespace AutoMovieArchetypeAccessHardware {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
-    return dressModel(createAccessHardwareArchetype(own, seed), detail, FIXTURE_DETAILS.accessHardware);
+    return dressModel(
+      createAccessHardwareArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.accessHardware,
+    );
   }
 
   /** A key, a keycard, a numeric keypad or a doorbell. */
@@ -83,7 +87,10 @@ export namespace AutoMovieArchetypeAccessHardware {
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

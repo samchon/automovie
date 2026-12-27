@@ -36,7 +36,10 @@ export function declareStageFootwear(
   Dimension
 > {
   const { kind } = params;
-  const { upper: color, pull } = { ...STAGE_FOOTWEAR_COLORS[kind], ...params.colors };
+  const { upper: color, pull } = {
+    ...STAGE_FOOTWEAR_COLORS[kind],
+    ...params.colors,
+  };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");

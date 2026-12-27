@@ -9,10 +9,6 @@ import { createRecoveryChartDistanceHeap } from "../chart-topology/createRecover
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
-type Leaf = IAutoMovieRecoveryChartRefinementClosure.IResult["leaves"][number];
-type Split = IAutoMovieRecoveryChartRefinementClosure.IResult["splits"][number];
-type Admission = IAutoMovieRecoveryError.IAdmission;
-
 /** One covering partition. A refused series of closures must be rolled back as a unit. */
 export function prepareRecoveryChartPartition(
   input: Pick<IAutoMovieRecoveryChartRefinementClosure.IInput, "leaves" | "maxLeaves">,
@@ -222,7 +218,10 @@ export function prepareRecoveryChartPartition(
     changed: Set<Line> = new Set();
   // Each axis has a distinct key per coordinate. Keeping the axes separate
   // preserves the exact ordering even for neighbouring binary64 coordinates.
-  const queues = [createRecoveryChartDistanceHeap(keys), createRecoveryChartDistanceHeap(keys)] as const;
+  const queues = [
+    createRecoveryChartDistanceHeap(keys),
+    createRecoveryChartDistanceHeap(keys),
+  ] as const;
   function mark(line: Line): void {
     if (changed.has(line)) return;
     changed.add(line);
@@ -245,7 +244,10 @@ export function prepareRecoveryChartPartition(
         keys.push(key);
         lines.set(key, line);
       }
-      change(line, RecoveryTensorSide.walk(side) === 1 ? "positive" : "negative");
+      change(
+        line,
+        RecoveryTensorSide.walk(side) === 1 ? "positive" : "negative",
+      );
       mark(line);
     }
   }
@@ -317,7 +319,10 @@ export function prepareRecoveryChartPartition(
   ): IAutoMovieResult<Split[], Admission, null> {
     removed.clear();
     splits.length = 0;
-    const invalidRequest: ReturnType<typeof split> = split({ ...request, reason: "requested" });
+    const invalidRequest: ReturnType<typeof split> = split({
+      ...request,
+      reason: "requested",
+    });
     if (invalidRequest) return invalidRequest;
     while (changed.size > 0) {
       const queue = queues[0].size() > 0 ? queues[0] : queues[1];
@@ -357,6 +362,10 @@ export function prepareRecoveryChartPartition(
   }
   return { success: true, value: { leaves, close, commit, rollback } };
 }
+type Leaf = IAutoMovieRecoveryChartRefinementClosure.IResult["leaves"][number];
+type Split = IAutoMovieRecoveryChartRefinementClosure.IResult["splits"][number];
+
+type Admission = IAutoMovieRecoveryError.IAdmission;
 
 interface IRecoveryChartRefinementClosureEvent {
   x: number;

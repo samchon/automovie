@@ -22,8 +22,7 @@ export function refreshInputCharge(store: IStore, record: IRecord): void {
   if (!overlapped) return;
   const measured = measureValue(store, record.key.input);
   const remaining: Set<object> = new Set();
-  for (const item of objects)
-    if (!store.kept.has(item)) remaining.add(item);
+  for (const item of objects) if (!store.kept.has(item)) remaining.add(item);
   record.inputObjects = remaining;
   charge(
     store,

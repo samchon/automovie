@@ -4,7 +4,6 @@ import type {
   IAutoMovieStagingPredicate,
 } from "@automovie/interface";
 
-
 /** Warn of a condition that joins none: `all` of none always holds, and `any` of none never does. */
 export function warnEmptyPredicates(
   report: Reading.IReadingReport,

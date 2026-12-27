@@ -11,8 +11,8 @@ import type {
   IAutoMovieMeshMorphTarget,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
   IAutoMovieRigPose,
+  IAutoMovieRigidTransform,
   IAutoMovieShapeWeight,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -92,11 +92,11 @@ export function prepareHumanLidTargets(
   let surfaceProjects: number = 0;
   let surfaceExtends: number = 0;
   const vertexCount: number = positions.length / 3;
-  const linkOf = (name: string): number => restBones.findIndex(({ bone }): boolean => bone === name);
+  const linkOf = (name: string): number => restBones.findIndex(
+    ({ bone }): boolean => bone === name,
+  );
   const slotOf: Map<string, number> = new Map(
-    input.palette.map(
-      (j: string, i: number): [string, number] => [j, i],
-    ),
+    input.palette.map((j: string, i: number): [string, number] => [j, i]),
   );
   const targets: IAutoMovieMeshMorphTarget[] = [];
   const shift: Float64Array = new Float64Array(3 * vertexCount);
@@ -153,8 +153,12 @@ export function prepareHumanLidTargets(
         ? solved[0]
         : undefined;
     const [cx, cy, cz] = side.centre;
-    const [eyeLink, upperLink, lowerLink]: number[] = [side.eye, side.upper, side.lower].map(linkOf);
-    const suffix: string = HUMAN_JOINT_TABLE.get(side.eye)?.side === "left" ? "Left" : "Right";
+    const [eyeLink, upperLink, lowerLink]: number[] = [side.eye, side.upper, side.lower].map(
+      linkOf,
+    );
+    const suffix: string = HUMAN_JOINT_TABLE.get(side.eye)?.side === "left"
+      ? "Left"
+      : "Right";
 
     // Only a vertex in the deforming band needs its clearance at every key.
     // Store near vertices in flat typed arrays and deduplicate unique
@@ -281,15 +285,21 @@ export function prepareHumanLidTargets(
     /** Where a pose takes the globe's centre and its three half axes with each joint, as the right side has it. */
     function marksOf(...rigs: readonly IHumanPlacedRig[]): number[] {
       const out: number = Math.sign(cz);
-      return rigs.flatMap(({ bones }): number[] => [upperLink!, lowerLink!, eyeLink!].flatMap((link: number): number[] => {
-        const place: ILidMotion["place"] = prepareMotion(motionOf(restBones[link]!, bones[link]!)).place;
-        return [[0, 0, 0], [side.equator, 0, 0], [0, side.equator, 0], [0, 0, out * side.equator]].flatMap(
-          ([x, y, z]): number[] => {
-            const at: IAutoMovieVector3 = place({ x: cx + x!, y: cy + y!, z: cz + z! });
-            return [at.x, at.y, out * at.z];
-          },
-        );
-      }));
+      return rigs.flatMap(({ bones }): number[] =>
+        [upperLink!, lowerLink!, eyeLink!].flatMap((link: number): number[] => {
+          const place: ILidMotion["place"] = prepareMotion(motionOf(restBones[link]!, bones[link]!)).place;
+          return [[0, 0, 0], [side.equator, 0, 0], [0, side.equator, 0], [0, 0, out * side.equator]].flatMap(
+            ([x, y, z]): number[] => {
+              const at: IAutoMovieVector3 = place({
+                x: cx + x!,
+                y: cy + y!,
+                z: cz + z!,
+              });
+              return [at.x, at.y, out * at.z];
+            },
+          );
+        }),
+      );
     }
     /** Keep a shape of this eye, and let the poses after it subtract it. */
     function keep(target: IAutoMovieMeshMorphTarget): void {
@@ -335,14 +345,23 @@ export function prepareHumanLidTargets(
     ): boolean {
       const marks: number[] = marksOf(placed, wanted);
       const known: ILidPose | undefined = twin?.[poses.length];
-      if (known !== undefined && marks.every((at: number, i: number): boolean => Math.abs(at - known.marks[i]!) <= leastShift)) {
+      if (
+        known !== undefined &&
+        marks.every((at: number, i: number): boolean => Math.abs(at - known.marks[i]!) <= leastShift)
+      ) {
         const across: ReturnType<typeof reflectHumanShape> =
-          known.target === undefined ? undefined : reflectHumanShape(known.target, input.partners!);
+          known.target === undefined
+            ? undefined
+            : reflectHumanShape(known.target, input.partners!);
         if (known.target === undefined || across !== undefined) {
-          const pierced: number[] = known.pierced.map((v: number): number => input.partners![v]!);
+          const pierced: number[] = known.pierced.map(
+            (v: number): number => input.partners![v]!,
+          );
           for (const v of pierced) surface!.pierced.add(v);
           const target: IAutoMovieMeshMorphTarget | undefined =
-            across === undefined ? undefined : { name, ...across, weight: { factors } };
+            across === undefined
+              ? undefined
+              : { name, ...across, weight: { factors } };
           poses.push({ marks, target, pierced });
           if (target === undefined) return false;
           if (onSubStage !== undefined) ++reflectedTargets;
@@ -354,12 +373,19 @@ export function prepareHumanLidTargets(
       const piercedBefore: number = surface?.pierced.size ?? 0;
       const inverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
         restBones[eyeLink!]!.worldRotation,
-        AutoMovieGeometryQuaternion.inverse(placed.bones[eyeLink!]!.worldRotation),
+        AutoMovieGeometryQuaternion.inverse(
+          placed.bones[eyeLink!]!.worldRotation,
+        ),
       );
       const intoEye = (x: number, y: number, z: number): IAutoMovieVector3 =>
         AutoMovieGeometryQuaternion.rotateVector(inverse, { x, y, z });
       let radius: IHumanGlobeRadius;
-      if (inverse.x === 0 && inverse.y === 0 && inverse.z === 0 && inverse.w === 1) {
+      if (
+        inverse.x === 0 &&
+        inverse.y === 0 &&
+        inverse.z === 0 &&
+        inverse.w === 1
+      ) {
         radius = side.radius;
       } else {
         radius = (x: number, y: number, z: number): number => {
@@ -403,7 +429,9 @@ export function prepareHumanLidTargets(
       turn(placed, uniqueBlends);
       // The lids take their shape where `wanted` turns them. The placed joints
       // carry the shift there.
-      const shaped: ILidMotion[] = wanted === placed ? uniqueBlends : wantedBlends;
+      const shaped: ILidMotion[] = wanted === placed
+        ? uniqueBlends
+        : wantedBlends;
       if (shaped === wantedBlends) turn(wanted, wantedBlends);
       function blendAt(
         v: number,
@@ -485,7 +513,9 @@ export function prepareHumanLidTargets(
         entry.point[0] = sx;
         entry.point[1] = sy;
         entry.point[2] = sz;
-        const placedAt: IAutoMovieVector3 = shaped === uniqueBlends ? posed : blendAt(v).place(rest);
+        const placedAt: IAutoMovieVector3 = shaped === uniqueBlends
+          ? posed
+          : blendAt(v).place(rest);
         entry.posed[0] = placedAt.x;
         entry.posed[1] = placedAt.y;
         entry.posed[2] = placedAt.z;
@@ -563,7 +593,9 @@ export function prepareHumanLidTargets(
       }
       for (let ei: number = 0; ei < extraSampleVerts.length; ++ei)
         samples.delete(extraSampleVerts[ei]!);
-      const pierced: readonly number[] = [...(surface?.pierced ?? [])].slice(piercedBefore);
+      const pierced: readonly number[] = [...(surface?.pierced ?? [])].slice(
+        piercedBefore,
+      );
       if (moved.length === 0 || greatest <= tolerance) {
         poses.push({ marks, target: undefined, pierced });
         for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
@@ -594,7 +626,10 @@ export function prepareHumanLidTargets(
           write(blendAt(v).place(rest), out);
         },
         back: (v: number, normal: readonly number[], out: number[]): void =>
-          write(blendAt(v).back({ x: normal[0]!, y: normal[1]!, z: normal[2]! }), out),
+          write(
+            blendAt(v).back({ x: normal[0]!, y: normal[1]!, z: normal[2]! }),
+            out,
+          ),
       });
       const storedIndices: readonly number[] = stored.indices;
       const storedNormals: number[] = stored.normals;
@@ -625,7 +660,11 @@ export function prepareHumanLidTargets(
         priorNorm[vOff + 1] = 0;
         priorNorm[vOff + 2] = 0;
       }
-      const target: IAutoMovieMeshMorphTarget = { name, ...stored, weight: { factors } };
+      const target: IAutoMovieMeshMorphTarget = {
+        name,
+        ...stored,
+        weight: { factors },
+      };
       for (let k: number = 0; k < moved.length; ++k) {
         const vOff: number = 3 * moved[k]!;
         shift[vOff] = 0;
@@ -647,7 +686,10 @@ export function prepareHumanLidTargets(
       if (surface !== undefined && field.size !== 0) {
         if (onSubStage !== undefined) ++surfaceExtends;
         for (const [v, delta] of surface.extend(field)) {
-          if (AutoMovieGeometryMath.hypot(delta[0], delta[1], delta[2]) > leastShift)
+          if (
+            AutoMovieGeometryMath.hypot(delta[0], delta[1], delta[2]) >
+            leastShift
+          )
             field.set(v, delta);
         }
       }
@@ -677,7 +719,9 @@ export function prepareHumanLidTargets(
     }
 
     // The poses start from these shapes, so they have to be reflections as well.
-    if (twin !== undefined && !listHumanLidShares().every(([channel]): boolean => {
+    if (twin !== undefined && !listHumanLidShares().every((
+      [channel],
+    ): boolean => {
       const own: IAutoMovieMeshMorphTarget | undefined = expressions.get(`${channel}${suffix}`);
       const other: IAutoMovieMeshMorphTarget | undefined =
         told[0]!.get(`${channel}${suffix === "Left" ? "Right" : "Left"}`);
@@ -687,23 +731,46 @@ export function prepareHumanLidTargets(
     })) twin = undefined;
 
     const channels = [...rig.expressionJoints, ...input.gaze];
-    const rows = listHumanLidStops(side.eye === "leftEye" ? "left" : "right", channels, side.contact);
-    const motions: readonly HumanLidMotion[] = listHumanLidMotions(side.eye, channels, rows);
+    const rows = listHumanLidStops(
+      side.eye === "leftEye" ? "left" : "right",
+      channels,
+      side.contact,
+    );
+    const motions: readonly HumanLidMotion[] = listHumanLidMotions(
+      side.eye,
+      channels,
+      rows,
+    );
     /** The lids and the eye under some motions at full strength, each channel at its own weight. */
-    function together(moving: readonly HumanLidMotion[], share: number = 1): IHumanPlacedRig {
-      return placeRig(moving.map((motion: HumanLidMotion): IAutoMovieRigPose.IValue =>
-        "axis" in motion
-          ? { coordinate: { of: side.eye, axis: motion.axis }, value: share * motion.angle }
-          : { coordinate: { of: motion.name }, value: share }));
+    function together(
+      moving: readonly HumanLidMotion[],
+      share: number = 1,
+    ): IHumanPlacedRig {
+      return placeRig(
+        moving.map((motion: HumanLidMotion): IAutoMovieRigPose.IValue =>
+          "axis" in motion
+            ? {
+                coordinate: { of: side.eye, axis: motion.axis },
+                value: share * motion.angle,
+              }
+            : { coordinate: { of: motion.name }, value: share },
+        ),
+      );
     }
     const alone: ReadonlyMap<HumanLidMotion, IHumanPlacedRig> = new Map(
-      motions.map((motion: HumanLidMotion): [HumanLidMotion, IHumanPlacedRig] => [motion, together([motion])]),
+      motions.map(
+        (motion: HumanLidMotion): [HumanLidMotion, IHumanPlacedRig] => [
+          motion,
+          together([motion]),
+        ],
+      ),
     );
     function keyPose(motion: HumanLidMotion, share: number): IHumanPlacedRig {
       return share === 1 ? alone.get(motion)! : together([motion], share);
     }
     function shutBy(pose: IHumanPlacedRig): boolean {
-      return angle(pose, side.upper) - angle(pose, side.lower) >= side.contact - 1e-10;
+      return angle(pose, side.upper) - angle(pose, side.lower) >=
+        side.contact - 1e-10;
     }
     /** Where a lid stands in a pose, if that lies on its way to an angle. */
     function onTheWay(at: number, end: number): number {
@@ -712,17 +779,22 @@ export function prepareHumanLidTargets(
 
     for (const row of rows) {
       const channel: string = `${row.channel}${suffix}`;
-      const own: HumanLidMotion | undefined = motions.find(({ name }): boolean => name === channel);
+      const own: HumanLidMotion | undefined = motions.find(
+        ({ name }): boolean => name === channel,
+      );
       if (own === undefined) continue;
       const bone: string = side[row.lid];
       const last: number = angle(alone.get(own)!, bone);
       // The way of a channel begins where a channel of the other lid leaves this one, so
       // that one alone does not start it.
-      const start: number = motions.reduce((far: number, motion: HumanLidMotion): number => {
-        if (!("lid" in motion) || motion.lid === row.lid) return far;
-        const at: number = onTheWay(angle(alone.get(motion)!, bone), last);
-        return Math.abs(at) > Math.abs(far) ? at : far;
-      }, 0);
+      const start: number = motions.reduce(
+        (far: number, motion: HumanLidMotion): number => {
+          if (!("lid" in motion) || motion.lid === row.lid) return far;
+          const at: number = onTheWay(angle(alone.get(motion)!, bone), last);
+          return Math.abs(at) > Math.abs(far) ? at : far;
+        },
+        0,
+      );
       const poses: IHumanPlacedRig[] = [];
       const levels: number[] = [];
       const angles: number[] = [];
@@ -749,7 +821,9 @@ export function prepareHumanLidTargets(
     // correctives from the same placed pose as playback.
     for (const motion of motions) {
       if (!("axis" in motion)) continue;
-      const angles: number[] = HUMAN_LID_KEYS.gaze.map((share: number): number => share * motion.angle);
+      const angles: number[] = HUMAN_LID_KEYS.gaze.map(
+        (share: number): number => share * motion.angle,
+      );
       HUMAN_LID_KEYS.gaze.forEach((share: number, n: number): void => {
         store(
           `${side.eye}_${motion.axis}_${motion.angle > 0 ? "plus" : "minus"}_${n + 1}`,
@@ -765,8 +839,13 @@ export function prepareHumanLidTargets(
      * all lower counts as closed where it closes. Where the others pull the lid
      * back, its angle does not tell them apart, and the channel's weight does.
      */
-    function work(motion: HumanLidMotion, others: readonly HumanLidMotion[], placed: IHumanPlacedRig): IAutoMovieShapeWeight.IFactor {
-      if ("axis" in motion) return turned(side.eye, motion.axis, hat([motion.angle], 0));
+    function work(
+      motion: HumanLidMotion,
+      others: readonly HumanLidMotion[],
+      placed: IHumanPlacedRig,
+    ): IAutoMovieShapeWeight.IFactor {
+      if ("axis" in motion)
+        return turned(side.eye, motion.axis, hat([motion.angle], 0));
       const bone: string = side[motion.lid];
       const end: number = angle(placed, bone);
       const from: number = others.length === 1
@@ -781,12 +860,22 @@ export function prepareHumanLidTargets(
     // first: a gaze can move a lid as far as a channel does, which weighs the groups of
     // that channel too, and a later key subtracts them.
     for (const group of listHumanLidGroups(motions)) {
-      const without = (motion: HumanLidMotion): readonly HumanLidMotion[] => group.filter((one): boolean => one !== motion);
+      const without = (motion: HumanLidMotion): readonly HumanLidMotion[] => group.filter(
+        (one): boolean => one !== motion,
+      );
       // Motions that add up in a smaller group are taken to add up in this one.
-      if (group.length > 2 && !group.every((motion): boolean => kept.has(nameHumanLidGroup(without(motion))))) continue;
+      if (
+        group.length > 2 &&
+        !group.every((motion): boolean => kept.has(nameHumanLidGroup(without(motion))))
+      )
+        continue;
       const placed: IHumanPlacedRig = together(group);
-      const factors: IAutoMovieShapeWeight.IFactor[] = group.map((motion) => work(motion, without(motion), placed));
-      if (factors.some(({ coordinate: { of, axis } }): boolean => axis === undefined && !expressions.has(of)))
+      const factors: IAutoMovieShapeWeight.IFactor[] = group.map((motion) =>
+        work(motion, without(motion), placed),
+      );
+      if (
+        factors.some(({ coordinate: { of, axis } }): boolean => axis === undefined && !expressions.has(of))
+      )
         continue;
       const closing: IHumanPlacedRig | undefined = group
         .flatMap((motion: HumanLidMotion): IHumanPlacedRig[] => "lid" in motion ? [alone.get(motion)!] : [])
@@ -796,7 +885,9 @@ export function prepareHumanLidTargets(
         name,
         placed,
         factors,
-        group.flatMap((motion: HumanLidMotion): string[] => "lid" in motion ? [motion.name] : []),
+        group.flatMap((motion: HumanLidMotion): string[] =>
+          "lid" in motion ? [motion.name] : [],
+        ),
         1,
         closing === undefined || shutBy(placed) ? placed : closing,
         accuracy,
@@ -871,7 +962,9 @@ function motionOf(
   posed: IAutoMovieResolvedBone,
 ): IAutoMovieRigidTransform {
   return AutoMovieGeometryRigidTransform.prepareCompose(AutoMovieGeometryRigidTransform.bone(posed))(
-    AutoMovieGeometryRigidTransform.inverse(AutoMovieGeometryRigidTransform.bone(rest)),
+    AutoMovieGeometryRigidTransform.inverse(
+      AutoMovieGeometryRigidTransform.bone(rest),
+    ),
   );
 }
 

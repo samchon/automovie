@@ -20,12 +20,22 @@ export function extendReach(
   let least = Math.max(0, single.least - last.most, last.least - single.most);
   let most = last.most + single.most;
   if (last.before && !last.slid && slides.length === 0) {
-    const pair = boundPair(V.subtract(last.before.at, last.at), V.subtract(at, last.at), last.turns);
-    least = Math.max(least, pair.least - last.before.most, last.before.least - pair.most);
+    const pair = boundPair(
+      V.subtract(last.before.at, last.at),
+      V.subtract(at, last.at),
+      last.turns,
+    );
+    least =
+      Math.max(least, pair.least - last.before.most, last.before.least - pair.most);
     most = Math.min(most, last.before.most + pair.most);
   }
   return {
-    before: last, at, least, most, turns, slid: slides.length !== 0,
+    before: last,
+    at,
+    least,
+    most,
+    turns,
+    slid: slides.length !== 0,
     length: last.length + (single.most < Infinity ? single.most : 0),
   };
 }
@@ -47,6 +57,14 @@ export namespace extendReach {
 
   /** Start at the point from which reach is measured. */
   export function begin(at: IAutoMovieVector3): IEnd {
-    return { at, before: null, slid: false, turns: [], least: 0, most: 0, length: 0 };
+    return {
+      at,
+      before: null,
+      slid: false,
+      turns: [],
+      least: 0,
+      most: 0,
+      length: 0,
+    };
   }
 }

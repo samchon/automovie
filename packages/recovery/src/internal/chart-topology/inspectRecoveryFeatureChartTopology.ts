@@ -61,7 +61,11 @@ export function inspectRecoveryFeatureChartTopology(
       vertexEdges[row.b]!.push(key);
       const p: Readonly<AutoMovieVector3Tuple> = vertices[row.a]!,
         q: Readonly<AutoMovieVector3Tuple> = vertices[row.b]!,
-        length: number = AutoMovieGeometryMath.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+        length: number = AutoMovieGeometryMath.hypot(
+          q[0] - p[0],
+          q[1] - p[1],
+          q[2] - p[2],
+        );
       if (length <= 0) fail("an edge length is collapsed", "collapsed");
       if (rows.length === 1) {
         if (next.has(row.a) || incoming.has(row.b))

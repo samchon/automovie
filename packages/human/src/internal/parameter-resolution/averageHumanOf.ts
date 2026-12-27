@@ -11,7 +11,8 @@ export function averageHumanOf(input: unknown) {
   return {
     person: HUMAN_AVERAGE_PARAMETERS[sex === "male" ? "male" : "female"],
     first: {
-      key: "body", value: body,
+      key: "body",
+      value: body,
       next: { key: "anatomy", value: anatomy, next: { key: "sex", value: sex } },
     },
   };
@@ -19,5 +20,6 @@ export function averageHumanOf(input: unknown) {
 
 function own(input: unknown, key: string): unknown {
   return typeof input === "object" && input !== null && !Array.isArray(input) && Object.hasOwn(input, key)
-    ? (input as Readonly<Record<string, unknown>>)[key] : undefined;
+    ? (input as Readonly<Record<string, unknown>>)[key]
+    : undefined;
 }

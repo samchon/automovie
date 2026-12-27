@@ -26,7 +26,9 @@ export function prepareFluidHistory(
   history: IStepHistory,
 ): ((step: number) => number) | null {
   const { maxSteps } = domain.solver;
-  const entries = initial.length + replay.velocityX.length + replay.velocityZ.length;
+  const entries = initial.length +
+    replay.velocityX.length +
+    replay.velocityZ.length;
   const stateBytes = (entries + 3) * Float64Array.BYTES_PER_ELEMENT;
   const bakedBytes = stateBytes + Float64Array.BYTES_PER_ELEMENT;
   if (history.stride === undefined && history.bytes === undefined && history.steps === undefined &&

@@ -31,7 +31,8 @@ export function openArrayArchive(
   if (sum.some((byte, i) => byte !== bytes[end + i]))
     throw new Error("The archive is damaged: its digest is another one.");
   const start: number =
-    8 + Number(new DataView(bytes.buffer, bytes.byteOffset).getBigUint64(0, true));
+    8 +
+      Number(new DataView(bytes.buffer, bytes.byteOffset).getBigUint64(0, true));
   if (start > end || start % 8 !== 0)
     throw new Error("The archive is damaged: its header does not end inside it.");
   const { __metadata__: written, ...places } = JSON.parse(
@@ -68,7 +69,10 @@ export function openArrayArchive(
     );
   };
 
-  const locate = (reference: IArrayReference, pointer: string): IStoredArray => {
+  const locate = (
+    reference: IArrayReference,
+    pointer: string,
+  ): IStoredArray => {
     const damaged = (reason: string): Error =>
       new Error(`The archive is damaged: the array at "${pointer}" ${reason}.`);
     const { $array: type, count, stride = 1, steps, directions } = reference;

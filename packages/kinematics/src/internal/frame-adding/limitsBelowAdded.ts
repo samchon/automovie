@@ -39,7 +39,10 @@ export function limitsBelowAdded(
   coordinates: Int32Array,
 ): IBelow {
   const { staging, schedule } = timed;
-  const bound: ReturnType<typeof certainBelowAdded> = certainBelowAdded(timed, movement);
+  const bound: ReturnType<typeof certainBelowAdded> = certainBelowAdded(
+    timed,
+    movement,
+  );
   const findings: IPasses.IFinding[] = [];
   const measured: IViolation[] = [...violations];
   const numbers: number[] = [];
@@ -48,17 +51,26 @@ export function limitsBelowAdded(
     index,
   ): readonly IViolation[] => {
     const left: readonly IViolation[] = below(violation, index);
-    for (let count: number = 0; count < left.length; ++count) numbers.push(coordinates[index]!);
+    for (let count: number = 0; count < left.length; ++count)
+      numbers.push(coordinates[index]!);
     return left;
   });
-  return { measured, violations: kept, coordinates: Int32Array.from(numbers), findings };
+  return {
+    measured,
+    violations: kept,
+    coordinates: Int32Array.from(numbers),
+    findings,
+  };
 
   /** What is left of a violation without the additions. */
   function below(violation: IViolation, index: number): readonly IViolation[] {
     const { of, bodies, interval, remains } = violation;
     const body: number = bodies[0] ?? -1;
     if (
-      of.type !== "limit" || (of.field !== "speed" && of.field !== "acceleration") || body === -1
+      of.type !== "limit" ||
+        (of.field !== "speed" &&
+        of.field !== "acceleration") ||
+        body === -1
     )
       return [violation];
     const { field, part, limit } = of;
@@ -76,20 +88,39 @@ export function limitsBelowAdded(
       const every: number | null = bound(body, coordinate, interval, power);
       if (every === null) return [violation];
       const excess: number = every - limit.value;
-      const allowed: number = rateAllowance(schedule.phases, interval, limit.value, power, time);
-      measured[index] = { ...violation, certain: excess > allowed ? excess : 0 };
+      const allowed: number = rateAllowance(
+        schedule.phases,
+        interval,
+        limit.value,
+        power,
+        time,
+      );
+      measured[index] =
+        { ...violation, certain: excess > allowed ? excess : 0 };
       return [measured[index]!];
     }
-    const greatest: number = greatestBelow(movement.pieces, parts, interval, power);
+    const greatest: number = greatestBelow(
+      movement.pieces,
+      parts,
+      interval,
+      power,
+    );
     const longest: number = Math.max(0, ...schedule.phases.filter((one) => touches(one.interval, interval)).map((
       { interval: { start, end } },
     ) => end - start));
-    const lacks = (rate: number): boolean => missingTime(rate, limit.value, power, longest) > staging.staging.tolerance.time;
+    const lacks = (rate: number): boolean => missingTime(rate, limit.value, power, longest) >
+      staging.staging.tolerance.time;
     if (lacks(greatest)) {
       const every: number = bound(body, coordinate, interval, power)!;
       const certain: number = lacks(every) ? every - limit.value : 0;
       measured[index] = { ...violation, certain };
-      return [{ ...violation, remains: { ...remains, value: greatest - limit.value }, certain }];
+      return [
+        {
+          ...violation,
+          remains: { ...remains, value: greatest - limit.value },
+          certain,
+        },
+      ];
     }
     for (const statement of new Set(parts.map((one) => one.statement)))
       findings.push(

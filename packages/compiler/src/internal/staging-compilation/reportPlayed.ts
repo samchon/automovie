@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsFindingPlacing,
-  type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsMovementWriting,
   AutoMovieKinematicsStagingReading,
-  type AutoMovieKinematicsStagingReporting,
   AutoMovieKinematicsStepPlaying,
+  type AutoMovieKinematicsLooseStopping,
+  type AutoMovieKinematicsStagingReporting,
 } from "@automovie/kinematics";
 
 import type { IPlayedStaging } from "./IPlayedStaging";
@@ -83,7 +83,10 @@ export function reportPlayed(
     ? { success: true, value: motion }
     : needsLaid(timed, played.movement, loose)
       ? writeLaid(timed, played.movement)
-      : { success: true, value: staging.statements.some(statesRate) ? motion : null };
+      : {
+          success: true,
+          value: staging.statements.some(statesRate) ? motion : null,
+        };
   findings.push(...AutoMovieKinematicsFindingPlacing.read(bare));
   const ways: ReturnType<typeof AutoMovieKinematicsStepPlaying.ways> = AutoMovieKinematicsStepPlaying.ways(
     timed,
@@ -225,7 +228,8 @@ function needsLaid(
     if (read === undefined) return true;
     for (const body of read.changes) if (altered.has(body)) return true;
     for (const body of read.carried) if (altered.has(body)) return true;
-    for (const unknown of read.unknowns) if (altered.has(unknown.body)) return true;
+    for (const unknown of read.unknowns)
+      if (altered.has(unknown.body)) return true;
   }
   return false;
 }

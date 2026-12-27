@@ -18,8 +18,6 @@ import { placeStarts } from "./placeStarts";
 import { readPose } from "./readPose";
 import { relationsRead } from "./relationsRead";
 
-type ITimeline = Pick<ITimed, "passes" | "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>;
-
 /** Place frames before a solved pose has rates or has been written to the curves. */
 export function frameMotion(
   timed: ITimeline,
@@ -80,15 +78,19 @@ export function frameMotion(
     );
     if (missing.length === 0) return found;
     starts ??= placeStarts({ passes, staging });
-    if (!starts.success) return addWarnings<IAutoMovieResolvedPose>(starts, [found]);
+    if (!starts.success)
+      return addWarnings<IAutoMovieResolvedPose>(starts, [found]);
     const added: readonly IAutoMovieResolvedPose.IBody[] = starts.value.bodies.filter(
       ({ body }) => missing.includes(body),
     );
     if (added.length === 0) return addWarnings(found, [starts]);
-    return addWarnings<IAutoMovieResolvedPose>({
-      success: true,
-      value: { bodies: [...found.value.bodies, ...added] },
-    }, [found, starts]);
+    return addWarnings<IAutoMovieResolvedPose>(
+      {
+        success: true,
+        value: { bodies: [...found.value.bodies, ...added] },
+      },
+      [found, starts],
+    );
   };
   // A frame kept from another moment still reads the curves at that moment.
   const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
@@ -98,7 +100,9 @@ export function frameMotion(
   );
   if (!pose.success) return pose;
   // Keep the line readers on the placement side of the plan. The staging itself is also a record key.
-  const scene: typeof staging = frames.some(projects) ? passes.prepareSurfaces(staging) : staging;
+  const scene: typeof staging = frames.some(projects)
+    ? passes.prepareSurfaces(staging)
+    : staging;
   const kept: ReturnType<typeof keptFrames> = keptFrames(
     { passes, staging: scene, schedule, tracks },
     frames,
@@ -111,22 +115,35 @@ export function frameMotion(
   const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({
     passes,
     staging: scene,
-    pose: solved === undefined ? pose.value : { bodies: [...solved.bodies, ...pose.value.bodies] },
+    pose: solved === undefined
+      ? pose.value
+      : { bodies: [...solved.bodies, ...pose.value.bodies] },
     frames,
     relations: relationsRead(staging, schedule.seconds, frames, second),
     kept: kept.value,
     loose: looseAt(second, side),
   });
-  if (!placed.success) return addWarnings<readonly IMoving[]>(placed, [pose, kept]);
+  if (!placed.success)
+    return addWarnings<readonly IMoving[]>(placed, [pose, kept]);
   if (solved !== undefined) return addWarnings(placed, [pose, kept]);
   // Every body that is read from curves has rates, so every frame on one has a velocity.
-  return addWarnings<readonly IMoving[]>({
-    success: true,
-    value: placed.value.map(({ at, velocity }) => ({ at, velocity: velocity! })),
-  }, [pose, kept, placed]);
+  return addWarnings<readonly IMoving[]>(
+    {
+      success: true,
+      value: placed.value.map(({ at, velocity }) => ({
+        at,
+        velocity: velocity!,
+      })),
+    },
+    [pose, kept, placed],
+  );
 }
+
+type ITimeline = Pick<ITimed, "passes" | "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>;
 
 /** Whether placing a frame or one of its parts needs the surfaces of the stage. */
 function projects(frame: IAutoMovieResolvedFrame): boolean {
-  return frame.type === "derived" && (frame.rule.type === "projected" || frame.of.some(projects));
+  return frame.type === "derived" &&
+    (frame.rule.type === "projected" ||
+    frame.of.some(projects));
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieTolerance } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
 
 import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
 
@@ -13,5 +16,12 @@ export function stopSlack(
   coordinate: number,
   tolerance: IAutoMovieTolerance,
 ): number {
-  return Math.min(1e-6, AutoMovieKinematicsCoordinateTolerance.allowance({ rig, coordinate, tolerance }));
+  return Math.min(
+    1e-6,
+    AutoMovieKinematicsCoordinateTolerance.allowance({
+      rig,
+      coordinate,
+      tolerance,
+    }),
+  );
 }

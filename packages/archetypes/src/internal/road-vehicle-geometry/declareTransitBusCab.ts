@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
-import { declareBars } from "../vehicle-structures/declareBars";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The driver's raised floor behind the street side's front corner, the seat on

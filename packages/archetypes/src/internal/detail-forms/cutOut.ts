@@ -12,5 +12,8 @@ export function cutOut(
   span: ICellDress.Span,
   corners: readonly (readonly [ICellDress.Place, ICellDress.Place])[],
 ): ICellDress.ILofted {
-  return { axis, sections: span.map((station) => ({ station, outline: corners })) };
+  return {
+    axis,
+    sections: span.map((station) => ({ station, outline: corners })),
+  };
 }

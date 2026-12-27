@@ -67,7 +67,9 @@ export function turnWay(
   const coefficients: number[] = [];
   let error: number = 0;
   let end: number = begin;
-  const clocks: IAutoMovieStagedCurve[] = turns.map(({ angle }: IWayTurn): IAutoMovieStagedCurve => angle);
+  const clocks: IAutoMovieStagedCurve[] = turns.map(
+    ({ angle }: IWayTurn): IAutoMovieStagedCurve => angle,
+  );
   if (support) clocks.push(support);
   const next: number[] = clocks.map((): number => 0);
   for (
@@ -85,7 +87,9 @@ export function turnWay(
       }
       next[i] = knot;
     }
-    const knots: number[] = [...cuts].sort((a: number, b: number): number => a - b);
+    const knots: number[] = [...cuts].sort(
+      (a: number, b: number): number => a - b,
+    );
     for (let index: number = 0; index < knots.length - 1; ++index) {
       const [from, to]: readonly [number, number] = [
         knots[index]!,
@@ -117,7 +121,10 @@ export function turnWay(
           part === count - 1 ? to : from + ((to - from) * (part + 1)) / count,
         ];
         const after: ITurning = product(factors, high);
-        const drift = Math.max(Math.abs(begin + low - begin - low), Math.abs(begin + high - begin - high));
+        const drift = Math.max(
+          Math.abs(begin + low - begin - low),
+          Math.abs(begin + high - begin - high),
+        );
         const loss = interpolation + (drift * bound[1]) / least;
         if (loss <= tolerance) error = Math.max(error, loss);
         else return Infinity;
@@ -202,7 +209,11 @@ export function turnWay(
 
   /** One piece of a turn that is written as four numbers over the seconds. */
   function hold(curve: IAutoMovieStagedCurve, from: number, to: number): IHeld {
-    const { piece }: ReturnType<typeof locateCurvePiece> = locateCurvePiece(curve.times, from, "right");
+    const { piece }: ReturnType<typeof locateCurvePiece> = locateCurvePiece(
+      curve.times,
+      from,
+      "right",
+    );
     const start: number = curve.times[piece]!;
     const pack = (
       read: (values: Float64Array, offset: number, at: number) => number,
@@ -238,7 +249,11 @@ export function turnWay(
 
   /** Half of an angle turns a unit quaternion by itself, so its sizes are those of a unit circle. */
   function about({ axis, angle }: IWayTurn, from: number): IFactor {
-    const { piece }: ReturnType<typeof locateCurvePiece> = locateCurvePiece(angle.times, from, "right");
+    const { piece }: ReturnType<typeof locateCurvePiece> = locateCurvePiece(
+      angle.times,
+      from,
+      "right",
+    );
     const start: number = angle.times[piece]!;
     const half: number = AutoMovieGeometryMath.radians(1) / 2;
     return {

@@ -53,7 +53,14 @@ export function prepareProduction(
     const place: readonly (string | number)[] = spanSegments(span);
     const prepared: IShotReader | null = gather(
       found,
-      preparePlay(request, stages, queries, bound.bindings.get(entryId)!, edit, span),
+      preparePlay(
+        request,
+        stages,
+        queries,
+        bound.bindings.get(entryId)!,
+        edit,
+        span,
+      ),
       place,
     );
     if (prepared) plays.set(entryId, prepared);
@@ -87,7 +94,12 @@ export function prepareProduction(
       ? "No play is drawn directly before this one."
       : prior.entry.play?.transition
         ? "The plays are joined by a transition, not by a hard cut."
-        : { prior, previous, before: filmInterval(prior)[1], after: filmInterval(span)[0] };
+        : {
+            prior,
+            previous,
+            before: filmInterval(prior)[1],
+            after: filmInterval(span)[0],
+          };
     const cut: IAutoMovieFilmCutMeasure | string = typeof joined === "string"
       ? joined
       : sameScene(joined.previous, play)

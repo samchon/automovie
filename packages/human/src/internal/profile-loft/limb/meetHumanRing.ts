@@ -11,10 +11,16 @@ export function meetHumanRing(
   ring: readonly (readonly [left: number, ahead: number])[], [left, height, ahead]: AutoMovieVector3Tuple, turn: number,
 ): AutoMovieVector3Tuple {
   const angle: number = turn * Math.PI / 180;
-  const [outX, outZ]: [number, number] = [-AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
+  const [outX, outZ]: [number, number] = [
+    -AutoMovieGeometryMath.cos(angle),
+    AutoMovieGeometryMath.sin(angle),
+  ];
   let far: number = 0;
   if (!ring.length) return [left, height, ahead];
-  const project = ([x, z]: readonly [number, number]): number => (x - left) * outZ - (z - ahead) * outX;
+  const project = ([x, z]: readonly [number, number]): number => (x -
+    left) * outZ -
+    (z -
+    ahead) * outX;
   const first: number = project(ring[0]!);
   let aside: number = first;
   for (let i: number = 0; i < ring.length; ++i) {
@@ -23,7 +29,8 @@ export function meetHumanRing(
       const [x, z] = ring[i]!;
       const [nextX, nextZ] = ring[(i + 1) % ring.length]!;
       const share: number = aside / (aside - next);
-      far = Math.max(far, (x + share * (nextX - x) - left) * outX + (z + share * (nextZ - z) - ahead) * outZ);
+      far =
+        Math.max(far, (x + share * (nextX - x) - left) * outX + (z + share * (nextZ - z) - ahead) * outZ);
     }
     aside = next;
   }

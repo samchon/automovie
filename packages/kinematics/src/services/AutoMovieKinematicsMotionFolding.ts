@@ -4,8 +4,8 @@ import type {
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
-import type { IReplay } from "../internal/span-recalling/IReplay";
 import { foldMotion } from "../internal/least-work/foldMotion";
+import type { IReplay } from "../internal/span-recalling/IReplay";
 import type { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
 
 /** Take out of a movement what playback need not compute. */

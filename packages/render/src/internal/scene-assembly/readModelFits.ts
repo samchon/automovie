@@ -1,4 +1,7 @@
-import type { IAutoMovieModel, IAutoMovieModelOutput } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelOutput,
+} from "@automovie/interface";
 
 /**
  * Read how deep two parts of a model, by id, may lie in each other, metres.
@@ -16,7 +19,9 @@ export function readModelFits(
       !outputs.some(({ to }) => to.type === "material" && to.material === id && to.property === "opacity"))
     .map(({ id }) => id));
   const unseen: ReadonlySet<string> = new Set([
-    ...model.parts.filter(({ material }) => material !== null && clear.has(material)).map(({ id }) => id),
+    ...model.parts.filter(({ material }) => material !== null && clear.has(material)).map((
+      { id },
+    ) => id),
     ...outputs.flatMap(({ to }) => (to.type === "stream" ? [to.part] : [])),
   ]);
   return (first, second): number => {
@@ -25,7 +30,8 @@ export function readModelFits(
     // A fit says how two parts lie, and nothing of a part alone.
     if (first === second) return depth;
     for (const { parts, depth: stated = Infinity } of model.fits ?? [])
-      if (stated > depth && parts.includes(first) && parts.includes(second)) depth = stated;
+      if (stated > depth && parts.includes(first) && parts.includes(second))
+        depth = stated;
     return depth;
   };
 }

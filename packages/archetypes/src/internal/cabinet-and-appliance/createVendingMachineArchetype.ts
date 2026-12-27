@@ -4,7 +4,6 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { MachineDimension } from "./MachineDimension";
 import type { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -15,6 +14,7 @@ import { touching } from "../contact-surfaces/touching";
 import { keyGrid } from "../device-parts/keyGrid";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import type { MachineDimension } from "./MachineDimension";
 import { PACKET_COLORS } from "./PACKET_COLORS";
 import { VENDING_MACHINE_BUILD } from "./VENDING_MACHINE_BUILD";
 import { VENDING_MACHINE_COLORS } from "./VENDING_MACHINE_COLORS";
@@ -92,7 +92,9 @@ export function createVendingMachineArchetype(
   const packets = Array.from({ length: goods.columns }, (_, lane) => ({
     id: `packet-${lane + 1}`,
     x: sum<Dimension>(start, scaled((lane + 0.5) / goods.columns, bay)),
-    colors: packetColors.map((__, index) => packetColors[(index + lane + 2) % packetColors.length]!),
+    colors: packetColors.map(
+      (__, index) => packetColors[(index + lane + 2) % packetColors.length]!,
+    ),
   }));
   const board = {
     width: keypad.columns * keypad.pitch,

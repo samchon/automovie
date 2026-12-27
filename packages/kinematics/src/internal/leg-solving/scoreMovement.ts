@@ -65,7 +65,8 @@ function rankOf(
   }
   if (of.type !== "limit") return -Infinity;
   if (isRateLimit({ of })) return Infinity;
-  if (of.field === "support") return AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });
+  if (of.field === "support")
+    return AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });
   return of.field === "clearance"
     ? AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" })
     : -Infinity;

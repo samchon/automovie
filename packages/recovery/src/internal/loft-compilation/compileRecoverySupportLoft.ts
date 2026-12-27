@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryConvexSupportLoft } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConvexSupportLoft,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConvexSupportLoft,
   IAutoMoviePhysicalYInterval,
@@ -9,8 +12,8 @@ import type {
   IAutoMovieRecoverySupportRealization,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
@@ -37,7 +40,14 @@ export function compileRecoverySupportLoft(
     const budget: IAutoMovieRecoverySupportLoftBudget = settleRecoverySettings(
       given,
       "$input.budget",
-      ["tolerance", "minimumDirectionSine", "maxPlanes", "maxEvents", "maxCells", "maxVertices"],
+      [
+        "tolerance",
+        "minimumDirectionSine",
+        "maxPlanes",
+        "maxEvents",
+        "maxCells",
+        "maxVertices",
+      ],
       findings,
     );
     if (

@@ -8,6 +8,7 @@ import type {
 import { fluidDomainBudget } from "../internal/fluid-budget/fluidDomainBudget";
 import { fluidCourantNumber } from "../internal/fluid-courant/fluidCourantNumber";
 import { fluidStateDigest } from "../internal/fluid-digest/fluidStateDigest";
+import { sampleFluidDrops } from "../internal/fluid-drops/sampleFluidDrops";
 import { prepareDropsAt } from "../internal/fluid-features/prepareDropsAt";
 import { prepareFluidFeature } from "../internal/fluid-features/prepareFluidFeature";
 import { validateFluidFeatures } from "../internal/fluid-features/validateFluidFeatures";
@@ -15,7 +16,6 @@ import { fluidDomainStep } from "../internal/fluid-solver/fluidDomainStep";
 import { prepareFluidDomainReplay } from "../internal/fluid-solver/prepareFluidDomainReplay";
 import { sampleFluidDomain } from "../internal/fluid-solver/sampleFluidDomain";
 import { simulateFluidDomain } from "../internal/fluid-solver/simulateFluidDomain";
-import { sampleFluidDrops } from "../internal/fluid-drops/sampleFluidDrops";
 import { fluidSurfaceGeometry } from "../internal/fluid-surface/fluidSurfaceGeometry";
 import { fluidSurfaceVertexCount } from "../internal/fluid-surface/fluidSurfaceVertexCount";
 import { prepareFluidSurfaceGeometry } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
@@ -66,7 +66,9 @@ export namespace AutoMoviePhysicsFluid {
    */
   export function prepareDrops(
     domain: IAutoMovieFluidDomain,
-  ): (elapsed: number) => IAutoMovieStagingResult<IAutoMovieFluidDrops, IAutoMovieFluidDrops> {
+  ): (
+    elapsed: number,
+  ) => IAutoMovieStagingResult<IAutoMovieFluidDrops, IAutoMovieFluidDrops> {
     return prepareDropsAt(domain);
   }
 

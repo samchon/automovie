@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { IRollingPlan } from "../contact-resting/IRollingPlan";
 import type { ILaidRoot } from "../root-carrying/ILaidRoot";

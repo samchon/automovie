@@ -15,7 +15,10 @@ export function keepShadows(scene: THREE.Object3D): () => void {
   const kept: THREE.LightShadow[] = [];
   scene.traverseVisible((object: THREE.Object3D): void => {
     const { shadow, castShadow }: Partial<THREE.DirectionalLight> = object as Partial<THREE.DirectionalLight>;
-    if (!shadow || !castShadow || !shadow.autoUpdate || shadow instanceof FittedSunShadow) return;
+    if (
+      !shadow || !castShadow || !shadow.autoUpdate || shadow instanceof FittedSunShadow
+    )
+      return;
     shadow.autoUpdate = false;
     kept.push(shadow);
   });

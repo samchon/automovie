@@ -34,7 +34,10 @@ export async function prepareDeliveryAudioTracks(
     return (streamIndex: number): ITrackResult => readTrack(movie, streamIndex);
   } catch (error) {
     const reason: string = timingFailure(error);
-    return (streamIndex: number): ITrackResult => unreadable(streamIndex, reason);
+    return (streamIndex: number): ITrackResult => unreadable(
+      streamIndex,
+      reason,
+    );
   }
 }
 

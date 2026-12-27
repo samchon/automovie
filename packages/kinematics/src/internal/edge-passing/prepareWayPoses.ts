@@ -60,7 +60,8 @@ export function prepareWayPoses(
     at: (second) => {
       const id = key(second);
       if (!last.has(id)) {
-        if (!probe || !Object.is(probe.second, second)) probe = { second, pose: read(second) };
+        if (!probe || !Object.is(probe.second, second))
+          probe = { second, pose: read(second) };
         return probe.pose;
       }
       let pose = known.get(id);

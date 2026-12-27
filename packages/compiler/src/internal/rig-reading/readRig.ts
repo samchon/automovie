@@ -26,15 +26,23 @@ export function readRig(
   context: IAutoMovieCompilerQueryContext,
   key: IDeclarationKey,
   options: {
-    readonly admit?: (context: IAutoMovieCompilerQueryContext, rig: IMadeRig) => ReturnType<typeof admitMade>;
+    readonly admit?: (
+      context: IAutoMovieCompilerQueryContext,
+      rig: IMadeRig,
+    ) => ReturnType<typeof admitMade>;
     readonly readers: {
       readonly [Target in IAutoMovieDeclaration["type"]]?: IRigReader<Target>;
     };
     readonly resolveReader?: (target: string) => IRigReader | undefined;
   },
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
-  const declared = isKeyOf(key, "rig") ? context.member("rig", key.id, key.scope) : undefined;
-  if ((key.target === "rig" ? declared : context.member(key.target, key.id, key.scope)) === undefined)
+  const declared = isKeyOf(key, "rig")
+    ? context.member("rig", key.id, key.scope)
+    : undefined;
+  if (
+    (key.target === "rig" ? declared : context.member(key.target, key.id, key.scope)) ===
+    undefined
+  )
     return refuse(rigFinding({
       kind: "reference",
       segments: [],
@@ -48,7 +56,8 @@ export function readRig(
     }));
   const made: IAutoMovieStagingResult<IMadeRig, IMadeRig | null> = make();
   if (made.value === null) return made;
-  const admitted = options.admit?.(context, made.value) ?? admitMade(made.value);
+  const admitted = options.admit?.(context, made.value) ??
+    admitMade(made.value);
   return rigAnswer(
     made.value,
     [...errorsOf(made), ...errorsOf(admitted)],
@@ -61,7 +70,8 @@ export function readRig(
     const registered = Object.hasOwn(options.readers, key.target)
       ? options.readers[key.target]
       : undefined;
-    const read = (registered ?? options.resolveReader?.(key.target)) as IRigReader | undefined;
+    const read = (registered ??
+      options.resolveReader?.(key.target)) as IRigReader | undefined;
     if (read === undefined)
       return refuse(rigFinding({
         kind: "unsupported",

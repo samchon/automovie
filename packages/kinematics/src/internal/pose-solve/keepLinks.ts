@@ -2,11 +2,11 @@ import { AutoMovieGeometryRotationVectorOperations } from "@automovie/geometry";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { WORLD_FRAME } from "../frame-moving/WORLD_FRAME";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { AskedDirection } from "../statement-measuring/AskedDirection";
 import type { IPoseProblem } from "./IPoseProblem";
-import { WORLD_FRAME } from "../frame-moving/WORLD_FRAME";
 
 /**
  * Keep links of bodies with unknowns where they are before the solve, with the velocity that
@@ -39,8 +39,16 @@ export function keepLinks(
     );
     if (swept === null) continue;
     const at: Float64Array = swept.frames.subarray(7 * link, 7 * link + 7);
-    const moves: Float64Array = swept.velocities!.subarray(6 * link, 6 * link + 6);
-    const back: Float64Array = Float64Array.of(-at[3]!, -at[4]!, -at[5]!, at[6]!);
+    const moves: Float64Array = swept.velocities!.subarray(
+      6 * link,
+      6 * link + 6,
+    );
+    const back: Float64Array = Float64Array.of(
+      -at[3]!,
+      -at[4]!,
+      -at[5]!,
+      at[6]!,
+    );
     const rates: Float64Array = new Float64Array(6);
     for (const first of [0, 3])
       AutoMovieGeometryRotationVectorOperations.turnVector(
@@ -68,13 +76,16 @@ export function keepLinks(
         },
         b: { ...WORLD_FRAME, body, link },
         surfaces: null,
-        directions: Array.from(rates, (rate): AskedDirection => ({
-          type: "range",
-          least: 0,
-          most: 0,
-          leastRate: rate,
-          mostRate: rate,
-        })),
+        directions: Array.from(
+          rates,
+          (rate): AskedDirection => ({
+            type: "range",
+            least: 0,
+            most: 0,
+            leastRate: rate,
+            mostRate: rate,
+          }),
+        ),
         tolerance: staging.staging.tolerance,
       },
     });

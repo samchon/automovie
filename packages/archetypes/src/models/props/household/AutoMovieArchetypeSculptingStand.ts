@@ -1,16 +1,16 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import { SCULPTING_STAND_COLORS } from "../../../internal/sculpting-stand/SCULPTING_STAND_COLORS";
 import { SCULPTING_STAND_REFERENCE } from "../../../internal/sculpting-stand/SCULPTING_STAND_REFERENCE";
 import { SCULPTING_STAND_UNITS } from "../../../internal/sculpting-stand/SCULPTING_STAND_UNITS";
 import { createSculptingStandArchetype } from "../../../internal/sculpting-stand/createSculptingStandArchetype";
-import { SCULPTING_STAND_COLORS } from "../../../internal/sculpting-stand/SCULPTING_STAND_COLORS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a sculptor's stand with a turning disc. */
 export namespace AutoMovieArchetypeSculptingStand {
@@ -34,7 +34,11 @@ export namespace AutoMovieArchetypeSculptingStand {
     AutoMovieArchetypeSculptingStand.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createSculptingStandArchetype(physical, seed), detail, FITTING_DETAILS.sculptingStand);
+    return dressModel(
+      createSculptingStandArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.sculptingStand,
+    );
   }
 
   /**

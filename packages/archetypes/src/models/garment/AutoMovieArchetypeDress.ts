@@ -34,39 +34,6 @@ export namespace AutoMovieArchetypeDress {
     readonly depth: number;
   }
 
-  /** Common bodice measures (shoulder to waist). */
-  type BodiceCommon = Omit<
-    AutoMovieArchetypeShirt.IParams,
-    | "left"
-    | "right"
-    | "closed"
-    | "sleeveless"
-    | "band"
-    | "cuffFabric"
-    | "hemBand"
-    | "hemFabric"
-    | "hip"
-    | "hipEase"
-    | "allowance"
-    | "density"
-    | "fabric"
-    | "segments"
-    | "spacing"
-    | "stations"
-  > & {
-    /** Skin arcs at the waist, where bodice and skirt are sewn together. */
-    readonly waist: string | AutoMovieArchetypeShirt.IQuarters;
-    /** Signed addition to each waist arc. */
-    readonly waistEase: AutoMovieArchetypeShirt.IQuarters;
-    /**
-     * Sew both fronts together down the centre front. Absent or true: closed front; false:
-     * open front down to the waist fastened at `stations`.
-     */
-    readonly closed?: boolean;
-    /** Button heights above the waist on an open front (`closed: false`). */
-    readonly stations?: readonly number[];
-  };
-
   /** Sleeved bodice. */
   export interface ISleevedBodice extends BodiceCommon {
     readonly sleeveless?: false;
@@ -186,4 +153,37 @@ export namespace AutoMovieArchetypeDress {
   ): IAutoMovieGarmentDeclaration {
     return declareDress(location, params);
   }
+
+  /** Common bodice measures (shoulder to waist). */
+  type BodiceCommon = Omit<
+    AutoMovieArchetypeShirt.IParams,
+    | "left"
+    | "right"
+    | "closed"
+    | "sleeveless"
+    | "band"
+    | "cuffFabric"
+    | "hemBand"
+    | "hemFabric"
+    | "hip"
+    | "hipEase"
+    | "allowance"
+    | "density"
+    | "fabric"
+    | "segments"
+    | "spacing"
+    | "stations"
+  > & {
+    /** Skin arcs at the waist, where bodice and skirt are sewn together. */
+    readonly waist: string | AutoMovieArchetypeShirt.IQuarters;
+    /** Signed addition to each waist arc. */
+    readonly waistEase: AutoMovieArchetypeShirt.IQuarters;
+    /**
+     * Sew both fronts together down the centre front. Absent or true: closed front; false:
+     * open front down to the waist fastened at `stations`.
+     */
+    readonly closed?: boolean;
+    /** Button heights above the waist on an open front (`closed: false`). */
+    readonly stations?: readonly number[];
+  };
 }

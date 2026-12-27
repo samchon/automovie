@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { sitting } from "../contact-surfaces/sitting";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { HARNESS_SIDES } from "./HARNESS_SIDES";
@@ -7,7 +8,6 @@ import type { ITackWearer } from "./ITackWearer";
 import { measureTack } from "./measureTack";
 import { placeTackBack } from "./placeTackBack";
 import { placeTackFlank } from "./placeTackFlank";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The vaulting surcingle with a strap down each flank and two handles on top,

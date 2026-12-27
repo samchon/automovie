@@ -39,7 +39,11 @@ export function chartLine(
   const points = line.points.filter((point, index) =>
     !index || V.distance(point, line.points[index - 1]!) > 0,
   );
-  if (closed && points.length > 1 && V.distance(points[0]!, points.at(-1)!) === 0)
+  if (
+    closed &&
+    points.length > 1 &&
+    V.distance(points[0]!, points.at(-1)!) === 0
+  )
     points.pop();
   if (points.length < 2) {
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

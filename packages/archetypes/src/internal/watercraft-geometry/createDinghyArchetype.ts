@@ -135,12 +135,17 @@ export function createDinghyArchetype(
     },
   ]);
   /** The mainsail's two panels bellied to one side, each through three heights. */
-  const cloth = (from: number, to: number): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>["form"] =>
+  const cloth = (
+    from: number,
+    to: number,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>["form"] =>
     Sketch.loft<Dimension>([0, 0.5, 1].map((share) => {
       const up = from + share * (to - from);
       // The free edge runs straight from the clew to the head.
       const chord: Expr = scaled(1 - up, boom);
-      return Sketch.section<Dimension>(sum(own("gooseneck"), scaled(up, luff)), BELLY.map(([aft, out, face, corner]) => ({
+      return Sketch.section<Dimension>(sum(own("gooseneck"), scaled(up, luff)), BELLY.map((
+        [aft, out, face, corner],
+      ) => ({
         point: [
           sum(scaled(out, chord), 0.5 * face * rig.cloth),
           difference(mast, scaled(aft, chord)),
@@ -596,6 +601,14 @@ const HEAD: number = 0.98;
  * is a design choice.
  */
 const BELLY: readonly (readonly [aft: number, out: number, face: 1 | -1, corner?: true])[] = [
-  [0, 0, 1, true], [0.2, 0.05, 1], [0.42, 0.07, 1], [0.7, 0.045, 1], [1, 0, 1, true],
-  [1, 0, -1, true], [0.7, 0.045, -1], [0.42, 0.07, -1], [0.2, 0.05, -1], [0, 0, -1, true],
+  [0, 0, 1, true],
+  [0.2, 0.05, 1],
+  [0.42, 0.07, 1],
+  [0.7, 0.045, 1],
+  [1, 0, 1, true],
+  [1, 0, -1, true],
+  [0.7, 0.045, -1],
+  [0.42, 0.07, -1],
+  [0.2, 0.05, -1],
+  [0, 0, -1, true],
 ];

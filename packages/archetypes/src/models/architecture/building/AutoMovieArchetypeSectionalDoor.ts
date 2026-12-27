@@ -1,6 +1,3 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -12,6 +9,9 @@ import { SECTIONAL_DOOR_COLORS } from "../../../internal/building-openings/SECTI
 import { SECTIONAL_DOOR_REFERENCE } from "../../../internal/building-openings/SECTIONAL_DOOR_REFERENCE";
 import { SECTIONAL_DOOR_UNITS } from "../../../internal/building-openings/SECTIONAL_DOOR_UNITS";
 import { createSectionalDoorArchetype } from "../../../internal/building-openings/createSectionalDoorArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a door of level panels that runs up under the ceiling, as a garage has. */
 export namespace AutoMovieArchetypeSectionalDoor {
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeSectionalDoor {
     AutoMovieArchetypeSectionalDoor.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createSectionalDoorArchetype(physical, seed), detail, FITTING_DETAILS.sectionalDoor);
+    return dressModel(
+      createSectionalDoorArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.sectionalDoor,
+    );
   }
 
   /**

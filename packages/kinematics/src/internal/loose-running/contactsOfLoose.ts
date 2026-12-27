@@ -31,7 +31,11 @@ export function contactsOfLoose(
 ): readonly IContact[] {
   const { staging, schedule: { seconds } } = timed;
   const declared = prepareNamed<IAutoMovieRigLink>();
-  const solidNames = (body: number, link: number, solids: readonly number[]): readonly string[] => {
+  const solidNames = (
+    body: number,
+    link: number,
+    solids: readonly number[],
+  ): readonly string[] => {
     const { rig, links } = staging.bodies[body]!.rig;
     const own = declared(rig.links, links[link]!.id)!.solids;
     return solids.map((solid) => own[solid]!.id);

@@ -44,9 +44,14 @@ export function runShares(
   let farthest: number = 0;
   for (let i = 0; i + 1 < covered.times.length; ++i) {
     const { least, greatest, leastAt, greatestAt } = AutoMovieGeometryCubicPieceOperations.cubicRange(
-      covered.coefficients, 4 * i, 0, covered.times[i + 1]! - covered.times[i]!,
+      covered.coefficients,
+      4 * i,
+      0,
+      covered.times[i + 1]! - covered.times[i]!,
     );
-    const far = -least > greatest || (-least === greatest && leastAt < greatestAt) ? least : greatest;
+    const far = -least > greatest || (-least === greatest && leastAt < greatestAt)
+      ? least
+      : greatest;
     if (Math.abs(far) > Math.abs(farthest)) farthest = far;
   }
   if (farthest === 0)

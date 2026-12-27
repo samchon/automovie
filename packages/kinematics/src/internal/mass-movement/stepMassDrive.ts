@@ -39,7 +39,9 @@ export function stepMassDrive(
 ): (point: IMassPoint) => IMassPoint {
   const { law, source: { mass, applied } } = stretch;
   const seconds: number = to - from;
-  const only = ({ x, y, z }: Vector): Vector => (level ? { x, y: 0, z } : { x: 0, y, z: 0 });
+  const only = ({ x, y, z }: Vector): Vector => (level
+    ? { x, y: 0, z }
+    : { x: 0, y, z: 0 });
   if (law === "swings") {
     const pivot: Vector = only(
       V.mean(
@@ -49,7 +51,10 @@ export function stepMassDrive(
       ),
     );
     const speed: number = Math.sqrt(fall / drop);
-    const [c, s]: readonly [number, number] = [AutoMovieGeometryMath.cos(speed * seconds), AutoMovieGeometryMath.sin(speed * seconds)];
+    const [c, s]: readonly [number, number] = [
+      AutoMovieGeometryMath.cos(speed * seconds),
+      AutoMovieGeometryMath.sin(speed * seconds),
+    ];
     return ({ place, rate }) => {
       const out: Vector = V.subtract(place, pivot);
       return {
@@ -85,14 +90,23 @@ export function stepMassDrive(
   const forceAt = (second: number, side: AutoMovieCompilerSide): Vector => {
     if (applied.length === 0) return pull;
     let total: Vector = NONE;
-    for (const { force } of applied) total = V.add(total, readVectorCurve(force, second, side));
+    for (const { force } of applied)
+      total =
+      V.add(total, readVectorCurve(force, second, side));
     return V.addScaled(pull, enter(total), 1 / mass);
   };
-  const contactsAt = (second: number, side: AutoMovieCompilerSide): readonly AutoMovieKinematicsMassSupport.IContact[] =>
+  const contactsAt = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): readonly AutoMovieKinematicsMassSupport.IContact[] =>
     placeStretchContacts(stretch, second, side);
   const middle: number = (from + to) / 2;
   const moments: readonly (readonly [second: number, side: AutoMovieCompilerSide])[] =
-    [[from, "right"], [middle, "right"], [to, "left"]];
+    [
+      [from, "right"],
+      [middle, "right"],
+      [to, "left"],
+    ];
 
   if (law === "rolls") {
     const read = moments.map(([second, side]) => {
@@ -104,13 +118,23 @@ export function stepMassDrive(
         (sum, { least, most }) => sum + Math.min(Math.max(0, least), most),
         0,
       );
-      return { along, change: V.dot(forceAt(second, side), along) + given / mass };
+      return {
+        along,
+        change: V.dot(forceAt(second, side), along) + given / mass,
+      };
     });
     const [begun, half, ended] = read;
     const way: Vector = only(begun!.along);
     const size: number = V.dot(way, way);
-    const change: number = (seconds / 6) * (begun!.change + 4 * half!.change + ended!.change);
-    const middleChange: number = (seconds / 24) * (5 * begun!.change + 8 * half!.change - ended!.change);
+    const change: number = (seconds /
+      6) *
+      (begun!.change +
+      4 * half!.change +
+      ended!.change);
+    const middleChange: number = (seconds /
+      24) *
+      (5 * begun!.change + 8 * half!.change -
+      ended!.change);
     return ({ place, rate }) => {
       const start: number = size > 0 ? V.dot(rate, way) / size : 0;
       const later: number = start + change;
@@ -151,7 +175,11 @@ export function stepMassDrive(
   const offset: Vector = V.addScaled(begun!, half!, 2);
   const speed: Vector = V.add(V.addScaled(begun!, half!, 4), ended!);
   return ({ place, rate }) => ({
-    place: V.addScaled(V.addScaled(place, rate, seconds), offset, (seconds * seconds) / 6),
+    place: V.addScaled(
+      V.addScaled(place, rate, seconds),
+      offset,
+      (seconds * seconds) / 6,
+    ),
     rate: V.addScaled(rate, speed, seconds / 6),
   });
 }

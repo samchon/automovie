@@ -6,15 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { LAPTOP_BUILD } from "../../../internal/handheld-electronics/LAPTOP_BUILD";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
+import { LAPTOP_BUILD } from "../../../internal/handheld-electronics/LAPTOP_BUILD";
+import { LAPTOP_COLORS } from "../../../internal/handheld-electronics/LAPTOP_COLORS";
 import { LAPTOP_MODELS } from "../../../internal/handheld-electronics/LAPTOP_MODELS";
 import { createLaptopArchetype } from "../../../internal/handheld-electronics/createLaptopArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
-import { LAPTOP_COLORS } from "../../../internal/handheld-electronics/LAPTOP_COLORS";
 
 /** A laptop from the measured Air models and their input contacts. */
 export namespace AutoMovieArchetypeLaptop {
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeLaptop {
     AutoMovieArchetypeLaptop.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createLaptopArchetype(own, seed), detail, PROP_DETAILS.keyboard);
+    return dressModel(
+      createLaptopArchetype(own, seed),
+      detail,
+      PROP_DETAILS.keyboard,
+    );
   }
 
   /**

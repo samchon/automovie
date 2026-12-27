@@ -46,7 +46,10 @@ export function reportAssumed(
   handed: readonly IAutoMovieStagingAssumed[],
   statementsAt: ReturnType<typeof prepareStatementsAt>,
 ): readonly IAutoMovieStagingAssumed[] {
-  const time: ReturnType<typeof askedTime> = askedTime(context, context.staging.statements[number]!);
+  const time: ReturnType<typeof askedTime> = askedTime(
+    context,
+    context.staging.statements[number]!,
+  );
   const all: readonly IAutoMovieStagingAssumed[] = [
     ...handed,
     ...assumedPose(context, number, reads, time, statementsAt),

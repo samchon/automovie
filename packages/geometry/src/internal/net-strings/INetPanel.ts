@@ -15,7 +15,9 @@ export interface INetPanel {
   /** Coordinates that are whole where the surface bends; none where it is flat. */
   readonly bends: readonly Coordinate[];
 
-  readonly lay: (family: IAutoMovieModelShapePattern.IFamily) => INetPanel.IFamily;
+  readonly lay: (
+    family: IAutoMovieModelShapePattern.IFamily,
+  ) => INetPanel.IFamily;
 }
 export namespace INetPanel {
   export interface IFamily {

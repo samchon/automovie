@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { findPieces } from "../pose-joining/findPieces";
 
@@ -22,7 +25,13 @@ export function relativeTurns(
   if (!(start < end)) return [];
   const first = findPieces(pieces, a, start, "right");
   const last = findPieces(pieces, b, start, "right");
-  if (first?.holder !== -1 || last?.holder !== -1 || !first.place || !last.place) return [];
+  if (
+    first?.holder !== -1 ||
+    last?.holder !== -1 ||
+    !first.place ||
+    !last.place
+  )
+    return [];
   const difference = new Float64Array(4);
   const local = new Float64Array(4);
   const { x, y, z } = normal;
@@ -34,8 +43,15 @@ export function relativeTurns(
     for (let axis = 0; axis < 3; ++axis) {
       const weight = index === 0 ? -axes[axis]! : axes[axis]!;
       if (weight === 0) continue;
-      Cubic.restartCubicPiece(local, 0, coefficients, 4 * (3 * spot.piece + axis), spot.seconds);
-      for (let i = 1; i < 4; ++i) difference[i] = difference[i]! + weight * local[i]!;
+      Cubic.restartCubicPiece(
+        local,
+        0,
+        coefficients,
+        4 * (3 * spot.piece + axis),
+        spot.seconds,
+      );
+      for (let i = 1; i < 4; ++i)
+        difference[i] = difference[i]! + weight * local[i]!;
     }
   }
   return Cubic.cubicTurns(difference, 0, 0, end - start)

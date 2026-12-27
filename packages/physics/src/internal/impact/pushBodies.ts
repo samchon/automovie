@@ -47,7 +47,11 @@ export function pushBodies(
     work += pushImpactRow(prepared, sides, 1);
     for (const { body, moved } of sides) {
       if (!moved) continue;
-      for (const { system: { speeds, scales }, row, read } of affected.get(body) ?? [])
+      for (
+        const { system: { speeds, scales }, row, read } of
+        affected.get(body) ??
+        []
+      )
         for (let at: number = 0; at < read.length; ++at) {
           const term: number = read[at] * moved[at];
           speeds[row] += term;

@@ -1,6 +1,6 @@
 import type {
-  IAutoMoviePopulationPlacement,
   IAutoMovieGroundQueryPoint,
+  IAutoMoviePopulationPlacement,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";

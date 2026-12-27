@@ -48,7 +48,8 @@ export function orderTied(props: {
     // Two ways that tie the same moments unlike contradict each other, which the solve tells.
     if (first.root === last.root) continue;
     const seconds: number = first.seconds + least - last.seconds;
-    if (last.root === 0) [above[first.root], behind[first.root]] = [0, -seconds];
+    if (last.root === 0)
+      [above[first.root], behind[first.root]] = [0, -seconds];
     else [above[last.root], behind[last.root]] = [first.root, seconds];
   }
 

@@ -22,21 +22,25 @@ export function createStagePercussionRifleArchetype(
   const colors = { ...STAGE_PERCUSSION_RIFLE_COLORS, ...params.colors };
   // The pipe's wall is let into the barrel by half, and the rod reaches its plug.
   const below: number = build.radius + lock.rod + lock.play + 0.5 * lock.pipe;
-  return dressModel(declarePeriodGun(
-    STAGE_PERCUSSION_RIFLE_PROFILE.name,
-    sizes,
-    build,
-    colors,
-    declarePercussionLock(
-      sizes.overall - sizes.barrel,
-      lock,
+  return dressModel(
+    declarePeriodGun(
+      STAGE_PERCUSSION_RIFLE_PROFILE.name,
+      sizes,
+      build,
       colors,
-      { length: sizes.barrel - build.plug, below },
-      params.cap ?? false,
-      build.release * build.triggerTravel,
+      declarePercussionLock(
+        sizes.overall - sizes.barrel,
+        lock,
+        colors,
+        { length: sizes.barrel - build.plug, below },
+        params.cap ?? false,
+        build.release * build.triggerTravel,
+      ),
+      params.location,
+      params.id ?? "stagePercussionRifle",
+      { radius: lock.rod + lock.play, below },
     ),
-    params.location,
-    params.id ?? "stagePercussionRifle",
-    { radius: lock.rod + lock.play, below },
-  ), params.detail, PERIOD_GUN_DRESS);
+    params.detail,
+    PERIOD_GUN_DRESS,
+  );
 }

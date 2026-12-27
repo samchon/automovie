@@ -6,7 +6,11 @@ import type { IAutoMoviePoseKeypointMiss } from "@automovie/interface";
  */
 export function collectPoseMisses(
   misses: IAutoMoviePoseKeypointMiss[],
-): (node: string | null, frame: number, errors: readonly { readonly reason: string }[]) => void {
+): (
+  node: string | null,
+  frame: number,
+  errors: readonly { readonly reason: string }[],
+) => void {
   let last: number | undefined;
   let previous = new Map<string, IRuns>();
   let current = new Map<string, IRuns>();
@@ -17,7 +21,9 @@ export function collectPoseMisses(
       else current.clear();
       last = frame;
     }
-    const reason: string = errors.map((error): string => error.reason).join(" ");
+    const reason: string = errors.map((error): string => error.reason).join(
+      " ",
+    );
     const key: string = JSON.stringify([node, reason]);
     const group = previous.get(key);
     let run = group?.runs[group.next++];

@@ -1,7 +1,8 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import {
   addScaled,
   cross,
@@ -12,7 +13,6 @@ import {
 } from "../vectors/vector3";
 import type { ILineDrive } from "./ILineDrive";
 import { lineTurn } from "./lineTurn";
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Intersect a revolving arm endpoint's circle with a sphere about a translating anchor.
@@ -46,9 +46,7 @@ export function lineTransmission(
     Math.abs(target - span) >= radius
   )
     throw new RangeError("A taut line needs a distinct resting branch");
-  const rows: IJointLaw.IRow[] = [
-    { leader: 0, follower: 0 },
-  ];
+  const rows: IJointLaw.IRow[] = [{ leader: 0, follower: 0 }];
   append(0, 0, rest, travel, lineTurn(drive, travel));
   return { rows, drive };
 

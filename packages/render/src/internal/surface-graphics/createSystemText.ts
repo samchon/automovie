@@ -92,7 +92,8 @@ export function createSystemText(
 
   // A wider box in the measuring em is a smaller letter on the face.
   const { shrink, lines: laid }: ReturnType<typeof fitTextLines<ISystemTextLines>> = fitTextLines(
-    (width: number): ISystemTextLines => layLines(layer.text, width, lineHeight, measuring),
+    (width: number): ISystemTextLines =>
+      layLines(layer.text, width, lineHeight, measuring),
     boxWidth,
     boxHeight,
   );
@@ -121,10 +122,15 @@ export function createSystemText(
         ? width
         : width / 2;
     context.fillStyle = ink;
-    lines.forEach(({ text, direction }: IAutoMovieLayoutText.ITextLine, index: number): void => {
-      context.direction = direction;
-      context.fillText(text, x, ascent + index * pitch);
-    });
+    lines.forEach(
+      (
+        { text, direction }: IAutoMovieLayoutText.ITextLine,
+        index: number,
+      ): void => {
+        context.direction = direction;
+        context.fillText(text, x, ascent + index * pitch);
+      },
+    );
     const texture: THREE.CanvasTexture<OffscreenCanvas> = new THREE.CanvasTexture(
       canvas,
     );
@@ -185,7 +191,9 @@ function layLines(
   lineHeight: number,
   context: OffscreenCanvasRenderingContext2D,
 ): ISystemTextLines {
-  function measure({ text: line, direction }: IAutoMovieLayoutText.ITextLine): TextMetrics {
+  function measure(
+    { text: line, direction }: IAutoMovieLayoutText.ITextLine,
+  ): TextMetrics {
     context.direction = direction;
     return context.measureText(line);
   }

@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { cutLoopBehind } from "./cutLoopBehind";
 
@@ -28,8 +31,12 @@ export function prepareInsetPlanes(
       planes[o]! * point.x + planes[o + 1]! * point.y + planes[o + 2]! * point.z - planes[o + 3]!;
   });
   return {
-    planes, beside, heights,
-    clip: heights.map((height) => (loop: readonly IAutoMovieVector3[]): IAutoMovieVector3[] =>
-      cutLoopBehind(loop, height)),
+    planes,
+    beside,
+    heights,
+    clip: heights.map(
+      (height) => (loop: readonly IAutoMovieVector3[]): IAutoMovieVector3[] =>
+        cutLoopBehind(loop, height),
+    ),
   };
 }

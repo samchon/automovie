@@ -6,7 +6,11 @@ import { bothEnds } from "./bothEnds";
 
 /** Half of a tyre's tread from its shoulder to the middle, with two grooves. */
 const TREAD: IDetailForm.Meridian = [
-  [1, 0.18], [1, 0.33], [0.94, 0.35], [0.94, 0.41], [1, 0.43],
+  [1, 0.18],
+  [1, 0.33],
+  [0.94, 0.35],
+  [0.94, 0.41],
+  [1, 0.43],
 ];
 
 /** The same rows from the other end. */
@@ -15,9 +19,26 @@ const mirrored = (rows: IDetailForm.Meridian): IDetailForm.Meridian =>
 
 /** The wheel of a railway carriage: boss, web and rim, and its flange at the lower end. */
 const RAIL: IDetailForm.Meridian = [
-  [0, 0.05], [0.24, 0.05], [0.28, 0.2], [0.34, 0.38], [0.78, 0.48], [0.83, 0.2], [0.85, 0], [1.05, 0],
-  [1.07, 0.06], [1.06, 0.18], [1, 0.28], [0.985, 0.92], [0.96, 1], [0.85, 1], [0.83, 0.75], [0.78, 0.6],
-  [0.34, 0.5], [0.28, 0.8], [0.24, 0.95], [0, 0.95],
+  [0, 0.05],
+  [0.24, 0.05],
+  [0.28, 0.2],
+  [0.34, 0.38],
+  [0.78, 0.48],
+  [0.83, 0.2],
+  [0.85, 0],
+  [1.05, 0],
+  [1.07, 0.06],
+  [1.06, 0.18],
+  [1, 0.28],
+  [0.985, 0.92],
+  [0.96, 1],
+  [0.85, 1],
+  [0.83, 0.75],
+  [0.78, 0.6],
+  [0.34, 0.5],
+  [0.28, 0.8],
+  [0.24, 0.95],
+  [0, 0.95],
 ];
 
 /** Turned forms of wheels, rims and round grips. Design choices. */

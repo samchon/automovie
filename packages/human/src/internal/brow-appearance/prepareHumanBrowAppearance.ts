@@ -41,7 +41,9 @@ export function prepareHumanBrowAppearance(
   skin: IHumanBrowSkin,
   profile?: IHumanBrowProfile,
   edges: () => IHumanLidBoundaries = prepareHumanLidBoundaries(skin),
-  ranges: ReturnType<typeof prepareHumanEyeRanges> = prepareHumanEyeRanges(skin.bodyMesh),
+  ranges: ReturnType<typeof prepareHumanEyeRanges> = prepareHumanEyeRanges(
+    skin.bodyMesh,
+  ),
 ): (
   pair?: Partial<IAutoMovieHumanAppearance["browPair"]>,
   findings?: IHumanAppearanceFinding[],
@@ -103,11 +105,20 @@ export function prepareHumanBrowAppearance(
       const { thickness = 1, density = 0.85, lengthMm, gapMm }: IAutoMovieHumanBrowAppearance = settleHumanFields(
         path,
         appearance,
-        { thickness: [0.3, 2], density: [0, 1], lengthMm: [1, 30], gapMm: [0, 40] },
+        {
+          thickness: [0.3, 2],
+          density: [0, 1],
+          lengthMm: [1, 30],
+          gapMm: [0, 40],
+        },
         findings,
       );
       if (density === 0) return undefined;
-      const color: IHumanBrowSet["color"] = settleHumanHairColor(`${path}.color`, appearance.color, findings);
+      const color: IHumanBrowSet["color"] = settleHumanHairColor(
+        `${path}.color`,
+        appearance.color,
+        findings,
+      );
       surface ??= read();
       if (boundaries === undefined) {
         boundaries = edges();

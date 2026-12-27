@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanError, IAutoMovieHumanParts } from "@automovie/interface";
+import type {
+  IAutoMovieHumanError,
+  IAutoMovieHumanParts,
+} from "@automovie/interface";
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { HUMAN_FEATURES } from "../profile-loft/face/HUMAN_FEATURES";
@@ -7,13 +10,15 @@ import type { HumanParameterForm } from "./HumanParameterForm";
 import { copyHumanParameterForm } from "./copyHumanParameterForm";
 import { humanParameterError } from "./humanParameterError";
 
-const FORM: HumanParameterForm = { fields: {
-  region: Object.keys(HUMAN_FEATURES),
-  side: { optional: ["left", "right"] },
-  factory: "string",
-  revision: "string",
-  profile: { optional: { list: "number" } },
-} };
+const FORM: HumanParameterForm = {
+  fields: {
+    region: Object.keys(HUMAN_FEATURES),
+    side: { optional: ["left", "right"] },
+    factory: "string",
+    revision: "string",
+    profile: { optional: { list: "number" } },
+  },
+};
 
 /** Keep each admitted side even when another selection in the same list fails. */
 export function readHumanFeatureSelection(
@@ -23,7 +28,14 @@ export function readHumanFeatureSelection(
   factories?: IAutoMovieHumanPartFactories,
 ): IAutoMovieHumanParts["features"] {
   if (!Array.isArray(input)) {
-    errors.push(humanParameterError("syntax", path, "a list of facial profiles", "Invalid facial profiles."));
+    errors.push(
+      humanParameterError(
+        "syntax",
+        path,
+        "a list of facial profiles",
+        "Invalid facial profiles.",
+      ),
+    );
     return undefined;
   }
   const owners: Set<string> = new Set<string>();

@@ -76,7 +76,11 @@ export function answerRelation(
     return askMeasures(
       context,
       "meet",
-      pair ? measures.map((one: IAskedMeasure): IAskedMeasure => onTrack(one, pair)) : measures,
+      pair
+        ? measures.map((one: IAskedMeasure): IAskedMeasure =>
+            onTrack(one, pair),
+          )
+        : measures,
       at,
       side,
     );
@@ -135,7 +139,14 @@ export function answerRelation(
   function together(interval: IAutoMovieMotionInterval): ITrack | null {
     return statement.meet === "surfaces"
       ? null
-      : shareSamples(prepareTrack(context, resolved.frames[0]!, resolved.frames[1]!, interval));
+      : shareSamples(
+          prepareTrack(
+            context,
+            resolved.frames[0]!,
+            resolved.frames[1]!,
+            interval,
+          ),
+        );
   }
 
   /** Ask how fast the distance along the normal grows at one second. */
@@ -150,7 +161,19 @@ export function answerRelation(
       type: "rate",
       of: resolveDirection(resolved, "y")!,
     } as const;
-    return askMeasures(context, "speed", [{ reader, bounds: { least: bound, most: bound }, tolerance: tolerance ?? null }], { start: second, end: second }, from);
+    return askMeasures(
+      context,
+      "speed",
+      [
+        {
+          reader,
+          bounds: { least: bound, most: bound },
+          tolerance: tolerance ?? null,
+        },
+      ],
+      { start: second, end: second },
+      from,
+    );
   }
 }
 

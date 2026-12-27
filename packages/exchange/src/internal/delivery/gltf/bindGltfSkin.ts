@@ -146,7 +146,11 @@ export function bindGltfSkin(
     file,
     pointer: `/skins/${index}`,
   };
-  drawn.push({ node: asset.nodes.length, geometry, skin: { joints, inverse: values } });
+  drawn.push({
+    node: asset.nodes.length,
+    geometry,
+    skin: { joints, inverse: values },
+  });
   const weights: IGltfInfluencePlan = geometry.influences!;
   const evidence: IAutoMovieExportObservation[] = [
     weights.coefficient,

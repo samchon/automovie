@@ -16,11 +16,20 @@ type Drawings = AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"];
 const quantityOf = quantity<Dimension>;
 
 /** The visible forms of a sanding block or a chisel. */
-export function detailWoodworkingTool(params: AutoMovieArchetypeWoodworkingTool.IParams): Drawings {
-  if (params.kind === "sandingBlock") return [{ part: "block", form: handBlock() }];
+export function detailWoodworkingTool(
+  params: AutoMovieArchetypeWoodworkingTool.IParams,
+): Drawings {
+  if (params.kind === "sandingBlock")
+    return [{ part: "block", form: handBlock() }];
   if (params.kind !== "chisel") return [];
   return [
-    { part: "handle", form: chiselHandle({ ...WOODWORKING_TOOLS_BUILDS.chisel, ...params.build }) },
+    {
+      part: "handle",
+      form: chiselHandle({
+        ...WOODWORKING_TOOLS_BUILDS.chisel,
+        ...params.build,
+      }),
+    },
     { part: "neck", form: bolster() },
     { part: "blade", form: bevelledBlade() },
   ];
@@ -28,21 +37,44 @@ export function detailWoodworkingTool(params: AutoMovieArchetypeWoodworkingTool.
 
 /** A wood block with round edges and a crown under the palm. */
 function handBlock(): Drawings[number]["form"] {
-  const [sheet, height, inset] = [quantityOf("sheetThickness"), quantityOf("blockHeight"), quantityOf("topInset")];
+  const [sheet, height, inset] = [
+    quantityOf("sheetThickness"),
+    quantityOf("blockHeight"),
+    quantityOf("topInset"),
+  ];
   const length = difference(quantityOf("blockLength"), scaled(2, sheet));
   const width = quantityOf("blockWidth");
   const shoulder = quotient(quantityOf("sheetRise"), height);
   /** A section between the shoulder and the top, drawn in by a share of the top's inset. */
   const above = (share: number, drawn: number, power: number) =>
-    section(sum(shoulder, scaled(share, difference(1, shoulder))), drawn, power);
-  const section = (at: IDetailForm.Length<Dimension>, drawn: number, power: number) => {
-    const half = (whole: IDetailForm.Length<Dimension>) => difference(scaled(0.5, whole), scaled(drawn, inset));
+    section(
+      sum(shoulder, scaled(share, difference(1, shoulder))),
+      drawn,
+      power,
+    );
+  const section = (
+    at: IDetailForm.Length<Dimension>,
+    drawn: number,
+    power: number,
+  ) => {
+    const half = (whole: IDetailForm.Length<Dimension>) => difference(
+      scaled(0.5, whole),
+      scaled(drawn, inset),
+    );
     return {
       at,
       section: {
         type: "superellipse" as const,
-        right: half(length), left: half(length), up: half(width), down: half(width),
-        exponents: { upperRight: power, upperLeft: power, lowerLeft: power, lowerRight: power },
+        right: half(length),
+        left: half(length),
+        up: half(width),
+        down: half(width),
+        exponents: {
+          upperRight: power,
+          upperLeft: power,
+          lowerLeft: power,
+          lowerRight: power,
+        },
       },
     };
   };
@@ -53,18 +85,33 @@ function handBlock(): Drawings[number]["form"] {
       normal: { x: 0, y: 0, z: 1 },
     },
     stations: [
-      section(0, 0, 9), section(shoulder, 0, 9), above(0.12, 0.12, 8), above(0.5, 0.42, 7), above(0.78, 0.85, 6),
-      above(0.92, 1.5, 5), above(1, 2.6, 4.5),
+      section(0, 0, 9),
+      section(shoulder, 0, 9),
+      above(0.12, 0.12, 8),
+      above(0.5, 0.42, 7),
+      above(0.78, 0.85, 6),
+      above(0.92, 1.5, 5),
+      above(1, 2.6, 4.5),
     ],
   });
 }
 
 /** A turned handle: a round butt, the swell of the palm, a waist and the seat of the ferrule. */
-function chiselHandle({ butt, waist }: Readonly<Record<"butt" | "waist", number>>): Drawings[number]["form"] {
-  const [length, end] = [quantityOf("handleLength"), scaled(0.5, quantityOf("buttDiameter"))];
-  const [full, slender] = [scaled(0.5, quantityOf("handleDiameter")), scaled(0.5, quantityOf("waistDiameter"))];
+function chiselHandle(
+  { butt, waist }: Readonly<Record<"butt" | "waist", number>>,
+): Drawings[number]["form"] {
+  const [length, end] = [
+    quantityOf("handleLength"),
+    scaled(0.5, quantityOf("buttDiameter")),
+  ];
+  const [full, slender] = [
+    scaled(0.5, quantityOf("handleDiameter")),
+    scaled(0.5, quantityOf("waistDiameter")),
+  ];
   const seat = difference(length, quantityOf("ferruleLength"));
-  const between = (from: number, to: number, share: number): number => from + share * (to - from);
+  const between = (from: number, to: number, share: number): number => from +
+    share * (to -
+    from);
   return Sketch.revolve<Dimension>([
     { x: 0, y: 0 },
     { x: scaled(0.7, end), y: 0 },
@@ -73,9 +120,15 @@ function chiselHandle({ butt, waist }: Readonly<Record<"butt" | "waist", number>
     { x: scaled(0.5, sum(end, full)), y: scaled(0.42 * butt, length) },
     { x: full, y: scaled(butt, length) },
     { x: full, y: scaled(between(butt, waist, 0.3), length) },
-    { x: scaled(0.5, sum(full, slender)), y: scaled(between(butt, waist, 0.6), length) },
+    {
+      x: scaled(0.5, sum(full, slender)),
+      y: scaled(between(butt, waist, 0.6), length),
+    },
     { x: slender, y: scaled(waist, length) },
-    { x: scaled(0.5, sum(full, slender)), y: sum(scaled(0.5 * waist, length), scaled(0.5, seat)) },
+    {
+      x: scaled(0.5, sum(full, slender)),
+      y: sum(scaled(0.5 * waist, length), scaled(0.5, seat)),
+    },
     { x: full, y: seat },
     { x: full, y: length },
     { x: 0, y: length },
@@ -84,27 +137,51 @@ function chiselHandle({ butt, waist }: Readonly<Record<"butt" | "waist", number>
 
 /** A forged collar against the ferrule that runs in to the shoulder. */
 function bolster(): Drawings[number]["form"] {
-  const [base, run] = [quantityOf("handleLength"), difference(quantityOf("neckLength"), quantityOf("shoulderLength"))];
-  const [wide, slim] = [scaled(0.5, quantityOf("neckDiameter")), scaled(0.5, quantityOf("bladeThickness"))];
+  const [base, run] = [
+    quantityOf("handleLength"),
+    difference(quantityOf("neckLength"), quantityOf("shoulderLength")),
+  ];
+  const [wide, slim] = [
+    scaled(0.5, quantityOf("neckDiameter")),
+    scaled(0.5, quantityOf("bladeThickness")),
+  ];
   const row = (share: number, mix: number) => ({
     x: sum(scaled(mix, wide), scaled(1 - mix, slim)),
     y: sum(base, scaled(share, run)),
   });
   return Sketch.revolve<Dimension>([
-    { x: 0, y: base }, row(0, 0.94), row(0.05, 1), row(0.22, 1), row(0.27, 0.9), row(0.3, 0.6), row(0.45, 0.36),
-    row(0.7, 0.14), row(1, 0), { x: 0, y: sum(base, run) },
+    { x: 0, y: base },
+    row(0, 0.94),
+    row(0.05, 1),
+    row(0.22, 1),
+    row(0.27, 0.9),
+    row(0.3, 0.6),
+    row(0.45, 0.36),
+    row(0.7, 0.14),
+    row(1, 0),
+    { x: 0, y: sum(base, run) },
   ]);
 }
 
 /** A blade flat on its back, bevelled along both of its sides and ground at its end. */
 function bevelledBlade(): Drawings[number]["form"] {
-  const [half, thickness] = [scaled(0.5, quantityOf("bladeWidth")), quantityOf("bladeThickness")];
+  const [half, thickness] = [
+    scaled(0.5, quantityOf("bladeWidth")),
+    quantityOf("bladeThickness"),
+  ];
   const start = sum(quantityOf("handleLength"), quantityOf("neckLength"));
   const end = sum(start, quantityOf("bladeLength"));
-  const row = (y: IDetailForm.Length<Dimension>, high: number, face: number) => {
+  const row = (
+    y: IDetailForm.Length<Dimension>,
+    high: number,
+    face: number,
+  ) => {
     const x = (share: number) => scaled(share, half);
     const z = (share: number) => scaled(high * share - 0.5, thickness);
-    return { y, corners: [[x(-1), z(0)], [x(1), z(0)], [x(1), z(0.45)], [x(face), z(1)], [x(-face), z(1)], [x(-1), z(0.45)]] as const };
+    return {
+      y,
+      corners: [[x(-1), z(0)], [x(1), z(0)], [x(1), z(0.45)], [x(face), z(1)], [x(-face), z(1)], [x(-1), z(0.45)]] as const,
+    };
   };
   return sectionedForm<Dimension>([
     row(start, 1, 0.98),

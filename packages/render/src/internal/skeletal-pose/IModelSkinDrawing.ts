@@ -44,10 +44,17 @@ export interface IModelSkinDrawing {
   readonly has: (part: string) => boolean;
 
   /** Take the positions and normals of another shape. What was displaced goes to its rest. */
-  readonly reshape: (part: string, positions: ArrayLike<number>, normals: ArrayLike<number>) => void;
+  readonly reshape: (
+    part: string,
+    positions: ArrayLike<number>,
+    normals: ArrayLike<number>,
+  ) => void;
 
   /** Take other displacements of morph targets. */
-  readonly retarget: (part: string, deltas: readonly IAutoMovieRenderShapeMorphDelta[]) => void;
+  readonly retarget: (
+    part: string,
+    deltas: readonly IAutoMovieRenderShapeMorphDelta[],
+  ) => void;
 
   /** Take the rig of another shape. */
   readonly rebind: (rig: IAutoMovieSkinRig) => void;

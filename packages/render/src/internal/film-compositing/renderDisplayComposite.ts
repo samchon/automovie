@@ -64,9 +64,7 @@ export function renderDisplayComposite(
     copyDisplayToTexture(renderer, backing);
     backingSaved = true;
     const shares: number[] = mixShares(
-      layers.map(
-        ({ weight }: IDisplayFrame | IDisplayFlat): number => weight,
-      ),
+      layers.map(({ weight }: IDisplayFrame | IDisplayFlat): number => weight),
       (index: number): boolean => windowOf(layers[index]!) !== undefined,
     );
     const last: number = shares.length - 1;

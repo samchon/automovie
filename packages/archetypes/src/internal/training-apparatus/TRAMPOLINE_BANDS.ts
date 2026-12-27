@@ -27,6 +27,9 @@ export const TRAMPOLINE_BANDS: Readonly<
   margin: AutoMovieArchetypeBand.value(
     "m",
     (5.05 - 4.28) / 2,
-    noted(TRAMPOLINE_FIG_SOURCE, "half of what the frame is longer than its bed"),
+    noted(
+      TRAMPOLINE_FIG_SOURCE,
+      "half of what the frame is longer than its bed",
+    ),
   ),
 };

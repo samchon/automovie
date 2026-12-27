@@ -15,9 +15,13 @@ export function namedParts(
 ): (rig: Pick<IAutoMovieRig, "links" | "joints">) => readonly string[] {
   const texts: ReadonlySet<string> = textsOf([
     rest,
-    bodies.map((body) => (body.rig.type === "rig" ? { ...body, rig: null } : body)),
+    bodies.map((body) => (body.rig.type === "rig"
+      ? { ...body, rig: null }
+      : body)),
   ]);
-  return ({ links, joints = [] }) => [...new Set([...links, ...joints].map(({ id }) => id))]
+  return ({ links, joints = [] }) => [...new Set([...links, ...joints].map((
+    { id },
+  ) => id))]
     .filter((id) => texts.has(id))
     .sort(AutoMovieGeometryText.compareCodeUnits);
 }

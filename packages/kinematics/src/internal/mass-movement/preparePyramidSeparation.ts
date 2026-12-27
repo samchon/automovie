@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryOutwardIntervalOperations as Interval,
-  type AutoMovieGeometrySparseQuadratic as Quadratic,
   AutoMovieGeometryVector3 as V,
+  type AutoMovieGeometrySparseQuadratic as Quadratic,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
@@ -25,13 +25,13 @@ const DIRECTIONS: readonly Vector[] = Array.from(
   { length: FRICTION_EDGES },
   (_, i): Vector => {
     const angle: number = (2 * Math.PI * i) / FRICTION_EDGES;
-    return { x: AutoMovieGeometryMath.cos(angle), y: 0, z: AutoMovieGeometryMath.sin(angle) };
+    return {
+      x: AutoMovieGeometryMath.cos(angle),
+      y: 0,
+      z: AutoMovieGeometryMath.sin(angle),
+    };
   },
 );
-
-type Separation = (matrix: Quadratic.IMatrix, bounds: readonly number[]) => boolean;
-type Range = Interval.IOutwardInterval;
-type Box = readonly [Range, Range, Range];
 
 /**
  * Seek a separating wrench for an inscribed friction pyramid.
@@ -54,7 +54,8 @@ export function preparePyramidSeparation(
     const polygon: Vector[] = DIRECTIONS.map(({ x, z }) =>
       frame.leave({ x: friction * x, y: 1, z: friction * z }),
     );
-    for (let k: number = 0; k < contact.corners.length; ++k) rays.push(...polygon);
+    for (let k: number = 0; k < contact.corners.length; ++k)
+      rays.push(...polygon);
   }
   // One or two points cannot span six independent wrench rows.
   if (rays.length <= 2 * FRICTION_EDGES) return null;
@@ -64,6 +65,13 @@ export function preparePyramidSeparation(
     return prices !== null && provesSeparation(matrix, demand, prices);
   };
 }
+type Separation = (
+  matrix: Quadratic.IMatrix,
+  bounds: readonly number[],
+) => boolean;
+type Range = Interval.IOutwardInterval;
+
+type Box = readonly [Range, Range, Range];
 
 /**
  * First try to separate the demand in two rows. For coupled rows use
@@ -86,7 +94,12 @@ function separate(
     const b: number = start[first + 2]! - ROWS;
     const c: number = start[first + 3]! - ROWS;
     for (let i: number = 0; i < ROWS; ++i)
-      columns[ROWS * j + i] = x * value[a + i]! + y * value[b + i]! + z * value[c + i]!;
+      columns[ROWS * j +
+        i] =
+        x * value[a +
+        i]! + y * value[b +
+        i]! + z * value[c +
+        i]!;
     floors[j] = 2 * WIDTH * (Math.abs(x) + Math.abs(y) + Math.abs(z));
   }
   const pair: Float64Array | null = separatePair(columns, demand);
@@ -144,7 +157,11 @@ function separate(
       if (i === leaving) continue;
       shares[i] = shares[i]! - limit * step[i]!;
       for (let k: number = 0; k < ROWS; ++k)
-        inverse[i * ROWS + k] = inverse[i * ROWS + k]! - step[i]! * inverse[row + k]!;
+        inverse[i * ROWS +
+          k] =
+          inverse[i * ROWS +
+          k]! - step[i]! * inverse[row +
+          k]!;
     }
     shares[leaving] = limit;
     cost[leaving] = floors[entering]!;
@@ -195,7 +212,10 @@ function separatePair(
   if (row < 0) return null;
   const prices: Float64Array = new Float64Array(ROWS);
   prices[row] = side;
-  prices[axis] = -(side * demand[row]!) / pivot - Math.sign(pivot) * best / (2 * extent);
+  prices[axis] =
+    -(side *
+    demand[row]!) / pivot - Math.sign(pivot) * best / (2 *
+    extent);
   return prices;
 }
 
@@ -225,7 +245,8 @@ function provesSeparation(
   const safe: number = Math.sqrt(Math.sqrt(Number.MAX_VALUE)) / ROWS;
   const inRange = (v: number): boolean =>
     v === 0 || (Math.abs(v) >= 1 / safe && Math.abs(v) <= safe);
-  if (!prices.every((p) => Math.abs(p) <= safe) || !demand.every(inRange)) return false;
+  if (!prices.every((p) => Math.abs(p) <= safe) || !demand.every(inRange))
+    return false;
   let largest: number = 1;
   for (const coefficient of value) {
     if (!inRange(coefficient)) return false;
@@ -238,11 +259,22 @@ function provesSeparation(
   // The largest coefficient bounds the dot error per unit |x|₁, and also
   // covers the unit factors of the RHS and slack. Retain the full solver
   // whenever roundoff alone could consume its residual budget.
-  const operations: number = 4 * 10 + 2 * (columns + 1) + 5 * (rows + columns) + 8;
-  const rounding: number = adjacent(operations * Number.EPSILON * largest, true);
+  const operations: number = 4 * 10 +
+    2 * (columns +
+    1) +
+    5 * (rows +
+    columns) +
+    8;
+  const rounding: number = adjacent(
+    operations * Number.EPSILON * largest,
+    true,
+  );
   const resolved = rounding < RESIDUAL;
   if (!resolved) return false;
-  const residual: number = adjacent(RESIDUAL + adjacent((1 + RESIDUAL) * rounding, true), true);
+  const residual: number = adjacent(
+    RESIDUAL + adjacent((1 + RESIDUAL) * rounding, true),
+    true,
+  );
   let gap: number = 0;
   let weight: number = 0;
   let norm: number = 0;
@@ -258,20 +290,26 @@ function provesSeparation(
       if (boundary - start[j]! !== FRICTION_EDGES + 1) return false;
       let sum: number = 0;
       for (let k: number = start[j]!; k < boundary; ++k) {
-        if (index[k] !== (first / 3) * (FRICTION_EDGES + 1) + k - start[j]!) return false;
+        if (index[k] !== (first /
+          3) * (FRICTION_EDGES +
+          1) + k - start[j]!)
+          return false;
         sum = adjacent(sum + Math.abs(value[k]!), true);
       }
       norm = Math.max(norm, sum);
       let part: Range = [-WIDTH, WIDTH];
       for (let k: number = 0; k < ROWS; ++k) {
         if (index[boundary + k] !== rows - ROWS + k) return false;
-        part = add(part, multiply(point(prices[k]!), point(value[boundary + k]!)));
+        part =
+          add(part, multiply(point(prices[k]!), point(value[boundary + k]!)));
       }
       parts.push(part);
     }
-    const bound: number | null = encloseWeights(
-      value, start, first, [parts[0]!, parts[1]!, parts[2]!],
-    );
+    const bound: number | null = encloseWeights(value, start, first, [
+      parts[0]!,
+      parts[1]!,
+      parts[2]!,
+    ]);
     if (bound === null) return false;
     weight = adjacent(weight + bound, true);
   }
@@ -306,7 +344,10 @@ function encloseWeights(
   for (let i: number = 0; i < FRICTION_EDGES; ++i) {
     const a: Vector = inward(1 + i);
     const b: Vector = inward(1 + (i + 1) % FRICTION_EDGES);
-    if (V.dot(middle, V.cross(a, axis)) < 0 || V.dot(middle, V.cross(axis, b)) < 0)
+    if (
+      V.dot(middle, V.cross(a, axis)) < 0 ||
+      V.dot(middle, V.cross(axis, b)) < 0
+    )
       continue;
     const bound: number | null = sector(axis, a, b, target);
     if (bound !== null) return bound;
@@ -318,7 +359,12 @@ function encloseWeights(
 }
 
 /** Cramer's rule on a clockwise pair of facets about the inward normal. */
-function sector(axis: Vector, a: Vector, b: Vector, target: Box): number | null {
+function sector(
+  axis: Vector,
+  a: Vector,
+  b: Vector,
+  target: Box,
+): number | null {
   const box = ({ x, y, z }: Vector): Box => [point(x), point(y), point(z)];
   const x: Box = box(axis);
   const y: Box = box(b);
@@ -326,7 +372,14 @@ function sector(axis: Vector, a: Vector, b: Vector, target: Box): number | null 
   const divisor: number = determinant(x, y, z)[0];
   if (divisor <= 0) return null;
   let sum: number = 0;
-  for (const [low, high] of [determinant(target, y, z), determinant(x, target, z), determinant(x, y, target)]) {
+  for (
+    const [low, high] of
+    [
+      determinant(target, y, z),
+      determinant(x, target, z),
+      determinant(x, y, target),
+    ]
+  ) {
     // A multiplier larger than WIDTH / RESIDUAL alone exhausts the proof.
     if (low < 0 || high * RESIDUAL > divisor * WIDTH) return null;
     sum = adjacent(sum + adjacent(high / divisor, true), true);

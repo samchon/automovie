@@ -276,8 +276,12 @@ export function createHandgunArchetype(
           draw,
         );
   return dressModel(model, detail, HANDGUN_DRESSES[params.frame], () =>
-    params.frame === "revolver" ? drawRevolver(build)
-      : params.frame === "flintlock" ? [] : drawPistolSlide(build));
+    params.frame === "revolver"
+      ? drawRevolver(build)
+      : params.frame === "flintlock"
+        ? []
+        : drawPistolSlide(build),
+  );
 }
 
 type Dimension = AutoMovieArchetypeHandgun.Dimension;

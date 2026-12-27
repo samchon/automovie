@@ -1,5 +1,11 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryPolynomialRootsOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPolynomialRootsOperations,
+} from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { curveState } from "../motion-measuring/curveState";
@@ -34,7 +40,9 @@ export function fadeSecond(
   const below = (at: number, side: AutoMovieCompilerSide): number =>
     curve === null ? 0 : curveState(curve, at, side)[2][0]!;
   const allowed = (base: number): number => Math.max(limit, Math.abs(base));
-  const knots: number[] = curve === null ? [] : listCurveKnots(curve, second, most);
+  const knots: number[] = curve === null
+    ? []
+    : listCurveKnots(curve, second, most);
   const lines: ILine[] = [];
   let begin: number = second;
   for (const stop of [...knots.sort((a, b) => a - b), most]) {
@@ -47,14 +55,20 @@ export function fadeSecond(
     let base: number = from;
     for (const edge of (from < to ? [-limit, limit] : [limit, -limit])) {
       if (!(Math.min(from, to) < edge && edge < Math.max(from, to))) continue;
-      const end: number = begin - second + (stop - begin) * ((edge - from) / (to - from));
+      const end: number = begin - second +
+        (stop -
+        begin) * ((edge -
+        from) /
+        (to -
+        from));
       if (start < end && end < stop - second) {
         lines.push({ start, end, from: base, to: edge });
         start = end;
         base = edge;
       }
     }
-    if (start < stop - second) lines.push({ start, end: stop - second, from: base, to });
+    if (start < stop - second)
+      lines.push({ start, end: stop - second, from: base, to });
     begin = stop;
   }
   if (lines.length === 0) return most;
@@ -85,7 +99,12 @@ export function fadeSecond(
   return span === undefined ? most : second + span;
 
   /** Spans up to the longest one at which a cubic with these coefficients, from the constant on, is 0. */
-  function spansOf(a: number, b: number, c: number, d: number): readonly number[] {
+  function spansOf(
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+  ): readonly number[] {
     return a === 0
       ? AutoMovieGeometryPolynomialRootsOperations.quadraticRoots(d, c, b)
       : AutoMovieGeometryMath.polynomialUnitRoots([a, b * longest, c * longest * longest, d * longest * longest * longest])
@@ -113,15 +132,22 @@ export function fadeSecond(
     const high = upper.worst(gradient);
     const low = lower.worst(gradient);
     const { start, end, from, to } = lines[next - 1]!;
-    const last: number = span === end ? to : from + (to - from) * ((span - start) / (end - start));
-    return fits(high.base, high.at / span) && fits(low.base, low.at / span) && fits(last, 1);
+    const last: number = span === end
+      ? to
+      : from + (to - from) * ((span - start) / (end - start));
+    return fits(high.base, high.at / span) &&
+      fits(low.base, low.at / span) &&
+      fits(last, 1);
 
     function fits(base: number, share: number): boolean {
       const [ofValue, ofRate]: readonly [number, number] = [
         (value * (12 * share - 6)) / (span * span),
         (rate * (6 * share - 4)) / span,
       ];
-      return Math.abs(base + ofValue + ofRate) <= allowed(base) + ROUNDING * (Math.abs(base) + Math.abs(ofValue) + Math.abs(ofRate));
+      return Math.abs(base + ofValue + ofRate) <=
+        allowed(base) + ROUNDING * (Math.abs(base) +
+        Math.abs(ofValue) +
+        Math.abs(ofRate));
     }
   }
 }

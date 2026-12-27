@@ -35,19 +35,24 @@ export function declareEnvironmentRide({
     model: IAutoMovieEnvironmentModelSource,
   ) => IAutoMovieEnvironmentModelSource = shareModels();
   const { gauge, width, height, segments, finish } = { ...RIDE_RAIL, ...rail };
-  const { length, width: depth, thickness, gap, finish: face } = { ...RIDE_PLATFORM, ...platform };
+  const { length, width: depth, thickness, gap, finish: face } = {
+    ...RIDE_PLATFORM,
+    ...platform,
+  };
   return {
     type: "carrier",
     way: path,
     sections: [
       {
         id: "track",
-        outlines: [-gauge / 2, gauge / 2].map((x): readonly IAutoMovieVector2[] => [
-          { x: x - width / 2, y: -height },
-          { x: x + width / 2, y: -height },
-          { x: x + width / 2, y: 0 },
-          { x: x - width / 2, y: 0 },
-        ]),
+        outlines: [-gauge / 2, gauge / 2].map(
+          (x): readonly IAutoMovieVector2[] => [
+            { x: x - width / 2, y: -height },
+            { x: x + width / 2, y: -height },
+            { x: x + width / 2, y: 0 },
+            { x: x - width / 2, y: 0 },
+          ],
+        ),
         segments,
         finish,
       },

@@ -171,7 +171,9 @@ export function storeRigids(
         coordinates[coordinate] = gather("scalar", 1, times, pieces, 0);
       }
     }
-    const parted: readonly IAutoMovieResolvedPartedPieces[] = joints.flatMap(({ child, off }) =>
+    const parted: readonly IAutoMovieResolvedPartedPieces[] = joints.flatMap((
+      { child, off },
+    ) =>
       (off && rigids[child].index === index && samples.length > 0
         ? [{ link: rigids[child].link, ...storeRoot(child, lastOf(off.second)) }]
         : []));

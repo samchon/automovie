@@ -28,9 +28,6 @@ type State = Float64Array;
  */
 const TURN: number = 1 / 16;
 
-/** Readings after which a direction that is set at once has settled. A leaning axis turns it by a little more or less than it asks. */
-const SETTLES: number = 4;
-
 /**
  * Walk a stretch in which the same relations roll a body. A heading needs the direction
  * at both ends. Without one, sample at the start and two thirds of the way through.
@@ -169,38 +166,37 @@ export function walkRolling({
         there: IRollHeading | null,
         length: number,
       ): readonly [turn: number, bend: number] => {
-        const { angle, way, speed, trail }: IRollHeading = headings[heading]!;
-        const [goes, went]: readonly [boolean, boolean] = [
-          there === null || there.speed > slow,
-          speed > slow,
-        ];
-        const later: number =
+      const { angle, way, speed, trail }: IRollHeading = headings[heading]!;
+      const [goes, went]: readonly [boolean, boolean] = [
+        there === null || there.speed > slow,
+        speed > slow,
+      ];
+      const later: number =
           there === null
             ? way + bends[heading]! * length
             : goes
               ? there.way
               : way;
-        const bend: number = went ? wrap(later - way) : 0;
-        if (trail > 0) {
-          const off: number = wrap(angle - (went ? way : later));
-          const mean: number =
+      const bend: number = went ? wrap(later - way) : 0;
+      if (trail > 0) {
+        const off: number = wrap(angle - (went ? way : later));
+        const mean: number =
             there === null ? speed : (speed + there.speed) / 2;
-          return [
-            lagBehind(off, bend, (mean * length) / trail) - off + bend,
-            bend,
-          ];
-        }
-        if (went || (there !== null && goes))
-          return [align(later - angle), bend];
-        const coming: INext | null = nextWay(heading, index);
         return [
+          lagBehind(off, bend, (mean * length) / trail) - off + bend,
+          bend,
+        ];
+      }
+      if (went || (there !== null && goes)) return [align(later - angle), bend];
+      const coming: INext | null = nextWay(heading, index);
+      return [
           coming === null
             ? 0
             : (align(coming.way - angle) * length) /
               Math.max(length, coming.second - second),
           0,
         ];
-      };
+    };
 
       const still: Float64Array = before.move(headings.map((): number => 0));
       const spin: number = 2 * lengthOf(still.subarray(3, 7));
@@ -217,7 +213,12 @@ export function walkRolling({
         const at = second + (2 * length) / 3;
         const inside = second < at && at < end;
         const first = spinOf(state, still);
-        const near = advance(state, first, still, inside ? (2 * length) / 3 : length);
+        const near = advance(
+          state,
+          first,
+          still,
+          inside ? (2 * length) / 3 : length,
+        );
         const there = look(inside ? at : end, "left", near);
         if (typeof there === "string") return there;
         const last = there.move([]);
@@ -309,6 +310,9 @@ export function walkRolling({
     }
   }
 }
+
+/** Readings after which a direction that is set at once has settled. A leaning axis turns it by a little more or less than it asks. */
+const SETTLES: number = 4;
 
 /** Whether rolling root, headings, and rates stay C1-continuous across an interior knot. */
 function isSmoothAcross(left: IRollLook, right: IRollLook): boolean {

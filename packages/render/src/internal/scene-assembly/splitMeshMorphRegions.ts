@@ -401,7 +401,9 @@ function gatherPiece(
   };
   if (mesh.moreUvs !== undefined)
     piece.moreUvs =
-      mesh.moreUvs.map((set: number[] | Float32Array): number[] | Float32Array => gatherStream(set, kept, 2));
+      mesh.moreUvs.map((
+        set: number[] | Float32Array,
+      ): number[] | Float32Array => gatherStream(set, kept, 2));
   if (rawColors !== undefined) piece.colors = gatherStream(rawColors, kept, 3);
   if (rawReliefWeights !== undefined)
     piece.reliefWeights = gatherStream(rawReliefWeights, kept, 1);

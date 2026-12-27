@@ -1,4 +1,9 @@
-import type { IAutoMovieResolvedPose, IAutoMovieResolvedStaging, IAutoMovieRigidTransform, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedStaging,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IMoving } from "../frame-moving/IMoving";
@@ -23,9 +28,14 @@ export function hangOnBearer(
   body: number,
   on: IHung["on"],
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> {
-  const own: IAutoMovieResolvedPose.IBody | undefined = pose.bodies.find((one) => one.body === body);
-  const bearer: IAutoMovieResolvedPose.IBody | undefined = pose.bodies.find((one) => one.body === on.body);
-  if (own === undefined || bearer === undefined) return { success: true, value: null };
+  const own: IAutoMovieResolvedPose.IBody | undefined = pose.bodies.find(
+    (one) => one.body === body,
+  );
+  const bearer: IAutoMovieResolvedPose.IBody | undefined = pose.bodies.find(
+    (one) => one.body === on.body,
+  );
+  if (own === undefined || bearer === undefined)
+    return { success: true, value: null };
   const { rig, id } = bodies[on.body]!;
   // A sweep reads the coordinates of a resolved pose without checking their count.
   if (bearer.values.length !== rig.coordinates.length)
@@ -41,15 +51,23 @@ export function hangOnBearer(
         fix: "Supply a pose with one value for each coordinate of the bearer.",
       })],
     };
-  const isMoving: boolean = own.velocity !== null && bearer.velocity !== null && bearer.rates !== null;
-  const swept = sweepTree({ rig, pose: bearer, want: { links: Int32Array.of(on.link), velocities: isMoving } });
+  const isMoving: boolean = own.velocity !== null &&
+    bearer.velocity !== null &&
+    bearer.rates !== null;
+  const swept = sweepTree({
+    rig,
+    pose: bearer,
+    want: { links: Int32Array.of(on.link), velocities: isMoving },
+  });
   if (!swept.success) return swept;
   const { frames, velocities } = swept.value;
   const at: IAutoMovieRigidTransform = linkFrame(frames, on.link);
   if (velocities === null || own.velocity === null)
     return { success: true, value: { ...own, root: relativeTo(at, own.root), velocity: null } };
   const speed = (slot: number) => ({
-    x: velocities[6 * on.link + slot]!, y: velocities[6 * on.link + slot + 1]!, z: velocities[6 * on.link + slot + 2]!,
+    x: velocities[6 * on.link + slot]!,
+    y: velocities[6 * on.link + slot + 1]!,
+    z: velocities[6 * on.link + slot + 2]!,
   });
   const { at: root, velocity }: IMoving = carryMotion(
     invertMotion({ at, velocity: { linear: speed(0), angular: speed(3) } }),

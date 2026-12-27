@@ -50,7 +50,10 @@ export function checkStatement(
       break;
     case "base": {
       const { keys, root, correction, body } = statement;
-      if (keys.every(({ values }): boolean => values.length === 0) && root === undefined)
+      if (
+        keys.every(({ values }): boolean => values.length === 0) &&
+        root === undefined
+      )
         missing(["keys"], "A key with a value at least, or a root", "The base states no value.");
       if (root?.keys.length === 0)
         missing(["root", "keys"], "A key at least", "The root has no place.");
@@ -105,9 +108,18 @@ export function checkStatement(
     case "coupling": {
       const { tie } = statement;
       tie.while?.forEach(({ range }, index: number): void => {
-        Reading.checkRange(report, [...segments, "tie", "while", index, "range"], range);
+        Reading.checkRange(
+          report,
+          [...segments, "tie", "while", index, "range"],
+          range,
+        );
       });
-      Reading.checkNumber(report, [...segments, "tie", "oneWay", "pitch"], tie.oneWay?.pitch, { above: 0 });
+      Reading.checkNumber(
+        report,
+        [...segments, "tie", "oneWay", "pitch"],
+        tie.oneWay?.pitch,
+        { above: 0 },
+      );
       if (tie.type === "table") {
         Reading.checkRising(report, [...segments, "tie", "rows"], "leader", tie.rows.map((
           { leader },
@@ -251,14 +263,19 @@ export function checkStatement(
       const part: IAutoMovieRigLoose | undefined = loose.find(
         ({ id }): boolean => id === statement.loose,
       );
-      if (part === undefined || (part.type === "joints" && statement.type === "shape")) {
+      if (
+        part === undefined ||
+        (part.type === "joints" &&
+        statement.type === "shape")
+      ) {
         Reading.refuseName(
           report,
           [...segments, "loose"],
           statement.loose,
           `a loose part of "${statement.body}"${statement.type === "shape" ? " made of points" : ""}`,
           loose.flatMap(({ type, id }): readonly string[] =>
-            type === "joints" && statement.type === "shape" ? [] : [id]),
+            type === "joints" && statement.type === "shape" ? [] : [id],
+          ),
         );
         break;
       }
@@ -300,7 +317,11 @@ export function checkStatement(
     });
   }
 
-  function own(place: Reading.ReadingPath, body: string, expected: string): void {
+  function own(
+    place: Reading.ReadingPath,
+    body: string,
+    expected: string,
+  ): void {
     if (body !== expected)
       conflict(place, `A coordinate of "${expected}"`, `The base moves "${expected}" and not "${body}".`, "Name a coordinate of the same body.");
   }
@@ -326,7 +347,11 @@ export function checkStatement(
     });
   }
 
-  function missing(place: Reading.ReadingPath, expected: string, reason: string): void {
+  function missing(
+    place: Reading.ReadingPath,
+    expected: string,
+    reason: string,
+  ): void {
     Reading.addFinding(report, {
       kind: "missing",
       segments: [...segments, ...place],

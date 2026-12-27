@@ -3,9 +3,6 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IMassWant } from "./IMassWant";
 
-/** Length of the part of a direction that those before it leave open, below which there is none. */
-const OPEN: number = 1e-6;
-
 /**
  * Bring a place to what is wanted of it by the shortest way.
  *
@@ -42,3 +39,6 @@ export function pullMassPlace(
   }
   return at;
 }
+
+/** Length of the part of a direction that those before it leave open, below which there is none. */
+const OPEN: number = 1e-6;

@@ -19,7 +19,14 @@ export function placesRootAlone(
   const { fixed, rig } = staging.bodies[body]!;
   const resolved = staging.statements[number]!;
   if (fixed || resolved.statement.type !== "relation") return false;
-  if (!rig.links.some(({ count }) => count > 0) && approachOf(resolved) === null) return false;
+  if (
+    !rig.links.some(({ count }) => count > 0) &&
+    approachOf(resolved) === null
+  )
+    return false;
   const { may } = reads.statements[number]!;
-  return may.some((one) => one.body === body && one.root) && may.every(({ coordinates }) => coordinates.length === 0);
+  return may.some((one) => one.body === body && one.root) &&
+    may.every((
+    { coordinates },
+  ) => coordinates.length === 0);
 }

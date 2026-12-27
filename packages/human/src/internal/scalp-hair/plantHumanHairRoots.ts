@@ -123,7 +123,9 @@ export function plantHumanHairRoots(
             axis]! + s * normals[3 * c +
             axis]!;
       }
-      const size: number = Math.sqrt(n[0]! * n[0]! + n[1]! * n[1]! + n[2]! * n[2]!);
+      const size: number = Math.sqrt(
+        n[0]! * n[0]! + n[1]! * n[1]! + n[2]! * n[2]!,
+      );
       outward.push(n[0]! / size, n[1]! / size, n[2]! / size);
       edges.push(edge);
       keys.push(random.key());

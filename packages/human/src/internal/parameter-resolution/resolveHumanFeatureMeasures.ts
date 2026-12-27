@@ -40,21 +40,44 @@ export function resolveHumanFeatureMeasures(
     anatomical: () => Factories.IFeatureParts[K],
     apply: (profile: Factories.IFeatureParts[K]) => IAutoMovieHumanHeadIdentity,
   ): void {
-    const index: number = rows!.findIndex((row: IAutoMovieHumanParts.IFeature): boolean => row.region === region && (!row.side || row.side === side));
+    const index: number = rows!.findIndex(
+      (row: IAutoMovieHumanParts.IFeature): boolean => row.region === region && (!row.side || row.side === side),
+    );
     if (index < 0) return;
     const selection: IAutoMovieHumanParts.IFeature = rows![index]!;
     if (selection.factory === "anatomical") return;
     const path: string = "$.design.parts.features." + index;
-    const builder: Factories.IFeatureBuilder<K> = humanFeatureFactory(region, selection.factory, factories)!;
+    const builder: Factories.IFeatureBuilder<K> = humanFeatureFactory(
+      region,
+      selection.factory,
+      factories,
+    )!;
     measurements ??= humanBodyAnatomyResolve(source);
     const profile: Factories.IFeatureParts[K] = builder.prepare({
-      selection, side, measurements, identity: head, frame: undefined, sites: undefined, anatomical,
-      report: ({ contract, detail }: IAutoMovieConstructionDiagnostic): void => { findings.push(humanParameterError("constraint", path, contract, detail)); },
+      selection,
+      side,
+      measurements,
+      identity: head,
+      frame: undefined,
+      sites: undefined,
+      anatomical,
+      report: (
+        { contract, detail }: IAutoMovieConstructionDiagnostic,
+      ): void => {
+        findings.push(humanParameterError("constraint", path, contract, detail));
+      },
     });
     const candidate: IAutoMovieHumanHeadIdentity = apply(profile);
     const errors: IAutoMovieHumanError[] = [];
     const { fields, check } = HUMAN_PARAMETER_FIELDS.head;
-    const proposed: ReturnType<typeof readHumanParameterGroup> = readHumanParameterGroup(candidate, fields, path, false, errors, check);
+    const proposed: ReturnType<typeof readHumanParameterGroup> = readHumanParameterGroup(
+      candidate,
+      fields,
+      path,
+      false,
+      errors,
+      check,
+    );
     if (errors.length || !proposed) {
       findings.push(...errors);
       return;
@@ -62,14 +85,29 @@ export function resolveHumanFeatureMeasures(
     const next: IAutoMovieHumanHeadIdentity = proposed as unknown as IAutoMovieHumanHeadIdentity;
     try {
       if (side) resolveHumanEyeGlobe(next.face.eyeGlobe?.[side]);
-      const joints: ReturnType<typeof humanHeadJointsOf> = humanHeadJointsOf(measurements, next);
+      const joints: ReturnType<typeof humanHeadJointsOf> = humanHeadJointsOf(
+        measurements,
+        next,
+      );
       if (fixed && region !== "teeth") {
         const before: typeof joints = humanHeadJointsOf(measurements, head);
-        const prior: typeof joints.jaw = side ? before.eyes[side].centre : before.jaw;
-        const after: typeof prior = side ? joints.eyes[side].centre : joints.jaw;
-        if (prior.some((value: number, i: number): boolean => value !== after[i])) {
-          findings.push(humanParameterError("constraint", path, "a profile on the observed joints",
-            "The profile would move a measured joint. Kept the measured profile."));
+        const prior: typeof joints.jaw = side
+          ? before.eyes[side].centre
+          : before.jaw;
+        const after: typeof prior = side
+          ? joints.eyes[side].centre
+          : joints.jaw;
+        if (
+          prior.some((value: number, i: number): boolean => value !== after[i])
+        ) {
+          findings.push(
+            humanParameterError(
+              "constraint",
+              path,
+              "a profile on the observed joints",
+              "The profile would move a measured joint. Kept the measured profile.",
+            ),
+          );
           return;
         }
       }
@@ -77,7 +115,14 @@ export function resolveHumanFeatureMeasures(
       head = next;
     } catch (error) {
       if (error instanceof TypeError || !(error instanceof Error)) throw error;
-      findings.push(humanParameterError("constraint", path, "compatible facial landmarks", error.message));
+      findings.push(
+        humanParameterError(
+          "constraint",
+          path,
+          "compatible facial landmarks",
+          error.message,
+        ),
+      );
     }
   }
   draw("jaw", undefined, (): Factories.IFeatureParts["jaw"] => ({
@@ -100,11 +145,21 @@ export function resolveHumanFeatureMeasures(
       } },
     };
   });
-  draw("teeth", undefined, (): Factories.IFeatureParts["teeth"] => head.face.mouth.dentition ?? {}, (dentition: Factories.IFeatureParts["teeth"]): IAutoMovieHumanHeadIdentity => ({
-    ...head, face: { ...head.face, mouth: { ...head.face.mouth, dentition } },
-  }));
+  draw(
+    "teeth",
+    undefined,
+    (): Factories.IFeatureParts["teeth"] => head.face.mouth.dentition ?? {},
+    (
+      dentition: Factories.IFeatureParts["teeth"],
+    ): IAutoMovieHumanHeadIdentity => ({
+      ...head,
+      face: { ...head.face, mouth: { ...head.face.mouth, dentition } },
+    }),
+  );
   for (const side of ["left", "right"] as const)
-    draw("globe", side, (): Factories.IFeatureParts["globe"] => head.face.eyeGlobe?.[side] ?? {}, (eye: Factories.IFeatureParts["globe"]): IAutoMovieHumanHeadIdentity => ({
+    draw("globe", side, (): Factories.IFeatureParts["globe"] => head.face.eyeGlobe?.[side] ?? {}, (
+      eye: Factories.IFeatureParts["globe"],
+    ): IAutoMovieHumanHeadIdentity => ({
       ...head, face: { ...head.face, eyeGlobe: { ...head.face.eyeGlobe ?? { left: {}, right: {} }, [side]: eye } },
     }));
   return head === source.head ? source : Object.freeze({ ...source, head });

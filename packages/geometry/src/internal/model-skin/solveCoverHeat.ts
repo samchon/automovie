@@ -40,18 +40,24 @@ export function solveCoverHeat(
     diagonal[column]! -= value;
   });
   const factor: ISparseLdl | undefined = prepareSparseLdl(diagonal, edges);
-  if (factor === undefined) throw new RangeError("A vertex of the cover takes no heat and passes none");
+  if (factor === undefined)
+    throw new RangeError("A vertex of the cover takes no heat and passes none");
 
   const answers: Float64Array[] = [];
   for (let first: number = 0; first < loads.length; first += BLOCK)
     answers.push(...solve(factor, loads.slice(first, first + BLOCK)));
   return answers;
 
-  function solve(factor: ISparseLdl, block: readonly Float64Array[]): Float64Array[] {
+  function solve(
+    factor: ISparseLdl,
+    block: readonly Float64Array[],
+  ): Float64Array[] {
     const channels: number = block.length;
     const load: Float64Array = new Float64Array(n * channels);
     for (let c: number = 0; c < channels; ++c)
-      for (let i: number = 0; i < n; ++i) load[i * channels + c] = block[c]![i]!;
+      for (let i: number = 0; i < n; ++i)
+        load[i * channels +
+        c] = block[c]![i]!;
     const answer: Float64Array = solveSparseLdl(factor, load, channels);
     /** The last correction of each channel, at first the answer itself. */
     const last: Float64Array = new Float64Array(channels);
@@ -62,7 +68,11 @@ export function solveCoverHeat(
     const open: number[] = Array.from(last.keys());
     while (open.length > 0) {
       const width = open.length;
-      const step = solveSparseLdl(factor, miss(load, answer, channels, open), width);
+      const step = solveSparseLdl(
+        factor,
+        miss(load, answer, channels, open),
+        width,
+      );
       let next = 0;
       for (let j = 0; j < width; ++j) {
         const c = open[j]!;
@@ -81,7 +91,9 @@ export function solveCoverHeat(
       }
       open.length = next;
     }
-    return block.map((_, c) => Float64Array.from({ length: n }, (_, i) => answer[i * channels + c]!));
+    return block.map((_, c) =>
+      Float64Array.from({ length: n }, (_, i) => answer[i * channels + c]!),
+    );
   }
 
   /** What each row still lacks of its load. */

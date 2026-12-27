@@ -257,7 +257,9 @@ export function partSurfaces(
       squareOf(m[3]! * bx + m[4]! * by + m[5]! * bz + m[10]! - a.centre[1]!) + squareOf(m[6]! * bx + m[7]! * by + m[8]! * bz + m[11]! - a.centre[2]!));
   }
   function lengthOf(shift: Float64Array): number {
-    return Math.sqrt(squareOf(shift[0]!) + squareOf(shift[1]!) + squareOf(shift[2]!));
+    return Math.sqrt(
+      squareOf(shift[0]!) + squareOf(shift[1]!) + squareOf(shift[2]!),
+    );
   }
 }
 /** Share of the size at which two parted surfaces are held apart while the shift is sought, so that their normal is clear of rounding. */

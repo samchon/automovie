@@ -13,9 +13,9 @@ import { touching } from "../contact-surfaces/touching";
 import { geared } from "../rig-ties/geared";
 import { thinnedRoll } from "../rig-ties/thinnedRoll";
 import { PACKING_TOOLS_COLORS } from "./PACKING_TOOLS_COLORS";
-import { TAPE_DISPENSER_BUILD } from "./TAPE_DISPENSER_BUILD";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
+import { TAPE_DISPENSER_BUILD } from "./TAPE_DISPENSER_BUILD";
 
 /**
  * A hand-held packing-tape gun standing on its pistol handle, front to `+Z`.

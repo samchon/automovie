@@ -29,7 +29,11 @@ export function orderRings(
   // Those that could come next stand with the least slot at the end.
   const free: IRing[] = [...rings.values()].filter(({ open }) => open === 0).reverse();
   const ordered: IRing[] = [];
-  for (let ring: IRing | undefined = free.pop(); ring !== undefined; ring = free.pop()) {
+  for (
+    let ring: IRing | undefined = free.pop();
+    ring !== undefined;
+    ring = free.pop()
+  ) {
     ring.place = ordered.length;
     ordered.push(ring);
     for (const next of ring.behind) if (--next.open === 0) insert(free, next);

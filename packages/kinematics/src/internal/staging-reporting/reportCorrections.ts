@@ -84,7 +84,10 @@ function isSameNumber(
   coordinate: number,
 ): boolean {
   const [a, b] = [played.bodies[number]!, laid.bodies[number]!];
-  const [own, before]: readonly [number, number] = [a.coordinates[coordinate]!, b.coordinates[coordinate]!];
+  const [own, before]: readonly [number, number] = [
+    a.coordinates[coordinate]!,
+    b.coordinates[coordinate]!,
+  ];
   return own < 0 || before < 0
     ? own < 0 && before < 0 && a.still[coordinate] === b.still[coordinate]
     : isSameCurve(played.curves[own]!, laid.curves[before]!);

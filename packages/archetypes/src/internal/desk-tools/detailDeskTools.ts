@@ -14,22 +14,50 @@ type Drawings = AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"];
 
 /** Half a turn round the front of a stapler, from its left side over the front to the right one. */
 const FRONT: readonly (readonly [across: number, ahead: number])[] = [
-  [-1, 0], [-0.966, 0.259], [-0.866, 0.5], [-0.707, 0.707], [-0.5, 0.866], [-0.259, 0.966], [0, 1],
-  [0.259, 0.966], [0.5, 0.866], [0.707, 0.707], [0.866, 0.5], [0.966, 0.259], [1, 0],
+  [-1, 0],
+  [-0.966, 0.259],
+  [-0.866, 0.5],
+  [-0.707, 0.707],
+  [-0.5, 0.866],
+  [-0.259, 0.966],
+  [0, 1],
+  [0.259, 0.966],
+  [0.5, 0.866],
+  [0.707, 0.707],
+  [0.866, 0.5],
+  [0.966, 0.259],
+  [1, 0],
 ];
 
 /** The pressed shells of a stapler, or the turned handle of a stamp whose author states none. */
-export function detailDeskTools(params: AutoMovieArchetypeDeskTools.IParams): Drawings {
+export function detailDeskTools(
+  params: AutoMovieArchetypeDeskTools.IParams,
+): Drawings {
   if (params.kind === "stapler") {
-    const high = (params.build?.magazine ?? DESK_TOOLS_BUILDS.stapler.magazine).height;
+    const high = (params.build?.magazine ??
+      DESK_TOOLS_BUILDS.stapler.magazine).height;
     return [
-      { part: "base", form: shell(quantity<Dimension>("baseHeight"), [[0, 0.1], [0.12, 0.02], [0.2, 0], [0.8, 0], [0.94, 0.04], [1, 0.12]]) },
+      {
+        part: "base",
+        form: shell(quantity<Dimension>("baseHeight"), [
+          [0, 0.1],
+          [0.12, 0.02],
+          [0.2, 0],
+          [0.8, 0],
+          [0.94, 0.04],
+          [1, 0.12],
+        ]),
+      },
       {
         part: "cap",
-        form: shell(
-          scaled(1 - high, quantity<Dimension>("armHeight")),
-          [[0, 0], [0.45, 0], [0.68, 0.05], [0.85, 0.15], [0.96, 0.3], [1, 0.46]],
-        ),
+        form: shell(scaled(1 - high, quantity<Dimension>("armHeight")), [
+          [0, 0],
+          [0.45, 0],
+          [0.68, 0.05],
+          [0.85, 0.15],
+          [0.96, 0.3],
+          [1, 0.46],
+        ]),
       },
     ];
   }

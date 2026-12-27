@@ -41,7 +41,8 @@ export function smoothWalls(
           );
       }
       const row: number = positions.length / 3 - width;
-      if (!closed || (k > 0 && k + 1 < rings.length)) groups.push([row, row + span.count]);
+      if (!closed || (k > 0 && k + 1 < rings.length))
+        groups.push([row, row + span.count]);
     });
     if (closed)
       for (let step: number = 0; step < span.count; ++step)

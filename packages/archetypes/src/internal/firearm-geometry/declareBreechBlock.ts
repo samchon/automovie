@@ -1,4 +1,7 @@
-import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelCoupling,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import { stroked } from "../rig-ties/stroked";

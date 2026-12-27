@@ -31,7 +31,10 @@ export function listFullTurns(
   // Translating a suffix by one whole turn keeps all its internal steps.
   // It can approach a range edge by at most one winding per remaining
   // sample without a jump. More distant copies cannot improve the path.
-  const near = Math.max(first, Math.min(last, Math.round((before - angle) / 360)));
+  const near = Math.max(
+    first,
+    Math.min(last, Math.round((before - angle) / 360)),
+  );
   const from = Math.max(first, near - remaining);
   const to = Math.min(last, near + remaining);
   return Array.from({ length: to - from + 1 }, (_, index) => ({

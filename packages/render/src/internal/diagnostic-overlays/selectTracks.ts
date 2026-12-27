@@ -32,7 +32,9 @@ export function selectTracks(
       if (!matches(path)) continue;
       matched = true;
       const names: string[] = path === "" ? [] : path.split("/");
-      if (names.some((_name, depth) => matches(names.slice(0, depth).join("/"))))
+      if (
+        names.some((_name, depth) => matches(names.slice(0, depth).join("/")))
+      )
         continue;
       if (!selected.has(path)) selected.set(path, { path, object });
     }

@@ -55,7 +55,11 @@ export function readTrack(
   });
   const readAlong = (direction: IAutoMovieVector3): IMeasureRange =>
     instantRange(
-      mixNumbers(order === 0 ? end.place : order === 1 ? end.placeRate : bend!.place, 0, direction),
+      mixNumbers(
+        order === 0 ? end.place : order === 1 ? end.placeRate : bend!.place,
+        0,
+        direction,
+      ),
     );
   if (reader.type === "distance") {
     if (reader.along) return readAlong(reader.along);

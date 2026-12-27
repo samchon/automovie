@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelFit } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelFit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { quantity } from "../authored-measures/quantity";
@@ -16,6 +19,9 @@ export function joinCartShafts(
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, AutoMovieArchetypeCart.Dimension>[] {
   return CART_SIDES.map(({ side }) => ({
     parts: [floor, `strut-${side}`, `shaft-${side}`],
-    depth: scaled(0.5, quantity<AutoMovieArchetypeCart.Dimension>("shaftDiameter")),
+    depth: scaled(
+      0.5,
+      quantity<AutoMovieArchetypeCart.Dimension>("shaftDiameter"),
+    ),
   }));
 }

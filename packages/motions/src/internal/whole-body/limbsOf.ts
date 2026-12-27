@@ -18,7 +18,10 @@ export function limbsOf(body: IAutoMovieMotionBody) {
     /** So many legs to the left, up and ahead. An axis that is not stated stays so. */
     legs: (place: sized.IPlace<sized.IShare>): sized.IShift => sized.place(legSpan, place),
     /** A place of the scene, or so many legs, as an author counts footfalls. */
-    ways: (by: "leg" | "scene", place: sized.IPlace<sized.IShare>): sized.IShift => sized.place(by === "leg" ? legSpan : null, place),
+    ways: (
+      by: "leg" | "scene",
+      place: sized.IPlace<sized.IShare>,
+    ): sized.IShift => sized.place(by === "leg" ? legSpan : null, place),
     /** So many arms to the left, up and ahead. An axis that is not stated stays so. */
     arms: (place: sized.IPlace<sized.IShare>): sized.IShift => sized.place(armSpan, place),
   };

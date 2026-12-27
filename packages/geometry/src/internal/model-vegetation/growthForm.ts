@@ -20,8 +20,8 @@ import { plantForm } from "./plantForm";
 export function growthForm(
   rule: IGrowthRule,
   tell: (field: string, reason: string) => void = (_field, reason) => {
-    throw new RangeError(reason);
-  },
+  throw new RangeError(reason);
+},
   envelope?: IGrowthEnvelope,
 ): IModelForm {
   // A section has a ring of three sides and its seam, or runs out to a point.
@@ -34,7 +34,10 @@ export function growthForm(
   for (const limb of grown.wood) {
     const sides: number = grown.ring(limb).length;
     const pointed: boolean = !limb.rows.at(-1)!.radius;
-    vertices += (limb.rows.length - 1) * (sides + 1) + (pointed ? 1 : sides + 1);
+    vertices +=
+      (limb.rows.length -
+      1) * (sides +
+      1) + (pointed ? 1 : sides + 1);
     corners += sides * (6 * (limb.rows.length - 1) - (pointed ? 3 : 0));
   }
   holdGrowthSize(vertices, corners);
@@ -54,7 +57,11 @@ export function growthForm(
       for (let j: number = 0; j <= (radius ? n : 0); ++j) {
         const d: IAutoMovieVector2 = directions[j % n]!;
         const offset = rotateVector(rotation, { x: d.x * r, y: 0, z: d.y * r });
-        positions.push(offset.x + centre.x, offset.y + centre.y, offset.z + centre.z);
+        positions.push(
+          offset.x + centre.x,
+          offset.y + centre.y,
+          offset.z + centre.z,
+        );
         uvs.push(j / n, i / (limb.rows.length - 1));
       }
       if (i) for (let j: number = 0; j < n; ++j) {
@@ -66,5 +73,8 @@ export function growthForm(
       previous = first;
     }
   }
-  return { ...plantForm(meshOf(positions, indices, uvs, seams)), twigs: growthTwigs(grown) };
+  return {
+    ...plantForm(meshOf(positions, indices, uvs, seams)),
+    twigs: growthTwigs(grown),
+  };
 }

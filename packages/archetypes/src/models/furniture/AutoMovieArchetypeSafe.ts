@@ -124,7 +124,9 @@ export namespace AutoMovieArchetypeSafe {
 
   /** Source location, the hinge side, and what the author states otherwise. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

@@ -6,25 +6,24 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-
 import { CREATE_DOOR_MEASURES_HARDWARE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
 import { CREATE_DOOR_MEASURES_KINDS } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_KINDS";
 import { CREATE_DOOR_MEASURES_PLATE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PLATE";
 import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PLATE_HEIGHT";
 import { CREATE_DOOR_MEASURES_PULL } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PULL";
 import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PULL_HEIGHT";
-import { DOOR_COLORS } from "../../../internal/building-openings/DOOR_COLORS";
 import type { CreateDoorMeasuresHardware } from "../../../internal/building-openings/CreateDoorMeasuresHardware";
 import type { CreateDoorMeasuresKind } from "../../../internal/building-openings/CreateDoorMeasuresKind";
 import { DOOR_BANDS } from "../../../internal/building-openings/DOOR_BANDS";
 import { DOOR_BUILD } from "../../../internal/building-openings/DOOR_BUILD";
+import { DOOR_COLORS } from "../../../internal/building-openings/DOOR_COLORS";
 import type { DOOR_SIZES } from "../../../internal/building-openings/DOOR_SIZES";
 import { DOOR_UNITS } from "../../../internal/building-openings/DOOR_UNITS";
 import type { DoorDrawDimension } from "../../../internal/building-openings/DoorDrawDimension";
 import type { ICreateDoorMeasuresPlate } from "../../../internal/building-openings/ICreateDoorMeasuresPlate";
 import type { ICreateDoorMeasuresPull } from "../../../internal/building-openings/ICreateDoorMeasuresPull";
 import { createDoorArchetype } from "../../../internal/building-openings/createDoorArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Creates framed doors with articulated leaves and named hand contacts. */
 export namespace AutoMovieArchetypeDoor {
@@ -400,7 +399,10 @@ export namespace AutoMovieArchetypeDoor {
    * out is drawn from its published range, which binds no override: the ADA
    * Standards' 22.2 N for an interior door (404.2.9) is one such figure.
    */
-  interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  interface ISharedParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     /** What the door is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

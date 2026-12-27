@@ -9,7 +9,9 @@ export function firstExistence(
     const known = first.get(body);
     if (known !== undefined) return known;
     let second = Infinity;
-    for (const { start } of bodies[body]!.exists) second = Math.min(second, start);
+    for (const { start } of bodies[body]!.exists)
+      second =
+      Math.min(second, start);
     first.set(body, second);
     return second;
   };

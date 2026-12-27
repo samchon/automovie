@@ -14,6 +14,10 @@ export function encloseBorder(
 ): Room.IBorderRoom {
   const [left, right] = controlRange(x);
   const [low, high] = controlRange(y);
-  return Room.borderAround(ball, (left + right) / 2, (low + high) / 2,
-    AutoMovieGeometryMath.hypot(right - left, high - low) / 2)!;
+  return Room.borderAround(
+    ball,
+    (left + right) / 2,
+    (low + high) / 2,
+    AutoMovieGeometryMath.hypot(right - left, high - low) / 2,
+  )!;
 }

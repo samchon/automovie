@@ -49,8 +49,12 @@ export function readMassLoad(
     for (let own: number = 0; own < 12; ++own) {
       const at: number = 12 * index + own;
       const row: number = Math.min(own, 3);
-      if (row < 3) most[row] = Math.max(most[row]!, Math.abs(beginValues[at]!), Math.abs(finishValues[at]!));
-      most[4 + row] = Math.max(most[4 + row]!, Math.abs(beginRates[at]!), Math.abs(finishRates[at]!));
+      if (row < 3)
+        most[row] =
+          Math.max(most[row]!, Math.abs(beginValues[at]!), Math.abs(finishValues[at]!));
+      most[4 +
+        row] =
+        Math.max(most[4 + row]!, Math.abs(beginRates[at]!), Math.abs(finishRates[at]!));
     }
   }
 
@@ -96,7 +100,11 @@ export function readMassLoad(
       ? 0
       : (ROUNDING * (short ? 10 * most[4 + row]! : 6 * (most[row]! / seconds + most[4 + row]!))) / seconds;
   const pull: number = ROUNDING * AutoMovieGeometryVector3.length(gravity);
-  const shaking: Vector = { x: doubt(0) + pull, y: doubt(1) + pull, z: doubt(2) + pull };
+  const shaking: Vector = {
+    x: doubt(0) + pull,
+    y: doubt(1) + pull,
+    z: doubt(2) + pull,
+  };
   const twisting: number = doubt(3);
   let loose: number = 0;
 
@@ -123,7 +131,9 @@ export function readMassLoad(
     const rx: number = values[at]! - cx;
     const ry: number = values[at + 1]! - cy;
     const rz: number = values[at + 2]! - cz;
-    loose += (Math.abs(rx) + Math.abs(ry) + Math.abs(rz)) * own * Math.max(shaking.x, shaking.y, shaking.z) +
+    loose += (Math.abs(rx) +
+      Math.abs(ry) +
+      Math.abs(rz)) * own * Math.max(shaking.x, shaking.y, shaking.z) +
       2 * (spread.x + spread.y + spread.z) * twisting;
     mx += ry * pushZ - rz * pushY;
     my += rz * pushX - rx * pushZ;
@@ -164,8 +174,14 @@ export function readMassLoad(
   }
 
   return {
-    force: withoutRounding({ x: fx, y: fy, z: fz }, AutoMovieGeometryVector3.scale(shaking, mass)),
-    moment: withoutRounding({ x: mx, y: my, z: mz }, { x: loose, y: loose, z: loose }),
+    force: withoutRounding(
+      { x: fx, y: fy, z: fz },
+      AutoMovieGeometryVector3.scale(shaking, mass),
+    ),
+    moment: withoutRounding(
+      { x: mx, y: my, z: mz },
+      { x: loose, y: loose, z: loose },
+    ),
     centre: { x: cx, y: cy, z: cz },
   };
 }

@@ -73,10 +73,14 @@ export function moveMasses(
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
   // Before the poses are known nobody can tell how far behind a cut the way still counts.
-  const looked: number = targets.length === 0 ? Infinity : lookUntil(timed, targets);
+  const looked: number = targets.length === 0
+    ? Infinity
+    : lookUntil(timed, targets);
   const planned: readonly IMassAsked[] = askLed(timed, step);
   const asked: readonly IMassAsked[] = [
-    ...(looked === Infinity ? planned : planned.flatMap((one): readonly IMassAsked[] => {
+    ...(looked === Infinity ? planned : planned.flatMap((
+      one,
+    ): readonly IMassAsked[] => {
       if (one.interval.start >= looked) return [];
       return [(one.until ?? Infinity) <= looked ? one : { ...one, until: looked }];
     })),
@@ -89,7 +93,10 @@ export function moveMasses(
     changed: ReadonlyMap<number, ReadonlyMap<number, number>>,
   ): readonly IAutoMovieResolvedPieces[] => {
     const applied: IAutoMovieStagingResult<IMovement> = applyJointImpacts(timed, movement, targets, step, second, changed);
-    if (!applied.success) applied.errors.forEach((finding: IPasses.IFinding): void => passes.tell(finding, second));
+    if (!applied.success)
+      applied.errors.forEach((
+      finding: IPasses.IFinding,
+    ): void => passes.tell(finding, second));
     else if (applied.value !== movement) {
       movement = applied.value;
       pieces = movement.pieces;
@@ -110,7 +117,10 @@ export function moveMasses(
   if (!found.success) return found;
   const { groups, holds } = found.value;
   // Every group reads the same movement, and what one of its answers changes is laid on another one.
-  const massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces);
+  const massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
+    timed,
+    pieces,
+  );
 
   const stated: IAutoMovieResolvedPieces[] = [...movement.stated];
   let { led } = movement;
@@ -204,7 +214,9 @@ export function moveMasses(
           const { bodies, contacts } = phaseDuring(group, record.interval);
           const bearing: number[] = contacts.map(({ at }) => at.relation);
           for (const { a, b, interval, relation } of holds)
-            if ((a === index || b === index) && overlapInTime(interval, record.interval))
+            if (
+              (a === index || b === index) && overlapInTime(interval, record.interval)
+            )
               bearing.push(relation);
           return { ...record, bodies: Int32Array.from(bodies), bearing: Int32Array.from(bearing), leads: group.isLed };
         });
@@ -265,7 +277,9 @@ export function moveMasses(
       ...told,
       passes: { ...passes, tell: () => undefined },
     };
-    const weigh = (index: number): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> => {
+    const weigh = (
+      index: number,
+    ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> => {
       const phase: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> = weighPhase(
         group.phases[index]!.interval.start < group.until ? told : silent,
         pieces,
@@ -302,9 +316,19 @@ export function moveMasses(
       ? wishMass(told, pieces, group, targets, start.value, corrections, groups)
       : { success: true, value: [] };
     if (!wishes.success) return wishes;
-    const wanted: readonly AutoMovieKinematicsMassMovement.IWish[] = [...wishes.value, ...end.value.wishes];
+    const wanted: readonly AutoMovieKinematicsMassMovement.IWish[] = [
+      ...wishes.value,
+      ...end.value.wishes,
+    ];
     const seen: number = isAlone && group.isLed
-      ? countSeen(group, start.value, end.value.state, wanted, gravity, tolerance.distance)
+      ? countSeen(
+          group,
+          start.value,
+          end.value.state,
+          wanted,
+          gravity,
+          tolerance.distance,
+        )
       : group.phases.length;
     for (let index: number = 1; index < seen; ++index) {
       const phase: ReturnType<typeof weigh> = weigh(index);
@@ -325,7 +349,9 @@ export function moveMasses(
     return {
       success: true,
       value: {
-        bodies: Int32Array.from(new Set(group.phases.slice(0, seen).flatMap(({ bodies }) => bodies))).sort(),
+        bodies: Int32Array.from(new Set(group.phases.slice(0, seen).flatMap((
+          { bodies },
+        ) => bodies))).sort(),
         phases,
         start: start.value,
         end: end.value.state,

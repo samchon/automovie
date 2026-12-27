@@ -30,7 +30,9 @@ export namespace AutoMoviePhysicsSheetMechanics {
   }
 
   /** Half the gravito-elastic bending length in metres, giving two cells per fold. */
-  export function cellLength({ bend, mass, carried, forms, gravity }: ICellLengthProps): number {
+  export function cellLength(
+    { bend, mass, carried, forms, gravity }: ICellLengthProps,
+  ): number {
     const area: number = forms.reduce((sum, form) => sum + form.area, 0);
     return AutoMovieGeometrySheetMeshOperations.bendingCellLength(
       bend,
@@ -40,7 +42,9 @@ export namespace AutoMoviePhysicsSheetMechanics {
   }
 
   /** Kilograms per square metre after joining panels, excluding point loads. */
-  export function density({ mass, spread, points, triangles }: IDensityProps): number {
+  export function density(
+    { mass, spread, points, triangles }: IDensityProps,
+  ): number {
     return (mass + spread) /
       AutoMovieGeometrySheetMeshOperations.measureSheetArea(points, triangles);
   }

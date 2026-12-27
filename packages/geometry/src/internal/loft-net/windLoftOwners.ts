@@ -7,7 +7,11 @@
  *
  * @param charts Station and turn of every vertex on its owner.
  */
-export function windLoftOwners(indices: Uint32Array, owners: Int32Array, charts: Float64Array): Int32Array {
+export function windLoftOwners(
+  indices: Uint32Array,
+  owners: Int32Array,
+  charts: Float64Array,
+): Int32Array {
   const roots: Int32Array = Int32Array.from(owners.keys());
   const rootOf = (id: number): number => {
     let root: number = id;
@@ -21,8 +25,13 @@ export function windLoftOwners(indices: Uint32Array, owners: Int32Array, charts:
   const rims: (readonly [from: number, to: number])[] = [];
   for (let f: number = 0; f < indices.length; f += 3)
     for (let i: number = 0; i < 3; ++i) {
-      const [one, other, third] = [indices[f + i]!, indices[f + (i + 1) % 3]!, indices[f + (i + 2) % 3]!];
-      if (owners[one] !== owners[other] || owners[one] === owners[third]) continue;
+      const [one, other, third] = [
+        indices[f + i]!,
+        indices[f + (i + 1) % 3]!,
+        indices[f + (i + 2) % 3]!,
+      ];
+      if (owners[one] !== owners[other] || owners[one] === owners[third])
+        continue;
       rims.push([one, other]);
       roots[rootOf(one)] = rootOf(other);
     }

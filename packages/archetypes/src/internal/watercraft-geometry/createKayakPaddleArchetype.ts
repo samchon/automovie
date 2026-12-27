@@ -70,19 +70,21 @@ export function createKayakPaddleArchetype(
     ["left", 1],
     ["right", -1],
   ] as const;
-  const blades = sides.map(([side, sign]): IPaddleBladeBuild<Dimension> => ({
-    id: `${side}-blade`,
-    outline: blade,
-    shoulder: scaled(sign, shoulder),
-    direction: sign,
-    length: own("bladeLength"),
-    width: own("bladeWidth"),
-    thickness: own("bladeThickness"),
-    shaft: diameter,
-    ridge: own("bladeRidge"),
-    color: colors.blade,
-    roughness: ROUGHNESS,
-  }));
+  const blades = sides.map(
+    ([side, sign]): IPaddleBladeBuild<Dimension> => ({
+      id: `${side}-blade`,
+      outline: blade,
+      shoulder: scaled(sign, shoulder),
+      direction: sign,
+      length: own("bladeLength"),
+      width: own("bladeWidth"),
+      thickness: own("bladeThickness"),
+      shaft: diameter,
+      ridge: own("bladeRidge"),
+      color: colors.blade,
+      roughness: ROUGHNESS,
+    }),
+  );
   const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location: params.location,
@@ -198,7 +200,10 @@ export function createKayakPaddleArchetype(
     detail,
     drawings: [
       ...blades.flatMap((one) => drawPaddleBlade(one)),
-      { part: "ferrule", form: turnedBar(own("ferruleLength"), scaled(ferrule / 2, diameter)) },
+      {
+        part: "ferrule",
+        form: turnedBar(own("ferruleLength"), scaled(ferrule / 2, diameter)),
+      },
     ],
   });
 }
@@ -206,7 +211,7 @@ export function createKayakPaddleArchetype(
 /** A dull moulded finish. A design choice. */
 const ROUGHNESS: number = 0.5;
 
-type Affordance =AutoMovieArchetypeKayakPaddle.Affordance;
+type Affordance = AutoMovieArchetypeKayakPaddle.Affordance;
 type Dimension = AutoMovieArchetypeKayakPaddle.Dimension;
 type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;

@@ -21,14 +21,14 @@ import { bodiesRead } from "../frame-owners/bodiesRead";
 import { frameBends } from "../frame-owners/frameBends";
 import { rootOfFrame } from "../frame-owners/rootOfFrame";
 import { numberFrames } from "../frame-reading/numberFrames";
+import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
-import { statementInterval } from "../least-work/statementInterval";
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IFrameShift } from "./IFrameShift";
 import type { IMovedFrame } from "./IMovedFrame";
-import { holdsAt } from "../staged-motion/holdsAt";
 import { coversShift } from "./coversShift";
 import { frameSlots } from "./frameSlots";
 import { shiftFrame } from "./shiftFrame";
@@ -78,7 +78,9 @@ export function wantedFrames(
     const borders = [...new Set(live.flatMap(({ interval }) => [interval.start, interval.end]))]
       .sort((a, b) => a - b);
     const whole = { start: borders[0]!, end: borders.at(-1)! };
-    const common = lifeOfFrames(staging, seconds, live.flatMap(({ frame, axes }) => [frame, axes]), whole);
+    const common = lifeOfFrames(staging, seconds, live.flatMap((
+      { frame, axes },
+    ) => [frame, axes]), whole);
     const shift = live.some((part) => part.shift);
     const turn = live.some((part) => part.turns);
     // Keep the single fit when every active period uses the same axes
@@ -95,7 +97,11 @@ export function wantedFrames(
     return spans.flatMap(({ parts, interval }) => fit(parts, interval, group));
   });
 
-  function fit(parts: readonly IPart[], interval: IAutoMovieMotionInterval, group: number): readonly IMovedFrame[] {
+  function fit(
+    parts: readonly IPart[],
+    interval: IAutoMovieMotionInterval,
+    group: number,
+  ): readonly IMovedFrame[] {
     const { frame, statement } = parts[0]!;
     const frames: readonly IAutoMovieResolvedFrame[] = [frame, ...parts.map((
       { axes },
@@ -107,7 +113,8 @@ export function wantedFrames(
     for (const body of bodies) {
       const row = timed.reads.bodies[body]!;
       for (const number of row.root) readers.add(number);
-      for (const list of row.coordinates) for (const number of list) readers.add(number);
+      for (const list of row.coordinates)
+        for (const number of list) readers.add(number);
     }
     const moments: number[] = [];
     for (const number of readers) {
@@ -118,13 +125,15 @@ export function wantedFrames(
     const own: number[] = moments;
     for (const { move, turn } of parts)
       for (const curve of [move, turn])
-        for (const at of listCurveKnots(curve, interval.start, interval.end)) own.push(at);
+        for (const at of listCurveKnots(curve, interval.start, interval.end))
+          own.push(at);
     const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
       interval,
       bends: frameBends(staging, seconds, pieces, frames, interval, own),
       read: (second, side) => {
         const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, frames, second, side);
-        for (const warning of read.warnings ?? []) passes.tell(placeFinding(staging, statement, warning), second);
+        for (const warning of read.warnings ?? [])
+          passes.tell(placeFinding(staging, statement, warning), second);
         if (!read.success) return read;
         const [place, ...axes] = read.value as readonly [IMoving, ...IMoving[]];
         return {
@@ -140,7 +149,9 @@ export function wantedFrames(
       tell: (finding) => passes.tell(placeFinding(staging, statement, finding)),
     });
     if (!curves.success) {
-      curves.errors.forEach((error) => passes.tell(placeFinding(staging, statement, error)));
+      curves.errors.forEach((error) =>
+        passes.tell(placeFinding(staging, statement, error)),
+      );
       return [];
     }
     const [shift, turns]: readonly [boolean, boolean] = [parts.some((part) => part.shift), parts.some((
@@ -148,7 +159,9 @@ export function wantedFrames(
     ) => part.turns)];
     return [{
       group,
-      targets: parts.map(({ statement: number, target, interval: time, move, turn: about }) => ({ statement: number, target, interval: time, move, turn: about })),
+      targets: parts.map((
+        { statement: number, target, interval: time, move, turn: about },
+      ) => ({ statement: number, target, interval: time, move, turn: about })),
       interval,
       curves: curves.value,
       shift,

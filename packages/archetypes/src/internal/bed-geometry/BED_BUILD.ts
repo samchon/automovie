@@ -1,6 +1,5 @@
 import type { IBedInputs } from "./IBedInputs";
 
-
 /** A mattress is mostly foam: an estimate against the other parts. */
 const FOAM: number = 0.3;
 

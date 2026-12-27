@@ -24,7 +24,9 @@ export function facetLowerBound(
     most = Math.max(most, scale * Math.sqrt(u * u + v * v + w * w));
   }
   if (most === 0) return record[0]!;
-  const movedHi: number = most * (1 + 16 * Number.EPSILON) + 16 * Number.MIN_VALUE;
+  const movedHi: number = most * (1 +
+    16 * Number.EPSILON) +
+    16 * Number.MIN_VALUE;
   const room: number = record[0]! - movedHi;
   return room - Math.abs(room) * Number.EPSILON - Number.MIN_VALUE;
 }

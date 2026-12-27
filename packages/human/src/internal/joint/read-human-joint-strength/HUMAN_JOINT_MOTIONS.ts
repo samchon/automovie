@@ -8,8 +8,12 @@ const HIP: Motions = {
   twist: ["hipExternalRotation", "hipInternalRotation"],
 };
 const KNEE: Motions = { flexion: ["kneeFlexion", "kneeExtension"] };
-const ANKLE: Motions = { flexion: ["ankleDorsiflexion", "anklePlantarflexion"] };
-const SHOULDER: Motions = { abduction: ["shoulderAbduction", "shoulderAdduction"] };
+const ANKLE: Motions = {
+  flexion: ["ankleDorsiflexion", "anklePlantarflexion"],
+};
+const SHOULDER: Motions = {
+  abduction: ["shoulderAbduction", "shoulderAdduction"],
+};
 const ELBOW: Motions = { flexion: ["elbowFlexion", "elbowExtension"] };
 const WRIST: Motions = { flexion: ["wristFlexion", "wristExtension"] };
 

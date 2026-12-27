@@ -36,7 +36,9 @@ export function createGradientNoise3(
     const azimuth: number = (block[1] / 4294967296) * 2 * Math.PI;
     const ring: number = Math.sqrt(Math.max(0, 1 - height * height));
     return (
-      ring * cosBinary64(azimuth) * u + ring * sinBinary64(azimuth) * v + height * w
+      ring * cosBinary64(azimuth) * u +
+        ring * sinBinary64(azimuth) * v +
+        height * w
     );
   }
   return (x: number, y: number, z: number): number => {

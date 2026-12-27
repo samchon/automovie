@@ -1,6 +1,3 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -8,6 +5,9 @@ import type { IScenicContainerInputs } from "../../../internal/container-geometr
 import { SCENIC_BASKET_BUILDS } from "../../../internal/container-geometry/SCENIC_BASKET_BUILDS";
 import { SCENIC_BASKET_COLORS } from "../../../internal/container-geometry/SCENIC_BASKET_COLORS";
 import { createScenicBasketArchetype } from "../../../internal/container-geometry/createScenicBasketArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a lidded coil basket or an open, flared fish basket. */
 export namespace AutoMovieArchetypeScenicBasket {
@@ -31,7 +31,11 @@ export namespace AutoMovieArchetypeScenicBasket {
     AutoMovieArchetypeScenicBasket.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createScenicBasketArchetype(physical, seed), detail, FITTING_DETAILS.scenicBasket);
+    return dressModel(
+      createScenicBasketArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.scenicBasket,
+    );
   }
 
   /** Selects a `coilBasket` with a lid or an open `woodenFishBasket`. */

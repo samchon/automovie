@@ -57,7 +57,11 @@ export function velocityFaults(
       body: number,
     ): boolean => bodies.includes(body)),
   );
-  const see: ReturnType<typeof prepareSight> = prepareSight(props, number, frames);
+  const see: ReturnType<typeof prepareSight> = prepareSight(
+    props,
+    number,
+    frames,
+  );
   return searchFaults({
     kept,
     parts: movementParts(props, one, frames, [], [], interval),

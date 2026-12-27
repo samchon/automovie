@@ -12,13 +12,19 @@ import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
  * @reference Young et al. (1983), FAA-AM-83-16; McConville et al. (1980), AFAMRL-TR-80-119; Robbins (1983),
  *   UMTRI-83-53-2; ANSUR 1988 (NATICK/TR-89/044) biacromial breadth.
  */
-const SHARE: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = { female: 0.344, male: 0.353 };
+const SHARE: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = {
+  female: 0.344,
+  male: 0.353,
+};
 
 /** Level distance from cervicale forward to suprasternale, in the unit of the measures. */
 export function humanSuprasternaleForward(
   { sex, biacromialBreadth, cervicaleHeight, suprasternaleHeight }:
   Pick<IAutoMovieHumanBodyMeasures, "sex" | "biacromialBreadth" | "cervicaleHeight" | "suprasternaleHeight">,
 ): number {
-  const [way, down]: [number, number] = [SHARE[sex] * biacromialBreadth, cervicaleHeight - suprasternaleHeight];
+  const [way, down]: [number, number] = [
+    SHARE[sex] * biacromialBreadth,
+    cervicaleHeight - suprasternaleHeight,
+  ];
   return Math.sqrt(Math.max(0, way * way - down * down));
 }

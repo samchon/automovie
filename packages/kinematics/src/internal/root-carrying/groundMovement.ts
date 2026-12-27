@@ -34,8 +34,8 @@ export function groundMovement(
   track: (timed: ITimed) => ITimed["tracks"] = () => [],
 ): IAutoMovieStagingResult<IWorld> {
   const { statements } = declared.staging;
-  const wishes: readonly number[] = [...statements.keys()].filter(
-    (number) => WISHES.has(statements[number]!.statement.type),
+  const wishes: readonly number[] = [...statements.keys()].filter((number) =>
+    WISHES.has(statements[number]!.statement.type),
   );
   // A frame that asks for this very movement is an ordinary one in it.
   const plain: IAutoMovieResolvedStaging = plainStaging(
@@ -62,7 +62,10 @@ export function groundMovement(
     (replay.now.worlds ??= new Map()).set(part, prior);
     return {
       success: true,
-      value: { timed: { ...prior.after, passes: timed.passes }, movement: prior.movement },
+      value: {
+        timed: { ...prior.after, passes: timed.passes },
+        movement: prior.movement,
+      },
     };
   }
   const base: ReturnType<typeof layBase> = layBase(timed);
@@ -96,13 +99,11 @@ export function groundMovement(
 }
 
 /** A saved ground never retains the reader or an earlier edition. */
-function withoutServices({ passes: _passes, replay: _replay, ...plan }: ITimed): Omit<ITimed, "passes" | "replay"> {
+function withoutServices(
+  { passes: _passes, replay: _replay, ...plan }: ITimed,
+): Omit<ITimed, "passes" | "replay"> {
   return plan;
 }
 
 /** Kinds of statements that lay nothing by themselves. Only a solve answers them. */
-const WISHES: ReadonlySet<string> = new Set([
-  "goal",
-  "influence",
-  "condition",
-]);
+const WISHES: ReadonlySet<string> = new Set(["goal", "influence", "condition"]);

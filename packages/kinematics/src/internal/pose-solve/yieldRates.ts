@@ -33,26 +33,40 @@ export function yieldRates(
   weights: Float64Array,
   free: Uint8Array,
 ): Float64Array | null {
-  const changes: readonly Float64Array[] = ranks.flatMap((rows) => rows.map(({ change }) => change));
-  const soft: Float64Array = softness?.slice() ?? new Float64Array(changes.length);
+  const changes: readonly Float64Array[] = ranks.flatMap((rows) =>
+    rows.map(({ change }) => change),
+  );
+  const soft: Float64Array = softness?.slice() ??
+    new Float64Array(changes.length);
   let isSoft: boolean = softness !== null;
   let more: boolean = false;
   /** The balance of the first rows, as soft as they are by now. */
   const balanceOf = (count: number): ReturnType<typeof prepareBalance> => {
     if (!isSoft && count === changes.length && balance !== null) return balance;
-    const wide: readonly Float64Array[] = softenRows(changes.slice(0, count), soft.subarray(0, count));
+    const wide: readonly Float64Array[] = softenRows(
+      changes.slice(0, count),
+      soft.subarray(0, count),
+    );
     const width: number = wide[0]!.length;
     return prepareBalance(
       wide,
-      Float64Array.from({ length: width }, (_, place: number): number => weights[place] ?? 1),
-      Uint8Array.from({ length: width }, (_, place: number): number => free[place] ?? 1),
+      Float64Array.from(
+        { length: width },
+        (_, place: number): number => weights[place] ?? 1,
+      ),
+      Uint8Array.from(
+        { length: width },
+        (_, place: number): number => free[place] ?? 1,
+      ),
     );
   };
 
   let first: number = 0;
   for (const rows of ranks) {
     const last: number = first + rows.length;
-    for (let weak: boolean = rows.some(({ sharpness }) => sharpness > 0); weak;) {
+    for (let weak: boolean = rows.some(
+      ({ sharpness }) => sharpness > 0,
+    ); weak;) {
       weak = false;
       const now: ReturnType<typeof prepareBalance> = balanceOf(last);
       for (const [index, { sharpness }] of rows.entries()) {
@@ -62,7 +76,16 @@ export function yieldRates(
           // The ranked solve works on slopes. Squaring them in the Gram matrix can hide
           // the last independent direction of a nearly straight chain.
           if (balance === null) {
-            const give = remainingSlope(changes, last, place, now, weights, free, freedoms, sharpness);
+            const give = remainingSlope(
+              changes,
+              last,
+              place,
+              now,
+              weights,
+              free,
+              freedoms,
+              sharpness,
+            );
             if (give > 0) {
               soft[place] = give;
               weak = true;
@@ -70,9 +93,18 @@ export function yieldRates(
           }
           continue;
         }
-        const loads: Float64Array = now.load(Float64Array.from({ length: last }, (_, other: number): number => (other === place ? 1 : 0)));
+        const loads: Float64Array = now.load(
+          Float64Array.from(
+            { length: last },
+            (_, other: number): number => (other === place ? 1 : 0),
+          ),
+        );
         const step: Float64Array = now.pull(loads);
-        const turn: number = freedoms.reduce((most: number, { kind }, unknown: number): number =>
+        const turn: number = freedoms.reduce((
+          most: number,
+          { kind },
+          unknown: number,
+        ): number =>
           (kind === "turn" || kind === "spin" ? Math.max(most, Math.abs(step[unknown]!)) : most), 0);
         const excess: number = turn * turn * sharpness - 1;
         if (excess <= 0) continue;
@@ -109,14 +141,19 @@ function remainingSlope(
     change.reduce((sum, share, u) => sum + share * pull[u]!, 0);
   const size = along(row);
   if (size === 0) return 0;
-  const held = balance.pull(balance.load(Float64Array.from({ length: last }, (_, i) => along(changes[i]!))));
+  const held = balance.pull(
+    balance.load(
+      Float64Array.from({ length: last }, (_, i) => along(changes[i]!)),
+    ),
+  );
   let square = 0;
   let turn = 0;
   for (let u = 0; u < held.length; ++u) {
     const amount = (pull[u] ?? 0) - held[u]!;
     square += amount * amount * (weights[u] ?? 1);
     const kind = freedoms[u]?.kind;
-    if (kind === "turn" || kind === "spin") turn = Math.max(turn, Math.abs(amount));
+    if (kind === "turn" || kind === "spin")
+      turn = Math.max(turn, Math.abs(amount));
   }
   if (square <= RANKED_LIMITS.implied * RANKED_LIMITS.implied * size) return 0;
   return Math.sqrt(Math.max(0, turn * turn * sharpness / square - square));

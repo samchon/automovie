@@ -35,11 +35,13 @@ export async function readWorkloads(
   const { loose } = await import("./loose.ts");
   if (workloads.has(loose.name)) throw new Error("Duplicate loose workload");
   workloads.set(loose.name, loose);
-  if (workloads.has(footing.name)) throw new Error("Duplicate footing workload");
+  if (workloads.has(footing.name))
+    throw new Error("Duplicate footing workload");
   workloads.set(footing.name, footing);
   if (workloads.has(plan.name)) throw new Error("Duplicate plan workload");
   workloads.set(plan.name, plan);
-  if (workloads.has(sessions.name)) throw new Error("Duplicate sessions workload");
+  if (workloads.has(sessions.name))
+    throw new Error("Duplicate sessions workload");
   workloads.set(sessions.name, sessions);
   return workloads;
 }

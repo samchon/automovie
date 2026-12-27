@@ -46,7 +46,10 @@ export async function decodeDelivery(
     const pending = new PendingAudioBudget();
     const audio: IAutoMovieDeliveryContentAudit.IStream[] = await Promise.all(
       decoded.audioIndices.map(
-        (streamIndex: number, order: number): Promise<IAutoMovieDeliveryContentAudit.IStream> =>
+        (
+          streamIndex: number,
+          order: number,
+        ): Promise<IAutoMovieDeliveryContentAudit.IStream> =>
           runDeliveryAudioDecode(
             binary,
             artifact,

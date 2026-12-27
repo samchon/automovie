@@ -7,7 +7,14 @@ export function prepareLoftChart(solid: ILoftSolid): ILoftChart {
   const count: number = charts.length / 2;
   const tip: number = period === 0 ? 1 : 0;
   let wide: number = 1;
-  while (tip + wide < count - tip && charts[2 * (tip + wide)] === charts[2 * tip]) ++wide;
+  while (
+    tip + wide < count - tip &&
+    charts[2 *
+    (tip +
+    wide)] === charts[2 *
+    tip]
+  )
+    ++wide;
   const rings: number = (count - 2 * tip) / wide;
   const rows: number = tip ? rings + 1 : rings;
   // Lower row, column and place in the cell of every triangle.
@@ -48,14 +55,29 @@ export function prepareLoftChart(solid: ILoftSolid): ILoftChart {
     }
   const faces: Int32Array = new Int32Array(2 * rows * columns.length).fill(-1);
   for (let k: number = 0; k < triangles.length; k += 3)
-    faces[2 * (spots[k]! * columns.length + order[spots[k + 1]!]!) + spots[k + 2]!] = k / 3;
+    faces[2 * (spots[k]! * columns.length +
+      order[spots[k +
+      1]!]!) +
+      spots[k +
+      2]!] =
+      k / 3;
   const stations: Float64Array = new Float64Array(rows + 1);
-  for (let r: number = 0; r < rings; ++r) stations[r + tip] = charts[2 * (tip + r * wide)]!;
+  for (let r: number = 0; r < rings; ++r)
+    stations[r +
+    tip] = charts[2 *
+    (tip +
+    r * wide)]!;
   if (tip) stations[0] = charts[0]!;
   stations[rows] = tip ? charts[2 * (count - 1)]! : period;
   return {
-    solid, stations, wide, faces,
-    turns: Float64Array.from([...columns.map((c) => charts[2 * (tip + c) + 1]!), 1]),
+    solid,
+    stations,
+    wide,
+    faces,
+    turns: Float64Array.from([
+      ...columns.map((c) => charts[2 * (tip + c) + 1]!),
+      1,
+    ]),
     columns: Int32Array.from(columns),
   };
 }

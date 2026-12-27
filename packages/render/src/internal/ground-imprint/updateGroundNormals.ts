@@ -36,8 +36,16 @@ export function updateGroundNormals(
     normal.setXYZ(id, a.x, a.y, a.z);
   }
 
-  for (let row: number = Math.max(near - 1, 0); row <= far && row + 1 < rows; ++row)
-    for (let col: number = Math.max(left - 1, 0); col <= right && col + 1 < columns; ++col) {
+  for (
+    let row: number = Math.max(near - 1, 0);
+    row <= far && row + 1 < rows;
+    ++row
+  )
+    for (
+      let col: number = Math.max(left - 1, 0);
+      col <= right && col + 1 < columns;
+      ++col
+    ) {
       const cell: number = (row * (columns - 1) + col) * 6;
       for (let i: number = cell; i < cell + 6; i += 3) {
         const x: number = index.getX(i);

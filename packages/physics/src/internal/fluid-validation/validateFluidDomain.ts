@@ -7,8 +7,8 @@ import type {
   IAutoMovieConstraintValidation,
   IAutoMovieFluidDomain,
   IAutoMovieFluidDrain,
-  IAutoMovieFluidSource,
   IAutoMovieFluidEmitter,
+  IAutoMovieFluidSource,
   IAutoMovieValidateFluidDomain,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
@@ -159,7 +159,10 @@ export function validateFluidDomain(
   });
 
   const emitterIds: Set<string> = new Set<string>();
-  domain.emitters.forEach((emitter: IAutoMovieFluidEmitter, index: number): void => {
+  domain.emitters.forEach((
+    emitter: IAutoMovieFluidEmitter,
+    index: number,
+  ): void => {
     const path: string = `${root}.emitters[${index}]`;
     identity(out, path, "emitter", emitter.id, emitterIds);
     site(out, path, domain, emitter.column, emitter.row);

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { GARDEN_TOOLS_BANDS } from "../../../internal/garden-tools/GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_COLORS } from "../../../internal/garden-tools/GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "../../../internal/garden-tools/GARDEN_TOOLS_FORMS";
@@ -14,7 +15,6 @@ import { GARDEN_TOOLS_UNITS } from "../../../internal/garden-tools/GARDEN_TOOLS_
 import { GARDEN_TOOL_DRESS } from "../../../internal/garden-tools/GARDEN_TOOL_DRESS";
 import { createGardenToolArchetype } from "../../../internal/garden-tools/createGardenToolArchetype";
 import { detailGardenTool } from "../../../internal/garden-tools/detailGardenTool";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -46,7 +46,10 @@ export namespace AutoMovieArchetypeGardenTool {
     AutoMovieArchetypeGardenTool.Dimension
   > {
     return dressModel(
-      createGardenToolArchetype(params, seed), detail, GARDEN_TOOL_DRESS, () => detailGardenTool(params),
+      createGardenToolArchetype(params, seed),
+      detail,
+      GARDEN_TOOL_DRESS,
+      () => detailGardenTool(params),
     );
   }
 

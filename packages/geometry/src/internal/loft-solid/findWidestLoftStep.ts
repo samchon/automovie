@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieQuadraticRow } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieQuadraticRow,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
@@ -29,10 +32,16 @@ export function findWidestLoftStep({ positions, normals, vertex, sides, form }: 
   readonly sides: readonly (readonly [number, number])[];
   readonly form?: number;
 }): AutoMovieVector3Tuple | null {
-  const normal: number[] = [normals[3 * vertex]!, normals[3 * vertex + 1]!, normals[3 * vertex + 2]!];
+  const normal: number[] = [
+    normals[3 * vertex]!,
+    normals[3 * vertex + 1]!,
+    normals[3 * vertex + 2]!,
+  ];
   const fromVertex = (id: number): number[] =>
     [0, 1, 2].map((a) => positions[3 * id + a]! - positions[3 * vertex + a]!);
-  const rows: IAutoMovieQuadraticRow[] = [{ indices: [0, 1, 2], weights: normal, lower: 0, upper: 0 }];
+  const rows: IAutoMovieQuadraticRow[] = [
+    { indices: [0, 1, 2], weights: normal, lower: 0, upper: 0 },
+  ];
   // For step p the projected double area A is linear, and the sum of
   // squared edge lengths is D(p) = D(0) - 2 (from + to)·p + 2 |p|².
   // Improve A / D past q by maximising the least A - q D. Every row
@@ -41,7 +50,9 @@ export function findWidestLoftStep({ positions, normals, vertex, sides, form }: 
   let reach: number = 0;
   for (const side of sides) {
     const [from, to] = side.map(fromVertex) as [number[], number[]];
-    for (const [x, y, z] of [from, to] as AutoMovieVector3Tuple[]) reach = Math.max(reach, hypotBinary64(x, y, z));
+    for (const [x, y, z] of [from, to] as AutoMovieVector3Tuple[])
+      reach =
+      Math.max(reach, hypotBinary64(x, y, z));
     // With the normals frozen, the signed area at p is
     // (p - from) dot (outward cross (to - from)). The vertex's own
     // normal still defines the tangent plane in which p can move.
@@ -55,11 +66,15 @@ export function findWidestLoftStep({ positions, normals, vertex, sides, form }: 
           from[0]! * to[1]! - from[1]! * to[0]!,
         ]
       : form !== undefined
-        ? normal.map((n, i) => n + normals[3 * side[0] + i]! + normals[3 * side[1] + i]!)
+        ? normal.map(
+            (n, i) => n + normals[3 * side[0] + i]! + normals[3 * side[1] + i]!,
+          )
         : normal;
     // Normalize before multiplying by an edge. A cubic intermediate
     // could overflow even when every area and squared length fits.
-    const area = q > 0 ? hypotBinary64(outward[0]!, outward[1]!, outward[2]!) : 0;
+    const area = q > 0
+      ? hypotBinary64(outward[0]!, outward[1]!, outward[2]!)
+      : 0;
     if (q > 0) {
       if (area === 0) continue;
       for (let a = 0; a < 3; ++a) outward[a]! /= area;
@@ -71,7 +86,9 @@ export function findWidestLoftStep({ positions, normals, vertex, sides, form }: 
     const size = q > 0 ? 1 : hypotBinary64(inward[0]!, inward[1]!, inward[2]!);
     if (size === 0) continue;
     const weights = q > 0 ? inward : inward.map((v) => v / size);
-    let lower = q > 0 ? -area : inward.reduce((sum, v, a) => sum + v * from[a]!, 0) / size;
+    let lower = q > 0
+      ? -area
+      : inward.reduce((sum, v, a) => sum + v * from[a]!, 0) / size;
     if (q > 0) for (let a = 0; a < 3; ++a) {
       const u = from[a]!, v = to[a]!, edge = v - u;
       weights[a]! += 2 * q * (u + v);
@@ -85,7 +102,8 @@ export function findWidestLoftStep({ positions, normals, vertex, sides, form }: 
     });
   }
   // An open rim bounds the distance on some sides only. No vertex goes farther than its farthest neighbor.
-  for (let a: number = 0; a < 3; ++a) rows.push({ indices: [a], weights: [1], lower: -reach, upper: reach });
+  for (let a: number = 0; a < 3; ++a)
+    rows.push({ indices: [a], weights: [1], lower: -reach, upper: reach });
   const { status, primal } = AutoMovieGeometryMath.solveQuadraticProgram({
     diagonal: [4 * q, 4 * q, 4 * q, 0],
     linear: [0, 0, 0, -1],

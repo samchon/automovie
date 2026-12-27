@@ -20,7 +20,13 @@ export const LONG_GUN_LOCK_SIZES: Readonly<ILongGunLockSizes> = {
     play: 0.0006,
     drop: 0.0095,
   },
-  stud: { back: 0.03, width: 0.005, height: 0.005, length: 0.006, approach: 0.12 },
+  stud: {
+    back: 0.03,
+    width: 0.005,
+    height: 0.005,
+    length: 0.006,
+    approach: 0.12,
+  },
   bolt: {
     reach: 0.06,
     stroke: 0.09,

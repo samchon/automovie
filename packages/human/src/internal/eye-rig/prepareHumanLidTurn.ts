@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 
 /**
@@ -24,6 +25,11 @@ export function prepareHumanLidTurn(
   first: IHumanLidPoint,
   last: IHumanLidPoint,
 ): (z: number) => number {
-  const [negative, positive]: number[] = [first, last].map(({ rest }: IHumanLidPoint): number => rest[2] / AutoMovieGeometryMath.hypot(...rest));
-  return (z: number): number => Math.max(0, 1 - AutoMovieGeometryMath.pow(z / (z < 0 ? negative! : positive!), 2));
+  const [negative, positive]: number[] = [first, last].map(
+    ({ rest }: IHumanLidPoint): number => rest[2] / AutoMovieGeometryMath.hypot(...rest),
+  );
+  return (z: number): number => Math.max(
+    0,
+    1 - AutoMovieGeometryMath.pow(z / (z < 0 ? negative! : positive!), 2),
+  );
 }

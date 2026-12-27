@@ -1,5 +1,7 @@
-
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 
 import { prepareHumanJawRedistribution } from "../skin-rig/prepareHumanJawRedistribution";
 import type { IHumanFaceRegion } from "./IHumanFaceRegion";
@@ -41,16 +43,24 @@ export function shareHumanJawSkin(
   const { tragion, subnasale, menton, sublabiale }: IHumanFaceSideStations = own;
   /** Degrees below the horizontal ahead of the ear's notch, rising over the chin to the nape. */
   const below = (x: number, y: number): number => {
-    const angle: number = AutoMovieGeometryMath.atan2(tragion[1] - y, x - tragion[0]) * 180 / Math.PI;
+    const angle: number = AutoMovieGeometryMath.atan2(tragion[1] - y, x - tragion[0]) * 180 /
+      Math.PI;
     return angle < -90 ? angle + 360 : angle;
   };
   const fade: (from: number, to: number, value: number) => number =
     AutoMovieGeometryUnitStepOperations.smoothstepBetween;
   const top: number = below(subnasale[0], subnasale[1]);
   const span: number = below(menton[0], menton[1]) - top;
-  const reach: number = AutoMovieGeometryMath.hypot(menton[0] - tragion[0], menton[1] - tragion[1]);
+  const reach: number = AutoMovieGeometryMath.hypot(
+    menton[0] - tragion[0],
+    menton[1] - tragion[1],
+  );
   const redistribute: ReturnType<typeof prepareHumanJawRedistribution> = prepareHumanJawRedistribution(
-    palette.indexOf("head"), palette.indexOf("jaw"), boneIndices, weights, stride,
+    palette.indexOf("head"),
+    palette.indexOf("jaw"),
+    boneIndices,
+    weights,
+    stride,
   );
   region.vertices.forEach((v: number, row: number): void => {
     const [x, y, out]: [number, number, number] = [

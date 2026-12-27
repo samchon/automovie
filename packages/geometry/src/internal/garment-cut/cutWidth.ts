@@ -17,9 +17,7 @@ export function cutWidth(
   for (const part of width.across) {
     const chart: ICutChart | undefined = charts.get(part.piece);
     if (!chart) throw new RangeError(`Unknown panel ${part.piece}`);
-    const y: number = cutCoordinates(values, chart).point(
-      part.point,
-    ).y;
+    const y: number = cutCoordinates(values, chart).point(part.point).y;
     let found: boolean = false;
     for (const edge of chart.panel.edges) {
       for (let i: number = 1; i < edge.points.length; ++i)

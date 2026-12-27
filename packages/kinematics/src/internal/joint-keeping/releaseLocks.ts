@@ -118,7 +118,9 @@ interface IFade {
 }
 
 /** The stands of each body in order of time. Locks of one coordinate that touch or overlap hold one value, so they are one. */
-function joinStands(locked: readonly ILocked[]): ReadonlyMap<number, readonly IStand[]> {
+function joinStands(
+  locked: readonly ILocked[],
+): ReadonlyMap<number, readonly IStand[]> {
   const stands: Map<number, IStand[]> = new Map();
   for (
     const { body, coordinate, interval, value } of

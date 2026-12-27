@@ -26,10 +26,13 @@ import { spanOf } from "./spanOf";
 export function readHolders(
   staging: IAutoMovieResolvedStaging,
   schedule: IAutoMovieResolvedSchedule,
-  shares: readonly (readonly IRelationShareRow[])[] = schedule.phases.map((_, phase) =>
-    relationShares(staging, schedule, phase)),
+  shares: readonly (readonly IRelationShareRow[])[] = schedule.phases.map(
+    (_, phase) => relationShares(staging, schedule, phase),
+  ),
 ): readonly AutoMovieKinematicsHolderReading.IHeld[] {
-  const phases: readonly IPhaseHolders[] = shares.map((rows) => holdPhase(staging, rows));
+  const phases: readonly IPhaseHolders[] = shares.map((rows) =>
+    holdPhase(staging, rows),
+  );
   return staging.bodies.flatMap((one, body) => {
     const existence: IAutoMovieMotionInterval | null = spanOf(
       schedule,
@@ -79,10 +82,10 @@ function holdPhase(
   }
   return {
     givers,
-    holders: wholeLeaders(staging, rows).map((relation, body) => (
-      !staging.bodies[body]!.fixed && rigid.has(relation)
+    holders: wholeLeaders(staging, rows).map(
+      (relation, body) => (!staging.bodies[body]!.fixed && rigid.has(relation)
         ? relation
-        : -1
-    )),
+        : -1),
+    ),
   };
 }

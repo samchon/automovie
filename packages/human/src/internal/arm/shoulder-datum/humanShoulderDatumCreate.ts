@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyMeasures,
+} from "@automovie/interface";
 
 import type { IHumanLimbRest } from "../../kinematics/IHumanLimbRest";
 import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
@@ -13,7 +16,9 @@ import { humanAcromionForward } from "./humanAcromionForward";
  * ESTIMATE: the joint's offset was published for adults in millimetres. It grows with
  * stature over the mean one, which a child does not have.
  */
-export function humanShoulderDatumCreate(measures: IAutoMovieHumanBodyMeasures): IHumanLimbRest.IShoulder {
+export function humanShoulderDatumCreate(
+  measures: IAutoMovieHumanBodyMeasures,
+): IHumanLimbRest.IShoulder {
   const shoulder: AutoMovieVector3Tuple = [
     humanAcromionForward(measures),
     measures.acromialHeight,
@@ -25,6 +30,9 @@ export function humanShoulderDatumCreate(measures: IAutoMovieHumanBodyMeasures):
     throw new RangeError("Shoulder must extend outward from the neck to the acromion.");
   return {
     shoulder,
-    glenohumeral: humanShoulderJointOf(shoulder, measures.stature / HUMAN_MEASURE_TABLE[measures.sex].stature[0]!),
+    glenohumeral: humanShoulderJointOf(
+      shoulder,
+      measures.stature / HUMAN_MEASURE_TABLE[measures.sex].stature[0]!,
+    ),
   };
 }

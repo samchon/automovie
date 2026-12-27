@@ -29,7 +29,9 @@ export function stateGarmentRings(
   owner: (vertex: number) => string,
 ): NonNullable<IAutoMovieGarmentWearer["rings"]> {
   const { joints, positions } = wearer;
-  const scalp = (vertex: number): boolean => HUMAN_SURFACE_PARTS.head!.owners.includes(owner(vertex));
+  const scalp = (vertex: number): boolean => HUMAN_SURFACE_PARTS.head!.owners.includes(
+    owner(vertex),
+  );
   const cut = prepareHumanSkinContours(wearer);
   const found: Record<string, NonNullable<IAutoMovieGarmentWearer["rings"]>[string]> = {};
   function state(
@@ -52,7 +54,9 @@ export function stateGarmentRings(
     const left: IAutoMovieVector3 = V.normalize(across);
     const plane: IHumanSkinPlane = { up, left, front: V.cross(left, up) };
     const contours = cut(middle, up);
-    const tape = findHumanSkinTape(name === "head" ? contours.filter(({ faces }) =>
+    const tape = findHumanSkinTape(name === "head" ? contours.filter((
+      { faces },
+    ) =>
       faces.some((face) => scalp(wearer.indices[3 * face]!) ||
         scalp(wearer.indices[3 * face + 1]!) || scalp(wearer.indices[3 * face + 2]!))) : contours, middle, plane);
     if (!tape || tape.hull.length < 3) return;
@@ -87,11 +91,14 @@ export function stateGarmentRings(
         )),
       );
     }
-    if (crown > 0) state("head", front("head"), [head, V.addScaled(head, up, crown)]);
+    if (crown > 0)
+      state("head", front("head"), [head, V.addScaled(head, up, crown)]);
   }
   for (const side of ["left", "right"] as const) {
     const [wrist, index, middle, little] =
-      [`${side}Hand`, `${side}IndexProximal`, `${side}MiddleProximal`, `${side}LittleProximal`].map((name) => joints[name]);
+      [`${side}Hand`, `${side}IndexProximal`, `${side}MiddleProximal`, `${side}LittleProximal`].map(
+        (name) => joints[name],
+      );
     state(`${side}Arm`, front(`${side}UpperArm`), [
       joints[`${side}UpperArm`],
       joints[`${side}LowerArm`],
@@ -111,10 +118,15 @@ export function stateGarmentRings(
     const ahead: IAutoMovieVector3 = V.normalize(palm);
     state(`${side}Hand`, ahead, [wrist, middle]);
     for (const { name, phalanges } of HUMAN_FINGERS) {
-      const way = phalanges.map((phalanx) => joints[`${side}${name}${phalanx}`]);
+      const way = phalanges.map(
+        (phalanx) => joints[`${side}${name}${phalanx}`],
+      );
       const [before, last] = way.slice(-2);
       // No joint ends a finger. Its last bone and pad reach about as far as the bone before.
-      state(`${side}${name}`, ahead, [...way, before && last && V.addScaled(last, V.subtract(last, before), 1)]);
+      state(`${side}${name}`, ahead, [
+        ...way,
+        before && last && V.addScaled(last, V.subtract(last, before), 1),
+      ]);
     }
   }
   return found;

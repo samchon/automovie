@@ -51,7 +51,9 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
       ++elsewhere;
       return known;
     }
-    const charged = Array.isArray(item) && Object.isFrozen(item) ? store.charges.get(item) : undefined;
+    const charged = Array.isArray(item) && Object.isFrozen(item)
+      ? store.charges.get(item)
+      : undefined;
     if (charged) {
       ++elsewhere;
       owners.set(item, charged.bytes);
@@ -63,8 +65,13 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
       ++elsewhere;
       walked.set(item, copy);
-    } else if (bytes - before > SMALL_PART || copy !== item) walked.set(item, copy);
-    if (bytes - before > LONG_LIST && Array.isArray(copy) && elsewhere === outside) {
+    } else if (bytes - before > SMALL_PART || copy !== item)
+      walked.set(item, copy);
+    if (
+      bytes - before > LONG_LIST &&
+      Array.isArray(copy) &&
+      elsewhere === outside
+    ) {
       ++elsewhere;
       owners.set(copy, bytes - before);
       bytes = before;
@@ -112,7 +119,9 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
         return copy;
       }
       let reusable: boolean = Object.getPrototypeOf(item) === Array.prototype;
-      let copy: unknown[] | undefined = reusable ? undefined : new Array(length);
+      let copy: unknown[] | undefined = reusable
+        ? undefined
+        : new Array(length);
       let present: number = 0;
       for (let i: number = 0; i < length; ++i) {
         const descriptor: PropertyDescriptor | undefined =

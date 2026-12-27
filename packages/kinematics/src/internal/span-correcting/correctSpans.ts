@@ -86,7 +86,12 @@ export function correctSpans(
     measured = look.distances;
     const { checked } = look;
     const spans: readonly IAutoMovieResolvedSpan[] = mendableSpans(
-      cutSpans(timed, step, checked, movement.locks ?? holdLocks(timed, movement.pieces)),
+      cutSpans(
+        timed,
+        step,
+        checked,
+        movement.locks ?? holdLocks(timed, movement.pieces),
+      ),
       checked.violations,
       movement,
       targets,
@@ -94,7 +99,9 @@ export function correctSpans(
     );
     if (stretch !== null && movement === start && spans.length > 0) {
       const asked: ReturnType<typeof askBefore> = askBefore(look, spans);
-      const { next }: IRetiming = asked.length === 0 ? { next: null, rounds: [] } : stretch(asked);
+      const { next }: IRetiming = asked.length === 0
+        ? { next: null, rounds: [] }
+        : stretch(asked);
       if (next !== null)
         return { success: true, value: { movement, works, look, grown, larger, rounds: [], next } };
     }
@@ -107,9 +114,15 @@ export function correctSpans(
       known,
       targets,
       timed.staging.staging.tolerance,
-      (statement, within, worst) => tieCorners({ ...timed, pieces: look.pieces, tracks: look.tracks }, statement, within, worst),
+      (statement, within, worst) =>
+        tieCorners(
+          { ...timed, pieces: look.pieces, tracks: look.tracks },
+          statement,
+          within,
+          worst,
+        ),
     );
-    const end = ():IAutoMovieStagingResult<ICorrected> => {
+    const end = (): IAutoMovieStagingResult<ICorrected> => {
       works.forEach(({ findings }) =>
         findings.forEach((finding) => timed.passes.tell(finding)),
       );
@@ -147,7 +160,9 @@ export function correctSpans(
       plan.works,
       checked,
     );
-    const { put, beside }: ReturnType<typeof prepareCorrections> = prepareCorrections(plan.works);
+    const { put, beside }: ReturnType<typeof prepareCorrections> = prepareCorrections(
+      plan.works,
+    );
     for (const [index, work] of plan.works.entries()) {
       if (works.includes(work)) continue;
       const taken: ISpanWork | null = shared(index, next);
@@ -158,11 +173,16 @@ export function correctSpans(
       }
       const { span } = work;
       const reachOf = (): ISpanReach => {
-        const known: ISpanReach = reaches.get(span) ?? readSpanReach(timed, span, start);
+        const known: ISpanReach = reaches.get(span) ??
+          readSpanReach(timed, span, start);
         reaches.set(span, known);
         return known;
       };
-      const relevantOther: readonly IAutoMovieResolvedPieces[] = beside(index, work.between, reachOf);
+      const relevantOther: readonly IAutoMovieResolvedPieces[] = beside(
+        index,
+        work.between,
+        reachOf,
+      );
       const below: IAutoMovieStagingResult<IMovement> = relevantOther.length === 0
         ? { success: true, value: start }
         : playMovement(timed, {
@@ -171,22 +191,54 @@ export function correctSpans(
           });
       if (!below.success) return stop(below, work);
       const solve = (at: ITimed): IAutoMovieStagingResult<ISpanWork> =>
-        solveSpan(at, below.value, { ...work, copied: false }, targets, reachOf);
+        solveSpan(
+          at,
+          below.value,
+          { ...work, copied: false },
+          targets,
+          reachOf,
+        );
       const { replay } = timed;
-      const solved: IAutoMovieStagingResult<ISpanWork> = replay === undefined ? solve(timed) : restore();
+      const solved: IAutoMovieStagingResult<ISpanWork> = replay === undefined
+        ? solve(timed)
+        : restore();
 
       function restore(): IAutoMovieStagingResult<ISpanWork> {
         const { pieces, locks, gaps, runs, masses, corrections, added, raised, moved, led, taken, outside } = below.value!;
         const through: number = Math.max(reachOf().end, ...work.between);
-        const under: readonly IAutoMovieResolvedPieces[] = relevantCorrections(corrections, work.between, reachOf);
+        const under: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
+          corrections,
+          work.between,
+          reachOf,
+        );
         const held: boolean = work.under !== null && work.under.length === under.length &&
           work.under.every((one, index) => one === under[index]);
-        const seconds: ReadonlySet<number> = new Set([...span.seconds, ...work.between]);
+        const seconds: ReadonlySet<number> = new Set([
+          ...span.seconds,
+          ...work.between,
+        ]);
         return repeatSolve(
-          timed, replay!.now.spans, replay!.before?.spans, pieces, through,
+          timed,
+          replay!.now.spans,
+          replay!.before?.spans,
+          pieces,
+          through,
           {
-            step, work, held, under, locks, gaps, masses, runs, raised, moved, led, taken, outside,
-            added: added.pieces, parts: added.parts,
+            step,
+            work,
+            held,
+            under,
+            locks,
+            gaps,
+            masses,
+            runs,
+            raised,
+            moved,
+            led,
+            taken,
+            outside,
+            added: added.pieces,
+            parts: added.parts,
             targetSeconds: targets.map(({ second }) => second),
             targets: targets.filter(({ second }) => seconds.has(second)),
           },
@@ -223,7 +275,9 @@ interface IFrom {
   readonly distances?: ILook["distances"] | null;
 
   /** Asks for the time that no correction would save, before the first one. Absent, only what is left behind all of them asks. */
-  readonly stretch?: ((violations: readonly AutoMovieKinematicsBaseChecking.IViolation[]) => IRetiming) | null;
+  readonly stretch?: ((
+    violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
+  ) => IRetiming) | null;
 }
 
 function correctionsOf(

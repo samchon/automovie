@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+} from "@automovie/geometry";
 
 import type { IRecoveryInverseCameraChart } from "./IRecoveryInverseCameraChart";
 import type { IRecoveryPoseModel } from "./IRecoveryPoseModel";

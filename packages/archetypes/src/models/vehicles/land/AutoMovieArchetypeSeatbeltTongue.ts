@@ -33,7 +33,10 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
     AutoMovieArchetypeSeatbeltTongue.Affordance,
     AutoMovieArchetypeSeatbeltTongue.Dimension
   > {
-    return dressSeatbeltTongue(createSeatbeltTongueArchetype(params, seed), detail);
+    return dressSeatbeltTongue(
+      createSeatbeltTongueArchetype(params, seed),
+      detail,
+    );
   }
 
   /**

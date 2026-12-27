@@ -28,7 +28,9 @@ export function keepDraft(write: Draft): Draft {
       hasSameMembers(last.timed, timed)
     )
       return last.answer;
-    const window = from === undefined || loose.length ? null : draftWindow(timed, movement.pieces, from);
+    const window = from === undefined || loose.length
+      ? null
+      : draftWindow(timed, movement.pieces, from);
     last = {
       from,
       timed,
@@ -76,7 +78,9 @@ function hasSameMembers(
   other: AutoMovieKinematicsStepPlaying.ITimed,
 ): boolean {
   if (one === other) return true;
-  const names = Object.keys(one) as (keyof AutoMovieKinematicsStepPlaying.ITimed)[];
+  const names = Object.keys(
+    one,
+  ) as (keyof AutoMovieKinematicsStepPlaying.ITimed)[];
   return names.length === Object.keys(other).length &&
     names.every((name) => one[name] === other[name]);
 }

@@ -1,9 +1,9 @@
-import { AHEAD } from "../statement/AHEAD";
-import { UP } from "../statement/UP";
-import { bounded } from "../statement/bounded";
 import { FACES } from "../expression/FACES";
 import { pair } from "../expression/pair";
 import { shoulders } from "../expression/shoulders";
+import { AHEAD } from "../statement/AHEAD";
+import { UP } from "../statement/UP";
+import { bounded } from "../statement/bounded";
 import { FINGERS } from "../whole-body/FINGERS";
 import type { IFingers } from "../whole-body/IFingers";
 import { tilted } from "../whole-body/tilted";
@@ -16,65 +16,195 @@ const BACK = { x: 0, y: 0, z: -1 } as const;
 const SLANTED = { turnX: bounded(10), turnY: bounded(40), turnZ: bounded(10) };
 
 /** The head and the neck bow by so many degrees and are level between. */
-function nodded(head: number, neck: number, chest: number, times: ISign.ITimes): ISign {
-  const bent = { "head.flexion": head, "neck.flexion": neck, ...(chest === 0 ? {} : { "chest.flexion": chest }) };
-  return { near: { bends: bent }, far: { bends: Object.fromEntries(Object.keys(bent).map((key) => [key, 0])) }, times };
+function nodded(
+  head: number,
+  neck: number,
+  chest: number,
+  times: ISign.ITimes,
+): ISign {
+  const bent = {
+    "head.flexion": head,
+    "neck.flexion": neck,
+    ...(chest === 0 ? {} : { "chest.flexion": chest }),
+  };
+  return {
+    near: { bends: bent },
+    far: { bends: Object.fromEntries(Object.keys(bent).map((key) => [key, 0])) },
+    times,
+  };
 }
 
 /** One hand waits, both meet where it is struck, and both open again. */
-function clapped(waits: ISign.IPlace, struck: ISign.IPlace, opens: ISign.IPlace, times: ISign.ITimes, face: ISign["face"] & object): ISign {
+function clapped(
+  waits: ISign.IPlace,
+  struck: ISign.IPlace,
+  opens: ISign.IPlace,
+  times: ISign.ITimes,
+  face: ISign["face"] & object,
+): ISign {
   return {
-    near: { lead: { fingers: FINGERS.flat, at: opens }, other: { fingers: FINGERS.flat, at: waits } },
-    far: { other: { at: struck }, meets: [{ end: "leadPalm", on: "otherPalm", hold: SLANTED }] }, times, face,
+    near: {
+      lead: { fingers: FINGERS.flat, at: opens },
+      other: { fingers: FINGERS.flat, at: waits },
+    },
+    far: {
+      other: { at: struck },
+      meets: [{ end: "leadPalm", on: "otherPalm", hold: SLANTED }],
+    },
+    times,
+    face,
   };
 }
 
 /** One hand shows a shape at a place. */
-function shown(fingers: keyof typeof FINGERS, at: ISign.IPlace, more: Partial<Omit<ISign, "near">> & Pick<ISign.IPose, "bends"> = {}): ISign {
+function shown(
+  fingers: keyof typeof FINGERS,
+  at: ISign.IPlace,
+  more: Partial<Omit<ISign, "near">> & Pick<ISign.IPose, "bends"> = {},
+): ISign {
   const { bends, ...others } = more;
-  return { near: { lead: { fingers: FINGERS[fingers], at }, ...(bends === undefined ? {} : { bends }) }, times: { arrives: 0.4, lasts: 0.8 }, ...others };
+  return {
+    near: {
+      lead: { fingers: FINGERS[fingers], at },
+      ...(bends === undefined ? {} : { bends }),
+    },
+    times: { arrives: 0.4, lasts: 0.8 },
+    ...others,
+  };
 }
 
 /** The hand goes from one place to another and back. */
-function swayed(fingers: keyof typeof FINGERS, near: ISign.IPlace, far: ISign.IPlace, times: ISign.ITimes, more: Partial<Omit<ISign, "near" | "far" | "times">> & Pick<ISign.IPose, "bends"> = {}): ISign {
+function swayed(
+  fingers: keyof typeof FINGERS,
+  near: ISign.IPlace,
+  far: ISign.IPlace,
+  times: ISign.ITimes,
+  more: Partial<Omit<ISign, "near" | "far" | "times">> & Pick<ISign.IPose, "bends"> = {},
+): ISign {
   return { ...shown(fingers, near, more), far: { lead: { at: far } }, times };
 }
 
 /** The fingers curl to call somebody, and open again. */
-function called(open: ISign.IHand & { readonly at: ISign.IPlace }, curled: ISign.IHand["fingers"] & object, pointing: ISign.IDirection, passes: number, cycle: number): ISign {
-  return { near: { lead: open }, far: { lead: { fingers: curled, at: { ...open.at, fingers: pointing } } }, times: { arrives: 0.4, passes, cycle, lasts: 0 } };
+function called(
+  open: ISign.IHand & { readonly at: ISign.IPlace },
+  curled: ISign.IHand["fingers"] & object,
+  pointing: ISign.IDirection,
+  passes: number,
+  cycle: number,
+): ISign {
+  return {
+    near: { lead: open },
+    far: { lead: { fingers: curled, at: { ...open.at, fingers: pointing } } },
+    times: { arrives: 0.4, passes, cycle, lasts: 0 },
+  };
 }
 
 /** One hand is at a place and the other one lies flat on it, finger along finger. */
-function joined(fingers: IFingers, at: ISign.IPlace, bends: ISign.IPose["bends"] & object): ISign.IPose {
-  return { lead: { fingers }, other: { fingers, at }, meets: [{ end: "leadPalm", on: "otherPalm", hold: FLAT }], bends };
+function joined(
+  fingers: IFingers,
+  at: ISign.IPlace,
+  bends: ISign.IPose["bends"] & object,
+): ISign.IPose {
+  return {
+    lead: { fingers },
+    other: { fingers, at },
+    meets: [{ end: "leadPalm", on: "otherPalm", hold: FLAT }],
+    bends,
+  };
 }
 
 /** A site of the hand rests at a place of the body, or goes to another one and back. */
-function rubbed(end: string, fingers: IFingers, near: Omit<ISign.IMeet, "end" | "hold">, far: Omit<ISign.IMeet, "end" | "hold">, times: ISign.ITimes, more: Partial<Omit<ISign, "near" | "far" | "times">> & Pick<ISign.IPose, "bends"> = {}): ISign {
+function rubbed(
+  end: string,
+  fingers: IFingers,
+  near: Omit<ISign.IMeet, "end" | "hold">,
+  far: Omit<ISign.IMeet, "end" | "hold">,
+  times: ISign.ITimes,
+  more: Partial<Omit<ISign, "near" | "far" | "times">> & Pick<ISign.IPose, "bends"> = {},
+): ISign {
   const { bends, ...others } = more;
-  const on = (meet: Omit<ISign.IMeet, "end" | "hold">): readonly ISign.IMeet[] => [{ end, hold: tilted(50), ...meet }];
-  return { near: { lead: { fingers }, meets: on(near), ...(bends === undefined ? {} : { bends }) }, far: { meets: on(far) }, times, ...others };
+  const on = (
+    meet: Omit<ISign.IMeet, "end" | "hold">,
+  ): readonly ISign.IMeet[] => [{ end, hold: tilted(50), ...meet }];
+  return {
+    near: {
+      lead: { fingers },
+      meets: on(near),
+      ...(bends === undefined ? {} : { bends }),
+    },
+    far: { meets: on(far) },
+    times,
+    ...others,
+  };
 }
 
 /** Both hands on the own body, each at the site of its side. */
-function laid(on: string, tilt: number, times: ISign.ITimes, more: Partial<Omit<ISign, "near" | "far" | "times">> & Pick<ISign.IPose, "bends"> = {}): ISign {
+function laid(
+  on: string,
+  tilt: number,
+  times: ISign.ITimes,
+  more: Partial<Omit<ISign, "near" | "far" | "times">> & Pick<ISign.IPose, "bends"> = {},
+): ISign {
   const { bends, ...others } = more;
   const hold = tilted(tilt);
   return {
-    near: { lead: { fingers: FINGERS.eased }, meets: [{ end: "leadPalm", on: `lead${on}`, hold }, { end: "otherPalm", on: `other${on}`, hold }], ...(bends === undefined ? {} : { bends }) },
-    both: true, times, ...others,
+    near: {
+      lead: { fingers: FINGERS.eased },
+      meets: [
+        { end: "leadPalm", on: `lead${on}`, hold },
+        { end: "otherPalm", on: `other${on}`, hold },
+      ],
+      ...(bends === undefined ? {} : { bends }),
+    },
+    both: true,
+    times,
+    ...others,
   };
 }
 
 /** A back that rounds and a head that hangs. */
-function slumped(chest: number, head: number, sunk: Parameters<typeof shoulders>[0], times: ISign.ITimes): ISign {
-  return { near: { bends: { "chest.flexion": chest, "head.flexion": head, ...shoulders(sunk) } }, times, face: FACES.defeated };
+function slumped(
+  chest: number,
+  head: number,
+  sunk: Parameters<typeof shoulders>[0],
+  times: ISign.ITimes,
+): ISign {
+  return {
+    near: {
+      bends: {
+        "chest.flexion": chest,
+        "head.flexion": head,
+        ...shoulders(sunk),
+      },
+    },
+    times,
+    face: FACES.defeated,
+  };
 }
 
 /** The tip of the index at the temple, or beside it. */
-function saluted(fingers: ISign.IDirection, palm: ISign.IDirection, { up = 0, ahead = 0 }: Partial<Pick<ISign.IPlace, "up" | "ahead">> = {}): ISign {
-  return { near: { lead: { fingers: { ...FINGERS.flat, Thumb: FINGERS.one.Thumb }, at: { from: "leadTemple", surface: "IndexTip", out: 0, up, ahead, fingers, palm } } }, times: { arrives: 0.32, lasts: 1.2, back: 0.25 } };
+function saluted(
+  fingers: ISign.IDirection,
+  palm: ISign.IDirection,
+  { up = 0, ahead = 0 }: Partial<Pick<ISign.IPlace, "up" | "ahead">> = {},
+): ISign {
+  return {
+    near: {
+      lead: {
+        fingers: { ...FINGERS.flat, Thumb: FINGERS.one.Thumb },
+        at: {
+          from: "leadTemple",
+          surface: "IndexTip",
+          out: 0,
+          up,
+          ahead,
+          fingers,
+          palm,
+        },
+      },
+    },
+    times: { arrives: 0.32, lasts: 1.2, back: 0.25 },
+  };
 }
 
 /** The palms are on each other within ten degrees. */
@@ -85,57 +215,237 @@ const INWARD = { x: -1, y: 0, z: 0 } as const;
 const UPRIGHT = { fingers: { x: 0, y: 1, z: 0.25 }, palm: INWARD } as const;
 
 /** A beat: raised, struck, raised and struck. */
-const BEATEN: ISign.ITimes = { arrives: 0.4, passes: 1, ends: "far", cycle: 0.45, lasts: 0.2 };
+const BEATEN: ISign.ITimes = {
+  arrives: 0.4,
+  passes: 1,
+  ends: "far",
+  cycle: 0.45,
+  lasts: 0.2,
+};
 const RINGED = [{ end: "leadIndexTip", on: "leadThumbTip" }] as const;
 
 /** Laced fingers with the palms to the body. */
-const LACED: ISign.IHand = { fingers: FINGERS.clasped, at: { out: 0.07, up: 0, ahead: 0.4, fingers: { x: -1, y: 0.2, z: 0 }, palm: BACK } };
+const LACED: ISign.IHand = {
+  fingers: FINGERS.clasped,
+  at: {
+    out: 0.07,
+    up: 0,
+    ahead: 0.4,
+    fingers: { x: -1, y: 0.2, z: 0 },
+    palm: BACK,
+  },
+};
 
 /** The tips of the index, the middle finger and the thumb of both hands meet, and the palms stay apart. */
-const HEART = { meets: ["ThumbTip", "IndexTip", "MiddleTip"].map((tip) => ({ end: `lead${tip}`, on: `other${tip}` })) };
+const HEART = {
+  meets: ["ThumbTip", "IndexTip", "MiddleTip"].map((tip) => ({
+    end: `lead${tip}`,
+    on: `other${tip}`,
+  })),
+};
 const ARCHED: IFingers = { Ring: [40, 42, 20], Little: [40, 42, 20] };
-const ARCHES: IFingers = { ...ARCHED, Thumb: [10, 0, 0], Index: [35, 40, 20], Middle: [38, 42, 20] };
+const ARCHES: IFingers = {
+  ...ARCHED,
+  Thumb: [10, 0, 0],
+  Index: [35, 40, 20],
+  Middle: [38, 42, 20],
+};
 
 /** The thumb runs over the index and the middle finger. */
-const PAID: ISign.IHand & { readonly at: ISign.IPlace } = { fingers: { Index: [45, 50, 30], Middle: [47, 52, 30], Ring: [70, 80, 50], Little: [70, 80, 50] }, at: { out: 0.28, up: -0.02, ahead: 0.43, fingers: { x: -0.2, y: 0.6, z: 1 }, palm: { x: -0.3, y: 1, z: 0 } } };
+const PAID: ISign.IHand & { readonly at: ISign.IPlace } = {
+  fingers: {
+    Index: [45, 50, 30],
+    Middle: [47, 52, 30],
+    Ring: [70, 80, 50],
+    Little: [70, 80, 50],
+  },
+  at: {
+    out: 0.28,
+    up: -0.02,
+    ahead: 0.43,
+    fingers: { x: -0.2, y: 0.6, z: 1 },
+    palm: { x: -0.3, y: 1, z: 0 },
+  },
+};
 
 /** The middle finger pressed on the thumb, and struck into the palm. */
-const PRESSED: IFingers = { Thumb: [25, 25, 15], Index: [20, 30, 15], Ring: [80, 90, 60], Little: [80, 90, 60] };
-const SNAPPED = { out: 0.33, up: 0.16, ahead: 0.4, palm: { x: -1, y: 0.1, z: 0.2 } } as const;
+const PRESSED: IFingers = {
+  Thumb: [25, 25, 15],
+  Index: [20, 30, 15],
+  Ring: [80, 90, 60],
+  Little: [80, 90, 60],
+};
+const SNAPPED = {
+  out: 0.33,
+  up: 0.16,
+  ahead: 0.4,
+  palm: { x: -1, y: 0.1, z: 0.2 },
+} as const;
 
-const THUMB: ISign.IPlace = { out: 0.24, up: 0.02, ahead: 0.47, fingers: { x: -0.5, y: 0, z: 1 }, palm: { x: -1, y: 0, z: -0.5 } };
-const COUNTED: ISign.IPlace = { out: 0.26, up: 0.17, ahead: 0.41, fingers: UP, palm: AHEAD };
+const THUMB: ISign.IPlace = {
+  out: 0.24,
+  up: 0.02,
+  ahead: 0.47,
+  fingers: { x: -0.5, y: 0, z: 1 },
+  palm: { x: -1, y: 0, z: -0.5 },
+};
+const COUNTED: ISign.IPlace = {
+  out: 0.26,
+  up: 0.17,
+  ahead: 0.41,
+  fingers: UP,
+  palm: AHEAD,
+};
 const UPWARD = { x: -0.2, y: 1, z: 0 } as const;
 const HORNS: readonly [ISign.IPlace, ISign.IPlace] = [
-  { out: 0.38, up: 0.43, ahead: 0.31, fingers: { x: 0, y: 1, z: -0.1 }, palm: AHEAD }, { out: 0.38, up: 0.31, ahead: 0.4, fingers: { x: 0, y: 1, z: 0.5 }, palm: { x: 0, y: -0.4, z: 1 } },
+  {
+    out: 0.38,
+    up: 0.43,
+    ahead: 0.31,
+    fingers: { x: 0, y: 1, z: -0.1 },
+    palm: AHEAD,
+  },
+  {
+    out: 0.38,
+    up: 0.31,
+    ahead: 0.4,
+    fingers: { x: 0, y: 1, z: 0.5 },
+    palm: { x: 0, y: -0.4, z: 1 },
+  },
 ];
-const ROCKED = { out: 0.38, up: 0.22, ahead: 0.36, fingers: { x: 0, y: 1, z: 0.2 } } as const;
-const CLAWED = { fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -0.1, y: 0, z: 1 } } as const;
-const CLAWING = { fingers: { x: 0, y: 1, z: 0.7 }, palm: { x: -0.1, y: -0.6, z: 1 } } as const;
-const PULLED: ISign.IPlace = { out: 0.36, up: 0, ahead: 0.31, fingers: { x: 0, y: 1, z: 0.35 }, palm: { x: -0.3, y: 0, z: -1 } };
-const RAISED: ISign.IPlace = { out: 0.33, up: 0.29, ahead: 0.34, fingers: { x: 0, y: 1, z: 0.15 }, palm: { x: -0.3, y: 0, z: -1 } };
-const OPEN = { fingers: { x: 0.2, y: 0.15, z: 1 }, palm: { x: -0.1, y: 1, z: 0 } } as const;
+const ROCKED = {
+  out: 0.38,
+  up: 0.22,
+  ahead: 0.36,
+  fingers: { x: 0, y: 1, z: 0.2 },
+} as const;
+const CLAWED = {
+  fingers: { x: 0, y: 1, z: 0.2 },
+  palm: { x: -0.1, y: 0, z: 1 },
+} as const;
+const CLAWING = {
+  fingers: { x: 0, y: 1, z: 0.7 },
+  palm: { x: -0.1, y: -0.6, z: 1 },
+} as const;
+const PULLED: ISign.IPlace = {
+  out: 0.36,
+  up: 0,
+  ahead: 0.31,
+  fingers: { x: 0, y: 1, z: 0.35 },
+  palm: { x: -0.3, y: 0, z: -1 },
+};
+const RAISED: ISign.IPlace = {
+  out: 0.33,
+  up: 0.29,
+  ahead: 0.34,
+  fingers: { x: 0, y: 1, z: 0.15 },
+  palm: { x: -0.3, y: 0, z: -1 },
+};
+const OPEN = {
+  fingers: { x: 0.2, y: 0.15, z: 1 },
+  palm: { x: -0.1, y: 1, z: 0 },
+} as const;
 const CLAP: Readonly<Record<"waits" | "struck" | "opens", ISign.IPlace>> = {
-  waits: { out: 0.14, up: -0.05, ahead: 0.43, fingers: { x: -0.3, y: 0.7, z: 1 }, palm: { x: -1, y: 0.4, z: 0 } },
-  struck: { out: 0.02, up: -0.02, ahead: 0.43, fingers: { x: -0.3, y: 0.7, z: 1 }, palm: { x: -1, y: 0.4, z: 0 } },
-  opens: { out: 0.14, up: 0.05, ahead: 0.43, fingers: { x: -0.4, y: 1, z: 0.7 }, palm: { x: -1, y: -0.3, z: 0 } },
+  waits: {
+    out: 0.14,
+    up: -0.05,
+    ahead: 0.43,
+    fingers: { x: -0.3, y: 0.7, z: 1 },
+    palm: { x: -1, y: 0.4, z: 0 },
+  },
+  struck: {
+    out: 0.02,
+    up: -0.02,
+    ahead: 0.43,
+    fingers: { x: -0.3, y: 0.7, z: 1 },
+    palm: { x: -1, y: 0.4, z: 0 },
+  },
+  opens: {
+    out: 0.14,
+    up: 0.05,
+    ahead: 0.43,
+    fingers: { x: -0.4, y: 1, z: 0.7 },
+    palm: { x: -1, y: -0.3, z: 0 },
+  },
 };
 const HIGH = { fingers: { x: -0.3, y: 1, z: 0.7 } } as const;
 const WEIGHED: readonly [ISign.IPlace, ISign.IPlace] = [
-  { out: 0.38, up: -0.21, ahead: 0.45, fingers: { x: 0.2, y: 0.1, z: 1 }, palm: UP }, { out: 0.38, up: 0.05, ahead: 0.45, fingers: { x: 0.2, y: 0.1, z: 1 }, palm: UP },
+  {
+    out: 0.38,
+    up: -0.21,
+    ahead: 0.45,
+    fingers: { x: 0.2, y: 0.1, z: 1 },
+    palm: UP,
+  },
+  {
+    out: 0.38,
+    up: 0.05,
+    ahead: 0.45,
+    fingers: { x: 0.2, y: 0.1, z: 1 },
+    palm: UP,
+  },
 ];
-const QUOTED: ISign.IPlace = { out: 0.34, up: 0.34, ahead: 0.31, fingers: UP, palm: AHEAD };
-const HEARTED: Readonly<Record<"near" | "high", ISign.IPlace>> = {
-  near: { out: 0.1, up: 0.05, ahead: 0.47, fingers: { x: -0.75, y: 1, z: 0 }, palm: { x: -1, y: -0.75, z: 0 } },
-  high: { from: "head", out: 0.12, up: 0.59, ahead: 0, fingers: { x: -1, y: -0.6, z: 0 }, palm: { x: 0.6, y: -1, z: 0 } },
+const QUOTED: ISign.IPlace = {
+  out: 0.34,
+  up: 0.34,
+  ahead: 0.31,
+  fingers: UP,
+  palm: AHEAD,
 };
-const CUT = { from: "neck", rolls: true, up: 0.07, ahead: 0.19, fingers: { x: -1, y: 0, z: -0.15 }, palm: DOWN } as const;
-const PLEADING = { "spine.flexion": 6, "head.flexion": -6, ...shoulders({ up: 6, ahead: 5 }) };
-const WATCHED: ISign.IPlace = { out: -0.09, up: 0.24, ahead: 0.47, fingers: { x: -1, y: 0.1, z: 0.1 }, palm: { x: 0, y: -1, z: 0.25 } };
+const HEARTED: Readonly<Record<"near" | "high", ISign.IPlace>> = {
+  near: {
+    out: 0.1,
+    up: 0.05,
+    ahead: 0.47,
+    fingers: { x: -0.75, y: 1, z: 0 },
+    palm: { x: -1, y: -0.75, z: 0 },
+  },
+  high: {
+    from: "head",
+    out: 0.12,
+    up: 0.59,
+    ahead: 0,
+    fingers: { x: -1, y: -0.6, z: 0 },
+    palm: { x: 0.6, y: -1, z: 0 },
+  },
+};
+const CUT = {
+  from: "neck",
+  rolls: true,
+  up: 0.07,
+  ahead: 0.19,
+  fingers: { x: -1, y: 0, z: -0.15 },
+  palm: DOWN,
+} as const;
+const PLEADING = {
+  "spine.flexion": 6,
+  "head.flexion": -6,
+  ...shoulders({ up: 6, ahead: 5 }),
+};
+const WATCHED: ISign.IPlace = {
+  out: -0.09,
+  up: 0.24,
+  ahead: 0.47,
+  fingers: { x: -1, y: 0.1, z: 0.1 },
+  palm: { x: 0, y: -1, z: 0.25 },
+};
 
 /** One palm slides along the other one. */
 function rubbedPalms(up: number): ISign.IPose {
-  return { lead: { fingers: FINGERS.flat }, other: { fingers: FINGERS.flat, at: { out: 0.01, up: 0, ahead: 0.38, fingers: { x: -0.25, y: 0.5, z: 1 }, palm: INWARD } }, meets: [{ end: "leadPalm", on: "otherPalm", up, hold: FLAT }] };
+  return {
+    lead: { fingers: FINGERS.flat },
+    other: {
+      fingers: FINGERS.flat,
+      at: {
+        out: 0.01,
+        up: 0,
+        ahead: 0.38,
+        fingers: { x: -0.25, y: 0.5, z: 1 },
+        palm: INWARD,
+      },
+    },
+    meets: [{ end: "leadPalm", on: "otherPalm", up, hold: FLAT }],
+  };
 }
 const LEANS = { bends: { "head.abduction": -6 } } as const;
 const NODS = { bends: { "head.flexion": 6 }, face: FACES.smile } as const;
@@ -398,7 +708,9 @@ export const SIGNS = {
   },
   strokeChin: rubbed("leadIndexPad", FINGERS.cradling, { on: "leadJaw" }, { on: "chin" }, { arrives: 0.5, passes: 3, cycle: 0.9, lasts: 0 }, { bends: { "head.flexion": -3, "head.abduction": 4, "leftEye.flexion": -11, "rightEye.flexion": -11 }, face: FACES.thoughtful }),
   rubTemples: {
-    near: { lead: { fingers: FINGERS.twoPads }, meets: ["lead", "other"].map((role) => ({ end: `${role}MiddlePad`, on: `${role}Temple`, up: 0.02, hold: tilted(45) })), bends: { "head.flexion": 8 } },
+    near: { lead: { fingers: FINGERS.twoPads }, meets: ["lead", "other"].map((
+      role,
+    ) => ({ end: `${role}MiddlePad`, on: `${role}Temple`, up: 0.02, hold: tilted(45) })), bends: { "head.flexion": 8 } },
     far: { lead: {}, meets: ["lead", "other"].map((role) => ({ end: `${role}MiddlePad`, on: `${role}Temple`, up: -0.02, hold: tilted(45) })) }, both: true, times: { arrives: 0.5, passes: 4, cycle: 0.6, lasts: 0 }, face: FACES.aching,
   },
   rubNeck: rubbed("leadPalm", FINGERS.eased, { on: "nape" }, { on: "leadNeck" }, { arrives: 0.6, passes: 2, cycle: 0.7, lasts: 0 }, { bends: { "head.flexion": 8, "head.abduction": -6, ...shoulders({ up: 8 }) }, face: FACES.sheepish }),

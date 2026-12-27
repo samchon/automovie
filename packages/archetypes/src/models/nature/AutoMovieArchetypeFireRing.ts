@@ -4,13 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { FIRE_RING_BANDS } from "../../internal/outdoor-structures/FIRE_RING_BANDS";
 import { FIRE_RING_COLORS } from "../../internal/outdoor-structures/FIRE_RING_COLORS";
 import { FIRE_RING_UNITS } from "../../internal/outdoor-structures/FIRE_RING_UNITS";
 import { createFireRingArchetype } from "../../internal/outdoor-structures/createFireRingArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A steel band that stands on the ground round a campfire. */
 export namespace AutoMovieArchetypeFireRing {
@@ -73,7 +73,10 @@ export namespace AutoMovieArchetypeFireRing {
    * Source location, kind, source and any free dimension, inside its band where
    * the source is published.
    */
-  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

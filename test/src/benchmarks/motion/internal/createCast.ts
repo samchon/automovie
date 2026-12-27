@@ -7,6 +7,7 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
+import type { IMotionStage } from "../stages/IMotionStage.ts";
 import { SDK_MISS } from "./SDK_MISS.ts";
 import type { sdkCruise } from "./sdkCruise.ts";
 import type { sdkDrive } from "./sdkDrive.ts";
@@ -14,7 +15,6 @@ import type { sdkFrames } from "./sdkFrames.ts";
 import type { sdkStage } from "./sdkStage.ts";
 import type { sdkTrot } from "./sdkTrot.ts";
 import type { sdkWalk } from "./sdkWalk.ts";
-import type { IMotionStage } from "../stages/IMotionStage.ts";
 
 /** One named kind of subject the cast can hold, and the ground each takes. */
 interface IKind {
@@ -138,7 +138,11 @@ export function createCast(
       return speed === undefined ? [] : [{ body: id, speed, seconds }];
     }),
   );
-  const last: ISubject | undefined = subjects.filter(({ model }: ISubject): boolean => model === null).at(-1);
+  const last: ISubject | undefined = subjects.filter((
+    { model }: ISubject,
+  ): boolean => model === null).at(
+    -1,
+  );
   return {
     declarations: [
       ...new Set(subjects.map(({ model }: ISubject) => model ?? person)),

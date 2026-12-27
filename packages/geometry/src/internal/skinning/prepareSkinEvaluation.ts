@@ -1,4 +1,7 @@
-import type { IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
 import { prepareSkinBlend } from "./prepareSkinBlend";
 import { prepareSkinOffsets } from "./prepareSkinOffsets";

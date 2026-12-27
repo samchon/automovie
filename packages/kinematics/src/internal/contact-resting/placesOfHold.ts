@@ -16,7 +16,10 @@ export function placesOfHold(
   staging: IAutoMovieResolvedStaging,
   relation: number,
 ): AutoMovieResolvedNumbers<IAutoMovieDirections> {
-  const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = holdOf(staging, relation);
+  const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = holdOf(
+    staging,
+    relation,
+  );
   const [x, z] = staging.statements[relation]!.rests ?? [null, null];
   return {
     ...hold,

@@ -1,16 +1,16 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { nearestRotation } from "../rotation/nearestRotation";
 import { turningSpeedOfFit } from "./turningSpeedOfFit";
 
-interface IFit {
-  readonly rotation: IAutoMovieQuaternion;
-  readonly speed: (speeds: Float64Array) => IAutoMovieVector3;
-  readonly point: (index: number) => (axis: number) => IAutoMovieVector3;
-}
-
 /** Nearest rotation and its rate for a sheet or volume at one instant. */
-export function fitLooseSurface(places: Float64Array, original: Float64Array): IFit | null {
+export function fitLooseSurface(
+  places: Float64Array,
+  original: Float64Array,
+): IFit | null {
   const rest: Float64Array = lessMean(original);
   const moved: Float64Array = products(lessMean(places), rest);
   const size: number = moved.reduce(
@@ -36,8 +36,7 @@ export function fitLooseSurface(places: Float64Array, original: Float64Array): I
       const row: [number, number, number] = [0, 0, 0];
       for (let j: number = 0; j < count; ++j) {
         const share: number = (index === j ? 1 : 0) - weight;
-        for (let k: number = 0; k < 3; ++k)
-          row[k]! += share * rest[3 * j + k]!;
+        for (let k: number = 0; k < 3; ++k) row[k]! += share * rest[3 * j + k]!;
       }
       for (let k: number = 0; k < 3; ++k) row[k]! /= size;
       const rate: Float64Array = new Float64Array(9);
@@ -49,6 +48,12 @@ export function fitLooseSurface(places: Float64Array, original: Float64Array): I
       };
     },
   };
+}
+
+interface IFit {
+  readonly rotation: IAutoMovieQuaternion;
+  readonly speed: (speeds: Float64Array) => IAutoMovieVector3;
+  readonly point: (index: number) => (axis: number) => IAutoMovieVector3;
 }
 
 /** Below this share of the greatest singular value two turns of the matter are as near as each other. */

@@ -30,11 +30,18 @@ import { prepareRigNumbers } from "./prepareRigNumbers";
 export function settleRigValues(
   rig: INumberedRig,
   pose: Pick<IAutoMovieRigPose, "values">,
-  numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(rig.coordinates),
-  orderOf: (stated: ReadonlySet<number>) => IFollowerOrder = prepareFollowerOrder(rig),
+  numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(
+    rig.coordinates,
+  ),
+  orderOf: (stated: ReadonlySet<number>) => IFollowerOrder = prepareFollowerOrder(
+    rig,
+  ),
 ): Float64Array {
   const { coordinates, couplings } = rig;
-  const values: Float64Array = Float64Array.from(coordinates, ({ rest }) => rest);
+  const values: Float64Array = Float64Array.from(
+    coordinates,
+    ({ rest }) => rest,
+  );
   const stated: Set<number> = new Set();
   for (const { coordinate, value } of pose.values) {
     const number: number = numberOf(coordinate);
@@ -67,8 +74,14 @@ export function settleRigValues(
   function hold(moved: ReadonlySet<number>): void {
     coordinates.forEach(({ motion }, x): void => {
       if (motion !== "swing-x" || (!moved.has(x) && !moved.has(x + 1))) return;
-      const bounds = { x: roomOf(rig, x, values), y: roomOf(rig, x + 1, values) };
-      values.set(holdSwing(ballOf(rig, x), bounds, values[x]!, values[x + 1]!), x);
+      const bounds = {
+        x: roomOf(rig, x, values),
+        y: roomOf(rig, x + 1, values),
+      };
+      values.set(
+        holdSwing(ballOf(rig, x), bounds, values[x]!, values[x + 1]!),
+        x,
+      );
     });
   }
 
@@ -84,7 +97,8 @@ export function settleRigValues(
         const follower: number = followers[index]!;
         if (kept.has(follower)) continue;
         const before: number = values[follower]!;
-        values[follower] = followerOf(rig, couplings[index]!, follower, values)!.value;
+        values[follower] =
+          followerOf(rig, couplings[index]!, follower, values)!.value;
         cut(follower);
         if (values[follower] === before) continue;
         changed = true;

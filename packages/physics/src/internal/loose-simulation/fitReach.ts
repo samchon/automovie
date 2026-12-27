@@ -52,7 +52,10 @@ export function fitReach(
         own.push({
           share,
           name: `${loose.along.reaches[0].piece}+${hold}`,
-          spot: { place: readEnd(one, firm, tied, states, second).place, statement },
+          spot: {
+            place: readEnd(one, firm, tied, states, second).place,
+            statement,
+          },
         });
         own.sort((p, q) => p.share - q.share);
         continue;

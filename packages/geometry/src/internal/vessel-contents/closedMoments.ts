@@ -71,11 +71,13 @@ export function closedMoments(triangles: ArrayLike<number>): {
   const across: number = middle.x * middle.y - xy! / volume;
   const along: number = middle.x * middle.z - xz! / volume;
   const up: number = middle.y * middle.z - yz! / volume;
-  const { moments, rotation }: IAutoMoviePrincipalTensorFrame = physicalPrincipalAxes([
-    [y + z, across, along],
-    [across, x + z, up],
-    [along, up, x + y],
-  ]);
+  const { moments, rotation }: IAutoMoviePrincipalTensorFrame = physicalPrincipalAxes(
+    [
+      [y + z, across, along],
+      [across, x + z, up],
+      [along, up, x + y],
+    ],
+  );
   return {
     volume,
     centroid: add(origin, middle),

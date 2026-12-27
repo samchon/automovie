@@ -1,11 +1,16 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometrySkinning,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigCoordinate, IAutoMovieSkinRig,
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigCoordinate,
+  IAutoMovieSkinRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,15 +22,6 @@ import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
 import { restoreSkinShift } from "./restoreSkinShift";
 import { spreadSkinShift } from "./spreadSkinShift";
-
-/** Shapes from rest to the straight limb. Own: with three, the skin between two is straight enough. */
-const STEPS: number = 3;
-/** Way that the blend has to miss before a joint gets shapes, metres. Own: a millimetre beside a crease shows as a band. */
-const SEEN: number = 0.001;
-/** A joint that opens by less than this from its rest is bound straight, degrees. */
-const STRAIGHT: number = 1;
-
-type IPiece = AutoMovieGeometrySkinning.ISkinBone["pieces"][number];
 
 /**
  * Shape the skin over the joints that open from the bend in which they are bound.
@@ -53,26 +49,48 @@ export function prepareOpeningTargets(
 ): IAutoMovieMeshMorphTarget[] {
   const { skin, positions, normals, indices } = mesh;
   if (!skin || !normals || !indices) return [];
-  const pieces: ReadonlyMap<string, readonly IPiece[]> = new Map(lines.map(({ joint, pieces: own }) => [joint, own]));
+  const pieces: ReadonlyMap<string, readonly IPiece[]> = new Map(
+    lines.map(({ joint, pieces: own }) => [joint, own]),
+  );
   const joints = rig.rig.joints ?? [];
-  const parentOf: ReadonlyMap<string, string> = new Map(joints.map(({ parent, child }) => [child, parent]));
+  const parentOf: ReadonlyMap<string, string> = new Map(
+    joints.map(({ parent, child }) => [child, parent]),
+  );
   const hinges = joints.flatMap(({ id, parent, child, motion }) => {
-    const flexion = motion.type === "axes" ? motion.axes.find((axis) => axis.id === "flexion" && axis.motion === "turn") : undefined;
-    if (motion.type !== "axes" || !flexion?.range || motion.axes.some((axis) => axis.id === "abduction")) return [];
+    const flexion = motion.type === "axes"
+      ? motion.axes.find(
+          (axis) => axis.id === "flexion" && axis.motion === "turn",
+        )
+      : undefined;
+    if (
+      motion.type !== "axes" || !flexion?.range || motion.axes.some((axis) => axis.id === "abduction")
+    )
+      return [];
     const [above, below] = [pieces.get(parent), pieces.get(child)];
-    return above?.length && below?.length ? [{ id, child, range: flexion.range, above, below }] : [];
+    return above?.length && below?.length
+      ? [{ id, child, range: flexion.range, above, below }]
+      : [];
   });
   if (hinges.length === 0) return [];
-  const { poser, rest, place, blend: skinInto } = prepared ?? prepareBodyTargetPoser(mesh, rig);
-  const shape: ReturnType<typeof prepareHumanTargetShape> = reader ?? prepareHumanTargetShape({ positions, normals, indices });
+  const { poser, rest, place, blend: skinInto } = prepared ??
+    prepareBodyTargetPoser(mesh, rig);
+  const shape: ReturnType<typeof prepareHumanTargetShape> = reader ??
+    prepareHumanTargetShape({ positions, normals, indices });
   const least: number = leastHumanShift(accuracy);
   const posed: Float64Array = new Float64Array(positions.length);
 
-  const hung: ReturnType<typeof listHungVertices> = listHungVertices(skin, parentOf, hinges.map(({ child }) => child));
+  const hung: ReturnType<typeof listHungVertices> = listHungVertices(
+    skin,
+    parentOf,
+    hinges.map(({ child }) => child),
+  );
   /** The reader wants the shift of every vertex. It is laid for one shape at a time and taken out again. */
   const whole: Float64Array = new Float64Array(positions.length);
 
-  return hinges.flatMap(({ id, child, range, above, below }, hinge): IAutoMovieMeshMorphTarget[] => {
+  return hinges.flatMap((
+    { id, child, range, above, below },
+    hinge,
+  ): IAutoMovieMeshMorphTarget[] => {
     if (hung[hinge]!.shared.length === 0) return [];
     const coordinate: IAutoMovieRigCoordinate = { of: id, axis: "flexion" };
     const valueOf = poser.valueOf(coordinate)!;
@@ -120,16 +138,29 @@ export function prepareOpeningTargets(
       return { value: valueOf(taken), shift, most };
     });
     if (samples.every(({ most }) => most < SEEN)) return [];
-    const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, samples.map(({ value }) => value));
+    const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, samples.map((
+      { value },
+    ) => value));
     const targets: IAutoMovieMeshMorphTarget[] = samples.map(({ shift }, i) => ({
       name: `${id}_opening${i + 1}`,
-      ...shape(spreadSkinShift(shift, vertices, whole), Array.from(vertices).filter((v) => V.length(pointOf(whole, v)) >= least)),
+      ...shape(spreadSkinShift(shift, vertices, whole), Array.from(vertices).filter((
+        v,
+      ) => V.length(pointOf(whole, v)) >= least)),
       weight: { factors: [{ coordinate, curve: { points: curves[i]! } }] },
     }));
     for (const v of vertices) whole.fill(0, 3 * v, 3 * v + 3);
     return targets;
   });
 }
+/** Shapes from rest to the straight limb. Own: with three, the skin between two is straight enough. */
+const STEPS: number = 3;
+/** Way that the blend has to miss before a joint gets shapes, metres. Own: a millimetre beside a crease shows as a band. */
+const SEEN: number = 0.001;
+
+/** A joint that opens by less than this from its rest is bound straight, degrees. */
+const STRAIGHT: number = 1;
+
+type IPiece = AutoMovieGeometrySkinning.ISkinBone["pieces"][number];
 
 /** How a bone moves from its rest: a turn about its joint, which goes to another place. */
 interface IMove {
@@ -138,31 +169,64 @@ interface IMove {
   readonly to: IAutoMovieVector3;
 }
 
-const turnBy = (turn: IAutoMovieQuaternion, way: IAutoMovieVector3): IAutoMovieVector3 => Q.rotateVector(turn, way);
-const moveBy = ({ turn, from, to }: IMove, point: IAutoMovieVector3): IAutoMovieVector3 => V.add(to, turnBy(turn, V.subtract(point, from)));
-const pointOf = (list: ArrayLike<number>, v: number): IAutoMovieVector3 => ({ x: list[3 * v]!, y: list[3 * v + 1]!, z: list[3 * v + 2]! });
+const turnBy = (
+  turn: IAutoMovieQuaternion,
+  way: IAutoMovieVector3,
+): IAutoMovieVector3 => Q.rotateVector(turn, way);
+const moveBy = (
+  { turn, from, to }: IMove,
+  point: IAutoMovieVector3,
+): IAutoMovieVector3 => V.add(to, turnBy(turn, V.subtract(point, from)));
+const pointOf = (list: ArrayLike<number>, v: number): IAutoMovieVector3 => ({
+  x: list[3 * v]!,
+  y: list[3 * v + 1]!,
+  z: list[3 * v + 2]!,
+});
 
-function moveOf(bone: string, rest: readonly IAutoMovieResolvedBone[], bones: readonly IAutoMovieResolvedBone[]): IMove {
-  const [before, after]: IAutoMovieResolvedBone[] = [rest, bones].map((all) => all.find((one) => one.bone === bone)!);
-  return { turn: Q.multiply(after!.worldRotation, Q.inverse(before!.worldRotation)), from: before!.worldPosition, to: after!.worldPosition };
+function moveOf(
+  bone: string,
+  rest: readonly IAutoMovieResolvedBone[],
+  bones: readonly IAutoMovieResolvedBone[],
+): IMove {
+  const [before, after]: IAutoMovieResolvedBone[] = [rest, bones].map(
+    (all) => all.find((one) => one.bone === bone)!,
+  );
+  return {
+    turn: Q.multiply(after!.worldRotation, Q.inverse(before!.worldRotation)),
+    from: before!.worldPosition,
+    to: after!.worldPosition,
+  };
 }
 
 function angleBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return 2 * AutoMovieGeometryMath.atan2(V.length(V.subtract(a, b)), V.length(V.add(a, b))) * 180 / Math.PI;
+  return 2 * AutoMovieGeometryMath.atan2(V.length(V.subtract(a, b)), V.length(V.add(a, b))) * 180 /
+    Math.PI;
 }
 
 /** The piece that ends nearest to a joint. */
-function nearestTo(pieces: readonly IPiece[], joint: IAutoMovieVector3): IPiece {
-  return pieces.reduce((best, one) => (V.length(V.subtract(one.to, joint)) < V.length(V.subtract(best.to, joint)) ? one : best));
+function nearestTo(
+  pieces: readonly IPiece[],
+  joint: IAutoMovieVector3,
+): IPiece {
+  return pieces.reduce(
+    (best, one) => (V.length(V.subtract(one.to, joint)) < V.length(V.subtract(best.to, joint))
+      ? one
+      : best),
+  );
 }
 
 /** The nearest place on some pieces and the way to it. */
-function nearestOn(pieces: readonly IPiece[], point: IAutoMovieVector3): { readonly near: IAutoMovieVector3; readonly way: number } {
+function nearestOn(
+  pieces: readonly IPiece[],
+  point: IAutoMovieVector3,
+): { readonly near: IAutoMovieVector3; readonly way: number } {
   let [near, way]: [IAutoMovieVector3, number] = [point, Infinity];
   for (const { from, to } of pieces) {
     const along: IAutoMovieVector3 = V.subtract(to, from);
     const square: number = V.dot(along, along);
-    const share: number = square === 0 ? 0 : Math.min(1, Math.max(0, V.dot(V.subtract(point, from), along) / square));
+    const share: number = square === 0
+      ? 0
+      : Math.min(1, Math.max(0, V.dot(V.subtract(point, from), along) / square));
     const at: IAutoMovieVector3 = V.addScaled(from, along, share);
     const away: number = V.length(V.subtract(point, at));
     if (away < way) [near, way] = [at, away];

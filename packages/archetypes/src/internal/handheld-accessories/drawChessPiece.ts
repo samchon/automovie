@@ -12,13 +12,31 @@ type Dimension = AutoMovieArchetypeChessPiece.Dimension;
 type Drawings = AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"];
 
 /** The hollow of a stem: shares of the way up to its waist, and of what its flare still adds. */
-const HOLLOW = [[0, 1], [0.12, 0.6], [0.3, 0.32], [0.55, 0.12], [1, 0]] as const;
+const HOLLOW = [
+  [0, 1],
+  [0.12, 0.6],
+  [0.3, 0.32],
+  [0.55, 0.12],
+  [1, 0],
+] as const;
 
 /** The rolled rim of the collar: shares of its height, and of its radius. */
-const COLLAR = [[0, 0.92], [0.25, 1], [0.75, 1], [1, 0.9]] as const;
+const COLLAR = [
+  [0, 0.92],
+  [0.25, 1],
+  [0.75, 1],
+  [1, 0.9],
+] as const;
 
 /** A tower that leaves its collar straight and flares out under its merlons. */
-const TOWER = turnedForm([[0.8, 0], [0.8, 0.5], [0.86, 0.62], [0.97, 0.7], [1, 0.76], [1, 1]]);
+const TOWER = turnedForm([
+  [0.8, 0],
+  [0.8, 0.5],
+  [0.86, 0.62],
+  [0.97, 0.7],
+  [1, 0.76],
+  [1, 1],
+]);
 
 /** The stem and the head of a piece by the stations and outlines that its declaration states. */
 export function drawChessPiece(

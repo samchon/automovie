@@ -44,7 +44,9 @@ export function layPieces(
     const start: number =
       laid.size === 0
         ? 0
-        : end + apart - Math.min(...own.map(({ x }: IAutoMovieVector2): number => x));
+        : end + apart - Math.min(...own.map((
+          { x }: IAutoMovieVector2,
+        ): number => x));
     lay(root, { turned: false, cos: 1, sin: 0, x: start, y: 0 }, 0);
     for (let next: IStep | null = nextStep(); next !== null; next = nextStep()) {
       const { from, join, piece } = next;
@@ -53,9 +55,7 @@ export function layPieces(
       const pairs: readonly (readonly [IAutoMovieVector2, IAutoMovieVector2])[] =
         join.pairs.map(
           ([a, b]): readonly [IAutoMovieVector2, IAutoMovieVector2] =>
-            panels[a] === piece
-              ? [flat[a]!, placed(b)]
-              : [flat[b]!, placed(a)],
+            panels[a] === piece ? [flat[a]!, placed(b)] : [flat[b]!, placed(a)],
         );
       lay(piece, fit(pairs, turned), faceLevel(base, join, piece));
     }
@@ -74,7 +74,11 @@ export function layPieces(
     for (const row of rows.get(piece)!) end = Math.max(end, placed(row).x);
   }
 
-  function faceLevel(base: ILaid, { face, above }: IJoin, piece: string): number {
+  function faceLevel(
+    base: ILaid,
+    { face, above }: IJoin,
+    piece: string,
+  ): number {
     if (face === null) {
       const side: 0 | 1 = base.turned ? 0 : 1;
       return apart * (side === 0 ? ++stacks[0] : -++stacks[1]);
@@ -88,7 +92,8 @@ export function layPieces(
     for (const join of joins) {
       const [one, other] = join.pieces;
       if (laid.has(one) === laid.has(other)) continue;
-      if (best !== null && join.pairs.length <= best.join.pairs.length) continue;
+      if (best !== null && join.pairs.length <= best.join.pairs.length)
+        continue;
       best = laid.has(one)
         ? { from: one, piece: other, join }
         : { from: other, piece: one, join };

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -33,7 +36,10 @@ function reach(
     (value: number, i: number): number => value - off * axis[i]! / size,
   );
   const flat: AutoMovieVector3Tuple = [x!, y!, z!];
-  if (V.dot(V.cross(from, flat), axis) < 0 || V.dot(V.cross(flat, to), axis) < 0)
+  if (
+    V.dot(V.cross(from, flat), axis) < 0 ||
+    V.dot(V.cross(flat, to), axis) < 0
+  )
     return ends;
   return AutoMovieGeometryMath.hypot(off, 1 - V.norm(flat));
 }

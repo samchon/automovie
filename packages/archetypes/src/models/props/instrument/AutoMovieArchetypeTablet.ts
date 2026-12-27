@@ -1,6 +1,3 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -8,12 +5,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { TABLET_BUILD } from "../../../internal/handheld-electronics/TABLET_BUILD";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import { TABLET_BUILD } from "../../../internal/handheld-electronics/TABLET_BUILD";
+import { TABLET_COLORS } from "../../../internal/handheld-electronics/TABLET_COLORS";
 import { TABLET_MODELS } from "../../../internal/handheld-electronics/TABLET_MODELS";
 import { createTabletArchetype } from "../../../internal/handheld-electronics/createTabletArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
-import { TABLET_COLORS } from "../../../internal/handheld-electronics/TABLET_COLORS";
 
 /**
  * Constructs an upright tablet with a bezelled front screen, a power key in its
@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeTablet {
     AutoMovieArchetypeTablet.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createTabletArchetype(physical, seed), detail, FITTING_DETAILS.tablet);
+    return dressModel(
+      createTabletArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.tablet,
+    );
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeTablet}. */

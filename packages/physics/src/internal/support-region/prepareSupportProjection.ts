@@ -29,7 +29,11 @@ export function prepareSupportProjection<T extends ISupportOutline = never>(
     twist: number = 0,
   ): ISupportRegion | T | IUnbalancedSupport => {
     const weight: number = force.y;
-    const carried: ReturnType<typeof carry> = carry(force, twist, outline === undefined);
+    const carried: ReturnType<typeof carry> = carry(
+      force,
+      twist,
+      outline === undefined,
+    );
     if (!carried.success) return carried;
     const { push, reach } = carried;
 

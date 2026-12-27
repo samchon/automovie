@@ -23,7 +23,8 @@ export function readEntries(
     (entry: IReadingEntry): readonly IAutoMovieResolvedStatement[] => {
       const { node, number, segments } = entry;
       findStop(reading, entry);
-      if (node.type === "group") checkMirrors(reading, segments, node.symmetries);
+      if (node.type === "group")
+        checkMirrors(reading, segments, node.symmetries);
       if (node.type === "cycle") boundCycle(reading, entry, node);
       if (node.type === "choice") choiceMoment(reading, entry);
       const statement: IAutoMovieResolvedStatement | null = number < 0

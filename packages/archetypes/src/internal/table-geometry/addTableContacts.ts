@@ -4,9 +4,9 @@ import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieAr
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
-import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeTable.Dimension;
 

@@ -31,7 +31,11 @@ export function sampleLaw(
 
   /** The quarters of a stretch are the middles of its halves, so no place is read twice. */
   function divide(low: ILawSample, middle: ILawSample, high: ILawSample): void {
-    const inner: readonly ILawSample[] = [inside(low, high, 0.25), middle, inside(low, high, 0.75)];
+    const inner: readonly ILawSample[] = [
+      inside(low, high, 0.25),
+      middle,
+      inside(low, high, 0.75),
+    ];
     const straight: boolean = inner.every(({ value }, index): boolean =>
       Math.abs(value - low.value - ((index + 1) / 4) * (high.value - low.value)) <= miss);
     if (straight || high.at - low.at <= miss) {

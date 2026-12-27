@@ -7,13 +7,13 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HAIR_CLIP_BUILDS } from "../../../internal/hair-clip/HAIR_CLIP_BUILDS";
+import { HAIR_CLIP_COLORS } from "../../../internal/hair-clip/HAIR_CLIP_COLORS";
 import { HAIR_CLIP_DRESS } from "../../../internal/hair-clip/HAIR_CLIP_DRESS";
 import { HAIR_CLIP_UNITS } from "../../../internal/hair-clip/HAIR_CLIP_UNITS";
 import { createBobbyPin } from "../../../internal/hair-clip/createBobbyPin";
 import { createClawClip } from "../../../internal/hair-clip/createClawClip";
 import { createHeadband } from "../../../internal/hair-clip/createHeadband";
-import { HAIR_CLIP_BUILDS } from "../../../internal/hair-clip/HAIR_CLIP_BUILDS";
-import { HAIR_CLIP_COLORS } from "../../../internal/hair-clip/HAIR_CLIP_COLORS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a claw clip, a bobby pin and a headband. */

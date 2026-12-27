@@ -34,7 +34,11 @@ export function straysAcross(
   length: number,
   place?: number,
 ): boolean {
-  if (place === undefined) return (4 * rate * length) / 27 + MOST * acceleration * length * length > 1;
+  if (place === undefined)
+    return (4 *
+    rate *
+    length) / 27 + MOST * acceleration * length * length >
+    1;
   const c: number = Math.min(place, 1 - place);
   const before: number = Math.max(0, 1 - 3 * c);
   const turned: number = before === 0

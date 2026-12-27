@@ -15,9 +15,14 @@ export function joinBodies(
   const groups: number[][] = bodies.map((_, body) => [body]);
   for (const one of statements) {
     if (one.statement.type !== "relation") continue;
-    const [first, ...others]: readonly number[] = relationEnds(one).filter((body) => !bodies[body].fixed);
+    const [first, ...others]: readonly number[] = relationEnds(one).filter(
+      (body) => !bodies[body].fixed,
+    );
     for (const other of others) {
-      const [into, from]: readonly [number[], number[]] = [groups[first], groups[other]];
+      const [into, from]: readonly [number[], number[]] = [
+        groups[first],
+        groups[other],
+      ];
       if (into === from) continue;
       into.push(...from);
       for (const body of from) groups[body] = into;

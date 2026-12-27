@@ -1,4 +1,7 @@
-import type { AutoMovieResolvedNumbers, IAutoMovieInstantReference } from "@automovie/interface";
+import type {
+  AutoMovieResolvedNumbers,
+  IAutoMovieInstantReference,
+} from "@automovie/interface";
 
 import { readSum } from "./readSum";
 
@@ -32,7 +35,10 @@ export function readMoment(
       : { type: "between", from, to: end(pass), share: share - pass };
   }
   return {
-    type: "between", from: readMoment(reference.from), to: readMoment(reference.to), share,
+    type: "between",
+    from: readMoment(reference.from),
+    to: readMoment(reference.to),
+    share,
     ...(passed === "cycle" && share > 1 ? { passed } : {}),
   };
 }

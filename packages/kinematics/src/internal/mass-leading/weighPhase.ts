@@ -49,7 +49,10 @@ export function weighPhase(
   group: IMassGroup,
   index: number,
   outside: IOutside = EMPTY_OUTSIDE,
-  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
+    timed,
+    pieces,
+  ),
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> {
   const { staging } = timed;
   const { gravity, tolerance } = staging.staging;
@@ -60,7 +63,10 @@ export function weighPhase(
     ? { x: 0, y: 1, z: 0 }
     : AutoMovieGeometryVector3.scale(gravity, -1 / fall);
   const read = massOver(timed, pieces, bodies, massOf);
-  const secondsOf = (ones: readonly number[], led: number | null = null): readonly number[] => secondsWithin(
+  const secondsOf = (
+    ones: readonly number[],
+    led: number | null = null,
+  ): readonly number[] => secondsWithin(
     interval,
     bendsOf(staging, pieces, ones, led, interval),
   );
@@ -125,9 +131,18 @@ export function weighPhase(
     ...burdens.flatMap((burden) => burden.bodies),
   ];
   applied.push(...forcesDuring(outside, all, interval));
-  const reaches: ReturnType<typeof reachMass> = reachMass(timed, pieces, group, own, up, massOf);
+  const reaches: ReturnType<typeof reachMass> = reachMass(
+    timed,
+    pieces,
+    group,
+    own,
+    up,
+    massOf,
+  );
   if (!reaches.success) return reaches;
-  const rise: ReturnType<typeof riseMass> | null = group.isLed ? riseMass(timed, pieces, group, own, massOf) : null;
+  const rise: ReturnType<typeof riseMass> | null = group.isLed
+    ? riseMass(timed, pieces, group, own, massOf)
+    : null;
   if (rise && !rise.success) return rise;
   const leads: ReturnType<typeof leadsOfContacts> = group.isLed
     ? leadsOfContacts(timed, pieces, group, own, massOf)

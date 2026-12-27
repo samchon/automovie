@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LURE_BUILD } from "../../../internal/handheld-accessories/LURE_BUILD";
 import { LURE_COLORS } from "../../../internal/handheld-accessories/LURE_COLORS";
-import { LURE_UNITS } from "../../../internal/handheld-accessories/LURE_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LURE_DRESS } from "../../../internal/handheld-accessories/LURE_DRESS";
+import { LURE_UNITS } from "../../../internal/handheld-accessories/LURE_UNITS";
 import { createLureArchetype } from "../../../internal/handheld-accessories/createLureArchetype";
 import { drawLureBody } from "../../../internal/handheld-accessories/drawLureBody";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -38,7 +38,9 @@ export namespace AutoMovieArchetypeLure {
   > {
     const { detail, ...lure } = params;
     const model = createLureArchetype(lure, seed);
-    return dressModel(model, detail, LURE_DRESS, () => drawLureBody(model.parts));
+    return dressModel(model, detail, LURE_DRESS, () =>
+      drawLureBody(model.parts),
+    );
   }
 
   /**

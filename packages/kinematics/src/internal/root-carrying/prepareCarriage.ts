@@ -6,9 +6,9 @@ import type {
 import { answerWith } from "../finding-placing/answerWith";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { bodiesBelow } from "../frame-owners/bodiesBelow";
-import { sameInput } from "../span-recalling/sameInput";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { sameInput } from "../span-recalling/sameInput";
 import { wayBelowBases } from "../way-playing/wayBelowBases";
 import { waysOfRoot } from "../way-playing/waysOfRoot";
 import type { ICarriedBases } from "./ICarriedBases";
@@ -19,7 +19,9 @@ import { roundsOfBases } from "./roundsOfBases";
 /** Prepare the reference chains once. Only a change below a way can move it in a later round. */
 export function prepareCarriage(
   timed: ITimed,
-): (laid?: readonly IAutoMovieResolvedPieces[]) => IAutoMovieStagingResult<ICarriedBases, ICarriedBases> {
+): (
+  laid?: readonly IAutoMovieResolvedPieces[],
+) => IAutoMovieStagingResult<ICarriedBases, ICarriedBases> {
   const { staging } = timed;
   const bases: readonly ReturnType<typeof basesOfRoot>[] = staging.bodies.map(
     (_, body) => basesOfRoot(staging, body),
@@ -66,16 +68,25 @@ export function prepareCarriage(
     const findings: IPasses.IFinding[] = [];
     for (const { body, chain } of chains) {
       const last = clean.get(body);
-      if (last && ![...changed].some((other) => other !== body && chain.has(other))) {
+      if (
+        last &&
+        ![...changed].some((other) => other !== body && chain.has(other))
+      ) {
         carried.push(last);
         continue;
       }
       clean.delete(body);
       let told = false;
-      const own = { ...timed, passes: { ...timed.passes, tell: (...args: Parameters<IPasses["tell"]>) => {
-        told = true;
-        timed.passes.tell(...args);
-      } } };
+      const own = {
+        ...timed,
+        passes: {
+          ...timed.passes,
+          tell: (...args: Parameters<IPasses["tell"]>) => {
+            told = true;
+            timed.passes.tell(...args);
+          },
+        },
+      };
       const way = wayBelowBases(own, body, chain, known);
       findings.push(...findingsOf(way));
       if (way.success) {

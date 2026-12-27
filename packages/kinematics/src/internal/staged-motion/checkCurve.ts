@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { ReportDamage } from "./ReportDamage";
@@ -33,7 +36,11 @@ export function checkCurve(
     const span = times[i]! - times[i - 1]!;
     // Subtraction of opposite knot times can overflow.
     if (span > 0 && !overflowsBinary64(span)) continue;
-    return report([...segments, "times", i], times[i]!, `A second a representable duration after ${times[i - 1]!}`);
+    return report(
+      [...segments, "times", i],
+      times[i]!,
+      `A second a representable duration after ${times[i - 1]!}`,
+    );
   }
   for (let piece = 0; piece < pieces; ++piece) {
     const span = times[piece + 1]! - times[piece]!;
@@ -51,11 +58,24 @@ export function checkCurve(
           const term = coefficients[base + order]!;
           low += term;
           high += term;
-          if (low <= high && !overflowsBinary64(low) && !overflowsBinary64(high)) continue;
-          return report([...segments, "coefficients", base + order], term, "A representable sum over the piece");
+          if (
+            low <= high &&
+            !overflowsBinary64(low) &&
+            !overflowsBinary64(high)
+          )
+            continue;
+          return report(
+            [...segments, "coefficients", base + order],
+            term,
+            "A representable sum over the piece",
+          );
         }
         const index = base + order + 1;
-        return report([...segments, "coefficients", index], coefficients[index]!, "A representable product over the piece");
+        return report(
+          [...segments, "coefficients", index],
+          coefficients[index]!,
+          "A representable product over the piece",
+        );
       }
     }
   }
@@ -76,8 +96,13 @@ export function checkCurve(
       const start = coefficients[4 * i]!;
       const final = start + shift;
       const advances = shift >= 0 ? final >= start : final <= start;
-      if (advances && !overflowsBinary64(shift) && !overflowsBinary64(final)) continue;
-      return report([...segments, "repeats", "rise", i], rise[i]!, "A representable start of the last pass");
+      if (advances && !overflowsBinary64(shift) && !overflowsBinary64(final))
+        continue;
+      return report(
+        [...segments, "repeats", "rise", i],
+        rise[i]!,
+        "A representable start of the last pass",
+      );
     }
     // A rise of the four numbers of an attitude is no turn.
     const turned: number = curve.kind === "attitude"

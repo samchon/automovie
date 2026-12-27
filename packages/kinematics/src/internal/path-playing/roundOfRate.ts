@@ -18,7 +18,9 @@ export function roundOfRate(
   early: number,
   late: number,
 ): IRound {
-  const height: number = early > 0 && late > 0 ? (early * late) / (2 * (early + late)) : 0;
+  const height: number = early > 0 && late > 0
+    ? (early * late) / (2 * (early + late))
+    : 0;
   const strays: number = height * Math.abs(change);
   const share: number = strays > tolerance ? tolerance / strays : 1;
   return { early: share * early, late: share * late, height: share * height };

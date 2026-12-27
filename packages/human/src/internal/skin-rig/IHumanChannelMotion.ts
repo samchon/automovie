@@ -31,7 +31,10 @@ export interface IHumanChannelMotion {
 }
 export namespace IHumanChannelMotion {
   /** The joint at one weight of the channel. */
-  export interface IStage extends Pick<IHumanChannelMotion, "flexion" | "abduction" | "twist" | "translation"> {
+  export interface IStage extends Pick<
+    IHumanChannelMotion,
+    "flexion" | "abduction" | "twist" | "translation"
+  > {
     /** The weight, between 0 and 1 and neither of them. */
     at: number;
   }

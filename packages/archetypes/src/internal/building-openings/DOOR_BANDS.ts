@@ -29,17 +29,12 @@ export const DOOR_BANDS: Readonly<
       ADA_RANGES.hardware.high,
       ADA_RANGES.hardware.source,
     ),
-    latchTurn: AutoMovieArchetypeBand.of(
-      "degrees",
-      45,
-      78,
-      {
-        type: "web",
-        title: "Hampton Products, PPR Levers Degree of Motion",
-        address: "https://hampton-products.zendesk.com/hc/en-us/articles/360052645693-PPR-Levers-Degree-of-Motion",
-        reads: "a lever turns 45 to 78 degrees to draw the latch",
-      },
-    ),
+    latchTurn: AutoMovieArchetypeBand.of("degrees", 45, 78, {
+      type: "web",
+      title: "Hampton Products, PPR Levers Degree of Motion",
+      address: "https://hampton-products.zendesk.com/hc/en-us/articles/360052645693-PPR-Levers-Degree-of-Motion",
+      reads: "a lever turns 45 to 78 degrees to draw the latch",
+    }),
   },
   knob: {
     ...DOOR_LEAF,

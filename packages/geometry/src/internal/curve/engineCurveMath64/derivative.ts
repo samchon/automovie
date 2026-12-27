@@ -1,5 +1,6 @@
-import { squareOf } from "../../scalar-arithmetic/squareOf";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { squareOf } from "../../scalar-arithmetic/squareOf";
 
 /**
  * Evaluate a cubic's derivative per chart unit.

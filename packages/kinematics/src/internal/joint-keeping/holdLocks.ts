@@ -116,15 +116,26 @@ export function holdLocks(
     const until = new Map<number, number>();
     if (rig.couplings.length) {
       const borders = new Set([interval.end]);
-      for (const end of explicit.values()) if (end < interval.end) borders.add(end);
+      for (const end of explicit.values())
+        if (end < interval.end) borders.add(end);
       for (const end of [...borders].sort((a, b) => a - b)) {
         const held: number[] = [];
-        for (const [coordinate, last] of explicit) if (last >= end) held.push(coordinate);
+        for (const [coordinate, last] of explicit)
+          if (last >= end) held.push(coordinate);
         let adds = false;
-        for (const coordinate of tiedToLocked(rig, held, values, staging.staging.tolerance)) {
+        for (
+          const coordinate of
+          tiedToLocked(rig, held, values, staging.staging.tolerance)
+        ) {
           if (named.has(coordinate)) continue;
-          if (!explicit.has(coordinate) || explicit.get(coordinate)! < interval.end) adds = true;
-          if ((active.get(coordinate)?.interval.end ?? start) < end) until.set(coordinate, end);
+          if (
+            !explicit.has(coordinate) ||
+            explicit.get(coordinate)! < interval.end
+          )
+            adds = true;
+          if ((active.get(coordinate)?.interval.end ??
+            start) < end)
+            until.set(coordinate, end);
         }
         if (!adds) break;
       }
@@ -134,8 +145,12 @@ export function holdLocks(
       const before = active.get(coordinate);
       const end = until.get(coordinate)!;
       const one: ILocked = {
-        statement, body, coordinate,
-        interval: named.has(coordinate) ? interval : { start: before?.interval.end ?? start, end },
+        statement,
+        body,
+        coordinate,
+        interval: named.has(coordinate)
+          ? interval
+          : { start: before?.interval.end ?? start, end },
         value: values[coordinate]!,
         rate: rates[coordinate]!,
       };

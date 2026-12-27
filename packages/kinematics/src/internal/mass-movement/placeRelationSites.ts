@@ -115,8 +115,11 @@ export function placeRelationSites(
       : null;
   });
   if (surfaces) {
-    for (const slip of [0, 1, 2, 4]) if (values[slip] === 0) values[slip] = null;
-    rests?.forEach((rest, index) => { if (rest !== null) values[2 * index] = rest; });
+    for (const slip of [0, 1, 2, 4])
+      if (values[slip] === 0) values[slip] = null;
+    rests?.forEach((rest, index) => {
+      if (rest !== null) values[2 * index] = rest;
+    });
   }
   if (values.includes(null)) {
     const known: boolean = fixed ||

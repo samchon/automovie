@@ -28,7 +28,12 @@ export namespace AutoMovieArchetypeDjDeck {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...console } = params;
-    return dressModel(createDjDeckArchetype(console, seed), detail, DJ_DRESS, () => DJ_DRAWINGS);
+    return dressModel(
+      createDjDeckArchetype(console, seed),
+      detail,
+      DJ_DRESS,
+      () => DJ_DRAWINGS,
+    );
   }
 
   /**
@@ -73,7 +78,8 @@ export namespace AutoMovieArchetypeDjDeck {
     | "mass";
 
   /** Source location, optional scene ID and every dimension. */
-  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

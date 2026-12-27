@@ -1,6 +1,6 @@
-import { carvedForm } from "../detail-forms/carvedForm";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { carvedForm } from "../detail-forms/carvedForm";
 import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 
 /** What an underarm crutch shows: its ferrule, its foam grip and the saddle of its pad. */

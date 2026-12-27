@@ -34,7 +34,13 @@ export function readWetting(
         second >= own.during.end
       )
         continue;
-      const frame: Float64Array = readLawFrame(one, law, places, states, second);
+      const frame: Float64Array = readLawFrame(
+        one,
+        law,
+        places,
+        states,
+        second,
+      );
       for (const cord of law.matters.filter((matter) => matter < cords.length))
         for (
           let piece: number = cords[cord].start;
@@ -44,7 +50,12 @@ export function readWetting(
           const middle: readonly number[] = [0, 1, 2].map(
             (axis) => (places[3 * pieces[2 * piece] + axis] + places[3 * pieces[2 * piece + 1] + axis]) / 2,
           );
-          const surface: Float64Array = readSurface(wave, frame, second, middle);
+          const surface: Float64Array = readSurface(
+            wave,
+            frame,
+            second,
+            middle,
+          );
           const [a, b]: readonly number[] = [pieces[2 * piece], pieces[2 * piece + 1]].map((
             point,
           ) => [0, 1, 2].reduce((

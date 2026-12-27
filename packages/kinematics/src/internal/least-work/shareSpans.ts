@@ -46,10 +46,12 @@ export function shareSpans(
       unknowns.flatMap((unknown) => unknownNumbers(roots, unknown)),
   );
   const openings: readonly string[] = opened.map((numbers) => numbers.join());
-  const problems: readonly (ISpanProblem | null)[] = spans.map((span, number) => {
-    const problem: ISpanProblem | null = findSpanProblem(props, roots, span);
-    return problem === null || waits(problem, number) ? null : problem;
-  });
+  const problems: readonly (ISpanProblem | null)[] = spans.map(
+    (span, number) => {
+      const problem: ISpanProblem | null = findSpanProblem(props, roots, span);
+      return problem === null || waits(problem, number) ? null : problem;
+    },
+  );
   // Only problems of one form can have one text, so what has no partner is not written at all.
   const forms: readonly (string | null)[] = problems.map((problem) =>
     (problem === null ? null : formOf(staging, problem)),

@@ -57,7 +57,9 @@ export function departureStages(
       result.push({
         until: end,
         pairs: pairs.flatMap(({ away, pair, statement }) => {
-          if (!away || (!moved.has(bodyOfLink(first, pair.a)) && !moved.has(bodyOfLink(first, pair.b))))
+          if (
+            !away || (!moved.has(bodyOfLink(first, pair.a)) && !moved.has(bodyOfLink(first, pair.b)))
+          )
             return [];
           const id = key(statement, pair.a, pair.b);
           let asked = -Infinity;

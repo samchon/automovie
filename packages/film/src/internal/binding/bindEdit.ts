@@ -81,9 +81,16 @@ export function bindEdit(
   const bindings: Map<string, IBinding> = new Map();
   const ranges: Map<string, ISourceRange | null> = new Map();
   const failures: Map<number, IAutoMovieResult.IFailure<null, IFilmFinding>> = new Map();
-  const reads: readonly ReturnType<typeof readShot>[] = selected.map((shot) => readShot(request, shot));
-  const scenes: ReturnType<typeof compileScenes> = compileScenes(request, reads.map(({ value }) => value));
-  const bounds: readonly ReturnType<typeof bindShot>[] = reads.map((read, i) => bindShot(read, scenes[i]!));
+  const reads: readonly ReturnType<typeof readShot>[] = selected.map((shot) =>
+    readShot(request, shot),
+  );
+  const scenes: ReturnType<typeof compileScenes> = compileScenes(
+    request,
+    reads.map(({ value }) => value),
+  );
+  const bounds: readonly ReturnType<typeof bindShot>[] = reads.map((read, i) =>
+    bindShot(read, scenes[i]!),
+  );
   let next: number = 0;
   /** The layout plays the first of a repeated id and leaves the others out. */
   function keep(id: string, binding: IBinding | null): void {

@@ -1,5 +1,8 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
-import type { IAutoMovieFrameOffset, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieFrameOffset,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { orientRotation } from "./orientRotation";
 
@@ -11,5 +14,8 @@ export function orientOffset(
 ): IAutoMovieRigidTransform {
   const { rotation } = by;
   if (!rotation.align && !rotation.turns) return by;
-  return { position: by.position, rotation: orientRotation(report, [...segments, "by", "rotation"], rotation) };
+  return {
+    position: by.position,
+    rotation: orientRotation(report, [...segments, "by", "rotation"], rotation),
+  };
 }

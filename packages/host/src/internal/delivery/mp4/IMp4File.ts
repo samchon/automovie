@@ -20,6 +20,8 @@ export interface IMp4File {
   /** Only a finished candidate can retain its parsed sample tables and presentation. */
   readonly readings?: {
     movie(): IMp4Movie;
-    probe(srgb: Readonly<IAutoMovieProductionVideoProfile["color"]>): IAutoMovieHostDeliveryProbe;
+    probe(
+      srgb: Readonly<IAutoMovieProductionVideoProfile["color"]>,
+    ): IAutoMovieHostDeliveryProbe;
   };
 }

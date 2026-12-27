@@ -21,18 +21,30 @@ export function humanLegHeightsOf({
   legs,
 }: IHumanLegHeights.IInput): Record<"left" | "right", IHumanLegHeights.IOutput> {
   const average: Read = (name) => HUMAN_MEASURE_TABLE[sex][name][0]!;
-  const [usual, heavy]: readonly Read[] = [{ stature }, { stature, mass }].map((known): Read => {
-    const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex);
-    return (name) => estimate[name].value;
-  });
+  const [usual, heavy]: readonly Read[] = [{ stature }, { stature, mass }].map(
+    (known): Read => {
+      const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(
+        known,
+        sex,
+      );
+      return (name) => estimate[name].value;
+    },
+  );
   /** How far a centre stands over its landmark. */
   function over(share: number, height: (read: Read) => number): number {
     const flesh: number = height(heavy!) - height(usual!);
     return (share - height(average) / average("stature")) * stature - flesh;
   }
-  const hip: number = over(HUMAN_LEG_BONES_HIP, (read) => read("inseam") + read("ankleHeight"));
-  const knee: number = over(HUMAN_LEG_BONES_KNEE, (read) => read("midpatellaHeight"));
-  const leg = ({ crotch, midpatella }: IHumanLegHeights.ILandmarks): IHumanLegHeights.IOutput =>
+  const hip: number = over(
+    HUMAN_LEG_BONES_HIP,
+    (read) => read("inseam") + read("ankleHeight"),
+  );
+  const knee: number = over(HUMAN_LEG_BONES_KNEE, (read) =>
+    read("midpatellaHeight"),
+  );
+  const leg = (
+    { crotch, midpatella }: IHumanLegHeights.ILandmarks,
+  ): IHumanLegHeights.IOutput =>
     ({ hip: crotch + hip, knee: midpatella + knee });
   return { left: leg(legs.left), right: leg(legs.right) };
 }

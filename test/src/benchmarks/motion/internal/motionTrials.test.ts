@@ -53,20 +53,33 @@ test("the loose comparison selects only its twelve paths and keeps later overrid
     assert.equal(selected.length, 14);
     assert.equal(selected[0], plain[0]);
     assert.equal(selected.at(-1), plain[1]);
-    assert.deepEqual(selected.slice(1, -1).sort(comparePaths), paths.map((file) => prefix + file).sort(comparePaths));
+    assert.deepEqual(selected.slice(1, -1).sort(comparePaths), paths.map((
+      file,
+    ) => prefix + file).sort(comparePaths));
   }
 });
 
 test("a pose sample counts once through recursion and only below the solver", () => {
   const root = new URL("../../../../../", pathToFileURL(__filename));
-  const node = (id: number, file: string, functionName: string, ...children: number[]): Profiler.ProfileNode => ({
-    id, children,
+  const node = (
+    id: number,
+    file: string,
+    functionName: string,
+    ...children: number[]
+  ): Profiler.ProfileNode => ({
+    id,
+    children,
     callFrame: {
-      functionName, scriptId: "1", lineNumber: id, columnNumber: 0,
+      functionName,
+      scriptId: "1",
+      lineNumber: id,
+      columnNumber: 0,
       url: new URL(`packages/kinematics/src/internal/pose-solve/${file}.ts`, root).href,
     },
   });
-  const others = Array.from({ length: 64 }, (_, i) => node(10 + i, "other", `other${i}`));
+  const others = Array.from({ length: 64 }, (_, i) =>
+    node(10 + i, "other", `other${i}`),
+  );
   const nodes = [
     node(1, "root", "", 2, 6, 7, 8, ...others.map(({ id }) => id)),
     node(2, "solvePose", "solvePose", 3),
@@ -79,9 +92,11 @@ test("a pose sample counts once through recursion and only below the solver", ()
     node(9, "child", "work"),
     ...others,
   ];
-  const summary = (samples: number[], timeDeltas: number[]) => summarizeCpuProfile(
-    { nodes, samples, timeDeltas, startTime: 0, endTime: 10000 }, [fileURLToPath(root)],
-  );
+  const summary = (samples: number[], timeDeltas: number[]) =>
+    summarizeCpuProfile(
+      { nodes, samples, timeDeltas, startTime: 0, endTime: 10000 },
+      [fileURLToPath(root)],
+    );
   const read = summary(
     [3, 4, 9, 9, 6, 7, 8, ...others.map(({ id }) => id)],
     [10, 1, 2, 3, 60, 70, 4, ...others.map(() => 100)],
@@ -89,13 +104,19 @@ test("a pose sample counts once through recursion and only below the solver", ()
   assert.equal(read.stages.length, 60);
   assert.ok(read.stages.every(({ name }) => name.startsWith("other")));
   assert.deepEqual(read.pose, {
-    solve: { samples: 5, us: 20 }, rates: { samples: 3, us: 6 }, share: 0.3,
+    solve: { samples: 5, us: 20 },
+    rates: { samples: 3, us: 6 },
+    share: 0.3,
   });
   assert.deepEqual(summary([3, 6], [10, 50]).pose, {
-    solve: { samples: 1, us: 10 }, rates: { samples: 0, us: null }, share: null,
+    solve: { samples: 1, us: 10 },
+    rates: { samples: 0, us: null },
+    share: null,
   });
   assert.deepEqual(summary([3, 9], [10, 0]).pose, {
-    solve: { samples: 2, us: 10 }, rates: { samples: 1, us: 0 }, share: 0,
+    solve: { samples: 2, us: 10 },
+    rates: { samples: 1, us: 0 },
+    share: 0,
   });
   assert.deepEqual(summary([9], []).pose.rates, { samples: 1, us: null });
   assert.deepEqual(summary([6], [2]).pose.solve, { samples: 0, us: null });
@@ -122,7 +143,8 @@ test("only direct cast corrections get counters and only a renewed course skips 
     assert.equal(knots.split("castKnot(solveSecond)").length, 3);
     const counter = renewals ? "if (best.isRenewed !== true) ++rounds;" : "++rounds;";
     const counted = instrument(rounds, counter);
-    if (renewals) assert.ok(counted.startsWith(counter + " else rounds = castRenewal(rounds);"));
+    if (renewals)
+      assert.ok(counted.startsWith(counter + " else rounds = castRenewal(rounds);"));
     else assert.equal(counted, counter);
     assert.deepEqual(finish(), { renewals });
   }
@@ -130,10 +152,19 @@ test("only direct cast corrections get counters and only a renewed course skips 
 
 test("correction samples distinguish the leg check and count a clearance under it in both paths", () => {
   const root = new URL("../../../../../", pathToFileURL(__filename));
-  const node = (id: number, folder: string, name: string, ...children: number[]): Profiler.ProfileNode => ({
-    id, children,
+  const node = (
+    id: number,
+    folder: string,
+    name: string,
+    ...children: number[]
+  ): Profiler.ProfileNode => ({
+    id,
+    children,
     callFrame: {
-      functionName: name + "2", scriptId: "1", lineNumber: id, columnNumber: 0,
+      functionName: name + "2",
+      scriptId: "1",
+      lineNumber: id,
+      columnNumber: 0,
       url: new URL(`packages/kinematics/src/internal/${folder}/${name}.ts`, root).href,
     },
   });
@@ -148,12 +179,20 @@ test("correction samples distinguish the leg check and count a clearance under i
     node(8, "clearance-measuring", "measureClearances"),
     node(9, "different", "correctSpans", 1, 6, 8),
   ];
-  const result = summarizeCpuProfile({
-    nodes, samples: [1, 2, 3, 4, 5, 6, 7, 8], timeDeltas: [1, 2, 4, 8, 16, 32, 64, 128],
-    startTime: 0, endTime: 255,
-  }, [fileURLToPath(root)]);
+  const result = summarizeCpuProfile(
+    {
+      nodes,
+      samples: [1, 2, 3, 4, 5, 6, 7, 8],
+      timeDeltas: [1, 2, 4, 8, 16, 32, 64, 128],
+      startTime: 0,
+      endTime: 255,
+    },
+    [fileURLToPath(root)],
+  );
   assert.deepEqual(result.corrections, {
-    total: { samples: 5, us: 31 }, knots: { samples: 1, us: 2 }, checks: { samples: 2, us: 24 },
+    total: { samples: 5, us: 31 },
+    knots: { samples: 1, us: 2 },
+    checks: { samples: 2, us: 24 },
   });
   assert.deepEqual(result.clearances, { samples: 2, us: 144 });
 });
@@ -230,15 +269,24 @@ test("immediate rows consume the interval since the last report only when counti
 });
 
 test("an earlier report cannot hide missing cases, a duplicate, a reorder or a throw", async () => {
-  const run = (cases: string[]) => runInput({
-    ...query,
-    async run(_, { report }) {
-      for (const label of cases) {
-        if (label === "throw") throw new Error("lost reader");
-        report({ ...row, case: label });
-      }
-    },
-  }, undefined, planInputs(query, [])[0]!, 307, undefined, () => {}, (err) => assert.fail(err));
+  const run = (cases: string[]) =>
+    runInput(
+      {
+        ...query,
+        async run(_, { report }) {
+          for (const label of cases) {
+            if (label === "throw") throw new Error("lost reader");
+            report({ ...row, case: label });
+          }
+        },
+      },
+      undefined,
+      planInputs(query, [])[0]!,
+      307,
+      undefined,
+      () => {},
+      (err) => assert.fail(err),
+    );
   await assert.rejects(run([]), /no rows/u);
   await assert.rejects(run(["cold"]), /Missing cases repeat, empty/u);
   await assert.rejects(run(["cold", "cold"]), /Duplicate case cold/u);
@@ -246,7 +294,9 @@ test("an earlier report cannot hide missing cases, a duplicate, a reorder or a t
   await assert.rejects(run(["cold", "throw"]), /lost reader/u);
 });
 
-test.each(["request", "teardown"])("a failed %s keeps the request history without publishing any result", async (phase) => {
+test.each(["request", "teardown"])("a failed %s keeps the request history without publishing any result", async (
+  phase,
+) => {
   const published: IMotionRow[] = [];
   await assert.rejects(runInput({
     ...query,
@@ -259,7 +309,9 @@ test.each(["request", "teardown"])("a failed %s keeps the request history withou
       enter?.(null);
       throw new Error("close failed");
     },
-  }, undefined, planInputs(query, [])[0]!, 307, [], (one) => published.push(one), (err) => assert.fail(err)),
+  }, undefined, planInputs(query, [])[0]!, 307, [], (one) => published.push(one), (
+    err,
+  ) => assert.fail(err)),
   (error: unknown) => {
     assert.ok(error instanceof InputFailure);
     assert.equal(error.message, phase === "request" ? "reader failed" : "close failed");
@@ -276,12 +328,17 @@ test.each(["request", "teardown"])("a failed %s keeps the request history withou
 
 test("the comparison retains a case missing on both versions and counts each trial separately", () => {
   const plans = planInputs({ inputs: [{ size: ["1", "2"] }] }, []);
-  const [first, missing] = groupCases("query", plans, [
-    { version: "head", repeat: 2, rows: [row, row] },
-    { version: "base", repeat: 1, rows: [row] },
-    { version: "base", repeat: 2, rows: [row] },
-    { version: "head", repeat: 1, rows: [] },
-  ], 2);
+  const [first, missing] = groupCases(
+    "query",
+    plans,
+    [
+      { version: "head", repeat: 2, rows: [row, row] },
+      { version: "base", repeat: 1, rows: [row] },
+      { version: "base", repeat: 2, rows: [row] },
+      { version: "head", repeat: 1, rows: [] },
+    ],
+    2,
+  );
   assert.equal(first!.base.length, 2);
   assert.equal(first!.head.length, 2);
   assert.deepEqual(first!.faults, [
@@ -291,52 +348,106 @@ test("the comparison retains a case missing on both versions and counts each tri
   ]);
   assert.equal(missing!.label, "2");
   assert.deepEqual(missing!.faults, [
-    "base, trial 1 reported the case 0 times", "base, trial 2 reported the case 0 times",
-    "head, trial 1 reported the case 0 times", "head, trial 2 reported the case 0 times",
+    "base, trial 1 reported the case 0 times",
+    "base, trial 2 reported the case 0 times",
+    "head, trial 1 reported the case 0 times",
+    "head, trial 2 reported the case 0 times",
   ]);
 });
 
 test("both versions owe every measured field and an exact trial owes repeated findings in order", () => {
   const base = { ...row, findings: ["a", "b", "a"] };
   const judge = (head: IMotionRow, exact = true, older: IMotionRow = base) =>
-    compareRows({ required: query.required, exact }, [older], [head], () => assert.fail());
+    compareRows({ required: query.required, exact }, [older], [head], () =>
+      assert.fail(),
+    );
   assert.equal(judge(structuredClone(base)).status, "equal");
-  assert.deepEqual(judge({ ...base, bytes: 1 }).faults, ["a measured row has no bytes"]);
-  assert.deepEqual(judge({ ...row, findings: ["a", "a", "b"] }).faults, ["ordered findings differ"]);
-  assert.deepEqual(judge({ ...row, findings: ["a", "b"] }).faults, ["ordered findings differ"]);
+  assert.deepEqual(judge({ ...base, bytes: 1 }).faults, [
+    "a measured row has no bytes",
+  ]);
+  assert.deepEqual(judge({ ...row, findings: ["a", "a", "b"] }).faults, [
+    "ordered findings differ",
+  ]);
+  assert.deepEqual(judge({ ...row, findings: ["a", "b"] }).faults, [
+    "ordered findings differ",
+  ]);
   assert.equal(judge({ ...row, findings: ["a"] }, false).status, "equal");
   assert.equal(judge({ ...row, findings: ["c"] }, false).status, "fault");
-  assert.equal(judge(row, false, { ...row, outcome: "refused" }).status, "gained");
+  assert.equal(
+    judge(row, false, { ...row, outcome: "refused" }).status,
+    "gained",
+  );
 });
 
 test("counted requests keep their verdict and calls but contribute no timings to either summary", () => {
-  const timed = { ...row, firstInspectMs: 2, timing: { wallMs: 3, cpuMs: 4 }, sample: { frames: 5, p95Ms: 6 } };
+  const timed = {
+    ...row,
+    firstInspectMs: 2,
+    timing: { wallMs: 3, cpuMs: 4 },
+    sample: { frames: 5, p95Ms: 6 },
+  };
   const counted = { ...timed, work: { "pose.execute": 1 }, calls: { query: 7 } };
   assert.deepEqual(Object.fromEntries(numbersOf(timed)), {
-    firstInspectMs: 2, "timing.wallMs": 3, "timing.cpuMs": 4, "sample.frames": 5, "sample.p95Ms": 6,
+    firstInspectMs: 2,
+    "timing.wallMs": 3,
+    "timing.cpuMs": 4,
+    "sample.frames": 5,
+    "sample.p95Ms": 6,
   });
   assert.deepEqual(Object.fromEntries(numbersOf(counted)), {
-    "sample.frames": 5, "work.pose.execute": 1, "calls.query": 7,
+    "sample.frames": 5,
+    "work.pose.execute": 1,
+    "calls.query": 7,
   });
   for (const one of [timed, counted]) {
-    assert.equal(compareRows(query, [one], [one], () => assert.fail()).status, "equal");
-    assert.equal(compareRows(query, [one], [{ ...one, inputHash: "two" }], () => assert.fail()).status, "fault");
+    assert.equal(
+      compareRows(query, [one], [one], () => assert.fail()).status,
+      "equal",
+    );
+    assert.equal(
+      compareRows(query, [one], [{ ...one, inputHash: "two" }], () => assert.fail()).status,
+      "fault",
+    );
   }
 });
 
 test("a missing counter fails its request and repeat even when hashes agree", () => {
-  const plan = planInputs({ inputs: query.inputs, cases: () => ["first", "second"] }, []);
-  const cases = ["first", "second"].map((label) => ({ ...row, case: label, work: { "pose.execute": 1 } }));
-  const groups = groupCases("query", plan, [
-    { version: "base", repeat: 1, rows: cases },
-    { version: "head", repeat: 1, rows: cases },
-    { version: "base", repeat: 2, rows: cases },
-    { version: "head", repeat: 2, rows: [cases[0]!, { ...cases[1]!, work: { "pose.execute": 0 } }] },
-  ], 2, ["pose.execute"]);
-  assert.deepEqual(groups.map(({ faults }) => faults), [[], ["head, trial 2 has no positive count for pose.execute"]]);
+  const plan = planInputs(
+    { inputs: query.inputs, cases: () => ["first", "second"] },
+    [],
+  );
+  const cases = ["first", "second"].map((label) => ({
+    ...row,
+    case: label,
+    work: { "pose.execute": 1 },
+  }));
+  const groups = groupCases(
+    "query",
+    plan,
+    [
+      { version: "base", repeat: 1, rows: cases },
+      { version: "head", repeat: 1, rows: cases },
+      { version: "base", repeat: 2, rows: cases },
+      {
+        version: "head",
+        repeat: 2,
+        rows: [cases[0]!, { ...cases[1]!, work: { "pose.execute": 0 } }],
+      },
+    ],
+    2,
+    ["pose.execute"],
+  );
+  assert.deepEqual(
+    groups.map(({ faults }) => faults),
+    [[], ["head, trial 2 has no positive count for pose.execute"]],
+  );
   for (const timing of [{}, { wallMs: 1 }, { wallMs: 1, cpuMs: -1 }]) {
-    const failed = compareRows({ required: () => ["timing"] },
-      [{ ...row, timing: { wallMs: 1, cpuMs: 1 } }], [{ ...row, timing }], () => assert.fail());
+    const failed = compareRows(
+      { required: () => ["timing"] },
+      [{ ...row, timing: { wallMs: 1, cpuMs: 1 } }],
+      [{ ...row, timing }],
+      () => assert.fail(),
+    );
     assert.deepEqual(failed.faults, ["a measured row has no timing"]);
   }
 });

@@ -83,7 +83,9 @@ export function factorRows(matrix: Float64Array, size: number): IRowFactor {
       (largest: number, row: number): number => Math.max(largest, matrix[size * row + row]!),
       0,
     );
-    const weak = (row: number): number => matrix[size * row + row]! <= floor ? 1 : 0;
+    const weak = (row: number): number => matrix[size * row + row]! <= floor
+      ? 1
+      : 0;
     rows.sort((a: number, b: number): number => weak(a) - weak(b));
     const subMatrix: Float64Array = new Float64Array(m * m);
     for (let i: number = 0; i < m; ++i) {

@@ -74,7 +74,11 @@ export function playEvents(
       { frames: new Map(), regions: new Map() }, stage?.placements ?? [], null));
   }
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
-  function add(id: string, local: IRatio, origin: Pick<IAutoMovieCompilerFilm.IEvent, "staged" | "act"> = {}): void {
+  function add(
+    id: string,
+    local: IRatio,
+    origin: Pick<IAutoMovieCompilerFilm.IEvent, "staged" | "act"> = {},
+  ): void {
     const time: IRatio = outputTime(span, local);
     if (
       orderTime(time, span.activeStart) < 0n ||

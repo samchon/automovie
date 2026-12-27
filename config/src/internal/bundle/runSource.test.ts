@@ -35,7 +35,9 @@ const BUNDLER: string = `
 `;
 
 /** A package `app` that links `lib`, both published as TypeScript sources. */
-async function withWorkspace(run: (app: string, lib: string) => void | Promise<void>): Promise<void> {
+async function withWorkspace(
+  run: (app: string, lib: string) => void | Promise<void>,
+): Promise<void> {
   const root: string = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "run-source-")),
   );
@@ -65,7 +67,10 @@ async function withWorkspace(run: (app: string, lib: string) => void | Promise<v
       }),
     );
     write(path.join(lib, "index.ts"), "export const seen = [];\n");
-    write(path.join(lib, "tool.ts"), 'import { seen } from "lib";\nexport const add = (text) => seen.push(text);\n');
+    write(
+      path.join(lib, "tool.ts"),
+      'import { seen } from "lib";\nexport const add = (text) => seen.push(text);\n',
+    );
     link(lib, path.join(app, "node_modules", "lib"));
     link(app, path.join(lib, "node_modules", "app"));
     write(path.join(app, "node_modules", "vitest", "package.json"), "{}");
@@ -102,12 +107,19 @@ function program(tool: string): string {
  *
  * @returns What it said, and the bundles that were left when the process ended.
  */
-async function runMain(app: string): Promise<{ said: string[]; left: string[] }> {
+async function runMain(
+  app: string,
+): Promise<{ said: string[]; left: string[] }> {
   const waiting: Set<Function> = new Set(process.listeners("exit"));
-  const hooks: MockInstance<typeof nodeModule.registerHooks> = vi.spyOn(nodeModule, "registerHooks");
+  const hooks: MockInstance<typeof nodeModule.registerHooks> = vi.spyOn(
+    nodeModule,
+    "registerHooks",
+  );
   nodeModule.syncBuiltinESMExports();
   const said: string[] = [];
-  vi.spyOn(console, "log").mockImplementation((line: string): void => void said.push(line));
+  vi.spyOn(console, "log").mockImplementation(
+    (line: string): void => void said.push(line),
+  );
   vi.spyOn(process, "cwd").mockReturnValue(app);
   vi.spyOn(process, "setSourceMapsEnabled").mockImplementation((): void => {});
   process.argv = [process.execPath, "source.ts", "main.ts", "one", "two"];
@@ -123,7 +135,12 @@ async function runMain(app: string): Promise<{ said: string[]; left: string[] }>
         ends.call(process, 0);
       }
   }
-  return { said, left: fs.readdirSync(path.join(app, "node_modules", ".cache", "automovie", "run")) };
+  return {
+    said,
+    left: fs.readdirSync(
+      path.join(app, "node_modules", ".cache", "automovie", "run"),
+    ),
+  };
 }
 
 test("lists the sources of a package and of every workspace package it reaches", async (): Promise<void> => {

@@ -69,8 +69,16 @@ export function untangleGarmentStart(props: {
   let boxes: Float64Array = boundPoints([points], triangles, margins);
   const tree: IBoxTree = buildBoxTree(boxes);
   /** Visit the faces whose boxes come as near to that of some particles, where the last `readFresh` found everything. */
-  function near(particles: readonly number[], margin: number, visit: (face: number) => void): void {
-    for (const face of findBoxes(tree, boxes, boundPoints([points], [particles], [margin]), 0)) visit(face);
+  function near(
+    particles: readonly number[],
+    margin: number,
+    visit: (face: number) => void,
+  ): void {
+    for (
+      const face of
+      findBoxes(tree, boxes, boundPoints([points], [particles], [margin]), 0)
+    )
+      visit(face);
   }
   const moves: Float64Array = new Float64Array(points.length);
   const shares: Float64Array = new Float64Array(count);
@@ -174,7 +182,11 @@ export function untangleGarmentStart(props: {
       if (face.includes(a) || face.includes(b)) return;
       const [p, q] = [read(a), read(b)];
       const [x, y, z] = face.map(read) as [number[], number[], number[]];
-      const piercing = AutoMovieGeometryMeshInspectionOperations.readSegmentPiercing(p, q, [x, y, z]);
+      const piercing = AutoMovieGeometryMeshInspectionOperations.readSegmentPiercing(
+        p,
+        q,
+        [x, y, z],
+      );
       if (!piercing) return;
       // A contour can be stationary or have no usable gradient and still intersect.
       found.push([a, b, ...face]);
@@ -214,7 +226,11 @@ export function untangleGarmentStart(props: {
   function separate(fresh: readonly boolean[]): boolean {
     let found: boolean = false;
     const weights: Float64Array = new Float64Array(3);
-    for (let i: number = 0; i < count; ++i) if (fresh[i]) near([i], wide, (slot) => raise(i, triangles[slot]!));
+    for (let i: number = 0; i < count; ++i)
+      if (fresh[i])
+      near([i], wide, (
+      slot,
+    ) => raise(i, triangles[slot]!));
     // What stood still meets only the faces that moved.
     if (!all) for (const face of triangles)
       if (face.some((i) => fresh[i])) {
@@ -224,20 +240,28 @@ export function untangleGarmentStart(props: {
         });
         for (const i of met) raise(i, face);
       }
-    const isFresh = ({ ends: [a, b] }: IEdge): boolean => fresh[a]! || fresh[b]!;
+    const isFresh = ({ ends: [a, b] }: IEdge): boolean => fresh[a]! ||
+      fresh[b]!;
     for (const [key, edge] of edges) {
       if (!isFresh(edge)) continue;
       const { ends: [a, b] } = edge;
       const met: Set<string> = new Set();
       near([a, b], wide, (slot): void => {
         // Of two edges that moved the one with the later key asks.
-        for (const other of sides[slot]!) if (other < key || !isFresh(edges.get(other)!)) met.add(other);
+        for (const other of sides[slot]!)
+          if (
+          other < key || !isFresh(edges.get(other)!)
+        )
+          met.add(other);
       });
       for (const other of met) {
         const [c, d] = edges.get(other)!.ends;
         if (a === c || a === d || b === c || b === d) continue;
-        const [s, t] = shareNearest(...([a, b, c, d].map(read) as unknown as Parameters<typeof shareNearest>));
-        if (s >= 0 && s <= 1 && t >= 0 && t <= 1) part([a, b, c, d], [1 - s, s, t - 1, -t], SIDE);
+        const [s, t] = shareNearest(
+          ...([a, b, c, d].map(read) as unknown as Parameters<typeof shareNearest>),
+        );
+        if (s >= 0 && s <= 1 && t >= 0 && t <= 1)
+          part([a, b, c, d], [1 - s, s, t - 1, -t], SIDE);
       }
     }
     return found;
@@ -245,9 +269,23 @@ export function untangleGarmentStart(props: {
     /** Move a corner and a face apart. */
     function raise(i: number, face: readonly number[]): void {
       if (face.includes(i)) return;
-      const [p, a, b, c] = [i, ...face].map(read) as [number[], number[], number[], number[]];
+      const [p, a, b, c] = [i, ...face].map(
+        read,
+      ) as [number[], number[], number[], number[]];
       closestPointOnTriangle(
-        p[0]!, p[1]!, p[2]!, a[0]!, a[1]!, a[2]!, b[0]!, b[1]!, b[2]!, c[0]!, c[1]!, c[2]!, weights,
+        p[0]!,
+        p[1]!,
+        p[2]!,
+        a[0]!,
+        a[1]!,
+        a[2]!,
+        b[0]!,
+        b[1]!,
+        b[2]!,
+        c[0]!,
+        c[1]!,
+        c[2]!,
+        weights,
       );
       part([i, ...face], [1, -weights[0]!, -weights[1]!, -weights[2]!], CORNER);
     }
@@ -258,19 +296,31 @@ export function untangleGarmentStart(props: {
       stiffness: number,
     ): void {
       const apart: number[] = [0, 1, 2].map((k) =>
-        corners.reduce((sum, i, corner) => sum + shares[corner]! * points[3 * i + k]!, 0),
+        corners.reduce(
+          (sum, i, corner) => sum + shares[corner]! * points[3 * i + k]!,
+          0,
+        ),
       );
-      const gap: number = AutoMovieGeometryMath.hypot(apart[0]!, apart[1]!, apart[2]!);
+      const gap: number = AutoMovieGeometryMath.hypot(
+        apart[0]!,
+        apart[1]!,
+        apart[2]!,
+      );
       if (!gap || gap >= wide) return;
       // Across a narrow triangle the unstrained distance can be less than
       // the cloth's thickness. Only a fold or compression then brings the
       // two places closer. A different piece still keeps the full reach.
-      const flat = props.charts ? measureOnChart(props.charts(), corners, shares) : null;
+      const flat = props.charts
+        ? measureOnChart(props.charts(), corners, shares)
+        : null;
       const reach = flat === null ? wide : Math.min(wide, flat);
       if (gap >= reach) return;
       // Half of the reach is left over, so that the cloth starts with a weak contact.
       if (gap < (thickness + wide) / 2) found = true;
-      const square: number = shares.reduce((sum, share) => sum + share * share, 0);
+      const square: number = shares.reduce(
+        (sum, share) => sum + share * share,
+        0,
+      );
       const out: number[] = apart.map((value) => value / gap);
       for (const [corner, i] of corners.entries())
         if (shares[corner] && !torn[i])

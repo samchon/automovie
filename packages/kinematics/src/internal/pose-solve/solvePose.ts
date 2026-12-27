@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { sameValue } from "../motion-measuring/sameValue";
@@ -48,7 +51,9 @@ export namespace solvePose {
       busy = true;
       last = undefined;
       try {
-        return perform(props, previous, (reading) => { last = reading; });
+        return perform(props, previous, (reading) => {
+          last = reading;
+        });
       } finally {
         busy = false;
       }
@@ -68,7 +73,9 @@ function reuse(
   if (props.staging !== before.staging || props.side !== before.side ||
       !Object.is(props.second, before.second) ||
       props.boundReach !== before.boundReach) return null;
-  const inputs = ({ guess: _guess, former: _former, rounds: _rounds, passing: _passing, rates: _rates, ...rest }: Props) => rest;
+  const inputs = (
+    { guess: _guess, former: _former, rounds: _rounds, passing: _passing, rates: _rates, ...rest }: Props,
+  ) => rest;
   if (!sameValue(inputs(props), inputs(before))) return null;
   const next = { ...problem, props, findings: [] };
   return sameValue(beginPose(next), state.pose) ? next : null;
@@ -79,7 +86,9 @@ function perform(
   previous?: IReading,
   save?: (reading: IReading) => void,
 ): ReturnType<typeof solvePose> {
-  const reused = props.rounds === 0 && previous !== undefined ? reuse(props, previous) : null;
+  const reused = props.rounds === 0 && previous !== undefined
+    ? reuse(props, previous)
+    : null;
   const problem: IPoseProblem = reused ?? stateProblem(props);
   const searched: ISolvedSteps = reused === null
     ? searchPose(problem)
@@ -89,7 +98,9 @@ function perform(
   const turned: IPoseState = pose === searched.state.pose
     ? searched.state
     : readState(problem, pose, undefined, true);
-  const state: IPoseState = compareMisses(turned.misses, searched.state.misses, 0) < 0 ? searched.state : turned;
+  const state: IPoseState = compareMisses(turned.misses, searched.state.misses, 0) < 0
+    ? searched.state
+    : turned;
   const eased: boolean = searched.eased && state === searched.state;
 
   const meets: boolean = state.misses.every(({ most }) => most <= 1);
@@ -111,7 +122,12 @@ function perform(
     : searched.stopped;
   const answers = answerPose(problem, state, searched.stopped);
   const rated = rateOfPose(problem, state, hold, rests);
-  if (save && meets && state.findings.length === 0 && problem.findings.length === 0)
+  if (
+    save &&
+    meets &&
+    state.findings.length === 0 &&
+    problem.findings.length === 0
+  )
     save({ problem, state });
   return answerWith(
     {

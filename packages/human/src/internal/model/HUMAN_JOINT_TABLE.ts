@@ -60,7 +60,9 @@ function recordOf(
   side: "left" | "right" | null,
 ): IHumanJointRecord {
   const part: string = side === null ? bone : bone.slice(side.length);
-  const mirror: string = side === null ? bone : `${side === "left" ? "right" : "left"}${part}`;
+  const mirror: string = side === null
+    ? bone
+    : `${side === "left" ? "right" : "left"}${part}`;
   return {
     bone,
     parent,

@@ -25,7 +25,10 @@ export function carrierRun(
   tell?: (reason: string) => void,
 ): IModelForm[] {
   const parts: IAutoMovieVector3[][] = planPieces(
-    outline.map(({ x, y }) => ({ x, y: 0, z: y })), [], "section", tell,
+    outline.map(({ x, y }) => ({ x, y: 0, z: y })),
+    [],
+    "section",
+    tell,
   );
   const ring = ({ locate }: ICourseLine.IPlace): IAutoMovieVector3[][] =>
     parts.map((part) => part.map(({ x, z }) => locate({ x, y: z })));

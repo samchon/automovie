@@ -5,10 +5,23 @@ import { roundedBox } from "../detail-forms/roundedBox";
 import { slabForm } from "../detail-forms/slabForm";
 
 /** A sheet of card whose two fore corners are round, by the shares of both sides that the round takes. */
-const card = (along: number, across: number): IDetailForm.Dress => slabForm("y", [
-  [-1, -1], [1, -1], [1, 1 - across], [1 - 0.3 * along, 1 - 0.3 * across], [1 - along, 1],
-  [along - 1, 1], [0.3 * along - 1, 1 - 0.3 * across], [-1, 1 - across],
-], [[0, 1], [1, 1]]);
+const card = (along: number, across: number): IDetailForm.Dress => slabForm(
+  "y",
+  [
+    [-1, -1],
+    [1, -1],
+    [1, 1 - across],
+    [1 - 0.3 * along, 1 - 0.3 * across],
+    [1 - along, 1],
+    [along - 1, 1],
+    [0.3 * along - 1, 1 - 0.3 * across],
+    [-1, 1 - across],
+  ],
+  [
+    [0, 1],
+    [1, 1],
+  ],
+);
 
 /** The visible forms of each kind's straight parts. */
 export const DESK_TOOLS_DRESSES: Readonly<

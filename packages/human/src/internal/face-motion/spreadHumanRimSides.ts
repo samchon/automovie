@@ -47,7 +47,9 @@ export function spreadHumanRimSides(
   // A vertex of the upper rim that follows one of the lower rim along the skin.
   const corners: Set<number> = new Set();
   sides.forEach((side: number, v: number): void => {
-    if (side > 0 && [...links.get(v) ?? []].some((next: number): boolean => sides[next]! < 0))
+    if (
+      side > 0 && [...links.get(v) ?? []].some((next: number): boolean => sides[next]! < 0)
+    )
       corners.add(v);
   });
   const spread: Int8Array = new Int8Array(sides.length);
@@ -83,7 +85,7 @@ export function spreadHumanRimSides(
     }
     front = next;
   }
-  return spread.map(
-    (_side: number, v: number): number => corners.has(v) ? 1 : spread[v]!,
+  return spread.map((_side: number, v: number): number =>
+    corners.has(v) ? 1 : spread[v]!,
   );
 }

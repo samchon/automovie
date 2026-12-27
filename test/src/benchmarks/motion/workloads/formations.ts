@@ -94,7 +94,10 @@ export const formations: IMotionWorkload<ISource> = {
           update(time);
           const { visible, culled, removed } = runtime.stats;
           assert.equal(
-            Object.values(visible).reduce((sum: number, shown: number): number => sum + shown, culled + removed),
+            Object.values(visible).reduce((
+              sum: number,
+              shown: number,
+            ): number => sum + shown, culled + removed),
             count,
           );
           return digest([
@@ -148,8 +151,10 @@ function createProxy(
     },
     seed,
   );
-  const result = withCompiler(source, (compiler: Compiler.AutoMovieCompiler) =>
-    compiler.model.product(box, { type: "scene" }),
+  const result = withCompiler(
+    source,
+    (compiler: Compiler.AutoMovieCompiler) =>
+      compiler.model.product(box, { type: "scene" }),
     observe,
   );
   if (!result.success) throw new Error(JSON.stringify(result.errors));

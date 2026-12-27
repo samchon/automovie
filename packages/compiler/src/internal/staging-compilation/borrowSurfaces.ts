@@ -12,7 +12,10 @@ export function borrowSurfaces() {
   } | undefined;
 
   return {
-    during<Result>(context: IAutoMovieCompilerQueryContext, run: () => Result): Result {
+    during<Result>(
+      context: IAutoMovieCompilerQueryContext,
+      run: () => Result,
+    ): Result {
       const outer = active;
       active = { context };
       try {

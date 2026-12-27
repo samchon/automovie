@@ -58,7 +58,10 @@ export function declareClamshell<Id extends string>(
   const inner = difference<Dimension>(radius, scaled(2, chamfer));
   const insideRadius = difference<Dimension>(radius, scaled(3, chamfer));
   const insideWidth = scaled(2, insideRadius);
-  const axisZ = scaled(-1, sum<Dimension>(radius, scaled(knuckle.behind, chamfer)));
+  const axisZ = scaled(
+    -1,
+    sum<Dimension>(radius, scaled(knuckle.behind, chamfer)),
+  );
   const leafFront = scaled(knuckle.leaf - 1, radius);
   const tabWidth = scaled(build.tab, diameter);
   const knuckles: readonly {

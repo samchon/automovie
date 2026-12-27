@@ -139,7 +139,9 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
       const resolved = resolveMeshPhysicalVertices(mesh);
       const pvVerts: (number | null)[] | undefined =
         mesh.physicalVertices?.vertices;
-      const pvSources: IPhysicalSources = preparePhysicalSources(mesh.physicalVertices?.sources ?? []);
+      const pvSources: IPhysicalSources = preparePhysicalSources(
+        mesh.physicalVertices?.sources ?? [],
+      );
       for (let vertex: number = 0; vertex < count; ++vertex) {
         const reference: number | null = pvVerts?.[vertex] ?? null;
         if (reference === null) {

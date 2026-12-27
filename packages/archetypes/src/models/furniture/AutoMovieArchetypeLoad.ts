@@ -7,13 +7,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../internal/fixture-detail/FIXTURE_DETAILS";
 import { LOAD_BANDS } from "../../internal/furniture-geometry/LOAD_BANDS";
 import { LOAD_CRATE_BUILD } from "../../internal/furniture-geometry/LOAD_CRATE_BUILD";
 import { LOAD_UNITS } from "../../internal/furniture-geometry/LOAD_UNITS";
-import { dressModel } from "../../internal/detail-forms/dressModel";
-import { FIXTURE_DETAILS } from "../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { createLoadArchetype } from "../../internal/furniture-geometry/createLoadArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs an open crate or a filled sack with paired end grips and a stacking
@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeLoad {
     AutoMovieArchetypeLoad.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createLoadArchetype(own, seed), detail, FIXTURE_DETAILS.load);
+    return dressModel(
+      createLoadArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.load,
+    );
   }
 
   /**

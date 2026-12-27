@@ -39,7 +39,10 @@ export function endMass(
   pieces: readonly IAutoMovieResolvedPieces[],
   { body, isLed, isAhead, phases }: IMassGroup,
   isHeld: boolean,
-  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
+    timed,
+    pieces,
+  ),
 ): IAutoMovieStagingResult<IEnd> {
   const { staging, schedule } = timed;
   const { bodies, interval, contacts, burdens } = phases.at(-1)!;

@@ -12,15 +12,27 @@
 export function sideOfGarmentBound(
   bound: readonly [bigint, bigint, bigint, bigint],
 ): (skin: readonly number[]) => -1 | 0 | 1 {
-  const [x, y, z, offset] = bound.map(Number) as [number, number, number, number];
+  const [x, y, z, offset] = bound.map(
+    Number,
+  ) as [number, number, number, number];
   const corner = (skin: readonly number[], at: number): -1 | 0 | 1 => {
-    const [a, b, c]: [number, number, number] = [x * skin[at]!, y * skin[at + 1]!, z * skin[at + 2]!];
+    const [a, b, c]: [number, number, number] = [
+      x * skin[at]!,
+      y * skin[at + 1]!,
+      z * skin[at + 2]!,
+    ];
     const height: number = a + b + c + offset;
-    const rounding: number = (Math.abs(a) + Math.abs(b) + Math.abs(c) + Math.abs(offset)) / 562_949_953_421_312;
+    const rounding: number = (Math.abs(a) +
+      Math.abs(b) +
+      Math.abs(c) +
+      Math.abs(offset)) /
+      562_949_953_421_312;
     return height > rounding ? 1 : height < -rounding ? -1 : 0;
   };
   return (skin) => {
     const first: -1 | 0 | 1 = corner(skin, 0);
-    return first !== 0 && corner(skin, 3) === first && corner(skin, 6) === first ? first : 0;
+    return first !== 0 && corner(skin, 3) === first && corner(skin, 6) === first
+      ? first
+      : 0;
   };
 }

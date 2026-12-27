@@ -20,7 +20,20 @@ export function slab(
     axis,
     sections: rows.map(([station, inset, radius]) => {
       const [a, b] = typeof inset === "number" ? [inset, inset] : inset;
-      return { station, outline: outline([[-0.5, a], [0.5, -a]], [[-0.5, b], [0.5, -b]], radius) };
+      return {
+        station,
+        outline: outline(
+          [
+            [-0.5, a],
+            [0.5, -a],
+          ],
+          [
+            [-0.5, b],
+            [0.5, -b],
+          ],
+          radius,
+        ),
+      };
     }),
     ...(openings === undefined ? {} : { openings }),
   };

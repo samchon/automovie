@@ -12,7 +12,10 @@ import { squared } from "./squared";
 import { tellDoubt } from "./tellDoubt";
 
 /** The velocity of what carries a frame, for itself. */
-const SELF: Float64Array = Float64Array.from({ length: 36 }, (_, k) => (k % 7 === 0 ? 1 : 0));
+const SELF: Float64Array = Float64Array.from(
+  { length: 36 },
+  (_, k) => (k % 7 === 0 ? 1 : 0),
+);
 
 /**
  * Read an end that a rule places from others, as a movement is played.
@@ -23,7 +26,13 @@ const SELF: Float64Array = Float64Array.from({ length: 36 }, (_, k) => (k % 7 ==
  * upright direction, or from a member that carries nothing, bears its part of the moment there.
  */
 export function readMade(
-  readMember: (one: ILooseReader, end: ILooseEnd, places: Float64Array, states: Float64Array, second: number) => ILooseEndReading,
+  readMember: (
+    one: ILooseReader,
+    end: ILooseEnd,
+    places: Float64Array,
+    states: Float64Array,
+    second: number,
+  ) => ILooseEndReading,
   one: ILooseReader,
   { made: { statement, members, rule }, own }: Pick<ILooseEnd, "own"> & { readonly made: ILooseEndMade },
   places: Float64Array,
@@ -67,7 +76,13 @@ export function readMade(
   );
   /** How far the others lie from it that tell where it points. */
   const far: number = rule.axes === "first"
-    ? Math.max(...inner.map(({ place: seat }) => Math.sqrt(seat.reduce((sum, value, axis) => sum + squared(value - place[axis]), 0))))
+    ? Math.max(
+        ...inner.map(({ place: seat }) => Math.sqrt(seat.reduce((
+          sum,
+          value,
+          axis,
+        ) => sum + squared(value - place[axis]), 0))),
+      )
     : 0;
   const { position: origin } = value.at;
   const frame: Float64Array = new Float64Array(FRAME);

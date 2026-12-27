@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 /**
  * The second and side at which a motion is read.
@@ -12,5 +15,8 @@ export function momentWithin(
   facing: AutoMovieCompilerSide,
 ): { readonly second: number; readonly side: AutoMovieCompilerSide } {
   const second: number = Math.min(Math.max(asked, start), end);
-  return { second, side: second <= start ? "right" : second >= end ? "left" : facing };
+  return {
+    second,
+    side: second <= start ? "right" : second >= end ? "left" : facing,
+  };
 }

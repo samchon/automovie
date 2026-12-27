@@ -81,7 +81,9 @@ export function ballRequirements(
       const [side, limit, low, high] of
       [["least", least, 0, Infinity], ["most", most, -Infinity, 0]] as const
     )
-      add(coordinateName(rig, twist), `twistBySwing.${side}`, limit, unit, [first, first + 1, twist], (one) =>
+      add(coordinateName(rig, twist), `twistBySwing.${side}`, limit, unit, [first, first + 1, twist], (
+        one,
+      ) =>
         compare(one, side, { least: low, most: high, tolerance, scale: tolerance, unit }));
     return list;
   });

@@ -17,7 +17,8 @@ export function placeHumanSketches(
   keep?: (place: number, points: AutoMovieVector3Tuple[]) => void, initial?: AutoMovieVector3Tuple[],
 ): number[] {
   const places: number[] = [from];
-  let last: AutoMovieVector3Tuple[] = initial ?? turns.map((turn) => at(from, turn));
+  let last: AutoMovieVector3Tuple[] = initial ??
+    turns.map((turn) => at(from, turn));
   keep?.(from, last);
   let previous: AutoMovieVector3Tuple[] = last;
   let before: number = from;
@@ -48,7 +49,10 @@ export namespace placeHumanSketches {
   /** Keep a row on each ordered tape. A chord across a local maximum would cut it short. */
   export function across(
     tube: Pick<IHumanLimbTube, "reach" | "at">, turns: readonly number[], step: number,
-    [from, to]: readonly [number, number], tapes: readonly number[], keep: (place: number, row: AutoMovieVector3Tuple[]) => void,
+    [from, to]: readonly [number, number], tapes: readonly number[], keep: (
+      place: number,
+      row: AutoMovieVector3Tuple[],
+    ) => void,
   ): number[] {
     const ends = [...tapes.filter((place) => place > from && place < to), to];
     const places = [from];
@@ -56,10 +60,17 @@ export namespace placeHumanSketches {
     for (const end of ends) {
       const start = places.at(-1)!;
       if (end === start) continue;
-      const part = placeHumanSketches(tube, turns, step, [start, end], (place, row) => {
-        if (row !== last) keep(place, row);
-        last = row;
-      }, last);
+      const part = placeHumanSketches(
+        tube,
+        turns,
+        step,
+        [start, end],
+        (place, row) => {
+          if (row !== last) keep(place, row);
+          last = row;
+        },
+        last,
+      );
       places.push(...part.slice(1));
     }
     return places;

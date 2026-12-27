@@ -54,7 +54,9 @@ export function placeMasses(
 
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
-  const balance: AutoMovieStagingRank = AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });
+  const balance: AutoMovieStagingRank = AutoMovieKinematicsStagingReading.defaultRank(
+    { of: "balance" },
+  );
   const weakest: AutoMovieStagingRank = 1 +
     Math.max(balance, ...staging.statements.map((
     { rank },

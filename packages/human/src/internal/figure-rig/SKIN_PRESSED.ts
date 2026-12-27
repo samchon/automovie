@@ -15,10 +15,11 @@ import type { IAutoMovieRigMaterial } from "@automovie/interface";
  * @reference Spartacus et al., "In vivo soft tissue compressive properties of the human hand",
  *   PLOS ONE 16(12), 2021, e0261008, table 1, both sexes at 0 degrees and 0.2 Hz.
  */
-export const SKIN_PRESSED: IAutoMovieRigMaterial.IPressed = press(
-  0.00275,
-  [[0.05, 260], [0.25, 400], [0.3, 540]],
-);
+export const SKIN_PRESSED: IAutoMovieRigMaterial.IPressed = press(0.00275, [
+  [0.05, 260],
+  [0.25, 400],
+  [0.3, 540],
+]);
 
 /**
  * Lay the rows of a test from its stiffness piece by piece.

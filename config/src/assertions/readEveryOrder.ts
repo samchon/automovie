@@ -18,9 +18,12 @@ export function readEveryOrder<Question, Answer>(
     backward: [...forward].reverse(),
     drawn: draw(forward),
     ends: forward.map((at) =>
-      at % 2 === 0 ? at / 2 : questions.length - (at + 1) / 2),
+      at % 2 === 0 ? at / 2 : questions.length - (at + 1) / 2,
+    ),
   };
-  const alone: readonly Answer[] = questions.map((question) => prepare()(question));
+  const alone: readonly Answer[] = questions.map((question) =>
+    prepare()(question),
+  );
   const kept: Record<string, readonly (readonly Answer[])[]> = {};
   const fresh: Record<string, readonly (readonly Answer[])[]> = {};
   for (const [name, order] of Object.entries(orders)) {

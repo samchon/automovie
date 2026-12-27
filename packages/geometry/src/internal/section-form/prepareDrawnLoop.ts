@@ -10,16 +10,15 @@ import { shareLoftGuide } from "../construction-profile/shareLoftGuide";
 import { interpolateMonotone } from "../monotone-cubic/interpolateMonotone";
 import type { IDrawnLoop } from "./IDrawnLoop";
 
-/** A line along the stations, in millimetres. */
-type ILine = (station: number) => AutoMovieVector2Tuple;
-
 /**
  * Carry the outlines of a loop's sections along the stations for a drawing.
  *
  * The line of each phase keeps between two neighbouring marks what both state, so a
  * level stretch stays level beside a slope. A guide moves the lines at its own stations.
  */
-export function prepareDrawnLoop(loop: IAutoMovieConstructionLoft.ILoop): IDrawnLoop | string {
+export function prepareDrawnLoop(
+  loop: IAutoMovieConstructionLoft.ILoop,
+): IDrawnLoop | string {
   const read: ILoftLoop | string = readLoftLoop(loop);
   if (typeof read === "string") return read;
   const { stations, outlines, knots } = read;
@@ -39,7 +38,9 @@ export function prepareDrawnLoop(loop: IAutoMovieConstructionLoft.ILoop): IDrawn
         return { station, way: [x - u, y - v] as AutoMovieVector2Tuple };
       }),
     ].sort((a, b) => a.station - b.station);
-    return { guide, way: join(ways.map(({ station }) => station), ways.map(({ way }) => way)) };
+    return { guide, way: join(ways.map(({ station }) => station), ways.map((
+      { way },
+    ) => way)) };
   });
   const passes = (phase: number): readonly AutoMovieVector2Tuple[] => {
     const sections: readonly AutoMovieVector2Tuple[] = plain(phase);
@@ -63,16 +64,31 @@ export function prepareDrawnLoop(loop: IAutoMovieConstructionLoft.ILoop): IDrawn
     knots,
     passes: (phase) => passes(phase).map(inMetres),
     line: (phase) => {
-      const line: ILine = join(marks.map((mark) => 1000 * mark), passes(phase));
+      const line: ILine = join(
+        marks.map((mark) => 1000 * mark),
+        passes(phase),
+      );
       return (station) => inMetres(line(1000 * station));
     },
   };
 }
 
+/** A line along the stations, in millimetres. */
+type ILine = (station: number) => AutoMovieVector2Tuple;
+
 /** Run through points at rising stations by the curve that keeps between every two of them. */
-function join(stations: readonly number[], points: readonly AutoMovieVector2Tuple[]): ILine {
-  const x: (station: number) => number = interpolateMonotone({ knots: [...stations], values: points.map(([u]) => u) });
-  const y: (station: number) => number = interpolateMonotone({ knots: [...stations], values: points.map(([, v]) => v) });
+function join(
+  stations: readonly number[],
+  points: readonly AutoMovieVector2Tuple[],
+): ILine {
+  const x: (station: number) => number = interpolateMonotone({
+    knots: [...stations],
+    values: points.map(([u]) => u),
+  });
+  const y: (station: number) => number = interpolateMonotone({
+    knots: [...stations],
+    values: points.map(([, v]) => v),
+  });
   return (station) => [x(station), y(station)];
 }
 

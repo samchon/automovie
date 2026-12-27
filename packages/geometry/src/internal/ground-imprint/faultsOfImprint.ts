@@ -14,8 +14,16 @@ export function faultsOfImprint(
   ][] = [
     ["compliance", compliance >= 0, "A compliance of at least 0."],
     ["depth", depth >= 0, "A depth of at least 0."],
-    ["compression", compression >= 0 && compression <= 1, "A share from 0 to 1."],
-    ["repose", repose > 0 && repose <= 90, "An angle above 0 and at most 90 degrees."],
+    [
+      "compression",
+      compression >= 0 && compression <= 1,
+      "A share from 0 to 1.",
+    ],
+    [
+      "repose",
+      repose > 0 && repose <= 90,
+      "An angle above 0 and at most 90 degrees.",
+    ],
     ["spacing", spacing > 0, "A distance above 0."],
     ["deviation", deviation > 0, "A height above 0."],
   ];

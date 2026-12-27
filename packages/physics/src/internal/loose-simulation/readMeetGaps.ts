@@ -27,7 +27,12 @@ export function readMeetGaps(
   const found: ILooseGap[] = [];
   for (let index: number = 0; index < meets.length; ++index) {
     const reading = read[index]!;
-    if (reading.distance === Infinity || (near !== undefined && reading.distance >= near)) continue;
+    if (
+      reading.distance === Infinity ||
+      (near !== undefined &&
+      reading.distance >= near)
+    )
+      continue;
     found.push({ meet: meets[index]!, gap: reading.distance, reading });
   }
   return found;

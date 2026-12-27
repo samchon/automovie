@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryCurve,
+  AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";
 import type {
@@ -19,9 +19,6 @@ import { readGap } from "./readGap";
 import { readWays } from "./readWays";
 import { walkFlight } from "./walkFlight";
 import { writeRoot } from "./writeRoot";
-
-/** Greatest number of shots at one touch, dimensionless. Used up, the closest flight counts and its miss is told. */
-const ROUNDS: number = 16;
 
 /**
  * Find the slowest begin with which a body gets to a place after it bounced off a solid.
@@ -293,3 +290,6 @@ export function aimBounce(
     report.tell("undecided", [...statements, solid], "a flight that goes on from the touch", `No begin was found with which the body meets solid ${solid} and flies on to the place of statement ${target.statement}. It is sent straight to its place.`, "Name a solid that lies freely between both, or change the time.", [statement]);
   return nearest && { state: nearest, several };
 }
+
+/** Greatest number of shots at one touch, dimensionless. Used up, the closest flight counts and its miss is told. */
+const ROUNDS: number = 16;

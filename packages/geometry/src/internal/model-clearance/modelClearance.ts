@@ -24,8 +24,14 @@ export function modelClearance(
     return placementSolids(item, item.frame, modelPartForms(item, part),
       typeof part === "string" ? part : JSON.stringify(part));
   });
-  return clearanceShift(moving.map((item) => ({
-    id: item.element.id, origin: item.frame.translation,
-    solids: placementSolids(item, item.frame, item.forms, item.element.id),
-  })), obstacles, clear, clear.parts);
+  return clearanceShift(
+    moving.map((item) => ({
+      id: item.element.id,
+      origin: item.frame.translation,
+      solids: placementSolids(item, item.frame, item.forms, item.element.id),
+    })),
+    obstacles,
+    clear,
+    clear.parts,
+  );
 }

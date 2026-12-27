@@ -182,7 +182,9 @@ export function pairRows(
         columnsByBody.set(col.body, col);
       }
     }
-    const own: IMeasuringScene.IColumns | undefined = columnsByBody.get(ball.body);
+    const own: IMeasuringScene.IColumns | undefined = columnsByBody.get(
+      ball.body,
+    );
     if (own === undefined || own.freedoms.length === 0) {
       moveBoundCache.set(solid, 0);
       return 0;
@@ -320,7 +322,8 @@ export function pairRows(
             if (lbs[i]! > baseLower) {
               const pair = pairs[pairIdx]!.pair;
               if (
-                lbs[i]! > baseLower + moveBoundOf(pair.a, ballsA[i]!) + moveBoundOf(pair.b, ballsB[i]!)
+                lbs[i]! >
+                  baseLower + moveBoundOf(pair.a, ballsA[i]!) + moveBoundOf(pair.b, ballsB[i]!)
               ) {
                 prunedOut.push({
                   rank: pairs[pairIdx]!.rank,
@@ -365,9 +368,11 @@ export function pairRows(
       if (findings.length > before) {
         // Beside a pair that has no distance, a far one could not be told from it.
         findings.length = before;
-        gaps = readSolids(scene, solids, allBounded, null, findings, undefined, readMoves);
+        gaps =
+          readSolids(scene, solids, allBounded, null, findings, undefined, readMoves);
       } else {
-        gaps = gaps.filter(({ pair, distance, exact }) => exact || distance < gapOf(pair) + cutoff);
+        gaps =
+          gaps.filter(({ pair, distance, exact }) => exact || distance < gapOf(pair) + cutoff);
         let there: number = 0;
         for (const { number, own } of boundedEntries)
           for (const pair of own)
@@ -401,7 +406,12 @@ export function pairRows(
         }
       }
       for (const row of boundSolids(stmtGaps, gapOf, asked, slack, tolerance)) {
-        if (kept.length > 0 && !pairs[row.pair]!.selected && row.asked.most < Infinity && row.asked.least === -Infinity) {
+        if (
+          kept.length > 0 &&
+          !pairs[row.pair]!.selected &&
+          row.asked.most < Infinity &&
+          row.asked.least === -Infinity
+        ) {
           const cap = boundedMost.get(pairKey(pairs[row.pair]!.pair));
           if (cap?.most === row.asked.most && cap.tolerance === tolerance)
             cap.row = found.length;
@@ -413,16 +423,20 @@ export function pairRows(
 
   if (kept.length > 0) {
     const distanceTolerance = staging.staging.tolerance.distance;
-    const near = slack + bodies.reduce((most, { reach }) => Math.max(most, reach), 0);
+    const near = slack +
+      bodies.reduce((most, { reach }) => Math.max(most, reach), 0);
     // Joint and site reach alone omits solids offset from a turning link.
     // Keep the original neighbourhood and also every gap one step can close.
     let reading = near;
     const keptQuery: number[] = [];
     for (const index of kept) {
       const { pair } = pairs[index]!;
-      const limit = pair.type === "inside" ? Infinity : Math.max(
-        near, slack + AT_BOUND * distanceTolerance + stepOf(pair.a) + stepOf(pair.b),
-      );
+      const limit = pair.type === "inside"
+        ? Infinity
+        : Math.max(
+            near,
+            slack + AT_BOUND * distanceTolerance + stepOf(pair.a) + stepOf(pair.b),
+          );
       if (prunedOut !== undefined && limit < Infinity) {
         const a = ballOf(pair.a);
         const b = ballOf(pair.b);
@@ -443,11 +457,14 @@ export function pairRows(
       // An exact directed witness and its derivative belong to this pose.
       // A kept row may use them strictly inside its own near cutoff, even
       // when the two requests contain other pairs or have different orders.
-      const close: readonly ISolidGap[] = keptGaps(keptQuery, shared, near, reading);
+      const close: readonly ISolidGap[] = keptGaps(
+        keptQuery,
+        shared,
+        near,
+        reading,
+      );
       if (boundedMost.size === 0) {
-        boundSolids(close, gapOf, null, slack, distanceTolerance).forEach(
-          add,
-        );
+        boundSolids(close, gapOf, null, slack, distanceTolerance).forEach(add);
       } else {
         for (let i: number = 0; i < close.length; ++i) {
           const one: ISolidGap = close[i]!;
@@ -496,12 +513,26 @@ export function pairRows(
     cutoff: number,
     reading: number,
   ): readonly ISolidGap[] {
-    const fresh = (numbers: readonly number[], skipped?: readonly number[]): readonly ISolidGap[] =>
-      readSolids(scene, solids!, numbers, reading === Infinity ? null : reading, findings, skipped, readMoves);
+    const fresh = (
+      numbers: readonly number[],
+      skipped?: readonly number[],
+    ): readonly ISolidGap[] =>
+      readSolids(
+        scene,
+        solids!,
+        numbers,
+        reading === Infinity ? null : reading,
+        findings,
+        skipped,
+        readMoves,
+      );
     if (boundedGaps === null || cutoff < 0) return fresh(query);
     // The bounded read had no cutoff. Only the kept gap limits reuse of
     // its exact distance, even when the two declarations differ.
-    if (boundedGaps.length === query.length && boundedGaps.every(({ pair, distance, exact }, index) => {
+    if (boundedGaps.length === query.length && boundedGaps.every((
+      { pair, distance, exact },
+      index,
+    ) => {
       const a = pairs[pair]!.pair;
       const b = pairs[query[index]!]!.pair;
       return exact && a.type === b.type && a.a === b.a && a.b === b.b &&
@@ -530,7 +561,9 @@ export function pairRows(
       return null;
     });
     if (needed.length === query.length) return fresh(query);
-    const measured: readonly ISolidGap[] = needed.length === 0 ? [] : fresh(needed, skipped);
+    const measured: readonly ISolidGap[] = needed.length === 0
+      ? []
+      : fresh(needed, skipped);
     // A missing or proven-far pair has no reading. Do not advance over
     // the next returned row until its original declaration is reached.
     const out: ISolidGap[] = [];
@@ -538,7 +571,8 @@ export function pairRows(
     for (let i = 0; i < query.length; ++i) {
       const match: ISolidGap | null | undefined = matched[i];
       if (match) out.push(match);
-      else if (measured[cursor]?.pair === query[i]) out.push(measured[cursor++]!);
+      else if (measured[cursor]?.pair === query[i])
+        out.push(measured[cursor++]!);
     }
     return out;
   }

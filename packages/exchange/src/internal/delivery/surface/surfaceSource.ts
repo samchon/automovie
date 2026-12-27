@@ -351,7 +351,9 @@ export function surfaceSource(
 }
 
 /** A dropped sample may lie as far from the drawn motion as the request accepts. */
-function tolerance({ budgets, surfaceTolerance }: IAutoMovieExportOptions): number {
+function tolerance(
+  { budgets, surfaceTolerance }: IAutoMovieExportOptions,
+): number {
   return budgets.find(
     ({ feature, metric }: IAutoMovieExportOptions.IBudget): boolean =>
       feature === "morph" && metric === "position-m",

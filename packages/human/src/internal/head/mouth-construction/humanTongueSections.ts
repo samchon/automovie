@@ -67,7 +67,8 @@ export function humanTongueSections(
   let square: number = 0;
   rooms.forEach((room: number, i: number): void => {
     if (room === Infinity) return;
-    if (room <= 0) throw new Error("a tongue section needs room inside the mucosa");
+    if (room <= 0)
+      throw new Error("a tongue section needs room inside the mucosa");
     along += law.width[i]! * room;
     square += law.width[i]! * law.width[i]!;
   });

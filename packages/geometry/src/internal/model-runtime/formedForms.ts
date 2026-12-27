@@ -58,7 +58,10 @@ export function formedForms(
         ? way(name, meshes[i]!, form.frame, other, form, collapsedEnds[i])
         : null;
       if (target === null) {
-        tell(name, "This shape has other points than the part's own, so it is left out.");
+        tell(
+          name,
+          "This shape has other points than the part's own, so it is left out.",
+        );
         break;
       }
       made.push(target);
@@ -90,7 +93,12 @@ function way(
   if (
     moved.positions.length !== mesh.positions.length ||
     a?.length !== b?.length ||
-    (a && b && Array.prototype.some.call(a, (index: number, i: number): boolean => index !== b[i]))
+    (a &&
+      b &&
+      Array.prototype.some.call(a, (
+      index: number,
+      i: number,
+    ): boolean => index !== b[i]))
   )
     return null;
   return {

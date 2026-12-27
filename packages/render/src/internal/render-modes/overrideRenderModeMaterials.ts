@@ -72,9 +72,13 @@ export function overrideRenderModeMaterials(
     }
   } catch (error) {
     guardRenderModeRetirement(scene, {
-      run: (): void => restore([...overrides].map(
-        (override: THREE.Material): (() => void) => (): void => override.dispose(),
-      )),
+      run: (): void =>
+        restore(
+          [...overrides].map(
+            (override: THREE.Material): (() => void) => (): void =>
+              override.dispose(),
+          ),
+        ),
       primary: { error },
     });
     throw error;
@@ -85,7 +89,8 @@ export function overrideRenderModeMaterials(
     semantic: null,
     restore: restoreSceneRenderModeOnce((): void =>
       guardRenderModeRetirement(scene, {
-        run: (): void => restore(keepGuideMaterials(scene, mode, swaps, overrides)),
+        run: (): void =>
+          restore(keepGuideMaterials(scene, mode, swaps, overrides)),
       }),
     ),
   };

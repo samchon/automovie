@@ -27,7 +27,8 @@ export function shiftPasses(
     const pass: number = at.pass;
     const move = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame => {
       const own: splitFrame.ISplit = splitFrame(frame);
-      if (sameAxes(own.root, shift.root)) return replaceOffset(frame, shift.move(pass, own.offset));
+      if (sameAxes(own.root, shift.root))
+        return replaceOffset(frame, shift.move(pass, own.offset));
       return frame.type === "derived"
         ? { ...frame, of: frame.of.map(move) }
         : frame;

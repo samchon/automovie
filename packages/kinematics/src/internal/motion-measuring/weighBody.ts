@@ -48,14 +48,22 @@ export function weighBody(
     shiftMoving(moved.links[link]!, centre),
   );
   const attached: Uint8Array | null = attachedLinks(rig, moved.parted);
-  const mass: number = masses.reduce((sum: number, one: IAutoMovieRigMass, link: number): number =>
-    attached && !attached[link] ? sum : sum + one.mass, 0);
+  const mass: number = masses.reduce(
+    (sum: number, one: IAutoMovieRigMass, link: number): number =>
+      attached && !attached[link] ? sum : sum + one.mass,
+    0,
+  );
   if (!(mass > 0)) return `a mass above 0 of ${id}`;
   const centre: IAutoMovieVector3 = scale(
     masses.reduce(
-      (sum: IAutoMovieVector3, one: IAutoMovieRigMass, link: number): IAutoMovieVector3 => attached && !attached[link]
-        ? sum
-        : addScaled(sum, centres[link]!.position, one.mass),
+      (
+        sum: IAutoMovieVector3,
+        one: IAutoMovieRigMass,
+        link: number,
+      ): IAutoMovieVector3 =>
+        attached && !attached[link]
+          ? sum
+          : addScaled(sum, centres[link]!.position, one.mass),
       NONE,
     ),
     1 / mass,

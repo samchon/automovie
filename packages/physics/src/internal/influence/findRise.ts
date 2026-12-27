@@ -14,7 +14,10 @@ export function findRise(
   marks: readonly number[],
 ): number | null {
   if (marks.length === 0) return null;
-  const readAt = (second: number): readonly [second: number, value: number] => [second, value(second)];
+  const readAt = (second: number): readonly [second: number, value: number] => [
+    second,
+    value(second),
+  ];
   let from: readonly [second: number, value: number] = readAt(marks[0]);
   for (const mark of marks.slice(1)) {
     const to: readonly [second: number, value: number] = readAt(mark);

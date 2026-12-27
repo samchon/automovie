@@ -207,14 +207,6 @@ export namespace IAutoMovieModelRepeat {
     readonly copy?: "next" | "first" | "last";
   }
 
-  /** The same mechanism, whose coordinates may name other copies. */
-  type Copied<T> = T extends unknown
-    ? Omit<T, "leader" | "follower"> & {
-        readonly leader: ICoordinate;
-        readonly follower: ICoordinate;
-      }
-    : never;
-
   /** The fewest equal steps that are no longer than this. */
   export interface IMost {
     /**
@@ -234,4 +226,12 @@ export namespace IAutoMovieModelRepeat {
      */
     least: number;
   }
+
+  /** The same mechanism, whose coordinates may name other copies. */
+  type Copied<T> = T extends unknown
+    ? Omit<T, "leader" | "follower"> & {
+        readonly leader: ICoordinate;
+        readonly follower: ICoordinate;
+      }
+    : never;
 }

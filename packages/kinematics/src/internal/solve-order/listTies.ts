@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedReads, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import { prepareWays } from "../staging-reading/prepareWays";
 import { rigTies } from "./rigTies";
@@ -15,7 +18,13 @@ export function listTies(
   ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []),
 ): readonly IAutoMovieResolvedReads.ITie[] {
   return staging.bodies.flatMap((_, body) =>
-    rigTies(staging, roots, body, ways, true).map(({ by, reads, unknowns, moves }) => ({
-      by, moves, reads: Int32Array.from(new Set(reads)).sort(), unknowns: Int32Array.from(unknowns),
-    })));
+    rigTies(staging, roots, body, ways, true).map(
+      ({ by, reads, unknowns, moves }) => ({
+        by,
+        moves,
+        reads: Int32Array.from(new Set(reads)).sort(),
+        unknowns: Int32Array.from(unknowns),
+      }),
+    ),
+  );
 }

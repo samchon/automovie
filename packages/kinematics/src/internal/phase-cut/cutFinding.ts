@@ -5,7 +5,6 @@ import type {
 
 import { stagedFinding } from "../staged-motion/stagedFinding";
 
-
 /** One finding of the cut of time. */
 export function cutFinding(
   finding: Parameters<typeof stagedFinding>[1],

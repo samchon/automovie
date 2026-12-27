@@ -11,12 +11,14 @@ export function capRecoverySetting<Name extends string, Cap extends string, Sett
   found: { push(finding: IAutoMovieRecoveryError.IAdmission): unknown },
 ): Settings {
   if (given[name] <= given[cap]) return given;
-  found.push(recoveryAdmissionFinding(
-    `${path}.${name}`,
-    given[name],
-    `At most ${cap}, ${given[cap]}.`,
-    `The setting exceeds ${cap}. ${given[cap]} is taken.`,
-    `Lower ${name}, or raise ${cap}.`,
-  ));
+  found.push(
+    recoveryAdmissionFinding(
+      `${path}.${name}`,
+      given[name],
+      `At most ${cap}, ${given[cap]}.`,
+      `The setting exceeds ${cap}. ${given[cap]} is taken.`,
+      `Lower ${name}, or raise ${cap}.`,
+    ),
+  );
   return { ...given, [name]: given[cap] };
 }

@@ -19,14 +19,19 @@ export function isAloft(timed: ITimed, body: number, phase: number): boolean {
   // The set grows while it is walked through, so each body is looked at once.
   for (const one of touched)
     for (const relation of relations) {
-      const sides: readonly (readonly number[])[] = staging.statements[relation]!.frames.slice(0, 2).map(ownersOfFrame);
+      const sides: readonly (readonly number[])[] = staging.statements[relation]!.frames.slice(0, 2).map(
+        ownersOfFrame,
+      );
       if (!sides.some((side) => side.includes(one))) continue;
       for (const side of sides) {
         if (side.length === 0) return false;
         for (const other of side) {
           if (touched.has(other)) continue;
           led ??= findLed(timed);
-          if (!led.some((lead) => lead.body === other && lead.interval.start < middle && middle < lead.interval.end)) return false;
+          if (
+            !led.some((lead) => lead.body === other && lead.interval.start < middle && middle < lead.interval.end)
+          )
+            return false;
           touched.add(other);
         }
       }

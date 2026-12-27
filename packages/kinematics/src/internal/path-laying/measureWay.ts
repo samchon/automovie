@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryPolynomialRootsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryPolynomialRootsOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { GAUSS_LEGENDRE_10 } from "../motion-path/geometry/GAUSS_LEGENDRE_10";
@@ -24,7 +27,10 @@ export function measureWay(
       const b = 2 * coefficients[at + 2]!;
       const d = coefficients[at + 1]!;
       if (a === 0 && b === 0 && d === 0) continue;
-      for (const root of AutoMovieGeometryPolynomialRootsOperations.quadraticRoots(a, b, d))
+      for (
+        const root of
+        AutoMovieGeometryPolynomialRootsOperations.quadraticRoots(a, b, d)
+      )
         if (0 < root && root < span) cuts.push(root);
       break;
     }
@@ -37,7 +43,11 @@ export function measureWay(
       for (const [node, weight] of GAUSS_LEGENDRE_10) {
         let speed = 0;
         for (let c = 0; c < 3; ++c) {
-          const rate = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, 4 * (3 * piece + c), from + half + half * node);
+          const rate = AutoMovieGeometryCubicPieceOperations.cubicRate(
+            coefficients,
+            4 * (3 * piece + c),
+            from + half + half * node,
+          );
           speed += rate * rate;
         }
         sum += weight * Math.sqrt(speed);

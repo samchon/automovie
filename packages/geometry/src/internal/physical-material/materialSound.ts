@@ -9,7 +9,5 @@ import { materialRecord } from "./materialRecord";
 export function materialSound(
   material?: AutoMovieModelMaterial,
 ): AutoMovieAcousticMaterial | undefined {
-  return material === undefined
-    ? undefined
-    : materialRecord(material).acoustic;
+  return material === undefined ? undefined : materialRecord(material).acoustic;
 }

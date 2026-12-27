@@ -22,7 +22,11 @@ export function narrowCoordinate(
         by: {
           coordinate: other,
           rows: Float64Array.from(
-            rows.flatMap(({ at, least, most }): readonly number[] => [at, least, most]),
+            rows.flatMap(({ at, least, most }): readonly number[] => [
+              at,
+              least,
+              most,
+            ]),
           ),
         },
       };

@@ -6,12 +6,6 @@ import type { IRound } from "./IRound";
 import { compareScores } from "./compareScores";
 
 /**
- * How often the movement of one step is worked out again at one set of seconds. ASSUMED: each time costs
- * as much as the first one, and what is still open is told.
- */
-const REPAIRS: number = 2;
-
-/**
  * Work a movement out, and again as long as that makes it better, and keep the best one.
  *
  * Each repair begins at the movement before it and knows everything that this one has shown. All
@@ -48,10 +42,13 @@ export function runRounds<Round extends IRound>(props: {
     const before: Round = best;
     best = next.value;
     const isNearer: boolean = best.open.some(({ kind, misses }) => {
-      const known: IRound.IOpen | undefined = before.open.find((one) => one.kind === kind);
+      const known: IRound.IOpen | undefined = before.open.find(
+        (one) => one.kind === kind,
+      );
       return known === undefined || compareScores(misses, known.misses) < 0;
     });
-    if (!isNearer && best.isRenewed !== true && before.isRenewed !== true) break;
+    if (!isNearer && best.isRenewed !== true && before.isRenewed !== true)
+      break;
   }
   return {
     success: true,
@@ -64,6 +61,12 @@ export function runRounds<Round extends IRound>(props: {
     },
   };
 }
+
+/**
+ * How often the movement of one step is worked out again at one set of seconds. ASSUMED: each time costs
+ * as much as the first one, and what is still open is told.
+ */
+const REPAIRS: number = 2;
 
 /** The best movement of a step. */
 interface IBest<Round> {

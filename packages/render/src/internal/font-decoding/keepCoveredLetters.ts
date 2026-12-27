@@ -1,8 +1,5 @@
 import type { IAutoMovieFont, IAutoMovieFontGlyph } from "@automovie/interface";
 
-/** What draws nothing, so that no font needs a glyph for it. */
-const UNDRAWN: RegExp = /[\s\p{Cc}\p{Default_Ignorable_Code_Point}]/u;
-
 /**
  * Leave the letters out of a text that none of the fonts has, since the text
  * engine of a browser would take them from another font without telling.
@@ -33,7 +30,9 @@ export function keepCoveredLetters(
   const kept: string = text.replace(
     /[\u1100-\u11FF]+|\P{M}\p{M}*|\p{M}+/gu,
     (cluster: string): string => {
-      if (covered(cluster.normalize("NFC")) || covered(cluster.normalize("NFD")))
+      if (
+        covered(cluster.normalize("NFC")) || covered(cluster.normalize("NFD"))
+      )
         return cluster;
       return [...cluster]
         .filter((letter: string): boolean => {
@@ -46,3 +45,6 @@ export function keepCoveredLetters(
   );
   return { text: kept, missing: [...missing] };
 }
+
+/** What draws nothing, so that no font needs a glyph for it. */
+const UNDRAWN: RegExp = /[\s\p{Cc}\p{Default_Ignorable_Code_Point}]/u;

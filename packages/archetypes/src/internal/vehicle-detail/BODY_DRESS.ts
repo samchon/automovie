@@ -78,7 +78,9 @@ export const BODY_DRESS = {
   /** A floor board with grooves along Z. */
   grooved: bodies(
     block([FULL, [-0.5, 0.4], FULL], "z"),
-    ...[-0.45, -0.35, -0.25, -0.15, -0.05, 0.05, 0.15, 0.25, 0.35, 0.45].map((at) =>
+    ...[-0.45, -0.35, -0.25, -0.15, -0.05, 0.05, 0.15, 0.25, 0.35, 0.45].map((
+      at,
+    ) =>
       block([[at - 0.042, at + 0.042], [0, 0.5], FULL], "z")),
   ),
 

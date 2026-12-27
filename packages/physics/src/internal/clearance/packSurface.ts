@@ -9,7 +9,8 @@ export function packSurface(
   tree: Float64Array,
 ): IClearanceSurface {
   /** Whether it is a ground that is solid without end below its face. */
-  const endless: boolean = solid.kind === "terrain" && solid.ground.depth === undefined;
+  const endless: boolean = solid.kind === "terrain" &&
+    solid.ground.depth === undefined;
   const vertices: Float64Array = tree.subarray(
     SURFACE_TREE_HEADER + 8 * tree[0]!,
   );

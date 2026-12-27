@@ -84,7 +84,11 @@ export namespace AutoMovieKinematicsLinkTravel {
     readonly first: Int32Array;
 
     /** Write seven components per link on the requested side of the second. */
-    readonly place: (second: number, side: AutoMovieCompilerSide, out: Float64Array) => void;
+    readonly place: (
+      second: number,
+      side: AutoMovieCompilerSide,
+      out: Float64Array,
+    ) => void;
   }
 
   /** Prepare just the frames of the same links, with the same findings. */

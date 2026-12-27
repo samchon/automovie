@@ -16,7 +16,9 @@ export function splitSolids(
 ): readonly ISolidUnit[] {
   const units: Map<string, { readonly link: number; readonly numbers: number[] }> = new Map();
   const all = listSolids(rig);
-  const count: Uint32Array | null = named.length === 0 ? null : new Uint32Array(rig.links.length);
+  const count: Uint32Array | null = named.length === 0
+    ? null
+    : new Uint32Array(rig.links.length);
   for (const [number, { link }] of all.entries()) {
     if (count !== null) count[link] = count[link]! + 1;
     const key: string = [link, ...named.flatMap((group, index) => (group.includes(number) ? [index] : []))].join();

@@ -7,8 +7,8 @@ import type {
 
 import { COIN_BUILD } from "../../../internal/coin/COIN_BUILD";
 import { COIN_COLORS } from "../../../internal/coin/COIN_COLORS";
-import { COIN_UNITS } from "../../../internal/coin/COIN_UNITS";
 import { COIN_DRESS } from "../../../internal/coin/COIN_DRESS";
+import { COIN_UNITS } from "../../../internal/coin/COIN_UNITS";
 import { createCoinArchetype } from "../../../internal/coin/createCoinArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -77,7 +77,8 @@ export namespace AutoMovieArchetypeCoin {
   export const COLORS: Readonly<Record<Colored, string>> = COIN_COLORS;
 
   /** Source location, optional scene ID, every dimension and the build. */
-  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

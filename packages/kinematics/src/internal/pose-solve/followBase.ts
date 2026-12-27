@@ -112,13 +112,20 @@ export function followBase(
         ),
       );
       const here: IPoseState = readState(asked, state.pose, spared, true);
-      const tried = tryDirect(asked, here, limit - rounds, spared, half - rounds);
+      const tried = tryDirect(
+        asked,
+        here,
+        limit - rounds,
+        spared,
+        half - rounds,
+      );
       rounds += tried.rounds;
       followed = tried.state !== null;
       const reached: IPoseState | null = tried.state ?? tried.nearest ?? null;
       if (reached !== null) {
         state = reached;
-        if (tried.state === null && asked === problem) asked = keepPosture(problem, reached);
+        if (tried.state === null && asked === problem)
+          asked = keepPosture(problem, reached);
         progress = nextProgress;
         if (tried.rounds <= 4)
           stepSize = Math.min(1 - progress, ceiling * 0.99, stepSize * 2);
@@ -134,21 +141,43 @@ export function followBase(
         const left = leaveSaddle(problem, start, half - rounds);
         rounds += left.rounds;
         if (left.state !== null) {
-          const next: ISolvedSteps = followBase(problem, left.state, limit - rounds);
+          const next: ISolvedSteps = followBase(
+            problem,
+            left.state,
+            limit - rounds,
+          );
           rounds += next.rounds;
-          const found: boolean = next.state.misses.every(({ most }, rank) => ranks[rank]!.phase > 2 || isMet(most));
-          if (found || left.even !== true || rounds >= limit) return { ...next, rounds };
+          const found: boolean = next.state.misses.every(
+            ({ most }, rank) => ranks[rank]!.phase > 2 || isMet(most),
+          );
+          if (found || left.even !== true || rounds >= limit)
+            return { ...next, rounds };
           // Nothing told the side, and behind this one there is no pose.
           const back = leaveSaddle(problem, start, limit - rounds, true);
           rounds += back.rounds;
-          if (back.state === null || rounds >= limit) return { ...next, rounds };
-          const other: ISolvedSteps = followBase(problem, back.state, limit - rounds);
-          return { ...(comparePoses(other.state, next.state, 0) ? other : next), rounds: rounds + other.rounds };
+          if (back.state === null || rounds >= limit)
+            return { ...next, rounds };
+          const other: ISolvedSteps = followBase(
+            problem,
+            back.state,
+            limit - rounds,
+          );
+          return {
+            ...(comparePoses(other.state, next.state, 0) ? other : next),
+            rounds: rounds + other.rounds,
+          };
         }
       }
       if (rounds >= half) break;
       // A part is short enough for its slopes to tell whether stronger wishes contradict those for joints.
-      const stepped: ISolvedSteps = solveSteps(asked, here, half - rounds, spared, asked !== problem, asked === problem);
+      const stepped: ISolvedSteps = solveSteps(
+        asked,
+        here,
+        half - rounds,
+        spared,
+        asked !== problem,
+        asked === problem,
+      );
       asked = stepped.shared ?? asked;
       ({ state } = stepped);
       rounds += stepped.rounds;
@@ -161,14 +190,31 @@ export function followBase(
   // Retry the direct solve only after a direct step succeeded. Otherwise
   // the same conflicting wishes can consume every round before ranks count.
   if (followed) {
-    const { state: met, nearest, fixed, rounds: more } = tryDirect(asked, last, limit - rounds);
+    const { state: met, nearest, fixed, rounds: more } = tryDirect(
+      asked,
+      last,
+      limit - rounds,
+    );
     rounds += more;
-    const shared: Pick<ISolvedSteps, "shared"> = asked === problem ? {} : { shared: asked };
+    const shared: Pick<ISolvedSteps, "shared"> = asked === problem
+      ? {}
+      : { shared: asked };
     if (met !== null)
       return { state: met, rounds, stopped: "settled", eased: true, ...shared };
     if (nearest !== undefined)
       return { state: nearest, rounds, stopped: "rounds", eased: false, contradicts: true, ...(fixed && { fixed }), ...shared };
   }
-  const stepped: ISolvedSteps = solveSteps(asked, last, limit - rounds, undefined, asked !== problem, isNear && asked === problem);
-  return { ...(asked === problem ? {} : { shared: asked }), ...stepped, rounds: rounds + stepped.rounds };
+  const stepped: ISolvedSteps = solveSteps(
+    asked,
+    last,
+    limit - rounds,
+    undefined,
+    asked !== problem,
+    isNear && asked === problem,
+  );
+  return {
+    ...(asked === problem ? {} : { shared: asked }),
+    ...stepped,
+    rounds: rounds + stepped.rounds,
+  };
 }

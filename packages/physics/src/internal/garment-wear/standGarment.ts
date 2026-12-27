@@ -19,7 +19,9 @@ export function standGarment(
   const roll: number = turn.z * Math.PI / 180;
   const across: number = (x - pivot.x) * AutoMovieGeometryMath.cos(yaw);
   const out: number = -(x - pivot.x) * AutoMovieGeometryMath.sin(yaw);
-  const up: number = (y - pivot.y) * AutoMovieGeometryMath.cos(pitch) - out * AutoMovieGeometryMath.sin(pitch);
+  const up: number = (y -
+    pivot.y) * AutoMovieGeometryMath.cos(pitch) -
+    out * AutoMovieGeometryMath.sin(pitch);
   return [
     translation.x + across * AutoMovieGeometryMath.cos(roll) - up * AutoMovieGeometryMath.sin(roll),
     translation.y + across * AutoMovieGeometryMath.sin(roll) + up * AutoMovieGeometryMath.cos(roll),

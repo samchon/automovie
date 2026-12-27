@@ -30,7 +30,9 @@ export function answerPose(
   stopped: AutoMovieKinematicsPoseSolve.ISolved["stopped"],
 ): readonly AutoMovieKinematicsPoseSolve.IAnswer[] {
   const { ranks, findings } = problem;
-  const asked: readonly (readonly IPoseRow[])[] = state.rows.map((rows) => rows.filter(({ implied }) => implied !== true));
+  const asked: readonly (readonly IPoseRow[])[] = state.rows.map((rows) =>
+    rows.filter(({ implied }) => implied !== true),
+  );
   const wishes = asked.flatMap(
     (rows: readonly IPoseRow[], rank: number) =>
       (isWished(ranks[rank]!)
@@ -45,7 +47,9 @@ export function answerPose(
     ? proveMisses(problem, state)
     : [];
 
-  const byRow = new Map(proven.flatMap((proof) => proof.rows.map((row) => [row, proof] as const)));
+  const byRow = new Map(
+    proven.flatMap((proof) => proof.rows.map((row) => [row, proof] as const)),
+  );
 
   /** What one wish is: a statement, a pair of solids or a common mass. */
   const nameOf = ({ statement, pair, limit }: IPoseRow): string => [statement, pair, statement < 0 && pair < 0 ? limit?.body : ""].join(
@@ -59,7 +63,9 @@ export function answerPose(
         (r) => r.phase === 1 && r.rank === one.rank,
       );
       if (rankIndex < 0) continue;
-      let bucket: IPoseState.IPrunedPair[] | undefined = prunedByRank.get(rankIndex);
+      let bucket: IPoseState.IPrunedPair[] | undefined = prunedByRank.get(
+        rankIndex,
+      );
       if (bucket === undefined) {
         bucket = [];
         prunedByRank.set(rankIndex, bucket);
@@ -108,7 +114,10 @@ export function answerPose(
         outcome: AutoMovieKinematicsPoseSolve.IAnswer["outcome"],
       ): void => {
         answers.push({
-          statement, pair, part, outcome,
+          statement,
+          pair,
+          part,
+          outcome,
           ...(outcome.type === "impossible" && byRow.get(row)!.rows.length > 1 && { together: true as const }),
         });
       };

@@ -24,7 +24,9 @@ export function clearanceFault(
     }
   const first = a.find((solid) => solid.kind === "terrain");
   if (!first) return null;
-  const second = type === "inside" ? b[0] : b.find((solid) => solid.kind === "terrain");
+  const second = type === "inside"
+    ? b[0]
+    : b.find((solid) => solid.kind === "terrain");
   if (second?.kind === "terrain")
     return `Solids ${first.id} and ${second.id} are both a ground.`;
   if (type === "inside")

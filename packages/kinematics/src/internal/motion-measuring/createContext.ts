@@ -22,7 +22,10 @@ export function createContext(
   const influences: IMeasureContext["influences"][number][] = [];
   for (const one of staging.statements) {
     if (one.statement.type !== "influence") continue;
-    const during: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
+    const during: IAutoMovieMotionInterval | null = statementInterval(
+      one,
+      schedule,
+    );
     if (!during || during.start === during.end) continue;
     const bodies: Set<number> = new Set(one.bodies);
     for (const set of one.sets)

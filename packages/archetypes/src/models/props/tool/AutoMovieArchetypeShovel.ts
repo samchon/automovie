@@ -3,13 +3,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { GROUND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/GROUND_TOOL_DRESSES";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { SHOVEL_COLORS } from "../../../internal/hand-tool-geometry/SHOVEL_COLORS";
-import { GROUND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/GROUND_TOOL_DRESSES";
 import { createShovelArchetype } from "../../../internal/hand-tool-geometry/createShovelArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a shovel with a D grip. */
@@ -28,7 +28,11 @@ export namespace AutoMovieArchetypeShovel {
     AutoMovieArchetypeShovel.Affordance,
     LongImplementDrawDimension
   > {
-    return dressModel(createShovelArchetype(params, seed), detail, GROUND_TOOL_DRESSES.shovel);
+    return dressModel(
+      createShovelArchetype(params, seed),
+      detail,
+      GROUND_TOOL_DRESSES.shovel,
+    );
   }
 
   /**

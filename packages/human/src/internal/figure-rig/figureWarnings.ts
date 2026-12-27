@@ -33,7 +33,8 @@ export function figureWarnings(
     ({ name }) => name,
   );
   const deep = (relations ?? []).flatMap((relation) =>
-    relation.type === "apart" && relation.gap < 0 ? [relation] : []);
+    relation.type === "apart" && relation.gap < 0 ? [relation] : [],
+  );
   return [
     ...(sites?.some(({ id }) => id === SITES.eyes) ? [] : [warning(
       SITES.eyes, "both eyes among the measured joints",

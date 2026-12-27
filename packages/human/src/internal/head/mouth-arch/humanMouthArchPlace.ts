@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -65,7 +68,10 @@ export function humanMouthArchPlace(
 ): IAutoMovieHumanToothPlacement[] {
   const front: number = humanMouthArchBeta(upper, 0);
   const out: IAutoMovieHumanToothPlacement[] = [];
-  for (const [side, row] of [[1, crowns.right], [-1, crowns.left]] as const) {
+  for (const [side, row] of [
+    [1, crowns.right],
+    [-1, crowns.left],
+  ] as const) {
     const lengths: number[] = [0];
     for (const crown of row)
       lengths.push(lengths[lengths.length - 1]! + crown.width);

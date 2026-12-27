@@ -22,7 +22,9 @@ export function humanSurfaceStation(
       if ((share < 0 || share > 1) && station.localShare !== undefined)
         return V.prepareLerp(from, to)(station.localShare);
     }
-    throw new Error(`The landmark is outside the span from ${station.bone} to ${station.toward}.`);
+    throw new Error(
+      `The landmark is outside the span from ${station.bone} to ${station.toward}.`,
+    );
   }
   const point: IAutoMovieVector3 = V.prepareLerp(from, to)(station.share);
   if (depth && station.frontTangent) {

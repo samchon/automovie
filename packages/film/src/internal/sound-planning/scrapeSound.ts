@@ -3,9 +3,6 @@ import type {
   IAutoMovieSoundKey,
 } from "@automovie/interface";
 
-/** Level of a scrape at 1 m/s, where 1 is full scale. Chosen, not measured. */
-const LEVEL: number = 0.11;
-
 /**
  * The sound of two surfaces that slide on each other: noise whose power spectrum is
  * proportional to a power of the frequency, as loud as they are fast. A smooth
@@ -31,3 +28,6 @@ export function scrapeSound(
     },
   };
 }
+
+/** Level of a scrape at 1 m/s, where 1 is full scale. Chosen, not measured. */
+const LEVEL: number = 0.11;

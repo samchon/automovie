@@ -21,7 +21,13 @@ export const CAFE_ROOM: AutoMovieArchetypeEnvironmentFurnishing.IRoomPlan<
     {
       id: "counter",
       model: "counter",
-      relation: { type: "wall", wall: "-z", along: { align: "center" }, gap: 0, withClear: true },
+      relation: {
+        type: "wall",
+        wall: "-z",
+        along: { align: "center" },
+        gap: 0,
+        withClear: true,
+      },
       clear: [
         {
           name: "service approach",

@@ -49,7 +49,9 @@ export function mergeConvexPolygons(
 
   const parent: Int32Array = new Int32Array(triCount);
   const polyHead: Int32Array = new Int32Array(triCount);
-  const polyVerts: (Set<number> | null)[] = new Array<Set<number> | null>(triCount);
+  const polyVerts: (Set<number> | null)[] = new Array<Set<number> | null>(
+    triCount,
+  );
   const edgeByKey: Map<number, number> = new Map<number, number>();
   const diagonals: number[] = [];
 

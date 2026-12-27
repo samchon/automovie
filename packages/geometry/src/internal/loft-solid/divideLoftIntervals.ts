@@ -28,7 +28,10 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
 }): { readonly stations: number[]; readonly phases: number[] } {
   const m: number = rows[0]!.length;
   const size: number = sequence.length;
-  const bendOf = (weights: Float64Array, place: (k: number) => AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
+  const bendOf = (
+    weights: Float64Array,
+    place: (k: number) => AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple => {
     const sum: AutoMovieVector3Tuple = [0, 0, 0];
     weights.forEach((weight, k) => {
       if (weight === 0) return;
@@ -40,22 +43,39 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
   const roundBends: (AutoMovieVector3Tuple[] | null)[] = rows.map((row, r) =>
     round[r]?.cubic.starts.map((weights) => bendOf(weights, (j) => row[j]!)) ?? null);
   // Knots along the loft stand at the mean chords, so a line that is longer runs faster over them.
-  const chords: number[][] = Array.from({ length: stations.length - 1 }, (_, e) => Array.from({ length: m }, (__, j) => {
-    const [a, b]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [point(e, j), point(e + 1, j)];
-    return hypotBinary64(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  }));
-  const speed = (e: number, j: number): number => chords[e]![j]! / (stations[e + 1]! - stations[e]!);
+  const chords: number[][] = Array.from(
+    { length: stations.length - 1 },
+    (_, e) =>
+      Array.from({ length: m }, (__, j) => {
+        const [a, b]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [
+          point(e, j),
+          point(e + 1, j),
+        ];
+        return hypotBinary64(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      }),
+  );
+  const speed = (e: number, j: number): number => chords[e]![j]! /
+    (stations[e +
+    1]! -
+    stations[e]!);
   const lines = Array.from({ length: m }, (_, j) => j);
   // By the point of the sketches, then by the place of the sequence. Both are one but at a turn.
   const starts: AutoMovieVector3Tuple[][] = lines.map((j) =>
-    along(j).starts.map((weights) => bendOf(weights, (e) => point(e, j))));
-  const ends: AutoMovieVector3Tuple[][] = lines.map((j) => along(j).starts === along(j).ends ? starts[j]!
-    : along(j).ends.map((weights) => bendOf(weights, (e) => point(e, j))));
+    along(j).starts.map((weights) => bendOf(weights, (e) => point(e, j))),
+  );
+  const ends: AutoMovieVector3Tuple[][] = lines.map((j) =>
+    along(j).starts === along(j).ends
+      ? starts[j]!
+      : along(j).ends.map((weights) => bendOf(weights, (e) => point(e, j))),
+  );
   /** Curvature at a sketch point of the line along the loft, or null where that line does not run. */
   const alongCurvature = (e: number, j: number): number | null => {
     const before: number = e > 0 ? e - 1 : chords.length - 1;
     const mean: number = (speed(before, j) + speed(e % chords.length, j)) / 2;
-    const bend: number = Math.max(hypotBinary64(...starts[j]![e]!), hypotBinary64(...ends[j]![e]!));
+    const bend: number = Math.max(
+      hypotBinary64(...starts[j]![e]!),
+      hypotBinary64(...ends[j]![e]!),
+    );
     return mean > 0 ? bend / (mean * mean) : null;
   };
   const roundCurvature = (r: number, j: number): number | null => {
@@ -67,8 +87,13 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
     [start, end]: readonly [AutoMovieVector3Tuple | undefined, AutoMovieVector3Tuple | undefined],
     [first, last]: readonly [number | null, number | null],
   ): Parameters<typeof countLoftParts>[1][number] => {
-    if (!start || !end || first === null || last === null) return { length, bends: null, across: [0, 0] };
-    const curve = (of: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [of[0] * scale, of[1] * scale, of[2] * scale];
+    if (!start || !end || first === null || last === null)
+      return { length, bends: null, across: [0, 0] };
+    const curve = (of: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+      of[0] * scale,
+      of[1] * scale,
+      of[2] * scale,
+    ];
     return { length, bends: [curve(start), curve(end)], across: [first, last] };
   };
   const allowance = LOFT_READING_MISS * detail / 2;

@@ -22,7 +22,8 @@ export function clipInterval(
     // Along the line, `other` reads `rate * s + start <= other.e + slack`.
     const rate: number = other.a * line.dx + other.b * line.dz;
     const start: number = other.a * line.x0 + other.b * line.z0;
-    const room: number = other.e + weldDistance(Math.abs(other.e) + reach) - start;
+    const room: number = other.e + weldDistance(Math.abs(other.e) + reach) -
+      start;
     if (rate === 0) {
       if (room < 0) return null;
     } else if (rate > 0) clipped = within(clipped, -Infinity, room / rate);

@@ -15,7 +15,9 @@ export function passedTimes(
   staging: IAutoMovieResolvedStaging,
   { by, second, passed, curved }: Pick<ILeg, "by" | "second" | "passed" | "curved">,
   keys: readonly string[] = momentKeys(staging),
-  pending: readonly AutoMovieKinematicsMomentTimes.IEvent[] = openMoments(staging).events,
+  pending: readonly AutoMovieKinematicsMomentTimes.IEvent[] = openMoments(
+    staging,
+  ).events,
 ): Pick<AutoMovieKinematicsMomentTimes.IProps, "events" | "past"> {
   const events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = pending.map(
     ({ moment }) => ({

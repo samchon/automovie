@@ -7,16 +7,18 @@ import type {
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { RACQUET_DRESSES } from "../../../internal/racquet-geometry/RACQUET_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ SHUTTLECOCK_BANDS } from "../../../internal/racquet-geometry/SHUTTLECOCK_BANDS";
 import { SHUTTLECOCK_UNITS } from "../../../internal/racquet-geometry/SHUTTLECOCK_UNITS";
 import { createShuttlecockArchetype } from "../../../internal/racquet-geometry/createShuttlecockArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a feathered shuttlecock of badminton. */
 export namespace AutoMovieArchetypeShuttlecock {
   /** The scene subject and optional fixed values for the drawn dimensions. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */
@@ -101,7 +103,11 @@ export namespace AutoMovieArchetypeShuttlecock {
     AutoMovieArchetypeShuttlecock.Dimension
   > {
     const { detail, ...cock } = params;
-    return dressModel(createShuttlecockArchetype(cock, seed), detail, RACQUET_DRESSES.shuttlecock);
+    return dressModel(
+      createShuttlecockArchetype(cock, seed),
+      detail,
+      RACQUET_DRESSES.shuttlecock,
+    );
   }
 
   /** Reference feather vane measurements in metres. */

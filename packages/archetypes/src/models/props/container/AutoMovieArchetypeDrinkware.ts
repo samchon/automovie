@@ -6,8 +6,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRINKWARE_BREAKING } from "../../../internal/tableware-geometry/DRINKWARE_BREAKING";
 import { DRINKWARE_FORMS } from "../../../internal/tableware-geometry/DRINKWARE_FORMS";
@@ -15,6 +13,7 @@ import { DRINKWARE_MODELS } from "../../../internal/tableware-geometry/DRINKWARE
 import { DRINKWARE_REFERENCE } from "../../../internal/tableware-geometry/DRINKWARE_REFERENCE";
 import { DRINKWARE_UNITS } from "../../../internal/tableware-geometry/DRINKWARE_UNITS";
 import { createDrinkwareArchetype } from "../../../internal/tableware-geometry/createDrinkwareArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Creates drinking vessels with named grip, rim and opening affordances. */
 export namespace AutoMovieArchetypeDrinkware {
@@ -244,7 +243,10 @@ export namespace AutoMovieArchetypeDrinkware {
    * A vessel by its own parts. It has no reference sizes, so its author states
    * each one the parts need, or takes them from {@link REFERENCE}.
    */
-  export interface IFormedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IFormedParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     /** Never present: the parts are stated instead. */
     kind?: never;
 

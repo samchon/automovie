@@ -90,7 +90,10 @@ export function projectShot(
     context.member("staging", staging.id, staging.scope);
   if (!source) return nothing(missing(staging, ["scene", "staging"]));
   const environment: IBinding["environment"] =
-    surroundings(stage.field("environment")!.value, scene, ["scene", "environment"]);
+    surroundings(stage.field("environment")!.value, scene, [
+      "scene",
+      "environment",
+    ]);
   const earlier: ReturnType<typeof projectEarlier> = projectEarlier(
     context,
     scene,

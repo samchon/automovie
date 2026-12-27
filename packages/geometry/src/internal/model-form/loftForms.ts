@@ -14,12 +14,22 @@ import { wallPatchForms } from "./wallPatchForms";
 export function loftForms(
   shape: IAutoMovieModelShapeLoft, tell: (field: string, reason: string) => void,
 ): IModelForm[] {
-  const own: readonly IAutoMovieModelShapeLoft.Section[] = [...shape.outer, ...(shape.inner ?? [])];
-  const outer: IAutoMovieVector3[][] = shape.outer.map((row) => loftSection(row, own));
-  const inner: IAutoMovieVector3[][] | undefined = shape.inner?.map((row) => loftSection(row, own));
+  const own: readonly IAutoMovieModelShapeLoft.Section[] = [
+    ...shape.outer,
+    ...(shape.inner ?? []),
+  ];
+  const outer: IAutoMovieVector3[][] = shape.outer.map((row) =>
+    loftSection(row, own),
+  );
+  const inner: IAutoMovieVector3[][] | undefined = shape.inner?.map((row) =>
+    loftSection(row, own),
+  );
   const holes: readonly IAutoMovieVector3[][][] = (shape.holes ?? [])
     .map((hole) => hole.map((row) => loftSection(row, hole)));
-  if (outer.length < 2 || [...(inner ? [inner] : []), ...holes].some((rows) => rows.length !== outer.length))
+  if (
+    outer.length < 2 ||
+    [...(inner ? [inner] : []), ...holes].some((rows) => rows.length !== outer.length)
+  )
     throw new RangeError("A loft needs at least two matching sections");
   if (inner && holes.length)
     throw new RangeError("A loft has either an inner wall or holes");
@@ -29,7 +39,9 @@ export function loftForms(
     throw new RangeError("Loft section sizes differ");
   if (holes.some((rows) => rows.some((row) => row.length !== rows[0]!.length)))
     throw new RangeError("The sections of a hole in a loft differ in size");
-  const open: IModelForm[] | null = inner ? null : openLoftForms(outer, holes, tell);
+  const open: IModelForm[] | null = inner
+    ? null
+    : openLoftForms(outer, holes, tell);
   if (open) return open;
   const forms: IModelForm[] = [];
   const rows = inner

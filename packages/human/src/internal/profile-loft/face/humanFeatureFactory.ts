@@ -9,9 +9,15 @@ export function humanFeatureFactory<K extends IAutoMovieHumanParts.Feature>(
   factories?: Factories,
 ): Factories.IFeatureBuilder<K> | undefined {
   if (name === "anatomical") return {
-    region, revision: "1", prepare: ({ anatomical }: Factories.IFeatureInput<K>): Factories.IFeatureParts[K] => anatomical(),
+    region, revision: "1", prepare: (
+      { anatomical }: Factories.IFeatureInput<K>,
+    ): Factories.IFeatureParts[K] => anatomical(),
   };
   const entries: Factories["features"] = factories?.features;
-  const entry: Factories.IFeature | undefined = entries && Object.hasOwn(entries, name) ? entries[name] : undefined;
-  return entry?.region === region ? entry as unknown as Factories.IFeatureBuilder<K> : undefined;
+  const entry: Factories.IFeature | undefined = entries && Object.hasOwn(entries, name)
+    ? entries[name]
+    : undefined;
+  return entry?.region === region
+    ? entry as unknown as Factories.IFeatureBuilder<K>
+    : undefined;
 }

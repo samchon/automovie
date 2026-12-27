@@ -26,7 +26,9 @@ export function movesLink(
     // From the first placement on, a detached link is a world root. A later
     // change of root alone can put the link and all its children elsewhere.
     if (off !== undefined)
-      return off.interval.start !== first?.interval.start || moves(off.place) || moves(off.attitude);
+      return off.interval.start !== first?.interval.start ||
+        moves(off.place) ||
+        moves(off.attitude);
     const { count, first: from } = rig.links[one]!;
     if (coordinates.subarray(from, from + count).some(moves)) return true;
   }

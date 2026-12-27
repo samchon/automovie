@@ -6,9 +6,9 @@ import type {
 import { runHelpers } from "../../../internal/locomotion/runHelpers";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { RUN_TRUNK } from "../../../internal/whole-body/RUN_TRUNK";
-import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 /**
@@ -77,19 +77,43 @@ export namespace AutoMovieMotionRun {
   }
 
   /** Run. The act ends in the last landing, on which the foot stays. */
-  export function run({ id, location, from, until, stood = from, ...way }: IRun & IAutoMovieMotionStart & Partial<AutoMovieMotionWalk.IStood>): IAutoMovieStagingGroup {
-    const { beats: [first, ...others], contacts, on } = runHelpers.parts({ ...way, stood });
+  export function run(
+    { id, location, from, until, stood = from, ...way }: IRun & IAutoMovieMotionStart & Partial<AutoMovieMotionWalk.IStood>,
+  ): IAutoMovieStagingGroup {
+    const { beats: [first, ...others], contacts, on } = runHelpers.parts({
+      ...way,
+      stood,
+    });
     return AutoMovieMotionPassage.course({
-      id, location, from, ...(until === undefined ? {} : { until }), beats: [first!, ...others], contacts: [...contacts, ...on(null)], balanced: [{ bodies: [bodyOf.id(way.body)], from: "begin", to: "leans" }],
+      id,
+      location,
+      from,
+      ...(until === undefined ? {} : { until }),
+      beats: [first!, ...others],
+      contacts: [...contacts, ...on(null)],
+      balanced: [{ bodies: [bodyOf.id(way.body)], from: "begin", to: "leans" }],
     });
   }
 
   /** Run and stop, where the author makes the last steps slow. The body stands at `stands`. */
-  export function runAndStop({ id, location, from, until, stood = from, ...way }: IRun & IAutoMovieMotionStart & Partial<AutoMovieMotionWalk.IStood>): IAutoMovieStagingGroup {
-    const { beats: [first, ...others], contacts, halt } = runHelpers.parts({ ...way, stood });
+  export function runAndStop(
+    { id, location, from, until, stood = from, ...way }: IRun & IAutoMovieMotionStart & Partial<AutoMovieMotionWalk.IStood>,
+  ): IAutoMovieStagingGroup {
+    const { beats: [first, ...others], contacts, halt } = runHelpers.parts({
+      ...way,
+      stood,
+    });
     return AutoMovieMotionPassage.course({
-      id, location, from, ...(until === undefined ? {} : { until }), beats: [first!, ...others, ...halt.beats], contacts: [...contacts, ...halt.contacts],
-      balanced: [{ bodies: [bodyOf.id(way.body)], from: "begin", to: "leans" }, ...halt.balanced],
+      id,
+      location,
+      from,
+      ...(until === undefined ? {} : { until }),
+      beats: [first!, ...others, ...halt.beats],
+      contacts: [...contacts, ...halt.contacts],
+      balanced: [
+        { bodies: [bodyOf.id(way.body)], from: "begin", to: "leans" },
+        ...halt.balanced,
+      ],
     });
   }
 

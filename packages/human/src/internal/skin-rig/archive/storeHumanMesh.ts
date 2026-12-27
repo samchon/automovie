@@ -1,6 +1,6 @@
 import {
-  type AutoMovieGeometryArrayArchiveOperations,
   AutoMovieGeometryMeshTopologyOperations as Topology,
+  type AutoMovieGeometryArrayArchiveOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
@@ -44,7 +44,11 @@ export function storeHumanMesh(
   };
   if (skin !== null) {
     const { boneIndices, weights, correctives, ...binding } = skin;
-    const rows = storeHumanSkinRows(boneIndices, weights, binding.influences ?? 4);
+    const rows = storeHumanSkinRows(
+      boneIndices,
+      weights,
+      binding.influences ?? 4,
+    );
     state(rows.weights, { steps: 65535 });
     stored.skin = {
       ...binding,

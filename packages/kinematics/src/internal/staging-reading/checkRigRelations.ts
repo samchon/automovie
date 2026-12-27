@@ -1,7 +1,6 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 
-
 /** Test what the parts of a rig are to keep to each other in every pose. */
 export function checkRigRelations(
   { rig, names }: Reading.IRigLayout,

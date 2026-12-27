@@ -41,7 +41,10 @@ export function forceOfBurden(props: {
 }): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IApplied> {
   const { relation, gravity, fall, tolerance, shortest = 0, tell } = props;
   const { seconds, read: sample } = joinInstants(props.seconds, props.read);
-  const first: IAutoMovieStagingResult<IMassState> = sample(seconds[0]!, "right");
+  const first: IAutoMovieStagingResult<IMassState> = sample(
+    seconds[0]!,
+    "right",
+  );
   if (!first.success) return first;
   const { mass } = first.value;
   let changes = false;
@@ -51,7 +54,10 @@ export function forceOfBurden(props: {
     return result;
   };
   const at: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitMassWay({
-    ...props, seconds, read, shortest,
+    ...props,
+    seconds,
+    read,
+    shortest,
     name: "The mass of a thing that is borne",
     tell,
   });
@@ -67,7 +73,10 @@ export function forceOfBurden(props: {
   if (!turning.success) return turning;
   const pull: readonly number[] = [gravity.x, gravity.y, gravity.z];
   const force = mapPieces(at.value, ([, , square, cube], component) => [
-    mass * (pull[component]! - 2 * square), -6 * mass * cube, 0, 0,
+    mass * (pull[component]! - 2 * square),
+    -6 * mass * cube,
+    0,
+    0,
   ]);
   if (changes) {
     // A linearly changing fill times the linear acceleration of a cubic
@@ -78,7 +87,10 @@ export function forceOfBurden(props: {
       const end = force.times[i]!;
       const span = end - start;
       const weights: number[] = [];
-      for (const t of [start, start + span / 2, end, start + span / 4, end - span / 4]) {
+      for (
+        const t of
+        [start, start + span / 2, end, start + span / 4, end - span / 4]
+      ) {
         const found = sample(t, t === end ? "left" : "right");
         if (!found.success) return found;
         weights.push(found.value.mass);
@@ -103,8 +115,15 @@ export function forceOfBurden(props: {
         const slope = -6 * at.value.coefficients[offset + 3]!;
         const linear = b / span;
         const square = c / span / span;
-        force.coefficients.set([a * g, linear * g + a * slope,
-          square * g + linear * slope, square * slope], offset);
+        force.coefficients.set(
+          [
+            a * g,
+            linear * g + a * slope,
+            square * g + linear * slope,
+            square * slope,
+          ],
+          offset,
+        );
       }
     }
   }

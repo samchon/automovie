@@ -18,17 +18,21 @@ export function changeHumanSkinPigment(
   { melanin, haemoglobin }: IHumanSkinPigmentChange,
 ): Pick<IAutoMovieHumanPigmentation, "melanin" | "eumelaninShare" | "haemoglobin"> {
   return {
-    melanin: melanin.scale === 1 && melanin.add === 0 ? own.melanin : Math.min(
-      MELANIN[1],
-      Math.max(MELANIN[0], melanin.scale * own.melanin + melanin.add),
-    ),
+    melanin: melanin.scale === 1 && melanin.add === 0
+      ? own.melanin
+      : Math.min(
+          MELANIN[1],
+          Math.max(MELANIN[0], melanin.scale * own.melanin + melanin.add),
+        ),
     eumelaninShare: own.eumelaninShare,
-    haemoglobin: haemoglobin.scale === 1 && haemoglobin.add === 0 ? own.haemoglobin : Math.min(
-      BLOOD[1],
-      Math.max(
-        BLOOD[0],
-        haemoglobin.scale * own.haemoglobin + haemoglobin.add,
-      ),
-    ),
+    haemoglobin: haemoglobin.scale === 1 && haemoglobin.add === 0
+      ? own.haemoglobin
+      : Math.min(
+          BLOOD[1],
+          Math.max(
+            BLOOD[0],
+            haemoglobin.scale * own.haemoglobin + haemoglobin.add,
+          ),
+        ),
   };
 }

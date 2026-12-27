@@ -86,7 +86,9 @@ export function preparePlannedHorizon(props: {
   }
 
   return {
-    read({ timed, cut }): { readonly second: number; readonly hasDynamic: boolean } {
+    read(
+      { timed, cut },
+    ): { readonly second: number; readonly hasDynamic: boolean } {
       const { seconds } = timed.schedule;
       let second: number = horizon;
 

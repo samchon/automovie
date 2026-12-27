@@ -16,7 +16,11 @@ import { scalarPieces } from "./scalarPieces";
  * @param error Greatest change of a value.
  * @returns The same curve where it sets out at rest already, or where the error leaves too few seconds.
  */
-export function leaveHeld(curve: IAutoMovieStagedCurve, second: number, error: number): IAutoMovieStagedCurve {
+export function leaveHeld(
+  curve: IAutoMovieStagedCurve,
+  second: number,
+  error: number,
+): IAutoMovieStagedCurve {
   const { cubicRate, cubicValue, restartCubicPiece, writeCubicPiece } = AutoMovieGeometryCubicPieceOperations;
   const { times, coefficients } = curve;
   const piece: number = times.indexOf(second);
@@ -29,16 +33,27 @@ export function leaveHeld(curve: IAutoMovieStagedCurve, second: number, error: n
   if (rate === 0 || most < NEAREST) return curve;
 
   const cut: boolean = most < whole;
-  const knot: number = cut ? second + Math.min(most, whole / 2) : times[piece + 1]!;
+  const knot: number = cut
+    ? second + Math.min(most, whole / 2)
+    : times[piece + 1]!;
   const seconds: number = knot - second;
-  const knots: readonly number[] = [...times.slice(0, piece + 1), ...(cut ? [knot] : []), ...times.slice(piece + 1)];
+  const knots: readonly number[] = [
+    ...times.slice(0, piece + 1),
+    ...(cut ? [knot] : []),
+    ...times.slice(piece + 1),
+  ];
   const cubics: Float64Array = new Float64Array(4 * (knots.length - 1));
   cubics.set(coefficients.subarray(0, offset));
   cubics.set(coefficients.subarray(offset + 4), offset + (cut ? 8 : 4));
   if (cut) restartCubicPiece(cubics, offset + 4, coefficients, offset, seconds);
   writeCubicPiece(
-    cubics, offset, seconds,
-    coefficients[offset]!, 0, cubicValue(coefficients, offset, seconds), cubicRate(coefficients, offset, seconds),
+    cubics,
+    offset,
+    seconds,
+    coefficients[offset]!,
+    0,
+    cubicValue(coefficients, offset, seconds),
+    cubicRate(coefficients, offset, seconds),
   );
   return scalarPieces(knots, cubics);
 }

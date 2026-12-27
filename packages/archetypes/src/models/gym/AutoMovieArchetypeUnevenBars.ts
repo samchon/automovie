@@ -5,12 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { UNEVEN_BARS_BANDS } from "../../internal/suspended-apparatus/UNEVEN_BARS_BANDS";
-import { UNEVEN_BARS_UNITS } from "../../internal/suspended-apparatus/UNEVEN_BARS_UNITS";
-import { createUnevenBarsArchetype } from "../../internal/suspended-apparatus/createUnevenBarsArchetype";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 import { SUSPENDED_DRESSES } from "../../internal/suspended-apparatus/SUSPENDED_DRESSES";
+import { UNEVEN_BARS_BANDS } from "../../internal/suspended-apparatus/UNEVEN_BARS_BANDS";
+import { UNEVEN_BARS_UNITS } from "../../internal/suspended-apparatus/UNEVEN_BARS_UNITS";
+import { createUnevenBarsArchetype } from "../../internal/suspended-apparatus/createUnevenBarsArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The uneven bars of women's gymnastics: a low and a high rail on guyed posts. */
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeUnevenBars {
     AutoMovieArchetypeUnevenBars.Dimension
   > {
     const { detail, ...bars } = params;
-    return dressModel(createUnevenBarsArchetype(bars, seed), detail, SUSPENDED_DRESSES.unevenBars);
+    return dressModel(
+      createUnevenBarsArchetype(bars, seed),
+      detail,
+      SUSPENDED_DRESSES.unevenBars,
+    );
   }
 
   /* The competition uneven bars dimensions and named grips. */
@@ -92,7 +96,10 @@ export namespace AutoMovieArchetypeUnevenBars {
   export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.unevenBars;
 
   /** Fixed dimension overrides and the scene model id. */
-  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

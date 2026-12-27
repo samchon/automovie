@@ -54,7 +54,9 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
     const cut: bigint = orderTime(time, before.end);
     if (cut > 0n || (cut === 0n && !left)) central = i;
   }
-  const windows: (IAutoMovieFilmStack.IWindow | null)[] = active.map(() => null);
+  const windows: (IAutoMovieFilmStack.IWindow | null)[] = active.map(
+    () => null,
+  );
   let parts: number[] = weights;
   for (const span of layers) {
     const { cover, window }: ReturnType<typeof layerCover> = layerCover(
@@ -80,5 +82,11 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
     const { entry } = all[i]!;
     return entry.play ? entry.entryId : null;
   }
-  return { live: name(central), shown: name(heaviest), weights, windows, transition };
+  return {
+    live: name(central),
+    shown: name(heaviest),
+    weights,
+    windows,
+    transition,
+  };
 }

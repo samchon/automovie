@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ KENDO_KOTE_REFERENCE } from "../../../internal/sport-implements/KENDO_KOTE_REFERENCE";
 import { KENDO_KOTE_UNITS } from "../../../internal/sport-implements/KENDO_KOTE_UNITS";
-import { createKendoKote } from "../../../internal/sport-implements/createKendoKote";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createKendoKote } from "../../../internal/sport-implements/createKendoKote";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The kote, the padded gauntlet of kendo armour, which bends at the wrist. */
 export namespace AutoMovieArchetypeKendoKote {
@@ -32,7 +32,11 @@ export namespace AutoMovieArchetypeKendoKote {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...armour } = params;
-    return dressModel(createKendoKote(armour, seed), detail, SPORT_DRESSES.kendoKote);
+    return dressModel(
+      createKendoKote(armour, seed),
+      detail,
+      SPORT_DRESSES.kendoKote,
+    );
   }
 
   /**
@@ -107,7 +111,9 @@ export namespace AutoMovieArchetypeKendoKote {
 
   /** The parameters. A lesser size follows the outer ones when absent. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

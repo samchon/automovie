@@ -4,14 +4,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ovalSection } from "../model-form/ovalSection";
-import { compose, facing } from "../rigid-transforms/transform";
-import type { IModelPlacement } from "./IModelPlacement";
 import {
   cosBinary64,
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import { ovalSection } from "../model-form/ovalSection";
+import { compose, facing } from "../rigid-transforms/transform";
+import type { IModelPlacement } from "./IModelPlacement";
 
 /** Parameters on the bar's spine exclude its rounded end caps. */
 export function barStation(

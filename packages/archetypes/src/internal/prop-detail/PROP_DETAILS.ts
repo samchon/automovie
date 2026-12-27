@@ -13,7 +13,12 @@ import { FIXTURE_DRESSES as FITTED } from "../fixture-detail/FIXTURE_DRESSES";
 import { PROP_DRESSES as PROP } from "./PROP_DRESSES";
 
 /** A key that narrows to its top, worked by its depth, which a wide key shares with the others. */
-const KEYCAP = edgedForm("y", "z", 0.1, [[0, 0], [0.3, 0], [0.92, 0.07], [1, 0.1]]);
+const KEYCAP = edgedForm("y", "z", 0.1, [
+  [0, 0],
+  [0.3, 0],
+  [0.92, 0.07],
+  [1, 0.1],
+]);
 
 /** The keys and the case of a keyboard. */
 const KEYBOARD: readonly IDetailForm.Row[] = [

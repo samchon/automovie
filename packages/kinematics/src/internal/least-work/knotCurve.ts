@@ -26,10 +26,23 @@ export function knotCurve(
       knots[piece + 1]!,
     ];
     if (old) {
-      while (earlier < old.knots.length && old.knots[earlier]!.second < from.second) ++earlier;
-      if (sameInput(old.knots[earlier], from) && sameInput(old.knots[earlier + 1], to)) {
+      while (
+        earlier < old.knots.length &&
+        old.knots[earlier]!.second < from.second
+      )
+        ++earlier;
+      if (
+        sameInput(old.knots[earlier], from) &&
+        sameInput(old.knots[earlier + 1], to)
+      ) {
         const stride: number = 4 * width;
-        coefficients.set(old.curve.coefficients.subarray(stride * earlier, stride * (earlier + 1)), stride * piece);
+        coefficients.set(
+          old.curve.coefficients.subarray(
+            stride * earlier,
+            stride * (earlier + 1),
+          ),
+          stride * piece,
+        );
         continue;
       }
     }

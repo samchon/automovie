@@ -3,8 +3,6 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryDimension";
-import type { SanitaryKind } from "./SanitaryKind";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { noted } from "../authored-measures/noted";
@@ -15,6 +13,8 @@ import { SANITARY_HIGHLINE } from "./SANITARY_HIGHLINE";
 import { SANITARY_KINGSTON } from "./SANITARY_KINGSTON";
 import { SANITARY_TAP } from "./SANITARY_TAP";
 import { SANITARY_UNDERTONE } from "./SANITARY_UNDERTONE";
+import type { SanitaryDimension } from "./SanitaryDimension";
+import type { SanitaryKind } from "./SanitaryKind";
 
 /**
  * The figures of a published fixture of each kind, and the ranges that the
@@ -49,7 +49,10 @@ export const SANITARY_BANDS: Readonly<
     seat: AutoMovieArchetypeBand.metres(
       0.43,
       0.485,
-      noted(SANITARY_ADA, "604.4, the seat 17 to 19 in (430 to 485 mm) above the floor"),
+      noted(
+        SANITARY_ADA,
+        "604.4, the seat 17 to 19 in (430 to 485 mm) above the floor",
+      ),
     ),
     length: AutoMovieArchetypeBand.value("m", 0.756, SANITARY_HIGHLINE),
     seatDepth: AutoMovieArchetypeBand.value("m", 0.422, SANITARY_HIGHLINE),
@@ -83,23 +86,35 @@ export const SANITARY_BANDS: Readonly<
     interior: AutoMovieArchetypeBand.value(
       "m",
       0.915,
-      noted(SANITARY_ADA, "608.2.1, a transfer shower 36 x 36 in (915 x 915 mm) inside"),
+      noted(
+        SANITARY_ADA,
+        "608.2.1, a transfer shower 36 x 36 in (915 x 915 mm) inside",
+      ),
     ),
 
     seat: AutoMovieArchetypeBand.metres(
       0.43,
       0.485,
-      noted(SANITARY_ADA, "610.3, a shower seat's top 17 to 19 in (430 to 485 mm) above the floor"),
+      noted(
+        SANITARY_ADA,
+        "610.3, a shower seat's top 17 to 19 in (430 to 485 mm) above the floor",
+      ),
     ),
     seatDepth: AutoMovieArchetypeBand.metres(
       0.38,
       0.405,
-      noted(SANITARY_ADA, "610.3.1, the seat's front edge 15 to 16 in (380 to 405 mm) from the seat wall"),
+      noted(
+        SANITARY_ADA,
+        "610.3.1, the seat's front edge 15 to 16 in (380 to 405 mm) from the seat wall",
+      ),
     ),
     control: AutoMovieArchetypeBand.metres(
       0.965,
       1.22,
-      noted(SANITARY_ADA, "608.5.1, a transfer shower's controls 38 to 48 in (965 to 1220 mm) above the shower floor"),
+      noted(
+        SANITARY_ADA,
+        "608.5.1, a transfer shower's controls 38 to 48 in (965 to 1220 mm) above the shower floor",
+      ),
     ),
   },
 };

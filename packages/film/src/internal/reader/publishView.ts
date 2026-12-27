@@ -8,5 +8,9 @@ export function publishView(
   shotSecond: number = view.shotSecond,
 ): IAutoMovieFilmView {
   const { camera, projection, focusPoint, lens, settings } = view;
-  return { ...view, ...structuredClone({ camera, projection, focusPoint, lens, settings }), shotSecond };
+  return {
+    ...view,
+    ...structuredClone({ camera, projection, focusPoint, lens, settings }),
+    shotSecond,
+  };
 }

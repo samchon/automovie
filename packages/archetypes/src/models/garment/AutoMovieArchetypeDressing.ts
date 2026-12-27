@@ -1,11 +1,11 @@
 import type {
+  IAutoMovieGarmentDeclaration as D,
   IAutoMovieCompilerLocation,
   IAutoMovieDressing,
-  IAutoMovieGarmentDeclaration as D,
 } from "@automovie/interface";
 
-import { declareLayer } from "../../internal/garment-assembly/declareLayer";
 import { declareDressing } from "../../internal/garment-assembly/declareDressing";
+import { declareLayer } from "../../internal/garment-assembly/declareLayer";
 
 /** Wear any combination of cuts, innermost first. */
 export namespace AutoMovieArchetypeDressing {
@@ -19,7 +19,10 @@ export namespace AutoMovieArchetypeDressing {
     readonly passages?: D["passages"];
   }
 
-  export interface IStack extends Omit<IAutoMovieDressing, "type" | "location" | "layers"> {
+  export interface IStack extends Omit<
+    IAutoMovieDressing,
+    "type" | "location" | "layers"
+  > {
     /** Each entry is one SDK layer or a group already ordered from the skin outward. */
     readonly layers: readonly (IAutoMovieDressing.ILayer | readonly IAutoMovieDressing.ILayer[])[];
   }
@@ -30,7 +33,10 @@ export namespace AutoMovieArchetypeDressing {
   }
 
   /** Coverage regions refer to layer ids, including layers in groups. */
-  export function draft(location: IAutoMovieCompilerLocation | undefined, params: IStack): IAutoMovieDressing {
+  export function draft(
+    location: IAutoMovieCompilerLocation | undefined,
+    params: IStack,
+  ): IAutoMovieDressing {
     return declareDressing(location, params);
   }
 }

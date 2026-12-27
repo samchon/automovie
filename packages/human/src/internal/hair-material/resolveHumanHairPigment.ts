@@ -15,7 +15,9 @@ import { humanHairTint } from "./humanHairTint";
  * @reference [charbaby](https://github.com/directed-games/charbaby): the share of white
  *   hairs of its salt and pepper hair, the middle of 0.18 and 0.45
  */
-export function resolveHumanHairPigment(color: HumanHairColor): IHumanHairPigment {
+export function resolveHumanHairPigment(
+  color: HumanHairColor,
+): IHumanHairPigment {
   if (typeof color === "string")
     return color === "gray"
       ? { base: humanHairTint("darkBrown"), white: (0.18 + 0.45) / 2, dye: null }
@@ -24,6 +26,8 @@ export function resolveHumanHairPigment(color: HumanHairColor): IHumanHairPigmen
   return {
     base: absorbHumanHair(eumelanin, pheomelanin),
     white,
-    dye: dye === undefined ? null : { ...dye, color: AutoMovieGeometryMath.srgbHexToLinearColor(dye.color) },
+    dye: dye === undefined
+      ? null
+      : { ...dye, color: AutoMovieGeometryMath.srgbHexToLinearColor(dye.color) },
   };
 }

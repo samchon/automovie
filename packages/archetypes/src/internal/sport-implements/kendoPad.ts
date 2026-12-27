@@ -1,4 +1,7 @@
-import type { IAutoMovieModelYield, IAutoMovieModelYieldSqueeze } from "@automovie/interface";
+import type {
+  IAutoMovieModelYield,
+  IAutoMovieModelYieldSqueeze,
+} from "@automovie/interface";
 
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 

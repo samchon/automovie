@@ -25,7 +25,10 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 export function prepareReflectionLoss(
   room: IAutoMovieSoundRoom,
 ): (absorption: IAutoMovieSoundAbsorption | null) => IRoomEchoes.ILoss | null {
-  const free: number = meanFreeSeconds(room.size, room.reverberationTimeSeconds);
+  const free: number = meanFreeSeconds(
+    room.size,
+    room.reverberationTimeSeconds,
+  );
   function average(seconds: number): number {
     return 1 - powBinary64(10, (-6 * free) / seconds);
   }
@@ -40,6 +43,13 @@ export function prepareReflectionLoss(
     const { bands }: IAutoMovieSoundAbsorption = absorption ?? unknown;
     return bands.every(({ absorption: share }): boolean => share >= 1)
       ? null
-      : { decibels: bandDecibels(bands.map(({ hz, absorption: share }) => ({ hz, gain: Math.sqrt(1 - share) }))) };
+      : {
+          decibels: bandDecibels(
+            bands.map(({ hz, absorption: share }) => ({
+              hz,
+              gain: Math.sqrt(1 - share),
+            })),
+          ),
+        };
   };
 }

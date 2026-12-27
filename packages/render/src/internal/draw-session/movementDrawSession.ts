@@ -42,10 +42,7 @@ export async function movementDrawSession(
     const start: number = Math.max(0, Math.min(count - 1, grid.frame(from)));
     return {
       first: start,
-      last: Math.max(
-        start,
-        Math.min(count, grid.frame(to, "ceiling")) - 1,
-      ),
+      last: Math.max(start, Math.min(count, grid.frame(to, "ceiling")) - 1),
       stride: Math.max(1, grid.frame(seconds / parts, "floor")),
       stretch: Math.max(1, grid.frame(1)),
     };

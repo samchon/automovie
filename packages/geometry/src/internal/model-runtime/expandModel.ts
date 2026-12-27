@@ -15,13 +15,13 @@ import type { IModelField } from "../model-fields/IModelField";
 import { MODEL_ANCHOR_FIELD } from "../model-fields/MODEL_ANCHOR_FIELD";
 import { MODEL_BEND_FIELD } from "../model-fields/MODEL_BEND_FIELD";
 import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
+import { MODEL_COUPLING_FIELD } from "../model-fields/MODEL_COUPLING_FIELD";
 import { MODEL_DRAWING_FIELD } from "../model-fields/MODEL_DRAWING_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
 import { MODEL_EQUATION_FIELD } from "../model-fields/MODEL_EQUATION_FIELD";
 import { MODEL_FIT_FIELD } from "../model-fields/MODEL_FIT_FIELD";
 import { MODEL_FORMING_FIELD } from "../model-fields/MODEL_FORMING_FIELD";
 import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
-import { MODEL_COUPLING_FIELD } from "../model-fields/MODEL_COUPLING_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
 import { MODEL_LIGHT_FIELD } from "../model-fields/MODEL_LIGHT_FIELD";
 import { MODEL_LINE_FIELD } from "../model-fields/MODEL_LINE_FIELD";
@@ -123,7 +123,9 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   if (input.mirrors?.length)
     for (const row of rows) {
       for (const id of row.contacts) if (!first.has(id)) first.set(id, row);
-      for (const { id } of row.spec.couplings ?? []) if (!first.has(id)) first.set(id, row);
+      for (const { id } of row.spec.couplings ??
+        [])
+        if (!first.has(id)) first.set(id, row);
     }
   const mirrorRows = input.mirrors?.map((mirror) => {
     const names: [string, string, Row | undefined, Row | undefined][] = [];
@@ -134,7 +136,8 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       if (contact) {
         contact.contacts.add(to);
         const previous = first.get(to);
-        if (!previous || previous.ordinal > contact.ordinal) first.set(to, contact);
+        if (!previous || previous.ordinal > contact.ordinal)
+          first.set(to, contact);
       }
       names.push([from, to, part, contact]);
     }
@@ -165,13 +168,18 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     const { [element.id]: colors = [] } = row.spec.colors ?? {};
     for (let k: number = 0; k < row.course.count; ++k) {
       const id = partName(row, element.id, k);
-      const color: string | undefined = colors[k % colors.length] ?? element.color;
+      const color: string | undefined = colors[k %
+        colors.length] ??
+        element.color;
       const node = stopped(from)
         ? undefined
-        : attempt({ ...element, id, ...(color !== undefined && { color }) }, MODEL_ELEMENT_FIELD, row, k, [
-            "parts",
-            indexOfPart(i),
-          ]);
+        : attempt(
+            { ...element, id, ...(color !== undefined && { color }) },
+            MODEL_ELEMENT_FIELD,
+            row,
+            k,
+            ["parts", indexOfPart(i)],
+          );
       if (!node) {
         skipped.add(id);
         if (stopped(from)) issues.block(id, from);
@@ -184,7 +192,10 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   for (const [i, element] of input.parts.entries()) {
     if (owners.has(element.id) || issues.blocked.has(element.id)) continue;
     const from: number = issues.errors.length;
-    const node = external(element, MODEL_ELEMENT_FIELD, ["parts", indexOfPart(i)]);
+    const node = external(element, MODEL_ELEMENT_FIELD, [
+      "parts",
+      indexOfPart(i),
+    ]);
     if (node) made[i]!.push(node);
     else issues.block(element.id, from);
   }
@@ -198,7 +209,12 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   );
   const couplings: IAutoMovieModelCoupling[] = (input.rig?.couplings ?? []).flatMap(
     (node): readonly IAutoMovieModelCoupling[] =>
-      isCopied(node) ? externals<IAutoMovieModelRepeat.ICoupling>([node], MODEL_COUPLING_FIELD) : [node],
+      isCopied(node)
+        ? externals<IAutoMovieModelRepeat.ICoupling>(
+            [node],
+            MODEL_COUPLING_FIELD,
+          )
+        : [node],
   );
   const copied: IAutoMovieModelRepeat.ICoupling[] = [];
   for (const link of input.connections) {
@@ -219,14 +235,17 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     /** Contacts of which one copy failed. The cause holds for the others as well. */
     const failed: Set<object> = new Set();
     const selectors = row.spec.couplings?.map((coupling) =>
-      coordinatesOf(coupling).some(({ copy }) => copy !== undefined));
+      coordinatesOf(coupling).some(({ copy }) => copy !== undefined),
+    );
     for (let k: number = 0; k < row.course.count; ++k) {
       for (const [n, joint] of (row.spec.joints ?? []).entries())
         contact(joint, MODEL_JOINT_FIELD, joints, row, k, [...row.path, "joints", n], failed);
       for (const [n, site] of (row.spec.sites ?? []).entries())
         contact(site, MODEL_SITE_FIELD, sites, row, k, [...row.path, "sites", n], failed);
       for (const [n, coupling] of (row.spec.couplings ?? []).entries())
-        contact(coupling, MODEL_COUPLING_FIELD, copied, row, k, [...row.path, "couplings", n], failed, (value) => {
+        contact(coupling, MODEL_COUPLING_FIELD, copied, row, k, [...row.path, "couplings", n], failed, (
+          value,
+        ) => {
           if (!selectors![n]) return true;
           const coordinates = coordinatesOf(value);
           return new Set(coordinates.map(({ of, axis }) => JSON.stringify([of, axis]))).size === coordinates.length;
@@ -234,7 +253,9 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     }
   }
   couplings.push(...copied);
-  const mirrors = mirrorRows?.map(({ mirror, names }): IAutoMovieModelMirror => {
+  const mirrors = mirrorRows?.map((
+    { mirror, names },
+  ): IAutoMovieModelMirror => {
     const pairs: [string, string][] = [];
     for (const [from, to, part, contact] of names) {
       if (!part && !contact) pairs.push([from, to]);
@@ -288,7 +309,9 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     return input.partIndices?.[i] ?? i;
   }
 
-  function expandDrawing(drawing: IAutoMovieModelDrawing): IAutoMovieModelDrawing[] {
+  function expandDrawing(
+    drawing: IAutoMovieModelDrawing,
+  ): IAutoMovieModelDrawing[] {
     const { part, copy } = drawing;
     const name: string = typeof part === "string" ? part : part.path[0];
     const row: Row | undefined = owners.get(name);
@@ -299,7 +322,9 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       if (skipped.has(id)) continue;
       const node: IAutoMovieModelDrawing = {
         ...drawing,
-        part: typeof part === "string" ? id : { ...part, path: [id, ...part.path.slice(1)] },
+        part: typeof part === "string"
+          ? id
+          : { ...part, path: [id, ...part.path.slice(1)] },
       };
       paths.set(node, path(drawing));
       result.push(node);
@@ -443,7 +468,13 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         const text: IModelField["text"] = readModelField(stated ?? {}).text;
         if (text === "which") continue;
         node[key] = rewrite(item, (field.entries ?? stated)!, own);
-        if (row && item === "copy" && text === "copy" && fields && Object.hasOwn(fields, "count"))
+        if (
+          row &&
+          item === "copy" &&
+          text === "copy" &&
+          fields &&
+          Object.hasOwn(fields, "count")
+        )
           node["count"] = row.course.count;
       }
       if (row && "part" in value && value.part === null)
@@ -455,7 +486,11 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
      * The repeat of which a name in a list takes every copy. The parts of the repeat
      * that is being copied keep to their own copy, unless the field takes them all.
      */
-    function ownerOfAll(item: string, text: IModelField["text"], which: unknown): Row | undefined {
+    function ownerOfAll(
+      item: string,
+      text: IModelField["text"],
+      which: unknown,
+    ): Row | undefined {
       const owner: Row | undefined = owners.get(item);
       return text === "parts" || (text === "part" && which === undefined && owner !== row)
         ? owner
@@ -468,7 +503,8 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         return row?.contacts.has(item) ? contactName(row, item, k) : item;
       if (field.text === "joint") {
         if (row?.contacts.has(item)) return copyOf(row, contactName);
-        if (which !== undefined) throw new RangeError(`${item} is no joint of this repeat and has no copies here`);
+        if (which !== undefined)
+          throw new RangeError(`${item} is no joint of this repeat and has no copies here`);
         return item;
       }
       const owner = field.text === "part" ? owners.get(item) : undefined;
@@ -502,19 +538,26 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
 /** Only recursively frozen numeric leaves in ordinary lists and records. */
 function fixedNumbers(value: unknown): boolean {
   if (typeof value === "number") return true;
-  if (!value || typeof value !== "object" || !Object.isFrozen(value)) return false;
+  if (!value || typeof value !== "object" || !Object.isFrozen(value))
+    return false;
   if (Array.isArray(value)) return value.every(fixedNumbers);
   return !("copy" in value) && Object.values(value).every(fixedNumbers);
 }
 
 /** The coordinates that a coupling ties to each other. */
-function coordinatesOf(coupling: IAutoMovieModelRepeat.ICoupling): readonly IAutoMovieModelRepeat.ICoordinate[] {
+function coordinatesOf(
+  coupling: IAutoMovieModelRepeat.ICoupling,
+): readonly IAutoMovieModelRepeat.ICoordinate[] {
   return coupling.type === "sum"
-    ? coupling.terms.flatMap(({ coordinate, times }) => (times ? [coordinate, times] : [coordinate]))
+    ? coupling.terms.flatMap(({ coordinate, times }) => (times
+        ? [coordinate, times]
+        : [coordinate]))
     : [coupling.leader, coupling.follower];
 }
 
 /** Whether a repeat may state this coupling too, so its names are read by the one table of both. */
-function isCopied(coupling: IAutoMovieModelCoupling): coupling is IAutoMovieModelRepeat.ICoupling {
+function isCopied(
+  coupling: IAutoMovieModelCoupling,
+): coupling is IAutoMovieModelRepeat.ICoupling {
   return Object.hasOwn(MODEL_COUPLING_FIELD.types, coupling.type);
 }

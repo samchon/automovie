@@ -56,9 +56,15 @@ function reported(
 ): TestModule {
   const project: IReportedCase["project"] = { config: { root: "/package" } };
   const module: IReportedCase["module"] = {};
-  const examples: IExample[] = Array.isArray(tests) ? tests : Object.entries(tests).map(
-    ([fullName, own], index: number): IExample => ({ id: String(index), fullName, state: own }),
-  );
+  const examples: IExample[] = Array.isArray(tests)
+    ? tests
+    : Object.entries(tests).map(
+        ([fullName, own], index: number): IExample => ({
+          id: String(index),
+          fullName,
+          state: own,
+        }),
+      );
   const cases: IReportedCase[] = examples.map(
     ({ id, fullName, state: own, errors }: IExample): IReportedCase => ({
       project,

@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { coverTime } from "../curve-writing/coverTime";
-import type { IKeyedCurves } from "./IKeyedCurves";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { ICurveKnot } from "./ICurveKnot";
+import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IPacedWay } from "./IPacedWay";
 import type { IPlaceState } from "./IPlaceState";
 import { addCurves } from "./addCurves";

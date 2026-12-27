@@ -145,7 +145,9 @@ export namespace AutoMovieArchetypeBall {
    * admits or to a specimen's own.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Which sport's ball; without one the author states its sizes. */

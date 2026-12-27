@@ -82,8 +82,12 @@ export function restedCoordinates(
       (motion === "slide" ? travel : lever * Math.min((travel * Math.PI) / 180, 2));
   };
 
-  const rooms: readonly ReadonlySet<number>[] = links.map((_, link) => fillingCoordinates(resolved, link));
-  const filled: readonly number[] = rooms.flatMap(({ size }, link) => (size > 0 ? [link] : []));
+  const rooms: readonly ReadonlySet<number>[] = links.map((_, link) =>
+    fillingCoordinates(resolved, link),
+  );
+  const filled: readonly number[] = rooms.flatMap(({ size }, link) => (size > 0
+    ? [link]
+    : []));
   const fills: ReadonlySet<number> = new Set(rooms.flatMap((own) => [...own]));
   const rested: Set<number> = new Set();
   let sum: number = 0;

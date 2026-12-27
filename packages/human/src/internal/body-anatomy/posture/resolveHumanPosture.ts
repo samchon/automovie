@@ -9,7 +9,9 @@ import type { IHumanPosture } from "./IHumanPosture";
  *
  * @param given The author's posture. Omitted, the A-pose.
  */
-export function resolveHumanPosture(given: IAutoMovieHumanPosture = {}): IHumanPosture {
+export function resolveHumanPosture(
+  given: IAutoMovieHumanPosture = {},
+): IHumanPosture {
   const base: IHumanPosture = BASES[given.base ?? "a"];
   return {
     shoulderAbduction: given.shoulderAbduction ?? base.shoulderAbduction,

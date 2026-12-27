@@ -6,7 +6,6 @@ import type {
   IAutoMovieRigSite,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-
 import { AutoMoviePhysicsFluidDrag } from "@automovie/physics";
 
 import type { IMadeRig } from "./IMadeRig";
@@ -44,7 +43,10 @@ export function modelRig(
   products: IModelSource,
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   const whole: IModelSource = ownSurface(products);
-  const tree: IModelTree = AutoMovieGeometryRigReadingOperations.modelTree(whole, coupledJoints(whole));
+  const tree: IModelTree = AutoMovieGeometryRigReadingOperations.modelTree(
+    whole,
+    coupledJoints(whole),
+  );
   const report: IRigFinding[] = [...assumedBorders(tree.joints)];
   const contacts: readonly IAutoMovieRigSite[] = modelSites(
     whole,
@@ -71,18 +73,21 @@ export function modelRig(
   );
   // From here on a link has only the parts that are rigid with it.
   const source: IModelSource = withoutParts(whole, tree, limp);
-  const bare: readonly IAutoMovieRigLink[] = AutoMoviePhysicsFluidDrag.normalizeLinks({
-    drag: source.drag,
-    links: modelLinks(source, tree, source === whole ? riding : linkParts(source, tree)),
-    frames: tree.frames,
-  });
+  const bare: readonly IAutoMovieRigLink[] = AutoMoviePhysicsFluidDrag.normalizeLinks(
+    {
+      drag: source.drag,
+      links: modelLinks(
+        source,
+        tree,
+        source === whole ? riding : linkParts(source, tree),
+      ),
+      frames: tree.frames,
+    },
+  );
   report.push(...limpHolds(whole, limp), ...modelLosses(whole, bare));
   const wheels = modelWheels(source, tree, bare, report);
   const springs = modelSprings(source, tree, bare, report);
-  const sites: readonly IAutoMovieRigSite[] = [
-    ...ropes.sites,
-    ...wheels.sites,
-  ];
+  const sites: readonly IAutoMovieRigSite[] = [...ropes.sites, ...wheels.sites];
   const loose: readonly IAutoMovieRigLoose[] = [
     ...springs.loose,
     ...sheets.loose,

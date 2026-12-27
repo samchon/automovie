@@ -33,7 +33,9 @@ export function dressingScene(
   wearer?: IDressingWearer | null,
 ): IAutoMovieModel {
   const parts: IAutoMovieModelPart[] = wearer ? [...wearer.model.parts] : [];
-  const materials: IAutoMovieMaterial[] = wearer ? [...wearer.model.materials] : [];
+  const materials: IAutoMovieMaterial[] = wearer
+    ? [...wearer.model.materials]
+    : [];
   function append(
     key: string,
     name: string,
@@ -67,11 +69,17 @@ export function dressingScene(
       append(`body.${index}`, "body", mesh);
   for (const { id, cut, support, surface } of dressed.layers) {
     append(
-      AutoMovieGeometryGarment.namePart(id), id,
+      AutoMovieGeometryGarment.namePart(id),
+      id,
       wearer ? wearer.hang(surface.mesh) : surface.mesh,
       layers.find((layer) => layer.id === id)!.color,
     );
-    const solids = AutoMovieGeometryGarment.placeSolids(id, cut, surface.mesh.positions, support.fastened);
+    const solids = AutoMovieGeometryGarment.placeSolids(
+      id,
+      cut,
+      surface.mesh.positions,
+      support.fastened,
+    );
     parts.push(...solids.parts.map((part, i): IAutoMovieModelPart => {
       const own: IAutoMovieModelPart = structuredClone(part);
       if (!wearer) return own;

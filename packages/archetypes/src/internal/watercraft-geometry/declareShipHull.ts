@@ -103,15 +103,33 @@ export function declareShipHull(
       },
     ]);
   // Where the straight of the deck ends, as a share of the ship's length from its middle.
-  const straight: Expr = scaled<Dimension>(0.5, quotient(own("straight"), own("length")));
-  const shares: readonly Expr[] = [0, difference<Dimension>(0.5, straight), 0.5, sum<Dimension>(0.5, straight), 1];
+  const straight: Expr = scaled<Dimension>(
+    0.5,
+    quotient(own("straight"), own("length")),
+  );
+  const shares: readonly Expr[] = [
+    0,
+    difference<Dimension>(0.5, straight),
+    0.5,
+    sum<Dimension>(0.5, straight),
+    1,
+  ];
   /** The section at one station, up the port side and down the starboard one. */
   const straked = (water: Expr, upper: Expr) => {
     const port = HULL_STRAKES[built].map(([up, out]) => ({
-      x: sum<Dimension>(sum<Dimension>(scaled<Dimension>(1 - up, water), scaled<Dimension>(up, upper)), out),
+      x: sum<Dimension>(
+        sum<Dimension>(
+          scaled<Dimension>(1 - up, water),
+          scaled<Dimension>(up, upper),
+        ),
+        out,
+      ),
       y: scaled<Dimension>(up, deck),
     }));
-    return [...port, ...[...port].reverse().map(({ x, y }) => ({ x: scaled<Dimension>(-1, x), y }))];
+    return [
+      ...port,
+      ...[...port].reverse().map(({ x, y }) => ({ x: scaled<Dimension>(-1, x), y })),
+    ];
   };
   return {
     drawings: () => [

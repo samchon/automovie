@@ -1,7 +1,7 @@
 import type { ISkinInfluences } from "./ISkinInfluences";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
-import { listBlendedJoints } from "./listBlendedJoints";
 import type { VisitSkinInfluences } from "./VisitSkinInfluences";
+import { listBlendedJoints } from "./listBlendedJoints";
 
 /**
  * List the influences of `vertices` vertices without their empty slots.
@@ -39,4 +39,3 @@ export function listSkinInfluences(
     widest,
   };
 }
-

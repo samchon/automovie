@@ -73,8 +73,13 @@ export function leanWay(
     const lean = prepare(span);
     if (before !== null) {
       const behind: IState = lean.read(span.from);
-      const jump: ILeanJump = { second: span.from, value: behind.value - before.value, rate: behind.rate - before.rate };
-      if (Math.abs(jump.value) > half || Math.abs(jump.rate) > half) jumps.push(jump);
+      const jump: ILeanJump = {
+        second: span.from,
+        value: behind.value - before.value,
+        rate: behind.rate - before.rate,
+      };
+      if (Math.abs(jump.value) > half || Math.abs(jump.rate) > half)
+        jumps.push(jump);
     }
     const open: (readonly [from: number, to: number])[] = [
       [span.from, span.to],
@@ -88,7 +93,12 @@ export function leanWay(
       const missed: number = lean.miss(from, to, begin, end);
       const known: boolean = missed <= half;
       const middle: number = (from + to) / 2;
-      if (known || to - from <= SHORTEST * all || middle <= from || middle >= to) {
+      if (
+        known ||
+        to - from <= SHORTEST * all ||
+        middle <= from ||
+        middle >= to
+      ) {
         // A part this short that still misses has no side, so its lean goes straight over.
         const even: number = (end.value - begin.value) / (to - from);
         writeCubicPiece(

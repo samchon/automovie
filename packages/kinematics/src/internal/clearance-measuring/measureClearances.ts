@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedClearance, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedClearance,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
@@ -28,7 +32,8 @@ export function measureClearances(
   props: AutoMovieKinematicsClearanceMeasuring.IProps,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[], readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]> {
   const { ground, later, moving, pieces, prepared, schedule, staging } = props;
-  const context: IMeasureContext = ground?.open(pieces) ?? openContext({ staging, schedule, pieces });
+  const context: IMeasureContext = ground?.open(pieces) ??
+    openContext({ staging, schedule, pieces });
   const { motion } = context;
   const { during, shapes, times }: IPairTable = preparePairTable(
     context,
@@ -76,7 +81,11 @@ export function measureClearances(
       const aOwn: boolean = own.has(a.body);
       if (aOwn) ++nextOwn;
       const row: readonly number[] = others?.(i) ?? (aOwn ? seen : ownSeen);
-      for (let k: number = others !== undefined ? 0 : aOwn ? nextSeen : nextOwn; k < row.length; ++k) {
+      for (
+        let k: number = others !== undefined ? 0 : aOwn ? nextSeen : nextOwn;
+        k < row.length;
+        ++k
+      ) {
         const j: number = row[k]!;
         if (j <= i) continue;
         const b: ISolidUnit = units[j]!;
@@ -86,7 +95,8 @@ export function measureClearances(
         if (law === null || typeof law === "string") continue;
         const known: ReturnType<typeof earlier> = earlier(a, b, law, interval);
         if (known !== null && "whole" in known) {
-          if (!taken.has(known.of)) for (const one of known.whole) add({ a, b, law, rest: null }, one);
+          if (!taken.has(known.of))
+            for (const one of known.whole) add({ a, b, law, rest: null }, one);
           taken.add(known.of);
           continue;
         }
@@ -98,7 +108,8 @@ export function measureClearances(
         else group.push(pair);
       }
     }
-    for (const { time, pairs } of asked.values()) measurePairs(pairs, time, interval);
+    for (const { time, pairs } of asked.values())
+      measurePairs(pairs, time, interval);
   }
   return { success: true, value: joinMeasured(measured) };
 
@@ -107,21 +118,38 @@ export function measureClearances(
    *
    * @param interval All of that time. A pair that was asked for a part of it is known to be clear in the rest.
    */
-  function measurePairs(all: readonly IPair[], time: IAutoMovieMotionInterval, interval: IAutoMovieMotionInterval): void {
+  function measurePairs(
+    all: readonly IPair[],
+    time: IAutoMovieMotionInterval,
+    interval: IAutoMovieMotionInterval,
+  ): void {
     const apart: ReadonlySet<number> = new Set(
-      all.flatMap(({ a, b, law }) => (law.type === "inside" ? [] : [a.body, b.body])),
+      all.flatMap(({ a, b, law }) => (law.type === "inside"
+        ? []
+        : [a.body, b.body])),
     );
-    const distance: ReturnType<typeof boundApartLinks> | null = apart.size > 0 ? boundApartLinks(motion, [...apart], time) : null;
+    const distance: ReturnType<typeof boundApartLinks> | null = apart.size > 0
+      ? boundApartLinks(motion, [...apart], time)
+      : null;
     const clear = (pair: IPair, least: number): void =>
       add(pair, {
-        interval, answer: "clear", worst: null, missing: null,
-        least: pair.rest === null ? least : pair.rest.least === null ? null : Math.min(pair.rest.least, least),
+        interval,
+        answer: "clear",
+        worst: null,
+        missing: null,
+        least: pair.rest === null
+          ? least
+          : pair.rest.least === null
+            ? null
+            : Math.min(pair.rest.least, least),
       });
     const asked: IPair[] = [];
     for (const pair of all) {
       const { a, b, law } = pair;
       // `boundApartLinks` returns 0 on AABB overlap or missing links, so only strictly positive separation proves clearance.
-      const least: number = law.type === "inside" || distance === null ? 0 : distance(a.body, a.link, b.body, b.link);
+      const least: number = law.type === "inside" || distance === null
+        ? 0
+        : distance(a.body, a.link, b.body, b.link);
       if (least > 0 && least > law.gap) clear(pair, least);
       else asked.push(pair);
     }
@@ -136,18 +164,33 @@ export function measureClearances(
     const known: IPair[] = [];
     const whole: IAskedPair[] = [];
     for (const pair of asked) {
-      const [a, b]: readonly [number, number] = [numbers.get(pair.a)!, numbers.get(pair.b)!];
-      const missing: string | null = placed.missing[a] ?? placed.missing[b] ?? null;
+      const [a, b]: readonly [number, number] = [
+        numbers.get(pair.a)!,
+        numbers.get(pair.b)!,
+      ];
+      const missing: string | null = placed.missing[a] ??
+        placed.missing[b] ??
+        null;
       if (missing !== null) {
-        add(pair, { interval: time, answer: "untested", least: null, worst: null, missing });
+        add(pair, {
+          interval: time,
+          answer: "untested",
+          least: null,
+          worst: null,
+          missing,
+        });
         continue;
       }
       known.push(pair);
       whole.push({ a, b, law: pair.law });
     }
-    for (const [index, proven] of provePlaced(placed, whole, time, staging.staging.tolerance.time).entries()) {
+    for (
+      const [index, proven] of
+      provePlaced(placed, whole, time, staging.staging.tolerance.time).entries()
+    ) {
       const pair: IPair = known[index]!;
-      if (proven.breaches.length === 0 && proven.open.length === 0) clear(pair, proven.least);
+      if (proven.breaches.length === 0 && proven.open.length === 0)
+        clear(pair, proven.least);
       else for (const one of missesOf(proven)) add(pair, one);
     }
   }

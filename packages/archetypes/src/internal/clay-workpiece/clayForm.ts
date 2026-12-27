@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelShapeTube } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelShapeTube,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
 import { scaled } from "../authored-measures/scaled";
@@ -39,7 +42,9 @@ export function clayForm(
   const wallShape: Tube = {
     type: "tube",
     stations: [
-      ...[{ up: 0, into: 0 }, ...foot, { up: 1, into: 1 }].map(({ up: of, into }) => ({
+      ...[{ up: 0, into: 0 }, ...foot, { up: 1, into: 1 }].map((
+        { up: of, into },
+      ) => ({
         y: up(of * belly),
         outer: radius("baseDiameter", "bellyDiameter", into),
         inner: radius("floorDiameter", "hollowDiameter", into),

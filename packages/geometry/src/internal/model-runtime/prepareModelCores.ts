@@ -34,13 +34,21 @@ export function prepareModelCores(
     let rest: IRest | undefined = known.get(index);
     if (rest === undefined) {
       const { id, transform }: IAutoMovieModelPart = record.model.parts[index]!;
-      const solids: readonly IAutoMoviePhysicalShape[] = Object.hasOwn(record.solids, id) ? record.solids[id]! : [];
-      rest = { cores: solids.map(prepareSeparationCore), inverse: invertFrame(transform ?? identity()) };
+      const solids: readonly IAutoMoviePhysicalShape[] = Object.hasOwn(
+        record.solids,
+        id,
+      )
+        ? record.solids[id]!
+        : [];
+      rest =
+        { cores: solids.map(prepareSeparationCore), inverse: invertFrame(transform ?? identity()) };
       known.set(index, rest);
     }
     if (rest.cores.length === 0) return [];
     const place: Float64Array = packPlace(
-      part === record.model.parts[index] ? identity() : compose(part.transform ?? identity(), rest.inverse),
+      part === record.model.parts[index]
+        ? identity()
+        : compose(part.transform ?? identity(), rest.inverse),
     );
     return rest.cores.map((core) => ({ core, place }));
   };

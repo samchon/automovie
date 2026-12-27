@@ -20,7 +20,9 @@ const ZERO: Vector = { x: 0, y: 0, z: 0 };
  *
  * What a force and its twist change is worked out for each load, and what the contacts are only once.
  */
-export function prepareSupportSearch({ contacts }: Pick<ISupportRegionProps, "contacts">): ISupportSearch {
+export function prepareSupportSearch(
+  { contacts }: Pick<ISupportRegionProps, "contacts">,
+): ISupportSearch {
   const middle: Vector = V.scale(
     contacts.reduce((sum, { point }) => V.add(sum, point), ZERO),
     1 / Math.max(1, contacts.length),
@@ -46,7 +48,11 @@ export function prepareSupportSearch({ contacts }: Pick<ISupportRegionProps, "co
     };
   }
 
-  function carry(force: Vector, twist: number, witnesses: boolean): ICarried | IUnbalancedSupport {
+  function carry(
+    force: Vector,
+    twist: number,
+    witnesses: boolean,
+  ): ICarried | IUnbalancedSupport {
     const weight: number = force.y;
     const push: Vector = {
       x: force.x / weight,
@@ -92,7 +98,10 @@ export function prepareSupportSearch({ contacts }: Pick<ISupportRegionProps, "co
       reach: (x, z): IRegionReach => {
         const outcome: ILoadOutcome = search.reach(x, z);
         if (outcome.open) {
-          const length: number = AutoMovieGeometryMath.hypot(outcome.x, outcome.z);
+          const length: number = AutoMovieGeometryMath.hypot(
+            outcome.x,
+            outcome.z,
+          );
           return {
             ...outcome,
             x: outcome.x / length,
@@ -129,7 +138,11 @@ interface ISupportSearch {
    *
    * @param witnesses Whether each place comes with the contact forces that reach it.
    */
-  readonly carry: (force: Vector, twist: number, witnesses: boolean) => ICarried | IUnbalancedSupport;
+  readonly carry: (
+    force: Vector,
+    twist: number,
+    witnesses: boolean,
+  ) => ICarried | IUnbalancedSupport;
 }
 
 /** A load that the contacts give somewhere. */

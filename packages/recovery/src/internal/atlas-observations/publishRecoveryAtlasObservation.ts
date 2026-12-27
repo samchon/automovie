@@ -13,10 +13,10 @@ import type {
   IAutoMovieRecoveryScalarIntervalsSelection,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
-import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
 import { assembleRecoveryChart } from "../chart-fitting/assembleRecoveryChart";
 import { assembleRecoveryChartBatch } from "../chart-fitting/assembleRecoveryChartBatch";
+import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IRecoveryPreparedChartBatchItem } from "./IRecoveryPreparedChartBatchItem";
 

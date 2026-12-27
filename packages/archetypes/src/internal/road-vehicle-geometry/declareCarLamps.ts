@@ -28,7 +28,9 @@ export function declareCarLamps(l: ICarLayout): ICarGroup {
   const height = scaled(head.height, room);
   // Beside a tailgate the lens lies on the end of the bed's side.
   const wide: Bind<number> =
-    l.body.rear === "bed" ? difference(thickenCarFlank(l), 2 * margin) : rear.width;
+    l.body.rear === "bed"
+      ? difference(thickenCarFlank(l), 2 * margin)
+      : rear.width;
   return declareBoxes<CarDimension>(
     (
       [

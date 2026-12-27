@@ -116,7 +116,9 @@ export namespace AutoMovieHumanPreparedSkin {
    * observer receives elapsed milliseconds after each preparation stage. What
    * the binding does not do as asked stands in `constructionDiagnostics`.
    */
-  export function prepare(construction: IConstruction): IAutoMovieHumanPreparedSkin {
+  export function prepare(
+    construction: IConstruction,
+  ): IAutoMovieHumanPreparedSkin {
     return prepareRegisteredHumanSkin(construction, "human-realistic").prepared;
   }
 

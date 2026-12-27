@@ -14,9 +14,15 @@ import { prepareFluidDomainReplay } from "../fluid-solver/prepareFluidDomainRepl
 /** Bind the drops of a domain to seconds of its clock, and tell a second at which they are not solved. */
 export function prepareDropsAt(
   domain: IAutoMovieFluidDomain,
-): (elapsed: number) => IAutoMovieStagingResult<IAutoMovieFluidDrops, IAutoMovieFluidDrops> {
-  const replay: (step: number) => IAutoMovieFluidState = prepareFluidDomainReplay(domain);
-  const sample: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops = prepareFluidDrops(domain);
+): (
+  elapsed: number,
+) => IAutoMovieStagingResult<IAutoMovieFluidDrops, IAutoMovieFluidDrops> {
+  const replay: (step: number) => IAutoMovieFluidState = prepareFluidDomainReplay(
+    domain,
+  );
+  const sample: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops = prepareFluidDrops(
+    domain,
+  );
   return (elapsed) => {
     const asked: number = fluidDomainStep(domain, elapsed);
     const state: IAutoMovieFluidState = replay(asked);

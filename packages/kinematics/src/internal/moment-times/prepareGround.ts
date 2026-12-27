@@ -11,7 +11,9 @@ import { isOwnDuration } from "./isOwnDuration";
 export function prepareGround(
   { moments, durations }: Pick<AutoMovieKinematicsMomentTimes.IProps, "moments" | "durations">,
 ): IMomentGround {
-  const own: readonly boolean[] = durations.map((duration) => isOwnDuration(moments, duration));
+  const own: readonly boolean[] = durations.map((duration) =>
+    isOwnDuration(moments, duration),
+  );
   const waits: number[][] = moments.map(() => []);
   for (const [index, { from, to }] of durations.entries())
     if (to > 1 && own[index]) waits[from].push(to);

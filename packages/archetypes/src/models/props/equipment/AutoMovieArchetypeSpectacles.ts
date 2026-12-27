@@ -7,14 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import { SPECTACLES_COLORS } from "../../../internal/wearable-geometry/SPECTACLES_COLORS";
 import { SPECTACLES_OPACITIES } from "../../../internal/wearable-geometry/SPECTACLES_OPACITIES";
 import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createSpectaclesArchetype } from "../../../internal/wearable-geometry/createSpectaclesArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -53,7 +53,11 @@ export namespace AutoMovieArchetypeSpectacles {
     AutoMovieArchetypeSpectacles.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createSpectaclesArchetype(own, seed), detail, PROP_DETAILS.spectacles);
+    return dressModel(
+      createSpectaclesArchetype(own, seed),
+      detail,
+      PROP_DETAILS.spectacles,
+    );
   }
 
   /**
@@ -158,7 +162,8 @@ export namespace AutoMovieArchetypeSpectacles {
   > = SPECTACLES_OPACITIES;
 
   /** Spans in metres, mass in kilograms and any grip share relative to height. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Record<Authored, number> {
+  export interface IParams
+    extends AutoMovieArchetypeDetail.IOptions, Record<Authored, number> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     /** Lens shape and tint. */

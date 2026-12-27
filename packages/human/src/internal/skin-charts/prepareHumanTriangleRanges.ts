@@ -10,7 +10,9 @@
 export function prepareHumanTriangleRanges(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
-): (meets: (bounds: Float64Array, base: number) => boolean) => (readonly [start: number, stop: number])[] {
+): (
+  meets: (bounds: Float64Array, base: number) => boolean,
+) => (readonly [start: number, stop: number])[] {
   // Each leaf groups 32 consecutive triangles, preserving the original cut order.
   const size: number = 3 * 32;
   let leaves: number = 1;

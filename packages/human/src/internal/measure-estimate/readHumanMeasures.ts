@@ -44,16 +44,24 @@ export function readHumanMeasures(
   const { hands, arms, feet, legs } = params.extremities ?? {};
   const known: Partial<Record<HumanMeasureName, number>> = {};
   function state(name: HumanMeasureName, ...values: readonly unknown[]): void {
-    const measures: readonly number[] = values.filter((value): value is number =>
+    const measures: readonly number[] = values.filter((
+      value,
+    ): value is number =>
       typeof value === "number" && value > 0 && value < Infinity);
     if (measures.length > 0)
-      known[name] = measures.reduce((sum, value): number => sum + value, 0) / measures.length;
+      known[name] =
+        measures.reduce((sum, value): number => sum + value, 0) / measures.length;
   }
-  for (const name of Object.keys(HUMAN_MEASURE_TABLE.female) as HumanMeasureName[])
-    if (Object.hasOwn(anatomy, name)) state(name, anatomy[name as keyof IAutoMovieHumanBodyAnatomy]);
+  for (
+    const name of
+    Object.keys(HUMAN_MEASURE_TABLE.female) as HumanMeasureName[]
+  )
+    if (Object.hasOwn(anatomy, name))
+      state(name, anatomy[name as keyof IAutoMovieHumanBodyAnatomy]);
   if (options?.extra) {
     for (const [name, value] of Object.entries(options.extra)) {
-      if (known[name as HumanMeasureName] === undefined) state(name as HumanMeasureName, value);
+      if (known[name as HumanMeasureName] === undefined)
+        state(name as HumanMeasureName, value);
     }
   }
   state("headLength", head.length);
@@ -63,13 +71,16 @@ export function readHumanMeasures(
   state("faceWidth", head.faceWidth);
   for (const name of ["handLength", "handBreadth"] as const)
     state(name, hands?.left?.[name], hands?.right?.[name]);
-  if (known.handLength === undefined) state("palmLength", hands?.left?.palmLength, hands?.right?.palmLength);
+  if (known.handLength === undefined)
+    state("palmLength", hands?.left?.palmLength, hands?.right?.palmLength);
   for (const name of ["footLength", "footBreadth", "ankleHeight"] as const)
     state(name, feet?.left?.[name], feet?.right?.[name]);
   for (const name of ["inseam", "midpatellaHeight"] as const)
-    if (known[name] === undefined) state(name, legs?.left?.[name], legs?.right?.[name]);
+    if (known[name] === undefined)
+      state(name, legs?.left?.[name], legs?.right?.[name]);
   for (const name of ["upperArmLength", "forearmLength"] as const)
-    if (known[name] === undefined) state(name, arms?.left?.[name], arms?.right?.[name]);
+    if (known[name] === undefined)
+      state(name, arms?.left?.[name], arms?.right?.[name]);
   if (
     known.biacromialBreadth === undefined
     && typeof anatomy.acrossBackShoulderWidth === "number"
@@ -116,7 +127,10 @@ function solveBiacromialFromBackWidth(
 ): number | null {
   const [dy0, dy1] = shoulderDrop(known, sex, ageYears, system);
   // The acromia lie before cervicale by a share of the breadth, wherever cervicale is.
-  const dz1: number = humanAcromionForward({ cervicaleForward: 0, biacromialBreadth: 1 });
+  const dz1: number = humanAcromionForward({
+    cervicaleForward: 0,
+    biacromialBreadth: 1,
+  });
   // Q(b) = (chord(b) / 2)^2 = aq * b^2 + bq * b + cq.
   const aq: number = 0.25 + dy1 * dy1 + dz1 * dz1;
   const bq: number = 2 * dy0 * dy1;
@@ -124,10 +138,12 @@ function solveBiacromialFromBackWidth(
   const halfTarget: number = askedBackWidth / 2;
   const disc: number = bq * bq - 4 * aq * (cq - halfTarget * halfTarget);
   const bMin: number = Math.max(0, -bq / (2 * aq));
-  const minChord: number = 2 * Math.sqrt(Math.max(0, aq * bMin * bMin + bq * bMin + cq));
+  const minChord: number = 2 *
+    Math.sqrt(Math.max(0, aq * bMin * bMin + bq * bMin + cq));
 
   const chordAt = (b: number): number =>
-    2 * AutoMovieGeometryMath.hypot(b / 2, AutoMovieGeometryMath.hypot(dy0 + dy1 * b, dz1 * b));
+    2 *
+      AutoMovieGeometryMath.hypot(b / 2, AutoMovieGeometryMath.hypot(dy0 + dy1 * b, dz1 * b));
 
   if (disc >= 0) {
     const root: number = (-bq + Math.sqrt(disc)) / (2 * aq);
@@ -141,7 +157,6 @@ function solveBiacromialFromBackWidth(
   });
   return null;
 }
-
 
 /** Vertical fall from cervicale to acromion in mm as an affine function of breadth. */
 function shoulderDrop(
@@ -162,7 +177,8 @@ function shoulderDrop(
       sites.push(name);
       // The forward estimate subtracts growth before centring every
       // observation. The unknown breadth has the same intercept at zero.
-      const intercept: number = -shiftHumanMeasure(name, sex, known.stature, ageYears) - mean;
+      const intercept: number = -shiftHumanMeasure(name, sex, known.stature, ageYears) -
+        mean;
       loadings.forEach((loading, i): void => {
         right0[i]! += (loading * intercept) / spread / own;
         right1[i]! += loading / spread / own;
@@ -173,7 +189,12 @@ function shoulderDrop(
     if (stated === undefined) continue;
     sites.push(name);
     // The breadth and the three heights are bones, which learn of flesh only as far as the survey reaches.
-    const value: number = holdHumanMeasure(name, stated - shiftHumanMeasure(name, sex, known.stature, ageYears), sex, known.stature);
+    const value: number = holdHumanMeasure(
+      name,
+      stated - shiftHumanMeasure(name, sex, known.stature, ageYears),
+      sex,
+      known.stature,
+    );
     loadings.forEach((loading, i): void => {
       right0[i]! += (loading * (value - mean)) / spread / own;
     });
@@ -181,11 +202,16 @@ function shoulderDrop(
   const solve: (right: readonly number[]) => number[] = system(sex, sites);
   const traits0: readonly number[] = solve(right0);
   const traits1: readonly number[] = solve(right1);
-  const affine = (name: HumanMeasureName): readonly [intercept: number, slope: number] => {
+  const affine = (
+    name: HumanMeasureName,
+  ): readonly [intercept: number, slope: number] => {
     const fixed: number | undefined = known[name];
     if (fixed !== undefined) return [fixed, 0];
     const { mean, spread, loadings } = byName[name];
-    return [mean + shiftHumanMeasure(name, sex, known.stature, ageYears) + spread * dot(loadings, traits0), spread * dot(loadings, traits1)];
+    return [
+      mean + shiftHumanMeasure(name, sex, known.stature, ageYears) + spread * dot(loadings, traits0),
+      spread * dot(loadings, traits1),
+    ];
   };
   const [cervicale0, cervicale1] = affine("cervicaleHeight");
   const [acromial0, acromial1] = affine("acromialHeight");

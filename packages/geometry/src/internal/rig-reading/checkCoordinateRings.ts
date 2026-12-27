@@ -20,9 +20,15 @@ export function checkCoordinateRings(
 ): void {
   const rings: readonly number[] = Dependency.couple(needs);
   /** The rings of more than one coordinate, by their least one. */
-  const joined: ReadonlySet<number> = new Set(rings.filter((label, one) => label !== one));
+  const joined: ReadonlySet<number> = new Set(
+    rings.filter((label, one) => label !== one),
+  );
   for (const [least, label] of rings.entries()) {
-    if (label !== least || (!needs[least]!.includes(least) && !joined.has(least)))
+    if (
+      label !== least ||
+      (!needs[least]!.includes(least) &&
+      !joined.has(least))
+    )
       continue;
     const ring: readonly number[] = [...rings.keys()].filter(
       (one: number): boolean => rings[one] === least,

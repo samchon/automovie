@@ -23,10 +23,16 @@ export function createScenicParadeBannerArchetype(
       seed,
       fixed,
       limits: {
-        width: { ...authoredLimit("m", "The poles must be separate."), minimum: "poleDiameter" },
+        width: {
+          ...authoredLimit("m", "The poles must be separate."),
+          minimum: "poleDiameter",
+        },
         panelHeight: authoredLimit("m", "Measured panel height."),
         depth: authoredLimit("m", "Panel thickness."),
-        poleHeight: { ...authoredLimit("m", "Bare grip below the panel."), minimum: "panelHeight" },
+        poleHeight: {
+          ...authoredLimit("m", "Bare grip below the panel."),
+          minimum: "panelHeight",
+        },
         poleDiameter: authoredLimit("m", "Measured pole diameter."),
         mass: authoredLimit("kg", "Complete two-pole banner."),
       },

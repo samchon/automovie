@@ -20,17 +20,32 @@ export function prepareSparseLdl(
   const n: number = diagonal.length;
   const empty: Float64Array = new Float64Array(0);
   const order: Int32Array = orderKktPattern({
-    n, m: 0, equalities: 0, p: diagonal, edges, q: new Float64Array(n),
-    columns: new Int32Array(n + 1), rows: new Int32Array(0), values: empty,
-    originalRows: new Int32Array(0), signs: empty, b: empty,
-    d: new Float64Array(n).fill(1), e: empty, c: 1, normq: 0, normb: 0,
+    n,
+    m: 0,
+    equalities: 0,
+    p: diagonal,
+    edges,
+    q: new Float64Array(n),
+    columns: new Int32Array(n + 1),
+    rows: new Int32Array(0),
+    values: empty,
+    originalRows: new Int32Array(0),
+    signs: empty,
+    b: empty,
+    d: new Float64Array(n).fill(1),
+    e: empty,
+    c: 1,
+    normq: 0,
+    normb: 0,
   });
   const place: Int32Array = new Int32Array(n);
   for (let i: number = 0; i < n; ++i) place[order[i]!] = i;
 
   // The entries above the diagonal, by column of the ordered matrix.
   const upper: Int32Array = new Int32Array(n + 1);
-  for (const { row, column } of edges) ++upper[Math.max(place[row]!, place[column]!) + 1]!;
+  for (const { row, column } of edges)
+    ++upper[Math.max(place[row]!, place[column]!) +
+    1]!;
   for (let k: number = 0; k < n; ++k) upper[k + 1]! += upper[k]!;
   const cursor: Int32Array = upper.slice(0, n);
   const above: Int32Array = new Int32Array(edges.length);
@@ -85,7 +100,8 @@ export function prepareSparseLdl(
       const y: number = work[i]!;
       work[i] = 0;
       const end: number = next[i]!;
-      for (let p: number = starts[i]!; p < end; ++p) work[rows[p]!]! -= values[p]! * y;
+      for (let p: number = starts[i]!; p < end; ++p)
+        work[rows[p]!]! -= values[p]! * y;
       const share: number = y * inverses[i]!;
       pivot -= share * y;
       rows[end] = k;

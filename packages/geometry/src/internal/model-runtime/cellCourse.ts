@@ -26,8 +26,16 @@ export function cellCourse(
     const size: number = length(subtract(b.centre, a.centre));
     if (!(size > 0))
       throw new RangeError("A part bends along sections that lie apart");
-    const between = (p: IAutoMovieVector3, q: IAutoMovieVector3, way: number): IAutoMovieVector3 =>
-      way === 0 ? p : way === size ? q : add(p, scale(subtract(q, p), way / size));
+    const between = (
+      p: IAutoMovieVector3,
+      q: IAutoMovieVector3,
+      way: number,
+    ): IAutoMovieVector3 =>
+      way === 0
+        ? p
+        : way === size
+          ? q
+          : add(p, scale(subtract(q, p), way / size));
     const isAxisPrism: boolean =
       type === "extrusion" &&
       a.points.length === b.points.length &&
@@ -59,9 +67,11 @@ export function cellCourse(
           );
           if (sliced !== null) return sliced;
         }
-        return convexForm([near, far].flatMap((way) =>
-          a.points.map((point, i) => between(point, b.points[i]!, way)),
-        ));
+        return convexForm(
+          [near, far].flatMap((way) =>
+            a.points.map((point, i) => between(point, b.points[i]!, way)),
+          ),
+        );
       },
     };
   }
@@ -77,7 +87,9 @@ export function cellCourse(
     ? "depth"
     : type !== "box" || sizes.height >= Math.max(sizes.width, sizes.depth)
       ? "height"
-      : sizes.width >= sizes.depth ? "width" : "depth";
+      : sizes.width >= sizes.depth
+        ? "width"
+        : "depth";
   const size: number = sizes[along];
   const local = (way: number): IAutoMovieVector3 => {
     const value: number = way - size / 2;
@@ -97,17 +109,23 @@ export function cellCourse(
     to: at(size),
     length: size,
     at,
-    cut: (near, far) => near === 0 && far === size
-      ? form
-      : primitiveForm(
-          { ...shape, [along]: far - near },
-          compose(frame, { ...identity(), translation: local((near + far) / 2) }),
-        ),
+    cut: (near, far) =>
+      near === 0 && far === size
+        ? form
+        : primitiveForm(
+            { ...shape, [along]: far - near },
+            compose(frame, {
+              ...identity(),
+              translation: local((near + far) / 2),
+            }),
+          ),
   };
 }
 
 function slender(
   shape: IAutoMoviePrimitiveShape,
 ): shape is Extract<IAutoMoviePrimitiveShape, { type: "box" | "cylinder" | "capsule" }> {
-  return shape.type === "box" || shape.type === "cylinder" || shape.type === "capsule";
+  return shape.type === "box" ||
+    shape.type === "cylinder" ||
+    shape.type === "capsule";
 }

@@ -480,8 +480,7 @@ export async function renderVideoImplementation(
                   encoder.write(encoderBytes),
                   writeReference,
                 ]);
-                if (slot !== undefined && released)
-                  written = drawnFrame.rgba;
+                if (slot !== undefined && released) written = drawnFrame.rgba;
               } catch (encodeError) {
                 await referencePipe.abort();
                 throw encodeError;
@@ -664,7 +663,10 @@ export async function renderVideoImplementation(
         async function decodeReferenceSound(
           delivered: readonly IAutoMovieDeliveryContentAudit.IStream[],
         ): Promise<IAutoMovieDeliveryContentAudit.IStream[]> {
-          const asked: readonly boolean[] = result.audio.map((_track, place): boolean => {
+          const asked: readonly boolean[] = result.audio.map((
+            _track,
+            place,
+          ): boolean => {
             const stream: IAutoMovieDeliveryContentAudit.IStream | undefined = delivered[place];
             return stream?.success === true && stream.observations.length > 0;
           });
@@ -716,7 +718,9 @@ export async function renderVideoImplementation(
             thresholds,
             run,
             createLoudnessMeter,
-            (log: string): void => { listing = log; },
+            (log: string): void => {
+              listing = log;
+            },
             boxes,
           ),
           decodeReferencePicture(),
@@ -804,7 +808,9 @@ export async function renderVideoImplementation(
       ];
       acknowledge("audit");
       attempt.findings = [
-        ...[...redrawn, ...lacks].map(({ reason }: IAutoMovieVideoEncodingError): string => reason),
+        ...[...redrawn, ...lacks].map((
+          { reason }: IAutoMovieVideoEncodingError,
+        ): string => reason),
         ...found,
       ];
       const findings: (

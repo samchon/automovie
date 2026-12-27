@@ -1,10 +1,10 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigRoomOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieRigJointBall } from "@automovie/interface";
 
 const { swingOf } = AutoMovieGeometryRigRoomOperations;
-
-/** Rounds after which a border is as near as it gets. Each doubles the exact digits. */
-const ROUNDS: number = 8;
 
 /**
  * Measure a swing by the one at the border in the same direction from the middle.
@@ -20,8 +20,14 @@ export function swingSize(
   y: number,
 ): ISwingSize {
   if (x === 0 && y === 0) return { size: 0, slope: { x: 0, y: 0 } };
-  let at: AutoMovieGeometryRigRoomOperations.ISwingShare = swingOf(ball, bounds, x, y);
-  if (ball.border === undefined) return { size: at.share, slope: at.slopes[0] ?? { x: 0, y: 0 } };
+  let at: AutoMovieGeometryRigRoomOperations.ISwingShare = swingOf(
+    ball,
+    bounds,
+    x,
+    y,
+  );
+  if (ball.border === undefined)
+    return { size: at.share, slope: at.slopes[0] ?? { x: 0, y: 0 } };
   const distance = AutoMovieGeometryMath.hypot(x, y);
   let shrunk: number = 1;
   for (let round: number = 0; round < ROUNDS; ++round) {
@@ -40,15 +46,30 @@ export function swingSize(
   if (Math.abs(at.share - 1) > CLOSE) {
     const dx = x / distance;
     const dy = y / distance;
-    const onRay = (degrees: number) => swingOf(ball, bounds, degrees * dx, degrees * dy);
+    const onRay = (degrees: number) => swingOf(
+      ball,
+      bounds,
+      degrees * dx,
+      degrees * dy,
+    );
     const inside = (degrees: number): boolean => onRay(degrees).share <= 1;
     const high = at.share > 1 ? shrunk * distance : 180;
     if (inside(0) && !inside(high)) {
       const { value } = AutoMovieGeometryMath.bracketedRootSearch(
-        (degrees) => onRay(degrees).share - 1, 0, high, CLOSE,
+        (degrees) => onRay(degrees).share - 1,
+        0,
+        high,
+        CLOSE,
       );
-      const edge = typeof value === "number" ? value
-        : AutoMovieGeometryMath.bracketedBisection(inside, 0, high, CLOSE, "lower");
+      const edge = typeof value === "number"
+        ? value
+        : AutoMovieGeometryMath.bracketedBisection(
+            inside,
+            0,
+            high,
+            CLOSE,
+            "lower",
+          );
       if (edge > 0) {
         shrunk = edge / distance;
         at = onRay(edge);
@@ -64,9 +85,15 @@ export function swingSize(
   const slope = at.slopes[0] ?? { x: 0, y: 0 };
   const along: number = slope.x * x + slope.y * y;
   return along > 0
-    ? { size, slope: { x: (size * slope.x) / along, y: (size * slope.y) / along } }
+    ? {
+        size,
+        slope: { x: (size * slope.x) / along, y: (size * slope.y) / along },
+      }
     : { size, slope: { x: 0, y: 0 } };
 }
+
+/** Rounds after which a border is as near as it gets. Each doubles the exact digits. */
+const ROUNDS: number = 8;
 
 /** Share within which a swing stands at the border. */
 const CLOSE: number = 1e-10;

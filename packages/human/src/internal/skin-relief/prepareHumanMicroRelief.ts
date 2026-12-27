@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import { streamHumanPattern } from "../skin-appearance/streamHumanPattern";
 import type { IHumanMicroRelief } from "./IHumanMicroRelief";
@@ -48,8 +51,8 @@ export function prepareHumanMicroRelief(
   const width: number = Math.max(1, Math.round(texel / PIXEL));
   const height: Float32Array = average(tile.height, width);
   // The source stores the cavity in one byte.
-  const hollows: Float32Array = tile.cavity.map(
-    (value: number): number => Math.min(1, Math.max(0, value)),
+  const hollows: Float32Array = tile.cavity.map((value: number): number =>
+    Math.min(1, Math.max(0, value)),
   );
   const mean: number = hollows.reduce((sum: number, value: number): number => sum + value, 0) /
     hollows.length;
@@ -68,8 +71,12 @@ function drawNormals(height: Float32Array, gain: number): Uint8Array {
   const pixels: Uint8Array = new Uint8Array(3 * height.length);
   for (let y: number = 0, i: number = 0; y < N; ++y)
     for (let x: number = 0; x < N; ++x, i += 3) {
-      const along: number = gain * (height[at(x + 1, y)]! - height[at(x - 1, y)]!) / 2;
-      const down: number = gain * (height[at(x, y + 1)]! - height[at(x, y - 1)]!) / 2;
+      const along: number = gain * (height[at(x + 1, y)]! -
+        height[at(x - 1, y)]!) /
+        2;
+      const down: number = gain * (height[at(x, y + 1)]! -
+        height[at(x, y - 1)]!) /
+        2;
       const length: number = Math.sqrt(along * along + down * down + 1);
       pixels[i] = Math.round((1 - along / length) * 127.5);
       pixels[i + 1] = Math.round((1 - down / length) * 127.5);
@@ -193,7 +200,14 @@ function createNoise(random: () => number, cells: number): INoise {
     (): number => random() - 0.5,
   );
   /** Between two columns and the starts of two rows. */
-  function blend(i: number, k: number, low: number, high: number, a: number, b: number): number {
+  function blend(
+    i: number,
+    k: number,
+    low: number,
+    high: number,
+    a: number,
+    b: number,
+  ): number {
     return mix(
       mix(points[i + low]!, points[k + low]!, a),
       mix(points[i + high]!, points[k + high]!, a),
@@ -211,13 +225,27 @@ function createNoise(random: () => number, cells: number): INoise {
   }
   return {
     pixel: (x: number, y: number): number =>
-      blend(near[x]!, far[x]!, cells * near[y]!, cells * far[y]!, share[x]!, share[y]!),
+      blend(
+        near[x]!,
+        far[x]!,
+        cells * near[y]!,
+        cells * far[y]!,
+        share[x]!,
+        share[y]!,
+      ),
     place: (x: number, y: number): number => {
       const u: number = (x * cells) / N;
       const v: number = (y * cells) / N;
       const i: number = Math.floor(u);
       const j: number = Math.floor(v);
-      return blend(i, (i + 1) % cells, cells * j, cells * ((j + 1) % cells), U.smoothstep(u - i), U.smoothstep(v - j));
+      return blend(
+        i,
+        (i + 1) % cells,
+        cells * j,
+        cells * ((j + 1) % cells),
+        U.smoothstep(u - i),
+        U.smoothstep(v - j),
+      );
     },
   };
 }

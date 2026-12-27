@@ -125,7 +125,9 @@ export function prepareBodyPlacing(
       return fixed && !own ? begun(body) : refuseMass(producer, "missing", null, `A movement of ${id}`, `No curves of the root of ${id} hold at ${second} s, so its place is not known.`, `Give the movement of ${id} over the phase.`);
 
     const values: Float64Array = own.still.slice();
-    const rates: Float64Array | null = speeds ? new Float64Array(rig.coordinates.length) : null;
+    const rates: Float64Array | null = speeds
+      ? new Float64Array(rig.coordinates.length)
+      : null;
     own.coordinates.forEach(
       (curve: IAutoMovieStagedCurve | null, index: number): void => {
         if (curve)
@@ -240,7 +242,11 @@ function readLinkSpeed(velocities: Float64Array | null, link: number): Speed {
 }
 
 /** Turning speed is twice the vector part of the quaternion rate times the inverse turn. */
-function readSpeed(change: Float64Array, rotation: IAutoMovieRigidTransform["rotation"], size: number): Speed {
+function readSpeed(
+  change: Float64Array,
+  rotation: IAutoMovieRigidTransform["rotation"],
+  size: number,
+): Speed {
   const turn: Vector = { x: change[3]!, y: change[4]!, z: change[5]! };
   const twice: Vector = V.subtract(
     V.addScaled(V.scale(turn, rotation.w), rotation, -change[6]!),

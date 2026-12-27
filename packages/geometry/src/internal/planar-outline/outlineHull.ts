@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { hypotBinary64 } from "../binary64/binary64Operations";
+import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 
 export function outlineHull(
   profile: IAutoMovieOpeningProfile,

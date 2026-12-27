@@ -29,7 +29,9 @@ export function ringFinding(
   split: boolean,
   left: IMomentEdge | null,
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> {
-  const sideOf = ({ upper }: IMomentEdge): "least" | "most" => upper ? "most" : "least";
+  const sideOf = ({ upper }: IMomentEdge): "least" | "most" => upper
+    ? "most"
+    : "least";
   const sayEdge = (edge: IMomentEdge): string => {
     if (edge.duration === -1)
       return now === null

@@ -26,7 +26,11 @@ export function makeTravels(making: IJointMaking): void {
   for (const [n, spec] of (input.repeats ?? []).entries()) {
     const { travels } = spec;
     if (!travels) continue;
-    const path: IMadeJoint["path"] = ["repeats", input.indices?.repeats?.[n] ?? n, "travels"];
+    const path: IMadeJoint["path"] = [
+      "repeats",
+      input.indices?.repeats?.[n] ?? n,
+      "travels",
+    ];
     issues.attempt("model.assembly", path, () => {
       if (!travels.step)
         throw new RangeError("The copies need a step of the coordinate that moves them");
@@ -127,10 +131,13 @@ function placeToPlace(
   const size: number = places.length;
   if (size < 2)
     throw new RangeError("Copies travel between two places at least");
-  return (copy) => Array.from({ length: closed ? size + 1 : size }, (_, j): IStation =>
-    closed
-      ? { steps: j, frame: places[(copy + j) % size]! }
-      : { steps: j - copy, frame: places[j]! });
+  return (copy) => Array.from(
+    { length: closed ? size + 1 : size },
+    (_, j): IStation =>
+      closed
+        ? { steps: j, frame: places[(copy + j) % size]! }
+        : { steps: j - copy, frame: places[j]! },
+  );
 }
 
 /** What each copy holds beside its parts, stands in the frame of the copy and rides nothing else. */

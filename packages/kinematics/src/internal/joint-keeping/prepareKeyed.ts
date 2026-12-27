@@ -1,18 +1,11 @@
-import type { IAutoMovieResolvedStatement, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { curveOfKeys } from "../motion-addition/curveOfKeys";
 import { cubicFrom } from "../motion-measuring/cubicFrom";
 import { listKeys } from "./listKeys";
-
-type IKey = ReturnType<typeof listKeys>[number];
-
-interface IRow {
-  readonly own: Map<number, IKey>;
-  readonly coordinates: IKey["use"]["coordinates"];
-  first: number;
-  last: number;
-  curve?: IAutoMovieStagedCurve;
-}
 
 /** Read the rows of a statement once. Only an interior value needs a curve. */
 export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Float64Array): {
@@ -21,7 +14,8 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
   read(second: number): ReadonlyMap<number, IWanted>;
 } {
   const keys = listKeys(resolved);
-  const between = resolved.statement.type === "keys" && resolved.statement.pace.type === "keyed";
+  const between = resolved.statement.type === "keys" &&
+    resolved.statement.pace.type === "keyed";
   const rows = new Map<string, IRow>();
   for (const key of keys) {
     const second = seconds[key.moment]!;
@@ -39,7 +33,9 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
   }
 
   function holds(row: IRow, second: number): boolean {
-    return between ? row.first <= second && second <= row.last : row.own.has(second);
+    return between
+      ? row.first <= second && second <= row.last
+      : row.own.has(second);
   }
 
   return {
@@ -59,7 +55,9 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
         else if (own) one = { value: own.value, rate: own.rate };
         else {
           if (!row.curve) {
-            const curve = curveOfKeys(Array.from(row.own, ([at, { value, rate }]) =>
+            const curve = curveOfKeys(Array.from(row.own, (
+              [at, { value, rate }],
+            ) =>
               ({ second: at, value, rate })), "keyed");
             if (curve === null || typeof curve === "number") continue;
             row.curve = curve;
@@ -72,6 +70,16 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
       return wanted;
     },
   };
+}
+
+type IKey = ReturnType<typeof listKeys>[number];
+
+interface IRow {
+  readonly own: Map<number, IKey>;
+  readonly coordinates: IKey["use"]["coordinates"];
+  first: number;
+  last: number;
+  curve?: IAutoMovieStagedCurve;
 }
 
 /** What a row of keys wants of one coordinate at one second. */

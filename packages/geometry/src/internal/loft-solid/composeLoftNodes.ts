@@ -12,10 +12,20 @@ import { relateLoftFrame } from "./relateLoftFrame";
  *
  * @param view Frame from which all places are seen.
  */
-export function composeLoftNodes(tree: ILoftNode, view: ILoftFrame | null): ILoftComposition {
+export function composeLoftNodes(
+  tree: ILoftNode,
+  view: ILoftFrame | null,
+): ILoftComposition {
   const solids: Map<ILoftSolidSketch, ILoftSolid> = new Map();
-  const blend = (type: "union" | "difference", radius: number, children: readonly ILoftComposition[]): ILoftComposition => ({
-    type, radius, children, room: measureLoftRoom({ children }),
+  const blend = (
+    type: "union" | "difference",
+    radius: number,
+    children: readonly ILoftComposition[],
+  ): ILoftComposition => ({
+    type,
+    radius,
+    children,
+    room: measureLoftRoom({ children }),
   });
   const join = (children: readonly ILoftComposition[]): ILoftComposition =>
     children.length === 1 ? children[0]! : blend("union", 0, children);
@@ -24,12 +34,19 @@ export function composeLoftNodes(tree: ILoftNode, view: ILoftFrame | null): ILof
       const { type, radius } = node;
       const [first = [], ...others] = node.children.map(compose);
       // A difference takes from the first child as a whole.
-      return [blend(type, radius, [...(type === "union" ? first : [join(first)]), ...others.flat()])];
+      return [
+        blend(type, radius, [
+          ...(type === "union" ? first : [join(first)]),
+          ...others.flat(),
+        ]),
+      ];
     }
     const { name, sketch, places } = node;
     const solid: ILoftSolid = solids.get(sketch) ?? prepareLoftSolid(sketch);
     solids.set(sketch, solid);
-    const stands: readonly (ILoftFrame | null)[] = places?.length ? places : [null];
+    const stands: readonly (ILoftFrame | null)[] = places?.length
+      ? places
+      : [null];
     return stands.map((place) =>
       ({ type: "part", name, solid, frame: view ? relateLoftFrame(view, place) : place, root: 0 }));
   };

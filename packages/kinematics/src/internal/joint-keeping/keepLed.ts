@@ -33,7 +33,10 @@ import { stopSlack } from "./stopSlack";
 export function keepLed(
   timed: Pick<ITimed, "staging" | "reads" | "schedule">,
   pieces: readonly IAutoMovieResolvedPieces[],
-  tellStopped: (body: number, curves: ReadonlyMap<number, IAutoMovieStagedCurve>) => void,
+  tellStopped: (
+    body: number,
+    curves: ReadonlyMap<number, IAutoMovieStagedCurve>,
+  ) => void,
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging } = timed;
   const { tolerance } = staging.staging;
@@ -43,12 +46,15 @@ export function keepLed(
     const laws: Map<number, ILedCoordinate> = new Map();
     for (const law of listLedCoordinates(rig))
       if (!laws.has(law.follower)) laws.set(law.follower, law);
-    const opened: readonly number[] = [...rig.coordinates.keys()].filter((coordinate) => rig.coordinates[coordinate]!.by !== null);
+    const opened: readonly number[] = [...rig.coordinates.keys()].filter((
+      coordinate,
+    ) => rig.coordinates[coordinate]!.by !== null);
     if (laws.size === 0 && opened.length === 0) return one;
     for (const { statement, coordinates } of staging.statements)
       if (statement.type !== "relation")
         for (const use of coordinates)
-          if (use.body === body) for (const named of use.coordinates) laws.delete(named);
+          if (use.body === body)
+            for (const named of use.coordinates) laws.delete(named);
 
     const joints = { coordinates: [...one.coordinates], still: one.still.slice() };
     const stopped: Map<number, IAutoMovieStagedCurve> = new Map();
@@ -77,14 +83,23 @@ export function keepLed(
     };
     const follow = (law: ILedCoordinate): void => {
       const { follower } = law;
-      if (joints.coordinates[follower] === null && law.leaders.every((leader) => joints.coordinates[leader] === null)) return;
+      if (
+        joints.coordinates[follower] === null && law.leaders.every((leader) => joints.coordinates[leader] === null)
+      )
+        return;
       const near: number = coordinateTolerance(rig, follower, tolerance);
       const led: IAutoMovieStagedCurve | Float64Array | null = followLed(rig, law, joints, interval, near, tolerance.time);
       if (led === null) return;
-      const begin = (curve: IAutoMovieStagedCurve | null, still: number): number =>
+      const begin = (
+        curve: IAutoMovieStagedCurve | null,
+        still: number,
+      ): number =>
         curve === null ? still : readKnot(curve, interval.start, "right").value[0]!;
       const [stands, value]: readonly [boolean, number] = led instanceof Float64Array ? [true, led[0]!] : [false, begin(led, 0)];
-      if (Math.abs(value - begin(joints.coordinates[follower]!, joints.still[follower]!)) > near) return;
+      if (
+        Math.abs(value - begin(joints.coordinates[follower]!, joints.still[follower]!)) > near
+      )
+        return;
       joints.still[follower] = value;
       joints.coordinates[follower] = stands ? null : (led as IAutoMovieStagedCurve);
     };

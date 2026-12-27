@@ -29,7 +29,11 @@ export namespace AutoMovieArchetypeDeskMonitor {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
-    return dressModel(createDeskMonitorArchetype(own, seed), detail, PROP_DETAILS.monitor);
+    return dressModel(
+      createDeskMonitorArchetype(own, seed),
+      detail,
+      PROP_DETAILS.monitor,
+    );
   }
 
   /** One panel, or two panels on one crossbar, unless `panels` counts them. */
@@ -84,7 +88,10 @@ export namespace AutoMovieArchetypeDeskMonitor {
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

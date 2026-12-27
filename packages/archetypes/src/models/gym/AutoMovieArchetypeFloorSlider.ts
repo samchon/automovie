@@ -6,11 +6,11 @@ import type {
   IAutoMovieModelFriction,
 } from "@automovie/interface";
 
-import { FLOOR_SLIDER_UNITS } from "../../internal/strength-equipment/FLOOR_SLIDER_UNITS";
-import { createFloorSlider } from "../../internal/strength-equipment/createFloorSlider";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { FLOOR_SLIDER_UNITS } from "../../internal/strength-equipment/FLOOR_SLIDER_UNITS";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { createFloorSlider } from "../../internal/strength-equipment/createFloorSlider";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** One disc that a foot or a hand slides over the floor on. */
@@ -35,7 +35,11 @@ export namespace AutoMovieArchetypeFloorSlider {
     AutoMovieArchetypeFloorSlider.Dimension
   > {
     const { detail, ...slider } = params;
-    return dressModel(createFloorSlider(slider, seed), detail, STRENGTH_DRESSES.floorSlider);
+    return dressModel(
+      createFloorSlider(slider, seed),
+      detail,
+      STRENGTH_DRESSES.floorSlider,
+    );
   }
 
   /** `tread`: the padded face a foot, a knee or a hand presses on. */

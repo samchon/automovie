@@ -5,9 +5,9 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { binary64SumProductsSign } from "../../binary64/binary64SumProductsSign";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
-import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Build indexed strips from saved millimetre rings and their walks.

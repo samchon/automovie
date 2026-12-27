@@ -37,7 +37,9 @@ export function findEdgeMover(
 ): IEdgeMover | null {
   const { frames } = staging.statements[relation]!;
   const may: readonly IAutoMovieResolvedPart.IUnknown[] = reads.statements[relation]!.may;
-  const [first, other]: readonly IEdgeMover[] = ([1, 0] as const).flatMap((moving) => {
+  const [first, other]: readonly IEdgeMover[] = ([1, 0] as const).flatMap((
+    moving,
+  ) => {
     const frame: IAutoMovieResolvedFrame = frames[moving]!;
     if (isOnLoose(frame)) return [];
     const owners: readonly number[] = ownersOfFrame(frame);
@@ -51,7 +53,12 @@ export function findEdgeMover(
   if (first === undefined) return null;
   const held: IRootSection | null = holdOn(first);
   if (held === null) return first;
-  if (other !== undefined && (other.last.coordinates.length > 0 || (holdOn(other) === null && !isBorneByJoint(held))))
+  if (
+    other !== undefined &&
+    (other.last.coordinates.length > 0 ||
+    (holdOn(other) === null &&
+    !isBorneByJoint(held)))
+  )
     return other;
   return { ...first, held };
 
@@ -70,11 +77,18 @@ export function findEdgeMover(
   /** Whether a joint or a free root below what has a body can move it along. */
   function isBorneByJoint(section: IRootSection): boolean {
     const seen: Set<number> = new Set();
-    for (let at: IRootSection | undefined = section; at !== undefined && !seen.has(at.body); ) {
+    for (
+      let at: IRootSection | undefined = section;
+      at !== undefined && !seen.has(at.body);
+    ) {
       seen.add(at.body);
       if (isFree(at)) return !staging.bodies[at.body]!.fixed;
       if (at.holder === -1) return false;
-      const bearer: ReturnType<typeof holderLink> = holderLink(staging, at.body, at.holder);
+      const bearer: ReturnType<typeof holderLink> = holderLink(
+        staging,
+        at.body,
+        at.holder,
+      );
       if (bearer === null || bearer.body === -1) return false;
       const { links } = staging.bodies[bearer.body]!.rig;
       for (let link: number = bearer.link; link > 0; link = links[link]!.parent)

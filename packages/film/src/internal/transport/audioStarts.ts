@@ -58,7 +58,8 @@ export function audioStarts(
     const offset: number = cue.offset + (at - cue.start) * cue.rate;
     const end: number = Math.min(clock.interval[1], cue.duration === null ? Infinity : cue.start + cue.duration);
     const duration: number = Math.min(assetSource.duration - offset, (end - at) * cue.rate);
-    if (!clock.playing || duration <= 0) return { success: true, value: null, ...advice };
+    if (!clock.playing || duration <= 0)
+      return { success: true, value: null, ...advice };
     const delay: number = (at - clock.second) / clock.rate;
     // Detect overflow of the wall-clock delay division.
     if (Math.abs(delay) === Infinity)
@@ -67,7 +68,12 @@ export function audioStarts(
     const { id, asset, digest } = cue;
     return { success: true, value: { id, asset, digest, gain, pan, offset, duration, delay, playbackRate }, ...advice };
 
-    function tell(field: "gain" | "pan", expected: string, reason: string, fix: string): (typeof warnings)[number] {
+    function tell(
+      field: "gain" | "pan",
+      expected: string,
+      reason: string,
+      fix: string,
+    ): (typeof warnings)[number] {
       return {
         ...filmFinding("film.audio", "audio", ["cues", index, field], cue[field], expected, reason, fix),
         location: { subject: cue.id, ...(cue.clock === "film" ? { filmTime: cue.start } : {}) },

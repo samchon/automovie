@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryCameraChartCreation,
@@ -8,11 +11,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
 import { createRecoveryPixelRay } from "../camera-pose-estimation/createRecoveryPixelRay";
 import { solveRecoveryPointPose } from "../camera-pose-estimation/solveRecoveryPointPose";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { recoveryFinding } from "../operation-results/recoveryFinding";

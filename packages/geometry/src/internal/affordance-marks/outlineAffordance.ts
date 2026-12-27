@@ -1,4 +1,7 @@
-import type { IAutoMovieModelPlace, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelPlace,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IJointTraits } from "../affordance-admission/IJointTraits";
 import type { ISiteSurface } from "../affordance-admission/ISiteSurface";
@@ -33,13 +36,21 @@ export function outlineAffordance(
   const { surface, frame }: ISiteSurface = siteSurface(affordance);
   if (surface.type === "point") return null;
   return surface.type === "line"
-    ? { closed: surface.closed, corners: surface.points.map(preparePoint(frame)) }
+    ? {
+        closed: surface.closed,
+        corners: surface.points.map(preparePoint(frame)),
+      }
     : {
         closed: true,
-        corners: surface.outline.map(({ x, z }) => preparePoint(frame)({ x, y: 0, z })),
+        corners: surface.outline.map(({ x, z }) =>
+          preparePoint(frame)({ x, y: 0, z }),
+        ),
       };
 }
 
-function line(from: IAutoMovieVector3, to: IAutoMovieVector3): IAffordanceOutline {
+function line(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+): IAffordanceOutline {
   return { closed: false, corners: [from, to] };
 }

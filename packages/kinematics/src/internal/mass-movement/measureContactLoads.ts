@@ -25,11 +25,13 @@ export function measureContactLoads(
   // Its pressure point is the line on the plane.
   const loads: readonly IContactLoad[] | "undecided" | undefined =
     contacts.length === 1 && twist !== 0 && force.x === 0 && force.z === 0 && force.y > 0 && measureFlatSupport(question)
-      ? [{
-          force,
-          point: { x: line.x, y: contacts[0]!.corners[0]!.y, z: line.z },
-          moment: { x: 0, y: twist, z: 0 },
-        }]
+      ? [
+          {
+            force,
+            point: { x: line.x, y: contacts[0]!.corners[0]!.y, z: line.z },
+            moment: { x: 0, y: twist, z: 0 },
+          },
+        ]
       : measureMassLoads(contacts, asked, centre, near);
   if (loads === undefined || loads === "undecided")
     return refuseMass(service, "undecided", reserve, "The force of each contact", "The contacts can bear the motion, but the search for their forces ended without an answer.", "Ask without `loads`, or move the centre of mass away from the border of the support.");

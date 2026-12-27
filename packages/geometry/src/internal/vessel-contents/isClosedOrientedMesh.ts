@@ -18,7 +18,8 @@ export function isClosedOrientedMesh(
   let nextId: number = 0;
 
   const idOf = (rawIndex: number): number => {
-    if (!Number.isInteger(rawIndex) || rawIndex < 0 || rawIndex >= vertexCount) return -1;
+    if (!Number.isInteger(rawIndex) || rawIndex < 0 || rawIndex >= vertexCount)
+      return -1;
     const cached: number = welded[rawIndex]!;
     if (cached >= 0) return cached;
     const x: number = positions[3 * rawIndex]!;

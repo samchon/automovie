@@ -19,30 +19,34 @@ export function createShowcaseArchetype(
   AutoMovieArchetypeShowcase.Affordance,
   Dimension
 > {
-  return dressModel(declareShowcase(
-    params,
-    withReference<Dimension>(
-      {
-        family: "showcase",
-        units: SHOWCASE_UNITS,
-        seed,
-        fixed: params,
-        constraints: SHOWCASE_FITS,
-        choices: {
-          model: modelChoice<Dimension>(
-            params.model,
-            SHOWCASE_MODELS,
-            SHOWCASE_UNITS,
-            {
-              length: "Measure the case along its counter.",
-              mass: "Weigh the empty case.",
-            },
-          ),
+  return dressModel(
+    declareShowcase(
+      params,
+      withReference<Dimension>(
+        {
+          family: "showcase",
+          units: SHOWCASE_UNITS,
+          seed,
+          fixed: params,
+          constraints: SHOWCASE_FITS,
+          choices: {
+            model: modelChoice<Dimension>(
+              params.model,
+              SHOWCASE_MODELS,
+              SHOWCASE_UNITS,
+              {
+                length: "Measure the case along its counter.",
+                mass: "Weigh the empty case.",
+              },
+            ),
+          },
         },
-      },
-      SHOWCASE_REFERENCE,
+        SHOWCASE_REFERENCE,
+      ),
     ),
-  ), detail, SHOWCASE_DRESS);
+    detail,
+    SHOWCASE_DRESS,
+  );
 }
 
 type Dimension = AutoMovieArchetypeShowcase.Dimension;

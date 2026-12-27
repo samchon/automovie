@@ -39,7 +39,9 @@ export function dressingCuts(
   const errors: ReturnType<typeof admitDressingLayers> = admitDressingLayers(
     layers,
   );
-  const unfit: ReadonlySet<string | number | undefined> = new Set(errors.map(({ segments }) => segments[1]));
+  const unfit: ReadonlySet<string | number | undefined> = new Set(
+    errors.map(({ segments }) => segments[1]),
+  );
   const warnings: typeof errors = [];
   const cuts: IDressingCut[] = [];
   for (const [index, layer] of layers.entries()) {
@@ -72,13 +74,18 @@ export function dressingCuts(
           return { ...piece, placement: placements[piece.id]! };
         }),
       };
-      for (const id of [...missing].sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0))
+      for (
+        const id of
+        [...missing].sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0)
+      )
         errors.push(humanFinding(
           "human.layers", "reference", ["layers", index, "placements", id],
           "an id of a piece in this garment", "The placement names a missing piece.", id,
         ));
     }
-    const names: ReadonlySet<string> = AutoMovieGeometryGarment.sectionNames(garment.figures);
+    const names: ReadonlySet<string> = AutoMovieGeometryGarment.sectionNames(
+      garment.figures,
+    );
     const sections: Map<string, IAutoMovieGarmentSection> = new Map();
     for (const name of names) {
       const result: ReturnType<typeof section> = section(name, layer.cutFor);

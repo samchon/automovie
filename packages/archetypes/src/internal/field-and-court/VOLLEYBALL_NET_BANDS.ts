@@ -25,7 +25,10 @@ export const VOLLEYBALL_NET_BANDS: Readonly<
   width: AutoMovieArchetypeBand.metres(
     9.5,
     10,
-    noted(GOAL_FIVB_SOURCE, "the net's length; the side bands 9 m apart, as 9.50 m less two 25 cm or 10 m less two 50 cm"),
+    noted(
+      GOAL_FIVB_SOURCE,
+      "the net's length; the side bands 9 m apart, as 9.50 m less two 25 cm or 10 m less two 50 cm",
+    ),
   ),
   board: AutoMovieArchetypeBand.value(
     "m",

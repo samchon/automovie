@@ -7,20 +7,22 @@ export function carvedForm(
 ): IDetailForm.Dress {
   return {
     type: "finish",
-    bodies: [{
-      form: {
-        type: "drawn",
-        axis,
-        stations: stations.map(([at, wide, high, power, du = 0, dv = 0]) => ({
-          at,
-          section: {
-            type: "ellipse",
-            half: [wide, high],
-            ...(power !== undefined && { power }),
-            ...((du !== 0 || dv !== 0) && { centre: [du, dv] as const }),
-          },
-        })),
+    bodies: [
+      {
+        form: {
+          type: "drawn",
+          axis,
+          stations: stations.map(([at, wide, high, power, du = 0, dv = 0]) => ({
+            at,
+            section: {
+              type: "ellipse",
+              half: [wide, high],
+              ...(power !== undefined && { power }),
+              ...((du !== 0 || dv !== 0) && { centre: [du, dv] as const }),
+            },
+          })),
+        },
       },
-    }],
+    ],
   };
 }

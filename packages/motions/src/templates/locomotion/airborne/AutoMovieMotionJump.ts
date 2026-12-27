@@ -1,22 +1,25 @@
-import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
+import { UP } from "../../../internal/statement/UP";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
 import { onPart } from "../../../internal/statement/onPart";
 import { sum } from "../../../internal/statement/sum";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { beat } from "../../../internal/whole-body/beat";
 import { bendsOf } from "../../../internal/whole-body/bendsOf";
 import { foothold } from "../../../internal/whole-body/foothold";
 import { limbsBent } from "../../../internal/whole-body/limbsBent";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
-import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { SIDES } from "../../../internal/whole-body/SIDES";
-import { otherOf } from "../../../internal/whole-body/otherOf";
-import { UP } from "../../../internal/statement/UP";
-import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { AutoMovieMotionWalk } from "../walking/AutoMovieMotionWalk";
 
 /** A body that stands jumps off both feet, or off one foot after a step, and lands on both. What the hands do is a further act. */
@@ -28,7 +31,8 @@ export namespace AutoMovieMotionJump {
   }
 
   /** A jump. All ways are legs of whoever jumps. */
-  export interface IJump extends IAutoMovieMotionStart, Partial<AutoMovieMotionWalk.IStood> {
+  export interface IJump
+    extends IAutoMovieMotionStart, Partial<AutoMovieMotionWalk.IStood> {
     readonly body: IAutoMovieMotionBody;
 
     /** Seconds of standing, of sinking and of the push. */
@@ -62,9 +66,14 @@ export namespace AutoMovieMotionJump {
    * @returns The act with the moments `begin`, `still`, `low`, `takeoff`, `air`, half way through the
    *   flight, `land`, `absorbed`, `stood` and `end`. A step has `loads`, `passes` and `plants` before `low`.
    */
-  export function jump({ body, id, location, from, until, stood = from, still, sinks, pushes, low, absorbed, flight, ahead = 0, turns, step, kicks }: IJump): IAutoMovieStagingGroup {
+  export function jump(
+    { body, id, location, from, until, stood = from, still, sinks, pushes, low, absorbed, flight, ahead = 0, turns, step, kicks }: IJump,
+  ): IAutoMovieStagingGroup {
     const { legs } = limbsOf(body);
-    const { hipsAt, massOver, chestAt, footRaised, footing } = standsOn({ body, stood });
+    const { hipsAt, massOver, chestAt, footRaised, footing } = standsOn({
+      body,
+      stood,
+    });
     const half = sum({ value: flight, factor: 0.5 });
     const start: number = step?.z ?? 0;
     const lands = sum(start, ahead);

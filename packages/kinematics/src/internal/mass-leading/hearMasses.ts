@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingHeld, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagingHeld,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { placesRootAlone } from "../contact-resting/placesRootAlone";
@@ -34,15 +37,29 @@ export function hearMasses(
   for (const { second, laid } of targets) {
     const missed = held.filter((one) => one.second === second);
     if (missed.length === 0) continue;
-    const active: readonly number[] = [...activeAt(staging, schedule.seconds, second)];
+    const active: readonly number[] = [
+      ...activeAt(staging, schedule.seconds, second),
+    ];
     const aside: readonly number[] = laid.filter(({ body, root }) =>
-      root && missed.some(({ statement }) => reads.statements[statement]!.may.some((one) => one.body === body && one.root)) &&
+      root && missed.some(({ statement }) => reads.statements[statement]!.may.some((
+        one,
+      ) => one.body === body && one.root)) &&
       active.some((number) => placesRoot(staging.statements[number]!, body) || placesRootAlone(timed, body, number)),
     ).map(({ body }) => body);
     if (aside.length === 0) continue;
-    const there: ReturnType<typeof placeMasses> = placeMasses(timed, movement, second, true);
+    const there: ReturnType<typeof placeMasses> = placeMasses(
+      timed,
+      movement,
+      second,
+      true,
+    );
     if (!there.success) return there;
-    places.set(second, there.value.filter(({ bodies }) => aside.some((body) => bodies.includes(body))));
+    places.set(
+      second,
+      there.value.filter(({ bodies }) =>
+        aside.some((body) => bodies.includes(body)),
+      ),
+    );
   }
   return { success: true, value: places };
 }

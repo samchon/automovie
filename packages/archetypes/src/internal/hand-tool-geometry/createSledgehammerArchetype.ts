@@ -207,7 +207,14 @@ export function createSledgehammerArchetype(
 
 /** Sections of a pick from its chisel to its point: which arm, and how far out on it. */
 const ARMS = [
-  [-1, 1], [-1, 0.7], [-1, 0.4], [-1, 0], [1, 0], [1, 0.4], [1, 0.7], [1, 1],
+  [-1, 1],
+  [-1, 0.7],
+  [-1, 0.4],
+  [-1, 0],
+  [1, 0],
+  [1, 0.4],
+  [1, 0.7],
+  [1, 1],
 ] as const;
 
 /**
@@ -229,7 +236,7 @@ function pickHead(color: string): IAutoMovieModelDeclaration.INode<
           ? toward("headWidth", "tipWidth", out)
           : quantity<Dimension>("headWidth"),
       depth: toward("headHeight", "tipHeight", out),
-      z: scaled(out * out,quantity("droop")),
+      z: scaled(out * out, quantity("droop")),
     })),
     color,
   );

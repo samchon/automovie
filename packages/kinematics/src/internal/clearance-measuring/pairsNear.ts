@@ -24,7 +24,11 @@ export function pairsNear(
   const places: Float64Array = new Float64Array(7 * travel.count);
   travel.place(
     second,
-    second === interval.start ? "right" : second === interval.end ? "left" : side,
+    second === interval.start
+      ? "right"
+      : second === interval.end
+        ? "left"
+        : side,
     places,
   );
   const count: number = bodies.links.length;
@@ -33,7 +37,10 @@ export function pairsNear(
   const states: Uint8Array = new Uint8Array(count);
   const asked: Map<number, number> = new Map();
   for (const { a, b, gap } of named) {
-    const pair: number = numberPair(first[a.body]! + a.link, first[b.body]! + b.link);
+    const pair: number = numberPair(
+      first[a.body]! + a.link,
+      first[b.body]! + b.link,
+    );
     const known: number | undefined = asked.get(pair);
     if (known === undefined || gap > known) asked.set(pair, gap);
   }
@@ -44,9 +51,13 @@ export function pairsNear(
     const { pair } = entry;
     const { a, b, gap } = pair;
     if (!placeBall(a) || !placeBall(b)) continue;
-    const own: number | undefined = asked.size === 0 ? undefined : asked.get(numberPair(a, b));
+    const own: number | undefined = asked.size === 0
+      ? undefined
+      : asked.get(numberPair(a, b));
     // The base bounds do not bound the placement in a candidate pose.
-    const probe = entry.statement === null && (alternate?.has(owners[a]!) || alternate?.has(owners[b]!));
+    const probe = entry.statement === null &&
+      (alternate?.has(owners[a]!) ||
+      alternate?.has(owners[b]!));
     if (own === undefined && !probe) {
       const dx: number = balls[4 * a]! - balls[4 * b]!;
       const dy: number = balls[4 * a + 1]! - balls[4 * b + 1]!;
@@ -55,7 +66,11 @@ export function pairsNear(
       if (apart - gap > 2 * (balls[4 * a + 3]! + balls[4 * b + 3]!)) continue;
     }
     const limit: number = own === undefined ? gap : Math.max(gap, own);
-    pairs.push(Object.is(limit, gap) ? entry : { ...entry, pair: { ...pair, gap: limit } });
+    pairs.push(
+      Object.is(limit, gap)
+        ? entry
+        : { ...entry, pair: { ...pair, gap: limit } },
+    );
     read[owners[a]!] = first[owners[a]!]!;
     read[owners[b]!] = first[owners[b]!]!;
   }

@@ -19,7 +19,10 @@ export const OFFICE_ROOM: AutoMovieArchetypeEnvironmentFurnishing.IRoomPlan<
   models: {
     desk: { create: createTableArchetype, sizes: { kind: "desk" } },
     chair: { create: createSeat, sizes: { kind: "office" } },
-    filing: { create: createDrawerUnitArchetype, sizes: { kind: "filingCabinet" } },
+    filing: {
+      create: createDrawerUnitArchetype,
+      sizes: { kind: "filingCabinet" },
+    },
     bookcase: { create: createBookcaseArchetype },
   },
   measures: {
@@ -30,7 +33,13 @@ export const OFFICE_ROOM: AutoMovieArchetypeEnvironmentFurnishing.IRoomPlan<
     {
       id: "filing",
       model: "filing",
-      relation: { type: "wall", wall: "-x", along: { align: "start" }, gap: 0, withClear: true },
+      relation: {
+        type: "wall",
+        wall: "-x",
+        along: { align: "start" },
+        gap: 0,
+        withClear: true,
+      },
       clear: [
         {
           name: "forward approach",

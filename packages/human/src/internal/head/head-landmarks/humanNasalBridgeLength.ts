@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanHeadIdentity,
+} from "@automovie/interface";
 
 import { shareHumanHeadMean } from "../head-anatomy/shareHumanHeadMean";
 
@@ -9,5 +12,6 @@ import { shareHumanHeadMean } from "../head-anatomy/shareHumanHeadMean";
 export function humanNasalBridgeLength(
   sex: IAutoMovieHumanBodyMeasures["sex"], { nasalBridgeLength, face }: Pick<IAutoMovieHumanHeadIdentity, "nasalBridgeLength" | "face">,
 ): number {
-  return nasalBridgeLength ?? shareHumanHeadMean(sex, "nasalBridgeLength", "noseHeight") * face.nose.height;
+  return nasalBridgeLength ??
+    shareHumanHeadMean(sex, "nasalBridgeLength", "noseHeight") * face.nose.height;
 }

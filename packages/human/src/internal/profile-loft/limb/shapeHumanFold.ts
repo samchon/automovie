@@ -12,16 +12,15 @@ import { sizeHumanThigh } from "./sizeHumanThigh";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
 /** Directions in degrees of the points round which the tape goes. */
-const TURNS: readonly number[] = Array.from({ length: 42 }, (_, i) => 360 * i / 42);
+const TURNS: readonly number[] = Array.from(
+  { length: 42 },
+  (_, i) => 360 * i / 42,
+);
 /** Tapes that agree this closely, in millimetres, are the same to a tailor. */
 const TOLERANCE: number = 0.01;
 const ROUNDS: number = 24;
 /** Girth for a millimetre at one side of a round section. */
 const ROUND: number = Math.PI / 2;
-
-type IPoint = readonly [left: number, ahead: number];
-/** The farthest points of a section. */
-type IBounds = Parameters<typeof reachHumanOval>[0];
 
 /**
  * Shape the section of a thigh at the fold of the buttock from the half of the hip over it.
@@ -37,22 +36,49 @@ type IBounds = Parameters<typeof reachHumanOval>[0];
  * @param way Way from the seat down to the fold.
  * @param girth Tape round one thigh at the fold.
  */
-export function shapeHumanFold(trunk: IHumanLimbTube, seat: AutoMovieVector3Tuple, clear: number, way: number, girth: number): IHumanFold {
+export function shapeHumanFold(
+  trunk: IHumanLimbTube,
+  seat: AutoMovieVector3Tuple,
+  clear: number,
+  way: number,
+  girth: number,
+): IHumanFold {
   const bone: IPoint = [seat[0], seat[2]];
   /** The half of the hip in a direction, and the way out to it. */
-  const halfAt = (turn: number): { readonly out: IPoint; readonly half: number } => {
-    const { out, skin, wall }: ReturnType<typeof reachHumanHalf> = reachHumanHalf(trunk, seat, clear, turn);
-    return { out: [out[0], out[2]], half: roundHumanLess(skin, wall, HUMAN_WALL_CORNER * girth / (2 * Math.PI)) };
+  const halfAt = (
+    turn: number,
+  ): { readonly out: IPoint; readonly half: number } => {
+    const { out, skin, wall }: ReturnType<typeof reachHumanHalf> = reachHumanHalf(
+      trunk,
+      seat,
+      clear,
+      turn,
+    );
+    return {
+      out: [out[0], out[2]],
+      half: roundHumanLess(
+        skin,
+        wall,
+        HUMAN_WALL_CORNER * girth / (2 * Math.PI),
+      ),
+    };
   };
   const halves: readonly ReturnType<typeof halfAt>[] = TURNS.map(halfAt);
-  const hip: IBounds = { ...boundsOf(halves.map(({ out, half }) => from(bone, out, half))), inside: clear };
+  const hip: IBounds = {
+    ...boundsOf(halves.map(({ out, half }) => from(bone, out, half))),
+    inside: clear,
+  };
   const oval = ({ out, half }: ReturnType<typeof halfAt>) => ({
-    out, half, radius: reachHumanOval(hip, bone, out),
+    out,
+    half,
+    radius: reachHumanOval(hip, bone, out),
     weight: U.smoothstepBetween(0, 1, -out[0] * half / (bone[0] - clear)),
   });
   const rays = halves.map(oval);
   /** Skin at the size of the hip. Outside the bone it is that of the hip. @param flat 1 for the half of the hip at the plane and 0 for the oval. */
-  const skinAt = (flat: number) => ({ out, half, radius, weight }: ReturnType<typeof oval>): IPoint => {
+  const skinAt = (flat: number) => (
+    { out, half, radius, weight }: ReturnType<typeof oval>,
+  ): IPoint => {
     const round: number = (1 - flat) * weight;
     return from(bone, out, (1 - round) * half + round * radius);
   };
@@ -72,14 +98,31 @@ export function shapeHumanFold(trunk: IHumanLimbTube, seat: AutoMovieVector3Tupl
       ];
     };
     const bounds: IBounds = { ...own, inside: clear };
-    const lessWith = (to: IBounds): number => tapeHumanPoints(points.map(fitTo(to))) - girth;
+    const lessWith = (to: IBounds): number => tapeHumanPoints(points.map(fitTo(to))) -
+      girth;
     return { flat, points, bounds, fitTo, lessWith, excess: lessWith(bounds) };
   };
-  const out: ReturnType<typeof broadenHumanThigh> = broadenHumanThigh(hip.outside, clear, way, girth);
+  const out: ReturnType<typeof broadenHumanThigh> = broadenHumanThigh(
+    hip.outside,
+    clear,
+    way,
+    girth,
+  );
   // What the side and the front go out makes the tape longer, and the inner side takes that first.
-  const { flat, points, bounds: own, fitTo, lessWith, excess } = flattenSection(section, ROUND * (out.side + out.front));
-  const [side, fore, aft]: readonly [number, number, number] = sizeHumanThigh(out, excess);
-  let to: IBounds = { inside: clear, outside: own.outside - side, front: own.front - fore, back: own.back + aft };
+  const { flat, points, bounds: own, fitTo, lessWith, excess } = flattenSection(
+    section,
+    ROUND * (out.side + out.front),
+  );
+  const [side, fore, aft]: readonly [number, number, number] = sizeHumanThigh(
+    out,
+    excess,
+  );
+  let to: IBounds = {
+    inside: clear,
+    outside: own.outside - side,
+    front: own.front - fore,
+    back: own.back + aft,
+  };
   for (let round: number = 0; round < ROUNDS; ++round) {
     const less: number = lessWith(to);
     if (Math.abs(less) < TOLERANCE) break;
@@ -88,22 +131,47 @@ export function shapeHumanFold(trunk: IHumanLimbTube, seat: AutoMovieVector3Tupl
   const fit: ReturnType<typeof fitTo> = fitTo(to);
   const at = (turn: number): IPoint => {
     const index: number = Math.round(turn * TURNS.length / 360);
-    return fit(TURNS[index] === turn ? points[index]! : skinAt(flat)(oval(halfAt(turn))));
+    return fit(
+      TURNS[index] === turn ? points[index]! : skinAt(flat)(oval(halfAt(turn))),
+    );
   };
-  return { clear, outside: to.outside, front: to.front, back: to.back, flat, seat: { ...hip, flat: 1 }, at };
+  return {
+    clear,
+    outside: to.outside,
+    front: to.front,
+    back: to.back,
+    flat,
+    seat: { ...hip, flat: 1 },
+    at,
+  };
 }
+type IPoint = readonly [left: number, ahead: number];
+
+/** The farthest points of a section. */
+type IBounds = Parameters<typeof reachHumanOval>[0];
 
 function from([left, ahead]: IPoint, out: IPoint, way: number): IPoint {
   return [left + way * out[0], ahead + way * out[1]];
 }
 
 function boundsOf(points: readonly IPoint[]): IBounds {
-  const [left, ahead]: readonly number[][] = [points.map((point) => point[0]), points.map((point) => point[1])];
-  return { inside: Math.min(...left!), outside: Math.max(...left!), front: Math.max(...ahead!), back: Math.min(...ahead!) };
+  const [left, ahead]: readonly number[][] = [
+    points.map((point) => point[0]),
+    points.map((point) => point[1]),
+  ];
+  return {
+    inside: Math.min(...left!),
+    outside: Math.max(...left!),
+    front: Math.max(...ahead!),
+    back: Math.min(...ahead!),
+  };
 }
 
 /** How much of the hip's half the tape leaves, which is the longer the more there is. It is found out, or the sides would take the rest. */
-function flattenSection<T extends { readonly excess: number }>(section: (flat: number) => T, extra: number): T {
+function flattenSection<T extends { readonly excess: number }>(
+  section: (flat: number) => T,
+  extra: number,
+): T {
   let [low, high]: [number, number] = [0, 1];
   const full: T = section(high);
   if (full.excess + extra <= 0) return full;

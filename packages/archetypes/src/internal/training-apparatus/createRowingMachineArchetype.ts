@@ -106,6 +106,9 @@ const FAN_LAWS = {
   ),
   fanStay: scaled(
     1 / 8,
-    difference(quantity<Dimension>("caseWidth"), quantity<Dimension>("fanThickness")),
+    difference(
+      quantity<Dimension>("caseWidth"),
+      quantity<Dimension>("fanThickness"),
+    ),
   ),
 } as const;

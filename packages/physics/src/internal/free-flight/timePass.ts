@@ -17,21 +17,6 @@ import { readWays } from "./readWays";
 import { writeRoot } from "./writeRoot";
 
 /**
- * Dimensionless upper doubling count (`8`, spanning `2^8 = 256×` the vacuum
- * ballistic flight time to bracket heavily damped trajectories). When exhausted
- * without passing within `near`, returns the nearest approach and reports the
- * unmet wish via `report.tell`. Invariant under length and time unit rescaling.
- */
-const DOUBLINGS: number = 8;
-
-/**
- * Fixed film-second fallback (`1 s`) used only when both gravity and initial
- * speed are zero so no physical time scale exists. Always reported via a
- * finding or nearest-pass fallback.
- */
-const ASSUMED: number = 1;
-
-/**
  * Find how long a body that leaves with a given speed flies to a place.
  *
  * It is followed for as long as it can take to rise and to fall back past that place, and for twice that time while
@@ -60,7 +45,11 @@ export function timePass(
     { x, y, z },
     { x: place[0], y: place[1], z: place[2] },
   );
-  const speed: number = Vector.length({ x: state[7], y: state[8], z: state[9] });
+  const speed: number = Vector.length({
+    x: state[7],
+    y: state[8],
+    z: state[9],
+  });
   const weight: number = Vector.length(gravity);
   let seconds: number = Math.max(
     PICTURE,
@@ -119,3 +108,18 @@ export function timePass(
     return only(nearest.second - begins);
   }
 }
+
+/**
+ * Dimensionless upper doubling count (`8`, spanning `2^8 = 256×` the vacuum
+ * ballistic flight time to bracket heavily damped trajectories). When exhausted
+ * without passing within `near`, returns the nearest approach and reports the
+ * unmet wish via `report.tell`. Invariant under length and time unit rescaling.
+ */
+const DOUBLINGS: number = 8;
+
+/**
+ * Fixed film-second fallback (`1 s`) used only when both gravity and initial
+ * speed are zero so no physical time scale exists. Always reported via a
+ * finding or nearest-pass fallback.
+ */
+const ASSUMED: number = 1;

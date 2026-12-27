@@ -1,7 +1,7 @@
 import {
+  AutoMovieGeometrySkinning,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigPoseOperations as RigPose,
-  AutoMovieGeometrySkinning,
   type AutoMovieGeometryImplicitSkinning,
 } from "@automovie/geometry";
 import type {
@@ -45,12 +45,20 @@ export function createHumanSkinInstance(
   prepared: IAutoMovieHumanPreparedSkin,
   body: (() => AutoMovieGeometryImplicitSkinning.IMeshPlacement) | undefined,
   strained?: ReadonlyMap<string, () => AutoMovieGeometryImplicitSkinning.IMeshPlacement>,
-  solveBody: () => IAutoMovieMesh = () => identifyHumanBodyRows(prepared.bodyMesh),
+  solveBody: () => IAutoMovieMesh = () => identifyHumanBodyRows(
+    prepared.bodyMesh,
+  ),
 ): IAutoMovieHumanSkinInstance {
   const { bodyMesh, restBones } = prepared;
-  const poser: RigPose.IPreparedRigPoser = RigPose.prepareRigPoser(prepared.model.rig!);
+  const poser: RigPose.IPreparedRigPoser = RigPose.prepareRigPoser(
+    prepared.model.rig!,
+  );
   const { admit, keyOf } = prepareAdmitHumanSkinPose(poser);
-  const weighBody: IWeighShapes = prepareWeighShapes(bodyMesh.targets ?? [], poser, body !== undefined);
+  const weighBody: IWeighShapes = prepareWeighShapes(
+    bodyMesh.targets ?? [],
+    poser,
+    body !== undefined,
+  );
   let skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined;
   let contact: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined;
   let disposed: boolean = false;
@@ -75,8 +83,12 @@ export function createHumanSkinInstance(
   function preparePart(name: string): IPosedPart {
     const eye = prepared.eyeMeshes.find((item) => item.name === name);
     if (eye !== undefined) {
-      const index: number = restBones.findIndex(({ bone }) => bone === eye.bone);
-      const inverse: IAutoMovieQuaternion = Q.inverse(restBones[index]!.worldRotation);
+      const index: number = restBones.findIndex(
+        ({ bone }) => bone === eye.bone,
+      );
+      const inverse: IAutoMovieQuaternion = Q.inverse(
+        restBones[index]!.worldRotation,
+      );
       const local: ArrayLike<number> = eye.mesh.positions;
       return {
         revision: -1,
@@ -121,7 +133,9 @@ export function createHumanSkinInstance(
       };
     }
 
-    const mesh: IAutoMovieMesh | undefined = prepared.mouthMeshes.find((item) => item.name === name)?.mesh;
+    const mesh: IAutoMovieMesh | undefined = prepared.mouthMeshes.find(
+      (item) => item.name === name,
+    )?.mesh;
     if (mesh === undefined)
       throw new Error(
         `IAutoMovieHumanSkinInstance.partPositions: no eye or mouth part "${name}"`,
@@ -129,12 +143,20 @@ export function createHumanSkinInstance(
     const placement: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined =
       strained?.get(name)?.();
     const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined =
-      placement ? undefined : AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones);
-    const weigh: IWeighShapes = prepareWeighShapes(mesh.targets ?? [], poser, placement !== undefined);
+      placement
+        ? undefined
+        : AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones);
+    const weigh: IWeighShapes = prepareWeighShapes(
+      mesh.targets ?? [],
+      poser,
+      placement !== undefined,
+    );
     return {
       revision: -1,
       buffer: new Float64Array(mesh.positions.length),
-      pose: (out: Float64Array): AutoMovieGeometryImplicitSkinning.IMiss | undefined => {
+      pose: (
+        out: Float64Array,
+      ): AutoMovieGeometryImplicitSkinning.IMiss | undefined => {
         const { driven, all }: IShapeWeights = weigh(cachedPosed);
         if (placement) return placement.project(cachedBones, out, driven, all);
         skin!(cachedBones, out, all);
@@ -180,14 +202,17 @@ export function createHumanSkinInstance(
       contact ??= body();
       bodyMiss = contact.project(cachedBones, positionBuffer, driven, all);
     } else {
-      skinInto ??= AutoMovieGeometrySkinning.prepareSkinMeshInto(solveBody(), restBones);
+      skinInto ??=
+        AutoMovieGeometrySkinning.prepareSkinMeshInto(solveBody(), restBones);
       skinInto(cachedBones, positionBuffer, all);
     }
     bodyRevision = poseRevision;
     return positionBuffer;
   }
 
-  function commitPose(pose: IAutoMovieRigPose): IAutoMovieHumanSkinInstanceUpdateResult {
+  function commitPose(
+    pose: IAutoMovieRigPose,
+  ): IAutoMovieHumanSkinInstanceUpdateResult {
     if (disposed)
       return {
         ...humanResultFailure(
@@ -228,7 +253,9 @@ export function createHumanSkinInstance(
     patch(
       { root = currentPose.root, values = [] }: IAutoMovieHumanSkinInstancePatch,
     ): IAutoMovieHumanSkinInstanceUpdateResult {
-      const given: ReadonlySet<number | string> = new Set(values.map(({ coordinate }) => keyOf(coordinate)));
+      const given: ReadonlySet<number | string> = new Set(values.map((
+        { coordinate },
+      ) => keyOf(coordinate)));
       return commitPose({
         root,
         values: [
@@ -325,12 +352,20 @@ function prepareWeighShapes(
   poser: RigPose.IRigPoser,
   projecting: boolean,
 ): IWeighShapes {
-  const weigh: ReturnType<typeof RigPose.prepareShapeWeights> = RigPose.prepareShapeWeights(targets, poser);
+  const weigh: ReturnType<typeof RigPose.prepareShapeWeights> = RigPose.prepareShapeWeights(
+    targets,
+    poser,
+  );
   const driven: readonly boolean[] | undefined =
     projecting ? targets.map(({ weight }) => weight !== undefined) : undefined;
   return (posed) => {
     const all: readonly number[] = weigh(posed);
-    return { all, driven: driven ? all.map((weight, i) => driven[i] ? weight : undefined) : [] };
+    return {
+      all,
+      driven: driven
+        ? all.map((weight, i) => driven[i] ? weight : undefined)
+        : [],
+    };
   };
 }
 
@@ -355,6 +390,9 @@ interface IPosedPart {
 function clonePose({ root, values }: IAutoMovieRigPose): IAutoMovieRigPose {
   return {
     root: root && { position: { ...root.position }, rotation: { ...root.rotation } },
-    values: values.map(({ coordinate, value }) => ({ coordinate: { ...coordinate }, value })),
+    values: values.map(({ coordinate, value }) => ({
+      coordinate: { ...coordinate },
+      value,
+    })),
   };
 }

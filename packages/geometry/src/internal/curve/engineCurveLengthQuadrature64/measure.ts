@@ -6,21 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { GAUSS_LEGENDRE_8 } from "../../numeric-integration/GAUSS_LEGENDRE_8";
 import { roundingBound } from "../../scalar-arithmetic/roundingBound";
-import { hypotBinary64 } from "../../binary64/binary64Operations";
-
-/** A part of one piece still to be measured, with its length on eight nodes. */
-interface IPart {
-  /** Start of the part as a share of its piece. */
-  low: number;
-
-  /** End of the part as a share of its piece. */
-  high: number;
-
-  /** Length on the eight nodes of the whole part, millimetres. */
-  coarse: number;
-}
 
 /**
  * Integrate the speed of curve pieces until halving no longer moves the sum by
@@ -208,6 +196,18 @@ export function measure<ErrorT extends IAutoMovieError>(
     }
     return length;
   }
+}
+
+/** A part of one piece still to be measured, with its length on eight nodes. */
+interface IPart {
+  /** Start of the part as a share of its piece. */
+  low: number;
+
+  /** End of the part as a share of its piece. */
+  high: number;
+
+  /** Length on the eight nodes of the whole part, millimetres. */
+  coarse: number;
 }
 
 /** Whether every node of a part lies strictly inside it. */

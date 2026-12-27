@@ -196,10 +196,7 @@ async function readCheckout(
       (file: string): boolean => file !== "" && isPackageRuntimeFile(file),
     )
     .sort(AutoMovieGeometryText.compareCodeUnits);
-  return [
-    trees,
-    await hashChanges(checkout, changed, hash),
-  ];
+  return [trees, await hashChanges(checkout, changed, hash)];
 }
 
 /** Read Git's root-relative data asynchronously without shell path interpolation. */

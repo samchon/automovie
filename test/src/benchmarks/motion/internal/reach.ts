@@ -9,7 +9,11 @@ import { traceReach } from "./traceReach.ts";
 
 interface ISource {
   AutoMovieCompiler: typeof Compiler.AutoMovieCompiler;
-  createPersonGlass(stature: number, mass: number, variant: "base" | "bare"): IAutoMovieStaging;
+  createPersonGlass(
+    stature: number,
+    mass: number,
+    variant: "base" | "bare",
+  ): IAutoMovieStaging;
 }
 
 /** Original seated transfer inputs. These runs count calls and give no comparison times. */
@@ -19,7 +23,10 @@ export const reach: IMotionWorkload<ISource> = {
   inputs: [{ stature: ["1.75", "1.55"], variant: ["base", "bare"] }],
   load: (read) => read<ISource>("@automovie/compiler"),
   required: () => ["outputHash", "findingsHash", "counts"],
-  async run({ AutoMovieCompiler, createPersonGlass }, { input, observe, report }) {
+  async run(
+    { AutoMovieCompiler, createPersonGlass },
+    { input, observe, report },
+  ) {
     const { stature, variant } = input;
     assert(stature === "1.75" || stature === "1.55");
     assert(variant === "base" || variant === "bare");
@@ -37,10 +44,14 @@ export const reach: IMotionWorkload<ISource> = {
       if (!value.success || !counts.targets) {
         const played = value.value;
         const edges = played === null ? null : {
-          support: reachEdges(played.report.limits.flatMap(({ limit, answer }) =>
+          support: reachEdges(played.report.limits.flatMap((
+            { limit, answer },
+          ) =>
             limit.field === "support" && answer.outcome.type !== "met" ? [{ name: limit.body, limit, ...answer }] : []),
           played.motion.relations),
-          statement: reachEdges(played.report.statements.flatMap(({ statement, answers, wish }) => wish ? [] :
+          statement: reachEdges(played.report.statements.flatMap((
+            { statement, answers, wish },
+          ) => wish ? [] :
             answers.flatMap((answer) => answer.wish || answer.outcome.type === "met" ? [] :
               [{ name: statement.path.join("/"), ...answer }])), played.motion.relations),
         };

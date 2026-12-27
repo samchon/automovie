@@ -33,7 +33,8 @@ export function readStanding(
     const { type, least } = directions[index]!;
     if (type === "rested") return values?.[index] ?? null;
     // What surfaces hold along their plane is a slip, so only the place at which they rest tells where.
-    if (statement.meet === "surfaces" && index !== 4) return rests?.[index === 0 ? 0 : 1] ?? null;
+    if (statement.meet === "surfaces" && index !== 4)
+      return rests?.[index === 0 ? 0 : 1] ?? null;
     return type === "held" ? least : null;
   }) as [number | null, number | null, number | null];
   if (x === null || z === null) return null;

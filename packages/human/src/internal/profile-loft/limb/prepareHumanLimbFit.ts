@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
@@ -16,68 +20,6 @@ import { levelHumanSections } from "./levelHumanSections";
 import { measureHumanLimb } from "./measureHumanLimb";
 import { turnHumanLimbSections } from "./turnHumanLimbSections";
 
-/** A place is found to this share of a bone, below a micrometre of skin. */
-const EXACT: number = 1e-6;
-/** Way from the plane of a section, in millimetres, at which a point lies on it: a hundredth of what two tapes may differ by. */
-const ON: number = 1e-4;
-const ROUNDS: number = 40;
-/**
- * Baseline lumbar lordosis and thoracic kyphosis angles (degrees) of the trunk form.
- * @reference Vialle et al. (2005), "Radiographic Analysis of the Sagittal Alignment and Balance of the Spine in Asymptomatic Subjects", JBJS Am 87(2):260-267.
- */
-const LORDOTIC_REF: number = 44;
-const KYPHOTIC_REF: number = 50.1;
-
-/** Scale sagittal midline offsets of a trunk form smoothly from the person's lumbar lordosis and thoracic kyphosis angles. */
-function poseTrunkSpine(form: IHumanLimbForm, body: Partial<IHumanGirths>): IHumanLimbForm {
-  if (!form.breast || (body.lordoticAngle === undefined && body.kyphoticAngle === undefined)) return form;
-  const lumbar: number = body.lordoticAngle !== undefined ? Math.min(1.35, Math.max(0.55, body.lordoticAngle / LORDOTIC_REF)) : 1;
-  const thoracic: number = body.kyphoticAngle !== undefined ? Math.min(1.45, Math.max(0.65, body.kyphoticAngle / KYPHOTIC_REF)) : 1;
-  if (lumbar === 1 && thoracic === 1) return form;
-  return {
-    ...form,
-    stations: form.stations.map((station: IHumanLimbForm.IStation): IHumanLimbForm.IStation => {
-      const { place, front }: IHumanLimbForm.IStation = station;
-      if (place <= 0.2 || place >= 3) return station;
-      const scale: number = place < 0.77
-        ? 1 + (lumbar - 1) * U.smoothstepBetween(0, 1, (place - 0.2) / 0.57)
-        : place <= 1.5
-          ? lumbar
-          : place < 2.1
-            ? lumbar + (thoracic - lumbar) * U.smoothstepBetween(0, 1, (place - 1.5) / 0.6)
-            : place <= 2.74
-              ? thoracic
-              : thoracic + (1 - thoracic) * U.smoothstepBetween(0, 1, (place - 2.74) / 0.26);
-      return { ...station, front: front * scale };
-    }),
-  };
-}
-
-/** Lay the sections of a limb level on its middle line. */
-function standSections(
-  joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, frame: (place: number) => IHumanRigFrame,
-): (place: number) => IHumanRigFrame {
-  const along: AutoMovieVector3Tuple = [0, joints.at(-1)![1] < joints[0]![1] ? -1 : 1, 0];
-  const ahead: AutoMovieVector3Tuple = V.unit([front[0], 0, front[2]])!;
-  const side: AutoMovieVector3Tuple = V.cross(along, ahead);
-  return (place) => ({ origin: frame(place).origin, along, front: ahead, side });
-}
-
-/** Leave out the stations before one, with their sizes. The swellings keep those of the whole limb. */
-function fitFrom(
-  form: IHumanLimbForm, { girths, owns = {}, sections = {}, chest, breast, swellings }: IHumanLimbMeasures, first: number, miss?: HumanGirthMiss,
-): IHumanLimbSkin {
-  const later = <Size>(sizes: Readonly<Record<number, Size>>): Record<number, Size> => Object.fromEntries(
-    Object.entries(sizes).flatMap(([i, size]) => (Number(i) < first ? [] : [[Number(i) - first, size]])));
-  const stations: readonly IHumanLimbForm.IStation[] = form.stations.slice(first);
-  const bust: boolean = form.breast !== undefined && form.breast.place >= stations[0]!.place;
-  // Only the first station of the whole limb is its greatest section.
-  return fitHumanLimb({ ...form, stations, reach: { ...form.reach, even: undefined }, ...(!bust && { breast: undefined }) }, {
-    girths: girths.slice(first), owns: later(owns), sections: later(sections), swellings,
-    ...(bust && chest && { chest }), ...(bust && breast && { breast }),
-  }, miss);
-}
-
 /**
  * Fit the sections once and place the fitted skin on any of this limb's joint paths.
  *
@@ -91,26 +33,61 @@ export function prepareHumanLimbFit(
 ) => IHumanLimbTube {
   const posed: IHumanLimbForm = poseTrunkSpine(form, body);
   const measures: IHumanLimbMeasures = measureHumanLimb(posed, body);
-  const fitted: IHumanLimbSkin = first ? fitFrom(posed, measures, first, miss) : fitHumanLimb(posed, measures, miss);
+  const fitted: IHumanLimbSkin = first
+    ? fitFrom(posed, measures, first, miss)
+    : fitHumanLimb(posed, measures, miss);
   const { reach, stations }: IHumanLimbForm = posed;
   const seat: number = reach.seat ?? reach.band?.to ?? reach.root;
-  const nearest: number = stations.reduce((best: number, { place }: IHumanLimbForm.IStation, i: number): number =>
-    Math.abs(place - seat) < Math.abs(stations[best]!.place - seat) ? i : best, 0);
-  const tipNearest: number | null = reach.tip === undefined ? null : stations.reduce((best: number, { place }: IHumanLimbForm.IStation, i: number): number =>
-    Math.abs(place - reach.tip!) < Math.abs(stations[best]!.place - reach.tip!) ? i : best, 0);
-  return (joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, line?: AutoMovieVector3Tuple, guard: boolean = false): IHumanLimbTube => {
-    const raw: ReturnType<typeof frameHumanLimb> = frameHumanLimb(joints, front);
+  const nearest: number = stations.reduce(
+    (best: number, { place }: IHumanLimbForm.IStation, i: number): number =>
+      Math.abs(place - seat) < Math.abs(stations[best]!.place - seat) ? i : best,
+    0,
+  );
+  const tipNearest: number | null = reach.tip === undefined
+    ? null
+    : stations.reduce(
+        (best: number, { place }: IHumanLimbForm.IStation, i: number): number =>
+          Math.abs(place - reach.tip!) < Math.abs(stations[best]!.place - reach.tip!)
+            ? i
+            : best,
+        0,
+      );
+  return (
+    joints: readonly AutoMovieVector3Tuple[],
+    front: AutoMovieVector3Tuple,
+    line?: AutoMovieVector3Tuple,
+    guard: boolean = false,
+  ): IHumanLimbTube => {
+    const raw: ReturnType<typeof frameHumanLimb> = frameHumanLimb(
+      joints,
+      front,
+    );
     // Level sections never meet in a bend.
-    const across: (place: number) => IHumanRigFrame = posed.reach.upright ? standSections(joints, front, raw)
-      : guard ? guardHumanLimbFrame(joints, front, raw, fitted, posed.reach) : raw;
-    const straight: (place: number) => IHumanRigFrame = posed.reach.level ? levelHumanSections(across, posed.reach.level) : across;
-    const frame: (place: number) => IHumanRigFrame = posed.reach.lean && line ? turnHumanLimbSections(straight, posed.reach.lean, line) : straight;
-    const ahead: typeof raw.ahead = frame === raw ? raw.ahead : (point: AutoMovieVector3Tuple, place: number): number => {
-      const { origin, along }: IHumanRigFrame = frame(place);
-      return V.dot(along, V.sub(point, origin));
-    };
+    const across: (place: number) => IHumanRigFrame = posed.reach.upright
+      ? standSections(joints, front, raw)
+      : guard
+        ? guardHumanLimbFrame(joints, front, raw, fitted, posed.reach)
+        : raw;
+    const straight: (place: number) => IHumanRigFrame = posed.reach.level
+      ? levelHumanSections(across, posed.reach.level)
+      : across;
+    const frame: (place: number) => IHumanRigFrame = posed.reach.lean && line
+      ? turnHumanLimbSections(straight, posed.reach.lean, line)
+      : straight;
+    const ahead: typeof raw.ahead = frame === raw
+      ? raw.ahead
+      : (point: AutoMovieVector3Tuple, place: number): number => {
+          const { origin, along }: IHumanRigFrame = frame(place);
+          return V.dot(along, V.sub(point, origin));
+        };
     const skin = posed.hip && reach.tip !== undefined
-      ? guideHumanTrunk(fitted, posed, Object.assign((place: number) => frame(place), { ahead }), first, !!measures.breast)
+      ? guideHumanTrunk(
+          fitted,
+          posed,
+          Object.assign((place: number) => frame(place), { ahead }),
+          first,
+          !!measures.breast,
+        )
       : fitted;
     // The false-position bracket always starts at the two end planes.
     // Tubes drawn without any inverse lookup need neither plane.
@@ -139,7 +116,11 @@ export function prepareHumanLimbFit(
         let above: number = V.dot(lastPlane.along, V.sub(point, lastPlane.origin));
         if (below < 0 || above > 0) return null;
         let held: number = 0;
-        for (let round: number = 0; round < ROUNDS && high - low > EXACT; ++round) {
+        for (
+          let round: number = 0;
+          round < ROUNDS && high - low > EXACT;
+          ++round
+        ) {
           const place: number = low + (high - low) * below / (below - above || 1);
           const now: number = ahead(point, place);
           if (Math.abs(now) < ON) return place;
@@ -155,7 +136,10 @@ export function prepareHumanLimbFit(
         }
         return (low + high) / 2;
       },
-      bearing: (point: AutoMovieVector3Tuple, place: number): ReturnType<IHumanLimbTube["bearing"]> => {
+      bearing: (
+        point: AutoMovieVector3Tuple,
+        place: number,
+      ): ReturnType<IHumanLimbTube["bearing"]> => {
         const { origin, side, front: before }: IHumanRigFrame = frame(place);
         const off: AutoMovieVector3Tuple = V.sub(point, origin);
         const [x, y]: [number, number] = [V.dot(off, side), V.dot(off, before)];
@@ -174,4 +158,112 @@ export function prepareHumanLimbFit(
       },
     };
   };
+}
+/** A place is found to this share of a bone, below a micrometre of skin. */
+const EXACT: number = 1e-6;
+/** Way from the plane of a section, in millimetres, at which a point lies on it: a hundredth of what two tapes may differ by. */
+const ON: number = 1e-4;
+const ROUNDS: number = 40;
+/**
+ * Baseline lumbar lordosis and thoracic kyphosis angles (degrees) of the trunk form.
+ * @reference Vialle et al. (2005), "Radiographic Analysis of the Sagittal Alignment and Balance of the Spine in Asymptomatic Subjects", JBJS Am 87(2):260-267.
+ */
+const LORDOTIC_REF: number = 44;
+
+const KYPHOTIC_REF: number = 50.1;
+
+/** Scale sagittal midline offsets of a trunk form smoothly from the person's lumbar lordosis and thoracic kyphosis angles. */
+function poseTrunkSpine(
+  form: IHumanLimbForm,
+  body: Partial<IHumanGirths>,
+): IHumanLimbForm {
+  if (
+    !form.breast ||
+    (body.lordoticAngle === undefined &&
+    body.kyphoticAngle === undefined)
+  )
+    return form;
+  const lumbar: number = body.lordoticAngle !== undefined
+    ? Math.min(1.35, Math.max(0.55, body.lordoticAngle / LORDOTIC_REF))
+    : 1;
+  const thoracic: number = body.kyphoticAngle !== undefined
+    ? Math.min(1.45, Math.max(0.65, body.kyphoticAngle / KYPHOTIC_REF))
+    : 1;
+  if (lumbar === 1 && thoracic === 1) return form;
+  return {
+    ...form,
+    stations: form.stations.map(
+      (station: IHumanLimbForm.IStation): IHumanLimbForm.IStation => {
+        const { place, front }: IHumanLimbForm.IStation = station;
+        if (place <= 0.2 || place >= 3) return station;
+        const scale: number = place < 0.77
+          ? 1 + (lumbar - 1) * U.smoothstepBetween(0, 1, (place - 0.2) / 0.57)
+          : place <= 1.5
+            ? lumbar
+            : place < 2.1
+              ? lumbar + (thoracic - lumbar) * U.smoothstepBetween(0, 1, (place - 1.5) / 0.6)
+              : place <= 2.74
+                ? thoracic
+                : thoracic + (1 - thoracic) * U.smoothstepBetween(0, 1, (place - 2.74) / 0.26);
+        return { ...station, front: front * scale };
+      },
+    ),
+  };
+}
+
+/** Lay the sections of a limb level on its middle line. */
+function standSections(
+  joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, frame: (
+    place: number,
+  ) => IHumanRigFrame,
+): (place: number) => IHumanRigFrame {
+  const along: AutoMovieVector3Tuple = [
+    0,
+    joints.at(-1)![1] < joints[0]![1] ? -1 : 1,
+    0,
+  ];
+  const ahead: AutoMovieVector3Tuple = V.unit([front[0], 0, front[2]])!;
+  const side: AutoMovieVector3Tuple = V.cross(along, ahead);
+  return (place) => ({
+    origin: frame(place).origin,
+    along,
+    front: ahead,
+    side,
+  });
+}
+
+/** Leave out the stations before one, with their sizes. The swellings keep those of the whole limb. */
+function fitFrom(
+  form: IHumanLimbForm, { girths, owns = {}, sections = {}, chest, breast, swellings }: IHumanLimbMeasures, first: number, miss?: HumanGirthMiss,
+): IHumanLimbSkin {
+  const later = <Size>(
+    sizes: Readonly<Record<number, Size>>,
+  ): Record<number, Size> => Object.fromEntries(
+    Object.entries(sizes).flatMap(([i, size]) => (Number(i) < first
+      ? []
+      : [[Number(i) - first, size]])),
+  );
+  const stations: readonly IHumanLimbForm.IStation[] = form.stations.slice(
+    first,
+  );
+  const bust: boolean = form.breast !== undefined &&
+    form.breast.place >= stations[0]!.place;
+  // Only the first station of the whole limb is its greatest section.
+  return fitHumanLimb(
+    {
+      ...form,
+      stations,
+      reach: { ...form.reach, even: undefined },
+      ...(!bust && { breast: undefined }),
+    },
+    {
+      girths: girths.slice(first),
+      owns: later(owns),
+      sections: later(sections),
+      swellings,
+      ...(bust && chest && { chest }),
+      ...(bust && breast && { breast }),
+    },
+    miss,
+  );
 }

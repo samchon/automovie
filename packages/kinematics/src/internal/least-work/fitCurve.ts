@@ -94,9 +94,14 @@ export function fitCurve(
     }
     if (endKnot.second - from.second <= shortest)
       return `It changes too fast around ${from.second} s to be written within ${tolerance}.`;
-    const midLeft: ICurveKnot | string = look(middle.second, "left", from.value);
+    const midLeft: ICurveKnot | string = look(
+      middle.second,
+      "left",
+      from.value,
+    );
     if (typeof midLeft === "string") return midLeft;
-    return lay(from, midLeft, quarter) ?? lay({ ...middle }, endKnot, threeQuarter);
+    return lay(from, midLeft, quarter) ??
+      lay({ ...middle }, endKnot, threeQuarter);
   };
 
   for (let index: number = 1; index < seconds.length; ++index) {

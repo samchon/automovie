@@ -30,16 +30,24 @@ export function measureGap(
   within?: IAutoMovieMotionInterval,
 ): GapAt {
   const { passes, staging } = timed;
-  const lackOn: ReturnType<typeof prepareLack> = prepareLack(timed, pieces, statement);
+  const lackOn: ReturnType<typeof prepareLack> = prepareLack(
+    timed,
+    pieces,
+    statement,
+  );
   const asked: ITimed["staging"]["statements"][number] = staging.statements[statement]!;
   // A common mass hangs on whatever its bodies bear.
   const bodies: readonly number[] = asked.frames.some(readsMass)
     ? [...staging.bodies.keys()]
     : bodiesOfStatement(staging.statements, asked);
   const known: Map<number, ReturnType<typeof lackOn>> = new Map();
-  const steady: IAutoMovieMotionInterval | null = within !== undefined && isPlain() && standsOver(staging, pieces, bodies, within) ? within : null;
+  const steady: IAutoMovieMotionInterval | null = within !== undefined && isPlain() && standsOver(staging, pieces, bodies, within)
+    ? within
+    : null;
   return (at, unit) => {
-    const second: number = steady !== null && steady.start < at && at <= steady.end ? steady.end : at;
+    const second: number = steady !== null && steady.start < at && at <= steady.end
+      ? steady.end
+      : at;
     let lack: ReturnType<typeof lackOn> | undefined = known.get(second);
     if (lack === undefined) known.set(second, (lack = read(second)));
     return lack.success ? { success: true, value: lack.value[unit] } : lack;

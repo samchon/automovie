@@ -2,16 +2,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { slabForm } from "../detail-forms/slabForm";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
+import { slabForm } from "../detail-forms/slabForm";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { WALL_FORMS } from "./WALL_FORMS";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "./WALL_UNITS";
-
-/** What a chipped corner takes from each end of a masonry block's edges, by the edge. A design choice. */
-const CHIP = 0.06;
 
 /**
  * A slab of wall on the floor. One with a breach is laid in half-bond masonry,
@@ -163,3 +160,6 @@ export function createWallArchetype(
     }],
   });
 }
+
+/** What a chipped corner takes from each end of a masonry block's edges, by the edge. A design choice. */
+const CHIP = 0.06;

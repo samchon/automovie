@@ -19,7 +19,9 @@ export function readArrayArchive({
   ...file
 }: IReadArrayArchiveProps): IOpenArchive {
   let left: number = maximumArrayBytes;
-  return openArrayArchive(file, ({ pointer, reference, length, bytes }): ArchiveArray => {
+  return openArrayArchive(file, (
+    { pointer, reference, length, bytes },
+  ): ArchiveArray => {
     const { size, view } = ARCHIVE_ARRAYS.get(reference.$array)!;
     left -= length * size;
     if (!(left >= 0))

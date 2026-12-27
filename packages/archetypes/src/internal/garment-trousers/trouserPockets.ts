@@ -67,7 +67,14 @@ export function trouserPockets(
       axis: "x",
       minimum: {
         at: times * clear,
-        of: [{ measure: "x", from: { x: 0, y: 0 }, to: "dartMouthOut.fit", times: 1 }],
+        of: [
+          {
+            measure: "x",
+            from: { x: 0, y: 0 },
+            to: "dartMouthOut.fit",
+            times: 1,
+          },
+        ],
       },
     });
     return [

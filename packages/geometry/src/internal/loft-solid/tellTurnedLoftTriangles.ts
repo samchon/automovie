@@ -16,9 +16,24 @@ export function tellTurnedLoftTriangles(
     const vx = positions[c]! - positions[a]!;
     const vy = positions[c + 1]! - positions[a + 1]!;
     const vz = positions[c + 2]! - positions[a + 2]!;
-    const facing = (uy * vz - uz * vy) * (normals[a]! + normals[b]! + normals[c]!)
-      + (uz * vx - ux * vz) * (normals[a + 1]! + normals[b + 1]! + normals[c + 1]!)
-      + (ux * vy - uy * vx) * (normals[a + 2]! + normals[b + 2]! + normals[c + 2]!);
+    const facing = (uy * vz -
+      uz * vy) * (normals[a]! +
+      normals[b]! +
+      normals[c]!)
+      + (uz * vx -
+        ux * vz) * (normals[a +
+        1]! +
+        normals[b +
+        1]! +
+        normals[c +
+        1]!)
+      + (ux * vy -
+        uy * vx) * (normals[a +
+        2]! +
+        normals[b +
+        2]! +
+        normals[c +
+        2]!);
     if (facing > 0) continue;
     ++count;
     at ??= [positions[a]!, positions[a + 1]!, positions[a + 2]!];

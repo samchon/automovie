@@ -39,7 +39,11 @@ export function settleFrame(
         frame.from,
         rangeOf,
       );
-      const by: IAutoMovieRigidTransform = orientOffset(report, segments, frame.by);
+      const by: IAutoMovieRigidTransform = orientOffset(
+        report,
+        segments,
+        frame.by,
+      );
       return shift
         ? {
             ...rest,
@@ -152,7 +156,8 @@ function settleShift(
       (axis): readonly (readonly [string, number])[] => {
         const value = shift[axis];
         if (value === undefined) return [];
-        if (typeof value === "number" || value.type === "sum") return [[axis, readSum(value)]];
+        if (typeof value === "number" || value.type === "sum")
+          return [[axis, readSum(value)]];
         if (value.type === "range") {
           const range = rangeOf(value.coordinate, [
             ...segments,

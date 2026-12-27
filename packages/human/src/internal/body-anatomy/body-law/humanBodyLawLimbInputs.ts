@@ -1,6 +1,6 @@
+import type { IHumanLegHeights } from "../../leg/IHumanLegHeights";
 import { humanLegCrotchHeightOf } from "../../leg/leg-crotch-height/humanLegCrotchHeightOf";
 import { humanLegHeightsOf } from "../../leg/leg-heights/humanLegHeightsOf";
-import type { IHumanLegHeights } from "../../leg/IHumanLegHeights";
 import type { IHumanBodyLaw } from "../IHumanBodyLaw";
 import type { IHumanFootFrame } from "../IHumanFootFrame";
 import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
@@ -15,10 +15,15 @@ export function humanBodyLawLimbInputs(
   // ISO 8559-1 5.7.6 defines inseam relative to the outer ankle. One trunk
   // stands over both feet, so a crotch takes the mean of the two ankles.
   function crotch(inseam: number): number {
-    return humanLegCrotchHeightOf({ inseam, ankleHeight: (left.ankle + right.ankle) / 2 });
+    return humanLegCrotchHeightOf({
+      inseam,
+      ankleHeight: (left.ankle + right.ankle) / 2,
+    });
   }
   function landmarks(side: "left" | "right"): IHumanLegHeights.ILandmarks {
-    const { inseam, midpatellaHeight }: ReturnType<IHumanBodyDefinition["leg"]> = definition.leg(side);
+    const { inseam, midpatellaHeight }: ReturnType<IHumanBodyDefinition["leg"]> = definition.leg(
+      side,
+    );
     return { crotch: crotch(inseam), midpatella: midpatellaHeight };
   }
   const [leftArm, rightArm] = [definition.arm("left"), definition.arm("right")];

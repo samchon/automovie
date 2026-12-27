@@ -43,7 +43,11 @@ export function projectStaging(
     if (isDrawn(rig))
       models.push({ id, selection: findScope(context, rig.target, rig, eachOwner(selection)) });
     if (placement) replaces.set(id, placement);
-    else if (rig.type === "reference" && rig.target === "environment" && rig.id === environment?.id)
+    else if (
+      rig.type === "reference" &&
+      rig.target === "environment" &&
+      rig.id === environment?.id
+    )
       grounds.add(id);
   }
   return {

@@ -1,5 +1,9 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
-import type { IAutoMovieDirections, IAutoMovieMotionInterval, IAutoMovieResolvedFrameFixed } from "@automovie/interface";
+import type {
+  IAutoMovieDirections,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrameFixed,
+} from "@automovie/interface";
 
 import { holdOf } from "../contact-resting/holdOf";
 import { rigidFrame } from "../frame-moving/rigidFrame";

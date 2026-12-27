@@ -4,14 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { INHALER_BUILD } from "../../../internal/inhaler/INHALER_BUILD";
 import { INHALER_COLORS } from "../../../internal/inhaler/INHALER_COLORS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { INHALER_DRESS } from "../../../internal/inhaler/INHALER_DRESS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { INHALER_REFERENCE } from "../../../internal/inhaler/INHALER_REFERENCE";
 import { INHALER_UNITS } from "../../../internal/inhaler/INHALER_UNITS";
 import { createInhalerArchetype } from "../../../internal/inhaler/createInhalerArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a metered-dose inhaler. */
 export namespace AutoMovieArchetypeInhaler {
@@ -98,7 +98,9 @@ export namespace AutoMovieArchetypeInhaler {
 
   /** The parameters: the mass, and what the author states beside it. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Kilograms, with what the canister holds. */
     mass: number;
 

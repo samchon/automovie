@@ -57,8 +57,16 @@ export function declareTorsoArmour(
     { id: "right", x: share(width, -0.5), face: "min" },
   ] as const;
   const ring = (y: IArmourShell.Length, inset: IArmourShell.Length) => {
-    const x: IArmourShell.Length = { operator: "-", left: reach.x, right: inset };
-    const z: IArmourShell.Length = { operator: "-", left: reach.z, right: inset };
+    const x: IArmourShell.Length = {
+      operator: "-",
+      left: reach.x,
+      right: inset,
+    };
+    const z: IArmourShell.Length = {
+      operator: "-",
+      left: reach.z,
+      right: inset,
+    };
     return [
       { x: share(x, -1), y, z: share(z, -1) },
       { x, y, z: share(z, -1) },

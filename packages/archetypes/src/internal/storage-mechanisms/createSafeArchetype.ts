@@ -18,23 +18,27 @@ export function createSafeArchetype(
   { detail, ...params }: AutoMovieArchetypeSafe.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSafe.Affordance, Dimension> {
-  return dressModel(declareSafe(
-    params,
-    withReference<Dimension>(
-      {
-        family: "safe",
-        units: SAFE_UNITS,
-        seed,
-        fixed: params,
-        limits: {
-          swing: turn(180, "The door opens until it lies along the front."),
-          handleTurn: turn(180, "The handle is thrown at most half a turn."),
+  return dressModel(
+    declareSafe(
+      params,
+      withReference<Dimension>(
+        {
+          family: "safe",
+          units: SAFE_UNITS,
+          seed,
+          fixed: params,
+          limits: {
+            swing: turn(180, "The door opens until it lies along the front."),
+            handleTurn: turn(180, "The handle is thrown at most half a turn."),
+          },
+          constraints: SAFE_FITS,
         },
-        constraints: SAFE_FITS,
-      },
-      SAFE_REFERENCE,
+        SAFE_REFERENCE,
+      ),
     ),
-  ), detail, safeDress(params.hinge === "right" ? 1 : -1));
+    detail,
+    safeDress(params.hinge === "right" ? 1 : -1),
+  );
 }
 
 type Dimension = AutoMovieArchetypeSafe.Dimension;

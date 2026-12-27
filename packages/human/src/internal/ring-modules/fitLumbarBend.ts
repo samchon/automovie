@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3, AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryVectorsOperations,
+} from "@automovie/geometry";
 
 import type { ISection } from "./ISection";
 import { halfFacetSupport } from "./halfFacetSupport";
@@ -94,7 +98,11 @@ export function fitLumbarBend(
     wall(tangent / shoulders.depth, 1 / shoulders.breadth),
   );
   return {
-    centre: AutoMovieGeometryVector3.addScaled(ribs.centre, AutoMovieGeometryVectorsOperations.UP, scale * rise),
+    centre: AutoMovieGeometryVector3.addScaled(
+      ribs.centre,
+      AutoMovieGeometryVectorsOperations.UP,
+      scale * rise,
+    ),
     depth: scale * socket.depth,
     breadth: scale * socket.breadth,
   };

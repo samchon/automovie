@@ -9,7 +9,9 @@ import { prepareWorldGround } from "./prepareWorldGround";
 export function prepareReadGroundHeight(
   surfaces: readonly IAutoMovieWorldSurface[],
 ): (point: IAutoMovieGroundQueryPoint) => number | null {
-  const under: ReturnType<typeof prepareWorldGround> = prepareWorldGround(surfaces);
+  const under: ReturnType<typeof prepareWorldGround> = prepareWorldGround(
+    surfaces,
+  );
   return (point: IAutoMovieGroundQueryPoint): number | null =>
     under(point)?.height ?? null;
 }

@@ -14,7 +14,9 @@ import { preparePlaySurfaces } from "./preparePlaySurfaces";
  */
 export function prepareFilmSurfaces(
   props: IFilmSurfacesProps,
-  playAt: NonNullable<IAutoMovieRenderDrawnSource.IStage["playAt"]> = preparePlacedPlay(props.production),
+  playAt: NonNullable<IAutoMovieRenderDrawnSource.IStage["playAt"]> = preparePlacedPlay(
+    props.production,
+  ),
 ): (seconds: number, placed?: IShotEffectPlacement) => ISurfaceFrames {
   const plays: Map<string, ReturnType<typeof preparePlaySurfaces>> = new Map();
   return (seconds, placed) => {

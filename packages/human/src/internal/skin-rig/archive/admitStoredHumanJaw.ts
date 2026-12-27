@@ -7,8 +7,19 @@ import type { IAutoMovieHumanPreparedSkinJaw } from "@automovie/interface";
  * the file's own digest holds.
  */
 export function admitStoredHumanJaw(jaw: IAutoMovieHumanPreparedSkinJaw): void {
-  const positive: number[] = [jaw?.reach, jaw?.maximum, jaw?.travel, jaw?.diameter, jaw?.flexionLimit];
-  const least: number[] = [jaw?.lateral, jaw?.protrusion, jaw?.neutral, jaw?.minimumDistance];
+  const positive: number[] = [
+    jaw?.reach,
+    jaw?.maximum,
+    jaw?.travel,
+    jaw?.diameter,
+    jaw?.flexionLimit,
+  ];
+  const least: number[] = [
+    jaw?.lateral,
+    jaw?.protrusion,
+    jaw?.neutral,
+    jaw?.minimumDistance,
+  ];
   if (
     !positive.every((value) => value > 0 && value < Infinity) ||
     !least.every((value) => value >= 0 && value < Infinity) ||

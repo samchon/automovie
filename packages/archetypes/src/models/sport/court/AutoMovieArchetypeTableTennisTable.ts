@@ -6,10 +6,10 @@ import type {
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { RACQUET_DRESSES } from "../../../internal/racquet-geometry/RACQUET_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ TABLE_TENNIS_TABLE_REFERENCE } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_REFERENCE";
 import { TABLE_TENNIS_TABLE_UNITS } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_UNITS";
 import { createTableTennisTableArchetype } from "../../../internal/racquet-geometry/createTableTennisTableArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A table tennis or ping-pong table with its net. */
 export namespace AutoMovieArchetypeTableTennisTable {
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeTableTennisTable {
     AutoMovieArchetypeTableTennisTable.Dimension
   > {
     const { detail, ...table } = params;
-    return dressModel(createTableTennisTableArchetype(table, seed), detail, RACQUET_DRESSES.tableTennisTable);
+    return dressModel(
+      createTableTennisTableArchetype(table, seed),
+      detail,
+      RACQUET_DRESSES.tableTennisTable,
+    );
   }
 
   /* Companion types and constants of {@link AutoMovieArchetypeTableTennisTable.create}. */

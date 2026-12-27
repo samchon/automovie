@@ -5,9 +5,6 @@ import type { AutoMovieArchetypeBarHospitality } from "../../models/props/househ
 import { lippedWall } from "../detail-forms/lippedWall";
 import { turnedForm } from "../detail-forms/turnedForm";
 
-type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
-type Drawings = AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"];
-
 /**
  * The spun steel walls and the turned knob of a bar tool.
  *
@@ -31,12 +28,28 @@ export function detailBarHospitality(
       })),
     ];
   }
-  if (build?.tamperKnob || !model.parts.some(({ id }) => id === "tamperKnob")) return [];
-  return [{
-    part: "tamperKnob",
-    form: turnedForm([
-      [0.7, 0], [0.72, 0.03], [0.63, 0.12], [0.583, 0.3], [0.6, 0.4], [0.75, 0.55], [0.93, 0.67], [1, 0.77],
-      [0.985, 0.86], [0.9, 0.93], [0.7, 0.98], [0.45, 1],
-    ]),
-  }];
+  if (build?.tamperKnob || !model.parts.some(({ id }) => id === "tamperKnob"))
+    return [];
+  return [
+    {
+      part: "tamperKnob",
+      form: turnedForm([
+        [0.7, 0],
+        [0.72, 0.03],
+        [0.63, 0.12],
+        [0.583, 0.3],
+        [0.6, 0.4],
+        [0.75, 0.55],
+        [0.93, 0.67],
+        [1, 0.77],
+        [0.985, 0.86],
+        [0.9, 0.93],
+        [0.7, 0.98],
+        [0.45, 1],
+      ]),
+    },
+  ];
 }
+type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
+
+type Drawings = AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"];

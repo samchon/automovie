@@ -1,4 +1,7 @@
-import { AutoMovieGeometryConvexHullOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConvexHullOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -35,7 +38,9 @@ export function prepareHollowDepth(
       Math.abs(point.z),
     );
   }
-  const faces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullPlanes(support);
+  const faces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullPlanes(
+    support,
+  );
   // Corners of a flat side stand off its plane by the rounding of coordinates.
   const rounding: number = 16 * Number.EPSILON * reach;
   function exit(

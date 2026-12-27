@@ -24,10 +24,17 @@ export function bendRig(
     root: null,
     values: joints.flatMap(({ id, motion }): IAutoMovieRigPose.IValue[] => {
       if (motion.type !== "axes") return [];
-      for (const { id: axis, motion: moves, range, rangeBy, rest } of motion.axes) {
-        if (moves !== "turn" || range === null || rangeBy !== undefined) continue;
+      for (
+        const { id: axis, motion: moves, range, rangeBy, rest } of
+        motion.axes
+      ) {
+        if (moves !== "turn" || range === null || rangeBy !== undefined)
+          continue;
         // A joint with one axis may be named without it.
-        if (bound.some((one): boolean => one.of === id && (one.axis ?? axis) === axis)) continue;
+        if (
+          bound.some((one): boolean => one.of === id && (one.axis ?? axis) === axis)
+        )
+          continue;
         const { least, most } = range;
         const far: number = most - rest > rest - least ? most : least;
         return [{ coordinate: { of: id, axis }, value: rest + share * (far - rest) }];

@@ -20,10 +20,23 @@ export function shareHumanRings(
 ): ReadonlyMap<number, ReadonlyMap<number, number>> {
   /** The limb of a bone, or -1 for the trunk. */
   const partOf = (bone: string): number => {
-    for (let one: string | null = bone; one !== null; one = parents.get(one) ?? null) if (limbs.includes(one)) return limbs.indexOf(one);
+    for (
+      let one: string | null = bone;
+      one !== null;
+      one = parents.get(one) ?? null
+    )
+      if (
+      limbs.includes(one)
+    )
+      return limbs.indexOf(one);
     return -1;
   };
-  const slotsOf: ReadonlyMap<number, readonly number[]> = new Map([-1, ...limbs.keys()].map((part) => [part, palette.flatMap((bone, slot) => (partOf(bone) === part ? [slot] : []))]));
+  const slotsOf: ReadonlyMap<number, readonly number[]> = new Map(
+    [-1, ...limbs.keys()].map((part) => [
+      part,
+      palette.flatMap((bone, slot) => (partOf(bone) === part ? [slot] : [])),
+    ]),
+  );
   const known: Map<number, ReadonlyMap<number, number>> = new Map();
   for (let v: number = 0; v < weights[0]!.length; ++v) {
     const bone: string | undefined = bones.get(v);
@@ -38,8 +51,12 @@ export function shareHumanRings(
     }
     if (own === undefined) continue;
     const shares: Map<number, number> = new Map();
-    for (const slot of own) if (weights[slot]![v]! > 0) shares.set(slot, weights[slot]![v]! / whole);
-    known.set(v, shares.size > 0 ? shares : new Map([[palette.indexOf(bone!), 1]]));
+    for (const slot of own)
+      if (weights[slot]![v]! > 0) shares.set(slot, weights[slot]![v]! / whole);
+    known.set(
+      v,
+      shares.size > 0 ? shares : new Map([[palette.indexOf(bone!), 1]]),
+    );
   }
   return known;
 }

@@ -4,13 +4,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { SNAKE_BANDS } from "../../../internal/snake-geometry/SNAKE_BANDS";
 import { SNAKE_BUILD } from "../../../internal/snake-geometry/SNAKE_BUILD";
 import { SNAKE_COLORS } from "../../../internal/snake-geometry/SNAKE_COLORS";
 import { SNAKE_UNITS } from "../../../internal/snake-geometry/SNAKE_UNITS";
 import { declareSnake } from "../../../internal/snake-geometry/declareSnake";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a corn-snake-sized snake whose body the serpentine law bends. */
 export namespace AutoMovieArchetypeSnake {
@@ -57,7 +57,10 @@ export namespace AutoMovieArchetypeSnake {
   export type Dimension = DrawnDimension | "mass";
 
   /** The model id and any fixed length. */
-  export interface IParams extends Partial<Record<DrawnDimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<DrawnDimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** The source location and scene model id, which defaults to snake. */
     location?: IAutoMovieCompilerLocation;
     id?: string;
@@ -118,8 +121,8 @@ export namespace AutoMovieArchetypeSnake {
     mass: 0.45,
     headRadius: 0.012,
     radii: [
-      0.009, 0.01, 0.011, 0.012, 0.013, 0.013, 0.013,
-      0.013, 0.013, 0.013, 0.013, 0.008, 0.002,
+      0.009, 0.01, 0.011, 0.012, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013,
+      0.013, 0.008, 0.002,
     ],
   } as const;
 }

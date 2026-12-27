@@ -7,10 +7,10 @@ import type { AutoMovieArchetypeExerciseBall } from "../../models/gym/AutoMovieA
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { EXERCISE_BALL_COLORS } from "./EXERCISE_BALL_COLORS";
 import { EXERCISE_BALL_UNITS } from "./EXERCISE_BALL_UNITS";
-import { sitting } from "../contact-surfaces/sitting";
 
 /** A ball resting on the floor, filled with air or solid through. */
 export function createExerciseBall(

@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDraw, IAutoMovieModelLimit } from "@automovie/interface";
+import type {
+  IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_ANIMAL_POINTS } from "./CART_ANIMAL_POINTS";

@@ -18,7 +18,11 @@ export function slantedBag(
   depth: number,
   width: number,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const of = (measure: "x" | "y", to: string, at: number = 0): IAutoMovieGarmentDeclaration.Coordinate => ({
+  const of = (
+    measure: "x" | "y",
+    to: string,
+    at: number = 0,
+  ): IAutoMovieGarmentDeclaration.Coordinate => ({
     at,
     of: [{ measure, from: { x: 0, y: 0 }, to: `${prefix}${to}`, times: 1 }],
   });

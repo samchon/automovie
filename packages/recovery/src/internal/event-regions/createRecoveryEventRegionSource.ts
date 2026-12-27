@@ -87,7 +87,11 @@ export function createRecoveryEventRegionSource(
       let same: number | undefined;
       if (typeof face === "number") {
         const vertices = source.triangles[face];
-        const first = Math.max(address(vertices[0]), address(vertices[1]), address(vertices[2]));
+        const first = Math.max(
+          address(vertices[0]),
+          address(vertices[1]),
+          address(vertices[2]),
+        );
         if (first === third) same = face;
         else faces.set(key, new Map([[first, face], [third, i]]));
       } else {

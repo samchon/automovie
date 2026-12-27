@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import { ImportFault } from "../fault/ImportFault";
 import { takePart } from "../fault/takePart";

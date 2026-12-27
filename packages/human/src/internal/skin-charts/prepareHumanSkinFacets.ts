@@ -123,7 +123,11 @@ export function prepareHumanSkinFacets(
         moments[mBase + 9]! += z * z;
       }
     }
-    const [nx, ny, nz]: [number, number, number] = [normals[fBase]!, normals[fBase + 1]!, normals[fBase + 2]!];
+    const [nx, ny, nz]: [number, number, number] = [
+      normals[fBase]!,
+      normals[fBase + 1]!,
+      normals[fBase + 2]!,
+    ];
     const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
     for (let k: number = 0; k < 3; ++k) {
       normals[3 * f + k]! /= length;

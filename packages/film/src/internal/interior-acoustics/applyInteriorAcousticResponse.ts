@@ -35,15 +35,25 @@ export function applyInteriorAcousticResponse(
   const advice: { readonly warnings?: readonly IAutoMovieConstraintError[] } = response.warnings?.length
     ? { warnings: response.warnings }
     : {};
-  const fault: IAutoMovieConstraintError | null = acousticResponseFinding(response.value);
-  if (fault) return { success: false, value: samples.slice(), errors: [fault], ...advice };
+  const fault: IAutoMovieConstraintError | null = acousticResponseFinding(
+    response.value,
+  );
+  if (fault)
+    return { success: false, value: samples.slice(), errors: [fault], ...advice };
   const { path, transmissionGain, reverberationTimeSeconds, directToDiffuseRatio, room, bands } = response.value;
-  if (path === "outdoor") return { success: true, value: samples.slice(), ...advice };
+  if (path === "outdoor")
+    return { success: true, value: samples.slice(), ...advice };
   if (path === "different-room")
     return { success: true, value: samples.map((sample): number => sample * transmissionGain!), ...advice };
 
   const seconds: number = reverberationTimeSeconds!;
-  const tail: ILateTail = prepareLateTail(seconds, bands, sampleRate, channels, meanFreeSeconds(room, seconds));
+  const tail: ILateTail = prepareLateTail(
+    seconds,
+    bands,
+    sampleRate,
+    channels,
+    meanFreeSeconds(room, seconds),
+  );
   const length = samples.length + tail.frames * channels;
   if (!Number.isSafeInteger(length))
     return {
@@ -56,6 +66,12 @@ export function applyInteriorAcousticResponse(
     };
   const output: Float32Array<ArrayBuffer> = new Float32Array(length);
   output.set(samples);
-  tail.add(samples, 0, samples.length / channels - 1, output, 1 / Math.sqrt(directToDiffuseRatio!));
+  tail.add(
+    samples,
+    0,
+    samples.length / channels - 1,
+    output,
+    1 / Math.sqrt(directToDiffuseRatio!),
+  );
   return { success: true, value: output, ...advice };
 }

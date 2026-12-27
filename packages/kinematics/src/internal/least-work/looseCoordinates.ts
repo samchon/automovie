@@ -9,7 +9,9 @@ export function looseCoordinates(
 ): ReadonlySet<number> {
   const names: ReadonlySet<string> = new Set(
     (rig.loose ?? []).flatMap(
-      (part, number: number): readonly string[] => (part.type === "joints" && simulates.includes(number) ? part.joints : []),
+      (part, number: number): readonly string[] => (part.type === "joints" && simulates.includes(number)
+        ? part.joints
+        : []),
     ),
   );
   return new Set(

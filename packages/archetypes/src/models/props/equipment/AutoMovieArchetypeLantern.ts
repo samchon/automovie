@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LIGHT_DRESSES";
+import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createLanternArchetype } from "../../../internal/practical-lighting/createLanternArchetype";
 import { drawLantern } from "../../../internal/practical-lighting/drawLantern";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -38,7 +38,12 @@ export namespace AutoMovieArchetypeLantern {
     AutoMovieArchetypeLantern.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createLanternArchetype(own, seed), detail, HAND_LIGHT_DRESSES.lantern, drawLantern);
+    return dressModel(
+      createLanternArchetype(own, seed),
+      detail,
+      HAND_LIGHT_DRESSES.lantern,
+      drawLantern,
+    );
   }
 
   /** Dimensions resolved in the shared practical-light draw. */

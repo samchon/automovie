@@ -59,7 +59,8 @@ export function sweepFrames(
     for (let link: number = 0; link < skip.length; ++link) {
       if (!skip[link]) continue;
       frames.fill(Number.NaN, 7 * link, 7 * link + 7);
-      if (velocities !== null) velocities.fill(Number.NaN, 6 * link, 6 * link + 6);
+      if (velocities !== null)
+        velocities.fill(Number.NaN, 6 * link, 6 * link + 6);
     }
   }
 

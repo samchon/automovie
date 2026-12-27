@@ -17,7 +17,9 @@ export function silentEvents(
   const silent: Map<string, IAutoMovieProductionSoundEvent[]> = new Map();
   for (const event of events) {
     if (event.kind === "contact" || event.sound?.source) continue;
-    const alike: IAutoMovieProductionSoundEvent[] | undefined = silent.get(event.kind);
+    const alike: IAutoMovieProductionSoundEvent[] | undefined = silent.get(
+      event.kind,
+    );
     if (alike) alike.push(event);
     else silent.set(event.kind, [event]);
   }

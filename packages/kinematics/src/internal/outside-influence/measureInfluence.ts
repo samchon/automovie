@@ -103,7 +103,14 @@ export function measureInfluence(
       ) => here({ ...error, segments: [] }));
       continue;
     }
-    known.push(influencedBody(body, rig, massesOfLinks(staging, pieces, body, track.interval.start), [null, ...links.value]));
+    known.push(
+      influencedBody(
+        body,
+        rig,
+        massesOfLinks(staging, pieces, body, track.interval.start),
+        [null, ...links.value],
+      ),
+    );
     roots.push(root.value[0]!);
     if (clean) rootsAt?.set(body, root.value[0]!.place);
     const reach: number = reachOf(timed.passes, rig);

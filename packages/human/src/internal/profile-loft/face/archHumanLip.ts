@@ -10,10 +10,16 @@ const BESIDE: readonly [from: number, to: number] = [0.32, 0.45];
  *
  * @param ahead Forward place of the border at a share of the way from the midline to a corner.
  */
-export function archHumanLip(ahead: (side: number) => number, side: number): number {
+export function archHumanLip(
+  ahead: (side: number) => number,
+  side: number,
+): number {
   const own: number = U.smoothstepBetween(...BESIDE, side);
   if (own >= 1) return ahead(side);
   const [middle, beside]: [number, number] = [ahead(0), ahead(BESIDE[1])];
-  const arch: number = middle + (beside - middle) * side * side / (BESIDE[1] * BESIDE[1]);
+  const arch: number = middle +
+    (beside -
+    middle) * side * side / (BESIDE[1] *
+    BESIDE[1]);
   return own > 0 ? arch + own * (ahead(side) - arch) : arch;
 }

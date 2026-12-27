@@ -35,7 +35,12 @@ export namespace AutoMovieArchetypeScissors {
     AutoMovieArchetypeScissors.Dimension
   > {
     const model = createScissorsArchetype(params);
-    return dressModel(model, detail, GROOMING_TOOL_DRESSES.scissors, detailScissors);
+    return dressModel(
+      model,
+      detail,
+      GROOMING_TOOL_DRESSES.scissors,
+      detailScissors,
+    );
   }
 
   /**

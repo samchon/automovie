@@ -40,25 +40,29 @@ export async function prepareHumanParameterRig(
     sdkIdentity,
     digest,
   );
-  const { stored, publish } = await openHumanParameterRig(storage, address, replace);
+  const { stored, publish } = await openHumanParameterRig(
+    storage,
+    address,
+    replace,
+  );
   if (stored !== null) {
-      const restored: IHumanParameterRig | null = decodeHumanParameterRig(
-        stored.bytes,
-        inputDigest,
-        sdkIdentity,
-      );
-      if (restored !== null) {
-        return {
-          success: true,
-          value: {
-            type: "restored",
-            address,
-            inputDigest,
-            size: stored.size,
-            rig: restored,
-          },
-        };
-      }
+    const restored: IHumanParameterRig | null = decodeHumanParameterRig(
+      stored.bytes,
+      inputDigest,
+      sdkIdentity,
+    );
+    if (restored !== null) {
+      return {
+        success: true,
+        value: {
+          type: "restored",
+          address,
+          inputDigest,
+          size: stored.size,
+          rig: restored,
+        },
+      };
+    }
   }
   const built: ReturnType<typeof humanParameterRig> =
     humanParameterRig(placed.value);

@@ -1,5 +1,9 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import { fitCurve } from "../curve-writing/fitCurve";
 import { bendsOf } from "../frame-owners/bendsOf";
@@ -26,7 +30,10 @@ export function riseMass(
   const read: IMassReader = massOf(bodies);
   return fitCurve({
     kind: "place",
-    seconds: secondsWithin(interval, bendsOf(staging, pieces, bodies, body, interval)),
+    seconds: secondsWithin(
+      interval,
+      bendsOf(staging, pieces, bodies, body, interval),
+    ),
     read: (second, side) => {
       const found: ReturnType<IMassReader> = read(second, side);
       if (!found.success) return found;
@@ -38,7 +45,10 @@ export function riseMass(
       ];
       return {
         success: true,
-        value: { values: Float64Array.of(place.x, place.y, place.z), rates: Float64Array.of(rate.x, rate.y, rate.z) },
+        value: {
+          values: Float64Array.of(place.x, place.y, place.z),
+          rates: Float64Array.of(rate.x, rate.y, rate.z),
+        },
       };
     },
     tolerance: staging.staging.tolerance.distance,

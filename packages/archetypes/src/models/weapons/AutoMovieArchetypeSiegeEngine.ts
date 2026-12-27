@@ -52,7 +52,9 @@ export namespace AutoMovieArchetypeSiegeEngine {
     const { detail, ...own } = params;
     const model = createSiegeEngineArchetype(own as IParams, seed);
     const boxed: boolean = model.parts.some(({ id }) => id === "counterweight");
-    return dressModel(model, detail, SIEGE_ENGINE_DRESS, () => drawSiegeEngine(boxed));
+    return dressModel(model, detail, SIEGE_ENGINE_DRESS, () =>
+      drawSiegeEngine(boxed),
+    );
   }
 
   /**

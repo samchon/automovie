@@ -71,13 +71,18 @@ export function extrudedForms(
       continue;
     }
     const rimmed: readonly IModelForm[] | null = edge
-      ? rimmedCells(rings.map(({ start, count }) => points.slice(start, start + count)), depth, edge)
+      ? rimmedCells(
+          rings.map(({ start, count }) => points.slice(start, start + count)),
+          depth,
+          edge,
+        )
       : null;
     if (rimmed) cells.push(...rimmed);
     else {
       if (edge)
         tell?.("edge", "A side of this outline is too short, or two of them are too close, for the radius of its edge. The edges stay sharp.");
-      for (const loop of mergeConvexPolygons(points, triangles)) keep(prismCell(loop, depth));
+      for (const loop of mergeConvexPolygons(points, triangles))
+        keep(prismCell(loop, depth));
     }
   }
   if (!cells.length)

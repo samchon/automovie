@@ -12,7 +12,11 @@ export function askPlainMeasure(
 ): readonly IAutoMovieResolvedStatement[] | null {
   const one: IAutoMovieResolvedStatement = statements[number]!;
   const { statement } = one;
-  if (statement.type !== "goal" || statement.aim.type !== "measure" || statement.aim.measure.type !== "rate")
+  if (
+    statement.type !== "goal" ||
+    statement.aim.type !== "measure" ||
+    statement.aim.measure.type !== "rate"
+  )
     return null;
   const { aim } = statement;
   const inner = statement.aim.measure.of;

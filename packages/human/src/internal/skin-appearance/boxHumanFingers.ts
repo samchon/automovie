@@ -8,8 +8,13 @@ import type { IHumanFingerJoint } from "./IHumanFingerJoint";
  * @param reach How far a joint reaches over the skin around it, millimetres.
  * @returns A box for each hand that has a joint.
  */
-export function boxHumanFingers(joints: readonly IHumanFingerJoint[], reach: number): readonly IHumanFingerBox[] {
-  return (["left", "right"] as const).flatMap((side): readonly IHumanFingerBox[] => {
+export function boxHumanFingers(
+  joints: readonly IHumanFingerJoint[],
+  reach: number,
+): readonly IHumanFingerBox[] {
+  return (["left", "right"] as const).flatMap((
+    side,
+  ): readonly IHumanFingerBox[] => {
     const own: readonly IHumanFingerJoint[] = joints.filter((joint) => joint.side === side);
     if (own.length === 0) return [];
     let left: number = Infinity, right: number = -Infinity;

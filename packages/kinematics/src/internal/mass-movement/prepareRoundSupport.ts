@@ -6,10 +6,6 @@ import type { IBearingQuestion } from "./IBearingQuestion";
 import type { ILoadRegion } from "./ILoadRegion";
 import { listRoundContacts } from "./listRoundContacts";
 
-type Load = Pick<IBearingQuestion, "force" | "twist" | "height">;
-
-type Corner = Pick<Balance.ISupportRegionCorner, "point"> & Partial<Pick<Balance.ISupportRegionCorner, "forces">>;
-
 /**
  * Prepare the bearings of fixed contacts and project their support at the requested height.
  *
@@ -21,9 +17,13 @@ export function prepareRoundSupport(
   tolerance: number,
   witnesses: boolean,
 ): (load: Load) => ILoadRegion {
-  const corners: ReturnType<typeof listRoundContacts> = listRoundContacts(contacts);
+  const corners: ReturnType<typeof listRoundContacts> = listRoundContacts(
+    contacts,
+  );
   const props: Balance.ISupportRegionProps = { contacts: corners, tolerance };
-  const read = witnesses ? Balance.prepareSupportRegion(props) : Balance.prepareSupportOutline(props);
+  const read = witnesses
+    ? Balance.prepareSupportRegion(props)
+    : Balance.prepareSupportOutline(props);
   let last: Balance.ISupportOutline | Balance.IUnbalancedSupport | undefined;
   let x: number;
   let y: number;
@@ -72,6 +72,10 @@ export function prepareRoundSupport(
     };
   };
 }
+
+type Load = Pick<IBearingQuestion, "force" | "twist" | "height">;
+
+type Corner = Pick<Balance.ISupportRegionCorner, "point"> & Partial<Pick<Balance.ISupportRegionCorner, "forces">>;
 
 /** Share of the whole force below which a contact counts as unloaded, as the search rounds. */
 const LOADED: number = 1e-9;

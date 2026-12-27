@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingHeld } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingHeld,
+} from "@automovie/interface";
 
 import { bodiesOfStep } from "../frame-owners/bodiesOfStep";
 import type { IMassAsked } from "../mass-leading/IMassAsked";
@@ -32,7 +35,12 @@ export function moveRound(
   const { timed, release } = holdFindings(declared);
   const bodies: ReturnType<typeof bodiesOfStep> = bodiesOfStep(timed, step);
   // An influence is measured along the way that the bodies have now, so each round measures it again.
-  const outside: IMovement["outside"] = measureOutside(timed, read, bodies, start.outside);
+  const outside: IMovement["outside"] = measureOutside(
+    timed,
+    read,
+    bodies,
+    start.outside,
+  );
   const begin: IMovement = outside === start.outside
     ? start
     : { ...start, outside };
@@ -40,10 +48,26 @@ export function moveRound(
   const { movement, held } = valueOrBefore(
     timed.passes,
     ["bodies", bodies[0]!],
-    moveMasses(timed, begin, read.pieces, step, targets, asked, part, corrections),
+    moveMasses(
+      timed,
+      begin,
+      read.pieces,
+      step,
+      targets,
+      asked,
+      part,
+      corrections,
+    ),
     { movement: begin, held: [] },
   );
-  return { timed, movement, held, outside, isMoved: movement !== begin, release };
+  return {
+    timed,
+    movement,
+    held,
+    outside,
+    isMoved: movement !== begin,
+    release,
+  };
 }
 
 /** The masses of a step as one round has moved them. */

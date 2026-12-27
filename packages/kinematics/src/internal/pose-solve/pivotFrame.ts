@@ -17,7 +17,9 @@ export function pivotFrame(
   frame: IAutoMovieResolvedFrame,
 ): IAutoMovieResolvedFrame | null {
   if (frame.type !== "fixed") return null;
-  const own: IPoseProblem.IBody | undefined = bodies.find(({ body }) => body === frame.body);
+  const own: IPoseProblem.IBody | undefined = bodies.find(
+    ({ body }) => body === frame.body,
+  );
   if (own === undefined) return null;
   const { rig, columns } = own;
   const { parted } = pose.bodies.find(({ body }) => body === frame.body)!;
@@ -25,9 +27,22 @@ export function pivotFrame(
     // No joint moves what came off.
     if (parted?.some((one) => one.link === link)) return null;
     const { first, count, parent, joint } = rig.links[link]!;
-    if (!columns.subarray(first, first + count).some((unknown: number): boolean => unknown >= 0)) continue;
-    return parent >= 0 && rig.coordinates.slice(first, first + count).every(({ unit }) => unit === "deg")
-      ? { type: "fixed", body: frame.body, link: parent, site: -1, transform: rig.rig.joints![joint]!.frame }
+    if (
+      !columns.subarray(first, first + count).some((
+      unknown: number,
+    ): boolean => unknown >= 0)
+    )
+      continue;
+    return parent >= 0 && rig.coordinates.slice(first, first + count).every((
+      { unit },
+    ) => unit === "deg")
+      ? {
+          type: "fixed",
+          body: frame.body,
+          link: parent,
+          site: -1,
+          transform: rig.rig.joints![joint]!.frame,
+        }
       : null;
   }
   return null;

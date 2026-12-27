@@ -2,7 +2,11 @@ import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import type { IVesselInputs } from "./IVesselInputs";
 
 const WELL = { wall: 0.005, floor: 0.005 } as const;
-const POT = { foot: 1, grip: 0.025, roughness: SURFACE_ROUGHNESS.brushedSteel } as const;
+const POT = {
+  foot: 1,
+  grip: 0.025,
+  roughness: SURFACE_ROUGHNESS.brushedSteel,
+} as const;
 const LID = {
   plate: 0.003,
   lip: 0.01,

@@ -15,15 +15,24 @@ export function compareEvents(
   head: IMotionRow,
   read: IMotionWorkload.IRead,
 ): readonly string[] {
-  const { AutoMoviePhysicsLooseSimulation: solver } = read<typeof Physics>("@automovie/physics");
+  const { AutoMoviePhysicsLooseSimulation: solver } = read<typeof Physics>(
+    "@automovie/physics",
+  );
   return solver.compare({ before: instantsOf(base), after: instantsOf(head) }).map(
-    ({ name, order, before, after }: Physics.AutoMoviePhysicsLooseSimulation.IDifference): string =>
+    (
+      { name, order, before, after }: Physics.AutoMoviePhysicsLooseSimulation.IDifference,
+    ): string =>
       `${name}: event ${order + 1} is ${before === null ? "missing in the older version" : `at ${before} s`} and ${after === null ? "missing in the newer one" : `at ${after} s in the newer one`}`,
   );
 }
 
-function instantsOf({ events }: IMotionRow): readonly Physics.AutoMoviePhysicsLooseSimulation.IInstant[] {
-  return (events as readonly IMotionEvent[]).map(({ second, kind, subject, counterpart }: IMotionEvent) => ({
-    second, name: [kind, subject, counterpart ?? "nobody"].join(" / "),
-  }));
+function instantsOf(
+  { events }: IMotionRow,
+): readonly Physics.AutoMoviePhysicsLooseSimulation.IInstant[] {
+  return (events as readonly IMotionEvent[]).map(
+    ({ second, kind, subject, counterpart }: IMotionEvent) => ({
+      second,
+      name: [kind, subject, counterpart ?? "nobody"].join(" / "),
+    }),
+  );
 }

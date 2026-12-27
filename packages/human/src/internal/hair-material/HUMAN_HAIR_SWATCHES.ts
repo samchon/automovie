@@ -14,14 +14,16 @@ import type { AutoMovieHumanHairColor } from "@automovie/interface";
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the eight colours that it offers
  *   for its hair, of which seven are named here
  */
-export const HUMAN_HAIR_SWATCHES: Readonly<Record<AutoMovieHumanHairColor, string>> = Object.freeze({
-  black: "#161618",
-  darkBrown: "#352729",
-  brown: "#583c35",
-  lightBrown: "#88624b",
-  blond: "#ce9c67",
-  auburn: "#7b4731",
-  red: "#975b3d",
-  gray: "#84807c",
-  white: "#d3d1ca",
-});
+export const HUMAN_HAIR_SWATCHES: Readonly<Record<AutoMovieHumanHairColor, string>> = Object.freeze(
+  {
+    black: "#161618",
+    darkBrown: "#352729",
+    brown: "#583c35",
+    lightBrown: "#88624b",
+    blond: "#ce9c67",
+    auburn: "#7b4731",
+    red: "#975b3d",
+    gray: "#84807c",
+    white: "#d3d1ca",
+  },
+);

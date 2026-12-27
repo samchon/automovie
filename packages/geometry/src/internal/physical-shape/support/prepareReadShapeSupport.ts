@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { powBinary64 } from "../../binary64/binary64Operations";
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
 import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
 

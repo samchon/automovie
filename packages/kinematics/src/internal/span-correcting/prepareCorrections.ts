@@ -17,7 +17,10 @@ export function prepareCorrections(works: readonly ISpanWork[]): ICorrections {
   const filled: Set<number> = new Set();
   /** The works that have moved a body. One that does not any more is sorted out with its pieces. */
   const movers: Map<number, Set<number>> = new Map();
-  const put = (number: number, own: readonly IAutoMovieResolvedPieces[]): void => {
+  const put = (
+    number: number,
+    own: readonly IAutoMovieResolvedPieces[],
+  ): void => {
     corrections[number] = own;
     if (own.length === 0) filled.delete(number);
     else filled.add(number);
@@ -33,9 +36,16 @@ export function prepareCorrections(works: readonly ISpanWork[]): ICorrections {
     beside: (number, between, reachOf) => {
       if (filled.size === (filled.has(number) ? 1 : 0)) return [];
       const others: Set<number> = new Set();
-      for (const body of reachOf().bodies) movers.get(body)?.forEach((other) => others.add(other));
+      for (const body of reachOf().bodies)
+        movers.get(body)?.forEach((other) => others.add(other));
       others.delete(number);
-      return relevantCorrections([...others].sort((a, b) => a - b).flatMap((other) => corrections[other]!), between, reachOf);
+      return relevantCorrections(
+        [...others].sort((a, b) => a - b).flatMap(
+          (other) => corrections[other]!,
+        ),
+        between,
+        reachOf,
+      );
     },
   };
 }
@@ -43,7 +53,10 @@ export function prepareCorrections(works: readonly ISpanWork[]): ICorrections {
 /** The corrections of the spans of one round. */
 interface ICorrections {
   /** Take the corrections of a work that was solved. */
-  readonly put: (number: number, corrections: readonly IAutoMovieResolvedPieces[]) => void;
+  readonly put: (
+    number: number,
+    corrections: readonly IAutoMovieResolvedPieces[],
+  ) => void;
 
   /**
    * The corrections of all other works that the solve of one can read, in the order of the works.
@@ -51,5 +64,9 @@ interface ICorrections {
    * @param between The seconds that are solved between those of its span.
    * @param reachOf What its solve can read. It is asked only where there is another correction.
    */
-  readonly beside: (number: number, between: readonly number[], reachOf: () => ISpanReach) => readonly IAutoMovieResolvedPieces[];
+  readonly beside: (
+    number: number,
+    between: readonly number[],
+    reachOf: () => ISpanReach,
+  ) => readonly IAutoMovieResolvedPieces[];
 }

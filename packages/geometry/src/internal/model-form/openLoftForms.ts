@@ -5,7 +5,15 @@ import type {
 
 import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
-import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import {
+  add,
+  cross,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
 import { convexRing } from "./convexRing";
@@ -25,10 +33,18 @@ export function openLoftForms(
   holes: readonly (readonly (readonly IAutoMovieVector3[])[])[],
   tell: (field: string, reason: string) => void,
 ): IModelForm[] | null {
-  const flat: readonly (((point: IAutoMovieVector3) => IAutoMovieVector2) | null)[] = outer.map(sectionPlane);
-  if (!holes.length && outer.every((row, i) => !flat[i] || convexRing(row.map(flat[i]!), roundingOf(row))))
+  const flat: readonly (((point: IAutoMovieVector3) => IAutoMovieVector2) | null)[] = outer.map(
+    sectionPlane,
+  );
+  if (
+    !holes.length &&
+    outer.every((row, i) => !flat[i] || convexRing(row.map(flat[i]!), roundingOf(row)))
+  )
     return null;
-  const sections: readonly (readonly IAutoMovieVector3[])[] = outer.map((row, i) =>
+  const sections: readonly (readonly IAutoMovieVector3[])[] = outer.map((
+    row,
+    i,
+  ) =>
     [...row, ...holes.flatMap((rows) => rows[i]!)]);
   let best: {
     readonly forms: readonly IModelForm[];
@@ -48,8 +64,13 @@ export function openLoftForms(
       continue;
     }
     const { triangles, sourceIndices } = region.value;
-    const faces: number[][] = Array.from({ length: triangles.length / 3 }, (_, k) =>
-      triangles.slice(3 * k, 3 * k + 3).map((corner) => sourceIndices[corner]!));
+    const faces: number[][] = Array.from(
+      { length: triangles.length / 3 },
+      (_, k) =>
+        triangles.slice(3 * k, 3 * k + 3).map(
+          (corner) => sourceIndices[corner]!,
+        ),
+    );
     const crossed: number[] = [];
     const forms: IModelForm[] = [];
     for (let k: number = 1; k < sections.length; ++k) {
@@ -57,21 +78,27 @@ export function openLoftForms(
       if (stretch.crossed) crossed.push(k);
       forms.push(...stretch.forms);
     }
-    if (!best || crossed.length < best.crossed.length) best = { forms, crossed };
+    if (!best || crossed.length < best.crossed.length)
+      best = { forms, crossed };
     if (!crossed.length) break;
   }
   if (!best) {
     for (const [i, plane] of flat.entries()) {
       if (!plane) continue;
       const flatOuter: IAutoMovieVector2[] = outer[i]!.map(plane);
-      const flatHoles: IAutoMovieVector2[][] = holes.map((rows) => rows[i]!.map(plane));
+      const flatHoles: IAutoMovieVector2[][] = holes.map((rows) =>
+        rows[i]!.map(plane),
+      );
       const parted = triangulatePlanarParts(
         flatOuter,
         flatHoles,
         `section ${i} of the loft`,
       );
       if (!parted.value.length) continue;
-      const loops: readonly (readonly IAutoMovieVector2[])[] = [flatOuter, ...flatHoles];
+      const loops: readonly (readonly IAutoMovieVector2[])[] = [
+        flatOuter,
+        ...flatHoles,
+      ];
       const edges: readonly IEdgeRef[] = collectEdges(loops);
       const flatCorners: readonly IAutoMovieVector2[] = loops.flat();
       const merged: IAutoMovieVector2[] = [];
@@ -82,11 +109,16 @@ export function openLoftForms(
         for (let k: number = 0; k < triangles.length; k += 3)
           faces.push([base + triangles[k]!, base + triangles[k + 1]!, base + triangles[k + 2]!]);
       }
-      const refs: readonly ICornerRef[] = merged.map((point) => locateOnEdges(point, flatCorners, edges));
-      const lifted: readonly (readonly IAutoMovieVector3[])[] = sections.map((row) =>
-        refs.map(({ a, b, t }) =>
-          t === 0 ? row[a]! : add(row[a]!, scale(subtract(row[b]!, row[a]!), t)),
-        ),
+      const refs: readonly ICornerRef[] = merged.map((point) =>
+        locateOnEdges(point, flatCorners, edges),
+      );
+      const lifted: readonly (readonly IAutoMovieVector3[])[] = sections.map(
+        (row) =>
+          refs.map(({ a, b, t }) =>
+            t === 0
+              ? row[a]!
+              : add(row[a]!, scale(subtract(row[b]!, row[a]!), t)),
+          ),
       );
       const crossed: number[] = [];
       const forms: IModelForm[] = [];
@@ -106,7 +138,9 @@ export function openLoftForms(
       if (!crossed.length) break;
     }
   }
-  if (!best) throw failure ?? new RangeError("Every section of the loft is flat");
+  if (!best)
+    throw failure ??
+    new RangeError("Every section of the loft is flat");
   if (best.defect) tell(best.defect.field, best.defect.reason);
   for (const row of best.crossed)
     tell("outer", `The loft passes through itself between sections ${row - 1} and ${row}`);
@@ -128,7 +162,9 @@ interface ICornerRef {
   readonly t: number;
 }
 
-function collectEdges(loops: readonly (readonly IAutoMovieVector2[])[]): IEdgeRef[] {
+function collectEdges(
+  loops: readonly (readonly IAutoMovieVector2[])[],
+): IEdgeRef[] {
   const result: IEdgeRef[] = [];
   let base: number = 0;
   for (const loop of loops) {
@@ -155,7 +191,10 @@ function locateOnEdges(
     const len2: number = dx * dx + dy * dy;
     const t: number = len2 === 0
       ? 0
-      : Math.min(1, Math.max(0, ((point.x - pa.x) * dx + (point.y - pa.y) * dy) / len2));
+      : Math.min(
+          1,
+          Math.max(0, ((point.x - pa.x) * dx + (point.y - pa.y) * dy) / len2),
+        );
     const px: number = pa.x + t * dx - point.x;
     const py: number = pa.y + t * dy - point.y;
     const d2: number = px * px + py * py;
@@ -172,7 +211,9 @@ function locateOnEdges(
  * products take some thirty roundings of the greatest coordinate.
  */
 function roundingOf(row: readonly IAutoMovieVector3[]): number {
-  return 32 * Number.EPSILON * Math.max(...row.flatMap(({ x, y, z }) => [Math.abs(x), Math.abs(y), Math.abs(z)]));
+  return 32 *
+    Number.EPSILON *
+    Math.max(...row.flatMap(({ x, y, z }) => [Math.abs(x), Math.abs(y), Math.abs(z)]));
 }
 
 /** Read points in the plane of a section, or `null` where it encloses no area. */

@@ -2,8 +2,8 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
-import { answerWith } from "../staged-answers/answerWith";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
 
 /** Put the prepared solids of bodies behind each other. A finding names the link by its number among all. */
 export function joinSolids(
@@ -28,11 +28,16 @@ export function joinSolids(
   return answerWith(
     {
       bodies,
-      first: Int32Array.from(parts, ({ value }, part) => begins[part]! + value.first[0]!),
+      first: Int32Array.from(
+        parts,
+        ({ value }, part) => begins[part]! + value.first[0]!,
+      ),
       rules: parts.flatMap(({ value }) => value.rules),
     },
     [
-      ...parts.flatMap((one, part) => (one.success ? [] : one.errors.map((finding) => placed(finding, part)))),
+      ...parts.flatMap((one, part) => (one.success ? [] : one.errors.map((
+        finding,
+      ) => placed(finding, part)))),
       ...parts.flatMap(({ warnings }, part) => (warnings ?? []).map((finding) => placed(finding, part))),
     ],
   );

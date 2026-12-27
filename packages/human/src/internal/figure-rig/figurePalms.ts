@@ -1,5 +1,11 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
@@ -26,7 +32,11 @@ export function figurePalms(
       rest.set(carrier, { position: { x, y, z }, rotation: AutoMovieGeometryQuaternion.identity() });
   const closing: ReadonlyMap<string, IAutoMovieVector3> = new Map(
     [...axes].map(([bone, { flexion }]) => [
-      bone, AutoMovieGeometryVector3.scale(flexion, HUMANOID_REST_FRAMES[bone]?.flexion?.sign ?? 1),
+      bone,
+      AutoMovieGeometryVector3.scale(
+        flexion,
+        HUMANOID_REST_FRAMES[bone]?.flexion?.sign ?? 1,
+      ),
     ]),
   );
   const segments: readonly IHumanoidSurfaceSegment[] = solids.map(
@@ -41,15 +51,23 @@ export function figurePalms(
   );
   try {
     const warnings: IFigurePalms["warnings"][number][] = [];
-    const regions = resolveHumanoidSurfaces(rest, { segments, closing }, segments.length ? (region, error) => {
-      const site = FIGURE_REGIONS[region]!;
-      if (OWN.test(site)) return;
-      const cause: string = error instanceof Error ? error.message : "The ray failed.";
-      const reason: string = region.startsWith("palm")
-        ? `The palm uses the resting face of its own hand. ${cause}`
-        : `No surface for ${site}. ${cause}`;
-      warnings.push(warning([site], reason));
-    } : undefined);
+    const regions = resolveHumanoidSurfaces(
+      rest,
+      { segments, closing },
+      segments.length
+        ? (region, error) => {
+            const site = FIGURE_REGIONS[region]!;
+            if (OWN.test(site)) return;
+            const cause: string = error instanceof Error
+              ? error.message
+              : "The ray failed.";
+            const reason: string = region.startsWith("palm")
+              ? `The palm uses the resting face of its own hand. ${cause}`
+              : `No surface for ${site}. ${cause}`;
+            warnings.push(warning([site], reason));
+          }
+        : undefined,
+    );
     return { regions, warnings };
   } catch (error) {
     const { SITES } = AutoMovieHumanRigIds;

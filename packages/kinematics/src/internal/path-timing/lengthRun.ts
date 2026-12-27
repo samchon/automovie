@@ -36,7 +36,8 @@ export function lengthRun(
 ): IAutoMovieStagingResult<ITimingRun> {
   // A number that falls has the length of the one that rises as much.
   const given: ITimingTrack = tracks[0]!;
-  const falls: boolean = !given.along && firstSlope(given, trackPiece(given.knots, from), from) < 0;
+  const falls: boolean = !given.along &&
+    firstSlope(given, trackPiece(given.knots, from), from) < 0;
   const track: ITimingTrack = falls
     ? { ...given, cubics: given.cubics.map((one: number): number => -one) }
     : given;
@@ -44,7 +45,10 @@ export function lengthRun(
   const last: number = table.lengths.length - 1;
   const begins: number = start * firstSlope(track, table.pieces[0], from);
   const ends: number = end * firstSlope(track, table.pieces[last - 1], to);
-  const stated: IStraightLimits = straightLimits(tracks, tracks.map(() => 1));
+  const stated: IStraightLimits = straightLimits(
+    tracks,
+    tracks.map(() => 1),
+  );
   const room: number = 1 + 2 * LENGTH_CLOSENESS;
   const limits: IStraightLimits = {
     ...stated,
@@ -82,7 +86,14 @@ export function lengthRun(
     pieces: ITimingPieces,
   ): ReturnType<typeof lengthPieces> => {
     const drawn = lengthPieces(track, table, stated, pieces);
-    if (!drawn.success || given.along || from !== 0 || to !== 1 || start !== 0 || end !== 0)
+    if (
+      !drawn.success ||
+      given.along ||
+      from !== 0 ||
+      to !== 1 ||
+      start !== 0 ||
+      end !== 0
+    )
       return drawn;
     // Composing the fitted parameter with the same coordinate a second time can
     // amplify rounding into an acceleration spike on a short span. Keep its law.
@@ -98,7 +109,10 @@ export function lengthRun(
             kind: "scalar",
             width: 1,
             times: Float64Array.from(pieces.times),
-            coefficients: Float64Array.from(pieces.coefficients, (value, index) =>
+            coefficients: Float64Array.from(pieces.coefficients, (
+              value,
+              index,
+            ) =>
               (index % 4 === 0 ? origin : 0) + direction * value,
             ),
           },

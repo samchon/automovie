@@ -16,9 +16,9 @@ import { touching } from "../contact-surfaces/touching";
 import { dressPram } from "../vehicle-detail/dressPram";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
+import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_BUILD } from "./PRAM_BUILD";
 import { PRAM_COLORS } from "./PRAM_COLORS";
-import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_REFERENCE } from "./PRAM_REFERENCE";
 import { PRAM_UNITS } from "./PRAM_UNITS";
 import { UPRIGHT } from "./UPRIGHT";
@@ -95,7 +95,10 @@ export function createPramArchetype(
   // The bassinet's outside, as wide as between the wheels.
   const across: Bind<number> = difference(width, scaled(2, thickness));
   // From one leg's middle to the other's, each beside its wheel.
-  const barLength: Bind<number> = difference(across, sum(grip, 2 * build.beside));
+  const barLength: Bind<number> = difference(
+    across,
+    sum(grip, 2 * build.beside),
+  );
   const middle: Bind<number> = scaled(0.5, difference(width, thickness));
   // A trailing wheel's crown passes over it to the pin it turns about.
   const crown: Bind<number> = sum(

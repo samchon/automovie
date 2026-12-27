@@ -261,7 +261,9 @@ export function deriveHumanLidRig(input: {
       constraint: { flexion, abduction: null, twist: null },
       follow: {
         source: eye.bone,
-        terms: [{ from: "flexion", to: "flexion", positive: share, negative: share }],
+        terms: [
+          { from: "flexion", to: "flexion", positive: share, negative: share },
+        ],
       },
     });
     // The upper lid closes down past the contact only as far as the lower lid
@@ -281,7 +283,10 @@ export function deriveHumanLidRig(input: {
     for (const [name, shares, before] of listHumanLidShares()) {
       const channel: string = `${name}${suffix}`;
       const way: number = readHumanGain(input.gains, channel) * contact;
-      for (const [joint, share] of [[upper, shares.upper], [lower, -shares.lower]] as const)
+      for (
+        const [joint, share] of
+        [[upper, shares.upper], [lower, -shares.lower]] as const
+      )
         if (share * way !== 0)
           expressionJoints.push({
             channel, joint, flexion: share * way, abduction: 0, twist: 0,

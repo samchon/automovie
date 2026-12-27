@@ -19,7 +19,11 @@ export function readConvexCoreVertex(
     let id: number = 0;
     let most: number = -Infinity;
     for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
-      const along: number = coords[o]! * x + coords[o + 1]! * y + coords[o + 2]! * z;
+      const along: number = coords[o]! * x +
+        coords[o +
+        1]! * y +
+        coords[o +
+        2]! * z;
       if (along > most) {
         most = along;
         id = i;

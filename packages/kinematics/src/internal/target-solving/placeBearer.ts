@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedPose, IAutoMovieResolvedStaging, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedStaging,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { linkFrame } from "../least-work/linkFrame";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -11,8 +15,14 @@ export function placeBearer(
   pose: IAutoMovieResolvedPose,
   { body, link }: IHung["on"],
 ): IAutoMovieRigidTransform | null {
-  const own: IAutoMovieResolvedPose.IBody | undefined = pose.bodies.find((one) => one.body === body);
+  const own: IAutoMovieResolvedPose.IBody | undefined = pose.bodies.find(
+    (one) => one.body === body,
+  );
   if (own === undefined) return null;
-  const swept = sweepTree({ rig: bodies[body]!.rig, pose: own, want: { links: Int32Array.of(link) } });
+  const swept = sweepTree({
+    rig: bodies[body]!.rig,
+    pose: own,
+    want: { links: Int32Array.of(link) },
+  });
   return swept.success ? linkFrame(swept.value.frames, link) : null;
 }

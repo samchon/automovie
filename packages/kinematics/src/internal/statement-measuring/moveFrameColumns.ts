@@ -34,7 +34,9 @@ export function moveFrameColumns(
   const { at, sources, given } = placed.value;
   const count: number = scene.width + 1;
   const columns: Float64Array = new Float64Array(6 * count);
-  let active: readonly number[] | undefined = sources.length === 0 ? [] : undefined;
+  let active: readonly number[] | undefined = sources.length === 0
+    ? []
+    : undefined;
   let chain: IMovedFrame["chain"];
   let drifts: boolean = given !== null;
   if (given !== null) {
@@ -84,38 +86,71 @@ export function moveFrameColumns(
         continue;
       }
       for (let inner: number = 0; inner < 6; ++inner) {
-        const moved: number = speeds[6 * link + inner]! * (inner < 3 ? 1 : RADIAN);
+        const moved: number = speeds[6 * link +
+          inner]! *
+          (inner < 3 ? 1 : RADIAN);
         if (moved === 0) continue;
         for (let row: number = 0; row < 6; ++row)
-          columns[count * row + scene.width] = columns[count * row + scene.width]! + matrix[6 * row + inner]! * moved;
+          columns[count * row +
+            scene.width] =
+            columns[count * row +
+            scene.width]! + matrix[6 * row +
+            inner]! * moved;
       }
       continue;
     }
     const moves: Float64Array = mass
       ? scene.placing.links[body]!.mass!.derivative
-      : readMoves === undefined ? scene.moves.get(body)!.get(link)! : readMoves(body, link)!;
+      : readMoves === undefined
+        ? scene.moves.get(body)!.get(link)!
+        : readMoves(body, link)!;
     const rows: number = mass ? 3 : 6;
     const stride: number = moves.length / rows;
     const isRigid: boolean = !mass && goesAlong(matrix);
-    const lever: boolean = isRigid && matrix[3] === 0 && matrix[10] === 0 && matrix[17] === 0;
-    const add = (freedom: number, rate: number, column: number, out: Float64Array = columns): void => {
+    const lever: boolean = isRigid &&
+      matrix[3] === 0 &&
+      matrix[10] === 0 &&
+      matrix[17] === 0;
+    const add = (
+      freedom: number,
+      rate: number,
+      column: number,
+      out: Float64Array = columns,
+    ): void => {
       if (isRigid) {
         const p: number = moves[3 * stride + freedom]! * rate * RADIAN;
         const q: number = moves[4 * stride + freedom]! * rate * RADIAN;
         const r: number = moves[5 * stride + freedom]! * rate * RADIAN;
         out[column] = out[column]! + moves[freedom]! * rate;
         out[r1 + column] = out[r1 + column]! + moves[stride + freedom]! * rate;
-        out[r2 + column] = out[r2 + column]! + moves[2 * stride + freedom]! * rate;
+        out[r2 +
+          column] =
+          out[r2 +
+          column]! + moves[2 * stride +
+          freedom]! * rate;
         // A shift and a joint beside the chain turn nothing.
         if (p === 0 && q === 0 && r === 0) return;
         if (lever) {
           out[column] = out[column]! + matrix[4]! * q + matrix[5]! * r;
-          out[r1 + column] = out[r1 + column]! + matrix[9]! * p + matrix[11]! * r;
-          out[r2 + column] = out[r2 + column]! + matrix[15]! * p + matrix[16]! * q;
+          out[r1 +
+            column] =
+            out[r1 +
+            column]! + matrix[9]! * p + matrix[11]! * r;
+          out[r2 +
+            column] =
+            out[r2 +
+            column]! + matrix[15]! * p + matrix[16]! * q;
         } else {
-          out[column] = out[column]! + matrix[3]! * p + matrix[4]! * q + matrix[5]! * r;
-          out[r1 + column] = out[r1 + column]! + matrix[9]! * p + matrix[10]! * q + matrix[11]! * r;
-          out[r2 + column] = out[r2 + column]! + matrix[15]! * p + matrix[16]! * q + matrix[17]! * r;
+          out[column] =
+            out[column]! + matrix[3]! * p + matrix[4]! * q + matrix[5]! * r;
+          out[r1 +
+            column] =
+            out[r1 +
+            column]! + matrix[9]! * p + matrix[10]! * q + matrix[11]! * r;
+          out[r2 +
+            column] =
+            out[r2 +
+            column]! + matrix[15]! * p + matrix[16]! * q + matrix[17]! * r;
         }
         out[r3 + column] = out[r3 + column]! + p;
         out[r4 + column] = out[r4 + column]! + q;
@@ -180,7 +215,8 @@ export function moveFrameColumns(
           moving,
           without: (shared) => {
             const out: Float64Array = columns.slice();
-            for (let i: number = 0; i < 6; ++i) out[count * i + scene.width] = 0;
+            for (let i: number = 0; i < 6; ++i)
+              out[count * i + scene.width] = 0;
             let next = 0;
             for (let i = 0; i < moving.length; ++i) {
               if (shared[next] === moving[i]) ++next;
@@ -191,7 +227,14 @@ export function moveFrameColumns(
         };
         if (velocity !== null && rates !== null) {
           const { linear, angular } = velocity;
-          const root = [linear.x, linear.y, linear.z, angular.x, angular.y, angular.z];
+          const root = [
+            linear.x,
+            linear.y,
+            linear.z,
+            angular.x,
+            angular.y,
+            angular.z,
+          ];
           for (const freedom of path.prescribed) {
             const rate = freedom < 6 ? root[freedom]! : rates[freedom - 6]!;
             if (rate === 0) continue;
@@ -231,7 +274,9 @@ export function moveFrameColumns(
   return {
     ...placed,
     value: {
-      at, columns, drifts,
+      at,
+      columns,
+      drifts,
       ...(active === undefined ? {} : { active }),
       ...(chain === undefined ? {} : { chain }),
     },

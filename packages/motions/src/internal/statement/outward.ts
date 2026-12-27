@@ -42,7 +42,9 @@ function walk(data: unknown, scopes: readonly ReadonlySet<string>[]): unknown {
     return data;
   const record = data as Readonly<Record<string, unknown>>;
   // A numeric sum contains only authored quantities and their scales. A rig coupling has a range.
-  if (record.type === "sum" && "terms" in record && !("range" in record)) return data;
+  if (record.type === "sum" && "terms" in record && !("range" in
+    record))
+    return data;
   if (
     record.type === "group" ||
     record.type === "cycle" ||
@@ -70,7 +72,9 @@ function walkStatement(
       const { tracks }: typeof statement = statement;
       if (tracks === undefined) return walkFields(statement, [ids, ...scopes]);
       // Track names are local and their tables are data, even when a shape is named "statements".
-      return walkFields(statement, [new Set([...ids, tracks.end]), ...scopes], { tracks });
+      return walkFields(statement, [new Set([...ids, tracks.end]), ...scopes], {
+        tracks,
+      });
     }
     case "cycle": {
       const { members } = statement;
@@ -79,16 +83,27 @@ function walkStatement(
           (member): readonly IAutoMovieStagingStatement[] => member.statements,
         ),
       );
-      return walkFields(statement, scopes, { members: walk(members, [own, ...scopes]) });
+      return walkFields(statement, scopes, {
+        members: walk(members, [own, ...scopes]),
+      });
     }
     case "choice":
       return walkFields(statement, scopes, {
-        groups: each(statement.groups, (group) => walkFields(group, scopes, {
-          statements: outward.statements(group.statements, [idsOf(group.statements), ...scopes]),
-        })),
+        groups: each(statement.groups, (group) =>
+          walkFields(group, scopes, {
+            statements: outward.statements(group.statements, [
+              idsOf(group.statements),
+              ...scopes,
+            ]),
+          }),
+        ),
       });
     case "manner":
-      return walkFields(statement, scopes, statement.of === undefined ? {} : { of: outers(statement.of, scopes) });
+      return walkFields(
+        statement,
+        scopes,
+        statement.of === undefined ? {} : { of: outers(statement.of, scopes) },
+      );
     case "addition":
     case "base":
     case "condition":
@@ -115,13 +130,22 @@ function walkFields<T extends object>(
   scopes: readonly ReadonlySet<string>[],
   own: Readonly<Record<string, unknown>> = {},
 ): T {
-  const changed = Object.entries(record).flatMap(([key, value]: [string, unknown]): readonly [string, unknown][] => {
-    const inner: unknown = Object.hasOwn(own, key) ? own[key]
-      : key === "statements" ? outward.statements(value as readonly IAutoMovieStagingStatement[], scopes)
-        : walk(value, scopes);
-    return inner === value ? [] : [[key, inner]];
-  });
-  return changed.length === 0 ? record : { ...record, ...Object.fromEntries(changed) };
+  const changed = Object.entries(record).flatMap(
+    ([key, value]: [string, unknown]): readonly [string, unknown][] => {
+      const inner: unknown = Object.hasOwn(own, key)
+        ? own[key]
+        : key === "statements"
+          ? outward.statements(
+              value as readonly IAutoMovieStagingStatement[],
+              scopes,
+            )
+          : walk(value, scopes);
+      return inner === value ? [] : [[key, inner]];
+    },
+  );
+  return changed.length === 0
+    ? record
+    : { ...record, ...Object.fromEntries(changed) };
 }
 
 /** The list with each member changed, or the list itself where none is. */
@@ -138,7 +162,10 @@ function each<T>(list: readonly T[], change: (one: T) => T): readonly T[] {
   return changed ?? list;
 }
 
-function outers(names: readonly string[], scopes: readonly ReadonlySet<string>[]): readonly string[] {
+function outers(
+  names: readonly string[],
+  scopes: readonly ReadonlySet<string>[],
+): readonly string[] {
   return each(names, (name) => outer(name, scopes));
 }
 
@@ -148,7 +175,9 @@ function nameField(
 ): "id" | "statement" | "relation" | null {
   if (type === "instant") return "id";
   if (type === "edge" || type === "active") return "statement";
-  return type === "load" || type === "slip" || (type === "direction" && typeof relation === "string") ? "relation" : null;
+  return type === "load" || type === "slip" || (type === "direction" && typeof relation === "string")
+    ? "relation"
+    : null;
 }
 
 /** @param passed Whether the name is stated with a pass, so that it stands in a cycle of its scope. */

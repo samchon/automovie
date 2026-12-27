@@ -1,6 +1,6 @@
 import {
-  type AutoMovieGeometryHarmonicFieldOperations,
   AutoMovieGeometryMath,
+  type AutoMovieGeometryHarmonicFieldOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -168,7 +168,10 @@ export function prepareHumanLidExterior(
   // The three parts of the turn and the distance of each row in turn.
   const load: Float64Array = new Float64Array(4 * nUnknowns);
   // One edge often stays where it was from one key to the next, and at rest both ask for the same.
-  const last: Record<"inner" | "outer", IAnswer | null> = { inner: null, outer: null };
+  const last: Record<"inner" | "outer", IAnswer | null> = {
+    inner: null,
+    outer: null,
+  };
 
   /** Turn and distance that a vertex gained since rest. */
   function writeDelta(
@@ -183,7 +186,12 @@ export function prepareHumanLidExterior(
   }
 
   /** Unit direction of a face vertex under a turn. */
-  function turned(idx: number, x: number, y: number, z: number): AutoMovieVector3Tuple {
+  function turned(
+    idx: number,
+    x: number,
+    y: number,
+    z: number,
+  ): AutoMovieVector3Tuple {
     const ray: AutoMovieVector3Tuple = turnHumanLidRay(faceRest[idx]!, x, y, z);
     const size: number = hypot(ray[0], ray[1], ray[2]);
     return [ray[0] / size, ray[1] / size, ray[2] / size];
@@ -195,17 +203,29 @@ export function prepareHumanLidExterior(
       const row: number = inEdgeRow[e]!;
       const slot: number = inEdgeSlot[e]!;
       const w: number = inEdgeWeight[e]!;
-      for (let k: number = 0; k < 4; ++k) load[4 * row + k]! += w * innerDelta[4 * slot + k]!;
+      for (let k: number = 0; k < 4; ++k)
+        load[4 * row +
+        k]! += w * innerDelta[4 * slot +
+        k]!;
     }
     return answerOf("inner");
   }
 
   /** Answer to the load, solved only if neither edge asked for the same one last. */
   function answerOf(edge: "inner" | "outer"): Float64Array {
-    const same = (one: IAnswer | null): boolean => one !== null && one.load.every((sum, k) => Object.is(sum, load[k]));
-    const found: IAnswer | null = same(last.inner) ? last.inner : same(last.outer) ? last.outer : null;
+    const same = (one: IAnswer | null): boolean => one !== null &&
+      one.load.every((
+      sum,
+      k,
+    ) => Object.is(sum, load[k]));
+    const found: IAnswer | null = same(last.inner)
+      ? last.inner
+      : same(last.outer)
+        ? last.outer
+        : null;
     // The field may give each answer in the same buffer.
-    const answer: IAnswer = found ?? { load: load.slice(), motion: field.solve(load, 4).slice() };
+    const answer: IAnswer = found ??
+      { load: load.slice(), motion: field.solve(load, 4).slice() };
     last[edge] = answer;
     return answer.motion;
   }
@@ -217,7 +237,10 @@ export function prepareHumanLidExterior(
       if (outerPresent[slot] === 0) continue;
       const row: number = outEdgeRow[e]!;
       const w: number = outEdgeWeight[e]!;
-      for (let k: number = 0; k < 4; ++k) load[4 * row + k]! += w * outerDelta[4 * slot + k]!;
+      for (let k: number = 0; k < 4; ++k)
+        load[4 * row +
+        k]! += w * outerDelta[4 * slot +
+        k]!;
     }
     return answerOf("outer");
   }
@@ -233,7 +256,11 @@ export function prepareHumanLidExterior(
       const shift: AutoMovieVector3Tuple | undefined = carried.get(v)?.position;
       writeDelta(
         s,
-        [start[0] + (shift?.[0] ?? 0), start[1] + (shift?.[1] ?? 0), start[2] + (shift?.[2] ?? 0)],
+        [
+          start[0] + (shift?.[0] ?? 0),
+          start[1] + (shift?.[1] ?? 0),
+          start[2] + (shift?.[2] ?? 0),
+        ],
         innerRest[s]!,
         innerDelta,
       );
@@ -249,7 +276,8 @@ export function prepareHumanLidExterior(
       }
       outerPresent[s] = 1;
       hasOuter = true;
-      const [sx, sy, sz]: AutoMovieVector3Tuple = (sample?.point ?? outerRest[s])!;
+      const [sx, sy, sz]: AutoMovieVector3Tuple = (sample?.point ??
+        outerRest[s])!;
       writeDelta(
         s,
         [sx + (shift?.[0] ?? 0), sy + (shift?.[1] ?? 0), sz + (shift?.[2] ?? 0)],
@@ -264,11 +292,21 @@ export function prepareHumanLidExterior(
       const i: number = 4 * faceUnknown[idx]!;
       const inW: number = faceInW[idx]!;
       const outW: number = faceOutW[idx]!;
-      const both = (k: number): number => near[i + k]! * inW + (far ? far[i + k]! * outW : 0);
-      const [dx, dy, dz]: AutoMovieVector3Tuple = turned(idx, both(0), both(1), both(2));
+      const both = (k: number): number => near[i +
+        k]! * inW +
+        (far ? far[i + k]! * outW : 0);
+      const [dx, dy, dz]: AutoMovieVector3Tuple = turned(
+        idx,
+        both(0),
+        both(1),
+        both(2),
+      );
       const p: AutoMovieVector3Tuple = samples.get(v)!.point;
       // A thin edge that comes to lie before the cornea still stays out of it.
-      const distance: number = Math.max(radius(dx, dy, dz), faceSize[idx]! + both(3));
+      const distance: number = Math.max(
+        radius(dx, dy, dz),
+        faceSize[idx]! + both(3),
+      );
       p[0] = dx * distance;
       p[1] = dy * distance;
       p[2] = dz * distance;
@@ -289,7 +327,12 @@ export function prepareHumanLidExterior(
       outerPresent[s] = 1;
       hasOuter = true;
       const [x, y, z]: AutoMovieVector3Tuple = outerRest[s]!;
-      writeDelta(s, [x + shift[0], y + shift[1], z + shift[2]], outerRest[s]!, outerDelta);
+      writeDelta(
+        s,
+        [x + shift[0], y + shift[1], z + shift[2]],
+        outerRest[s]!,
+        outerDelta,
+      );
     }
     const result: Map<number, AutoMovieVector3Tuple> = new Map();
     if (!hasOuter) return result;
@@ -299,7 +342,12 @@ export function prepareHumanLidExterior(
       const v: number = faceVerts[idx]!;
       const i: number = 4 * faceUnknown[idx]!;
       const outW: number = faceOutW[idx]!;
-      const [dx, dy, dz]: AutoMovieVector3Tuple = turned(idx, far[i]! * outW, far[i + 1]! * outW, far[i + 2]! * outW);
+      const [dx, dy, dz]: AutoMovieVector3Tuple = turned(
+        idx,
+        far[i]! * outW,
+        far[i + 1]! * outW,
+        far[i + 2]! * outW,
+      );
       const distance: number =
         Math.max(side.radius(dx, dy, dz), faceSize[idx]! + far[i + 3]! * outW);
       result.set(v, [

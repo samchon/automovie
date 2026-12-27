@@ -65,7 +65,9 @@ export function measureFaults(
     const remains: number = later ? last : first;
     const weight: number = Math.abs(remains) / judged.tolerance;
     // An open upper bound gives no stronger witness than the two ends.
-    const cell: number = weight <= 1 && miss.most < Infinity ? miss.most : weight;
+    const cell: number = weight <= 1 && miss.most < Infinity
+      ? miss.most
+      : weight;
     faults.push({
       interval: part,
       worst: later ? part.end : part.start,

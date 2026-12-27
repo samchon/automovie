@@ -50,8 +50,14 @@ const { refuseGeometry } = AutoMovieGeometryResultOperations;
  */
 export function prepareGarmentFollow(
   skin: IAutoMovieGarmentSolver.ISurface,
-  sheet: IGarmentSheet = prepareGarmentSheet(skin.indices, skin.positions.length / 3),
-  root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(sheet, skin.positions),
+  sheet: IGarmentSheet = prepareGarmentSheet(
+    skin.indices,
+    skin.positions.length / 3,
+  ),
+  root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(
+    sheet,
+    skin.positions,
+  ),
 ): IAutoMovieResult<
   (
     points: ArrayLike<number>,
@@ -92,11 +98,19 @@ export function prepareGarmentFollow(
       const face = anchors?.[i / 3];
       // The contact pass already found the supporting face. Recover its
       // barycentric location without another search across the whole skin.
-      const own: IGarmentPlace = face === undefined ? nearest(point) : {
-        face,
-        distance: measureGarmentFace(sheet.indices, positions, face, ...point, shares),
-        shares: [shares[0]!, shares[1]!, shares[2]!],
-      };
+      const own: IGarmentPlace = face === undefined
+        ? nearest(point)
+        : {
+            face,
+            distance: measureGarmentFace(
+              sheet.indices,
+              positions,
+              face,
+              ...point,
+              shares,
+            ),
+            shares: [shares[0]!, shares[1]!, shares[2]!],
+          };
       const home: Vector = placeOf(own);
       const cell: number[] = [0, 1, 2].map((axis) =>
         Math.floor(points[i + axis]! / CELL),
@@ -145,7 +159,17 @@ export function prepareGarmentFollow(
     return {
       success: true,
       value: (skin, out, report) =>
-        followGarment(corners, carriers, places, weights, skin, out, sheet, positions, report),
+        followGarment(
+          corners,
+          carriers,
+          places,
+          weights,
+          skin,
+          out,
+          sheet,
+          positions,
+          report,
+        ),
     };
   }
 
@@ -239,11 +263,15 @@ function followGarment(
   for (let i: number = 0; i < corners.length; ++i) {
     const { rows, shares, offset }: IGarmentBind = corners[i]!;
     const axes: Frame = frames[carriers[i]!] ??=
-      frameGarmentFace(skin, rows) ?? carryFrame(rows, sheet, rest, skin, (face: number): void => report?.(face));
+      frameGarmentFace(skin, rows) ?? carryFrame(rows, sheet, rest, skin, (
+        face: number,
+      ): void => report?.(face));
     for (let axis: number = 0; axis < 3; ++axis) {
       let place: number = 0;
       for (let k: number = 0; k < 3; ++k)
-        place += shares[k]! * skin[3 * rows[k]! + axis]! + offset[k]! * axes[k]![axis]!;
+        place +=
+          shares[k]! * skin[3 * rows[k]! +
+          axis]! + offset[k]! * axes[k]![axis]!;
       posed[3 * i + axis] = place;
     }
   }
@@ -276,8 +304,16 @@ function carryFrame(
     for (let i: number = sheet.starts[a]!; i < sheet.starts[a + 1]!; ++i) {
       const other: number = sheet.faces[i]!;
       const k: number = 3 * other;
-      const adjacent: Vector = [sheet.indices[k]!, sheet.indices[k + 1]!, sheet.indices[k + 2]!];
-      if (adjacent[0] === rows[0] && adjacent[1] === rows[1] && adjacent[2] === rows[2]) {
+      const adjacent: Vector = [
+        sheet.indices[k]!,
+        sheet.indices[k + 1]!,
+        sheet.indices[k + 2]!,
+      ];
+      if (
+        adjacent[0] === rows[0] &&
+        adjacent[1] === rows[1] &&
+        adjacent[2] === rows[2]
+      ) {
         source = sheet.ordinals[other]!;
         continue;
       }
@@ -289,7 +325,9 @@ function carryFrame(
         const x: number = V.dot(axis, before[0]);
         const y: number = V.dot(axis, before[1]);
         const z: number = V.dot(axis, before[2]);
-        const at = (i: number): number => x * after[0][i]! + y * after[1][i]! + z * after[2][i]!;
+        const at = (i: number): number => x * after[0][i]! +
+          y * after[1][i]! +
+          z * after[2][i]!;
         return [at(0), at(1), at(2)];
       };
       return [turn(own[0]), turn(own[1]), turn(own[2])];

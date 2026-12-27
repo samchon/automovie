@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingGroup, IAutoMovieStagingTracks } from "@automovie/interface";
+import type {
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingTracks,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionSignal } from "../../primitives/pose/AutoMovieMotionSignal";
 import type { IActParts } from "./IActParts";
@@ -13,6 +16,15 @@ export function declareTracks(
 ): IAutoMovieStagingGroup {
   return {
     ...act(start, (): IActParts => ({ moments: [], way: [] })),
-    tracks: stated({ body, rank, from: "begin", end: "end", into: "way", prefix: "signal", source, ramp }),
+    tracks: stated({
+      body,
+      rank,
+      from: "begin",
+      end: "end",
+      into: "way",
+      prefix: "signal",
+      source,
+      ramp,
+    }),
   };
 }

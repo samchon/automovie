@@ -112,12 +112,19 @@ export function layApproaches(
 ): IAutoMovieStagingResult<ILaid> {
   const { staging, schedule: { seconds } } = timed;
   const most: number = start.added.statements.filter(readsBelow).length;
-  const marks = most === 0 ? [] : [...new Set([seconds[0]!, ...targets.map(({ second }) => second), seconds[1]!])].sort((a, b) => a - b);
+  const marks = most === 0
+    ? []
+    : [...new Set([seconds[0]!, ...targets.map(({ second }) => second), seconds[1]!])].sort(
+        (a, b) => a - b,
+      );
   /** The longer of both times from a second to the targets around it. No piece of a way beside it lasts longer. */
   const lengthAt = (second: number): number => {
     const next = afterSecond(marks, second);
     const prior = marks[next - 1] === second ? next - 2 : next - 1;
-    return Math.max(second - (marks[prior] ?? -Infinity), (marks[next] ?? Infinity) - second);
+    return Math.max(
+      second - (marks[prior] ?? -Infinity),
+      (marks[next] ?? Infinity) - second,
+    );
   };
   const passages = new Map<string, number[]>();
   for (const [index, { target, statement }] of passed.entries()) {
@@ -178,12 +185,21 @@ function lessAll(
     const pose: IAutoMovieResolvedPose = lessAdded(added, knot.pose, second);
     return pose === knot.pose
       ? target
-      : { ...target, knot: { ...knot, pose, ...(knot.before && { before: lessAdded(added, knot.before, second) }) } };
+      : {
+          ...target,
+          knot: {
+            ...knot,
+            pose,
+            ...(knot.before && { before: lessAdded(added, knot.before, second) }),
+          },
+        };
   });
 }
 
 /** The pose of a target with the rates with which a way comes to it. */
-function comingTo({ knot: { pose, before } }: IPosedTarget): IAutoMovieResolvedPose {
+function comingTo(
+  { knot: { pose, before } }: IPosedTarget,
+): IAutoMovieResolvedPose {
   return before ?? pose;
 }
 
@@ -266,8 +282,12 @@ function layOnce(
   if (!starts.success) return starts;
   const stated: IAutoMovieResolvedPieces[] = [...start.stated];
   /** Where the entry of each body stands in `stated`. */
-  const indexes: ReadonlyMap<number, number> = new Map(stated.map(({ body }, index) => [body, index]));
-  const targetAt: ReadonlyMap<number, IPosedTarget> = new Map(targets.map((one) => [one.second, one]));
+  const indexes: ReadonlyMap<number, number> = new Map(
+    stated.map(({ body }, index) => [body, index]),
+  );
+  const targetAt: ReadonlyMap<number, IPosedTarget> = new Map(
+    targets.map((one) => [one.second, one]),
+  );
   const led: IMovement.ILed[] = [...start.led];
   const taken: IMovement.ITaken[] = [...start.taken];
   const beyond: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
@@ -285,10 +305,16 @@ function layOnce(
   }
   /** What the bases that go on behind a second state, by that second. */
   const statedBehind: Map<number, IStated> = new Map();
-  const isStatedBehind = (body: number, freedom: "root" | number, second: number): boolean => {
+  const isStatedBehind = (
+    body: number,
+    freedom: "root" | number,
+    second: number,
+  ): boolean => {
     let stated: IStated | undefined = statedBehind.get(second);
     if (stated === undefined) {
-      stated = statedBy(staging, basesAt(staging, schedule.seconds, second).filter((number) =>
+      stated = statedBy(staging, basesAt(staging, schedule.seconds, second).filter((
+        number,
+      ) =>
         statementInterval(staging, schedule.seconds, number).end > second));
       statedBehind.set(second, stated);
     }
@@ -315,13 +341,19 @@ function layOnce(
   // When the next approach takes over in that tail it starts at the played
   // pose. Keep every solved knot, but do not add the old fade to the new way.
   const inherited = new Map<string, Set<"root" | number>>();
-  const corrections: readonly IAutoMovieResolvedPieces[] = start.corrections.flatMap((one) => {
+  const corrections: readonly IAutoMovieResolvedPieces[] = start.corrections.flatMap((
+    one,
+  ) => {
     const { body, interval: { start: from, end } } = one;
-    const until = (freedom: "root" | number, curve: IAutoMovieStagedCurve): number => {
+    const until = (
+      freedom: "root" | number,
+      curve: IAutoMovieStagedCurve,
+    ): number => {
       const begins = startsByFreedom.get(`${body}/${freedom}`);
       if (!begins) return end;
       // A resumed root already starts at the played pose of the preceding leg.
-      if (freedom === "root" && begins.includes(resumed) && resumed < end) return resumed;
+      if (freedom === "root" && begins.includes(resumed) && resumed < end)
+        return resumed;
       if (one.fadeFrom === undefined) return end;
       // Keep any later base key inserted between contacts as well.
       const last = Math.max(one.fadeFrom, curve.times.at(-2) ?? end);
@@ -349,13 +381,19 @@ function layOnce(
     for (const cut of new Set(ends)) {
       const coordinates = one.coordinates.map((curve, i) => ends[i] === cut ? curve : null);
       const still = one.still.map((value, i) => ends[i] === cut ? value : 0);
-      if (coordinates.every((curve) => curve === null) && still.every((value) => value === 0)) continue;
+      if (
+        coordinates.every((curve) => curve === null) && still.every((value) => value === 0)
+      )
+        continue;
       parts.push(cutPieces({ ...one, coordinates, still }, { start: from, end: cut }));
     }
     return parts;
   });
   const rollingCache: Map<string, readonly number[]> = new Map();
-  const rollingOf = (body: number, freedom: "root" | number): readonly number[] => {
+  const rollingOf = (
+    body: number,
+    freedom: "root" | number,
+  ): readonly number[] => {
     const key: string = `${body}/${freedom}`;
     let cached: readonly number[] | undefined = rollingCache.get(key);
     if (cached === undefined) {
@@ -381,27 +419,49 @@ function layOnce(
   let referenceMade: IMadeMovement | undefined = (before ?? start).made;
   /** How many bodies have the same ways now as in an earlier movement. */
   const sameWays = (earlier: IPlayed): number =>
-    stated.filter((one, index) => reuseCurves(one, earlier.stated[index]) === earlier.stated[index]).length;
+    stated.filter(
+      (one, index) => reuseCurves(one, earlier.stated[index]) === earlier.stated[index],
+    ).length;
   /** Play the ways as far as they are laid, or only those of some bodies. Every other one stays as it was played last. */
-  const play = (needed: ReadonlySet<number> | null): IAutoMovieStagingResult<IMovement> => {
+  const play = (
+    needed: ReadonlySet<number> | null,
+  ): IAutoMovieStagingResult<IMovement> => {
     // A way that was played before it was whole has replaced what is known of the whole one, so the
     // whole movement goes on from whichever of both has more of its bodies as they are now.
-    const isBefore: boolean = needed === null && before !== undefined && sameWays(before) >= sameWays(played);
+    const isBefore: boolean = needed === null &&
+      before !== undefined &&
+      sameWays(before) >= sameWays(played);
     const last: IPlayed = isBefore ? before! : played;
-    const join = <One extends { readonly body: number }>(old: readonly One[], now: readonly One[]): readonly One[] =>
-      needed === null ? now : [...old.filter(({ body }) => !needed.has(body)), ...now.filter(({ body }) => needed.has(body))];
+    const join = <One extends { readonly body: number }>(
+      old: readonly One[],
+      now: readonly One[],
+    ): readonly One[] =>
+      needed === null
+        ? now
+        : [
+            ...old.filter(({ body }) => !needed.has(body)),
+            ...now.filter(({ body }) => needed.has(body)),
+          ];
     const known = groupPieces(last.corrections);
     const inputs: IPlayed = {
       stated: stated.map((one, index) =>
-        needed === null || needed.has(one.body) ? reuseCurves(one, last.stated[index]) : last.stated[index]!),
+        needed === null || needed.has(one.body)
+          ? reuseCurves(one, last.stated[index])
+          : last.stated[index]!,
+      ),
       led: join(last.led, led),
       taken: join(last.taken, taken),
-      corrections: join(last.corrections, (needed === null ? corrections : corrections.filter(({ body }) => needed.has(body))).map(
-        (one) => known.get(one.body)?.find((other) => reuseCurves(one, other) === other) ?? one,
-      )),
+      corrections: join(
+        last.corrections,
+        (needed === null ? corrections : corrections.filter(({ body }) => needed.has(body))).map(
+          (one) => known.get(one.body)?.find((other) => reuseCurves(one, other) === other) ?? one,
+        ),
+      ),
     };
     const answer: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-      ...start, ...inputs, made: isBefore ? before!.made : referenceMade,
+      ...start,
+      ...inputs,
+      made: isBefore ? before!.made : referenceMade,
     });
     if (!answer.success) return answer;
     played = inputs;
@@ -419,7 +479,8 @@ function layOnce(
       end: schedule.seconds[to]!,
     };
     const byFreedom = new Map<"root" | number, IApproachPlan>();
-    for (const plan of group) if (!byFreedom.has(plan.freedom)) byFreedom.set(plan.freedom, plan);
+    for (const plan of group)
+      if (!byFreedom.has(plan.freedom)) byFreedom.set(plan.freedom, plan);
     const root = byFreedom.get("root");
     const coordinates: readonly number[] = group.flatMap(
       ({ freedom }) => (freedom === "root" ? [] : [freedom]),
@@ -453,7 +514,10 @@ function layOnce(
           now,
           added: start.added,
           start: begin,
-          until: group.reduce((end, plan) => Math.max(end, plan.until), -Infinity),
+          until: group.reduce(
+            (end, plan) => Math.max(end, plan.until),
+            -Infinity,
+          ),
           targets: meets.map(({ target }) => targets[target]!),
           part,
         },
@@ -471,7 +535,9 @@ function layOnce(
       const there = valueAt(final);
       const prior = meets.at(-2);
       const earlier = prior === undefined ? now : valueAt(prior.target);
-      const extra = coordinates.length === 0 ? null : sumAdded(start.added, body, targets[final]!.second, "left");
+      const extra = coordinates.length === 0
+        ? null
+        : sumAdded(start.added, body, targets[final]!.second, "left");
       for (const { freedom, meets: own } of group) {
         if (freedom === "root") continue;
         const { target, time } = own.at(-1)!;
@@ -491,7 +557,9 @@ function layOnce(
         if (!stop.success) return stop;
         stops.set(freedom, stop.value);
       }
-      const limits: readonly ReturnType<typeof coordinateLimits>[] = coordinates.map((one) => coordinateLimits(staging.bodies[body]!.id, rig, one));
+      const limits: readonly ReturnType<typeof coordinateLimits>[] = coordinates.map(
+        (one) => coordinateLimits(staging.bodies[body]!.id, rig, one),
+      );
       const answer: ReturnType<typeof passes.layApproach> = passes.layApproach(
         `${staging.staging.id}/${staging.bodies[body]!.id}/${nameSecond(timed, begin)}/${coordinates[0] ?? "root"}${part}`,
         {
@@ -506,7 +574,9 @@ function layOnce(
             second: targets[target]!.second,
             pose: within(comingTo(targets[target]!), own?.at.get(target)),
             // One that lies before this way belongs to another body, which sets off earlier for the same target.
-            through: (passages.get(`${target}:${statement}`) ?? []).flatMap((index) => {
+            through: (passages.get(`${target}:${statement}`) ?? []).flatMap((
+              index,
+            ) => {
               const one = passed[index]!;
               return one.second > (k === 0 ? begin : targets[all[k - 1]!.target]!.second)
                 ? [{ second: one.second, pose: within(one.pose, own?.through.get(index)) }]
@@ -545,7 +615,9 @@ function layOnce(
           ? leading.meets[Number(target)]
           : undefined;
         // Only the speed at a target can be missed. The pose solve chose it, and the report measures the wish behind it.
-        const told: typeof finding = finding.kind === "missed" ? { ...finding, severity: "warning" } : finding;
+        const told: typeof finding = finding.kind === "missed"
+          ? { ...finding, severity: "warning" }
+          : finding;
         passes.tell(
           met === undefined
             ? { ...told, segments: ["bodies", body] }
@@ -622,7 +694,14 @@ function layOnce(
           ? curve
           : kind === "attitude" || !isPlain(plan)
             ? cutCurve(curve, time.start, touch)
-            : runInto(curve, Math.max(plan.meets.at(-1)!.time.begin, targets[plan.meets.at(-2)?.target ?? -1]?.second ?? time.start), touch),
+            : runInto(
+                curve,
+                Math.max(
+                  plan.meets.at(-1)!.time.begin,
+                  targets[plan.meets.at(-2)?.target ?? -1]?.second ?? time.start,
+                ),
+                touch,
+              ),
         values,
         time,
         life,
@@ -640,9 +719,21 @@ function layOnce(
         changedRoot = true;
         for (const section of sectionsOf[body]!) {
           if (section.by !== "rest") continue;
-          const interval = { start: Math.max(begin, section.interval.start), end: Math.min(time.end, section.interval.end) };
-          if (interval.start > interval.end || (interval.start === interval.end && life.start !== life.end)) continue;
-          const way: IMovement.ILed = { body, interval, ...(own === undefined ? {} : { in: "bearer" as const }) };
+          const interval = {
+            start: Math.max(begin, section.interval.start),
+            end: Math.min(time.end, section.interval.end),
+          };
+          if (
+            interval.start > interval.end ||
+            (interval.start === interval.end &&
+            life.start !== life.end)
+          )
+            continue;
+          const way: IMovement.ILed = {
+            body,
+            interval,
+            ...(own === undefined ? {} : { in: "bearer" as const }),
+          };
           led.push(way);
           ledByBody[body]!.push(way);
         }
@@ -661,12 +752,16 @@ function layOnce(
           taken.push({ body, coordinate: freedom, second: begin });
       }
       // A later list goes on from here, and only the last one meets the base.
-      const peerStarts: readonly number[] = startsByFreedom.get(`${body}/${plan.freedom}`) ?? [];
+      const peerStarts: readonly number[] = startsByFreedom.get(`${body}/${plan.freedom}`) ??
+        [];
       const next = peerStarts[afterSecond(peerStarts, begin)];
       if (next !== undefined && next <= plan.until) continue;
       const { freedom } = plan;
       const rates = ratesByJoint.get(`${body}/${freedom}`);
-      if (!rates?.some((one) => one.interval.start === plan.until) && isStatedBehind(body, freedom, plan.until))
+      if (
+        !rates?.some((one) => one.interval.start === plan.until) &&
+        isStatedBehind(body, freedom, plan.until)
+      )
         pending.push({ freedom, second: plan.until, ramp: rampAt(timed, body, freedom, plan.until) });
       // A run reads the curve at its start. The other independent ways can return to base together.
       if (freedom !== "root" && rates !== undefined) {
@@ -705,7 +800,9 @@ function layOnce(
     const lifeStart: number = schedule.seconds[staging.bodies[body]!.from]!;
     if (begin > lifeStart) {
       // One that hangs on a link begins where its target has it on that link, wherever the link is.
-      const hasRoot: boolean = group.some((plan) => plan.freedom === "root" && !hung.has(plan));
+      const hasRoot: boolean = group.some(
+        (plan) => plan.freedom === "root" && !hung.has(plan),
+      );
       const inheritedHere = inherited.get(`${body}/${begin}`);
       const readsJoints: boolean = group.some(
         ({ freedom }) =>
@@ -722,13 +819,20 @@ function layOnce(
         dependencies ??= buildPlayDependencies(timed, sections);
         const { direct, all, selfJointAffectsRoot } = dependencies;
         const deps = playSources(direct, all, body);
-        const isRootAlone: boolean = !readsJoints && !selfJointAffectsRoot[body];
+        const isRootAlone: boolean = !readsJoints &&
+          !selfJointAffectsRoot[body];
         let mustReplay = false;
         for (const [source, limit] of deps) {
-          const list = source === body && isRootAlone ? roots[source]! : changed[source]!;
+          const list = source === body && isRootAlone
+            ? roots[source]!
+            : changed[source]!;
           // Changes are recorded in time order, so only the first unseen one can decide.
           const first = list[afterSecond(list, known[body]! - 1)];
-          if (first !== undefined && (limit === Infinity || changes[first]! <= Math.min(begin, limit))) {
+          if (
+            first !== undefined &&
+            (limit === Infinity ||
+            changes[first]! <= Math.min(begin, limit))
+          ) {
             mustReplay = true;
             break;
           }
@@ -765,12 +869,16 @@ function layOnce(
     if (last === undefined) return null;
     const { second, knot } = targets[last.target]!;
     // Only a touch gives a target two rates.
-    return knot.before === undefined || (borderSpeed(staging.statements[last.statement]!, schedule.seconds, second, "left") ?? 0) === 0 ? null : second;
+    return knot.before === undefined || (borderSpeed(staging.statements[last.statement]!, schedule.seconds, second, "left") ?? 0) === 0
+      ? null
+      : second;
   }
 
   /** Whether the author leaves open how the last way of a freedom goes, so that nothing but its ends shapes it. */
   function isPlain({ paced, meets }: IApproachPlan): boolean {
-    const { target, statement, time: { peak, share }, beside }: IApproachPlan.IMeet = meets.at(-1)!;
+    const { target, statement, time: { peak, share }, beside }: IApproachPlan.IMeet = meets.at(
+      -1,
+    )!;
     return paced === null && share === PLAIN_APPROACH.pace.passes && peak === PLAIN_APPROACH.pace.peak && beside.length === 0 &&
       !passages.has(`${target}:${statement}`);
   }
@@ -780,7 +888,9 @@ function layOnce(
     const ways = ledByBody[body]!;
     for (let index = ways.length - 1; index >= 0; --index) {
       const way = ways[index]!;
-      if (way.interval.start < second && second <= way.interval.end) return way.in === undefined;
+      if (way.interval.start < second && second <= way.interval.end)
+        return way.in ===
+        undefined;
     }
     return false;
   }
@@ -813,7 +923,9 @@ function layOnce(
         side: second === life.start ? "right" : "left",
       });
     const entry: IAutoMovieResolvedPieces = stated[indexes.get(body)!]!;
-    const initialEntry: IAutoMovieResolvedPieces = start.stated[indexes.get(body)!]!;
+    const initialEntry: IAutoMovieResolvedPieces = start.stated[indexes.get(
+      body,
+    )!]!;
     const isPreviewed: boolean =
       preview !== undefined &&
       (preview.changed.get(second)?.includes(body) ?? false) &&
@@ -835,12 +947,24 @@ function layOnce(
     if (!now.success) return now;
     const own: IAutoMovieResolvedPose.IBody = now.value.bodies[0]!;
     const carriedCoords: number[] = [];
-    for (let coordinate: number = 0; coordinate < own.values.length; ++coordinate) {
-      if (inheritedHere?.has(coordinate) || rollingOf(body, coordinate).includes(second))
+    for (
+      let coordinate: number = 0;
+      coordinate < own.values.length;
+      ++coordinate
+    ) {
+      if (
+        inheritedHere?.has(coordinate) ||
+        rollingOf(body, coordinate).includes(second)
+      )
         carriedCoords.push(coordinate);
     }
     let beforeBody: IAutoMovieResolvedPose.IBody | null = null;
-    if ((hangs === undefined && !isPlaced && !isPreviewed) || carriedCoords.length > 0) {
+    if (
+      (hangs === undefined &&
+      !isPlaced &&
+      !isPreviewed) ||
+      carriedCoords.length > 0
+    ) {
       const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
         referencePieces,
       );
@@ -856,7 +980,13 @@ function layOnce(
       previewBody = previewed.value.bodies[0]!;
     }
     const rooted: IAutoMovieResolvedPose.IBody =
-      hangs !== undefined ? { ...own, root: hangs } : previewBody !== null ? previewBody : isPlaced ? own : beforeBody!;
+      hangs !== undefined
+        ? { ...own, root: hangs }
+        : previewBody !== null
+          ? previewBody
+          : isPlaced
+            ? own
+            : beforeBody!;
     const isCaught: boolean =
       isPreviewed &&
       sectionsOf[body]!.some(
@@ -892,7 +1022,7 @@ function layOnce(
     const isTouched: boolean = first?.knot.before !== undefined;
     const rates: Float64Array | null =
       stands && (isTouched || !hasTargetRates)
-        ? (isTouched ? posed?.rates?.slice() : undefined) ?? new Float64Array(values.length)
+        ? ((isTouched ? posed?.rates?.slice() : undefined) ?? new Float64Array(values.length))
         : ((begun ?? own).rates?.slice() ?? null);
     // Carry the incoming pose once, without adding the layer twice.
     if (carriedCoords.length > 0) {
@@ -949,7 +1079,9 @@ function groupPlans(
   plans: readonly IApproachPlan[],
   passed: readonly IPassedPose[],
 ): readonly (readonly IApproachPlan[])[] {
-  const straighter: ReadonlySet<string> = new Set(passed.map(({ target, statement }) => `${target}:${statement}`));
+  const straighter: ReadonlySet<string> = new Set(
+    passed.map(({ target, statement }) => `${target}:${statement}`),
+  );
   const meetKey = ({ target, statement }: IApproachPlan.IMeet): string => {
     const name: string = `${target}:${statement}`;
     return straighter.has(name) ? name : `${target}`;
@@ -1014,7 +1146,8 @@ function buildPlayDependencies(
     )
       selfJointAffectsRoot[consumer] = 1;
     if (sec.holder >= 0) {
-      const bearer: number = holderLink(staging, consumer, sec.holder)?.body ?? -1;
+      const bearer: number = holderLink(staging, consumer, sec.holder)?.body ??
+        -1;
       if (bearer >= 0) addEdge(consumer, bearer, secEnd);
     }
     if (typeof sec.by === "number") {
@@ -1062,7 +1195,9 @@ function buildPlayDependencies(
       ...resolved.bodies,
       ...resolved.coordinates.map(({ body }) => body),
     ]);
-    const sources = resolved.statement.follows ? null : new Set([...targets, ...resolved.frames.flatMap(bodiesOfFrame)]);
+    const sources = resolved.statement.follows
+      ? null
+      : new Set([...targets, ...resolved.frames.flatMap(bodiesOfFrame)]);
     for (const consumer of targets) {
       selfJointAffectsRoot[consumer] = 1;
       if (sources === null) {

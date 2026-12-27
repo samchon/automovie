@@ -22,7 +22,8 @@ export function boundLooseLinks(
   const { links, solids, masses, lengths } = one;
   if (!links) return new Float64Array(0);
   const { balls, faults } = links;
-  const poses: Float64Array = given ?? placeLooseLinks(one, places, states, second);
+  const poses: Float64Array = given ??
+    placeLooseLinks(one, places, states, second);
   const boxes: Float64Array = new Float64Array(
     6 * (solids.length + masses.length + lengths.length),
   );

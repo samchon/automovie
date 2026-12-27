@@ -18,7 +18,9 @@ export function declareVesselLid(
   build: IVesselInputs.ILidBuild,
   wall: number,
   colors: Readonly<Record<"lid" | "knob", string>>,
-  rim: IAutoMovieModelDeclaration.IBind<number, Dimension> = quantity<Dimension>("height"),
+  rim: IAutoMovieModelDeclaration.IBind<number, Dimension> = quantity<Dimension>(
+    "height",
+  ),
 ): Required<
   Pick<Model, "parts" | "connections" | "joints" | "relations" | "sites" | "rig">
 > {

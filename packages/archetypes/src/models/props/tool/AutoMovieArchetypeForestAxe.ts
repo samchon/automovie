@@ -5,14 +5,14 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FOREST_AXE_BANDS } from "../../../internal/hand-tool-geometry/FOREST_AXE_BANDS";
+import { FOREST_AXE_COLORS } from "../../../internal/hand-tool-geometry/FOREST_AXE_COLORS";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
-import { FOREST_AXE_COLORS } from "../../../internal/hand-tool-geometry/FOREST_AXE_COLORS";
 import { createForestAxeArchetype } from "../../../internal/hand-tool-geometry/createForestAxeArchetype";
 import { detailForestAxe } from "../../../internal/hand-tool-geometry/detailForestAxe";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a forest axe. */
@@ -31,7 +31,12 @@ export namespace AutoMovieArchetypeForestAxe {
     AutoMovieArchetypeForestAxe.Affordance,
     LongImplementDrawDimension
   > {
-    return dressModel(createForestAxeArchetype(params, seed), detail, [], detailForestAxe);
+    return dressModel(
+      createForestAxeArchetype(params, seed),
+      detail,
+      [],
+      detailForestAxe,
+    );
   }
 
   /**

@@ -70,7 +70,9 @@ export function solveRecoveryPointPose(
     points.reduce(
       (sum: number, point: Readonly<AutoMovieVector3Tuple>): number => {
         const distance: number = AutoMovieGeometryMath.hypot(
-          point[0] - centre[0]!, point[1] - centre[1]!, point[2] - centre[2]!,
+          point[0] - centre[0]!,
+          point[1] - centre[1]!,
+          point[2] - centre[2]!,
         );
         return sum + (distance * distance) / count;
       },
@@ -235,7 +237,10 @@ export function solveRecoveryPointPose(
             // persists. Gauss-Newton alone can approach it only linearly.
             // For a left turn w, [w]^2 R = (w w^T - |w|^2 I) R, so the
             // missing Hessian term is sym(P) - tr(P) I for P = (M^T r) R^T.
-            const adjoint: number[] = rotation.map((_: number, i: number): number =>
+            const adjoint: number[] = rotation.map((
+              _: number,
+              i: number,
+            ): number =>
               residual.reduce((sum: number, r: number, k: number): number =>
                 sum + r * factors.singularValues[k]! * factors.rightColumns[k]![i]!, 0),
             );
@@ -248,12 +253,17 @@ export function solveRecoveryPointPose(
             }
             const right: number[] = columns.map((column: number[]): number => -dot(column, residual));
             const diagonal: number[] = columns.map((column: number[]): number => dot(column, column));
-            const hessian: number[][] = columns.map((a: number[], i: number): number[] =>
+            const hessian: number[][] = columns.map((
+              a: number[],
+              i: number,
+            ): number[] =>
               columns.map((b: number[], j: number): number =>
                 (i === j ? diagonal[i]! - trace : dot(a, b)) + (p[3 * i + j]! + p[3 * j + i]!) / 2,
               ),
             );
-            function solve(damping: number): IRecoveryLeastSquaresStep<number[]> {
+            function solve(
+              damping: number,
+            ): IRecoveryLeastSquaresStep<number[]> {
               const turn = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
                 hessian,
                 diagonal.map((value: number): number => value * damping),
@@ -261,7 +271,11 @@ export function solveRecoveryPointPose(
               // Outside a convex basin use the rank-checked Gauss-Newton model.
               if (turn === null) return step.solve(damping);
               const delta: number[] = turn(right);
-              const squared: number = delta.reduce((sum: number, x: number, i: number): number =>
+              const squared: number = delta.reduce((
+                sum: number,
+                x: number,
+                i: number,
+              ): number =>
                 sum + x * x * diagonal[i]!, 0);
               return {
                 step: delta,
@@ -330,7 +344,11 @@ export function solveRecoveryPointPose(
         distance = AutoMovieGeometryMath.hypot(distance, rotation[i]! - other.rotation[i]!);
       return distance <= Math.sqrt(RECOVERY_LEAST_SQUARES_RULES.step);
     })) continue;
-    found.push({ pose, designRatio, rayError: radius * Math.sqrt((2 * fit.evaluation.cost) / count) });
+    found.push({
+      pose,
+      designRatio,
+      rayError: radius * Math.sqrt((2 * fit.evaluation.cost) / count),
+    });
   }
   const [best, ...alternatives]: IAutoMovieRecoveryResectionDesign.IMinimum[] = found.sort(
     (

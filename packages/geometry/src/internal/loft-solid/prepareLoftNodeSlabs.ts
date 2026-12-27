@@ -1,15 +1,5 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 
-/** Minimum ratio `||sum(areaVector)|| / sum(||areaVector||)` for a node to emit an oriented slab. */
-const MIN_SLAB_COHERENCE: number = 0.7;
-
-/**
- * Maximum ratio of oriented slab thickness to shortest AABB edge for a node to
- * emit a slab. Axis-aligned or nearly cubic curved nodes whose AABB is already
- * tight gain little from an extra slab check and stay unset.
- */
-const MAX_SLAB_TO_AABB: number = 0.35;
-
 /**
  * Conservative oriented slab bounds for every BVH node in a lofted solid:
  * five `Float64` numbers per node `[ux, uy, uz, lo, hi]`.
@@ -124,3 +114,13 @@ export function prepareLoftNodeSlabs(
   }
   return useful > 0 ? slabs : undefined;
 }
+
+/** Minimum ratio `||sum(areaVector)|| / sum(||areaVector||)` for a node to emit an oriented slab. */
+const MIN_SLAB_COHERENCE: number = 0.7;
+
+/**
+ * Maximum ratio of oriented slab thickness to shortest AABB edge for a node to
+ * emit a slab. Axis-aligned or nearly cubic curved nodes whose AABB is already
+ * tight gain little from an extra slab check and stay unset.
+ */
+const MAX_SLAB_TO_AABB: number = 0.35;

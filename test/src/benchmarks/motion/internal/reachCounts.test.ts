@@ -8,10 +8,15 @@ import { reach } from "./reach.ts";
 
 test("only actual span solves at a known target count, including retries but excluding rate fits", () => {
   const { record, read } = countReach();
-  const pose = (...values: number[]) => ({ bodies: [{ body: 3, values: Float64Array.from(values) }] });
+  const pose = (...values: number[]) => ({
+    bodies: [{ body: 3, values: Float64Array.from(values) }],
+  });
   record({
-    kind: "target", second: 1.21, stated: (body, c) => body === 3 && c !== 2,
-    near: pose(1, 2, 3, 4), pose: pose(2, 1, 4, 4),
+    kind: "target",
+    second: 1.21,
+    stated: (body, c) => body === 3 && c !== 2,
+    near: pose(1, 2, 3, 4),
+    pose: pose(2, 1, 4, 4),
     open: [{ body: 3, coordinates: Int32Array.of(0, 1, 2, 3) }],
     laid: [{ body: 3, coordinates: Int32Array.of(1, 2) }],
   });
@@ -31,7 +36,9 @@ test("only actual span solves at a known target count, including retries but exc
     { second: 1.21, body: 3, coordinate: 0, from: 1, solved: 2, laid: false },
     { second: 1.21, body: 3, coordinate: 1, from: 2, solved: 1, laid: true },
   ]);
-  assert.deepEqual(counts.fades, [{ second: 1.21, body: 3, coordinate: 1, until: 2.36 }]);
+  assert.deepEqual(counts.fades, [
+    { second: 1.21, body: 3, coordinate: 1, until: 2.36 },
+  ]);
 });
 
 test("the four reach inputs require the glass fixture and every probe site", async () => {

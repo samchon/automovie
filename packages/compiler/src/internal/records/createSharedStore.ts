@@ -13,16 +13,6 @@ import { SHARED_STORE } from "./SHARED_STORE";
 const DEFAULT_CAPACITY: number = AutoMovieGeometryMath.pow(2, 28);
 
 /**
- * Minimum charge per stored entry, 8 bytes (one 64-bit reference slot), so even
- * zero-byte scalar answers consume budget and cannot grow unboundedly under a finite
- * capacity.
- */
-const MIN_ENTRY_BYTES: number = 8;
-
-/** Maximum composite key code units carried inside the base entry charge before charging key bytes explicitly. */
-const INLINE_KEY_LIMIT: number = 128;
-
-/**
  * Create a caller-owned bounded shared store for pure invariant compiler queries
  * (`edges.length === 0`).
  *
@@ -116,3 +106,13 @@ export function createSharedStore(
     },
   };
 }
+
+/**
+ * Minimum charge per stored entry, 8 bytes (one 64-bit reference slot), so even
+ * zero-byte scalar answers consume budget and cannot grow unboundedly under a finite
+ * capacity.
+ */
+const MIN_ENTRY_BYTES: number = 8;
+
+/** Maximum composite key code units carried inside the base entry charge before charging key bytes explicitly. */
+const INLINE_KEY_LIMIT: number = 128;

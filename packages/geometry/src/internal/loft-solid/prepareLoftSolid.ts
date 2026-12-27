@@ -23,9 +23,17 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   const { rows, corners = [] } = sketch;
   const n: number = rows.length;
   const m: number = rows[0]!.length;
-  const { tips, spill, sequence, point, gap, stations, phases, lines, owned, round, outline } = prepareLoftCurves(sketch);
+  const { tips, spill, sequence, point, gap, stations, phases, lines, owned, round, outline } = prepareLoftCurves(
+    sketch,
+  );
   const parts: ReturnType<typeof divideLoftIntervals> = divideLoftIntervals({
-    detail: sketch.detail, rows, sequence, point, stations, along: (j) => lines[owned[j]!]!.cubic, round,
+    detail: sketch.detail,
+    rows,
+    sequence,
+    point,
+    stations,
+    along: (j) => lines[owned[j]!]!.cubic,
+    round,
   });
   const spread = (
     from: number, to: number, counts: readonly number[], breaks: readonly number[] = [],
@@ -43,7 +51,9 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     ? spread(spill, spill + n + 1, parts.stations, bent).slice(1)
     : spread(0, n, parts.stations, bent);
   const vs: [number, number][] = spread(0, m, parts.phases, corners);
-  const along: readonly ICubicKnotWeights[] = lines.map(({ cubic }) => cubic.weigh(us));
+  const along: readonly ICubicKnotWeights[] = lines.map(({ cubic }) =>
+    cubic.weigh(us),
+  );
 
   const wide: number = vs.length;
   const outlines = sequence.map((_, e) => outline(e, vs, true));
@@ -83,7 +93,9 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       const [one, other] = [rings[owned[j]!]!, rings[owned[(j + 1) % m]!]!];
       // Between two points the skin passes from the curves of one to those of the other, level at both.
       const passed: number = share * share * (3 - 2 * share);
-      const rate: number = one === other ? 0 : 6 * share * (1 - share) / (phases[j + 1]! - phases[j]!);
+      const rate: number = one === other
+        ? 0
+        : 6 * share * (1 - share) / (phases[j + 1]! - phases[j]!);
       for (let i = 3 * c; i < 3 * c + 3; ++i) {
         const lead: number = other.ring[i]! - one.ring[i]!;
         const [at, u, v] = [
@@ -190,7 +202,12 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   }
   // Lines and columns before a gap of the grid. Nothing lies between the two sides of a corner or a turn.
   const strips: number[] = tips ? [-1] : [];
-  for (let r = 0; r < us.length; ++r) if (us[r]![1] !== 1 || tips && r === us.length - 1) strips.push(r);
+  for (let r = 0; r < us.length; ++r)
+    if (
+    us[r]![1] !== 1 ||
+    tips && r === us.length - 1
+  )
+    strips.push(r);
   const columns: number[] = [];
   for (let c = 0; c < wide; ++c) if (vs[c]![1] !== 1) columns.push(c);
   const starts: Int32Array = new Int32Array(strips.length * columns.length + 1);
@@ -241,8 +258,20 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       const b: number = 3 * triangles[k + (i + 1) % 3]!;
       const turn: number =
         (normals[a]! - normals[b]!) * (positions[a]! - positions[b]!) +
-        (normals[a + 1]! - normals[b + 1]!) * (positions[a + 1]! - positions[b + 1]!) +
-        (normals[a + 2]! - normals[b + 2]!) * (positions[a + 2]! - positions[b + 2]!);
+        (normals[a +
+          1]! -
+          normals[b +
+          1]!) * (positions[a +
+          1]! -
+          positions[b +
+          1]!) +
+        (normals[a +
+          2]! -
+          normals[b +
+          2]!) * (positions[a +
+          2]! -
+          positions[b +
+          2]!);
       const absTurn: number = (turn < 0 ? -turn : turn) / 6;
       if (absTurn > rise) rise = absTurn;
     }

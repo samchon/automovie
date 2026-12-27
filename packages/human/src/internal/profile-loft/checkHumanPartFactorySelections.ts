@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanError, IAutoMovieHumanParts } from "@automovie/interface";
+import type {
+  IAutoMovieHumanError,
+  IAutoMovieHumanParts,
+} from "@automovie/interface";
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { readHumanEarSelection } from "../parameter-resolution/readHumanEarSelection";

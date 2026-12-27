@@ -26,7 +26,8 @@ export function followGaps(
     const search: ILooseSearch | undefined = searched.get(meet);
     const followed = search && followSearch(one, search, poses);
     if (!followed || followed.moved > FOLLOWED * one.distance) again.push(meet);
-    else if (followed.gap < near) found.set(meet, { ...search!.found, gap: followed.gap });
+    else if (followed.gap < near)
+      found.set(meet, { ...search!.found, gap: followed.gap });
   }
   for (const gap of readMeetGaps(one, again, poses, near)) {
     found.set(gap.meet, gap);

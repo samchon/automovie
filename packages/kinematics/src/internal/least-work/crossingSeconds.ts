@@ -34,14 +34,10 @@ export function crossingSeconds(
     const { least, most } = rig.coordinates[number]!;
     const range: number = most - least;
     if (range === Infinity) continue;
-    const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(
-      rig,
-      number,
-    );
+    const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, number);
     const speed: number | undefined = freedom?.speed ??
       channelOf(rig, number)?.speed;
-    if (speed !== undefined)
-      longest = Math.max(longest, (1.5 * range) / speed);
+    if (speed !== undefined) longest = Math.max(longest, (1.5 * range) / speed);
     if (freedom?.acceleration !== undefined)
       longest =
         Math.max(longest, Math.sqrt((6 * range) / freedom.acceleration));

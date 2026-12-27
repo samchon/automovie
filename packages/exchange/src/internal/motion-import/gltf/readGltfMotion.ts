@@ -26,10 +26,7 @@ export function readGltfMotion(
       path: "animations",
       reason: "The file has no animation, so it gives its nodes without a clip.",
     });
-  const { nodes, takes }: IMotionParts = readMotionParts(
-    structure,
-    findings,
-  );
+  const { nodes, takes }: IMotionParts = readMotionParts(structure, findings);
   return {
     reading: recordMotionReading(format, bytes, null, resources, findings),
     nodes,

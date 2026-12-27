@@ -39,7 +39,10 @@ export const BAR_BANDS: Readonly<
     height: AutoMovieArchetypeBand.metres(
       0.84,
       0.915,
-      noted(BAR_ADA, "609.4, top of the gripping surface 33 to 36 in (840 to 915 mm) above the floor"),
+      noted(
+        BAR_ADA,
+        "609.4, top of the gripping surface 33 to 36 in (840 to 915 mm) above the floor",
+      ),
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.032,
@@ -51,7 +54,10 @@ export const BAR_BANDS: Readonly<
     height: AutoMovieArchetypeBand.metres(
       0.865,
       0.965,
-      noted(BAR_ADA, "505.4, top of the gripping surface 34 to 38 in (865 to 965 mm) above the walking surface"),
+      noted(
+        BAR_ADA,
+        "505.4, top of the gripping surface 34 to 38 in (865 to 965 mm) above the walking surface",
+      ),
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.032,

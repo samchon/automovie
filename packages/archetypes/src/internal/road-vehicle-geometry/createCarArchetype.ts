@@ -187,7 +187,10 @@ export function createCarArchetype(
           declareCarBelts(layout),
         ]),
   ];
-  const lamps = declareVehicleLamps(["headlamp-left", "headlamp-right"], build.lamps);
+  const lamps = declareVehicleLamps(
+    ["headlamp-left", "headlamp-right"],
+    build.lamps,
+  );
   const catches = tieCarCatches(layout, params.cockpit);
   const model: IAutoMovieModelDeclaration<AutoMovieArchetypeCar.Affordance, Dimension> = {
     type: "model",
@@ -197,7 +200,8 @@ export function createCarArchetype(
     draw,
     materials: lamps.materials,
     parts: groups.flatMap((group) => group.parts).map((part) =>
-      part.material === undefined ? { roughness: 0.8, ...part } : part),
+      part.material === undefined ? { roughness: 0.8, ...part } : part,
+    ),
     fits: groups.flatMap((group) => group.fits ?? []),
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
@@ -231,10 +235,9 @@ function bodyOf(
   return {
     bands,
     fixed: Object.fromEntries(
-      Object.entries({ ...referCarBody(traits), ...sizes }).map(([id, reference]) => [
-        id,
-        params[id as Dimension] ?? reference,
-      ]),
+      Object.entries({ ...referCarBody(traits), ...sizes }).map(
+        ([id, reference]) => [id, params[id as Dimension] ?? reference],
+      ),
     ),
     limits: limitCarSizes(listCarSizes(traits)),
   };
@@ -253,7 +256,9 @@ function classOf(
   const ranges: Readonly<Record<string, IAutoMovieModelOption<Dimension>["bands"]>> = CAR_MODELS.ranges;
   const tyres: Readonly<Record<string, Readonly<Record<string, Row>> | undefined>> = CAR_MODELS.tyres;
   const beside = Object.fromEntries(
-    Object.keys(models).map((model): [string, Omit<IAutoMovieModelOption<Dimension>, "figures">] => {
+    Object.keys(models).map((
+      model,
+    ): [string, Omit<IAutoMovieModelOption<Dimension>, "figures">] => {
       const wheels = tyres[model];
       return [
         model,

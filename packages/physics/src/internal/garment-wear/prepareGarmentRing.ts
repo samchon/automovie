@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieGarmentRing, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentRing,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IGarmentRing } from "./IGarmentRing";
 
@@ -29,9 +32,13 @@ export function prepareGarmentRing(
     ways.push(V.normalize(way));
   }
   const total: number = starts.at(-1)!;
-  const middle: IAutoMovieVector3 = V.scale(points.reduce((sum, point) => V.add(sum, point)), 1 / points.length);
+  const middle: IAutoMovieVector3 = V.scale(
+    points.reduce((sum, point) => V.add(sum, point)),
+    1 / points.length,
+  );
   const zero: number = measure(middle, false).along;
-  const radius: number = points.reduce((sum, point) => sum + measure(point, false).distance, 0) / points.length;
+  const radius: number = points.reduce((sum, point) => sum + measure(point, false).distance, 0) /
+    points.length;
   // Detect overflow of the far end of the spread used by frame.
   if (radius <= 0 || radius + total === Infinity) return null;
 
@@ -49,20 +56,34 @@ export function prepareGarmentRing(
       // A line that is folded back on itself has no mean way there, so its own way counts.
       const along: IAutoMovieVector3 = V.length(spread) > 0 ? V.normalize(spread) : ways[segmentOf(at)]!;
       const ahead: IAutoMovieVector3 = (square(front, along) ??
-        points.map((point) => square(V.subtract(point, middle), along)).find((way) => way !== null))!;
+        points.map((point) => square(V.subtract(point, middle), along)).find((
+          way,
+        ) => way !== null))!;
       return { origin: place(at), along, side: V.cross(along, ahead), front: ahead };
     },
   };
 
-  function measure(point: IAutoMovieVector3, beyond: boolean): { distance: number; along: number } {
-    let best: { distance: number; along: number } = { distance: Infinity, along: 0 };
+  function measure(
+    point: IAutoMovieVector3,
+    beyond: boolean,
+  ): { distance: number; along: number } {
+    let best: { distance: number; along: number } = {
+      distance: Infinity,
+      along: 0,
+    };
     for (const [i, way] of ways.entries()) {
       const free: number = V.dot(V.subtract(point, line[i]!), way);
       const least: number = beyond && i === 0 ? -Infinity : 0;
-      const most: number = beyond && i === ways.length - 1 ? Infinity : starts[i + 1]! - starts[i]!;
+      const most: number = beyond && i === ways.length - 1
+        ? Infinity
+        : starts[i + 1]! - starts[i]!;
       const step: number = Math.max(least, Math.min(most, free));
-      const distance: number = V.distance(point, V.addScaled(line[i]!, way, step));
-      if (distance < best.distance) best = { distance, along: starts[i]! + step };
+      const distance: number = V.distance(
+        point,
+        V.addScaled(line[i]!, way, step),
+      );
+      if (distance < best.distance)
+        best = { distance, along: starts[i]! + step };
     }
     return best;
   }
@@ -78,7 +99,16 @@ export function prepareGarmentRing(
 }
 
 /** The unit part of a direction that is square to a unit way, or null for one that runs along it. */
-function square(direction: IAutoMovieVector3, along: IAutoMovieVector3): IAutoMovieVector3 | null {
-  const rest: IAutoMovieVector3 = V.addScaled(direction, along, -V.dot(direction, along));
-  return V.length(rest) > Number.EPSILON * V.length(direction) ? V.normalize(rest) : null;
+function square(
+  direction: IAutoMovieVector3,
+  along: IAutoMovieVector3,
+): IAutoMovieVector3 | null {
+  const rest: IAutoMovieVector3 = V.addScaled(
+    direction,
+    along,
+    -V.dot(direction, along),
+  );
+  return V.length(rest) > Number.EPSILON * V.length(direction)
+    ? V.normalize(rest)
+    : null;
 }

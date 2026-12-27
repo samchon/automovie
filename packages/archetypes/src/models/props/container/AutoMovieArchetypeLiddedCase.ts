@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeLiddedCase {
     AutoMovieArchetypeLiddedCase.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createLiddedCaseArchetype(own, seed), detail, PROP_DETAILS.liddedCase);
+    return dressModel(
+      createLiddedCaseArchetype(own, seed),
+      detail,
+      PROP_DETAILS.liddedCase,
+    );
   }
 
   /**
@@ -135,7 +139,10 @@ export namespace AutoMovieArchetypeLiddedCase {
     LIDDED_CASE_UNITS;
 
   /** Optional scene ID, a maker's case or a specimen's own sizes, and build. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** Select a complete maker row or a separately measured six-board case. */
     readonly model: keyof typeof LIDDED_CASE_MODELS | "specimen";

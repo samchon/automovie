@@ -1,4 +1,8 @@
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentTopology,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import { segmentShare } from "../segment-geometry/segmentShare";
@@ -24,11 +28,17 @@ export function heldGarmentParticles(
     const { opening, depth } = hold;
     if (depth !== undefined)
       for (const { id, edges, openings = [] } of cut.pattern.panels) {
-        const runs = [...edges, ...openings.flatMap(({ lips }) => lips)].flatMap((edge) =>
-          edge.opening !== opening ? [] : edge.points.slice(1).map((end, i) => ({
-            from: edge.points[i]!,
-            along: { x: end.x - edge.points[i]!.x, y: end.y - edge.points[i]!.y },
-          })),
+        const runs = [...edges, ...openings.flatMap(({ lips }) => lips)].flatMap(
+          (edge) =>
+            edge.opening !== opening
+              ? []
+              : edge.points.slice(1).map((end, i) => ({
+                  from: edge.points[i]!,
+                  along: {
+                    x: end.x - edge.points[i]!.x,
+                    y: end.y - edge.points[i]!.y,
+                  },
+                })),
         );
         if (!runs.length) continue;
         for (const [i, point] of topology.flat.entries()) {
@@ -36,7 +46,8 @@ export function heldGarmentParticles(
           let below: number = Infinity;
           for (const { from, along } of runs)
             below = Math.min(below, measureOff(point, from, along));
-          if (below <= depth) offsets.set(topology.particles[i]!, [below, hold]);
+          if (below <= depth)
+            offsets.set(topology.particles[i]!, [below, hold]);
         }
       }
     for (const { particles, names } of topology.rims)
@@ -46,12 +57,23 @@ export function heldGarmentParticles(
           offsets.set(particles[(i + 1) % particles.length]!, [0, hold]);
         }
   }
-  return Array.from(offsets, ([particle, [below, hold]]) => ({ particle, below, hold }));
+  return Array.from(offsets, ([particle, [below, hold]]) => ({
+    particle,
+    below,
+    hold,
+  }));
 
-  function measureOff(point: IAutoMovieVector2, from: IAutoMovieVector2, along: IAutoMovieVector2): number {
+  function measureOff(
+    point: IAutoMovieVector2,
+    from: IAutoMovieVector2,
+    along: IAutoMovieVector2,
+  ): number {
     const x: number = point.x - from.x;
     const y: number = point.y - from.y;
-    const share: number = segmentShare(x * along.x + y * along.y, along.x * along.x + along.y * along.y);
+    const share: number = segmentShare(
+      x * along.x + y * along.y,
+      along.x * along.x + along.y * along.y,
+    );
     return hypotBinary64(x - share * along.x, y - share * along.y);
   }
 }

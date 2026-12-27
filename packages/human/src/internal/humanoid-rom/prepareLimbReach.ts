@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 
 import type { IHumanSwingTwistLimit } from "./IHumanSwingTwistLimit";
 import type { ILimbReach } from "./ILimbReach";
@@ -18,7 +21,10 @@ export function prepareLimbReach(
     const place: number = M.positiveModulo(azimuth, 360) / (360 / ends.length);
     const before: number = Math.floor(place) % ends.length;
     const after: number = (before + 1) % ends.length;
-    return ends[before]! + (ends[after]! - ends[before]!) * (place - Math.floor(place));
+    return ends[before]! +
+      (ends[after]! -
+      ends[before]!) * (place -
+      Math.floor(place));
   };
   return {
     along,

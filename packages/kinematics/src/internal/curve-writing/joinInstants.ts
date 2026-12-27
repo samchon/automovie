@@ -24,7 +24,8 @@ export function joinInstants<Value>(
     else instants.push([second]);
   }
   // A movement that is no longer than an instant keeps its begin and its end.
-  if (instants.length < 2 || instants.length === seconds.length) return { seconds, read };
+  if (instants.length < 2 || instants.length === seconds.length)
+    return { seconds, read };
   const kept: readonly number[] = instants.map((instant, index) =>
     (index === instants.length - 1 ? instant.at(-1)! : instant[0]!));
   // A subdivision can land inside an instant even when its two neighbours

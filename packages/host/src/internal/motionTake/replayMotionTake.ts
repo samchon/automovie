@@ -37,7 +37,10 @@ export function replayMotionTake(
   const alone: ReturnType<IAutoMovieProductionReader["layerStaged"]> | null =
     shown?.entryId === cut.occurrence.entryId
       ? null
-      : cut.production.layerStaged(cut.occurrence.entryId, cut.anchor.outputSeconds);
+      : cut.production.layerStaged(
+          cut.occurrence.entryId,
+          cut.anchor.outputSeconds,
+        );
   const warnings: IAutoMovieCompilerFinding[] = [
     ...(frame.warnings ?? []),
     ...(alone?.warnings ?? []),

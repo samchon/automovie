@@ -25,8 +25,12 @@ export function pressWish(
 ): IAutoMovieStagingResult<IPressedWish> {
   const size: number = freedoms.length;
   // What other rows imply holds nothing back. Its load belongs to them and to the joints behind them.
-  const stronger: readonly (readonly IPoseRow[])[] = rows.slice(0, rank + 1).map((own, place) =>
-    own.filter((row: IPoseRow): boolean => row.implied !== true && (place < rank || !wish.includes(row))));
+  const stronger: readonly (readonly IPoseRow[])[] = rows.slice(0, rank + 1).map(
+    (own, place) =>
+      own.filter(
+        (row: IPoseRow): boolean => row.implied !== true && (place < rank || !wish.includes(row)),
+      ),
+  );
   const ask = (
     asked: readonly IPoseRow[],
     keeps: boolean,
@@ -63,7 +67,9 @@ export function pressWish(
       ask(wish, false),
     ],
   });
-  return program.success ? { success: true, value: { room, stronger, program: program.value } } : program;
+  return program.success
+    ? { success: true, value: { room, stronger, program: program.value } }
+    : program;
 }
 
 /** A wish that was asked alone. */

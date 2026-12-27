@@ -18,11 +18,21 @@ import type { IHumanBreastBase } from "./IHumanBreastBase";
  * @param up Way up the chest from the foremost point, in the unit of `fold` and `upper`.
  * @reference Mallucci & Branford (2012), "Concepts in aesthetic breast dimensions: analysis of the ideal breast", J Plast Reconstr Aesthet Surg 65:8-16.
  */
-export function moundHumanBreast({ half, fold, upper }: IHumanBreastBase, across: number, up: number): number {
-  const [x, y]: [number, number] = [across / half, up / (up < 0 ? fold : upper)];
+export function moundHumanBreast(
+  { half, fold, upper }: IHumanBreastBase,
+  across: number,
+  up: number,
+): number {
+  const [x, y]: [number, number] = [
+    across / half,
+    up / (up < 0 ? fold : upper),
+  ];
   const off: number = x * x + y * y;
   if (off >= 1) return 0;
   /** 1 straight up or down, 0 to the sides. */
   const focus: number = off > 0 ? (y * y) / off : 0;
-  return AutoMovieGeometryMath.pow(1 - off, 1.45 + (y < 0 ? -0.45 : 1.05) * focus * focus);
+  return AutoMovieGeometryMath.pow(
+    1 - off,
+    1.45 + (y < 0 ? -0.45 : 1.05) * focus * focus,
+  );
 }

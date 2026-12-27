@@ -11,26 +11,61 @@ import { FOIL } from "./FOIL";
 import { WHEEL_DRESS } from "./WHEEL_DRESS";
 
 /** A moulded pan with a hollow for the hips under its raised rear rim. */
-const pan: IDetailForm.Dress = bodies(slab("y", [[-0.5, 0.12, 0.25], [0.5, 0, 0.25]], [
-  pocket(0, 0.5, [-0.4, 0.4], [-0.38, 0.34], 0.3),
-]));
+const pan: IDetailForm.Dress = bodies(
+  slab(
+    "y",
+    [
+      [-0.5, 0.12, 0.25],
+      [0.5, 0, 0.25],
+    ],
+    [pocket(0, 0.5, [-0.4, 0.4], [-0.38, 0.34], 0.3)],
+  ),
+);
 
 /** A rower's seat with the two openings under the hip bones. */
-const slidingSeat: IDetailForm.Dress = bodies(slab("y", [[-0.5, 0.4, 2], [0, 0, 2], [0.5, 0.2, 2]], [
-  ...[-0.2, 0.2].map((x) => pocket(-0.5, 0.5, [x - 0.09, x + 0.09], [-0.2, 0.12], 0.8)),
-]));
+const slidingSeat: IDetailForm.Dress = bodies(
+  slab(
+    "y",
+    [
+      [-0.5, 0.4, 2],
+      [0, 0, 2],
+      [0.5, 0.2, 2],
+    ],
+    [
+      ...[-0.2, 0.2].map((x) => pocket(-0.5, 0.5, [x - 0.09, x + 0.09], [-0.2, 0.12], 0.8)),
+    ],
+  ),
+);
 
 /** The blade of a scull from its neck to its cut end, whose lower edge is the fuller one. */
 const scullBlade = (out: 1 | -1): IDetailForm.Dress => {
   const outline = [
-    [-1, -0.2], [-0.72, -0.62], [-0.35, -0.92], [0.1, -1], [0.98, -0.94], [1, -0.88], [1, 0.8], [0.96, 0.86],
-    [0.2, 1], [-0.3, 0.86], [-0.7, 0.5], [-1, 0.2],
+    [-1, -0.2],
+    [-0.72, -0.62],
+    [-0.35, -0.92],
+    [0.1, -1],
+    [0.98, -0.94],
+    [1, -0.88],
+    [1, 0.8],
+    [0.96, 0.86],
+    [0.2, 1],
+    [-0.3, 0.86],
+    [-0.7, 0.5],
+    [-1, 0.2],
   ] as const;
-  return plateForm("z", out === 1 ? outline : outline.map(([x, y]) => [-x, y] as const).reverse());
+  return plateForm(
+    "z",
+    out === 1 ? outline : outline.map(([x, y]) => [-x, y] as const).reverse(),
+  );
 };
 
 /** A board that cuts the water with its fore edge. */
-const foil: IDetailForm.Dress = slabForm("y", FOIL, [[0, 0.82, 0.7], [0.05, 0.96, 1], [0.12, 1, 1], [1, 1, 1]]);
+const foil: IDetailForm.Dress = slabForm("y", FOIL, [
+  [0, 0.82, 0.7],
+  [0.05, 0.96, 1],
+  [0.12, 1, 1],
+  [1, 1, 1],
+]);
 
 /** Two cheeks of a rope block with the sheave between them. */
 const ropeBlock: IDetailForm.Dress = bodies(
@@ -49,7 +84,16 @@ const kayak: readonly IDetailForm.Row[] = [
 
 /** What a double scull shows. */
 const doubleScull: readonly IDetailForm.Row[] = [
-  [/^fin$/, plateForm("x", [[1, -1], [1, 1], [-0.9, -0.1], [-1, -0.25], [-1, -0.7]])],
+  [
+    /^fin$/,
+    plateForm("x", [
+      [1, -1],
+      [1, 1],
+      [-0.9, -0.1],
+      [-1, -0.25],
+      [-1, -0.7],
+    ]),
+  ],
   [/-seat$/, slidingSeat],
   [/-footplate$/, BODY_DRESS.treadle],
   [/Left-blade$/, scullBlade(-1)],

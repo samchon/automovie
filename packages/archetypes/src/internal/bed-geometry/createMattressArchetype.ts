@@ -56,7 +56,9 @@ export function createMattressArchetype(
     ],
     sites: touching([
       ...declareBedSites("mattress", width, length),
-      ...(params.footLift === undefined ? [] : CORNERS).map(([id, side, inward]) => ({
+      ...(params.footLift === undefined ? [] : CORNERS).map((
+        [id, side, inward],
+      ) => ({
         id,
         at: {
           part: "mattress",

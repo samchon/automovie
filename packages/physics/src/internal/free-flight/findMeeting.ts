@@ -12,9 +12,6 @@ import { readGap } from "./readGap";
 import { readPassing } from "./readPassing";
 import { writeRoot } from "./writeRoot";
 
-/** Greatest number of halvings of one step. */
-const HALVINGS: number = 50;
-
 /**
  * Find the first touch of a body with a solid on its way, or where it comes out of it.
  *
@@ -120,3 +117,6 @@ export function findMeeting(
     return last;
   }
 }
+
+/** Greatest number of halvings of one step. */
+const HALVINGS: number = 50;

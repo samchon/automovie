@@ -66,7 +66,9 @@ export function createCloseCollector(
     if (a === b && components[points[0]!] === components[points[own]!]) {
       // Neighbours keep no more than what parts them without strain. Of a sheet that states its flat
       // pieces `rest` tells only where it begins, which may already be drawn apart.
-      const flat: number | null = charts ? measureOnChart(charts, points, shares) : null;
+      const flat: number | null = charts
+        ? measureOnChart(charts, points, shares)
+        : null;
       if (flat !== null) need = Math.min(need, flat);
       else {
         let u: number = 0;

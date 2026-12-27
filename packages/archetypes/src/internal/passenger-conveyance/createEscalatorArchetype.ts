@@ -13,11 +13,11 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { declareBalustrades } from "./declareBalustrades";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
 import { ESCALATOR_BUILD } from "./ESCALATOR_BUILD";
 import { ESCALATOR_COLORS } from "./ESCALATOR_COLORS";
 import { ESCALATOR_UNITS } from "./ESCALATOR_UNITS";
+import { declareBalustrades } from "./declareBalustrades";
 import { inclinesEscalator } from "./inclinesEscalator";
 
 /**
@@ -29,7 +29,10 @@ export function createEscalatorArchetype(
   seed: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEscalator.Affordance, Dimension> {
   const { incline, transition, plate, landing, railOffset, railDiameter } = params;
-  const { pitch, turn, skirt, balustrade } = { ...ESCALATOR_BUILD, ...params.build };
+  const { pitch, turn, skirt, balustrade } = {
+    ...ESCALATOR_BUILD,
+    ...params.build,
+  };
   const colors = { ...ESCALATOR_COLORS, ...params.colors };
   const flat = { dimension: "flat" } as const;
   const width = { dimension: "width" } as const;
@@ -123,7 +126,10 @@ export function createEscalatorArchetype(
   // What a transition of radius one takes off the incline's rise, negative.
   const fallen = difference<never>(cosine(incline), 1);
   // Where the steps are level again at the upper floor.
-  const head: Value = sum(sum(flat, climbing.along), sum(product(cosine(incline), climb), easing.along));
+  const head: Value = sum(
+    sum(flat, climbing.along),
+    sum(product(cosine(incline), climb), easing.along),
+  );
   const balustrades = declareBalustrades<Dimension>({
     line: [
       { y: 0, z: 0 },
@@ -131,19 +137,35 @@ export function createEscalatorArchetype(
       { y: leaving.lift, z: sum(flat, leaving.along) },
       { y: climbing.lift, z: sum(flat, climbing.along) },
       { y: difference(rise, easing.lift), z: difference(head, easing.along) },
-      { y: difference(rise, levelling.lift), z: difference(head, levelling.along) },
+      {
+        y: difference(rise, levelling.lift),
+        z: difference(head, levelling.along),
+      },
       { y: rise, z: head },
       { y: rise, z: sum(head, flat) },
     ],
-    side, rail: railOffset, railDiameter, handrail, skirt, balustrade, drop, landing, colors,
+    side,
+    rail: railOffset,
+    railDiameter,
+    handrail,
+    skirt,
+    balustrade,
+    drop,
+    landing,
+    colors,
     beside: (name) => ({
       rails: runs.map(({ run }) => `${name}${run}Rail`),
-      skirts: ["lowerPit", ...runs.map(({ run }) => run), "upperPit"].map((run) => `${name}${run}Skirt`),
+      skirts: ["lowerPit", ...runs.map(({ run }) => run), "upperPit"].map(
+        (run) => `${name}${run}Skirt`,
+      ),
     }),
   });
   // The line through the middles of the treads, in pieces that are straight, each with
   // its middle, its length and its climb in degrees.
-  const chord = (radius: Value): Value => product(scaled(2, sine(incline / 2)), radius);
+  const chord = (radius: Value): Value => product(
+    scaled(2, sine(incline / 2)),
+    radius,
+  );
   const treads: readonly (readonly [AutoMovieArchetypeEscalator.Ground, Anchor, Value, number])[] = [
     ["lowerRun", low(scaled(0.5, flat))(0, 0), flat, 0],
     ["lowerBend", low(sum(flat, scaled(0.5, climbing.along)), scaled(0.5, climbing.lift))(0, 0), chord(lower), incline / 2],
@@ -421,7 +443,10 @@ function cosine(degrees: number): IAutoMovieModelDeclaration.IFunction<never> {
 }
 
 /** A ratio read from an angle times a length. */
-function product(ratio: IAutoMovieModelDeclaration.IExpression<never>, length: Value): Value {
+function product(
+  ratio: IAutoMovieModelDeclaration.IExpression<never>,
+  length: Value,
+): Value {
   return { operator: "*", left: ratio, right: length };
 }
 

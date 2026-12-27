@@ -122,7 +122,21 @@ export function layOver(
         (one) => [places[3 * one], places[3 * one + 1], places[3 * one + 2]],
       );
       const weights: Float64Array = new Float64Array(3);
-      closestPointOnTriangle(s[0], s[1], s[2], p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2], weights);
+      closestPointOnTriangle(
+        s[0],
+        s[1],
+        s[2],
+        p[0],
+        p[1],
+        p[2],
+        q[0],
+        q[1],
+        q[2],
+        r[0],
+        r[1],
+        r[2],
+        weights,
+      );
       const [u, v]: readonly (readonly number[])[] = [q, r].map((one) =>
         one.map((value, axis) => value - p[axis]),
       );
@@ -131,7 +145,9 @@ export function layOver(
         u[2] * v[0] - u[0] * v[2],
         u[0] * v[1] - u[1] * v[0],
       ];
-      const size: number = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
+      const size: number = Math.sqrt(
+        out[0] * out[0] + out[1] * out[1] + out[2] * out[2],
+      );
       if (size === 0) return null;
       const corners: readonly number[] = [a, b, c];
       // A place on an edge has no weight at the corner across from it.
@@ -145,9 +161,13 @@ export function layOver(
         (axis) => weights[0] * p[axis] + weights[1] * q[axis] + weights[2] * r[axis],
       );
       const arm: readonly number[] = foot.map((value, axis) => s[axis] - value);
-      const far: number = Math.sqrt(arm[0] * arm[0] + arm[1] * arm[1] + arm[2] * arm[2]);
+      const far: number = Math.sqrt(
+        arm[0] * arm[0] + arm[1] * arm[1] + arm[2] * arm[2],
+      );
       const normal: readonly number[] = out.map((value) => value / size);
-      const up: number = arm[0] * normal[0] + arm[1] * normal[1] + arm[2] * normal[2];
+      const up: number = arm[0] * normal[0] +
+        arm[1] * normal[1] +
+        arm[2] * normal[2];
       return {
         foot,
         normal,

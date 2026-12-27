@@ -7,8 +7,6 @@ import type {
 import type { IFindingReport } from "../findings/IFindingReport";
 import { WATER } from "../influence/WATER";
 
-type IMatter = IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume;
-
 /**
  * Give matter whose density is no number above 0 that of water, which is told.
  *
@@ -52,3 +50,5 @@ export function fillDensity(
       : {}),
   };
 }
+
+type IMatter = IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume;

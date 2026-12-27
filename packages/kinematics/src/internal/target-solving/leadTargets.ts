@@ -63,7 +63,10 @@ export function leadTargets(
   heard: ReadonlyMap<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> = new Map(),
 ): ILed {
   const { movement: start, targets: found } = layWayJoints(
-    declared, initial, step, findTargets(declared, step),
+    declared,
+    initial,
+    step,
+    findTargets(declared, step),
   );
   if (found.length === 0)
     return {
@@ -93,7 +96,11 @@ export function leadTargets(
     ),
     declared,
   );
-  const ranks: readonly number[] = rankTargets(timed.reads, found, timed.staging);
+  const ranks: readonly number[] = rankTargets(
+    timed.reads,
+    found,
+    timed.staging,
+  );
   let movedChanged: ReadonlyMap<number, readonly number[]> = new Map();
   let arrivals: ReadonlyMap<number, readonly number[]> = new Map();
   let movedPieces: readonly IAutoMovieResolvedPieces[] | null = null;
@@ -112,12 +119,22 @@ export function leadTargets(
     new Map(),
   );
   /** What a pose hears of the masses. Where they went counts before where they would be at rest. */
-  const weightsAt = (second: number): readonly AutoMovieKinematicsPoseSolve.IMassPlace[] => {
-    const known: readonly AutoMovieKinematicsPoseSolve.IMassPlace[] = heard.get(second) ?? [];
-    return [...known, ...(weighed.get(second) ?? []).filter(({ bodies }) => !known.some((one) => one.bodies.some((body) => bodies.includes(body))))];
+  const weightsAt = (
+    second: number,
+  ): readonly AutoMovieKinematicsPoseSolve.IMassPlace[] => {
+    const known: readonly AutoMovieKinematicsPoseSolve.IMassPlace[] = heard.get(second) ??
+      [];
+    return [
+      ...known,
+      ...(weighed.get(second) ?? []).filter(({ bodies }) => !known.some((one) => one.bodies.some((
+        body,
+      ) => bodies.includes(body)))),
+    ];
   };
   /** Bodies whose mass was moved before any pose, so that nothing of their first way is left. */
-  const moved: ReadonlySet<number> = new Set(Array.from(movedChanged.values()).flat());
+  const moved: ReadonlySet<number> = new Set(
+    Array.from(movedChanged.values()).flat(),
+  );
   let movement: IMovement = start;
   let targets: readonly IPosedTarget[] = [];
   let plans: readonly IApproachPlan[] = [];
@@ -161,32 +178,69 @@ export function leadTargets(
     for (const [index, original] of found.entries()) {
       if (ranks[index] !== pass) continue;
       const target: ITarget = atCatch(original, arrivals.get(original.second));
-      const pieces: readonly IAutoMovieResolvedPieces[] = madeOr(carryPlaced(timed, read, target, posed, movedChanged), read);
+      const pieces: readonly IAutoMovieResolvedPieces[] = madeOr(
+        carryPlaced(timed, read, target, posed, movedChanged),
+        read,
+      );
       const masses: ReturnType<typeof weightsAt> = weightsAt(target.second);
       const walking: ReadonlySet<number> | undefined = movedPieces === null
         ? undefined
-        : new Set([...moved].filter((body) => !arrivals.get(target.second)?.includes(body)));
+        : new Set(
+            [...moved].filter(
+              (body) => !arrivals.get(target.second)?.includes(body),
+            ),
+          );
       const solve = (at: ITimed): ReturnType<typeof poseTarget> => tellWork(
         staging.staging.id,
         "pose",
-        target.statements.length === 1 ? staging.statements[target.statements[0]!]!.address : null,
-        () => poseTarget(
-          at, { ...movement, pieces: read, placed: pieces }, target, targets, solved, masses, posed,
-          read === movement.pieces ? (shared ??= prepareMovement(timed, movement, until)) : undefined,
-          walking, earlier,
-        ),
+        target.statements.length === 1
+          ? staging.statements[target.statements[0]!]!.address
+          : null,
+        () =>
+          poseTarget(
+            at,
+            { ...movement, pieces: read, placed: pieces },
+            target,
+            targets,
+            solved,
+            masses,
+            posed,
+            read === movement.pieces
+              ? (shared ??= prepareMovement(timed, movement, until))
+              : undefined,
+            walking,
+            earlier,
+          ),
       );
-      const one: ReturnType<typeof poseTarget> = !answers || !replay ? solve(timed) : answers((key) => repeatSolve(
-        timed, replay.now.targets, replay.before?.targets, read, target.second,
-        {
-          ...key, step, target, masses, walking, earlier,
-          ...(pieces === read ? {} : { placed: pieces }),
-          locks: movement.locks, led: movement.led,
-          added: movement.added.pieces, parts: movement.added.parts,
-          prepared: read === movement.pieces ? until : target.second,
-        },
-        solve, (value) => value,
-      ), pass);
+      const one: ReturnType<typeof poseTarget> = !answers || !replay
+        ? solve(timed)
+        : answers(
+            (key) =>
+              repeatSolve(
+                timed,
+                replay.now.targets,
+                replay.before?.targets,
+                read,
+                target.second,
+                {
+                  ...key,
+                  step,
+                  target,
+                  masses,
+                  walking,
+                  earlier,
+                  ...(pieces === read ? {} : { placed: pieces }),
+                  locks: movement.locks,
+                  led: movement.led,
+                  added: movement.added.pieces,
+                  parts: movement.added.parts,
+                  prepared: read === movement.pieces ? until : target.second,
+                },
+                solve,
+                (value) => value,
+              ),
+            pass,
+          );
       if (!one.success)
         one.errors.forEach((finding) =>
           passes.tell(placeFinding(staging, target.statements[0]!, finding)),
@@ -197,10 +251,21 @@ export function leadTargets(
     }
     targets = posed.sort((a, b) => a.second - b.second);
     plans = planApproaches(timed, step, targets);
-    if (pass === last && start.added.statements.length === 0 && staging.staging.clearance === null)
+    if (
+      pass === last &&
+      start.added.statements.length === 0 &&
+      staging.staging.clearance === null
+    )
       for (const plan of plans) {
         const meet = plan.meets.at(-1);
-        if (!meet || !meet.isBeginStated || meet.beside.length || plan.stands || plan.paced) continue;
+        if (
+          !meet ||
+          !meet.isBeginStated ||
+          meet.beside.length ||
+          plan.stands ||
+          plan.paced
+        )
+          continue;
         const target = posed[meet.target]!;
         const given = handBack(timed, start, plan, target);
         if (given) {
@@ -214,10 +279,13 @@ export function leadTargets(
   const fitted: IPosedTarget[] = [...targets];
   for (const index of targets.keys()) {
     if (handedBack.has(index)) continue;
-    const one = madeOr(fitRates(timed, movement, targets, plans, index, start.pieces), {
-      target: targets[index]!,
-      plans,
-    });
+    const one = madeOr(
+      fitRates(timed, movement, targets, plans, index, start.pieces),
+      {
+        target: targets[index]!,
+        plans,
+      },
+    );
     fitted[index] = one.target;
     ({ plans } = one);
   }
@@ -234,10 +302,7 @@ export function leadTargets(
     }),
     movement,
   );
-  const assumed = madeOr(
-    assumeApproaches(timed, movement, targets, plans),
-    [],
-  );
+  const assumed = madeOr(assumeApproaches(timed, movement, targets, plans), []);
   release();
   return {
     timed,
@@ -268,7 +333,14 @@ function handBack(
     unknowns[0]!.coordinates.length !== 1 || unknowns[0]!.coordinates[0] !== freedom) return null;
   const { fixed, rig, to } = staging.bodies[body]!;
   const axis = rig.coordinates[freedom]!;
-  if (!fixed || second >= seconds[to]! || rig.couplings.length || axis.motion !== "slide" || axis.by !== null) return null;
+  if (
+    !fixed ||
+    second >= seconds[to]! ||
+    rig.couplings.length ||
+    axis.motion !== "slide" ||
+    axis.by !== null
+  )
+    return null;
   const { statement, from, to: end, frames } = staging.statements[statements[0]!]!;
   if (statement.type !== "goal" || statement.aim.type !== "frame" || statement.aim.velocity !== undefined ||
     seconds[from] !== seconds[end] || !frames.every((frame) => frame.type === "fixed" && (frame.body === body || frame.body < 0)))
@@ -278,10 +350,20 @@ function handBack(
   if (!curve || curve.repeats) return null;
   const rate = readTerm(curve, second, "right")[1];
   const one = knot.pose.bodies.find((entry) => entry.body === body);
-  if (!one || rate === 0 || one.values[freedom]! <= axis.least || one.values[freedom]! >= axis.most) return null;
+  if (
+    !one ||
+    rate === 0 ||
+    one.values[freedom]! <= axis.least ||
+    one.values[freedom]! >= axis.most
+  )
+    return null;
   const rates = one.rates?.slice() ?? new Float64Array(one.values.length);
   rates[freedom] = rate;
-  const pose = { bodies: knot.pose.bodies.map((item) => item === one ? { ...item, rates } : item) };
+  const pose = {
+    bodies: knot.pose.bodies.map((item) =>
+      item === one ? { ...item, rates } : item,
+    ),
+  };
   return { ...target, knot: { ...knot, pose } };
 }
 
@@ -290,14 +372,21 @@ function handBack(
  * open joints decide its attitude. Lay that pose too, or the last attitude
  * from the flight stays on the root while the joints take the new support.
  */
-function atCatch(target: ITarget, bodies: readonly number[] | undefined): ITarget {
+function atCatch(
+  target: ITarget,
+  bodies: readonly number[] | undefined,
+): ITarget {
   if (bodies === undefined) return target;
-  const arriving = target.open.filter(({ body, root }) => !root && bodies.includes(body));
+  const arriving = target.open.filter(
+    ({ body, root }) => !root && bodies.includes(body),
+  );
   if (arriving.length === 0) return target;
   return {
     ...target,
     roots: [...target.roots, ...arriving.map(({ body }) => body)],
-    open: target.open.map((one) => arriving.includes(one) ? { ...one, root: true } : one),
+    open: target.open.map((one) =>
+      arriving.includes(one) ? { ...one, root: true } : one,
+    ),
   };
 }
 

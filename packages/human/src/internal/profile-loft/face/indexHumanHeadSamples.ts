@@ -1,11 +1,5 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-interface IBranch {
-  readonly index: number;
-  readonly low: IBranch | undefined;
-  readonly high: IBranch | undefined;
-}
-
 /**
  * Find the sampled section from which to look for the skin of one head.
  * Split its projection alternately along the two axes. A folded section
@@ -31,7 +25,10 @@ export function indexHumanHeadSamples(
       high: split(indices.slice(middle + 1), !first),
     };
   }
-  const root: IBranch = split(samples.map((_, i) => i), true)!;
+  const root: IBranch = split(
+    samples.map((_, i) => i),
+    true,
+  )!;
   return (first, second) => {
     let nearest: number = 0;
     let best: number = Infinity;
@@ -53,4 +50,10 @@ export function indexHumanHeadSamples(
     visit(root, true);
     return nearest;
   };
+}
+
+interface IBranch {
+  readonly index: number;
+  readonly low: IBranch | undefined;
+  readonly high: IBranch | undefined;
 }

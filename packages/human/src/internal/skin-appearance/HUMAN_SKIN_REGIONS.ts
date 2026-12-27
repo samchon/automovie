@@ -36,7 +36,8 @@ export const HUMAN_SKIN_REGIONS: readonly IHumanSkinRegion[] = [
     hides: true,
     clear: true,
     imaged: null,
-    weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array => spreadHumanSkinMask(parts.lip, positions.length / 3),
+    weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array =>
+      spreadHumanSkinMask(parts.lip, positions.length / 3),
   },
   {
     name: "palm",
@@ -44,7 +45,8 @@ export const HUMAN_SKIN_REGIONS: readonly IHumanSkinRegion[] = [
     layer: 1,
     hides: true,
     clear: true,
-    weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array => spreadHumanSkinMask(parts.palm, positions.length / 3),
+    weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array =>
+      spreadHumanSkinMask(parts.palm, positions.length / 3),
   },
   {
     name: "flush",
@@ -77,7 +79,8 @@ export const HUMAN_SKIN_REGIONS: readonly IHumanSkinRegion[] = [
     hides: true,
     clear: true,
     imaged: "edge",
-    weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array => spreadHumanSkinMask(parts.nail, positions.length / 3),
+    weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array =>
+      spreadHumanSkinMask(parts.nail, positions.length / 3),
   },
   {
     name: "edge",
@@ -85,6 +88,7 @@ export const HUMAN_SKIN_REGIONS: readonly IHumanSkinRegion[] = [
     layer: 3,
     hides: true,
     clear: true,
-    weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array => spreadHumanSkinMask(parts.edge, positions.length / 3),
+    weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array =>
+      spreadHumanSkinMask(parts.edge, positions.length / 3),
   },
 ];

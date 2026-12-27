@@ -36,10 +36,14 @@ export function shoulderBorder(
   const { rotation, axis } = armBall(side);
   const { axes, border, reach: farthest } = HUMAN_JOINT_LIMITS[`${side}UpperArm`]!.swingTwist!;
   const measured: ILimbReach = prepareLimbReach({
-    axes: axes!, border: border!, reach: farthest,
+    axes: axes!,
+    border: border!,
+    reach: farthest,
   });
   const { along, from: e1, across: e2, most, past } = measured;
-  const clearance: (direction: IAutoMovieVector3) => number = prepareLimbClearance(measured);
+  const clearance: (direction: IAutoMovieVector3) => number = prepareLimbClearance(
+    measured,
+  );
   // The rays belong to the twist axis, against which one of both arms points.
   const way: number = V.dot(axis, along);
   const rows = girdle?.coupling.rows ?? [{ angle: 0, follower: 0 }];
@@ -88,7 +92,8 @@ export function shoulderBorder(
       if (past(humerus) > 0)
         return M.bracketedBisection(inside, angle - LOOK, angle, ROW_MISS / 10, "lower");
       // No look is needed as long as the humerus cannot have come to the border.
-      angle += LOOK * Math.max(1, Math.floor(clearance(humerus) / (LOOK * pace)));
+      angle +=
+        LOOK * Math.max(1, Math.floor(clearance(humerus) / (LOOK * pace)));
     }
     return 180;
   }

@@ -60,7 +60,8 @@ export function writeFlightPieces(
   // Both signs of a quaternion are one attitude. The curve stays on one side.
   const flip = (one: Float64Array, other: Float64Array): void => {
     if (
-      one[3] * other[3] + one[4] * other[4] + one[5] * other[5] + one[6] * other[6] < 0
+      one[3] * other[3] + one[4] * other[4] + one[5] * other[5] + one[6] * other[6] <
+        0
     )
       for (const k of [3, 4, 5, 6, 10, 11, 12, 13]) one[k] = -one[k];
   };
@@ -76,7 +77,10 @@ export function writeFlightPieces(
       const first: Float64Array = next ?? take(way, from);
       // At a knot the rates of the piece before it count, and the piece behind it reads its own.
       const jumps: boolean = way.knots.includes(to);
-      const last: Float64Array = take(way, jumps ? Math3.adjacentFloat64(to, false) : to);
+      const last: Float64Array = take(
+        way,
+        jumps ? Math3.adjacentFloat64(to, false) : to,
+      );
       next = jumps ? null : last;
       if (side) flip(first, side);
       flip(last, first);

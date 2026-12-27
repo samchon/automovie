@@ -14,12 +14,18 @@ import { cubicDerivative } from "./cubicDerivative";
  *
  * @returns Cut a previous look to its new end, or give `null` when a miss needs another reading.
  */
-export function cutAnswer(): (answer: IFindings, looked: number, end: number) => IFindings | null {
+export function cutAnswer(): (
+  answer: IFindings,
+  looked: number,
+  end: number,
+) => IFindings | null {
   // Consecutive lower and upper bounds share the same final cubic.
   let last: IPartFaults | undefined;
   let cut: IPartFaults | undefined;
   return (answer, looked, end) => trim(answer, looked, end, (part) => {
-    if (part.range !== undefined && part.range === last?.range && cut?.range !== undefined && Object.is(cut.end, end))
+    if (
+      part.range !== undefined && part.range === last?.range && cut?.range !== undefined && Object.is(cut.end, end)
+    )
       return { ...part, end, range: cut.range };
     last = part;
     cut = shorten(part, end);
@@ -36,10 +42,16 @@ function trim(
   if (looked <= end) return answer;
   const { violations, untested, parts }: IFindings = answer;
   // What a part has read of a held place reaches behind the end with it.
-  if (violations.length > 0 || parts?.some((one: IPartFaults): boolean => one.start < end && end < one.end && !isPlain(one))) return null;
+  if (
+    violations.length > 0 ||
+    parts?.some((one: IPartFaults): boolean => one.start < end && end < one.end && !isPlain(one))
+  )
+    return null;
   return {
     ...answer,
-    untested: untested.flatMap((one): readonly AutoMovieKinematicsBaseChecking.IUntested[] => {
+    untested: untested.flatMap((
+      one,
+    ): readonly AutoMovieKinematicsBaseChecking.IUntested[] => {
       const { start, end: until } = one.interval;
       if (until <= end) return [one];
       return start < end ? [{ ...one, interval: { start, end } }] : [];
@@ -56,9 +68,13 @@ function shorten(part: IPartFaults, end: number): IPartFaults {
   const { range } = part;
   if (range === undefined) return { ...part, end };
   const seconds = end - range.start;
-  const curve = range.order === 0 ? range.coefficients : cubicDerivative(range.coefficients, range.order);
+  const curve = range.order === 0
+    ? range.coefficients
+    : cubicDerivative(range.coefficients, range.order);
   const clipped: ICubicEvidence = {
-    ...range, seconds, raw: AutoMovieGeometryCubicPieceOperations.cubicRange(curve, 0, 0, seconds),
+    ...range,
+    seconds,
+    raw: AutoMovieGeometryCubicPieceOperations.cubicRange(curve, 0, 0, seconds),
   };
   return { ...part, end, range: clipped };
 }

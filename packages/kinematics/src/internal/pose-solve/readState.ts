@@ -58,7 +58,9 @@ export function readState(
     const group = byPhase[phase] ??= new Map<number, IPoseRow[]>();
     if (!group.has(rank)) group.set(rank, rows[i]!);
   });
-  const rankOf = (phase: number, rank: number): IPoseRow[] => byPhase[phase]!.get(rank)!;
+  const rankOf = (phase: number, rank: number): IPoseRow[] => byPhase[phase]!.get(
+    rank,
+  )!;
 
   rankOf(0, 0).push(...rigRows(problem, scene, pose, findings));
   for (const number of ties)
@@ -79,7 +81,9 @@ export function readState(
     for (const ask of ground.asks.get(number)!) {
       // Pairs of solids have ranks of their own and are read together.
       if (ask.type === "solids" && solids !== null) continue;
-      const own: IPoseRow[] = ask.type === "place" && ask.kept === true ? rankOf(2, 1) : target;
+      const own: IPoseRow[] = ask.type === "place" && ask.kept === true
+        ? rankOf(2, 1)
+        : target;
       for (const row of measureAsk(staging, scene, ask, number, findings))
         own.push(poseRow(freedoms, row, { statement: number, ask, weight: weightOf(staging, number), spared: later[place++] }));
     }
@@ -94,14 +98,28 @@ export function readState(
     for (const [unknown, weight] of posture.weights) {
       const { kind, scale } = freedoms[unknown]!;
       const { angle, distance } = staging.staging.tolerance;
-      const [unit, tolerance]: readonly ["deg" | "m", number] = kind === "slide" ? ["m", distance] : ["deg", angle];
+      const [unit, tolerance]: readonly ["deg" | "m", number] = kind === "slide"
+        ? ["m", distance]
+        : ["deg", angle];
       const change: Float64Array = new Float64Array(freedoms.length);
       change[unknown] = scale / tolerance;
       const value: number = departure[unknown]! * scale;
       const lack: number = -value / tolerance;
       rows[posture.rank]!.push({
-        statement: -1, pair: -1, part: `posture ${unknown}`, limit: null, value, unit, tolerance, weight,
-        lower: lack, upper: lack, change, along: null, rate: 0, drift: null,
+        statement: -1,
+        pair: -1,
+        part: `posture ${unknown}`,
+        limit: null,
+        value,
+        unit,
+        tolerance,
+        weight,
+        lower: lack,
+        upper: lack,
+        change,
+        along: null,
+        rate: 0,
+        drift: null,
       });
     }
 
@@ -125,10 +143,13 @@ export function readState(
           Math.max(greatest, Math.abs(rowError(row))),
         0,
       );
-      const sum: number = all.reduce((before: number, row: IPoseRow): number => {
-        const error: number = rowError(row);
-        return before + row.weight * error * error;
-      }, 0);
+      const sum: number = all.reduce(
+        (before: number, row: IPoseRow): number => {
+          const error: number = rowError(row);
+          return before + row.weight * error * error;
+        },
+        0,
+      );
       return { most, sum: most <= MET ? 0 : sum };
     },
   );
@@ -143,7 +164,13 @@ export function readState(
   }
   const ease: IPoseEase = easeWeights(freedoms, values, departure);
   // A pose that serves every wish at its least cost asks for no step, so no length bounds one.
-  if (limbs.size > 0 && (misses.some(({ most }) => most > SETTLED) || ease.offsets.some((offset) => offset !== 0)))
+  if (
+    limbs.size > 0 &&
+    (misses.some(({ most }) => most > SETTLED) ||
+    ease.offsets.some((
+    offset,
+  ) => offset !== 0))
+  )
     rows.forEach((own, rank): void => {
       const read: Map<StatementAsk, IPoseRow[]> = new Map();
       for (const row of own.slice(0, placed[rank]!))
@@ -152,8 +179,11 @@ export function readState(
           if (some === undefined) read.set(row.ask, [row]);
           else some.push(row);
         }
-      const reaches: readonly IPoseRow[] = [...read].flatMap(([ask, some]): readonly IPoseRow[] => {
-        if (!lengths.has(ask)) lengths.set(ask, measureLimb(problem, scene, limbs.get(ask)!, problem.findings));
+      const reaches: readonly IPoseRow[] = [...read].flatMap((
+        [ask, some],
+      ): readonly IPoseRow[] => {
+        if (!lengths.has(ask))
+          lengths.set(ask, measureLimb(problem, scene, limbs.get(ask)!, problem.findings));
         const limb: IPoseProblem.ILimb | null = lengths.get(ask)!;
         const row: IPoseRow | null = limb && reachRow(problem, scene, ask, limb, some);
         return row === null ? [] : [row];

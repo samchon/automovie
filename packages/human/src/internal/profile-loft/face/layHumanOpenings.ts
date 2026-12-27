@@ -22,9 +22,19 @@ export function layHumanOpenings(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, identity: IAutoMovieHumanHeadIdentity,
   features?: ReturnType<typeof prepareHumanFeatures>,
 ): Omit<IHumanFace, "sketches"> & { readonly head: IHumanHead; readonly lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening] } {
-  const opening = (eye: AutoMovieVector3Tuple, side: "left" | "right"): IHumanLidOpening => {
-    const anatomical = (): IHumanLidOpening => openHumanLids(eye, measures.sex, identity, side);
-    return features?.draw("lids", side, eye, anatomical, (part: IHumanLidOpening): boolean =>
+  const opening = (
+    eye: AutoMovieVector3Tuple,
+    side: "left" | "right",
+  ): IHumanLidOpening => {
+    const anatomical = (): IHumanLidOpening => openHumanLids(
+      eye,
+      measures.sex,
+      identity,
+      side,
+    );
+    return features?.draw("lids", side, eye, anatomical, (
+      part: IHumanLidOpening,
+    ): boolean =>
       part.eye.every((value: number, i: number): boolean => value === eye[i]) && part.radius > 0 && part.axial > 0 &&
       part.half[0] > 0 && part.half[1] > 0 && part.lap > 0 && part.lap < 1) ?? anatomical();
   };
@@ -35,7 +45,10 @@ export function layHumanOpenings(
     matchHumanSides(joints.leftEye!, other, "joint") &&
     matchHumanSides([eyePair.left, eyeGlobe?.left], [eyePair.right, eyeGlobe?.right], "authored")
     ? null : opening(other, "right");
-  const corner = ({ eye, margin }: IHumanLidOpening, share: 0 | 1): AutoMovieVector3Tuple => V.add(eye, margin(share, "upper"));
+  const corner = (
+    { eye, margin }: IHumanLidOpening,
+    share: 0 | 1,
+  ): AutoMovieVector3Tuple => V.add(eye, margin(share, "upper"));
   const mouth: IHumanMouth = prepareHumanLipProfile(head, identity, features);
   const contact = (side: number): AutoMovieVector3Tuple => [
     side * mouth.half,
@@ -45,7 +58,10 @@ export function layHumanOpenings(
     const points: AutoMovieVector3Tuple[] = new Array(2 * BORDER + 1);
     for (let i: number = 0; i <= BORDER; ++i) {
       const side: number = i / BORDER;
-      const point: AutoMovieVector3Tuple = [side * mouth.half, ...mouth.border(side, lip)];
+      const point: AutoMovieVector3Tuple = [
+        side * mouth.half,
+        ...mouth.border(side, lip),
+      ];
       points[BORDER + i] = point;
       if (i) points[BORDER - i] = reflectHumanPoint(point);
     }

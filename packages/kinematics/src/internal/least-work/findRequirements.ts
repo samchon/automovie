@@ -35,7 +35,8 @@ export function findRequirements(
   held: ReturnType<typeof prepareHeldReads>,
 ): readonly IFindings[] {
   const { staging, schedule, pieces, interval: looked } = props;
-  const { rigs, statements, parts }: IPreparedCheck = props.prepared ?? prepareCheck(props);
+  const { rigs, statements, parts }: IPreparedCheck = props.prepared ??
+    prepareCheck(props);
   let drafted: IAutoMovieStagedMotion | undefined;
   const draft = (): IAutoMovieStagedMotion => {
     drafted ??= AutoMovieKinematicsMotionWriting.draft({
@@ -64,16 +65,23 @@ export function findRequirements(
       start: Math.max(looked.start, one.interval.start),
       end: Math.min(looked.end, one.interval.end),
     };
-    if (window.start > window.end)
-      return { violations: [], untested: [] };
-    const { whole, sources }: ReturnType<typeof keep> = keep("requirements", name, one);
+    if (window.start > window.end) return { violations: [], untested: [] };
+    const { whole, sources }: ReturnType<typeof keep> = keep(
+      "requirements",
+      name,
+      one,
+    );
     return whole ?? {
-      ...tellFaults(one, window, test(window, firstPart(sources.map(({ part }) => part)))),
+      ...tellFaults(one, window, test(window, firstPart(sources.map((
+        { part },
+      ) => part)))),
       asked: { name, interval: one.interval, anchors: one.anchors },
     };
   };
   const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
-  const wantedOf: ReturnType<typeof prepareWantedPlaces> = prepareWantedPlaces(props);
+  const wantedOf: ReturnType<typeof prepareWantedPlaces> = prepareWantedPlaces(
+    props,
+  );
   return parts(props,
     (body: number): readonly IFindings[] => {
       const own = rigs[body]!;
@@ -83,7 +91,10 @@ export function findRequirements(
         joints: prepareJoints(() => piecesOf(body), body),
         pieces: () => {
           sorted ??= [...piecesOf(body)].sort(
-            (a: IAutoMovieResolvedPieces, b: IAutoMovieResolvedPieces): number => a.interval.start - b.interval.start,
+            (
+              a: IAutoMovieResolvedPieces,
+              b: IAutoMovieResolvedPieces,
+            ): number => a.interval.start - b.interval.start,
           );
           return sorted;
         },

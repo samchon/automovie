@@ -2,10 +2,11 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** Leans of the plane that are tried, in degrees forward from upright, and the ends between which the least one is taken. */
-const LEAN: { readonly middle: number; readonly step: number; readonly most: number } = { middle: 25, step: 10, most: 45 };
-/** Way between the nearer planes, in degrees. */
-const NEAR: number = 6;
-
+const LEAN: { readonly middle: number; readonly step: number; readonly most: number } = {
+  middle: 25,
+  step: 10,
+  most: 45,
+};
 /**
  * Girth of a neck through one point of its throat, in millimetres.
  *
@@ -17,7 +18,10 @@ const NEAR: number = 6;
  * @param read Tape in the plane of a normal: left, up and forward.
  * @param limit Greatest lean in degrees before the tape reaches the skull.
  */
-export function squareHumanNeckTape(read: (normal: AutoMovieVector3Tuple) => number | null, limit: number = LEAN.most): number | null {
+export function squareHumanNeckTape(
+  read: (normal: AutoMovieVector3Tuple) => number | null,
+  limit: number = LEAN.most,
+): number | null {
   const most: number = Math.max(0, Math.min(LEAN.most, limit));
   let best: number | null = null;
   let direction: number = 0;
@@ -26,7 +30,11 @@ export function squareHumanNeckTape(read: (normal: AutoMovieVector3Tuple) => num
     const old = trials.get(degrees);
     if (old !== undefined) return old;
     const lean: number = degrees * Math.PI / 180;
-    const tape = read([0, AutoMovieGeometryMath.cos(lean), AutoMovieGeometryMath.sin(lean)]);
+    const tape = read([
+      0,
+      AutoMovieGeometryMath.cos(lean),
+      AutoMovieGeometryMath.sin(lean),
+    ]);
     trials.set(degrees, tape);
     if (tape !== null && (best === null || tape < best)) {
       best = tape;
@@ -38,10 +46,18 @@ export function squareHumanNeckTape(read: (normal: AutoMovieVector3Tuple) => num
   const least = (center: number, step: number): number => {
     const apart: number = Math.min(step, most / 2);
     const lean: number = Math.max(apart, Math.min(most - apart, center));
-    const [low, mean, high] = [at(lean - apart), at(lean), at(lean + apart)] as const;
+    const [low, mean, high] = [
+      at(lean - apart),
+      at(lean),
+      at(lean + apart),
+    ] as const;
     if (low === null || mean === null || high === null) return direction;
     const bend: number = low - 2 * mean + high;
-    const off: number = bend > 0 ? (low - high) / (2 * bend) : low < high ? -1 : 1;
+    const off: number = bend > 0
+      ? (low - high) / (2 * bend)
+      : low < high
+        ? -1
+        : 1;
     return Math.max(0, Math.min(most, lean + apart * off));
   };
   const first: number = least(LEAN.middle, LEAN.step);
@@ -50,3 +66,6 @@ export function squareHumanNeckTape(read: (normal: AutoMovieVector3Tuple) => num
   at(last);
   return best;
 }
+
+/** Way between the nearer planes, in degrees. */
+const NEAR: number = 6;

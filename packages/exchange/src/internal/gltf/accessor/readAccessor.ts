@@ -75,13 +75,19 @@ export function readAccessor(
       columnBytes === rows * component.bytes &&
       view.byteLength >= totalComponents * component.bytes;
     if (tightlyPacked && type === 5126 && view.byteOffset % 4 === 0) {
-      values.set(new Float32Array(view.buffer, view.byteOffset, totalComponents));
+      values.set(
+        new Float32Array(view.buffer, view.byteOffset, totalComponents),
+      );
     } else if (tightlyPacked && type === 5121) {
       values.set(new Uint8Array(view.buffer, view.byteOffset, totalComponents));
     } else if (tightlyPacked && type === 5123 && view.byteOffset % 2 === 0) {
-      values.set(new Uint16Array(view.buffer, view.byteOffset, totalComponents));
+      values.set(
+        new Uint16Array(view.buffer, view.byteOffset, totalComponents),
+      );
     } else if (tightlyPacked && type === 5125 && view.byteOffset % 4 === 0) {
-      values.set(new Uint32Array(view.buffer, view.byteOffset, totalComponents));
+      values.set(
+        new Uint32Array(view.buffer, view.byteOffset, totalComponents),
+      );
     } else if (tightlyPacked && type === 5120) {
       values.set(new Int8Array(view.buffer, view.byteOffset, totalComponents));
     } else if (tightlyPacked && type === 5122 && view.byteOffset % 2 === 0) {

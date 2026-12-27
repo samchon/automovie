@@ -39,7 +39,12 @@ export function bentByShare<D extends string>(bent: {
   };
   return {
     bends: [
-      { id: `${name}Bend`, part, ...course, ...(carries === undefined ? {} : { carries }) },
+      {
+        id: `${name}Bend`,
+        part,
+        ...course,
+        ...(carries === undefined ? {} : { carries }),
+      },
       ...(coat === undefined ? [] : [{ id: `${coat}Bend`, part: coat, ...course }]),
     ],
     rig: {

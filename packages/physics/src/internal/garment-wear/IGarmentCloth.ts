@@ -1,8 +1,10 @@
 import type { IAutoMovieGarmentFabric } from "@automovie/interface";
 
 /** What a sheet reads of its cloth. `null` for a stiffness means that the cloth does not give that way. */
-export interface IGarmentCloth
-  extends Pick<IAutoMovieGarmentFabric, "id" | "thickness" | "bending"> {
+export interface IGarmentCloth extends Pick<
+  IAutoMovieGarmentFabric,
+  "id" | "thickness" | "bending"
+> {
   /** Stiffness along the warp, newtons per metre of width. */
   readonly warp: number | null;
 

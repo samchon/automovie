@@ -12,10 +12,10 @@ import { STAIRS_COLORS } from "../../../internal/building-access/STAIRS_COLORS";
 import { STAIRS_LANDING } from "../../../internal/building-access/STAIRS_LANDING";
 import { STAIRS_OCCUPANCIES } from "../../../internal/building-access/STAIRS_OCCUPANCIES";
 import { STAIRS_UNITS } from "../../../internal/building-access/STAIRS_UNITS";
+import { createStairsArchetype } from "../../../internal/building-access/createStairsArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { createStairsArchetype } from "../../../internal/building-access/createStairsArchetype";
 
 /**
  * Creates straight flights with numbered nosings and optional handrail
@@ -45,7 +45,11 @@ export namespace AutoMovieArchetypeStairs {
     AutoMovieArchetypeStairs.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createStairsArchetype(own, seed), detail, FIXTURE_DETAILS.stairs);
+    return dressModel(
+      createStairsArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.stairs,
+    );
   }
 
   /** Handrail selection seen while facing uphill along `+Z`. */
@@ -199,5 +203,10 @@ export namespace AutoMovieArchetypeStairs {
   > = STAIRS_BANDS;
 
   /** Reference step count, tread, mass and rail configuration in metres and kilograms. */
-  export const REFERENCE = { steps: 7, tread: 0.3, mass: 40, rail: "both" } as const;
+  export const REFERENCE = {
+    steps: 7,
+    tread: 0.3,
+    mass: 40,
+    rail: "both",
+  } as const;
 }

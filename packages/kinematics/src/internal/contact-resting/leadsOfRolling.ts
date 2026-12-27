@@ -37,7 +37,9 @@ import { holdOf } from "./holdOf";
  */
 export function leadsOfRolling(timed: ITimed): IRollingPlan {
   const { staging, schedule: { seconds } } = timed;
-  if (!staging.statements.some(({ statement }) => statement.type === "relation" && statement.meet === "surfaces"))
+  if (
+    !staging.statements.some(({ statement }) => statement.type === "relation" && statement.meet === "surfaces")
+  )
     return { layers: [], led: [], written: [] };
   const surfaced: ITimed["staging"] = timed.passes.prepareSurfaces(staging);
   const sections: readonly IRootSection[] = rootSections(timed, true);
@@ -303,7 +305,9 @@ interface IStatedInterval {
 }
 
 /** Use the same times to choose the driver and to end the wheel's free movement. */
-function statedIntervals({ staging, schedule: { seconds }, opened }: ITimed): readonly IStatedInterval[] {
+function statedIntervals(
+  { staging, schedule: { seconds }, opened }: ITimed,
+): readonly IStatedInterval[] {
   return staging.statements.flatMap((resolved, number): IStatedInterval[] => {
     const { statement } = resolved;
     const interval = statementInterval(staging, seconds, number);

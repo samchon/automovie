@@ -90,7 +90,10 @@ export function createDeliveryAudioScan(
   function takeFrames(samples: Float32Array): void {
     const { channels }: IDeliveryAudioLog.IFormat = format;
     const frames: number = samples.length / channels;
-    const shown: number = Math.min(frames, Math.max(0, presented - sampleFrames));
+    const shown: number = Math.min(
+      frames,
+      Math.max(0, presented - sampleFrames),
+    );
     if (shown > 0) loudness?.push(samples.subarray(0, shown * channels));
     for (let frame: number = 0; frame < shown; ++frame) {
       const end: number = (frame + 1) * channels;
@@ -159,7 +162,9 @@ export function createDeliveryAudioScan(
 
 /** The little-endian floats of a chunk, copied only when it does not start on a boundary of four bytes. */
 function viewFloats(bytes: Buffer): Float32Array {
-  const { buffer, byteOffset }: Uint8Array = bytes.byteOffset % 4 === 0 ? bytes : new Uint8Array(bytes);
+  const { buffer, byteOffset }: Uint8Array = bytes.byteOffset % 4 === 0
+    ? bytes
+    : new Uint8Array(bytes);
   return new Float32Array(buffer, byteOffset, bytes.length / 4);
 }
 

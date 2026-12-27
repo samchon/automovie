@@ -43,7 +43,8 @@ export function followLed(
     curves.every((curve): boolean => curve === null)
   )
     return Float64Array.of(Room.followerOf(rig, coupling, follower, values)!.value);
-  if (coupling.type === "table" && !coupling.repeats) return foldCurve(followTable(curves[0]!, coupling.rows, tolerance));
+  if (coupling.type === "table" && !coupling.repeats)
+    return foldCurve(followTable(curves[0]!, coupling.rows, tolerance));
   const step: Float64Array = new Float64Array(still.length);
   const written: IAutoMovieStagedCurve | string = fitCurve("scalar", (
     second: number,

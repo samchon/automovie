@@ -97,7 +97,8 @@ export function joinPoints(
         part = fitted;
       } else if (pass >= 1) {
         // Clamp any remaining over-steep slopes directly via local Hermite piece assembly in O(P).
-        part = assembleClampedHermite(fitted, points, placed, slopes, hard, from, to, width);
+        part =
+          assembleClampedHermite(fitted, points, placed, slopes, hard, from, to, width);
       }
     }
     times.push(...part.times.slice(1));

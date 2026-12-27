@@ -58,8 +58,12 @@ function comesAgain(
       // A large origin cannot conceal a speed, even on its own axis.
       for (let power = 0; power < 4; ++power) {
         const own = coefficients[at + power]!;
-        const before = coefficients[initial + power]! + (power === 0 ? pass * rise[c]! : 0);
-        if (!(Math.abs(own - before) <= CLOSENESS * Math.abs(own))) return false;
+        const before = coefficients[initial +
+          power]! +
+          (power === 0 ? pass * rise[c]! : 0);
+        if (!(Math.abs(own - before) <=
+          CLOSENESS * Math.abs(own)))
+          return false;
       }
     }
   }

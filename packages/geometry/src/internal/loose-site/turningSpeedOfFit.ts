@@ -30,7 +30,9 @@ export function turningSpeedOfFit(
     z: -rotation.z,
     w: rotation.w,
   };
-  const turnBack: (numbers: Float64Array) => readonly IAutoMovieVector3[] = (numbers: Float64Array): readonly IAutoMovieVector3[] =>
+  const turnBack: (numbers: Float64Array) => readonly IAutoMovieVector3[] = (
+    numbers: Float64Array,
+  ): readonly IAutoMovieVector3[] =>
     [0, 1, 2].map((column: number): IAutoMovieVector3 =>
       rotateVector(back, {
         x: numbers[column]!,
@@ -39,10 +41,22 @@ export function turningSpeedOfFit(
       }),
     );
   const stretch: readonly IAutoMovieVector3[] = turnBack(matrix);
-  const [p, q, r]: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = [stretch[0]!, stretch[1]!, stretch[2]!];
+  const [p, q, r]: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = [
+    stretch[0]!,
+    stretch[1]!,
+    stretch[2]!,
+  ];
   // The matrix to be inverted, symmetric up to the rounding of the rotation.
-  const [xx, yy, zz]: readonly [number, number, number] = [q.y + r.z, p.x + r.z, p.x + q.y];
-  const [xy, xz, yz]: readonly [number, number, number] = [-(p.y + q.x) / 2, -(p.z + r.x) / 2, -(q.z + r.y) / 2];
+  const [xx, yy, zz]: readonly [number, number, number] = [
+    q.y + r.z,
+    p.x + r.z,
+    p.x + q.y,
+  ];
+  const [xy, xz, yz]: readonly [number, number, number] = [
+    -(p.y + q.x) / 2,
+    -(p.z + r.x) / 2,
+    -(q.z + r.y) / 2,
+  ];
   const [ax, ay, az]: readonly [number, number, number] = [
     yy * zz - yz * yz,
     xz * yz - xy * zz,

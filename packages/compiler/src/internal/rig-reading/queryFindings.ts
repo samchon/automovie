@@ -13,7 +13,9 @@ export function queryFindings(
 ): IQueryFindings {
   return {
     errors: distinctFindings(
-      results.flatMap((result) => result.success ? [] : result.errors.map(relativeFinding)),
+      results.flatMap((result) =>
+        result.success ? [] : result.errors.map(relativeFinding),
+      ),
     ),
     warnings: distinctFindings(
       results.flatMap((result) => (result.warnings ?? []).map(relativeFinding)),

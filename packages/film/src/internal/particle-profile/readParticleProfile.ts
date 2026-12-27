@@ -30,7 +30,9 @@ export function readParticleProfile(
   let area: number = 0;
   const open: Set<string> = new Set();
   for (let i: number = 0; i < corners.length; i += 3) {
-    const [a, b, c] = [0, 1, 2].map((k) => point(shape, corners[i + k]!)) as [IPoint, IPoint, IPoint];
+    const [a, b, c] = [0, 1, 2].map((k) =>
+      point(shape, corners[i + k]!),
+    ) as [IPoint, IPoint, IPoint];
     const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
     area +=
@@ -50,5 +52,7 @@ export function readParticleProfile(
 type IPoint = readonly [number, number, number];
 
 function point(mesh: IAutoMovieMesh, index: number): IPoint {
-  return [0, 1, 2].map((axis) => mesh.positions[index * 3 + axis]!) as unknown as IPoint;
+  return [0, 1, 2].map(
+    (axis) => mesh.positions[index * 3 + axis]!,
+  ) as unknown as IPoint;
 }

@@ -16,7 +16,10 @@ import { cutJoints } from "./cutJoints";
 export function prepareJoints(
   own: () => readonly IAutoMovieResolvedPieces[],
   body: number,
-): (coordinates: readonly number[], interval: IAutoMovieMotionInterval) => readonly IJointPart[] {
+): (
+  coordinates: readonly number[],
+  interval: IAutoMovieMotionInterval,
+) => readonly IJointPart[] {
   const known: Map<string, readonly IJointPart[]> = new Map();
   return (coordinates, interval) => {
     const key: string = `${coordinates.join()}/${interval.start}/${interval.end}`;

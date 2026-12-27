@@ -1,8 +1,11 @@
-import type { IAutoMovieShotExposure, IAutoMovieShotLens } from "@automovie/interface";
+import type {
+  IAutoMovieShotExposure,
+  IAutoMovieShotLens,
+} from "@automovie/interface";
 
+import { CHANNEL_BOUNDS } from "./CHANNEL_BOUNDS";
 import type { ChannelFields } from "./ChannelFields";
 import type { IChannelField } from "./IChannelField";
-import { CHANNEL_BOUNDS } from "./CHANNEL_BOUNDS";
 import { heldChannel } from "./heldChannel";
 import { numberChannel } from "./numberChannel";
 

@@ -53,7 +53,9 @@ test("a stalled request keeps its last progress marker, original error and outst
   };
   const plan = { input: { scene: "wait" }, labels: ["cold", "repeat", "undo", "missing", "return"] };
   await assert.rejects(runInput(workload, undefined, plan, 1, [], () => assert.fail(), () => assert.fail(),
-    (phase, label) => events.push(label ? phase + "/" + label : phase)), (error: unknown) => {
+    (phase, label) => events.push(label ? phase + "/" + label : phase)), (
+      error: unknown,
+    ) => {
     assert.ok(error instanceof InputFailure);
     assert.equal(error.cause, cause);
     assert.equal(error.progress.phase, "request");

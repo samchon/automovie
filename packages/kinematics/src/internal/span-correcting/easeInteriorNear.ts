@@ -69,14 +69,24 @@ export function easeInteriorNear(
         curve.repeats?.count ?? 1,
       );
       if (spot.outside) continue;
-      const t0: number = Cubic.curveKnotSecond(curve.times, spot.piece, spot.pass);
-      const t1: number = Cubic.curveKnotSecond(curve.times, spot.piece + 1, spot.pass);
+      const t0: number = Cubic.curveKnotSecond(
+        curve.times,
+        spot.piece,
+        spot.pass,
+      );
+      const t1: number = Cubic.curveKnotSecond(
+        curve.times,
+        spot.piece + 1,
+        spot.pass,
+      );
       const h: number = t1 - t0;
       if (!(t0 < second && second < t1) || !(h > 0)) continue;
 
       const offset: number = 4 * spot.piece;
       const coeffs: Float64Array = curve.coefficients;
-      const c0: number = coeffs[offset]! + spot.pass * (curve.repeats?.rise?.[0] ?? 0);
+      const c0: number = coeffs[offset]! +
+        spot.pass * (curve.repeats?.rise?.[0] ??
+        0);
       const c1: number = coeffs[offset + 1]!;
       const c2: number = coeffs[offset + 2]!;
       const c3: number = coeffs[offset + 3]!;
@@ -140,14 +150,24 @@ export function easeInteriorNear(
       )
         continue;
       if (vMax !== null) {
-        const origSpeedRange = Cubic.cubicRange(cubicDerivative(own, 1), 0, 0, h);
+        const origSpeedRange = Cubic.cubicRange(
+          cubicDerivative(own, 1),
+          0,
+          0,
+          h,
+        );
         const speedCeiling: number = Math.max(
           vMax,
           Math.abs(origSpeedRange.least),
           Math.abs(origSpeedRange.greatest),
         );
         const leftSpeed = Cubic.cubicRange(cubicDerivative(left, 1), 0, 0, h1);
-        const rightSpeed = Cubic.cubicRange(cubicDerivative(right, 1), 0, 0, h2);
+        const rightSpeed = Cubic.cubicRange(
+          cubicDerivative(right, 1),
+          0,
+          0,
+          h2,
+        );
         if (
           Math.abs(leftSpeed.least) > speedCeiling ||
           Math.abs(leftSpeed.greatest) > speedCeiling ||

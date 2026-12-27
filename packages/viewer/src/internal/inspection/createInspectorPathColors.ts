@@ -33,14 +33,22 @@ export function createInspectorPathColors(
   ];
   const exact: Map<string, IDrawn[]> = new Map();
   const below: Map<string, IDrawn[]> = new Map();
-  function include(index: Map<string, IDrawn[]>, path: string, part: IDrawn): void {
+  function include(
+    index: Map<string, IDrawn[]>,
+    path: string,
+    part: IDrawn,
+  ): void {
     const group = index.get(path);
     if (group) group.push(part);
     else index.set(path, [part]);
   }
   for (const part of drawn) {
     include(exact, part.path, part);
-    for (let at = part.path.indexOf("/"); at >= 0; at = part.path.indexOf("/", at + 1))
+    for (
+      let at = part.path.indexOf("/");
+      at >= 0;
+      at = part.path.indexOf("/", at + 1)
+    )
       include(below, part.path.slice(0, at), part);
   }
   const known: Map<string, IPathColors | null> = new Map();

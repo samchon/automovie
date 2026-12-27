@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
@@ -79,7 +82,9 @@ export function prepareHumanLashRow(
   const count: number = Math.max(1, Math.round(1000 * span * perMm));
   const candidates: number = Math.max(count, Math.round(count / active));
 
-  const random: IHumanHairRandom = createHumanHairRandom(SEEDS[side][row] ^ Math.imul(seed, 0x9e3779b9));
+  const random: IHumanHairRandom = createHumanHairRandom(
+    SEEDS[side][row] ^ Math.imul(seed, 0x9e3779b9),
+  );
   // Box and Muller's transform of two uniform draws.
   function normal(): number {
     return Math.sqrt(-2 * log(1 - random.next())) *
@@ -113,7 +118,10 @@ export function prepareHumanLashRow(
       0.1 * normal() +
       0.105 * sin(51 * s);
     const lean: number = angle + angleSpread * normal();
-    const turn: number = Math.max(0.05, curl * (0.55 + 0.45 * sin(Math.PI * s)) + 0.17 * normal());
+    const turn: number = Math.max(
+      0.05,
+      curl * (0.55 + 0.45 * sin(Math.PI * s)) + 0.17 * normal(),
+    );
     const thick: number = clamp(
       diameter + 0.000011 * normal(),
       0.000035,
@@ -144,9 +152,15 @@ export function prepareHumanLashRow(
       fy,
       fz - law.margin * depth * oz,
     ]);
-    const seat: AutoMovieVector3Tuple = readHumanLashSeat(positions, { corners, weights });
+    const seat: AutoMovieVector3Tuple = readHumanLashSeat(positions, {
+      corners,
+      weights,
+    });
     const ray: AutoMovieVector3Tuple = V.sub(seat, eye);
-    const out: AutoMovieVector3Tuple = V.scale(ray, 1 / hypot(ray[0], ray[1], ray[2]));
+    const out: AutoMovieVector3Tuple = V.scale(
+      ray,
+      1 / hypot(ray[0], ray[1], ray[2]),
+    );
     if (long > maxRaw) maxRaw = long;
     drafts.push({
       corners,
@@ -297,13 +311,18 @@ function traceShaft(
   let y: number = 0;
   let z: number = 0;
   const segLen: number = length / segments;
-  const tangentShare: number = Math.sqrt(Math.max(0, 1 - CLEAR * CLEAR)) * segLen;
+  const tangentShare: number = Math.sqrt(Math.max(0, 1 - CLEAR * CLEAR)) *
+    segLen;
   for (let k: number = 1; k <= segments; ++k) {
     const u: number = k / segments;
     const a: number = lean + turn * u;
     const aside: number = fan * (0.4 + 1.08 * u) + wiggle * u;
     const step: number = segLen / hypot(1, aside);
-    const way: AutoMovieVector3Tuple = [step * cos(a), step * away * sin(a), step * lateral * aside];
+    const way: AutoMovieVector3Tuple = [
+      step * cos(a),
+      step * away * sin(a),
+      step * lateral * aside,
+    ];
     const outDot: number = V.dot(way, out);
     let [dx, dy, dz]: AutoMovieVector3Tuple = way;
     if (outDot < CLEAR * segLen) {
@@ -311,7 +330,10 @@ function traceShaft(
       const tan: AutoMovieVector3Tuple = V.sub(way, V.scale(out, outDot));
       const tanLen: number = hypot(tan[0], tan[1], tan[2]);
       const projected: AutoMovieVector3Tuple = tanLen > 1e-12
-        ? V.add(V.scale(out, CLEAR * segLen), V.scale(tan, tangentShare / tanLen))
+        ? V.add(
+            V.scale(out, CLEAR * segLen),
+            V.scale(tan, tangentShare / tanLen),
+          )
         : V.scale(out, segLen);
       [dx, dy, dz] = projected;
     }

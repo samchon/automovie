@@ -9,9 +9,9 @@ import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IPlayback } from "./IPlayback";
 import { cutSections } from "./cutSections";
 import { groupCurves } from "./groupCurves";
+import { isWhole } from "./isWhole";
 import type { momentWithin } from "./momentWithin";
 import { spanLoose } from "./spanLoose";
-import { isWhole } from "./isWhole";
 
 /**
  * Bring a sound motion into the order in which it is read.
@@ -41,7 +41,12 @@ export function prepareStagedMotion(
           open.push(placement.body);
         }
   }
-  const cuts = cutSections(motion, computed, computed.some((one, i) => one && !asked[i]) ? asked : null, only);
+  const cuts = cutSections(
+    motion,
+    computed,
+    computed.some((one, i) => one && !asked[i]) ? asked : null,
+    only,
+  );
   const here = only ? cuts.sections[0]! : null;
   if (here) {
     computed.fill(false);
@@ -90,7 +95,12 @@ export function prepareStagedMotion(
   );
   const still: Float64Array = new Float64Array(size);
   for (const [slot, value] of numbers) still[slot] = value;
-  const groups: IPlayback["groups"] = groupCurves(motion.curves, curves, still, only);
+  const groups: IPlayback["groups"] = groupCurves(
+    motion.curves,
+    curves,
+    still,
+    only,
+  );
   const weighed: readonly (ReturnType<typeof weighLinks> | null)[] = motion.bodies.map((
     { rig },
     number,

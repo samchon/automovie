@@ -1,17 +1,28 @@
-import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { weldDistance } from "../mesh-topology/weldDistance";
-import { perpendicularFrame } from "../rigid-transforms/perpendicularFrame";
-import { addScaled, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
-import type { ILineContact } from "./ILineContact";
-import type { ILineStop } from "./ILineStop";
-import { wrapCircle } from "./wrapCircle";
 import {
   atan2Binary64,
   cosBinary64,
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { perpendicularFrame } from "../rigid-transforms/perpendicularFrame";
+import {
+  addScaled,
+  cross,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
+import type { ILineContact } from "./ILineContact";
+import type { ILineStop } from "./ILineStop";
+import { wrapCircle } from "./wrapCircle";
 
 /**
  * Lay a taut line from one point to another over a round body, or `null` where it touches none.
@@ -44,9 +55,17 @@ export function touchRound(
       : length(over) > 0 ? normalize(over) : perpendicularFrame(normalize(p)).u;
   }
   const { u, v } = perpendicularFrame(across);
-  const flat = (point: IAutoMovieVector3): IAutoMovieVector2 => ({ x: dot(point, u), y: dot(point, v) });
+  const flat = (point: IAutoMovieVector3): IAutoMovieVector2 => ({
+    x: dot(point, u),
+    y: dot(point, v),
+  });
   const [a, b, side] = [flat(p), flat(q), body.side && flat(body.side)];
-  const wrap = wrapCircle(a, b, body.radius, side && (side.x || side.y) ? side : null);
+  const wrap = wrapCircle(
+    a,
+    b,
+    body.radius,
+    side && (side.x || side.y) ? side : null,
+  );
   if (!wrap) return null;
   const arc: number = body.radius * Math.abs(wrap.turn);
   const before: number = hypotBinary64(wrap.from.x - a.x, wrap.from.y - a.y);
@@ -54,7 +73,10 @@ export function touchRound(
   const whole: number = before + arc + after;
   const [low, rise] = [dot(p, across), dot(q, across) - dot(p, across)];
   const start: number = atan2Binary64(wrap.from.y, wrap.from.x);
-  const at = (share: number, radius: number = body.radius): IAutoMovieVector3 => {
+  const at = (
+    share: number,
+    radius: number = body.radius,
+  ): IAutoMovieVector3 => {
     const angle: number = start + share * wrap.turn;
     return addScaled(
       addScaled(

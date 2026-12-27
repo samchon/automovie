@@ -78,7 +78,18 @@ export function twistRoom(
           ? -1
           : spread > bestSpread + tie
             ? 1
-            : firstDifference([[a, first], [b, second], [c, third]], [[s0, p0], [s1, p1], [s2, p2]]);
+            : firstDifference(
+                [
+                  [a, first],
+                  [b, second],
+                  [c, third],
+                ],
+                [
+                  [s0, p0],
+                  [s1, p1],
+                  [s2, p2],
+                ],
+              );
         if (lead < 0) {
           found = true;
           bestSpread = spread;
@@ -144,7 +155,8 @@ export function twistRoom(
       if (found && away > nearest) continue;
       const first: number = 1 - part;
       const spread: number = first * sqA + part * (sbx * sbx + sby * sby);
-      if (!found || away < nearest || (away === nearest && spread < bestSpread)) {
+      if (!found || away < nearest || (away === nearest &&
+        spread < bestSpread)) {
         found = true;
         nearest = away;
         bestSpread = spread;
@@ -191,7 +203,8 @@ function firstDifference(one: Corners, other: Corners): number {
   while (i < one.length || j < other.length) {
     const [mine, part] = one[i] ?? [Infinity, 0];
     const [theirs, share] = other[j] ?? [Infinity, 0];
-    const difference: number = (mine <= theirs ? part : 0) - (theirs <= mine ? share : 0);
+    const difference: number = (mine <= theirs ? part : 0) -
+      (theirs <= mine ? share : 0);
     if (Math.abs(difference) > TIE) return difference;
     if (mine <= theirs) ++i;
     if (theirs <= mine) ++j;

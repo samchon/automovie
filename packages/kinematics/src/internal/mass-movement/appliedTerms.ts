@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement as Movement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { IMassSpan } from "./IMassSpan";

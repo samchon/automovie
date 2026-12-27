@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryVector3,
+  AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
@@ -102,12 +102,19 @@ export function meetTarget(
     else if (direction.type === "held") {
       if (typeof direction.value === "number") six[index] = direction.value;
       else {
-        const bound = walkBounds(walk, seconds, { least: direction.value }).least!;
+        const bound = walkBounds(walk, seconds, {
+          least: direction.value,
+        }).least!;
         keyed.push({ index, bound });
         six[index] = bound.from(leaves)[0]!;
       }
-    } else if (direction.type === "bounded") walkBounds(walk, seconds, direction);
-    else if (direction.type === "kept" || (direction.type === "rested" && direction.at !== undefined))
+    } else if (direction.type === "bounded")
+      walkBounds(walk, seconds, direction);
+    else if (
+      direction.type === "kept" ||
+      (direction.type === "rested" &&
+      direction.at !== undefined)
+    )
       walk.moment();
   }
   const within: IAutoMovieRigidTransform = frameFromDirections(six);
@@ -139,12 +146,19 @@ export function meetTarget(
     const values = six.slice();
     const rates = new Float64Array(6);
     for (const { index, bound } of keyed) {
-      const read = askRange({ least: bound, most: null }, at, at === 0 ? "right" : "left");
+      const read = askRange(
+        { least: bound, most: null },
+        at,
+        at === 0 ? "right" : "left",
+      );
       values[index] = read.least;
       rates[index] = read.leastRate;
     }
     const offset = motionFromDirections(values, rates);
-    const point = carryMotion(bearer, other === sides[0] ? offset : invertMotion(offset));
+    const point = carryMotion(
+      bearer,
+      other === sides[0] ? offset : invertMotion(offset),
+    );
     return { at: point.at.position, velocity: point.velocity.linear };
   };
 
@@ -192,7 +206,8 @@ export function meetTarget(
     target: (at) => {
       // Two that go to each other cover the way between them as it is when they leave.
       if (isMutual) {
-        if (keyed.length === 0) return { success: true, value: { at: way, recedes: 0 } };
+        if (keyed.length === 0)
+          return { success: true, value: { at: way, recedes: 0 } };
         const point = targetPoint(other === sides[0] ? first : second, at);
         return { success: true, value: { at: AutoMovieGeometryVector3.subtract(point.at, own.at), recedes: 0 } };
       }

@@ -13,7 +13,10 @@ export interface IFollowedTie {
   ): AutoMovieKinematicsStatementMeasuring.ITied | string;
 
   /** The same with the scene in which the members were read, so that whoever measures the law reads none again. */
-  readonly look: (second: number, side: AutoMovieCompilerSide) => IFollowedTie.ILook | string;
+  readonly look: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IFollowedTie.ILook | string;
 
   /** Invariant topology prepared once for all samples of this coupling. */
   readonly ground: ITieGround;

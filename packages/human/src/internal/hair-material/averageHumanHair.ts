@@ -10,5 +10,11 @@ export function averageHumanHair(color: HumanHairColor): IAutoMovieColor {
   const { base, white }: IHumanHairPigment = resolveHumanHairPigment(color);
   const pale: IAutoMovieColor = humanHairTint("white");
   const mix = (own: number, bare: number): number => own + white * (bare - own);
-  return { r: mix(base.r, pale.r), g: mix(base.g, pale.g), b: mix(base.b, pale.b), a: 1, hex: null };
+  return {
+    r: mix(base.r, pale.r),
+    g: mix(base.g, pale.g),
+    b: mix(base.b, pale.b),
+    a: 1,
+    hex: null,
+  };
 }

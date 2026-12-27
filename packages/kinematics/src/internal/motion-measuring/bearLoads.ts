@@ -38,7 +38,11 @@ export function bearLoads(
       known = false;
       for (const { body, link } of [a, b])
         if (body === own.body)
-          for (let at: number = link; at > 0 && !own.moved.parted.has(at); at = own.rig.links[at]!.parent)
+          for (
+            let at: number = link;
+            at > 0 && !own.moved.parted.has(at);
+            at = own.rig.links[at]!.parent
+          )
             open.add(at);
       continue;
     }
@@ -66,7 +70,8 @@ export function bearLoads(
             ...own.moved.links.map(({ position }) => distance(position, own.centre)),
           );
     const whole: number = pressed > 0 ? pressed : own.mass * pull;
-    return length(root.moment) <= near * whole && length(root.force) * height <= near * whole;
+    return length(root.moment) <= near * whole &&
+      length(root.force) * height <= near * whole;
   }
 }
 

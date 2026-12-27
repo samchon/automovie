@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryFrameRuleOperations as Rule,
   AutoMovieGeometrySurfaceLineOperations as Line,
+  AutoMovieGeometryFrameRuleOperations as Rule,
 } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";

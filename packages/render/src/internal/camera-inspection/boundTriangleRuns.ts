@@ -15,9 +15,15 @@ export function boundTriangleRuns(
   const step: number = 3 * TRIANGLE_RUN;
   const triangles: number = Math.floor((end - start) / 3);
   if (triangles <= TRIANGLE_RUN) return null;
-  const boxes: Float64Array = new Float64Array(6 * Math.ceil(triangles / TRIANGLE_RUN));
+  const boxes: Float64Array = new Float64Array(
+    6 * Math.ceil(triangles / TRIANGLE_RUN),
+  );
   const last: number = start + 3 * triangles;
-  for (let from: number = start, at: number = 0; from < last; from += step, at += 6) {
+  for (
+    let from: number = start, at: number = 0;
+    from < last;
+    from += step, at += 6
+  ) {
     let minX: number = Infinity;
     let minY: number = Infinity;
     let minZ: number = Infinity;

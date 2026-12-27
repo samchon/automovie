@@ -1,8 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieGarmentPanel, IAutoMovieGarmentPattern, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentPanel,
+  IAutoMovieGarmentPattern,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 /** Read the fabric and its grain once for the open and sewn charts of one cut. */
-export function prepareGarmentPanels(pattern: IAutoMovieGarmentPattern): ReadonlyMap<string, IPanel> {
+export function prepareGarmentPanels(
+  pattern: IAutoMovieGarmentPattern,
+): ReadonlyMap<string, IPanel> {
   const pieces: Map<string, IPanel> = new Map();
   for (const { id, fabric, grain: { x, y } } of pattern.panels) {
     // Keep the sheet's original rounding. The strain measurement also

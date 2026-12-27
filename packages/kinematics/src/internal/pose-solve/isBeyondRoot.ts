@@ -12,9 +12,14 @@ import { MET } from "./MET";
  *
  * @param state A pose that meets what is asked of the root.
  */
-export function isBeyondRoot({ bodies }: Pick<IPoseProblem, "bodies">, state: Pick<IPoseState, "rows">): boolean {
+export function isBeyondRoot(
+  { bodies }: Pick<IPoseProblem, "bodies">,
+  state: Pick<IPoseState, "rows">,
+): boolean {
   const rows: readonly IPoseRow[] = state.rows.flat();
-  const missed: readonly IPoseRow[] = rows.filter(({ implied, upper }) => implied === true && upper < -1);
+  const missed: readonly IPoseRow[] = rows.filter(
+    ({ implied, upper }) => implied === true && upper < -1,
+  );
   return missed.length > 0 && bodies.some(({ root, first }) => {
     const isOwn = (unknown: number): boolean => unknown >= first && unknown < first + PARTS.size;
     return root && missed.some(({ change }) => change.some((share, unknown) => share !== 0 && isOwn(unknown))) &&
@@ -26,4 +31,11 @@ export function isBeyondRoot({ bodies }: Pick<IPoseProblem, "bodies">, state: Pi
 }
 
 /** The directions that place a frame whole. */
-const PARTS: ReadonlySet<string> = new Set(["x", "y", "z", "turnX", "turnY", "turnZ"]);
+const PARTS: ReadonlySet<string> = new Set([
+  "x",
+  "y",
+  "z",
+  "turnX",
+  "turnY",
+  "turnZ",
+]);

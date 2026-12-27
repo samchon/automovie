@@ -15,9 +15,32 @@ import type { HumanMeasureName } from "./HumanMeasureName";
  * fat, the greatest breadth of hand, foot and thumb, and the heights of a level that the
  * skin decides: the armpit, the fold of the buttock, the fullest calf and the crotch.
  */
-export const HUMAN_BONE_MEASURES: ReadonlySet<HumanMeasureName> = new Set<HumanMeasureName>([
-  "stature", "cervicaleHeight", "sideNeckPointHeight", "suprasternaleHeight", "acromialHeight", "waistHeight", "midpatellaHeight", "ankleHeight",
-  "biacromialBreadth", "bicristalBreadth", "elbowBreadth", "wristBreadth", "bimalleolarBreadth", "heelBreadth",
-  "upperArmLength", "forearmLength", "handLength", "palmLength", "footLength", "ballOfFootLength",
-  "backNeckToWaist", "headLength", "headBreadth", "headCircumference", "faceWidth",
-]);
+export const HUMAN_BONE_MEASURES: ReadonlySet<HumanMeasureName> = new Set<HumanMeasureName>(
+  [
+    "stature",
+    "cervicaleHeight",
+    "sideNeckPointHeight",
+    "suprasternaleHeight",
+    "acromialHeight",
+    "waistHeight",
+    "midpatellaHeight",
+    "ankleHeight",
+    "biacromialBreadth",
+    "bicristalBreadth",
+    "elbowBreadth",
+    "wristBreadth",
+    "bimalleolarBreadth",
+    "heelBreadth",
+    "upperArmLength",
+    "forearmLength",
+    "handLength",
+    "palmLength",
+    "footLength",
+    "ballOfFootLength",
+    "backNeckToWaist",
+    "headLength",
+    "headBreadth",
+    "headCircumference",
+    "faceWidth",
+  ],
+);

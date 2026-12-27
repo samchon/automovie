@@ -11,14 +11,6 @@ import { tellWind } from "./tellWind";
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
- * Drag coefficient of a beam that states none, without a unit and so the same in every
- * system of units: a smooth circular cylinder across a flow at Reynolds numbers from 10³ to
- * 10⁵ (Munson, Okiishi, Huebsch & Rothmayer, Fundamentals of Fluid Mechanics, 7th ed.,
- * ch. 9, Fig. 9.21; Hoerner, Fluid-Dynamic Drag, 1965, ch. 3).
- */
-const DRAG: number = 1;
-
-/**
  * Measure a tapered cantilever under a uniform transverse wind load and its one
  * damped mode, after Habel, Kusternig and Wimmer (2009), sections 4.1, 4.2 and
  * 5.2.
@@ -53,7 +45,13 @@ export function measureBeam(
   ] as const)
     if (!(value > 0)) {
       swings = false;
-      tell(name, value, unit, "a value above zero", "It follows each gust at once.");
+      tell(
+        name,
+        value,
+        unit,
+        "a value above zero",
+        "It follows each gust at once.",
+      );
     }
   let { area, drag: coefficient = DRAG } = beam;
   if (!(area >= 0)) {
@@ -61,7 +59,13 @@ export function measureBeam(
     area = 0;
   }
   if (!(coefficient >= 0)) {
-    tell("drag", coefficient, "1", "a coefficient of zero or more", `The coefficient ${DRAG} is taken.`);
+    tell(
+      "drag",
+      coefficient,
+      "1",
+      "a coefficient of zero or more",
+      `The coefficient ${DRAG} is taken.`,
+    );
     coefficient = DRAG;
   }
   if (!bends)
@@ -105,3 +109,11 @@ export function measureBeam(
     tellWind(told, "beam", `beam.${name}`, value, unit, expected, taken);
   }
 }
+
+/**
+ * Drag coefficient of a beam that states none, without a unit and so the same in every
+ * system of units: a smooth circular cylinder across a flow at Reynolds numbers from 10³ to
+ * 10⁵ (Munson, Okiishi, Huebsch & Rothmayer, Fundamentals of Fluid Mechanics, 7th ed.,
+ * ch. 9, Fig. 9.21; Hoerner, Fluid-Dynamic Drag, 1965, ch. 3).
+ */
+const DRAG: number = 1;

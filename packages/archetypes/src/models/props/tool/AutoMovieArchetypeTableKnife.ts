@@ -4,16 +4,16 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
 import { HAND_TOOL_DRAW_MODELS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_MODELS";
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { HandToolDrawFigures } from "../../../internal/hand-tool-geometry/HandToolDrawFigures";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { TABLE_KNIFE_COLORS } from "../../../internal/hand-tool-geometry/TABLE_KNIFE_COLORS";
-import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
 import { createTableKnifeArchetype } from "../../../internal/hand-tool-geometry/createTableKnifeArchetype";
 import { detailTableKnife } from "../../../internal/hand-tool-geometry/detailTableKnife";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -35,7 +35,12 @@ export namespace AutoMovieArchetypeTableKnife {
     AutoMovieArchetypeTableKnife.Affordance,
     HandToolDrawDimension
   > {
-    return dressModel(createTableKnifeArchetype(params, seed), detail, CUTLERY_DRESSES.knife, detailTableKnife);
+    return dressModel(
+      createTableKnifeArchetype(params, seed),
+      detail,
+      CUTLERY_DRESSES.knife,
+      detailTableKnife,
+    );
   }
 
   /**

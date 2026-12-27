@@ -43,7 +43,11 @@ export function reportCollisionHit(props: IReportCollisionHitProps): void {
   settledOutcomes?.set(
     collisionPairKey(hit.first, hit.second),
     witness !== undefined
-      ? { kind: "witness", point: witness.point, separation: witness.separation }
+      ? {
+          kind: "witness",
+          point: witness.point,
+          separation: witness.separation,
+        }
       : {
           kind: "limit",
           reason: spent

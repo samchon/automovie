@@ -33,7 +33,10 @@ export function reduceQrDesigns(
     throw new SolverRefusal("missingEvidence", "qr-design: nonempty rows required");
   if (rowCount < width)
     throw new SolverRefusal("singular", "qr-design: fewer rows than columns");
-  if (!fields || rights.some((right: readonly number[]): boolean => right.length !== rowCount))
+  if (
+    !fields ||
+    rights.some((right: readonly number[]): boolean => right.length !== rowCount)
+  )
     throw new Error("qr-design: one right-hand value per row required");
   if (
     rowCount * width > budget.maxEntries ||

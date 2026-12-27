@@ -1,4 +1,12 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieNumberDrawn, IAutoMovieStagingInstant, IAutoMovieStagingInterval, IAutoMovieStagingManner } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieNumberDrawn,
+  IAutoMovieStagingInstant,
+  IAutoMovieStagingInterval,
+  IAutoMovieStagingManner,
+} from "@automovie/interface";
 
 import { after } from "../../internal/statement/after";
 import { at } from "../../internal/statement/at";
@@ -41,13 +49,21 @@ export namespace AutoMovieMotionVariation {
   }
 
   /** The place that is met instead of the one that is meant. */
-  export function offPlace({ target, habit = {}, chance = {}, key }: IOffPlace): IAutoMovieFrameReference {
-    const drawn = (per: IAutoMovieNumberDrawn["per"], { x, y, z }: ISpreadPlace) => ({
+  export function offPlace(
+    { target, habit = {}, chance = {}, key }: IOffPlace,
+  ): IAutoMovieFrameReference {
+    const drawn = (
+      per: IAutoMovieNumberDrawn["per"],
+      { x, y, z }: ISpreadPlace,
+    ) => ({
       ...(x === undefined ? {} : { x: missed(x, per, `${key} x`) }),
       ...(y === undefined ? {} : { y: missed(y, per, `${key} y`) }),
       ...(z === undefined ? {} : { z: missed(z, per, `${key} z`) }),
     });
-    return shifted(shifted(target, drawn("body", habit)), drawn("occurrence", chance));
+    return shifted(
+      shifted(target, drawn("body", habit)),
+      drawn("occurrence", chance),
+    );
   }
 
   /** A moment that is missed, by seconds. */
@@ -67,17 +83,28 @@ export namespace AutoMovieMotionVariation {
    *
    * What comes later counts from its own plan, so chance does not add up.
    */
-  export function offMoment({ id, location, planned, habit, chance, key }: IOffMoment): readonly [habit: IAutoMovieStagingInstant, moment: IAutoMovieStagingInstant] {
+  export function offMoment(
+    { id, location, planned, habit, chance, key }: IOffMoment,
+  ): readonly [habit: IAutoMovieStagingInstant, moment: IAutoMovieStagingInstant] {
     const first: string = `${id} by habit`;
     const atLocation = location === undefined ? {} : { location };
     return [
-      { ...after(first, planned, habit === undefined ? 0 : missed(habit, "body", key)), ...atLocation },
-      { ...after(id, at(first), chance === undefined ? 0 : missed(chance, "occurrence", key)), ...atLocation },
+      {
+        ...after(first, planned, habit === undefined ? 0 : missed(habit, "body", key)),
+        ...atLocation,
+      },
+      {
+        ...after(id, at(first), chance === undefined ? 0 : missed(chance, "occurrence", key)),
+        ...atLocation,
+      },
     ];
   }
 
   /** Whose misses are drawn. */
-  export interface IManner extends Pick<IAutoMovieStagingManner, "id" | "location" | "body" | "seed"> {
+  export interface IManner extends Pick<
+    IAutoMovieStagingManner,
+    "id" | "location" | "body" | "seed"
+  > {
     /** Ids of the acts and moments whose numbers it draws. Both moments of {@link offMoment} count. */
     readonly of: readonly string[];
 
@@ -92,6 +119,10 @@ export namespace AutoMovieMotionVariation {
 }
 
 /** One draw about what is meant. It has no seed of its own: a manner of the body gives one, and without it nothing is drawn. */
-function missed(spread: AutoMovieMotionVariation.ISpread, per: IAutoMovieNumberDrawn["per"], key: string): IAutoMovieNumberDrawn {
+function missed(
+  spread: AutoMovieMotionVariation.ISpread,
+  per: IAutoMovieNumberDrawn["per"],
+  key: string,
+): IAutoMovieNumberDrawn {
   return { type: "drawn", law: "normal", mean: 0, ...spread, per, key };
 }

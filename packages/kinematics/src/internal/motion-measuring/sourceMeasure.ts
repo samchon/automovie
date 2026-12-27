@@ -117,13 +117,7 @@ export function sourceMeasure(
         : sourceOpen(unit, "a rate of the distance of two solids");
     case "support":
       return order === 0
-        ? sourceSupport(
-            context,
-            inner.bodies,
-            interval,
-            resolution,
-            question,
-          )
+        ? sourceSupport(context, inner.bodies, interval, resolution, question)
         : sourceOpen(unit, "a rate of the support");
     case "load":
       return sourceLoad(context, inner.relation, inner.part, interval);

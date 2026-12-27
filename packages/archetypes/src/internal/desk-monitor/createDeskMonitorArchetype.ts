@@ -81,23 +81,6 @@ const SECOND: IPanelNames = {
   inlet: "secondPowerInlet",
 };
 
-/** The names of a panel by its order from `+X`; from the third on they are counted. */
-function panelNames(index: number): IPanelNames {
-  if (index === 0) return FIRST;
-  if (index === 1) return SECOND;
-  const count = index + 1;
-  return {
-    panel: `panel${count}`,
-    frame: `frame${count}`,
-    glass: `glass${count}`,
-    cap: `powerCap${count}`,
-    screen: `face${count}`,
-    bezelGrip: `bezelGrip${count}`,
-    powerButton: `powerButton${count}`,
-    inlet: `powerInlet${count}`,
-  };
-}
-
 /**
  * Flat panels side by side, facing `+Z` on a tilt head, whose column slides in a
  * sleeve on a flat base. Several panels hang on one crossbar.
@@ -408,5 +391,22 @@ export function createDeskMonitorArchetype(
       material: "composite",
       acoustic: "plastic",
     },
+  };
+}
+
+/** The names of a panel by its order from `+X`; from the third on they are counted. */
+function panelNames(index: number): IPanelNames {
+  if (index === 0) return FIRST;
+  if (index === 1) return SECOND;
+  const count = index + 1;
+  return {
+    panel: `panel${count}`,
+    frame: `frame${count}`,
+    glass: `glass${count}`,
+    cap: `powerCap${count}`,
+    screen: `face${count}`,
+    bezelGrip: `bezelGrip${count}`,
+    powerButton: `powerButton${count}`,
+    inlet: `powerInlet${count}`,
   };
 }

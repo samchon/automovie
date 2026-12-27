@@ -19,6 +19,9 @@ export function submitMotionDeclarations(
   const submitted: ReturnType<AutoMovieCompiler["replace"]> = session.replace(
     declarations,
   );
-  const errors: readonly IAutoMovieCompilerFinding[] = submitted.success ? [] : submitted.errors;
-  for (const finding of [...errors, ...(submitted.warnings ?? [])]) write(JSON.stringify(finding));
+  const errors: readonly IAutoMovieCompilerFinding[] = submitted.success
+    ? []
+    : submitted.errors;
+  for (const finding of [...errors, ...(submitted.warnings ?? [])])
+    write(JSON.stringify(finding));
 }

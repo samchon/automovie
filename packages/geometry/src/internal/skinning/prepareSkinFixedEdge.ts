@@ -1,5 +1,5 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 
 /**
  * Project the free column of a differential with an immovable edge.

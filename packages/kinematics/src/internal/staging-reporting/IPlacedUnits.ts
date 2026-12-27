@@ -1,5 +1,8 @@
 import type { AutoMovieCompilerSide } from "@automovie/interface";
-import type { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import type {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
 
 /** Units of solids with their movement, as a proof of distances takes them. */
 export interface IPlacedUnits {
@@ -21,7 +24,11 @@ export interface IPlacedUnits {
   readonly knots?: Float64Array;
 
   /** Write the places of all links at one second, seen from one side of it. */
-  readonly place: (second: number, side: AutoMovieCompilerSide, out: Float64Array) => void;
+  readonly place: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    out: Float64Array,
+  ) => void;
 
   /** Bound how far each link moves against its carrier between two seconds. */
   readonly vary: AutoMoviePhysicsClearanceProof.Vary;

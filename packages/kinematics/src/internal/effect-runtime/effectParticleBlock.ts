@@ -1,8 +1,5 @@
 import type { IEffectParticleBlock } from "./IEffectParticleBlock";
 
-// Keep the original 64-slot initial allocation and 65,536-slot ceiling per reader.
-const LENGTH: number = 64;
-
 /** Allocate only blocks visited by the reader, including after a long seek. */
 export function effectParticleBlock(
   blocks: Map<number, IEffectParticleBlock>,
@@ -28,3 +25,6 @@ export function effectParticleBlock(
   blocks.set(first, block);
   return block;
 }
+
+// Keep the original 64-slot initial allocation and 65,536-slot ceiling per reader.
+const LENGTH: number = 64;

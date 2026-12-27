@@ -24,7 +24,8 @@ export function siteSurface(site: IAutoMovieModelPlace): ISiteSurface {
   }
   if (extent) return patch(prepareConvexHull2D()(extent));
   if (outline) return patch(outline);
-  if (width !== undefined && depth !== undefined) return patch(rectangle(width, depth));
+  if (width !== undefined && depth !== undefined)
+    return patch(rectangle(width, depth));
   if (width !== undefined && height !== undefined)
     return patch(rectangle(width, height), {
       position: { x: 0, y: height / 2, z: 0 },
@@ -62,10 +63,16 @@ function patch(
   outline: readonly IAutoMovieRigSurfacePatch.ICorner[],
   frame: IAutoMovieRigidTransform = AT_SITE,
 ): ISiteSurface {
-  return { frame, surface: { type: "patch", outline: outline.map(({ x, z }) => ({ x, z })) } };
+  return {
+    frame,
+    surface: { type: "patch", outline: outline.map(({ x, z }) => ({ x, z })) },
+  };
 }
 
-function rectangle(width: number, depth: number): IAutoMovieRigSurfacePatch.ICorner[] {
+function rectangle(
+  width: number,
+  depth: number,
+): IAutoMovieRigSurfacePatch.ICorner[] {
   return [
     { x: -width / 2, z: -depth / 2 },
     { x: width / 2, z: -depth / 2 },

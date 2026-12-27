@@ -1,13 +1,13 @@
 import type {
   IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedRig,
+  IAutoMovieRigCoupling,
   IAutoMovieRigCouplingLatch,
   IAutoMovieRigCouplingLoop,
   IAutoMovieRigCouplingRod,
   IAutoMovieRigCouplingSum,
   IAutoMovieRigCouplingSwing,
   IAutoMovieRigCouplingTable,
-  IAutoMovieRigCoupling,
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
@@ -36,23 +36,22 @@ import { writeRigSum } from "./writeRigSum";
 import { writeRigSwing } from "./writeRigSwing";
 import { writeRigTable } from "./writeRigTable";
 
-/** A coupling that gives one coordinate its value by a law of its own. */
-type IRigLaw =
-  | IAutoMovieResolvedRig.ITable
-  | IAutoMovieResolvedRig.IRod
-  | IAutoMovieResolvedRig.ISwing;
-
 /** Find what all couplings name and test that some pose can meet each of them. */
 export function readRigCouplings(
   layout: IRigLayout,
   report: IReadingReport,
 ): readonly IAutoMovieResolvedRig.ICoupling[] {
   const { rig, coordinates, numbers } = layout;
-  const least: Float64Array = Float64Array.from(coordinates, (one) => one.least);
+  const least: Float64Array = Float64Array.from(
+    coordinates,
+    (one) => one.least,
+  );
   const most: Float64Array = Float64Array.from(coordinates, (one) => one.most);
   /** Ids of the joints that are balls. */
   const balls: ReadonlySet<string> = new Set(
-    (rig.joints ?? []).flatMap(({ id, motion }) => (motion.type === "ball" ? [id] : [])),
+    (rig.joints ?? []).flatMap(({ id, motion }) => (motion.type === "ball"
+      ? [id]
+      : [])),
   );
   const leaders: (readonly number[])[] = coordinates.map(
     (): readonly number[] => [],
@@ -154,7 +153,10 @@ export function readRigCouplings(
       segments,
       coupling,
     );
-    terms.forEach(({ coordinate, factor, table, times: by }, term: number): void => {
+    terms.forEach((
+      { coordinate, factor, table, times: by },
+      term: number,
+    ): void => {
       const place: ReadingPath = [...segments, "terms", term];
       if (factor === 0)
         refuse("range", [...place, "factor"], factor, "A factor that is not 0", "The term says nothing.", "Remove the term.", false, { at: place });
@@ -164,7 +166,7 @@ export function readRigCouplings(
         ): number => at), 2);
       const other: number = by === undefined
         ? -1
-        : findRigCoordinate(layout, report, [...place, "times"], by) ?? -1;
+        : (findRigCoordinate(layout, report, [...place, "times"], by) ?? -1);
       for (
         const number of
         findRigCoordinates(layout, report, [...place, "coordinate"], coordinate) ?? []
@@ -326,7 +328,8 @@ export function readRigCouplings(
     );
     if (named === false || second === null) return null;
     const first: number =
-      numbers.get(ball)?.find((one) => coordinates[one]!.motion === "swing-x") ?? -1;
+      numbers.get(ball)?.find((one) => coordinates[one]!.motion === "swing-x") ??
+        -1;
     if (coordinates[second]!.of === ball) {
       refuse(
         "reference",
@@ -464,3 +467,9 @@ export function readRigCouplings(
     });
   }
 }
+
+/** A coupling that gives one coordinate its value by a law of its own. */
+type IRigLaw =
+  | IAutoMovieResolvedRig.ITable
+  | IAutoMovieResolvedRig.IRod
+  | IAutoMovieResolvedRig.ISwing;

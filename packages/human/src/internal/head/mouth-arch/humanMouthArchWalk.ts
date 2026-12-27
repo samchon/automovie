@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanMouthArch } from "../IHumanMouthArch";
 import type { IHumanMouthArchPoint } from "./IHumanMouthArchPoint";
 import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
@@ -22,7 +23,11 @@ export function humanMouthArchWalk(
   accuracy: number,
 ): IHumanMouthArchStep[] {
   const arch: IHumanMouthArch.IArch = { width, depth };
-  const line: IHumanMouthArchPoint[] = humanMouthArchLine(arch, inset, accuracy);
+  const line: IHumanMouthArchPoint[] = humanMouthArchLine(
+    arch,
+    inset,
+    accuracy,
+  );
   let k: number = 0;
   let travelled: number = 0;
   return lengths.map((length: number): IHumanMouthArchStep => {

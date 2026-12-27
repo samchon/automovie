@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieLoftContract } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
 
 import type { IHumanBodyBox } from "../IHumanBodyBox";
 import { HUMAN_BODY_BOX_ROUNDING } from "./HUMAN_BODY_BOX_ROUNDING";

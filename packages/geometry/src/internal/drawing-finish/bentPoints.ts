@@ -1,8 +1,20 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { atan2Binary64, cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import {
+  atan2Binary64,
+  cosBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 import { roundSegments } from "../model-form/roundSegments";
-import { addScaled, cross, distance, dot, length, normalize, subtract } from "../vectors/vector3";
+import {
+  addScaled,
+  cross,
+  distance,
+  dot,
+  length,
+  normalize,
+  subtract,
+} from "../vectors/vector3";
 
 /**
  * Round the turns of a line of straight lengths by a circle that touches both of them.
@@ -12,7 +24,10 @@ import { addScaled, cross, distance, dot, length, normalize, subtract } from "..
  * circle, as on a straight way, and where the circle is a point, as where the line runs back on
  * itself.
  */
-export function bentPoints(points: readonly IAutoMovieVector3[], radius: number): IAutoMovieVector3[] {
+export function bentPoints(
+  points: readonly IAutoMovieVector3[],
+  radius: number,
+): IAutoMovieVector3[] {
   return points.flatMap((point, k): IAutoMovieVector3[] => {
     const [before, after] = [points[k - 1], points[k + 1]];
     if (!before || !after) return [point];

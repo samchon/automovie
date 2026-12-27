@@ -41,11 +41,15 @@ export function drawPlanarEdge(
     do {
       const left: number = across.get(planarEdgeKey(at, right))!;
       const side: number = turn(at, to, right);
-      if (right === to || (side === 0 && isAhead(at, right))) return { end: right, crossed: [] };
+      if (right === to || (side === 0 &&
+        isAhead(at, right)))
+        return { end: right, crossed: [] };
       if (side < 0 && turn(at, to, left) > 0) return cross(at, right, left);
       right = left;
     } while (right !== first);
-    throw new RangeError("A segment starts at a vertex that no triangle surrounds.");
+    throw new RangeError(
+      "A segment starts at a vertex that no triangle surrounds.",
+    );
   }
 
   function cross(
@@ -65,7 +69,11 @@ export function drawPlanarEdge(
   }
 
   /** Flip every crossed edge out of the way, and give the other edges that came instead. */
-  function clear(at: number, end: number, crossed: readonly [number, number][]): number[] {
+  function clear(
+    at: number,
+    end: number,
+    crossed: readonly [number, number][],
+  ): number[] {
     const made: number[] = [];
     const queue: (readonly [number, number])[] = [...crossed];
     for (let i: number = 0; i < queue.length; ++i) {
@@ -76,7 +84,10 @@ export function drawPlanarEdge(
       if (turn(c, d, a) * turn(c, d, b) >= 0) queue.push([a, b]);
       else {
         const next: readonly [number, number] = mesh.swap(a, b);
-        if (next.some((one) => one === at || one === end) || turn(at, end, c) * turn(at, end, d) > 0)
+        if (
+          next.some((one) => one === at || one === end) ||
+          turn(at, end, c) * turn(at, end, d) > 0
+        )
           made.push(planarEdgeKey(c, d));
         else queue.push(next);
       }

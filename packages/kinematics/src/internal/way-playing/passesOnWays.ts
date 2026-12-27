@@ -52,7 +52,8 @@ export function passesOnWays(
     if (way === null || one.statement === null) continue;
     const { path, passes: numbers } = one.statement;
     const cycle: string = addressKey({ path, passes: numbers.slice(0, -1) });
-    const run: IRun | undefined = runs.get(cycle) ?? open(cycle, way, seconds[one.from]!);
+    const run: IRun | undefined = runs.get(cycle) ??
+      open(cycle, way, seconds[one.from]!);
     if (run === undefined) continue;
     runs.set(cycle, run);
     const { covered, end, next: start } = run;

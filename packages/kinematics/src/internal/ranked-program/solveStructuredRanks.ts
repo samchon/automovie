@@ -28,14 +28,22 @@ export function solveStructuredRanks(
   }
   if (heavy > 0 && (light < 1e-100 || light > 1e100)) {
     const scale = Math.max(light, heavy / (Number.MAX_VALUE / 2));
-    const normalized = { ...props, weights: props.weights.map((cost) => cost / scale) };
+    const normalized = {
+      ...props,
+      weights: props.weights.map((cost) => cost / scale),
+    };
     const answer = serveByLength(normalized, solveComponents);
     // Only shortest-step pressures have the unit of the unknown costs.
     let last = 0;
     for (const [rank, misses] of answer.missed.entries())
-      if (misses.some((value) => Math.abs(value) > RANKED_LIMITS.missed)) last = rank;
-    return { ...answer, pressures: answer.pressures.map((loads, rank) =>
-      rank < last ? loads : loads.map((load) => load * scale)) };
+      if (misses.some((value) => Math.abs(value) > RANKED_LIMITS.missed))
+        last = rank;
+    return {
+      ...answer,
+      pressures: answer.pressures.map((loads, rank) =>
+        rank < last ? loads : loads.map((load) => load * scale),
+      ),
+    };
   }
   return serveByLength(props, solveComponents);
 }
@@ -61,8 +69,7 @@ function solveComponents(
     ends[r + 1] = ends[r]! + ranks[r]!.lower.length;
   const totalRowCount: number = ends[rankCount]!;
 
-  if (size === 0)
-    return finalizeEmpty(ranks, ends);
+  if (size === 0) return finalizeEmpty(ranks, ends);
 
   const invSqrtWeights: Float64Array = new Float64Array(size);
   for (let c: number = 0; c < size; ++c)
@@ -79,7 +86,12 @@ function solveComponents(
   } = partitionRankComponents(size, ranks, invSqrtWeights, ends);
 
   // A damped preference needs each component's residual even in small systems.
-  if (single || (size <= 8 && ranks[0]?.kind === "room" && !ranks.some((rank) => rank.kind === "rows" && rank.damp)))
+  if (
+    single ||
+    (size <= 8 &&
+    ranks[0]?.kind === "room" &&
+    !ranks.some((rank) => rank.kind === "rows" && rank.damp))
+  )
     return solveSingleComponent(props, ends, origFirst, origLast, compColsList[0]!);
 
   const compCount: number = compColsList.length;
@@ -105,7 +117,8 @@ function solveComponents(
     const cols: readonly number[] = compColsList[compId]!;
     const byRank: number[][] = compRankRows[compId]!;
     let totalCompRows: number = 0;
-    for (let r: number = 0; r < rankCount; ++r) totalCompRows += byRank[r]!.length;
+    for (let r: number = 0; r < rankCount; ++r)
+      totalCompRows += byRank[r]!.length;
     if (totalCompRows === 0) continue;
     if (cols.length === 1 && totalCompRows === 1 && byRank[0]!.length === 1) {
       const r0: number = byRank[0]![0]!;
@@ -140,7 +153,11 @@ function solveComponents(
         gRows[i] = gStart + origRow;
         cLower[i] = spec.lower[origRow]!;
         cUpper[i] = spec.upper[origRow]!;
-        if (cRowWeights !== null && spec.kind !== "room" && spec.weights !== null)
+        if (
+          cRowWeights !== null &&
+          spec.kind !== "room" &&
+          spec.weights !== null
+        )
           cRowWeights[i] = spec.weights[origRow]!;
         const subRow: Float64Array = new Float64Array(cSize);
         if (spec.kind === "room") {
@@ -201,12 +218,16 @@ function solveComponents(
 
   for (let rank: number = 0; rank < rankCount; ++rank) {
     // A component without a row in this rank stays as it is.
-    const snapshots: (ICompSnapshot | null)[] = activeComps.map(({ state }) => state.ends[rank] === state.ends[rank + 1] ? null : ({
-      vector: state.vector.slice(),
-      active: state.active.slice(),
-      multipliers: state.multipliers.slice(),
-      status: state.status.slice(),
-    }));
+    const snapshots: (ICompSnapshot | null)[] = activeComps.map(({ state }) =>
+      state.ends[rank] === state.ends[rank + 1]
+        ? null
+        : ({
+            vector: state.vector.slice(),
+            active: state.active.slice(),
+            multipliers: state.multipliers.slice(),
+            status: state.status.slice(),
+          }),
+    );
     const endedByComp: ("exact" | "met" | "none" | "rounds")[] = new Array(
       activeComps.length,
     ).fill("met");
@@ -246,8 +267,13 @@ function solveComponents(
         const ended: "exact" | "met" | "none" | "rounds" =
           r === 0 && rank0Apart
             ? leastDistance(state, end)
-            : serveRank(state, start, end, spec.kind === "rows" && spec.damp?.(comp.cols, end - start),
-                sidesOf(comp.props.ranks[r]!));
+            : serveRank(
+                state,
+                start,
+                end,
+                spec.kind === "rows" && spec.damp?.(comp.cols, end - start),
+                sidesOf(comp.props.ranks[r]!),
+              );
         totalChanges += state.changes - prevChanges;
         endedByComp[c] = ended;
         if (ended === "none") {
@@ -459,7 +485,9 @@ function solveSingleComponent(
       }
     }
 
-    const slope: Float64Array = new Float64Array(props.pressures === false ? 0 : size);
+    const slope: Float64Array = new Float64Array(
+      props.pressures === false ? 0 : size,
+    );
     let missed: boolean = false;
     for (let row: number = start; props.pressures !== false && row < end; ++row) {
       const miss: number = state.misses[row]!;
@@ -575,7 +603,12 @@ function finalizeComponentPressures(
     const free: number[] = [];
     for (let position: number = 0; position < active.length; ++position) {
       const row: number = active[position]!;
-      factor.addRow(rows[row]!.subarray(settled), 0, rowFirst[row]! - settled, rowLast[row]! - settled);
+      factor.addRow(
+        rows[row]!.subarray(settled),
+        0,
+        rowFirst[row]! - settled,
+        rowLast[row]! - settled,
+      );
       if (factor.singularIndex < 0) free.push(position);
       else factor.removeRow(factor.singularIndex);
     }
@@ -692,13 +725,14 @@ function buildFinalStep(
     step,
     missed,
     active: atBounds,
-    pressures: pressures === null ? [] : atBounds.map(
-      (held: Int32Array, rank: number): Float64Array =>
-        Float64Array.from(
-          held,
-          (row: number): number => pressures[ends[rank]! + row]!,
+    pressures: pressures === null
+      ? []
+      : atBounds.map((held: Int32Array, rank: number): Float64Array =>
+          Float64Array.from(
+            held,
+            (row: number): number => pressures[ends[rank]! + row]!,
+          ),
         ),
-    ),
     rounds,
     stopped,
   };

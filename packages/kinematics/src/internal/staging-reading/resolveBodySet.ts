@@ -41,11 +41,16 @@ export function resolveBodySet(
   );
   /** How many solids stand before those of each link, by body. */
   const before: Map<number, readonly number[]> = new Map();
-  const firstOf = (own: number, { rig }: Reading.IRigLayout, link: number): number => {
+  const firstOf = (
+    own: number,
+    { rig }: Reading.IRigLayout,
+    link: number,
+  ): number => {
     let firsts: readonly number[] | undefined = before.get(own);
     if (firsts === undefined) {
       let sum: number = 0;
-      firsts = rig.links.map(({ solids }): number => (sum += solids.length) - solids.length);
+      firsts =
+        rig.links.map(({ solids }): number => (sum += solids.length) - solids.length);
       before.set(own, firsts);
     }
     return firsts[link]!;

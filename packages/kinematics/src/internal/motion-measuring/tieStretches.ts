@@ -28,10 +28,21 @@ export function tieStretches(
   return body.exists.flatMap(({ start, end }): readonly ITieStretch[] => {
     const read = (second: number): Float64Array =>
       Float64Array.from(rig.coordinates, (_, one) =>
-        coordinateValue(motion, body, one, second, second < end ? "right" : "left"),
+        coordinateValue(
+          motion,
+          body,
+          one,
+          second,
+          second < end ? "right" : "left",
+        ),
       );
     const stretches: ITieStretch[] = [];
-    let states: readonly Room.ITieState[] = Room.carryTies(rig, null, read(start), allowance);
+    let states: readonly Room.ITieState[] = Room.carryTies(
+      rig,
+      null,
+      read(start),
+      allowance,
+    );
     for (let from: number = start; ; ) {
       const next: Room.INextTieChange | null = Room.nextTieChange(
         rig,

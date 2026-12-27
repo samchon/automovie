@@ -13,10 +13,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { SEAT_COLORS } from "./SEAT_COLORS";
 import { declareOfficeBase } from "./declareOfficeBase";
-import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeSeat.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -103,9 +103,7 @@ export function declareSeat(
   } as const;
   // Beside steel tubes the slab, the back and the legs are wooden boards.
   const wooden =
-    base === "column" || footrest
-      ? { density: MATERIAL_DENSITIES.birch }
-      : {};
+    base === "column" || footrest ? { density: MATERIAL_DENSITIES.birch } : {};
   const board = {
     ...(soft ? cloth : wood),
     ...wooden,

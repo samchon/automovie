@@ -13,7 +13,9 @@
  * @returns Cosine and sine of the angle itself.
  */
 export function halveHumanHairTurn(
-  cosine: number, sine: number, length: number = Math.sqrt(cosine * cosine + sine * sine),
+  cosine: number, sine: number, length: number = Math.sqrt(
+    cosine * cosine + sine * sine,
+  ),
 ): readonly [number, number] {
   if (length === 0) return [1, 0];
   if (cosine >= 0) {

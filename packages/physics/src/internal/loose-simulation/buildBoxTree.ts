@@ -15,7 +15,12 @@ import { refitBoxTree } from "./refitBoxTree";
 export function buildBoxTree(boxes: Float64Array): IBoxTree {
   const count: number = boxes.length / 6;
   const order: Int32Array = Int32Array.from({ length: count }, (_, box) => box);
-  const [nexts, firsts, counts, lasts]: [number[], number[], number[], number[]] = [[], [], [], []];
+  const [nexts, firsts, counts, lasts]: [number[], number[], number[], number[]] = [
+    [],
+    [],
+    [],
+    [],
+  ];
   function middleOf(box: number, axis: number): number {
     const low = boxes[6 * box + axis];
     const high = boxes[6 * box + 3 + axis];
@@ -29,7 +34,9 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
     nexts.push(node + 1);
     firsts.push(leaf ? from : -1);
     counts.push(leaf ? to - from : 0);
-    lasts.push(order.subarray(from, to).reduce((last, box) => Math.max(last, box), -1));
+    lasts.push(
+      order.subarray(from, to).reduce((last, box) => Math.max(last, box), -1),
+    );
     if (leaf) return;
     let [longest, widest]: [number, number] = [0, -1];
     for (let axis: number = 0; axis < 3; ++axis) {

@@ -57,7 +57,9 @@ export function evenLaw(
       ): ITimingPieces => {
         // Use the stated seconds for the constant speed whenever the two
         // times agree under the same test that admits the way.
-        if (fixed !== null && duration >= fixed - tolerance && duration <= fixed + tolerance)
+        if (
+          fixed !== null && duration >= fixed - tolerance && duration <= fixed + tolerance
+        )
           return { times: [0, duration], coefficients: [from, length / duration, 0, 0] };
         return ramp === 0 || duration < 2 * ramp
           ? forwardPieces(stretch, duration)

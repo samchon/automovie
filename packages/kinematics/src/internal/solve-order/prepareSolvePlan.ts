@@ -1,15 +1,6 @@
 import type { AutoMovieKinematicsSolveOrder } from "../../services/AutoMovieKinematicsSolveOrder";
 import { prepareLeaders } from "./prepareLeaders";
 
-type IProps = AutoMovieKinematicsSolveOrder.IProps;
-type Order = typeof AutoMovieKinematicsSolveOrder.order;
-
-/** The active declarations and the last ordering question for one span. */
-interface IPlan {
-  readonly leaders: typeof prepareLeaders;
-  readonly order: Order;
-}
-
 /**
  * Prepare an uninterrupted group of questions over the same declarations.
  * Own the input numbers. In particular a new lock or proximity row may change
@@ -28,7 +19,12 @@ export function prepareSolvePlan(order: Order): IPlan {
   } | undefined;
 
   function enter(staging: IProps["staging"], statements: Int32Array): void {
-    if (source === staging && active !== undefined && sameNumbers(active, statements)) return;
+    if (
+      source === staging &&
+      active !== undefined &&
+      sameNumbers(active, statements)
+    )
+      return;
     source = staging;
     active = statements.slice();
     leaders = undefined;
@@ -60,6 +56,15 @@ export function prepareSolvePlan(order: Order): IPlan {
     },
   };
 }
+type IProps = AutoMovieKinematicsSolveOrder.IProps;
+
+type Order = typeof AutoMovieKinematicsSolveOrder.order;
+
+/** The active declarations and the last ordering question for one span. */
+interface IPlan {
+  readonly leaders: typeof prepareLeaders;
+  readonly order: Order;
+}
 
 function sameNumbers(a: Int32Array, b: Int32Array): boolean {
   return a.length === b.length && a.every((value, i) => value === b[i]);
@@ -67,7 +72,10 @@ function sameNumbers(a: Int32Array, b: Int32Array): boolean {
 
 function sameOpen(a: IProps["open"], b: IProps["open"]): boolean {
   if (a === null || b === null) return a === b;
-  return a.length === b.length && a.every(({ body, root, coordinates }, index) => {
+  return a.length === b.length && a.every((
+    { body, root, coordinates },
+    index,
+  ) => {
     const other = b[index]!;
     return body === other.body && root === other.root && sameNumbers(coordinates, other.coordinates);
   });

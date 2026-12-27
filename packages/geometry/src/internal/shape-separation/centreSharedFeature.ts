@@ -1,7 +1,7 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { SEPARATION_SHARE } from "./SEPARATION_SHARE";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
+import { SEPARATION_SHARE } from "./SEPARATION_SHARE";
 import { gatherSeparationFeature } from "./gatherSeparationFeature";
 import { readPolygonMiddle } from "./readPolygonMiddle";
 
@@ -98,7 +98,10 @@ export function centreSharedFeature(
       const square: number = du * du + dv * dv;
       // Edges that cross meet in one point.
       const turn: number = du * ev - dv * eu;
-      if (Math.abs(turn) > SEPARATION_SHARE * Math.sqrt(square * (eu * eu + ev * ev))) {
+      if (
+        Math.abs(turn) >
+        SEPARATION_SHARE * Math.sqrt(square * (eu * eu + ev * ev))
+      ) {
         if (settled) return;
         const cross: number = ((area[0]! -
           line[0]!) * ev -

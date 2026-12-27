@@ -61,7 +61,9 @@ export function placeLooseLinks(
     const way: readonly number[] = [0, 1, 2].map(
       (axis) => places[b + axis] - places[a + axis],
     );
-    const length: number = Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
+    const length: number = Math.sqrt(
+      way[0] * way[0] + way[1] * way[1] + way[2] * way[2],
+    );
     for (let axis: number = 0; axis < 3; ++axis)
       poses[at +
       axis] = (places[a +

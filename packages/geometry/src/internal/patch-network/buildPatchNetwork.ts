@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieGeometryPatchNetwork as Network } from "../../geometry/surface/AutoMovieGeometryPatchNetwork";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -13,15 +16,22 @@ export function buildPatchNetwork(
   input: Network.IInput,
 ): IAutoMovieResult<Network.IMesh, IAutoMovieGeometryError, null> {
   const { corners, curves, patches, levels = 0, holds = [] } = input;
-  const fail = (path: string, reason: string) => refuseGeometry("construction", reason, { path });
+  const fail = (path: string, reason: string) => refuseGeometry(
+    "construction",
+    reason,
+    { path },
+  );
   if (!Number.isSafeInteger(levels) || levels < 0)
     return fail("$input.levels", "The number of subdivisions must be a nonnegative integer.");
-  if (!patches.length) return fail("$input.patches", "A network needs a patch.");
+  if (!patches.length)
+    return fail("$input.patches", "A network needs a patch.");
   const joints = corners[0]?.weights.length ?? 0;
   const valid = ({ weights }: Network.IPoint): boolean => weights.length === joints &&
-    weights.every((value) => value >= 0) && (!joints || weights.some((value) => value > 0));
+    weights.every((value) => value >= 0) && (!joints ||
+      weights.some((value) => value > 0));
   for (const [i, point] of corners.entries())
-    if (!valid(point)) return fail(`$input.corners[${i}]`, "Every weight row must have the same width and positive total.");
+    if (!valid(point))
+      return fail(`$input.corners[${i}]`, "Every weight row must have the same width and positive total.");
   const uses: number[][] = curves.map(() => []);
   const direction = new Map<number, boolean>();
   for (const [i, { from, to, controls = [], count }] of curves.entries())
@@ -47,7 +57,11 @@ export function buildPatchNetwork(
     for (const { curve, reverse = false } of patch) {
       const side = curves[curve]!;
       const id = reverse ? side.to : side.from;
-      if (seen.has(id) || uses[curve]!.length >= 2 || direction.get(curve) === reverse)
+      if (
+        seen.has(id) ||
+        uses[curve]!.length >= 2 ||
+        direction.get(curve) === reverse
+      )
         return fail(path, "A disk uses each corner once and runs opposite its neighbour along a shared side.");
       seen.add(id);
       direction.set(curve, reverse);
@@ -55,7 +69,8 @@ export function buildPatchNetwork(
     }
   }
   const unused = uses.findIndex((list) => !list.length);
-  if (unused >= 0) return fail(`$input.curves[${unused}]`, "A curve must lie on the network.");
+  if (unused >= 0)
+    return fail(`$input.curves[${unused}]`, "A curve must lie on the network.");
   const { raised, refused } = evenPatchCounts(input, uses);
   if (refused !== undefined)
     return fail(`$input.patches[${refused}]`, "No free side can give every patch an even boundary.");
@@ -81,20 +96,36 @@ export function buildPatchNetwork(
     ids.push(to);
     return ids;
   });
-  const read = ({ curve, reverse }: Network.ISide) => reverse ? [...sampled[curve]!].reverse() : sampled[curve]!;
+  const read = ({ curve, reverse }: Network.ISide) => reverse
+    ? [...sampled[curve]!].reverse()
+    : sampled[curve]!;
   for (const [i, { path, metres }] of holds.entries())
     if (metres <= 0 || !connected(path, false))
       return fail(`$input.holds[${i}]`, "A held length needs a connected path and a positive length in metres.");
-  const missed = holdPatchLengths(points, holds.map(({ path }) =>
-    path.flatMap((side, i) => read(side).slice(i ? 1 : 0))), holds.map(({ metres }) => metres));
-  if (missed >= 0) return fail(`$input.holds[${missed}]`, "The path missed its prescribed length by more than 1e-9 metres.");
+  const missed = holdPatchLengths(
+    points,
+    holds.map(({ path }) =>
+      path.flatMap((side, i) => read(side).slice(i ? 1 : 0)),
+    ),
+    holds.map(({ metres }) => metres),
+  );
+  if (missed >= 0)
+    return fail(`$input.holds[${missed}]`, "The path missed its prescribed length by more than 1e-9 metres.");
   let faces: number[][] = [];
   for (const [i, patch] of patches.entries()) {
     const first = points.length;
     const sides = patch.map(read);
     const cells: number[][] = [];
-    fillPatch(sides, () => points.push([]) - 1, (face) => { cells.push(face); });
-    if (!smoothPatch(points, cells, sides.flatMap((side) => side.slice(0, -1)), first))
+    fillPatch(
+      sides,
+      () => points.push([]) - 1,
+      (face) => {
+        cells.push(face);
+      },
+    );
+    if (
+      !smoothPatch(points, cells, sides.flatMap((side) => side.slice(0, -1)), first)
+    )
       return fail(`$input.patches[${i}]`, "The interior has no regular disk chart.");
     for (const face of cells) faces.push(face);
   }
@@ -105,7 +136,8 @@ export function buildPatchNetwork(
   for (const [i, row] of points.entries()) {
     const weights = row.slice(3).map((value) => Math.max(0, value));
     const total = weights.reduce((a, b) => a + b, 0);
-    if (joints && total <= 0) return fail("$input.patches", "The interpolated weights have no positive support.");
+    if (joints && total <= 0)
+      return fail("$input.patches", "The interpolated weights have no positive support.");
     vertices.push({
       kind: i < corners.length ? "corner" : border.has(i) ? "curve" : "interior",
       position: [row[0]!, row[1]!, row[2]!],

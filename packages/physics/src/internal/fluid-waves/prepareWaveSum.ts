@@ -2,9 +2,9 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
+import type { IFluidWave } from "./IFluidWave";
 import type { IFluidWavesHorizontal } from "./IFluidWavesHorizontal";
 import type { IFluidWavesPlanPoint } from "./IFluidWavesPlanPoint";
-import type { IFluidWave } from "./IFluidWave";
 import { checkedWavePhase } from "./checkedWavePhase";
 
 /**
@@ -169,7 +169,10 @@ export function prepareWaveSum(
             };
             if (next.x === offset.x && next.z === offset.z) break;
             const candidate: IFluidWavesHorizontal = horizontal(next, phases);
-            const error: number = AutoMovieGeometryMath.hypot(candidate.x, candidate.z);
+            const error: number = AutoMovieGeometryMath.hypot(
+              candidate.x,
+              candidate.z,
+            );
             if (error <= target || error < (1 - scale / 4) * residual) {
               offset = next;
               state = candidate;

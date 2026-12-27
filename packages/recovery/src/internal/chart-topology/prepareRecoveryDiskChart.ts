@@ -154,7 +154,9 @@ export function prepareRecoveryDiskChart(
         scaled(numerator),
       den: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
         scaled(denominator);
-    return (num.mantissa / den.mantissa) * AutoMovieGeometryMath.pow(2, num.shift - den.shift);
+    return (num.mantissa /
+      den.mantissa) *
+      AutoMovieGeometryMath.pow(2, num.shift - den.shift);
   }
   // Arc lengths are counted in quarters of the exact unit, so that a side can be
   // halved twice.
@@ -368,23 +370,26 @@ export function prepareRecoveryDiskChart(
       ratio(gap(side), around)
     );
   }
-  return noteRecoverySettings({
-    verticesMm,
-    triangles,
-    vertexKeys,
-    sides,
-    insertedBoundaryVertices,
-    cornerRule: {
-      anchorKey: input.vertexKeys[cycle[0]!]!,
-      anchorTurningDegrees: turns[anchor]!,
-      featureThresholdDegrees: input.cornerDegrees,
-      selection: features.length
-        ? "maximum-qualified-turn-then-key"
-        : "minimum-key-without-qualified-turn",
-      sideLengthsMm: [lengthMm(0), lengthMm(1), lengthMm(2), lengthMm(3)],
-      perimeterMm,
+  return noteRecoverySettings(
+    {
+      verticesMm,
+      triangles,
+      vertexKeys,
+      sides,
+      insertedBoundaryVertices,
+      cornerRule: {
+        anchorKey: input.vertexKeys[cycle[0]!]!,
+        anchorTurningDegrees: turns[anchor]!,
+        featureThresholdDegrees: input.cornerDegrees,
+        selection: features.length
+          ? "maximum-qualified-turn-then-key"
+          : "minimum-key-without-qualified-turn",
+        sideLengthsMm: [lengthMm(0), lengthMm(1), lengthMm(2), lengthMm(3)],
+        perimeterMm,
+      },
     },
-  }, found);
+    found,
+  );
 }
 
 interface IRecoveryDiskChartCutsEntryItem {

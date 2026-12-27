@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanHeadIdentity,
+} from "@automovie/interface";
 
 import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
@@ -34,7 +37,10 @@ export function humanHeadLandmarksOf(
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
 
   const vertex: number = measures.stature;
-  const { gx, rx, snx, pgx, noseRise, menton, turn, pg, sto, sn, root, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(measures, head);
+  const { gx, rx, snx, pgx, noseRise, menton, turn, pg, sto, sn, root, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(
+    measures,
+    head,
+  );
   if (g <= n || vertex <= g || pg < menton || sto <= pg || sn <= sto)
     throw new Error("The sagittal profile requires ordered facial stations");
   const face: number = head.faceHeight;
@@ -46,8 +52,13 @@ export function humanHeadLandmarksOf(
   if (bridge <= Math.abs(nose - protrusion) || bridge >= nose + protrusion)
     throw new Error("The nasal bridge cannot form a nondegenerate nasal triangle");
   // Rounding may carry the cosine of a nearly flat triangle past one.
-  const cosine: number = Math.max(-1, Math.min(1,
-    (nose * nose + protrusion * protrusion - bridge * bridge) / (2 * nose * protrusion)));
+  const cosine: number = Math.max(
+    -1,
+    Math.min(
+      1,
+      (nose * nose + protrusion * protrusion - bridge * bridge) / (2 * nose * protrusion),
+    ),
+  );
   const sine: number = Math.sqrt((1 - cosine) * (1 + cosine));
   // Turn the subnasale-to-nasion chord towards the front, then scale it to the protrusion.
   const ratio: number = protrusion / nose;
@@ -80,7 +91,8 @@ export function humanHeadLandmarksOf(
     const normal: number = observed - stoOffset;
     if (Math.abs(normal) >= height)
       throw new Error("Lip protrusion cannot span the vermilion chord");
-    const along: number = sign * Math.sqrt((height - normal) * (height + normal));
+    const along: number = sign *
+      Math.sqrt((height - normal) * (height + normal));
     return [
       stomion[0] + along * tangent[0] + normal * tangent[1],
       sto + along * tangent[1] - normal * tangent[0],

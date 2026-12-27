@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
-import type { IKeyedCurves } from "./IKeyedCurves";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IBaseUse } from "./IBaseUse";
 import type { IBodyBases } from "./IBodyBases";
+import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IRootAxes } from "./IRootAxes";
 import { coordinateFreedom } from "./coordinateFreedom";
 import { coordinateTolerance } from "./coordinateTolerance";
@@ -55,7 +55,14 @@ export function layBody(
     end: second(to),
   };
   const axes: IRootAxes = rootAxes(ground, body, way, life.start);
-  const bases: IBodyBases = readBases(staging, schedule, body, stated, axes, findings);
+  const bases: IBodyBases = readBases(
+    staging,
+    schedule,
+    body,
+    stated,
+    axes,
+    findings,
+  );
 
   const still: Float64Array = Float64Array.from(
     rig.coordinates,

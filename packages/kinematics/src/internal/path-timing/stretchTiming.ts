@@ -10,7 +10,10 @@ export function stretchTiming(
 ): AutoMovieKinematicsPathTiming.ITiming {
   const { progress, scalar }: AutoMovieKinematicsPathTiming.ITiming = timing;
   const factor: number = duration / timing.duration;
-  const slow = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => stretchCurve(curve, factor);
+  const slow = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => stretchCurve(
+    curve,
+    factor,
+  );
   return {
     ...timing,
     duration,

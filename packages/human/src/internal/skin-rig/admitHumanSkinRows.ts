@@ -21,7 +21,8 @@ export function admitHumanSkinRows({ positions, joints, boneIndices, weights, ow
 }): void {
   const count: number = positions.length / 3;
   const stride: number = weights.length / count;
-  const complete: boolean = Number.isInteger(stride) && boneIndices.length === weights.length;
+  const complete: boolean = Number.isInteger(stride) &&
+    boneIndices.length === weights.length;
   let wrong: number = 0;
   let first: number = 0;
   for (let v: number = 0; v < count; ++v) {
@@ -30,7 +31,8 @@ export function admitHumanSkinRows({ positions, joints, boneIndices, weights, ow
     for (let k: number = stride * v; valid && k < stride * (v + 1); ++k) {
       const weight: number = weights[k]!;
       const bone: number = boneIndices[k]!;
-      valid = weight >= 0 && Number.isInteger(bone) && bone >= 0 && bone < joints;
+      valid =
+        weight >= 0 && Number.isInteger(bone) && bone >= 0 && bone < joints;
       sum += weight;
     }
     if (valid && Math.abs(sum - 1) <= SUM_TOLERANCE) continue;
@@ -38,7 +40,9 @@ export function admitHumanSkinRows({ positions, joints, boneIndices, weights, ow
   }
   if (wrong === 0) return;
   const part: string | undefined = owners[coordinates[3 * first]!];
-  const place: string = [0, 1, 2].map((k: number): string => positions[3 * first + k]!.toFixed(4)).join(", ");
+  const place: string = [0, 1, 2].map((k: number): string => positions[3 * first + k]!.toFixed(4)).join(
+    ", ",
+  );
   throw new Error(
     `${wrong} of ${count} points of the skin have no complete weight. The first is point ${first}${part === undefined ? "" : ` of ${part}`} at (${place}) m.`,
   );

@@ -44,7 +44,11 @@ export function createElevatorLiftCar(
       ...cab.sites,
       {
         id: "sillEdge",
-        at: { part: "floor", align: { y: "max" }, offset: { x: params.aside ?? 0 } },
+        at: {
+          part: "floor",
+          align: { y: "max" },
+          offset: { x: params.aside ?? 0 },
+        },
         width: { dimension: "door" },
         depth: { dimension: "depth" },
       },

@@ -25,8 +25,14 @@ export function holdsChoice(
       tell({
         axis,
         finding: (producer, path) =>
-          familyFinding(producer, "reference", [...path, ...at, "axis"], axis,
-            "Unknown selection.", "Name an axis on which an option is chosen."),
+          familyFinding(
+            producer,
+            "reference",
+            [...path, ...at, "axis"],
+            axis,
+            "Unknown selection.",
+            "Name an axis on which an option is chosen.",
+          ),
       });
       stands = false;
       continue;

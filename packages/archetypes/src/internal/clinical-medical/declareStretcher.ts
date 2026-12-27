@@ -80,12 +80,22 @@ export function declareStretcher(
   const { sag } = params;
   /** The canvas across the poles under a share of its load. */
   const slung = (load: number) => {
-    const [west, east] = [scaled<Dimension>(-0.5, width), scaled<Dimension>(0.5, width)];
+    const [west, east] = [
+      scaled<Dimension>(-0.5, width),
+      scaled<Dimension>(0.5, width),
+    ];
     // As many edges with and without a load, so that the canvas passes from one to the other.
     const hang = { bow: { x: 0, y: -load * (sag ?? 0) }, segments: 8 };
     return {
       type: "extrusion",
-      outer: [{ x: west, y: 0 }, hang, { x: east, y: 0 }, { x: east, y: thickness }, hang, { x: west, y: thickness }],
+      outer: [
+        { x: west, y: 0 },
+        hang,
+        { x: east, y: 0 },
+        { x: east, y: thickness },
+        hang,
+        { x: west, y: thickness },
+      ],
       depth: length,
     } as const;
   };

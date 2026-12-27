@@ -22,17 +22,29 @@ import { placementSolids } from "./placementSolids";
 export function mountClearance(
   parts: Iterable<IModelPlacement>, at: IAutoMovieTransform, { solids, ...clear }: IModelMount.IClear,
 ): IAutoMovieVector3 {
-  const still = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const still = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
   return clearanceShift(
-    [...parts].filter(({ element }) => !element.drawn && element.shape.type !== "skin").map((item) => {
-      const frame: IAutoMovieTransform = compose(at, item.frame);
-      return {
-        id: item.element.id, origin: frame.translation,
-        solids: placementSolids(item, frame, item.forms, item.element.id),
-      };
-    }),
-    solids.map(({ part, shape }) => clearanceSolid(part, of(shape.transform.position, shape.transform.rotation),
-      { frame: identity(), solid: { ...shape, transform: still } })),
-    clear, [...new Set(solids.map(({ part }) => part))],
+    [...parts].filter(({ element }) => !element.drawn && element.shape.type !== "skin").map(
+      (item) => {
+        const frame: IAutoMovieTransform = compose(at, item.frame);
+        return {
+          id: item.element.id,
+          origin: frame.translation,
+          solids: placementSolids(item, frame, item.forms, item.element.id),
+        };
+      },
+    ),
+    solids.map(({ part, shape }) =>
+      clearanceSolid(
+        part,
+        of(shape.transform.position, shape.transform.rotation),
+        { frame: identity(), solid: { ...shape, transform: still } },
+      ),
+    ),
+    clear,
+    [...new Set(solids.map(({ part }) => part))],
   );
 }

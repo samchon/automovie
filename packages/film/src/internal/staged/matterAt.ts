@@ -32,8 +32,12 @@ export function matterAt(
   let material: string | undefined = looseMaterial(rig.sites[site]?.loose ?? -1) ??
     search(rig)(sample, point)?.solid.material;
   let least: number = Infinity;
-  for (const [part, points] of material === undefined ? sample.loose.entries() : []) {
-    const distance: number = nearestLoosePoint(points, point)?.distance ?? Infinity;
+  for (
+    const [part, points] of
+    material === undefined ? sample.loose.entries() : []
+  ) {
+    const distance: number = nearestLoosePoint(points, point)?.distance ??
+      Infinity;
     if (distance < least) [material, least] = [looseMaterial(part), distance];
   }
   return rig.rig.materials?.find(({ id }): boolean => id === material);

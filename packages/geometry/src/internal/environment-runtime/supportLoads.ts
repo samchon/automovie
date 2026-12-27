@@ -9,14 +9,19 @@ import type { IBorneThing } from "./IBorneThing";
  * that to each of its supports. The sum is a least weight: a thing without a mass adds
  * nothing, and one under a box of its extent presses on no larger area than that.
  */
-export function supportLoads(things: ReadonlyMap<string, IBorneThing>): EnvironmentFault[] {
+export function supportLoads(
+  things: ReadonlyMap<string, IBorneThing>,
+): EnvironmentFault[] {
   const weights = new Map<string, number>();
   const pending = new Set<string>();
   const faults: EnvironmentFault[] = [];
   const upon = new Map<string, { at: IBorneThing.IBearer["at"]; most: number; weight: number }>();
   /** What lies on each thing, once for each of its supports there. */
   const borne = new Map<string, string[]>();
-  for (const [id, { bearers }] of things) for (const { host } of bearers) if (host !== null) {
+  for (const [id, { bearers }] of things) for (const { host } of bearers) if (
+    host !==
+    null
+  ) {
     const row = borne.get(host);
     if (row) row.push(id);
     else borne.set(host, [id]);
@@ -45,7 +50,10 @@ export function supportLoads(things: ReadonlyMap<string, IBorneThing>): Environm
     if (pending.has(id)) return 0;
     pending.add(id);
     let weight: number = things.get(id)!.mass * STANDARD_GRAVITY;
-    for (const other of borne.get(id) ?? []) weight += weigh(other) / things.get(other)!.bearers.length;
+    for (const other of borne.get(id) ??
+      [])
+      weight +=
+      weigh(other) / things.get(other)!.bearers.length;
     pending.delete(id);
     weights.set(id, weight);
     return weight;

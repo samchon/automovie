@@ -1,5 +1,5 @@
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IPhotoSubjectFit } from "../../photo/IPhotoSubjectFit";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IPhotoFitEvaluation } from "./IPhotoFitEvaluation";
 import type { IPhotoFitProblem } from "./IPhotoFitProblem";
 

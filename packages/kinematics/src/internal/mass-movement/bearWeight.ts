@@ -17,7 +17,9 @@ export function bearWeight(
   contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
   up: Vector,
 ): readonly AutoMovieKinematicsMassSupport.IContact[] {
-  return contacts.flatMap(({ slides: _slides, passes: _passes, ...contact }) => {
+  return contacts.flatMap((
+    { slides: _slides, passes: _passes, ...contact },
+  ) => {
     if (contact.normal === null) return [{ ...contact, force: null }];
     const upward: number = V.dot(contact.normal, up);
     if (upward <= UPRIGHT) return [];

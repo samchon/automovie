@@ -228,10 +228,10 @@ export function refuseRings(
     if (choiceTrie === null || address === null) return;
     const { path, passes } = address;
     let atPath: IChoicePathTrie | undefined = choiceTrie;
-    for (let i: number = 0; ; ++i) {
+    for (let i: number = 0;; ++i) {
       if (atPath.passes !== null) {
         let atPass: IChoicePassTrie | undefined = atPath.passes;
-        for (let j: number = 0; ; ++j) {
+        for (let j: number = 0;; ++j) {
           const { nodes: found } = atPass;
           for (let k: number = 0; k < found.length; ++k) onNode(found[k]!);
           if (j === passes.length) break;
@@ -375,7 +375,8 @@ function buildChoiceTrie(
       }
       atPath = next;
     }
-    if (atPath.passes === null) atPath.passes = { children: new Map(), nodes: [] };
+    if (atPath.passes === null)
+      atPath.passes = { children: new Map(), nodes: [] };
     let atPass: IChoicePassTrie = atPath.passes;
     for (let j: number = 0; j < passes.length; ++j) {
       const pass: number = passes[j]!;

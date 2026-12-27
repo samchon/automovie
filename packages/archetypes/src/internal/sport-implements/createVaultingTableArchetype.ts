@@ -23,7 +23,9 @@ export function createVaultingTableArchetype(
         units: VAULTING_TABLE_UNITS,
         seed,
         fixed: params,
-        bands: params.kind === undefined ? {} : VAULTING_TABLE_BANDS[params.kind],
+        bands: params.kind === undefined
+          ? {}
+          : VAULTING_TABLE_BANDS[params.kind],
         limits: authoredLimits<Dimension>(VAULTING_TABLE_UNITS, {
           height: "The top stands over the floor.",
           length: "The top has a length.",

@@ -41,7 +41,13 @@ export function replayHumanParameters(
     };
   const findings: IAutoMovieHumanError[] = [];
   const observations: IAutoMovieHumanError[] = [];
-  const value: ReturnType<typeof applyHumanEstimate> = applyHumanEstimate(author.value, estimate.value, findings, observations, factories);
+  const value: ReturnType<typeof applyHumanEstimate> = applyHumanEstimate(
+    author.value,
+    estimate.value,
+    findings,
+    observations,
+    factories,
+  );
   const warnings: IAutoMovieHumanError[] = [
     ...(estimate.warnings ?? []),
     ...findings.map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),

@@ -9,7 +9,6 @@ import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedProjection } from "./IBoundedProjection";
 import type { IBoundedValues } from "./IBoundedValues";
 import type { ILevelPoint } from "./ILevelPoint";
-
 import { measureSupportError } from "./measureSupportError";
 import { projectContactBlocks } from "./projectContactBlocks";
 
@@ -49,14 +48,37 @@ export function solveActiveProjection(
   const sizes: IRowSizes = measureRows(matrix);
   function attempt(base: Float64Array, fixed: Uint8Array | null) {
     const { x, rows, sides, bounds, dual } = projectContactBlocks(
-      system, matrix, base, targetX, targetZ, active, fixed,
+      system,
+      matrix,
+      base,
+      targetX,
+      targetZ,
+      active,
+      fixed,
     );
     const ax: Float64Array = multiply(matrix, x);
     const result: IBoundedProjection | null = verifyFiveChecks(
-      question, line, about, length, targetX, targetZ, system, matrix, sizes,
-      x, ax, rows, sides, bounds, dual,
+      question,
+      line,
+      about,
+      length,
+      targetX,
+      targetZ,
+      system,
+      matrix,
+      sizes,
+      x,
+      ax,
+      rows,
+      sides,
+      bounds,
+      dual,
     );
-    return { x, ax, hit: result && { result, nextState: { ...state, prevX: x } } };
+    return {
+      x,
+      ax,
+      hit: result && { result, nextState: { ...state, prevX: x } },
+    };
   }
 
   if (!state.interior) {
@@ -151,7 +173,9 @@ interface IRowSizes {
 }
 
 /** Measure the rows of a matrix, which every attempt on it shares. */
-function measureRows({ rows, columns, start, index, value }: Quadratic.IMatrix): IRowSizes {
+function measureRows(
+  { rows, columns, start, index, value }: Quadratic.IMatrix,
+): IRowSizes {
   const most: Float64Array = new Float64Array(rows);
   const end: number = start[columns]!;
   for (let at: number = 0; at < end; ++at)
@@ -163,7 +187,8 @@ function measureRows({ rows, columns, start, index, value }: Quadratic.IMatrix):
     const share: number = value[at]! / most[row]!;
     length[row] = length[row]! + share * share;
   }
-  for (let row: number = 0; row < rows; ++row) length[row] = most[row]! * Math.sqrt(length[row]!);
+  for (let row: number = 0; row < rows; ++row)
+    length[row] = most[row]! * Math.sqrt(length[row]!);
   return { most, length };
 }
 
@@ -235,7 +260,8 @@ function verifyFiveChecks(
     // Dimensionless binary64 active-set primal feasibility ceiling (1e-9 of scaled row/bound norm).
     const tol: number = 1e-9 * geomScale;
     // A large correction can overflow a row even opposite an open bound.
-    if (AutoMovieGeometryMath.overflowsBinary64(v) || tol === Infinity) return null;
+    if (AutoMovieGeometryMath.overflowsBinary64(v) || tol === Infinity)
+      return null;
     const inside = v >= lo - tol && v <= hi + tol;
     if (!inside) return null;
     const viol: number = v < lo ? lo - v : v > hi ? v - hi : 0;
@@ -246,7 +272,11 @@ function verifyFiveChecks(
   const px: number = x[0]! * length;
   const pz: number = x[1]! * length;
   // Restoring the length unit can overflow the coordinates.
-  if (AutoMovieGeometryMath.overflowsBinary64(px) || AutoMovieGeometryMath.overflowsBinary64(pz)) return null;
+  if (
+    AutoMovieGeometryMath.overflowsBinary64(px) ||
+    AutoMovieGeometryMath.overflowsBinary64(pz)
+  )
+    return null;
   const posErr = measureSupportError(
     question,
     about,
@@ -321,11 +351,7 @@ function verifyFiveChecks(
 
   // Check 4: Complementarity on all active inequality rows.
   const t2: number = targetX * targetX + targetZ * targetZ;
-  const objScale: number = Math.max(
-    1,
-    t2,
-    x[0]! * x[0]! + x[1]! * x[1]!,
-  );
+  const objScale: number = Math.max(1, t2, x[0]! * x[0]! + x[1]! * x[1]!);
   for (let i: number = 0; i < k; ++i) {
     if (basisSides[i] === 0) continue;
     const r: number = basisRows[i]!;
@@ -333,7 +359,11 @@ function verifyFiveChecks(
     const gap: number = ax[r]! - bound;
     const rowScale: number = Math.max(1, Math.abs(bound));
     // Dimensionless active-row gap (1e-7) and complementarity product (1e-8) ceilings relative to row/objective scale.
-    if (Math.abs(gap) <= 1e-7 * rowScale && Math.abs(yDual[i]! * gap) <= 1e-8 * objScale) continue;
+    if (
+      Math.abs(gap) <= 1e-7 * rowScale &&
+      Math.abs(yDual[i]! * gap) <= 1e-8 * objScale
+    )
+      continue;
     return null;
   }
 
@@ -372,7 +402,9 @@ function verifyFiveChecks(
   if (!close) return null;
 
   if (dHigh <= question.near) {
-    return dHigh + posErr <= question.near ? { type: "certified", reserve: 0 } : null;
+    return dHigh + posErr <= question.near
+      ? { type: "certified", reserve: 0 }
+      : null;
   }
   // Certify negative reserve only when outside max(near, 1e-5 * scale) (dimensionless separation
   // margin) and induced positional error is <= 1e-4 of `dHigh` (0.01% relative).

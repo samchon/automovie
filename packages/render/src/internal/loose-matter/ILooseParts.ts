@@ -10,7 +10,9 @@ export interface ILooseParts {
    * Learn from the stored states of a motion where the points of a cut part come from,
    * so that they keep their texture. The returned writer belongs to this motion.
    */
-  readonly learn: (blocks: readonly IAutoMovieStagedLoose[]) => ILooseParts["write"];
+  readonly learn: (
+    blocks: readonly IAutoMovieStagedLoose[],
+  ) => ILooseParts["write"];
 
   /** Draw the points of one sample. The object of the model stands where the sample puts it. */
   readonly write: (

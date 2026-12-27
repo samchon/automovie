@@ -1,6 +1,6 @@
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { bodies } from "../detail-forms/bodies";
 import { block } from "../detail-forms/block";
+import { bodies } from "../detail-forms/bodies";
 import { flutedKnob } from "../detail-forms/flutedKnob";
 import { plateForm } from "../detail-forms/plateForm";
 import { ribbed } from "../detail-forms/ribbed";
@@ -10,7 +10,11 @@ import { slab } from "../detail-forms/slab";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { bothEnds } from "./bothEnds";
 
-const PLANKS = [[-0.5, -0.18], [-0.16, 0.16], [0.18, 0.5]] as const;
+const PLANKS = [
+  [-0.5, -0.18],
+  [-0.16, 0.16],
+  [0.18, 0.5],
+] as const;
 
 /** Wrought wood and iron of wheeled and dragged carriers. Design choices. */
 export const TIMBER_DRESS = {

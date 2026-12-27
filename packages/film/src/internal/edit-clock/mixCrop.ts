@@ -6,11 +6,21 @@ export function mixCrop(
   to: IAutoMovieDeliveryCrop | undefined,
   share: number,
 ): IAutoMovieDeliveryCrop {
-  const whole: IAutoMovieDeliveryCrop = { left: 0, top: 0, right: 1, bottom: 1 };
+  const whole: IAutoMovieDeliveryCrop = {
+    left: 0,
+    top: 0,
+    right: 1,
+    bottom: 1,
+  };
   const a: IAutoMovieDeliveryCrop = from ?? whole;
   const b: IAutoMovieDeliveryCrop = to ?? whole;
   function mix(edge: keyof IAutoMovieDeliveryCrop): number {
     return (1 - share) * a[edge] + share * b[edge];
   }
-  return { left: mix("left"), top: mix("top"), right: mix("right"), bottom: mix("bottom") };
+  return {
+    left: mix("left"),
+    top: mix("top"),
+    right: mix("right"),
+    bottom: mix("bottom"),
+  };
 }

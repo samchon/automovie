@@ -25,7 +25,10 @@ export function meanFreeSeconds(
   // Detect product overflow before dividing the two room measures.
   return top < Infinity && bottom > 0 && bottom < Infinity
     ? top / bottom
-    : productRatio([4, volumeCubicMeters], [surfaceSquareMeters, speedOfSoundMetersPerSecond]);
+    : productRatio(
+        [4, volumeCubicMeters],
+        [surfaceSquareMeters, speedOfSoundMetersPerSecond],
+      );
 }
 
 /**

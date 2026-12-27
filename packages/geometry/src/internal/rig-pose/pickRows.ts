@@ -10,7 +10,8 @@ export function pickRows(
 ): Float64Array {
   const picked: Float64Array = new Float64Array(width * rows.length);
   rows.forEach((row, index): void => {
-    if (row >= 0) picked.set(numbers.subarray(width * row, width * (row + 1)), width * index);
+    if (row >= 0)
+      picked.set(numbers.subarray(width * row, width * (row + 1)), width * index);
   });
   return picked;
 }

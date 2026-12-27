@@ -11,9 +11,9 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import type { MachineSeatAffordance } from "./MachineSeatAffordance";
 import type { MachineSeatDimension } from "./MachineSeatDimension";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The seat of a machine whose user faces `+Z`, its front edge over the origin
@@ -145,7 +145,7 @@ export function declareMachineSeat(form: {
     sites: [
       ...(form.back
         ? [{
-            id: "backRest", 
+            id: "backRest",
             at: {
               part: "back-pad", align: { z: "max" },
               facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },

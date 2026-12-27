@@ -8,9 +8,9 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BAR_HOSPITALITY_BUILD } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_COLORS } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_COLORS";
+import { BAR_HOSPITALITY_DRESSES } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_DRESSES";
 import { BAR_HOSPITALITY_REFERENCE } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_REFERENCE";
 import { BAR_HOSPITALITY_UNITS } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_UNITS";
-import { BAR_HOSPITALITY_DRESSES } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_DRESSES";
 import { createCocktailShaker } from "../../../internal/bar-hospitality/createCocktailShaker";
 import { createEspressoMachine } from "../../../internal/bar-hospitality/createEspressoMachine";
 import { createShakerCap } from "../../../internal/bar-hospitality/createShakerCap";
@@ -42,26 +42,9 @@ export namespace AutoMovieArchetypeBarHospitality {
     AutoMovieArchetypeBarHospitality.Dimension
   > {
     const model = createKind(params, seed);
-    return dressModel(model, detail, BAR_HOSPITALITY_DRESSES[params.kind], () => detailBarHospitality(model, params));
-  }
-
-  function createKind(
-    params: AutoMovieArchetypeBarHospitality.IParams,
-    seed?: number,
-  ): IAutoMovieModelDeclaration<
-    AutoMovieArchetypeBarHospitality.Affordance,
-    AutoMovieArchetypeBarHospitality.Dimension
-  > {
-    switch (params.kind) {
-      case "cocktailShaker":
-        return createCocktailShaker(params, seed);
-      case "shakerCap":
-        return createShakerCap(params, seed);
-      case "espressoMachine":
-        return createEspressoMachine(params, seed);
-      case "tamper":
-        return createTamper(params, seed);
-    }
+    return dressModel(model, detail, BAR_HOSPITALITY_DRESSES[params.kind], () =>
+      detailBarHospitality(model, params),
+    );
   }
 
   /**
@@ -181,6 +164,25 @@ export namespace AutoMovieArchetypeBarHospitality {
     | ShakerCapDimension
     | EspressoDimension
     | TamperDimension;
+
+  function createKind(
+    params: AutoMovieArchetypeBarHospitality.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeBarHospitality.Affordance,
+    AutoMovieArchetypeBarHospitality.Dimension
+  > {
+    switch (params.kind) {
+      case "cocktailShaker":
+        return createCocktailShaker(params, seed);
+      case "shakerCap":
+        return createShakerCap(params, seed);
+      case "espressoMachine":
+        return createEspressoMachine(params, seed);
+      case "tamper":
+        return createTamper(params, seed);
+    }
+  }
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

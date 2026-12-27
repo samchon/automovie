@@ -19,7 +19,9 @@ export function layJoints(
   runs: readonly ILaidRun[],
 ): readonly IAutoMovieResolvedPieces[] {
   const laid: readonly IAutoMovieResolvedPieces[] = runs.flatMap(({ run }) => run.pieces).filter(
-    ({ coordinates, parted }) => parted !== undefined || coordinates.some((curve) => curve !== null),
+    ({ coordinates, parted }) => parted !== undefined || coordinates.some((
+      curve,
+    ) => curve !== null),
   );
   if (laid.length === 0) return pieces;
   return pieces.map((one) => {

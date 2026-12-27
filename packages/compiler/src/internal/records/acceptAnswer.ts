@@ -148,10 +148,7 @@ function ownPlain(
     typeof value.value === "object" &&
     !valueOwners.has(value.value);
   if (valueHolder) valueOwners.set(value.value as object, value.bytes);
-  const owners: Map<object, number> = new Map([
-    ...valueOwners,
-    ...rest.owners,
-  ]);
+  const owners: Map<object, number> = new Map([...valueOwners, ...rest.owners]);
   const restCharge: number = valueHolder || kept
     ? rest.bytes
     : value.bytes + rest.bytes;

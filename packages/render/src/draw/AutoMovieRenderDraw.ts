@@ -19,15 +19,18 @@ import type {
   IAutoMovieStagedLoad,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
-import type { Object3D, OrthographicCamera, PerspectiveCamera, Scene } from "three";
+import type {
+  Object3D,
+  OrthographicCamera,
+  PerspectiveCamera,
+  Scene,
+} from "three";
 
 import { appendInspectionMarkFindings } from "../internal/diagnostic-overlays/appendInspectionMarkFindings";
 import { openDrawing } from "../internal/draw-faults/openDrawing";
 import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
-import { bindDrawnSources } from "../internal/drawn-sources/bindDrawnSources";
-import { mountSoftPropSource } from "../internal/drawn-sources/mountSoftPropSource";
 import { blendsTransition as blendsTransitionInternal } from "../internal/draw-session/blendsTransition";
 import { composeDrawLayers } from "../internal/draw-session/composeDrawLayers";
 import { disturbsPlacedSteps as disturbsPlacedStepsInternal } from "../internal/draw-session/disturbsPlacedSteps";
@@ -43,6 +46,8 @@ import { preparePlacedScene as preparePlacedSceneInternal } from "../internal/dr
 import { preparePlayedTrails } from "../internal/draw-session/preparePlayedTrails";
 import { readMixedSources } from "../internal/draw-session/readMixedSources";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
+import { bindDrawnSources } from "../internal/drawn-sources/bindDrawnSources";
+import { mountSoftPropSource } from "../internal/drawn-sources/mountSoftPropSource";
 import { readRequestEffects } from "../internal/inspection-identity/readRequestEffects";
 import { readStagedMarks } from "../internal/production-admission/readStagedMarks";
 import { BEAUTY_PASS } from "../internal/render-passes/BEAUTY_PASS";
@@ -378,10 +383,13 @@ export namespace AutoMovieRenderDraw {
     subject: IAutoMovieRenderDrawScene,
     read: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[],
   ): IAutoMovieRenderDrawScene {
-    return bindDrawnSources(subject, [{
-      id: "soft-props",
-      mount: (stage) => mountSoftPropSource(stage, ({ seconds }) => read(seconds)),
-    }]);
+    return bindDrawnSources(subject, [
+      {
+        id: "soft-props",
+        mount: (stage) =>
+          mountSoftPropSource(stage, ({ seconds }) => read(seconds)),
+      },
+    ]);
   }
 
   /**
@@ -522,7 +530,16 @@ export namespace AutoMovieRenderDraw {
     byShot: boolean = false,
     collisions?: IAutoMovieRenderDrawScene.IPlacedSample["collisions"],
   ): IAutoMovieInspectionDiagnostics | undefined {
-    return observePlacedInspection(subject, seconds, mode, auditRaster, byShot, undefined, undefined, collisions);
+    return observePlacedInspection(
+      subject,
+      seconds,
+      mode,
+      auditRaster,
+      byShot,
+      undefined,
+      undefined,
+      collisions,
+    );
   }
 
   /**

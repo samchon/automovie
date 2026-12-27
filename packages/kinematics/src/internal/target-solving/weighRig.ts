@@ -21,7 +21,10 @@ export function weighRig(rig: IAutoMovieResolvedRig): IRigWeight {
   return {
     turn,
     shift,
-    coordinates: Float64Array.from(rig.coordinates, ({ unit }, coordinate) => (unit === "deg" ? turn : shift) * sharesOf(rig, coordinate)),
+    coordinates: Float64Array.from(
+      rig.coordinates,
+      ({ unit }, coordinate) => (unit === "deg" ? turn : shift) * sharesOf(rig, coordinate),
+    ),
   };
 }
 

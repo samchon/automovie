@@ -5,8 +5,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { IKendoPiece } from "./IKendoPiece";
-import { kendoPad } from "./kendoPad";
 import { SPORT_COLORS } from "./SPORT_COLORS";
+import { kendoPad } from "./kendoPad";
 
 /**
  * The kote: a hollow cuff round the forearm and a hollow mitten with a thumb,

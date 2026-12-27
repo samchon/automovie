@@ -39,19 +39,13 @@ export function weighHumanLids(
   );
   for (const side of rig.sides) {
     const surface: IHumanLidRig.ISide["surface"] =
-      prepareHumanLidSurface(
-        side,
-        mesh,
-        triangles,
-      );
+      prepareHumanLidSurface(side, mesh, triangles);
     if (surface !== undefined) side.surface = surface;
   }
   extendHumanLidShares(rig, mesh, triangles);
   const head: number = palette.indexOf("head");
   const index: Map<string, number> = new Map(
-    palette.map(
-      (j: string, i: number): [string, number] => [j, i],
-    ),
+    palette.map((j: string, i: number): [string, number] => [j, i]),
   );
   const stride: 4 | 8 =
     3 * boneIndices.length === 8 * mesh.positions.length ? 8 : 4;
@@ -63,7 +57,10 @@ export function weighHumanLids(
   for (const side of rig.sides)
     for (const [i, v] of side.vertices.entries()) {
       // A canthus has no share of a lid and still lies on the globe.
-      const cover: number = Math.max(rig.influence.get(v) ?? 0, conformHumanLid(side.gaps[i]!));
+      const cover: number = Math.max(
+        rig.influence.get(v) ?? 0,
+        conformHumanLid(side.gaps[i]!),
+      );
       const u: number = rig.upper[v]!;
       const l: number = rig.lower[v]!;
       if (cover <= 0 && u <= 0 && l <= 0) continue;
@@ -71,7 +68,10 @@ export function weighHumanLids(
       let whole: number = 0;
       for (let k: number = stride * v; k < stride * (v + 1); ++k)
         if (weights[k]! > 0) {
-          row.set(boneIndices[k]!, (row.get(boneIndices[k]!) ?? 0) + weights[k]!);
+          row.set(
+            boneIndices[k]!,
+            (row.get(boneIndices[k]!) ?? 0) + weights[k]!,
+          );
           whole += weights[k]!;
         }
       for (const [slot, weight] of row) row.set(slot, (1 - cover) * weight);
@@ -86,8 +86,16 @@ export function weighHumanLids(
         used[listed++] = slot;
       }
       packHumanSkinSlotWeights(
-        accumulated, used, listed, stride, largest, slots, shares,
-        boneIndices, weights, stride * v,
+        accumulated,
+        used,
+        listed,
+        stride,
+        largest,
+        slots,
+        shares,
+        boneIndices,
+        weights,
+        stride * v,
       );
     }
 }

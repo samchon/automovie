@@ -26,8 +26,10 @@ export function placeHumanPress(
     const a = representative(pair.witness.triangle);
     const b = representative(pair.witness.other);
     if (!a || !b) return null;
-    if (a.region === pair.regions[0] && b.region === pair.regions[1]) return [a.vertex, b.vertex];
-    if (b.region === pair.regions[0] && a.region === pair.regions[1]) return [b.vertex, a.vertex];
+    if (a.region === pair.regions[0] && b.region === pair.regions[1])
+      return [a.vertex, b.vertex];
+    if (b.region === pair.regions[0] && a.region === pair.regions[1])
+      return [b.vertex, a.vertex];
     return null;
   }
   if (second === null || (first !== null && first.depth >= second.depth)) {
@@ -39,12 +41,16 @@ export function placeHumanPress(
   // Geometry orders the pair by region but the witness by triangle.
   // Follow its majority rule, with the first corner breaking a three-way
   // tie. Among matching corners use the lowest vertex across cyclic orders.
-  function representative(face: number): { region: string; vertex: number } | null {
+  function representative(
+    face: number,
+  ): { region: string; vertex: number } | null {
     const i = 3 * face;
     const a = surface.indices[i]!;
     const b = surface.indices[i + 1]!;
     const c = surface.indices[i + 2]!;
-    const owner = vertexRegions[b] === vertexRegions[c] ? vertexRegions[b]! : vertexRegions[a]!;
+    const owner = vertexRegions[b] === vertexRegions[c]
+      ? vertexRegions[b]!
+      : vertexRegions[a]!;
     const region = surface.regions[owner];
     if (region === undefined) return null;
     let vertex = vertexRegions[a] === owner ? a : b;
@@ -62,7 +68,10 @@ export function placeHumanPress(
       if (vertexRegions[v] !== number || v === to) continue;
       let square: number = 0;
       for (let axis: number = 0; axis < 3; ++axis) {
-        const way: number = positions[3 * v + axis]! - positions[3 * to + axis]!;
+        const way: number = positions[3 * v +
+          axis]! -
+          positions[3 * to +
+          axis]!;
         square += way * way;
       }
       if (square < least) [best, least] = [v, square];

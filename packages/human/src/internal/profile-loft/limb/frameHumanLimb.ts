@@ -1,17 +1,11 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
-
-interface IHumanLimbFrame {
-  (place: number): IHumanRigFrame;
-  /** Signed distance from a point to the section plane, in millimetres. */
-  ahead(point: AutoMovieVector3Tuple, place: number): number;
-}
 
 /**
  * Sections across a limb. Their middle follows the quadratic B-spline that the
@@ -55,15 +49,20 @@ export function frameHumanLimb(
   // only when drawing the section, keeping the same origin and normal.
   function read(place: number): IHumanRigFrame;
   function read(place: number, point: AutoMovieVector3Tuple): number;
-  function read(place: number, point?: AutoMovieVector3Tuple): IHumanRigFrame | number {
+  function read(
+    place: number,
+    point?: AutoMovieVector3Tuple,
+  ): IHumanRigFrame | number {
     const joint: number = Math.round(place);
-    const bend: { readonly axis: AutoMovieVector3Tuple; readonly angle: number } | undefined = bends[joint - 1];
+    const bend: { readonly axis: AutoMovieVector3Tuple; readonly angle: number } | undefined = bends[joint -
+      1];
     let origin: AutoMovieVector3Tuple;
     let along: AutoMovieVector3Tuple;
     let ahead: AutoMovieVector3Tuple;
     if (bend) {
       const t: number = place - joint + 0.5;
-      const angle: number = bend.angle * AutoMovieGeometryUnitStepOperations.smoothstep(t);
+      const angle: number = bend.angle *
+        AutoMovieGeometryUnitStepOperations.smoothstep(t);
       const rest: number = 1 - t;
       origin = V.combine([
         [rest * rest / 2, joints[joint - 1]!],
@@ -74,7 +73,10 @@ export function frameHumanLimb(
       if (point) return V.dot(along, V.sub(point, origin));
       ahead = V.rotate(fronts[joint - 1]!, bend.axis, angle);
     } else {
-      const bone: number = Math.min(bones.length - 1, Math.max(0, Math.floor(place)));
+      const bone: number = Math.min(
+        bones.length - 1,
+        Math.max(0, Math.floor(place)),
+      );
       origin = V.combine([
         [bone + 1 - place, joints[bone]!],
         [place - bone, joints[bone + 1]!],
@@ -86,13 +88,24 @@ export function frameHumanLimb(
     return { origin, along, front: ahead, side: V.cross(along, ahead) };
   }
   return Object.assign((place: number): IHumanRigFrame => read(place), {
-    ahead: (point: AutoMovieVector3Tuple, place: number): number => read(place, point),
+    ahead: (point: AutoMovieVector3Tuple, place: number): number =>
+      read(place, point),
   });
+}
+
+interface IHumanLimbFrame {
+  (place: number): IHumanRigFrame;
+  /** Signed distance from a point to the section plane, in millimetres. */
+  ahead(point: AutoMovieVector3Tuple, place: number): number;
 }
 
 /** Preserve the scaled, compensated length of a bend's cross product, including shallow turns. */
 function bendSine(cross: AutoMovieVector3Tuple): number {
-  const scale: number = Math.max(Math.abs(cross[0]), Math.abs(cross[1]), Math.abs(cross[2]));
+  const scale: number = Math.max(
+    Math.abs(cross[0]),
+    Math.abs(cross[1]),
+    Math.abs(cross[2]),
+  );
   if (scale === 0) return 0;
   let sum: number = 0;
   let lost: number = 0;

@@ -17,10 +17,22 @@ export function ribbed(
   seams: readonly number[] = [],
 ): IDetailForm.Dress {
   const all = [-0.5, 0.5] as const;
-  const sheet = [[-0.5, 0.12], [0.5, -0.12]] as const;
-  const seam = [[-0.5, 0.05], [0.5, -0.05]] as const;
-  const lay = (thick: ICellDress.Span, up: ICellDress.Span, along: ICellDress.Span): ICellDress.IBody =>
-    axis === "x" ? block([thick, up, along], "z") : block([along, up, thick], "x");
+  const sheet = [
+    [-0.5, 0.12],
+    [0.5, -0.12],
+  ] as const;
+  const seam = [
+    [-0.5, 0.05],
+    [0.5, -0.05],
+  ] as const;
+  const lay = (
+    thick: ICellDress.Span,
+    up: ICellDress.Span,
+    along: ICellDress.Span,
+  ): ICellDress.IBody =>
+    axis === "x"
+      ? block([thick, up, along], "z")
+      : block([along, up, thick], "x");
   return bodies(
     lay(sheet, all, all),
     ...ribs.map((up) => lay(all, up, all)),

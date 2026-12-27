@@ -7,7 +7,6 @@ import type {
   IAutoMovieDirections,
 } from "@automovie/interface";
 
-
 /**
  * Test what holds between two frames.
  *

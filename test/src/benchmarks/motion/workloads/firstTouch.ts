@@ -9,17 +9,17 @@ import type {
 import type * as Physics from "@automovie/physics";
 import assert from "node:assert/strict";
 
-import type { sdkStand } from "../internal/sdkStand.ts";
 import type { IMotionEvent } from "../IMotionEvent.ts";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
-import { compareEvents } from "../internal/compareEvents.ts";
 import { TOUCH_CASES } from "../internal/TOUCH_CASES.ts";
 import { TOUCH_STEP } from "../internal/TOUCH_STEP.ts";
+import { compareEvents } from "../internal/compareEvents.ts";
 import { createTouchStage } from "../internal/createTouchStage.ts";
 import { digest } from "../internal/digest.ts";
 import { loadCast } from "../internal/loadCast.ts";
 import { measure } from "../internal/measure.ts";
 import { playbackTimes } from "../internal/playbackTimes.ts";
+import type { sdkStand } from "../internal/sdkStand.ts";
 import { searchTouch } from "../internal/searchTouch.ts";
 import { withCompiler } from "../internal/withCompiler.ts";
 
@@ -54,7 +54,9 @@ export const firstTouch: IMotionWorkload<ISource> = {
     source: ISource,
     { input, report, observe }: IMotionWorkload.ITrial,
   ): Promise<void> {
-    report(withCompiler(source.compiler, (compiler: AutoMovieCompiler): IMotionWorkload.IReport => {
+    report(withCompiler(source.compiler, (
+      compiler: AutoMovieCompiler,
+    ): IMotionWorkload.IReport => {
       // An older version compiles no staging, or follows no solids.
       if ((compiler as Partial<AutoMovieCompiler>).staging === undefined ||
         (compiler.environment as Partial<IAutoMovieCompilerEnvironment>).firstTouch === undefined)
@@ -63,7 +65,8 @@ export const firstTouch: IMotionWorkload<ISource> = {
       const inputHash: string = digest([stage, FPS, MARGIN]);
       const compiled = compiler.staging.compile({ staging: stage.staging });
       const findings: readonly unknown[] = compiled.success ? [] : compiled.errors;
-      if (compiled.value === null) return { outcome: "refused", inputHash, errors: findings };
+      if (compiled.value === null)
+        return { outcome: "refused", inputHash, errors: findings };
 
       const { motion } = compiled.value;
       const travels: ReadonlyMap<string, readonly ITraveller[]> = follow(source, motion);
@@ -106,27 +109,57 @@ function follow(
   { kinematics }: ISource,
   motion: IAutoMovieStagedMotion,
 ): ReadonlyMap<string, readonly ITraveller[]> {
-  const reader = kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion });
-  assert.ok(reader.success, reader.success ? "" : JSON.stringify(reader.errors));
+  const reader = kinematics.AutoMovieKinematicsMotionPlaying.prepare({
+    motion,
+  });
+  assert.ok(
+    reader.success,
+    reader.success ? "" : JSON.stringify(reader.errors),
+  );
   const samples: readonly IAutoMovieStagedSample[] = playbackTimes(motion.interval.end, FPS).map(
     (second: number): IAutoMovieStagedSample => reader.value.read({ second }),
   );
-  return new Map(motion.bodies.map(({ id, rig: { links, rig } }, number: number) => {
-    const declared: ReadonlyMap<string, IAutoMovieRigLink> = new Map(
-      rig.links.map((link: IAutoMovieRigLink) => [link.id, link]),
-    );
-    return [id, links.flatMap((link, index: number): ITraveller[] => {
-      const { solids } = declared.get(link.id)!;
-      return solids.length === 0 ? [] : [{
-        id: `${id}/${link.id}`,
-        solids,
-        stops: samples.map(({ second, bodies }: IAutoMovieStagedSample): IAutoMovieCompilerEnvironment.ITravelStop => {
-          const state = bodies[number]!;
-          assert.ok(state.type === "present", `${id} is not there at ${second} s`);
-          const [x, y, z, a, b, c, d] = state.frames.subarray(7 * index, 7 * index + 7);
-          return { time: second, place: { position: { x: x!, y: y!, z: z! }, rotation: { x: a!, y: b!, z: c!, w: d! } } };
+  return new Map(
+    motion.bodies.map(({ id, rig: { links, rig } }, number: number) => {
+      const declared: ReadonlyMap<string, IAutoMovieRigLink> = new Map(
+        rig.links.map((link: IAutoMovieRigLink) => [link.id, link]),
+      );
+      return [
+        id,
+        links.flatMap((link, index: number): ITraveller[] => {
+          const { solids } = declared.get(link.id)!;
+          return solids.length === 0
+            ? []
+            : [
+                {
+                  id: `${id}/${link.id}`,
+                  solids,
+                  stops: samples.map(
+                    (
+                      { second, bodies }: IAutoMovieStagedSample,
+                    ): IAutoMovieCompilerEnvironment.ITravelStop => {
+                      const state = bodies[number]!;
+                      assert.ok(
+                        state.type === "present",
+                        `${id} is not there at ${second} s`,
+                      );
+                      const [x, y, z, a, b, c, d] = state.frames.subarray(
+                        7 * index,
+                        7 * index + 7,
+                      );
+                      return {
+                        time: second,
+                        place: {
+                          position: { x: x!, y: y!, z: z! },
+                          rotation: { x: a!, y: b!, z: c!, w: d! },
+                        },
+                      };
+                    },
+                  ),
+                },
+              ];
         }),
-      }];
-    })];
-  }));
+      ];
+    }),
+  );
 }

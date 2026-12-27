@@ -52,40 +52,44 @@ export function createHighChairArchetype(
 > {
   const { colors: _colors, tray: trayed, ...fixed } = params;
   const tray: boolean = trayed === true;
-  return dressModel(declareHighChair(
-    params,
-    withReference<Dimension>(
-      {
-        family: "highChair",
-        units: HIGH_CHAIR_UNITS,
-        seed,
-        fixed,
-        limits: authoredLimits<Dimension>(HIGH_CHAIR_UNITS, {
-          mass: "Weigh the empty high chair.",
-        }),
-        constraints: tray ? [...FITS, ...TRAY_FITS] : FITS,
-        choices: {
-          tray: {
-            value: tray ? "with" : "without",
-            options: {
-              with: {
-                limits: tray
-                  ? {}
-                  : foreignLimits<Dimension>(
-                      HIGH_CHAIR_UNITS,
-                      [],
-                      Object.keys(HIGH_CHAIR_TRAY_REFERENCE) as Dimension[],
-                      "A tray has it.",
-                    ),
+  return dressModel(
+    declareHighChair(
+      params,
+      withReference<Dimension>(
+        {
+          family: "highChair",
+          units: HIGH_CHAIR_UNITS,
+          seed,
+          fixed,
+          limits: authoredLimits<Dimension>(HIGH_CHAIR_UNITS, {
+            mass: "Weigh the empty high chair.",
+          }),
+          constraints: tray ? [...FITS, ...TRAY_FITS] : FITS,
+          choices: {
+            tray: {
+              value: tray ? "with" : "without",
+              options: {
+                with: {
+                  limits: tray
+                    ? {}
+                    : foreignLimits<Dimension>(
+                        HIGH_CHAIR_UNITS,
+                        [],
+                        Object.keys(HIGH_CHAIR_TRAY_REFERENCE) as Dimension[],
+                        "A tray has it.",
+                      ),
+                },
+                without: {},
               },
-              without: {},
             },
           },
         },
-      },
-      tray
-        ? { ...HIGH_CHAIR_REFERENCE, ...HIGH_CHAIR_TRAY_REFERENCE }
-        : HIGH_CHAIR_REFERENCE,
+        tray
+          ? { ...HIGH_CHAIR_REFERENCE, ...HIGH_CHAIR_TRAY_REFERENCE }
+          : HIGH_CHAIR_REFERENCE,
+      ),
     ),
-  ), detail, HIGH_CHAIR_DRESS);
+    detail,
+    HIGH_CHAIR_DRESS,
+  );
 }

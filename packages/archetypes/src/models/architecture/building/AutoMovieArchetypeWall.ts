@@ -4,13 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WALL_FORMS } from "../../../internal/mounted-fixtures/WALL_FORMS";
 import { WALL_MASONRY_MODULE } from "../../../internal/mounted-fixtures/WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "../../../internal/mounted-fixtures/WALL_UNITS";
 import { createWallArchetype } from "../../../internal/mounted-fixtures/createWallArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a piece of wall, high enough to lean on or low enough to sit on or climb
@@ -119,6 +118,31 @@ export namespace AutoMovieArchetypeWall {
     kind?: never;
   }
 
+  /**
+   * The breach: a rectangle on the wall's face, metres. Every masonry block
+   * whose centre lies inside it breaks off, so the hole's edges follow the
+   * courses' joints. It may reach past the wall's edges.
+   */
+  export interface IBreach {
+    /** Its centre along `+X` from the wall's centre. */
+    centre: number;
+
+    /** Its bottom above the floor. */
+    bottom: number;
+
+    /** Its width along `X`. */
+    width: number;
+
+    /** Its height. */
+    height: number;
+
+    /**
+     * The block the wall is laid in, its mortar joint included, metres: a brick's
+     * or another stone's. `MODULE` when absent.
+     */
+    block?: Readonly<{ length: number; height: number }>;
+  }
+
   /** Measured span, height, depth and complete mass, before any impact. */
   interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Record<
     Exclude<Dimension, "fractureEnergy">,
@@ -144,31 +168,6 @@ export namespace AutoMovieArchetypeWall {
      * @exclusiveMinimum 0
      */
     fractureEnergy?: number;
-  }
-
-  /**
-   * The breach: a rectangle on the wall's face, metres. Every masonry block
-   * whose centre lies inside it breaks off, so the hole's edges follow the
-   * courses' joints. It may reach past the wall's edges.
-   */
-  export interface IBreach {
-    /** Its centre along `+X` from the wall's centre. */
-    centre: number;
-
-    /** Its bottom above the floor. */
-    bottom: number;
-
-    /** Its width along `X`. */
-    width: number;
-
-    /** Its height. */
-    height: number;
-
-    /**
-     * The block the wall is laid in, its mortar joint included, metres: a brick's
-     * or another stone's. `MODULE` when absent.
-     */
-    block?: Readonly<{ length: number; height: number }>;
   }
 
   /**

@@ -28,7 +28,11 @@ export function declareScenicStandard(
   const headSpan = { dimension: "headSpan" } as const;
   const faceDepth = { dimension: "faceDepth" } as const;
   const mass = { dimension: "mass" } as const;
-  const { panel, staff } = { ...SCENIC_STANDARD_COLORS[params.kind], staff: undefined, ...params.colors };
+  const { panel, staff } = {
+    ...SCENIC_STANDARD_COLORS[params.kind],
+    staff: undefined,
+    ...params.colors,
+  };
   const wood = staff === undefined ? {} : { color: staff };
   const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
   const drop = { operator: "*", left: -1, right: radius } as const;

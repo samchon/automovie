@@ -22,9 +22,15 @@ export function nearestLoftTriangleByLength(
   out: Float64Array,
 ): number {
   const { nodes, bounds } = solid;
-  if (reach < Infinity && !loftBoxInReach(bounds, 0, x, y, z, reach, reach, distance(0))) return -2;
+  if (
+    reach < Infinity &&
+    !loftBoxInReach(bounds, 0, x, y, z, reach, reach, distance(0))
+  )
+    return -2;
   let best: number = reach;
-  let ceiling: number = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE);
+  let ceiling: number = best +
+    (8 * Number.EPSILON * best +
+    8 * Number.MIN_VALUE);
   let nearest: number = -1;
   const winners: (ILoftExactWitness | undefined)[] = [];
   let s1: number = 0;
@@ -47,9 +53,29 @@ export function nearestLoftTriangleByLength(
 
   function project(k: number): void {
     const d: number = measureLoftTriangle(solid, k, x, y, z, out, reach, true);
-    if (compareLoftWitness(solid, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, out, winners, 0)) {
+    if (
+      compareLoftWitness(
+        solid,
+        k,
+        x,
+        y,
+        z,
+        reach,
+        d,
+        best,
+        ceiling,
+        nearest,
+        s1,
+        s2,
+        out,
+        winners,
+        0,
+      )
+    ) {
       best = d;
-      ceiling = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE) + out[0]!;
+      ceiling =
+        best + (8 * Number.EPSILON * best +
+        8 * Number.MIN_VALUE) + out[0]!;
       nearest = k;
       s1 = out[1]!;
       s2 = out[2]!;

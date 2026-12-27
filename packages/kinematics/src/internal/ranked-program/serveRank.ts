@@ -93,7 +93,8 @@ export function serveRank(
     for (let row: number = start; row < end; ++row) {
       const edge: number = sides[row - start] ?? 0;
       if (status[row] !== 0 || edge === 0 || rowLast[row]! < settled) continue;
-      if (edge < 0 ? least[row] === -Infinity : most[row] === Infinity) continue;
+      if (edge < 0 ? least[row] === -Infinity : most[row] === Infinity)
+        continue;
       side[row] = edge;
       enterRow(state, row, 0, softness);
     }
@@ -116,7 +117,9 @@ export function serveRank(
     for (let position: number = 0; position < activeRows.length; ++position) {
       const row: number = activeRows[position]!;
       if (soft[row] !== 1) continue;
-      const left: number = Math.abs(RANKED_LIMITS.softness * activeMults[position]!);
+      const left: number = Math.abs(
+        RANKED_LIMITS.softness * activeMults[position]!,
+      );
       const missed: boolean = left > state.miss * state.factors[row]!;
       if (missed || left > state.exact) needsExact = true;
       if (missed && left < residuals[row - start]! / 2) closes = true;

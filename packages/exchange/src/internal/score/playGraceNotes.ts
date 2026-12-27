@@ -33,7 +33,10 @@ export function playGraceNotes(
     const end = (note: IScoreDraft): number => note.onset + note.duration;
     const written: Map<IScoreDraft, number> = new Map();
     /** The written notes by the tick where they start, and by the one where they end. */
-    const [starting, ending]: Map<number, IScoreDraft[]>[] = [new Map(), new Map()];
+    const [starting, ending]: Map<number, IScoreDraft[]>[] = [
+      new Map(),
+      new Map(),
+    ];
     const runs: Map<number, IScoreDraft[][]> = new Map();
     for (const note of voice) {
       if (note.grace === null) {
@@ -66,8 +69,12 @@ export function playGraceNotes(
       const early: boolean = free > 0;
       // Half of a sounding note stays with it. A rest can be filled whole.
       const room: number = early
-        ? before.length === 0 ? free : free / 2
-        : own === 0 ? Infinity : own / 2;
+        ? before.length === 0
+          ? free
+          : free / 2
+        : own === 0
+          ? Infinity
+          : own / 2;
       const short: number = Math.min(
         (SHORT_SECONDS / pace(onset)) * ticks,
         room / steps.length,
@@ -89,17 +96,20 @@ export function playGraceNotes(
           follow.push({ notes: step, length: (own * following) / 100 });
         else if (made !== null) {
           follow.push({ notes: step, length: made });
-          open = "a grace note with a time of its own would move all that follows; it takes that time from the note after it";
+          open =
+            "a grace note with a time of its own would move all that follows; it takes that time from the note after it";
         } else if (steps.length === 1 && stated.slash !== "yes" && own > 0) {
           let ratio: number = own / ticks / 3;
           while (ratio > 1) ratio /= 2;
           while (ratio > 0 && ratio < 1) ratio *= 2;
           const dotted: boolean = ratio === 1;
           follow.push({ notes: step, length: own * (dotted ? 2 / 3 : 1 / 2) });
-          open = `the file states no time for a grace note; it takes ${dotted ? "two thirds" : "half"} of the note after it`;
+          open =
+            `the file states no time for a grace note; it takes ${dotted ? "two thirds" : "half"} of the note after it`;
         } else {
           (early ? lead : follow).push({ notes: step, length: short });
-          open = `the file states no time for a grace note; it is played short, ${early ? "before" : "on"} the beat`;
+          open =
+            `the file states no time for a grace note; it is played short, ${early ? "before" : "on"} the beat`;
         }
       }
       if (open !== null) tell(steps[0]![0]!, open);
@@ -164,7 +174,11 @@ function lay(
   return whole;
 }
 
-function put(places: Map<number, IScoreDraft[]>, tick: number, note: IScoreDraft): void {
+function put(
+  places: Map<number, IScoreDraft[]>,
+  tick: number,
+  note: IScoreDraft,
+): void {
   const notes: IScoreDraft[] | undefined = places.get(tick);
   if (notes === undefined) places.set(tick, [note]);
   else notes.push(note);

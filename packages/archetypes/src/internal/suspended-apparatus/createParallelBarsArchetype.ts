@@ -13,13 +13,6 @@ import { PARALLEL_BARS_FORMS } from "./PARALLEL_BARS_FORMS";
 import { PARALLEL_BARS_UNITS } from "./PARALLEL_BARS_UNITS";
 import { declareParallelBars } from "./declareParallelBars";
 
-type Dimension = AutoMovieArchetypeParallelBars.Dimension;
-
-/** Estimated side of a girder and length of a foot, in post radii, where none is stated. */
-const GIRDER_RADII: number = 2.4;
-
-const FOOT_RADII: number = 6;
-
 /**
  * Declare two level bars side by side. Rails with a height of their own are oval, a
  * stated foot stands the girders apart, and a kind gives what its author leaves out.
@@ -76,3 +69,10 @@ export function createParallelBarsArchetype(
     acoustic: rail ?? form?.acoustic ?? "metal",
   }, sags);
 }
+
+type Dimension = AutoMovieArchetypeParallelBars.Dimension;
+
+/** Estimated side of a girder and length of a foot, in post radii, where none is stated. */
+const GIRDER_RADII: number = 2.4;
+
+const FOOT_RADII: number = 6;

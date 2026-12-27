@@ -19,7 +19,9 @@ export function collectTrailChannels(
       const values: ITrailChannelRead["value"][] = rows.map(
         (row: readonly ITrailChannelRead[]) => row[column]!.value,
       );
-      if (values.every((value: ITrailChannelRead["value"]): boolean => value === null))
+      if (
+        values.every((value: ITrailChannelRead["value"]): boolean => value === null)
+      )
         return [];
       // The reader gave each value in the form its channel's type names.
       return [

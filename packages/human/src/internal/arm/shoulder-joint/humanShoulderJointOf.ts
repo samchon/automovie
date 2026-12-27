@@ -18,7 +18,10 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * @param acromion Left shoulder point: forward, up and to the left, in millimetres.
  * @param scale Size of the person against the mean adult.
  */
-export function humanShoulderJointOf([forward, height, left]: AutoMovieVector3Tuple, scale: number): AutoMovieVector3Tuple {
+export function humanShoulderJointOf(
+  [forward, height, left]: AutoMovieVector3Tuple,
+  scale: number,
+): AutoMovieVector3Tuple {
   if (scale <= 0)
     throw new RangeError("Shoulder joint placement needs a positive calibration scale.");
   return [forward + 12 * scale, height - 49 * scale, left - 16 * scale];

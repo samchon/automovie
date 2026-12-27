@@ -39,7 +39,11 @@ export function writeRigids(
   rate: number = reach,
 ): void {
   const { right, elimination: { starts } } = system;
-  const pull: readonly [number, number, number] = [gravity.x, gravity.y, gravity.z];
+  const pull: readonly [number, number, number] = [
+    gravity.x,
+    gravity.y,
+    gravity.z,
+  ];
   const block: Float64Array = new Float64Array(36);
   const force: Float64Array = new Float64Array(6);
   const inertScale: number = 1 / (reach * rate);
@@ -59,10 +63,24 @@ export function writeRigids(
     );
     const momAt: number = MOMENTA * number;
     for (let axis: number = 0; axis < 3; ++axis) {
-      const drive: number = near * from.rigids[at + 7 + axis]! + far * from.rigidsBefore[at + 7 + axis]!;
-      right[to + axis]! += mass * (pull[axis]! - (state[7 + axis]! - drive) / rate);
+      const drive: number = near * from.rigids[at +
+        7 +
+        axis]! +
+        far * from.rigidsBefore[at +
+        7 +
+        axis]!;
+      right[to +
+        axis]! +=
+        mass * (pull[axis]! -
+        (state[7 +
+        axis]! -
+        drive) / rate);
       right[to + 3 + axis]! -=
-        (values[axis]! - near * from.momenta[momAt + axis]! - far * from.momentaBefore[momAt + axis]!) / rate;
+        (values[axis]! -
+          near * from.momenta[momAt +
+          axis]! -
+          far * from.momentaBefore[momAt +
+          axis]!) / rate;
     }
     if (acting) {
       const root: Float64Array = roots[number]!;

@@ -55,7 +55,10 @@ export function shadeHumanScalp(
       return v;
     },
   );
-  const merged: Uint32Array = Uint32Array.from(indices, (v: number): number => leader[v]!);
+  const merged: Uint32Array = Uint32Array.from(
+    indices,
+    (v: number): number => leader[v]!,
+  );
   const fit = (field: IHumanHairShade["reach"]): Float64Array => fitHumanVertexField(
     positions,
     merged,
@@ -74,7 +77,9 @@ export function shadeHumanScalp(
   const rawDark: Float64Array = fit(
     (point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number => 1 - reach(point, normal),
   );
-  const rawDyed: Float64Array | null = dye === undefined ? null : fit(dye.cover);
+  const rawDyed: Float64Array | null = dye === undefined
+    ? null
+    : fit(dye.cover);
   const neighbours: readonly (readonly number[])[] | null = rawDyed === null
     ? null
     : buildNeighbours(count, merged);

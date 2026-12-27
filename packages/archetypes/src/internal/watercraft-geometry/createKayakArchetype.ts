@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import { BOAT_DRESS } from "../vehicle-detail/BOAT_DRESS";
@@ -24,7 +25,6 @@ import { around } from "./around";
 import { declareHullWall } from "./declareHullWall";
 import { drawKayak } from "./drawKayak";
 import { smoothHull } from "./smoothHull";
-import { sitting } from "../contact-surfaces/sitting";
 
 /** A sit-inside kayak with an open cockpit and footbraces that slide on rails. */
 export function createKayakArchetype(
@@ -111,7 +111,10 @@ export function createKayakArchetype(
   });
   const sections = stations.map(([z, half, keel]): HullSection => {
     const inside: Expr = scaled(section.inner, half);
-    const chine: Expr = sum(scaled(section.chine, keel), scaled(section.chine, rim));
+    const chine: Expr = sum(
+      scaled(section.chine, keel),
+      scaled(section.chine, rim),
+    );
     return {
       z,
       outer: [

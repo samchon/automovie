@@ -4,8 +4,6 @@ import { isSameStage } from "../staged-motion/isSameStage";
 import type { IMovementGround } from "./IMovementGround";
 import { prepareMovementGround } from "./prepareMovementGround";
 
-type Movement = AutoMovieKinematicsClearanceMeasuring.IMovement;
-
 /**
  * Let the distances of one staging after another be asked over what its movements have in common.
  *
@@ -28,16 +26,23 @@ export function bindClearances(
       known = { ground: prepareMovementGround(props), rules: prepared.rules };
     return { ...props, ground: known.ground };
   };
-  function read(props: Movement, need: "stages"): Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds">;
+  function read(
+    props: Movement,
+    need: "stages",
+  ): Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds">;
   function read(props: Movement): AutoMovieKinematicsClearanceMeasuring.IReader;
   function read(
     props: Movement,
     need?: "stages",
   ): AutoMovieKinematicsClearanceMeasuring.IReader | Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> {
-    return need === undefined ? readClearances(on(props)) : readClearances(on(props), need);
+    return need === undefined
+      ? readClearances(on(props))
+      : readClearances(on(props), need);
   }
   return {
     measureClearances: (unit, props) => measureClearances(unit, on(props)),
     readClearances: read,
   };
 }
+
+type Movement = AutoMovieKinematicsClearanceMeasuring.IMovement;

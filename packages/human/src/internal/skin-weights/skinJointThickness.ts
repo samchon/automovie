@@ -55,7 +55,9 @@ export function skinJointThickness({ rest, parents, given, ends, depth }: {
     const line: IAutoMovieVector3 = V.subtract(V.mean(far), at);
     if (V.length(line) <= 0) return null;
     const middle: IAutoMovieVector3 = V.addScaled(at, line, 0.5);
-    const across: IAutoMovieVector3 = V.normalize(V.cross(line, leastAlong(line)));
+    const across: IAutoMovieVector3 = V.normalize(
+      V.cross(line, leastAlong(line)),
+    );
     const beside: IAutoMovieVector3 = V.normalize(V.cross(line, across));
     const ways: readonly number[] = [across, beside]
       .flatMap((way) => [depth(middle, way), depth(middle, V.scale(way, -1))])

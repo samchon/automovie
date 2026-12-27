@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySurfaceLayer, type AutoMovieGeometrySurfaceMarks } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySurfaceLayer,
+  type AutoMovieGeometrySurfaceMarks,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
@@ -35,12 +38,6 @@ import { readStagedRows } from "./readStagedRows";
 import { surfaceOfLink } from "./surfaceOfLink";
 import { transformOf } from "./transformOf";
 
-/** How far a corner without matter lies below its surface, so that the surface hides it, metres. */
-const SUNK: number = 1e-3;
-
-/** Share by which what is taken off a layer may differ from what is stated as taken from it. */
-const UNEVEN: number = 0.1;
-
 /**
  * Prepare a body to show the matter that lies over its links, such as foam on a head or snow
  * on the ground.
@@ -74,17 +71,23 @@ export function prepareStagedLayers(
   for (const [number, { id }] of rig.links.entries())
     for (const node of nodes.get(id) ?? []) links.set(node, number);
   links.set(object, 0);
-  const atRest: ReturnType<typeof prepareRestReading> = prepareRestReading(object);
+  const atRest: ReturnType<typeof prepareRestReading> = prepareRestReading(
+    object,
+  );
 
   return (
     { motion, body, interval },
     known = prepareMotionRows(motion),
   ): ((second: number, frames: Float64Array) => void) | null => {
-    for (const code of ["layer-coarse", "layer-bare", "layer-part-unknown", "layer-uneven"])
+    for (
+      const code of
+      ["layer-coarse", "layer-bare", "layer-part-unknown", "layer-uneven"]
+    )
       clearDrawFaults(object, code);
     const stale: THREE.Mesh[] = [];
     object.traverse((node): void => {
-      if (isMesh(node) && node.userData[SURFACE_LAYER] === true) stale.push(node);
+      if (isMesh(node) && node.userData[SURFACE_LAYER] === true)
+        stale.push(node);
     });
     for (const child of stale) {
       child.removeFromParent();
@@ -96,24 +99,41 @@ export function prepareStagedLayers(
     const read: IMotionRow | null = known();
     if (!read) return null;
 
-    const passing: readonly (readonly IPassingSolid[])[] = layers.map(({ by }): readonly IPassingSolid[] =>
-      listPassingSolids(motion, (other, link): boolean => by
-        ? by.some((one): boolean => one.body === other && one.link === link)
-        : other !== body));
+    const passing: readonly (readonly IPassingSolid[])[] = layers.map(
+      ({ by }): readonly IPassingSolid[] =>
+        listPassingSolids(motion, (other, link): boolean =>
+          by
+            ? by.some((one): boolean => one.body === other && one.link === link)
+            : other !== body,
+        ),
+    );
     // What was done before the seconds that are played is still seen in them.
     const rows: readonly IAutoMovieStagedSample[] = readStagedRows(
       read,
       { start: motion.interval.start, end: interval.end },
       Math.min(
         ...passing.flat().map(({ solid }): number => leastHalfOf(solid)),
-        ...layers.flatMap(({ lays }): readonly number[] => lays.map(({ radius }): number => radius / 2)),
+        ...layers.flatMap(({ lays }): readonly number[] => lays.map((
+          { radius },
+        ): number => radius / 2)),
       ),
     );
     // A body that is prepared for another motion has moved since it was bound.
-    const surfaces: readonly ReturnType<typeof surfaceOfLink>[] = atRest(() => layers.map((layer) =>
-      surfaceOfLink(object, links, layer.link, matrixOfLink(still, layer.link).invert(), partsOf(layer))));
-    const drawn: readonly IDrawn[] = layers.flatMap((layer, number): readonly IDrawn[] =>
-      drawLayer(layer, surfaces[number]!, passing[number]!, rows));
+    const surfaces: readonly ReturnType<typeof surfaceOfLink>[] = atRest(() =>
+      layers.map((layer) =>
+        surfaceOfLink(
+          object,
+          links,
+          layer.link,
+          matrixOfLink(still, layer.link).invert(),
+          partsOf(layer),
+        ),
+      ),
+    );
+    const drawn: readonly IDrawn[] = layers.flatMap(
+      (layer, number): readonly IDrawn[] =>
+        drawLayer(layer, surfaces[number]!, passing[number]!, rows),
+    );
     const toObject: THREE.Matrix4 = new THREE.Matrix4();
     const linkMatrix: THREE.Matrix4 = new THREE.Matrix4();
     const linkPos: THREE.Vector3 = new THREE.Vector3();
@@ -145,9 +165,12 @@ export function prepareStagedLayers(
     rows: readonly IAutoMovieStagedSample[],
   ): readonly IDrawn[] {
     const seconds: readonly number[] = rows.map(({ second }): number => second);
-    const back: readonly (THREE.Matrix4 | null)[] = rows.map((row): THREE.Matrix4 | null =>
+    const back: readonly (THREE.Matrix4 | null)[] = rows.map((
+      row,
+    ): THREE.Matrix4 | null =>
       frameOfLink(row, body, link)?.invert() ?? null);
-    const upright: THREE.Matrix4 | undefined = back.find((matrix) => matrix !== null) ?? undefined;
+    const upright: THREE.Matrix4 | undefined = back.find((matrix) => matrix !== null) ??
+      undefined;
     const up: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
     if (upright) up.transformDirection(upright);
     if (!surface.indices.length) setDrawFault(object, {
@@ -192,7 +215,9 @@ export function prepareStagedLayers(
           return { x, y, z };
         }),
       })),
-      presses: passing.map(({ solid, ...other }): AutoMovieGeometrySurfaceMarks.IPress => ({
+      presses: passing.map((
+        { solid, ...other },
+      ): AutoMovieGeometrySurfaceMarks.IPress => ({
         solid,
         places: rows.map((row, number): IAutoMovieRigidTransform | null => {
           const from: THREE.Matrix4 | null = frameOfLink(row, other.body, other.link);
@@ -208,14 +233,20 @@ export function prepareStagedLayers(
       message: `The matter "${id}" is drawn less exactly: ${made.errors.map(({ reason }): string => reason).join(" ")}`,
     });
     const { positions, normals, indices, read, laid, taken }: AutoMovieGeometrySurfaceLayer.IPrepared = made.value;
-    const stated: number = lays.reduce((sum, { volume }): number => sum + volume, 0);
+    const stated: number = lays.reduce(
+      (sum, { volume }): number => sum + volume,
+      0,
+    );
     if (Math.abs(stated - laid) > UNEVEN * stated) setDrawFault(object, {
       code: "layer-uneven",
       about: `${id} laid`,
       category: "warning",
       message: `Of the matter "${id}" ${laid.toPrecision(3)} m³ are laid down and ${stated.toPrecision(3)} m³ are stated, because a body was not there all the time or has no surface.`,
     });
-    const asked: number = given.reduce((sum, { volume }): number => sum + volume, 0);
+    const asked: number = given.reduce(
+      (sum, { volume }): number => sum + volume,
+      0,
+    );
     if (asked > 0 && Math.abs(asked - taken) > UNEVEN * Math.max(asked, taken)) setDrawFault(object, {
       code: "layer-uneven",
       about: `${id} taken`,
@@ -226,7 +257,8 @@ export function prepareStagedLayers(
     const hasSkin: boolean =
       indices.length > 0 &&
       surface.triangles.some(({ mesh }): boolean => isSkinnedMesh(mesh));
-    if (!hasSkin) return [buildRigidLayer(id, link, material, positions, normals, indices, read)];
+    if (!hasSkin)
+      return [buildRigidLayer(id, link, material, positions, normals, indices, read)];
 
     // Assign each output triangle to its carrier using its interior centroid so
     // welded seam vertices shared by two meshes never misassign a triangle.
@@ -237,8 +269,22 @@ export function prepareStagedLayers(
       const i1: number = indices[3 * t + 1]! * 3;
       const i2: number = indices[3 * t + 2]! * 3;
       centroids[3 * t] = (positions[i0]! + positions[i1]! + positions[i2]!) / 3;
-      centroids[3 * t + 1] = (positions[i0 + 1]! + positions[i1 + 1]! + positions[i2 + 1]!) / 3;
-      centroids[3 * t + 2] = (positions[i0 + 2]! + positions[i1 + 2]! + positions[i2 + 2]!) / 3;
+      centroids[3 * t +
+        1] =
+        (positions[i0 +
+        1]! +
+        positions[i1 +
+        1]! +
+        positions[i2 +
+        1]!) / 3;
+      centroids[3 * t +
+        2] =
+        (positions[i0 +
+        2]! +
+        positions[i1 +
+        2]! +
+        positions[i2 +
+        2]!) / 3;
     }
     const triAnchors: ReturnType<typeof anchorLayerVertices> = anchorLayerVertices(
       surface.positions,
@@ -262,7 +308,12 @@ export function prepareStagedLayers(
 
     const result: IDrawn[] = [];
     if (rigidTriangles.length > 0) {
-      const compact = compactLayerSlice(positions, normals, indices, rigidTriangles);
+      const compact = compactLayerSlice(
+        positions,
+        normals,
+        indices,
+        rigidTriangles,
+      );
       const rigidCount: number = compact.sourceVertices.length;
       const rigidDepths: Float32Array = new Float32Array(rigidCount);
       result.push(
@@ -413,11 +464,17 @@ export function prepareStagedLayers(
     read: (second: number) => Float32Array,
   ): IDrawn {
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-    const position: THREE.BufferAttribute = new THREE.BufferAttribute(new Float32Array(positions.length), 3);
+    const position: THREE.BufferAttribute = new THREE.BufferAttribute(
+      new Float32Array(positions.length),
+      3,
+    );
     position.setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute("position", position);
     geometry.setIndex([...indices]);
-    const mesh: THREE.Mesh = new THREE.Mesh(geometry, buildRenderMaterial(material));
+    const mesh: THREE.Mesh = new THREE.Mesh(
+      geometry,
+      buildRenderMaterial(material),
+    );
     mesh.name = `${id}#layer`;
     mesh.userData[SURFACE_LAYER] = true;
     mesh.castShadow = true;
@@ -464,20 +521,32 @@ export function prepareStagedLayers(
   }
 
   /** The parts that bear a layer, or `null` for all. */
-  function partsOf({ id, parts: names }: IAutoMovieStagedLayer): ReadonlySet<THREE.Object3D> | null {
+  function partsOf(
+    { id, parts: names }: IAutoMovieStagedLayer,
+  ): ReadonlySet<THREE.Object3D> | null {
     if (!names) return null;
-    const unknown: readonly string[] = names.filter((name): boolean => !parts.has(name));
+    const unknown: readonly string[] = names.filter(
+      (name): boolean => !parts.has(name),
+    );
     if (unknown.length) setDrawFault(object, {
       code: "layer-part-unknown",
       about: id,
       message: `The matter "${id}" shall lie on ${unknown.map((name): string => `"${name}"`).join(", ")}, which the model does not have.`,
     });
-    return new Set(names.flatMap((name): readonly THREE.Object3D[] => {
-      const part: THREE.Object3D | undefined = parts.get(name);
-      return part ? [part] : [];
-    }));
+    return new Set(
+      names.flatMap((name): readonly THREE.Object3D[] => {
+        const part: THREE.Object3D | undefined = parts.get(name);
+        return part ? [part] : [];
+      }),
+    );
   }
 }
+
+/** How far a corner without matter lies below its surface, so that the surface hides it, metres. */
+const SUNK: number = 1e-3;
+
+/** Share by which what is taken off a layer may differ from what is stated as taken from it. */
+const UNEVEN: number = 0.1;
 
 /** Compact one carrier's triangles into a dense vertex subset. */
 function compactLayerSlice(
@@ -505,7 +574,9 @@ function compactLayerSlice(
       }
       compactIndices.push(next);
     }
-  const outPositions: Float64Array = new Float64Array(sourceVertices.length * 3);
+  const outPositions: Float64Array = new Float64Array(
+    sourceVertices.length * 3,
+  );
   const outNormals: Float64Array = new Float64Array(sourceVertices.length * 3);
   for (let i: number = 0; i < sourceVertices.length; ++i) {
     const src: number = sourceVertices[i]!;
@@ -538,6 +609,12 @@ function volumesOf(
   seconds: readonly number[],
 ): readonly number[] {
   const before = (second: number): number =>
-    end > start ? volume * Math.min(1, Math.max(0, (second - start) / (end - start))) : second >= start ? volume : 0;
-  return seconds.map((second, row): number => before(second) - (row === 0 ? 0 : before(seconds[row - 1]!)));
+    end > start
+      ? volume * Math.min(1, Math.max(0, (second - start) / (end - start)))
+      : second >= start
+        ? volume
+        : 0;
+  return seconds.map(
+    (second, row): number => before(second) - (row === 0 ? 0 : before(seconds[row - 1]!)),
+  );
 }

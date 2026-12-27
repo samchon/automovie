@@ -25,7 +25,8 @@ export function boundSolids(
     const best = new Map<number, ISolidGap>();
     for (const solid of solids) {
       const before = best.get(solid.inner!);
-      if (!before || before.distance < solid.distance) best.set(solid.inner!, solid);
+      if (!before || before.distance < solid.distance)
+        best.set(solid.inner!, solid);
     }
     solids = [...best.values()];
   }

@@ -10,8 +10,8 @@ import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { sewRuns } from "../garment-pattern/sewRuns";
-import { share } from "./share";
 import type { IUnderwearPanels } from "./IUnderwearPanels";
+import { share } from "./share";
 import { underwearBlock } from "./underwearBlock";
 import { underwearCut } from "./underwearCut";
 
@@ -41,9 +41,12 @@ export function declareBra(
   params: Underwear.IBlockDraft,
 ): IUnderwearPanels {
   const { hpsToWaistBack } = params.measures;
-  const measured: boolean = typeof params.measures.chest === "string" || typeof params.measures.waist === "string";
+  const measured: boolean = typeof params.measures.chest === "string" ||
+    typeof params.measures.waist === "string";
   const quarters: readonly string[] = measured
-    ? SIDES.flatMap((side: Side): string[] => FACES.map((face: Face): string => `${side}.${face}.`))
+    ? SIDES.flatMap((side: Side): string[] =>
+        FACES.map((face: Face): string => `${side}.${face}.`),
+      )
     : [""];
   const cut: Underwear.IBraCut = underwearCut(params, "bra");
   const block: Underwear.IBraBlock = underwearBlock(params, "bra");
@@ -355,9 +358,13 @@ function widths(
       });
   }
   if (!measured) {
-    result.push({ id: "chestWidth", value: { type: "product", values: ["measures.chest", cut.chest, 0.25] } });
+    result.push({
+      id: "chestWidth",
+      value: { type: "product", values: ["measures.chest", cut.chest, 0.25] },
+    });
     finish("", {
-      type: "most", values: [
+      type: "most",
+      values: [
         { type: "product", values: ["measures.waist", cut.waist, 0.25] },
         { type: "product", values: ["chestWidth", cut.leastWaist] },
       ],
@@ -368,13 +375,21 @@ function widths(
     const arcs: readonly IAutoMovieGarmentSectionMeasure["arc"][] = side === "left"
       ? ["frontLeft", "backLeft"]
       : ["frontRight", "backRight"];
-    function arcWidth(source: number | string, scale: number, i: number): Formula {
+    function arcWidth(
+      source: number | string,
+      scale: number,
+      i: number,
+    ): Formula {
       return {
         type: "product",
-        values: typeof source === "number" ? [source, scale, 0.25] : [sectionArc(source, arcs[i]!), scale],
+        values: typeof source === "number"
+          ? [source, scale, 0.25]
+          : [sectionArc(source, arcs[i]!), scale],
       };
     }
-    const chest: string[] = FACES.map((face: Face): string => `${side}.${face}.chestWidth`);
+    const chest: string[] = FACES.map(
+      (face: Face): string => `${side}.${face}.chestWidth`,
+    );
     for (const [i, id] of chest.entries())
       result.push({ id, value: arcWidth(measures.chest, cut.chest, i) });
     const out: string = side + ".out";
@@ -382,7 +397,10 @@ function widths(
       id: out,
       value: { type: "most", values: [
         { type: "product", values: [0.5, {
-          type: "sum", values: chest.flatMap((width: string, i: number): Formula[] => [
+          type: "sum", values: chest.flatMap((
+            width: string,
+            i: number,
+          ): Formula[] => [
             arcWidth(measures.waist, cut.waist, i),
             { type: "product", values: [-1, width] },
           ]),
@@ -432,8 +450,16 @@ function pieces(
     };
   }
   const curve = { segments, allowance };
-  const seam: readonly IAutoMovieGarmentDeclaration.Construction[] = sidePoints(cut.taper, key);
-  const width: IAutoMovieGarmentDeclaration.Coordinate = share("x", ORIGIN, "hem", cut.bandLength);
+  const seam: readonly IAutoMovieGarmentDeclaration.Construction[] = sidePoints(
+    cut.taper,
+    key,
+  );
+  const width: IAutoMovieGarmentDeclaration.Coordinate = share(
+    "x",
+    ORIGIN,
+    "hem",
+    cut.bandLength,
+  );
   return [
     {
       id,
@@ -497,8 +523,12 @@ function sidePoints(
   taper: Underwear.IBraCut["taper"],
   key: string,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const chest: IAutoMovieGarmentDeclaration.Coordinate = of({ [key + "chestWidth"]: 1 });
-  const waist: IAutoMovieGarmentDeclaration.Coordinate = of({ [key + "waistWidth"]: 1 });
+  const chest: IAutoMovieGarmentDeclaration.Coordinate = of({
+    [key + "chestWidth"]: 1,
+  });
+  const waist: IAutoMovieGarmentDeclaration.Coordinate = of({
+    [key + "waistWidth"]: 1,
+  });
   return [
     { type: "point", id: "bust", x: chest, y: of({ bustLevel: -1 }) },
     {

@@ -47,13 +47,15 @@ export function admitDressingLayers(
       layer.clearance < layer.fabric.thickness / 2
     )
       invalid(["clearance"], "clearance of at least half the fabric thickness");
-    if (layer.stretch < 0)
-      invalid(["stretch"], "nonnegative stretch");
+    if (layer.stretch < 0) invalid(["stretch"], "nonnegative stretch");
     const point: IAutoMovieVector3 | undefined = "type" in layer.at
       ? layer.at.offset
       : layer.at;
     // The support distance can overflow even with representable coordinates.
-    if (point && AutoMovieGeometryMath.hypot(point.x, point.y, point.z) === Infinity)
+    if (
+      point &&
+      AutoMovieGeometryMath.hypot(point.x, point.y, point.z) === Infinity
+    )
       invalid(["at"], "a finite support position");
   }
   return errors;

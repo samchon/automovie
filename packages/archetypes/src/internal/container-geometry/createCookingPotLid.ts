@@ -63,5 +63,7 @@ export function createCookingPotLid(
     ]),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
-  return dressModel(model, detail, VESSEL_LID_DRESS, () => detailVesselLid(made, wall));
+  return dressModel(model, detail, VESSEL_LID_DRESS, () =>
+    detailVesselLid(made, wall),
+  );
 }

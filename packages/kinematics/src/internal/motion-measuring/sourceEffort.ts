@@ -30,7 +30,9 @@ export function sourceEffort(
   context: IMeasureContext,
   { body, coordinates }: IAutoMovieResolvedCoordinateUse,
   interval: IAutoMovieMotionInterval,
-  efforts: ReturnType<typeof prepareEfforts> = prepareEfforts(context, body, [[...coordinates]]),
+  efforts: ReturnType<typeof prepareEfforts> = prepareEfforts(context, body, [
+    [...coordinates],
+  ]),
   question: number = 0,
 ): IMeasureSource {
   const cuts: readonly number[] = [
@@ -39,14 +41,25 @@ export function sourceEffort(
     ...(context.motion.bodies[body]!.opened ?? []).flatMap(({ second }) =>
       (second > interval.start && second < interval.end ? [second] : [])),
   ];
-  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => efforts.read(question, second, side);
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMeasureRange | IMeasureOpen => efforts.read(question, second, side);
   let greatest: ReadonlyMap<string, IAutoMovieQuantity> | null = null;
   const readGreatest = (): ReadonlyMap<string, IAutoMovieQuantity> => {
     const found: Map<string, IAutoMovieQuantity> = new Map();
     for (const second of seenSeconds(interval, cuts))
-      for (const side of cuts.includes(second) || second === interval.end ? SIDES : SIDES.slice(1)) {
+      for (
+        const side of
+        cuts.includes(second) || second === interval.end ? SIDES : SIDES.slice(1)
+      ) {
         const one: IMeasureRange | IMeasureOpen = read(second, side);
-        if (one.type === "open" && one.needed && (found.get(one.missing)?.value ?? -1) < one.needed.value)
+        if (
+          one.type === "open" &&
+          one.needed &&
+          (found.get(one.missing)?.value ??
+          -1) < one.needed.value
+        )
           found.set(one.missing, one.needed);
       }
     return found;

@@ -14,7 +14,10 @@ const FULL = [-0.5, 0.5] as const;
  * @param columns How many panels stand side by side.
  * @param low The place of the cabinet's underside over the base.
  */
-export function carcass(columns: number, low: number = -0.38): IDetailForm.Dress {
+export function carcass(
+  columns: number,
+  low: number = -0.38,
+): IDetailForm.Dress {
   const spans = evenSpans(columns, 0.82);
   return bodies(
     block([[[-0.5, 0.05], [0.5, -0.05]], [-0.5, low], [[-0.5, 0.05], [0.5, -0.1]]], "y"),

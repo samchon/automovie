@@ -44,7 +44,8 @@ export function sweepScene(
     const { body, root, coordinates } = unknowns[i]!;
     const offset: number = root ? 6 : 0;
     const freedoms: Int32Array = new Int32Array(offset + coordinates.length);
-    const totalFreedoms: number = 6 + placing.bodies[body]!.rig.coordinates.length;
+    const totalFreedoms: number = 6 +
+      placing.bodies[body]!.rig.coordinates.length;
     const freeMask: Uint8Array = new Uint8Array(totalFreedoms);
     if (root) {
       for (let k: number = 0; k < 6; ++k) {
@@ -60,9 +61,16 @@ export function sweepScene(
     const first: number = width;
     width += freedoms.length;
     const known = paths?.unknowns === unknowns ? paths.bodies : undefined;
-    const chains = known?.get(body) ?? new Map<number, IMeasuringScene.IChain>();
+    const chains = known?.get(body) ??
+      new Map<number, IMeasuringScene.IChain>();
     known?.set(body, chains);
-    const entry: IMeasuringScene.IColumns = { body, first, freedoms, freeMask, chains };
+    const entry: IMeasuringScene.IColumns = {
+      body,
+      first,
+      freedoms,
+      freeMask,
+      chains,
+    };
     columns[i] = entry;
     columnsByBody[body] = entry;
   }

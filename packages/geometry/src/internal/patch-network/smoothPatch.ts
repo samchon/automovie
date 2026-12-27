@@ -39,7 +39,11 @@ export function smoothPatch(
     // A quad has no preferred first corner. Average the two triangle
     // energies so rotating its index list cannot favour one diagonal.
     for (let start = 0; start < 4; ++start) {
-      const triangle = [face[start]!, face[(start + 1) % 4]!, face[(start + 2) % 4]!];
+      const triangle = [
+        face[start]!,
+        face[(start + 1) % 4]!,
+        face[(start + 2) % 4]!,
+      ];
       for (let i = 0; i < 3; ++i) {
         const o = chart.get(triangle[i]!)!;
         const a = triangle[(i + 1) % 3]!, b = triangle[(i + 2) % 3]!;
@@ -57,10 +61,15 @@ export function smoothPatch(
   }
   const values = extend(points[rim[0]!]!.length, (id) => points[id]!);
   if (!values) return false;
-  values.forEach((row, i) => { points[first + i] = row; });
+  values.forEach((row, i) => {
+    points[first + i] = row;
+  });
   return true;
 
-  function extend(channels: number, at: (id: number) => number[]): number[][] | undefined {
+  function extend(
+    channels: number,
+    at: (id: number) => number[],
+  ): number[][] | undefined {
     const diagonal = new Float64Array(count);
     const edges: IQuadraticEdge[] = [];
     const right = new Float64Array(count * channels);
@@ -68,16 +77,20 @@ export function smoothPatch(
       for (const [id, weight] of row) {
         diagonal[i]! += weight;
         if (id >= first) {
-          if (id - first > i) edges.push({ row: i, column: id - first, value: -weight });
+          if (id - first > i)
+            edges.push({ row: i, column: id - first, value: -weight });
         } else {
           const boundary = at(id);
-          for (let k = 0; k < channels; ++k) right[i * channels + k]! += weight * boundary[k]!;
+          for (let k = 0; k < channels; ++k)
+            right[i * channels + k]! += weight * boundary[k]!;
         }
       }
     });
     const factor = prepareSparseLdl(diagonal, edges);
     if (!factor) return undefined;
     const answer = solveSparseLdl(factor, right, channels);
-    return rows.map((_, i) => [...answer.subarray(i * channels, (i + 1) * channels)]);
+    return rows.map((_, i) => [
+      ...answer.subarray(i * channels, (i + 1) * channels),
+    ]);
   }
 }

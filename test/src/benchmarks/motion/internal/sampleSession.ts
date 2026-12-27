@@ -5,7 +5,9 @@ import type { sessionTrace } from "./sessionTrace.ts";
 export function sampleSession(
   start: number,
   end: number,
-  read: (request: { second: number; side: "left" | "right"; rates: true }) => unknown,
+  read: (
+    request: { second: number; side: "left" | "right"; rates: true },
+  ) => unknown,
   capture?: ReturnType<typeof sessionTrace>,
   kind = "reader",
 ): string {

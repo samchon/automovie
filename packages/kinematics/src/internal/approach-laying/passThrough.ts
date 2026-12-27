@@ -34,11 +34,19 @@ export function passThrough(
   ];
   const times = new Float64Array(seconds.length + 4);
   times[0] = from;
-  times[1] = bends[0] > from && bends[0] < first ? bends[0] : (from + first) / 2;
+  times[1] =
+    bends[0] > from && bends[0] < first ? bends[0] : (from + first) / 2;
   times.set(seconds, 2);
-  times[times.length - 2] = bends[1] > last && bends[1] < to ? bends[1] : (last + to) / 2;
+  times[times.length -
+    2] =
+    bends[1] > last && bends[1] < to ? bends[1] : (last + to) / 2;
   times[times.length - 1] = to;
-  if (times[1]! <= from || times[1]! >= first || times.at(-2)! <= last || times.at(-2)! >= to)
+  if (
+    times[1]! <= from ||
+    times[1]! >= first ||
+    times.at(-2)! <= last ||
+    times.at(-2)! >= to
+  )
     return [];
   const inner: number = times.length - 2;
   const width: number = values[0]!.length;
@@ -80,7 +88,8 @@ export function passThrough(
       } else {
         const rowValues = right[knot]!;
         const given = values[at - 2]!;
-        for (let c = 0; c < width; ++c) rowValues[c] = rowValues[c]! + factor * given[c]!;
+        for (let c = 0; c < width; ++c)
+          rowValues[c] = rowValues[c]! + factor * given[c]!;
       }
     }
   }

@@ -9,7 +9,13 @@ const { bar, easedRing } = ROUND_DRESSES;
 
 /** Half a ball in shares of its radius, from its pole to its widest. */
 const POLE: IDetailForm.Meridian = [
-  [0, 0], [0.26, 0, 0.034], [0.5, 0, 0.134], [0.71, 0, 0.294], [0.87, 0, 0.5], [0.97, 0, 0.75], [1, 0, 1],
+  [0, 0],
+  [0.26, 0, 0.034],
+  [0.5, 0, 0.134],
+  [0.71, 0, 0.294],
+  [0.87, 0, 0.5],
+  [0.97, 0, 0.75],
+  [1, 0, 1],
 ];
 
 /** A round-ended length of a bent bar whose middle is knurled for the hand. */
@@ -39,33 +45,86 @@ const ROLLER: IDetailForm.Dress = {
 };
 
 /** Sleeves with their plates. */
-const LOADED: readonly IDetailForm.Row[] = [[/^sleeve-/, A.barSleeve], [/^discs-/, A.loadPlate]];
+const LOADED: readonly IDetailForm.Row[] = [
+  [/^sleeve-/, A.barSleeve],
+  [/^discs-/, A.loadPlate],
+];
 
 /** Which form draws each part of the strength equipment. */
 export const STRENGTH_DRESSES = {
-  battleRope: [[/^bight$/, windings(10, 0.88)], [/^handle-/, A.grip]],
+  battleRope: [
+    [/^bight$/, windings(10, 0.88)],
+    [/^handle-/, A.grip],
+  ],
   curlBar: [[/^(middle|inner-|outer-)/, KNURLED_LENGTH], ...LOADED],
   trapBar: [[/^(handle-|high-)/, KNURLED_LENGTH], ...LOADED],
   floorSlider: [
-    [/^base$/, turnedForm([[0.93, 0], [0.98, 0.12], [1, 0.4], [1, 1]])],
-    [/^pad$/, turnedForm([
-      [0.97, 0], [0.97, 0.12], [1, 0.16], [1, 0.45], [0.98, 0.66], [0.93, 0.82], [0.84, 0.92], [0.7, 0.98], [0.5, 1],
-    ])],
+    [
+      /^base$/,
+      turnedForm([
+        [0.93, 0],
+        [0.98, 0.12],
+        [1, 0.4],
+        [1, 1],
+      ]),
+    ],
+    [
+      /^pad$/,
+      turnedForm([
+        [0.97, 0],
+        [0.97, 0.12],
+        [1, 0.16],
+        [1, 0.45],
+        [0.98, 0.66],
+        [0.93, 0.82],
+        [0.84, 0.92],
+        [0.7, 0.98],
+        [0.5, 1],
+      ]),
+    ],
   ],
   foamRoller: [[/^roller$/, ROLLER]],
   landmine: [
-    [/^plate$/, A.sheetY], [/^arm$/, bar], [/^tube$/, easedRing],
-    [/^post$/, turnedForm([
-      [1, 0], [1, 0.14], [0.94, 0.17], [0.8, 0.17], [0.8, 0.68],
-      [0.92, 0.68], [1, 0.72], [1, 0.96], [0.95, 1],
-    ])],
+    [/^plate$/, A.sheetY],
+    [/^arm$/, bar],
+    [/^tube$/, easedRing],
+    [
+      /^post$/,
+      turnedForm([
+        [1, 0],
+        [1, 0.14],
+        [0.94, 0.17],
+        [0.8, 0.17],
+        [0.8, 0.68],
+        [0.92, 0.68],
+        [1, 0.72],
+        [1, 0.96],
+        [0.95, 1],
+      ]),
+    ],
   ],
   legPress: [
-    ...SEATED_DRESS, [/^foot-plate$/, A.treadBack], [/^pegs$/, A.beadedBar], [/^discs-/, A.loadPlate],
-    [/^(spine|cross|rail|leg|skid|runner|seat-post|back-post|hold-bar)/, A.tubeY],
+    ...SEATED_DRESS,
+    [/^foot-plate$/, A.treadBack],
+    [/^pegs$/, A.beadedBar],
+    [/^discs-/, A.loadPlate],
+    [
+      /^(spine|cross|rail|leg|skid|runner|seat-post|back-post|hold-bar)/,
+      A.tubeY,
+    ],
   ],
-  suspensionTrainer: [[/^handle-/, A.grip], [/^loop$/, bar]],
-  resistanceBand: [[/^handle-/, A.grip], [/^bend-/, easedRing]],
+  suspensionTrainer: [
+    [/^handle-/, A.grip],
+    [/^loop$/, bar],
+  ],
+  resistanceBand: [
+    [/^handle-/, A.grip],
+    [/^bend-/, easedRing],
+  ],
   weightPlate: [[/^(disc|hub|rim)$/, A.loadPlate]],
-  wristRoller: [[/^middle$/, bar], [/^grip-/, A.grip], [/^clip$/, bar]],
+  wristRoller: [
+    [/^middle$/, bar],
+    [/^grip-/, A.grip],
+    [/^clip$/, bar],
+  ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

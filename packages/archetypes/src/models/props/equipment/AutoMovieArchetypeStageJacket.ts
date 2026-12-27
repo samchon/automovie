@@ -1,15 +1,15 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import { STAGE_JACKET_COLORS } from "../../../internal/stage-prop-geometry/STAGE_JACKET_COLORS";
 import { STAGE_JACKET_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_JACKET_REFERENCE";
 import { createStageJacketArchetype } from "../../../internal/stage-prop-geometry/createStageJacketArchetype";
-import { STAGE_JACKET_COLORS } from "../../../internal/stage-prop-geometry/STAGE_JACKET_COLORS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an open-front short-sleeve jacket of panels for staging, stiff or with limp fronts and sleeves. */
 export namespace AutoMovieArchetypeStageJacket {
@@ -33,7 +33,11 @@ export namespace AutoMovieArchetypeStageJacket {
     AutoMovieArchetypeStageJacket.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createStageJacketArchetype(physical, seed), detail, FITTING_DETAILS.stageJacket);
+    return dressModel(
+      createStageJacketArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.stageJacket,
+    );
   }
 
   /**
@@ -159,7 +163,8 @@ export namespace AutoMovieArchetypeStageJacket {
   export interface IParams
     extends
       Record<Measure, number>,
-      Partial<Record<Exclude<Dimension, Measure>, number>>, Detail.IOptions {
+      Partial<Record<Exclude<Dimension, Measure>, number>>,
+      Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** The garment's stable scene identity. */
     id?: string;

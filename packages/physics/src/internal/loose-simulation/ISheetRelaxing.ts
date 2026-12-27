@@ -17,7 +17,10 @@ export interface ISheetRelaxing {
   readonly pace: (speeds: Float64Array, seconds: number) => void;
 
   /** Bring all places together toward the least, as it looks from where they stand. */
-  readonly descend: (places: Float64Array, bounds: ISheetRelaxing.IBounds) => ISheetRelaxing.IDescent;
+  readonly descend: (
+    places: Float64Array,
+    bounds: ISheetRelaxing.IBounds,
+  ) => ISheetRelaxing.IDescent;
 
   /**
    * Let each distance of the last descent push with what it misses, and hold with what its places went across it, so that

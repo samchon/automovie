@@ -21,7 +21,9 @@ export function readPairs(
 ): readonly AutoMoviePhysicsClearanceReading.IReading[] {
   const { links, solids, cords, radii } = one;
   if (!links || pairs.length === 0) return [];
-  const requests: AutoMoviePhysicsClearanceReading.IProps["pairs"] = pairs.map(({ item, points, solid, cord, rule }) => {
+  const requests: AutoMoviePhysicsClearanceReading.IProps["pairs"] = pairs.map((
+    { item, points, solid, cord, rule },
+  ) => {
     const { clearance } = solids[solid]!;
     // What passes through a solid touches nothing, so it keeps no clearance.
     const gap: number = clearance === 0 || rule.kind === "passes"

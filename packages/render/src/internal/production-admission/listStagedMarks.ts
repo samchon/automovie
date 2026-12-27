@@ -15,11 +15,6 @@ import { frameOfLink } from "../surface-marks/frameOfLink";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { IStagedMarkProps } from "./IStagedMarkProps";
 
-interface IBinding {
-  readonly parent: THREE.Matrix4;
-  readonly path: string;
-}
-
 /**
  * Mark the joints, links, contacts and forces of a placed staging.
  *
@@ -50,7 +45,9 @@ export function listStagedMarks({
     const known: IBinding | undefined = bindings.get(body);
     if (known) return known;
     const id: string = body < 0 ? "world" : motion.bodies[body]!.id;
-    const object: THREE.Object3D | undefined = body < 0 ? undefined : objectOf(id);
+    const object: THREE.Object3D | undefined = body < 0
+      ? undefined
+      : objectOf(id);
     object?.parent?.updateWorldMatrix(true, false);
     const binding: IBinding = {
       parent: object?.parent?.matrixWorld ?? new THREE.Matrix4(),
@@ -102,8 +99,12 @@ export function listStagedMarks({
     return bindingOf(body < 0 ? bodyOf(a) : body);
   }
   /** Where a relation is, in the world of the scene. */
-  function standOf(relation: IAutoMovieStagedRelation, parent: THREE.Matrix4): number[] | null {
-    const place: THREE.Matrix4 | null = placeOf(relation.b) ?? placeOf(relation.a);
+  function standOf(
+    relation: IAutoMovieStagedRelation,
+    parent: THREE.Matrix4,
+  ): number[] | null {
+    const place: THREE.Matrix4 | null = placeOf(relation.b) ??
+      placeOf(relation.a);
     return place && new THREE.Vector3()
       .setFromMatrixPosition(place.premultiply(parent))
       .toArray();
@@ -143,10 +144,15 @@ export function listStagedMarks({
       if (load === null) continue;
       if (load === undefined || !active.has(i)) {
         report?.({
-          domain: "constraint", severity: "error", path: `$.loads[${i}]`, value: load,
+          domain: "constraint",
+          severity: "error",
+          path: `$.loads[${i}]`,
+          value: load,
           kind: load === undefined ? "missing" : "temporal",
           expected: "A load for an active relation or null.",
-          reason: load === undefined ? "The load slot is empty." : "The relation is inactive in this sample.",
+          reason: load === undefined
+            ? "The load slot is empty."
+            : "The relation is inactive in this sample.",
           fix: "Keep null entries and use the sample's second and side for loads.",
         });
         continue;
@@ -159,8 +165,12 @@ export function listStagedMarks({
         // The length can overflow binary64 even when each component fits.
         if (size === Infinity) {
           report?.({
-            domain: "constraint", severity: "error", kind: "range", path: `$.loads[${i}].force`,
-            value: load.force, expected: "A representable force magnitude in newtons.",
+            domain: "constraint",
+            severity: "error",
+            kind: "range",
+            path: `$.loads[${i}].force`,
+            value: load.force,
+            expected: "A representable force magnitude in newtons.",
             reason: "This force cannot set a finite arrow scale.",
             fix: "Check force components and units at the load source.",
           });
@@ -187,8 +197,12 @@ export function listStagedMarks({
           });
         continue;
       }
-      const at: THREE.Vector3 = new THREE.Vector3().copy(load.point).applyMatrix4(parent);
-      const depth: number = perspective ? Math.abs(at.clone().applyMatrix4(camera.matrixWorldInverse).z) : 1;
+      const at: THREE.Vector3 = new THREE.Vector3().copy(load.point).applyMatrix4(
+        parent,
+      );
+      const depth: number = perspective
+        ? Math.abs(at.clone().applyMatrix4(camera.matrixWorldInverse).z)
+        : 1;
       const { x, y, z } = load.force;
       marks.push(mark("force", path, `force, longest arrow ${full.toPrecision(3)} N`, 0xff8c00, {
         type: "arrows",
@@ -202,6 +216,11 @@ export function listStagedMarks({
     }
   }
   return marks;
+}
+
+interface IBinding {
+  readonly parent: THREE.Matrix4;
+  readonly path: string;
 }
 
 /** The body that a frame belongs to, -1 for the world. */
@@ -221,5 +240,13 @@ function mark(
   color: number,
   shape: IAutoMovieMark.IShape,
 ): IAutoMovieMark {
-  return { kind, path: `${path}/${kind}`, label, color, shape, flagged: false, anchor: null };
+  return {
+    kind,
+    path: `${path}/${kind}`,
+    label,
+    color,
+    shape,
+    flagged: false,
+    anchor: null,
+  };
 }

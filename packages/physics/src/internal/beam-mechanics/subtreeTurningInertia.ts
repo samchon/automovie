@@ -99,19 +99,29 @@ export function subtreeTurningInertia(
   for (const [id, frame] of frames) {
     const mass: IAutoMovieRigMass | null = masses.get(id) ?? null;
     if (mass === null) {
-      findings.push(createFinding(
-        producer, "missing", null, "a mass for every carried link",
-        `Link "${id}" has no mass record, so the carried inertia is unknown.`,
-        "State the missing mass or specify the hinge damping directly.",
-      ));
+      findings.push(
+        createFinding(
+          producer,
+          "missing",
+          null,
+          "a mass for every carried link",
+          `Link "${id}" has no mass record, so the carried inertia is unknown.`,
+          "State the missing mass or specify the hinge damping directly.",
+        ),
+      );
       continue;
     }
     if (!isValidMass(mass)) {
-      findings.push(createFinding(
-        producer, "range", null, "nonnegative mass and moments with representable centre and products",
-        `Link "${id}" has invalid mass properties.`,
-        "Check the link mass, centre and inertia tensor.",
-      ));
+      findings.push(
+        createFinding(
+          producer,
+          "range",
+          null,
+          "nonnegative mass and moments with representable centre and products",
+          `Link "${id}" has invalid mass properties.`,
+          "Check the link mass, centre and inertia tensor.",
+        ),
+      );
       continue;
     }
     if (unitAxis === null) continue;
@@ -142,7 +152,9 @@ export function subtreeTurningInertia(
         "Check the inertia tensor, distances and mass units.",
       ));
   }
-  return findings.length === 0 ? { success: true, value: sum } : answerWith(null, findings);
+  return findings.length === 0
+    ? { success: true, value: sum }
+    : answerWith(null, findings);
 }
 
 function isValidMass(mass: IAutoMovieRigMass): boolean {

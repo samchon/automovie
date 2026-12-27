@@ -27,14 +27,26 @@ export function prepareLowestFromShapeFrame(
   if (shape.kind === "capsule") {
     const { halfLength, radius } = shape;
     return (centerY, rotation) => {
-      writeRotationMatrix(matrix, rotation.x, rotation.y, rotation.z, rotation.w);
+      writeRotationMatrix(
+        matrix,
+        rotation.x,
+        rotation.y,
+        rotation.z,
+        rotation.w,
+      );
       return centerY - (Math.abs(matrix[4]!) * halfLength + radius);
     };
   }
   if (shape.kind === "box") {
     const half: IAutoMovieVector3 = shape.halfExtents;
     return (centerY, rotation) => {
-      writeRotationMatrix(matrix, rotation.x, rotation.y, rotation.z, rotation.w);
+      writeRotationMatrix(
+        matrix,
+        rotation.x,
+        rotation.y,
+        rotation.z,
+        rotation.w,
+      );
       return (
         centerY -
         (Math.abs(matrix[3]!) * half.x +
@@ -53,7 +65,13 @@ export function prepareLowestFromShapeFrame(
     )?.[PHYSICAL_HULL_COORDS];
     if (prepacked !== undefined && prepacked.length > 0) {
       return (centerY, rotation) => {
-        writeRotationMatrix(matrix, rotation.x, rotation.y, rotation.z, rotation.w);
+        writeRotationMatrix(
+          matrix,
+          rotation.x,
+          rotation.y,
+          rotation.z,
+          rotation.w,
+        );
         return centerY + lowestTurnedPoint(prepacked, matrix);
       };
     }
@@ -90,7 +108,13 @@ export function prepareLowestFromShapeFrame(
       };
     }
     return (centerY, rotation) => {
-      writeRotationMatrix(matrix, rotation.x, rotation.y, rotation.z, rotation.w);
+      writeRotationMatrix(
+        matrix,
+        rotation.x,
+        rotation.y,
+        rotation.z,
+        rotation.w,
+      );
       return centerY + lowestTurnedPoint(coords, matrix);
     };
   }

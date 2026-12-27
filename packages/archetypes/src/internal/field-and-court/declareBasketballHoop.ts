@@ -16,24 +16,6 @@ import { netHem } from "./netHem";
 import { netOpening } from "./netOpening";
 
 /**
- * How many rods a basketball ring is drawn with.
- */
-const BASKETBALL_HOOP_RING_RODS: number = 16;
-
-/**
- * How far round the ring from its front each of its side holds lies when the
- * author gives no other place, degrees. An estimate.
- */
-const BASKETBALL_HOOP_HOLD: number = 45;
-
-/**
- * How far the backboard's bottom edge lies below the ring's top, metres: FIBA
- * Basketball Equipment 1.1.5, the rectangle's base level with the ring's top
- * and 150 mm above the backboard's bottom edge.
- */
-const BASKETBALL_HOOP_BOARD_BELOW_RING: number = 0.15;
-
-/**
  * A backboard facing +Z with a bracket that holds a level ring before it, the
  * net under the ring and, when asked for, the pole behind the board.
  *
@@ -119,7 +101,10 @@ export function declareBasketballHoop(
     ({ operator: "*", left: radius, right: { function: "cos", of: flat } });
   const { mesh } = params;
   /** The net's sides, one below each loop. */
-  const loops: readonly number[] = Array.from({ length: basket?.loops ?? 0 }, (_, loop) => loop);
+  const loops: readonly number[] = Array.from(
+    { length: basket?.loops ?? 0 },
+    (_, loop) => loop,
+  );
   const grips = [
     { name: "rimGrip", turn: 0 },
     { name: "leftRimGrip", turn: -hold },
@@ -357,5 +342,23 @@ export function declareBasketballHoop(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
+
+/**
+ * How many rods a basketball ring is drawn with.
+ */
+const BASKETBALL_HOOP_RING_RODS: number = 16;
+
+/**
+ * How far round the ring from its front each of its side holds lies when the
+ * author gives no other place, degrees. An estimate.
+ */
+const BASKETBALL_HOOP_HOLD: number = 45;
+
+/**
+ * How far the backboard's bottom edge lies below the ring's top, metres: FIBA
+ * Basketball Equipment 1.1.5, the rectangle's base level with the ring's top
+ * and 150 mm above the backboard's bottom edge.
+ */
+const BASKETBALL_HOOP_BOARD_BELOW_RING: number = 0.15;
 
 type Length = IAutoMovieModelDeclaration.IExpression<AutoMovieArchetypeBasketballHoop.Dimension>;

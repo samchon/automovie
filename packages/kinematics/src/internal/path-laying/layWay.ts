@@ -83,7 +83,13 @@ export function layWay(
       keyTurns(
         attitude,
         start.at.rotation,
-        { points, passes: shape.passes, keyPoints: way.keyPoints, keys: null, duration: null },
+        {
+          points,
+          passes: shape.passes,
+          keyPoints: way.keyPoints,
+          keys: null,
+          duration: null,
+        },
         findings,
       ),
       even,

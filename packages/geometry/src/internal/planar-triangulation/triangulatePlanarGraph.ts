@@ -26,9 +26,16 @@ export function triangulatePlanarGraph(
   border: readonly (readonly [number, number])[],
   held: readonly (readonly [number, number])[] = [],
 ): IPlanarGraphTriangles {
-  const result: IPlanarGraphTriangles = { triangles: [], held: [], crossing: null };
+  const result: IPlanarGraphTriangles = {
+    triangles: [],
+    held: [],
+    crossing: null,
+  };
   const [left, low]: readonly [number, number] = farthest(Math.min, Infinity);
-  const [right, high]: readonly [number, number] = farthest(Math.max, -Infinity);
+  const [right, high]: readonly [number, number] = farthest(
+    Math.max,
+    -Infinity,
+  );
   const reach: number = Math.max(right - left, high - low);
   if (!(reach > 0)) return result;
 
@@ -59,17 +66,27 @@ export function triangulatePlanarGraph(
   for (const edge of held) result.held.push(...draw(edge));
 
   const inside: Map<number, boolean> = new Map();
-  const queue: (readonly [edge: number, inside: boolean])[] = [[planarEdgeKey(a, b), false]];
+  const queue: (readonly [edge: number, inside: boolean])[] = [
+    [planarEdgeKey(a, b), false],
+  ];
   while (queue.length) {
     const [edge, state] = queue.pop()!;
     if (inside.has(edge)) continue;
     const [from, to] = planarEdgeEnds(edge);
     const tip: number = mesh.across.get(edge)!;
     if (state) result.triangles.push(leastFirst(from, to, tip));
-    for (const [one, other] of [[from, to], [to, tip], [tip, from]] as const) {
-      const [side, beyond] = [planarEdgeKey(one, other), planarEdgeKey(other, one)];
+    for (const [one, other] of [
+      [from, to],
+      [to, tip],
+      [tip, from],
+    ] as const) {
+      const [side, beyond] = [
+        planarEdgeKey(one, other),
+        planarEdgeKey(other, one),
+      ];
       inside.set(side, state);
-      if (mesh.across.has(beyond)) queue.push([beyond, state !== parts.has(side)]);
+      if (mesh.across.has(beyond))
+        queue.push([beyond, state !== parts.has(side)]);
     }
   }
   result.triangles.sort((one, other) => one[0] - other[0] || one[1] - other[1]);
@@ -85,7 +102,9 @@ export function triangulatePlanarGraph(
     );
   }
 
-  function draw([from, to]: readonly [number, number]): readonly [number, number][] {
+  function draw(
+    [from, to]: readonly [number, number],
+  ): readonly [number, number][] {
     const { edges, crossing } = drawPlanarEdge(mesh, same[from]!, same[to]!);
     if (crossing) result.crossing ??= [[from, to], crossing];
     return edges;

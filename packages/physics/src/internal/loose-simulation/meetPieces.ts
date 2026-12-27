@@ -5,9 +5,6 @@ import { separatePieces } from "./separatePieces";
 /** Share of the wanted distance at which two pieces count as met. */
 const TOUCHES: number = 1 / 1_024;
 
-/** Maximum conservative-advancement probes before returning the current conservative share. */
-const MAX_PROBES: number = 128;
-
 /**
  * Find when two straight pieces first come as near to each other as they may, while their points
  * go straight from one place to another.
@@ -59,10 +56,30 @@ export function meetPieces(
   let share: number = 0;
   for (let probes: number = 0; probes < MAX_PROBES; ++probes) {
     for (let axis: number = 0; axis < 3; ++axis) {
-      pa[axis] = before[a0 + axis]! + share * (after[a0 + axis]! - before[a0 + axis]!);
-      pb[axis] = before[b0 + axis]! + share * (after[b0 + axis]! - before[b0 + axis]!);
-      pc[axis] = before[c0 + axis]! + share * (after[c0 + axis]! - before[c0 + axis]!);
-      pd[axis] = before[d0 + axis]! + share * (after[d0 + axis]! - before[d0 + axis]!);
+      pa[axis] =
+        before[a0 +
+        axis]! + share * (after[a0 +
+        axis]! -
+        before[a0 +
+        axis]!);
+      pb[axis] =
+        before[b0 +
+        axis]! + share * (after[b0 +
+        axis]! -
+        before[b0 +
+        axis]!);
+      pc[axis] =
+        before[c0 +
+        axis]! + share * (after[c0 +
+        axis]! -
+        before[c0 +
+        axis]!);
+      pd[axis] =
+        before[d0 +
+        axis]! + share * (after[d0 +
+        axis]! -
+        before[d0 +
+        axis]!);
     }
     const free: number = separatePieces(pa, pb, pc, pd) - near;
     if (free < 0 || (share > 0 && free < TOUCHES * near)) return share;
@@ -76,3 +93,6 @@ export function meetPieces(
   }
   return share;
 }
+
+/** Maximum conservative-advancement probes before returning the current conservative share. */
+const MAX_PROBES: number = 128;

@@ -20,9 +20,17 @@ export function prepareLoftForm(
   loft: IAutoMovieConstructionLoft,
   deviation: number,
 ): IAutoMovieResult<ISectionForm, IAutoMovieGeometryError, null> {
-  const refuse = (reason: string, path: string, value: unknown): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> =>
-    refuseGeometry("construction", `Loft ${loft.name}: ${reason}.`, { path: `$input.${path}`, value });
-  if (loft.loops.length === 0) return refuse("at least one loop required", "loops", 0);
+  const refuse = (
+    reason: string,
+    path: string,
+    value: unknown,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> =>
+    refuseGeometry("construction", `Loft ${loft.name}: ${reason}.`, {
+      path: `$input.${path}`,
+      value,
+    });
+  if (loft.loops.length === 0)
+    return refuse("at least one loop required", "loops", 0);
   if (new Set(loft.loops.map((loop) => loop.name)).size !== loft.loops.length)
     return refuse("loop names are unique", "loops", loft.loops.map((loop) => loop.name));
   const axis = frameConstructionViews(loft.axis);
@@ -32,15 +40,24 @@ export function prepareLoftForm(
     const path: string = `loops[${l}]`;
     const turns: Set<number> = new Set(loop.sections
       .filter(({ outline }) => outline.length > 2)
-      .map(({ outline }) => Math.sign(measurePlanarArea(outline.map(({ point: [x, y] }) => ({ x, y }))))));
+      .map(({ outline }) => Math.sign(measurePlanarArea(outline.map((
+        { point: [x, y] },
+      ) => ({ x, y }))))));
     if (turns.size > 1 || turns.has(0))
       return refuse("all outlines of a loop enclose an area the same way round", path, [...turns]);
     const drawn: IDrawnLoop | string = prepareDrawnLoop(loop);
     if (typeof drawn === "string") return refuse(drawn, path, loop);
     const { marks } = drawn;
     // A single knot closes the wall in that place.
-    const tips: Map<number, IAutoMovieVector2> = new Map(loop.sections.flatMap(({ station, outline }) =>
-      outline.length === 1 ? [[station, { x: outline[0]!.point[0], y: outline[0]!.point[1] }] as const] : []));
+    const tips: Map<number, IAutoMovieVector2> = new Map(
+      loop.sections.flatMap(({ station, outline }) =>
+        outline.length === 1
+          ? [
+              [station, { x: outline[0]!.point[0], y: outline[0]!.point[1] }] as const,
+            ]
+          : [],
+      ),
+    );
     const lines: ((station: number) => IAutoMovieVector2)[] = divideLoftColumns(
       drawn, marks.flatMap((at, mark) => tips.has(at) ? [] : [mark]), deviation).map(drawn.line);
     walls.push({
@@ -50,9 +67,12 @@ export function prepareLoftForm(
       outline: (at) => lines.map((line) => tips.get(at) ?? line(at)),
     });
   }
-  return { success: true, value: {
-    walls,
-    round: loft.axis.type === "curved" || loft.axis.type === "jointed",
-    frame: (at) => readSectionFrame(axis.value, at),
-  } };
+  return {
+    success: true,
+    value: {
+      walls,
+      round: loft.axis.type === "curved" || loft.axis.type === "jointed",
+      frame: (at) => readSectionFrame(axis.value, at),
+    },
+  };
 }

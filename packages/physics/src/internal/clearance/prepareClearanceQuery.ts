@@ -14,7 +14,9 @@ export function prepareClearanceQuery(
   const bodies: AutoMoviePhysicsClearancePreparing.IPrepared = props.bodies;
   const { links } = bodies;
   const faults: readonly (string | null)[] = pairs.map(({ type, a, b }) =>
-    links[a] && links[b] ? clearanceFault(type, links[a]!.solids, links[b]!.solids) : null,
+    links[a] && links[b]
+      ? clearanceFault(type, links[a]!.solids, links[b]!.solids)
+      : null,
   );
   const reader: IClearanceReader = prepareClearanceReader(bodies, selected);
   return (places, near, selection) => readClearances(

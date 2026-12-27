@@ -66,7 +66,9 @@ export function trackStated(props: {
       return at > begin && finds({ body, link: null, loose });
     }
     if (frame.type === "fixed")
-      return at > begin && frame.body !== -1 && finds({ body: frame.body, link: frame.link, loose: null });
+      return at > begin &&
+        frame.body !== -1 &&
+        finds({ body: frame.body, link: frame.link, loose: null });
     if (frame.rule.type === "base") return false;
     const then = frameSecond(timed, frame, at, side);
     if (then) return isFound(frame.of[0]!, then.second, then.side);
@@ -77,9 +79,14 @@ export function trackStated(props: {
   };
 
   let { frame } = props;
-  if (frame.type === "derived" && (frame.rule.type === "held" || frame.rule.type === "delayed") &&
+  if (frame.type === "derived" && (frame.rule.type === "held" ||
+    frame.rule.type === "delayed") &&
       isFound(frame, interval.end, "left"))
-    while (frame.type === "derived" && (frame.rule.type === "held" || frame.rule.type === "delayed"))
+    while (
+      frame.type === "derived" &&
+      (frame.rule.type === "held" ||
+      frame.rule.type === "delayed")
+    )
       frame = frame.of[0]!;
   const followed: ReturnType<typeof followLoose> = followLoose(
     timed,
@@ -92,7 +99,16 @@ export function trackStated(props: {
   const loose = followed.value;
   if (frame === props.frame) {
     const tracks: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames(
-      { timed, pieces, frames: [frame], within: null, interval, loose, name, tell },
+      {
+        timed,
+        pieces,
+        frames: [frame],
+        within: null,
+        interval,
+        loose,
+        name,
+        tell,
+      },
     );
     tracks.warnings?.forEach(tell);
     if (tracks.success) return tracks.value[0]!;

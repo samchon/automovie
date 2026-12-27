@@ -1,6 +1,6 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { ISkinFreeCorner } from "./ISkinFreeCorner";
 import type { ISkinMiss } from "./ISkinMiss";
 import { PACKED_FACES } from "./PACKED_FACES";
@@ -48,8 +48,7 @@ export function prepareStretchLimit(
   const first: Int32Array = new Int32Array(step.length).fill(-1);
   const next: Int32Array = new Int32Array(faces.length);
   let activeFaceCount: number = 0;
-  for (let f: number = 0; f < area.length; ++f)
-    if (area[f]) ++activeFaceCount;
+  for (let f: number = 0; f < area.length; ++f) if (area[f]) ++activeFaceCount;
   const activeFaces: Int32Array = new Int32Array(activeFaceCount);
   let activeFaceWrite: number = 0;
   for (let t: number = 0; t < faces.length; t += 3) {
@@ -229,7 +228,8 @@ export function prepareStretchLimit(
             for (let i: number = 0; i < count; ++i) {
               const face: number = triangles[i]!;
               if (!violates(face, share)) continue;
-              share = bracketedBisection((t) => violates(face, t), share, 1, Math.sqrt(Number.EPSILON));
+              share =
+                bracketedBisection((t) => violates(face, t), share, 1, Math.sqrt(Number.EPSILON));
               proven = false;
             }
           }

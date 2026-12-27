@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { DEER_COHORTS_MEASURES } from "../../../internal/quadruped-anatomy/DEER_COHORTS_MEASURES";
-import { DEER_COLORS } from "../../../internal/quadruped-anatomy/DEER_COLORS";
 import { DEER_ANTLERS } from "../../../internal/quadruped-anatomy/DEER_ANTLERS";
 import { DEER_ANTLER_FORM } from "../../../internal/quadruped-anatomy/DEER_ANTLER_FORM";
+import { DEER_COHORTS_MEASURES } from "../../../internal/quadruped-anatomy/DEER_COHORTS_MEASURES";
+import { DEER_COLORS } from "../../../internal/quadruped-anatomy/DEER_COLORS";
 import { DEER_CONSTRUCTION } from "../../../internal/quadruped-anatomy/DEER_CONSTRUCTION";
 import type { DeerCohortsName } from "../../../internal/quadruped-anatomy/DeerCohortsName";
 import { createDeerArchetype } from "../../../internal/quadruped-anatomy/createDeerArchetype";

@@ -5,15 +5,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { MOTORCYCLE_MODELS } from "../../../internal/vehicle-structures/MOTORCYCLE_MODELS";
-import { MOTORCYCLE_REFERENCE } from "../../../internal/vehicle-structures/MOTORCYCLE_REFERENCE";
-import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCLE_UNITS";
+import { dressMotorcycle } from "../../../internal/vehicle-detail/dressMotorcycle";
 import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
 import type { IVehicleLenses } from "../../../internal/vehicle-structures/IVehicleLenses";
 import { MOTORCYCLE_BUILD } from "../../../internal/vehicle-structures/MOTORCYCLE_BUILD";
 import { MOTORCYCLE_COLORS } from "../../../internal/vehicle-structures/MOTORCYCLE_COLORS";
+import { MOTORCYCLE_MODELS } from "../../../internal/vehicle-structures/MOTORCYCLE_MODELS";
+import { MOTORCYCLE_REFERENCE } from "../../../internal/vehicle-structures/MOTORCYCLE_REFERENCE";
+import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCLE_UNITS";
 import { createMotorcycleArchetype } from "../../../internal/vehicle-structures/createMotorcycleArchetype";
-import { dressMotorcycle } from "../../../internal/vehicle-detail/dressMotorcycle";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a motorcycle or a scooter. */
@@ -372,7 +372,9 @@ export namespace AutoMovieArchetypeMotorcycle {
 
   /** Installation measurements in metres alongside the maker's catalogue. */
   interface ISharedParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

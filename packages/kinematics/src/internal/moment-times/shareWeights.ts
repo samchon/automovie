@@ -36,7 +36,8 @@ export function shareWeights(
       }
       const weights = new Map<number, number>();
       for (const [key, weight] of one) weights.set(key, weight * (1 - share));
-      for (const [key, weight] of other) weights.set(key, (weights.get(key) ?? 0) + weight * share);
+      for (const [key, weight] of other)
+        weights.set(key, (weights.get(key) ?? 0) + weight * share);
       done.set(at, weights);
     }
     return done.get(moment)!;

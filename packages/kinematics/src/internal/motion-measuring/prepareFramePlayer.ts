@@ -48,21 +48,35 @@ export function prepareFramePlayer(
     ),
   );
   const roots: Int32Array | null = weighs
-    ? Int32Array.from(rules.flatMap((part) => part.rule.type === "mass" ? [...part.bodies] : []))
+    ? Int32Array.from(
+        rules.flatMap((part) =>
+          part.rule.type === "mass" ? [...part.bodies] : [],
+        ),
+      )
     : null;
-  const select: ReturnType<typeof prepareFrameReaders> = context.selectBodies ?? prepareFrameReaders(context.motion, context.laid);
+  const select: ReturnType<typeof prepareFrameReaders> = context.selectBodies ??
+    prepareFrameReaders(context.motion, context.laid);
   const played: IFrameReader = select(context.motion, named, roots);
   const heldReader: IFrameReader = (second, side) => played(second, side, true);
   const laid: IFrameReader | null = context.laid && rules.some(isLaidFrame)
     ? select(context.laid, named, roots)
     : null;
-  const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(context.motion.bodies, parts);
+  const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(
+    context.motion.bodies,
+    parts,
+  );
   const firstOf = firstExistence(context.motion);
   const hasTracks: boolean = context.tracks.length > 0;
   // Player-owned tables precomputed once per distinct `asked` array (fast path for `asked === frames`).
-  const buildAskedTable = (asked: readonly IAutoMovieResolvedFrame[]): IPreparedAsked => {
-    const own: readonly IAutoMovieResolvedFrame[] = asked === frames ? parts : asked.flatMap(frameParts);
-    const present: readonly number[] = [...new Set(asked.flatMap(presentParts))];
+  const buildAskedTable = (
+    asked: readonly IAutoMovieResolvedFrame[],
+  ): IPreparedAsked => {
+    const own: readonly IAutoMovieResolvedFrame[] = asked === frames
+      ? parts
+      : asked.flatMap(frameParts);
+    const present: readonly number[] = [
+      ...new Set(asked.flatMap(presentParts)),
+    ];
     const based = basedFrames(asked);
     const delayed: readonly IAutoMovieResolvedFrameDerived[] = asked
       .flatMap(liveParts)
@@ -88,14 +102,19 @@ export function prepareFramePlayer(
   // Active recursion guards so malformed cyclic in-memory held/delayed graphs fail cleanly instead of overflowing.
   const activeHeld: Set<IAutoMovieResolvedFrameDerived> = new Set();
   const activeDelayed: Set<IAutoMovieResolvedFrameDerived> = new Set();
-  const placeIn = (reader: IFrameReader, ...[asked, second, side]: Parameters<IFramePlayer["place"]>): ReturnType<IFramePlayer["place"]> => {
+  const placeIn = (
+    reader: IFrameReader,
+    ...[asked, second, side]: Parameters<IFramePlayer["place"]>
+  ): ReturnType<IFramePlayer["place"]> => {
     const { present, based, delayed, held } =
       asked === frames ? defaultTable : buildAskedTable(asked);
     for (let i: number = 0; i < present.length; ++i) {
       const absent: IMeasureOpen | null = missingBody(
         context.motion.bodies[present[i]!]!,
         second,
-        reader === heldReader && firstOf(present[i]!) === second ? "right" : side,
+        reader === heldReader && firstOf(present[i]!) === second
+          ? "right"
+          : side,
       );
       if (absent) return absent;
     }
@@ -156,16 +175,19 @@ export function prepareFramePlayer(
         const then: number = context.schedule.seconds[part.moment]!;
         const { start, end } = context.motion.interval;
         if (!(then >= start && then <= end)) {
-          cached = { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
+          cached =
+            { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
         } else {
           activeHeld.add(part);
           let placed: ReturnType<IFramePlayer["place"]>;
           try {
-            placed = placeIn(heldReader, part.of, then, then === start ? "right" : "left");
+            placed =
+              placeIn(heldReader, part.of, then, then === start ? "right" : "left");
           } finally {
             activeHeld.delete(part);
           }
-          cached = "type" in placed ? placed : { frame: part, at: placed[0]!.at };
+          cached =
+            "type" in placed ? placed : { frame: part, at: placed[0]!.at };
         }
         if (isCanonical) heldCache.set(part, cached);
       }
@@ -205,7 +227,9 @@ export function prepareFramePlayer(
     });
     return answer.success ? answer.value : openMeasure(answer);
   };
-  return { place: (asked, second, side) => placeIn(played, asked, second, side) };
+  return {
+    place: (asked, second, side) => placeIn(played, asked, second, side),
+  };
 }
 interface IPreparedAsked {
   readonly present: readonly number[];
@@ -231,8 +255,7 @@ function presentParts(frame: IAutoMovieResolvedFrame): readonly number[] {
     )
       return;
     active.add(node);
-    for (let i: number = 0; i < node.of.length; ++i)
-      visit(node.of[i]!);
+    for (let i: number = 0; i < node.of.length; ++i) visit(node.of[i]!);
     active.delete(node);
     for (let i: number = 0; i < node.bodies.length; ++i)
       out.push(node.bodies[i]!);

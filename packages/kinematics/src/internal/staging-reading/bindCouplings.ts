@@ -21,7 +21,10 @@ export function bindCouplings(
   }
   const bound: IAutoMovieStagingCoupling[] = [];
   for (const [ordinal, coupling] of couplings.entries()) {
-    const tie: IAutoMovieStagingCoupling["tie"] | null = read(coupling, ordinal);
+    const tie: IAutoMovieStagingCoupling["tie"] | null = read(
+      coupling,
+      ordinal,
+    );
     if (tie === null) continue;
     bound.push({
       type: "coupling",
@@ -31,27 +34,50 @@ export function bindCouplings(
       tie,
     });
   }
-  return { ...group, statements: bound.length === 0 ? statements : [...statements, ...bound] };
+  return {
+    ...group,
+    statements: bound.length === 0 ? statements : [...statements, ...bound],
+  };
 
   function read(
     coupling: IAutoMovieEnvironmentCoupling,
     ordinal: number,
   ): IAutoMovieStagingCoupling["tie"] | null {
     if (coupling.type === "table") {
-      const leader: IAutoMovieStagingCouplingMember | null = member(coupling.leader, ordinal, "leader");
-      const follower: IAutoMovieStagingCouplingMember | null = member(coupling.follower, ordinal, "follower");
-      return leader && follower ? { type: "table", leader, follower, rows: coupling.rows } : null;
+      const leader: IAutoMovieStagingCouplingMember | null = member(
+        coupling.leader,
+        ordinal,
+        "leader",
+      );
+      const follower: IAutoMovieStagingCouplingMember | null = member(
+        coupling.follower,
+        ordinal,
+        "follower",
+      );
+      return leader && follower
+        ? { type: "table", leader, follower, rows: coupling.rows }
+        : null;
     }
     const terms: ISum["terms"][number][] = [];
     for (const [i, term] of coupling.terms.entries()) {
       const { coordinate: joint, times: other, ...rest }: typeof term = term;
-      const coordinate: IAutoMovieStagingCouplingMember | null = member(joint, ordinal, "terms", i, "coordinate");
+      const coordinate: IAutoMovieStagingCouplingMember | null = member(
+        joint,
+        ordinal,
+        "terms",
+        i,
+        "coordinate",
+      );
       const times: IAutoMovieStagingCouplingMember | null | undefined =
-        other === undefined ? undefined : member(other, ordinal, "terms", i, "times");
+        other === undefined
+          ? undefined
+          : member(other, ordinal, "terms", i, "times");
       if (coordinate !== null && times !== null)
         terms.push({ ...rest, coordinate, ...(times === undefined ? {} : { times }) });
     }
-    return terms.length === coupling.terms.length ? { type: "sum", terms, range: coupling.range } : null;
+    return terms.length === coupling.terms.length
+      ? { type: "sum", terms, range: coupling.range }
+      : null;
   }
 
   function member(
@@ -78,6 +104,8 @@ export function bindCouplings(
 type ISum = Extract<IAutoMovieStagingCoupling["tie"], { type: "sum" }>;
 
 /** Preserve path components even when a name contains a separator. */
-function nameOf({ thing, joint }: IAutoMovieEnvironmentCoupling.IJoint): string {
+function nameOf(
+  { thing, joint }: IAutoMovieEnvironmentCoupling.IJoint,
+): string {
   return JSON.stringify([thing, joint]);
 }

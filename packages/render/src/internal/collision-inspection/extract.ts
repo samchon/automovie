@@ -34,5 +34,11 @@ export function extract(
     if (vertex >= positions.count) return null;
     bounds.expandByPoint(point.fromBufferAttribute(positions, vertex));
   }
-  return { positions, triangles, bounds, closed: closes(positions, bounds), reading };
+  return {
+    positions,
+    triangles,
+    bounds,
+    closed: closes(positions, bounds),
+    reading,
+  };
 }

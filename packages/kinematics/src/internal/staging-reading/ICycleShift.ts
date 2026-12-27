@@ -9,5 +9,8 @@ export interface ICycleShift {
   readonly root: IAutoMovieResolvedFrame;
 
   /** Moves an offset from `root` as far as this pass is moved. */
-  readonly move: (pass: number, offset: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;
+  readonly move: (
+    pass: number,
+    offset: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform;
 }

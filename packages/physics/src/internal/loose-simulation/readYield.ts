@@ -22,7 +22,9 @@ export function readYield(
   const { first } = one.matters[number];
   const { takes, faces } = readBare(one, number);
   const thin = (value: number, point: number): number =>
-    one.loads[first + point] > 0 ? value * (1 - one.loads[first + point] / one.masses[first + point]) : value;
+    one.loads[first + point] > 0
+      ? value * (1 - one.loads[first + point] / one.masses[first + point])
+      : value;
   return { takes: takes.map(thin), faces: faces.map(thin) };
 }
 
@@ -34,7 +36,10 @@ function readBare(
   const matter = one.matters[number];
   const { declared, count, mesh: { cells, parents } } = matter;
   const half: number = readFace(one, number) / 2;
-  const [takes, faces]: readonly Float64Array[] = [new Float64Array(count), new Float64Array(count)];
+  const [takes, faces]: readonly Float64Array[] = [
+    new Float64Array(count),
+    new Float64Array(count),
+  ];
   if (declared.type === "cord") {
     const { radius, density } = declared;
     takes.fill((Math.PI * radius * radius) / density);
@@ -46,17 +51,27 @@ function readBare(
     const { facets } = one.meshes!;
     let surface: number = 0;
     for (let at: number = 0; at < facets.length; at += 3)
-      if (one.owners[facets[at]] === number) surface += measureDoubleArea(one.rest, facets[at], facets[at + 1], facets[at + 2]) / 2;
+      if (one.owners[facets[at]] === number)
+        surface +=
+          measureDoubleArea(one.rest, facets[at], facets[at + 1], facets[at + 2]) / 2;
     takes.fill(1 / declared.density);
-    faces.fill((half * surface) / 4 / weights.reduce((sum, own) => sum + own, 0));
+    faces.fill(
+      (half * surface) / 4 / weights.reduce((sum, own) => sum + own, 0),
+    );
     return { takes, faces };
   }
   const sums: Float64Array = new Float64Array(count);
   const fabrics = isLooseSheet(matter) ? matter.fabrics : null;
   for (let cell: number = 0; cell < parents.length; ++cell) {
-    const { density, thickness } = fabrics?.[cell] ?? readFabric(declared, parents[cell]);
+    const { density, thickness } = fabrics?.[cell] ??
+      readFabric(declared, parents[cell]);
     const take: number = (weights[cell] * thickness) / density;
-    const face: number = (weights[cell] * half * (1 - (declared.open ?? 0))) / density;
+    const face: number = (weights[cell] *
+      half *
+      (1 -
+      (declared.open ??
+      0))) /
+      density;
     for (let at: number = 3 * cell; at < 3 * cell + 3; ++at) {
       const point: number = cells[at];
       sums[point] += weights[cell];

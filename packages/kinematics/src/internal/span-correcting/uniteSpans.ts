@@ -47,15 +47,21 @@ export function uniteSpans(
     });
     current = members.map(unite);
   }
-  return [...current].sort((a, b) => a.interval.start - b.interval.start || a.interval.end - b.interval.end);
+  return [...current].sort(
+    (a, b) => a.interval.start - b.interval.start || a.interval.end - b.interval.end,
+  );
 }
 
 // In start order only the furthest end on each unknown is needed.
 // Unlike two adjacent base pieces, corrections share their closed ends.
-function overlaps(spans: readonly IAutoMovieResolvedSpan[]): [number, number][] {
+function overlaps(
+  spans: readonly IAutoMovieResolvedSpan[],
+): [number, number][] {
   const links: [number, number][] = [];
   const bodies = new Map<number, Map<number, number>>();
-  const order = spans.map((_, i) => i).sort((a, b) => spans[a]!.interval.start - spans[b]!.interval.start);
+  const order = spans.map((_, i) => i).sort(
+    (a, b) => spans[a]!.interval.start - spans[b]!.interval.start,
+  );
   for (const i of order) {
     const { interval, unknowns } = spans[i]!;
     for (const { body, root, coordinates } of unknowns) {
@@ -65,7 +71,8 @@ function overlaps(spans: readonly IAutoMovieResolvedSpan[]): [number, number][] 
         const previous = seen.get(axis);
         if (previous !== undefined) {
           const end = spans[previous]!.interval.end;
-          if (previous !== i && interval.start <= end) links.push([previous, i]);
+          if (previous !== i && interval.start <= end)
+            links.push([previous, i]);
           if (interval.end <= end) return;
         }
         seen.set(axis, i);
@@ -77,10 +84,14 @@ function overlaps(spans: readonly IAutoMovieResolvedSpan[]): [number, number][] 
   return links;
 }
 
-function unite(spans: readonly IAutoMovieResolvedSpan[]): IAutoMovieResolvedSpan {
+function unite(
+  spans: readonly IAutoMovieResolvedSpan[],
+): IAutoMovieResolvedSpan {
   const first = spans[0]!;
   if (spans.length === 1) return first;
-  const extent = (key: "interval" | "violated"): IAutoMovieResolvedSpan["interval"] => {
+  const extent = (
+    key: "interval" | "violated",
+  ): IAutoMovieResolvedSpan["interval"] => {
     let { start, end } = first[key];
     for (const span of spans) {
       start = Math.min(start, span[key].start);
@@ -93,7 +104,9 @@ function unite(spans: readonly IAutoMovieResolvedSpan[]): IAutoMovieResolvedSpan
   const violations = new Set<number>();
   const statements = new Set<number>();
   for (const span of spans) {
-    for (const bend of span.bends ?? []) if (!bends.has(bend.second)) bends.set(bend.second, bend);
+    for (const bend of span.bends ??
+      [])
+      if (!bends.has(bend.second)) bends.set(bend.second, bend);
     for (const second of span.seconds) seconds.add(second);
     for (const index of span.violations) violations.add(index);
     for (const index of span.statements) statements.add(index);

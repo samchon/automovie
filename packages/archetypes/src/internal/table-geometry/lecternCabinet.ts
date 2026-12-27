@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovieArchetypeLectern";
@@ -12,9 +15,6 @@ type Dimension = AutoMovieArchetypeLectern.Dimension;
 
 /** How far the base board stands back under the cabinet and how high it is, metres. */
 const BASE = { back: 0.02, high: 0.06 } as const;
-
-/** How far the panel on the audience's side stands out, metres. */
-const PANEL: number = 0.008;
 
 /**
  * The cabinet of a lectern: its sloping sides with broken edges over a base board that stands
@@ -33,16 +33,25 @@ export function lecternCabinet(): IAutoMovieModelDeclaration.INode<IAutoMovieMod
     form: Sketch.group<Dimension>([
       {
         turn: across,
-        form: outlineForm<Dimension>([
-          { x: scaled(-1, foot), y: 0 },
-          { x: foot, y: 0 },
-          { x: foot, y: BASE.high },
-          { x: half, y: BASE.high },
-          { x: half, y: rear },
-          { x: scaled(-1, half), y: front },
-          { x: scaled(-1, half), y: BASE.high },
-          { x: scaled(-1, foot), y: BASE.high },
-        ], width, [[0, 0.99], [0.02, 1], [0.98, 1], [1, 0.99]]),
+        form: outlineForm<Dimension>(
+          [
+            { x: scaled(-1, foot), y: 0 },
+            { x: foot, y: 0 },
+            { x: foot, y: BASE.high },
+            { x: half, y: BASE.high },
+            { x: half, y: rear },
+            { x: scaled(-1, half), y: front },
+            { x: scaled(-1, half), y: BASE.high },
+            { x: scaled(-1, foot), y: BASE.high },
+          ],
+          width,
+          [
+            [0, 0.99],
+            [0.02, 1],
+            [0.98, 1],
+            [1, 0.99],
+          ],
+        ),
       },
       {
         form: Sketch.bevel<Dimension>({
@@ -51,8 +60,14 @@ export function lecternCabinet(): IAutoMovieModelDeclaration.INode<IAutoMovieMod
           depth: 2 * PANEL,
           inset: 0.6 * PANEL,
         }),
-        offset: { y: sum(scaled(0.5, rear), 0.5 * BASE.high), z: scaled(-1, half) },
+        offset: {
+          y: sum(scaled(0.5, rear), 0.5 * BASE.high),
+          z: scaled(-1, half),
+        },
       },
     ]),
   };
 }
+
+/** How far the panel on the audience's side stands out, metres. */
+const PANEL: number = 0.008;

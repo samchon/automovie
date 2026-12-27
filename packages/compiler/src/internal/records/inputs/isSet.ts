@@ -11,4 +11,7 @@ export function isSet(value: object): boolean {
   }
 }
 
-const SIZE: () => number = Object.getOwnPropertyDescriptor(Set.prototype, "size")!.get!;
+const SIZE: () => number = Object.getOwnPropertyDescriptor(
+  Set.prototype,
+  "size",
+)!.get!;

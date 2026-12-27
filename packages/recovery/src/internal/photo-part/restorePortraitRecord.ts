@@ -2,16 +2,10 @@ import type { IAutoMovieRecoveryError } from "@automovie/interface";
 
 import type { IPhotoFitEvidence } from "../../photo/IPhotoFitEvidence";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
+import { PORTRAIT_RECORD_SCHEMA } from "./PORTRAIT_RECORD_SCHEMA";
 import { checksumPhotoRecord } from "./checksumPhotoRecord";
 import { digestPhotoRecord } from "./digestPhotoRecord";
-import { PORTRAIT_RECORD_SCHEMA } from "./PORTRAIT_RECORD_SCHEMA";
 import { readPhotoField } from "./readPhotoField";
-
-/** The only length that such a record could assume. */
-const ASSUMED_FIELD: string = "faceWidth";
-
-/** The version of the Human parameters that such records were first bound to. */
-const FIRST_IDENTITY_SCHEMA: number = 1;
 
 /**
  * Read a portrait record of the earlier form into the present one.
@@ -35,8 +29,13 @@ export async function restorePortraitRecord(
     if (typeof field !== "string" || typeof source !== "string") return null;
     saved.push({ field, source });
   }
-  if (new Set(saved.map((row): string => row.field)).size < saved.length) return null;
-  const payload: object = { schema: PORTRAIT_RECORD_SCHEMA, scale, fields: saved };
+  if (new Set(saved.map((row): string => row.field)).size < saved.length)
+    return null;
+  const payload: object = {
+    schema: PORTRAIT_RECORD_SCHEMA,
+    scale,
+    fields: saved,
+  };
   let bound: boolean = false;
   for (const identity of identities(subject.identity))
     bound ||= await checksumPhotoRecord(identity, payload) === text;
@@ -62,9 +61,19 @@ export async function restorePortraitRecord(
         "Fit the photo again to record the field under its present name.",
       ));
   });
-  const record: IPhotoFitEvidence = await digestPhotoRecord(subject.identity, scale, fields);
+  const record: IPhotoFitEvidence = await digestPhotoRecord(
+    subject.identity,
+    scale,
+    fields,
+  );
   return findings.length === 0 ? record : { ...record, findings };
 }
+
+/** The only length that such a record could assume. */
+const ASSUMED_FIELD: string = "faceWidth";
+
+/** The version of the Human parameters that such records were first bound to. */
+const FIRST_IDENTITY_SCHEMA: number = 1;
 
 /** The given identity, and the same parameters as their first version named them. */
 function identities(identity: string): string[] {

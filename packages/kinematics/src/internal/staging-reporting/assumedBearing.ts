@@ -28,7 +28,9 @@ export function assumedBearing(
   const { schedule: { seconds }, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { type } = resolved.statement;
-  if ((type !== "goal" && type !== "relation") || typeof time === "string") return [];
+  if ((type !== "goal" &&
+    type !== "relation") || typeof time === "string")
+    return [];
   const holding: readonly IStatementTime[] = statementsAt(time.interval.start);
   const moved: ReadonlySet<number> = new Set(
     reads.statements[number]!.may.map(({ body }) => body),

@@ -11,10 +11,12 @@ export function staticResources(
   { nodes }: Pick<IGltfAsset, "nodes">,
   entryId: string,
 ): IAutoMovieFilmDeliveryPlan.IResource[] {
-  return nodes.map((node: IGltfNode, index: number): IAutoMovieFilmDeliveryPlan.IResource => ({
-    type: "node",
-    path: [entryId, "nodes", String(index)],
-    property: "record",
-    value: JSON.stringify(node),
-  }));
+  return nodes.map(
+    (node: IGltfNode, index: number): IAutoMovieFilmDeliveryPlan.IResource => ({
+      type: "node",
+      path: [entryId, "nodes", String(index)],
+      property: "record",
+      value: JSON.stringify(node),
+    }),
+  );
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { rotateVector } from "../rotation/quaternion";
@@ -25,11 +28,17 @@ export function turnLooseSite(
   const { tangent }: ILooseSite = site;
   const unit: number = AutoMovieGeometryQuaternion.DEG2RAD;
   if (!tangent) {
-    const fit: ReturnType<typeof fitLooseSurface> = fitLooseSurface(places, site.rest);
+    const fit: ReturnType<typeof fitLooseSurface> = fitLooseSurface(
+      places,
+      site.rest,
+    );
     if (!fit) return null;
     return {
-      points: demand === "root" ? [] : Array.from(site.points, (_: number, index: number): number[] =>
-        columns(fit.point(index), unit)),
+      points: demand === "root"
+        ? []
+        : Array.from(site.points, (_: number, index: number): number[] =>
+            columns(fit.point(index), unit),
+          ),
       root: [0, 0, 0, 0, 0, 0, 0, 0, 0],
     };
   }
@@ -46,7 +55,8 @@ export function turnLooseSite(
   if (demand === "root") return { points: [], root };
   // Use the largest share for the unit response, then distribute by linearity.
   const best: number = tangent.reduce(
-    (at: number, share: number, i: number): number => Math.abs(share) > Math.abs(tangent[at]!) ? i : at,
+    (at: number, share: number, i: number): number =>
+      Math.abs(share) > Math.abs(tangent[at]!) ? i : at,
     0,
   );
   const lead: number = tangent[best]!;
@@ -56,16 +66,24 @@ export function turnLooseSite(
   );
   return {
     points: Array.from(tangent, (share: number): number[] =>
-      whole.map((value: number): number => value * share / lead)),
+      whole.map((value: number): number => value * share / lead),
+    ),
     root,
   };
 }
 
 function basis(axis: number, size: number): IAutoMovieVector3 {
-  return { x: axis === 0 ? size : 0, y: axis === 1 ? size : 0, z: axis === 2 ? size : 0 };
+  return {
+    x: axis === 0 ? size : 0,
+    y: axis === 1 ? size : 0,
+    z: axis === 2 ? size : 0,
+  };
 }
 
-function columns(read: (axis: number) => IAutoMovieVector3, unit: number): number[] {
+function columns(
+  read: (axis: number) => IAutoMovieVector3,
+  unit: number,
+): number[] {
   const a: IAutoMovieVector3 = read(0);
   const b: IAutoMovieVector3 = read(1);
   const c: IAutoMovieVector3 = read(2);

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieStagingOpponentLimit, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieStagingOpponentLimit,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMassLoad } from "./IMassLoad";
@@ -24,9 +27,27 @@ export function limitsOfLoad(
   { body, part }: Pick<IAutoMovieStagingOpponentLimit, "body" | "part">,
 ): readonly IAutoMovieStagingOpponentLimit[] {
   const normal: Vector | null | undefined = contacts[0]?.normal;
-  if (!normal || contacts.some((one) => !one.normal || one.friction === null || V.dot(one.normal, normal) < ALONG)) return [];
-  const limit = (field: string, value: number, asked: number | null, unit: "N" | "N*m" | "1"): readonly IAutoMovieStagingOpponentLimit[] =>
-    [{ type: "limit", body, part, field, limit: { value, unit }, ...(asked !== null && { asked: { value: asked, unit } }) }];
+  if (
+    !normal ||
+    contacts.some((one) => !one.normal || one.friction === null || V.dot(one.normal, normal) < ALONG)
+  )
+    return [];
+  const limit = (
+    field: string,
+    value: number,
+    asked: number | null,
+    unit: "N" | "N*m" | "1",
+  ): readonly IAutoMovieStagingOpponentLimit[] =>
+    [
+      {
+        type: "limit",
+        body,
+        part,
+        field,
+        limit: { value, unit },
+        ...(asked !== null && { asked: { value: asked, unit } }),
+      },
+    ];
 
   const push: number = V.dot(force, normal);
   let pull = 0;
@@ -53,7 +74,9 @@ export function limitsOfLoad(
   const wide = widestPair(corners, V.distance);
   if (!wide) {
     const arm = V.subtract(corners[0]!, centre);
-    const twist = Math.abs(V.dot(normal, V.subtract(moment, V.cross(arm, force))));
+    const twist = Math.abs(
+      V.dot(normal, V.subtract(moment, V.cross(arm, force))),
+    );
     return twist > 0 ? limit("moment", 0, twist, "N*m") : [];
   }
   // The centre of pressure need not be inside the hull under tension.
@@ -65,14 +88,24 @@ export function limitsOfLoad(
     if (room === 0) return limit("friction", friction, null, "1");
     // The moment per unit of compression can overflow.
     const needed = turn * Math.sqrt(3) / (room * wide);
-    return needed > friction ? limit("friction", friction, needed === Infinity ? null : needed, "1") : [];
+    return needed > friction
+      ? limit("friction", friction, needed === Infinity ? null : needed, "1")
+      : [];
   }
   const height: number = V.dot(V.subtract(centre, corners[0]!), normal);
-  const away: Vector = V.addScaled(V.scale(V.cross(normal, moment), -1 / push), across, height / push);
-  const twist: number = Math.abs(V.dot(normal, V.add(moment, V.cross(away, across))));
+  const away: Vector = V.addScaled(
+    V.scale(V.cross(normal, moment), -1 / push),
+    across,
+    height / push,
+  );
+  const twist: number = Math.abs(
+    V.dot(normal, V.add(moment, V.cross(away, across))),
+  );
   // The moment per unit of compression can overflow.
   const asked: number = (twist * Math.sqrt(3)) / (push * wide);
-  return asked > friction && asked !== Infinity ? limit("friction", friction, asked, "1") : [];
+  return asked > friction && asked !== Infinity
+    ? limit("friction", friction, asked, "1")
+    : [];
 }
 
 /** Cosine of the angle between two normals up to which contacts press along one direction. */

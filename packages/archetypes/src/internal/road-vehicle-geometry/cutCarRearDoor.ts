@@ -39,7 +39,11 @@ export function cutCarRearDoor(
       cast: {
         from,
         stop: {
-          plane: { part: null, offset: { z: sum(l.z.doorEnd, gap) }, turn: { x: 90 } },
+          plane: {
+            part: null,
+            offset: { z: sum(l.z.doorEnd, gap) },
+            turn: { x: 90 },
+          },
           behind: true,
         },
       },

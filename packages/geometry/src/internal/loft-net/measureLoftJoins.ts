@@ -1,7 +1,9 @@
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 
 /** Width of the join between every two parts of a composition, by their order in it. */
-export function measureLoftJoins(tree: ILoftComposition): readonly (readonly number[])[] {
+export function measureLoftJoins(
+  tree: ILoftComposition,
+): readonly (readonly number[])[] {
   const widths: number[][] = [];
   (function visit(node: ILoftComposition): number[] {
     if (node.type === "part") return [widths.push([]) - 1];

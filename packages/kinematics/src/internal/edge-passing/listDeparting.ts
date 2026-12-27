@@ -31,7 +31,12 @@ export function listDeparting(
     interval.start < end;
   const moves = (coordinate: number, link: number): boolean =>
     movesLink(rig, coordinate, link);
-  const free: readonly number[] = freeCoordinates(timed, pieces, body, interval);
+  const free: readonly number[] = freeCoordinates(
+    timed,
+    pieces,
+    body,
+    interval,
+  );
 
   // Whatever holds a link at some second inside holds it over all of the time, as the movement leads it.
   const tied: readonly number[] = [

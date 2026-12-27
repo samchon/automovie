@@ -74,13 +74,22 @@ export function modelSite(
   if (aperture !== undefined) result.aperture = size(aperture, "z");
   if (radius !== undefined) result.radius = siteRadius(layout, radius, frame);
   // A site that states nothing of its form is as long and as thick as the limb or link it lies on.
-  if (!surface && !cover && !extent && !outline && width === undefined && depth === undefined && height === undefined) {
+  if (
+    !surface &&
+    !cover &&
+    !extent &&
+    !outline &&
+    width === undefined &&
+    depth === undefined &&
+    height === undefined
+  ) {
     if (limbLength !== undefined) result.length ??= limbLength;
     if (limbAperture !== undefined) result.aperture ??= limbAperture;
     const support = part === null ? undefined : layout.placed.get(part);
     if (support?.element.shape.type === "torus" && result.length === undefined)
       result.length = torusPlan(support.element.shape).chord;
-    if (result.length !== undefined) result.surface = siteSurface(result).surface;
+    if (result.length !== undefined)
+      result.surface = siteSurface(result).surface;
   }
   if (surface) result.surface = statedSurface(surface, at, frame, layout);
   if (outline && outline !== "face") result.outline = [...outline];
@@ -157,7 +166,10 @@ export function modelSite(
   return result;
 
   /** A size along an axis of the site. */
-  function size(value: IAutoMovieModelSite.Size, axis: "x" | "y" | "z"): number {
+  function size(
+    value: IAutoMovieModelSite.Size,
+    axis: "x" | "y" | "z",
+  ): number {
     return siteSize(layout, value, axis, frame);
   }
 }

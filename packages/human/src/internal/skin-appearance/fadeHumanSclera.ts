@@ -26,7 +26,12 @@ export function fadeHumanSclera(
       const r: number = scale * Math.sqrt(aside * aside + up * up);
       if (r <= from) continue;
       const share: number = U.smoothstepBetween(from, equator, r);
-      for (let c: number = 0; c < 3; ++c) out[i + c] = tint[i + c]! + (wall[c]! - tint[i + c]!) * share;
+      for (let c: number = 0; c < 3; ++c)
+        out[i +
+        c] = tint[i +
+        c]! + (wall[c]! -
+        tint[i +
+        c]!) * share;
     }
   }
   return out;

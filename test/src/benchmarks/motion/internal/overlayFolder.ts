@@ -16,7 +16,10 @@ export function overlayFolder(
   for (const name of files) {
     if (!/(?<!\.test)\.tsx?$/u.test(name)) continue;
     const file = path.resolve(folder, name);
-    assert(file.startsWith(prefix), `File outside the source directory: ${name}`);
+    assert(
+      file.startsWith(prefix),
+      `File outside the source directory: ${name}`,
+    );
     fresh.set(file, read(file));
   }
   for (const file of stored.keys())

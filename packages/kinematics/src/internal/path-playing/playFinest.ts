@@ -29,7 +29,10 @@ export function playFinest<Answer extends object>(
     // Required knots survive any relaxation. Try the full extent at most once.
     maximum ??= limit();
     if (allowed >= maximum || allowed === 0) return null;
-    const next: number = Math.min(maximum, allowed * AutoMovieGeometryMath.pow(answer / (SHARE * MOST_PIECES), 4));
+    const next: number = Math.min(
+      maximum,
+      allowed * AutoMovieGeometryMath.pow(answer / (SHARE * MOST_PIECES), 4),
+    );
     if (next <= allowed) return null;
     allowed = next;
   }

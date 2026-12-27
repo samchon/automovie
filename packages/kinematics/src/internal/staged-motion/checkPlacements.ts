@@ -116,9 +116,15 @@ export function checkPlacements(
       else opened.add(coupling);
       if (broken >= 0) continue;
       let next = life;
-      while (next < body.exists.length && body.exists[next]!.end < second) ++next;
+      while (next < body.exists.length && body.exists[next]!.end < second)
+        ++next;
       const span = body.exists[next];
-      if (span && second >= previous && second >= span.start && second <= span.end) {
+      if (
+        span &&
+        second >= previous &&
+        second >= span.start &&
+        second <= span.end
+      ) {
         previous = second;
         life = next;
       } else report([...at, "second"], second, `A second from ${previous} on when the body exists`);

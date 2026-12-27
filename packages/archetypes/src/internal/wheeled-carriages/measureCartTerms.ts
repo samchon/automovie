@@ -6,9 +6,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { ICartTerms } from "./ICartTerms";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-type Sum = IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * The expression that a sum of dimensions declares.
  *
@@ -19,3 +16,6 @@ export function measureCartTerms(terms: ICartTerms): Sum {
     .map(([dimension, factor]): Sum => scaled(factor, quantity<Dimension>(dimension)))
     .reduce((total: Sum, one: Sum): Sum => sum(total, one));
 }
+type Dimension = AutoMovieArchetypeCart.Dimension;
+
+type Sum = IAutoMovieModelDeclaration.IArithmetic<Dimension>;

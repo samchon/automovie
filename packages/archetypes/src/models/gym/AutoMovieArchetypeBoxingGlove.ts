@@ -11,8 +11,8 @@ import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BOXING_GLOVE_BANDS } from "../../internal/training-apparatus/BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_UNITS } from "../../internal/training-apparatus/BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "../../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
-import { createBoxingGloveArchetype } from "../../internal/training-apparatus/createBoxingGloveArchetype";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { createBoxingGloveArchetype } from "../../internal/training-apparatus/createBoxingGloveArchetype";
 import { detailBoxingGlove } from "../../internal/training-apparatus/detailBoxingGlove";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -104,7 +104,10 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * The parameters: the weight, and any free dimension the author states, inside
    * its published range or not.
    */
-  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

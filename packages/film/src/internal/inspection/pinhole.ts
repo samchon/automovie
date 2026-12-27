@@ -57,7 +57,10 @@ export function pinhole(
       if (Math.abs(AutoMovieGeometryVector3.dot(axis, basis[j]!)) > precision)
         return fail();
   }
-  if (AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(x, y), z) <= 0)
+  if (
+    AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(x, y), z) <=
+    0
+  )
     return fail();
   const fx: number = width * (p[0]! / 2);
   const fy: number = height * (p[5]! / 2);

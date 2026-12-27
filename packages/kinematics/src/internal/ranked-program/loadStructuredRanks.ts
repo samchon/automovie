@@ -211,11 +211,7 @@ export function loadStructuredRanks(
     for (let row: number = start; row < ends[rank + 1]!; ++row) {
       const rowNorm: number = norms[row]!;
       const scale: number =
-        apart && rank === 0
-          ? rowNorm > 0
-            ? 1 / rowNorm
-            : 1
-          : scales[rank]!;
+        apart && rank === 0 ? (rowNorm > 0 ? 1 / rowNorm : 1) : scales[rank]!;
       const factor: number = factors[row]! * scale;
       const entries: Float64Array | null = rows[row]!;
       if (entries === null) {

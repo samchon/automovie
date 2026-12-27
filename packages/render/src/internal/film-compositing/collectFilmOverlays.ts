@@ -19,7 +19,11 @@ export function collectFilmOverlays(
   const masks: Map<THREE.Object3D, number> = new Map();
   let used: number = 0;
   for (const object of shown) {
-    if (object.layers.mask !== 0 && isDrawn(object) && isOverlay(object.material))
+    if (
+      object.layers.mask !== 0 &&
+      isDrawn(object) &&
+      isOverlay(object.material)
+    )
       masks.set(object, object.layers.mask);
     else used |= object.layers.mask;
   }

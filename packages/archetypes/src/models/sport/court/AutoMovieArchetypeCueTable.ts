@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ CUE_TABLE_BANDS } from "../../../internal/sport-implements/CUE_TABLE_BANDS";
 import { CUE_TABLE_REFERENCE } from "../../../internal/sport-implements/CUE_TABLE_REFERENCE";
 import { CUE_TABLE_UNITS } from "../../../internal/sport-implements/CUE_TABLE_UNITS";
-import { createCueTableArchetype } from "../../../internal/sport-implements/createCueTableArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createCueTableArchetype } from "../../../internal/sport-implements/createCueTableArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A 9 ft pool table with six pockets. */
 export namespace AutoMovieArchetypeCueTable {
@@ -37,7 +37,11 @@ export namespace AutoMovieArchetypeCueTable {
     AutoMovieArchetypeCueTable.Dimension
   > {
     const { detail, ...table } = params;
-    return dressModel(createCueTableArchetype(table, seed), detail, SPORT_DRESSES.cueTable);
+    return dressModel(
+      createCueTableArchetype(table, seed),
+      detail,
+      SPORT_DRESSES.cueTable,
+    );
   }
   /**
    * The affordance ids:
@@ -139,7 +143,9 @@ export namespace AutoMovieArchetypeCueTable {
 
   /** The whole table's mass, and any drawn dimension to fix. */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "cut">, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Exclude<Dimension, "cut">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

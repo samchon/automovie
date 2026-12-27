@@ -88,18 +88,32 @@ export function openForRaise(
     const { statement, frames } = staging.statements[addition]!;
     if (statement.type !== "addition") continue;
     statement.on.filter(({ type }) => type === "frame").forEach((_, index) => {
-      const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(frames[2 * index]!);
+      const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(
+        frames[2 * index]!,
+      );
       if (rigid !== null && rigid.body >= 0) targeted.push(rigid);
     });
   }
-  const joined: ReturnType<typeof joinedLinks> = joinedLinks(timed, pieces, targeted, interval);
+  const joined: ReturnType<typeof joinedLinks> = joinedLinks(
+    timed,
+    pieces,
+    targeted,
+    interval,
+  );
   // The body on the other side goes along by what the relation lets move of it, or else by all that leads there.
   for (const { body, statement, coordinates } of joined.links) {
     if (!own.has(body)) continue;
-    const stated: Int32Array | undefined = reads.statements[statement]!.may.find((one) => one.body === body)?.coordinates;
+    const stated: Int32Array | undefined = reads.statements[statement]!.may.find(
+      (one) => one.body === body,
+    )?.coordinates;
     const opened: IFound = found.get(body) ??
       { free: freeCoordinates(timed, pieces, body, interval), moves: new Set<number>(), root: false };
-    for (const one of coordinates) if (stated === undefined || stated.includes(one)) opened.moves.add(one);
+    for (const one of coordinates)
+      if (
+      stated === undefined ||
+      stated.includes(one)
+    )
+      opened.moves.add(one);
     found.set(body, opened);
   }
 
@@ -109,7 +123,10 @@ export function openForRaise(
     const { free, moves, root } = found.get(body)!;
     if (!root && moves.size === 0) continue;
     const { rig } = staging.bodies[body]!;
-    for (const { statement, link, interval: time } of tiedLinks(timed, pieces, body, interval)) {
+    for (
+      const { statement, link, interval: time } of
+      tiedLinks(timed, pieces, body, interval)
+    ) {
       if (holds.has(statement)) continue;
       // Enforce full-interval relations on directly targeted links via `holds` instead of a 6-DOF
       // `held` pin so open directions (e.g. surface slides) and co-targeted clasps move legally.
@@ -124,7 +141,11 @@ export function openForRaise(
     unknowns.push({ body, root, coordinates: Int32Array.from(moves).sort() });
   }
   return {
-    part: { statements: Int32Array.from(holds).sort(), unknowns, after: new Int32Array(0) },
+    part: {
+      statements: Int32Array.from(holds).sort(),
+      unknowns,
+      after: new Int32Array(0),
+    },
     held,
   };
 }

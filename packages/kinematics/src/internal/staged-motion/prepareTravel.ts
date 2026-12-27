@@ -25,16 +25,6 @@ import { trackCurve } from "./trackCurve";
 import { trackJumps } from "./trackJumps";
 import { varyLinks } from "./varyLinks";
 
-type IPlacedBody = Pick<ITravelBody, "rig" | "curves" | "first">;
-type IUnitTravel = AutoMovieKinematicsLinkTravel.ITravel & {
-  /** Seconds at which a place itself jumps, rising. The other ones in `jumps` are jumps of a rate. */
-  readonly breaks: Float64Array;
-
-  /** Write the frames of all links at one second, seen from one side of it. */
-  readonly placeAt: AutoMovieKinematicsLinkTravel.IPlaces["place"];
-};
-type IReading = AutoMovieKinematicsLinkTravel.ITravel | AutoMovieKinematicsLinkTravel.IPlaces;
-
 /**
  * Number the links of bodies and of what holds them, and prepare their places and bounds.
  *
@@ -171,17 +161,33 @@ export function prepareTravel(
         : [start],
     ),
     jumps: rising(jumps.map(({ second }) => second)),
-    place: (at, out) => place(at[0]!, start < end && at[0]! >= end ? "left" : "right", out),
+    place: (at, out) =>
+      place(at[0]!, start < end && at[0]! >= end ? "left" : "right", out),
     vary: (from, to, out) => varyLinks(bodies, from[0]!, to[0]!, out),
     bend: (from, to, out) => bendLinks(bodies, from, to, out),
   };
   if (need !== "units") return answerWith(travel, errors);
-  return answerWith<IUnitTravel>({
-    ...travel,
-    breaks: rising(jumps.filter((one) => one.breaks).map(({ second }) => second)),
-    placeAt: place,
-  }, errors);
+  return answerWith<IUnitTravel>(
+    {
+      ...travel,
+      breaks: rising(
+        jumps.filter((one) => one.breaks).map(({ second }) => second),
+      ),
+      placeAt: place,
+    },
+    errors,
+  );
 }
+type IPlacedBody = Pick<ITravelBody, "rig" | "curves" | "first">;
+type IUnitTravel = AutoMovieKinematicsLinkTravel.ITravel & {
+  /** Seconds at which a place itself jumps, rising. The other ones in `jumps` are jumps of a rate. */
+  readonly breaks: Float64Array;
+
+  /** Write the frames of all links at one second, seen from one side of it. */
+  readonly placeAt: AutoMovieKinematicsLinkTravel.IPlaces["place"];
+};
+
+type IReading = AutoMovieKinematicsLinkTravel.ITravel | AutoMovieKinematicsLinkTravel.IPlaces;
 
 const PRODUCER: string = "AutoMovieKinematicsLinkTravel.prepare";
 
@@ -190,9 +196,14 @@ function orderInterval(
   stated: IAutoMovieMotionInterval,
 ): IAutoMovieMotionInterval {
   if (stated.start <= stated.end) return stated;
-  if (stated.end <= stated.start) return { start: stated.end, end: stated.start };
+  if (stated.end <= stated.start)
+    return { start: stated.end, end: stated.start };
   // If only one endpoint falls on the clock, read a single pose there.
-  const second = stated.start >= 0 ? stated.start : stated.end >= 0 ? stated.end : 0;
+  const second = stated.start >= 0
+    ? stated.start
+    : stated.end >= 0
+      ? stated.end
+      : 0;
   return { start: second, end: second };
 }
 
@@ -210,7 +221,10 @@ function preparePlacing(
 ): AutoMovieKinematicsLinkTravel.IPlaces["place"] {
   const width: number = bodies.reduce(
     (most, { rig, curves }) =>
-      Math.max(most, rig.coordinates.length + 7 * (1 + (curves.parted?.length ?? 0))),
+      Math.max(
+        most,
+        rig.coordinates.length + 7 * (1 + (curves.parted?.length ?? 0)),
+      ),
     0,
   );
   const scratch: Float64Array[] = [];
@@ -218,7 +232,13 @@ function preparePlacing(
   return (second, side, out) => {
     const slot: number = depth++;
     try {
-      placeLinks(bodies, second, side, out, scratch[slot] ??= new Float64Array(width));
+      placeLinks(
+        bodies,
+        second,
+        side,
+        out,
+        scratch[slot] ??= new Float64Array(width),
+      );
     } finally {
       --depth;
     }

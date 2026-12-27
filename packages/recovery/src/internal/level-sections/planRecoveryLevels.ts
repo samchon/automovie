@@ -4,13 +4,13 @@ import type {
   IAutoMovieRecoveryScalarIndex,
 } from "@automovie/interface";
 
-import { cutRecoveryMeshLevel } from "./cutRecoveryMeshLevel";
-import { findRecoveryLevelJunctions } from "./findRecoveryLevelJunctions";
-import { groupRecoveryLevelContours } from "./groupRecoveryLevelContours";
 import type { IRecoveryLevelContour } from "./IRecoveryLevelContour";
 import type { IRecoveryLevelGroup } from "./IRecoveryLevelGroup";
 import type { IRecoveryLevelPlan } from "./IRecoveryLevelPlan";
 import type { IRecoveryLevelStation } from "./IRecoveryLevelStation";
+import { cutRecoveryMeshLevel } from "./cutRecoveryMeshLevel";
+import { findRecoveryLevelJunctions } from "./findRecoveryLevelJunctions";
+import { groupRecoveryLevelContours } from "./groupRecoveryLevelContours";
 import { isRecoveryLevelRidge } from "./isRecoveryLevelRidge";
 import { measureRecoveryFlatSteps } from "./measureRecoveryFlatSteps";
 import { splitRecoveryLevelBorder } from "./splitRecoveryLevelBorder";
@@ -84,9 +84,18 @@ export function planRecoveryLevels(input: {
           },
         ),
     );
-    const lines: IRecoveryLevelContour[] = traceRecoveryLevelBorders(skin, heights, faces, heightMm);
+    const lines: IRecoveryLevelContour[] = traceRecoveryLevelBorders(
+      skin,
+      heights,
+      faces,
+      heightMm,
+    );
     const groups: IRecoveryLevelGroup[] = groupRecoveryLevelContours(
-      skin, below!, above!, flat.get(heightMm) ?? [], lines,
+      skin,
+      below!,
+      above!,
+      flat.get(heightMm) ?? [],
+      lines,
     );
     for (const group of groups)
       if (group.kind === "tip") {
@@ -113,12 +122,23 @@ export function planRecoveryLevels(input: {
         ({ kind }: IRecoveryLevelGroup): boolean => kind === "change",
       )
     ) {
-      const before: IRecoveryLevelContour[] = below!.filter((c: IRecoveryLevelContour): boolean => alive.has(c)),
-        after: IRecoveryLevelContour[] = above!.filter((c: IRecoveryLevelContour): boolean => alive.has(c));
-      const junctions: Set<number> = findRecoveryLevelJunctions([...before, ...after, ...lines]);
+      const before: IRecoveryLevelContour[] = below!.filter(
+        (c: IRecoveryLevelContour): boolean => alive.has(c),
+      ),
+        after: IRecoveryLevelContour[] = above!.filter(
+          (c: IRecoveryLevelContour): boolean => alive.has(c),
+        );
+      const junctions: Set<number> = findRecoveryLevelJunctions([
+        ...before,
+        ...after,
+        ...lines,
+      ]);
       const borders: IRecoveryLevelContour[] = [];
-      const pieces: number[][] = lines.map((line: IRecoveryLevelContour): number[] =>
-        splitRecoveryLevelBorder(line, junctions).map((piece: IRecoveryLevelContour): number => borders.push(piece) - 1),
+      const pieces: number[][] = lines.map(
+        (line: IRecoveryLevelContour): number[] =>
+          splitRecoveryLevelBorder(line, junctions).map(
+            (piece: IRecoveryLevelContour): number => borders.push(piece) - 1,
+          ),
       );
       station = {
         heightMm,
@@ -127,7 +147,9 @@ export function planRecoveryLevels(input: {
         ended,
         borders,
         junctions,
-        groups: groups.flatMap((group: IRecoveryLevelGroup): IRecoveryLevelGroup[] =>
+        groups: groups.flatMap((
+          group: IRecoveryLevelGroup,
+        ): IRecoveryLevelGroup[] =>
           group.kind === "tip"
             ? []
             : [{
@@ -166,7 +188,8 @@ export function planRecoveryLevels(input: {
   const tips: IAutoMovieMeshCriticalVertex[] = [],
     unresolved: IAutoMovieMeshCriticalVertex[] = [];
   for (const event of input.criticals) {
-    if (!event.manifold && !event.border && !event.planar) unresolved.push(event);
+    if (!event.manifold && !event.border && !event.planar)
+      unresolved.push(event);
     else if (!event.flat && (event.lower === 0 || event.upper === 0)) {
       tips.push(event);
       let nearest: number = event.lower === 0 ? Infinity : -Infinity;
@@ -261,7 +284,9 @@ export function planRecoveryLevels(input: {
       },
       borders: [],
       junctions: findRecoveryLevelJunctions([...lower, ...upper]),
-      groups: [...new Set([...lower, ...upper])].map((contour: IRecoveryLevelContour): IRecoveryLevelGroup => {
+      groups: [...new Set([...lower, ...upper])].map((
+        contour: IRecoveryLevelContour,
+      ): IRecoveryLevelGroup => {
         const below: number = lower.indexOf(contour),
           above: number = upper.indexOf(contour);
         return {
@@ -275,7 +300,13 @@ export function planRecoveryLevels(input: {
     });
   }
   const empty = (heightMm: number): IRecoveryLevelStation => ({
-    heightMm, before: [], after: null, ended: { before: [], after: [] }, borders: [], junctions: new Set(), groups: [],
+    heightMm,
+    before: [],
+    after: null,
+    ended: { before: [], after: [] },
+    borders: [],
+    junctions: new Set(),
+    groups: [],
   });
   const stations: IRecoveryLevelStation[] = [
     empty(low - input.stepMm / 2),

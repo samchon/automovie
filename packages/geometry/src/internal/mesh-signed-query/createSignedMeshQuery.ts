@@ -194,8 +194,12 @@ export function createSignedMeshQuery(
   for (let t: number = 0; t < triCount; ++t) {
     const at: number = 3 * t;
     const i0: number = vertices ? vertices[indices[at]!]! : indices[at]!;
-    const i1: number = vertices ? vertices[indices[at + 1]!]! : indices[at + 1]!;
-    const i2: number = vertices ? vertices[indices[at + 2]!]! : indices[at + 2]!;
+    const i1: number = vertices
+      ? vertices[indices[at + 1]!]!
+      : indices[at + 1]!;
+    const i2: number = vertices
+      ? vertices[indices[at + 2]!]!
+      : indices[at + 2]!;
     triV[at] = i0;
     triV[at + 1] = i1;
     triV[at + 2] = i2;

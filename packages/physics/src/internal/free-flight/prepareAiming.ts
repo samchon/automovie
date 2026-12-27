@@ -24,7 +24,9 @@ export function prepareAiming(
     const share: number = square > 0 ? both / square : 0;
     const next: Float64Array = Float64Array.from(scales, (_, k) => {
       const plain: number = aim[k]! + miss[k]!;
-      return share === 0 ? plain : plain - share * (plain - before!.aim[k]! - before!.miss[k]!);
+      return share === 0
+        ? plain
+        : plain - share * (plain - before!.aim[k]! - before!.miss[k]!);
     });
     before = { aim, miss };
     return next;

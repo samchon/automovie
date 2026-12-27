@@ -79,9 +79,33 @@ export function createDishArchetype(
     },
   };
   // A bowl swells above its foot ring. The upright side of an ashtray only stands on a rounded heel.
-  return dressModel(model, params.detail, [
-    [/^floor$/, turnedForm([[0.8, 0.2], [0.82, 0], [0.9, 0], [0.94, 0.3], [1, 0.6], [1, 1]])],
-  ], () => detailVesselWell(build, {
-    rows: [[0, 0], [0.08, 0.13], [0.2, 0.3], [0.35, 0.46], [0.5, 0.61], [0.65, 0.74], [0.8, 0.86]],
-  }));
+  return dressModel(
+    model,
+    params.detail,
+    [
+      [
+        /^floor$/,
+        turnedForm([
+          [0.8, 0.2],
+          [0.82, 0],
+          [0.9, 0],
+          [0.94, 0.3],
+          [1, 0.6],
+          [1, 1],
+        ]),
+      ],
+    ],
+    () =>
+      detailVesselWell(build, {
+        rows: [
+          [0, 0],
+          [0.08, 0.13],
+          [0.2, 0.3],
+          [0.35, 0.46],
+          [0.5, 0.61],
+          [0.65, 0.74],
+          [0.8, 0.86],
+        ],
+      }),
+  );
 }

@@ -1,4 +1,5 @@
-import { AutoMovieGeometryMath,
+import {
+  AutoMovieGeometryMath,
   AutoMovieGeometrySolidVector,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -141,7 +142,9 @@ export function findRecoveryCriticalVertices(
     }
     const lower: number = components(true),
       upper: number = components(false);
-    const { kind, ends }: IRecoveryVertexLink<number> = classifyRecoveryVertexLink(link);
+    const { kind, ends }: IRecoveryVertexLink<number> = classifyRecoveryVertexLink(
+      link,
+    );
     const manifold: boolean = kind === "circle",
       border: boolean = kind === "path";
     const flat: boolean = [...link.keys()].some(

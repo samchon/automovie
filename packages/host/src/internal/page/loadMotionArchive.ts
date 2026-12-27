@@ -86,7 +86,12 @@ export async function loadMotionArchive({ load, program, storage, entry, bundle,
   if (source.type === "staging") {
     const compiler: Awaited<ReturnType<typeof load>> = await load();
     const archive = await loadStagingArchive({
-      session: compiler.open(entry), program: compiler.program, storage, source, held, write,
+      session: compiler.open(entry),
+      program: compiler.program,
+      storage,
+      source,
+      held,
+      write,
     });
     staged?.set(entry, address);
     return archive;

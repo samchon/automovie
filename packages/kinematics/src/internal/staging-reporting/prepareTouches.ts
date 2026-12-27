@@ -50,18 +50,27 @@ export function prepareTouches(
   for (const resolved of staging.statements) {
     const seconds: readonly number[] = findDecisions(context, resolved);
     if (seconds.length > 0)
-      for (const body of new Set(statementBodies(resolved))) decisions[body]?.push(...seconds);
+      for (const body of new Set(statementBodies(resolved)))
+        decisions[body]?.push(...seconds);
   }
   for (const seconds of decisions) seconds.sort((a, b) => a - b);
   const widen = (
     { start, end }: IAutoMovieMotionInterval,
     links: readonly ITouchLink[],
   ): IAutoMovieMotionInterval => {
-    let [from, to]: [number, number] = [motion.interval.start, motion.interval.end];
+    let [from, to]: [number, number] = [
+      motion.interval.start,
+      motion.interval.end,
+    ];
     for (const body of new Set(links.map((link) => link.body))) {
       const seconds: readonly number[] = decisions[body]!;
-      const before: number | undefined = seconds[searchSorted(seconds, start, "left") - 1];
-      const behind: number | undefined = seconds[searchSorted(seconds, end, "right")];
+      const before: number | undefined = seconds[searchSorted(seconds, start, "left") -
+        1];
+      const behind: number | undefined = seconds[searchSorted(
+        seconds,
+        end,
+        "right",
+      )];
       if (before !== undefined && before > from) from = before;
       if (behind !== undefined && behind < to) to = behind;
     }
@@ -78,8 +87,16 @@ export function prepareTouches(
       ? [{ a, b, interval: widen(core, [...a, ...b]), core, by, depth }]
       : [];
 
-  const relations: readonly ITouch[] = motion.relations.flatMap(({ a, b, interval }) =>
-    join("relation", linksOf(a), linksOf(b), interval, depthOf(context, a) + depthOf(context, b)));
+  const relations: readonly ITouch[] = motion.relations.flatMap(
+    ({ a, b, interval }) =>
+      join(
+        "relation",
+        linksOf(a),
+        linksOf(b),
+        interval,
+        depthOf(context, a) + depthOf(context, b),
+      ),
+  );
   const goals: readonly ITouch[] = staging.statements.flatMap((resolved) => {
     if (resolved.statement.type !== "goal") return [];
     const { aim } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingGoal>;

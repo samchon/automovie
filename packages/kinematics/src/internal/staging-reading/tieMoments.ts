@@ -7,7 +7,10 @@ import type { IReading } from "./IReading";
 export function tieMoments(
   { moments, named, durations }: Pick<IReading, "moments" | "named" | "durations">,
 ): (first: number, other: number) => boolean {
-  const parents: Int32Array = Int32Array.from(moments, (_, moment: number): number => moment);
+  const parents: Int32Array = Int32Array.from(
+    moments,
+    (_, moment: number): number => moment,
+  );
   named.forEach((target: number, alias: number): void => unite(alias, target));
   const bySecond: Map<number, number> = new Map([[0, 0]]);
   moments.forEach(({ second }, moment: number): void => {

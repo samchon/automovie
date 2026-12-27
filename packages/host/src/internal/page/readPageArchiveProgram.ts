@@ -42,7 +42,15 @@ export async function readPageArchiveProgram(
     );
     const script: string = await bundles(key, () =>
       keepBundledScript(kept, replace, (tell) =>
-        bundlePageArchivePreparation(esbuild, buildRoot, entry, PAGE_ARCHIVE_REPORT, tell)));
+        bundlePageArchivePreparation(
+          esbuild,
+          buildRoot,
+          entry,
+          PAGE_ARCHIVE_REPORT,
+          tell,
+        ),
+      ),
+    );
     return {
       identity: hashText(script),
       bundle: { success: true, script, esbuild, root: buildRoot },

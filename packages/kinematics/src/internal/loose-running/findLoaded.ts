@@ -50,18 +50,27 @@ export function findLoaded(
   let found: ILoaded | null = null;
   for (const [step, outside] of known.entries()) {
     if (outside === undefined || outside.loads === now.loads) continue;
-    const stretches: readonly ILasting[] = steps[step]!.stretches.map(({ body, from, to }) => ({
-      body, start: seconds[from]!, end: seconds[to]!,
-    }));
+    const stretches: readonly ILasting[] = steps[step]!.stretches.map(
+      ({ body, from, to }) => ({
+        body,
+        start: seconds[from]!,
+        end: seconds[to]!,
+      }),
+    );
     if (stretches.length === 0 || !readsForces(step, stretches)) continue;
     joined ??= joinBodies(staging);
-    const hanging: readonly number[] = [...new Set(stretches.flatMap(({ body }) => joined![body]!))]
+    const hanging: readonly number[] = [...new Set(stretches.flatMap((
+      { body },
+    ) => joined![body]!))]
       .filter((body) => !stretches.some((one) => one.body === body));
     const whole: IAutoMovieMotionInterval = {
       start: Math.min(...stretches.map(({ start }) => start)),
       end: Math.max(...stretches.map(({ end }) => end)),
     };
-    for (const { body, ...time } of [...stretches, ...hanging.map((body): ILasting => ({ body, ...whole }))]) {
+    for (
+      const { body, ...time } of
+      [...stretches, ...hanging.map((body): ILasting => ({ body, ...whole }))]
+    ) {
       const { fixed, rig } = staging.bodies[body]!;
       if (fixed) continue;
       const own = ({ loads }: IOutside): readonly IForce[] =>
@@ -88,7 +97,9 @@ export function findLoaded(
         followForces(before.filter((one) => !after.includes(one))),
         followForces(after.filter((one) => !before.includes(one))),
       ];
-      const middle: IAutoMovieStagedCurve | undefined = [...after, ...before].find(({ at }) => at !== undefined)?.at;
+      const middle: IAutoMovieStagedCurve | undefined = [...after, ...before].find(
+        ({ at }) => at !== undefined,
+      )?.at;
       for (const [index, end] of borders.slice(1).entries()) {
         const start: number = borders[index]!;
         const gone = parted(start);
@@ -98,8 +109,13 @@ export function findLoaded(
         const old = appliedTerms(gone, middle, span);
         const next = appliedTerms(come, middle, span);
         const difference = (key: "force" | "moment"): number =>
-          peakMagnitude(old[key].map((term, i) => AutoMovieGeometryVector3.subtract(term, next[key][i]!)));
-        const force = difference("force") * (reach < Infinity ? reach : SIZE_WITHOUT_REACH);
+          peakMagnitude(
+            old[key].map((term, i) =>
+              AutoMovieGeometryVector3.subtract(term, next[key][i]!),
+            ),
+          );
+        const force = difference("force") *
+          (reach < Infinity ? reach : SIZE_WITHOUT_REACH);
         const off = Math.max(force, difference("moment")) / weight;
         if (off <= distance) continue;
         found = found === null
@@ -148,18 +164,31 @@ interface ILoaded {
   readonly off: number;
 }
 
-function spanOf({ times, repeats }: IAutoMovieStagedCurve): IAutoMovieMotionInterval {
-  return { start: times[0]!, end: AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, times.length - 1, (repeats?.count ?? 1) - 1) };
+function spanOf(
+  { times, repeats }: IAutoMovieStagedCurve,
+): IAutoMovieMotionInterval {
+  return {
+    start: times[0]!,
+    end: AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+      times,
+      times.length - 1,
+      (repeats?.count ?? 1) - 1,
+    ),
+  };
 }
 
 /** Go along some forces in order of time, so that each of them comes and goes once. */
 function followForces(forces: readonly IForce[]): IActing {
-  const waiting: readonly IForce[] = [...forces].sort((a, b) => a.force.times[0]! - b.force.times[0]!);
+  const waiting: readonly IForce[] = [...forces].sort(
+    (a, b) => a.force.times[0]! - b.force.times[0]!,
+  );
   let [next, acting]: [number, readonly IForce[]] = [0, []];
   return (second) => {
     const first: number = next;
-    while (next < waiting.length && waiting[next]!.force.times[0]! <= second) ++next;
-    acting = [...acting, ...waiting.slice(first, next)].filter(({ force }) => second < spanOf(force).end);
+    while (next < waiting.length && waiting[next]!.force.times[0]! <= second)
+      ++next;
+    acting =
+      [...acting, ...waiting.slice(first, next)].filter(({ force }) => second < spanOf(force).end);
     return acting;
   };
 }

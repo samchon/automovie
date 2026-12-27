@@ -16,17 +16,6 @@ import { boundedRate } from "./boundedRate";
  */
 const MAXIMUM_NUMERIC_RATE_FPS: number = Number(MAXIMUM_AVRATIONAL_TERM) + 3;
 
-/** Significand precision in bits of IEEE 754 binary64 (`p = 53`). */
-const BINARY64_SIGNIFICAND_BITS: number = 53;
-
-/**
- * Fixed-point binary scaling exponent (`2^61` fractional bits for `fps < 1`,
- * shrinking as `61 - exponent` for `fps >= 1`): keeps the rounded numerator
- * below `2^62` across all rates in `(0, MAXIMUM_NUMERIC_RATE_FPS]` while
- * retaining full 53-bit binary64 precision.
- */
-const FIXED_POINT_SCALE_BITS: number = 61;
-
 /**
  * Convert a positive numeric frame rate to a bounded rational fraction using
  * IEEE 754 binary64 fixed-point scaling followed by continued-fraction
@@ -74,3 +63,14 @@ export function numericRate(
     "Choose a positive finite frame rate in the encoder range.",
   );
 }
+
+/** Significand precision in bits of IEEE 754 binary64 (`p = 53`). */
+const BINARY64_SIGNIFICAND_BITS: number = 53;
+
+/**
+ * Fixed-point binary scaling exponent (`2^61` fractional bits for `fps < 1`,
+ * shrinking as `61 - exponent` for `fps >= 1`): keeps the rounded numerator
+ * below `2^62` across all rates in `(0, MAXIMUM_NUMERIC_RATE_FPS]` while
+ * retaining full 53-bit binary64 precision.
+ */
+const FIXED_POINT_SCALE_BITS: number = 61;

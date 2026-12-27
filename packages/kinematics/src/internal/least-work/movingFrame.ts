@@ -53,7 +53,9 @@ export function movingFrame(
   );
   const mass: boolean = readsMass(frame);
   // Only a mass asks who holds whom, so any other frame rests on the same links at every second.
-  const bodies: ReadonlySet<number> = new Set(leafBodies(mass ? joinedRelations(staging) : [], frame));
+  const bodies: ReadonlySet<number> = new Set(
+    leafBodies(mass ? joinedRelations(staging) : [], frame),
+  );
   // Only what lies between a root and the link of the frame moves it. A mass counts every joint of its bodies.
   const asked: ReadonlyMap<number, ReadonlySet<number>> = coordinatesOnWay(
     staging,
@@ -154,7 +156,12 @@ function keepFrames(
     const second: number | undefined = ground.schedule.seconds[one.moment];
     if (second === undefined || second === Infinity)
       return "The frame stays where it was at a moment that never comes.";
-    const from = piecesFromStart(ground.staging, ground.schedule.seconds, ground.pieces, second);
+    const from = piecesFromStart(
+      ground.staging,
+      ground.schedule.seconds,
+      ground.pieces,
+      second,
+    );
     if (!from.success) return from.errors[0]!.reason;
     const before: IPlaceState | string = movingFrame({ ...ground, pieces: from.value }, one.of[0]!).read(
       second,
@@ -173,6 +180,7 @@ function innerFrames(
 ): readonly IAutoMovieResolvedFrameDerived[] {
   if (frame.type !== "derived") return [];
   const { type } = frame.rule;
-  if (type === "held" || type === "delayed") return type === rule ? [frame] : [];
+  if (type === "held" || type === "delayed")
+    return type === rule ? [frame] : [];
   return frame.of.flatMap((one) => innerFrames(one, rule));
 }

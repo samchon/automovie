@@ -78,7 +78,8 @@ export function stretchPhases(
     )
       continue;
     activeViolations.push(violation);
-    for (let b: number = 0; b < bodies.length; ++b) neededBodies.add(bodies[b]!);
+    for (let b: number = 0; b < bodies.length; ++b)
+      neededBodies.add(bodies[b]!);
   }
   if (activeViolations.length === 0) return [];
 
@@ -130,14 +131,16 @@ export function stretchPhases(
   ): void => {
     const { start: phaseStart, end: phaseEnd } = phase.interval;
     const lo: number =
-      owned.length === 0
-        ? 0
-        : upperBound(owned, phaseStart, 0, owned.length);
+      owned.length === 0 ? 0 : upperBound(owned, phaseStart, 0, owned.length);
     const hi: number =
       lo >= owned.length ? lo : lowerBound(owned, phaseEnd, lo, owned.length);
     // Moments of one second share a phase border. The time belongs to those of the body's own statements.
-    const first: number = owned[lo - 1]?.second === phaseStart ? owned[lo - 1]!.moment : phase.from;
-    const last: number = owned[hi]?.second === phaseEnd ? owned[hi]!.moment : phase.to;
+    const first: number = owned[lo - 1]?.second === phaseStart
+      ? owned[lo - 1]!.moment
+      : phase.from;
+    const last: number = owned[hi]?.second === phaseEnd
+      ? owned[hi]!.moment
+      : phase.to;
     if (interval.start === interval.end) {
       const point: number = interval.start;
       if (point === phaseEnd) {
@@ -200,7 +203,10 @@ export function stretchPhases(
         if (point === lastPhaseEnd) {
           const last: IAutoMovieResolvedPhase =
             activePhases[activePhases.length - 1]!;
-          if (last.interval.end === lastPhaseEnd && last.interval.start <= point)
+          if (
+            last.interval.end === lastPhaseEnd &&
+            last.interval.start <= point
+          )
             visitPhase(last, owned, interval, of, certain);
         } else {
           const idx: number = firstPhaseEndingAfter(activePhases, point);
@@ -366,7 +372,12 @@ function listStillRamps(
   seconds: Float64Array,
   until: number,
 ): readonly IStillRamp[] {
-  if (statement.type !== "base" || typeof statement.ramp !== "number" || statement.ramp === 0) return [];
+  if (
+    statement.type !== "base" ||
+    typeof statement.ramp !== "number" ||
+    statement.ramp === 0
+  )
+    return [];
   const { ramp, keys } = statement;
   const values: Map<number, { readonly body: number; readonly value: number; still: boolean }> = new Map();
   let next: number = 0;
@@ -375,12 +386,15 @@ function listStillRamps(
       const { body, coordinates: named }: IAutoMovieResolvedCoordinateUse = coordinates[next++]!;
       for (const coordinate of named) {
         const known = values.get(coordinate);
-        if (known === undefined) values.set(coordinate, { body, value, still: rate === 0 });
+        if (known === undefined)
+          values.set(coordinate, { body, value, still: rate === 0 });
         else if (known.value !== value || rate !== 0) known.still = false;
       }
     }
   const start: number = seconds[from]!;
-  return [...values].flatMap(([coordinate, { body, still }]): readonly IStillRamp[] => {
+  return [...values].flatMap((
+    [coordinate, { body, still }],
+  ): readonly IStillRamp[] => {
     if (!still) return [];
     const { id, rig } = bodies[body]!;
     const { speed, acceleration } = coordinateLimits(id, rig, coordinate);
@@ -452,10 +466,13 @@ function indexBodyMoments(
       collectNeededFrameBodies(one.frames[i]!, neededBodies, touched);
     if (touched.size === 0) continue;
 
-    const span = one.cuts.length ? statementInterval(one, { seconds }) : undefined;
+    const span = one.cuts.length
+      ? statementInterval(one, { seconds })
+      : undefined;
     if (span === null) continue;
     if (type === "base") {
-      const until = span?.end ?? Math.min(seconds[one.to] ?? Infinity, seconds[1]!);
+      const until = span?.end ??
+        Math.min(seconds[one.to] ?? Infinity, seconds[1]!);
       ramps.push(...listStillRamps(staging, one, names, seconds, until));
     }
     recordMoment(one.from);
@@ -466,7 +483,8 @@ function indexBodyMoments(
       if (end !== undefined) recordMoment(end);
     }
     for (let m: number = 0; m < one.moments.length; ++m)
-      if (!span || seconds[one.moments[m]!]! <= span.end) recordMoment(one.moments[m]!);
+      if (!span || seconds[one.moments[m]!]! <= span.end)
+        recordMoment(one.moments[m]!);
   }
 
   const byBody: Map<number, readonly IIndexedMoment[]> = new Map();

@@ -32,9 +32,19 @@ export function statedSurface(
     const carrier = part === null ? undefined : layout.placed.get(part);
     if (!carrier || !at.part)
       throw new RangeError("Faces that look one way need the part that has them");
-    return siteFacing(stated, frame, carrier.frame, modelPartForms(carrier, at.part));
+    return siteFacing(
+      stated,
+      frame,
+      carrier.frame,
+      modelPartForms(carrier, at.part),
+    );
   }
-  if (stated.type === "point" || stated.type === "line" || stated.type === "patch") return stated;
+  if (
+    stated.type === "point" ||
+    stated.type === "line" ||
+    stated.type === "patch"
+  )
+    return stated;
   const laid = stated.frame && { frame: stated.frame };
   const own: IAutoMovieTransform = stated.frame === undefined
     ? frame
@@ -54,7 +64,9 @@ export function statedSurface(
           { x: half, y: 0, z: 0 },
         ],
         closed: false,
-        radius: stated.radius === undefined ? 0 : siteRadius(layout, stated.radius, own),
+        radius: stated.radius === undefined
+          ? 0
+          : siteRadius(layout, stated.radius, own),
       };
     }
     case "rectangle": {

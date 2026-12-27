@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { RECOVERY_SETTINGS } from "../operation-settings/RECOVERY_SETTINGS";
 import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
-import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { createRecoveryChartPhysicalJet } from "./createRecoveryChartPhysicalJet";
 import { prepareRecoveryChartWindows } from "./prepareRecoveryChartWindows";
 
@@ -22,9 +22,14 @@ import { prepareRecoveryChartWindows } from "./prepareRecoveryChartWindows";
 export function collectRecoveryChartAreaObservations(
   input: IAutoMovieRecoveryChartAreaObservations.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartAreaObservations.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartAreaObservations.IResult | null> {
-  return settleRecoveryInput(input, ["maxObservations", "physicalGradientLengthMm"], collect, {
-    maxObservations: RECOVERY_SETTINGS.maxObservationRows,
-  });
+  return settleRecoveryInput(
+    input,
+    ["maxObservations", "physicalGradientLengthMm"],
+    collect,
+    {
+      maxObservations: RECOVERY_SETTINGS.maxObservationRows,
+    },
+  );
 }
 
 function collect(

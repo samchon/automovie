@@ -12,7 +12,10 @@ export function humanSiteBone(site: string): string | null {
 }
 
 /** Sites that no ray of a shared region finds, in the middle of the body. */
-const MEDIAN: ReadonlyMap<string, string> = new Map([["seat", "hips"], ["back", "chest"]]);
+const MEDIAN: ReadonlyMap<string, string> = new Map([
+  ["seat", "hips"],
+  ["back", "chest"],
+]);
 
 /** The same on both sides, each by its name and its bone without the side. */
 const PAIRED: ReadonlyMap<string, string> = new Map([

@@ -9,8 +9,8 @@ import type { IReadWays } from "../staging-reading/IReadWays";
 import type { ResolvedAtom } from "../staging-reading/ResolvedAtom";
 import { limitUnknowns } from "../staging-reading/limitUnknowns";
 import { listAtoms } from "../staging-reading/listAtoms";
-import { prepareWishes } from "../staging-reading/prepareWishes";
 import { prepareWays } from "../staging-reading/prepareWays";
+import { prepareWishes } from "../staging-reading/prepareWishes";
 import { readSources } from "../staging-reading/readSources";
 import type { IStatementRow } from "./IStatementRow";
 import { findCarried } from "./findCarried";
@@ -21,9 +21,6 @@ import { groupMasses } from "./groupMasses";
 import { leaveUnread } from "./leaveUnread";
 import { prepareLeaders } from "./prepareLeaders";
 import { unknownNumbers } from "./unknownNumbers";
-
-/** What is asked of one staging. */
-type IAsked = Omit<AutoMovieKinematicsSolveOrder.IProps, "staging" | "reads">;
 
 /**
  * Prepare to split statements of one staging that hold together into parts that can be solved
@@ -51,14 +48,20 @@ export function prepareOrder(
   }
   const wished = prepareWishes(staging);
   const still: ReadonlySet<number> = new Set(
-    staging.bodies.flatMap(({ fixed }, body: number): readonly number[] => (fixed ? [roots[body]!] : [])),
+    staging.bodies.flatMap(
+      ({ fixed }, body: number): readonly number[] => (fixed
+        ? [roots[body]!]
+        : []),
+    ),
   );
   const leaders: Map<string, ReturnType<typeof prepareLeaders>> = new Map();
   const answers: Map<IAsked["demand"], Map<string, IAutoMovieResolvedOrder>> = new Map();
 
   return (asked) => {
     const { active, demand, open, rows: kept } = asked;
-    let known: Map<string, IAutoMovieResolvedOrder> | undefined = answers.get(demand);
+    let known: Map<string, IAutoMovieResolvedOrder> | undefined = answers.get(
+      demand,
+    );
     if (known === undefined) answers.set(demand, known = new Map());
     const text: string = `${active.join()}|${kept.join()}|${open === null
       ? "*"
@@ -68,20 +71,36 @@ export function prepareOrder(
     return answer;
   };
 
-  function order({ active, demand, open: stated, rows: kept }: IAsked): IAutoMovieResolvedOrder {
-    const counted: Int32Array = leaveUnread({ staging, reads, active, demand }, tied);
+  function order(
+    { active, demand, open: stated, rows: kept }: IAsked,
+  ): IAutoMovieResolvedOrder {
+    const counted: Int32Array = leaveUnread(
+      { staging, reads, active, demand },
+      tied,
+    );
     const names: string = counted.join();
     let led: ReturnType<typeof prepareLeaders> | undefined = leaders.get(names);
-    if (led === undefined) leaders.set(names, led = prepareLeaders(staging, counted));
+    if (led === undefined)
+      leaders.set(names, led = prepareLeaders(staging, counted));
     const { statements, based, ways, leads, shares } = led;
     const open: ReadonlySet<number> = stated === null
       ? movable(statements)
       : new Set<number>(stated.flatMap((one) => unknownNumbers(roots, one)));
-    const { carried, holders } = findCarried(staging, roots, led.leaders, open, {
-      rows: kept,
-      based,
-    });
-    const walks: ReturnType<typeof prepareWays> = prepareWays(staging, roots, holders);
+    const { carried, holders } = findCarried(
+      staging,
+      roots,
+      led.leaders,
+      open,
+      {
+        rows: kept,
+        based,
+      },
+    );
+    const walks: ReturnType<typeof prepareWays> = prepareWays(
+      staging,
+      roots,
+      holders,
+    );
     const carriers: ReadonlySet<number> = new Set<number>(
       carried.map(({ statement }): number => statement),
     );
@@ -132,7 +151,11 @@ export function prepareOrder(
   function movable(statements: readonly number[]): ReadonlySet<number> {
     const all: Set<number> = new Set<number>();
     for (const one of statements)
-      for (const unknown of reads.statements[one]!.moves) if (!still.has(unknown)) all.add(unknown);
+      for (const unknown of reads.statements[one]!.moves)
+        if (
+        !still.has(unknown)
+      )
+        all.add(unknown);
     const visited = new Set<number>();
     for (const unknown of all)
       for (const index of incident.get(unknown) ?? []) {
@@ -160,7 +183,9 @@ export function prepareOrder(
     ) {
       const resolved: IAutoMovieResolvedStaging["statements"][number] = staging.statements[statement]!;
       const atoms: readonly ResolvedAtom[] = listAtoms(resolved);
-      const walked: IReadWays = walks(readSources(staging, roots, resolved, atoms, wished));
+      const walked: IReadWays = walks(
+        readSources(staging, roots, resolved, atoms, wished),
+      );
       read = walked.reads;
       may = limitUnknowns(staging, roots, resolved, atoms, walked.may);
     }
@@ -205,3 +230,6 @@ export function prepareOrder(
     return false;
   }
 }
+
+/** What is asked of one staging. */
+type IAsked = Omit<AutoMovieKinematicsSolveOrder.IProps, "staging" | "reads">;

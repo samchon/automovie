@@ -3,12 +3,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { dressModel } from "../detail-forms/dressModel";
+import { SEAT_FORMS } from "./SEAT_FORMS";
 import { addSeatArticulations } from "./addSeatArticulations";
 import { addSeatLifts } from "./addSeatLifts";
 import { declareSeat } from "./declareSeat";
 import { drawSeat } from "./drawSeat";
 import { seatDress } from "./seatDress";
-import { SEAT_FORMS } from "./SEAT_FORMS";
 
 /** The sites that a seat may have on both of its sides. */
 const PAIRS = [

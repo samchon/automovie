@@ -52,7 +52,9 @@ export function fitRecoveryPhotoBox(
         AutoMovieGeometryMath.log(norm) / Math.LN2,
       );
       const direction: number[] = vector.map((value: number): number =>
-        exponent > 0 ? value * AutoMovieGeometryMath.pow(2, -exponent) : value / AutoMovieGeometryMath.pow(2, exponent),
+        exponent > 0
+          ? value * AutoMovieGeometryMath.pow(2, -exponent)
+          : value / AutoMovieGeometryMath.pow(2, exponent),
       );
       const floor: number | null = boundRecoveryPhotoSignal(
         rows,

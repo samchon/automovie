@@ -75,6 +75,10 @@ function equallyFar(
     spot.x * spot.x + spot.z * spot.z + spot.height * spot.height;
   const size: number = (squared(b) - squared(a)) / (2 * distance);
   return [1, -1].map((side) => ({
-    type: "edge", x: (side * x) / distance, z: (side * z) / distance, size: side * size, by,
+    type: "edge",
+    x: (side * x) / distance,
+    z: (side * z) / distance,
+    size: side * size,
+    by,
   }));
 }

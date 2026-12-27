@@ -46,7 +46,15 @@ export function writeStrand(
   const pull: number = pulls[one.lengths.length + HELD * hold];
   const read = readStrand(one, { ...own, over }, places, states, second);
   const { stops, legs } = read;
-  const { miss, give } = yieldStrand(one, { ...own, over }, read, from.give, from, begin, second);
+  const { miss, give } = yieldStrand(
+    one,
+    { ...own, over },
+    read,
+    from.give,
+    from,
+    begin,
+    second,
+  );
   if (miss <= 0 && (own.yields || pull <= 0)) {
     system.right[system.elimination.starts[node]] -= pull;
     addDiagonal(system, node, 0);

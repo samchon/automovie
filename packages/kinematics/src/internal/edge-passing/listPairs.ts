@@ -50,7 +50,9 @@ export function listPairs(
     const stretchOf = (body: number): IAutoMovieMotionInterval | null => {
       const { fixed, rig } = staging.bodies[body]!;
       if (fixed && rig.coordinates.length === 0) return null;
-      return moving.find((one: AutoMovieKinematicsClearanceMeasuring.ISpan): boolean => one.body === body && one.interval.start <= worst && worst <= one.interval.end)?.interval ??
+      return moving.find((
+        one: AutoMovieKinematicsClearanceMeasuring.ISpan,
+      ): boolean => one.body === body && one.interval.start <= worst && worst <= one.interval.end)?.interval ??
         null;
     };
     const movers: readonly number[] = [...new Set([a.body, b.body])].filter(

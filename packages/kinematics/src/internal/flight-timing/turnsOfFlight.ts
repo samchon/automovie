@@ -83,11 +83,15 @@ export function turnsOfFlight(
       .filter((one) => one.body === body && one.interval.start < end && start < one.interval.end)
       .sort((a, b) => a.interval.start - b.interval.start);
     for (const piece of spans) {
-      if (piece.interval.start > next || piece.attitude === null) return { success: true, value: null };
+      if (piece.interval.start > next || piece.attitude === null)
+        return { success: true, value: null };
       attitudes.push(piece.attitude);
       next = piece.interval.end;
     }
-    return { success: true, value: next < end ? null : turnsOver(attitudes, interval) };
+    return {
+      success: true,
+      value: next < end ? null : turnsOver(attitudes, interval),
+    };
   }
   const from: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
     start,

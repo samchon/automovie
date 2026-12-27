@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { FIRE_EXTINGUISHER_COLORS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_COLORS";
-import type { FIRE_EXTINGUISHER_MODELS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_MODELS";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIRE_EXTINGUISHER_COLORS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_COLORS";
 import { FIRE_EXTINGUISHER_DRESS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_DRESS";
+import type { FIRE_EXTINGUISHER_MODELS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_MODELS";
 import { createFireExtinguisherArchetype } from "../../../internal/handheld-accessories/createFireExtinguisherArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeFireExtinguisher {
     AutoMovieArchetypeFireExtinguisher.Dimension
   > {
     const { detail, ...unit } = params;
-    return dressModel(createFireExtinguisherArchetype(unit), detail, FIRE_EXTINGUISHER_DRESS);
+    return dressModel(
+      createFireExtinguisherArchetype(unit),
+      detail,
+      FIRE_EXTINGUISHER_DRESS,
+    );
   }
 
   /**
@@ -177,7 +181,9 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    * unit, which every other kind fixes and reports.
    */
   export interface IParams
-    extends Partial<Record<UnitDimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<UnitDimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

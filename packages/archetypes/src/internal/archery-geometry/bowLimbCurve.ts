@@ -40,7 +40,10 @@ export function bowLimbCurve<Dimension extends string>(
               scaled<Dimension>(
                 0.5,
                 over(
-                  difference<Dimension>(times(level, level), times(brace, brace)),
+                  difference<Dimension>(
+                    times(level, level),
+                    times(brace, brace),
+                  ),
                   reach,
                 ),
               ),
@@ -52,10 +55,7 @@ export function bowLimbCurve<Dimension extends string>(
     reach,
     scaled<Dimension>(
       0.5,
-      over(
-        difference<Dimension>(times(y1, y1), times(brace, brace)),
-        reach,
-      ),
+      over(difference<Dimension>(times(y1, y1), times(brace, brace)), reach),
     ),
   );
   const pulled = sum<Dimension>(

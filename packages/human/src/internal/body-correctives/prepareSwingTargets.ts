@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometrySkinning,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
 import type {
@@ -61,23 +61,31 @@ export function prepareSwingTargets(
   const { skin, positions, normals, indices } = mesh;
   const balls: readonly (IAutoMovieRigJoint & { readonly motion: IAutoMovieRigJointBall })[] =
     (rig.rig.joints ?? []).filter(
-      (joint): joint is IAutoMovieRigJoint & { readonly motion: IAutoMovieRigJointBall } =>
+      (
+        joint,
+      ): joint is IAutoMovieRigJoint & { readonly motion: IAutoMovieRigJointBall } =>
         joint.motion.type === "ball",
     );
-  if (balls.length === 0 || !skin?.correctives || !normals || !indices) return [];
+  if (balls.length === 0 || !skin?.correctives || !normals || !indices)
+    return [];
   const meshSkin: IAutoMovieMeshSkin = skin;
   const meshIndices: ArrayLike<number> = indices;
-  const { poser, rest, place, blend } = prepared ?? prepareBodyTargetPoser(mesh, rig);
+  const { poser, rest, place, blend } = prepared ??
+    prepareBodyTargetPoser(mesh, rig);
   const hold: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinHold> =
     AutoMovieGeometrySkinning.prepareSkinHold(mesh, lines, rest);
   const folds: readonly IAutoMovieMeshSkinCorrectives.IFold[] = skin.correctives.folds;
   const movedAll: ArrayLike<number> = skin.correctives.moved;
   const hasFolds: boolean = folds.length > 0 && movedAll.length > 0;
-  const plain = hasFolds ? AutoMovieGeometrySkinning.prepareFoldOffsets(mesh, rest) : undefined;
-  const smoothFolds: readonly IAutoMovieMeshSkinCorrectives.IFold[] = folds.map((fold) => ({
-    ...fold,
-    passes: Math.round(fold.passes * WIDER),
-  }));
+  const plain = hasFolds
+    ? AutoMovieGeometrySkinning.prepareFoldOffsets(mesh, rest)
+    : undefined;
+  const smoothFolds: readonly IAutoMovieMeshSkinCorrectives.IFold[] = folds.map(
+    (fold) => ({
+      ...fold,
+      passes: Math.round(fold.passes * WIDER),
+    }),
+  );
   const shape: ReturnType<typeof prepareHumanTargetShape> =
     reader ?? prepareHumanTargetShape({ positions, normals, indices });
   const least: number = leastHumanShift(accuracy);
@@ -93,40 +101,66 @@ export function prepareSwingTargets(
     shift: Float64Array,
     wideOut: Float64Array,
   ) => void) | undefined = hasFolds
-    ? prepareHoistedFoldPatch(positions, meshIndices, plain!.groups, smoothFolds, movedAll, rest, blend)
+    ? prepareHoistedFoldPatch(
+        positions,
+        meshIndices,
+        plain!.groups,
+        smoothFolds,
+        movedAll,
+        rest,
+        blend,
+      )
     : undefined;
-  const wideScratch: Float64Array = hasFolds ? new Float64Array(positions.length) : new Float64Array(0);
+  const wideScratch: Float64Array = hasFolds
+    ? new Float64Array(positions.length)
+    : new Float64Array(0);
 
-  return balls.flatMap(({ id: of, motion }) => (["x", "y"] as const).flatMap((axis) => {
-    const coordinate: IAutoMovieRigCoordinate = { of, axis };
-    const freedom: IAutoMovieRigFreedom = motion[axis];
-    const valueOf = poser.valueOf(coordinate)!;
-    const start: number = valueOf(poser.rest);
-    return ([-1, 1] as const).flatMap((sign): IAutoMovieMeshMorphTarget[] => {
-      const end: number = resolveEnd(coordinate, freedom, valueOf, start, sign);
-      if (Math.abs(end - start) <= 1e-9) return [];
-      const samples: readonly ISample[] = Array.from({ length: STEPS }, (_, i): ISample => {
-        const { posed, bones } = place([{ coordinate, value: start + ((end - start) * (i + 1)) / STEPS }]);
-        return { value: valueOf(posed), ...bend(bones) };
-      });
-      if (samples.every(({ seen }) => !seen)) return [];
-      const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, samples.map(({ value }) => value));
-      return samples.map(({ shift }, i): IAutoMovieMeshMorphTarget => {
-        const moved: number[] = [];
-        for (let k: number = 0; k < support.length; ++k) {
-          const v: number = support[k]!;
-          if (reaches(shift, v, least)) moved.push(v);
-        }
-        return {
-          name: `${of}_swing_${axis}${sign < 0 ? "Low" : "High"}${i + 1}`,
-          ...shape(shift, moved),
-          weight: {
-            factors: [{ coordinate, curve: { points: curves[i]! } }],
+  return balls.flatMap(({ id: of, motion }) =>
+    (["x", "y"] as const).flatMap((axis) => {
+      const coordinate: IAutoMovieRigCoordinate = { of, axis };
+      const freedom: IAutoMovieRigFreedom = motion[axis];
+      const valueOf = poser.valueOf(coordinate)!;
+      const start: number = valueOf(poser.rest);
+      return ([-1, 1] as const).flatMap((sign): IAutoMovieMeshMorphTarget[] => {
+        const end: number = resolveEnd(
+          coordinate,
+          freedom,
+          valueOf,
+          start,
+          sign,
+        );
+        if (Math.abs(end - start) <= 1e-9) return [];
+        const samples: readonly ISample[] = Array.from(
+          { length: STEPS },
+          (_, i): ISample => {
+            const { posed, bones } = place([
+              { coordinate, value: start + ((end - start) * (i + 1)) / STEPS },
+            ]);
+            return { value: valueOf(posed), ...bend(bones) };
           },
-        };
+        );
+        if (samples.every(({ seen }) => !seen)) return [];
+        const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(
+          start,
+          samples.map(({ value }) => value),
+        );
+        return samples.map(({ shift }, i): IAutoMovieMeshMorphTarget => {
+          const moved: number[] = [];
+          for (let k: number = 0; k < support.length; ++k) {
+            const v: number = support[k]!;
+            if (reaches(shift, v, least)) moved.push(v);
+          }
+          return {
+            name: `${of}_swing_${axis}${sign < 0 ? "Low" : "High"}${i + 1}`,
+            ...shape(shift, moved),
+            weight: {
+              factors: [{ coordinate, curve: { points: curves[i]! } }],
+            },
+          };
+        });
       });
-    });
-  }));
+    }),
+  );
 
   /**
    * Read the farthest angle admitted along one side of a ball axis directly from
@@ -163,10 +197,14 @@ export function prepareSwingTargets(
   }
 
   /** What one pose needs beside the blend and the folds that every pose has. */
-  function bend(bones: readonly IAutoMovieResolvedBone[]): Omit<ISample, "value"> {
+  function bend(
+    bones: readonly IAutoMovieResolvedBone[],
+  ): Omit<ISample, "value"> {
     const shift: Float64Array = new Float64Array(positions.length);
     hold(bones, shift);
-    const seen: boolean = support.some((v: number): boolean => reaches(shift, v, SEEN));
+    const seen: boolean = support.some((v: number): boolean =>
+      reaches(shift, v, SEEN),
+    );
     if (!seen || !hoistedWideFolds) return { seen, shift };
     for (let i: number = 0; i < movedAll.length; ++i) {
       const o: number = 3 * movedAll[i]!;
@@ -226,7 +264,9 @@ function prepareHoistedFoldPatch(
     rest.map((entry, index): readonly [string, number] => [entry.bone, index]),
   );
   const indexedSwings: readonly (readonly IIndexedFoldSwing[])[] = folds.map(
-    ({ swings }: IAutoMovieMeshSkinCorrectives.IFold): readonly IIndexedFoldSwing[] =>
+    (
+      { swings }: IAutoMovieMeshSkinCorrectives.IFold,
+    ): readonly IIndexedFoldSwing[] =>
       swings.map((swing): IIndexedFoldSwing => {
         const boneIndex: number | undefined = restIndexByName.get(swing.bone);
         if (boneIndex === undefined)
@@ -388,9 +428,13 @@ function prepareHoistedFoldPatch(
 
   return (posed, shift, offsets): void => {
     let posedByName: Map<string, IAutoMovieResolvedBone> | null = null;
-    const resolveRotation = (name: string, hintIndex: number): IAutoMovieQuaternion => {
+    const resolveRotation = (
+      name: string,
+      hintIndex: number,
+    ): IAutoMovieQuaternion => {
       const direct: IAutoMovieResolvedBone | undefined = posed[hintIndex];
-      if (direct !== undefined && direct.bone === name) return direct.worldRotation;
+      if (direct !== undefined && direct.bone === name)
+        return direct.worldRotation;
       if (posedByName === null) {
         posedByName = new Map();
         for (let b: number = 0; b < posed.length; ++b) {
@@ -418,7 +462,11 @@ function prepareHoistedFoldPatch(
           ),
           entry.swing.axis,
         );
-        const bendVal: number = foldBendOf(now, entry.restDirection, entry.swing.toward);
+        const bendVal: number = foldBendOf(
+          now,
+          entry.restDirection,
+          entry.swing.toward,
+        );
         if (bendVal > maxBend) maxBend = bendVal;
       }
       const gain: number = U.smoothstep(
@@ -488,7 +536,14 @@ function prepareHoistedFoldPatch(
 
     const subset: Int32Array = subsetBuf.subarray(0, includedCount);
     // Active representatives precede their neighbours, which need positions alone.
-    skinInto(posed, blendedFull, undefined, subset, shift, matrices.subarray(0, 9 * activeCount));
+    skinInto(
+      posed,
+      blendedFull,
+      undefined,
+      subset,
+      shift,
+      matrices.subarray(0, 9 * activeCount),
+    );
 
     for (let ii: number = 0; ii < includedCount; ++ii) {
       const g: number = includedGroups[ii]!;
@@ -565,7 +620,9 @@ function foldBendOf(
       AutoMovieGeometryMath.hypot(now.x - restDir.x, now.y - restDir.y, now.z - restDir.z),
       AutoMovieGeometryMath.hypot(now.x + restDir.x, now.y + restDir.y, now.z + restDir.z),
     );
-  const along: number = now.x * restDir.x + now.y * restDir.y + now.z * restDir.z;
+  const along: number = now.x * restDir.x +
+    now.y * restDir.y +
+    now.z * restDir.z;
   const x: number = now.x - along * restDir.x;
   const y: number = now.y - along * restDir.y;
   const z: number = now.z - along * restDir.z;

@@ -30,8 +30,7 @@ export function controlDisplayFrame(
     restore: (state: AutoMovieViewerDisplay.IFrameTransfer): void => {
       active();
       const seconds: number = state.elapsedSeconds;
-      if (seconds < 0)
-        throw new Error("Viewer transfer has no valid time.");
+      if (seconds < 0) throw new Error("Viewer transfer has no valid time.");
       const previousCamera: AutoMovieViewerDisplay.ICameraStateSnapshot =
         cameraState.capture();
       const previousSeconds: number = options.currentSeconds();

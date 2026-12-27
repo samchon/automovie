@@ -1,4 +1,7 @@
-import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { measureChordMiss } from "../sweep-form/measureChordMiss";
 import { subtract } from "../vectors/vector3";
@@ -29,7 +32,9 @@ export function divideLoftColumns(
   deviation: number,
 ): number[] {
   const read = (phase: number): IAutoMovieVector3[] => {
-    const passes: readonly IAutoMovieVector2[] = loop.passes(phase >= 1 ? phase - 1 : phase);
+    const passes: readonly IAutoMovieVector2[] = loop.passes(
+      phase >= 1 ? phase - 1 : phase,
+    );
     return marks.map((mark) => ({ ...passes[mark]!, z: 0 }));
   };
   const columns: number[] = [];
@@ -38,7 +43,10 @@ export function divideLoftColumns(
   ): void => {
     if (depth > 0) {
       // The quarters of an arc are the middles of its halves.
-      const [before, after] = [read(from + (to - from) / 4), read(from + (to - from) * 0.75)];
+      const [before, after] = [
+        read(from + (to - from) / 4),
+        read(from + (to - from) * 0.75),
+      ];
       const coarse: boolean =
         [before, middle, after].some((probe) => probe.some((point, s) => measureChordMiss(point, start[s]!, end[s]!) > deviation)) ||
         (depth > HALVINGS - SMOOTHING && middle.some((point, s) =>

@@ -45,6 +45,13 @@ export function prepareGarmentSheet(
     const b: number = indices[from + (i + 2) % 3]!;
     if (sides.get(Math.min(a, b) * count + Math.max(a, b)) === 1) free[i] = 1;
   }
-  return { indices, starts, faces, rim, free, ordinals: Uint32Array.from(ordinals),
-    ...(nonmanifold !== undefined && { nonmanifold }) };
+  return {
+    indices,
+    starts,
+    faces,
+    rim,
+    free,
+    ordinals: Uint32Array.from(ordinals),
+    ...(nonmanifold !== undefined && { nonmanifold }),
+  };
 }

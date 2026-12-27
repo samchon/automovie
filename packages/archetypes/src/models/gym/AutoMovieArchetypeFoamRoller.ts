@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { FOAM_ROLLER_COLOR } from "../../internal/strength-equipment/FOAM_ROLLER_COLOR";
 import { FOAM_ROLLER_UNITS } from "../../internal/strength-equipment/FOAM_ROLLER_UNITS";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
 import { createFoamRoller } from "../../internal/strength-equipment/createFoamRoller";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
@@ -35,7 +35,11 @@ export namespace AutoMovieArchetypeFoamRoller {
     AutoMovieArchetypeFoamRoller.Dimension
   > {
     const { detail, ...roller } = params;
-    return dressModel(createFoamRoller(roller, seed), detail, STRENGTH_DRESSES.foamRoller);
+    return dressModel(
+      createFoamRoller(roller, seed),
+      detail,
+      STRENGTH_DRESSES.foamRoller,
+    );
   }
 
   /**

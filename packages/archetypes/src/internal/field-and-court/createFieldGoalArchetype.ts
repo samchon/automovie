@@ -7,8 +7,6 @@ import { FIELD_GOAL_FRAMES } from "./FIELD_GOAL_FRAMES";
 import { FIELD_GOAL_UNITS } from "./FIELD_GOAL_UNITS";
 import { declareFieldGoal } from "./declareFieldGoal";
 
-type Dimension = AutoMovieArchetypeFieldGoal.Dimension;
-
 /**
  * Declare a rectangular goal. A sport gives the mouth, the bars, the frame's looks
  * and the net that the author leaves out; a goal of no sport is its author's own.
@@ -64,3 +62,5 @@ export function createFieldGoalArchetype(
     pocket,
   );
 }
+
+type Dimension = AutoMovieArchetypeFieldGoal.Dimension;

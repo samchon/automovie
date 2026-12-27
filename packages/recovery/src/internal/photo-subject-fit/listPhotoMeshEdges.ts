@@ -1,5 +1,4 @@
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
-
 import type { IPhotoMeshEdge } from "./IPhotoMeshEdge";
 
 /** List every edge of a triangle mesh with the triangles beside it. */

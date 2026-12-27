@@ -20,17 +20,27 @@ import { statementInterval } from "./statementInterval";
  */
 export function prepareJumpReasons(
   { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
-): (second: number, blows?: AutoMovieKinematicsBaseChecking.IProps["blows"]) => ReadonlySet<number> {
+): (
+  second: number,
+  blows?: AutoMovieKinematicsBaseChecking.IProps["blows"],
+) => ReadonlySet<number> {
   const { bodies, statements } = staging;
   const timed: readonly ITimed[] = statements.flatMap((one) => {
-    const time: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
+    const time: IAutoMovieMotionInterval | null = statementInterval(
+      one,
+      schedule,
+    );
     return time === null ? [] : [{ one, time }];
   });
-  const edges: ReadonlySet<number> = new Set(timed.flatMap(({ time }) => [time.start, time.end]));
+  const edges: ReadonlySet<number> = new Set(
+    timed.flatMap(({ time }) => [time.start, time.end]),
+  );
   const known: Map<number, ReadonlySet<number>> = new Map();
   const none: ReadonlySet<number> = new Set();
   return (second, blows = []) => {
-    const hit: readonly number[] = blows.flatMap((one) => (one.second === second ? one.bodies : []));
+    const hit: readonly number[] = blows.flatMap((one) => (one.second === second
+      ? one.bodies
+      : []));
     if (hit.length > 0) return strike(second, hit);
     // Whatever else strikes does it at an edge of its time.
     if (!edges.has(second)) return none;
@@ -48,19 +58,32 @@ export function prepareJumpReasons(
     const struck: number[] = [...hit];
     for (const { one, time } of timed) {
       if (second < time.start || time.end < second) continue;
-      if (one.statement.type === "relation")
-        joined.push(relationEnds(one));
-      for (const [edge, begins] of [[time.start, true], [time.end, false]] as const)
-        if (edge === second) (isBlow(one, begins) ? struck : met).push(...jumpingBodies(one, begins));
+      if (one.statement.type === "relation") joined.push(relationEnds(one));
+      for (
+        const [edge, begins] of
+        [[time.start, true], [time.end, false]] as const
+      )
+        if (edge === second)
+          (isBlow(one, begins) ? struck : met).push(...jumpingBodies(one, begins));
     }
-    return new Set([...met, ...joltedBodies(struck, joined, (body) => stopsBlow(bodies[body]!))]);
+    return new Set([
+      ...met,
+      ...joltedBodies(struck, joined, (body) => stopsBlow(bodies[body]!)),
+    ]);
   }
 }
 
 /** Whether an edge of a statement gives momentum: a push, or a contact that states the speed of its touch or release. */
-function isBlow({ statement }: IAutoMovieResolvedStatement, begins: boolean): boolean {
-  if (statement.type === "influence") return begins && statement.law.type === "impulse";
-  return statement.type === "relation" && ((begins ? statement.begin : statement.end)?.speed ?? 0) > 0;
+function isBlow(
+  { statement }: IAutoMovieResolvedStatement,
+  begins: boolean,
+): boolean {
+  if (statement.type === "influence")
+    return begins &&
+    statement.law.type === "impulse";
+  return statement.type === "relation" &&
+    ((begins ? statement.begin : statement.end)?.speed ??
+    0) > 0;
 }
 
 /** A statement and when it holds. */

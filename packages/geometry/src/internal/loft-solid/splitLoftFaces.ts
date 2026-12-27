@@ -1,8 +1,5 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 
-/** Below every score of a triangle that faces the surface, whose corners reach down to minus one. */
-const TURNED: number = -2;
-
 /**
  * Split the quads of a contour into triangles.
  *
@@ -30,9 +27,24 @@ export function splitLoftFaces({ positions, normals, faces }: {
     const wy: number = uz * vx - ux * vz;
     const wz: number = ux * vy - uy * vx;
     const size: number = hypotBinary64(wx, wy, wz) || Infinity;
-    const da: number = (wx * normals[oa]! + wy * normals[oa + 1]! + wz * normals[oa + 2]!) / size;
-    const db: number = (wx * normals[ob]! + wy * normals[ob + 1]! + wz * normals[ob + 2]!) / size;
-    const dc: number = (wx * normals[oc]! + wy * normals[oc + 1]! + wz * normals[oc + 2]!) / size;
+    const da: number = (wx * normals[oa]! +
+      wy * normals[oa +
+      1]! +
+      wz * normals[oa +
+      2]!) /
+      size;
+    const db: number = (wx * normals[ob]! +
+      wy * normals[ob +
+      1]! +
+      wz * normals[ob +
+      2]!) /
+      size;
+    const dc: number = (wx * normals[oc]! +
+      wy * normals[oc +
+      1]! +
+      wz * normals[oc +
+      2]!) /
+      size;
     // Both diagonals of a flat quad are equal, whatever the rounding.
     const area: number = wx * (normals[oa]! + normals[ob]! + normals[oc]!)
       + wy * (normals[oa + 1]! + normals[ob + 1]! + normals[oc + 1]!)
@@ -43,7 +55,8 @@ export function splitLoftFaces({ positions, normals, faces }: {
   // Only one of them splits from the one cell to the other.
   const splits: Set<number> = new Set();
   const total: number = positions.length / 3;
-  const keyOf = (a: number, b: number): number => Math.min(a, b) * total + Math.max(a, b);
+  const keyOf = (a: number, b: number): number => Math.min(a, b) * total +
+    Math.max(a, b);
   const indices: number[] = [];
   const turned: (readonly number[])[] = [];
   for (const face of faces) {
@@ -58,7 +71,9 @@ export function splitLoftFaces({ positions, normals, faces }: {
       Math.min(facing(a, b, c), facing(a, c, d)),
       Math.min(facing(b, c, d), facing(b, d, a)),
     ];
-    const first: boolean = straight >= across ? !splits.has(one) : splits.has(two);
+    const first: boolean = straight >= across
+      ? !splits.has(one)
+      : splits.has(two);
     splits.add(first ? one : two);
     if (first) indices.push(a, b, c, a, c, d);
     else indices.push(b, c, d, b, d, a);
@@ -66,3 +81,6 @@ export function splitLoftFaces({ positions, normals, faces }: {
   }
   return { indices, turned };
 }
+
+/** Below every score of a triangle that faces the surface, whose corners reach down to minus one. */
+const TURNED: number = -2;

@@ -24,7 +24,9 @@ export function modelDrawn(
   drawing: readonly IAutoMovieModelPart[],
   skinRig: IAutoMovieSkinRig | null = null,
 ): Readonly<Record<string, number>> {
-  const tree: IModelTree = AutoMovieGeometryRigReadingOperations.modelTree(source);
+  const tree: IModelTree = AutoMovieGeometryRigReadingOperations.modelTree(
+    source,
+  );
   const partsByLink: ReadonlyMap<string, readonly string[]> = linkParts(
     source,
     tree,

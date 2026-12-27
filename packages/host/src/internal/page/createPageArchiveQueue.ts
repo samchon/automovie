@@ -1,9 +1,3 @@
-interface IPreparation<Progress, Outcome> {
-  readonly replace: boolean;
-  readonly progress: Progress;
-  readonly promise: Promise<Outcome>;
-}
-
 /**
  * Serialize cold preparations to bound peak memory. Requests for the same
  * file share progress and completion. A recovery needs a fresh preparation
@@ -29,7 +23,14 @@ export function createPageArchiveQueue<Progress, Outcome>(): (
       }),
     };
     preparing.set(file, next);
-    tail = next.promise.then((): void => undefined).catch((): void => undefined);
+    tail =
+      next.promise.then((): void => undefined).catch((): void => undefined);
     return next;
   };
+}
+
+interface IPreparation<Progress, Outcome> {
+  readonly replace: boolean;
+  readonly progress: Progress;
+  readonly promise: Promise<Outcome>;
 }

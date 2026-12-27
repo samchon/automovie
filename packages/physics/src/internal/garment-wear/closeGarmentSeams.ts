@@ -20,7 +20,9 @@ export function closeGarmentSeams(
   for (const [draw, particle] of particles.entries()) {
     const weight: number = weights[draw]!;
     // The mean goes on from copy to copy, so that one which stands alone keeps its place to the bit.
-    const share: number = weight / (sums[particle]! += weight) || (sums[particle] ? 0 : 1);
+    const share: number = weight / (sums[particle]! +=
+      weight) ||
+      (sums[particle] ? 0 : 1);
     for (let axis: number = 0; axis < 3; ++axis) {
       const at: number = 3 * particle + axis;
       joined[at]! += share * (positions[3 * draw + axis]! - joined[at]!);

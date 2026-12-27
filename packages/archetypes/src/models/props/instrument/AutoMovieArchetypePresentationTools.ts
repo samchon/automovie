@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PRESENTATION_BUILD } from "../../../internal/presentation-tools/PRESENTATION_BUILD";
+import { PRESENTATION_COLORS } from "../../../internal/presentation-tools/PRESENTATION_COLORS";
 import { PRESENTATION_UNITS } from "../../../internal/presentation-tools/PRESENTATION_UNITS";
 import { createPresentationToolsArchetype } from "../../../internal/presentation-tools/createPresentationToolsArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { PRESENTATION_COLORS } from "../../../internal/presentation-tools/PRESENTATION_COLORS";
 
 /** Declares the hand tools of a presentation at a whiteboard or screen. */
 export namespace AutoMovieArchetypePresentationTools {
@@ -29,7 +29,11 @@ export namespace AutoMovieArchetypePresentationTools {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
-    return dressModel(createPresentationToolsArchetype(own, seed), detail, PROP_DETAILS.presentation);
+    return dressModel(
+      createPresentationToolsArchetype(own, seed),
+      detail,
+      PROP_DETAILS.presentation,
+    );
   }
 
   /**
@@ -79,7 +83,10 @@ export namespace AutoMovieArchetypePresentationTools {
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

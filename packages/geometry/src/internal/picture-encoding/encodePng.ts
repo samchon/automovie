@@ -6,10 +6,6 @@ import { PNG_CHANNEL_COLOUR_TYPES } from "./PNG_CHANNEL_COLOUR_TYPES";
 import { encodeBase64 } from "./encodeBase64";
 import { writeUint32BigEndian } from "./writeUint32BigEndian";
 
-/** Largest run of bytes before Adler-32 sum `s` could exceed 2^32 - 1 (RFC 1950). */
-const ADLER_NMAX: number = 5552;
-const ADLER_BASE: number = 65521;
-
 /**
  * Encode raw 8-bit pixels as a PNG file in padded base64: a signature, `IHDR`,
  * one `IDAT` of stored deflate blocks with its Adler-32, and `IEND`, each
@@ -138,6 +134,10 @@ export function encodePng(props: IAutoMovieEncodePng.IProps): string {
 
   return encodeBase64(out);
 }
+/** Largest run of bytes before Adler-32 sum `s` could exceed 2^32 - 1 (RFC 1950). */
+const ADLER_NMAX: number = 5552;
+
+const ADLER_BASE: number = 65521;
 
 function crc32Range(bytes: Uint8Array, from: number, to: number): number {
   let crc: number = 0xffffffff;

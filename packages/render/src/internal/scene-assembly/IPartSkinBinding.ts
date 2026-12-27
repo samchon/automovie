@@ -1,4 +1,5 @@
 import type { IAutoMovieMeshSkin } from "@automovie/interface";
+
 import type { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 
 /** A part-skinned mesh a model builder made, waiting for its joint parts. */

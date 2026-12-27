@@ -1,7 +1,7 @@
-import type { IAutoMovieCompilerQueryContext, IAutoMovieDressing } from "@automovie/interface";
-
-type Dressing = IAutoMovieCompilerQueryContext.IMember<IAutoMovieDressing>;
-type Declared = IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing>;
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieDressing,
+} from "@automovie/interface";
 
 /**
  * Read the declaration and its shared fields once within one product request.
@@ -10,7 +10,9 @@ type Declared = IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing>;
  * @param findDressing Lookup in the current request's scope.
  * @returns Readers valid only for this request.
  */
-export function prepareDressingFields(findDressing: () => Dressing | undefined) {
+export function prepareDressingFields(
+  findDressing: () => Dressing | undefined,
+) {
   let declaration: Dressing | null | undefined;
   let targetWearer: Declared["wearer"] | null | undefined;
   let garments: Declared["layers"] | null | undefined;
@@ -20,16 +22,22 @@ export function prepareDressingFields(findDressing: () => Dressing | undefined) 
     return declaration ?? undefined;
   }
   function wearerOfDressing(): Declared["wearer"] | undefined {
-    if (targetWearer === undefined) targetWearer = dressing()?.field("wearer")?.value ?? null;
+    if (targetWearer === undefined)
+      targetWearer = dressing()?.field("wearer")?.value ?? null;
     return targetWearer ?? undefined;
   }
   function layersOfDressing(): Declared["layers"] | undefined {
-    if (garments === undefined) garments = dressing()?.field("layers")?.value ?? null;
+    if (garments === undefined)
+      garments = dressing()?.field("layers")?.value ?? null;
     return garments ?? undefined;
   }
   function stanceOfDressing(): Declared["stance"] {
-    if (stanceOfWearer === undefined) stanceOfWearer = dressing()?.field("stance")?.value ?? null;
+    if (stanceOfWearer === undefined)
+      stanceOfWearer = dressing()?.field("stance")?.value ?? null;
     return stanceOfWearer ?? undefined;
   }
   return { dressing, wearerOfDressing, layersOfDressing, stanceOfDressing };
 }
+type Dressing = IAutoMovieCompilerQueryContext.IMember<IAutoMovieDressing>;
+
+type Declared = IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing>;

@@ -5,15 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { TARGET_DRESSES } from "../../../internal/shooting-target/TARGET_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { TARGET_COLORS } from "../../../internal/shooting-target/TARGET_COLORS";
+import { TARGET_DRESSES } from "../../../internal/shooting-target/TARGET_DRESSES";
 import { TARGET_FORMS } from "../../../internal/shooting-target/TARGET_FORMS";
 import { TARGET_REFERENCE } from "../../../internal/shooting-target/TARGET_REFERENCE";
 import { TARGET_UNITS } from "../../../internal/shooting-target/TARGET_UNITS";
 import { createTargetArchetype } from "../../../internal/shooting-target/createTargetArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a dartboard or the target of an archer. */
 export namespace AutoMovieArchetypeTarget {
@@ -42,7 +42,11 @@ export namespace AutoMovieArchetypeTarget {
   > {
     const { detail, ...target } = params;
     const { round } = { ...FORMS[target.kind], ...target.form };
-    return dressModel(createTargetArchetype(target, seed), detail, TARGET_DRESSES[round ? "round" : "square"]);
+    return dressModel(
+      createTargetArchetype(target, seed),
+      detail,
+      TARGET_DRESSES[round ? "round" : "square"],
+    );
   }
 
   /**
@@ -192,7 +196,9 @@ export namespace AutoMovieArchetypeTarget {
 
   /** The parameters: the kind, and what the author states beside it. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Which target. */
     kind: Kind;
 

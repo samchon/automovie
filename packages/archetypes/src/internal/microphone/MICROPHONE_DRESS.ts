@@ -7,7 +7,12 @@ import { turnedForm } from "../detail-forms/turnedForm";
 import { windings } from "../detail-forms/windings";
 
 /** Wires of a basket round its axis. */
-const WIRES = [[0, 1], [0.25, 1], [0.45, 0], [0.8, 0]] as const;
+const WIRES = [
+  [0, 1],
+  [0.25, 1],
+  [0.45, 0],
+  [0.8, 0],
+] as const;
 
 /** The parts of a floor stand, whichever its foot and its top. */
 const STAND: readonly IDetailForm.Row[] = [
@@ -31,21 +36,67 @@ const STAND: readonly IDetailForm.Row[] = [
 
 /** The parts of a microphone on a desk stand. */
 const DESK_STAND: readonly IDetailForm.Row[] = [
-  [/^rubber$/, turnedForm([[0.94, 0], [0.97, 0.2], [0.97, 1]])],
-  [/^capsule$/, turnedForm([
-    [0.4, 0], [0.7, 0, 0.2], [0.92, 0, 0.45], [1, 0, 0.65], [1, 0.88], [0.92, 0.9], [0.92, 0.95], [1, 0.97], [1, 1],
-  ])],
-  [/^grille$/, ribbedForm(30, WIRES, [
-    [0, 0.76, 0.76], [0.08, 0.92, 0.96], [0.25, 0.95, 1], [0.75, 0.95, 1], [0.9, 0.86, 0.9], [1, 0.68, 0.72],
-  ])],
-  [/^muteButton$/, turnedForm([[1, 0], [1, 0.6], [0.95, 0.85], [0.8, 1], [0.6, 0.94], [0, 0.88]])],
+  [
+    /^rubber$/,
+    turnedForm([
+      [0.94, 0],
+      [0.97, 0.2],
+      [0.97, 1],
+    ]),
+  ],
+  [
+    /^capsule$/,
+    turnedForm([
+      [0.4, 0],
+      [0.7, 0, 0.2],
+      [0.92, 0, 0.45],
+      [1, 0, 0.65],
+      [1, 0.88],
+      [0.92, 0.9],
+      [0.92, 0.95],
+      [1, 0.97],
+      [1, 1],
+    ]),
+  ],
+  [
+    /^grille$/,
+    ribbedForm(30, WIRES, [
+      [0, 0.76, 0.76],
+      [0.08, 0.92, 0.96],
+      [0.25, 0.95, 1],
+      [0.75, 0.95, 1],
+      [0.9, 0.86, 0.9],
+      [1, 0.68, 0.72],
+    ]),
+  ],
+  [
+    /^muteButton$/,
+    turnedForm([
+      [1, 0],
+      [1, 0.6],
+      [0.95, 0.85],
+      [0.8, 1],
+      [0.6, 0.94],
+      [0, 0.88],
+    ]),
+  ],
 ];
 
 /** The parts of a microphone worn on a lapel. */
 const LAVALIER: readonly IDetailForm.Row[] = [
-  [/^capsule$/, turnedForm([
-    [0.7, 0], [0.95, 0, 0.08], [1, 0, 0.3], [1, 0.5], [0.9, 0.53], [0.9, 0.6], [1, 0.63], [1, 1],
-  ])],
+  [
+    /^capsule$/,
+    turnedForm([
+      [0.7, 0],
+      [0.95, 0, 0.08],
+      [1, 0, 0.3],
+      [1, 0.5],
+      [0.9, 0.53],
+      [0.9, 0.6],
+      [1, 0.63],
+      [1, 1],
+    ]),
+  ],
   [/^mount$/, ROUND_DRESSES.bar],
   [/^clipSpring$/, windings(7)],
 ];

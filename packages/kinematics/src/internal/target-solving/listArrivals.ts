@@ -101,11 +101,18 @@ export function listArrivals(
     const value: number = knot.pose.bodies.find(
       (one) => one.body === body,
     )!.values[freedom]!;
-    const leaves: number | null = paced === null ? null : (from.rates?.[freedom] ?? 0);
-    const pace = paced === null ? null : (staging.statements[paced.statement]!.statement as Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "keys" }>).pace;
+    const leaves: number | null = paced === null
+      ? null
+      : (from.rates?.[freedom] ?? 0);
+    const pace = paced === null
+      ? null
+      : (staging.statements[paced.statement]!.statement as Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "keys" }>).pace;
     // The rate of an eased pace at the key before runs out evenly beside the way. Any other pace takes the rate of its key as it is.
     const way: number = whole - ((leaves ?? 0) * seconds) / 2;
-    if ((pace === null ? isBeginStated || stands : pace.type === "eased") && way * whole > 0) {
+    if (
+      (pace === null ? isBeginStated || stands : pace.type === "eased") &&
+      way * whole > 0
+    ) {
       const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> =
         pace !== null || time.share === null
           ? earliestShare(
@@ -132,7 +139,16 @@ export function listArrivals(
       most = (step.value.product * Math.abs(way)) / seconds;
       if (pace === null && time.share === null) least = step.value.share;
     }
-    arrivals.push({ body, freedom, way: Float64Array.of(whole), seconds, most, paced: leaves, keyed: pace?.type === "keyed", ...(least === null ? {} : { least }) });
+    arrivals.push({
+      body,
+      freedom,
+      way: Float64Array.of(whole),
+      seconds,
+      most,
+      paced: leaves,
+      keyed: pace?.type === "keyed",
+      ...(least === null ? {} : { least }),
+    });
   }
   return { success: true, value: arrivals };
 }

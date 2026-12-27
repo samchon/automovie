@@ -530,7 +530,9 @@ export function prepareGltfMaterial(
     const appearance: IExportAppearance = table.get(model)!;
     const raw = appearance.imageBytes?.get(id);
     if (raw) {
-      const previous: number | undefined = byId.get(raw as unknown as IAutoMovieImage);
+      const previous: number | undefined = byId.get(
+        raw as unknown as IAutoMovieImage,
+      );
       if (previous !== undefined) return previous;
       const index: number =
         raw.mimeType !== "image/png" && raw.mimeType !== "image/jpeg"

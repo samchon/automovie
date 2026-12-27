@@ -37,48 +37,84 @@ export function prepareSkinWriter(
         weight !== 0 && (unit !== 0 || vertices.length !== 0 || lit.length !== 0),
     );
     if (moved.length === 0 && shaded.length === 0 && laid.length === 0) return;
-    if (last && last.rest === rest && last.reach === reach && sameShares(last.laid, laid)) return;
+    if (
+      last &&
+      last.rest === rest &&
+      last.reach === reach &&
+      sameShares(last.laid, laid)
+    )
+      return;
     last = { rest, reach, laid };
     const { first, next, piece, starts }: ISkinCopies = copies();
-    const spans: Record<Name, (ISpan | undefined)[]> = { position: [], skinTurn: [] };
+    const spans: Record<Name, (ISpan | undefined)[]> = {
+      position: [],
+      skinTurn: [],
+    };
     for (const vertices of moved) lay("position", vertices, rest);
     for (const vertices of shaded) lay("skinTurn", vertices, null);
     for (const { surface, weight } of laid) {
       if (surface.unit !== 0) {
         add("position", reach, surface.corrected, weight * surface.unit);
-        add("skinTurn", reach, surface.shading, weight / AutoMovieGeometrySkinKeys.TURN_STEPS);
+        add(
+          "skinTurn",
+          reach,
+          surface.shading,
+          weight / AutoMovieGeometrySkinKeys.TURN_STEPS,
+        );
       }
       add("position", surface.vertices, surface.shifts, weight);
       add("skinTurn", surface.shaded, surface.turns, weight);
     }
-    const reached: readonly Int32Array[] = laid.some(({ surface }) => surface.unit !== 0) ? [reach] : [];
-    moved = listFilled([...reached, ...laid.map(({ surface }) => surface.vertices)]);
-    shaded = listFilled([...reached, ...laid.map(({ surface }) => surface.shaded)]);
-    for (const name of NAMES) for (const span of spans[name]) if (span) upload(span);
+    const reached: readonly Int32Array[] = laid.some(
+      ({ surface }) => surface.unit !== 0,
+    )
+      ? [reach]
+      : [];
+    moved =
+      listFilled([...reached, ...laid.map(({ surface }) => surface.vertices)]);
+    shaded =
+      listFilled([...reached, ...laid.map(({ surface }) => surface.shaded)]);
+    for (const name of NAMES)
+      for (const span of spans[name]) if (span) upload(span);
 
     /** Put vertices to rest, or take away what was added to their normals. */
-    function lay(name: Name, vertices: Int32Array, values: ArrayLike<number> | null): void {
+    function lay(
+      name: Name,
+      vertices: Int32Array,
+      values: ArrayLike<number> | null,
+    ): void {
       for (let i: number = 0; i < vertices.length; ++i) {
         const from: number = 3 * vertices[i]!;
         for (let at: number = first[vertices[i]!]!; at !== -1; at = next[at]!) {
           const { array, at: to }: ISpan = placeOf(name, at);
-          for (let k: number = 0; k < 3; ++k) array[to + k] = values === null ? 0 : values[from + k]!;
+          for (let k: number = 0; k < 3; ++k)
+            array[to +
+            k] = values === null ? 0 : values[from + k]!;
         }
       }
     }
 
-    function add(name: Name, vertices: Int32Array, by: ArrayLike<number>, scale: number): void {
+    function add(
+      name: Name,
+      vertices: Int32Array,
+      by: ArrayLike<number>,
+      scale: number,
+    ): void {
       for (let i: number = 0; i < vertices.length; ++i)
         for (let at: number = first[vertices[i]!]!; at !== -1; at = next[at]!) {
           const { array, at: to }: ISpan = placeOf(name, at);
-          for (let k: number = 0; k < 3; ++k) array[to + k]! += scale * by[3 * i + k]!;
+          for (let k: number = 0; k < 3; ++k)
+            array[to +
+            k]! += scale * by[3 * i +
+            k]!;
         }
     }
 
     /** Find the numbers of a drawn vertex, and widen the span that is uploaded over them. */
     function placeOf(name: Name, drawn: number): ISpan {
       const number: number = piece[drawn]!;
-      const span: ISpan = (spans[name][number] ??= spanOf(attributeOf(name, number)));
+      const span: ISpan = (spans[name][number] ??=
+        spanOf(attributeOf(name, number)));
       const at: number = 3 * (drawn - starts[number]!);
       if (at < span.low) span.low = at;
       if (at + 3 > span.high) span.high = at + 3;
@@ -118,7 +154,10 @@ interface ILaid {
   readonly laid: readonly ISkinWriter.IShare[];
 }
 
-function sameShares(a: readonly ISkinWriter.IShare[], b: readonly ISkinWriter.IShare[]): boolean {
+function sameShares(
+  a: readonly ISkinWriter.IShare[],
+  b: readonly ISkinWriter.IShare[],
+): boolean {
   return a.length === b.length &&
     a.every(({ surface, weight }, i) => surface === b[i]!.surface && weight === b[i]!.weight);
 }

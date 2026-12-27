@@ -29,8 +29,13 @@ export function foldCurve(
     replay!.now.folds.push({ curve, from: previous.from, result });
     return result;
   }
-  const from: Int32Array | undefined = replay && new Int32Array(curve.times.length - 1);
-  const result: IAutoMovieStagedCurve | Float64Array = fold(curve, previous, from);
+  const from: Int32Array | undefined = replay &&
+    new Int32Array(curve.times.length - 1);
+  const result: IAutoMovieStagedCurve | Float64Array = fold(
+    curve,
+    previous,
+    from,
+  );
   if (replay && from) replay.now.folds.push({ curve, from, result });
   return result;
 }
@@ -51,14 +56,21 @@ function fold(
   const matches = (now: number, was: number): boolean => {
     if (!Object.is(times[now], old!.times[was])) return false;
     for (let c: number = 0; c < stride; ++c)
-      if (!Object.is(coefficients[stride * now + c], old!.coefficients[stride * was + c])) return false;
+      if (
+        !Object.is(coefficients[stride * now + c], old!.coefficients[stride * was + c])
+      )
+        return false;
     return true;
   };
   for (let piece: number = 1; piece < last; ++piece) {
     const first: number = kept[kept.length - 1]!;
     let joined: boolean | undefined;
     if (old && previous && old.width === width && old.kind === curve.kind) {
-      while (earlier < previous.from.length && old.times[earlier]! < times[piece]!) ++earlier;
+      while (
+        earlier < previous.from.length &&
+        old.times[earlier]! < times[piece]!
+      )
+        ++earlier;
       // Insertion or removal can move a comparison without changing either operand.
       if (earlier < previous.from.length && Object.is(times[piece + 1], old.times[earlier + 1]) &&
         matches(piece, earlier) && matches(first, previous.from[earlier - 1]!))
@@ -104,8 +116,7 @@ function fold(
 
   let begin: number = 0;
   let end: number = kept.length - 1;
-  while (begin < end && stands(kept[begin]!) && meets(begin))
-    ++begin;
+  while (begin < end && stands(kept[begin]!) && meets(begin)) ++begin;
   while (end > begin && stands(kept[end]!) && meets(end - 1)) --end;
   const count: number = end - begin + 1;
   if (count === 1 && stands(kept[begin]!))
@@ -172,7 +183,8 @@ function continues(
     const speed: number = coefficients[at + 1]!;
     const linear: number = coefficients[at + 2]! * seconds * 2;
     const square: number = coefficients[at + 3]! * seconds * seconds * 3;
-    const allowance: number = CLOSENESS * Math.max(Math.abs(speed), Math.abs(linear), Math.abs(square));
+    const allowance: number = CLOSENESS *
+      Math.max(Math.abs(speed), Math.abs(linear), Math.abs(square));
     if (
       Math.abs(speed - moved[1]!) > allowance ||
       Math.abs(linear - moved[2]! * seconds * 2) > allowance ||

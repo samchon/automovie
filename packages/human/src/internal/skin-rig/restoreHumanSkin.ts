@@ -47,8 +47,10 @@ export function restoreHumanSkin(
       ? undefined
       : lazyProjection(bodyMesh);
   const strained: ReadonlyMap<string, ReturnType<typeof lazyProjection>> = new Map(
-    data.mouthMeshes.flatMap(({ name, mesh }): [string, ReturnType<typeof lazyProjection>][] =>
-      mesh.skin?.strain === undefined ? [] : [[name, lazyProjection(mesh)]]),
+    data.mouthMeshes.flatMap(
+      ({ name, mesh }): [string, ReturnType<typeof lazyProjection>][] =>
+        mesh.skin?.strain === undefined ? [] : [[name, lazyProjection(mesh)]],
+    ),
   );
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...data,

@@ -43,7 +43,9 @@ export function declareThrowingCircle(
 ): Declaration {
   const colors = { ...SPORT_COLORS.throwingCircle, ...params.colors };
   const body =
-    params.runway ? declareRunway(colors) : declareRing(params.stopBoard, colors);
+    params.runway
+      ? declareRunway(colors)
+      : declareRing(params.stopBoard, colors);
   return {
     type: "model",
     location: params.location,
@@ -249,7 +251,9 @@ function declareRing(
 }
 
 /** The runway between its lines, up to the arc that the throw is made behind. */
-function declareRunway(colors: Colors): Pick<Declaration, "parts" | "connections" | "sites"> {
+function declareRunway(
+  colors: Colors,
+): Pick<Declaration, "parts" | "connections" | "sites"> {
   const width = quantity<Dimension>("width");
   const half = scaled(0.5, width);
   const back = scaled(-1, quantity<Dimension>("length"));

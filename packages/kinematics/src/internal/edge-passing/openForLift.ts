@@ -43,11 +43,15 @@ export function openForLift(
   const active: readonly number[] = [...activeAt(staging, seconds, second)];
   const side: AutoMovieCompilerSide = second === seconds[1] ? "left" : "right";
   function onSide({ start, end }: IAutoMovieMotionInterval): boolean {
-    return side === "right" ? start <= second && second < end : start < second && second <= end;
+    return side === "right"
+      ? start <= second && second < end
+      : start < second && second <= end;
   }
   /** Whether rolling, a rate or a base that lets nothing go decides a coordinate. */
   const isDecided = (body: number, one: number): boolean =>
-    !freed(body, one) || isRolled(timed, body, one, second) || isRated(timed, body, one, second);
+    !freed(body, one) ||
+      isRolled(timed, body, one, second) ||
+      isRated(timed, body, one, second);
   const found: Map<number, IAutoMovieResolvedPart.IUnknown> = new Map();
   const carried: Set<number> = new Set();
   const holders: Map<number, IAutoMovieResolvedFrameFixed> = new Map();
@@ -72,7 +76,8 @@ export function openForLift(
       ) ?? sections.find(
         ({ body: other, interval: { start, end } }) => other === body && start <= second && second <= end,
       ))?.by;
-      const holder: number = findPieces(pieces, body, second, side)?.holder ?? -1;
+      const holder: number = findPieces(pieces, body, second, side)?.holder ??
+        -1;
       const isLedRoot: boolean =
         by === "rest" &&
         led.some(

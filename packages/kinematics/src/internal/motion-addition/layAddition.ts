@@ -1,4 +1,7 @@
-import type { IAutoMovieStagedCurve, IAutoMovieStagingAdditionWave } from "@automovie/interface";
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingAdditionWave,
+} from "@automovie/interface";
 
 import { MOST_PIECES } from "../path-playing/MOST_PIECES";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
@@ -53,10 +56,16 @@ export function layAddition(
     end,
     ...on.map(({ delay }) => end - (delay ?? 0)),
   );
-  const written = law.type === "wave" ? reach(lawSize(work, []), each / most, wave(law))
-    : law.type === "decay" ? reach(lawSize(work, []), each / most, (error) => writeDecay(law, given as number, begin, last, error))
-      : law.type === "noise" ? reach(0, 0, () => writeNoise(law, begin, last))
-        : law.type === "lag" ? writeLag(ahead!, law.delay, begin, last)
+  const written = law.type === "wave"
+    ? reach(lawSize(work, []), each / most, wave(law))
+    : law.type === "decay"
+      ? reach(lawSize(work, []), each / most, (error) =>
+          writeDecay(law, given as number, begin, last, error),
+        )
+      : law.type === "noise"
+        ? reach(0, 0, () => writeNoise(law, begin, last))
+        : law.type === "lag"
+          ? writeLag(ahead!, law.delay, begin, last)
           : (given as IAutoMovieStagedCurve);
   if (written === null) return null;
   if ("period" in written) {
@@ -113,12 +122,25 @@ export function layAddition(
    *
    * @reference [MIT, Fourier series, time shift](https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/3ab918dbe6a0376dbd9216e404fee31b_fourier.pdf#page=12)
    */
-  function wave({ sines, phase = 0 }: IAutoMovieStagingAdditionWave): (error: number) => ReturnType<typeof writeWave> {
+  function wave(
+    { sines, phase = 0 }: IAutoMovieStagingAdditionWave,
+  ): (
+    error: number,
+  ) => ReturnType<typeof writeWave> {
     type Sine = IAutoMovieStagingAdditionWave.ISine;
-    const shifted: readonly Sine[] = phase === 0 ? sines : sines.map(
-      (one: Sine, index: number): Sine => ({ ...one, phase: one.phase + (index + 1) * phase }),
+    const shifted: readonly Sine[] = phase === 0
+      ? sines
+      : sines.map(
+          (one: Sine, index: number): Sine => ({
+            ...one,
+            phase: one.phase + (index + 1) * phase,
+          }),
+        );
+    return (error: number): ReturnType<typeof writeWave> => writeWave(
+      shifted,
+      given as IAutoMovieStagedCurve,
+      error,
     );
-    return (error: number): ReturnType<typeof writeWave> => writeWave(shifted, given as IAutoMovieStagedCurve, error);
   }
 
   /** Write one step, and tell when a curve cannot hold it as finely as is asked. */

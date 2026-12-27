@@ -9,7 +9,10 @@ export function applyVectorRotation<Result, Context>(
   v: IAutoMovieVector3,
   read: (x: number, y: number, z: number, context: Context) => Result,
   context: Context,
-  recover?: (q: IAutoMovieQuaternion, v: IAutoMovieVector3) => IAutoMovieVector3 | null,
+  recover?: (
+    q: IAutoMovieQuaternion,
+    v: IAutoMovieVector3,
+  ) => IAutoMovieVector3 | null,
 ): Result {
   const tx: number = 2 * (q.y * v.z - q.z * v.y);
   const ty: number = 2 * (q.z * v.x - q.x * v.z);

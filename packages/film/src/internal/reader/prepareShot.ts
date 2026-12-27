@@ -17,8 +17,8 @@ import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
 import type { ICameraSample } from "../camera/ICameraSample";
-import { frameInputs } from "../camera/frameInputs";
 import { exposure } from "../camera/exposure";
+import { frameInputs } from "../camera/frameInputs";
 import { framesPerformer } from "../camera/framesPerformer";
 import { placeCamera } from "../camera/placeCamera";
 import { placementStations } from "../camera/placementStations";
@@ -143,8 +143,17 @@ export function prepareShot(
       told,
     ), told);
   }
-  const played: IStagedScene | null = gather(found, prepareStagedScene(request, stages, { shot, staging }, inputs,
-    stage?.placements ?? [], { radius: clearance.radius, world }));
+  const played: IStagedScene | null = gather(
+    found,
+    prepareStagedScene(
+      request,
+      stages,
+      { shot, staging },
+      inputs,
+      stage?.placements ?? [],
+      { radius: clearance.radius, world },
+    ),
+  );
   if (!played) return conclude<IShotReader | null>(null, found);
   if (clearance.type === "push") gather(found, played.links());
   const { placed } = played;
@@ -162,7 +171,14 @@ export function prepareShot(
   );
   if (!plan) return conclude<IShotReader | null>(null, found);
   const basePlan: NonNullable<typeof plan> = plan;
-  const stated: ILens = { lens, projection, settings, optics, evaluate: basePlan, errors: [] };
+  const stated: ILens = {
+    lens,
+    projection,
+    settings,
+    optics,
+    evaluate: basePlan,
+    errors: [],
+  };
   const adjust: ReturnType<typeof prepareAdjustments>["value"] =
     gather(found, prepareAdjustments(shot, end - start));
   let last: { readonly second: number; readonly side: AutoMovieCompilerSide | undefined; readonly at: ILens | null } | null = null;
@@ -273,7 +289,11 @@ export function prepareShot(
     const site: IAutoMovieModelPlace = draws.find((draw): boolean => draw.placement === node)!
       .model.affordances!.find((item): boolean => item.id === emitter)!;
     const body: number | null = stagedBody(played, node);
-    if (site.rides !== undefined && body !== null && !carrySite(played, body, site))
+    if (
+      site.rides !== undefined &&
+      body !== null &&
+      !carrySite(played, body, site)
+    )
       tell("flames", `The rig of the body that stands for "${node}" has no contact "${emitter}". The flame "${id}" burns where that contact is at rest.`);
   }
   const materials = gather(
@@ -341,7 +361,9 @@ export function prepareShot(
     ? "The region has no height, or it reaches outside the clipping planes at the requested edges."
     : placement.type === "pair"
       ? "The regions have one centre, lie along the up guide or leave the clipping planes."
-      : placement.type === "group" ? unresolved : "A target, path or orientation is degenerate.";
+      : placement.type === "group"
+        ? unresolved
+        : "A target, path or orientation is degenerate.";
   if (!opening) tell("source", `The scene has no pose at ${openingSecond} s.`);
   else if (!initial) tell("placement", `${through(openingSecond) ? unplaced : BLIND} The camera has no place at ${openingSecond} s, ${
     rests ? "so there is no camera to hold" : "and the picture is black while that lasts"}.`);
@@ -444,9 +466,15 @@ export function prepareShot(
     }
     const at: ILens | null = through(second, side);
     if (!at) return nothing("lens", BLIND);
-    const pose: IAutoMovieResolvedCamera | null = place(sample, at, second, side);
-    return pose ? { success: true, value: { camera: pose, projection: at.projection } } :
-      nothing("placement", unresolved);
+    const pose: IAutoMovieResolvedCamera | null = place(
+      sample,
+      at,
+      second,
+      side,
+    );
+    return pose
+      ? { success: true, value: { camera: pose, projection: at.projection } }
+      : nothing("placement", unresolved);
   }
   function read(
     second: number,
@@ -465,12 +493,15 @@ export function prepareShot(
       second,
       side,
     );
-    if (!pose)
-      return nothing("placement", unresolved);
+    if (!pose) return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(sample.camera, pose, second - start);
     const sharp: boolean = !focused || focused.depth <= 0;
-    const fire: ReturnType<typeof burn> = burn(second - start, side, sample.moved);
+    const fire: ReturnType<typeof burn> = burn(
+      second - start,
+      side,
+      sample.moved,
+    );
     return conclude<IAutoMovieFilmView | null>({
       shotId: shot.id, shotSecond: second - start, ...sample.view(),
       practicalSurfaces: materials(second - start, side),
@@ -500,8 +531,7 @@ export function prepareShot(
       second,
       side,
     );
-    if (!pose)
-      return nothing("placement", unresolved);
+    if (!pose) return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(camSample, pose, second - start);
     const sharp: boolean = !focused || focused.depth <= 0;
@@ -519,13 +549,26 @@ export function prepareShot(
     played.motion.events.filter((event): boolean => isTouch(event) && event.second >= start && event.second < end)
       .flatMap(({ bodies }) => [...bodies].map((body): string => played.motion.bodies[body]!.id))) : new Map();
   return conclude<IShotReader | null>(
-    { binding, stage, staged: played, inputs, pushes, contacts, read, camera, probe },
+    {
+      binding,
+      stage,
+      staged: played,
+      inputs,
+      pushes,
+      contacts,
+      read,
+      camera,
+      probe,
+    },
     found,
   );
 }
 
 /** What the camera takes its picture through at one instant. */
-interface ILens extends Pick<IAutoMovieFilmView, "lens" | "projection" | "settings"> {
+interface ILens extends Pick<
+  IAutoMovieFilmView,
+  "lens" | "projection" | "settings"
+> {
   readonly optics: Pick<IAutoMovieFilmView, "pupilDiameter" | "exposure">;
   readonly evaluate: NonNullable<ReturnType<typeof preparePlacement>["value"]>;
   /** What was assumed at this instant. */
@@ -535,4 +578,6 @@ interface ILens extends Pick<IAutoMovieFilmView, "lens" | "projection" | "settin
 const BLIND: string = "As it is turned at this time, the lens forms no picture or shows no region as the placement asks.";
 
 /** What a camera that follows no body reads of the scene. */
-const NOBODY: Omit<ICameraSample, "filmSecond" | "side"> = { place: () => null };
+const NOBODY: Omit<ICameraSample, "filmSecond" | "side"> = {
+  place: () => null,
+};

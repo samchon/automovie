@@ -100,7 +100,8 @@ export function transferAttitudes(
   for (const entry of all) {
     let link = rig.coordinates[entry.follower]!.link;
     for (const leader of entry.leaders)
-      link = Math.max(link, rig.coordinates[leader]!.link + 1, ready.get(leader) ?? 0);
+      link =
+        Math.max(link, rig.coordinates[leader]!.link + 1, ready.get(leader) ?? 0);
     ready.set(entry.follower, link);
     const list = byLink.get(link);
     if (list) list.push(entry);
@@ -110,12 +111,15 @@ export function transferAttitudes(
   for (let link: number = 1; link < rig.links.length; ++link) {
     const motion: IClipMotion = readClipMotion(rig, link);
     const slide = slides.get(rig.rig.joints![rig.links[link]!.joint]!.id);
-    const led = (coordinate: number): boolean => (ready.get(coordinate) ?? Infinity) <= link;
+    const led = (coordinate: number): boolean => (ready.get(coordinate) ??
+      Infinity) <=
+      link;
     const held: readonly boolean[] = motion.turns.map(({ coordinate }) =>
       led(coordinate),
     );
     const known = byLink.get(link);
-    if (known) for (const { values: at } of poses) followClipLeaders(rig, known, at);
+    if (known)
+      for (const { values: at } of poses) followClipLeaders(rig, known, at);
     const read = (second: number): readonly number[] => motion.turns.map(
       ({ coordinate }) => poses[second]!.values[coordinate]!,
     );
@@ -217,13 +221,18 @@ export function transferAttitudes(
           residual = V.addScaled(residual, directions[index]!, -found.values[index]!);
           if (followers.has(coordinate)) return;
           at[coordinate] = values[coordinate]! + found.values[index]!;
-          if (found.cut[index]! > CLIP_DEGENERATE) note(coordinate, found.cut[index]!, frame.time);
+          if (found.cut[index]! > CLIP_DEGENERATE)
+            note(coordinate, found.cut[index]!, frame.time);
         });
         const miss = V.length(residual);
-        if (miss > 16 * Number.EPSILON * V.length(requested) && slide.scale !== 0)
+        if (
+          miss > 16 * Number.EPSILON * V.length(requested) && slide.scale !== 0
+        )
           lost.set(slide.from, Math.max(lost.get(slide.from) ?? 0, miss / Math.abs(slide.scale)));
       });
-      if (motion.slides.some(({ coordinate }) => followers.has(coordinate) && !led(coordinate)))
+      if (
+        motion.slides.some(({ coordinate }) => followers.has(coordinate) && !led(coordinate))
+      )
         deferred.push(fit);
       else fit();
       moved.push(...motion.slides.map(({ coordinate }) => coordinate));
@@ -238,7 +247,8 @@ export function transferAttitudes(
   }
   // A follower whose leader stands behind it takes its value last.
   const late = byLink.get(rig.links.length);
-  if (late) for (const { values: at } of poses) followClipLeaders(rig, late, at);
+  if (late)
+    for (const { values: at } of poses) followClipLeaders(rig, late, at);
   for (const fit of deferred) fit();
   if (deferred.length)
     for (const { values: at } of poses) followClipLeaders(rig, all, at);

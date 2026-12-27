@@ -38,14 +38,22 @@ export function prepareSheetRelaxing(
   pairs: readonly (readonly [number, number])[] = [],
 ): ISheetRelaxing {
   const total: number = areas.length;
-  const corners: Int32Array = Int32Array.from(cells, (point) => 3 * nodes[point]!);
-  const ends: Int32Array = Int32Array.from(folds.flatMap(({ points }) => points.map((point) => 3 * nodes[point]!)));
+  const corners: Int32Array = Int32Array.from(
+    cells,
+    (point) => 3 * nodes[point]!,
+  );
+  const ends: Int32Array = Int32Array.from(
+    folds.flatMap(({ points }) => points.map((point) => 3 * nodes[point]!)),
+  );
   /** Newtons per metre of both threads and of the shear, by the area of each triangle. */
   const stiff: Float64Array = new Float64Array(3 * total);
   let hardest: number = 0;
   for (let cell: number = 0; cell < total; ++cell) {
     const { stretch, across, shear } = fabrics[cell]!;
-    stiff.set([areas[cell]! * stretch!, areas[cell]! * across!, areas[cell]! * shear!], 3 * cell);
+    stiff.set(
+      [areas[cell]! * stretch!, areas[cell]! * across!, areas[cell]! * shear!],
+      3 * cell,
+    );
     hardest = Math.max(hardest, stretch!, across!);
   }
   const tight: number = TIGHT * hardest;
@@ -61,16 +69,33 @@ export function prepareSheetRelaxing(
   const stood: Float64Array = new Float64Array(size);
   const firm: Float64Array = new Float64Array(count);
   /** How far each fold had opened at the last look, and how far a way opens it. */
-  const [opened, angles]: [Float64Array, Float64Array] = [new Float64Array(folds.length), new Float64Array(folds.length)];
+  const [opened, angles]: [Float64Array, Float64Array] = [
+    new Float64Array(folds.length),
+    new Float64Array(folds.length),
+  ];
   const moments: Float64Array = new Float64Array(folds.length);
   const turns: Float64Array = new Float64Array(12 * folds.length);
   /** The slope of the potential, the step, where it begins, a way, and what a way asks for. */
-  const [slope, step, tried]: [Float64Array, Float64Array, Float64Array] = [pushes.slice(), pushes.slice(), pushes.slice()];
-  const [way, asks]: [Float64Array, Float64Array] = [pushes.slice(), pushes.slice()];
+  const [slope, step, tried]: [Float64Array, Float64Array, Float64Array] = [
+    pushes.slice(),
+    pushes.slice(),
+    pushes.slice(),
+  ];
+  const [way, asks]: [Float64Array, Float64Array] = [
+    pushes.slice(),
+    pushes.slice(),
+  ];
   /** How far places went since the last look, and what the folds push for it. */
-  const [gone, swung]: [Float64Array, Float64Array] = [pushes.slice(), pushes.slice()];
+  const [gone, swung]: [Float64Array, Float64Array] = [
+    pushes.slice(),
+    pushes.slice(),
+  ];
   /** The slope without any distance, that with those that bear where a descent begins, and the step before the last contacts. */
-  const [drawn, rises, past]: [Float64Array, Float64Array, Float64Array] = [pushes.slice(), pushes.slice(), pushes.slice()];
+  const [drawn, rises, past]: [Float64Array, Float64Array, Float64Array] = [
+    pushes.slice(),
+    pushes.slice(),
+    pushes.slice(),
+  ];
   /** Both threads of each triangle as unit ways, and their stiffness along and across themselves. */
   const threads: Float64Array = new Float64Array(6 * total);
   const pulls: Float64Array = new Float64Array(6 * total);
@@ -78,63 +103,122 @@ export function prepareSheetRelaxing(
 
   // Which places a triangle, a bend or a pair ties to each other never changes, so the stiffness between them has fixed slots.
   const bent = bends.map(({ bend: hardness, shares }) => {
-    const own: readonly number[] = [...new Set(shares.flatMap(({ fold }) => [...ends.subarray(4 * fold, 4 * fold + 4)]))];
+    const own: readonly number[] = [
+      ...new Set(shares.flatMap(({ fold }) => [...ends.subarray(4 * fold, 4 * fold + 4)])),
+    ];
     return {
-      hardness, own, slots: new Int32Array(own.length * own.length),
-      shares: shares.map((one) => ({ ...one, at: [0, 1, 2, 3].map((corner) => own.indexOf(ends[4 * one.fold + corner]!)) })),
+      hardness,
+      own,
+      slots: new Int32Array(own.length * own.length),
+      shares: shares.map((one) => ({
+        ...one,
+        at: [0, 1, 2, 3].map((corner) =>
+          own.indexOf(ends[4 * one.fold + corner]!),
+        ),
+      })),
     };
   });
-  const beside: readonly Set<number>[] = Array.from({ length: count }, (_, node) => new Set([3 * node]));
+  const beside: readonly Set<number>[] = Array.from(
+    { length: count },
+    (_, node) => new Set([3 * node]),
+  );
   const join = (own: ArrayLike<number>): void => {
-    for (let i: number = 0; i < own.length; ++i) for (let j: number = 0; j < own.length; ++j) beside[own[i]! / 3]!.add(own[j]!);
+    for (let i: number = 0; i < own.length; ++i)
+      for (
+      let j: number = 0;
+      j < own.length;
+      ++j
+    )
+      beside[own[i]! / 3]!.add(own[j]!);
   };
-  for (let cell: number = 0; cell < total; ++cell) join(corners.subarray(3 * cell, 3 * cell + 3));
+  for (let cell: number = 0; cell < total; ++cell)
+    join(corners.subarray(3 * cell, 3 * cell + 3));
   for (const { own } of bent) join(own);
   for (const [a, b] of pairs) join([3 * a, 3 * b]);
   /** Where the slots of each place begin, and the other place of each slot. */
   const rows: Int32Array = new Int32Array(count + 1);
-  for (let node: number = 0; node < count; ++node) rows[node + 1] = rows[node]! + beside[node]!.size;
-  const columns: Int32Array = Int32Array.from(beside.flatMap((own) => [...own].sort((a, b) => a - b)));
-  const slotOf = (a: number, b: number): number => columns.indexOf(b, rows[a / 3]!);
+  for (let node: number = 0; node < count; ++node)
+    rows[node +
+    1] = rows[node]! + beside[node]!.size;
+  const columns: Int32Array = Int32Array.from(
+    beside.flatMap((own) => [...own].sort((a, b) => a - b)),
+  );
+  const slotOf = (a: number, b: number): number => columns.indexOf(
+    b,
+    rows[a / 3]!,
+  );
   /** The slot of each place with itself. */
-  const middles: Int32Array = Int32Array.from({ length: count }, (_, node) => slotOf(3 * node, 3 * node));
+  const middles: Int32Array = Int32Array.from({ length: count }, (_, node) =>
+    slotOf(3 * node, 3 * node),
+  );
   const slots: Int32Array = Int32Array.from({ length: 9 * total }, (_, k) => {
     const cell: number = (k / 9) | 0;
-    return slotOf(corners[3 * cell + (((k % 9) / 3) | 0)]!, corners[3 * cell + (k % 3)]!);
+    return slotOf(
+      corners[3 * cell + (((k % 9) / 3) | 0)]!,
+      corners[3 * cell + (k % 3)]!,
+    );
   });
   for (const { own, slots: to } of bent)
-    for (let k: number = 0; k < to.length; ++k) to[k] = slotOf(own[(k / own.length) | 0]!, own[k % own.length]!);
+    for (let k: number = 0; k < to.length; ++k)
+      to[k] = slotOf(own[(k / own.length) | 0]!, own[k % own.length]!);
   /** Nine numbers for each slot, those of the bend and of all together. */
   const bendings: Float64Array = new Float64Array(9 * columns.length);
   const blocks: Float64Array = new Float64Array(9 * columns.length);
   /** The same with the distances whose places are tied anyway, and the slots of one of them. */
   const joined: Float64Array = blocks.slice();
   /** The slots of all pairs of places of each distance, where its own begin, and whether they are known or one has none. */
-  let [spots, nests, states]: [Int32Array, Int32Array, Uint8Array] = [new Int32Array(0), new Int32Array(0), new Uint8Array(0)];
+  let [spots, nests, states]: [Int32Array, Int32Array, Uint8Array] = [
+    new Int32Array(0),
+    new Int32Array(0),
+    new Uint8Array(0),
+  ];
   /** How the bend of a triangle goes with each of its places, in its three ways. */
-  const ways: Float64Array = new Float64Array(9 * bent.reduce((most, { own }) => Math.max(most, own.length), 0));
+  const ways: Float64Array = new Float64Array(
+    9 * bent.reduce((most, { own }) => Math.max(most, own.length), 0),
+  );
   /** The distances of the descent, where the places of each begin, those places and their shares, and its way. */
   let held: readonly ISheetRelaxing.IGap[] = [];
-  let [starts, ups]: [Int32Array, Float64Array] = [new Int32Array(1), new Float64Array(0)];
-  let [leaning, leans]: [Int32Array, Float64Array] = [new Int32Array(0), new Float64Array(0)];
+  let [starts, ups]: [Int32Array, Float64Array] = [
+    new Int32Array(1),
+    new Float64Array(0),
+  ];
+  let [leaning, leans]: [Int32Array, Float64Array] = [
+    new Int32Array(0),
+    new Float64Array(0),
+  ];
   /** Newtons that each holds its places with at most, and whether it has no more than its metres either. */
-  let [mosts, evens]: [Float64Array, Uint8Array] = [new Float64Array(0), new Uint8Array(0)];
+  let [mosts, evens]: [Float64Array, Uint8Array] = [
+    new Float64Array(0),
+    new Uint8Array(0),
+  ];
   /**
    * Newtons with which each pushes, and along the three axes with which it would hold its places if they did not slide. Both
    * go evenly with the places. So these are read with the places at the origin, where the descent begins, at the end of the
    * step before the last contacts and at the end of the step.
    */
-  let [bases, begins, was, tells]: [Float64Array, Float64Array, Float64Array, Float64Array] = [mosts, mosts, mosts, mosts];
+  let [bases, begins, was, tells]: [Float64Array, Float64Array, Float64Array, Float64Array] = [
+    mosts,
+    mosts,
+    mosts,
+    mosts,
+  ];
   /** Whether each bears, and whether its places slide. */
   let acts: Uint8Array = evens;
   /** How stiff one distance is, nine numbers, and the places that distances tie beside the slots. */
   const holds: Float64Array = new Float64Array(9);
-  const ties: ISheetFactor.ITies = { count: 0, nodes: new Int32Array(0), blocks: new Float64Array(0) };
+  const ties: ISheetFactor.ITies = {
+    count: 0,
+    nodes: new Int32Array(0),
+    blocks: new Float64Array(0),
+  };
   const factor: ISheetFactor = prepareSheetFactor(rows, columns);
   /** Blocks that were multiplied to take the equations apart the last time, and in all turns with them since. */
   let [laid, wasted]: [number, number] = [0, Infinity];
   /** What the step still misses, and where that asks it to go. */
-  const [left, eased]: [Float64Array, Float64Array] = [pushes.slice(), pushes.slice()];
+  const [left, eased]: [Float64Array, Float64Array] = [
+    pushes.slice(),
+    pushes.slice(),
+  ];
   return { look, pace, descend, press, tight };
 
   /** Read what bends where the sheet stands now. */
@@ -143,7 +227,8 @@ export function prepareSheetRelaxing(
     if (bends.length === 0) return;
     for (let fold: number = 0; fold < folds.length; ++fold) {
       const { points: [a, b, c, d], angle } = folds[fold]!;
-      opened[fold] = readFoldOpening(foldMoves(points, a, b, c, d, turns.subarray(12 * fold, 12 * fold + 12)), angle);
+      opened[fold] =
+        readFoldOpening(foldMoves(points, a, b, c, d, turns.subarray(12 * fold, 12 * fold + 12)), angle);
     }
     bendings.fill(0);
     for (const { hardness, own, slots: to, shares } of bent) {
@@ -163,23 +248,42 @@ export function prepareSheetRelaxing(
           const block: number = 9 * to[size * i + j]!;
           for (let a: number = 0; a < 3; ++a)
             for (let b: number = 0; b < 3; ++b)
-              bendings[block + 3 * a + b]! += hardness * (ways[9 * i + a]! * ways[9 * j + b]! +
-                2 * ways[9 * i + a + 3]! * ways[9 * j + b + 3]! + ways[9 * i + a + 6]! * ways[9 * j + b + 6]!);
+              bendings[block +
+                3 * a +
+                b]! += hardness * (ways[9 * i +
+                a]! * ways[9 * j +
+                b]! +
+                2 * ways[9 * i +
+                  a +
+                  3]! * ways[9 * j +
+                  b +
+                  3]! + ways[9 * i +
+                  a +
+                  6]! * ways[9 * j +
+                  b +
+                  6]!);
         }
     }
   }
 
   /** Read what weighs and moves on in a step from there. */
   function pace(speeds: Float64Array, seconds: number): void {
-    for (let node: number = 0; node < count; ++node) firm[node] = masses[node]! / (seconds * seconds);
+    for (let node: number = 0; node < count; ++node)
+      firm[node] = masses[node]! / (seconds *
+      seconds);
     for (let k: number = 0; k < size; ++k) {
       const node: number = (k / 3) | 0;
-      pushes[k] = -masses[node]! * gravity[k % 3]! - firm[node]! * seconds * speeds[k]!;
+      pushes[k] =
+        -masses[node]! * gravity[k %
+        3]! - firm[node]! * seconds * speeds[k]!;
     }
     if (bends.length) bend(opened, pushes);
   }
 
-  function descend(places: Float64Array, { levels, gaps }: ISheetRelaxing.IBounds): ISheetRelaxing.IDescent {
+  function descend(
+    places: Float64Array,
+    { levels, gaps }: ISheetRelaxing.IBounds,
+  ): ISheetRelaxing.IDescent {
     slope.set(pushes);
     let away: boolean = false;
     for (let k: number = 0; k < size; ++k) {
@@ -210,7 +314,7 @@ export function prepareSheetRelaxing(
     // that begins and ends in turn would never be told.
     mark();
     let turn: number = 0;
-    for (let change: number = 0; ; ++change) {
+    for (let change: number = 0;; ++change) {
       past.set(step);
       was.set(tells);
       slope.set(drawn);
@@ -220,7 +324,9 @@ export function prepareSheetRelaxing(
         rises.set(slope);
         // What the places are rounded by, against what pulls there.
         let coarse: number = 0;
-        for (let k: number = 0; k < size; ++k) coarse += Math.abs(drawn[k]!) + Math.abs(rises[k]!) + Math.abs(pushes[k]!);
+        for (let k: number = 0; k < size; ++k)
+          coarse +=
+            Math.abs(drawn[k]!) + Math.abs(rises[k]!) + Math.abs(pushes[k]!);
         rounds = ROUNDED * Number.EPSILON * (size * Math.abs(before) + coarse);
       }
       turn += solve(levels) + 1;
@@ -239,11 +345,16 @@ export function prepareSheetRelaxing(
     const promised: number = leant - shown;
     let gains: number = 0;
     for (let k: number = 0; k < size; ++k) gains -= rises[k]! * step[k]!;
-    for (let half: number = 0, share: number = 1; half < HALVES; ++half, share /= 2) {
+    for (
+      let half: number = 0, share: number = 1;
+      half < HALVES;
+      ++half, share /= 2
+    ) {
       ++turn;
       // The last call of show left the full step and its contact readings here.
       if (half > 0) {
-        for (let k: number = 0; k < size; ++k) places[k] = tried[k]! + share * step[k]!;
+        for (let k: number = 0; k < size; ++k)
+          places[k] = tried[k]! + share * step[k]!;
         tell(places, tells);
       }
       const lost: number = before - weigh(places) - lean(tells);
@@ -260,7 +371,9 @@ export function prepareSheetRelaxing(
       act(step, blocks);
       tell(places, tells);
       let sum: number = lean(tells);
-      for (let k: number = 0; k < size; ++k) sum += (drawn[k]! + asks[k]! / 2) * step[k]!;
+      for (let k: number = 0; k < size; ++k)
+        sum += (drawn[k]! +
+        asks[k]! / 2) * step[k]!;
       return sum;
     }
 
@@ -279,7 +392,8 @@ export function prepareSheetRelaxing(
         if (slants + share * curves + slant(share) > 0) most = share;
         else least = share;
       }
-      for (let k: number = 0; k < size; ++k) step[k] = past[k]! + most * way[k]!;
+      for (let k: number = 0; k < size; ++k)
+        step[k] = past[k]! + most * way[k]!;
     }
   }
 
@@ -294,14 +408,18 @@ export function prepareSheetRelaxing(
    */
   function solve(levels: Float64Array): number {
     for (let node: number = 0; node < count; ++node)
-      for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) keep(joined, 9 * slot, node, columns[slot]! / 3, levels);
+      for (let slot: number = rows[node]!; slot < rows[node +
+        1]!; ++slot)
+        keep(joined, 9 * slot, node, columns[slot]! / 3, levels);
     for (let tie: number = 0; tie < ties.count; ++tie)
       keep(ties.blocks, 9 * tie, ties.nodes[2 * tie]!, ties.nodes[2 * tie + 1]!, levels);
     for (let node: number = 0; node < count; ++node) {
       const at: number = 9 * middles[node]!;
       for (let k: number = 0; k < 9; ++k) {
         const [a, b]: [number, number] = [(k / 3) | 0, k % 3];
-        joined[at + k]! += tight * (masses[node] === 0 ? (a === b ? 1 : 0) : levels[4 * node + a]! * levels[4 * node + b]!);
+        joined[at +
+          k]! +=
+          tight * (masses[node] === 0 ? (a === b ? 1 : 0) : levels[4 * node + a]! * levels[4 * node + b]!);
       }
     }
     // What the step at the end of the last contacts misses.
@@ -322,7 +440,9 @@ export function prepareSheetRelaxing(
         way.fill(0);
       }
       eased.set(left);
-      const cost: number = factor.solve(eased) + columns.length + 2 * ties.count;
+      const cost: number = factor.solve(eased) +
+        columns.length +
+        2 * ties.count;
       filter(eased, levels);
       wasted += cost;
       work += cost;
@@ -332,7 +452,9 @@ export function prepareSheetRelaxing(
         whole -= step[k]! * slope[k]!;
       }
       if (next <= SHARE * SHARE * whole) break;
-      for (let k: number = 0; k < size; ++k) way[k] = eased[k]! + (next / own) * way[k]!;
+      for (let k: number = 0; k < size; ++k)
+        way[k] = eased[k]! + (next /
+        own) * way[k]!;
       own = next;
       ask(way);
       let curves: number = 0;
@@ -350,7 +472,11 @@ export function prepareSheetRelaxing(
   function ask(goes: Float64Array): void {
     act(goes, joined);
     for (let tie: number = 0; tie < ties.count; ++tie) {
-      const [a, b, at]: [number, number, number] = [3 * ties.nodes[2 * tie]!, 3 * ties.nodes[2 * tie + 1]!, 9 * tie];
+      const [a, b, at]: [number, number, number] = [
+        3 * ties.nodes[2 * tie]!,
+        3 * ties.nodes[2 * tie + 1]!,
+        9 * tie,
+      ];
       for (let i: number = 0; i < 3; ++i)
         for (let j: number = 0; j < 3; ++j) {
           asks[a + i]! += ties.blocks[at + 3 * i + j]! * goes[b + j]!;
@@ -360,23 +486,45 @@ export function prepareSheetRelaxing(
   }
 
   /** Take out of a block what its two places may not do. */
-  function keep(values: Float64Array, at: number, a: number, b: number, levels: Float64Array): void {
+  function keep(
+    values: Float64Array,
+    at: number,
+    a: number,
+    b: number,
+    levels: Float64Array,
+  ): void {
     if (masses[a] === 0 || masses[b] === 0) {
       values.fill(0, at, at + 9);
       return;
     }
-    const [x, y, z]: [number, number, number] = [levels[4 * a]!, levels[4 * a + 1]!, levels[4 * a + 2]!];
+    const [x, y, z]: [number, number, number] = [
+      levels[4 * a]!,
+      levels[4 * a + 1]!,
+      levels[4 * a + 2]!,
+    ];
     if (x !== 0 || y !== 0 || z !== 0)
       for (let k: number = at; k < at + 3; ++k) {
-        const by: number = x * values[k]! + y * values[k + 3]! + z * values[k + 6]!;
+        const by: number = x * values[k]! +
+          y * values[k +
+          3]! +
+          z * values[k +
+          6]!;
         values[k]! -= by * x;
         values[k + 3]! -= by * y;
         values[k + 6]! -= by * z;
       }
-    const [u, v, w]: [number, number, number] = [levels[4 * b]!, levels[4 * b + 1]!, levels[4 * b + 2]!];
+    const [u, v, w]: [number, number, number] = [
+      levels[4 * b]!,
+      levels[4 * b + 1]!,
+      levels[4 * b + 2]!,
+    ];
     if (u !== 0 || v !== 0 || w !== 0)
       for (let k: number = at; k < at + 9; k += 3) {
-        const by: number = u * values[k]! + v * values[k + 1]! + w * values[k + 2]!;
+        const by: number = u * values[k]! +
+          v * values[k +
+          1]! +
+          w * values[k +
+          2]!;
         values[k]! -= by * u;
         values[k + 1]! -= by * v;
         values[k + 2]! -= by * w;
@@ -389,20 +537,36 @@ export function prepareSheetRelaxing(
       const at: number = 4 * gap;
       one.push = one.even ? tells[at]! : Math.max(0, tells[at]!);
       if (!one.rub) continue;
-      const long: number = longOf(tells[at + 1]!, tells[at + 2]!, tells[at + 3]!);
+      const long: number = longOf(
+        tells[at + 1]!,
+        tells[at + 2]!,
+        tells[at + 3]!,
+      );
       const share: number = long > one.rub.most ? one.rub.most / long : 1;
-      for (let axis: number = 0; axis < 3; ++axis) one.rub.pull[axis] = share * tells[at + 1 + axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        one.rub.pull[axis] = share * tells[at +
+        1 +
+        axis]!;
     }
   }
 
   /** Lay the distances one after the other, since a descent reads them again and again. */
   function pack(gaps: readonly ISheetRelaxing.IGap[]): void {
     held = gaps;
-    const parts: number = gaps.reduce((sum, { nodes: own }) => sum + own.length, 0);
-    if (leaning.length < parts) [leaning, leans] = [new Int32Array(2 * parts), new Float64Array(2 * parts)];
-    const most: number = gaps.reduce((sum, { nodes: own }) => sum + (own.length * (own.length - 1)) / 2, 0);
-    if (ties.nodes.length < 2 * most) [ties.nodes, ties.blocks] = [new Int32Array(4 * most), new Float64Array(18 * most)];
-    if (spots.length < 2 * most + parts) spots = new Int32Array(2 * (2 * most + parts));
+    const parts: number = gaps.reduce(
+      (sum, { nodes: own }) => sum + own.length,
+      0,
+    );
+    if (leaning.length < parts)
+      [leaning, leans] = [new Int32Array(2 * parts), new Float64Array(2 * parts)];
+    const most: number = gaps.reduce(
+      (sum, { nodes: own }) => sum + (own.length * (own.length - 1)) / 2,
+      0,
+    );
+    if (ties.nodes.length < 2 * most)
+      [ties.nodes, ties.blocks] = [new Int32Array(4 * most), new Float64Array(18 * most)];
+    if (spots.length < 2 * most + parts)
+      spots = new Int32Array(2 * (2 * most + parts));
     if (mosts.length < gaps.length) {
       const room: number = 2 * gaps.length;
       [starts, ups, mosts] = [new Int32Array(room + 1), new Float64Array(3 * room), new Float64Array(room)];
@@ -478,8 +642,10 @@ export function prepareSheetRelaxing(
     for (let gap: number = 0; gap < held.length; ++gap) {
       const at: number = 4 * gap;
       const most: number = mosts[gap]!;
-      const slides: boolean = most > 0 && longOf(tells[at + 1]!, tells[at + 2]!, tells[at + 3]!) > most;
-      const does: number = (evens[gap] === 1 || tells[at]! > 0 ? BEARS : 0) + (slides ? SLIDES : 0);
+      const slides: boolean = most > 0 &&
+        longOf(tells[at + 1]!, tells[at + 2]!, tells[at + 3]!) > most;
+      const does: number = (evens[gap] === 1 || tells[at]! > 0 ? BEARS : 0) +
+        (slides ? SLIDES : 0);
       if (acts[gap] !== does) differs = true;
       acts[gap] = does;
     }
@@ -510,19 +676,34 @@ export function prepareSheetRelaxing(
       let share: number = 1;
       let [u, v, w]: [number, number, number] = [0, 0, 0];
       if (most > 0) {
-        const [p, q, r]: [number, number, number] = [begins[at + 1]!, begins[at + 2]!, begins[at + 3]!];
+        const [p, q, r]: [number, number, number] = [
+          begins[at + 1]!,
+          begins[at + 2]!,
+          begins[at + 3]!,
+        ];
         let more: number = 0;
         if (acts[gap]! & SLIDES) {
-          const long: number = longOf(tells[at + 1]!, tells[at + 2]!, tells[at + 3]!);
+          const long: number = longOf(
+            tells[at + 1]!,
+            tells[at + 2]!,
+            tells[at + 3]!,
+          );
           share = most / long;
-          [u, v, w] = [tells[at + 1]! / long, tells[at + 2]! / long, tells[at + 3]! / long];
+          [
+            u,
+            v,
+            w,
+          ] = [tells[at + 1]! / long, tells[at + 2]! / long, tells[at + 3]! / long];
           more = most - share * (p * u + q * v + r * w);
         }
         a += share * p + more * u;
         b += share * q + more * v;
         c += share * r + more * w;
       }
-      const [out, across]: [number, number] = [bears ? tight : 0, most > 0 ? share * tight : 0];
+      const [out, across]: [number, number] = [
+        bears ? tight : 0,
+        most > 0 ? share * tight : 0,
+      ];
       const xy: number = out * x * y - across * (x * y + u * v);
       const xz: number = out * x * z - across * (x * z + u * w);
       const yz: number = out * y * z - across * (y * z + v * w);
@@ -543,7 +724,8 @@ export function prepareSheetRelaxing(
         slope[to + 1]! -= leans[k]! * b;
         slope[to + 2]! -= leans[k]! * c;
       }
-      if (states[gap] === 0) states[gap] = locate(from, own, nests[gap]!) ? FOUND : BESIDE;
+      if (states[gap] === 0)
+        states[gap] = locate(from, own, nests[gap]!) ? FOUND : BESIDE;
       if (states[gap] === FOUND) {
         for (let k: number = 0; k < own * own; ++k)
           put(joined, spots[nests[gap]! + k]!, leans[from + ((k / own) | 0)]! * leans[from + (k % own)]!);
@@ -571,7 +753,9 @@ export function prepareSheetRelaxing(
 
   /** Add a share of the stiffness of one distance to a block. */
   function put(values: Float64Array, block: number, by: number): void {
-    for (let k: number = 0; k < 9; ++k) values[9 * block + k]! += by * holds[k]!;
+    for (let k: number = 0; k < 9; ++k)
+      values[9 * block +
+      k]! += by * holds[k]!;
   }
 
   /** Read into `spots` the slots of all pairs of some places, or tell that one pair has none. */
@@ -648,11 +832,28 @@ export function prepareSheetRelaxing(
     for (let cell: number = 0; cell < total; ++cell) {
       const at: number = 6 * cell;
       draw(places, cell, pulls);
-      const [ux, uy, uz]: [number, number, number] = [pulls[at]!, pulls[at + 1]!, pulls[at + 2]!];
-      const [vx, vy, vz]: [number, number, number] = [pulls[at + 3]!, pulls[at + 4]!, pulls[at + 5]!];
-      const [long, wide]: [number, number] = [Math.sqrt(ux * ux + uy * uy + uz * uz) - 1, Math.sqrt(vx * vx + vy * vy + vz * vz) - 1];
+      const [ux, uy, uz]: [number, number, number] = [
+        pulls[at]!,
+        pulls[at + 1]!,
+        pulls[at + 2]!,
+      ];
+      const [vx, vy, vz]: [number, number, number] = [
+        pulls[at + 3]!,
+        pulls[at + 4]!,
+        pulls[at + 5]!,
+      ];
+      const [long, wide]: [number, number] = [
+        Math.sqrt(ux * ux + uy * uy + uz * uz) - 1,
+        Math.sqrt(vx * vx + vy * vy + vz * vz) - 1,
+      ];
       const slant: number = ux * vx + uy * vy + uz * vz;
-      sum += (stiff[3 * cell]! * long * long + stiff[3 * cell + 1]! * wide * wide + stiff[3 * cell + 2]! * slant * slant) / 2;
+      sum +=
+        (stiff[3 *
+        cell]! * long * long +
+        stiff[3 * cell +
+        1]! * wide * wide +
+        stiff[3 * cell +
+        2]! * slant * slant) / 2;
     }
     return sum;
   }
@@ -662,15 +863,34 @@ export function prepareSheetRelaxing(
     for (let cell: number = 0; cell < total; ++cell) {
       const at: number = 6 * cell;
       draw(places, cell, pulls);
-      const [ux, uy, uz]: [number, number, number] = [pulls[at]!, pulls[at + 1]!, pulls[at + 2]!];
-      const [vx, vy, vz]: [number, number, number] = [pulls[at + 3]!, pulls[at + 4]!, pulls[at + 5]!];
-      const [along, across, shear]: [number, number, number] = [stiff[3 * cell]!, stiff[3 * cell + 1]!, stiff[3 * cell + 2]!];
+      const [ux, uy, uz]: [number, number, number] = [
+        pulls[at]!,
+        pulls[at + 1]!,
+        pulls[at + 2]!,
+      ];
+      const [vx, vy, vz]: [number, number, number] = [
+        pulls[at + 3]!,
+        pulls[at + 4]!,
+        pulls[at + 5]!,
+      ];
+      const [along, across, shear]: [number, number, number] = [
+        stiff[3 * cell]!,
+        stiff[3 * cell + 1]!,
+        stiff[3 * cell + 2]!,
+      ];
       const long: number = Math.sqrt(ux * ux + uy * uy + uz * uz);
       const wide: number = Math.sqrt(vx * vx + vy * vy + vz * vz);
       const drawn: number = long > 0 ? along * (1 - 1 / long) : 0;
       const tight: number = wide > 0 ? across * (1 - 1 / wide) : 0;
       const lean: number = ux * vx + uy * vy + uz * vz;
-      sum += (along * (long - 1) * (long - 1) + across * (wide - 1) * (wide - 1) + shear * lean * lean) / 2;
+      sum +=
+        (along * (long -
+        1) * (long -
+        1) +
+        across * (wide -
+        1) * (wide -
+        1) +
+        shear * lean * lean) / 2;
       const slant: number = shear * lean;
       for (let k: number = at; k < at + 6; ++k) threads[k] = pulls[k]!;
       // Each thread pulls along itself. Across itself it is stiff only while it is drawn.
@@ -691,11 +911,26 @@ export function prepareSheetRelaxing(
   /** Read how both threads of a triangle go over some numbers of the places. */
   function draw(values: Float64Array, cell: number, out: Float64Array): void {
     const at: number = 6 * cell;
-    const [a, b, c]: [number, number, number] = [corners[3 * cell]!, corners[3 * cell + 1]!, corners[3 * cell + 2]!];
+    const [a, b, c]: [number, number, number] = [
+      corners[3 * cell]!,
+      corners[3 * cell + 1]!,
+      corners[3 * cell + 2]!,
+    ];
     const [sa, ta, sb, tb, sc, tc]: [number, number, number, number, number, number] =
-      [slopes[at]!, slopes[at + 1]!, slopes[at + 2]!, slopes[at + 3]!, slopes[at + 4]!, slopes[at + 5]!];
+      [
+        slopes[at]!,
+        slopes[at + 1]!,
+        slopes[at + 2]!,
+        slopes[at + 3]!,
+        slopes[at + 4]!,
+        slopes[at + 5]!,
+      ];
     for (let axis: number = 0; axis < 3; ++axis) {
-      const [x, y, z]: [number, number, number] = [values[a + axis]!, values[b + axis]!, values[c + axis]!];
+      const [x, y, z]: [number, number, number] = [
+        values[a + axis]!,
+        values[b + axis]!,
+        values[c + axis]!,
+      ];
       out[at + axis] = sa * x + sb * y + sc * z;
       out[at + 3 + axis] = ta * x + tb * y + tc * z;
     }
@@ -706,7 +941,10 @@ export function prepareSheetRelaxing(
     const at: number = 6 * cell;
     for (let corner: number = 0; corner < 3; ++corner) {
       const to: number = corners[3 * cell + corner]!;
-      const [s, t]: [number, number] = [slopes[at + 2 * corner]!, slopes[at + 2 * corner + 1]!];
+      const [s, t]: [number, number] = [
+        slopes[at + 2 * corner]!,
+        slopes[at + 2 * corner + 1]!,
+      ];
       out[to]! += s * pulls[at]! + t * pulls[at + 3]!;
       out[to + 1]! += s * pulls[at + 1]! + t * pulls[at + 4]!;
       out[to + 2]! += s * pulls[at + 2]! + t * pulls[at + 5]!;
@@ -735,7 +973,9 @@ export function prepareSheetRelaxing(
         wide += threads[at + 3 + axis]! * threads[at + 3 + axis]!;
       }
       const along: number = long > 0 ? (stiff[3 * cell]! - drawn) / long : 0;
-      const across: number = wide > 0 ? (stiff[3 * cell + 1]! - tight) / wide : 0;
+      const across: number = wide > 0
+        ? (stiff[3 * cell + 1]! - tight) / wide
+        : 0;
       for (let i: number = 0; i < 3; ++i) {
         const si: number = slopes[at + 2 * i]!;
         const ti: number = slopes[at + 2 * i + 1]!;
@@ -743,7 +983,9 @@ export function prepareSheetRelaxing(
           const block: number = 9 * slots[9 * cell + 3 * i + j]!;
           const sj: number = slopes[at + 2 * j]!;
           const tj: number = slopes[at + 2 * j + 1]!;
-          const even: number = (drawn + Math.abs(slant) / 2) * si * sj + (tight + Math.abs(slant) / 2) * ti * tj +
+          const even: number = (drawn +
+            Math.abs(slant) / 2) * si * sj + (tight +
+            Math.abs(slant) / 2) * ti * tj +
             (slant / 2) * (si * tj + ti * sj);
           const uu: number = along * si * sj + shear * ti * tj;
           const vv: number = across * ti * tj + shear * si * sj;
@@ -754,7 +996,15 @@ export function prepareSheetRelaxing(
             const v: number = threads[at + 3 + a]!;
             blocks[block + 4 * a]! += even;
             for (let b: number = 0; b < 3; ++b)
-              blocks[block + 3 * a + b]! += (uu * u + vu * v) * threads[at + b]! + (uv * u + vv * v) * threads[at + 3 + b]!;
+              blocks[block +
+                3 * a +
+                b]! +=
+                (uu * u +
+                vu * v) * threads[at +
+                b]! + (uv * u +
+                vv * v) * threads[at +
+                3 +
+                b]!;
           }
         }
       }
@@ -773,9 +1023,20 @@ export function prepareSheetRelaxing(
         const a: number = goes[other]!;
         const b: number = goes[other + 1]!;
         const c: number = goes[other + 2]!;
-        x += blocks[block]! * a + blocks[block + 1]! * b + blocks[block + 2]! * c;
-        y += blocks[block + 3]! * a + blocks[block + 4]! * b + blocks[block + 5]! * c;
-        z += blocks[block + 6]! * a + blocks[block + 7]! * b + blocks[block + 8]! * c;
+        x +=
+          blocks[block]! * a + blocks[block +
+          1]! * b + blocks[block +
+          2]! * c;
+        y +=
+          blocks[block +
+          3]! * a + blocks[block +
+          4]! * b + blocks[block +
+          5]! * c;
+        z +=
+          blocks[block +
+          6]! * a + blocks[block +
+          7]! * b + blocks[block +
+          8]! * c;
       }
       asks[3 * node] = x;
       asks[3 * node + 1] = y;
@@ -790,7 +1051,12 @@ export function prepareSheetRelaxing(
       let turned: number = 0;
       for (let corner: number = 0; corner < 4; ++corner)
         for (let axis: number = 0; axis < 3; ++axis)
-          turned += turns[12 * fold + 3 * corner + axis]! * ways[ends[4 * fold + corner]! + axis]!;
+          turned +=
+            turns[12 * fold +
+            3 * corner +
+            axis]! * ways[ends[4 * fold +
+            corner]! +
+            axis]!;
       angles[fold] = turned;
     }
     bend(angles, out);
@@ -806,12 +1072,21 @@ export function prepareSheetRelaxing(
         v += xy * angles[fold]!;
         w += yy * angles[fold]!;
       }
-      for (const { fold, xx, xy, yy } of shares) moments[fold]! += hardness * (u * xx + 2 * v * xy + w * yy);
+      for (const { fold, xx, xy, yy } of shares)
+        moments[fold]! +=
+        hardness * (u * xx +
+        2 * v * xy +
+        w * yy);
     }
     for (let fold: number = 0; fold < folds.length; ++fold)
       for (let corner: number = 0; corner < 4; ++corner)
         for (let axis: number = 0; axis < 3; ++axis)
-          out[ends[4 * fold + corner]! + axis]! += moments[fold]! * turns[12 * fold + 3 * corner + axis]!;
+          out[ends[4 * fold +
+            corner]! +
+            axis]! +=
+            moments[fold]! * turns[12 * fold +
+            3 * corner +
+            axis]!;
   }
 
   /** Take out what a place may not do: all of one that does not move, and what leads out of its level. */
@@ -822,8 +1097,16 @@ export function prepareSheetRelaxing(
         values.fill(0, at, at + 3);
         continue;
       }
-      const [x, y, z]: [number, number, number] = [levels[4 * node]!, levels[4 * node + 1]!, levels[4 * node + 2]!];
-      const by: number = x * values[at]! + y * values[at + 1]! + z * values[at + 2]!;
+      const [x, y, z]: [number, number, number] = [
+        levels[4 * node]!,
+        levels[4 * node + 1]!,
+        levels[4 * node + 2]!,
+      ];
+      const by: number = x * values[at]! +
+        y * values[at +
+        1]! +
+        z * values[at +
+        2]!;
       values[at]! -= by * x;
       values[at + 1]! -= by * y;
       values[at + 2]! -= by * z;

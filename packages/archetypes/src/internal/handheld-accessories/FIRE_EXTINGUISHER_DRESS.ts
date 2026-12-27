@@ -1,5 +1,5 @@
-import { carvedForm } from "../detail-forms/carvedForm";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { carvedForm } from "../detail-forms/carvedForm";
 import { edgedForm } from "../detail-forms/edgedForm";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { slabForm } from "../detail-forms/slabForm";

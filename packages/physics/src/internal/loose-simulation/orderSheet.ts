@@ -11,14 +11,23 @@
 export function orderSheet(rows: Int32Array, columns: Int32Array): Int32Array {
   const count: number = rows.length - 1;
   const beside: Set<number>[] = Array.from({ length: count }, (_, node) => {
-    const own: Set<number> = new Set(Array.from(columns.subarray(rows[node]!, rows[node + 1]!), (other) => other / 3));
+    const own: Set<number> = new Set(
+      Array.from(
+        columns.subarray(rows[node]!, rows[node + 1]!),
+        (other) => other / 3,
+      ),
+    );
     own.delete(node);
     return own;
   });
   const left: Set<number> = new Set(beside.keys());
   return Int32Array.from({ length: count }, () => {
     let next: number = -1;
-    for (const node of left) if (next < 0 || beside[node]!.size < beside[next]!.size) next = node;
+    for (const node of left)
+      if (
+      next < 0 || beside[node]!.size < beside[next]!.size
+    )
+      next = node;
     left.delete(next);
     for (const a of beside[next]!) {
       beside[a]!.delete(next);

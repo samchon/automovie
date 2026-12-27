@@ -123,7 +123,10 @@ export function terrainPlantings(
       if (s.tints && (!tints.length ||
         tints.length < s.tints.length))
         report(invalid);
-      for (const { field: part, value, reason } of footingFaults(s.footing ?? {}))
+      for (
+        const { field: part, value, reason } of
+        footingFaults(s.footing ?? {})
+      )
         report(new EnvironmentFault([...key, "footing", part], reason, undefined, undefined, value));
       ids.add(s.id);
       const width = bounds(s.width, s.trunks, trunk);
@@ -166,7 +169,10 @@ export function terrainPlantings(
       const angle = lean ? lean.most * tilts!.float(i) : 0;
       const radius = choice.trunk * across / 2 / (angle ? cosBinary64(angle * Math.PI / 180) : 1);
       const q = world({ x: point.x, y: 0, z: point.z });
-      if (Math.min(point.x, point.z, width - point.x, depth - point.z) <= radius) return false;
+      if (
+        Math.min(point.x, point.z, width - point.x, depth - point.z) <= radius
+      )
+        return false;
       const { footing } = s;
       const covers: NonNullable<ITerrainExclusion["water"]>[] = [];
       for (const { water, contains, edges } of zones) {

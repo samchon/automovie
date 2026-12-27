@@ -38,7 +38,10 @@ export async function readMp4File(path: string): Promise<IMp4File> {
       if (box.type === "ftyp" || box.type === "moov") {
         const length: number = box.end - box.start;
         const payload: Buffer = Buffer.alloc(length);
-        if (await readMp4Range(handle, payload, length, offset + box.start) !== length)
+        if (
+          await readMp4Range(handle, payload, length, offset + box.start) !==
+          length
+        )
           throw new Error("the file ended inside a box");
         if (box.type === "ftyp") found.fileType = payload;
         else found.movie = payload;

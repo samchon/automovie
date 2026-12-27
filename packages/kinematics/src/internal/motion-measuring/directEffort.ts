@@ -13,10 +13,13 @@ export function directEffort(
   { alone, together, ties }: IWorking,
   transfers?: ReturnType<typeof prepareTransfers>,
 ): number {
-  let share = together.length > 0 ? shareTied(loads, together, ties, transfers) : 0;
+  let share = together.length > 0
+    ? shareTied(loads, together, ties, transfers)
+    : 0;
   for (const { coordinate, raising, lowering } of alone) {
     const load = loads[coordinate]!;
-    if (load !== 0) share = Math.max(share, Math.abs(load) / (load > 0 ? raising : lowering));
+    if (load !== 0)
+      share = Math.max(share, Math.abs(load) / (load > 0 ? raising : lowering));
   }
   return share;
 }

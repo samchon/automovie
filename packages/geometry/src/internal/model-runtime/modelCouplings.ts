@@ -57,23 +57,33 @@ export function modelCouplings(
     follower: IAutoMovieModelPlaceJoint; missing: string; step: () => readonly IAutoMovieModelPlaceJoint[] | null;
   }[] = [];
   /** Each coupling with what a pose reads of it. */
-  const ties = (layout.input.rig?.couplings ?? []).map((source) => ({ source, tie: readTie(source) }));
+  const ties = (layout.input.rig?.couplings ?? []).map((source) => ({
+    source,
+    tie: readTie(source),
+  }));
   for (const { source, tie } of ties) {
     if (!tie) continue;
-    if ([tie.follower, ...tie.leaders].some((id) => rigged.has(id) || (slots.has(id) && !byId.has(id)))) {
+    if (
+      [tie.follower, ...tie.leaders].some(
+        (id) => rigged.has(id) || (slots.has(id) && !byId.has(id)),
+      )
+    ) {
       if (tie.spec && tie.spec.type !== "formula") issues.tell("model.assembly", "unsupported", layout.path(source),
         `${tie.follower} and ${tie.leaders.join(", ")} need one axis each and a place in this model for a ${tie.spec.type}`, tie.follower);
       continue;
     }
     const follower = byId.get(tie.follower);
     if (!follower) {
-      issues.attempt("model.assembly", layout.path(source), () => lead(tie.follower, source.id));
+      issues.attempt("model.assembly", layout.path(source), () =>
+        lead(tie.follower, source.id),
+      );
       sources.set(tie.follower, source);
       continue;
     }
     if (sources.has(follower.id)) {
       // A rig may bind a joint twice. A pose follows the first one.
-      if (!tie.law) issues.tell("model.assembly", "duplicate", layout.path(source), `${follower.id} follows something already`, follower.id);
+      if (!tie.law)
+        issues.tell("model.assembly", "duplicate", layout.path(source), `${follower.id} follows something already`, follower.id);
       continue;
     }
     sources.set(follower.id, source);
@@ -86,7 +96,8 @@ export function modelCouplings(
             term, leader: lead(term.id, follower.id), by: term.times === undefined ? null : lead(term.times, follower.id),
           }));
           pending.push({ follower, missing: `Missing travel on a leader of ${follower.id}`, step: () => combine(law, terms, follower) });
-        } else if (term!.type === "ratio") gear(law, term!.ratio, lead(term!.id, follower.id), follower);
+        } else if (term!.type === "ratio")
+          gear(law, term!.ratio, lead(term!.id, follower.id), follower);
         else transmit(lead(term!.id, follower.id), follower, term!.table, law);
         return;
       }
@@ -115,7 +126,9 @@ export function modelCouplings(
           },
         });
       else transmit(leader, follower, mechanismRows(
-        spec, leader, follower, layout, owners, (id) => parents.get(id), drives, (reason) => note(follower, reason)), !spec.holds);
+        spec, leader, follower, layout, owners, (id) => parents.get(id), drives, (
+          reason,
+        ) => note(follower, reason)), !spec.holds);
     });
   }
 
@@ -135,7 +148,8 @@ export function modelCouplings(
       return !known;
     });
     if (open.length === waiting.length) {
-      for (const { follower, missing } of open) trial(follower, () => { throw new RangeError(missing); });
+      for (const { follower, missing } of open)
+        trial(follower, () => { throw new RangeError(missing); });
       break;
     }
     waiting = open.reverse();
@@ -146,35 +160,65 @@ export function modelCouplings(
     laws: [...laws.values()],
     couplings: ties.flatMap(({ source, tie }): IAutoMovieRigCoupling[] => {
       const law: IJointLaw | undefined = tie && sources.get(tie.follower) === source ? laws.get(tie.follower) : undefined;
-      if (law && law !== tie?.law) return [writeJointLaw(source.id, law, "holds" in source && source.holds !== undefined)];
-      if (source.type === "formula" && sources.get(source.follower.of) !== source) return tabulate(source);
+      if (law && law !== tie?.law)
+        return [writeJointLaw(source.id, law, "holds" in source && source.holds !== undefined)];
+      if (
+        source.type === "formula" && sources.get(source.follower.of) !== source
+      )
+        return tabulate(source);
       // One that could not hold is told, and nothing follows by it.
       return isMeasured(source) || (!law && tie && sources.get(tie.follower) === source) ? [] : [source];
     }),
   };
 
   /** The table of a formula that the rig alone reads, or none where a joint follows something already. */
-  function tabulate(source: IAutoMovieModelCouplingFormula): IAutoMovieRigCoupling[] {
+  function tabulate(
+    source: IAutoMovieModelCouplingFormula,
+  ): IAutoMovieRigCoupling[] {
     const { type: _, value, within, id, ...rest } = source;
-    if (![source.leader, source.follower].some(({ of }) => rigged.has(of) || (slots.has(of) && !byId.has(of)))) return [];
-    const table = issues.attempt("model.assembly", layout.path(source), (): IAutoMovieRigCoupling => {
-      const joint: IAutoMovieModelPlaceJoint | undefined = byId.get(source.leader.of);
-      const range = layout.input.rig?.channels?.find((channel) => channel.id === source.leader.of)?.range;
-      const ends: readonly number[] = joint ? (reach(joint) ?? []) : range ? [range.least, range.most] : [];
-      return { type: "table", id, ...rest, rows: formulaRows({ value, within }, rangeOf(source.leader.of, ends)) };
-    });
+    if (
+      ![source.leader, source.follower].some(({ of }) => rigged.has(of) || (slots.has(of) && !byId.has(of)))
+    )
+      return [];
+    const table = issues.attempt(
+      "model.assembly",
+      layout.path(source),
+      (): IAutoMovieRigCoupling => {
+        const joint: IAutoMovieModelPlaceJoint | undefined = byId.get(
+          source.leader.of,
+        );
+        const range = layout.input.rig?.channels?.find((channel) => channel.id === source.leader.of)?.range;
+        const ends: readonly number[] = joint
+          ? (reach(joint) ?? [])
+          : range
+            ? [range.least, range.most]
+            : [];
+        return {
+          type: "table",
+          id,
+          ...rest,
+          rows: formulaRows({ value, within }, rangeOf(source.leader.of, ends)),
+        };
+      },
+    );
     return table ? [table] : [];
   }
 
   /** Both ends that a formula is read between. */
-  function rangeOf(leader: string, [least, greatest]: readonly number[]): readonly [number, number] {
+  function rangeOf(
+    leader: string,
+    [least, greatest]: readonly number[],
+  ): readonly [number, number] {
     if (least === undefined || greatest === undefined || !(least < greatest))
       throw new RangeError(`${leader} leads by a formula and must be a joint or a channel with a range`);
     return [least, greatest];
   }
 
   /** Check a follower against its leaders, and then those. Whoever closes a ring of them is told with its members. */
-  function settle(member: IAutoMovieModelPlaceJoint, path: readonly string[]): void {
+  function settle(
+    member: IAutoMovieModelPlaceJoint,
+    path: readonly string[],
+  ): void {
     const law: IJointLaw | undefined = laws.get(member.id);
     if (!law || done.has(member.id)) return;
     if (!trial(member, () => {
@@ -182,7 +226,8 @@ export function modelCouplings(
       if (first >= 0)
         throw new RangeError(`Cyclic transmission through ${path.slice(first).join(", ")}`);
       const [term, ...others] = law.terms;
-      if (others.length || term!.type !== "ratio" || term!.times !== undefined) return;
+      if (others.length || term!.type !== "ratio" || term!.times !== undefined)
+        return;
       const { ratio } = term!;
       const leader = byId.get(term!.id)!;
       if (leader.travel === undefined || member.travel === undefined) {
@@ -191,12 +236,16 @@ export function modelCouplings(
       } else {
         const a = low(leader) * ratio;
         const b = leader.travel * ratio;
-        if (Math.min(a, b) >= low(member) && Math.max(a, b) <= member.travel) return;
-        transmit(leader, member, [...new Set([low(leader), 0, leader.travel])].map((at) =>
+        if (Math.min(a, b) >= low(member) && Math.max(a, b) <= member.travel)
+          return;
+        transmit(leader, member, [...new Set([low(leader), 0, leader.travel])].map((
+          at,
+        ) =>
           ({ leader: at || 0, follower: at * ratio || 0 })), law.reversible);
       }
     })) return;
-    for (const id of lawLeaders(law)) settle(byId.get(id)!, [...path, member.id]);
+    for (const id of lawLeaders(law))
+      settle(byId.get(id)!, [...path, member.id]);
     done.add(member.id);
   }
 
@@ -224,7 +273,13 @@ export function modelCouplings(
       let ways: readonly number[];
       if (term.type === "table") {
         // What is multiplied by a joint at rest gives nothing, whatever its table reads there.
-        const { table, whole } = fit(term.table, leader, follower, null, by !== null);
+        const { table, whole } = fit(
+          term.table,
+          leader,
+          follower,
+          null,
+          by !== null,
+        );
         ways = table.map((row) => row.follower);
         assign(leader, table[0]!.leader, table.at(-1)!.leader, true);
         kept.push(whole ? term : { ...term, table });
@@ -239,18 +294,27 @@ export function modelCouplings(
         const ends = reach(by);
         if (!ends) return null;
         endless ||= !ends.length && ways.some((way) => way !== 0);
-        ways = ends.length ? ways.flatMap((way) => ends.map((end) => way * end)) : [0];
+        ways =
+          ends.length ? ways.flatMap((way) => ends.map((end) => way * end)) : [0];
       }
       min += Math.min(...ways);
       max += Math.max(...ways);
     }
     if (endless && follower.travel === undefined && !follower.endless)
       throw new RangeError(`Missing travel on transmission ${follower.id}`);
-    laws.set(follower.id, kept.every((term, i) => term === law.terms[i]) ? law : { ...law, terms: kept });
+    laws.set(
+      follower.id,
+      kept.every((term, i) => term === law.terms[i])
+        ? law
+        : { ...law, terms: kept },
+    );
     // A stated range may end within the sum. A state that goes past it is told.
-    if (!endless && follower.travel === undefined) assign(follower, min, max, false);
+    if (!endless && follower.travel === undefined)
+      assign(follower, min, max, false);
     return [
-      ...terms.flatMap(({ leader, by }) => (by ? [leader, by] : [leader])).filter(({ travel }) => travel !== undefined),
+      ...terms.flatMap(({ leader, by }) => (by ? [leader, by] : [leader])).filter((
+        { travel },
+      ) => travel !== undefined),
       ...(endless ? [] : [follower]),
     ];
   }
@@ -258,7 +322,9 @@ export function modelCouplings(
   /** Both ends of a joint's way, none where it has no end, or null while it waits for others. */
   function reach(joint: IAutoMovieModelPlaceJoint): readonly number[] | null {
     if (joint.travel !== undefined) return [low(joint), joint.travel];
-    return joint.endless && !waiting.some((other) => other.follower === joint) ? [] : null;
+    return joint.endless && !waiting.some((other) => other.follower === joint)
+      ? []
+      : null;
   }
 
   function pathOf(follower: IAutoMovieModelPlaceJoint): (string | number)[] {
@@ -267,12 +333,23 @@ export function modelCouplings(
 
   /** Tell what a transmission does not give, and keep what it gives. */
   function note(follower: IAutoMovieModelPlaceJoint, reason: string): void {
-    issues.tell("model.assembly", "range", pathOf(follower), reason, follower.id);
+    issues.tell(
+      "model.assembly",
+      "range",
+      pathOf(follower),
+      reason,
+      follower.id,
+    );
   }
 
   /** Take one step for a follower. What stops it is told, and the follower is released. */
-  function trial(follower: IAutoMovieModelPlaceJoint, step: () => void): boolean {
-    if (issues.attempt("model.assembly", pathOf(follower), () => { step(); return true; }))
+  function trial(
+    follower: IAutoMovieModelPlaceJoint,
+    step: () => void,
+  ): boolean {
+    if (
+      issues.attempt("model.assembly", pathOf(follower), () => { step(); return true; })
+    )
       return true;
     laws.delete(follower.id);
     drives.delete(follower.id);
@@ -322,22 +399,37 @@ export function modelCouplings(
     assign(follower, min, max, false);
     if (typeof by !== "boolean" && whole) laws.set(follower.id, by);
     else {
-      const terms: readonly IJointLaw.ITerm[] = [{ type: "table", id: leader.id, table }];
+      const terms: readonly IJointLaw.ITerm[] = [
+        { type: "table", id: leader.id, table },
+      ];
       const back: boolean = typeof by === "boolean" ? by : by.reversible;
       // The exact answer of a line leads one way.
-      laws.set(follower.id, { id: follower.id, reversible: back && !drives.has(follower.id) && isInvertible(terms), terms });
+      laws.set(follower.id, {
+        id: follower.id,
+        reversible: back && !drives.has(follower.id) && isInvertible(terms),
+        terms,
+      });
     }
   }
 
   /** Bind two joints by a ratio, each of which may give the other its range. */
-  function gear(law: IJointLaw, ratio: number, leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint): void {
+  function gear(
+    law: IJointLaw,
+    ratio: number,
+    leader: IAutoMovieModelPlaceJoint,
+    follower: IAutoMovieModelPlaceJoint,
+  ): void {
     laws.set(follower.id, law);
     connect(follower.id, leader, follower, ratio, false);
     if (ratio) connect(follower.id, follower, leader, ratio, true);
   }
 
   /** Check that the leader's places rise from row to row and that both joints rest together, unless another joint sees to that. */
-  function check(table: readonly IJointLaw.IRow[], follower: IAutoMovieModelPlaceJoint, multiplied: boolean): void {
+  function check(
+    table: readonly IJointLaw.IRow[],
+    follower: IAutoMovieModelPlaceJoint,
+    multiplied: boolean,
+  ): void {
     const first = table[0];
     if (!first || table.length < 2)
       throw new RangeError(`Missing transmission intervals at ${follower.id}`);
@@ -451,5 +543,7 @@ export function modelCouplings(
 function isMeasured(
   coupling: IAutoMovieModelCoupling,
 ): coupling is Exclude<IAutoMovieModelCoupling, IAutoMovieRigCoupling> {
-  return ["formula", "line", "linkage","passing", "pickup", "stroke"].includes(coupling.type);
+  return ["formula", "line", "linkage","passing", "pickup", "stroke"].includes(
+    coupling.type,
+  );
 }

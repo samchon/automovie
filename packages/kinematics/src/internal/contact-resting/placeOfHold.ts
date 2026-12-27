@@ -44,7 +44,9 @@ export function placeOfHold(
   const [a, b] = frames.slice(0, 2);
   if (a?.type !== "fixed" || b?.type !== "fixed")
     return { success: true, value: null };
-  const isFirst: boolean = a.body === body && (b.body !== body || a.link >= b.link);
+  const isFirst: boolean = a.body === body &&
+    (b.body !== body ||
+    a.link >= b.link);
   const [own, other]: readonly [IAutoMovieResolvedFrameFixed, IAutoMovieResolvedFrameFixed] =
     isFirst ? [a, b] : [b, a];
   if (own.body !== body) return { success: true, value: null };
@@ -110,7 +112,9 @@ export function placeOfHold(
     pieces,
     bodies: [body],
     second: beforeSecond,
-    side: beforeSecond === timed.schedule.seconds[staging.bodies[body]!.from] ? "right" : "left",
+    side: beforeSecond === timed.schedule.seconds[staging.bodies[body]!.from]
+      ? "right"
+      : "left",
   });
   if (!ownPose.success) return ownPose;
   const ownBody: IAutoMovieResolvedPose.IBody | undefined = ownPose.value.bodies[0];

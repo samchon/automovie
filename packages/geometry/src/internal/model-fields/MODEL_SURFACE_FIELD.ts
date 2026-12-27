@@ -24,9 +24,28 @@ export const MODEL_SURFACE_FIELD: ModelField.IUnion<IAutoMovieModelSite.Surface>
         list: { fields: { x: MODEL_PLACE.metres, z: MODEL_PLACE.metres } },
       },
     },
-    span: { ...MODEL_LAID_FIELD.fields, type: MODEL_PLACE.fixed, length: MODEL_SIZE_FIELD, radius: MODEL_SIZE_FIELD },
-    rectangle: { ...MODEL_LAID_FIELD.fields, type: MODEL_PLACE.fixed, width: MODEL_SIZE_FIELD, depth: MODEL_SIZE_FIELD },
-    round: { ...MODEL_LAID_FIELD.fields, type: MODEL_PLACE.fixed, radius: MODEL_SIZE_FIELD, thickness: MODEL_SIZE_FIELD },
-    facing: { type: MODEL_PLACE.fixed, direction: modelAxesField(null), within: MODEL_PLACE.degrees },
+    span: {
+      ...MODEL_LAID_FIELD.fields,
+      type: MODEL_PLACE.fixed,
+      length: MODEL_SIZE_FIELD,
+      radius: MODEL_SIZE_FIELD,
+    },
+    rectangle: {
+      ...MODEL_LAID_FIELD.fields,
+      type: MODEL_PLACE.fixed,
+      width: MODEL_SIZE_FIELD,
+      depth: MODEL_SIZE_FIELD,
+    },
+    round: {
+      ...MODEL_LAID_FIELD.fields,
+      type: MODEL_PLACE.fixed,
+      radius: MODEL_SIZE_FIELD,
+      thickness: MODEL_SIZE_FIELD,
+    },
+    facing: {
+      type: MODEL_PLACE.fixed,
+      direction: modelAxesField(null),
+      within: MODEL_PLACE.degrees,
+    },
   },
 };

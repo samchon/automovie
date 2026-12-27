@@ -1,4 +1,3 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import type {
   IAutoMovieModelJointTravel,
   IAutoMovieMotionBranch,
@@ -10,6 +9,7 @@ import { jointTraits } from "../affordance-admission/jointTraits";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { cross, dot } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
 import { invertFrame } from "./invertFrame";
@@ -30,7 +30,8 @@ export function jointBeam(
   frame: IAutoMovieTransform, beam: IAutoMovieModelJointTravel.IBeam,
 ): IAutoMovieMotionBranch {
   const { turns, way } = jointTraits(joint);
-  if (!turns) throw new RangeError(`Joint ${joint.id} slides, so nothing bends on it`);
+  if (!turns)
+    throw new RangeError(`Joint ${joint.id} slides, so nothing bends on it`);
   if (
     beam.density <= 0 ||
     beam.stiffness <= 0 ||
@@ -46,7 +47,9 @@ export function jointBeam(
   });
   /** The way it bends, square to the axis and to its own length. */
   const aside: IAutoMovieVector3 = cross(way, { x: 1, y: 0, z: 0 });
-  const solids = parts.flatMap(({ frame: at, forms }) => forms.flatMap((form) => {
+  const solids = parts.flatMap(({ frame: at, forms }) => forms.flatMap((
+    form,
+  ) => {
     if (!form.volume) return [];
     const { translation: position, rotation } = compose(at, form.frame);
     const { x, y, z } = rotateVector(inverse(multiply(rotation, form.inertiaRotation)), aside);
@@ -63,12 +66,15 @@ export function jointBeam(
   const { min, max } = placementExtent(parts);
   if (max.x <= 0 || max.x <= min.x)
     throw new RangeError(`Beam ${joint.id} carries nothing out along the joint's +X`);
-  const middle: number = solids.reduce((sum, { volume: v, off }) => sum + v * off, 0) / volume;
+  const middle: number = solids.reduce((sum, { volume: v, off }) => sum + v * off, 0) /
+    volume;
   const spread: number = solids.reduce((sum, solid) =>
     sum + solid.volume * (solid.spread + squareOf(solid.off - middle)), 0) / volume;
   const radius: number = 2 * Math.sqrt(spread);
   const share: number = volume / ((max.x - min.x) * Math.PI * radius * radius);
-  const width: number = Math.abs(way.x) * (max.x - min.x) + Math.abs(way.y) * (max.y - min.y) +
+  const width: number = Math.abs(way.x) * (max.x -
+    min.x) + Math.abs(way.y) * (max.y -
+    min.y) +
     Math.abs(way.z) * (max.z - min.z);
   const drag: number = width / (2 * radius);
   return {

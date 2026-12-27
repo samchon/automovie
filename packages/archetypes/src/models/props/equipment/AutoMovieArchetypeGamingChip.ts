@@ -3,10 +3,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { GAMING_CHIP_COLORS } from "../../../internal/handheld-accessories/GAMING_CHIP_COLORS";
-import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { GAMING_CHIP_COLORS } from "../../../internal/handheld-accessories/GAMING_CHIP_COLORS";
 import { GAMING_CHIP_DRESS } from "../../../internal/handheld-accessories/GAMING_CHIP_DRESS";
+import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createGamingChipArchetype } from "../../../internal/handheld-accessories/createGamingChipArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -30,7 +30,11 @@ export namespace AutoMovieArchetypeGamingChip {
     AutoMovieArchetypeGamingChip.Dimension
   > {
     const { detail, ...chip } = params;
-    return dressModel(createGamingChipArchetype(chip), detail, GAMING_CHIP_DRESS);
+    return dressModel(
+      createGamingChipArchetype(chip),
+      detail,
+      GAMING_CHIP_DRESS,
+    );
   }
 
   /**

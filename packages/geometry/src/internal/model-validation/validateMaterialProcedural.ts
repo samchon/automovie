@@ -5,9 +5,8 @@ import {
 } from "@automovie/interface";
 
 import type { IViolationAppendSurfaceItemsSink } from "../validation-diagnostics/IViolationAppendSurfaceItemsSink";
-import type { IValidateMaterialProceduralProps } from "./IValidateMaterialProceduralProps";
-
 import { validateColor } from "../validation-diagnostics/validateColor";
+import type { IValidateMaterialProceduralProps } from "./IValidateMaterialProceduralProps";
 import { validatePiece } from "./validatePiece";
 import { validateProceduralPattern } from "./validateProceduralPattern";
 

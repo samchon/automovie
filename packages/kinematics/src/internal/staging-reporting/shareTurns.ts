@@ -22,7 +22,9 @@ export function shareTurns(
     const part = parts[0]!;
     const rest = part.map((value, i) => value + change[i]!);
     return [
-      0, seconds / 2, seconds,
+      0,
+      seconds / 2,
+      seconds,
       ...Cubic.cubicTurns(part, 0, 0, seconds),
       ...Cubic.cubicTurns(change, 0, 0, seconds),
       ...[part, change, rest].flatMap((row) => cubicLevels(row, seconds, 0)),
@@ -49,7 +51,10 @@ export function shareTurns(
         whole[power] = whole[power]! + sign * part[power]!;
     }
     for (const sign of [-1, 1])
-      for (const at of rootsBetween(whole.map((value, i) => value + sign * correction[i]!), from, to, 0))
+      for (
+        const at of
+        rootsBetween(whole.map((value, i) => value + sign * correction[i]!), from, to, 0)
+      )
         points.add(at);
     for (const part of additions) {
       const product = new Float64Array(7);
@@ -60,7 +65,11 @@ export function shareTurns(
       for (let i = 0; i < product.length; ++i)
         for (let j = 0; j < 4; ++j)
           if (i !== j)
-            slope[i + j - 1] = slope[i + j - 1]! + (i - j) * product[i]! * whole[j]!;
+            slope[i + j -
+              1] =
+              slope[i + j -
+              1]! + (i -
+              j) * product[i]! * whole[j]!;
       for (const at of rootsBetween(slope, from, to, 0)) points.add(at);
     }
   }

@@ -181,7 +181,8 @@ export function prismCell(
   const backLoop: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(k);
   for (let i: number = 0; i < k; ++i) backLoop[i] = back[k - 1 - i]!;
   faces[0] = { normal: { x: 0, y: 0, z: -1 }, offset: -zMin, loop: backLoop };
-  faces[1] = { normal: { x: 0, y: 0, z: 1 }, offset: zMax, loop: front.slice() };
+  faces[1] =
+    { normal: { x: 0, y: 0, z: 1 }, offset: zMax, loop: front.slice() };
   let hullDepth: number = halfZ;
   let hullRadius: number = 0;
   for (let i: number = 0; i < k; ++i) {
@@ -382,7 +383,17 @@ export function prismCell(
       const p1: IAutoMovieVector3 = faceLoop[i - 1]!;
       const p2: IAutoMovieVector3 = faceLoop[i]!;
       const base: number = target.positions.length / 3;
-      target.positions.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+      target.positions.push(
+        p0.x,
+        p0.y,
+        p0.z,
+        p1.x,
+        p1.y,
+        p1.z,
+        p2.x,
+        p2.y,
+        p2.z,
+      );
       target.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
       target.uvs.push(u0, v0, p1[u], p1[v], p2[u], p2[v]);
       target.indices.push(base, base + 1, base + 2);

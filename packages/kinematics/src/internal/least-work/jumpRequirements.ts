@@ -36,7 +36,10 @@ export function jumpRequirements(
   const { id, rig, fixed } = staging.bodies[body]!;
   const { tolerance } = staging.staging;
   const swings: ReadonlySet<number> = looseCoordinates(staging.bodies[body]!);
-  const isFree = (loose: AutoMovieKinematicsBaseChecking.IProps["loose"], second: number): boolean =>
+  const isFree = (
+    loose: AutoMovieKinematicsBaseChecking.IProps["loose"],
+    second: number,
+  ): boolean =>
     (loose ?? []).some(({ bodies, phase }): boolean => {
       const { start, end }: IAutoMovieMotionInterval = schedule.phases[phase]!.interval;
       return start <= second && second <= end && bodies.includes(body);

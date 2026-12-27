@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SNORKEL_BUILD } from "../../../internal/handheld-accessories/SNORKEL_BUILD";
 import { SNORKEL_COLORS } from "../../../internal/handheld-accessories/SNORKEL_COLORS";
-import { SNORKEL_UNITS } from "../../../internal/handheld-accessories/SNORKEL_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SNORKEL_DRESS } from "../../../internal/handheld-accessories/SNORKEL_DRESS";
+import { SNORKEL_UNITS } from "../../../internal/handheld-accessories/SNORKEL_UNITS";
 import { createSnorkelArchetype } from "../../../internal/handheld-accessories/createSnorkelArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -37,7 +37,11 @@ export namespace AutoMovieArchetypeSnorkel {
     AutoMovieArchetypeSnorkel.Dimension
   > {
     const { detail, ...snorkel } = params;
-    return dressModel(createSnorkelArchetype(snorkel, seed), detail, SNORKEL_DRESS);
+    return dressModel(
+      createSnorkelArchetype(snorkel, seed),
+      detail,
+      SNORKEL_DRESS,
+    );
   }
 
   /* The snorkel's dimensions and socket. */

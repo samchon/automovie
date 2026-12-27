@@ -38,10 +38,22 @@ test("an ES module reaches a CommonJS dependency and its own require target", ()
     },
   ];
   const resolve = prepareBrowserResolver(packages);
-  assert.equal(resolve("@example/view", "import"), path.join(first, "lib/index.mjs"));
-  assert.equal(resolve("@example/model", "import"), path.join(second, "lib/index.js"));
-  assert.equal(resolve("@example/view/math", "require"), path.join(first, "lib/math.cjs"));
-  assert.equal(resolve("@example/view/math", "import"), path.join(first, "lib/math.mjs"));
+  assert.equal(
+    resolve("@example/view", "import"),
+    path.join(first, "lib/index.mjs"),
+  );
+  assert.equal(
+    resolve("@example/model", "import"),
+    path.join(second, "lib/index.js"),
+  );
+  assert.equal(
+    resolve("@example/view/math", "require"),
+    path.join(first, "lib/math.cjs"),
+  );
+  assert.equal(
+    resolve("@example/view/math", "import"),
+    path.join(first, "lib/math.mjs"),
+  );
 });
 
 test("browser resolution follows condition order and never falls through to source", (): void => {

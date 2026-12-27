@@ -41,7 +41,8 @@ export function resolveHumanDentition(
   sex: number,
   notes?: IAutoMovieConstructionDiagnostic[],
 ): IHumanDentition {
-  const { set = "permanent", upper, lower, left, right, missing, gum, ...measures }: IAutoMovieHumanDentition = given ?? {};
+  const { set = "permanent", upper, lower, left, right, missing, gum, ...measures }: IAutoMovieHumanDentition = given ??
+    {};
   if (set === "deciduous" && notes !== undefined) {
     const quadrants: readonly (readonly [string, IAutoMovieHumanDentition.IQuadrant | undefined])[] = [
       ["upper", upper],
@@ -69,9 +70,13 @@ export function resolveHumanDentition(
   }
   const feminine: number = (1 + Math.max(-1, Math.min(1, sex))) / 2;
   const upperPrior: readonly IAutoMovieHumanMouthPrior.ITooth[] =
-    set === "deciduous" ? HUMAN_MOUTH_PRIOR_DECIDUOUS_UPPER : HUMAN_MOUTH_PRIOR_UPPER;
+    set === "deciduous"
+      ? HUMAN_MOUTH_PRIOR_DECIDUOUS_UPPER
+      : HUMAN_MOUTH_PRIOR_UPPER;
   const lowerPrior: readonly IAutoMovieHumanMouthPrior.ITooth[] =
-    set === "deciduous" ? HUMAN_MOUTH_PRIOR_DECIDUOUS_LOWER : HUMAN_MOUTH_PRIOR_LOWER;
+    set === "deciduous"
+      ? HUMAN_MOUTH_PRIOR_DECIDUOUS_LOWER
+      : HUMAN_MOUTH_PRIOR_LOWER;
   const rows = (
     jaw: "upper" | "lower",
     mean: readonly IAutoMovieHumanMouthPrior.ITooth[],
@@ -88,7 +93,10 @@ export function resolveHumanDentition(
         ...(missing?.includes(`${jaw}.${side}.${name}`) && { missing: true }),
       };
     });
-    return { right: row("right", right?.[jaw]), left: row("left", left?.[jaw]) };
+    return {
+      right: row("right", right?.[jaw]),
+      left: row("left", left?.[jaw]),
+    };
   };
   return {
     set,

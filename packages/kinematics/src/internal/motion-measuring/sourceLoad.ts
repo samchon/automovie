@@ -42,7 +42,9 @@ export function sourceLoad(
   statement: number,
   part: "normal" | "across",
   interval: IAutoMovieMotionInterval,
-  measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(context),
+  measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(
+    context,
+  ),
 ): IMeasureSource {
   const resolved: IAutoMovieResolvedStatement | undefined = context.staging.statements[statement];
   if (resolved?.statement.type !== "relation" || resolved.frames.length < 2)
@@ -57,15 +59,22 @@ export function sourceLoad(
   const player: IFramePlayer = prepareFramePlayer(context, normal);
   const { address, frames } = resolved;
   const [aBodies, bBodies]: readonly [readonly number[], readonly number[]] = [
-    frameBodies(frames[0]!).filter((body) => !context.staging.bodies[body]!.fixed),
-    frameBodies(frames[1]!).filter((body) => !context.staging.bodies[body]!.fixed),
+    frameBodies(frames[0]!).filter(
+      (body) => !context.staging.bodies[body]!.fixed,
+    ),
+    frameBodies(frames[1]!).filter(
+      (body) => !context.staging.bodies[body]!.fixed,
+    ),
   ];
   const distance: number = context.staging.staging.tolerance.distance;
   const sides: readonly (readonly [readonly number[], readonly number[], 1 | -1])[] = [
     [bBodies, aBodies, 1],
     [aBodies, bBodies, -1],
   ];
-  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMeasureRange | IMeasureOpen => {
     const absent = missingRelation(relation, second, side);
     if (absent) return absent;
     let missing: IMeasureOpen | null = null;
@@ -124,8 +133,12 @@ export function sourceLoad(
     start: Math.max(relation.interval.start, interval.start),
     end: Math.min(relation.interval.end, interval.end),
   };
-  const fixed: IMeasureRange | IMeasureOpen | null = hasStandingLoads(context, active)
-    ? read(active.start, "right") : null;
+  const fixed: IMeasureRange | IMeasureOpen | null = hasStandingLoads(
+    context,
+    active,
+  )
+    ? read(active.start, "right")
+    : null;
   return {
     unit: "N",
     cuts: [

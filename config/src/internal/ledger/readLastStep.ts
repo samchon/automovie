@@ -4,7 +4,10 @@ import type { IUnitStep } from "./IUnitStep";
 import { lastStepIn } from "./lastStepIn.ts";
 
 /** Read backwards only as far as the watched file's last complete step, even while other files append. */
-export function readLastStep(path: string, file: string): IUnitStep | undefined {
+export function readLastStep(
+  path: string,
+  file: string,
+): IUnitStep | undefined {
   if (!fs.existsSync(path)) return undefined;
   const fd: number = fs.openSync(path, "r");
   try {

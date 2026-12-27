@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { cbrtBinary64, hypotBinary64 } from "../binary64/binary64Operations";
 import { roundSegments } from "../model-form/roundSegments";
@@ -28,12 +31,22 @@ export function countLoftTurns(
 ): number {
   const square = h * h;
   const tangent = (left: number, right: number): IAutoMovieVector3 => {
-    const axis = (i: number) => b[i]! - a[i]! + square * (left * start[i]! + right * end[i]!);
+    const axis = (i: number) => b[i]! - a[i]! +
+      square * (left * start[i]! +
+      right * end[i]!);
     return { x: axis(0), y: axis(1), z: axis(2) };
   };
   const mid = tangent(1 / 24, -1 / 24);
-  const turn = angleBetween(tangent(-1 / 3, -1 / 6), mid) + angleBetween(mid, tangent(1 / 6, 1 / 3));
-  const difference = hypotBinary64(start[0] - end[0], start[1] - end[1], start[2] - end[2]);
+  const turn = angleBetween(tangent(-1 / 3, -1 / 6), mid) +
+    angleBetween(mid, tangent(1 / 6, 1 / 3));
+  const difference = hypotBinary64(
+    start[0] - end[0],
+    start[1] - end[1],
+    start[2] - end[2],
+  );
   const bow = square * difference * (Math.sqrt(3) / 216);
-  return Math.max(roundSegments(0, turn * (180 / Math.PI)), Math.ceil(cbrtBinary64(bow / allowance)));
+  return Math.max(
+    roundSegments(0, turn * (180 / Math.PI)),
+    Math.ceil(cbrtBinary64(bow / allowance)),
+  );
 }

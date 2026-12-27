@@ -17,7 +17,10 @@ export function convexRing(
     const c: IAutoMovieVector2 = points[(i + 2) % points.length]!;
     const turn: number = planarCross(a, b, c);
     const spans: number =
-      Math.abs(b.x - a.x) + Math.abs(b.y - a.y) + Math.abs(c.x - a.x) + Math.abs(c.y - a.y);
+      Math.abs(b.x - a.x) +
+        Math.abs(b.y - a.y) +
+        Math.abs(c.x - a.x) +
+        Math.abs(c.y - a.y);
     // Both ends of a difference may be off, and the product is off by that times the other.
     if (Math.abs(turn) <= 2 * within * spans) continue;
     if (turn * way < 0) return false;

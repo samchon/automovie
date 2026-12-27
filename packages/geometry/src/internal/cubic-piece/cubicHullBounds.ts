@@ -185,10 +185,16 @@ export function cubicHullBounds(
   const av0: number = c1 < 0 ? -c1 : c1;
   const v1Lo: number = addLo(c1, c2tLo);
   const v1Hi: number = addHi(c1, c2tHi);
-  const av1: number = Math.max(v1Lo < 0 ? -v1Lo : v1Lo, v1Hi < 0 ? -v1Hi : v1Hi);
+  const av1: number = Math.max(
+    v1Lo < 0 ? -v1Lo : v1Lo,
+    v1Hi < 0 ? -v1Hi : v1Hi,
+  );
   const v2Lo: number = addLo(c1, addLo(2 * c2tLo, threeC3t2Lo));
   const v2Hi: number = addHi(c1, addHi(2 * c2tHi, threeC3t2Hi));
-  const av2: number = Math.max(v2Lo < 0 ? -v2Lo : v2Lo, v2Hi < 0 ? -v2Hi : v2Hi);
+  const av2: number = Math.max(
+    v2Lo < 0 ? -v2Lo : v2Lo,
+    v2Hi < 0 ? -v2Hi : v2Hi,
+  );
 
   return {
     min: Math.min(b0Lo, b1Lo, b2Lo, b3Lo),

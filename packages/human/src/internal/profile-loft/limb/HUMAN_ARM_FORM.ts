@@ -6,7 +6,12 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  * proportion of `HUMAN_BODY_RELATIONS`.
  */
 const WRIST: Omit<IHumanLimbForm.IStation, "place"> = {
-  girth: { wristCircumference: 1 }, ratio: 1.5, square: 0.044, side: 0, front: 0, calipers: ["wristDepth", "wristSkinBreadth"],
+  girth: { wristCircumference: 1 },
+  ratio: 1.5,
+  square: 0.044,
+  side: 0,
+  front: 0,
+  calipers: ["wristDepth", "wristSkinBreadth"],
 };
 
 /**

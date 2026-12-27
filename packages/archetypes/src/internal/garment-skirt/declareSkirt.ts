@@ -94,7 +94,10 @@ export function declareSkirt(
       ? [{ below: { plus: { hipDrop: 1 / 2 } } }]
       : SIDES.flatMap((side) => [
           { below: { plus: { [`back.${side}.waistArc`]: mouths.back.below } } },
-          { when: darted(face, side, true), below: { plus: { [`back.${side}.depth`]: 1 } } },
+          {
+            when: darted(face, side, true),
+            below: { plus: { [`back.${side}.depth`]: 1 } },
+          },
         ]);
   const pockets = (face: Face): readonly ReturnType<typeof skirtPocket>[] => {
     const depth: number | undefined = draft.pockets?.[face];

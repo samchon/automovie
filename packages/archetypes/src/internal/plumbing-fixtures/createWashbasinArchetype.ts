@@ -1,11 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryDimension";
 import type { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 import { BASIN_MIXER } from "./BASIN_MIXER";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import { basinSection } from "./basinSection";
 import { declareBasinMixer } from "./declareBasinMixer";
 import { drawSanitary } from "./drawSanitary";

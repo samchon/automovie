@@ -9,8 +9,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { TABLE_KNIFE_COLORS } from "./TABLE_KNIFE_COLORS";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import { TABLE_KNIFE_COLORS } from "./TABLE_KNIFE_COLORS";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 

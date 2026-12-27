@@ -34,7 +34,9 @@ export function createHammerThrowArchetype(
           wireDiameter: "The wire has a thickness.",
         }),
       },
-      params.kind === undefined ? HAMMER_THROW_SHAPE : HAMMER_THROW_REFERENCE[params.kind],
+      params.kind === undefined
+        ? HAMMER_THROW_SHAPE
+        : HAMMER_THROW_REFERENCE[params.kind],
     ),
     params,
   );

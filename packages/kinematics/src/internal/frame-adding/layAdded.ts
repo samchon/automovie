@@ -50,7 +50,9 @@ export function layAdded(
       ...one.coordinates.map(({ body }) => body),
     ]),
   );
-  const below: readonly IAutoMovieResolvedPieces[] = stated.filter(({ body }) => bodies.has(body));
+  const below: readonly IAutoMovieResolvedPieces[] = stated.filter(({ body }) =>
+    bodies.has(body),
+  );
   const { tolerance } = staging.staging;
   const isSameLayer: boolean = before !== null &&
     before.seconds === seconds &&
@@ -73,12 +75,17 @@ export function layAdded(
   if (numbers.length === 0)
     return { statements, seconds, tolerance, below, follows: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] };
 
-  const { follows, factors, findings } = followMeasures(timed, stated, numbers, {
-    led,
-    masses,
-    before: isSameLayer ? before!.follows : [],
-    factors: isSameLayer ? before?.factors : undefined,
-  });
+  const { follows, factors, findings } = followMeasures(
+    timed,
+    stated,
+    numbers,
+    {
+      led,
+      masses,
+      before: isSameLayer ? before!.follows : [],
+      factors: isSameLayer ? before?.factors : undefined,
+    },
+  );
   const laid: ReturnType<typeof addLaws> = locateFindings(
     staging,
     staging.statements,
@@ -101,7 +108,9 @@ export function layAdded(
     ),
   );
   const { pieces, parts, frames, written } = laid.value;
-  const measuring: ReadonlySet<number> = findFollowed(timed, numbers.filter((number) => {
+  const measuring: ReadonlySet<number> = findFollowed(timed, numbers.filter((
+    number,
+  ) => {
     const { statement } = staging.statements[number]!;
     return statement.type === "addition" && statement.follows !== undefined &&
       !(readsForce(statement.follows.measure) && follows.some(({ addition }) => addition === number));
@@ -148,7 +157,9 @@ function isStill(
   isSame: (a: IAutoMovieResolvedPieces, b: IAutoMovieResolvedPieces) => boolean,
 ): boolean {
   if (entries.length === 0) return true;
-  const now: ReadonlyMap<number, IAutoMovieResolvedPieces> = new Map(stated.map((one) => [one.body, one]));
+  const now: ReadonlyMap<number, IAutoMovieResolvedPieces> = new Map(
+    stated.map((one) => [one.body, one]),
+  );
   return entries.every((one) => {
     const other: IAutoMovieResolvedPieces | undefined = now.get(one.body);
     return other !== undefined && isSame(one, other);

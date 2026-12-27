@@ -7,7 +7,20 @@ export function plateForm(
   outline: IDetailForm.Outline,
   holes: readonly IDetailForm.Outline[] = [],
   /** How the outline draws in at both faces, as shares of itself and of the thickness. */
-  { inset, run }: Readonly<Record<"inset" | "run", number>> = { inset: 0.06, run: 0.15 },
+  { inset, run }: Readonly<Record<"inset" | "run", number>> = {
+    inset: 0.06,
+    run: 0.15,
+  },
 ): IDetailForm.Dress {
-  return slabForm(axis, outline, [[0, 1 - inset], [run, 1], [1 - run, 1], [1, 1 - inset]], holes);
+  return slabForm(
+    axis,
+    outline,
+    [
+      [0, 1 - inset],
+      [run, 1],
+      [1 - run, 1],
+      [1, 1 - inset],
+    ],
+    holes,
+  );
 }

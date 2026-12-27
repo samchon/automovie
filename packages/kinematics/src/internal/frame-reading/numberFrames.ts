@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { sameContent } from "./sameContent";
 
@@ -30,13 +33,17 @@ export function numberFrames(): (frame: IAutoMovieResolvedFrame) => number {
 
   function bucket(frame: IAutoMovieResolvedFrame): string {
     if (frame.type === "derived") {
-      const by = frame.rule.type === "offset" ? transformKey(frame.rule.by) : "";
+      const by = frame.rule.type === "offset"
+        ? transformKey(frame.rule.by)
+        : "";
       return `${frame.rule.type}/${frame.moment}/${frame.bodies.join()}/${frame.statements.join()}/${frame.of.map(numberOf).join()}/${by}`;
     }
     return [frame.type, frame.body, frame.type === "fixed" ? frame.link : -1, frame.site, transformKey(frame.transform)].join();
   }
 }
 
-function transformKey({ position: p, rotation: q }: IAutoMovieRigidTransform): string {
+function transformKey(
+  { position: p, rotation: q }: IAutoMovieRigidTransform,
+): string {
   return [p.x, p.y, p.z, q.x, q.y, q.z, q.w].join();
 }

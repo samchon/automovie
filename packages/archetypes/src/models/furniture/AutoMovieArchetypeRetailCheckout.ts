@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
-import { RETAIL_CHECKOUT_BANDS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_BANDS";
-import { RETAIL_CHECKOUT_REFERENCE } from "../../internal/retail-checkout/RETAIL_CHECKOUT_REFERENCE";
-import { RETAIL_CHECKOUT_UNITS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_UNITS";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
-import { createRetailCheckoutArchetype } from "../../internal/retail-checkout/createRetailCheckoutArchetype";
+import { RETAIL_CHECKOUT_BANDS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_BANDS";
 import { RETAIL_CHECKOUT_COLORS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_COLORS";
+import { RETAIL_CHECKOUT_REFERENCE } from "../../internal/retail-checkout/RETAIL_CHECKOUT_REFERENCE";
+import { RETAIL_CHECKOUT_UNITS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_UNITS";
+import { createRetailCheckoutArchetype } from "../../internal/retail-checkout/createRetailCheckoutArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a handheld barcode scanner or a retail checkout counter. */
 export namespace AutoMovieArchetypeRetailCheckout {
@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeRetailCheckout {
     AutoMovieArchetypeRetailCheckout.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createRetailCheckoutArchetype(own, seed), detail, FIXTURE_DETAILS.counter);
+    return dressModel(
+      createRetailCheckoutArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.counter,
+    );
   }
 
   /**

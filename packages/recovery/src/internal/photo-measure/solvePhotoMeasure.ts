@@ -4,8 +4,8 @@ import type {
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IPhotoRow } from "./IPhotoRow";
 import type { IPhotoSolution } from "./IPhotoSolution";
 

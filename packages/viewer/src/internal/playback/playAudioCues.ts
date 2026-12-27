@@ -44,7 +44,9 @@ export function playAudioCues(
         }
       }
       AutoMovieRenderSceneRenderMode.restoreState(
-        nodes.map((node: AudioNode): (() => void) => (): void => node.disconnect()),
+        nodes.map(
+          (node: AudioNode): (() => void) => (): void => node.disconnect(),
+        ),
       );
     }
     try {

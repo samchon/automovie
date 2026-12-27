@@ -13,9 +13,27 @@ interface ILegacyMarkSpec {
 }
 
 const LEGACY_MARKS: readonly ILegacyMarkSpec[] = [
-  { source: "freckles", target: "freckle", amountKey: "density", contrastKey: "contrast", maxV1: 40 },
-  { source: "moles", target: "mole", amountKey: "count", contrastKey: "contrast", maxV1: 200 },
-  { source: "acne", target: "blemish", amountKey: "density", contrastKey: "severity", maxV1: 10 },
+  {
+    source: "freckles",
+    target: "freckle",
+    amountKey: "density",
+    contrastKey: "contrast",
+    maxV1: 40,
+  },
+  {
+    source: "moles",
+    target: "mole",
+    amountKey: "count",
+    contrastKey: "contrast",
+    maxV1: 200,
+  },
+  {
+    source: "acne",
+    target: "blemish",
+    amountKey: "density",
+    contrastKey: "severity",
+    maxV1: 10,
+  },
 ];
 
 /**
@@ -88,16 +106,25 @@ function migrateAppearance(
       Object.hasOwn(skin, spec.source) && skin[spec.source] !== undefined,
   );
   if (!hasLegacy) return appearance;
-  if (Object.hasOwn(skin, "marks") && skin.marks !== undefined && !isRecord(skin.marks))
+  if (
+    Object.hasOwn(skin, "marks") &&
+    skin.marks !== undefined &&
+    !isRecord(skin.marks)
+  )
     return appearance;
   const nextSkin: Record<string, unknown> = { ...skin };
-  const nextMarks: Record<string, unknown> = isRecord(skin.marks) ? { ...skin.marks } : {};
+  const nextMarks: Record<string, unknown> = isRecord(skin.marks)
+    ? { ...skin.marks }
+    : {};
   for (const spec of LEGACY_MARKS) {
     if (!Object.hasOwn(skin, spec.source)) continue;
     const raw: unknown = skin[spec.source];
     delete nextSkin[spec.source];
     if (raw === undefined) continue;
-    if (!Object.hasOwn(nextMarks, spec.target) || nextMarks[spec.target] === undefined)
+    if (
+      !Object.hasOwn(nextMarks, spec.target) ||
+      nextMarks[spec.target] === undefined
+    )
       nextMarks[spec.target] = convertLegacyMark(raw, spec, findings);
   }
   nextSkin.marks = nextMarks;
@@ -143,9 +170,15 @@ function convertLegacyMark(
     }
   }
   if (Object.hasOwn(raw, "diameterMm")) converted.sizeMm = raw.diameterMm;
-  if (Object.hasOwn(raw, spec.contrastKey)) converted.contrast = raw[spec.contrastKey];
+  if (Object.hasOwn(raw, spec.contrastKey))
+    converted.contrast = raw[spec.contrastKey];
   for (const key of Object.keys(raw)) {
-    if (key === spec.amountKey || key === "diameterMm" || key === spec.contrastKey) continue;
+    if (
+      key === spec.amountKey ||
+      key === "diameterMm" ||
+      key === spec.contrastKey
+    )
+      continue;
     converted[key] = raw[key];
   }
   return converted;

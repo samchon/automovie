@@ -1,7 +1,6 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type { IAutoMovieCompilerFinding } from "@automovie/interface";
 
-
 export function orderFindings(
   a: IAutoMovieCompilerFinding,
   b: IAutoMovieCompilerFinding,

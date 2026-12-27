@@ -64,7 +64,13 @@ export const MODEL_ANCHOR_FIELD: ModelField.IRecord<IAutoMovieModelAnchor> = {
     },
     offset: modelAxesField("m"),
     moves: {
-      list: { fields: { by: MODEL_PLACE.word, slide: modelAxesField(null), turn: modelAxesField(null) } },
+      list: {
+        fields: {
+          by: MODEL_PLACE.word,
+          slide: modelAxesField(null),
+          turn: modelAxesField(null),
+        },
+      },
     },
     turn: modelAxesField("degrees"),
     facing: {

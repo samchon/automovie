@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCurveMath64, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCurveMath64,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
@@ -32,8 +35,14 @@ const NECK_RISE: number = 8 * DEGREE;
  */
 const SKULL_SHARE: number = 0.31;
 const SKULL_DROP: number = 117 * DEGREE;
-const NECK_DIRECTION = [AutoMovieGeometryMath.cos(NECK_RISE), AutoMovieGeometryMath.sin(NECK_RISE)] as const;
-const SKULL_DIRECTION = [AutoMovieGeometryMath.cos(SKULL_DROP), AutoMovieGeometryMath.sin(SKULL_DROP)] as const;
+const NECK_DIRECTION = [
+  AutoMovieGeometryMath.cos(NECK_RISE),
+  AutoMovieGeometryMath.sin(NECK_RISE),
+] as const;
+const SKULL_DIRECTION = [
+  AutoMovieGeometryMath.cos(SKULL_DROP),
+  AutoMovieGeometryMath.sin(SKULL_DROP),
+] as const;
 
 /**
  * The atlas joint on the line from the neck's joint to the skull's, one of the
@@ -63,15 +72,6 @@ const JAW_FORWARD: number = 13;
 const JAW_CENTRE: readonly [forward: number, up: number] = [-0.2, -32.4];
 
 /**
- * The front of the cornea behind the root of the nose, as a share of the length of the
- * nose. The root stands 9 to 14 mm before it on adults.
- *
- * @reference Byrd and Hobar (1993), "Rhinoplasty: a practical guide for surgical planning",
- *   Plast Reconstr Surg 91(4):642-654: 0.28 of the length of the nose
- */
-const CORNEA_SHARE: number = 0.28;
-
-/**
  * Place the neck's and head's joints from a person's body and head measures,
  * the head level in the Frankfort plane.
  *
@@ -86,7 +86,8 @@ export function humanHeadJointsOf(
   const own: 0 | 1 = measures.sex === AutoMovieHumanSex.Female ? 0 : 1;
   const cervicale: number = measures.cervicaleForward;
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
-  const size: number = head.length / HUMAN_MEASURE_TABLE[measures.sex].headLength[0]!;
+  const size: number = head.length /
+    HUMAN_MEASURE_TABLE[measures.sex].headLength[0]!;
 
   const forward: number = humanSuprasternaleForward(measures);
   const down: number = measures.cervicaleHeight - measures.suprasternaleHeight;
@@ -97,7 +98,8 @@ export function humanHeadJointsOf(
     0,
   ];
 
-  const ear: number = measures.stature - humanHeadArcsTragionDrop(head, measures.sex);
+  const ear: number = measures.stature -
+    humanHeadArcsTragionDrop(head, measures.sex);
   const tragion: AutoMovieVector3Tuple = [
     cervicale + (ear - measures.cervicaleHeight) / AutoMovieGeometryMath.tan(measures.craniovertebralAngle * DEGREE),
     ear,
@@ -112,17 +114,25 @@ export function humanHeadJointsOf(
 
   const { n, corner } = humanHeadMidlineOf(measures, head);
   const nasion: number = n - ear;
-  const canthus: AutoMovieVector3Tuple = [(mean.ectocanthus[0] - mean.tragion[0]) * size, corner - ear, 0];
-  const hinge: number = JAW_FORWARD * size / AutoMovieGeometryMath.hypot(canthus[0], canthus[1]);
+  const canthus: AutoMovieVector3Tuple = [
+    (mean.ectocanthus[0] - mean.tragion[0]) * size,
+    corner - ear,
+    0,
+  ];
+  const hinge: number = JAW_FORWARD * size /
+    AutoMovieGeometryMath.hypot(canthus[0], canthus[1]);
   const front: number = tragion[0] + humanHeadNasionDepth(measures.sex, head, nasion)
-    - (head.corneaBehindNasion ?? CORNEA_SHARE * humanNasalBridgeLength(measures.sex, head));
+    - (head.corneaBehindNasion ??
+      CORNEA_SHARE * humanNasalBridgeLength(measures.sex, head));
 
   function eye(side: "left" | "right"): IHumanSkeletonLaw.IEye {
     const height: number = tragion[1] + canthus[1];
     const lateral: number = (side === "left" ? 1 : -1) * (head.interpupillaryDistance ??
       head.face.intercanthalWidth + head.face.eyePair[side].palpebralFissureLength) / 2;
     // The front is the cornea's, which stands out of the globe.
-    const { apex } = humanEyeGlobeDerive(resolveHumanEyeGlobe(head.face.eyeGlobe?.[side]));
+    const { apex } = humanEyeGlobeDerive(
+      resolveHumanEyeGlobe(head.face.eyeGlobe?.[side]),
+    );
     return {
       centre: [front - apex, height, lateral],
       front: [front, height, lateral],
@@ -136,9 +146,11 @@ export function humanHeadJointsOf(
     crown: [skull[0], measures.stature, 0],
     jaw: [
       head.jawAheadOfTragion === undefined
-        ? tragion[0] + hinge * canthus[0] + JAW_CENTRE[0] * size : tragion[0] + head.jawAheadOfTragion,
+        ? tragion[0] + hinge * canthus[0] + JAW_CENTRE[0] * size
+        : tragion[0] + head.jawAheadOfTragion,
       head.jawBelowTragion === undefined
-        ? tragion[1] + hinge * canthus[1] + JAW_CENTRE[1] * size : tragion[1] - head.jawBelowTragion,
+        ? tragion[1] + hinge * canthus[1] + JAW_CENTRE[1] * size
+        : tragion[1] - head.jawBelowTragion,
       0,
     ],
     chin: [
@@ -150,3 +162,12 @@ export function humanHeadJointsOf(
     eyes: { left: eye("left"), right: eye("right") },
   };
 }
+
+/**
+ * The front of the cornea behind the root of the nose, as a share of the length of the
+ * nose. The root stands 9 to 14 mm before it on adults.
+ *
+ * @reference Byrd and Hobar (1993), "Rhinoplasty: a practical guide for surgical planning",
+ *   Plast Reconstr Surg 91(4):642-654: 0.28 of the length of the nose
+ */
+const CORNEA_SHARE: number = 0.28;

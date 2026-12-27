@@ -5,13 +5,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { ROCK_BANDS } from "../../internal/rock-geometry/ROCK_BANDS";
 import { ROCK_COLOR } from "../../internal/rock-geometry/ROCK_COLOR";
 import { ROCK_UNITS } from "../../internal/rock-geometry/ROCK_UNITS";
 import { createRockArchetype } from "../../internal/rock-geometry/createRockArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A cobble that one hand holds, or a boulder to sit on and hide behind. */
 export namespace AutoMovieArchetypeRock {

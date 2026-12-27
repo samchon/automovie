@@ -23,7 +23,11 @@ export function environmentLooks(
   type Path = readonly (string | number)[];
   const rows: { readonly material: string | null; readonly segments: Path; readonly names: string[] }[] = [];
   for (const { id, content } of entries) {
-    for (const { finish, path } of environmentKind(content.type).finishes?.(content) ?? [])
+    for (
+      const { finish, path } of
+      environmentKind(content.type).finishes?.(content) ??
+      []
+    )
       check(finish, id, path);
   }
   return rows.map(({ material, segments, names }) => ({

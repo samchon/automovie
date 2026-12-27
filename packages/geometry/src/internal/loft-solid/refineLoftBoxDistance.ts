@@ -46,8 +46,16 @@ export function refineLoftBoxDistance(
   const sy: number = shift * uy;
   const sz: number = shift * uz;
   const dx: number = Math.max(0, bounds[k]! - x + sx, x - bounds[k + 3]! - sx);
-  const dy: number = Math.max(0, bounds[k + 1]! - y + sy, y - bounds[k + 4]! - sy);
-  const dz: number = Math.max(0, bounds[k + 2]! - z + sz, z - bounds[k + 5]! - sz);
+  const dy: number = Math.max(
+    0,
+    bounds[k + 1]! - y + sy,
+    y - bounds[k + 4]! - sy,
+  );
+  const dz: number = Math.max(
+    0,
+    bounds[k + 2]! - z + sz,
+    z - bounds[k + 5]! - sz,
+  );
   const lower: number = (square + dx * dx + dy * dy + dz * dz) *
     (1 - 64 * Number.EPSILON) - 16 * Number.MIN_VALUE;
   return lower > box && lower < Infinity ? lower : box;

@@ -30,17 +30,30 @@ export function integrateComfort(
     const { coordinate, parts } = use;
     const inner: readonly number[] = body.coordinates[coordinate]! < 0
       ? []
-      : [...new Set(comfortCuts(motion, body, [use], interval))].filter((cut) => cut > start && cut < end).sort((a, b) => a - b);
+      : [...new Set(comfortCuts(motion, body, [use], interval))].filter((cut) => cut > start && cut < end).sort(
+          (a, b) => a - b,
+        );
     const cuts: readonly number[] = [start, ...inner, end];
     for (const [index, to] of cuts.slice(1).entries()) {
       const seconds: number = to - cuts[index]!;
-      const cubic: Float64Array = coordinateCubic(motion, body, coordinate, cuts[index]!);
+      const cubic: Float64Array = coordinateCubic(
+        motion,
+        body,
+        coordinate,
+        cuts[index]!,
+      );
       const { part, controls } = comfortControls(parts, cubic, seconds);
       const [a, b]: readonly [number, number] = [
         AutoMovieGeometryCubicPieceOperations.cubicAcceleration(cubic, 0, 0),
-        AutoMovieGeometryCubicPieceOperations.cubicAcceleration(cubic, 0, seconds),
+        AutoMovieGeometryCubicPieceOperations.cubicAcceleration(
+          cubic,
+          0,
+          seconds,
+        ),
       ];
-      comfort += (seconds * controls.reduce((sum, one) => sum + one, 0)) / controls.length;
+      comfort +=
+        (seconds *
+        controls.reduce((sum, one) => sum + one, 0)) / controls.length;
       change += (part.bend * seconds * (a * a + a * b + b * b)) / 3;
     }
   }

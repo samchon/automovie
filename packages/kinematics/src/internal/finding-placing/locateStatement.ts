@@ -2,6 +2,7 @@ import type {
   IAutoMovieStagingAddress,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
+
 import { findDeclaration } from "./findDeclaration";
 
 /**

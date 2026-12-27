@@ -73,7 +73,9 @@ export function meetContacts(
         typeof one.prefers !== "number" &&
         one.prefers.type === "reach",
     );
-    if (missing <= tolerance && (duration === -1 || missing >= -tolerance)) continue;
+    if (missing <= tolerance && (duration === -1 ||
+      missing >= -tolerance))
+      continue;
     const goers: readonly number[] = [...new Set(reads.statements[statement]!.may.map((
       { body },
     ) => body))].filter(
@@ -84,8 +86,13 @@ export function meetContacts(
     if (done < Math.min(2, goers.length)) {
       asked.push(answer.value);
       if (duration !== -1) {
-        const index: number = wanted.findIndex((one) => one.duration === duration);
-        const wish: AutoMovieKinematicsMomentTimes.IWanted = { duration, seconds: least };
+        const index: number = wanted.findIndex(
+          (one) => one.duration === duration,
+        );
+        const wish: AutoMovieKinematicsMomentTimes.IWanted = {
+          duration,
+          seconds: least,
+        };
         if (index === -1) wanted.push(wish);
         else wanted[index] = wish;
       }

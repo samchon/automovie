@@ -50,7 +50,8 @@ export function tieCuts(
       }
       for (const bound of new Set([least, most]))
         if (low <= bound && bound <= high)
-          for (const offset of cubicLevels(cubic, seconds, bound)) cuts.add(start + offset);
+          for (const offset of cubicLevels(cubic, seconds, bound))
+            cuts.add(start + offset);
     }
   }
   for (const knot of knots) cuts.add(knot);

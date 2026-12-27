@@ -18,7 +18,9 @@ export function poseRow(
     const out: Float64Array = new Float64Array(count);
     if (active !== undefined && of === change) {
       for (const unknown of active)
-        if (unknown < count) out[unknown] = (of[unknown]! * freedoms[unknown]!.scale) / tolerance;
+        if (unknown < count)
+          out[unknown] = (of[unknown]! *
+          freedoms[unknown]!.scale) / tolerance;
       return out;
     }
     for (let unknown: number = 0; unknown < count; ++unknown)

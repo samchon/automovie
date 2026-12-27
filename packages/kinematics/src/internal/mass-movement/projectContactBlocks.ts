@@ -2,27 +2,6 @@ import type { AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/g
 
 import type { IBoundedValues } from "./IBoundedValues";
 
-interface IEquation {
-  readonly row: number;
-  readonly side: -1 | 0 | 1;
-  readonly bound: number;
-  readonly first: number;
-  readonly coefficients: Float64Array;
-}
-
-interface IBasisRow extends IEquation {
-  readonly q: Float64Array;
-  readonly pivot: number;
-}
-
-interface IProjection {
-  readonly x: Float64Array;
-  readonly rows: number[];
-  readonly sides: (-1 | 0 | 1)[];
-  readonly bounds: number[];
-  readonly dual: number[];
-}
-
 /**
  * Eliminate each contact before solving the six wrench equations.
  *
@@ -49,11 +28,15 @@ export function projectContactBlocks(
   if (fixed) {
     x[0] = targetX;
     x[1] = targetZ;
-    for (let j: number = 2; j < columns; ++j)
-      if (fixed[j]) x[j] = 0;
+    for (let j: number = 2; j < columns; ++j) if (fixed[j]) x[j] = 0;
   }
 
-  function collect(row: number, limit: number, first: number, end: number): void {
+  function collect(
+    row: number,
+    limit: number,
+    first: number,
+    end: number,
+  ): void {
     for (let r: number = row; r < limit; ++r) {
       const lo: number = system.lower[r]!;
       const hi: number = system.upper[r]!;
@@ -116,6 +99,27 @@ export function projectContactBlocks(
   return result;
 }
 
+interface IEquation {
+  readonly row: number;
+  readonly side: -1 | 0 | 1;
+  readonly bound: number;
+  readonly first: number;
+  readonly coefficients: Float64Array;
+}
+
+interface IBasisRow extends IEquation {
+  readonly q: Float64Array;
+  readonly pivot: number;
+}
+
+interface IProjection {
+  readonly x: Float64Array;
+  readonly rows: number[];
+  readonly sides: (-1 | 0 | 1)[];
+  readonly bounds: number[];
+  readonly dual: number[];
+}
+
 function correct(basis: readonly IBasisRow[], x: Float64Array): void {
   for (const { first, coefficients, q, pivot, bound } of basis) {
     const error: number = bound - dot(coefficients, x, first);
@@ -171,7 +175,12 @@ function dot(a: Float64Array, b: Float64Array, offset: number): number {
   return sum;
 }
 
-function add(x: Float64Array, offset: number, q: Float64Array, scale: number): void {
+function add(
+  x: Float64Array,
+  offset: number,
+  q: Float64Array,
+  scale: number,
+): void {
   for (let j: number = 0; j < q.length; ++j)
     x[offset + j] = x[offset + j]! + scale * q[j]!;
 }
@@ -210,7 +219,8 @@ function minimizePlace(
     const denom: number = w[0]! * w[0]! + w[1]! * w[1]!;
     if (denom > 1e-12) {
       const gamma: number = (w[0]! * rx + w[1]! * rz) / denom;
-      for (let col: number = 0; col < n; ++col) x[col] = x[col]! + gamma * w[col]!;
+      for (let col: number = 0; col < n; ++col)
+        x[col] = x[col]! + gamma * w[col]!;
     }
   }
 }

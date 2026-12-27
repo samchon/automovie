@@ -61,9 +61,30 @@ export function waistDart(props: {
   return [
     { type: "along", id: inner, ...when, curve, length: mouth.inner },
     { type: "along", id: outer, ...when, curve, length: mouth.outer },
-    { type: "toward", id: middle, ...when, from: inner, to: outer, fraction: 1 / 2 },
-    { type: "toward", id: name("dartDownAim"), ...when, from: middle, to: outer, length: depth },
-    { type: "rotate", id: tip, ...when, point: name("dartDownAim"), about: middle, degrees: square },
+    {
+      type: "toward",
+      id: middle,
+      ...when,
+      from: inner,
+      to: outer,
+      fraction: 1 / 2,
+    },
+    {
+      type: "toward",
+      id: name("dartDownAim"),
+      ...when,
+      from: middle,
+      to: outer,
+      length: depth,
+    },
+    {
+      type: "rotate",
+      id: tip,
+      ...when,
+      point: name("dartDownAim"),
+      about: middle,
+      degrees: square,
+    },
     ...handle("dartMouthIn", curve.from, square),
     ...handle("dartMouthOut", curve.to, -square),
   ];

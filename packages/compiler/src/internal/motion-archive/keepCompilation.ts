@@ -73,7 +73,11 @@ export async function keepCompilation(props: {
           (context) => {
             const { input, told }: ReturnType<typeof open> = open(context);
             return tellBeside(
-              locateCompilation(database.seen(context), input, compile(context, input)),
+              locateCompilation(
+                database.seen(context),
+                input,
+                compile(context, input),
+              ),
               told,
             );
           },

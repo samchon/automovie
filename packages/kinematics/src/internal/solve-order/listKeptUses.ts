@@ -41,8 +41,14 @@ export function listKeptUses(
           const active: readonly number[] = Array.from(intervals.keys()).filter(
             (one: number): boolean => {
               const interval: IAutoMovieMotionInterval | null = intervals[one]!;
-              if (interval === null || second < interval.start || second > interval.end) return false;
-              if (one === statement && value.of.type !== "direction" && (second === own.start || second === own.end)) return false;
+              if (
+                interval === null || second < interval.start || second > interval.end
+              )
+                return false;
+              if (
+                one === statement && value.of.type !== "direction" && (second === own.start || second === own.end)
+              )
+                return false;
               return !holdsWhatItHas(staging.statements[one]!, reads.statements[one]!.values, staging.staging.tolerance, seconds, second);
             },
           );

@@ -25,7 +25,11 @@ export function standOnLoft(
       heights += shares[i]! * normals[o]! * positions[o]!;
     }
   const size: number = hypotBinary64(...n) || 1;
-  const rise: number = (heights - n[0] * flat[0] - n[1] * flat[1] - n[2] * flat[2]) / 2;
+  const rise: number = (heights -
+    n[0] * flat[0] -
+    n[1] * flat[1] -
+    n[2] * flat[2]) /
+    2;
 
   const across: number = columns.length;
   const row: number = Math.floor(cell / across);
@@ -47,7 +51,11 @@ export function standOnLoft(
   }
   return {
     distance: 0,
-    at: [flat[0] + rise * n[0] / size, flat[1] + rise * n[1] / size, flat[2] + rise * n[2] / size],
+    at: [
+      flat[0] + rise * n[0] / size,
+      flat[1] + rise * n[1] / size,
+      flat[2] + rise * n[2] / size,
+    ],
     normal: [n[0] / size, n[1] / size, n[2] / size],
     vertices: [...vertices],
     shares: [...shares],

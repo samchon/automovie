@@ -31,12 +31,21 @@ export function readGroundDistance(
 ): boolean {
   const { count, vertices, radius, reach, centre } = corners;
   placePoint(places, atA, centre, 0, point);
-  if (heightOverGround(ground, point[0]!, point[1]!, point[2]!) - reach >= within) return false;
+  if (
+    heightOverGround(ground, point[0]!, point[1]!, point[2]!) - reach >=
+    within
+  )
+    return false;
   let low: number = Infinity;
   let lowest: number = 0;
   for (let at: number = 0; at < 3 * count; at += 3) {
     placePoint(places, atA, vertices, at, point);
-    const height: number = heightOverGround(ground, point[0]!, point[1]!, point[2]!);
+    const height: number = heightOverGround(
+      ground,
+      point[0]!,
+      point[1]!,
+      point[2]!,
+    );
     if (height >= low) continue;
     low = height;
     lowest = at;

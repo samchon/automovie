@@ -13,11 +13,6 @@ import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { ELEVATOR_ROUGHNESS } from "./ELEVATOR_ROUGHNESS";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
 
-type Dimension = AutoMovieArchetypeElevator.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
-type Door = AutoMovieArchetypeElevator.Leaf | AutoMovieArchetypeElevator.RearLeaf;
-
 /** A lift car with its doors, and the places its riders use. */
 export function declareElevatorCab(
   params: Pick<AutoMovieArchetypeElevator.IParams, "wall" | "leaf" | "leaves" | "aside" | "rear">,
@@ -28,12 +23,23 @@ export function declareElevatorCab(
   sites: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"entrance" | "rearEntrance" | "inside">, Dimension>[];
 } {
   const { wall, aside = 0, rear = false } = params;
-  const [width, depth, height] = [quantity<Dimension>("width"), quantity<Dimension>("depth"), quantity<Dimension>("height")];
-  const [door, doorHeight] = [quantity<Dimension>("door"), quantity<Dimension>("doorHeight")];
+  const [width, depth, height] = [
+    quantity<Dimension>("width"),
+    quantity<Dimension>("depth"),
+    quantity<Dimension>("height"),
+  ];
+  const [door, doorHeight] = [
+    quantity<Dimension>("door"),
+    quantity<Dimension>("doorHeight"),
+  ];
   const outer = sum(width, 2 * wall);
   const behind = scaled(-1, depth);
   /** The wall on both sides of a door and over it, whose inner face stands at a place along `Z`. */
-  const front = (names: readonly [header: string, returns: string], z: Length, by: "min" | "max"): readonly Row[] => [
+  const front = (
+    names: readonly [header: string, returns: string],
+    z: Length,
+    by: "min" | "max",
+  ): readonly Row[] => [
     {
       id: names[0],
       size: [door, difference(height, doorHeight), wall],
@@ -120,6 +126,11 @@ export function declareElevatorCab(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeElevator.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
+
+type Door = AutoMovieArchetypeElevator.Leaf | AutoMovieArchetypeElevator.RearLeaf;
 
 /** Each side with its way along `X` and the edge of a part there that looks inward. */
 const SIDES = [

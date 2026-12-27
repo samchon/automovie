@@ -12,7 +12,9 @@ import type {
 export function groupClocks(
   { moments, durations }: Pick<IAutoMovieResolvedStaging, "moments" | "durations">,
 ): Int32Array {
-  const parent: Int32Array = Int32Array.from(moments, ({ second }, at) => second === null ? at : 0);
+  const parent: Int32Array = Int32Array.from(moments, ({ second }, at) =>
+    second === null ? at : 0,
+  );
   const root = (at: number): number => {
     while (parent[at] !== at) {
       parent[at] = parent[parent[at]!]!;
@@ -32,7 +34,11 @@ export function groupClocks(
   for (let changed: boolean = true; changed; ) {
     changed = false;
     for (const [at, { between }] of moments.entries())
-      if (between !== null && root(between.from) === root(between.to) && join(at, between.from))
+      if (
+        between !== null &&
+        root(between.from) === root(between.to) &&
+        join(at, between.from)
+      )
         changed = true;
   }
   for (let at: number = 0; at < parent.length; ++at) parent[at] = root(at);

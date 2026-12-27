@@ -8,12 +8,6 @@ import type {
 import { frameParts } from "../motion-measuring/frameParts";
 import { equalCurves } from "../staged-motion/equalCurves";
 
-/** A link of a body by its numbers. */
-interface ILinkName {
-  readonly body: number;
-  readonly link: number;
-}
-
 /**
  * Tell whether two links move otherwise to each other in one movement than in another one of the
  * same staging.
@@ -31,10 +25,17 @@ export function movedPairs(
 ): (a: ILinkName, b: ILinkName) => boolean {
   if (before === null) return () => true;
   if (before === after) return () => false;
-  const earlier: readonly (readonly IAutoMovieResolvedPieces[])[] = entriesOf(before);
-  const later: readonly (readonly IAutoMovieResolvedPieces[])[] = entriesOf(after);
+  const earlier: readonly (readonly IAutoMovieResolvedPieces[])[] = entriesOf(
+    before,
+  );
+  const later: readonly (readonly IAutoMovieResolvedPieces[])[] = entriesOf(
+    after,
+  );
   const carriers: Map<number, Set<number>> = new Map();
-  const links: number = bodies.reduce((most, { rig }) => Math.max(most, rig.links.length), 1);
+  const links: number = bodies.reduce(
+    (most, { rig }) => Math.max(most, rig.links.length),
+    1,
+  );
   return (a, b) => {
     const [one, other] = [carriersOf(a), carriersOf(b)];
     const [few, many] = one.size <= other.size ? [one, other] : [other, one];
@@ -62,17 +63,26 @@ export function movedPairs(
     const others: readonly IAutoMovieResolvedPieces[] = later[body]!;
     if (!haveSameTimes(ones, others)) return own;
     const { count, first, parent } = bodies[body]!.rig.links[link]!;
-    if (!ones.every((one, index) => keepsJoint(one, others[index]!, first, count))) return own;
+    if (
+      !ones.every((one, index) => keepsJoint(one, others[index]!, first, count))
+    )
+      return own;
     const above: ReadonlySet<number> | null = parent >= 0
       ? carriersOf({ body, link: parent })
       : carriersOfRoot(ones, others, body);
     if (above === null) return own;
-    if (!ones.some((one) => partOf(one, link)) && !others.some((one) => partOf(one, link))) {
+    if (
+      !ones.some((one) => partOf(one, link)) &&
+      !others.some((one) => partOf(one, link))
+    ) {
       for (const carrier of above) own.add(carrier);
       return own;
     }
     // A link that comes off is carried before and lies in the world behind, so only the world counts for both.
-    if (above.has(WORLD) && ones.every((one, index) => isSamePart(partOf(one, link), partOf(others[index]!, link))))
+    if (
+      above.has(WORLD) &&
+      ones.every((one, index) => isSamePart(partOf(one, link), partOf(others[index]!, link)))
+    )
       own.add(WORLD);
     return own;
   }
@@ -96,11 +106,20 @@ export function movedPairs(
           for (const part of frameParts(frame))
             if (part.type === "fixed" && part.body >= 0 && part.body !== body)
               holders.set(part.body * links + part.link, part);
-    const held: readonly ReadonlySet<number>[] = [...holders.values()].map(carriersOf);
+    const held: readonly ReadonlySet<number>[] = [...holders.values()].map(
+      carriersOf,
+    );
     // One link that holds it all the time takes it along. Under several ones only the world is common.
-    if (held.length === 1 && ones.every(({ holder }) => holder >= 0)) return held[0]!;
+    if (held.length === 1 && ones.every(({ holder }) => holder >= 0))
+      return held[0]!;
     return held.every((one) => one.has(WORLD)) ? ONLY_WORLD : null;
   }
+}
+
+/** A link of a body by its numbers. */
+interface ILinkName {
+  readonly body: number;
+  readonly link: number;
 }
 
 const WORLD: number = -1;
@@ -110,7 +129,10 @@ function haveSameTimes(
   ones: readonly IAutoMovieResolvedPieces[],
   others: readonly IAutoMovieResolvedPieces[],
 ): boolean {
-  return ones.length === others.length && ones.every(({ interval: { start, end } }, index) => {
+  return ones.length === others.length && ones.every((
+    { interval: { start, end } },
+    index,
+  ) => {
     const { interval } = others[index]!;
     return start === interval.start && end === interval.end;
   });

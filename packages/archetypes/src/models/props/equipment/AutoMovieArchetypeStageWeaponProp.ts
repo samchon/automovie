@@ -1,17 +1,17 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { STAGE_AXE } from "../../../internal/stage-prop-geometry/STAGE_AXE";
 import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "../../../internal/stage-prop-geometry/STAGE_SHAFT_DISPLAY_HEIGHTS";
+import { STAGE_WEAPON_COLORS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_COLORS";
 import { STAGE_WEAPON_FORMS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_FORMS";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
-import { STAGE_WEAPON_COLORS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_COLORS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a padded weapon on a shaft for the stage: a mace, a pike, a shuo, a
@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     AutoMovieArchetypeStageWeaponProp.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createStageWeaponPropArchetype(physical, seed), detail, FITTING_DETAILS.stageWeaponProp);
+    return dressModel(
+      createStageWeaponPropArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.stageWeaponProp,
+    );
   }
 
   /**
@@ -227,7 +231,8 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     STAGE_SHAFT_DISPLAY_HEIGHTS;
 
   /** Stage outline, specified scale, and scene identity. */
-  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;
@@ -272,10 +277,19 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     shuo: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.shuo, mass: 0.2 },
     halberd: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.halberd, mass: 0.2 },
     longBlade: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.longBlade, mass: 0.2 },
-    crescentBlade: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.crescentBlade, mass: 0.2 },
+    crescentBlade: {
+      height: STAGE_SHAFT_DISPLAY_HEIGHTS.crescentBlade,
+      mass: 0.2,
+    },
     sideBlade: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.sideBlade, mass: 0.2 },
-    serpentBlade: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.serpentBlade, mass: 0.2 },
-    offsetHammer: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.offsetHammer, mass: 0.2 },
+    serpentBlade: {
+      height: STAGE_SHAFT_DISPLAY_HEIGHTS.serpentBlade,
+      mass: 0.2,
+    },
+    offsetHammer: {
+      height: STAGE_SHAFT_DISPLAY_HEIGHTS.offsetHammer,
+      mass: 0.2,
+    },
     linked: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.linked, mass: 0.2 },
   };
 }

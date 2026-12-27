@@ -59,8 +59,15 @@ export function playMovement(
 ): IAutoMovieStagingResult<IMovement> {
   const { staging } = timed;
   const of: readonly unknown[] = [
-    staging, timed.schedule, timed.reads, timed.demand, timed.opened, timed.ways, timed.holders,
-    timed.begin, timed.requests,
+    staging,
+    timed.schedule,
+    timed.reads,
+    timed.demand,
+    timed.opened,
+    timed.ways,
+    timed.holders,
+    timed.begin,
+    timed.requests,
   ];
   const made: IMadeMovement | undefined =
     movement.made !== undefined && isSameList(movement.made.of, of)
@@ -108,7 +115,10 @@ export function playMovement(
       if (beforeStops !== undefined)
         for (const body of bodies) beforeStops.delete(body);
       // A joint that one stop has braked before keeps the curve from before that one.
-      const remember = (body: number, curves: ReadonlyMap<number, IAutoMovieStagedCurve>): void =>
+      const remember = (
+        body: number,
+        curves: ReadonlyMap<number, IAutoMovieStagedCurve>,
+      ): void =>
         void (beforeStops ??= new Map()).set(body, new Map([...curves, ...(beforeStops.get(body) ?? [])]));
       const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
         timed,
@@ -133,7 +143,10 @@ export function playMovement(
     movement.resumed,
   );
   if (!carried.success) return carried;
-  const { corrections: outerForRooted, finished } = stripResumedOuter(outer, carried.value);
+  const { corrections: outerForRooted, finished } = stripResumedOuter(
+    outer,
+    carried.value,
+  );
   const rooted: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
     listInputs(carried.value.pieces, outerForRooted, free),
     made?.rooted,
@@ -179,7 +192,11 @@ export function playMovement(
   const pieces: readonly IAutoMovieResolvedPieces[] =
     movement.resumed === undefined || timed.begin === 0
       ? rolled.value.pieces
-      : keepFinished(movement.resumed, rolled.value.pieces, timed.schedule.seconds[timed.begin]!);
+      : keepFinished(
+          movement.resumed,
+          rolled.value.pieces,
+          timed.schedule.seconds[timed.begin]!,
+        );
   return {
     success: true,
     value: {
@@ -231,7 +248,8 @@ function keepFinished(
     const { start, end } = piece.interval;
     if (front === undefined || start >= second) pieces.push(piece);
     else {
-      if (start === front[0]!.interval.start) for (const one of front) pieces.push(one);
+      if (start === front[0]!.interval.start)
+        for (const one of front) pieces.push(one);
       if (end > second) pieces.push(cutPieces(piece, { start: second, end }));
     }
   }
@@ -310,13 +328,19 @@ function stripResumedOuter(
     for (const one of list.sort((a, b) => a.start - b.start)) {
       const last = union.at(-1);
       if (last === undefined || last.end < one.start) union.push(one);
-      else if (last.end < one.end) union[union.length - 1] = { start: last.start, end: one.end };
+      else if (last.end < one.end)
+        union[union.length -
+        1] = { start: last.start, end: one.end };
     }
     resumedByBody.set(body, union);
   }
-  const finished = new Set(pieces.filter(({ body, interval }) => resumedByBody.get(body)?.some(
-    (span) => span.start <= interval.start && interval.end <= span.end,
-  )));
+  const finished = new Set(
+    pieces.filter(({ body, interval }) =>
+      resumedByBody.get(body)?.some(
+        (span) => span.start <= interval.start && interval.end <= span.end,
+      ),
+    ),
+  );
   const result: IAutoMovieResolvedPieces[] = [];
   for (let i: number = 0; i < outer.length; ++i) {
     const piece: IAutoMovieResolvedPieces = outer[i]!;
@@ -336,8 +360,7 @@ function stripResumedOuter(
         else {
           if (span.start < cut.start)
             next.push({ start: span.start, end: cut.start });
-          if (cut.end < span.end)
-            next.push({ start: cut.end, end: span.end });
+          if (cut.end < span.end) next.push({ start: cut.end, end: span.end });
         }
       }
       remaining = next;

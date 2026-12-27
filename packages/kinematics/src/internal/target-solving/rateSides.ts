@@ -97,15 +97,20 @@ export function rateSides(
   const ending: number[] = left!.filter((one) => !right!.includes(one));
   const starting: number[] = right!.filter((one) => !left!.includes(one));
   // A speed that is stated for the border of a contact belongs to the side on which nothing of it holds yet or any more.
-  const isSpoken: boolean = active.some((one) => (["left", "right"] as const).some((side) =>
+  const isSpoken: boolean = active.some((one) => (["left", "right"] as const).some((
+    side,
+  ) =>
     (borderSpeed(staging.statements[one]!, seconds, second, side) ?? 0) !== 0));
-  const differ: boolean = isSpoken || (ending.length > 0 && starting.length > 0);
+  const differ: boolean = isSpoken ||
+    (ending.length > 0 &&
+    starting.length > 0);
   const isMet: boolean = (timed.touches ?? []).some(
     ({ relation }) => relation !== -1 && statementInterval(staging, seconds, relation).start === second,
   );
   const changesHolder = (body: number): boolean => {
     if (isMet || ending.length === 0 || starting.length !== 0) return false;
-    const holder: number = findPieces(props.pieces, body, second, "right")?.holder ?? -1;
+    const holder: number = findPieces(props.pieces, body, second, "right")?.holder ??
+      -1;
     const prior = findPieces(props.pieces, body, second, "left")?.holder ?? -1;
     if (prior === holder) return false;
     if (holder >= 0 && (!left!.includes(holder) ||
@@ -129,7 +134,8 @@ export function rateSides(
       // to turn. Its release changes the basis of both world rates.
       for (const axis of ["x", "y", "z"] as const) {
         const held = statement.hold?.[axis];
-        if (held !== undefined && held.type !== "held" && held.type !== "kept") return false;
+        if (held !== undefined && held.type !== "held" && held.type !== "kept")
+          return false;
       }
       // An authored path can supply its own jump. Only the unheld rest
       // loses the carrier's velocity solely by changing to the world frame.
@@ -142,7 +148,12 @@ export function rateSides(
         holdsRootWhole(staging, resolved, body);
     });
   };
-  const before: IAutoMovieResolvedPose = addJump(knot.pose, below.value, behind.value, changesHolder);
+  const before: IAutoMovieResolvedPose = addJump(
+    knot.pose,
+    below.value,
+    behind.value,
+    changesHolder,
+  );
   const rate = (
     near: IAutoMovieResolvedPose,
     side: AutoMovieCompilerSide,
@@ -165,7 +176,13 @@ export function rateSides(
       ? { success: true, value: takeRates(near, one.value.pose, bodies) }
       : one;
   };
-  const blows: readonly (readonly [number, number])[] = blowsAt(timed, active, second, props.pieces, knot.pose);
+  const blows: readonly (readonly [number, number])[] = blowsAt(
+    timed,
+    active,
+    second,
+    props.pieces,
+    knot.pose,
+  );
   if (blows.length > 0) {
     const met: ReadonlySet<number> = strikeBodies(timed, second, blows.flat());
     const comes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(
@@ -175,16 +192,25 @@ export function rateSides(
       withoutBlows(props.solids ?? solidsAt(timed, props.pieces, []), blows),
     );
     if (!comes.success) return comes;
-    const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(knot.pose, "right", met);
+    const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(
+      knot.pose,
+      "right",
+      met,
+    );
     return goes.success
-      ? { success: true, value: { ...knot, pose: goes.value, before: comes.value } }
+      ? {
+          success: true,
+          value: { ...knot, pose: goes.value, before: comes.value },
+        }
       : goes;
   }
   if (struck.size === 0 || (!differ && !isMet)) {
     const jumped: IAutoMovieStagingResult<ISolvedKnot> = jumpUnderHolds();
     if (!jumped.success) return jumped;
     const { value: common } = jumped;
-    if (struck.size === 0 || (ending.length === 0 && starting.length === 0)) return jumped;
+    if (struck.size === 0 || (ending.length === 0 &&
+      starting.length === 0))
+      return jumped;
     const releasing: boolean = ending.length > 0;
     const side: AutoMovieCompilerSide = releasing ? "right" : "left";
     const bases: readonly number[] = basesAt(staging, seconds, second).filter(
@@ -241,9 +267,11 @@ export function rateSides(
     });
     return {
       success: true,
-      value: !changed ? common : releasing
-        ? { ...common, before: comes, pose: { bodies } }
-        : { ...common, before: { bodies } },
+      value: !changed
+        ? common
+        : releasing
+          ? { ...common, before: comes, pose: { bodies } }
+          : { ...common, before: { bodies } },
     };
   }
 
@@ -270,29 +298,59 @@ export function rateSides(
    */
   function jumpUnderHolds(): IAutoMovieStagingResult<ISolvedKnot> {
     // Two pieces that go on into each other differ by rounding. That is no jump, and one rate serves both sides.
-    if (before === knot.pose || !knot.pose.bodies.some(({ body }) => isMovedAnew(staging, knot.pose, before, body)))
+    if (
+      before === knot.pose ||
+      !knot.pose.bodies.some(({ body }) => isMovedAnew(staging, knot.pose, before, body))
+    )
       return { success: true, value: knot };
-    const asks = (numbers: readonly number[]): boolean => numbers.some((one) => staging.statements[one]!.rank !== null);
+    const asks = (numbers: readonly number[]): boolean => numbers.some(
+      (one) => staging.statements[one]!.rank !== null,
+    );
     if (!asks(left!)) return { success: true, value: { ...knot, before } };
-    const all: ReadonlySet<number> = new Set(knot.pose.bodies.map(({ body }) => body));
-    const comes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(before, "left", all);
+    const all: ReadonlySet<number> = new Set(
+      knot.pose.bodies.map(({ body }) => body),
+    );
+    const comes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(
+      before,
+      "left",
+      all,
+    );
     if (!comes.success) return comes;
     if (ending.length === 0 || starting.length > 0)
       return { success: true, value: { ...knot, before: comes.value } };
-    const on: IAutoMovieResolvedPose = addJump(comes.value, behind.value!, below.value!, changesHolder);
-    const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = asks(right!) ? rate(on, "right", all) : { success: true, value: on };
-    return goes.success ? { success: true, value: { ...knot, pose: goes.value, before: comes.value } } : goes;
+    const on: IAutoMovieResolvedPose = addJump(
+      comes.value,
+      behind.value!,
+      below.value!,
+      changesHolder,
+    );
+    const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = asks(right!)
+      ? rate(on, "right", all)
+      : { success: true, value: on };
+    return goes.success
+      ? {
+          success: true,
+          value: { ...knot, pose: goes.value, before: comes.value },
+        }
+      : goes;
   }
 }
 
 /** A root needs no correction at the base pose. Opposite quaternions give the same turn. */
-function sameRoot(a: IAutoMovieResolvedPose.IBody, b: IAutoMovieResolvedPose.IBody): boolean {
-  if (!AutoMovieGeometryVector3.equals(a.root.position, b.root.position)) return false;
+function sameRoot(
+  a: IAutoMovieResolvedPose.IBody,
+  b: IAutoMovieResolvedPose.IBody,
+): boolean {
+  if (!AutoMovieGeometryVector3.equals(a.root.position, b.root.position))
+    return false;
   const one = a.root.rotation;
   const other = b.root.rotation;
   return (
     (one.w === other.w && AutoMovieGeometryVector3.equals(one, other)) ||
-    (one.w === -other.w && one.x === -other.x && one.y === -other.y && one.z === -other.z)
+    (one.w === -other.w &&
+      one.x === -other.x &&
+      one.y === -other.y &&
+      one.z === -other.z)
   );
 }
 
@@ -319,7 +377,9 @@ function addJump(
     const angular = AutoMovieGeometryVector3.subtract(from.velocity.angular, to.velocity.angular);
     const keepsRoot: boolean = [linear, angular].every(({ x, y, z }) => x === 0 && y === 0 && z === 0) ||
       changesHolder(one.body);
-    if (keepsRoot && rates.every((rate, coordinate) => rate === one.rates![coordinate]))
+    if (
+      keepsRoot && rates.every((rate, coordinate) => rate === one.rates![coordinate])
+    )
       return one;
     jumps = true;
     return {

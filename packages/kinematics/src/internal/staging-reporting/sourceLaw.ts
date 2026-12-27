@@ -74,5 +74,8 @@ interface ILaw {
   readonly valueOf: (values: Float64Array) => number;
 
   /** Bounds of it while each coordinate lies between two values. */
-  readonly boundsOf: (from: Float64Array, to: Float64Array) => IAutoMovieRigRange;
+  readonly boundsOf: (
+    from: Float64Array,
+    to: Float64Array,
+  ) => IAutoMovieRigRange;
 }

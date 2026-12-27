@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -42,17 +42,32 @@ export function raiseHumanNeckCords({ positions, normals, stations, joints, oute
   readonly accuracy: number;
 }, notes: IAutoMovieConstructionDiagnostic[]): IAutoMovieMeshMorphTarget[] {
   const leastShift: number = leastHumanShift(accuracy);
-  const [skull, neck]: (AutoMovieVector3Tuple | undefined)[] = [joints.get("head"), joints.get("neck")];
-  const [one, two]: IHumanFaceSideStations[] = [sideHumanFaceStations(stations, 1), sideHumanFaceStations(stations, -1)];
-  const unit: number = V.distance(one!.globe, [two!.globe[0], two!.globe[1], -two!.globe[2]]);
-  return ([[1, "Right"], [-1, "Left"]] as const).flatMap(([side, suffix]): IAutoMovieMeshMorphTarget[] => {
+  const [skull, neck]: (AutoMovieVector3Tuple | undefined)[] = [
+    joints.get("head"),
+    joints.get("neck"),
+  ];
+  const [one, two]: IHumanFaceSideStations[] = [
+    sideHumanFaceStations(stations, 1),
+    sideHumanFaceStations(stations, -1),
+  ];
+  const unit: number = V.distance(one!.globe, [
+    two!.globe[0],
+    two!.globe[1],
+    -two!.globe[2],
+  ]);
+  return ([[1, "Right"], [-1, "Left"]] as const).flatMap((
+    [side, suffix],
+  ): IAutoMovieMeshMorphTarget[] => {
     const own: IHumanFaceSideStations = side === 1 ? one! : two!;
     const name: string = `neckTension${suffix}`;
     const breast: AutoMovieVector3Tuple | undefined = joints.get(side === 1 ? "rightShoulder" : "leftShoulder");
     const arm: AutoMovieVector3Tuple | undefined = joints.get(side === 1 ? "rightUpperArm" : "leftUpperArm");
     const axis: AutoMovieVector3Tuple | null = skull && neck ? V.unit(V.sub(neck, skull)) : null;
     /** A station of the face moved by distances between the eyes forward, up and outward. */
-    const from = (station: AutoMovieVector3Tuple, [forward, up, out]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+    const from = (
+      station: AutoMovieVector3Tuple,
+      [forward, up, out]: AutoMovieVector3Tuple,
+    ): AutoMovieVector3Tuple => [
       station[0] + unit * forward, station[1] + unit * up, side * (station[2] + unit * out),
     ];
     const cords: readonly ICord[] = !skull || !axis || !breast || !arm ? [] : [
@@ -75,18 +90,26 @@ export function raiseHumanNeckCords({ positions, normals, stations, joints, oute
       for (const cord of cords) raise += rise(cord, at);
       if (raise < leastShift || !outer(v)) continue;
       indices.push(v);
-      for (let k: number = 0; k < 3; ++k) shifts.push(raise * normals[3 * v + k]!);
+      for (let k: number = 0; k < 3; ++k)
+        shifts.push(raise * normals[3 * v + k]!);
     }
     return [{ name, indices, positions: shifts, normals: null }];
 
     /** A line with its direction, or nothing between two places that are one. */
-    function lay(start: AutoMovieVector3Tuple, end: AutoMovieVector3Tuple, form: ICord["form"]): ICord | null {
+    function lay(
+      start: AutoMovieVector3Tuple,
+      end: AutoMovieVector3Tuple,
+      form: ICord["form"],
+    ): ICord | null {
       const along: AutoMovieVector3Tuple | null = V.unit(V.sub(end, start));
       return along && { start, along, length: V.distance(start, end), form };
     }
 
     /** How far one cord lifts the skin at a place, metres. */
-    function rise({ start, along, length, form }: ICord, at: AutoMovieVector3Tuple): number {
+    function rise(
+      { start, along, length, form }: ICord,
+      at: AutoMovieVector3Tuple,
+    ): number {
       const far: AutoMovieVector3Tuple = V.sub(at, start);
       const share: number = V.dot(far, along) / length;
       if (share <= 0 || share >= 1) return 0;
@@ -135,10 +158,16 @@ const STERNOMASTOID: ICord["form"] = { breadth: 0.16, height: 0.06 };
 const PLATYSMA: ICord["form"] = { breadth: 0.09, height: 0.05 };
 
 /** ESTIMATE: shares of a cord over which it comes out of the skin at its two ends. */
-const ENDS: { readonly top: number; readonly bottom: number } = { top: 0.25, bottom: 0.15 };
+const ENDS: { readonly top: number; readonly bottom: number } = {
+  top: 0.25,
+  bottom: 0.15,
+};
 
 /**
  * ESTIMATE: how far the skin may lie off the line of a cord to show it whole or not at all, in
  * distances between the eyes. The line cuts the curve of the neck by up to the first of them.
  */
-const DEPTH: { readonly whole: number; readonly none: number } = { whole: 0.35, none: 0.6 };
+const DEPTH: { readonly whole: number; readonly none: number } = {
+  whole: 0.35,
+  none: 0.6,
+};

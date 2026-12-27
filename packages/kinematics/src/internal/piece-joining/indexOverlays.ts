@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+} from "@automovie/interface";
 
 /** Seek the first possible overlay, retaining the priority of runs even when their starts are reversed. */
 export function indexOverlays(list: readonly IAutoMovieResolvedPieces[]) {
@@ -9,13 +12,16 @@ export function indexOverlays(list: readonly IAutoMovieResolvedPieces[]) {
     last = Math.max(last, end);
     return last;
   });
-  return ({ start, end }: IAutoMovieMotionInterval): indexOverlays.IOverlay[] => {
+  return (
+    { start, end }: IAutoMovieMotionInterval,
+  ): indexOverlays.IOverlay[] => {
     const point = start === end;
     let lo = 0;
     let hi = ends.length;
     while (lo < hi) {
       const middle = (lo + hi) >>> 1;
-      if (point ? ends[middle]! < start : ends[middle]! <= start) lo = middle + 1;
+      if (point ? ends[middle]! < start : ends[middle]! <= start)
+        lo = middle + 1;
       else hi = middle;
     }
     const found: indexOverlays.IOverlay[] = [];

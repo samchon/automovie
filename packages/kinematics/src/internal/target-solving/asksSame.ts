@@ -10,13 +10,33 @@ import { sameContent } from "../frame-reading/sameContent";
  * two wishes gives way, so it tells nothing about a pose that meets both. The approach is how the
  * coordinates come there and no part of the pose.
  */
-export function asksSame(a: IAutoMovieResolvedStatement, b: IAutoMovieResolvedStatement): boolean {
-  return a === b || (a.statement.type === "goal" && b.statement.type === "goal" && sameContent(askedBy(a), askedBy(b)));
+export function asksSame(
+  a: IAutoMovieResolvedStatement,
+  b: IAutoMovieResolvedStatement,
+): boolean {
+  return a === b ||
+    (a.statement.type === "goal" &&
+    b.statement.type === "goal" &&
+    sameContent(askedBy(a), askedBy(b)));
 }
 
-function askedBy({ statement, frames, bodies, sets, coordinates, statements }: IAutoMovieResolvedStatement): unknown {
+function askedBy(
+  { statement, frames, bodies, sets, coordinates, statements }: IAutoMovieResolvedStatement,
+): unknown {
   return {
-    statement: { ...statement, id: "", location: null, when: null, required: null, rank: null, approach: null },
-    frames, bodies, sets, coordinates, statements,
+    statement: {
+      ...statement,
+      id: "",
+      location: null,
+      when: null,
+      required: null,
+      rank: null,
+      approach: null,
+    },
+    frames,
+    bodies,
+    sets,
+    coordinates,
+    statements,
   };
 }

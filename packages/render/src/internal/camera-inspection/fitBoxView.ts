@@ -34,7 +34,11 @@ export function fitBoxView(props: IBoxFitProps): IBoxFit {
         index & 4 ? halfExtent.z : -halfExtent.z,
       ).applyMatrix4(view),
   );
-  const radius: number = AutoMovieGeometryMath.hypot(halfExtent.x, halfExtent.y, halfExtent.z);
+  const radius: number = AutoMovieGeometryMath.hypot(
+    halfExtent.x,
+    halfExtent.y,
+    halfExtent.z,
+  );
   const flat: boolean = corners.every(
     ({ x, y }: THREE.Vector3): boolean =>
       Math.max(Math.abs(x), Math.abs(y)) <= 8 * Number.EPSILON * radius,
@@ -53,7 +57,9 @@ export function fitBoxView(props: IBoxFitProps): IBoxFit {
       ...orthographicViewClips(distance),
     };
   }
-  const slope: number = AutoMovieGeometryMath.tan(THREE.MathUtils.degToRad(props.fovDeg) / 2);
+  const slope: number = AutoMovieGeometryMath.tan(
+    THREE.MathUtils.degToRad(props.fovDeg) / 2,
+  );
   const distance: number = Math.max(
     ...corners.map(
       (corner: THREE.Vector3): number =>

@@ -11,10 +11,10 @@ import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIAN
 import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceDimension";
 import { MICROWAVE_BUILD } from "../../../internal/cabinet-and-appliance/MICROWAVE_BUILD";
 import { MICROWAVE_COLORS } from "../../../internal/cabinet-and-appliance/MICROWAVE_COLORS";
+import { createMicrowaveArchetype } from "../../../internal/cabinet-and-appliance/createMicrowaveArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { createMicrowaveArchetype } from "../../../internal/cabinet-and-appliance/createMicrowaveArchetype";
 
 /** A microwave oven for a worktop, with a door to pull open and keys to press. */
 export namespace AutoMovieArchetypeMicrowave {
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeMicrowave {
     ApplianceDimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createMicrowaveArchetype(own, seed), detail, FIXTURE_DETAILS.appliance);
+    return dressModel(
+      createMicrowaveArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.appliance,
+    );
   }
 
   /**
@@ -81,7 +85,10 @@ export namespace AutoMovieArchetypeMicrowave {
   > = APPLIANCE_BANDS.microwave;
 
   /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;

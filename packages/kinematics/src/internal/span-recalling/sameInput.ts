@@ -26,6 +26,7 @@ export function sameInput(a: unknown, b: unknown): boolean {
   if (keys.length !== Object.keys(b).length) return false;
   const read = (value: object, key: string): unknown => (value as Record<string, unknown>)[key];
   for (const key of keys)
-    if (!Object.hasOwn(b, key) || !sameInput(read(a, key), read(b, key))) return false;
+    if (!Object.hasOwn(b, key) || !sameInput(read(a, key), read(b, key)))
+      return false;
   return true;
 }

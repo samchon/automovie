@@ -11,9 +11,6 @@ import { stepLoose } from "./stepLoose";
 /** Least share of a step that goes by before an impact, guaranteeing forward clock progress while honoring tight distance tolerances. */
 const LEAST: number = 1 / 1_048_576;
 
-/** Maximum refinement attempts after the initial secant estimate if curved motion misses or overshoots distance tolerance. */
-const MAX_REFINE: number = 10;
-
 /**
  * Make the step that ends where two solids first strike each other.
  *
@@ -49,7 +46,11 @@ export function findStrike(
   for (const { meet, sinks, strikes } of whole.hits)
     if (strikes) depths.set(meet, Math.max(depths.get(meet) ?? 0, sinks));
   const near: readonly ILooseGap[] = depths.size > 0
-    ? readMeetGaps(one, [...depths.keys()], placeLooseLinks(one, from.places, from.rigids, second))
+    ? readMeetGaps(
+        one,
+        [...depths.keys()],
+        placeLooseLinks(one, from.places, from.rigids, second),
+      )
     : [];
   const share: number = near.reduce((least, { meet, gap }) => {
     const depth: number = depths.get(meet)!;
@@ -93,7 +94,9 @@ export function findStrike(
       if (
         low === 0 &&
         trialShare < high &&
-        (high * readSinks - trialShare * bestSinks) / (high - trialShare) > one.distance
+        (high * readSinks -
+          trialShare * bestSinks) / (high -
+          trialShare) > one.distance
       )
         break;
       if (readSinks < bestSinks) {
@@ -115,3 +118,6 @@ export function findStrike(
   }
   return best;
 }
+
+/** Maximum refinement attempts after the initial secant estimate if curved motion misses or overshoots distance tolerance. */
+const MAX_REFINE: number = 10;

@@ -5,11 +5,6 @@ import { placeOnStand } from "./placeOnStand";
 import { readLoftTable } from "./readLoftTable";
 import { rescaleLoftStation } from "./rescaleLoftStation";
 
-/** Half of the way over which the directions on a skin are taken, in its cells. ESTIMATE: far above rounding, and a skin turns little on it. */
-const NEAR: number = 0.1;
-
-type Vector = readonly [number, number, number];
-
 /**
  * Prepare moving places over the skin of a part, along it by a length and round it by a share.
  *
@@ -24,37 +19,88 @@ export function prepareLoftSlide(stand: ILoftStand): {
   /** 1 where the ways along and round and the one out of the skin stand as x, y and z do, and -1 where they stand the other way. */
   readonly hand: 1 | -1;
   /** The place that a length along and a share round lead to from another. */
-  readonly slide: (along: number, turn: number, length: number, share: number) => ILoftPlace;
+  readonly slide: (
+    along: number,
+    turn: number,
+    length: number,
+    share: number,
+  ) => ILoftPlace;
   /** Length along and share round from a place to another, the shorter way round. */
-  readonly between: (along: number, turn: number, to: ILoftPlace) => readonly [length: number, share: number];
+  readonly between: (
+    along: number,
+    turn: number,
+    to: ILoftPlace,
+  ) => readonly [length: number, share: number];
   /** Directions along and round at a place, each with a length of one. */
-  readonly ways: (along: number, turn: number) => readonly [ahead: Vector, round: Vector];
+  readonly ways: (
+    along: number,
+    turn: number,
+  ) => readonly [ahead: Vector, round: Vector];
   /** Shares of the ways along and round in a direction that touches the skin at a place, with a length of one. */
-  readonly split: (at: ILoftPlace, way: Vector) => readonly [along: number, round: number];
+  readonly split: (
+    at: ILoftPlace,
+    way: Vector,
+  ) => readonly [along: number, round: number];
 } {
   const { chart, part: { solid } } = stand;
   const { stations } = chart;
   const { lengths, girths } = stand.rows;
   const whole: number = lengths[lengths.length - 1]!;
-  const wrap = (value: number, period: number): number => (solid.period ? value - period * Math.floor(value / period) : value);
-  const stationOf = (along: number): number => wrap(rescaleLoftStation(solid, along, true), solid.period);
-  const lengthOf = (along: number): number => readLoftTable(stations, lengths, stationOf(along));
-  const girth = (along: number): number => Math.max(solid.detail, readLoftTable(stations, girths, stationOf(along)));
-  const slide = (along: number, turn: number, length: number, share: number): ILoftPlace => {
+  const wrap = (value: number, period: number): number => (solid.period
+    ? value - period * Math.floor(value / period)
+    : value);
+  const stationOf = (along: number): number => wrap(
+    rescaleLoftStation(solid, along, true),
+    solid.period,
+  );
+  const lengthOf = (along: number): number => readLoftTable(
+    stations,
+    lengths,
+    stationOf(along),
+  );
+  const girth = (along: number): number => Math.max(
+    solid.detail,
+    readLoftTable(stations, girths, stationOf(along)),
+  );
+  const slide = (
+    along: number,
+    turn: number,
+    length: number,
+    share: number,
+  ): ILoftPlace => {
     if (length === 0) return placeOnStand(stand, along, turn + share);
-    const station: number = readLoftTable(lengths, stations, wrap(lengthOf(along) + length, whole));
-    return placeOnStand(stand, rescaleLoftStation(solid, station, false), turn + share);
+    const station: number = readLoftTable(
+      lengths,
+      stations,
+      wrap(lengthOf(along) + length, whole),
+    );
+    return placeOnStand(
+      stand,
+      rescaleLoftStation(solid, station, false),
+      turn + share,
+    );
   };
   /** Directions along and round over the skin at a place. */
-  const waysAt = (along: number, turn: number): readonly [ahead: Vector, round: Vector] => {
+  const waysAt = (
+    along: number,
+    turn: number,
+  ): readonly [ahead: Vector, round: Vector] => {
     const step: number = NEAR * solid.detail;
     const share: number = step / girth(along);
-    const minus = ({ at: [a, b, c] }: ILoftPlace, { at: [x, y, z] }: ILoftPlace): Vector => [a - x, b - y, c - z];
+    const minus = (
+      { at: [a, b, c] }: ILoftPlace,
+      { at: [x, y, z] }: ILoftPlace,
+    ): Vector => [a - x, b - y, c - z];
     return [
-      unit(minus(slide(along, turn, step, 0), slide(along, turn, -step, 0))), unit(minus(slide(along, turn, 0, share), slide(along, turn, 0, -share))),
+      unit(minus(slide(along, turn, step, 0), slide(along, turn, -step, 0))),
+      unit(minus(slide(along, turn, 0, share), slide(along, turn, 0, -share))),
     ];
   };
-  const middle: number = rescaleLoftStation(solid, readLoftTable(lengths, stations, whole / 2), false);
+  const middle: number = rescaleLoftStation(
+    solid,
+    readLoftTable(lengths, stations, whole / 2),
+    false,
+  );
   const [[a, b, c], [x, y, z]] = waysAt(middle, 0);
   return {
     girth, slide, ways: waysAt,
@@ -77,9 +123,16 @@ export function prepareLoftSlide(stand: ILoftStand): {
   };
 }
 
+/** Half of the way over which the directions on a skin are taken, in its cells. ESTIMATE: far above rounding, and a skin turns little on it. */
+const NEAR: number = 0.1;
+
+type Vector = readonly [number, number, number];
+
 const unit = ([x, y, z]: Vector): Vector => {
   const size: number = hypotBinary64(x, y, z) || 1;
   return [x / size, y / size, z / size];
 };
 
-const inner = ([a, b, c]: Vector, [x, y, z]: Vector): number => a * x + b * y + c * z;
+const inner = ([a, b, c]: Vector, [x, y, z]: Vector): number => a * x +
+  b * y +
+  c * z;

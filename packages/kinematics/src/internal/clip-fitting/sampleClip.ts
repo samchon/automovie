@@ -40,7 +40,10 @@ export function sampleClip(
   const curved: boolean = numbers.some(({ track }) => cubic(track)) ||
     links.some(({ used, translation, rotation, scale }) =>
       used && (cubic(translation) || cubic(rotation) || cubic(scale) ||
-        (rotation?.interpolation === "linear" && rotation.values.some((value, i) => value !== rotation.values[i % 4]))),
+        (rotation?.interpolation === "linear" && rotation.values.some((
+          value,
+          i,
+        ) => value !== rotation.values[i % 4]))),
     );
   let stretches: readonly IStretch[] = seconds.map(({ time, jumps }) => ({
     frame: read(time, jumps),
@@ -66,7 +69,9 @@ export function sampleClip(
       const to: IClipFrame | undefined = frames[index + 1];
       const half: number = to ? (to.time - frame.time) / 2 : 0;
       const middle: number = frame.time + half;
-      if (!to || frame.jumps || half < error.time || middle <= frame.time || middle >= to.time) {
+      if (
+        !to || frame.jumps || half < error.time || middle <= frame.time || middle >= to.time
+      ) {
         stretch.dirty = false;
         next.push(stretch);
         splitPrev = false;

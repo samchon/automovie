@@ -13,15 +13,23 @@ export function shareMp4Readings(file: IMp4File): IMp4File {
     readings: {
       movie,
       probe(srgb) {
-        const key = JSON.stringify([srgb.primaries, srgb.transfer, srgb.matrix, srgb.fullRange]);
-        if (kept?.key !== key) kept = { key, read: once(() => probeMovie(movie(), srgb)) };
+        const key = JSON.stringify([
+          srgb.primaries,
+          srgb.transfer,
+          srgb.matrix,
+          srgb.fullRange,
+        ]);
+        if (kept?.key !== key)
+          kept = { key, read: once(() => probeMovie(movie(), srgb)) };
         return kept.read();
       },
     },
   };
 }
 
-function once<T extends IMp4Movie | IAutoMovieHostDeliveryProbe>(read: () => T): () => T {
+function once<T extends IMp4Movie | IAutoMovieHostDeliveryProbe>(
+  read: () => T,
+): () => T {
   let answer: { value: T } | { error: unknown } | undefined;
   return (): T => {
     if (!answer) {

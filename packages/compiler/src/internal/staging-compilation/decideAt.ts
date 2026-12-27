@@ -42,7 +42,10 @@ export function decideAt(props: {
     if (!group) decisions.set(type, (group = new Set()));
     group.add(moment);
   }
-  const isDecided = (kind: AutoMovieKinematicsStepPlaying.DecisionKind, number: number): boolean =>
+  const isDecided = (
+    kind: AutoMovieKinematicsStepPlaying.DecisionKind,
+    number: number,
+  ): boolean =>
     decisions.get(kind)?.has(number) ?? false;
 
   let schedule: IAutoMovieResolvedSchedule = timed.schedule;

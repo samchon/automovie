@@ -10,6 +10,10 @@ export function listLocked(
   second: number,
 ): ReadonlySet<number> {
   return new Set(
-    locks.flatMap(({ number, during }) => (during.start <= second && second < during.end ? [number] : [])),
+    locks.flatMap(
+      ({ number, during }) => (during.start <= second && second < during.end
+        ? [number]
+        : []),
+    ),
   );
 }

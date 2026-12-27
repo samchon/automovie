@@ -57,7 +57,9 @@ export function measureCover(
   if (typeof bearing === "string")
     return `A flat patch or a line at site "${on}", whose surface ${bearing}.`;
   const { corners, closed, cells, thick } = laid;
-  const distance = (carry: (corner: IAutoMovieVector3) => IAutoMovieVector3): number => {
+  const distance = (
+    carry: (corner: IAutoMovieVector3) => IAutoMovieVector3,
+  ): number => {
     const around = corners.map(carry);
     const inside = cells.map((cell) => cell.map(carry));
     let least = Infinity;
@@ -104,9 +106,7 @@ export function measureCover(
   function siteOf(
     id: string,
   ): { readonly link: number; readonly frame: IAutoMovieRigidTransform; readonly surface: IAutoMovieRigSurface; readonly solids: readonly IAutoMovieRigSolid[] } | string {
-    const site = rig.rig.sites?.find(
-      (one) => one.id === id,
-    );
+    const site = rig.rig.sites?.find((one) => one.id === id);
     if (!site) return `A site named "${id}".`;
     const carrier: IAutoMovieRigSite["on"] = site.on;
     if (carrier.type !== "link")

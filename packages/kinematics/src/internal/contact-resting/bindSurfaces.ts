@@ -11,8 +11,11 @@ export function bindSurfaces(
 ): Pick<IPasses, "prepareSurfaces"> {
   let known: { readonly stage: object; readonly surfaced: object } | null = null;
   return {
-    prepareSurfaces: <Stage extends Parameters<IPasses["prepareSurfaces"]>[0]>(stage: Stage): Stage => {
-      if (known?.stage !== stage) known = { stage, surfaced: prepareSurfaces(stage) };
+    prepareSurfaces: <Stage extends Parameters<IPasses["prepareSurfaces"]>[0]>(
+      stage: Stage,
+    ): Stage => {
+      if (known?.stage !== stage)
+        known = { stage, surfaced: prepareSurfaces(stage) };
       // What was kept was made of this very stage, so it has its type.
       return known.surfaced as Stage;
     },

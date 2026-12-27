@@ -7,16 +7,16 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { PACKING_TOOL_DRESS } from "../../../internal/packing-tools/PACKING_TOOL_DRESS";
-import { detailPackingTool } from "../../../internal/packing-tools/detailPackingTool";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { BOX_CUTTER_BUILD } from "../../../internal/packing-tools/BOX_CUTTER_BUILD";
 import { PACKING_TOOLS_BANDS } from "../../../internal/packing-tools/PACKING_TOOLS_BANDS";
 import { PACKING_TOOLS_COLORS } from "../../../internal/packing-tools/PACKING_TOOLS_COLORS";
 import { PACKING_TOOLS_REFERENCE } from "../../../internal/packing-tools/PACKING_TOOLS_REFERENCE";
 import { PACKING_TOOLS_UNITS } from "../../../internal/packing-tools/PACKING_TOOLS_UNITS";
+import { PACKING_TOOL_DRESS } from "../../../internal/packing-tools/PACKING_TOOL_DRESS";
 import { TAPE_DISPENSER_BUILD } from "../../../internal/packing-tools/TAPE_DISPENSER_BUILD";
 import { createPackingToolsArchetype } from "../../../internal/packing-tools/createPackingToolsArchetype";
+import { detailPackingTool } from "../../../internal/packing-tools/detailPackingTool";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares packing tools: a retractable box cutter and a hand-held packing-tape
@@ -46,7 +46,9 @@ export namespace AutoMovieArchetypePackingTools {
     AutoMovieArchetypePackingTools.Dimension
   > {
     const model = createPackingToolsArchetype(params, seed);
-    return dressModel(model, detail, PACKING_TOOL_DRESS, () => detailPackingTool(params));
+    return dressModel(model, detail, PACKING_TOOL_DRESS, () =>
+      detailPackingTool(params),
+    );
   }
 
   /** The two packing-tool kinds. */

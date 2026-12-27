@@ -92,7 +92,9 @@ export function buildSoftBodyObject(
       // in place so compatible frames update without allocating and retiring a
       // throwaway BufferGeometry and index TypedArray on every step.
       const indexCtor: Uint32ArrayConstructor | Uint16ArrayConstructor =
-        needsUint32Index(rawIndices, rawPositions.length / 3) ? Uint32Array : Uint16Array;
+        needsUint32Index(rawIndices, rawPositions.length / 3)
+          ? Uint32Array
+          : Uint16Array;
       if (
         isBufferAttribute(position) &&
         isFloat32Array(position.array) &&

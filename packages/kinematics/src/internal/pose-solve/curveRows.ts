@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
@@ -42,24 +46,46 @@ export function curveRows(
   const pulled: Map<StatementAsk, IPulledPlace> = new Map();
   for (const [{ ask, statement, part, tolerance }, pull] of pulls) {
     if (ask === undefined || pull === 0) continue;
-    const placed: IAskedPlace | null = pulled.get(ask)?.placed ?? placeOfAsk(ask);
+    const placed: IAskedPlace | null = pulled.get(ask)?.placed ??
+      placeOfAsk(ask);
     const way = placed?.parts.find((one) => one === part);
     if (placed === null || way === undefined) continue;
-    const at: IPulledPlace = pulled.get(ask) ?? { placed, statement, pull: { x: 0, y: 0, z: 0 } };
-    pulled.set(ask, { ...at, pull: { ...at.pull, [way]: at.pull[way] + pull / tolerance } });
+    const at: IPulledPlace = pulled.get(ask) ??
+      { placed, statement, pull: { x: 0, y: 0, z: 0 } };
+    pulled.set(ask, {
+      ...at,
+      pull: { ...at.pull, [way]: at.pull[way] + pull / tolerance },
+    });
   }
   const matrix: Float64Array[] = [];
   for (const { placed, statement, pull } of pulled.values()) {
     // What cannot be placed was told with the rows of the pose.
-    const [from, to] = [moveFrameColumns(scene, placed.a), moveFrameColumns(scene, placed.b)];
+    const [from, to] = [
+      moveFrameColumns(scene, placed.a),
+      moveFrameColumns(scene, placed.b),
+    ];
     if (!from.success || !to.success) continue;
-    const whole: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(from.value.at.rotation, pull);
+    const whole: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      from.value.at.rotation,
+      pull,
+    );
     const toward: IAutoMovieVector3 | null = beyond?.get(statement) ?? null;
     while (matrix.length < size) matrix.push(new Float64Array(size));
-    const own: IAutoMovieVector3 = toward === null ? whole : scale(toward, dot(whole, toward) / dot(toward, toward));
+    const own: IAutoMovieVector3 = toward === null
+      ? whole
+      : scale(toward, dot(whole, toward) / dot(toward, toward));
     addCurve(matrix, freedoms, from.value.columns, to.value.columns, own);
-    const way: IAutoMovieVector3 = subtract(to.value.at.position, from.value.at.position);
-    addCurve(matrix, freedoms, to.value.columns, movePoint(from.value.columns, size, way), scale(own, -1));
+    const way: IAutoMovieVector3 = subtract(
+      to.value.at.position,
+      from.value.at.position,
+    );
+    addCurve(
+      matrix,
+      freedoms,
+      to.value.columns,
+      movePoint(from.value.columns, size, way),
+      scale(own, -1),
+    );
   }
   return matrix.length === 0 ? [] : factorCurve(matrix);
 }
@@ -76,11 +102,19 @@ interface IPulledPlace {
 }
 
 /** The columns of a frame for the point that lies at an offset from it, which has the axes of the world. */
-function movePoint(columns: Float64Array, size: number, { x, y, z }: IAutoMovieVector3): Float64Array {
+function movePoint(
+  columns: Float64Array,
+  size: number,
+  { x, y, z }: IAutoMovieVector3,
+): Float64Array {
   const count: number = size + 1;
   const moved: Float64Array = columns.slice();
   for (let unknown: number = 0; unknown < size; ++unknown) {
-    const [u, v, w] = [columns[3 * count + unknown]!, columns[4 * count + unknown]!, columns[5 * count + unknown]!];
+    const [u, v, w] = [
+      columns[3 * count + unknown]!,
+      columns[4 * count + unknown]!,
+      columns[5 * count + unknown]!,
+    ];
     moved[unknown] = moved[unknown]! + v * z - w * y;
     moved[count + unknown] = moved[count + unknown]! + w * x - u * z;
     moved[2 * count + unknown] = moved[2 * count + unknown]! + u * y - v * x;
@@ -102,13 +136,21 @@ function addCurve(
   const moves = (columns: Float64Array, unknown: number): boolean =>
     [0, 1, 2, 3, 4, 5].some((row) => read(columns, row, unknown) !== 0);
   // The unknowns of a body stand in the order of its links, so on one chain each comes before those that it carries.
-  const chain: readonly number[] = [...freedoms.keys()].filter((unknown) => moves(b, unknown) && !moves(a, unknown));
+  const chain: readonly number[] = [...freedoms.keys()].filter(
+    (unknown) => moves(b, unknown) && !moves(a, unknown),
+  );
   for (const [place, one] of chain.entries()) {
     const [u, v, w] = [read(b, 3, one), read(b, 4, one), read(b, 5, one)];
-    const [x, y, z] = [pull.y * w - pull.z * v, pull.z * u - pull.x * w, pull.x * v - pull.y * u];
+    const [x, y, z] = [
+      pull.y * w - pull.z * v,
+      pull.z * u - pull.x * w,
+      pull.x * v - pull.y * u,
+    ];
     if (x === 0 && y === 0 && z === 0) continue;
     for (const other of chain.slice(place)) {
-      const bend: number = x * read(b, 0, other) + y * read(b, 1, other) + z * read(b, 2, other);
+      const bend: number = x * read(b, 0, other) +
+        y * read(b, 1, other) +
+        z * read(b, 2, other);
       matrix[one]![other] = matrix[one]![other]! + bend;
       if (one !== other) matrix[other]![one] = matrix[other]![one]! + bend;
     }
@@ -125,13 +167,26 @@ function addCurve(
  */
 function factorCurve(matrix: readonly Float64Array[]): readonly Float64Array[] {
   const size: number = matrix.length;
-  const bent: readonly number[] = [...matrix.keys()].filter((unknown) => matrix[unknown]!.some((bend) => bend !== 0));
+  const bent: readonly number[] = [...matrix.keys()].filter((unknown) =>
+    matrix[unknown]!.some((bend) => bend !== 0),
+  );
   if (bent.length === 0) return [];
   // Shifted by a bound of its own values, the curve has singular values that are those plus the shift.
-  const shift: number = bent.reduce((most: number, unknown): number =>
-    Math.max(most, matrix[unknown]!.reduce((sum: number, bend): number => sum + Math.abs(bend), 0)), 0);
+  const shift: number = bent.reduce(
+    (most: number, unknown): number =>
+      Math.max(
+        most,
+        matrix[unknown]!.reduce(
+          (sum: number, bend): number => sum + Math.abs(bend),
+          0,
+        ),
+      ),
+    0,
+  );
   const { singularValues, rightColumns } = AutoMovieGeometryMath.decomposeSingularMatrix(
-    bent.map((one) => bent.map((other) => matrix[one]![other]! + (one === other ? shift : 0))),
+    bent.map((one) =>
+      bent.map((other) => matrix[one]![other]! + (one === other ? shift : 0)),
+    ),
     { maxEntries: bent.length * bent.length, maxSweeps: 64 },
   );
   return singularValues.flatMap((value, index): readonly Float64Array[] => {
@@ -139,7 +194,8 @@ function factorCurve(matrix: readonly Float64Array[]): readonly Float64Array[] {
     if (holds <= SHORT * shift) return [];
     const row: Float64Array = new Float64Array(size);
     const root: number = Math.sqrt(holds);
-    for (const [place, unknown] of bent.entries()) row[unknown] = root * rightColumns[index]![place]!;
+    for (const [place, unknown] of bent.entries())
+      row[unknown] = root * rightColumns[index]![place]!;
     return [row];
   });
 }

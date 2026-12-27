@@ -2,7 +2,9 @@ import type { CarDimension } from "./CarDimension";
 import type { ICarTraits } from "./ICarTraits";
 
 /** The sizes of the parts that a body has beside those of every car. */
-export function listCarSizes({ rows, rear, parted, sliding, passes }: ICarTraits): readonly CarDimension[] {
+export function listCarSizes(
+  { rows, rear, parted, sliding, passes }: ICarTraits,
+): readonly CarDimension[] {
   return [
     ...(sliding
       ? (["sideStep", "sideDoorWidth", "sideDoorHeight"] as const)

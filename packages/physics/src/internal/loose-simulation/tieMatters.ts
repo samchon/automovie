@@ -48,14 +48,24 @@ export function tieMatters(
     const known: number = declared.rest.length / 3;
     if (declared.type === "sheet" && declared.ties) {
       function end(number: number): ILooseEnd {
-        return { points: [first + number], weights: [1], mover: -1, rigid: -1, shift: -1, own: null, index };
+        return {
+          points: [first + number],
+          weights: [1],
+          mover: -1,
+          rigid: -1,
+          shift: -1,
+          own: null,
+          index,
+        };
       }
       for (let at: number = 0; at < declared.ties.length; at += 2) {
         const a: number = declared.ties[at]!;
         const b: number | undefined = declared.ties[at + 1];
         if (b === undefined || a >= known || b >= known || a === b) {
           report.tell(
-            "reference", [body, part!, at / 2], "two distinct points of the sheet",
+            "reference",
+            [body, part!, at / 2],
+            "two distinct points of the sheet",
             `Tie ${at / 2} of sheet "${declared.id}" of body ${body} does not name two distinct points. It is left out.`,
             "Name both points by their numbers in the rest shape.",
           );
@@ -65,7 +75,9 @@ export function tieMatters(
         // Detect overflow of the squared rest separation.
         if (gap === Infinity) {
           report.tell(
-            "range", [body, part!, at / 2], "a finite tie length in metres",
+            "range",
+            [body, part!, at / 2],
+            "a finite tie length in metres",
             `The length of tie ${at / 2} of sheet "${declared.id}" of body ${body} overflows. It is left out.`,
             "Keep the rest coordinates within range.",
           );

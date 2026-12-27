@@ -11,7 +11,9 @@ export function humanJointTurns(bone: string): readonly IAutoMovieQuaternion[] {
   return (["flexion", "abduction", "twist"] as const).flatMap((axis) => {
     const range = HUMAN_JOINT_LIMITS[bone]?.[axis];
     return range
-      ? [range.min, (range.min + range.max) / 2, range.max].map((angle) => clinicalTurn(bone, { [axis]: angle }))
+      ? [range.min, (range.min + range.max) / 2, range.max].map((angle) =>
+          clinicalTurn(bone, { [axis]: angle }),
+        )
       : [];
   });
 }

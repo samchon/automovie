@@ -24,7 +24,12 @@ export function prepareBandSplit(
   readonly times: readonly number[];
   /** Frames after which nothing of the split's own decay is left to hear. */
   readonly ring: number;
-  open(channels: number): (pcm: Float32Array, offset: number | null) => readonly Float64Array[];
+  open(
+    channels: number,
+  ): (
+    pcm: Float32Array,
+    offset: number | null,
+  ) => readonly Float64Array[];
 } {
   const times: number[] = [];
   const cuts: { group: number; prior: number; filter: ReturnType<typeof crossover> }[] = [];
@@ -41,7 +46,11 @@ export function prepareBandSplit(
     if (hz >= sampleRate / 2) break;
     const prior = times.length;
     lowest = Math.min(lowest, hz);
-    cuts.push({ prior, group: group(time), filter: crossover(hz / sampleRate) });
+    cuts.push({
+      prior,
+      group: group(time),
+      filter: crossover(hz / sampleRate),
+    });
     time = next.reverberationTimeSeconds;
   }
   const last = group(time);

@@ -42,11 +42,7 @@ export function girdleLaw(
   const { bone: id, axis } = follow;
   const led: string = `${axis}Follows`;
   const directionOf = (name: ClinicalAxis): IAutoMovieVector3 =>
-    clinicalDirection(
-      id,
-      name,
-      HUMANOID_JOINT_AXES[id] ?? DEFAULT_JOINT_AXES,
-    );
+    clinicalDirection(id, name, HUMANOID_JOINT_AXES[id] ?? DEFAULT_JOINT_AXES);
   // The arm takes the girdle along within the whole range of the joint.
   const [raise, ahead] = [rangeOf(limits[axis]!), rangeOf(limits.flexion!)];
   const rows: readonly IAutoMovieRigCouplingSwing.IRow[] = girdleRows(follow).map(

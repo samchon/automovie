@@ -453,7 +453,9 @@ export function declareFieldGun(
       acoustic: "metal",
     },
   };
-  return dressModel(model, params.detail, FIELD_GUN_DRESS, () => drawFieldGun(build, sizes));
+  return dressModel(model, params.detail, FIELD_GUN_DRESS, () =>
+    drawFieldGun(build, sizes),
+  );
 }
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;

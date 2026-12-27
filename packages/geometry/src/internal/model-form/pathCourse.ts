@@ -53,7 +53,9 @@ export function pathCourse(table: ISpatialPathTable): ICourseLine {
         at: (share) => {
           const turn: ITurn | null | undefined = share === 1
             ? turns[i]
-            : share === 0 ? turns.at(i - 1) : null;
+            : share === 0
+              ? turns.at(i - 1)
+              : null;
           const square: boolean = !turn || folds(turn);
           const frame: IAutoMovieRigidTransform = spatialFrame(
             table,
@@ -68,7 +70,10 @@ export function pathCourse(table: ISpatialPathTable): ICourseLine {
             centre: frame.position,
             locate: (corner) => {
               const place: IAutoMovieVector3 = locate(corner);
-              const off: number = dot(subtract(place, frame.position), turn.normal);
+              const off: number = dot(
+                subtract(place, frame.position),
+                turn.normal,
+              );
               return addScaled(place, turn.on, -off / turn.lean);
             },
           };

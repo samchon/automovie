@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { ISampled } from "../least-work/ISampled";
@@ -31,16 +34,21 @@ export function sampleTie(
   second: number,
   side: AutoMovieCompilerSide,
   prepared?: ITieGround | null,
-  poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(props, number),
+  poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(
+    props,
+    number,
+  ),
 ): ISampled | string {
   const { staging, schedule, tracks = [] } = props;
-  const looked: IFollowedTie.ILook | string | null = followed && followed.look(second, side);
+  const looked: IFollowedTie.ILook | string | null = followed &&
+    followed.look(second, side);
   if (looked !== null && typeof looked !== "string")
     return weighTie(staging, number, second, looked.scene, bindTie(followed!.ground, looked.tied), [...looked.findings]);
   const stood: ReturnType<typeof poseAt> = poseAt(second, side);
   if (typeof stood === "string") return stood;
   if (looked !== null) return looked;
-  const tieGround: ITieGround | null = prepared ?? prepareTieGround(staging, number);
+  const tieGround: ITieGround | null = prepared ??
+    prepareTieGround(staging, number);
   if (tieGround === null) {
     const measured = measureStatement({
       staging,
@@ -83,7 +91,14 @@ export function sampleTie(
     tracks,
     tied: null,
   });
-  return weighTie(staging, number, second, ask && sweepScene(ground, stood.pose, []), ask, findings);
+  return weighTie(
+    staging,
+    number,
+    second,
+    ask && sweepScene(ground, stood.pose, []),
+    ask,
+    findings,
+  );
 }
 
 /** Compare the bodies of a scene with the law of a tie. */

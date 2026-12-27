@@ -7,10 +7,10 @@ import type {
   IAutoMovieRecoveryMapJointStep,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IRecoveryMapJointModel } from "./IRecoveryMapJointModel";
 import { createRecoveryMapMetric } from "./createRecoveryMapMetric";
 import { prepareRecoveryMapJointBlocks } from "./prepareRecoveryMapJointBlocks";

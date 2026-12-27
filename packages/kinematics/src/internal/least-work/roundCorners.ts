@@ -40,11 +40,13 @@ export function roundCorners(
       readKnot(curve, second - reach, "right"),
       readKnot(curve, second + reach, "left"),
     ];
-    if (begin.second > from) strips.push(coverTime(curve, { start: from, end: begin.second }));
+    if (begin.second > from)
+      strips.push(coverTime(curve, { start: from, end: begin.second }));
     strips.push(knotCurve(curve.kind, [begin, end]));
     from = end.second;
   }
-  if (times.at(-1)! > from) strips.push(coverTime(curve, { start: from, end: times.at(-1)! }));
+  if (times.at(-1)! > from)
+    strips.push(coverTime(curve, { start: from, end: times.at(-1)! }));
   return chainCurves(strips);
 }
 

@@ -72,13 +72,18 @@ export const garmentFit: IMotionWorkload<ISource> = {
       ...(input.spacing !== "none" && { spacing: Number(input.spacing) }),
     });
     // Each unit gives a quarter second for stitches and half a second under weight.
-    if (input.duration !== undefined && !["rest", "1", "2"].includes(input.duration))
+    if (
+      input.duration !== undefined && !["rest", "1", "2"].includes(input.duration)
+    )
       throw new Error("Garment duration must be rest, 1 or 2");
     const duration = input.duration === "rest" || input.duration === undefined ? undefined : Number(input.duration);
     const dressing = Dressing.draft(undefined, {
       id: "stand",
       wearer: stand(input.stand === "block", Number(input.width), DEPTHS[input.stand!]![input.width!]!, Number(input.shoulder)),
-      layers: CLEARANCES.slice(0, Number(input.vests)).map((clearance: number, index: number) => Dressing.layer({
+      layers: CLEARANCES.slice(0, Number(input.vests)).map((
+        clearance: number,
+        index: number,
+      ) => Dressing.layer({
         id: `vest${index}`, garment, fabric, clearance,
         stretch: Number(input.limit), at: { x: 0, y: 0.8, z: 0 }, color: "#aabbcc",
         ...(duration !== undefined && { moves: { stitches: duration / 4, weight: duration / 2 } }),
@@ -120,8 +125,11 @@ function carry(compiler: Compiler.AutoMovieCompiler, dressing: IAutoMovieDressin
   readonly poseHash: string;
   readonly poses: readonly { readonly timing: ITiming; readonly hash: string; readonly findings: readonly string[] }[];
 } {
-  const { value: worn, timing: binding } = measure(() => compiler.model.product(dressing, { type: "fit" }));
-  if (!worn.value || dressing.wearer.type !== "surface") throw new Error("The stand wears nothing that could be carried");
+  const { value: worn, timing: binding } = measure(() =>
+    compiler.model.product(dressing, { type: "fit" }),
+  );
+  if (!worn.value || dressing.wearer.type !== "surface")
+    throw new Error("The stand wears nothing that could be carried");
   const { layers, update } = worn.value;
   const { positions } = dressing.wearer;
   const drawn = layers.map((layer) => new Float32Array(layer.positions.length));
@@ -133,7 +141,11 @@ function carry(compiler: Compiler.AutoMovieCompiler, dressing: IAutoMovieDressin
       return value + lean * above * above;
     });
     const { value, timing } = measure(() => update(skin, drawn, false));
-    return { timing, hash: digest({ drawn: drawn.map((buffer) => [...buffer]), report: value }), findings: value.findings ?? [] };
+    return {
+      timing,
+      hash: digest({ drawn: drawn.map((buffer) => [...buffer]), report: value }),
+      findings: value.findings ?? [],
+    };
   });
   return { binding, poseHash: digest(poses.map(({ hash }) => hash)), poses };
 }
@@ -149,18 +161,28 @@ function carry(compiler: Compiler.AutoMovieCompiler, dressing: IAutoMovieDressin
 function stand(block: boolean, width: number, depth: number, shoulder: number) {
   const neck: number = block ? 0.1 : 0.08;
   /** From the side of the neck in front to the side. */
-  const quarterOf = (deep: number): readonly (readonly [x: number, z: number])[] => block
+  const quarterOf = (
+    deep: number,
+  ): readonly (readonly [x: number, z: number])[] => block
     ? [[neck, deep], [width, 0.035]]
-    : [[neck, deep], ...[[0, 1], [Math.SQRT1_2, Math.SQRT1_2], [1, 0]].map(([x, z]) =>
+    : [[neck, deep], ...[[0, 1], [Math.SQRT1_2, Math.SQRT1_2], [1, 0]].map((
+      [x, z],
+    ) =>
         [width - ROUND * (1 - x!), deep - ROUND * (1 - z!)] as const)];
-  const contourOf = (deep: number): readonly (readonly [x: number, z: number])[] => {
-    const right = [...quarterOf(deep), ...quarterOf(deep).map(([x, z]) => [x, -z] as const).reverse()];
+  const contourOf = (
+    deep: number,
+  ): readonly (readonly [x: number, z: number])[] => {
+    const right = [
+      ...quarterOf(deep),
+      ...quarterOf(deep).map(([x, z]) => [x, -z] as const).reverse(),
+    ];
     return [...right, ...right.map(([x, z]) => [-x, -z] as const)];
   };
   const contour = contourOf(depth);
   const count: number = contour.length;
   const half: number = count / 2;
-  const top = (x: number): number => HEIGHT - (block ? 0 : FALL * (Math.abs(x) - neck));
+  const top = (x: number): number => HEIGHT -
+    (block ? 0 : FALL * (Math.abs(x) - neck));
   return {
     type: "surface" as const,
     positions: [
@@ -170,7 +192,9 @@ function stand(block: boolean, width: number, depth: number, shoulder: number) {
     indices: contour.flatMap((_, i) => {
       const j: number = (i + 1) % count;
       return [
-        ...[0, count].flatMap((row) => [i, j, count + j, i, count + j, count + i].map((corner) => row + corner)),
+        ...[0, count].flatMap((row) => [i, j, count + j, i, count + j, count + i].map((
+          corner,
+        ) => row + corner)),
         ...(i > 0 && j > 0 ? [0, j, i] : []),
       ];
       // The top is both shoulders and what lies between them.
@@ -195,7 +219,9 @@ function stand(block: boolean, width: number, depth: number, shoulder: number) {
 }
 
 /** A sleeveless front and back for a 1.0 m chest and a 0.92 m hip, closed by four buttons. */
-function vest(density: number): Parameters<typeof Archetypes.AutoMovieArchetypeShirt.block>[0] {
+function vest(
+  density: number,
+): Parameters<typeof Archetypes.AutoMovieArchetypeShirt.block>[0] {
   return {
     sleeveless: true,
     left: { shoulder: 0.19 },
@@ -221,5 +247,10 @@ function vest(density: number): Parameters<typeof Archetypes.AutoMovieArchetypeS
 
 /** The same measure on every quarter of the body. */
 function quarters(value: number): Archetypes.AutoMovieArchetypeShirt.IQuarters {
-  return { frontLeft: value, frontRight: value, backLeft: value, backRight: value };
+  return {
+    frontLeft: value,
+    frontRight: value,
+    backLeft: value,
+    backRight: value,
+  };
 }

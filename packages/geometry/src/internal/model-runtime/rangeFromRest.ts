@@ -3,10 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import { addScaled, cross, dot, length, normalize } from "../vectors/vector3";
-import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Count a range from the rest of a bone that is stated from another direction.
@@ -33,7 +33,11 @@ export function rangeFromRest(
   const [r, u]: IAutoMovieVector3[] = [square(from), square(bone)];
   const turned: number =
     atan2Binary64(dot(about, cross(r!, u!)), dot(r!, u!)) * (180 / Math.PI);
-  const rest: number = nearestCycle(turned, (limit.least + limit.most) / 2, 360);
+  const rest: number = nearestCycle(
+    turned,
+    (limit.least + limit.most) / 2,
+    360,
+  );
   if (limit.least - rest > ROUNDING || rest - limit.most > ROUNDING)
     throw new RangeError(
       // Six decimals, so that the message shows no rounding of the frames.

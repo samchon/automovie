@@ -58,7 +58,10 @@ export function turnsOver(
   const size: number = AutoMovieGeometryVector3.length(sum);
   // Detect overflow in the accumulated turn before normalizing its axis.
   if (size > Math.PI && size < Infinity) {
-    const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(sum, 1 / size);
+    const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      sum,
+      1 / size,
+    );
     const short: IAutoMovieVector3 = shortestTurn(first, last);
     const count: number = Math.round(
       (size - AutoMovieGeometryVector3.dot(short, axis)) / (2 * Math.PI),
@@ -96,8 +99,10 @@ export function turnsOver(
         let before: IAutoMovieQuaternion = readAt(piece, from);
         first ??= before;
         for (let part: number = 1; part <= PARTS; ++part) {
-          last = readAt(piece, part === PARTS ? to : from + (part / PARTS) * duration);
-          sum = AutoMovieGeometryVector3.add(sum, AutoMovieGeometryVector3.scale(turnBetween(before, last), copies));
+          last =
+            readAt(piece, part === PARTS ? to : from + (part / PARTS) * duration);
+          sum =
+            AutoMovieGeometryVector3.add(sum, AutoMovieGeometryVector3.scale(turnBetween(before, last), copies));
           before = last;
         }
       }

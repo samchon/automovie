@@ -73,15 +73,22 @@ export function checkRigLoose(
       refuse("range", [...segments, "rest"], rest.length, "Three numbers for each point, and one point at least", `The list has ${rest.length} numbers.`, "State whole points.");
     if (names.materials.has(material) === false)
       refuseMaterial(layout, report, [...segments, "material"], material);
-    Reading.checkNumber(report, [...segments, "damping"], part.damping, { least: 0 });
+    Reading.checkNumber(report, [...segments, "damping"], part.damping, {
+      least: 0,
+    });
     Reading.checkNumber(report, [...segments, "lag"], part.lag, {
       above: 0,
       unit: "s",
     });
-    Reading.checkNumber(report, [...segments, "retardation"], part.retardation, {
-      least: 0,
-      unit: "s",
-    });
+    Reading.checkNumber(
+      report,
+      [...segments, "retardation"],
+      part.retardation,
+      {
+        least: 0,
+        unit: "s",
+      },
+    );
     Reading.checkNumber(report, [...segments, "yields"], yields, { above: 0 });
     Reading.checkNumber(report, [...segments, "breaks"], breaks, { above: 0 });
     if (yields !== undefined && breaks !== undefined && yields >= breaks)
@@ -161,35 +168,59 @@ export function checkRigLoose(
   }
 
   function checkKind(part: Matter, segments: Reading.ReadingPath): void {
-    Reading.checkNumber(report, [...segments, "density"], part.density, { above: 0 });
+    Reading.checkNumber(report, [...segments, "density"], part.density, {
+      above: 0,
+    });
     if (part.type === "volume") {
       Reading.checkNumber(report, [...segments, "stiffness"], part.stiffness, {
         above: 0,
         unit: "Pa",
       });
-      Reading.checkNumber(report, [...segments, "contraction"], part.contraction, {
-        least: 0,
-        most: 0.5,
-      });
+      Reading.checkNumber(
+        report,
+        [...segments, "contraction"],
+        part.contraction,
+        {
+          least: 0,
+          most: 0.5,
+        },
+      );
       return;
     }
-    Reading.checkNumber(report, [...segments, "stretch"], part.stretch ?? undefined, {
-      above: 0,
-    });
+    Reading.checkNumber(
+      report,
+      [...segments, "stretch"],
+      part.stretch ?? undefined,
+      {
+        above: 0,
+      },
+    );
     Reading.checkNumber(report, [...segments, "bend"], part.bend, { least: 0 });
     if (part.type === "cord") {
       Reading.checkNumber(report, [...segments, "radius"], part.radius, {
         above: 0,
         unit: "m",
       });
-      Reading.checkNumber(report, [...segments, "twist"], part.twist, { least: 0 });
-      Reading.checkNumber(report, [...segments, "flat", "bend"], part.flat?.bend, {
+      Reading.checkNumber(report, [...segments, "twist"], part.twist, {
         least: 0,
       });
-      Reading.checkNumber(report, [...segments, "flat", "thickness"], part.flat?.thickness, {
-        above: 0,
-        unit: "m",
-      });
+      Reading.checkNumber(
+        report,
+        [...segments, "flat", "bend"],
+        part.flat?.bend,
+        {
+          least: 0,
+        },
+      );
+      Reading.checkNumber(
+        report,
+        [...segments, "flat", "thickness"],
+        part.flat?.thickness,
+        {
+          above: 0,
+          unit: "m",
+        },
+      );
       return;
     }
     Reading.checkNumber(report, [...segments, "open"], part.open, {
@@ -200,12 +231,22 @@ export function checkRigLoose(
       above: 0,
       unit: "m",
     });
-    Reading.checkNumber(report, [...segments, "across"], part.across ?? undefined, {
-      above: 0,
-    });
-    Reading.checkNumber(report, [...segments, "shear"], part.shear ?? undefined, {
-      least: 0,
-    });
+    Reading.checkNumber(
+      report,
+      [...segments, "across"],
+      part.across ?? undefined,
+      {
+        above: 0,
+      },
+    );
+    Reading.checkNumber(
+      report,
+      [...segments, "shear"],
+      part.shear ?? undefined,
+      {
+        least: 0,
+      },
+    );
     Reading.checkNumber(report, [...segments, "face"], part.face, { least: 0 });
     checkPanels(report, segments, part);
     part.over?.forEach((id: string, index: number): void => {

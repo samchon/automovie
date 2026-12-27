@@ -6,14 +6,14 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createKitchenSinkArchetype } from "../../../internal/plumbing-fixtures/createKitchenSinkArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 
 /** A kitchen sink: a worktop on its cabinet, a bowl hung in it and a mixer tap. */
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeKitchenSink {
     SanitaryDimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createKitchenSinkArchetype(own, seed), detail, FIXTURE_DETAILS.sanitary);
+    return dressModel(
+      createKitchenSinkArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.sanitary,
+    );
   }
 
   /**
@@ -89,7 +93,10 @@ export namespace AutoMovieArchetypeKitchenSink {
 
   /** The author's measures and an optional scene identifier. */
   export interface IParams
-    extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Published, number>>, Record<Authored, number> {
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Published, number>>,
+      Record<Authored, number> {
     location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is the sink, the worktop and the mixer of the read

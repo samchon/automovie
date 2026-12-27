@@ -1,8 +1,8 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { findEntry } from "./findEntry";
-
 
 /** The numbers of all occurrences that an id of a statement, a group or a cycle means. */
 export function findStatements(

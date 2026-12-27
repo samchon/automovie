@@ -55,7 +55,9 @@ export function prepareClearanceReader(
     const solidsA = solidsByLink[a];
     const solidsB = solidsByLink[b];
     if (!solidsA || !solidsB) return false;
-    const key: number = ((type === "inside" ? 1 : 0) * linkCount + a) * linkCount + b;
+    const key: number = ((type === "inside" ? 1 : 0) * linkCount +
+      a) * linkCount +
+      b;
     const cached: boolean | undefined = validCache.get(key);
     if (cached !== undefined) return cached;
     const ok: boolean =

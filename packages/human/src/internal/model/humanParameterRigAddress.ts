@@ -6,9 +6,5 @@ export function humanParameterRigAddress(
   sdkIdentity: string,
   digest: (value: unknown) => string,
 ): string {
-  return digest([
-    "automovie-parameter-rig",
-    sdkIdentity,
-    rigInputDigest,
-  ]);
+  return digest(["automovie-parameter-rig", sdkIdentity, rigInputDigest]);
 }

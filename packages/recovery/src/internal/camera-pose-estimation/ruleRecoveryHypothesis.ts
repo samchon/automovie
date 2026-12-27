@@ -17,7 +17,11 @@ export function ruleRecoveryHypothesis(
   population: number,
   prior?: number,
 ): IRecoveryLeastSquaresRules {
-  if (support === population || support === prior || limitPx / 100 <= RECOVERY_LEAST_SQUARES_RULES.step)
+  if (
+    support === population ||
+    support === prior ||
+    limitPx / 100 <= RECOVERY_LEAST_SQUARES_RULES.step
+  )
     return RECOVERY_LEAST_SQUARES_RULES;
   return { ...RECOVERY_LEAST_SQUARES_RULES, step: limitPx / 100 };
 }

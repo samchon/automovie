@@ -9,7 +9,10 @@ import type { IAnswer } from "./IAnswer";
  *
  * @param spine The objects of the answer that lead to a typed array, a buffer or a map.
  */
-export function lendAnswer(answer: IAnswer, spine: ReadonlySet<object>): IAnswer {
+export function lendAnswer(
+  answer: IAnswer,
+  spine: ReadonlySet<object>,
+): IAnswer {
   // One object that stands at two places of the answer stays one in the copy.
   const lent: Map<object, unknown> = new Map();
   function lend(item: unknown): unknown {
@@ -22,7 +25,9 @@ export function lendAnswer(answer: IAnswer, spine: ReadonlySet<object>): IAnswer
       ? Plain.copyPlainContent(item)
       : Array.isArray(item)
         ? item.map(lend)
-        : Object.fromEntries(Object.entries(item).map(([name, part]) => [name, lend(part)]));
+        : Object.fromEntries(
+            Object.entries(item).map(([name, part]) => [name, lend(part)]),
+          );
     lent.set(item, copy);
     return copy;
   }
@@ -30,5 +35,7 @@ export function lendAnswer(answer: IAnswer, spine: ReadonlySet<object>): IAnswer
 }
 
 function isMutable(item: object): boolean {
-  return ArrayBuffer.isView(item) || item instanceof ArrayBuffer || item instanceof Map;
+  return ArrayBuffer.isView(item) ||
+    item instanceof ArrayBuffer ||
+    item instanceof Map;
 }

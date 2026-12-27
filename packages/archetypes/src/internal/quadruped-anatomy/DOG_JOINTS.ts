@@ -12,7 +12,10 @@ import type { QuadrupedJoints } from "./QuadrupedJoints";
 import { includedQuadrupedRange as included } from "./includedQuadrupedRange";
 
 /** A stated range of degrees. */
-const range = (least: number, most: number): IAutoMovieRigRange => ({ least, most });
+const range = (least: number, most: number): IAutoMovieRigRange => ({
+  least,
+  most,
+});
 
 /** An axis that nobody measured, held at rest since the bones hold it near there. */
 const LOCKED: IAutoMovieRigRange = range(0, 0);
@@ -26,13 +29,21 @@ const hinge = (
 const about = (
   { least, most }: IAutoMovieRigRange,
   { ahead, down }: QuadrupedChainOffsets[number],
-): IAutoMovieModelJointLimit => ({ from: { x: 0, y: -down, z: ahead }, least, most });
+): IAutoMovieModelJointLimit => ({
+  from: { x: 0, y: -down, z: ahead },
+  least,
+  most,
+});
 
 /** A range that a rig states about its own rest, at which a bar stands `rest` degrees from the bar above. */
 const past = (
   { least, most }: IAutoMovieRigRange,
   rest: number,
-): IAutoMovieModelJointLimit => ({ from: "above", least: least + rest, most: most + rest });
+): IAutoMovieModelJointLimit => ({
+  from: "above",
+  least: least + rest,
+  most: most + rest,
+});
 
 const { scapula, hind } = DOG_LIMB_SEGMENTS;
 
@@ -40,7 +51,11 @@ const { scapula, hind } = DOG_LIMB_SEGMENTS;
  * Degrees that a bar of the dm_control dog stands behind the bar above it at the zero pose
  * of `DOG_LIMB_SEGMENTS`, seen from the side.
  */
-const RESTS = { humerus: 49.01, forePastern: -21.37, hindPastern: -45.38 } as const;
+const RESTS = {
+  humerus: 49.01,
+  forePastern: -21.37,
+  hindPastern: -45.38,
+} as const;
 
 /**
  * What each joint of a dog allows. Another kind of animal borrows the rows that

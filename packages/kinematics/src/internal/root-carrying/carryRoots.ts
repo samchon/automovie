@@ -167,7 +167,10 @@ export function carryRoots(
     const isMoved = (one: Parameters<typeof isMovedOtherwise>[3]): boolean =>
       isMovedOtherwise(staging, changes, done, one);
     const isKept: boolean =
-      old !== undefined && !old.resumed && late.length === 0 && !asked.some(isMoved);
+      old !== undefined &&
+        !old.resumed &&
+        late.length === 0 &&
+        !asked.some(isMoved);
     const resumedSecond: number = timed.begin === 0
       ? -Infinity
       : timed.schedule.seconds[timed.begin]!;
@@ -279,11 +282,13 @@ function listReads(
   if (typeof by === "number") {
     const kept = reads.statements[by]!.values.flatMap(({ moment }) => {
       const second: number = schedule.seconds[moment]!;
-      return staging.statements[by]!.frames.flatMap(bodiesOfFrame).map((one) => ({
-        body: one,
-        interval: { start: second, end: second },
-        root: false,
-      }));
+      return staging.statements[by]!.frames.flatMap(bodiesOfFrame).map(
+        (one) => ({
+          body: one,
+          interval: { start: second, end: second },
+          root: false,
+        }),
+      );
     });
     return [
       ...kept,
@@ -352,7 +357,9 @@ function layRoot(
   fitted: IFittedBefore<IRootCurves> | undefined,
 ): IAutoMovieStagingResult<ILaidRoot> {
   const { passes, staging } = timed;
-  const fittedBefore: { readonly before?: IFittedBefore<IRootCurves> } = fitted === undefined ? {} : { before: fitted };
+  const fittedBefore: { readonly before?: IFittedBefore<IRootCurves> } = fitted === undefined
+    ? {}
+    : { before: fitted };
   const { id } = staging.bodies[body]!;
   const stand = (
     { position, rotation }: IAutoMovieRigidTransform,
@@ -493,7 +500,9 @@ function layRoot(
   }
 
   const cut = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
-    interval.end > interval.start ? cutCurve(curve, interval.start, interval.end) : curve;
+    interval.end > interval.start
+      ? cutCurve(curve, interval.start, interval.end)
+      : curve;
   if (axes === "bearer" && entry.place !== null && entry.attitude !== null)
     return { success: true, value: { place: cut(entry.place), attitude: cut(entry.attitude) } };
 
@@ -526,10 +535,7 @@ function layRoot(
     return { success: true, value: stand(relativeTo(bearer.value, root)) };
   }
 
-  const bearing: IAutoMovieResolvedFrameFixed = linkFrame(
-    link.body,
-    link.link,
-  );
+  const bearing: IAutoMovieResolvedFrameFixed = linkFrame(link.body, link.link);
   if (by === "base") {
     const { place, attitude } = entry;
     if (place === null || attitude === null)
@@ -549,7 +555,10 @@ function layRoot(
     const back: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
       bearer.value,
     );
-    const write = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => moveCurve(cut(curve), back);
+    const write = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => moveCurve(
+      cut(curve),
+      back,
+    );
     return {
       success: true,
       value: { place: write(place), attitude: write(attitude) },

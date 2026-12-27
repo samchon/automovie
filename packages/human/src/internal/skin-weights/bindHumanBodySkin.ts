@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { deriveSkinFolds } from "../body-correctives/deriveSkinFolds";
 import type { IHumanSkinStageObserver } from "../skin-rig/IHumanSkinStageObserver";
@@ -25,7 +28,10 @@ export function bindHumanBodySkin(
 ): IHumanBodySkin {
   const { palette, restBones, bones, given, ends, pivots } = input;
   const start: number = onSubStage === undefined ? 0 : performance.now();
-  const joints: readonly string[] = [...palette, ...pivots.map(({ bone }) => bone)];
+  const joints: readonly string[] = [
+    ...palette,
+    ...pivots.map(({ bone }) => bone),
+  ];
   const rows: IHumanBodyWeightDenseRows = weighSkinRows({
     ...input,
     palette: joints,
@@ -57,7 +63,9 @@ export function bindHumanBodySkin(
     slots: 8,
   });
   const followed: Int16Array = new Int16Array(boneIndices.length).fill(-1);
-  const carriers: readonly number[] = pivots.map(({ carrier }) => palette.indexOf(carrier));
+  const carriers: readonly number[] = pivots.map(({ carrier }) =>
+    palette.indexOf(carrier),
+  );
   boneIndices.forEach((slot, k): void => {
     const pivot: number = slot - palette.length;
     if (pivot < 0) return;

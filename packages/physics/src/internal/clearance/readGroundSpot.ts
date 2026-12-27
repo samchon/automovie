@@ -64,7 +64,11 @@ export function readGroundSpot(
       }
       const wallX: number = from.x + share * ex;
       const wallZ: number = from.y + share * ez;
-      const distance: number = AutoMovieGeometryMath.hypot(wallX - x, wallY - y, wallZ - z);
+      const distance: number = AutoMovieGeometryMath.hypot(
+        wallX - x,
+        wallY - y,
+        wallZ - z,
+      );
       if (distance >= least) continue;
       least = distance;
       write(wallX, wallY, wallZ);
@@ -92,8 +96,10 @@ export function readGroundSpot(
   }
   function holds(px: number, pz: number): boolean {
     const point: IAutoMovieVector2 = { x: px, y: pz };
-    return rings.every((ring, number) => number === 0
-      ? AutoMovieGeometryPlanarGeometry.placeInRing(point, ring) >= 0
-      : AutoMovieGeometryPlanarGeometry.placeInRing(point, ring) <= 0);
+    return rings.every((ring, number) =>
+      number === 0
+        ? AutoMovieGeometryPlanarGeometry.placeInRing(point, ring) >= 0
+        : AutoMovieGeometryPlanarGeometry.placeInRing(point, ring) <= 0,
+    );
   }
 }

@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanGlobeRadiusBound } from "./IHumanGlobeRadiusBound";
 
@@ -22,7 +23,10 @@ export function prepareHumanGlobeRadius(
   const rings: Map<string, [number, number]> = new Map();
   for (let v: number = 0; v < positions.length; v += 3) {
     const x: number = positions[v]!;
-    const rho: number = AutoMovieGeometryMath.hypot(positions[v + 1]!, positions[v + 2]!);
+    const rho: number = AutoMovieGeometryMath.hypot(
+      positions[v + 1]!,
+      positions[v + 2]!,
+    );
     rings.set(`${Math.round(x * 1e8)},${Math.round(rho * 1e8)}`, [x, rho]);
   }
   const meridian: [number, number, number][] = [...rings.values()]

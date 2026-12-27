@@ -28,18 +28,24 @@ export function netForm(
   const { width, depth, panel, weave } = rule;
   if (width <= 0 || depth <= 0)
     throw new RangeError("A net needs positive thread dimensions");
-  const surface: INetPanel = "outline" in panel ? openingPanel(panel) : surfacePanel(panel);
+  const surface: INetPanel = "outline" in panel
+    ? openingPanel(panel)
+    : surfacePanel(panel);
   const families = rule.families.map(({ offset, seat, ...family }) =>
     ({ ...surface.lay(family), offset, seat }));
   const mesh: IAutoMovieMeshTarget = emptyMeshTarget();
   let folds: number = 0;
   for (const [i, family] of families.entries())
     for (const string of family.strings)
-      folds += pushNetString(mesh, netLine(surface, families, i, string, weave ? depth / 2 : 0), width, depth);
+      folds +=
+        pushNetString(mesh, netLine(surface, families, i, string, weave ? depth / 2 : 0), width, depth);
   if (!mesh.indices.length)
     throw new RangeError("No string of the net crosses its panel");
   if (folds)
     tell(`The panel of the net doubles back. Its strings are cut off square there, at ${folds} places`);
   // The triangles stand in order with three corners of their own each, as the moments read them.
-  return { ...meshForm({ type: "mesh", mesh: { ...mesh, skin: null } }), ...closedMoments(mesh.positions) };
+  return {
+    ...meshForm({ type: "mesh", mesh: { ...mesh, skin: null } }),
+    ...closedMoments(mesh.positions),
+  };
 }

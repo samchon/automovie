@@ -34,7 +34,9 @@ export function measureInfluence(
   const told: IFinding[] = [];
   const toleranceValid: boolean =
     props.tolerance > 0 && Number.isFinite(props.tolerance);
-  const tolerance: number = toleranceValid ? props.tolerance : FALLBACK_TOLERANCE;
+  const tolerance: number = toleranceValid
+    ? props.tolerance
+    : FALLBACK_TOLERANCE;
   if (!toleranceValid)
     told.push(
       createFinding(
@@ -128,14 +130,18 @@ export function measureInfluence(
     const within: (readonly [link: number, second: number])[] = [];
     const wrench: Float64Array = new Float64Array(6 * links.length);
     /** How far a tie is pulled beyond its limit, and how deep the body is in a fluid, by the seconds that were read. */
-    const [pulls, depths]: [Map<number, number>, Map<number, number>] = [new Map(), new Map()];
+    const [pulls, depths]: [Map<number, number>, Map<number, number>] = [
+      new Map(),
+      new Map(),
+    ];
     const read = (second: number, out: Float64Array): void => {
       const placed: readonly Float64Array[] = place(second, reads);
       if (inside && within.length === 0) {
         const [link, depth] = inside(second, placed);
         if (depth > 0) within.push([link, second]);
       }
-      if (parts && known === undefined) pulls.set(second, parts.pull(second, placed) - parts.most);
+      if (parts && known === undefined)
+        pulls.set(second, parts.pull(second, placed) - parts.most);
       if (entry) depths.set(second, -entry(second, placed));
       wrench.fill(0);
       law.act(second, placed, wrench);

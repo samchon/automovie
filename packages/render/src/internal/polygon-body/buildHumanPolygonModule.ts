@@ -159,7 +159,8 @@ export function buildHumanPolygonModule(
     const cx: number = n0y * n1z - n0z * n1y;
     const cy: number = n0z * n1x - n0x * n1z;
     const cz: number = n0x * n1y - n0y * n1x;
-    if (AutoMovieGeometryMath.hypot(cx, cy, cz) <= HUMAN_POLYGON_PARALLEL) return false;
+    if (AutoMovieGeometryMath.hypot(cx, cy, cz) <= HUMAN_POLYGON_PARALLEL)
+      return false;
     const points: IAutoMovieVector3[] = Array.from(
       { length: 2 * sides },
       (_: unknown, k: number): IAutoMovieVector3 => {

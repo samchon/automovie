@@ -1,4 +1,3 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePlaneFrame,
@@ -7,14 +6,15 @@ import type {
 import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { differentiateBernsteinVector } from "../bernstein-polynomials/differentiateBernsteinVector";
 import { evaluateBernsteinVector } from "../bernstein-polynomials/evaluateBernsteinVector";
-import type { ISectionPlace } from "./ISectionPlace";
-import type { ISectionSpan } from "./ISectionSpan";
 import {
   atan2Binary64,
   cosBinary64,
   hypotBinary64,
   tanBinary64,
 } from "../binary64/binary64Operations";
+import { squareOf } from "../scalar-arithmetic/squareOf";
+import type { ISectionPlace } from "./ISectionPlace";
+import type { ISectionSpan } from "./ISectionSpan";
 
 /**
  * Carry sections from one plane frame to the next, or tell why they cannot be.

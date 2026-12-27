@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanPreparedSkin, IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import { splitHumanSkinMesh } from "../skin-charts/splitHumanSkinMesh";
 import type { IHumanTexturePaint } from "./IHumanTexturePaint";
@@ -13,7 +18,9 @@ export function coatHumanSkin(
   { parts, materials, images, colors, layout }: IHumanTexturePaint,
   use: "drawing" | "scalp" | "attachments",
 ): IAutoMovieModel {
-  const changed: Map<string, IAutoMovieModelPart> = new Map(parts.map((part) => [part.id, part]));
+  const changed: Map<string, IAutoMovieModelPart> = new Map(
+    parts.map((part) => [part.id, part]),
+  );
   function paint(): IAutoMovieMesh {
     if (!layout) return { ...bodyMesh, colors };
     const source: IAutoMovieMesh = use === "drawing" ? bodyMesh : {
@@ -23,10 +30,13 @@ export function coatHumanSkin(
     return splitHumanSkinMesh(source, layout, colors);
   }
   return {
-    ...model, materials, images,
+    ...model,
+    materials,
+    images,
     parts: model.parts.map((part: IAutoMovieModelPart): IAutoMovieModelPart =>
       part.id === "body" && use !== "attachments"
         ? { ...part, geometry: { type: "mesh", mesh: paint() } }
-        : changed.get(part.id) ?? part),
+        : (changed.get(part.id) ?? part),
+    ),
   };
 }

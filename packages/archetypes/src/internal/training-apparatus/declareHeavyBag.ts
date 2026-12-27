@@ -37,7 +37,10 @@ export function declareHeavyBag(
     shape: {
       type: "strut",
       radius: link,
-      from: { part: null, offset: { z: difference(scaled(0.5, diameter), link) } },
+      from: {
+        part: null,
+        offset: { z: difference(scaled(0.5, diameter), link) },
+      },
       to: { part: null, offset: { y: hung } },
     },
   };

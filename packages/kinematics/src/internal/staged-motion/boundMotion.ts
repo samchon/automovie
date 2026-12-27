@@ -105,7 +105,9 @@ export function boundMotion(
           [index === 0 ? span.sides[0] : "right", index === sectionCount - 1 ? span.sides[1] : "left"], boxes, free,
           undefined, boxesOnly,
         );
-        if (!boxesOnly && !failed && last?.end === begin && interval.start < interval.end) {
+        if (
+          !boxesOnly && !failed && last?.end === begin && interval.start < interval.end
+        ) {
           const { rates: before } = last;
           const nRates: number = rates.length;
           const changes: Float64Array[] = new Array<Float64Array>(nRates);

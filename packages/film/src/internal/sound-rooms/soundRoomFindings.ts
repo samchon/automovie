@@ -50,7 +50,7 @@ export function soundRoomFindings(
     "A level in decibels whose amplitude is a number.",
     "Lower the level, or omit it.",
   );
-  demand(bands === undefined ||(bands.length > 0 && bands.every((
+  demand(bands === undefined || (bands.length > 0 && bands.every((
     band,
     i,
   ): boolean =>

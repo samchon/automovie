@@ -1,9 +1,12 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometrySurfaceGapOperations,
   AutoMovieGeometrySurfaceLineOperations,
+  AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
-import type { IAutoMovieGeometryError, IAutoMovieRigSolid } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieRigSolid,
+} from "@automovie/interface";
 
 import { checkHull } from "./checkHull";
 import { checkMesh } from "./checkMesh";
@@ -17,7 +20,10 @@ export function checkRigLinks(
   report: Reading.IReadingReport,
 ): void {
   const { rig, names, links, places } = layout;
-  rig.links.forEach(({ mass, contents, solids, drawn, flow }, link: number): void => {
+  rig.links.forEach((
+    { mass, contents, solids, drawn, flow },
+    link: number,
+  ): void => {
     if (mass) checkRigMass(report, ["links", link, "mass"], mass);
     contents?.forEach((room, index: number): void =>
       checkRigContents(layout, report, ["links", link, "contents", index], room),

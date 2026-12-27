@@ -55,7 +55,9 @@ export function environmentInput(
     const names = new Set<string>();
     const choices: Readonly<Record<string, string>> = node.field("choices")?.value ?? {};
     const entries = node.field("entries")!.value.filter((entry, i) => {
-      const stands: boolean = holdsChoice(choices, entry.when, ({ finding }) => {
+      const stands: boolean = holdsChoice(choices, entry.when, (
+        { finding },
+      ) => {
         faults.push(finding("environment.source", ["entries", i]));
       });
       if (!stands) return false;
@@ -118,7 +120,8 @@ export function environmentInput(
       }
     };
     for (const { model, stands } of kind.models?.(body) ?? [])
-      if (stands) note(model, { ...stands, path: ["entries", entry.id, "content", ...stands.path] });
+      if (stands)
+        note(model, { ...stands, path: ["entries", entry.id, "content", ...stands.path] });
       else refs.push(model);
     const owners = [
       ...scope,
@@ -136,8 +139,13 @@ export function environmentInput(
           const chain = ref.type === "reference" && ref.scope
             ? ref.scope
             : owners;
-          const path = resolve(target, ref.id, chain, ref.type !== "reference" || !!ref.scope,
-            (scope) => Boolean(context.member(target, ref.id, scope)));
+          const path = resolve(
+            target,
+            ref.id,
+            chain,
+            ref.type !== "reference" || !!ref.scope,
+            (scope) => Boolean(context.member(target, ref.id, scope)),
+          );
           if (path) return { success: true, value: path };
           return {
             success: false,
@@ -231,14 +239,18 @@ export function environmentInput(
         }
         // The layout only reads them, and what it answers is copied where it is kept.
         const scene = model[LENT_PRODUCT](publication.value, { type: "scene" });
-        const fixed = model[LENT_PRODUCT](publication.value, { type: "fixedParts" });
+        const fixed = model[LENT_PRODUCT](publication.value, {
+          type: "fixedParts",
+        });
         const joints = kind.still
           ? { success: true as const, value: [] }
           : model[LENT_PRODUCT](publication.value, { type: "joints" });
         const rig = kind.still
           ? { success: true as const, value: null }
           : model[LENT_PRODUCT](publication.value, { type: "statedRig" });
-        const solids = model[LENT_PRODUCT](publication.value, { type: "solids" });
+        const solids = model[LENT_PRODUCT](publication.value, {
+          type: "solids",
+        });
         for (const result of [scene, fixed, joints, rig, solids])
           if (!result.success) hand(result.errors);
         if (
@@ -265,10 +277,10 @@ export function environmentInput(
       const drivePaths = new Map<string, IEnvironmentKind.Path>();
       const { joints } = base;
       for (const { name, path, values, open } of drawn.get(node) ?? []) {
-          if (!values && !open?.length) continue;
-          drivePaths.set(name, [...path, "values"]);
+        if (!values && !open?.length) continue;
+        drivePaths.set(name, [...path, "values"]);
           // A value past a stop holds at the stop. One of no joint is told where the opening is filled.
-          drives.set(
+        drives.set(
             name,
             Object.fromEntries(
               joints.flatMap((joint): [string, readonly number[]][] => {

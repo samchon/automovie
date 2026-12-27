@@ -38,7 +38,11 @@ export function prepareHumanSurface(
   if (!resolved.success && !human.child("parameters")) return resolved;
   const rest = calibration.stations(context, human, "T");
   const original = calibration.stations(context, human, "bind");
-  const warnings = [...resolved.warnings ?? [], ...rest.warnings ?? [], ...original.warnings ?? []];
+  const warnings = [
+    ...resolved.warnings ?? [],
+    ...rest.warnings ?? [],
+    ...original.warnings ?? [],
+  ];
   if (!rest.success || !original.success) return {
     success: false, value: null,
     ...(warnings.length && { warnings }),
@@ -79,7 +83,8 @@ export function prepareHumanSurface(
   else {
     const generated = calibration.generate(context, resolved.value);
     if (generated.warnings) warnings.push(...generated.warnings);
-    if (!generated.success) return { ...generated, ...(warnings.length && { warnings }) };
+    if (!generated.success)
+      return { ...generated, ...(warnings.length && { warnings }) };
     // Keep the detached construction on the same resolved calipers as its
     // generated stations. A measured rig still requires its own observations.
     parameters =
@@ -89,12 +94,16 @@ export function prepareHumanSurface(
   }
   readAppearance?.(human.child("parameters")!);
   const branches = human.field("branches")?.value;
-  const parts = branches?.length ? admitFigureBranches(
-    branches,
-    new Set(humanHumanoid(registration.skeleton).bones.map(({ bone }) => bone)),
-    producer,
-    path,
-  ) : undefined;
+  const parts = branches?.length
+    ? admitFigureBranches(
+        branches,
+        new Set(
+          humanHumanoid(registration.skeleton).bones.map(({ bone }) => bone),
+        ),
+        producer,
+        path,
+      )
+    : undefined;
   if (parts?.warnings) warnings.push(...parts.warnings);
   const input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity"> = {
     construction,

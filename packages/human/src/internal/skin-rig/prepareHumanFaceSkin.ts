@@ -40,7 +40,6 @@ import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { deriveHumanJawSlides } from "./deriveHumanJawSlides";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
-import { splitHumanMouthLining } from "./splitHumanMouthLining";
 import { leastHumanShift } from "./leastHumanShift";
 import { matchHumanShapes } from "./matchHumanShapes";
 import { pairHumanSides } from "./pairHumanSides";
@@ -56,6 +55,7 @@ import type { prepareHumanTargetShape } from "./prepareHumanTargetShape";
 import { readHumanGain } from "./readHumanGain";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { reflectHumanShape } from "./reflectHumanShape";
+import { splitHumanMouthLining } from "./splitHumanMouthLining";
 import { stateHumanSkinRig } from "./stateHumanSkinRig";
 
 /**
@@ -79,12 +79,10 @@ export function prepareHumanFaceSkin(
   const vertexCount: number = positions.length / 3;
   const palette: string[] = [...input.palette];
   const paletteIndex: Map<string, number> = new Map(
-    palette.map(
-      (joint: string, slot: number): [string, number] => [
-        joint,
-        slot,
-      ],
-    ),
+    palette.map((joint: string, slot: number): [string, number] => [
+      joint,
+      slot,
+    ]),
   );
   const { boneIndices, weights, free } = splitHumanMouthLining({
     positions,
@@ -133,7 +131,11 @@ export function prepareHumanFaceSkin(
     lipContact,
     stations: faceLandmarks,
   });
-  shareHumanJawSkin(region, { positions, palette, boneIndices, weights }, faceLandmarks);
+  shareHumanJawSkin(
+    region,
+    { positions, palette, boneIndices, weights },
+    faceLandmarks,
+  );
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "faceBinding",
@@ -191,13 +193,7 @@ export function prepareHumanFaceSkin(
       paletteIndex.set(helper.bone, palette.length);
       palette.push(helper.bone);
     }
-    weighHumanLids(
-      lids,
-      palette,
-      boneIndices,
-      weights,
-      mesh,
-    );
+    weighHumanLids(lids, palette, boneIndices, weights, mesh);
     if (emitSubStage !== undefined) {
       let lidVertices: number = 0;
       for (const side of lids.sides) lidVertices += side.vertices.length;
@@ -264,18 +260,20 @@ export function prepareHumanFaceSkin(
 
   const skeleton: IHumanSkeleton = {
     ...rig.skeleton,
-    helpers: skeletonHelpers.map(
-      (helper: IHumanHelper): IHumanHelper => {
-        const range: IHumanHelper.ISlide | undefined = slides.get(helper.bone)?.range;
-        return range === undefined ? helper : {
-          ...helper,
-          slide: helper.slide === undefined ? range : {
-            min: AutoMovieGeometryVector3.add(helper.slide.min, range.min),
-            max: AutoMovieGeometryVector3.add(helper.slide.max, range.max),
-          },
-        };
-      },
-    ),
+    helpers: skeletonHelpers.map((helper: IHumanHelper): IHumanHelper => {
+      const range: IHumanHelper.ISlide | undefined = slides.get(helper.bone)?.range;
+      return range === undefined
+        ? helper
+        : {
+            ...helper,
+            slide: helper.slide === undefined
+              ? range
+              : {
+                  min: AutoMovieGeometryVector3.add(helper.slide.min, range.min),
+                  max: AutoMovieGeometryVector3.add(helper.slide.max, range.max),
+                },
+          };
+    }),
     floors: chains.flatMap(({ floor }) => floor === null ? [] : [floor]),
   };
 
@@ -285,16 +283,22 @@ export function prepareHumanFaceSkin(
   const hidden: boolean[] = mesh.owners.map((name: string): boolean =>
     HUMAN_EYE_POCKET_OWNERS.has(name),
   );
-  const carried: IAutoMovieMeshMorphTarget[] = moveHumanFaceSkin({
-    accuracy,
-    region,
-    positions,
-    stations: faceLandmarks,
-    mobility: Float64Array.from(region.vertices, (v: number, row: number): number =>
-      hidden[mesh.coordinates[3 * v]!]
-        ? 0
-        : region.head[row]! * (1 - (lids?.influence.get(v) ?? 0))),
-  }, notes);
+  const carried: IAutoMovieMeshMorphTarget[] = moveHumanFaceSkin(
+    {
+      accuracy,
+      region,
+      positions,
+      stations: faceLandmarks,
+      mobility: Float64Array.from(
+        region.vertices,
+        (v: number, row: number): number =>
+          hidden[mesh.coordinates[3 * v]!]
+            ? 0
+            : region.head[row]! * (1 - (lids?.influence.get(v) ?? 0)),
+      ),
+    },
+    notes,
+  );
   const lined: ReadonlySet<number> = new Set(region.lining);
   carried.push(...raiseHumanNeckCords({
     accuracy,
@@ -319,7 +323,9 @@ export function prepareHumanFaceSkin(
   carried.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
     const gain: number = readHumanGain(gains, target.name);
     if (gain !== 1)
-      carried[i] = { ...target, positions: Array.from(target.positions, (shift: number): number => gain * shift) };
+      carried[i] = { ...target, positions: Array.from(target.positions, (
+        shift: number,
+      ): number => gain * shift) };
   });
   // The weights of two sides that are reflections differ by the last steps of their solve. The motions
   // of these sides are made reflections to the last digit, so that what follows is solved for one.
@@ -328,7 +334,9 @@ export function prepareHumanFaceSkin(
     const right: IAutoMovieMeshMorphTarget | undefined = target.name.endsWith("Left")
       ? carried.find(({ name }): boolean => name === target.name.replace(/Left$/u, "Right"))
       : undefined;
-    if (right !== undefined && matchHumanShapes(right, target, partners, leastHumanShift(accuracy)))
+    if (
+      right !== undefined && matchHumanShapes(right, target, partners, leastHumanShift(accuracy))
+    )
       carried[i] = { ...target, ...reflectHumanShape(right, partners) };
   });
   const moving: ReadonlySet<string> = new Set([
@@ -350,7 +358,9 @@ export function prepareHumanFaceSkin(
     restFrames: rig.restFrames,
     expressionJoints: [
       ...jaw.channels.map(
-        ({ channel, flexion, abduction, twist }: IHumanJawRig.IChannel): IHumanChannelMotion =>
+        (
+          { channel, flexion, abduction, twist }: IHumanJawRig.IChannel,
+        ): IHumanChannelMotion =>
           ({ channel, joint: "jaw", flexion, abduction, twist }),
       ),
       ...[...slides.values()].flatMap(({ motions }) => [...motions.values()]),

@@ -6,10 +6,9 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import type { IValidateTextureScaleProps } from "./IValidateTextureScaleProps";
-
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type { ISurfaceSpan } from "./ISurfaceSpan";
+import type { IValidateTextureScaleProps } from "./IValidateTextureScaleProps";
 import { checkBinding } from "./checkBinding";
 import { materialTextureSlots } from "./materialTextureSlots";
 import { surfaceSpan } from "./surfaceSpan";

@@ -78,7 +78,9 @@ export namespace AutoMovieArchetypeSketch {
   }
 
   /** Round off a block, as a cushion, a mattress or a moulded housing. */
-  export function padded<D extends string = never>(block: IPadded<D>): Bound<IAutoMovieModelDrawing.ISweep, D> {
+  export function padded<D extends string = never>(
+    block: IPadded<D>,
+  ): Bound<IAutoMovieModelDrawing.ISweep, D> {
     return paddedBody(block);
   }
 
@@ -96,7 +98,9 @@ export namespace AutoMovieArchetypeSketch {
   }
 
   /** Bend a round tube along its runs, as a rail, a bail handle or a frame. */
-  export function tube<D extends string = never>(tube: ITube<D>): Bound<IAutoMovieModelDrawing.IGroup, D> {
+  export function tube<D extends string = never>(
+    tube: ITube<D>,
+  ): Bound<IAutoMovieModelDrawing.IGroup, D> {
     return bentTube(tube);
   }
 

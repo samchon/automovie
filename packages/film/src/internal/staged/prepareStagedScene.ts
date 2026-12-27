@@ -52,7 +52,9 @@ export function prepareStagedScene(
 ): IFilmResult<IStagedScene, IStagedScene | null> {
   const { tolerance, replaces, grounds, asked: played, compiled } = staging;
   const { report } = compiled;
-  const { whole: motion, names: named, player: prepared }: IStages.IMotion = stages.motion(compiled.motion);
+  const { whole: motion, names: named, player: prepared }: IStages.IMotion = stages.motion(
+    compiled.motion,
+  );
 
   // The place of each asked frame in the shot, by the object that states it.
   const places: Map<object, readonly (string | number)[]> = new Map();
@@ -123,7 +125,8 @@ export function prepareStagedScene(
   function links(): ReturnType<IStagedScene["links"]> {
     if (known) return known;
     const said: IFindings = { errors: [], warnings: [] };
-    const world: IAutoMovieEnvironmentCollisionWorld | null = room && gather(said, room.world());
+    const world: IAutoMovieEnvironmentCollisionWorld | null = room &&
+      gather(said, room.world());
     // The environment stands among the obstacles by the id of each thing, so the body that is the same is not met twice.
     known = conclude<ICameraLinks | null>(room && gather(said, prepareCameraLinks(motion, {
       radius: room.radius,
@@ -171,7 +174,10 @@ export function prepareStagedScene(
         borne ??= request.staging.prepareLoads(played);
         return borne.success
           ? { ...borne, value: borne.value.read({ second, side }) }
-          : { ...borne, value: borne.value && borne.value.read({ second, side }) };
+          : {
+              ...borne,
+              value: borne.value && borne.value.read({ second, side }),
+            };
       },
     },
     told,

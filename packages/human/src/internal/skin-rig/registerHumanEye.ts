@@ -41,8 +41,11 @@ export function registerHumanEye(
   const step = (radius: number): number => 4 *
     AutoMovieGeometryMath.asin(Math.sqrt(1000 * sag / (2 * radius)));
   const segments: number = 4 * Math.ceil(Math.PI / (2 * step(radial)));
-  const sclera: number = Math.PI - AutoMovieGeometryMath.asin(limbusRadius / radial);
-  const cornea: number = AutoMovieGeometryMath.asin(limbusRadius / cornealRadius);
+  const sclera: number = Math.PI -
+    AutoMovieGeometryMath.asin(limbusRadius / radial);
+  const cornea: number = AutoMovieGeometryMath.asin(
+    limbusRadius / cornealRadius,
+  );
   // An ellipse contracts the circle on its longer semi-axis, which bounds its sag.
   const back: number = Math.ceil(sclera / step(Math.max(axial, radial)));
   const front: number = Math.ceil(cornea / step(cornealRadius));
@@ -122,10 +125,18 @@ export function registerHumanEye(
       x: number, scale: number,
     ): void => {
       Triangle.closestPointOnTriangle(
-        0, centre[1], centre[2],
-        (a[0] - x) * scale, a[1], a[2],
-        (b[0] - x) * scale, b[1], b[2],
-        (c[0] - x) * scale, c[1], c[2],
+        0,
+        centre[1],
+        centre[2],
+        (a[0] - x) * scale,
+        a[1],
+        a[2],
+        (b[0] - x) * scale,
+        b[1],
+        b[2],
+        (c[0] - x) * scale,
+        c[1],
+        c[2],
         weights,
       );
       const at = (i: number): number =>

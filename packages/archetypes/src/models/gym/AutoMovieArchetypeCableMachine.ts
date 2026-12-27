@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { CABLE_MACHINE_UNITS } from "../../internal/strength-equipment/CABLE_MACHINE_UNITS";
-import { createCableMachine } from "../../internal/strength-equipment/createCableMachine";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { CABLE_MACHINE_UNITS } from "../../internal/strength-equipment/CABLE_MACHINE_UNITS";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { cableMachineDress } from "../../internal/strength-equipment/cableMachineDress";
+import { createCableMachine } from "../../internal/strength-equipment/createCableMachine";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /**
@@ -43,7 +43,11 @@ export namespace AutoMovieArchetypeCableMachine {
     AutoMovieArchetypeCableMachine.Dimension
   > {
     const { detail, ...machine } = params;
-    return dressModel(createCableMachine(machine, seed), detail, cableMachineDress(machine));
+    return dressModel(
+      createCableMachine(machine, seed),
+      detail,
+      cableMachineDress(machine),
+    );
   }
 
   /**

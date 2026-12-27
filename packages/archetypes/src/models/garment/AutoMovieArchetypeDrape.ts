@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration as D,
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
@@ -27,9 +27,15 @@ export namespace AutoMovieArchetypeDrape {
     readonly spacing?: number;
   }
 
-  export function draft(location: IAutoMovieCompilerLocation | undefined, params: IDraft): D {
+  export function draft(
+    location: IAutoMovieCompilerLocation | undefined,
+    params: IDraft,
+  ): D {
     return assembleGarment(location, {
-      id: params.cut.panel.id, density: params.density, fabric: params.fabric, spacing: params.spacing,
+      id: params.cut.panel.id,
+      density: params.density,
+      fabric: params.fabric,
+      spacing: params.spacing,
       parts: [declareSling(params.cut)],
     });
   }

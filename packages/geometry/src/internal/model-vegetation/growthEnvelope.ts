@@ -27,9 +27,11 @@ export function growthEnvelope(
   if (!built.success)
     tell("within", built.errors.map(({ reason }): string => reason).join(" / "));
   return built.value
-    ? prepareGrowthEnvelope(transformMesh(formsMesh(built.value), {
-        translation: { x: 0, y: 0, z: 0, ...at },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      }))
+    ? prepareGrowthEnvelope(
+        transformMesh(formsMesh(built.value), {
+          translation: { x: 0, y: 0, z: 0, ...at },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        }),
+      )
     : undefined;
 }

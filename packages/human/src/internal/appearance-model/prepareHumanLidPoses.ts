@@ -21,7 +21,8 @@ export function prepareHumanLidPoses(
   const eyes: Partial<Record<"left" | "right", IHumanAttachmentKeys>> = {};
   return (side: "left" | "right"): IHumanAttachmentKeys => {
     instance ??= createHumanSkinInstance(skin, undefined);
-    const keys: IHumanAttachmentKeys = eyes[side] ?? sampleHumanKeyPoses(instance, listHumanLidKeys(side, skin));
+    const keys: IHumanAttachmentKeys = eyes[side] ??
+      sampleHumanKeyPoses(instance, listHumanLidKeys(side, skin));
     eyes[side] = keys;
     return keys;
   };

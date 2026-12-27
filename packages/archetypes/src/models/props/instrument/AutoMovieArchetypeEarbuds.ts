@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { EARBUDS_BUILDS } from "../../../internal/earbuds/EARBUDS_BUILDS";
 import { EARBUDS_COLORS } from "../../../internal/earbuds/EARBUDS_COLORS";
 import { EARBUDS_UNITS } from "../../../internal/earbuds/EARBUDS_UNITS";
 import { createEarbud } from "../../../internal/earbuds/createEarbud";
 import { createEarbudCase } from "../../../internal/earbuds/createEarbudCase";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 

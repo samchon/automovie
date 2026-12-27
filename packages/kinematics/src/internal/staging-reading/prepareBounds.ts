@@ -3,7 +3,11 @@ import { leastDistances } from "./leastDistances";
 import { prepareUnsurePass } from "./prepareUnsurePass";
 
 /** All open cycles in one reading use its final bounds. New offsets may add moments while counting. */
-export function prepareBounds(reading: IReading): (until: number) => Float64Array {
+export function prepareBounds(
+  reading: IReading,
+): (
+  until: number,
+) => Float64Array {
   const isUnsure = prepareUnsurePass(reading.entries);
   const { moments, durations } = reading;
   const doubtful: boolean[] = [];
@@ -17,7 +21,11 @@ export function prepareBounds(reading: IReading): (until: number) => Float64Arra
         doubtful.push(isUnsure(moments[i]!.statement));
       for (; next < durations.length; ++next) {
         const duration = durations[next]!;
-        if (!doubtful[duration.from] && !doubtful[duration.to] && !isUnsure(duration.statement))
+        if (
+          !doubtful[duration.from] &&
+          !doubtful[duration.to] &&
+          !isUnsure(duration.statement)
+        )
           fixed.push(duration);
       }
       known.clear();

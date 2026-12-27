@@ -16,20 +16,26 @@ export function createRaceRailArchetype(
   AutoMovieArchetypeRaceRail.Dimension
 > {
   return declareRaceRail(
-    withReference<AutoMovieArchetypeRaceRail.Dimension>({
-      family: "raceRail",
-      units: RACE_RAIL_UNITS,
-      seed,
-      limits: authoredLimits<AutoMovieArchetypeRaceRail.Dimension>(RACE_RAIL_UNITS, {
-        lap: "A lap runs once round the rail.",
-        mass: "Weigh the complete assembly in kilograms.",
-        radius: "The oval turns at both ends.",
-        height: "The rail lies above the ground.",
-        post: "A post is a round bar.",
-        spacing: "The posts stand apart.",
-      }),
-      fixed: params,
-    }, RACE_RAIL_REFERENCE),
+    withReference<AutoMovieArchetypeRaceRail.Dimension>(
+      {
+        family: "raceRail",
+        units: RACE_RAIL_UNITS,
+        seed,
+        limits: authoredLimits<AutoMovieArchetypeRaceRail.Dimension>(
+          RACE_RAIL_UNITS,
+          {
+            lap: "A lap runs once round the rail.",
+            mass: "Weigh the complete assembly in kilograms.",
+            radius: "The oval turns at both ends.",
+            height: "The rail lies above the ground.",
+            post: "A post is a round bar.",
+            spacing: "The posts stand apart.",
+          },
+        ),
+        fixed: params,
+      },
+      RACE_RAIL_REFERENCE,
+    ),
     params,
   );
 }

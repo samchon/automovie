@@ -31,18 +31,25 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
   const names: IRigNames = numberRigNames(rig, openReport());
   const layout: IRigLayout = layRigOut(rig, names, orderLinks(rig, names));
   const { links, numbers } = layout;
-  const numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(layout.coordinates, numbers);
-  const coordinates: readonly IAutoMovieResolvedCoordinate[] = layout.coordinates.map((one, number) => {
-    const freedom = layout.freedoms[number];
-    const by: IAutoMovieRigCoordinate | undefined = freedom?.rangeBy?.coordinate;
-    return narrowCoordinate(one, freedom, by ? numberOf(by) : -1);
-  });
+  const numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(
+    layout.coordinates,
+    numbers,
+  );
+  const coordinates: readonly IAutoMovieResolvedCoordinate[] = layout.coordinates.map(
+    (one, number) => {
+      const freedom = layout.freedoms[number];
+      const by: IAutoMovieRigCoordinate | undefined = freedom?.rangeBy?.coordinate;
+      return narrowCoordinate(one, freedom, by ? numberOf(by) : -1);
+    },
+  );
   return {
     rig,
     links,
     coordinates,
     couplings: (rig.couplings ?? []).flatMap((coupling) => {
-      const read: IAutoMovieResolvedRig.ICoupling | null = readCoupling(coupling);
+      const read: IAutoMovieResolvedRig.ICoupling | null = readCoupling(
+        coupling,
+      );
       return read ? [read] : [];
     }),
   };
@@ -60,7 +67,12 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
     coupling: IAutoMovieRigCoupling,
   ): IAutoMovieResolvedRig.ICoupling | null {
     if (coupling.type === "loop" || coupling.type === "latch") return null;
-    if (coupling.while || coupling.at || ("oneWay" in coupling && coupling.oneWay))
+    if (
+      coupling.while ||
+      coupling.at ||
+      ("oneWay" in coupling &&
+      coupling.oneWay)
+    )
       return null;
     if (coupling.type === "sum") {
       const { terms, holds } = coupling;
@@ -82,7 +94,9 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
       const ball: number | undefined = numbers.get(coupling.ball)?.find(
         (one) => coordinates[one]!.motion === "swing-x",
       );
-      return ball === undefined ? null : writeRigSwing(coupling, ball, follower);
+      return ball === undefined
+        ? null
+        : writeRigSwing(coupling, ball, follower);
     }
     const leader: number = numberOf(coupling.leader);
     if (leader < 0) return null;
@@ -98,7 +112,10 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
  * Only the first joint that leads to a link carries it. So each link stands there once, whatever
  * ring the joints close.
  */
-function orderLinks({ links, joints = [] }: IAutoMovieRig, { frames }: IRigNames): readonly number[] {
+function orderLinks(
+  { links, joints = [] }: IAutoMovieRig,
+  { frames }: IRigNames,
+): readonly number[] {
   const numberOf = (id: string): number => {
     const found = frames.get(id);
     return found?.kind === "link" ? found.index : -1;
@@ -106,13 +123,18 @@ function orderLinks({ links, joints = [] }: IAutoMovieRig, { frames }: IRigNames
   const carried: Set<number> = new Set();
   const behind: Map<number, number[]> = new Map();
   for (const { parent, child } of joints) {
-    const [above, below]: readonly [number, number] = [numberOf(parent), numberOf(child)];
+    const [above, below]: readonly [number, number] = [
+      numberOf(parent),
+      numberOf(child),
+    ];
     if (below < 0 || carried.has(below)) continue;
     carried.add(below);
     if (behind.has(above)) behind.get(above)!.push(below);
     else behind.set(above, [below]);
   }
-  const root: number = links.findIndex(({ id }, link) => numberOf(id) === link && !carried.has(link));
+  const root: number = links.findIndex(
+    ({ id }, link) => numberOf(id) === link && !carried.has(link),
+  );
   const order: number[] = [];
   const open: number[] = root < 0 ? [] : [root];
   while (open.length > 0) {

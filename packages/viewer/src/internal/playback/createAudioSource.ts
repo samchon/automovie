@@ -127,7 +127,9 @@ export function createAudioSource(
         );
         return;
       }
-      const matches = (item: AutoMovieViewerTransport.IRange & { readonly rate: number }): boolean =>
+      const matches = (
+        item: AutoMovieViewerTransport.IRange & { readonly rate: number },
+      ): boolean =>
         Object.is(item.start, loop.start) &&
         Object.is(item.end, loop.end) &&
         Object.is(item.rate, rate);
@@ -145,7 +147,9 @@ export function createAudioSource(
             buffer: renderAudioLoop({
               ...{ decoded, cues, rate, loop, clock: request.clock },
               sampleRate: context.sampleRate,
-              report: (items: readonly AutoMovieViewerAudio.IFinding[]): void => {
+              report: (
+                items: readonly AutoMovieViewerAudio.IFinding[],
+              ): void => {
                 for (const item of items) findings.push(item);
               },
             }),

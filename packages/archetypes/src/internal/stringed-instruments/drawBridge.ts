@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
@@ -11,21 +14,51 @@ type Row<D extends string> = readonly IAutoMovieModelDeclaration.IBind<IAutoMovi
 /** Its standing line: shares of the way from one row to the next and of the width there. */
 type Edge = readonly (readonly [up: number, inner: number, outer: number])[];
 
-const LEG: Edge = [[0, 0.5, 1], [0.12, 0.52, 0.98], [0.3, 0.44, 0.8], [0.7, 0.3, 0.86], [1, 0.05, 1], [1.12, 0, 1]];
-const CROWN: Edge = [[0.1, 0, 0.98], [0.2, 0, 0.72], [0.32, 0, 0.74], [0.42, 0, 1.04], [0.55, 0, 1.06], [1, 0, 1]];
+const LEG: Edge = [
+  [0, 0.5, 1],
+  [0.12, 0.52, 0.98],
+  [0.3, 0.44, 0.8],
+  [0.7, 0.3, 0.86],
+  [1, 0.05, 1],
+  [1.12, 0, 1],
+];
+const CROWN: Edge = [
+  [0.1, 0, 0.98],
+  [0.2, 0, 0.72],
+  [0.32, 0, 0.74],
+  [0.42, 0, 1.04],
+  [0.55, 0, 1.06],
+  [1, 0, 1],
+];
 
 /**
  * The bridge of a bowed instrument from the upright rows of its solid: two feet under an
  * arch, a waist cut in at both sides and the crown that carries the strings.
  */
-export function drawBridge<D extends string>(rows: readonly Row<D>[]): IDetailForm.Form<D> {
+export function drawBridge<D extends string>(
+  rows: readonly Row<D>[],
+): IDetailForm.Form<D> {
   // The corners of chamferedSection: the third lies farthest along X and the fifth along Y.
-  const read = (row: Row<D>) => ({ at: row[0]!.z, half: row[2]!.x, near: row[0]!.y, far: row[4]!.y });
+  const read = (row: Row<D>) => ({
+    at: row[0]!.z,
+    half: row[2]!.x,
+    near: row[0]!.y,
+    far: row[4]!.y,
+  });
   const foot = read(rows[0]!);
   const waist = read(rows.length > 2 ? rows[1]! : rows[0]!);
   const crown = read(rows.at(-1)!);
-  const wall = (from: typeof foot, to: typeof foot, edge: Edge, side: 1 | -1) => {
-    const mix = (share: number, a: IDetailForm.Length<D>, b: IDetailForm.Length<D>) =>
+  const wall = (
+    from: typeof foot,
+    to: typeof foot,
+    edge: Edge,
+    side: 1 | -1,
+  ) => {
+    const mix = (
+      share: number,
+      a: IDetailForm.Length<D>,
+      b: IDetailForm.Length<D>,
+    ) =>
       sum(a, scaled(share, difference(b, a)));
     return Sketch.loft<D>(edge.map(([up, inner, outer]) => {
       const half = mix(Math.min(up, 1), from.half, to.half);
@@ -42,8 +75,10 @@ export function drawBridge<D extends string>(rows: readonly Row<D>[]): IDetailFo
       type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 },
     });
   };
-  return Sketch.group<D>(([1, -1] as const).flatMap((side) => [
-    { form: wall(foot, waist, LEG, side) },
-    { form: wall(waist, crown, CROWN, side) },
-  ]));
+  return Sketch.group<D>(
+    ([1, -1] as const).flatMap((side) => [
+      { form: wall(foot, waist, LEG, side) },
+      { form: wall(waist, crown, CROWN, side) },
+    ]),
+  );
 }

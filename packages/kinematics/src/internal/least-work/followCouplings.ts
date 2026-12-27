@@ -150,12 +150,19 @@ export function followCouplings(
       }
   };
   const led = couplings.flatMap((coupling, index) =>
-    listLedCoordinates({ couplings: [coupling] }).map((one) => ({ ...one, index })),
+    listLedCoordinates({ couplings: [coupling] }).map((one) => ({
+      ...one,
+      index,
+    })),
   );
   let waiting: number = 0;
   // Sums with a range that were not asked yet with all others laid.
   const ranges: Set<number> = new Set(
-    couplings.flatMap((one, index) => (one.type === "sum" && one.least !== one.most ? [index] : [])),
+    couplings.flatMap(
+      (one, index) => (one.type === "sum" && one.least !== one.most
+        ? [index]
+        : []),
+    ),
   );
   const pushNext = (): boolean => {
     for (const index of ranges) {
@@ -213,7 +220,10 @@ export function followCouplings(
     let standing: number | undefined;
     for (; waiting < led.length && standing === undefined; ++waiting) {
       const { index, follower, leaders } = led[waiting]!;
-      if (left.has(index) && !known.has(follower)) standing = leaders.find((leader: number): boolean => !known.has(leader));
+      if (left.has(index) && !known.has(follower))
+        standing = leaders.find((
+        leader: number,
+      ): boolean => !known.has(leader));
     }
     if (standing === undefined) break;
     // The same follower may wait for another leader.

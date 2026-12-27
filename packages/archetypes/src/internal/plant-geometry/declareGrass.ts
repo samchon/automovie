@@ -123,15 +123,24 @@ export function declareGrass(
   };
   return AutoMovieArchetypeDetail.apply(model, {
     detail,
-    drawings: [{
-      part: "blade",
-      form: Sketch.loft([section(0, 1), section(0.5, 0.5), Sketch.section(blade, [{ point: [0, 0] }])]),
-    }],
+    drawings: [
+      {
+        part: "blade",
+        form: Sketch.loft([
+          section(0, 1),
+          section(0.5, 0.5),
+          Sketch.section(blade, [{ point: [0, 0] }]),
+        ]),
+      },
+    ],
   });
 }
 
 /** The hinge at the foot of a blade or a culm, by which the wind leans it. */
-function leaning(id: "blade" | "culm", carries: readonly string[]): IAutoMovieModelJoint {
+function leaning(
+  id: "blade" | "culm",
+  carries: readonly string[],
+): IAutoMovieModelJoint {
   return {
     id,
     kind: "hinge",

@@ -25,23 +25,42 @@ export function measureFinishCell(
 ): IFinishCell {
   const { min, max } = restExtent(pieces);
   const middle: IAutoMovieVector3 = {
-    x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2,
+    x: (min.x + max.x) / 2,
+    y: (min.y + max.y) / 2,
+    z: (min.z + max.z) / 2,
   };
   const half: IAutoMovieVector3 = {
-    x: (max.x - min.x) / 2, y: (max.y - min.y) / 2, z: (max.z - min.z) / 2,
+    x: (max.x - min.x) / 2,
+    y: (max.y - min.y) / 2,
+    z: (max.z - min.z) / 2,
   };
   if (!shape) return { half, middle };
   const radii: Readonly<Record<"x" | "z", number>> | null = radiiOf(shape);
-  return radii === null ? { half, middle, shape, ...(wall !== undefined && { wall }) }
-    : { half: { x: radii.x, y: half.y, z: radii.z }, middle: { x: 0, y: middle.y, z: 0 }, shape };
+  return radii === null
+    ? { half, middle, shape, ...(wall !== undefined && { wall }) }
+    : {
+        half: { x: radii.x, y: half.y, z: radii.z },
+        middle: { x: 0, y: middle.y, z: 0 },
+        shape,
+      };
 }
 
-function radiiOf(shape: IAutoMovieModelShape): Readonly<Record<"x" | "z", number>> | null {
-  if (shape.type === "ring") return round(Math.max(...shape.profile.map(({ x }) => x)));
+function radiiOf(
+  shape: IAutoMovieModelShape,
+): Readonly<Record<"x" | "z", number>> | null {
+  if (shape.type === "ring")
+    return round(Math.max(...shape.profile.map((
+    { x },
+  ) => x)));
   if (shape.type === "torus") return round(shape.radius + shape.tube);
   if (shape.type === "ellipsoid" || shape.type === "dome") return shape.radii;
   const wall: IRoundWall | undefined = roundWall(shape);
-  return wall ? { x: Math.max(...wall.outer.map(({ x }) => x)), z: Math.max(...wall.outer.map(({ z }) => z)) } : null;
+  return wall
+    ? {
+        x: Math.max(...wall.outer.map(({ x }) => x)),
+        z: Math.max(...wall.outer.map(({ z }) => z)),
+      }
+    : null;
 }
 
 function round(radius: number): Readonly<Record<"x" | "z", number>> {

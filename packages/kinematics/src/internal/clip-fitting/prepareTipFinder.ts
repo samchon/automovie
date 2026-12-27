@@ -37,7 +37,7 @@ export function prepareTipFinder(
   ];
   const point = (end: string, { link, at }: IAutoMovieClipPoint) => {
     const { site } = rig.ends[findRigEnd(rig, end)]!;
-    const source: number = link === null ? -1 : sources.get(link) ?? -1;
+    const source: number = link === null ? -1 : (sources.get(link) ?? -1);
     return {
       source,
       target: fixRigSite(rig, site).link,
@@ -55,7 +55,8 @@ export function prepareTipFinder(
     below <= rig.links[above]!.last;
   // The recording is parent-first but need not be in tree order.
   const children = Array.from({ length: links.length + 1 }, (): number[] => []);
-  for (const [index, { parent }] of links.entries()) children[parent + 1]!.push(index);
+  for (const [index, { parent }] of links.entries())
+    children[parent + 1]!.push(index);
   const begin = new Int32Array(links.length);
   const end = new Int32Array(links.length);
   const stack = children[0]!;
@@ -77,7 +78,13 @@ export function prepareTipFinder(
     const chosen = new Set<number>();
     let last = target;
     for (const joint of ordered) {
-      if (joint.target <= last || !carries(target, joint.target) || joint.source === source || !follows(source, joint.source)) continue;
+      if (
+        joint.target <= last ||
+        !carries(target, joint.target) ||
+        joint.source === source ||
+        !follows(source, joint.source)
+      )
+        continue;
       chosen.add(joint.target);
       last = rig.links[joint.target]!.last;
     }

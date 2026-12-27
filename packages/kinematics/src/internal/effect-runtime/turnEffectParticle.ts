@@ -23,7 +23,9 @@ export function turnEffectParticle(
   seed: number,
   index: number,
   turn: IAutoMovieEffectRecipe.IParticle["turn"],
-): (state: Pick<IEffectParticleState, "age" | "settled">) => IAutoMovieQuaternion | null {
+): (
+  state: Pick<IEffectParticleState, "age" | "settled">,
+) => IAutoMovieQuaternion | null {
   const tumble: IAutoMovieEffectRecipe.IParticleTumble | null =
     turn?.type === "tumble" ? turn : null;
   let flight: ((age: number) => IAutoMovieQuaternion) | null = null;
@@ -55,9 +57,14 @@ export function turnEffectParticle(
     const second: number = 2 * Math.PI * effectValue(seed, index, 0x61747433);
     const height: number = 2 * effectValue(seed, index, 0x61786973) - 1;
     const around: number = 2 * Math.PI * effectValue(seed, index, 0x61786972);
-    const rate: number = min + (max - min) * effectValue(seed, index, 0x72617465);
+    const rate: number = min +
+      (max -
+      min) * effectValue(seed, index, 0x72617465);
     const flat: number = Math.sqrt(1 - height * height);
-    const [cos, sin] = [AutoMovieGeometryMath.cos(around), AutoMovieGeometryMath.sin(around)];
+    const [cos, sin] = [
+      AutoMovieGeometryMath.cos(around),
+      AutoMovieGeometryMath.sin(around),
+    ];
     const start: IAutoMovieQuaternion = {
       x: Math.sqrt(1 - share) * AutoMovieGeometryMath.sin(first),
       y: Math.sqrt(1 - share) * AutoMovieGeometryMath.cos(first),
@@ -69,7 +76,12 @@ export function turnEffectParticle(
       const turned: number = AutoMovieGeometryMath.sin(angle);
       const wide: number = flat * turned;
       return AutoMovieGeometryQuaternion.multiply(
-        { x: wide * cos, y: height * turned, z: wide * sin, w: AutoMovieGeometryMath.cos(angle) },
+        {
+          x: wide * cos,
+          y: height * turned,
+          z: wide * sin,
+          w: AutoMovieGeometryMath.cos(angle),
+        },
         start,
       );
     };

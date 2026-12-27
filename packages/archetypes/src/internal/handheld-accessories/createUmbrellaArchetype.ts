@@ -46,7 +46,10 @@ export function createUmbrellaArchetype(
     ...params.build,
   };
   const colors = { ...UMBRELLA_COLORS, ...params.colors };
-  const metal = { color: colors.metal, roughness: SURFACE_ROUGHNESS.brushedSteel };
+  const metal = {
+    color: colors.metal,
+    roughness: SURFACE_ROUGHNESS.brushedSteel,
+  };
   const { ribThickness: thickness, runnerRadius: hub } = build;
   const order: number[] = Array.from({ length: build.ribs }, (_, k) => k);
 
@@ -63,10 +66,19 @@ export function createUmbrellaArchetype(
   const joined = (of: string) =>
     ({ part: of, align: ROOT, offset: { y: crank } }) as const;
   const held = (k: number): Node<IAutoMovieModelCoupling> => {
-    const pair = { id: `stretcher-${k}`, leader: { of: "runner" }, follower: { of: `rib${k}` } };
+    const pair = {
+      id: `stretcher-${k}`,
+      leader: { of: "runner" },
+      follower: { of: `rib${k}` },
+    };
     return open
       ? { type: "line", ...pair, line: `stretcher-${k}` }
-      : { type: "linkage", ...pair, point: joined(`rib-${k}`), against: { part: `lug-${k}` } };
+      : {
+          type: "linkage",
+          ...pair,
+          point: joined(`rib-${k}`),
+          against: { part: `lug-${k}` },
+        };
   };
   return {
     type: "model",

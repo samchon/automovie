@@ -35,7 +35,9 @@ export function readSkinTrack(
     low < keys.length ? keys[low]! : keys[keys.length - 1]!;
   const from: IAutoMovieSkinTrack.IKey =
     low > 0 && low < keys.length ? keys[low - 1]! : to;
-  const share: number = from === to ? 1 : (second - from.second) / (to.second - from.second);
+  const share: number = from === to
+    ? 1
+    : (second - from.second) / (to.second - from.second);
   return [
     { surface: from.surface, weight: 1 - share },
     { surface: to.surface, weight: share },

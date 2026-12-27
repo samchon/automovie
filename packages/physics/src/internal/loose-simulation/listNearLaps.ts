@@ -63,11 +63,15 @@ export function listNearLaps(
     ([a, b]) => 2 * time * Math.max(fast[a], fast[b]) + falls,
   );
   /** How much farther than the cord what lies on the ends of each piece keeps others away. */
-  const loaded: readonly number[] = groups.map(([a, b]) => Math.max(radii[a], radii[b]) - cords[owners[a]].radius);
+  const loaded: readonly number[] = groups.map(
+    ([a, b]) => Math.max(radii[a], radii[b]) - cords[owners[a]].radius,
+  );
   const boxes: Float64Array = boundPoints(
     [places],
     groups,
-    groups.map(([a], piece) => cords[owners[a]].radius + loaded[piece] + goes[piece]),
+    groups.map(
+      ([a], piece) => cords[owners[a]].radius + loaded[piece] + goes[piece],
+    ),
   );
   const tree: IBoxTree = buildBoxTree(boxes);
   const fixed: ReadonlySet<number> = new Set(ties.map(({ point }) => point));

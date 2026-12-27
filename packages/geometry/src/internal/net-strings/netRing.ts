@@ -13,7 +13,12 @@ export function netRing(
 ): INetRing {
   const points: readonly IAutoMovieVector2[] = outlinePoints(outline);
   const arc: IAutoMovieModelOutlinePoint | undefined = outline[0];
-  if (outline.length === 1 && arc && "center" in arc && Math.abs(arc.to - arc.from) === 360)
+  if (
+    outline.length === 1 &&
+    arc &&
+    "center" in arc &&
+    Math.abs(arc.to - arc.from) === 360
+  )
     return { points, ...ellipse(arc.center, ellipseAxes(arc)) };
   return {
     points,
@@ -42,7 +47,12 @@ function ellipse(
     const x: number = normal.x * radii.x;
     const y: number = normal.y * radii.y;
     const reach: number = Math.sqrt(x * x + y * y);
-    return { reach, x: x / reach, y: y / reach, middle: normal.x * center.x + normal.y * center.y };
+    return {
+      reach,
+      x: x / reach,
+      y: y / reach,
+      middle: normal.x * center.x + normal.y * center.y,
+    };
   };
   return {
     span: (normal) => {
@@ -54,10 +64,12 @@ function ellipse(
       const near: number = (at - middle) / reach;
       if (!(Math.abs(near) < 1)) return [];
       const half: number = Math.sqrt((1 - near) * (1 + near));
-      return [-half, half].map((along): IAutoMovieVector2 => ({
-        x: center.x + radii.x * (x * near - y * along),
-        y: center.y + radii.y * (y * near + x * along),
-      }));
+      return [-half, half].map(
+        (along): IAutoMovieVector2 => ({
+          x: center.x + radii.x * (x * near - y * along),
+          y: center.y + radii.y * (y * near + x * along),
+        }),
+      );
     },
   };
 }

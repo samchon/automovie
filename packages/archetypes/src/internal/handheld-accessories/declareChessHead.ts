@@ -13,15 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { roundPart } from "../device-parts/roundPart";
 
-type Dimension = AutoMovieArchetypeChessPiece.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Head = {
-  parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
-  fits?: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
-  connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
-  repeats?: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension>[];
-};
-
 /**
  * What stands on a piece's stem, by which its kind is known.
  *
@@ -177,3 +168,12 @@ export function declareChessHead(
     connections: [on("body", "head")],
   };
 }
+type Dimension = AutoMovieArchetypeChessPiece.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Head = {
+  parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
+  fits?: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
+  connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
+  repeats?: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension>[];
+};

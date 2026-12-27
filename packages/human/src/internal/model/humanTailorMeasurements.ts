@@ -72,17 +72,21 @@ export function humanTailorMeasurements(
   // The seat is the person's own, else that of the resolved body, else the likeliest one above this crotch.
   const { buttockHeight, sex, stature } = anatomy;
   const seat: number | undefined =
-    buttockHeight.type === "missing" || (designed && resolved) ? resolved?.buttockHeight : buttockHeight.value;
+    buttockHeight.type === "missing" || (designed && resolved)
+      ? resolved?.buttockHeight
+      : buttockHeight.value;
   let seatAbove = (_: number): number => seat!;
   if (seat === undefined) {
     if (sex.type !== "missing" && stature.type !== "missing")
-      seatAbove = (crotchHeight) => humanSeatHeightOf(sex.value, { stature: stature.value, crotchHeight });
+      seatAbove =
+        (crotchHeight) => humanSeatHeightOf(sex.value, { stature: stature.value, crotchHeight });
     else for (const [name, item] of Object.entries({ sex, stature }))
       if (item.type === "missing")
         errors.push(humanFinding("human.tailorMeasurements", "unsupported",
           ["parameters", "body", "anatomy", name], "a measured or estimated " + name, item.reason));
   }
-  if (errors.length) return { success: false, value: null, errors, ...(warnings.length ? { warnings } : {}) };
+  if (errors.length)
+    return { success: false, value: null, errors, ...(warnings.length ? { warnings } : {}) };
   const crotch = tape.get("inseam")! + (left + right) / 2;
   const height = (share: number): number => humanTrunkLandmarksAt(
     crotch,

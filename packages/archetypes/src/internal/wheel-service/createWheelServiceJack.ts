@@ -120,7 +120,9 @@ export function createWheelServiceJack(
     relations: [
       { type: "on", things: guides.map(([part]) => part.id), of: "base" },
       // The rack slides in its guide and stands over the base when it is down.
-      { type: "apart", things: ["rack"], from: ["base", ...guides.map(([part]) => part.id)] },
+      { type: "apart", things: ["rack"], from: ["base", ...guides.map((
+        [part],
+      ) => part.id)] },
       { type: "on", things: ["rack"], of: "saddle" },
       { type: "on", things: ["pinion-shaft"], of: "guide-z-1" },
     ],

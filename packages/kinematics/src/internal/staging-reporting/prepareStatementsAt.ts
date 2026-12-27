@@ -32,8 +32,11 @@ export function prepareStatementsAt(
     function build(begin: number, end: number): number {
       if (begin === end) return -Infinity;
       const middle = (begin + end) >>> 1;
-      const latest = Math.max(all[middle]!.interval.end,
-        build(begin, middle), build(middle + 1, end));
+      const latest = Math.max(
+        all[middle]!.interval.end,
+        build(begin, middle),
+        build(middle + 1, end),
+      );
       last[middle] = latest;
       return latest;
     }

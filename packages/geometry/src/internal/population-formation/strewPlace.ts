@@ -4,7 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { cosBinary64, powBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import {
+  cosBinary64,
+  powBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { strewTriangles } from "./strewTriangles";
 
@@ -40,14 +44,14 @@ export function strewPlace(
   if ("radius" in over)
     return (draw): IAutoMovieVector3 => {
       // The root spreads the members evenly over the area of the disk.
-      const radius: number = Math.sqrt(draw(RADIUS)) * over.radius;
-      const angle: number = draw(ANGLE) * Math.PI * 2;
-      return {
-        x: cosBinary64(angle) * radius,
-        y: rise(draw),
-        z: sinBinary64(angle) * radius,
-      };
+    const radius: number = Math.sqrt(draw(RADIUS)) * over.radius;
+    const angle: number = draw(ANGLE) * Math.PI * 2;
+    return {
+      x: cosBinary64(angle) * radius,
+      y: rise(draw),
+      z: sinBinary64(angle) * radius,
     };
+  };
   const plan = (
     ring: readonly IAutoMoviePopulationLayoutScatter.ICorner[],
   ): IAutoMovieVector2[] => ring.map(({ x, z }) => ({ x, y: z }));

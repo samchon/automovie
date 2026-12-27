@@ -32,7 +32,9 @@ export function scatteredBlocks(
     }
   }
   const ends: number[] = [];
-  cuts.forEach((cut, i) => { if (cut) ends.push(i + 1); });
+  cuts.forEach((cut, i) => {
+    if (cut) ends.push(i + 1);
+  });
   ends.push(places.length);
   return ends;
 }

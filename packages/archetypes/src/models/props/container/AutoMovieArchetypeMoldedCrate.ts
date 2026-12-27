@@ -37,7 +37,11 @@ export namespace AutoMovieArchetypeMoldedCrate {
     AutoMovieArchetypeMoldedCrate.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createMoldedCrateArchetype(own, seed), detail, PROP_DETAILS.moldedCrate);
+    return dressModel(
+      createMoldedCrateArchetype(own, seed),
+      detail,
+      PROP_DETAILS.moldedCrate,
+    );
   }
 
   /** Outer width, depth and height, metres, and the crate's mass, kilograms. */
@@ -100,7 +104,8 @@ export namespace AutoMovieArchetypeMoldedCrate {
   export const COLORS: Readonly<Record<Colored, string>> = MOLDED_CRATE_COLORS;
 
   /** Optional scene ID, outside sizes, mass and build. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, IScenicContainerInputs {
+  export interface IParams
+    extends AutoMovieArchetypeDetail.IOptions, IScenicContainerInputs {
     /**
      * Whose sizes these are. `published` is the crate of the measured bands. A
      * `specimen` states its own width, depth, height and mass.

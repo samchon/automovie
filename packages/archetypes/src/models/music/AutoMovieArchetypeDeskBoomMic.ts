@@ -29,7 +29,12 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...boom } = params;
-    return dressModel(createDeskBoomMicArchetype(boom, seed), detail, BOOM_MIC_DRESS, () => BOOM_MIC_DRAWINGS);
+    return dressModel(
+      createDeskBoomMicArchetype(boom, seed),
+      detail,
+      BOOM_MIC_DRESS,
+      () => BOOM_MIC_DRAWINGS,
+    );
   }
 
   /**
@@ -79,7 +84,8 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     | "mass";
 
   /** Source location, optional scene ID and every dimension. */
-  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

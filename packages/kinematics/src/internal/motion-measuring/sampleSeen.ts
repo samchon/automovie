@@ -22,7 +22,9 @@ export function sampleSeen(
   };
   const read: ISampler["read"] = (second, side) => {
     const key = Object.is(second, -0) ? "-0" : second;
-    const before: IMeasureRange | IMeasureOpen | undefined = known[side].get(key);
+    const before: IMeasureRange | IMeasureOpen | undefined = known[side].get(
+      key,
+    );
     if (before) return before;
     const found: IMeasureRange | IMeasureOpen = measure(second, side);
     known[side].set(key, found);

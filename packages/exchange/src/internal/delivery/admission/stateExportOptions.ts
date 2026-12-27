@@ -18,21 +18,26 @@ export function stateExportOptions(
   models: readonly IAutoMovieModel[],
   { format, recipient, clips = [] }: Pick<AutoMovieExport.IModelProps, "format" | "recipient" | "clips">,
 ): Omit<IAutoMovieExportOptions, "revision"> & { readonly evaluation: IAutoMovieExportEvaluation } {
-  const meshes: IAutoMovieMesh[] = models.flatMap(({ parts }: IAutoMovieModel) =>
-    parts.flatMap(({ geometry }: IAutoMovieModelPart): IAutoMovieMesh[] =>
-      geometry.type === "mesh" ? [geometry.mesh] : []));
+  const meshes: IAutoMovieMesh[] = models.flatMap(
+    ({ parts }: IAutoMovieModel) =>
+      parts.flatMap(({ geometry }: IAutoMovieModelPart): IAutoMovieMesh[] =>
+        geometry.type === "mesh" ? [geometry.mesh] : [],
+      ),
+  );
   const skinned: boolean = meshes.some(
     ({ skin }: IAutoMovieMesh): boolean => skin !== null,
   );
-  const morphed: boolean = meshes.some(
-    ({ targets }: IAutoMovieMesh): boolean => Boolean(targets?.length),
+  const morphed: boolean = meshes.some(({ targets }: IAutoMovieMesh): boolean =>
+    Boolean(targets?.length),
   );
   const driven: boolean =
     models.some(({ rig }: IAutoMovieModel): boolean =>
       [rig?.rig.couplings, rig?.rig.loose, rig?.twists, rig?.floors].some(
         (drivers): boolean => Boolean(drivers?.length),
       )) ||
-    meshes.some(({ targets }: IAutoMovieMesh): boolean => Boolean(targets?.some(({ weight }) => weight)));
+    meshes.some(({ targets }: IAutoMovieMesh): boolean => Boolean(targets?.some((
+      { weight },
+    ) => weight)));
   const required: (AutoMovieExportFeature | false)[] = [
     "geometry",
     models.some(({ materials }: IAutoMovieModel): boolean => materials.length > 0) && "material",

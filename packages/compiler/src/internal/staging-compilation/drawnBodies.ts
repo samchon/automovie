@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 /** Body ids whose scene can affect a gap, or null when no body can be ruled out. */
-export function drawnBodies(staging: IAutoMovieStaging): ReadonlySet<string> | null {
+export function drawnBodies(
+  staging: IAutoMovieStaging,
+): ReadonlySet<string> | null {
   if (staging.clearance !== null) return null;
   const bodies = new Set<string>();
   let carries = false;
@@ -19,9 +21,18 @@ export function drawnBodies(staging: IAutoMovieStaging): ReadonlySet<string> | n
           for (const id of side.bodies) bodies.add(id);
           if (side.carried !== false) follows = true;
         }
-      } else if (statement.type === "group" && all(statement.statements)) return true;
-      else if (statement.type === "choice" && statement.groups.some((one) => all(one.statements))) return true;
-      else if (statement.type === "cycle" && statement.members.some((one) => all(one.statements))) return true;
+      } else if (statement.type === "group" && all(statement.statements))
+        return true;
+      else if (
+        statement.type === "choice" &&
+        statement.groups.some((one) => all(one.statements))
+      )
+        return true;
+      else if (
+        statement.type === "cycle" &&
+        statement.members.some((one) => all(one.statements))
+      )
+        return true;
     }
     return false;
   }

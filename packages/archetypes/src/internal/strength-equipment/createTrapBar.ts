@@ -12,10 +12,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 import { TRAP_BAR_UNITS } from "./TRAP_BAR_UNITS";
 import { declareBarSleeves } from "./declareBarSleeves";
 import { drawBarSleeves } from "./drawBarSleeves";
-import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A hexagon to stand in, with a sleeve on either point and a handle across it at

@@ -33,14 +33,21 @@ export function deriveHumanLidMargins(
   const influence: Map<number, number> = new Map();
   if (!pocket.includes(true)) return { margins, influence };
   const links: Map<number, number[]> =
-    traceHumanOpeningRim(indices, (v: number): boolean => pocket[coordinates[3 * v]!]!);
+    traceHumanOpeningRim(
+      indices,
+      (v: number): boolean => pocket[coordinates[3 * v]!]!,
+    );
   for (const v of links.keys()) influence.set(v, 1);
   for (const sign of [-1, 1]) {
     const cycle: number[] = [...links.keys()].filter((v: number): boolean =>
       Math.sign(positions[3 * v + 2]!) === sign,
     );
     if (cycle.length === 0) continue;
-    const split: [number[], number[]] | null = splitHumanOpeningRim(positions, links, cycle);
+    const split: [number[], number[]] | null = splitHumanOpeningRim(
+      positions,
+      links,
+      cycle,
+    );
     if (split) margins.set(sign, split);
     else notes.push({
       node: sign > 0 ? "eye.right" : "eye.left",

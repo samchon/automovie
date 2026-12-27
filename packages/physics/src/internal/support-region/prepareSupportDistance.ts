@@ -22,8 +22,14 @@ import { prepareSupportSearch } from "./prepareSupportSearch";
  */
 export function prepareSupportDistance(
   { contacts, tolerance }: ISupportRegionProps,
-): (force: Vector, twist: number, place: Vector) => ISupportDistance | IUnbalancedSupport {
-  const { middle, carry }: ReturnType<typeof prepareSupportSearch> = prepareSupportSearch({ contacts });
+): (
+  force: Vector,
+  twist: number,
+  place: Vector,
+) => ISupportDistance | IUnbalancedSupport {
+  const { middle, carry }: ReturnType<typeof prepareSupportSearch> = prepareSupportSearch(
+    { contacts },
+  );
   return (force, twist, place): ISupportDistance | IUnbalancedSupport => {
     const carried: ReturnType<typeof carry> = carry(force, twist, false);
     if (!carried.success) return carried;
@@ -33,7 +39,9 @@ export function prepareSupportDistance(
     const x: number = place.x - middle.x - rise * push.x;
     const z: number = place.z - middle.z - rise * push.z;
     const away: number = Math.sqrt(x * x + z * z);
-    const first: IRegionReach = away > 0 ? reach(x / away, z / away) : reach(1, 0);
+    const first: IRegionReach = away > 0
+      ? reach(x / away, z / away)
+      : reach(1, 0);
     if (first.open) return { success: true, distance: null };
     let hull: readonly IOffset[] = [{ x: first.x - x, z: first.z - z }];
     let nearest: IOffset = hull[0]!;
@@ -89,10 +97,17 @@ function drawNearest(places: readonly IOffset[]): IDrawn {
       const x: number = to.x - from.x;
       const z: number = to.z - from.z;
       const squared: number = x * x + z * z;
-      const part: number = squared > 0 ? Math.min(1, Math.max(0, -(from.x * x + from.z * z) / squared)) : 0;
-      const nearest: IOffset = part === 0 ? from : part === 1 ? to : { x: from.x + part * x, z: from.z + part * z };
+      const part: number = squared > 0
+        ? Math.min(1, Math.max(0, -(from.x * x + from.z * z) / squared))
+        : 0;
+      const nearest: IOffset = part === 0
+        ? from
+        : part === 1
+          ? to
+          : { x: from.x + part * x, z: from.z + part * z };
       if (lengthOf(nearest) < lengthOf(best.nearest))
-        best = { hull: part === 0 ? [from] : part === 1 ? [to] : [from, to], nearest };
+        best =
+          { hull: part === 0 ? [from] : part === 1 ? [to] : [from, to], nearest };
     }
   return best;
 }

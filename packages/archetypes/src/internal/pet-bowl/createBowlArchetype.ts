@@ -12,10 +12,6 @@ import { PET_BOWL_COLORS } from "./PET_BOWL_COLORS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
-type Dimension = AutoMovieArchetypePetBowl.Dimension;
-type Affordance = AutoMovieArchetypePetBowl.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /** A hollow weighted floor bowl on a separate rubber foot ring. */
 export function createBowlArchetype(
   params: AutoMovieArchetypePetBowl.IBowlParams,
@@ -248,3 +244,7 @@ export function createBowlArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypePetBowl.Dimension;
+type Affordance = AutoMovieArchetypePetBowl.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

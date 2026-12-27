@@ -7,8 +7,15 @@
  * @param step Metres between two of them, or 0 where all are at one level.
  * @param last Number of the last one.
  */
-export function readGarmentRow(level: number, low: number, step: number, last: number): number {
-  const row: number = step > 0 ? Math.max(0, Math.min(last, (level - low) / step)) : 0;
+export function readGarmentRow(
+  level: number,
+  low: number,
+  step: number,
+  last: number,
+): number {
+  const row: number = step > 0
+    ? Math.max(0, Math.min(last, (level - low) / step))
+    : 0;
   return Math.abs(row - Math.round(row)) < ROUNDING ? Math.round(row) : row;
 }
 

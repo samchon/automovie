@@ -6,15 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
-import { GARMENT_STORAGE_BANDS } from "../../internal/garment-storage/GARMENT_STORAGE_BANDS";
-import { GARMENT_STORAGE_REFERENCE } from "../../internal/garment-storage/GARMENT_STORAGE_REFERENCE";
-import { GARMENT_STORAGE_UNITS } from "../../internal/garment-storage/GARMENT_STORAGE_UNITS";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
-import { createGarmentStorageArchetype } from "../../internal/garment-storage/createGarmentStorageArchetype";
 import { CLOTHES_HANGER_BUILD } from "../../internal/garment-storage/CLOTHES_HANGER_BUILD";
+import { GARMENT_STORAGE_BANDS } from "../../internal/garment-storage/GARMENT_STORAGE_BANDS";
 import { GARMENT_STORAGE_COLORS } from "../../internal/garment-storage/GARMENT_STORAGE_COLORS";
+import { GARMENT_STORAGE_REFERENCE } from "../../internal/garment-storage/GARMENT_STORAGE_REFERENCE";
+import { GARMENT_STORAGE_UNITS } from "../../internal/garment-storage/GARMENT_STORAGE_UNITS";
+import { createGarmentStorageArchetype } from "../../internal/garment-storage/createGarmentStorageArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a clothes hanger or a freestanding garment rack. */
 export namespace AutoMovieArchetypeGarmentStorage {
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeGarmentStorage {
     AutoMovieArchetypeGarmentStorage.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createGarmentStorageArchetype(own, seed), detail, FIXTURE_DETAILS.rack);
+    return dressModel(
+      createGarmentStorageArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.rack,
+    );
   }
 
   /**

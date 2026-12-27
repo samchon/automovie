@@ -52,7 +52,18 @@ export function readLinkDistance(
     const limit: number = bounded ? Math.min(within, best.near) : best.near;
     for (const second of b) {
       trial.exhausted = false;
-      readSolidDistance(type, first, atA, second, atB, places, Infinity, work, undefined, bounded ? widest : -Infinity);
+      readSolidDistance(
+        type,
+        first,
+        atA,
+        second,
+        atB,
+        places,
+        Infinity,
+        work,
+        undefined,
+        bounded ? widest : -Infinity,
+      );
       // Another wall can only increase this maximum. An equal reading leaves the first witness.
       if (bounded && trial.near >= limit) continue inner;
       if (trial.near <= widest) continue;

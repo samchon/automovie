@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMovieRenderViewerCameraDepthPrecision } from "../../scene/camera/AutoMovieRenderViewerCameraDepthPrecision";
 import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/camera/IAutoMovieRenderViewerCameraDepthPrecisionReport";
 import type { IEvaluateViewerCameraDepthPrecisionBase } from "./IEvaluateViewerCameraDepthPrecisionBase";

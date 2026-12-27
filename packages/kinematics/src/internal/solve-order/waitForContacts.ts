@@ -30,17 +30,22 @@ export function waitForContacts(
       if (!going.has(reader))
         going.set(reader, (owned.get(reader) ?? []).filter((piece) => pieces[piece]!.end > from && pieces[piece]!.start < to));
       const target: number | undefined = findTarget(owned.get(body) ?? [], to);
-      if (target !== undefined) for (const goer of going.get(reader)!) wait(goer, target);
+      if (target !== undefined)
+        for (const goer of going.get(reader)!) wait(goer, target);
     }
     for (const { body, second } of behind)
       for (const piece of owned.get(body) ?? [])
         if (pieces[piece]!.start <= second && second <= pieces[piece]!.end)
-          for (const own of going.values()) if (own.length > 0) wait(piece, own.at(-1)!);
+          for (const own of going.values())
+            if (own.length > 0) wait(piece, own.at(-1)!);
   }
 
   /** The piece of a body that leads up to a second. Its last one stands for all that comes behind it. */
   function findTarget(own: readonly number[], to: number): number | undefined {
-    const end: number = own.reduce((last, piece) => Math.max(last, pieces[piece]!.end), Number.NEGATIVE_INFINITY);
+    const end: number = own.reduce(
+      (last, piece) => Math.max(last, pieces[piece]!.end),
+      Number.NEGATIVE_INFINITY,
+    );
     return own.find((piece) => {
       const one: IPiece = pieces[piece]!;
       return one.start <= to && (one.end >= to || one.end === end) && (one.start < to || one.isFirst);

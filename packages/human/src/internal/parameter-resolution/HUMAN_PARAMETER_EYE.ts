@@ -9,7 +9,9 @@ export const HUMAN_PARAMETER_EYE: IHumanParameterGroup & {
   readonly fields: IHumanParameterLayout<IAutoMovieHumanEyeAppearance>;
   readonly optional: true;
 } = {
-  type: "group", optional: true, fields: {
+  type: "group",
+  optional: true,
+  fields: {
     iris: { ...HUMAN_PARAMETER_IRIS, optional: true },
     fibers: { type: "range", min: 8, max: 1000, integer: true, optional: true },
     contrast: { type: "range", min: 0, max: 1, optional: true },
@@ -18,6 +20,12 @@ export const HUMAN_PARAMETER_EYE: IHumanParameterGroup & {
     limbalDarkness: { type: "range", min: 0, max: 1, optional: true },
     vessels: { type: "range", min: 0, max: 400, integer: true, optional: true },
     redness: { type: "range", min: 0, max: 4, optional: true },
-    seed: { type: "range", min: 0, max: 0xffffffff, integer: true, optional: true },
+    seed: {
+      type: "range",
+      min: 0,
+      max: 0xffffffff,
+      integer: true,
+      optional: true,
+    },
   },
 };

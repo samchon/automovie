@@ -81,20 +81,35 @@ export function missingTurns(
     );
     const isWanted: boolean = borne.some((frame) => frame.body === body);
     const links: Int32Array = Int32Array.from(frames, ({ link }) => link);
-    const swept: ReturnType<typeof passes.sweepTree> = passes.sweepTree({ rig, pose: own, want: { links, derivatives: links } });
+    const swept: ReturnType<typeof passes.sweepTree> = passes.sweepTree({
+      rig,
+      pose: own,
+      want: { links, derivatives: links },
+    });
     if (!swept.success) return swept;
     const [turns, other] = swept.value.derivatives!;
     /** The axis in the world about which a coordinate turns a link, or 0 for one that does not. */
-    const turnOf = (derivative: Float64Array, coordinate: number): IAutoMovieVector3 => {
+    const turnOf = (
+      derivative: Float64Array,
+      coordinate: number,
+    ): IAutoMovieVector3 => {
       const columns: number = 6 + rig.coordinates.length;
-      const [x, y, z] = [3, 4, 5].map((row) => derivative[row * columns + 6 + coordinate]!) as [number, number, number];
+      const [x, y, z] = [3, 4, 5].map(
+        (row) => derivative[row * columns + 6 + coordinate]!,
+      ) as [number, number, number];
       return { x, y, z };
     };
     for (const [coordinate, { motion }] of rig.coordinates.entries()) {
       if (motion !== "turn" && motion !== "twist") continue;
       const turning: IAutoMovieVector3 = other === undefined
-        ? AutoMovieGeometryVector3.scale(turnOf(turns!, coordinate), isWanted ? 1 : -1)
-        : AutoMovieGeometryVector3.subtract(turnOf(turns!, coordinate), turnOf(other, coordinate));
+        ? AutoMovieGeometryVector3.scale(
+            turnOf(turns!, coordinate),
+            isWanted ? 1 : -1,
+          )
+        : AutoMovieGeometryVector3.subtract(
+            turnOf(turns!, coordinate),
+            turnOf(other, coordinate),
+          );
       const along: number = AutoMovieGeometryVector3.dot(turning, axis);
       if (along !== 0 && Math.abs(along) >= least)
         givers.push({ body, coordinate, sign: along > 0 ? 1 : -1 });

@@ -51,7 +51,12 @@ export function findGarmentPlace(
     for (const entry of node.triangles) {
       const cutoff: number = offsets ? within : least;
       const lower: number = boundMeshQueryPoint(entry, point, cutoff);
-      if (lower >= cutoff || (offsets && Math.sqrt(lower) - offsets[entry.face]! > gap)) continue;
+      if (
+        lower >= cutoff ||
+        (offsets &&
+        Math.sqrt(lower) - offsets[entry.face]! > gap)
+      )
+        continue;
       const distance: number = measureGarmentFace(
         indices,
         positions,
@@ -62,7 +67,9 @@ export function findGarmentPlace(
       if (offsets) {
         if (distance >= within) continue;
         const candidate: number = Math.sqrt(distance) - offsets[entry.face]!;
-        if (candidate > gap || (candidate === gap && entry.face >= found)) continue;
+        if (candidate > gap || (candidate === gap &&
+          entry.face >= found))
+          continue;
         gap = candidate;
       } else if (distance >= least) continue;
       [least, found] = [distance, entry.face];

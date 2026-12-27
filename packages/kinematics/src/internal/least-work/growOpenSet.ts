@@ -24,7 +24,11 @@ export function growOpenSet(
   props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "wanted">,
   graph: growOpenSet.IIndex,
   heldBy: ReadonlyMap<number, readonly { readonly relation: number; readonly interval: IAutoMovieMotionInterval }[]>,
-): (placed: Pick<ReadonlySet<number>, "has">, time: IAutoMovieMotionInterval, begin: IOpenSet) => IOpenSet {
+): (
+  placed: Pick<ReadonlySet<number>, "has">,
+  time: IAutoMovieMotionInterval,
+  begin: IOpenSet,
+) => IOpenSet {
   let wantedOf: ReturnType<typeof prepareWantedPlaces> | undefined;
   const asked: Map<number, boolean> = new Map();
   /** An addition on frames asks nothing before somebody asks a place for one of them. */
@@ -33,12 +37,20 @@ export function growOpenSet(
     let answer: boolean | undefined = asked.get(number);
     if (answer === undefined) {
       wantedOf ??= prepareWantedPlaces(props);
-      answer = frames.some((target: number): boolean => wantedOf!(number, target) !== null);
+      answer =
+        frames.some((target: number): boolean => wantedOf!(number, target) !== null);
       asked.set(number, answer);
     }
     return answer;
   };
-  return (placed, time, begin) => grow(graph, heldBy, asks, placed, time, begin);
+  return (placed, time, begin) => grow(
+    graph,
+    heldBy,
+    asks,
+    placed,
+    time,
+    begin,
+  );
 }
 
 function grow(
@@ -94,8 +106,7 @@ function grow(
           if (visitedTies.has(tieId)) continue;
           visitedTies.add(tieId);
           const tie: readonly number[] = graph.ties[tieId]!;
-          for (let j: number = 0; j < tie.length; ++j)
-            enqueueUnknown(tie[j]!);
+          for (let j: number = 0; j < tie.length; ++j) enqueueUnknown(tie[j]!);
         }
       }
       const stIds: readonly number[] | undefined =
@@ -182,7 +193,11 @@ export namespace growOpenSet {
       if (may.length === 0) continue;
       const { statement } = one;
       const frames: readonly number[] | null = statement.type === "addition"
-        ? statement.on.flatMap(({ type }, target: number): readonly number[] => (type === "frame" ? [target] : []))
+        ? statement.on.flatMap(
+            ({ type }, target: number): readonly number[] => (type === "frame"
+              ? [target]
+              : []),
+          )
         : null;
       if (frames?.length === 0) continue;
       const stIdx: number = statements.length;

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMotionSampling, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMotionSampling,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
@@ -14,9 +17,6 @@ import { movementParts } from "./movementParts";
 import { prepareSight } from "./prepareSight";
 import { sizeRow } from "./sizeRow";
 import { weighRows } from "./weighRows";
-
-/** Degrees per second at the begin, the middle and the end of a span. */
-type Speeds = readonly [number, number, number];
 
 /**
  * Find whether a frame has turned as often on its way to a wish as the wish says.
@@ -41,13 +41,17 @@ export function measureTurns(
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { statement } = one;
   const angle = statement.type === "goal" && statement.aim.type === "frame"
-    ? statement.aim.tolerance?.angle ?? staging.staging.tolerance.angle
+    ? (statement.aim.tolerance?.angle ?? staging.staging.tolerance.angle)
     : staging.staging.tolerance.angle;
   const frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame] = [
     one.frames[0]!,
     one.frames[1]!,
   ];
-  const see: ReturnType<typeof prepareSight> = prepareSight(props, number, frames);
+  const see: ReturnType<typeof prepareSight> = prepareSight(
+    props,
+    number,
+    frames,
+  );
   const speedAt = (
     at: number,
     side: AutoMovieCompilerSide,
@@ -70,7 +74,8 @@ export function measureTurns(
     if (typeof right === "string") return right;
     const early: Speeds = [first, left, middle];
     const late: Speeds = [middle, right, last];
-    const halves: number = simpson(half - from, early) + simpson(to - half, late);
+    const halves: number = simpson(half - from, early) +
+      simpson(to - half, late);
     // Halving divides the error of the rule by 16, so the halves err by a fifteenth of the difference.
     const error: number =
       Math.abs(halves - simpson(to - from, [first, middle, last])) / 15;
@@ -84,7 +89,9 @@ export function measureTurns(
     const ended: number | string = turnOver(half, to, late);
     return typeof ended === "string" ? ended : begun + ended;
   };
-  const turnDuring = ({ start, end, still }: IMovementPart): number | string => {
+  const turnDuring = (
+    { start, end, still }: IMovementPart,
+  ): number | string => {
     if (still) return 0;
     const first: number | string = speedAt(start, "right");
     if (typeof first === "string") return first;
@@ -114,6 +121,9 @@ export function measureTurns(
     ),
   ]);
 }
+
+/** Degrees per second at the begin, the middle and the end of a span. */
+type Speeds = readonly [number, number, number];
 
 /** Turn during a span by Simpson's rule, exact up to a cubic. */
 function simpson(length: number, [first, middle, last]: Speeds): number {

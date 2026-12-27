@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { LANDMINE_UNITS } from "../../internal/strength-equipment/LANDMINE_UNITS";
-import { createLandmine } from "../../internal/strength-equipment/createLandmine";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { LANDMINE_UNITS } from "../../internal/strength-equipment/LANDMINE_UNITS";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { createLandmine } from "../../internal/strength-equipment/createLandmine";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A pivot on the floor that holds one end of a barbell. */
@@ -35,7 +35,11 @@ export namespace AutoMovieArchetypeLandmine {
     AutoMovieArchetypeLandmine.Dimension
   > {
     const { detail, ...landmine } = params;
-    return dressModel(createLandmine(landmine, seed), detail, STRENGTH_DRESSES.landmine);
+    return dressModel(
+      createLandmine(landmine, seed),
+      detail,
+      STRENGTH_DRESSES.landmine,
+    );
   }
 
   /**

@@ -215,7 +215,10 @@ export function fitClip(
       : null;
     const read = readTouch && ((second: number): Float64Array => seeAt(touch, readTouch(second, false)));
     const intervals: readonly IAutoMovieMotionInterval[] = when.type === "found"
-      ? findContactSpans(when, first, see(touch, first), tolerance.time, read, (before: number, after: number): void => {
+      ? findContactSpans(when, first, see(touch, first), tolerance.time, read, (
+        before: number,
+        after: number,
+      ): void => {
           tell([clipFinding("warning", {
             kind: "undecided",
             segments: ["map", "contacts", contact, "when"],
@@ -289,7 +292,8 @@ export function fitClip(
     touches,
     spans,
     frames,
-    (contact, index) => seeRigTouch(touches[contact]!, frames[index]!, bodies[index]!, scale),
+    (contact, index) =>
+      seeRigTouch(touches[contact]!, frames[index]!, bodies[index]!, scale),
     holding,
   );
 
@@ -316,7 +320,11 @@ export function fitClip(
     }
     return coords;
   });
-  const markSide = (frame: number | undefined, coords: readonly number[], side: -1 | 1): void => {
+  const markSide = (
+    frame: number | undefined,
+    coords: readonly number[],
+    side: -1 | 1,
+  ): void => {
     if (frame === undefined || coords.length === 0) return;
     let mapAt: Map<number, -1 | 0 | 1> | undefined = contactSides.get(frame);
     if (mapAt === undefined) {
@@ -433,7 +441,13 @@ export function fitClip(
         const start = timeToFrame.get(spans[index]!.during.start)!;
         arrives = Math.max(arrives, factor * measureClipArrival(frames, height, start));
       }
-      return { id: touch.entry.id, spans: own.map((index) => spans[index]!.during), slide, lift, arrives };
+      return {
+        id: touch.entry.id,
+        spans: own.map((index) => spans[index]!.during),
+        slide,
+        lift,
+        arrives,
+      };
     }),
     seam: clip.loop === "repeat"
       ? { ...compareSeam(props, transfer.poses, sweep), time: 0 }

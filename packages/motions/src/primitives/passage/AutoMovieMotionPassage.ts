@@ -312,7 +312,10 @@ export namespace AutoMovieMotionPassage {
     }
 
     /** Between which shares of every pass a common weight stays over what bears the bodies. */
-    export interface IBalance extends Pick<ICourse.IBalance, "bodies">, Pick<AutoMovieMotionReach.IRepeat.ITouch, "from" | "to" | "of"> {}
+    export interface IBalance
+      extends
+        Pick<ICourse.IBalance, "bodies">,
+        Pick<AutoMovieMotionReach.IRepeat.ITouch, "from" | "to" | "of"> {}
 
     /** How a body stands at a share of the pass. */
     export interface IPosition extends Pick<
@@ -734,22 +737,35 @@ export namespace AutoMovieMotionPassage {
     { id, positions, contacts, balanced = [], joints }: Omit<IRepeat.IPart, "phase" | "symmetries">,
   ): readonly StatementDraft[] {
     const left = (index: number): string => `${id}Left${index}`;
-    const shareIn = (value: number | IAutoMovieNumberSum, of?: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareOf("pass", value, true, of);
+    const shareIn = (
+      value: number | IAutoMovieNumberSum,
+      of?: number | IAutoMovieNumberSum,
+    ): IAutoMovieInstantReference => shareOf("pass", value, true, of);
     return [
       ...positions.flatMap((
         { name, share: arrives, until, of, root, named, ends = [], bends }: IRepeat.IPosition,
         index: number,
       ): readonly StatementDraft[] => {
-        const share = (value: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareIn(value, of);
+        const share = (
+          value: number | IAutoMovieNumberSum,
+        ): IAutoMovieInstantReference => shareIn(value, of);
         const when = until === undefined ? share(arrives) : during(share(arrives), share(until));
         const before: IRepeat.IPosition | undefined = positions[index - 1];
-        const frames = before && named.length ? new Set(before.named.map(({ frame }) => reference(frame))) : undefined;
-        const tips = before && ends.length ? new Set(before.ends?.map(({ end }) => reference(end))) : undefined;
-        const jointsBefore = before && bends.length ? new Set(before.bends.map(({ coordinate }) => reference(coordinate))) : undefined;
+        const frames = before && named.length ? new Set(before.named.map((
+          { frame },
+        ) => reference(frame))) : undefined;
+        const tips = before && ends.length ? new Set(before.ends?.map((
+          { end },
+        ) => reference(end))) : undefined;
+        const jointsBefore = before && bends.length ? new Set(before.bends.map((
+          { coordinate },
+        ) => reference(coordinate))) : undefined;
         // The first pass has none before it, and then this moment is the begin of the act.
         const sets: IAutoMovieInstantReference = before === undefined ? { type: "instant", id: left(positions.length - 1), later: -1 } : at(left(index - 1));
         /** What the position before leads too passes on from there without a stop, so nothing says when it sets out. */
-        const from = (isLed: boolean | undefined): IAutoMovieInstantReference | undefined => (isLed === true ? undefined : sets);
+        const from = (
+          isLed: boolean | undefined,
+        ): IAutoMovieInstantReference | undefined => (isLed === true ? undefined : sets);
         return [
           after(name, share(arrives), 0), after(left(index), share(until ?? arrives), 0),
           ...(root === null ? [] : [settled(`root${name}`, when, root, from(!!before?.root && reference(before.root.frame) === reference(root.frame)))]),
@@ -784,7 +800,9 @@ export namespace AutoMovieMotionPassage {
     return JSON.stringify(value, (_, part: unknown) => {
       if (!part || typeof part !== "object" || Array.isArray(part)) return part;
       const fields = part as Record<string, unknown>;
-      const keys = Object.keys(fields).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+      const keys = Object.keys(fields).sort((a, b) =>
+        a < b ? -1 : a > b ? 1 : 0,
+      );
       return Object.fromEntries(keys.map((key) => [key, fields[key]]));
     });
   }
@@ -826,10 +844,7 @@ export namespace AutoMovieMotionPassage {
       body,
       pace,
       ramp,
-      during: during(
-        shareOf("pass", first.share),
-        shareOf("pass", last.share),
-      ),
+      during: during(shareOf("pass", first.share), shareOf("pass", last.share)),
       keys: keys.map(({ share, values }: ISteps.ILimb.IKey) => ({
         at: shareOf("pass", share),
         values,

@@ -33,7 +33,9 @@ export function speedAsked(
     if (statement.aim.type === "measure") {
       const { measure, within: { least, most } } = statement.aim;
       if (measure.type !== "rate") return null;
-      return measure.of.type === "distance" && typeof least === "number" && least === most ? Math.abs(least) : 0;
+      return measure.of.type === "distance" && typeof least === "number" && least === most
+        ? Math.abs(least)
+        : 0;
     }
     if (statement.aim.velocity === undefined) return null;
     const { linear } = statement.aim.velocity;

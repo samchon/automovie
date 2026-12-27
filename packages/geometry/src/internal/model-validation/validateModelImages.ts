@@ -3,11 +3,10 @@ import {
   type IAutoMovieTextureImageFacts,
 } from "@automovie/interface";
 
-import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
-
 import * as AutoMovieGeometryPictureEncodingOperations from "../../operations/AutoMovieGeometryPictureEncodingOperations";
 import { COLOUR_TYPES } from "../texture-admission/COLOUR_TYPES";
 import { HEADER_CHARACTERS } from "../texture-admission/HEADER_CHARACTERS";
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 import { readImageFacts } from "./readImageFacts";
 import { validateUniqueValues } from "./validateUniqueValues";
 

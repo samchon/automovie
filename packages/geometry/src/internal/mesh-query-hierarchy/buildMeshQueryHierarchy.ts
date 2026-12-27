@@ -2,9 +2,6 @@ import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
 import { IS_LITTLE_ENDIAN } from "../array-archive/IS_LITTLE_ENDIAN";
 
-const MAX_LEAF_SIZE: number = 12;
-const RADIX_THRESHOLD: number = 256;
-
 export function buildMeshQueryHierarchy<
   T extends IAutoMovieMeshQueryHierarchy.IEntry,
 >(entries: T[]): IAutoMovieMeshQueryHierarchy<T> {
@@ -246,6 +243,9 @@ export function buildMeshQueryHierarchy<
     0,
   );
 }
+const MAX_LEAF_SIZE: number = 12;
+
+const RADIX_THRESHOLD: number = 256;
 
 function sortAxisMerge(
   centres: Float64Array,

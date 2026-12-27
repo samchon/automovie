@@ -52,7 +52,10 @@ export function cutSchedule(
 
   // The grouping decides which spans have no length. A raw difference
   // just below the tolerance may still span two distinct groups.
-  const groups = groupMoments(seconds, nearestCut(staging.staging.tolerance.time));
+  const groups = groupMoments(
+    seconds,
+    nearestCut(staging.staging.tolerance.time),
+  );
   const muted = new Set<number>();
   let current: Cut = whole;
   let playable = staging;
@@ -86,19 +89,27 @@ export function cutSchedule(
     const alone: Map<number, readonly IPasses.IFinding[]> = new Map();
     /** What is told without some statements, kept for each single one. */
     const restOf = (left: readonly number[]): readonly IPasses.IFinding[] => {
-      const known: readonly IPasses.IFinding[] | undefined = left.length === 1 ? alone.get(left[0]) : undefined;
-      const rest: readonly IPasses.IFinding[] = known ?? errorsOf(cut(without(new Set([...muted, ...left]))));
+      const known: readonly IPasses.IFinding[] | undefined = left.length === 1
+        ? alone.get(left[0])
+        : undefined;
+      const rest: readonly IPasses.IFinding[] = known ??
+        errorsOf(cut(without(new Set([...muted, ...left]))));
       if (left.length === 1) alone.set(left[0], rest);
       return rest;
     };
     /** Those of the given statements without which something is no longer told in the same words. */
     const suspectsOf = (block: readonly number[]): readonly number[] => {
       if (block.length === 0) return [];
-      const said: ReadonlySet<string> = new Set(restOf(block).map(({ reason }) => reason));
+      const said: ReadonlySet<string> = new Set(
+        restOf(block).map(({ reason }) => reason),
+      );
       if (fresh.every(({ reason }) => said.has(reason))) return [];
       if (block.length === 1) return block;
       const half: number = block.length >> 1;
-      return [...suspectsOf(block.slice(0, half)), ...suspectsOf(block.slice(half))];
+      return [
+        ...suspectsOf(block.slice(0, half)),
+        ...suspectsOf(block.slice(half)),
+      ];
     };
     const numbers: readonly number[] = [...staging.statements.keys()].filter(
       (number) => !muted.has(number) && staging.statements[number].statement.type !== "instant",
@@ -134,7 +145,9 @@ export function cutSchedule(
  * Without any other one the phases stay, so a fault that is still told without several of those is
  * told without each of them.
  */
-function isPhased({ statement: { type } }: IAutoMovieResolvedStatement): boolean {
+function isPhased(
+  { statement: { type } }: IAutoMovieResolvedStatement,
+): boolean {
   return type === "relation" || type === "influence" || type === "release";
 }
 

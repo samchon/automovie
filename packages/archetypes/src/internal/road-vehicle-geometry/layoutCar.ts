@@ -42,7 +42,10 @@ export function layoutCar(
   const front = sum(axle, d.frontOverhang);
   // The lenses and the handles lie inside the length.
   const nose = difference(front, build.lamps.proud);
-  const rear = difference(front, difference(d.length, reachCarRear(behind, build)));
+  const rear = difference(
+    front,
+    difference(d.length, reachCarRear(behind, build)),
+  );
   const hinge = difference(axle, d.doorAxle);
   // A load floor's clear length lies inside the rear panel.
   const inner = sum(rear, build.sheet.rear);
@@ -54,7 +57,9 @@ export function layoutCar(
         : rows === 2
           ? difference(d.rearDoorAxle, axle)
           : difference(hinge, d.frontDoor);
-  const pillar: Bind<number> = rows === 2 ? difference(hinge, d.frontDoor) : cab;
+  const pillar: Bind<number> = rows === 2
+    ? difference(hinge, d.frontDoor)
+    : cab;
   const back: Bind<number> = behind === "room" ? inner : cab;
   // A partition takes the place of the last row's rear jamb.
   const doorEnd: Bind<number> = parted ? sum(cab, build.sheet.partition) : cab;
@@ -112,7 +117,7 @@ export function layoutCar(
         rear: difference(half, d.rearWheelhouse),
       },
     },
-    z: { front, nose, rear,hinge, pillar, cab, back, doorEnd },
+    z: { front, nose, rear, hinge, pillar, cab, back, doorEnd },
     at: {
       rear: station(rear),
       hinge: station(hinge),
@@ -122,9 +127,7 @@ export function layoutCar(
       doorEnd: station(doorEnd),
       firewall: shiftCarAnchor(seat, { z: d.footwell }),
       seat,
-      rearSeat: parted
-        ? reclined
-        : station(sum(back, d.rearSeatPillar)),
+      rearSeat: parted ? reclined : station(sum(back, d.rearSeatPillar)),
     },
   };
 }

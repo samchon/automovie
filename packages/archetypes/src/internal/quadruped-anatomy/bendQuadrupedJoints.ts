@@ -25,7 +25,7 @@ export function bendQuadrupedJoints(
       ).flatMap(([joint, angle]) =>
         angle === undefined
           ? []
-          : [[joint, { ...joints[joint], flexion: includedQuadrupedRange(angle) }]]
+          : [[joint, { ...joints[joint], flexion: includedQuadrupedRange(angle) }]],
       ),
     ),
   };

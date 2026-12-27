@@ -117,8 +117,12 @@ export function stepLoose(
   const { cords, masses, strung, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
   const hasLocks: boolean = one.locks.length > 0;
-  const locked: ReadonlySet<number> = hasLocks ? listLocked(one, second) : EMPTY_LOCKED;
-  const earlier: ReadonlySet<number> = hasLocks && from.step > 0 ? listLocked(one, second - from.step) : EMPTY_LOCKED;
+  const locked: ReadonlySet<number> = hasLocks
+    ? listLocked(one, second)
+    : EMPTY_LOCKED;
+  const earlier: ReadonlySet<number> = hasLocks && from.step > 0
+    ? listLocked(one, second - from.step)
+    : EMPTY_LOCKED;
   /** Whether a joint is locked or freed here, so that its speed jumps. */
   const switched: boolean = hasLocks &&
     from.step > 0 &&
@@ -134,7 +138,9 @@ export function stepLoose(
     ((1 + ratio) * (1 + ratio)) / whole,
     (-ratio * ratio) / whole,
   ];
-  const reach: number = trapezoidal ? 0.5 * length : (length * (1 + ratio)) / whole;
+  const reach: number = trapezoidal
+    ? 0.5 * length
+    : (length * (1 + ratio)) / whole;
   const rateReach: number = trapezoidal ? length : reach;
   const old: Float64Array = new Float64Array(from.places.length);
   const drive: Float64Array = new Float64Array(from.speeds.length);
@@ -166,7 +172,11 @@ export function stepLoose(
   // A force that jumps at the end belongs to the next step.
   const stop: number = Math3.adjacentFloat64(end, false);
 
-  const begun: readonly Float64Array[] = writeRoots(rigids, from.rigids, second);
+  const begun: readonly Float64Array[] = writeRoots(
+    rigids,
+    from.rigids,
+    second,
+  );
   const frames: [Float64Array, Float64Array][] = solids.map((
     { rigid, shift },
     solid,
@@ -199,7 +209,9 @@ export function stepLoose(
   // The rounds begin where the acceleration of the step before leads, so a smooth movement needs one of them.
   const bow: number = ratio > 0 ? (length * length) / (2 * from.step) : 0;
   for (let k: number = 0; k < places.length; ++k)
-    places[k] = from.places[k]! + length * from.speeds[k]! + bow * (from.speeds[k]! - from.past[k]!);
+    places[k] =
+      from.places[k]! + length * from.speeds[k]! + bow * (from.speeds[k]! -
+      from.past[k]!);
   const speeds: Float64Array = new Float64Array(places.length);
   readTies(one, end, "left", places, speeds);
   const states: Float64Array = from.rigids.slice();
@@ -208,7 +220,10 @@ export function stepLoose(
     const baseAt: number = STATE * number + 7;
     for (let k: number = 0; k < 6; ++k) {
       const speed: number = states[baseAt + k]!;
-      moveScratch[k] = length * speed + bow * (speed - from.rigidsBefore[baseAt + k]!);
+      moveScratch[k] =
+        length * speed + bow * (speed -
+        from.rigidsBefore[baseAt +
+        k]!);
     }
     moveRigid(states, number, moveScratch);
   }
@@ -259,7 +274,8 @@ export function stepLoose(
     for (let solid: number = 0; solid < solids.length; ++solid) {
       const { rigid, shift } = solids[solid]!;
       if (rigid >= 0)
-        frames[solid]![1] = readRigidFrame(one, states, rigid, stop, shift, "right", roots[rigid]);
+        frames[solid]![1] =
+          readRigidFrame(one, states, rigid, stop, shift, "right", roots[rigid]);
     }
     clamped = readClamps(one, states, end, "left", clamped);
     attitudes = turnPieces(one, base, from.attitudes, places, twisted, clamped);
@@ -288,7 +304,12 @@ export function stepLoose(
     drawn = Math.max(drawn, Math.abs(more));
   }
   // The loads are read from the pulls before a round, so the first one ends the step only where it leaves them too.
-  while ((change > changeLimit || (round === 1 && drawn > SETTLED_FORCE * strongest)) && round < rounds) {
+  while (
+    (change > changeLimit ||
+    (round === 1 &&
+    drawn > SETTLED_FORCE * strongest)) &&
+    round < rounds
+  ) {
     [strongest, drawn] = [0, 0];
     cost += each;
     if (cost > budget.left) {
@@ -301,7 +322,19 @@ export function stepLoose(
     system.values.fill(0);
     system.right.fill(0);
     system.forces.fill(0);
-    writeWeights(one, system, places, states, old, drive, reach, end, wetted, shoves, rateReach);
+    writeWeights(
+      one,
+      system,
+      places,
+      states,
+      old,
+      drive,
+      reach,
+      end,
+      wetted,
+      shoves,
+      rateReach,
+    );
     writePulls(one, system, places, lengths, pulls, late, from.give);
     writeBends(one, system, places);
     const turned: readonly ILooseLoad[] = writeCurls(
@@ -333,7 +366,16 @@ export function stepLoose(
       roots,
       rateReach,
     );
-    const kept = writeHolds(one, system, places, states, from, pulls, second, end);
+    const kept = writeHolds(
+      one,
+      system,
+      places,
+      states,
+      from,
+      pulls,
+      second,
+      end,
+    );
     pushedRows = kept.pushed;
     const joined = writeJoints(
       one,
@@ -355,13 +397,20 @@ export function stepLoose(
     depth = Math.max(kept.depth, joined.depth);
     const roundPoses: Float64Array | undefined =
       pairs.length + meets.length > 0 && one.links
-        ? placeLooseLinks(one, places, states, end, writeRoots(rigids, states, end, roots))
+        ? placeLooseLinks(
+            one,
+            places,
+            states,
+            end,
+            writeRoots(rigids, states, end, roots),
+          )
         : undefined;
     touches =
       writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end, undefined, roundPoses), length, old, reach, held, left, stop);
     lapped =
       writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued);
-    nears = roundPoses ? followMeets(one, searched, meets, roundPoses, from.spots) : [];
+    nears =
+      roundPoses ? followMeets(one, searched, meets, roundPoses, from.spots) : [];
     ({ hits, lying, rolls } = writeMeets(one, system, nears, states, from, frames, length, stop, reach, opens, stuck));
     const starts: readonly number[] = elimination.starts;
     const sizes: readonly number[] = elimination.sizes;
@@ -374,7 +423,9 @@ export function stepLoose(
       system.right[dst + 1]! += system.forces[src + 1]!;
       system.right[dst + 2]! += system.forces[src + 2]!;
     }
-    if (!eliminateBlocks(elimination, system.values, system.right, system.scratch))
+    if (
+      !eliminateBlocks(elimination, system.values, system.right, system.scratch)
+    )
       return null;
     if (share < 1)
       for (let k: number = 0; k < system.right.length; ++k)
@@ -446,8 +497,14 @@ export function stepLoose(
         pull(dst + row, more);
       }
     }
-    const relBase: number = gives.length + HELD * (holds.length + one.joints.length);
-    for (let relation: number = 0; relation < system.relations.length; ++relation) {
+    const relBase: number = gives.length +
+      HELD * (holds.length +
+      one.joints.length);
+    for (
+      let relation: number = 0;
+      relation < system.relations.length;
+      ++relation
+    ) {
       const more: number = system.right[starts[system.relations[relation]!]!]!;
       if (Math3.overflowsBinary64(more)) return null;
       pull(relBase + relation, more);
@@ -495,12 +552,21 @@ export function stepLoose(
     return kind !== "passes" && (layers.length > 0 || give === null) ? own : 0;
   }
   const marks: Map<number, ILooseMark> = new Map();
-  for (const [slot, own] of left) if (own > 0) marks.set(slot, { mark: 0, anchor: [0, 0, 0], sunk: own });
+  for (const [slot, own] of left)
+    if (own > 0) marks.set(slot, { mark: 0, anchor: [0, 0, 0], sunk: own });
   const waiting = pairs.filter(({ slot }) => from.marks.get(slot)?.mark === 2);
-  for (const [index, { distance: gap }] of readPairs(one, waiting, places, states, end).entries())
-    if (gap <= 0) marks.set(waiting[index]!.slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
+  for (
+    const [index, { distance: gap }] of
+    readPairs(one, waiting, places, states, end).entries()
+  )
+    if (gap <= 0)
+      marks.set(waiting[index]!.slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
   for (const { pair, depth: own, anchor, slides } of touches) {
-    marks.set(pair.slot, { mark: pair.rule.kind === "sticks" ? 3 : slides ? 5 : 1, anchor, sunk: left.get(pair.slot) ?? 0 });
+    marks.set(pair.slot, {
+      mark: pair.rule.kind === "sticks" ? 3 : slides ? 5 : 1,
+      anchor,
+      sunk: left.get(pair.slot) ?? 0,
+    });
     depth = Math.max(depth, sinks(pair.rule, own));
   }
   for (const { meet: { rule }, depth: own } of hits)
@@ -532,7 +598,9 @@ export function stepLoose(
   const dropped: readonly number[] = from.jumped
     ? []
     : one.joints.flatMap(({ breaks, off }, joint) => {
-        const load: Float64Array = borne.slice(HELD * joint, HELD * (joint + 1)).map((value) => lasting * value);
+        const load: Float64Array = borne.slice(HELD * joint, HELD * (joint + 1)).map(
+          (value) => lasting * value,
+        );
         return off || isBorne(breaks, load, load.subarray(3)) ? [] : [joint];
       });
   const snapped: { readonly statement: number; readonly rigid: number }[] = [];
@@ -618,7 +686,11 @@ export function stepLoose(
   const jumped: boolean = jumps || kicked;
   const ties: readonly ILooseTies[] = followTies(one, from.ties, turns, stop);
   /** Whether a tie took hold or let go, so that the speeds jump behind this step. */
-  const tied: boolean = ties.some(({ states: now }, pose) => now.some(({ engaged }, tie) => engaged !== from.ties[pose].states[tie].engaged));
+  const tied: boolean = ties.some(({ states: now }, pose) =>
+    now.some(
+      ({ engaged }, tie) => engaged !== from.ties[pose].states[tie].engaged,
+    ),
+  );
   // A point that is caught gets the speed of what holds it at once, and nothing before that counts.
   const caught: boolean = jumped ||
     woven.caught ||

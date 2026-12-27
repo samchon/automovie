@@ -22,7 +22,9 @@ import { sweepPairWindows } from "./sweepPairWindows";
 export function nearestPairs(
   { balls, cores }: AutoMoviePhysicsClearancePreparing.IPrepared,
   pairs: readonly AutoMoviePhysicsClearanceProof.IPair[],
-): (frames: readonly IAutoMovieRigidTransform[]) => readonly number[] | undefined {
+): (
+  frames: readonly IAutoMovieRigidTransform[],
+) => readonly number[] | undefined {
   if (
     pairs.length <= 1 ||
     pairs.some(({ type }) => type === "inside") ||
@@ -31,9 +33,14 @@ export function nearestPairs(
     return () => undefined;
   const local = cores.map((row, i) => {
     let uncertainty = 0;
-    for (const core of row) uncertainty = Math.max(uncertainty, core!.tolerance);
+    for (const core of row)
+      uncertainty = Math.max(uncertainty, core!.tolerance);
     const radius = balls[4 * i + 3]! + uncertainty;
-    const point = { x: balls[4 * i]!, y: balls[4 * i + 1]!, z: balls[4 * i + 2]! };
+    const point = {
+      x: balls[4 * i]!,
+      y: balls[4 * i + 1]!,
+      z: balls[4 * i + 2]!,
+    };
     const size = Math.abs(point.x) + Math.abs(point.y) + Math.abs(point.z) + radius;
     return { point, size, radius };
   });
@@ -47,7 +54,12 @@ export function nearestPairs(
   for (const [i, { a, b }] of pairs.entries()) {
     if (seen.has(a) && seen.has(b)) {
       const prior = runs.at(-1);
-      if (prior && prior[0] === a && prior[3] === i && prior[1] + i - prior[2] === b)
+      if (
+        prior &&
+        prior[0] === a &&
+        prior[3] === i &&
+        prior[1] + i - prior[2] === b
+      )
         prior[3] = i + 1;
       else runs.push([a, b, i, i + 1]);
       first = Math.min(first, b);
@@ -61,7 +73,11 @@ export function nearestPairs(
   // Each monotone axis takes one check per column and per run.
   // Each of its two cursors advances at most once per column and
   // makes at most one stopping comparison per run.
-  const sweep: boolean = optional > 3 * (1 + 2) * (last - first + 1 + runs.length);
+  const sweep: boolean = optional >
+    3 * (1 +
+    2) * (last - first +
+    1 +
+    runs.length);
   return (frames) => {
     let radiusMax: number = 0;
     const centres = frames.map((frame, i) => {
@@ -81,6 +97,14 @@ export function nearestPairs(
         radius: inflated,
       };
     });
-    return sweepPairWindows(centres, pairs, runs, first, last, sweep, radiusMax);
+    return sweepPairWindows(
+      centres,
+      pairs,
+      runs,
+      first,
+      last,
+      sweep,
+      radiusMax,
+    );
   };
 }

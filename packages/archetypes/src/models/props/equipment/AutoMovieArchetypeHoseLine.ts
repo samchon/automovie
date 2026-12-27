@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
-import { HOSE_LINE_COLORS } from "../../../internal/handheld-accessories/HOSE_LINE_COLORS";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HOSE_LINE_COLORS } from "../../../internal/handheld-accessories/HOSE_LINE_COLORS";
 import { HOSE_LINE_DRESS } from "../../../internal/handheld-accessories/HOSE_LINE_DRESS";
 import { createHoseLineArchetype } from "../../../internal/handheld-accessories/createHoseLineArchetype";
 import { drawHoseNozzle } from "../../../internal/handheld-accessories/drawHoseNozzle";
@@ -42,7 +42,12 @@ export namespace AutoMovieArchetypeHoseLine {
     AutoMovieArchetypeHoseLine.Dimension
   > {
     const { detail, ...line } = params;
-    return dressModel(createHoseLineArchetype(line), detail, HOSE_LINE_DRESS, drawHoseNozzle);
+    return dressModel(
+      createHoseLineArchetype(line),
+      detail,
+      HOSE_LINE_DRESS,
+      drawHoseNozzle,
+    );
   }
 
   /**

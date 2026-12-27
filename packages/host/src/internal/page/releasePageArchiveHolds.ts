@@ -20,5 +20,6 @@ export async function releasePageArchiveHolds(
     errors.push(error);
   }
   if (errors.length === 1) throw errors[0];
-  if (errors.length > 1) throw new AggregateError(errors, "Failed to release archive holds");
+  if (errors.length > 1)
+    throw new AggregateError(errors, "Failed to release archive holds");
 }

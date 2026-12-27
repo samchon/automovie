@@ -14,11 +14,16 @@ export function stretchPrisms(
 ): readonly { readonly points: readonly IAutoMovieVector3[]; readonly turned: boolean }[] {
   const first: number = face.indexOf(Math.min(...face));
   return Array.from({ length: face.length - 2 }, (_, k) => {
-    const [a, b, c] = [0, k + 1, k + 2].map((i) => face[(first + i) % face.length]!);
+    const [a, b, c] = [0, k + 1, k + 2].map(
+      (i) => face[(first + i) % face.length]!,
+    );
     const turned: boolean = b! > c!;
     const corners: readonly number[] = turned ? [a!, c!, b!] : [a!, b!, c!];
     return {
-      points: [...corners.map((i) => before[i]!), ...corners.map((i) => after[i]!)],
+      points: [
+        ...corners.map((i) => before[i]!),
+        ...corners.map((i) => after[i]!),
+      ],
       turned,
     };
   });

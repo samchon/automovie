@@ -41,7 +41,9 @@ export function arrivesAt(
   // A body that begins there has only that second behind it.
   const side: AutoMovieCompilerSide = [a.body, b.body].some(
     (body: number): boolean => body >= 0 && seconds[staging.bodies[body]!.from] === second,
-  ) ? "right" : "left";
+  )
+    ? "right"
+    : "left";
   if (kind === "touch") {
     const both = frameMotion(
       timed,
@@ -77,7 +79,9 @@ export function arrivesAt(
     AutoMovieGeometryQuaternion.inverse(there.at.rotation),
     AutoMovieGeometryVector3.subtract(end.at.position, there.at.position),
   );
-  const reached: boolean = (["x", "y", "z"] as const).every((name: "x" | "y" | "z"): boolean => {
+  const reached: boolean = (["x", "y", "z"] as const).every((
+    name: "x" | "y" | "z",
+  ): boolean => {
     const direction = hold[name];
     const value: unknown = direction === undefined
       ? 0
@@ -88,9 +92,21 @@ export function arrivesAt(
   });
   if (reached && b.frame !== null) return { strike, end: end.at };
   const near: ReturnType<ReturnType<typeof prepareGapReader>> =
-    (gap ?? prepareGapReader(timed, pieces))(a, b, second, side, strike.meeting, solved);
+    (gap ?? prepareGapReader(timed, pieces))(
+      a,
+      b,
+      second,
+      side,
+      strike.meeting,
+      solved,
+    );
   // Two that overlap short of the place have met before, on another way.
-  if (near === null || !((reached ? near.distance : Math.abs(near.distance)) <= tolerance.distance)) return null;
+  if (
+    near === null ||
+    !((reached ? near.distance : Math.abs(near.distance)) <=
+    tolerance.distance)
+  )
+    return null;
   const point: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     AutoMovieGeometryVector3.add(near.pointA, near.pointB),
     0.5,

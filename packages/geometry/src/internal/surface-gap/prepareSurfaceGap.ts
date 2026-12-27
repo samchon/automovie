@@ -55,7 +55,10 @@ export function prepareSurfaceGap(
     }
     if (source.kind !== "terrain" && source.kind !== "mesh")
       return packSurfaceGapParts([prepareSeparationCore(source)]);
-    const drawn: ReturnType<typeof listSurfaceTriangles> = listSurfaceTriangles(source, tell);
+    const drawn: ReturnType<typeof listSurfaceTriangles> = listSurfaceTriangles(
+      source,
+      tell,
+    );
     return drawn && packSurfaceGapTriangles(drawn.corners, drawn);
   }
 }

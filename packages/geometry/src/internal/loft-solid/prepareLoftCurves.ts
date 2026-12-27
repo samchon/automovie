@@ -33,8 +33,10 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
     ...Array.from({ length: spill }, (_, i) => ({ row: n - 1 - i, turned: true })),
   ];
   // Places opposite the points of the sketches that the curves over the tips run into.
-  const across: ReturnType<typeof listOppositeLoftPoints>[] = rows.map((row, r) =>
-    r < spill || r >= n - spill ? listOppositeLoftPoints(row, corners) : []);
+  const across: ReturnType<typeof listOppositeLoftPoints>[] = rows.map(
+    (row, r) =>
+      r < spill || r >= n - spill ? listOppositeLoftPoints(row, corners) : [],
+  );
   const point = (e: number, j: number): AutoMovieVector3Tuple => {
     const { row, turned } = sequence[e % sequence.length]!;
     if (tips && row < 0) return tips[0];
@@ -64,7 +66,9 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
   const lines: { readonly turns: readonly number[]; readonly cubic: ICubicKnots }[] = [];
   /** The curve along the loft through each point of the sketches, by its number in `lines`. */
   const owned: readonly number[] = rows[0]!.map((_, j) => {
-    const turns: readonly number[] = sequence.flatMap(({ row, turned }, e) => sketch.turns?.some((turn) =>
+    const turns: readonly number[] = sequence.flatMap(({ row, turned }, e) => sketch.turns?.some((
+      turn,
+    ) =>
       turn.row === row && turn.points.includes(turned ? across[row]![j]!.nearest : j)) ? [e] : []);
     const known: number = lines.findIndex((line) => line.turns.join() === turns.join());
     if (known >= 0) return known;
@@ -73,11 +77,17 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
       : prepareCubicKnots(stations.slice(0, n), stations[n]!, [], turns) }) - 1;
   });
   /** The curve round each sketch, or null where its points meet in one place. */
-  const round: ({ readonly lengths: number[]; readonly cubic: ICubicKnots } | null)[] = rows.map((row) => {
-    const lengths: number[] = measureLoftOutline(row);
-    return lengths[m] === 0 ? null
-      : { lengths, cubic: prepareCubicKnots(lengths.slice(0, m), lengths[m]!, corners) };
-  });
+  const round: ({ readonly lengths: number[]; readonly cubic: ICubicKnots } | null)[] = rows.map(
+    (row) => {
+      const lengths: number[] = measureLoftOutline(row);
+      return lengths[m] === 0
+        ? null
+        : {
+            lengths,
+            cubic: prepareCubicKnots(lengths.slice(0, m), lengths[m]!, corners),
+          };
+    },
+  );
   /** Places on one sketch and their slopes against the common phase. */
   const outline = (
     e: number, vs: readonly [number, number][], derivatives: boolean,
@@ -86,7 +96,8 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
     const places: Float64Array = new Float64Array(3 * wide);
     const slopes: Float64Array = new Float64Array(derivatives ? 3 * wide : 0);
     const { row: station, turned } = sequence[e]!;
-    const row: readonly AutoMovieVector3Tuple[] = rows[station] ?? [point(e, 0)];
+    const row: readonly AutoMovieVector3Tuple[] = rows[station] ??
+      [point(e, 0)];
     const curve = round[station];
     // An end is a single point, and points may meet.
     if (!curve) {
@@ -148,5 +159,17 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
     }
     return { places, slopes };
   };
-  return { tips, spill, sequence, point, gap, stations, phases, lines, owned, round, outline };
+  return {
+    tips,
+    spill,
+    sequence,
+    point,
+    gap,
+    stations,
+    phases,
+    lines,
+    owned,
+    round,
+    outline,
+  };
 }

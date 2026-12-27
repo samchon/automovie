@@ -1,13 +1,8 @@
 import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology } from "@automovie/interface";
-
-type Topology = Pick<IAutoMovieGarmentTopology, "closures" | "masses" | "overlays" | "particles">;
-
-interface IFitting {
-  readonly cut: Pick<IAutoMovieGarmentCut, "closures" | "overlays">;
-  /** Receives the distinct point pairs in projection order. */
-  readonly ties: number[];
-}
+import type {
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentTopology,
+} from "@automovie/interface";
 
 /**
  * Keep the fitted distance across each declared overlap and closed fastening.
@@ -22,16 +17,25 @@ export function sewnPoints(
   const joins: [number, number][] = [];
   const apart: [number, number][] = [];
   for (const { id, above, below } of overlays) {
-    const pairs: [number, number][] = fitted?.cut.overlays.some((overlay) => overlay.id === id) ? apart : joins;
+    const pairs: [number, number][] = fitted?.cut.overlays.some(
+      (overlay) => overlay.id === id,
+    )
+      ? apart
+      : joins;
     for (const [i, row] of above.entries())
       pairs.push([particles[row]!, particles[below[i]!]!]);
   }
   for (const { id, left, right } of closures) {
     if (!shut.includes(id)) continue;
-    const pairs: [number, number][] = fitted?.cut.closures.some((closure) => closure.id === id) ? apart : joins;
+    const pairs: [number, number][] = fitted?.cut.closures.some(
+      (closure) => closure.id === id,
+    )
+      ? apart
+      : joins;
     pairs.push([particles[left]!, particles[right]!]);
   }
-  const points: readonly number[] = joins.length ? joinedPoints(masses.length, joins)
+  const points: readonly number[] = joins.length
+    ? joinedPoints(masses.length, joins)
     : masses.map((_, i) => i);
   if (!fitted || !apart.length) return points;
   const seen: Set<number> = new Set();
@@ -39,7 +43,8 @@ export function sewnPoints(
     const left: number = points[a]!;
     const right: number = points[b]!;
     if (left === right) continue;
-    const edge: number = Math.min(left, right) * masses.length + Math.max(left, right);
+    const edge: number = Math.min(left, right) * masses.length +
+      Math.max(left, right);
     if (seen.has(edge)) continue;
     seen.add(edge);
     fitted.ties.push(left, right);
@@ -47,8 +52,22 @@ export function sewnPoints(
   return points;
 }
 
-function joinedPoints(count: number, joins: readonly [number, number][]): readonly number[] {
-  const least = AutoMovieGeometryDisjointSetOperations.labelDisjointSet(count, joins);
+type Topology = Pick<IAutoMovieGarmentTopology, "closures" | "masses" | "overlays" | "particles">;
+
+interface IFitting {
+  readonly cut: Pick<IAutoMovieGarmentCut, "closures" | "overlays">;
+  /** Receives the distinct point pairs in projection order. */
+  readonly ties: number[];
+}
+
+function joinedPoints(
+  count: number,
+  joins: readonly [number, number][],
+): readonly number[] {
+  const least = AutoMovieGeometryDisjointSetOperations.labelDisjointSet(
+    count,
+    joins,
+  );
   const numbers: Map<number, number> = new Map();
   return least.map((particle) => {
     const point: number = numbers.get(particle) ?? numbers.size;

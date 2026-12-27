@@ -67,16 +67,22 @@ export function leaveSaddle(
   const unmet: number = missed(1);
   const rank: number = unmet < 0 ? missed(MET) : unmet;
   if (rank < 0) return stays;
-  const wish: readonly IPoseRow[] = state.rows[rank]!.filter((row) => pending(row, MET));
+  const wish: readonly IPoseRow[] = state.rows[rank]!.filter((row) =>
+    pending(row, MET),
+  );
   const pressed = takeStaged(pressWish(problem, state, rank, wish), findings);
   if (pressed === null) return stays;
 
   const { room, stronger, program } = pressed;
   const size: number = freedoms.length;
-  const steps: Float64Array = Float64Array.from(freedoms, ({ step }): number => step);
+  const steps: Float64Array = Float64Array.from(
+    freedoms,
+    ({ step }): number => step,
+  );
   /** Whether an unknown that has gone its longest step has more room behind it. */
   const goesOn = (unknown: number): boolean =>
-    (program.step[unknown]! < 0 ? -box.least[unknown]! : box.most[unknown]!) > steps[unknown]!;
+    (program.step[unknown]! < 0 ? -box.least[unknown]! : box.most[unknown]!) >
+      steps[unknown]!;
   const pressing: readonly IHeld[] = readHeld(size, [
     // One bound counts only while it presses. Else the pose may leave it to its other side.
     { rows: Array.from({ length: room.lower.length }, (_, row) => ({ row: null, change: room.matrix.subarray(size * row, size * (row + 1)), goesOn: row < size && goesOn(row) })), all: false },
@@ -95,7 +101,8 @@ export function leaveSaddle(
     });
   }
   const pulls: readonly number[] = shareOut(held, slope);
-  for (const [index, { row }] of held.entries()) if (row !== null) factors.set(row, -pulls[index]!);
+  for (const [index, { row }] of held.entries())
+    if (row !== null) factors.set(row, -pulls[index]!);
   const holds: Set<string> = new Set();
   const shares: Map<string, number> = new Map();
   visitRows(state, (row, key): void => {
@@ -105,12 +112,20 @@ export function leaveSaddle(
     if (!wish.includes(row)) holds.add(key);
   });
 
-  const bends: IBends | null = readBends(problem, state, shares, held.map(({ change }) => change), steps);
+  const bends: IBends | null = readBends(
+    problem,
+    state,
+    shares,
+    held.map(({ change }) => change),
+    steps,
+  );
   if (bends === null) return stays;
   // Where wishes of one rank contradict each other, each has a slope of its own, and leaving costs its square.
   for (const row of state.rows[rank]!) {
     if (row.lower !== row.upper && rowError(row) === 0) continue;
-    const change: Float64Array = row.change.map((share, unknown) => share * steps[unknown]!);
+    const change: Float64Array = row.change.map(
+      (share, unknown) => share * steps[unknown]!,
+    );
     change.forEach((share: number, unknown: number): void => {
       if (share === 0) return;
       const own: Float64Array = bends.matrix[unknown]!;
@@ -120,11 +135,17 @@ export function leaveSaddle(
     });
   }
   const fixed: Set<number> = new Set(bends.fixed);
-  const lacks: number = wish.reduce((sum: number, row): number => sum + row.weight * rowError(row) * rowError(row), 0);
+  const lacks: number = wish.reduce(
+    (sum: number, row): number => sum + row.weight * rowError(row) * rowError(row),
+    0,
+  );
   /** Whether a fall by so much would count. */
-  const counts = (fall: number): boolean => compareMisses([{ most: 0, sum: lacks - fall }], [{ most: 0, sum: lacks }], 0) > 0;
+  const counts = (fall: number): boolean => compareMisses([{ most: 0, sum: lacks - fall }], [{ most: 0, sum: lacks }], 0) >
+    0;
   /** How far a direction goes, at most one longest step, and what ends it. */
-  const roomOf = (way: Float64Array): { readonly far: number; readonly by: number } => {
+  const roomOf = (
+    way: Float64Array,
+  ): { readonly far: number; readonly by: number } => {
     let far: number = 1;
     let by: number = -1;
     way.forEach((share: number, unknown: number): void => {
@@ -134,10 +155,21 @@ export function leaveSaddle(
     });
     return { far, by };
   };
-  const fallOf = (way: Float64Array): number => -way.reduce((sum: number, share: number, row: number): number =>
-    sum + share * bends.matrix[row]!.reduce((all: number, bend: number, column: number): number => all + bend * way[column]!, 0), 0);
+  const fallOf = (way: Float64Array): number => -way.reduce((
+    sum: number,
+    share: number,
+    row: number,
+  ): number =>
+    sum + share * bends.matrix[row]!.reduce((
+      all: number,
+      bend: number,
+      column: number,
+    ): number => all + bend * way[column]!, 0), 0);
 
-  const prefers: Float64Array = Float64Array.from(steps, (step: number, unknown: number): number => {
+  const prefers: Float64Array = Float64Array.from(steps, (
+    step: number,
+    unknown: number,
+  ): number => {
     const [least, most] = [box.least[unknown]!, box.most[unknown]!];
     // Without an end on either side there is no middle, so nothing is preferred.
     if (least === -Infinity && most === Infinity) return 0;
@@ -145,7 +177,11 @@ export function leaveSaddle(
     return Math.abs(middle) > FREE ? middle : 0;
   });
   // The slope over the curve is how far the pose lies beside the saddle, in longest steps.
-  const sharpest: number = bends.matrix.reduce((most, row) => row.reduce((all, bend) => Math.max(all, Math.abs(bend)), most), 0);
+  const sharpest: number = bends.matrix.reduce(
+    (most, row) =>
+      row.reduce((all, bend) => Math.max(all, Math.abs(bend)), most),
+    0,
+  );
   if (sharpest === 0) return stays;
   const falls: Float64Array = slope.map((one) => -one / sharpest);
   for (;;) {
@@ -154,7 +190,13 @@ export function leaveSaddle(
       unit[unknown] = 1;
       return unit;
     });
-    const { preferred, others } = findFalls([...held.map(({ change }) => change), ...units], bends.matrix, [falls, prefers], FREE, counts);
+    const { preferred, others } = findFalls(
+      [...held.map(({ change }) => change), ...units],
+      bends.matrix,
+      [falls, prefers],
+      FREE,
+      counts,
+    );
     const ends: number[] = [];
     const opens = (way: Float64Array): boolean => {
       const { far, by } = roomOf(way);
@@ -162,13 +204,19 @@ export function leaveSaddle(
       ends.push(by);
       return false;
     };
-    const ways: Float64Array[] = preferred !== null && opens(preferred) ? [preferred] : [];
-    const all: Float64Array = Float64Array.from(ways[0] ?? new Float64Array(size));
+    const ways: Float64Array[] = preferred !== null && opens(preferred)
+      ? [preferred]
+      : [];
+    const all: Float64Array = Float64Array.from(
+      ways[0] ?? new Float64Array(size),
+    );
     let more: boolean = false;
     let even: boolean = false;
     for (const { lead, way } of others) {
       const back: Float64Array = way.map((share) => -share);
-      const open = (prefers[lead]! > 0 || (prefers[lead] === 0 && !mirrored) ? [way, back] : [back, way]).find(opens);
+      const open = (prefers[lead]! > 0 || (prefers[lead] === 0 && !mirrored) ? [way, back] : [back, way]).find(
+        opens,
+      );
       if (open === undefined) continue;
       more = true;
       even ||= prefers[lead] === 0;
@@ -192,14 +240,16 @@ export function leaveSaddle(
   }
 
   /** Go as far as the curve needs to end the miss, or a half of it while no way gives a better pose than the slope. */
-  function goAlong(ways: readonly Float64Array[]): ILeftSaddle & { readonly way?: Float64Array } {
+  function goAlong(
+    ways: readonly Float64Array[],
+  ): ILeftSaddle & { readonly way?: Float64Array } {
     // What the next step still gets where a slope leads on.
     const sloped: number = leads
       ? wish.reduce((sum: number, { weight }, index: number): number =>
           sum - weight * program.missed.at(-1)![index]! * program.missed.at(-1)![index]!, lacks)
       : 0;
     let rounds: number = 0;
-    for (let part: number = 1; ; part /= 2) {
+    for (let part: number = 1;; part /= 2) {
       let promises: boolean = false;
       for (const way of ways) {
         const fall: number = fallOf(way);
@@ -207,16 +257,33 @@ export function leaveSaddle(
         if (fall * far * far <= sloped || !counts(fall * far * far)) continue;
         promises = true;
         const moved: IPoseState = readState(
-          problem, movePose(problem, state.pose, way.map((share, unknown) => far * share * steps[unknown]!)), undefined, true,
+          problem,
+          movePose(
+            problem,
+            state.pose,
+            way.map((share, unknown) => far * share * steps[unknown]!),
+          ),
+          undefined,
+          true,
         );
         // The rows that hold follow a curve of their own, so the straight way has left them.
-        const back = closeIn(problem, moved, (key) => !holds.has(key), 1, limit - rounds);
+        const back = closeIn(
+          problem,
+          moved,
+          (key) => !holds.has(key),
+          1,
+          limit - rounds,
+        );
         rounds += back.rounds;
-        if (comparePoses(back.state, state, 0) && back.state.misses[rank]!.sum < misses[rank]!.sum - sloped)
+        if (
+          comparePoses(back.state, state, 0) &&
+          back.state.misses[rank]!.sum < misses[rank]!.sum - sloped
+        )
           return { state: back.state, rounds, promised: true, way };
         if (rounds >= limit) return { state: null, rounds, promised: true };
       }
-      if (!promises) return part === 1 ? stays : { state: null, rounds, promised: true };
+      if (!promises)
+        return part === 1 ? stays : { state: null, rounds, promised: true };
     }
   }
 }
@@ -269,9 +336,17 @@ function readHeld(
   asked: readonly { readonly rows: readonly IHeld[]; readonly all: boolean }[],
   { active, pressures }: { readonly active: readonly Int32Array[]; readonly pressures: readonly Float64Array[] },
 ): readonly IHeld[] {
-  const pullOf = (rank: number, place: number): number => Math.abs(pressures[rank]![place]!) * lengthOf(asked[rank]!.rows[active[rank]![place]!]!.change);
-  const greatest: number = asked.reduce((most: number, _, rank: number): number =>
-    active[rank]!.reduce((all: number, _row: number, place: number): number => Math.max(all, pullOf(rank, place)), most), 0);
+  const pullOf = (rank: number, place: number): number => Math.abs(pressures[rank]![place]!) *
+    lengthOf(asked[rank]!.rows[active[rank]![place]!]!.change);
+  const greatest: number = asked.reduce(
+    (most: number, _, rank: number): number =>
+      active[rank]!.reduce(
+        (all: number, _row: number, place: number): number =>
+          Math.max(all, pullOf(rank, place)),
+        most,
+      ),
+    0,
+  );
   return asked.flatMap(({ rows, all }, rank: number): readonly IHeld[] =>
     Array.from(active[rank]!, (row: number, place: number) => ({ one: rows[row]!, presses: all || pullOf(rank, place) > FREE * greatest }))
       .filter(({ one, presses }) => presses && one.change.length === size && lengthOf(one.change) > 0)
@@ -286,11 +361,20 @@ function readHeld(
  *
  * @returns Factor of each row.
  */
-function shareOut(held: readonly IHeld[], slope: Float64Array): readonly number[] {
+function shareOut(
+  held: readonly IHeld[],
+  slope: Float64Array,
+): readonly number[] {
   if (held.length === 0) return [];
-  const { singularValues, leftColumns, rightColumns }: IAutoMovieSingularDecomposition = decomposeDirections(held.map(({ change }) => change));
+  const { singularValues, leftColumns, rightColumns }: IAutoMovieSingularDecomposition = decomposeDirections(
+    held.map(({ change }) => change),
+  );
   const parts: readonly number[] = singularValues.map((value, index) => (value > FREE * singularValues[0]!
-    ? rightColumns[index]!.reduce((sum: number, share: number, unknown: number): number => sum + share * slope[unknown]!, 0) / value
+    ? rightColumns[index]!.reduce((
+      sum: number,
+      share: number,
+      unknown: number,
+    ): number => sum + share * slope[unknown]!, 0) / value
     : 0));
   return held.map(({ change }, row) =>
     parts.reduce((sum: number, part: number, index: number): number => sum + part * (leftColumns[index]?.[row] ?? 0), 0) / lengthOf(change));
@@ -339,11 +423,15 @@ function readBends(
   const { least, most } = state.box;
   const [fixed, open]: [number[], number[]] = [[], []];
   for (let unknown: number = 0; unknown < size; ++unknown)
-    if (most[unknown]! >= 2 * APART || least[unknown]! <= -2 * APART) open.push(unknown);
+    if (most[unknown]! >= 2 * APART || least[unknown]! <= -2 * APART)
+      open.push(unknown);
     else fixed.push(unknown);
   const exact = fixedBends(problem, state, pulls, steps);
   if (exact !== null) return { matrix: exact, fixed };
-  const matrix: readonly Float64Array[] = Array.from({ length: size }, () => new Float64Array(size));
+  const matrix: readonly Float64Array[] = Array.from(
+    { length: size },
+    () => new Float64Array(size),
+  );
   const unitOf = (unknown: number): Float64Array => {
     const unit: Float64Array = new Float64Array(size);
     unit[unknown] = 1;
@@ -353,28 +441,42 @@ function readBends(
   const partial = pullSlope(problem, pulls);
   const readAt = (step: Float64Array): Float64Array | null => {
     const pose = movePose(problem, state.pose, step);
-    return partial === null ? slopeAt(readState(problem, pose, undefined, true)) : partial(pose);
+    return partial === null
+      ? slopeAt(readState(problem, pose, undefined, true))
+      : partial(pose);
   };
   let inside: { readonly step: Float64Array; readonly slope: Float64Array | null } | undefined;
   /** How the slope changes along a way, all unknowns counted in their longest steps. */
-  const bendAlong = (way: readonly number[] | Float64Array): Float64Array | null => {
+  const bendAlong = (
+    way: readonly number[] | Float64Array,
+  ): Float64Array | null => {
     let longest: number = 0;
     for (let unknown: number = 0; unknown < size; ++unknown)
       longest = Math.max(longest, Math.abs(way[unknown]!) * steps[unknown]!);
     const far: number = APART / longest;
-    const step: Float64Array = Float64Array.from(way, (share, unknown) => far * share * steps[unknown]!);
+    const step: Float64Array = Float64Array.from(
+      way,
+      (share, unknown) => far * share * steps[unknown]!,
+    );
     const side: number = [1, -1].find((sign) =>
       step.every((by, unknown) => sign * by <= most[unknown]! && sign * by >= least[unknown]!)) ?? 0;
     // A way that leaves one range forward and another one backward is read from a pose inside of both.
     if (side === 0)
-      inside ??= ((from: Float64Array) => ({ step: from, slope: readAt(from) }))(Float64Array.from(steps, (_, unknown) =>
+      inside ??= ((from: Float64Array) => ({ step: from, slope: readAt(from) }))(Float64Array.from(steps, (
+        _,
+        unknown,
+      ) =>
         (most[unknown]! < APART ? -APART : least[unknown]! > -APART ? APART : 0)));
     const from: Float64Array | null = side === 0 ? inside!.slope : here;
-    const beside: Float64Array | null = readAt(side === 0
-      ? step.map((by, unknown) => by + inside!.step[unknown]!)
-      : step.map((by) => side * by));
+    const beside: Float64Array | null = readAt(
+      side === 0
+        ? step.map((by, unknown) => by + inside!.step[unknown]!)
+        : step.map((by) => side * by),
+    );
     if (from === null || beside === null) return null;
-    return beside.map((slope, unknown) => ((slope - from[unknown]!) / ((side || 1) * far)) * steps[unknown]!);
+    return beside.map(
+      (slope, unknown) => ((slope - from[unknown]!) / ((side || 1) * far)) * steps[unknown]!,
+    );
   };
 
   const free = listFree([...held, ...fixed.map(unitOf)], size, FREE);
@@ -396,12 +498,16 @@ function readBends(
       projected.fill(0);
       for (let other = 0; other < free.length; ++other) {
         const bend = between(one, other);
-        free[other]!.forEach((part, column) => { projected[column]! += bend * part; });
+        free[other]!.forEach((part, column) => {
+          projected[column]! += bend * part;
+        });
       }
       free[one]!.forEach((part, unknown) => {
         if (part === 0) return;
         const row = matrix[unknown]!;
-        projected.forEach((value, column) => { row[column]! += part * value; });
+        projected.forEach((value, column) => {
+          row[column]! += part * value;
+        });
       });
     }
     return { matrix, fixed };

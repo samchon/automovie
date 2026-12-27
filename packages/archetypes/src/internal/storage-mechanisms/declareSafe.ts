@@ -41,7 +41,10 @@ export function declareSafe(
   params: AutoMovieArchetypeSafe.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSafe.Affordance, Dimension> {
-  const build: AutoMovieArchetypeSafe.IBuild = { ...SAFE_BUILD, ...params.build };
+  const build: AutoMovieArchetypeSafe.IBuild = {
+    ...SAFE_BUILD,
+    ...params.build,
+  };
   const colors = { ...SAFE_COLORS, ...params.colors };
   const right: boolean = params.hinge === "right";
   const sign = right ? 1 : -1;

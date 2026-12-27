@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { FINGER_RING_COLORS } from "../../../internal/wearable-geometry/FINGER_RING_COLORS";
 import { FINGER_RING_BANDS } from "../../../internal/wearable-geometry/FINGER_RING_BANDS";
+import { FINGER_RING_COLORS } from "../../../internal/wearable-geometry/FINGER_RING_COLORS";
 import { FINGER_RING_UNITS } from "../../../internal/wearable-geometry/FINGER_RING_UNITS";
 import { createFingerRingArchetype } from "../../../internal/wearable-geometry/createFingerRingArchetype";
 

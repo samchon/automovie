@@ -8,10 +8,10 @@ import type {
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ POOL_EDGE_BANDS } from "../../../internal/field-and-court/POOL_EDGE_BANDS";
 import { POOL_EDGE_UNITS } from "../../../internal/field-and-court/POOL_EDGE_UNITS";
 import { createPoolEdgeArchetype } from "../../../internal/field-and-court/createPoolEdgeArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The edge of a swimming pool: its deck and wall, or a starting block to dive from. */
 export namespace AutoMovieArchetypePoolEdge {
@@ -80,7 +80,9 @@ export namespace AutoMovieArchetypePoolEdge {
    * World Aquatics asks for backstroke grips 0.3 to 0.6 m above the water (FR 2.7).
    */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "steepness" | "fall">, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Exclude<Dimension, "steepness" | "fall">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */
@@ -130,7 +132,11 @@ export namespace AutoMovieArchetypePoolEdge {
     AutoMovieArchetypePoolEdge.Dimension
   > {
     const { detail, ...edge } = params;
-    return dressModel(createPoolEdgeArchetype(edge, seed), detail, COURT_DRESSES.poolEdge);
+    return dressModel(
+      createPoolEdgeArchetype(edge, seed),
+      detail,
+      COURT_DRESSES.poolEdge,
+    );
   }
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

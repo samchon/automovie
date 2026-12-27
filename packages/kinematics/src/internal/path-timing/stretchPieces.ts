@@ -14,7 +14,9 @@ export function stretchPieces(
   ];
   return {
     times: times.map((second: number): number => second * factor),
-    coefficients: coefficients.map((one: number, at: number): number => one / scales[at % 4]!),
+    coefficients: coefficients.map(
+      (one: number, at: number): number => one / scales[at % 4]!,
+    ),
     ...(scalar && { scalar: { ...scalar, curve: stretchCurve(scalar.curve, factor) } }),
   };
 }

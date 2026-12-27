@@ -1,5 +1,11 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { placeFrame } from "../frame-reading/placeFrame";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
@@ -34,30 +40,51 @@ export function reachRow(
   const { rotateVector, inverse, multiply, fromAxisAngleVector, DEG2RAD } = AutoMovieGeometryQuaternion;
   const { add, subtract, component, length, dot } = AutoMovieGeometryVector3;
   const rowsOf = (names: readonly string[]): readonly IPoseRow[] | null => {
-    const rows: readonly IPoseRow[] = names.flatMap((name) => own.find(({ part, lower, upper }) => part === name && lower === upper) ?? []);
+    const rows: readonly IPoseRow[] = names.flatMap(
+      (name) => own.find(({ part, lower, upper }) => part === name && lower === upper) ?? [],
+    );
     return rows.length < names.length ? null : rows;
   };
   const places: readonly IPoseRow[] | null = rowsOf(AXES);
   const turns: readonly IPoseRow[] | null = rowsOf(TURNS);
   const isTurned: boolean = length(arm) > 0 || extent !== null;
-  if (places === null || (isTurned && (turns === null || turned === null))) return null;
-  const [outer, inner, joint] = [placeFrame(scene.placing, a), placeFrame(scene.placing, b), moveFrameColumns(scene, from)];
+  if (places === null || (isTurned &&
+    (turns === null ||
+    turned === null)))
+    return null;
+  const [outer, inner, joint] = [
+    placeFrame(scene.placing, a),
+    placeFrame(scene.placing, b),
+    moveFrameColumns(scene, from),
+  ];
   if (!outer.success || !inner.success || !joint.success) return null;
 
   const base = outer.value.at;
-  const local: IAutoMovieVector3 = rotateVector(inverse(base.rotation), subtract(inner.value.at.position, base.position));
+  const local: IAutoMovieVector3 = rotateVector(
+    inverse(base.rotation),
+    subtract(inner.value.at.position, base.position),
+  );
   const [x, y, z] = places.map(({ value, lower, tolerance }, axis): number =>
     (axis === 1 && extent !== null ? value : component(local, axis)) + lower * tolerance);
   let wanted: IAutoMovieVector3 = { x: x!, y: y!, z: z! };
   if (isTurned) {
-    const [u, v, w] = turns!.map(({ value, lower, tolerance }): number => (value + lower * tolerance) * DEG2RAD);
-    const attitude: IAutoMovieQuaternion = multiply(fromAxisAngleVector({ x: u!, y: v!, z: w! }), turned!);
+    const [u, v, w] = turns!.map(
+      ({ value, lower, tolerance }): number => (value + lower * tolerance) * DEG2RAD,
+    );
+    const attitude: IAutoMovieQuaternion = multiply(
+      fromAxisAngleVector({ x: u!, y: v!, z: w! }),
+      turned!,
+    );
     // A surface with a height stands on its lowest point.
     const lift: number | null = extent === null ? 0 : liftOf(ask, attitude);
     if (lift === null) return null;
-    wanted = add(add(wanted, { x: 0, y: lift, z: 0 }), rotateVector(attitude, arm));
+    wanted =
+      add(add(wanted, { x: 0, y: lift, z: 0 }), rotateVector(attitude, arm));
   }
-  const way: IAutoMovieVector3 = subtract(add(base.position, rotateVector(base.rotation, wanted)), joint.value.at.position);
+  const way: IAutoMovieVector3 = subtract(
+    add(base.position, rotateVector(base.rotation, wanted)),
+    joint.value.at.position,
+  );
   const far: number = length(way);
   if (!(far > NEAR * most)) return null;
 
@@ -85,9 +112,13 @@ export function reachRow(
 }
 
 /** How high the origin of a surface stands over the plane under its lowest point, or `null` where that is no flat plane. */
-function liftOf(ask: StatementAsk, attitude: IAutoMovieQuaternion): number | null {
+function liftOf(
+  ask: StatementAsk,
+  attitude: IAutoMovieQuaternion,
+): number | null {
   const height = ask.type === "hold" ? ask.surfaces?.height : null;
-  if (!height || height.touch !== null || height.over.disc !== null) return null;
+  if (!height || height.touch !== null || height.over.disc !== null)
+    return null;
   const { points, radius } = height.over;
   return radius - points.reduce((least: number, point): number =>
     Math.min(least, AutoMovieGeometryQuaternion.rotateVector(attitude, point).y), Infinity);

@@ -99,9 +99,13 @@ export function createNematodeArchetype(
       return {
         part: `link${index + 1}`,
         form: Sketch.loft([
-          index === 0 ? Sketch.section(first, [{ point: [0, 0] }]) : roundSection(first, radius),
+          index === 0
+            ? Sketch.section(first, [{ point: [0, 0] }])
+            : roundSection(first, radius),
           roundSection<Dimension>(0, radius),
-          index === taper.length - 1 ? Sketch.section(last, [{ point: [0, 0] }]) : roundSection(last, radius),
+          index === taper.length - 1
+            ? Sketch.section(last, [{ point: [0, 0] }])
+            : roundSection(last, radius),
         ]),
       };
     }),

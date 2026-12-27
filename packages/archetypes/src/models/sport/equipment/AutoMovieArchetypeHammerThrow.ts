@@ -5,15 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HAMMER_THROW_BANDS } from "../../../internal/sport-implements/HAMMER_THROW_BANDS";
 import { HAMMER_THROW_REFERENCE } from "../../../internal/sport-implements/HAMMER_THROW_REFERENCE";
 import { HAMMER_THROW_UNITS } from "../../../internal/sport-implements/HAMMER_THROW_UNITS";
-import { createHammerThrowArchetype } from "../../../internal/sport-implements/createHammerThrowArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createHammerThrowArchetype } from "../../../internal/sport-implements/createHammerThrowArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares the hammer of the hammer throw, a metal head on a wire. */
 export namespace AutoMovieArchetypeHammerThrow {
@@ -91,7 +91,9 @@ export namespace AutoMovieArchetypeHammerThrow {
    * the rule's range or not.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -140,7 +142,11 @@ export namespace AutoMovieArchetypeHammerThrow {
     AutoMovieArchetypeHammerThrow.Dimension
   > {
     const { detail, ...hammer } = params;
-    return dressModel(createHammerThrowArchetype(hammer, seed), detail, SPORT_DRESSES.hammerThrow);
+    return dressModel(
+      createHammerThrowArchetype(hammer, seed),
+      detail,
+      SPORT_DRESSES.hammerThrow,
+    );
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */

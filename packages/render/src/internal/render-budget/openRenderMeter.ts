@@ -52,7 +52,8 @@ export function openRenderMeter(
           share = SUBMITTED.map((): number => 0);
           shares.set(owner, share);
         }
-        for (const [at, after] of read().entries()) share[at]! += after - before[at]!;
+        for (const [at, after] of read().entries())
+          share[at]! += after - before[at]!;
       };
     },
     stop: (): void => {
@@ -126,7 +127,9 @@ function hold(
     ...(held === undefined || names === null
       ? {}
       : {
-          owners: held.map(({ handle, bytes, text }): IAutoMovieRenderCost.IOwner => ({
+          owners: held.map((
+            { handle, bytes, text },
+          ): IAutoMovieRenderCost.IOwner => ({
             name: `${names.get(handle) ?? "not attributed"} (${text})`,
             value: bytes,
           })),

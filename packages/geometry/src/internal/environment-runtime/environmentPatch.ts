@@ -27,7 +27,14 @@ export function environmentPatch(
   let own: (x: number, z: number) => number = () => 0;
   let rule: IAutoMovieHeightRule;
   if (surface.height.kind === "graded") {
-    if (rotation.x || rotation.y || rotation.z || position.x || position.y || position.z)
+    if (
+      rotation.x ||
+      rotation.y ||
+      rotation.z ||
+      position.x ||
+      position.y ||
+      position.z
+    )
       throw new RangeError("Graded surfaces require world coordinates");
     rule = surface.height;
   } else if (surface.height.kind === "heightfield") {
@@ -51,7 +58,8 @@ export function environmentPatch(
       throw new RangeError(`Surface ${surface.id} of ${spaceId} leans past the upright and bears nothing`);
     const [slopeX, slopeZ]: [number, number] = [-up.x / up.y, -up.z / up.y];
     const foot = world({ x: 0, y: local, z: 0 });
-    rule = { kind: "plane", originHeight: foot.y - slopeX * foot.x - slopeZ * foot.z, slopeX, slopeZ };
+    rule =
+      { kind: "plane", originHeight: foot.y - slopeX * foot.x - slopeZ * foot.z, slopeX, slopeZ };
   }
   const ground = prepared ?? prepareGroundRule(rule);
   function lift(p: IAutoMovieVector3): IAutoMovieVector3 {

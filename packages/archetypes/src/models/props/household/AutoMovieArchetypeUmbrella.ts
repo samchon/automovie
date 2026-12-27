@@ -1,6 +1,3 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -8,11 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { UMBRELLA_BUILD } from "../../../internal/handheld-accessories/UMBRELLA_BUILD";
 import { UMBRELLA_COLORS } from "../../../internal/handheld-accessories/UMBRELLA_COLORS";
 import { UMBRELLA_MODELS } from "../../../internal/handheld-accessories/UMBRELLA_MODELS";
 import { UMBRELLA_UNITS } from "../../../internal/handheld-accessories/UMBRELLA_UNITS";
 import { createUmbrellaArchetype } from "../../../internal/handheld-accessories/createUmbrellaArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
 
 /** Declares a stick umbrella, open or closed. */
@@ -43,7 +43,11 @@ export namespace AutoMovieArchetypeUmbrella {
     seed?: number,
   ): IAutoMovieModelDeclaration<AutoMovieArchetypeUmbrella.Affordance> {
     const { detail, ...physical } = params;
-    return dressModel(createUmbrellaArchetype(physical, seed), detail, FITTING_DETAILS.umbrella);
+    return dressModel(
+      createUmbrellaArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.umbrella,
+    );
   }
 
   /** Estimated radius of the shaft, metres. */
@@ -103,7 +107,8 @@ export namespace AutoMovieArchetypeUmbrella {
    * The parameters: source location, whether it rests open, its model or its own
    * length, canopy and mass, its build and the authored grip diameter.
    */
-  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, Detail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

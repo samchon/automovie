@@ -73,7 +73,9 @@ export function relationShares(
   const spanOf = ({ relations: own, link, body }: ILeadGroup): ILeadSpan => {
     // A surface or an open turn stops leading when a whole frame takes over.
     // Stated leads never enter the division among inferred leaders.
-    const whole = own.some((number) => wholeHold(staging.statements[number]!, body) !== null);
+    const whole = own.some(
+      (number) => wholeHold(staging.statements[number]!, body) !== null,
+    );
     const alike: readonly ILeadSpan[] = staging.statements
       .filter((one, number): boolean => own.includes(number) || (link !== null && one.statement.type === "relation" && one.from >= 0
         && one.statement.lead === undefined && (wholeHold(one, body) !== null) === whole

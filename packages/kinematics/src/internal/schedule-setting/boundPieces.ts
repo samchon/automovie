@@ -34,7 +34,8 @@ export function boundPieces(props: {
   // Prefer the closest knot. Equal times still select the last declared
   // key, but a neighbour one tolerance away cannot hide an exact match.
   const exact = new Map<number, number>();
-  for (const moment of props.moments) exact.set(seconds[moment]! - begin, moment);
+  for (const moment of props.moments)
+    exact.set(seconds[moment]! - begin, moment);
   const knots = Array.from(curve.times, (second) => {
     const same = exact.get(second);
     if (same !== undefined) return same;

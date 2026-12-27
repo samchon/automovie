@@ -1,9 +1,9 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
+import type { INumberReports } from "./INumberReports";
 import type { ReportDamage } from "./ReportDamage";
 import { checkRigTree } from "./checkRigTree";
 import { isWhole } from "./isWhole";
-import type { INumberReports } from "./INumberReports";
 import { numberReports } from "./numberReports";
 
 /**
@@ -26,7 +26,10 @@ export function checkRigNumbers(
     rig.sites.length,
     rig.ends.length,
   ];
-  const { point, points, equal }: INumberReports = numberReports(segments, report);
+  const { point, points, equal }: INumberReports = numberReports(
+    segments,
+    report,
+  );
   checkRigTree(rig, again ? whole!.first.link : links, segments, report);
   if (whole) {
     const path: readonly (string | number)[] = ["whole", "first"];

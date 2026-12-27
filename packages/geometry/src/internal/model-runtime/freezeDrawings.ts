@@ -27,7 +27,10 @@ export function freezeDrawings({ parts, cells, solids }: {
     if (geometry.type === "mesh") frozen.add(geometry.mesh);
     return true;
   }
-  function enclose(hull: IAutoMoviePhysicalHullFaces.IHull, points: object): void {
+  function enclose(
+    hull: IAutoMoviePhysicalHullFaces.IHull,
+    points: object,
+  ): void {
     if (frozen.has(hull)) return;
     for (const part of [hull.faces, hull.vertices, hull.centre, points]) {
       freezeData(part);
@@ -40,11 +43,13 @@ export function freezeDrawings({ parts, cells, solids }: {
   for (const cell of cells?.values() ?? []) {
     enclose(cell.hull, cell.points);
     if (!draw(cell.geometry)) continue;
-    for (const part of [cell.centroid, cell.unit, cell.inertiaRotation]) freezeData(part);
+    for (const part of [cell.centroid, cell.unit, cell.inertiaRotation])
+      freezeData(part);
     frozen.add(Object.freeze(cell));
   }
   for (const shapes of Object.values(solids ?? {}))
     for (const shape of shapes)
-      if (shape.kind === "hull" && shape.hull) enclose(shape.hull, shape.points);
+      if (shape.kind === "hull" && shape.hull)
+        enclose(shape.hull, shape.points);
   return frozen;
 }

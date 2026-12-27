@@ -17,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { createRecoveryPoseModel } from "../camera-calibration/createRecoveryPoseModel";
 import { countRecoveryTurnedPairs } from "../camera-pose-estimation/countRecoveryTurnedPairs";
 import { excelsRecoveryResiduals } from "../camera-pose-estimation/excelsRecoveryResiduals";
@@ -31,6 +30,7 @@ import { refineRecoveryEpipolarModel } from "../camera-pose-estimation/refineRec
 import { scoreRecoveryEpipolarMatrix } from "../camera-pose-estimation/scoreRecoveryEpipolarMatrix";
 import { solveRecoveryPlanarMotions } from "../camera-pose-estimation/solveRecoveryPlanarMotions";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import type { IRecoveryCameraMotionMeasurement } from "./IRecoveryCameraMotionMeasurement";
 import { measureRecoveryCameraMotion } from "./measureRecoveryCameraMotion";

@@ -47,7 +47,17 @@ export function pushPoints(
       second,
     ).frame!;
     const size: number = readSize(law.size, second);
-    const { grips } = gripEnd(one, nodes, at, 1, known.place, places, states, second, known);
+    const { grips } = gripEnd(
+      one,
+      nodes,
+      at,
+      1,
+      known.place,
+      places,
+      states,
+      second,
+      known,
+    );
     const way: readonly number[] = [
       ...turnVector(frame, law.type === "force" ? law.force : law.impulse, size),
       ...(law.moment ? turnVector(frame, law.moment, size) : [0, 0, 0]),

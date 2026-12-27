@@ -53,17 +53,26 @@ export namespace keepPosture {
    * A contradiction here changes only the cost of the weaker rank.
    * It never proves the pin unreachable with those joints free.
    */
-  export function beforeFold(problem: IPoseProblem, state: IPoseState, open: number): IPoseProblem {
+  export function beforeFold(
+    problem: IPoseProblem,
+    state: IPoseState,
+    open: number,
+  ): IPoseProblem {
     const { ranks, bodies, ground } = problem;
-    if (open < 0 || ranks[open]!.phase !== 1 || ranks[open + 1]?.phase !== 1) return problem;
+    if (open < 0 || ranks[open]!.phase !== 1 || ranks[open +
+      1]?.phase !== 1)
+      return problem;
     const rows = state.rows[open]!;
-    const ask = rows.find((row) => row.unit === "m" && Math.abs(rowError(row)) > 1)?.ask;
+    const ask = rows.find(
+      (row) => row.unit === "m" && Math.abs(rowError(row)) > 1,
+    )?.ask;
     if (ask === undefined) return problem;
     const pin = placeOfAsk(ask);
     if (pin === null || pin.a.type !== "fixed" || pin.a.body >= 0 ||
       pin.b.type !== "fixed" || pin.extent !== null) return problem;
     const { body, transform } = pin.b;
-    const own = problem.bodyIndex?.get(body) ?? bodies.find((one) => one.body === body);
+    const own = problem.bodyIndex?.get(body) ??
+      bodies.find((one) => one.body === body);
     if (!own || own.root) return problem;
     const rank = state.rows.findIndex((group, index) =>
       index > open && ranks[index]!.phase === 1 && group.some(({ key, ask }) =>
@@ -82,21 +91,36 @@ export namespace keepPosture {
       columns[coordinate] = -1;
       angle += row.tolerance;
     }
-    if (!columns || own.rig.coordinates.some(({ motion }) => motion === "slide")) return problem;
+    if (
+      !columns ||
+      own.rig.coordinates.some(({ motion }) => motion === "slide")
+    )
+      return problem;
     const held = { ...own, columns };
-    const positional = rows.filter((row) => row.ask === ask && row.unit === "m" && !row.implied);
+    const positional = rows.filter(
+      (row) => row.ask === ask && row.unit === "m" && !row.implied,
+    );
     if (positional.length !== 3) return problem;
     // A turn within its tolerance can move the pin by at most the
     // length of the arc. Allow that and all three position tolerances.
     const arm = own.reach + AutoMovieGeometryVector3.length(transform.position);
     const room = arm * angle * (Math.PI / 180) +
       Math.sqrt(positional.reduce((sum, { tolerance }) => sum + tolerance * tolerance, 0));
-    const proof = takeStaged(provePlace(
-      { ...problem, bodies: [held], bodyIndex: new Map([[body, held]]) },
-      state.scene, { ...pin, turned: null }, positional,
-    ), problem.findings);
+    const proof = takeStaged(
+      provePlace(
+        { ...problem, bodies: [held], bodyIndex: new Map([[body, held]]) },
+        state.scene,
+        { ...pin, turned: null },
+        positional,
+      ),
+      problem.findings,
+    );
     if (proof === null || proof.remains.value <= room) return problem;
-    return shareRank(problem, rank, (number) => ground.asks.get(number)?.flatMap(usesOfAsk) ?? []);
+    return shareRank(
+      problem,
+      rank,
+      (number) => ground.asks.get(number)?.flatMap(usesOfAsk) ?? [],
+    );
   }
 }
 
@@ -111,10 +135,16 @@ function shareRank(
   );
 
   const unknownOf = (body: number, coordinate: number): number =>
-    (bodyIndex?.get(body) ?? bodies.find((one) => one.body === body))?.columns[coordinate] ?? -1;
-  const stated: ReadonlySet<number> = new Set(statements.flatMap((number) =>
-    usesOf(number).flatMap(({ body, coordinates }) => Array.from(coordinates, (one) => unknownOf(body, one))),
-  ));
+    (bodyIndex?.get(body) ??
+      bodies.find((one) => one.body === body))?.columns[coordinate] ??
+      -1;
+  const stated: ReadonlySet<number> = new Set(
+    statements.flatMap((number) =>
+      usesOf(number).flatMap(({ body, coordinates }) =>
+        Array.from(coordinates, (one) => unknownOf(body, one)),
+      ),
+    ),
+  );
   const weights: Map<number, number> = new Map();
   const joints: Set<number> = new Set();
   for (const number of own)
@@ -137,7 +167,11 @@ function shareRank(
     : { ...problem, posture: { rank: missed, weights, joints } };
 }
 
-function usesOfAsk(ask: StatementAsk): readonly IAutoMovieResolvedCoordinateUse[] {
+function usesOfAsk(
+  ask: StatementAsk,
+): readonly IAutoMovieResolvedCoordinateUse[] {
   if (ask.type === "values") return ask.values.map(({ use }) => use);
-  return ask.type === "measure" && ask.reader.type === "coordinate" ? [ask.reader.use] : [];
+  return ask.type === "measure" && ask.reader.type === "coordinate"
+    ? [ask.reader.use]
+    : [];
 }

@@ -35,7 +35,13 @@ export function nearestSurfacePoint(
   if (nearest < 0) return Infinity;
   const at: number = nearest;
   for (let axis: number = 0; axis < 3; ++axis)
-    out[axis] = a * tree[at + axis]! + b * tree[at + 3 + axis]! + c * tree[at + 6 + axis]!;
+    out[axis] =
+      a * tree[at +
+      axis]! + b * tree[at +
+      3 +
+      axis]! + c * tree[at +
+      6 +
+      axis]!;
   if (least > 0) return Math.sqrt(least);
   const bx: number = tree[at +
     3]! -

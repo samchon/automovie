@@ -21,15 +21,18 @@ export function isMovedWithin(
     const span = spans[index];
     if (!span || !MOVERS.has(one.statement.type)) continue;
     const bodies = new Set<number>();
-    for (const [body, moment] of statementNeeds(one)) if (moment < 0) bodies.add(body);
-    for (const { parts } of one.sets) for (const { body } of parts) bodies.add(body);
+    for (const [body, moment] of statementNeeds(one))
+      if (moment < 0) bodies.add(body);
+    for (const { parts } of one.sets)
+      for (const { body } of parts) bodies.add(body);
     for (const body of bodies) {
       const known = byBody.get(body);
       if (known) known.moves.push(span);
       else byBody.set(body, { moves: [span], next: 0 });
     }
   }
-  for (const { moves } of byBody.values()) moves.sort((a, b) => a.from - b.from);
+  for (const { moves } of byBody.values())
+    moves.sort((a, b) => a.from - b.from);
   return (body, from, to) => {
     const row = byBody.get(body);
     if (!row) return false;

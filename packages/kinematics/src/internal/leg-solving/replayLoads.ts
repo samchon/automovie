@@ -4,13 +4,6 @@ import type { IMovement } from "./IMovement";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 
-type Solve = IPasses["solvePose"];
-type Entry = {
-  readonly unit: string;
-  readonly asked: Parameters<Solve>[1];
-  readonly answer: ReturnType<Solve>;
-};
-
 /**
  * Keep only settled, silent pose solves for the single possible replay of a load.
  * A step downstream of a changed load, holder, common mass, gap or loose run has
@@ -31,11 +24,16 @@ export function replayLoads(solve: Solve) {
     let entries = saved.get(step);
     if (affected !== undefined) {
       const old = entries?.[slot];
-      if (old !== undefined && unit === old.unit && sameInput(asked, old.asked)) return old.answer;
+      if (old !== undefined && unit === old.unit && sameInput(asked, old.asked))
+        return old.answer;
       return solve(unit, asked);
     }
     const answer = solve(unit, asked);
-    if (answer.success && answer.value.stopped === "settled" && !answer.warnings?.length) {
+    if (
+      answer.success &&
+      answer.value.stopped === "settled" &&
+      !answer.warnings?.length
+    ) {
       if (entries === undefined) saved.set(step, entries = []);
       entries[slot] = { unit, asked, answer };
     } else rejected.add(step);
@@ -45,7 +43,11 @@ export function replayLoads(solve: Solve) {
     solvePose,
     independent: (number: number): boolean => complete.has(number),
     enter: (number: number): void => { step = number; cursor = 0; },
-    restart: (timed: ITimed, movement: Pick<IMovement, "gaps" | "masses">, loaded: readonly number[]): void => {
+    restart: (
+      timed: ITimed,
+      movement: Pick<IMovement, "gaps" | "masses">,
+      loaded: readonly number[],
+    ): void => {
       const groups = partStaging(timed, timed.requests);
       const byBody: number[][] = timed.staging.bodies.map(() => []);
       const rows: (readonly number[] | Int32Array)[] = [];
@@ -63,11 +65,16 @@ export function replayLoads(solve: Solve) {
         for (const number of byBody[body]!) {
           if (visited.has(number)) continue;
           visited.add(number);
-          for (const member of rows[number]!) if (member >= 0) changed.add(member);
+          for (const member of rows[number]!)
+            if (member >= 0) changed.add(member);
         }
       const again = new Set<number>();
       for (const [number, { stretches, after, runs }] of timed.steps.entries())
-        if (runs.length > 0 || stretches.some(({ body }) => changed.has(body)) || after.some((prior) => again.has(prior)))
+        if (
+          runs.length > 0 || stretches.some(({ body }) => changed.has(body)) || after.some((
+          prior,
+        ) => again.has(prior))
+        )
           again.add(number);
       affected = again;
       for (const number of again) saved.delete(number);
@@ -87,11 +94,22 @@ export function replayLoads(solve: Solve) {
           for (const body of row) joined.add(body);
       }
       for (const [number, { stretches, after }] of timed.steps.entries()) {
-        if (again.has(number) || rejected.has(number) || after.length !== 0) continue;
-        if (stretches.every(({ body }) => owner.get(body) === number && !joined.has(body))) complete.add(number);
+        if (again.has(number) || rejected.has(number) || after.length !== 0)
+          continue;
+        if (
+          stretches.every(({ body }) => owner.get(body) === number && !joined.has(body))
+        )
+          complete.add(number);
       }
       for (const { after } of timed.steps)
         for (const number of after) complete.delete(number);
     },
   };
 }
+type Solve = IPasses["solvePose"];
+
+type Entry = {
+  readonly unit: string;
+  readonly asked: Parameters<Solve>[1];
+  readonly answer: ReturnType<Solve>;
+};

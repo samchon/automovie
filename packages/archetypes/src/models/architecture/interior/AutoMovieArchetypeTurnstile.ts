@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { TURNSTILE_BUILD } from "../../../internal/turnstile/TURNSTILE_BUILD";
 import { TURNSTILE_COLORS } from "../../../internal/turnstile/TURNSTILE_COLORS";
 import { TURNSTILE_REFERENCE } from "../../../internal/turnstile/TURNSTILE_REFERENCE";
 import { TURNSTILE_UNITS } from "../../../internal/turnstile/TURNSTILE_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createTurnstileArchetype } from "../../../internal/turnstile/createTurnstileArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a fare gate: a turning tripod or a pair of paddle leaves. */
 export namespace AutoMovieArchetypeTurnstile {
@@ -46,7 +46,11 @@ export namespace AutoMovieArchetypeTurnstile {
     AutoMovieArchetypeTurnstile.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createTurnstileArchetype(own, seed), detail, FIXTURE_DETAILS.gate);
+    return dressModel(
+      createTurnstileArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.gate,
+    );
   }
 
   /** `tripod` turns three arms on a hub, `flap` swings two paddle leaves. */

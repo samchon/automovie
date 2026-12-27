@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IModelForm } from "../model-form/IModelForm";
 import { primitiveForm } from "../model-form/primitiveForm";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
@@ -22,7 +23,6 @@ import { countBars } from "./countBars";
 import { runLength } from "./runLength";
 import { sampleRun } from "./sampleRun";
 import { wrapSection } from "./wrapSection";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function drapeForms(
   shape: IAutoMovieModelShapeDrape,

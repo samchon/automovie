@@ -1,4 +1,7 @@
-import type { IAutoMovieCompiledModel, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledModel,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
 import { roundingBound } from "../scalar-arithmetic/roundingBound";

@@ -1,4 +1,7 @@
-import type { IAutoMovieRigLoose, IAutoMovieStagedLoose } from "@automovie/interface";
+import type {
+  IAutoMovieRigLoose,
+  IAutoMovieStagedLoose,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { ICollisionTriangleSurface } from "../collision-inspection/ICollisionTriangleSurface";
@@ -30,7 +33,8 @@ export function bendCarriedPart(
   rest: Float32Array,
 ): ICarriedPart {
   const straight: THREE.BufferGeometry =
-    (mesh.userData[STRAIGHT] as THREE.BufferGeometry | undefined) ?? mesh.geometry;
+    (mesh.userData[STRAIGHT] as THREE.BufferGeometry | undefined) ??
+      mesh.geometry;
   if (mesh.geometry !== straight) mesh.geometry.dispose();
   mesh.geometry = straight;
   mesh.userData[STRAIGHT] = straight;
@@ -39,8 +43,11 @@ export function bendCarriedPart(
     straight.getAttribute("position");
   const toObject: THREE.Matrix4 = matrixIn(object, mesh);
   const upright: THREE.Matrix3 = new THREE.Matrix3().getNormalMatrix(toObject);
-  const vertices: readonly THREE.Vector3[] = Array.from({ length: count }, (_: unknown, i: number): THREE.Vector3 =>
-    mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(toObject));
+  const vertices: readonly THREE.Vector3[] = Array.from(
+    { length: count },
+    (_: unknown, i: number): THREE.Vector3 =>
+      mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(toObject),
+  );
   const normals: readonly THREE.Vector3[] | null = straight.hasAttribute("normal")
     ? vertices.map((_: unknown, i: number): THREE.Vector3 => new THREE.Vector3()
       .fromBufferAttribute(straight.getAttribute("normal"), i).applyMatrix3(upright))
@@ -57,11 +64,16 @@ export function bendCarriedPart(
     const triangles: Uint32Array = facesOf(loose, cells, places);
     if (triangles.length === 0) return null;
     const surface: ICollisionTriangleSurface = {
-      values: Array.from({ length: places.length / 3 }, (_: unknown, i: number): THREE.Vector3 =>
-        new THREE.Vector3().fromArray(places, 3 * i)),
+      values: Array.from(
+        { length: places.length / 3 },
+        (_: unknown, i: number): THREE.Vector3 =>
+          new THREE.Vector3().fromArray(places, 3 * i),
+      ),
       triangles,
     };
-    const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(surface);
+    const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(
+      surface,
+    );
     const corners: Uint32Array = new Uint32Array(3 * count);
     const shares: Float64Array = new Float64Array(3 * count);
     const triangle: THREE.Triangle = new THREE.Triangle();
@@ -69,25 +81,49 @@ export function bendCarriedPart(
     const at: THREE.Vector3 = new THREE.Vector3();
     const share: THREE.Vector3 = new THREE.Vector3();
     for (const [i, vertex] of vertices.entries()) {
-      const { ordinal }: ReturnType<typeof nearestSurfaceTriangle> = nearestSurfaceTriangle(surface, hierarchy, vertex);
-      const [a, b, c]: Uint32Array = triangles.subarray(3 * ordinal, 3 * ordinal + 3);
-      triangle.set(surface.values[a!]!, surface.values[b!]!, surface.values[c!]!);
+      const { ordinal }: ReturnType<typeof nearestSurfaceTriangle> = nearestSurfaceTriangle(
+        surface,
+        hierarchy,
+        vertex,
+      );
+      const [a, b, c]: Uint32Array = triangles.subarray(
+        3 * ordinal,
+        3 * ordinal + 3,
+      );
+      triangle.set(
+        surface.values[a!]!,
+        surface.values[b!]!,
+        surface.values[c!]!,
+      );
       // A piece of a cord, like a triangle without an area, is the line of its first side.
-      if (!triangle.getBarycoord(triangle.closestPointToPoint(vertex, at), share)) {
+      if (
+        !triangle.getBarycoord(triangle.closestPointToPoint(vertex, at), share)
+      ) {
         const along: number =
-          line.set(triangle.a, triangle.b).closestPointToPointParameter(vertex, true) || 0;
+          line.set(triangle.a, triangle.b).closestPointToPointParameter(vertex, true) ||
+            0;
         share.set(1 - along, along, 0);
       }
       corners.set([a!, b!, c!], 3 * i);
       share.toArray(shares, 3 * i);
     }
-    const reach: number = triangles.reduce((most: number, one: number): number => Math.max(most, one + 1), 0);
+    const reach: number = triangles.reduce(
+      (most: number, one: number): number => Math.max(most, one + 1),
+      0,
+    );
     const held: IHold = {
-      triangles, reach, corners, shares,
+      triangles,
+      reach,
+      corners,
+      shares,
       frames: new Float64Array(4 * count),
       offsets: new Float64Array(3 * count),
     };
-    const read: ReturnType<typeof prepareRead> = prepareRead(loose.type, held, places);
+    const read: ReturnType<typeof prepareRead> = prepareRead(
+      loose.type,
+      held,
+      places,
+    );
     const turn: THREE.Quaternion = new THREE.Quaternion();
     for (const [i, vertex] of vertices.entries()) {
       read(i, at, turn);
@@ -99,21 +135,33 @@ export function bendCarriedPart(
 
   const base: IHold | null = hold(null, rest);
   return {
-    learn: (blocks: readonly IAutoMovieStagedLoose[]): ReturnType<ICarriedPart["learn"]> => {
+    learn: (
+      blocks: readonly IAutoMovieStagedLoose[],
+    ): ReturnType<ICarriedPart["learn"]> => {
       let last: Float32Array = rest;
       let cells: Uint32Array | null = null;
-      const holds: Map<Uint32Array | null, IHold | null> = new Map([[null, base]]);
+      const holds: Map<Uint32Array | null, IHold | null> = new Map([
+        [null, base],
+      ]);
       for (const block of blocks) {
         cells = block.cells ?? cells;
         if (block.from) last = originsOf(last, block.from, block.points);
         if (!holds.has(cells)) holds.set(cells, hold(cells, last));
       }
-      return (points: Float32Array | null, key: Uint32Array | null, across?: Float32Array): boolean =>
+      return (
+        points: Float32Array | null,
+        key: Uint32Array | null,
+        across?: Float32Array,
+      ): boolean =>
         write(points, holds.get(key) ?? null, across);
     },
     dispose: (): void => bent?.dispose(),
   };
-  function write(points: Float32Array | null, held: IHold | null, across?: Float32Array): boolean {
+  function write(
+    points: Float32Array | null,
+    held: IHold | null,
+    across?: Float32Array,
+  ): boolean {
     if (points === null) {
       mesh.geometry = straight;
       return true;
@@ -126,7 +174,12 @@ export function bendCarriedPart(
     const toMesh: THREE.Matrix4 = matrixIn(object, mesh);
     const back: THREE.Matrix3 = new THREE.Matrix3().setFromMatrix4(toMesh).transpose();
     toMesh.invert();
-    const read: ReturnType<typeof prepareRead> = prepareRead(loose.type, held, points, across);
+    const read: ReturnType<typeof prepareRead> = prepareRead(
+      loose.type,
+      held,
+      points,
+      across,
+    );
     const { position, normal, tangent }: THREE.BufferGeometry["attributes"] = bent.attributes;
     const at: THREE.Vector3 = new THREE.Vector3();
     const one: THREE.Vector3 = new THREE.Vector3();
@@ -138,9 +191,15 @@ export function bendCarriedPart(
         // Only the direction of a cord is known, so the frame is one of its lengthwise axis.
         one.set(1, 0, 0).applyQuaternion(turn);
         turn.setFromUnitVectors(
-          new THREE.Vector3(1, 0, 0).applyQuaternion(still.fromArray(held.frames, 4 * i)), one);
+          new THREE.Vector3(1, 0, 0).applyQuaternion(
+            still.fromArray(held.frames, 4 * i),
+          ),
+          one,
+        );
       } else turn.multiply(still.fromArray(held.frames, 4 * i).conjugate());
-      one.fromArray(held.offsets, 3 * i).applyQuaternion(turn).add(at).applyMatrix4(toMesh);
+      one.fromArray(held.offsets, 3 * i).applyQuaternion(turn).add(at).applyMatrix4(
+        toMesh,
+      );
       position!.setXYZ(i, one.x, one.y, one.z);
       if (normals) {
         one.copy(normals[i]!).applyQuaternion(turn).applyMatrix3(back).normalize();
@@ -191,7 +250,9 @@ function prepareRead(
 ): (vertex: number, at: THREE.Vector3, turn: THREE.Quaternion) => void {
   // What leads the frame at each point: the normal of a surface, the direction of a cord.
   const leads: Float32Array =
-    type === "cord" ? directions(points, triangles) : across ?? pointNormals(points, triangles);
+    type === "cord"
+      ? directions(points, triangles)
+      : (across ?? pointNormals(points, triangles));
   const [lead, side, third, one]: readonly THREE.Vector3[] =
     Array.from({ length: 4 }, (): THREE.Vector3 => new THREE.Vector3());
   const basis: THREE.Matrix4 = new THREE.Matrix4();
@@ -225,7 +286,10 @@ function prepareRead(
 /** The direction of a cord at each of its points, along the pieces beside it. */
 function directions(points: Float32Array, pieces: Uint32Array): Float32Array {
   const sums: Float32Array = new Float32Array(points.length);
-  const [from, to]: readonly THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3()];
+  const [from, to]: readonly THREE.Vector3[] = [
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+  ];
   for (let first: number = 0; first < pieces.length; first += 3) {
     const ends: readonly number[] = [pieces[first]!, pieces[first + 1]!];
     to!.fromArray(points, 3 * ends[1]!).sub(from!.fromArray(points, 3 * ends[0]!)).normalize();
@@ -243,10 +307,17 @@ function facesOf(
 ): Uint32Array {
   if (loose.type === "sheet") return Uint32Array.from(cells ?? loose.triangles);
   if (loose.type === "volume") {
-    const { points, triangles }: ReturnType<typeof looseVolume> = looseVolume(cells ?? loose.tetrahedra, places);
-    return Uint32Array.from(triangles, (vertex: number): number => points[vertex]!);
+    const { points, triangles }: ReturnType<typeof looseVolume> = looseVolume(
+      cells ?? loose.tetrahedra,
+      places,
+    );
+    return Uint32Array.from(
+      triangles,
+      (vertex: number): number => points[vertex]!,
+    );
   }
-  const ends: ArrayLike<number> = cells ?? cordSegments(loose, places.length / 3);
+  const ends: ArrayLike<number> = cells ??
+    cordSegments(loose, places.length / 3);
   return Uint32Array.from(
     { length: (3 * ends.length) / 2 },
     (_: unknown, at: number): number => ends[2 * Math.floor(at / 3) + Math.min(1, at % 3)]!,
@@ -259,7 +330,11 @@ function originsOf(
   from: IAutoMovieStagedLoose.IOrigins,
   count: number,
 ): Float32Array {
-  return cutPaint([{ name: "position", size: 3, sides: [rest] }], from, count)[0]!.sides[0]!;
+  return cutPaint(
+    [{ name: "position", size: 3, sides: [rest] }],
+    from,
+    count,
+  )[0]!.sides[0]!;
 }
 
 /** A copy whose vertices can move every frame. Its shape is the one that the mesh shows, without morph targets. */

@@ -24,7 +24,8 @@ export function gatherClearanceSolids(
     if (solid.kind === "terrain" && solid.ground.depth === undefined) {
       const { rule } = solid.ground;
       if (rule.kind === "constant") return packGround(solid, rule.value, 0, 0);
-      if (rule.kind === "plane") return packGround(solid, rule.originHeight, rule.slopeX, rule.slopeZ);
+      if (rule.kind === "plane")
+        return packGround(solid, rule.originHeight, rule.slopeX, rule.slopeZ);
     }
     if (solid.kind === "terrain" || solid.kind === "mesh")
       return packSurface(solid, trees[link]![number]!);

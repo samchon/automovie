@@ -298,7 +298,10 @@ function ownRestAttributes(
     | THREE.BufferAttribute
     | THREE.InterleavedBufferAttribute
     | undefined = template.getAttribute(CARTOON_NORMAL);
-  if (averaged !== undefined && geometry.getAttribute(CARTOON_NORMAL) === averaged)
+  if (
+    averaged !== undefined &&
+    geometry.getAttribute(CARTOON_NORMAL) === averaged
+  )
     geometry.deleteAttribute(CARTOON_NORMAL);
   return geometry;
 }

@@ -1,4 +1,9 @@
-import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import { FLOOR_EXERCISES } from "../../../internal/exercise/FLOOR_EXERCISES";
 import type { IExerciseCourse } from "../../../internal/exercise/IExerciseCourse";
@@ -10,6 +15,7 @@ import { armsOf } from "../../../internal/exercise/armsOf";
 import { exerciseBody } from "../../../internal/exercise/exerciseBody";
 import { exerciseSet } from "../../../internal/exercise/exerciseSet";
 import { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
+import { grip } from "../../../internal/handling/grip";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
@@ -20,13 +26,12 @@ import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { timed } from "../../../internal/whole-body/timed";
 import { underFeet } from "../../../internal/whole-body/underFeet";
-import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionGesture } from "../../expression/expressive/AutoMovieMotionGesture";
-import { grip } from "../../../internal/handling/grip";
 
 /**
  * Exercises by their names, from a person who stands: squats, lunges, push-ups, crunches, holds,
@@ -45,6 +50,105 @@ export namespace AutoMovieMotionExercise {
 
   /** Exercises on a wall, a bench or a box. */
   export type ThingKind = keyof typeof THING_EXERCISES;
+
+  /** An exercise on the ground alone. */
+  export interface IOnGround extends IWho {
+    readonly kind: Kind;
+    readonly on?: undefined;
+  }
+
+  /** An exercise on a thing. */
+  export interface IOnThing extends IWho {
+    readonly kind: ThingKind;
+    readonly on: IOn;
+  }
+
+  /** The place of a thing that bears the body. */
+  export interface IOn {
+    /** The place, with `+Y` out of the thing. `+Z` is ahead of the body as it stands on a level thing, also where that is behind it, and up on a wall. */
+    readonly site: IAutoMovieFrameReference;
+  }
+
+  /**
+   * Do an exercise.
+   *
+   * @returns The act with the moments `begin`, `still`, one for each position under its name, such as
+   *   `effort1`, `bottom1` or `low1` at the end of the first way, and `end`.
+   */
+  export function exercise(
+    props: IOnGround | IOnThing,
+  ): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, (
+      { body, kind, side, still, count, alternates = false, loads, stood = at("begin"), ground = underFeet(body, stood), on, seconds },
+    ) => {
+      const hands: Readonly<Partial<Record<AutoMovieBodySide, string>>> = loads?.hands ?? {};
+      const does: (p: exerciseBody.IBody) => IExerciseCourse = KINDS[kind];
+      const { goes, rests = [], set, closes } = does(exerciseBody({
+        body, stood, ground, act: "goes", side, count, alternates, on: { site: on?.site ?? ground },
+        seconds: Object.keys(seconds ?? {}),
+      }));
+      const who = { body, stood };
+      const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => hands[hand] ?? []))];
+      const bodies: readonly [string, ...string[]] = [bodyOf.id(body), ...weights];
+      const repeated: readonly IExerciseCourse.IPose[] = set?.turns.flatMap((
+        { positions },
+      ) => positions) ?? [];
+      const arms = armsOf(body, hands, [...goes.positions, ...repeated, ...(closes?.positions ?? [])]);
+      const done: number = goes.positions.length + repeated.length;
+      const cycle = set === undefined ? null : exerciseSet({ who, bodies, set, rests, begins: goes.positions.at(-1)?.name ?? "still", seconds, arms: arms.slice(goes.positions.length, done) });
+      const into = timed(goes.positions, seconds);
+      const out = timed(closes?.positions ?? [], seconds);
+      const [leaves, ...follow] = beatsOf(who, out, "begin", weights);
+      /** The contacts and balances of a way. What ends where it begins is none. */
+      const spans = (
+        { contacts = [], balanced = [] }: Omit<IExerciseCourse.IWay, "positions">,
+      ) =>
+        ({ contacts: contacts.filter(({ from, to }) => from !== to), balanced: balanced.map((
+          span,
+        ) => ({ ...span, bodies })) });
+      /** What both hands do on a way that is gone once. In the repetitions the pass says it. */
+      const armsAt = (
+        way: "goes" | "closes",
+        since: string,
+        positions: readonly IExerciseCourse.IPosition[],
+        own: readonly armsOf.IArms[],
+      ) => {
+        const [first, ...others] = positions.map((
+          { name },
+          index,
+        ): AutoMovieMotionGesture.IStroke =>
+          ({ arrives: at(`${way}/${name}`), lasts: 0, shakes: [], places: own[index]!.ends.map((
+            end,
+          ) => ({ ...end, stance: UNSTATED })), shape: own[index]!.bends }));
+        return first === undefined ? [] : [AutoMovieMotionGesture.gesture({ id: `${way}Arms`, location, from: at(`${way}/${since}`), strokes: [first, ...others], aims: [], returns: [], stance: UNSTATED })];
+      };
+      return {
+        moments: [
+          after("still", at("way/goes/still"), 0), ...into.map(({ name }) => after(name, at(`way/goes/${name}`), 0)),
+          ...(cycle?.moments ?? []).map(([name, path]) => after(name, at(`way/${path}`), 0)), ...out.map((
+            { name },
+          ) => after(name, at(`way/closes/${name}`), 0)),
+          after("end", at(`way/${leaves !== undefined ? "closes" : cycle === null ? "goes" : "reps"}/end`), 0),
+        ],
+        way: [
+          AutoMovieMotionPassage.course({
+            id: "goes", location, from: at("begin"), beats: [beat("still", still), ...beatsOf(who, into, "still", weights)],
+            ...spans({ ...goes, contacts: [...(goes.contacts ?? []), ...(cycle?.beside ?? rests.map((
+              { since, sets, on: down },
+            ) => down({ from: since, to: null, sets })))] }),
+          }),
+          ...armsAt("goes", "still", into, arms),
+          ...(cycle === null ? [] : [AutoMovieMotionPassage.repeat({
+            id: "reps", location, from: at("goes/end"), period: cycle.period, count: cycle.count,
+            parts: [{ id: "body", phase: 0, positions: cycle.positions, contacts: cycle.contacts, balanced: cycle.balanced, joints: [] }],
+          })]),
+          ...(leaves === undefined ? [] : [AutoMovieMotionPassage.course({ id: "closes", location, from: at("reps/end"), beats: [leaves, ...follow], ...spans(closes ?? {}) }), ...armsAt("closes", "begin", out, arms.slice(done))]),
+          ...(loads === undefined ? [] : SIDES.flatMap((hand) => (hands[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...grip.closes({ body, side: hand, on: hands[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: loads.arrives, closes: loads.closes, lasts: null })]))),
+        ],
+      };
+    });
+  }
 
   /** What every exercise takes. */
   interface IWho extends IAutoMovieMotionStart {
@@ -87,87 +191,26 @@ export namespace AutoMovieMotionExercise {
     /** The level ground below the body, with `+Y` up and `+Z` ahead of it. Between both soles as they stand when absent. */
     readonly ground?: IAutoMovieFrameReference;
   }
-
-  /** An exercise on the ground alone. */
-  export interface IOnGround extends IWho {
-    readonly kind: Kind;
-    readonly on?: undefined;
-  }
-
-  /** An exercise on a thing. */
-  export interface IOnThing extends IWho {
-    readonly kind: ThingKind;
-    readonly on: IOn;
-  }
-
-  /** The place of a thing that bears the body. */
-  export interface IOn {
-    /** The place, with `+Y` out of the thing. `+Z` is ahead of the body as it stands on a level thing, also where that is behind it, and up on a wall. */
-    readonly site: IAutoMovieFrameReference;
-  }
-
-  /**
-   * Do an exercise.
-   *
-   * @returns The act with the moments `begin`, `still`, one for each position under its name, such as
-   *   `effort1`, `bottom1` or `low1` at the end of the first way, and `end`.
-   */
-  export function exercise(props: IOnGround | IOnThing): IAutoMovieStagingGroup {
-    const { location } = props;
-    return act(props, ({ body, kind, side, still, count, alternates = false, loads, stood = at("begin"), ground = underFeet(body, stood), on, seconds }) => {
-      const hands: Readonly<Partial<Record<AutoMovieBodySide, string>>> = loads?.hands ?? {};
-      const does: (p: exerciseBody.IBody) => IExerciseCourse = KINDS[kind];
-      const { goes, rests = [], set, closes } = does(exerciseBody({
-        body, stood, ground, act: "goes", side, count, alternates, on: { site: on?.site ?? ground },
-        seconds: Object.keys(seconds ?? {}),
-      }));
-      const who = { body, stood };
-      const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => hands[hand] ?? []))];
-      const bodies: readonly [string, ...string[]] = [bodyOf.id(body), ...weights];
-      const repeated: readonly IExerciseCourse.IPose[] = set?.turns.flatMap(({ positions }) => positions) ?? [];
-      const arms = armsOf(body, hands, [...goes.positions, ...repeated, ...(closes?.positions ?? [])]);
-      const done: number = goes.positions.length + repeated.length;
-      const cycle = set === undefined ? null : exerciseSet({ who, bodies, set, rests, begins: goes.positions.at(-1)?.name ?? "still", seconds, arms: arms.slice(goes.positions.length, done) });
-      const into = timed(goes.positions, seconds);
-      const out = timed(closes?.positions ?? [], seconds);
-      const [leaves, ...follow] = beatsOf(who, out, "begin", weights);
-      /** The contacts and balances of a way. What ends where it begins is none. */
-      const spans = ({ contacts = [], balanced = [] }: Omit<IExerciseCourse.IWay, "positions">) =>
-        ({ contacts: contacts.filter(({ from, to }) => from !== to), balanced: balanced.map((span) => ({ ...span, bodies })) });
-      /** What both hands do on a way that is gone once. In the repetitions the pass says it. */
-      const armsAt = (way: "goes" | "closes", since: string, positions: readonly IExerciseCourse.IPosition[], own: readonly armsOf.IArms[]) => {
-        const [first, ...others] = positions.map(({ name }, index): AutoMovieMotionGesture.IStroke =>
-          ({ arrives: at(`${way}/${name}`), lasts: 0, shakes: [], places: own[index]!.ends.map((end) => ({ ...end, stance: UNSTATED })), shape: own[index]!.bends }));
-        return first === undefined ? [] : [AutoMovieMotionGesture.gesture({ id: `${way}Arms`, location, from: at(`${way}/${since}`), strokes: [first, ...others], aims: [], returns: [], stance: UNSTATED })];
-      };
-      return {
-        moments: [
-          after("still", at("way/goes/still"), 0), ...into.map(({ name }) => after(name, at(`way/goes/${name}`), 0)),
-          ...(cycle?.moments ?? []).map(([name, path]) => after(name, at(`way/${path}`), 0)), ...out.map(({ name }) => after(name, at(`way/closes/${name}`), 0)),
-          after("end", at(`way/${leaves !== undefined ? "closes" : cycle === null ? "goes" : "reps"}/end`), 0),
-        ],
-        way: [
-          AutoMovieMotionPassage.course({
-            id: "goes", location, from: at("begin"), beats: [beat("still", still), ...beatsOf(who, into, "still", weights)],
-            ...spans({ ...goes, contacts: [...(goes.contacts ?? []), ...(cycle?.beside ?? rests.map(({ since, sets, on: down }) => down({ from: since, to: null, sets })))] }),
-          }),
-          ...armsAt("goes", "still", into, arms),
-          ...(cycle === null ? [] : [AutoMovieMotionPassage.repeat({
-            id: "reps", location, from: at("goes/end"), period: cycle.period, count: cycle.count,
-            parts: [{ id: "body", phase: 0, positions: cycle.positions, contacts: cycle.contacts, balanced: cycle.balanced, joints: [] }],
-          })]),
-          ...(leaves === undefined ? [] : [AutoMovieMotionPassage.course({ id: "closes", location, from: at("reps/end"), beats: [leaves, ...follow], ...spans(closes ?? {}) }), ...armsAt("closes", "begin", out, arms.slice(done))]),
-          ...(loads === undefined ? [] : SIDES.flatMap((hand) => (hands[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...grip.closes({ body, side: hand, on: hands[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: loads.arrives, closes: loads.closes, lasts: null })]))),
-        ],
-      };
-    });
-  }
 }
 
 /** Every exercise that needs no thing. Those from a start to an effort and back are rows of one course. */
-const ON_GROUND = { ...STANDING_EXERCISES, ...LEG_EXERCISES, ...ONE_LEG_EXERCISES, ...FLOOR_EXERCISES } as const;
+const ON_GROUND = {
+  ...STANDING_EXERCISES,
+  ...LEG_EXERCISES,
+  ...ONE_LEG_EXERCISES,
+  ...FLOOR_EXERCISES,
+} as const;
 
-const KINDS: Readonly<Record<AutoMovieMotionExercise.Kind | AutoMovieMotionExercise.ThingKind, (p: exerciseBody.IBody) => IExerciseCourse>> = {
-  ...(Object.fromEntries(Object.entries(STANDING_EXERCISES).map(([name, row]) => [name, (p: exerciseBody.IBody) => repeatedExercise(p, row(p))])) as Record<keyof typeof STANDING_EXERCISES, (p: exerciseBody.IBody) => IExerciseCourse>),
-  ...LEG_EXERCISES, ...ONE_LEG_EXERCISES, ...FLOOR_EXERCISES, ...THING_EXERCISES,
+const KINDS: Readonly<Record<AutoMovieMotionExercise.Kind | AutoMovieMotionExercise.ThingKind, (
+  p: exerciseBody.IBody,
+) => IExerciseCourse>> = {
+  ...(Object.fromEntries(Object.entries(STANDING_EXERCISES).map(([name, row]) => [name, (
+    p: exerciseBody.IBody,
+  ) => repeatedExercise(p, row(p))])) as Record<keyof typeof STANDING_EXERCISES, (
+    p: exerciseBody.IBody,
+  ) => IExerciseCourse>),
+  ...LEG_EXERCISES,
+  ...ONE_LEG_EXERCISES,
+  ...FLOOR_EXERCISES,
+  ...THING_EXERCISES,
 };

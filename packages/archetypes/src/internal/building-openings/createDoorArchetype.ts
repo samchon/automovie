@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
-import { dressModel } from "../detail-forms/dressModel";
-import { DOOR_DRESSES } from "./DOOR_DRESSES";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { dressModel } from "../detail-forms/dressModel";
 import { DOOR_BANDS } from "./DOOR_BANDS";
 import { DOOR_BUILD } from "./DOOR_BUILD";
 import { DOOR_DRAW_UNITS } from "./DOOR_DRAW_UNITS";
+import { DOOR_DRESSES } from "./DOOR_DRESSES";
 import { DOOR_MOTIONS } from "./DOOR_MOTIONS";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import { DOOR_UNITS } from "./DOOR_UNITS";

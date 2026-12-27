@@ -32,7 +32,8 @@ export function prepareSkinSlopes(
     let sum: number = 0;
     for (let k: number = at; k < at + width; ++k) sum += weights[k]!;
     if (sum !== 0 && sum !== 1)
-      for (let k: number = at; k < at + width; ++k) weights[k] = weights[k]! / sum;
+      for (let k: number = at; k < at + width; ++k)
+        weights[k] = weights[k]! / sum;
   }
   const smooth: Int32Array = resolveSmoothVertices(mesh);
   const corners: ArrayLike<number> = mesh.indices ??
@@ -42,7 +43,10 @@ export function prepareSkinSlopes(
   const starts: Int32Array = new Int32Array(vertices + 1);
   for (let c: number = 0; c < corners.length; ++c)
     ++starts[smooth[corners[c]!]! + 1];
-  for (let v: number = 0; v < vertices; ++v) starts[v + 1] = starts[v + 1]! + starts[v]!;
+  for (let v: number = 0; v < vertices; ++v)
+    starts[v +
+    1] = starts[v +
+    1]! + starts[v]!;
   const filled: Int32Array = starts.slice(0, vertices);
   const fans: Int32Array = new Int32Array(corners.length);
   for (let c: number = 0; c < corners.length; ++c)
@@ -122,7 +126,9 @@ export function prepareSkinSlopes(
     }
     if (area === 0) return;
     for (let k: number = first; k < end; ++k)
-      for (let d: number = 4 * k; d < 4 * k + 3; ++d) values[d] = values[d]! / area;
+      for (let d: number = 4 *
+        k; d < 4 * k + 3; ++d)
+        values[d] = values[d]! / area;
   }
 
   /** Add a direction to the slope of each joint of a corner, by its weight. */

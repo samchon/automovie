@@ -26,7 +26,11 @@ export function tearWeaker(
   const members: readonly Uint8Array[] = lines.map(({ points: named }) => {
     const own: ReadonlySet<number> = new Set(named);
     return Uint8Array.from({ length: count }, (_, point) =>
-      Number([0, 1, 2].every((k) => weights[3 * point + k] === 0 || own.has(points[3 * point + k]))),
+      Number(
+        [0, 1, 2].every(
+          (k) => weights[3 * point + k] === 0 || own.has(points[3 * point + k]),
+        ),
+      ),
     );
   });
   return listShared(matter, second).flatMap(({ corners, cells }) => {

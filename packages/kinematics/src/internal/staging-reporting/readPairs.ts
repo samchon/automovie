@@ -22,7 +22,11 @@ export function readPairs(
   time: number,
 ): readonly IReadPair[] {
   const { missing: lacks } = placed;
-  const untested = (pair: IAskedPair, during: IAutoMovieMotionInterval, missing: string): IReadPair => ({
+  const untested = (
+    pair: IAskedPair,
+    during: IAutoMovieMotionInterval,
+    missing: string,
+  ): IReadPair => ({
     pair,
     interval: during,
     least: null,
@@ -37,11 +41,15 @@ export function readPairs(
     ({ a, b }) => (lacks[a] ?? lacks[b] ?? null) === null,
   );
   // A pair that keeps its gap may still be told from a wider one on. Both are proven in one walk.
-  const isWider = ({ law }: IAskedPair): boolean => listedGap(law, near) > law.gap;
+  const isWider = ({ law }: IAskedPair): boolean => listedGap(law, near) >
+    law.gap;
   const wider: readonly IAskedPair[] = known.filter(isWider);
   const proven: readonly IProvenPair[] = provePlaced(
     placed,
-    [...known, ...wider.map((pair) => ({ ...pair, law: { ...pair.law, gap: listedGap(pair.law, near) } }))],
+    [
+      ...known,
+      ...wider.map((pair) => ({ ...pair, law: { ...pair.law, gap: listedGap(pair.law, near) } })),
+    ],
     interval,
     time,
   );

@@ -51,7 +51,9 @@ export function prepareWantedPlaces(
     const frame = frameOf(number, target);
     if (frame === null) return null;
     shared ??= listShared();
-    const first = shared.get(frame)?.find(({ statement }) => statement < number);
+    const first = shared.get(frame)?.find(
+      ({ statement }) => statement < number,
+    );
     return first === undefined ? null : { ...first, statement: number, target };
   };
 }

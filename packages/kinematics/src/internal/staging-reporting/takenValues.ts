@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
+import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
-import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { cubicFrom } from "../motion-measuring/cubicFrom";
 import { curveEnd } from "../staged-motion/curveEnd";
 import type { ITaken } from "./ITaken";
@@ -60,7 +60,10 @@ export function takenValues(
     ];
     const cuts: readonly number[] = [
       start,
-      ...[...new Set(knots.filter((at) => start < at && at < end))].sort((a, b) => a - b),
+      ...[...new Set(knots.filter((at) => start < at && at < end))].sort((
+        a,
+        b,
+      ) => a - b),
       end,
     ];
     for (const [index, to] of cuts.slice(1).entries()) {
@@ -94,7 +97,8 @@ export function takenValues(
         for (const [number, value] of values.entries()) {
           if (value === 0) continue;
           const size: number = Math.abs(value);
-          const taken = size * Math.min(1, Math.max(0, -c * Math.sign(value)) / whole);
+          const taken = size *
+            Math.min(1, Math.max(0, -c * Math.sign(value)) / whole);
           const addition: number = parts[over[number]!]!.statement;
           const most: ITaken = found.get(addition)!;
           found.set(addition, {

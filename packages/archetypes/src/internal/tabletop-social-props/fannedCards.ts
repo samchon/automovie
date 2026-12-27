@@ -7,9 +7,6 @@ import type {
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * Cards lying one on another, each turning about the same upright line by its share of
  * another card's turn.
@@ -62,3 +59,6 @@ export function fannedCards(props: {
     ],
   };
 }
+type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

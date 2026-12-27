@@ -1,7 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { cutLength } from "./cutLength";
 import { hypotBinary64 } from "../binary64/binary64Operations";
+import { cutLength } from "./cutLength";
 
 /**
  * Find the middle of a line by arc length and its unit direction there. At a

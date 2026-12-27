@@ -111,9 +111,13 @@ export function writeRoll(
   );
   // Damp the stick-phase torsional penalty spring (Ai et al. 2011 type C) so arresting a spin settles without ringing.
   const dampFactor: number = reach > 0 ? 4 : 0;
-  const rawTwist: number = drill > 0 ? -(spin + dampFactor * reach * ended) / give : 0;
+  const rawTwist: number = drill > 0
+    ? -(spin + dampFactor * reach * ended) / give
+    : 0;
   const holds: boolean = drill > 0 && Math.abs(rawTwist) <= drill;
-  const twist: number = holds ? rawTwist : -Math.sign(spin + dampFactor * reach * ended) * drill;
+  const twist: number = holds
+    ? rawTwist
+    : -Math.sign(spin + dampFactor * reach * ended) * drill;
   const stays: boolean = sliding < friction &&
     wides.some((wide) => wide > 0) &&
     !holds &&

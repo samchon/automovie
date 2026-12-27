@@ -61,8 +61,10 @@ export function boundRegion(
       const inward: number = way.curved
         ? Math.min(lean, (Math.PI - angle) / 2)
         : 0;
-      const sideX: number = AutoMovieGeometryMath.cos(inward) * x - AutoMovieGeometryMath.sin(inward) * way.x;
-      const sideZ: number = AutoMovieGeometryMath.cos(inward) * z - AutoMovieGeometryMath.sin(inward) * way.z;
+      const sideX: number = AutoMovieGeometryMath.cos(inward) * x -
+        AutoMovieGeometryMath.sin(inward) * way.x;
+      const sideZ: number = AutoMovieGeometryMath.cos(inward) * z -
+        AutoMovieGeometryMath.sin(inward) * way.z;
       const same: boolean = sides.some((side) =>
         sideX * side.x + sideZ * side.z > 0 &&
         Math.abs(sideX * side.z - sideZ * side.x) <= SUPPORT_RESOLUTION);
@@ -78,7 +80,10 @@ export function boundRegion(
   if (outline.length > 1)
     for (const [i, from] of outline.entries()) {
       const to: IRegionReach = outline[(i + 1) % outline.length]!;
-      const length: number = AutoMovieGeometryMath.hypot(to.x - from.x, to.z - from.z);
+      const length: number = AutoMovieGeometryMath.hypot(
+        to.x - from.x,
+        to.z - from.z,
+      );
       const x: number = (to.z - from.z) / length;
       const z: number = (from.x - to.x) / length;
       if (bounds(x, z))
@@ -89,7 +94,9 @@ export function boundRegion(
     return sides;
   }
 
-  sides.sort((a, b) => AutoMovieGeometryMath.atan2(a.z, a.x) - AutoMovieGeometryMath.atan2(b.z, b.x));
+  sides.sort(
+    (a, b) => AutoMovieGeometryMath.atan2(a.z, a.x) - AutoMovieGeometryMath.atan2(b.z, b.x),
+  );
   // Where two sides turn back on each other, the region ends between them unless
   // it is open. Sides that lean in from the two rims of one direction meet at last.
   const back: number = open.some(({ curved }) => curved)
@@ -105,5 +112,7 @@ export function boundRegion(
     )
       add(-side.z, side.x);
   }
-  return sides.sort((a, b) => AutoMovieGeometryMath.atan2(a.z, a.x) - AutoMovieGeometryMath.atan2(b.z, b.x));
+  return sides.sort(
+    (a, b) => AutoMovieGeometryMath.atan2(a.z, a.x) - AutoMovieGeometryMath.atan2(b.z, b.x),
+  );
 }

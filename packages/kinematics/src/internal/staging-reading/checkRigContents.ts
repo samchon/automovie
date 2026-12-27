@@ -23,9 +23,14 @@ export function checkRigContents(
   });
   rows.forEach(({ share, mass }, index: number): void => {
     const at: Reading.ReadingPath = [...segments, "rows", index];
-    Reading.checkNumber(report, [...at, "share"], share, index === 0
-      ? { least: 0, most: 1 }
-      : { above: rows[index - 1]!.share, most: 1 });
+    Reading.checkNumber(
+      report,
+      [...at, "share"],
+      share,
+      index === 0
+        ? { least: 0, most: 1 }
+        : { above: rows[index - 1]!.share, most: 1 },
+    );
     checkRigMass(report, [...at, "mass"], mass);
   });
 }

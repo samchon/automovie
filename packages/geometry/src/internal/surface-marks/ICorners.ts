@@ -8,5 +8,9 @@ export interface ICorners {
   readonly edge: number;
 
   /** Hand over every corner that lies in a box or within a distance of it. */
-  readonly within: (span: ISpan, reach: number, take: (corner: number, point: IAutoMovieVector3) => void) => void;
+  readonly within: (
+    span: ISpan,
+    reach: number,
+    take: (corner: number, point: IAutoMovieVector3) => void,
+  ) => void;
 }

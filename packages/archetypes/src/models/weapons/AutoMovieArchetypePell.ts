@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { PELL_COLORS } from "../../internal/stage-prop-geometry/PELL_COLORS";
 import { PELL_DRESS } from "../../internal/stage-prop-geometry/PELL_DRESS";
 import { PELL_REFERENCE } from "../../internal/stage-prop-geometry/PELL_REFERENCE";
 import { PELL_UNITS } from "../../internal/stage-prop-geometry/PELL_UNITS";
 import { createPellArchetype } from "../../internal/stage-prop-geometry/createPellArchetype";
-import { PELL_COLORS } from "../../internal/stage-prop-geometry/PELL_COLORS";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares the upright post that a swordsman strikes in drill. */
@@ -90,7 +90,9 @@ export namespace AutoMovieArchetypePell {
 
   /** Source location, author-supplied dimensions and optional id. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

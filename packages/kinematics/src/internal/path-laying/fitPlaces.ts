@@ -69,7 +69,12 @@ export function fitPlaces(
     let missed = 0;
     for (const [index, [at, value, miss]] of middles.entries()) {
       if (miss <= tolerance) continue;
-      if (at > spots[index]![0] && at < spots[index + 1]![0] && miss > tolerance) {
+      if (
+        at > spots[index]![0] &&
+        at < spots[index +
+        1]![0] &&
+        miss > tolerance
+      ) {
         added.push([at, value]);
         missed = Math.max(missed, miss);
       } else return { part, missed: null };

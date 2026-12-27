@@ -15,7 +15,6 @@ import { productionSchedule } from "../production-scheduling/productionSchedule"
 import { shotBeat } from "../production-scheduling/shotBeat";
 import { collectPoseMisses } from "./collectPoseMisses";
 
-
 /**
  * Read every play that each frame mixes, with its weight. What has no key points is left out
  * of its frame and named beside the frames.
@@ -31,18 +30,22 @@ export function planPoseKeypointSidecar(
   const miss = collectPoseMisses(misses);
   const frames: IAutoMoviePoseKeypointFrame[] = schedule.frames.map(
     ({ index: frame }): IAutoMoviePoseKeypointFrame => {
-      const read: ReturnType<typeof props.production.frame> = props.production.frame(frame);
+      const read: ReturnType<typeof props.production.frame> = props.production.frame(
+        frame,
+      );
       if (!read.success) miss(null, frame, read.errors);
       return {
         frame,
         plays: read.value === null
           ? []
-          : weighLayers(read.value.picture).map(({ layer, weight }): IAutoMoviePoseKeypointPlay => ({
-              entry: layer.entryId,
-              beat: shotBeat(layer.view.shotId),
-              weight,
-              actors: readActors(layer, frame),
-            })),
+          : weighLayers(read.value.picture).map(
+              ({ layer, weight }): IAutoMoviePoseKeypointPlay => ({
+                entry: layer.entryId,
+                beat: shotBeat(layer.view.shotId),
+                weight,
+                actors: readActors(layer, frame),
+              }),
+            ),
       };
     },
   );
@@ -53,7 +56,11 @@ export function planPoseKeypointSidecar(
     const actors: IAutoMoviePoseKeypointActor[] = [];
     for (const [body, { id: node }] of view.staged.motion.bodies.entries()) {
       if (view.staged.sample.bodies[body]!.type === "absent") continue;
-      const result: ReturnType<IAutoMovieCompilerFilm["keypoints"]> = keypoints(view, node, props.crop);
+      const result: ReturnType<IAutoMovieCompilerFilm["keypoints"]> = keypoints(
+        view,
+        node,
+        props.crop,
+      );
       if (result.success) actors.push({ node, keypoints: result.value });
       else miss(node, frame, result.errors);
     }

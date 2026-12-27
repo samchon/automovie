@@ -200,7 +200,12 @@ export function buildModelTemplate(
           readSparseMorphLayout(region.geometry) !== undefined,
       );
     const vertexDeformations: readonly IVertexDeformation[] =
-      listSkinDeformations({ dualQuaternion, skinRest, skinSlopes, sparseMorph });
+      listSkinDeformations({
+        dualQuaternion,
+        skinRest,
+        skinSlopes,
+        sparseMorph,
+      });
     let mat: THREE.MeshStandardMaterial;
     if (definition?.wear !== undefined) {
       // A worn material reads this geometry's own feature edges, so each
@@ -279,14 +284,19 @@ export function buildModelTemplate(
     });
   }
   return {
-    rest, parts, geometryFindings, morphBytes,
+    rest,
+    parts,
+    geometryFindings,
+    morphBytes,
     overlaps: listRigOverlaps(model, parts),
     skins: prepareSkins(model),
   };
 }
 
 /** Prepare the solving of the skins once, when a copy is first posed by itself. */
-function prepareSkins(model: IAutoMovieModel): () => AutoMovieGeometrySkinKeys.IModel {
+function prepareSkins(
+  model: IAutoMovieModel,
+): () => AutoMovieGeometrySkinKeys.IModel {
   let skins: AutoMovieGeometrySkinKeys.IModel | undefined;
   return () => (skins ??= AutoMovieGeometrySkinKeys.prepareModel(model));
 }

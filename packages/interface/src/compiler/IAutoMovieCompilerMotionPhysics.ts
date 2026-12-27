@@ -3,10 +3,10 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerReader,
   IAutoMovieEffectSample,
+  IAutoMovieFluidFeatureFrame,
   IAutoMovieLowerFluidFeature,
   IAutoMovieMaterializeCompiledEffects,
   IAutoMovieResult,
-  IAutoMovieFluidFeatureFrame,
 } from "..";
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 

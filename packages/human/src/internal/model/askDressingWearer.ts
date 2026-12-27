@@ -27,18 +27,28 @@ export function askDressingWearer(
   IAutoMovieModelProducts["wearer"] | null
 > | null {
   if (typeof source === "string" || "key" in source) return null;
-  if (("target" in source ? source.target : source.type) !== "dressing") return null;
+  if (("target" in source ? source.target : source.type) !== "dressing")
+    return null;
   // The wearer that a dressing states itself is found only inside of that dressing.
-  const bound: IAutoMovieCompilerRequest = "target" in source ? request : request.with(source);
-  const outer: readonly IAutoMovieCompilerOwner[] = "target" in source ? source.scope ?? [] : [];
-  const own: readonly IAutoMovieCompilerOwner[] = [...outer, { type: "dressing", id: source.id }];
+  const bound: IAutoMovieCompilerRequest = "target" in source
+    ? request
+    : request.with(source);
+  const outer: readonly IAutoMovieCompilerOwner[] = "target" in source
+    ? (source.scope ?? [])
+    : [];
+  const own: readonly IAutoMovieCompilerOwner[] = [
+    ...outer,
+    { type: "dressing", id: source.id },
+  ];
   const found = bound.run<IAutoMovieCompilerSelection<Lender> | null, IAutoMovieModelReader.Finding>(
     { selection: { target: "dressing", id: source.id, scope: outer } },
     (context) => {
       const wearer = context.member("dressing", source.id, outer)?.field("wearer")?.value;
-      if (!wearer || wearer.type === "surface") return { success: true, value: null };
+      if (!wearer || wearer.type === "surface")
+        return { success: true, value: null };
       const target = wearer.type === "reference" ? wearer.target : wearer.type;
-      if (target === "human" || target === "skin") return { success: true, value: null };
+      if (target === "human" || target === "skin")
+        return { success: true, value: null };
       const stated: readonly IAutoMovieCompilerOwner[] | undefined = wearer.type === "reference" ? wearer.scope : own;
       const scope: readonly IAutoMovieCompilerOwner[] = readHumanScope(own, stated,
         (path) => (context.member(target, wearer.id, path) ? path : undefined)) ?? stated ?? [];

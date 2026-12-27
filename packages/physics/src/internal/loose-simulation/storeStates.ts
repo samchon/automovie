@@ -308,7 +308,8 @@ function measureMiss(
       for (let at: number = 0; at < places.length; at += 3) {
         let square: number = 0;
         for (let k: number = at; k < at + 3; ++k)
-          square += squared(readCubic(knots[piece], knots[piece + 1], k, length, u)[0] - places[k]);
+          square +=
+            squared(readCubic(knots[piece], knots[piece + 1], k, length, u)[0] - places[k]);
         most = Math.max(most, Math.sqrt(square));
       }
       if (most > allowed) return null;

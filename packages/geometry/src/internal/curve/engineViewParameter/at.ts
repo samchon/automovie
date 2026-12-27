@@ -1,8 +1,8 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
 import { AutoMovieGeometryConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieGeometryConstructionRelativeTolerance";
-import { outsideParameter } from "./outsideParameter";
 import { asinBinary64 } from "../../binary64/binary64Operations";
+import { outsideParameter } from "./outsideParameter";
 
 /**
  * Map a station to its source parameter.

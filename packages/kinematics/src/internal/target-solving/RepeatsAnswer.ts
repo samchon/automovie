@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPart, IAutoMovieResolvedPose } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPose,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IPoseSolids } from "./IPoseSolids";

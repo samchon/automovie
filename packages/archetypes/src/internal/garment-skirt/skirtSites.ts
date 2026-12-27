@@ -10,7 +10,9 @@ const SIDES = [
  * The places hands touch on a skirt besides its pockets: `frontWaistband` beside the centre
  * front, and `leftHem` and `rightHem` on the front's hem.
  */
-export function skirtSites(attached: boolean = false): readonly IAutoMovieGarmentSite[] {
+export function skirtSites(
+  attached: boolean = false,
+): readonly IAutoMovieGarmentSite[] {
   return [
     // The waist beside the centre is a run of its own where a dart splits it.
     ...(attached

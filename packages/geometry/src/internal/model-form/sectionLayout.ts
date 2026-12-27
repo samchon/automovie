@@ -33,13 +33,24 @@ export function sectionLayout(
   if (!(most.x > 0 && most.y > 0))
     throw new RangeError("An outline needs a size somewhere along its course");
   const ring = (items: typeof outer): IAutoMovieVector2[] =>
-    outlinePoints(scaleOutline(items, most)).map(({ x, y }) => ({ x: x / most.x, y: y / most.y }));
-  const sized = (points: readonly IAutoMovieVector2[], { x, y }: IAutoMovieVector2) =>
+    outlinePoints(scaleOutline(items, most)).map(({ x, y }) => ({
+      x: x / most.x,
+      y: y / most.y,
+    }));
+  const sized = (
+    points: readonly IAutoMovieVector2[],
+    { x, y }: IAutoMovieVector2,
+  ) =>
     points.map((p): IAutoMovieVector2 => ({ x: p.x * x, y: p.y * y }));
   if (wall === undefined) {
-    const region = triangulatePlanarParts(ring(outer), (holes ?? []).map(ring), "extrusion");
+    const region = triangulatePlanarParts(
+      ring(outer),
+      (holes ?? []).map(ring),
+      "extrusion",
+    );
     if (!region.success) {
-      if (!region.value.length) throw new FormFailure("model.extrusion", region.errors);
+      if (!region.value.length)
+        throw new FormFailure("model.extrusion", region.errors);
       const { path, reason } = region.errors[0]!;
       tell?.(path.includes("holes") ? "holes" : "outer", reason);
     }
@@ -48,7 +59,9 @@ export function sectionLayout(
       return {
         faces: rings.length === 1 && convexRing(points, planarRounding(points, "x", "y"))
           ? [points.map((_, i) => i)]
-          : Array.from({ length: triangles.length / 3 }, (_, i) => triangles.slice(3 * i, 3 * i + 3)),
+          : Array.from({ length: triangles.length / 3 }, (_, i) =>
+              triangles.slice(3 * i, 3 * i + 3),
+            ),
         corners: (scale) => sized(points, scale),
       };
     }
@@ -67,7 +80,8 @@ export function sectionLayout(
   }
   if (holes?.length)
     tell?.("holes", "An extrusion has either a wall or holes; the holes are ignored");
-  if (wall.thickness <= 0) throw new RangeError("A wall needs a positive thickness");
+  if (wall.thickness <= 0)
+    throw new RangeError("A wall needs a positive thickness");
   const open: boolean = wall.open ?? false;
   const run: IAutoMovieVector2[] = ring(outer);
   if (!open && measurePlanarArea(run) < 0) run.reverse();
@@ -80,7 +94,11 @@ export function sectionLayout(
     }),
     corners: (scale) => {
       const outside: IAutoMovieVector2[] = sized(run, scale);
-      const inside: IAutoMovieVector2[] | null = offsetOutline(outside, wall.thickness, open);
+      const inside: IAutoMovieVector2[] | null = offsetOutline(
+        outside,
+        wall.thickness,
+        open,
+      );
       if (inside === null) {
         if (!toldWall) {
           toldWall = true;
@@ -89,7 +107,10 @@ export function sectionLayout(
             `A wall of ${wall.thickness} m leaves no room within its outline at ${scale.x} times its size`,
           );
         }
-        return [...outside, ...(open ? openInnerFallback(outside, wall.thickness) : closedInnerFallback(outside))];
+        return [
+          ...outside,
+          ...(open ? openInnerFallback(outside, wall.thickness) : closedInnerFallback(outside)),
+        ];
       }
       if (inside.length !== count) {
         if (!toldWall) {
@@ -99,7 +120,9 @@ export function sectionLayout(
             `A wall of ${wall.thickness} m is thicker than a corner of its outline is round at ${scale.x} times its size`,
           );
         }
-        const snapped: IAutoMovieVector2[] = outside.map((point) => nearestPoint(point, inside));
+        const snapped: IAutoMovieVector2[] = outside.map((point) =>
+          nearestPoint(point, inside),
+        );
         return [...outside, ...snapped];
       }
       return [...outside, ...inside];
@@ -108,14 +131,19 @@ export function sectionLayout(
 }
 
 /** Collapse inner wall corners of a closed outline to its centroid when the wall fills it solid. */
-function closedInnerFallback(outside: readonly IAutoMovieVector2[]): IAutoMovieVector2[] {
+function closedInnerFallback(
+  outside: readonly IAutoMovieVector2[],
+): IAutoMovieVector2[] {
   let sx: number = 0;
   let sy: number = 0;
   for (const { x, y } of outside) {
     sx += x;
     sy += y;
   }
-  const centre: IAutoMovieVector2 = { x: sx / outside.length, y: sy / outside.length };
+  const centre: IAutoMovieVector2 = {
+    x: sx / outside.length,
+    y: sy / outside.length,
+  };
   return outside.map((): IAutoMovieVector2 => centre);
 }
 

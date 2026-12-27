@@ -20,7 +20,10 @@ import { validTake } from "./validTake";
 export function takeOperations(
   request: IAutoMovieCompilerRequest,
 ): Pick<IAutoMovieCompilerFilm, "readTake" | "save" | "branch" | "admit"> {
-  function fail(reason: string, segments: readonly string[] = ["take"]): ReturnType<typeof refuse> {
+  function fail(
+    reason: string,
+    segments: readonly string[] = ["take"],
+  ): ReturnType<typeof refuse> {
     return refuse(
       "film.take",
       "take",
@@ -83,9 +86,14 @@ export function takeOperations(
     reason: string,
   ): ReturnType<IAutoMovieCompilerFilm["admit"]> {
     if (same(current, saved)) return { success: true, value: saved };
-    if (!same({ ...current, source: saved.source, provenance: saved.provenance }, saved))
+    if (
+      !same({ ...current, source: saved.source, provenance: saved.provenance }, saved)
+    )
       return fail(reason);
-    return fail(reason, [owner, same(current.source, saved.source) ? "provenance" : "source"]);
+    return fail(reason, [
+      owner,
+      same(current.source, saved.source) ? "provenance" : "source",
+    ]);
   }
   function admit(
     input: IAutoMovieCompilerFilm.ITake,
@@ -113,7 +121,12 @@ export function takeOperations(
       anchor: resolved.value,
     });
     if (!expected.success) return expected;
-    return compareSaved(expected.value, parsed.value, owner, "take-provenance: replay inputs or anchor changed");
+    return compareSaved(
+      expected.value,
+      parsed.value,
+      owner,
+      "take-provenance: replay inputs or anchor changed",
+    );
   }
   function branch(
     input: IAutoMovieCompilerFilm.IBranch,
@@ -147,7 +160,12 @@ export function takeOperations(
       const parsed: ReturnType<typeof readTake> = readTake(input.saved);
       if (!parsed.success) return parsed;
       const compared: ReturnType<typeof compareSaved> =
-        compareSaved(value, parsed.value, "take", "take-provenance: saved branch or parent changed");
+        compareSaved(
+          value,
+          parsed.value,
+          "take",
+          "take-provenance: saved branch or parent changed",
+        );
       if (!compared.success) return compared;
     }
     return { success: true, value };

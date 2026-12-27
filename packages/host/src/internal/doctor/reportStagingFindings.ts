@@ -75,8 +75,7 @@ export function reportStagingFindings(
       : ` (${location.file}:${location.line}:${location.column})`;
     for (const answer of answers) judge(own, answer, at);
     if (unread.length) add(own, `unread ${unread.join(", ")}${at}`);
-    if (removed)
-      add(own, `removed the share ${removed} of the addition${at}`);
+    if (removed) add(own, `removed the share ${removed} of the addition${at}`);
     for (const item of assumed)
       add(own, `assumed ${JSON.stringify(item)}${at}`);
   }

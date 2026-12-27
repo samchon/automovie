@@ -5,7 +5,6 @@ import type {
   IAutoMovieRecoveryScalarProfilesFitting,
 } from "@automovie/interface";
 
-
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
@@ -105,8 +104,8 @@ export function fitRecoveryScalarProfiles(
         maxWork: sampleCount * count * (count + fields),
       },
     );
-  const pivots: number[] = rows.map(
-    (row: number[], k: number): number => Math.abs(row[k]!),
+  const pivots: number[] = rows.map((row: number[], k: number): number =>
+    Math.abs(row[k]!),
   );
   const rankRatio: number = Math.min(...pivots) / Math.max(...pivots);
   if (rankRatio < minimumRankRatio)

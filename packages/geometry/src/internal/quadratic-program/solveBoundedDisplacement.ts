@@ -34,7 +34,10 @@ export function solveBoundedDisplacement(
     Number.isSafeInteger(input.maximumRounds) &&
     input.maximumRounds > 0
   ) {
-    if (input.upper.length !== input.mass.length || !input.mass.every((value) => value > 0))
+    if (
+      input.upper.length !== input.mass.length ||
+      !input.mass.every((value) => value > 0)
+    )
       return refuseGeometry(
         "construction",
         "Displacement needs positive masses and matching upper bounds.",

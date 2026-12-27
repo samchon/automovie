@@ -27,7 +27,11 @@ export function analyzeRecoveryMultiBoundarySurface(
     const { a, b }: IAutoMovieRecoveryDirectedEdgeIncidence = rows[0]!;
     const p: Readonly<AutoMovieVector3Tuple> = vertices[a]!,
       q: Readonly<AutoMovieVector3Tuple> = vertices[b]!,
-      length: number = AutoMovieGeometryMath.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+      length: number = AutoMovieGeometryMath.hypot(
+        q[0] - p[0],
+        q[1] - p[1],
+        q[2] - p[2],
+      );
     adjacency[a]!.set(b, length);
     adjacency[b]!.set(a, length);
   }

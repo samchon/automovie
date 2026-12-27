@@ -47,10 +47,31 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   /** The span of which `moves` tells. */
   let varied: readonly [IClearancePose, IClearancePose] | null = null;
   /** Over that span, first for each pair and then for each closed distance. */
-  const travels: IPartBounds = preparePartBounds([...pairs, ...closed], (part, common) =>
-    boundPartTravel(links, part, common, varied![0].places, varied![1].places, moves, scratch));
+  const travels: IPartBounds = preparePartBounds(
+    [...pairs, ...closed],
+    (part, common) =>
+      boundPartTravel(
+        links,
+        part,
+        common,
+        varied![0].places,
+        varied![1].places,
+        moves,
+        scratch,
+      ),
+  );
   const accelerations: IPartBounds = preparePartBounds(pairs, (part, common) =>
-    boundPartBend(links, part, common, varied![0].places, varied![1].places, moves, rates, scratch));
+    boundPartBend(
+      links,
+      part,
+      common,
+      varied![0].places,
+      varied![1].places,
+      moves,
+      rates,
+      scratch,
+    ),
+  );
   /** Where the walk writes what it finds of each pair. */
   const found: IClearanceFinding[] = [...findings];
   const loopCache: Map<IClearancePose, Float64Array> = new Map();
@@ -86,13 +107,21 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     }
     return false;
   }
-  const enough: boolean = walkBetween(start, to > from ? place(to) : start, pairs.map((_, index) => index));
+  const enough: boolean = walkBetween(
+    start,
+    to > from ? place(to) : start,
+    pairs.map((_, index) => index),
+  );
   if (enough && until === "each")
     for (const index of pairs.keys()) deepen(index);
   return enough;
 
   /** Settle pairs between two poses. Returns whether the poses were enough. */
-  function walkBetween(start: IClearancePose, end: IClearancePose, asked: readonly number[]): boolean {
+  function walkBetween(
+    start: IClearancePose,
+    end: IClearancePose,
+    asked: readonly number[],
+  ): boolean {
     vary(start, end);
     const stack: ISpan[] = [
       {
@@ -182,7 +211,10 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       for (const open of span.pairs) {
         const finding: IClearanceFinding = found[open.index]!;
         if (finding.done) continue;
-        leave(finding, span, { ...open, worst: deeperBreach(open.first.breach, open.last.breach) });
+        leave(finding, span, {
+          ...open,
+          worst: deeperBreach(open.first.breach, open.last.breach),
+        });
       }
     return left.length === 0;
   }
@@ -212,19 +244,36 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   function deepen(index: number): void {
     const { spans, unbound }: IClearanceFinding = findings[index]!;
     if (unbound) return;
-    const breaches: readonly AutoMoviePhysicsClearanceProof.ISpan[] = joinUnproven(spans);
+    const breaches: readonly AutoMoviePhysicsClearanceProof.ISpan[] = joinUnproven(
+      spans,
+    );
     if (breaches.length < 2) return;
     const { gap }: IClearancePair = pairs[index]!;
     spans.length = 0;
     for (const breach of breaches) {
       const { least, worst } = breach;
-      if (worst === null || least >= worst.distance - slack || placed + 2 > most) {
+      if (
+        worst === null ||
+        least >= worst.distance - slack ||
+        placed + 2 > most
+      ) {
         spans.push(breach);
         continue;
       }
-      const alone: IClearanceFinding = { least: Infinity, admitted: false, done: false, unbound: false, deepest: worst.distance - gap, spans: [] };
+      const alone: IClearanceFinding = {
+        least: Infinity,
+        admitted: false,
+        done: false,
+        unbound: false,
+        deepest: worst.distance - gap,
+        spans: [],
+      };
       found[index] = alone;
-      const settled: boolean = walkBetween(place(breach.from[0]!), place(breach.to[0]!), [index]);
+      const settled: boolean = walkBetween(
+        place(breach.from[0]!),
+        place(breach.to[0]!),
+        [index],
+      );
       found[index] = findings[index]!;
       if (!settled || alone.spans.length === 0) spans.push(breach);
       // Only what is deeper than the known place was looked for, so that place still counts.
@@ -274,7 +323,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     }
     if (low < -slack) {
       const breached: boolean = first.breach !== null || second.breach !== null;
-      const below: boolean = first.far / 2 + second.far / 2 + travel / 2 < -slack;
+      const below: boolean = first.far / 2 + second.far / 2 + travel / 2 <
+        -slack;
       // The deepest place is looked for only where it can be deeper by more than the slack.
       const deepest: boolean = until === "first" ||
         low >= finding.deepest - slack;
@@ -322,8 +372,11 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     ];
     const width: number = Math.max(boundPairWidth(pair, first.normal, one, other, scratch), boundPairWidth(pair, second.normal, other, one, scratch)) -
       pair.gap;
-    const short: boolean = width < (until === "first" ? -slack : finding.deepest - slack);
-    if (short && (pair.a.hull === null || pair.b.hull === null)) return -Infinity;
+    const short: boolean = width <
+      (until === "first" ? -slack : finding.deepest - slack);
+    if (short && (pair.a.hull === null ||
+      pair.b.hull === null))
+      return -Infinity;
     if (!bends.known) bend(span.from.at[0]!, span.to.at[0]!, rates);
     bends.known = true;
     const acceleration: number = accelerations.of(index);
@@ -339,9 +392,20 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     if (short) {
       if (acceleration !== 0) return -Infinity;
       passing ??= new Float64Array(3);
-      const across: number = boundPassingWidth(pair, one, other, passing, scratch) - pair.gap;
-      if (across >= -slack || first.near < -slack || second.near < -slack) return across;
-      return boxesStayApart(pair, one, other, pair.gap - slack, passing, scratch) ? -slack : across;
+      const across: number = boundPassingWidth(pair, one, other, passing, scratch) -
+        pair.gap;
+      if (across >= -slack || first.near < -slack || second.near < -slack)
+        return across;
+      return boxesStayApart(
+        pair,
+        one,
+        other,
+        pair.gap - slack,
+        passing,
+        scratch,
+      )
+        ? -slack
+        : across;
     }
     return along;
   }
@@ -353,7 +417,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   function vary(one: IClearancePose, other: IClearancePose): void {
     const a: number = one.at[0]!;
     const b: number = other.at[0]!;
-    if (varied !== null && a === varied[0].at[0] && b === varied[1].at[0]) return;
+    if (varied !== null && a === varied[0].at[0] && b === varied[1].at[0])
+      return;
     varied = [one, other];
     travels.renew();
     accelerations.renew();

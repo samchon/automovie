@@ -35,7 +35,8 @@ export function stickMeshes(
   const { one, meshes: { crosses, walls }, sweep, from, frames, radii, glues, touches, laps, loosened, unlapped } = run;
   const { solids, matters, owners, meshes } = one;
   const { places } = sweep;
-  if (glues.length === 0 && !pairs.some(({ rule }) => rule.kind === "sticks")) return;
+  if (glues.length === 0 && !pairs.some(({ rule }) => rule.kind === "sticks"))
+    return;
   const near: ReadonlyMap<number, number> = new Map(
     pairs.map(({ slot }, index) => [slot, index]),
   );
@@ -164,7 +165,9 @@ export function stickMeshes(
     const miss: readonly number[] = here.map(
       (value, axis) => value - target[axis],
     );
-    const size: number = Math.sqrt(miss[0] * miss[0] + miss[1] * miss[1] + miss[2] * miss[2]);
+    const size: number = Math.sqrt(
+      miss[0] * miss[0] + miss[1] * miss[1] + miss[2] * miss[2],
+    );
     const light: number = size > 0
       ? weighLever(
           sweep,

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -16,15 +16,23 @@ import { gapToHumanSkin } from "./gapToHumanSkin";
  *
  * @param arm Skin of the arm, which goes on past the wrist as far as the band of the palm.
  */
-export function leadHumanPalm(palm: IHumanLimbTube, arm: IHumanLimbTube): IHumanLimbTube {
+export function leadHumanPalm(
+  palm: IHumanLimbTube,
+  arm: IHumanLimbTube,
+): IHumanLimbTube {
   const { band } = palm.reach;
   if (!band) return palm;
   /** Way out from a point to the skin of the arm, and how far the palm still follows it. */
-  const read = (point: AutoMovieVector3Tuple, place: number): readonly [out: AutoMovieVector3Tuple, gap: number, share: number] | null => {
+  const read = (
+    point: AutoMovieVector3Tuple,
+    place: number,
+  ): readonly [out: AutoMovieVector3Tuple, gap: number, share: number] | null => {
     if (place >= band.to) return null;
     const { out } = palm.bearing(point, place);
     const gap: number | null = gapToHumanSkin(arm, point, out, palm.girdle);
-    return gap === null ? null : [out, gap, 1 - U.smoothstepBetween(band.from, band.to, place)];
+    return gap === null
+      ? null
+      : [out, gap, 1 - U.smoothstepBetween(band.from, band.to, place)];
   };
   return {
     ...palm,

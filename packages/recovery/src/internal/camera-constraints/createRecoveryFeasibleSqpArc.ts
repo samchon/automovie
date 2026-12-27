@@ -79,7 +79,9 @@ export function createRecoveryFeasibleSqpArc(
     return fail("covector-action-unavailable");
   function length(values: readonly number[]): number {
     let value: number = 0;
-    for (const entry of values) value = AutoMovieGeometryMath.hypot(value, entry);
+    for (const entry of values)
+      value =
+      AutoMovieGeometryMath.hypot(value, entry);
     return value;
   }
   let H: number = 0;

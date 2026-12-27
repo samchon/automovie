@@ -37,7 +37,8 @@ export function measureMassLoads(
   let required: number = 0;
   if (length === 0 && torque === 0) {
     for (const { normal, force: stated, most, passes } of contacts) {
-      if (normal) required = Math.max(required, Math.abs(stated ?? 0), -(most ?? 0));
+      if (normal)
+        required = Math.max(required, Math.abs(stated ?? 0), -(most ?? 0));
       if (passes) required = Math.max(required, passes.least, -passes.most);
     }
     if (required === 0)

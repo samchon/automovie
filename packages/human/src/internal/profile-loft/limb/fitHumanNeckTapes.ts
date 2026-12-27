@@ -2,25 +2,6 @@ import type { IHumanGirths } from "./IHumanGirths";
 
 /** Shares of the neck's girth between which its own section lies. */
 const SHARE: readonly [least: number, most: number] = [0.8, 1.2];
-/** One trial moves a size by this share of the neck's radius at most, and two trials this near, in square millimetres, are the same. */
-const MOST: number = 0.25;
-const STILL: number = 1e-6;
-
-interface ITrial {
-  readonly size: number;
-  readonly wide: number;
-  readonly end: -1 | 0 | 1;
-  readonly girth: number | null;
-  readonly base: number | null;
-}
-
-interface IFit<T> {
-  readonly drawn: T;
-  readonly trials: number;
-  readonly selected: number;
-  readonly stop: "missing" | "singular" | "stationary" | "limit" | "met" | "unordered";
-}
-
 /**
  * The neck with both tapes of the person. The tape round the neck also runs over the skin beside the neck's own section, which widens
  * downwards to the breadth of the base, so both sizes are found together: by Broyden's method, that corrects its slopes by every trial.
@@ -36,10 +17,21 @@ export function fitHumanNeckTapes<T extends ITrial>(
   let selected: number = 1;
   let now: T = draw(...from);
   let best: T = now;
-  let slopes: readonly [readonly [number, number], readonly [number, number]] = [[2 * Math.PI, 0], [0, 4]];
-  const errorsOf = ({ girth, base }: T): readonly [number, number] => [girth === null ? 0 : body.neckCircumference - girth, base === null ? 0 : body.neckBaseCircumference - base];
+  let slopes: readonly [readonly [number, number], readonly [number, number]] = [
+    [2 * Math.PI, 0],
+    [0, 4],
+  ];
+  const errorsOf = ({ girth, base }: T): readonly [number, number] => [
+    girth === null ? 0 : body.neckCircumference - girth,
+    base === null ? 0 : body.neckBaseCircumference - base,
+  ];
   const farOf = (one: T): number => Math.max(...errorsOf(one).map(Math.abs));
-  const result = (stop: IFit<T>["stop"]): IFit<T> => ({ drawn: best, trials, selected, stop });
+  const result = (stop: IFit<T>["stop"]): IFit<T> => ({
+    drawn: best,
+    trials,
+    selected,
+    stop,
+  });
   if (now.girth === null || now.base === null) return result("missing");
   let residual: number = farOf(now);
   for (let i: number = 0; i < rounds && residual > tape; ++i) {
@@ -49,11 +41,20 @@ export function fitHumanNeckTapes<T extends ITrial>(
     const [girth, base]: readonly [number, number] = errorsOf(now);
     const whole: number = a * d - b * c;
     if (whole === 0 || a === 0) return result("singular");
-    const move = (one: number): number => Math.max(-MOST * radius, Math.min(MOST * radius, one));
+    const move = (one: number): number => Math.max(
+      -MOST * radius,
+      Math.min(MOST * radius, one),
+    );
     const wider: number = move((a * base - c * girth) / whole);
     // A base that can go no farther leaves its tape as it is, and the neck has its own beside it.
-    const size: number = move(now.end * wider > 0 ? girth / a : (d * girth - b * base) / whole);
-    const next: T = draw(Math.max(SHARE[0] * radius, Math.min(SHARE[1] * radius, now.size + size)), now.wide + wider, now);
+    const size: number = move(
+      now.end * wider > 0 ? girth / a : (d * girth - b * base) / whole,
+    );
+    const next: T = draw(
+      Math.max(SHARE[0] * radius, Math.min(SHARE[1] * radius, now.size + size)),
+      now.wide + wider,
+      now,
+    );
     ++trials;
     if (next.girth === null || next.base === null) return result("missing");
     // A bound may shorten the last step without spoiling its reading.
@@ -64,15 +65,43 @@ export function fitHumanNeckTapes<T extends ITrial>(
       selected = trials;
     }
     if (residual <= tape) return result("met");
-    const [x, y]: [number, number] = [next.size - now.size, next.wide - now.wide];
+    const [x, y]: [number, number] = [
+      next.size - now.size,
+      next.wide - now.wide,
+    ];
     const long: number = x * x + y * y;
     if (long < STILL) return result("stationary");
-    const off = (row: readonly [number, number], gain: number): readonly [number, number] => {
+    const off = (
+      row: readonly [number, number],
+      gain: number,
+    ): readonly [number, number] => {
       const more: number = (gain - row[0] * x - row[1] * y) / long;
       return [row[0] + more * x, row[1] + more * y];
     };
-    slopes = [off(slopes[0], next.girth - now.girth), off(slopes[1], next.base - now.base)];
+    slopes =
+      [off(slopes[0], next.girth - now.girth), off(slopes[1], next.base - now.base)];
     now = next;
   }
-  return result(residual <= tape ? "met" : residual > tape ? "limit" : "unordered");
+  return result(
+    residual <= tape ? "met" : residual > tape ? "limit" : "unordered",
+  );
+}
+/** One trial moves a size by this share of the neck's radius at most, and two trials this near, in square millimetres, are the same. */
+const MOST: number = 0.25;
+
+const STILL: number = 1e-6;
+
+interface ITrial {
+  readonly size: number;
+  readonly wide: number;
+  readonly end: -1 | 0 | 1;
+  readonly girth: number | null;
+  readonly base: number | null;
+}
+
+interface IFit<T> {
+  readonly drawn: T;
+  readonly trials: number;
+  readonly selected: number;
+  readonly stop: "missing" | "singular" | "stationary" | "limit" | "met" | "unordered";
 }

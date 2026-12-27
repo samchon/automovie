@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelForm } from "../model-form/IModelForm";
@@ -32,7 +33,6 @@ import { strapBar } from "./strapBar";
 import { strapSize } from "./strapSize";
 import { wrapEnd } from "./wrapEnd";
 import { wrapSection } from "./wrapSection";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Draw a strap round one part in a plane. */
 export function strapForms(

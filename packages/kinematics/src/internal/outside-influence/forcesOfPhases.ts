@@ -45,14 +45,18 @@ export function forcesOfPhases(
   return phases.flatMap(({ interval }, phase) => {
     if (interval.start >= interval.end) return [];
     const active = acting[phase]!;
-    const bodies = [...new Set([...measured, ...active.keys()])].sort((a, b) => a - b);
+    const bodies = [...new Set([...measured, ...active.keys()])].sort(
+      (a, b) => a - b,
+    );
     return bodies.map((body) => {
       const forces = active.get(body);
-      const applied = forces ? forcesDuring(
-        { bodies: [body], loads: [], influences: { forces, pushes: [] } },
-        [body],
-        interval,
-      ) : [];
+      const applied = forces
+        ? forcesDuring(
+            { bodies: [body], loads: [], influences: { forces, pushes: [] } },
+            [body],
+            interval,
+          )
+        : [];
       return { phase, bodies: Int32Array.of(body), applied };
     });
   });

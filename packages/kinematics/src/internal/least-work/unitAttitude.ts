@@ -4,15 +4,6 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import { boundAttitude } from "../staged-motion/boundAttitude";
 import { checkAttitude } from "../staged-motion/checkAttitude";
 
-/** Target minimum norm when re-projecting an invalid attitude piece onto S^3. */
-const SUBDIVIDE_MID: number = 0.75;
-
-/** Maximum dyadic subdivisions per invalid piece during S^3 re-projection. */
-const MAX_SPLITS: number = 8;
-
-/** Threshold below which a quaternion is treated as degenerate during projection. */
-const ZERO_NORM: number = 1e-12;
-
 /**
  * Re-project a composed attitude curve onto S^3 only when it violates unit-sphere validity.
  *
@@ -61,6 +52,15 @@ export function unitAttitude(
     ...(curve.repeats === undefined ? {} : { repeats: curve.repeats }),
   };
 }
+
+/** Target minimum norm when re-projecting an invalid attitude piece onto S^3. */
+const SUBDIVIDE_MID: number = 0.75;
+
+/** Maximum dyadic subdivisions per invalid piece during S^3 re-projection. */
+const MAX_SPLITS: number = 8;
+
+/** Threshold below which a quaternion is treated as degenerate during projection. */
+const ZERO_NORM: number = 1e-12;
 
 function evalProjected(
   coefficients: Float64Array,
@@ -179,7 +179,8 @@ function emitPiece(
   }
   if (
     boundAttitude(buf, 0, span, SUBDIVIDE_MID) === "safe" ||
-    (depth >= MAX_SPLITS && boundAttitude(buf, 0, span, checkAttitude.MIDDLE) === "safe")
+    (depth >= MAX_SPLITS &&
+      boundAttitude(buf, 0, span, checkAttitude.MIDDLE) === "safe")
   ) {
     outTimes.push(b);
     for (let k: number = 0; k < 16; ++k) outCoeffs.push(buf[k]!);

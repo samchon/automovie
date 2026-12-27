@@ -24,7 +24,9 @@ export function relationNames(
   const parts = new Map<string, typeof rows[number]>();
   const sites = new Map<string, typeof rows[number]>();
   for (const row of rows) {
-    for (const id of row.spec.parts ?? []) if (!parts.has(id)) parts.set(id, row);
+    for (const id of row.spec.parts ??
+      [])
+      if (!parts.has(id)) parts.set(id, row);
     for (const { id } of [...row.spec.joints ?? [], ...row.spec.sites ?? []])
       if (!sites.has(id)) sites.set(id, row);
   }
@@ -39,7 +41,9 @@ export function relationNames(
       : "part" in thing
         ? thing.part
         : null;
-    const row = typeof thing === "object" && "site" in thing ? sites.get(thing.site) : parts.get(part!);
+    const row = typeof thing === "object" && "site" in thing
+      ? sites.get(thing.site)
+      : parts.get(part!);
     if (!row) return [{ thing, repeat: null, copy: 0 }];
     const names: IRelationName[] = [];
     for (let copy: number = 0; copy < row.course.count; ++copy) {

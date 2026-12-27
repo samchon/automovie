@@ -34,8 +34,16 @@ export function measureOutside(
     return outside;
   const joined: ReturnType<typeof joinBodies> = joinBodies(staging);
   const known: ReadonlySet<number> = new Set([...outside.bodies, ...bodies]);
-  const others: readonly number[] = [...new Set(bodies.flatMap((body) => joined[body]!))].filter((body) => !known.has(body));
-  return measure(timed, movement, bodies, measure(timed, movement, others, outside, () => undefined), passes.tell);
+  const others: readonly number[] = [...new Set(bodies.flatMap((body) => joined[body]!))].filter(
+    (body) => !known.has(body),
+  );
+  return measure(
+    timed,
+    movement,
+    bodies,
+    measure(timed, movement, others, outside, () => undefined),
+    passes.tell,
+  );
 }
 
 /** Put what is measured of some bodies in the place of what was known of them. */
@@ -64,7 +72,9 @@ function measure(
     roots,
   );
   const replaced = new Set(bodies);
-  const isOther = ({ body }: { readonly body: number }): boolean => !replaced.has(body);
+  const isOther = ({ body }: { readonly body: number }): boolean => !replaced.has(
+    body,
+  );
   return {
     ...outside,
     bodies: [...new Set([...outside.bodies, ...bodies])].sort((a, b) => a - b),

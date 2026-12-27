@@ -59,8 +59,8 @@ export function boundRows(
       ? null
       : near(end === least ? end : end - round);
     return {
-      least: gain === 0 ? whole.least : outer(low)?.least ?? -Infinity,
-      most: gain === 0 ? whole.most : outer(high)?.most ?? Infinity,
+      least: gain === 0 ? whole.least : (outer(low)?.least ?? -Infinity),
+      most: gain === 0 ? whole.most : (outer(high)?.most ?? Infinity),
       way: whole.way === 0 ? 0 : Infinity,
       steepest: whole.steepest,
     };

@@ -65,7 +65,15 @@ export function segmentPiercesTriangle(
   )
     return false;
   if (tolerance === 0 && !acceptPoint) return true;
-  return segmentPiercesTriangleExact(origin, target, a, b, c, tolerance, acceptPoint);
+  return segmentPiercesTriangleExact(
+    origin,
+    target,
+    a,
+    b,
+    c,
+    tolerance,
+    acceptPoint,
+  );
 }
 
 /** Exact common-grid evaluation preserving exact volume ratios across arbitrary exponents. */
@@ -79,12 +87,23 @@ function segmentPiercesTriangleExact(
   acceptPoint?: (point: readonly number[], shares: readonly number[]) => boolean,
 ): boolean {
   const coords: readonly number[] = [
-    origin[0]!, origin[1]!, origin[2]!,
-    target[0]!, target[1]!, target[2]!,
-    a[0]!, a[1]!, a[2]!,
-    b[0]!, b[1]!, b[2]!,
-    c[0]!, c[1]!, c[2]!,
-    1, tolerance,
+    origin[0]!,
+    origin[1]!,
+    origin[2]!,
+    target[0]!,
+    target[1]!,
+    target[2]!,
+    a[0]!,
+    a[1]!,
+    a[2]!,
+    b[0]!,
+    b[1]!,
+    b[2]!,
+    c[0]!,
+    c[1]!,
+    c[2]!,
+    1,
+    tolerance,
   ];
   const g: bigint[] = finiteBinary64Grid(coords);
   const det = (ia: number, ib: number, ic: number, id: number): bigint => {
@@ -117,9 +136,16 @@ function segmentPiercesTriangleExact(
   const span: bigint = from + to;
   // The three edge determinants have one sign. Their magnitudes
   // sum to the same span as the two endpoint determinants.
-  const weights: bigint[] = [from, to, absBig(firstB), absBig(secondB), absBig(thirdB)];
+  const weights: bigint[] = [
+    from,
+    to,
+    absBig(firstB),
+    absBig(secondB),
+    absBig(thirdB),
+  ];
   const unit: bigint = g[15]!;
-  if (tolerance > 0 && weights.some((w) => w * unit <= g[16]! * span)) return false;
+  if (tolerance > 0 && weights.some((w) => w * unit <= g[16]! * span))
+    return false;
   if (!acceptPoint) return true;
   const point: number[] = [];
   for (let axis: number = 0; axis < 3; ++axis) {
@@ -127,10 +153,16 @@ function segmentPiercesTriangleExact(
     const magnitude: number = ratio(absBig(value), span * unit);
     point.push(value < 0n ? -magnitude : magnitude);
   }
-  return acceptPoint(point, weights.map((w) => ratio(w, span)));
+  return acceptPoint(
+    point,
+    weights.map((w) => ratio(w, span)),
+  );
 
   function ratio(top: bigint, bottom: bigint): number {
-    return roundDyadicQuotient({ significand: top, exponent: 0 }, { significand: bottom, exponent: 0 });
+    return roundDyadicQuotient(
+      { significand: top, exponent: 0 },
+      { significand: bottom, exponent: 0 },
+    );
   }
 }
 

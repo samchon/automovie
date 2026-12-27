@@ -3,7 +3,6 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { FROG_BUILD } from "../../../internal/frog-geometry/FROG_BUILD";
 import { FROG_COLORS } from "../../../internal/frog-geometry/FROG_COLORS";
@@ -11,6 +10,7 @@ import { FROG_REFERENCE } from "../../../internal/frog-geometry/FROG_REFERENCE";
 import { FROG_UNITS } from "../../../internal/frog-geometry/FROG_UNITS";
 import { createFrogArchetype } from "../../../internal/frog-geometry/createFrogArchetype";
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a sitting frog with folded hind legs. */
 export namespace AutoMovieArchetypeFrog {
@@ -62,7 +62,8 @@ export namespace AutoMovieArchetypeFrog {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

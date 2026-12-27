@@ -37,9 +37,7 @@ import { exportError } from "../admission/exportError";
 import type { IExternalAsset } from "./IExternalAsset";
 import { invertMatrix4 } from "./invertMatrix4";
 
-const IDENTITY: number[] = [
-  1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
-];
+const IDENTITY: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 const STILL: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -90,7 +88,11 @@ export function decodeExternalAppearance(
   const activeRoots: number[] = selectSceneRoots(structure);
   const activeNodes: Set<number> = new Set();
   const worldMatrices: Map<number, number[]> = new Map();
-  function walk(nodeIndex: number, parentMatrix: number[], active: boolean): void {
+  function walk(
+    nodeIndex: number,
+    parentMatrix: number[],
+    active: boolean,
+  ): void {
     if (active) activeNodes.add(nodeIndex);
     if (worldMatrices.has(nodeIndex)) return;
     const node: IAutoMovieGltfInspection.INode | undefined = nodes[nodeIndex];
@@ -712,7 +714,8 @@ function decodePrimitiveSkin(
     : null;
   const needsNormals: boolean =
     outNormals !== null ||
-    (targets !== undefined && targets.some((target) => target.normals !== null));
+    (targets !== undefined &&
+      targets.some((target) => target.normals !== null));
   const outTargets:
     | {
         readonly name: string;
@@ -1101,7 +1104,8 @@ function bakeMatrix(
     m[8]! * (m[1]! * m[6]! - m[2]! * m[5]!);
   const needsNormals: boolean =
     normals !== null ||
-    (targets !== undefined && targets.some((target) => target.normals !== null));
+    (targets !== undefined &&
+      targets.some((target) => target.normals !== null));
   const normalMatrix: readonly number[] | null = needsNormals
     ? inverseTranspose3x3(
         m[0]!,
@@ -1495,7 +1499,10 @@ function tryReadSparseVec3(
     const srcOffset: number = entry * elemBytes;
     const dstOffset: number = entry * 3;
     for (let c: number = 0; c < 3; ++c) {
-      const raw: number = component.read(stored, srcOffset + c * component.bytes);
+      const raw: number = component.read(
+        stored,
+        srcOffset + c * component.bytes,
+      );
       values[dstOffset + c] =
         maximum === null ? raw : Math.max(raw / maximum, -1);
     }
@@ -1755,7 +1762,8 @@ function decodeMaterials(structure: IGltfStructure): {
   const bakedUvTransforms: Map<string, Map<string, IBakedUvTransform>> =
     new Map();
   const materials: unknown = structure.document.materials;
-  if (!Array.isArray(materials)) return { materials: result, bakedUvTransforms };
+  if (!Array.isArray(materials))
+    return { materials: result, bakedUvTransforms };
   const textures: readonly Record<string, unknown>[] = Array.isArray(
     structure.document.textures,
   )
@@ -1983,7 +1991,10 @@ function decodeMaterials(structure: IGltfStructure): {
       | Record<string, unknown>
       | undefined;
     if (volume) {
-      if (typeof volume.thicknessFactor === "number" && volume.thicknessFactor >= 0)
+      if (
+        typeof volume.thicknessFactor === "number" &&
+        volume.thicknessFactor >= 0
+      )
         material.thickness = volume.thicknessFactor;
       if (volume.thicknessTexture !== undefined)
         material.thicknessTexture = bindTexture(

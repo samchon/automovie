@@ -45,8 +45,14 @@ export function followWays(
   last: { readonly pieces: readonly IAutoMovieResolvedPieces[]; readonly ways: readonly ILedWay[] } | null,
 ): IAutoMovieStagingResult<readonly ILedWay[]> {
   const { staging } = timed;
-  const known: ReadonlyMap<IPlayedWay, ILedWay> = new Map(last?.ways.map((one) => [one.played, one]));
-  const isUnmoved: ReturnType<typeof prepareUnmoved> = prepareUnmoved(staging, last?.pieces ?? [], pieces);
+  const known: ReadonlyMap<IPlayedWay, ILedWay> = new Map(
+    last?.ways.map((one) => [one.played, one]),
+  );
+  const isUnmoved: ReturnType<typeof prepareUnmoved> = prepareUnmoved(
+    staging,
+    last?.pieces ?? [],
+    pieces,
+  );
   let sections: readonly IRootSection[] | undefined;
   const led: ILedWay[] = [];
   for (const played of timed.ways) {
@@ -93,13 +99,15 @@ function placeWay(
   played: IPlayedWay,
 ): IAutoMovieStagingResult<IPlaced> {
   const { way, interval, place, attitude } = played;
-  const within: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame({
-    timed,
-    sections,
-    frame: way.in,
-    interval,
-    pieces,
-  });
+  const within: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame(
+    {
+      timed,
+      sections,
+      frame: way.in,
+      interval,
+      pieces,
+    },
+  );
   if (!within.success) return within;
   if (within.value === null) return moveWay(timed, pieces, played);
   return {
@@ -156,7 +164,10 @@ function moveWay(
   });
   const wanted: ReturnType<typeof fitMotion> = fitMotion({
     interval,
-    bends: [...bends, ...lateBends([...borders, ...bendsOf(staging, pieces, bodiesRead(staging, way.in))], [way.in])],
+    bends: [
+      ...bends,
+      ...lateBends([...borders, ...bendsOf(staging, pieces, bodiesRead(staging, way.in))], [way.in]),
+    ],
     read,
     tolerance: staging.staging.tolerance,
     name: "The frame of a way",

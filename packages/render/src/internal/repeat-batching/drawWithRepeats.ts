@@ -48,7 +48,9 @@ export function drawWithRepeats(
   shown?: readonly THREE.Object3D[],
 ): void {
   const alike: readonly IRepeated[][] =
-    scene.overrideMaterial === null ? collect(shown ?? listShownObjects(scene)) : [];
+    scene.overrideMaterial === null
+      ? collect(shown ?? listShownObjects(scene))
+      : [];
   if (alike.length === 0) {
     draw();
     return;
@@ -131,8 +133,11 @@ function collect(shown: readonly THREE.Object3D[]): IRepeated[][] {
 
   const groups: Map<string, IRepeated[]> = new Map();
   for (const object of shown) {
-    const count: number | undefined = counts.get((object as THREE.Mesh).geometry);
-    if (count === undefined || count < FEWEST || !isRepeatable(object)) continue;
+    const count: number | undefined = counts.get(
+      (object as THREE.Mesh).geometry,
+    );
+    if (count === undefined || count < FEWEST || !isRepeatable(object))
+      continue;
     const { geometry, material, layers, castShadow, receiveShadow } = object;
     const alike: string = `${geometry.id} ${material.id} ${layers.mask} ${castShadow} ${receiveShadow}`;
     const group: IRepeated[] | undefined = groups.get(alike);
@@ -156,7 +161,11 @@ function isSquare({ elements: e }: THREE.Matrix4): boolean {
 }
 
 /** The first elements of the columns of a matrix, in pairs. */
-const AXES: readonly (readonly [number, number])[] = [[0, 4], [4, 8], [8, 0]];
+const AXES: readonly (readonly [number, number])[] = [
+  [0, 4],
+  [4, 8],
+  [8, 0],
+];
 
 function prepare(renderer: Pick<THREE.WebGLRenderer, "render">): IRepeatPool {
   let pool: IRepeatPool | undefined = REPEAT_POOLS.get(renderer);
@@ -172,7 +181,11 @@ function prepare(renderer: Pick<THREE.WebGLRenderer, "render">): IRepeatPool {
 }
 
 /** The instanced mesh of one group, made again only where it is too small. */
-function lend(pool: IRepeatPool, at: number, count: number): THREE.InstancedMesh {
+function lend(
+  pool: IRepeatPool,
+  at: number,
+  count: number,
+): THREE.InstancedMesh {
   const held: THREE.InstancedMesh | undefined = pool.batches[at];
   if (held !== undefined && held.instanceMatrix.count >= count) return held;
   held?.dispose();

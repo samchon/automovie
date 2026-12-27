@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LIGHT_DRESSES";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { TORCH_MODELS } from "../../../internal/practical-lighting/TORCH_MODELS";
 import { TORCH_UNITS } from "../../../internal/practical-lighting/TORCH_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LIGHT_DRESSES";
 import { createTorchArchetype } from "../../../internal/practical-lighting/createTorchArchetype";
 import { drawTorchHead } from "../../../internal/practical-lighting/drawTorchHead";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -43,7 +43,12 @@ export namespace AutoMovieArchetypeTorch {
     AutoMovieArchetypeTorch.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createTorchArchetype(own, seed), detail, HAND_LIGHT_DRESSES.torch, drawTorchHead);
+    return dressModel(
+      createTorchArchetype(own, seed),
+      detail,
+      HAND_LIGHT_DRESSES.torch,
+      drawTorchHead,
+    );
   }
 
   /** Barrel `grip`, axial `lens` and inward-moving side `switch`. */

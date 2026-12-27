@@ -33,12 +33,19 @@ export function stateSkinArm(
 ): ISkinArm {
   const ball: IAutoMovieRigJointBall = shoulderBall(side, limits, girdle);
   // The clinical twist of a left arm turns against the way to the elbow.
-  const axis: IAutoMovieVector3 = V.scale(directionOf("twist"), side === "left" ? -1 : 1);
+  const axis: IAutoMovieVector3 = V.scale(
+    directionOf("twist"),
+    side === "left" ? -1 : 1,
+  );
   const across: IAutoMovieVector3 = directionOf("flexion");
   const third: IAutoMovieVector3 = V.cross(axis, across);
   const carry = (way: IAutoMovieVector3): IAutoMovieVector3 =>
     V.addScaled(
-      V.addScaled(V.scale(axis, V.dot(way, ball.axis)), across, V.dot(way, ball.side)),
+      V.addScaled(
+        V.scale(axis, V.dot(way, ball.axis)),
+        across,
+        V.dot(way, ball.side),
+      ),
       third,
       V.dot(way, V.cross(ball.axis, ball.side)),
     );
@@ -53,7 +60,10 @@ export function stateSkinArm(
   // Below this the swing is rounding and has no direction. Its vector is then twice its own.
   const grow: number = size > 1e-12 ? half(size, w) / size : 2;
   const vector: IAutoMovieVector3 = V.scale({ x, y, z }, M.degrees(grow));
-  const [forward, aside]: readonly [number, number] = [V.dot(vector, across), V.dot(vector, third)];
+  const [forward, aside]: readonly [number, number] = [
+    V.dot(vector, across),
+    V.dot(vector, third),
+  ];
   const from: IAutoMovieVector3 | null = girdle && carry(girdle.coupling.from);
   const way: IAutoMovieVector3 = Q.rotateVector(swing, axis);
   return {
@@ -95,5 +105,7 @@ interface ISkinArm {
 
 /** The angle of a turn from the sine and the cosine of its half, radians from minus to plus pi. */
 function half(sine: number, cosine: number): number {
-  return cosine < 0 ? 2 * M.atan2(0 - sine, 0 - cosine) : 2 * M.atan2(sine, cosine);
+  return cosine < 0
+    ? 2 * M.atan2(0 - sine, 0 - cosine)
+    : 2 * M.atan2(sine, cosine);
 }

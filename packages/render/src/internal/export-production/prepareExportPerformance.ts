@@ -47,14 +47,20 @@ export function prepareExportPerformance(
       findings.push(exportFrameError(`subjects[${i}].id`, name, "an id of its own for each subject"));
     else shown.set(name, { ...subject, number });
   }
-  const times: readonly number[] = (props.times ?? []).filter((time): boolean => {
+  const times: readonly number[] = (props.times ?? []).filter((
+    time,
+  ): boolean => {
     const inside: boolean = time >= interval.start && time <= interval.end;
-    if (!inside) findings.push(exportFrameError("times", time, "a mandatory observation inside the interval"));
+    if (!inside)
+      findings.push(exportFrameError("times", time, "a mandatory observation inside the interval"));
     return inside;
   });
-  const additional: readonly IAutoMovieExportSource.IClip[] = (props.additional ?? []).filter((clip): boolean => {
+  const additional: readonly IAutoMovieExportSource.IClip[] = (props.additional ?? []).filter((
+    clip,
+  ): boolean => {
     const fits: boolean = clip.duration === duration && Boolean(clip.channels?.length && clip.sample);
-    if (!fits) findings.push(exportFrameError("additional", clip.id, "a complete clip as long as the interval"));
+    if (!fits)
+      findings.push(exportFrameError("additional", clip.id, "a complete clip as long as the interval"));
     return fits;
   });
   const display: IAutoMovieSceneDisplay = {
@@ -76,11 +82,18 @@ export function prepareExportPerformance(
   };
   const { request, source }: AutoMovieExport.IProps = AutoMovieExport.scene({
     scene: display,
-    models: [...new Set<IAutoMovieModel>([...(props.models ?? []), ...[...shown.values()].map(({ model }) => model)])],
+    models: [
+      ...new Set<IAutoMovieModel>([...(props.models ?? []), ...[...shown.values()].map((
+        { model },
+      ) => model)]),
+    ],
     clips: [{ id, duration }],
     format,
     recipient,
-    request: { revision: [id, motion.digest, ...shown.keys()].join("/"), ...props.request },
+    request: {
+      revision: [id, motion.digest, ...shown.keys()].join("/"),
+      ...props.request,
+    },
     generation: props.generation,
   });
   return {
@@ -88,7 +101,10 @@ export function prepareExportPerformance(
     source: {
       acquire(asked, reject): IAutoMovieExportSource.IGeneration | null {
         for (const finding of findings) reject?.(finding);
-        const generation: IAutoMovieExportSource.IGeneration | null = source.acquire(asked, reject);
+        const generation: IAutoMovieExportSource.IGeneration | null = source.acquire(
+          asked,
+          reject,
+        );
         if (!generation) return null;
         const templates: Map<IAutoMovieModel, IAutoMovieRenderPreparedModel> = new Map();
         const release = ownExportTemplates(generation, templates.values());
@@ -113,7 +129,10 @@ export function prepareExportPerformance(
     reject?: (error: IAutoMovieExportError) => void,
   ): IPlayed {
     let last: { readonly second: number; readonly side: AutoMovieCompilerSide; readonly bodies: IAutoMovieStagedSample["bodies"] } | null = null;
-    function bodiesAt(second: number, side: AutoMovieCompilerSide): IAutoMovieStagedSample["bodies"] {
+    function bodiesAt(
+      second: number,
+      side: AutoMovieCompilerSide,
+    ): IAutoMovieStagedSample["bodies"] {
       if (last?.second !== second || last.side !== side)
         last = { second, side, bodies: props.read(second, side).bodies };
       return last.bodies;
@@ -121,7 +140,9 @@ export function prepareExportPerformance(
     const clips: IAutoMovieExportSource.IClip[] = [];
     const outcomes: IAutoMovieExportOutcome[] = [];
     for (const [name, { model, number, joints, target }] of shown) {
-      let template: IAutoMovieRenderPreparedModel | undefined = templates.get(model);
+      let template: IAutoMovieRenderPreparedModel | undefined = templates.get(
+        model,
+      );
       if (!target && !template) {
         template = prepareSceneModel(model);
         templates.set(model, template);
@@ -141,7 +162,8 @@ export function prepareExportPerformance(
         times,
       });
       if (!staged.success)
-        for (const error of staged.errors) reject?.({ ...error, path: JSON.stringify(["placement", name]) + "." + error.path });
+        for (const error of staged.errors)
+          reject?.({ ...error, path: JSON.stringify(["placement", name]) + "." + error.path });
       if (!staged.value) continue;
       clips.push(staged.value);
       outcomes.push(...staged.value.outcomes);
@@ -150,7 +172,10 @@ export function prepareExportPerformance(
       id,
       duration,
       channels: [],
-      read: (): AutoMovieRenderExport.IFrame => ({ world: new Map(), weights: new Map() }),
+      read: (): AutoMovieRenderExport.IFrame => ({
+        world: new Map(),
+        weights: new Map(),
+      }),
       additional: [...clips, ...additional],
     });
     if (!joined.success) for (const error of joined.errors) reject?.(error);

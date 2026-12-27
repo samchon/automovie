@@ -3,8 +3,8 @@ import type {
   IAutoMovieSampleProceduralSurface,
 } from "@automovie/interface";
 
-import { proceduralPieceOffset } from "./proceduralPieceOffset";
 import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { proceduralPieceOffset } from "./proceduralPieceOffset";
 
 /*
  * The sample point in the surface's sampling space, metres.

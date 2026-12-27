@@ -32,18 +32,22 @@ export function holdsWhatItHas(
   seconds: Float64Array,
   second: number,
 ): boolean {
-  if (statement.type !== "relation" || statement.meet !== "frames") return false;
+  if (statement.type !== "relation" || statement.meet !== "frames")
+    return false;
   const isKeptHere = (name: keyof IAutoMovieDirections): boolean => values.some(
     ({ moment, of }): boolean => of.type === "direction" && of.direction === name && seconds[moment] === second,
   );
   const asked = Reading.DIRECTION_NAMES.flatMap((name, index: number) => {
     const direction = statement.hold?.[name];
-    return direction?.type === "open" || (direction?.type === "kept" && isKeptHere(name)) ? [] : [{ direction, index }];
+    return direction?.type === "open" || (direction?.type === "kept" && isKeptHere(name))
+      ? []
+      : [{ direction, index }];
   });
   if (asked.length === 0) return true;
 
   const [a, b]: readonly splitFrame.ISplit[] = frames.slice(0, 2).map(
-    (frame: IAutoMovieResolvedFrame): splitFrame.ISplit => splitAt(frame, seconds, second),
+    (frame: IAutoMovieResolvedFrame): splitFrame.ISplit =>
+      splitAt(frame, seconds, second),
   );
   if (!sameAxes(a!.root, b!.root)) return false;
   const six: Float64Array = directionsBetween(a!.offset, b!.offset);
@@ -68,8 +72,15 @@ function splitAt(
   second: number,
 ): splitFrame.ISplit {
   const { root, offset }: splitFrame.ISplit = splitFrame(frame);
-  if (root.type !== "derived" || root.rule.type !== "held" || seconds[root.moment] !== second)
+  if (
+    root.type !== "derived" ||
+    root.rule.type !== "held" ||
+    seconds[root.moment] !== second
+  )
     return { root, offset };
   const inner: splitFrame.ISplit = splitAt(root.of[0]!, seconds, second);
-  return { root: inner.root, offset: Rigid.prepareCompose(inner.offset)(offset) };
+  return {
+    root: inner.root,
+    offset: Rigid.prepareCompose(inner.offset)(offset),
+  };
 }

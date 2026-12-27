@@ -15,5 +15,8 @@ export interface ICubicKnots {
    * @param places Interval after a knot and the share of it.
    * @param derivatives When false, leave the slope rows empty.
    */
-  weigh(places: readonly (readonly [interval: number, share: number])[], derivatives?: boolean): ICubicKnotWeights;
+  weigh(
+    places: readonly (readonly [interval: number, share: number])[],
+    derivatives?: boolean,
+  ): ICubicKnotWeights;
 }

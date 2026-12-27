@@ -21,14 +21,17 @@ export function matchHumanLidSides(
   partners: Int32Array,
   least: number,
 ): boolean {
-  const near = (a: number, b: number, limit: number = least): boolean => a === b || Math.abs(a - b) <= limit;
+  const near = (a: number, b: number, limit: number = least): boolean => a === b ||
+    Math.abs(a - b) <= limit;
   if (one.vertices.length !== other.vertices.length || one.surface?.vertices.size !== other.surface?.vertices.size ||
     !near(one.centre[0], other.centre[0]) || !near(one.centre[1], other.centre[1]) ||
     !near(one.centre[2], -other.centre[2]) || !near(one.equator, other.equator) ||
     !near(one.radius(1, 0, 0), other.radius(1, 0, 0)) ||
     !near(one.contact, other.contact, (180 / Math.PI) * (least / one.equator))) return false;
   const share: number = least / (2 * one.equator);
-  const rows: Map<number, number> = new Map(other.vertices.map((v: number, row: number): [number, number] => [v, row]));
+  const rows: Map<number, number> = new Map(
+    other.vertices.map((v: number, row: number): [number, number] => [v, row]),
+  );
   for (let row: number = 0; row < one.vertices.length; ++row) {
     const across: number | undefined = rows.get(partners[one.vertices[row]!]!);
     if (across === undefined || !near(one.gaps[row]!, other.gaps[across]!) ||

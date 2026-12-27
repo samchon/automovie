@@ -120,9 +120,10 @@ export function swingFaults(
 
   const levels = (one: Float64Array, slot: number): number[] =>
     [0, ranges[slot]!.least - allowance, ranges[slot]!.most + allowance].flatMap(
-      (level: number): number[] => level === -Infinity || level === Infinity
-        ? []
-        : cubicLevels(one, seconds, level),
+      (level: number): number[] =>
+        level === -Infinity || level === Infinity
+          ? []
+          : cubicLevels(one, seconds, level),
     );
   const cuts: readonly number[] = [
     0,
@@ -174,7 +175,6 @@ interface ISwingBounds {
   /** Length below which a part is not cut any more, seconds. */
   readonly shortest: number;
 }
-
 
 /** Go down to the greatest value of a part by the half that can hold it. Give its second and the value there. */
 function summit(

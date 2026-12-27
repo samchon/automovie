@@ -1,4 +1,7 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_EYE_POCKET_FILM as FILM } from "./HUMAN_EYE_POCKET_FILM";
@@ -12,7 +15,11 @@ const POINTS: number = 32;
 /** The meridians of each ring. Only their lengths depend on the person. */
 const MERIDIANS = Array.from({ length: POINTS }, (_, i) => {
   const turn: number = 2 * Math.PI * i / POINTS;
-  return { outside: turn < Math.PI, sin: AutoMovieGeometryMath.sin(turn), cos: AutoMovieGeometryMath.cos(turn) };
+  return {
+    outside: turn < Math.PI,
+    sin: AutoMovieGeometryMath.sin(turn),
+    cos: AutoMovieGeometryMath.cos(turn),
+  };
 });
 
 /**
@@ -22,11 +29,16 @@ const MERIDIANS = Array.from({ length: POINTS }, (_, i) => {
  * shell on which the back edges of the lids lie. Its inner side ends at the
  * globe, for the lids meet over that corner.
  */
-export function drawHumanEyePocket({ eye: [left, up, ahead], radius: globe, axial, inner, shell, cornea }: IHumanLidOpening): AutoMovieGeometryLoftAssembly.ISketch {
+export function drawHumanEyePocket(
+  { eye: [left, up, ahead], radius: globe, axial, inner, shell, cornea }: IHumanLidOpening,
+): AutoMovieGeometryLoftAssembly.ISketch {
   const radius: number = globe + FILM;
   const axialRadius: number = axial + FILM;
   const outside: number = Math.max(radius, inner(1, "upper")[0]);
-  const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * globe));
+  const detail: number = Math.max(
+    DETAIL_BOUNDS[0],
+    Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * globe),
+  );
   return {
     detail,
     start: [left, up, ahead - axialRadius],

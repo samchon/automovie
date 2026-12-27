@@ -58,11 +58,16 @@ export function assembleRecoveryMapCurvature(
     }
     points[p] = pBlock;
   }
-  const layout: IRecoveryMapCameraBlock[] = layoutRecoveryMapCameras(state.poses.length);
+  const layout: IRecoveryMapCameraBlock[] = layoutRecoveryMapCameras(
+    state.poses.length,
+  );
   // An empty basis holds a camera, two directions turn it about the origin and
   // no basis leaves it free.
   const tangents: ([number, number, number][] | null)[] = layout.map(
-    (block: IRecoveryMapCameraBlock, view: number): [number, number, number][] | null =>
+    (
+      block: IRecoveryMapCameraBlock,
+      view: number,
+    ): [number, number, number][] | null =>
       block.freedom === "fixed"
         ? []
         : block.freedom === "direction"
@@ -96,7 +101,10 @@ export function assembleRecoveryMapCurvature(
       const start: number = layout[view]!.offset;
       const r0: number = local.pixel[0] - observation.pixel[0];
       const r1: number = local.pixel[1] - observation.pixel[1];
-      const h: number = AutoMovieGeometryMath.hypot(1, AutoMovieGeometryMath.hypot(r0, r1) / policy.lossScalePx);
+      const h: number = AutoMovieGeometryMath.hypot(
+        1,
+        AutoMovieGeometryMath.hypot(r0, r1) / policy.lossScalePx,
+      );
       const inverse: number = 1 / h;
       const disk: number =
         (2 * lambda) /

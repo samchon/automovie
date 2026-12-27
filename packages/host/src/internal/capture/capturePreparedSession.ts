@@ -106,7 +106,9 @@ export async function capturePreparedSession(
         IAutoMovieCaptureAdmissionError
       > = await render.AutoMovieRenderCapture.run({
         plan,
-        draw: (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> =>
+        draw: (
+          cell: IAutoMovieCaptureCell,
+        ): Promise<IAutoMovieCaptureDrawing> =>
           session.drawing(cell, plan),
         folder,
         revision: readProductionRevision(host.root),

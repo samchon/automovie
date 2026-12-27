@@ -17,7 +17,9 @@ export function leadInWorld(
 ): readonly IMovement.ILed[] {
   const covering: number = led.map((one) =>
     one.body === body && one.in === undefined && one.interval.start <= interval.start && interval.end <= one.interval.end).lastIndexOf(true);
-  const isSaid: boolean = covering >= 0 && !led.slice(covering + 1).some((one) =>
+  const isSaid: boolean = covering >= 0 && !led.slice(covering + 1).some((
+    one,
+  ) =>
     one.body === body && one.in === "bearer" && one.interval.start < interval.end && interval.start < one.interval.end);
   return isSaid ? led : [...led, { body, interval }];
 }

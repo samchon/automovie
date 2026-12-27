@@ -11,7 +11,9 @@ export function roundSolvedSkin(solved: ISolvedSkin): IAutoMovieSkinSurface {
     most = Math.max(most, Math.abs(corrected[i]!));
   const unit: number = most / INT16_STEPS;
   return {
-    corrected: Int16Array.from(corrected, (value) => (unit === 0 ? 0 : Math.round(value / unit))),
+    corrected: Int16Array.from(corrected, (value) => (unit === 0
+      ? 0
+      : Math.round(value / unit))),
     unit,
     shading: Int16Array.from(shading, (value) =>
       Math.max(-INT16_STEPS, Math.min(INT16_STEPS, Math.round(value))),

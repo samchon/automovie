@@ -10,7 +10,12 @@ const quantityOf = quantity<HandToolDrawDimension>;
 
 /** The round of the tip: shares of the way from its shoulder to its end, and of the blade's width. */
 const TIP: readonly (readonly [along: number, wide: number])[] = [
-  [0.26, 0.966], [0.5, 0.866], [0.707, 0.707], [0.866, 0.5], [0.966, 0.26], [1, 0.04],
+  [0.26, 0.966],
+  [0.5, 0.866],
+  [0.707, 0.707],
+  [0.866, 0.5],
+  [0.966, 0.26],
+  [1, 0.04],
 ];
 
 /**
@@ -18,9 +23,16 @@ const TIP: readonly (readonly [along: number, wide: number])[] = [
  * from half its width.
  */
 export function detailTableKnife(): AutoMovieArchetypeDetail.ISelection<HandToolDrawDimension>["drawings"] {
-  const [blade, width, thickness] = [quantityOf("blade"), quantityOf("bladeWidth"), quantityOf("bladeThickness")];
+  const [blade, width, thickness] = [
+    quantityOf("blade"),
+    quantityOf("bladeWidth"),
+    quantityOf("bladeThickness"),
+  ];
   const back = scaled(-0.5, width);
-  const row = (y: Parameters<typeof scaled<HandToolDrawDimension>>[1], wide: number) => {
+  const row = (
+    y: Parameters<typeof scaled<HandToolDrawDimension>>[1],
+    wide: number,
+  ) => {
     const reach = sum(thickness, scaled(wide, difference(width, thickness)));
     const x = (share: number) => scaled(0.5 * share, thickness);
     const z = (share: number) => sum(back, scaled(share, reach));

@@ -41,8 +41,7 @@ export function boneHeat(
   const boneCount: number = bones.length;
   let barCount: number = 0;
   for (let b: number = 0; b < boneCount; ++b) barCount += bones[b]!.length;
-  if (barCount === 0)
-    throw new RangeError("A surface needs a bone to follow");
+  if (barCount === 0) throw new RangeError("A surface needs a bone to follow");
 
   const areas: Float64Array = new Float64Array(count);
   const edges: Map<number, IQuadraticEdge> = new Map();
@@ -65,8 +64,14 @@ export function boneHeat(
       const vc: IAutoMovieVector3 = k === 0 ? v0 : k === 1 ? v1 : v2;
       const va: IAutoMovieVector3 = k === 0 ? v1 : k === 1 ? v2 : v0;
       const vb: IAutoMovieVector3 = k === 0 ? v2 : k === 1 ? v0 : v1;
-      const ax: number = va.x - vc.x, ay: number = va.y - vc.y, az: number = va.z - vc.z;
-      const bx: number = vb.x - vc.x, by: number = vb.y - vc.y, bz: number = vb.z - vc.z;
+      const ax: number = va.x -
+        vc.x, ay: number = va.y -
+        vc.y, az: number = va.z -
+        vc.z;
+      const bx: number = vb.x -
+        vc.x, by: number = vb.y -
+        vc.y, bz: number = vb.z -
+        vc.z;
       const cx: number = ay * bz - az * by;
       const cy: number = az * bx - ax * bz;
       const cz: number = ax * by - ay * bx;
@@ -149,7 +154,11 @@ export function boneHeat(
   const seenStamp: Int32Array = new Int32Array(boneCount);
   const seenList: Int32Array = new Int32Array(boneCount);
   let stamp: number = 0;
-  const scratchPoint: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
+  const scratchPoint: { x: number; y: number; z: number } = {
+    x: 0,
+    y: 0,
+    z: 0,
+  };
 
   // Only a second binding needs to remember sources. After the search the
   // vertex area is no longer read, so its slot can hold the heat per bone.
@@ -163,7 +172,10 @@ export function boneHeat(
     if (!fixed.has(i)) fixed.set(i, shares);
   return fixed.size === held.size ? initial : bind(fixed, true);
 
-  function bind(fixed: NonNullable<IBoneHeatInput["held"]>, repeat: boolean): IBoneHeat {
+  function bind(
+    fixed: NonNullable<IBoneHeatInput["held"]>,
+    repeat: boolean,
+  ): IBoneHeat {
     // Replacing a visible source with a hold keeps its piece warm. A new
     // hold in a blind piece removes the fallback sources on the whole piece.
     for (const i of fixed.keys()) warm.add(first(i));
@@ -244,7 +256,11 @@ export function boneHeat(
       }
     }
     const takingCount: number = taking.length;
-    const solved: readonly Float64Array[] = solveCoverHeat(heats, open, freeLoads);
+    const solved: readonly Float64Array[] = solveCoverHeat(
+      heats,
+      open,
+      freeLoads,
+    );
     // Two flat triangles whose angles across their edge exceed a half turn can carry a
     // share slightly past its ends. A weight has none there.
     for (let at: number = 0; at < freeCount; ++at) {
@@ -275,7 +291,13 @@ export function boneHeat(
       let px: number = fx, py: number = fy, pz: number = fz;
       if (lenSq > 0) {
         const dx: number = barDx[b]!, dy: number = barDy[b]!, dz: number = barDz[b]!;
-        let t: number = ((vx - fx) * dx + (vy - fy) * dy + (vz - fz) * dz) / lenSq;
+        let t: number = ((vx -
+          fx) * dx +
+          (vy -
+          fy) * dy +
+          (vz -
+          fz) * dz) /
+          lenSq;
         if (t < 0) t = 0;
         else if (t > 1) t = 1;
         share = t;
@@ -306,7 +328,13 @@ export function boneHeat(
     scratchPoint.y = wayPy[minBar]!;
     scratchPoint.z = wayPz[minBar]!;
     const firstBone: number = barBone[minBar]!;
-    if (sees(i, scratchPoint, firstBone, barLocal[minBar]!, wayShare[minBar]!)) {
+    if (sees(
+      i,
+      scratchPoint,
+      firstBone,
+      barLocal[minBar]!,
+      wayShare[minBar]!,
+    )) {
       least = Math.sqrt(minDistSq);
       seenStamp[firstBone] = stamp;
       seenList[seenCount++] = firstBone;
@@ -372,7 +400,10 @@ export function boneHeat(
 
     const nearestDist: number = Math.sqrt(minDistSq);
     const nearCutoff: number = nearestDist + tolerance;
-    const nearCutoffSq: number = nearCutoff * nearCutoff * (1 + 4 * Number.EPSILON);
+    const nearCutoffSq: number = nearCutoff *
+      nearCutoff *
+      (1 +
+      4 * Number.EPSILON);
     ++stamp;
     const nearBones: number[] = [];
     for (let b: number = 0; b < barCount; ++b) {
@@ -401,7 +432,8 @@ export function boneHeat(
       const dx: number = vx - jointX[j]!;
       const dy: number = vy - jointY[j]!;
       const dz: number = vz - jointZ[j]!;
-      const candidate: number = jointR[j]! + WIDENING * Math.sqrt(dx * dx + dy * dy + dz * dz);
+      const candidate: number = jointR[j]! +
+        WIDENING * Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (candidate < spread) spread = candidate;
     }
     // A vertex on no triangle has nobody else to follow, so its heat needs no measure.

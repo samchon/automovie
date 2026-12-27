@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedViolation, IAutoMovieTolerance } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedViolation,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
 
 /**
  * Count the equal pieces of a time in which a cubic leaves no more than the tolerance.
@@ -17,9 +21,14 @@ export function countPieces(
   { distance, angle }: Pick<IAutoMovieTolerance, "distance" | "angle">,
 ): number {
   if (of.type !== "statement" || (unit !== "m" && unit !== "deg")) return 1;
-  const root: number = Math.sqrt(Math.abs(value) / (unit === "m" ? distance : angle));
+  const root: number = Math.sqrt(
+    Math.abs(value) / (unit === "m" ? distance : angle),
+  );
   const middle: number = (start + end) / 2;
   if (root <= 1 || middle <= interval.start || interval.end <= middle) return 1;
-  const missed: number = Math.min(interval.end, end) - Math.max(interval.start, start);
-  return missed >= Math.sqrt(1 - 1 / root) * (end - start) ? Math.max(2, Math.ceil(Math.sqrt(root))) : 1;
+  const missed: number = Math.min(interval.end, end) -
+    Math.max(interval.start, start);
+  return missed >= Math.sqrt(1 - 1 / root) * (end - start)
+    ? Math.max(2, Math.ceil(Math.sqrt(root)))
+    : 1;
 }

@@ -20,7 +20,11 @@ export function roomInSums(
   let { least, most } = own;
   for (const coupling of rig.couplings) {
     if (coupling.type !== "sum" || coupling.least === coupling.most) continue;
-    const read: ReturnType<typeof shareOf> = shareOf(coupling, coordinate, values);
+    const read: ReturnType<typeof shareOf> = shareOf(
+      coupling,
+      coordinate,
+      values,
+    );
     if (read === null || read.share === 0) continue;
     const bounds: readonly number[] = [coupling.least, coupling.most].map(
       (bound) => (bound - read.rest) / read.share,

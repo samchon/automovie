@@ -7,5 +7,7 @@ export async function overlayRevision(
   argument: string,
   load: (tree: string, name: string) => Promise<ReadonlyMap<string, string>>,
 ): Promise<void> {
-  await overlayRevisions(stored, root, [argument], (tree, paths) => load(tree, paths[0]!));
+  await overlayRevisions(stored, root, [argument], (tree, paths) =>
+    load(tree, paths[0]!),
+  );
 }

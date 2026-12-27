@@ -6,7 +6,6 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { ObstacleDimension } from "./ObstacleDimension";
 import type { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -15,6 +14,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
+import type { ObstacleDimension } from "./ObstacleDimension";
 
 /**
  * Two posts on round bases and a rope between their shafts, its ends level with

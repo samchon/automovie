@@ -36,7 +36,9 @@ export function pushOfStrike(
 ): IAutoMovieStagingResult<IPushed | null, IPushed | null> {
   const { staging }: ITimed = timed;
   const strike: IStrike | undefined = typeof source === "number"
-    ? strikesOf(timed, source).find(({ kind }: IStrike): boolean => kind !== "end" && kind !== "touch")
+    ? strikesOf(timed, source).find(
+        ({ kind }: IStrike): boolean => kind !== "end" && kind !== "touch",
+      )
     : source;
   if (strike === undefined || strike.kind === "end" || strike.kind === "touch" ||
     strike.b.body === -1 || !strike.answers[1])
@@ -99,7 +101,10 @@ export function pushOfStrike(
     const { cross, add, addScaled, dot, scale } = AutoMovieGeometryVector3;
     // (-R n) cross J can supply only the change perpendicular to J.
     // Its component along J is left for the comparison after the impact.
-    const tangent = scale(cross(change, along), own.moments.x * AutoMovieGeometryMath.radians(1) / (solid.radius * size));
+    const tangent = scale(
+      cross(change, along),
+      own.moments.x * AutoMovieGeometryMath.radians(1) / (solid.radius * size),
+    );
     const squared = dot(tangent, tangent);
     const normal = squared < 1
       ? add(scale(along, Math.sqrt(1 - squared)), tangent)

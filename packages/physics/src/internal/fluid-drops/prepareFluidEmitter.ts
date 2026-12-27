@@ -37,7 +37,12 @@ export function prepareFluidEmitter(
     launch: (index: number): IAutoMovieVector3 => {
       const known: IAutoMovieVector3 | undefined = launched.get(index);
       if (known) return known;
-      const launch: IAutoMovieVector3 = jitterFluidDropDirection(axis, emitter.seed, emitter.spread, index);
+      const launch: IAutoMovieVector3 = jitterFluidDropDirection(
+        axis,
+        emitter.seed,
+        emitter.spread,
+        index,
+      );
       launched.set(index, launch);
       return launch;
     },

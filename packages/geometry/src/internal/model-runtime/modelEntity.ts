@@ -6,9 +6,9 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelRig,
   IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
   IAutoMovieRigCoupling,
   IAutoMovieRigSymmetry,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -177,7 +177,9 @@ export function modelEntity(
   return { sites, entity, statedRig };
 
   /** A slide is a polar vector. An angle about the same axis has the opposite parity. */
-  function symmetry({ id, point, normal, contacts }: IModelMirror): IAutoMovieRigSymmetry {
+  function symmetry(
+    { id, point, normal, contacts }: IModelMirror,
+  ): IAutoMovieRigSymmetry {
     const inverse = rigid(local.get(root)!);
     const paired = new Set([...contacts.keys(), ...contacts.values()]);
     const tolerance = weldDistance(1);
@@ -188,14 +190,32 @@ export function modelEntity(
         point: preparePoint(inverse)(point),
         normal: rotateVector(inverse.rotation, normal),
       },
-      parts: Array.from(contacts).flatMap(([from, to]) => [{ from, to }, { from: to, to: from }]),
-      values: joints.flatMap(({ id: of, axes }) => paired.has(of) ? [] : axes.flatMap((one) => {
-        const axis = rotateVector(frames.get(of)!.rotation, one.direction);
-        const opposite = one.unit === "deg" ? Math.abs(dot(axis, normal)) : length(cross(axis, normal));
-        return opposite > tolerance ? [] : [{
-          coordinate: { of, ...(axes.length > 1 && { axis: one.channel }) }, factor: -1, offset: 0,
-        }];
-      })),
+      parts: Array.from(contacts).flatMap(([from, to]) => [
+        { from, to },
+        { from: to, to: from },
+      ]),
+      values: joints.flatMap(({ id: of, axes }) =>
+        paired.has(of)
+          ? []
+          : axes.flatMap((one) => {
+              const axis = rotateVector(frames.get(of)!.rotation, one.direction);
+              const opposite = one.unit === "deg"
+                ? Math.abs(dot(axis, normal))
+                : length(cross(axis, normal));
+              return opposite > tolerance
+                ? []
+                : [
+                    {
+                      coordinate: {
+                        of,
+                        ...(axes.length > 1 && { axis: one.channel }),
+                      },
+                      factor: -1,
+                      offset: 0,
+                    },
+                  ];
+            }),
+      ),
     };
   }
 
@@ -268,10 +288,13 @@ export function modelEntity(
       const image = layout.images.couplings.get(row.id);
       const source = image && known.get(image.of);
       let value = row;
-      if (image && source && (source.type === "loop" || source.type === "swing")) {
+      if (
+        image && source && (source.type === "loop" || source.type === "swing")
+      ) {
         const frameAxis = (key: string): "x" | "z" => {
           const frame = frames.get(key) ?? touches.get(key);
-          if (!frame) throw new RangeError(`Missing frame ${key} for reflected coupling ${row.id}`);
+          if (!frame)
+            throw new RangeError(`Missing frame ${key} for reflected coupling ${row.id}`);
           return mirrorAxis(frame, image.mirror.normal);
         };
         try {
@@ -312,8 +335,13 @@ export function modelEntity(
       ({ id }) => id === bend.joint,
     )?.axes[0]?.direction;
     if (!frame || !axis) {
-      issues.tell("model.entity", "reference", ["rig", "ends", index, "bend", "joint"],
-        "No joint of the model folds this end, so its rest values decide the bend.", bend.joint);
+      issues.tell(
+        "model.entity",
+        "reference",
+        ["rig", "ends", index, "bend", "joint"],
+        "No joint of the model folds this end, so its rest values decide the bend.",
+        bend.joint,
+      );
       return end;
     }
     const from: IAutoMovieTransform | undefined = local.get(end.from);
@@ -330,7 +358,10 @@ export function modelEntity(
       bend: {
         type: "travel",
         joint: bend.joint,
-        direction: rotateVector(from.rotation, normalize(scale(across, 0 - bend.direction))),
+        direction: rotateVector(
+          from.rotation,
+          normalize(scale(across, 0 - bend.direction)),
+        ),
       },
     };
   }

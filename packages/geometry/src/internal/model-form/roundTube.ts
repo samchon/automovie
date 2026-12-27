@@ -3,13 +3,13 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { roundSegments } from "./roundSegments";
 import {
   atan2Binary64,
   cosBinary64,
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import { roundSegments } from "./roundSegments";
 
 /**
  * The stations of a tube after its rounded outer edges are cut into rows.

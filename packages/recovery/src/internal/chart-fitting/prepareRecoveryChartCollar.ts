@@ -54,7 +54,10 @@ function partition(
     if (first.length === 2)
       return second.length === 2 ? [0.5, 0.5] : [second[1]!, second.at(-2)!];
     if (second.length === 2) return [first[1]!, first.at(-2)!];
-    return [Math.min(first[1]!, second[1]!), Math.max(first.at(-2)!, second.at(-2)!)];
+    return [
+      Math.min(first[1]!, second[1]!),
+      Math.max(first.at(-2)!, second.at(-2)!),
+    ];
   }
   const [uL, uR]: [number, number] = lines(input.knots[0], input.knots[2]);
   const [vD, vU]: [number, number] = lines(input.knots[1], input.knots[3]);

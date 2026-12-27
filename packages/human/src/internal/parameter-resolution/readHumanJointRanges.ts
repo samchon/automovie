@@ -52,15 +52,24 @@ export function readHumanJointRanges(
   });
   return rows;
 
-  function tell(at: string, expected: string, reason: string, value?: number): void {
+  function tell(
+    at: string,
+    expected: string,
+    reason: string,
+    value?: number,
+  ): void {
     errors.push(humanParameterError("constraint", at, expected, reason, value));
   }
 }
 
-const ANGLE: HumanParameterForm = { optional: { fields: { min: "number", max: "number" } } };
+const ANGLE: HumanParameterForm = {
+  optional: { fields: { min: "number", max: "number" } },
+};
 
 const FORM: HumanParameterForm = {
-  list: { fields: { joint: "string", flexion: ANGLE, abduction: ANGLE, twist: ANGLE } },
+  list: {
+    fields: { joint: "string", flexion: ANGLE, abduction: ANGLE, twist: ANGLE },
+  },
 };
 
 /** Joints of the table that a person of this program has, without those that have measures of their own. */

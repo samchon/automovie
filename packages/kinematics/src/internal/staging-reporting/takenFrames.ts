@@ -24,12 +24,17 @@ import { prepareFramePlayer } from "../motion-measuring/prepareFramePlayer";
 import { holdsAt } from "../staged-motion/holdsAt";
 import type { IAddedFrame } from "./IAddedFrame";
 import type { ITaken } from "./ITaken";
-
 import { shiftSeconds } from "./shiftSeconds";
 
 const WORLD: IAutoMovieResolvedFrame = {
-  type: "fixed", body: -1, link: -1, site: -1,
-  transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  type: "fixed",
+  body: -1,
+  link: -1,
+  site: -1,
+  transform: {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
 };
 
 /**
@@ -80,7 +85,10 @@ export function takenFrames(
       if (from < middle && middle < second) inspect(middle, "right");
       inspect(second, "left");
     }
-    if (index + 1 < cuts.length || parts.some((one) => one.interval.start === second && one.interval.end === second))
+    if (
+      index + 1 < cuts.length ||
+      parts.some((one) => one.interval.start === second && one.interval.end === second)
+    )
       inspect(second, "right");
   }
   return [
@@ -92,14 +100,18 @@ export function takenFrames(
     const active = parts.flatMap((part, index) => {
       if (!holdsAt(part.interval, second, side)) return [];
       const shift = (curve: IAutoMovieStagedCurve) =>
-        coversShift(curve, second, side) ? readVectorCurve(curve, second, side) : null;
+        coversShift(curve, second, side)
+          ? readVectorCurve(curve, second, side)
+          : null;
       const move = shift(part.move);
       const turn = shift(part.turn);
       if (!move && !turn) return [];
       return [{ part, index, move, turn }];
     });
     if (active.length === 0) return;
-    const frames = active.length === parts.length ? asked : [frame, ...active.map(({ part }) => part.seen)];
+    const frames = active.length === parts.length
+      ? asked
+      : [frame, ...active.map(({ part }) => part.seen)];
     const placed = player.place(frames, second, side);
     if ("type" in placed) {
       for (const { part } of active) missing.set(part.addition, placed.missing);
@@ -108,22 +120,32 @@ export function takenFrames(
     const now = placed[0]!.at;
     for (const kind of ["move", "turn"] as const) {
       const field = kind === "move" ? "place" : "attitude";
-      const sizes = active.map((one) => one[kind] ? AutoMovieGeometryVector3.length(one[kind]) : 0);
+      const sizes = active.map((one) =>
+        one[kind] ? AutoMovieGeometryVector3.length(one[kind]) : 0,
+      );
       const whole = sizes.reduce((sum, size) => sum + size, 0);
       if (whole === 0) continue;
-      const joint = [...goals].filter((curve) => curve.kind === field && coversShift(curve, second, side));
+      const joint = [...goals].filter(
+        (curve) => curve.kind === field && coversShift(curve, second, side),
+      );
       const lacks = new Map<IAutoMovieStagedCurve, IAutoMovieVector3>();
       for (const [number, { part, index, [kind]: added }] of active.entries()) {
         const size = sizes[number]!;
         if (!added || size === 0) continue;
         const most = found[index]![kind];
         most.size = Math.max(most.size, size);
-        const own = part.wanted.find((one) => one[field] && coversShift(one[field], second, side));
-        const goal = own?.[field] ?? (part.wanted.length === 0 && joint.length === 1 ? joint[0] : null);
+        const own = part.wanted.find(
+          (one) => one[field] && coversShift(one[field], second, side),
+        );
+        const goal = own?.[field] ??
+          (part.wanted.length === 0 && joint.length === 1 ? joint[0] : null);
         if (!goal) {
-          missing.set(part.addition, kind === "move"
-            ? "place to which the additions led this frame"
-            : "attitude to which the additions led this frame");
+          missing.set(
+            part.addition,
+            kind === "move"
+              ? "place to which the additions led this frame"
+              : "attitude to which the additions led this frame",
+          );
           continue;
         }
         let lack = lacks.get(goal);
@@ -133,8 +155,12 @@ export function takenFrames(
             : turnBetween(now.rotation, readAttitude(goal, second, side));
           lacks.set(goal, lack);
         }
-        const vector = AutoMovieGeometryQuaternion.rotateVector(placed[number + 1]!.at.rotation, added);
-        const loss = Math.max(0, AutoMovieGeometryVector3.dot(lack, vector)) / whole;
+        const vector = AutoMovieGeometryQuaternion.rotateVector(
+          placed[number + 1]!.at.rotation,
+          added,
+        );
+        const loss = Math.max(0, AutoMovieGeometryVector3.dot(lack, vector)) /
+          whole;
         most.taken = Math.max(most.taken, Math.min(size, loss));
       }
     }

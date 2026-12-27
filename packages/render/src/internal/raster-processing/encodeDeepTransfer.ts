@@ -54,7 +54,8 @@ export function encodeDeepTransfer(
 function encodeHlg(signal: number): number {
   if (signal <= 0) return 0;
   if (signal <= 1 / 12) return Math.sqrt(3 * signal);
-  return 0.17883277 * AutoMovieGeometryMath.log(12 * signal - 0.28466892) + 0.55991073;
+  return 0.17883277 * AutoMovieGeometryMath.log(12 * signal - 0.28466892) +
+    0.55991073;
 }
 
 function writeU16LE(bytes: Uint8Array, offset: number, value: number): void {

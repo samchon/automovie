@@ -29,8 +29,6 @@ import { sameMatrix16 } from "./sameMatrix16";
 import { syncCollisionBatch } from "./syncCollisionBatch";
 import { writeAssemblyPlacement } from "./writeAssemblyPlacement";
 
-const STAGE_FIXED: number = 2;
-
 /**
  * Incrementally synchronize a persistent collision world with the currently
  * placed scene graph.
@@ -246,6 +244,8 @@ export function syncPersistentCollisionWorld(
 
   return true;
 }
+
+const STAGE_FIXED: number = 2;
 
 /**
  * Whether the parts of a built model form the groups that the world was built with.

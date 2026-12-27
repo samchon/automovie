@@ -1,12 +1,12 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import { limitMonotoneTangents } from "../motion-path/timing/limitMonotoneTangents";
 
 const NONE: Vector = { x: 0, y: 0, z: 0 };
-
-/** Times the slope of a piece up to which a rate at its end does not run beyond the other one. */
-const MONOTONE: number = 3;
 
 /**
  * Give each key of a run its rate, so that no piece runs beyond the keys at its ends.
@@ -32,12 +32,26 @@ export function easeMassKeys(
   leaves: Vector | null,
   arrives: Vector | null,
   timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
-  placeAt: (second: number, node: INode, rate: Vector, sign: 1 | -1, chord: Vector) => Vector,
+  placeAt: (
+    second: number,
+    node: INode,
+    rate: Vector,
+    sign: 1 | -1,
+    chord: Vector,
+  ) => Vector,
   swings: (from: IRatedNode, to: IRatedNode) => boolean = () => false,
   roundHeight: boolean = false,
 ): readonly IRatedNode[] {
   const nodes: readonly INode[] = leavePassed(given, leaves, arrives, timeOf);
-  const eased: readonly IRatedNode[] = easeNodes(nodes, leaves, arrives, timeOf, placeAt, swings, roundHeight);
+  const eased: readonly IRatedNode[] = easeNodes(
+    nodes,
+    leaves,
+    arrives,
+    timeOf,
+    placeAt,
+    swings,
+    roundHeight,
+  );
   if (nodes.length === given.length) return eased;
   // The retained keys are a subsequence. Put each omitted key back on
   // the eased cubic, keeping a new take-up key if the times coincide.
@@ -52,6 +66,9 @@ export function easeMassKeys(
   return joined;
 }
 
+/** Times the slope of a piece up to which a rate at its end does not run beyond the other one. */
+const MONOTONE: number = 3;
+
 /** The keys without those that the run only passes while it takes up a rate at one of its ends. */
 function leavePassed(
   nodes: readonly INode[],
@@ -64,17 +81,34 @@ function leavePassed(
   const [begin, end]: readonly [INode, INode] = [nodes[0]!, nodes[last]!];
   if (leaves && nodes[1]!.passes && runsBeyond(leaves, begin, nodes[1]!)) {
     const until: number = begin.second + timeOf(leaves, begin, 1);
-    while (first < last && nodes[first]!.passes && nodes[first]!.second < until) ++first;
+    while (first < last && nodes[first]!.passes && nodes[first]!.second < until)
+      ++first;
   }
-  if (arrives && nodes[last - 1]!.passes && runsBeyond(arrives, nodes[last - 1]!, end)) {
+  if (
+    arrives &&
+    nodes[last -
+    1]!.passes &&
+    runsBeyond(arrives, nodes[last - 1]!, end)
+  ) {
     const from: number = end.second - timeOf(arrives, end, -1);
-    while (first < last && nodes[last - 1]!.passes && nodes[last - 1]!.second > from) --last;
+    while (
+      first < last &&
+      nodes[last -
+      1]!.passes &&
+      nodes[last -
+      1]!.second > from
+    )
+      --last;
   }
   return [begin, ...nodes.slice(first, last), end];
 }
 
 /** The place and the rate on the cubic between two keys. */
-function readBetween(from: IRatedNode, to: IRatedNode, second: number): Pick<IRatedNode, "place" | "rate"> {
+function readBetween(
+  from: IRatedNode,
+  to: IRatedNode,
+  second: number,
+): Pick<IRatedNode, "place" | "rate"> {
   const length: number = to.second - from.second;
   const numbers: Float64Array = new Float64Array(12);
   for (const [axis, name] of (["x", "y", "z"] as const).entries())
@@ -92,7 +126,13 @@ function easeNodes(
   leaves: Vector | null,
   arrives: Vector | null,
   timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
-  placeAt: (second: number, node: INode, rate: Vector, sign: 1 | -1, chord: Vector) => Vector,
+  placeAt: (
+    second: number,
+    node: INode,
+    rate: Vector,
+    sign: 1 | -1,
+    chord: Vector,
+  ) => Vector,
   swings: (from: IRatedNode, to: IRatedNode) => boolean,
   roundHeight: boolean,
 ): readonly IRatedNode[] {
@@ -107,9 +147,15 @@ function easeNodes(
     ? timeOf(arrives, last!, -1)
     : 0;
   const opens: number = next!.second - first!.second;
-  const isOne: boolean = count === 2 && begun > 0 && ended > 0 && begun + ended >= opens;
+  const isOne: boolean = count === 2 &&
+    begun > 0 &&
+    ended > 0 &&
+    begun + ended >= opens;
   if (isOne) {
-    const both: readonly IRatedNode[] = [{ ...first!, rate: leaves! }, { ...last!, rate: arrives! }];
+    const both: readonly IRatedNode[] = [
+      { ...first!, rate: leaves! },
+      { ...last!, rate: arrives! },
+    ];
     if (swings(both[0]!, both[1]!)) return both;
   }
   if (isOne)
@@ -141,7 +187,10 @@ function easeNodes(
     const [before, after] = [slopes[index - 1], slopes[index]];
     if (known) return known;
     if (!before || !after || held[index - 1] || held[index]) return NONE;
-    const [one, two]: readonly [number, number] = [times[index]! - times[index - 1]!, times[index + 1]! - times[index]!];
+    const [one, two]: readonly [number, number] = [
+      times[index]! - times[index - 1]!,
+      times[index + 1]! - times[index]!,
+    ];
     return V.scale(
       V.addScaled(V.scale(before, two), after, one),
       1 / (one + two),
@@ -176,10 +225,22 @@ function easeNodes(
     // A shorter duration can still round onto an existing key when added
     // to the absolute time. Only strictly interior keys have two slopes.
     const second: number = edge.second + sign * seconds;
-    if (sign * (second - edge.second) <= 0 || sign * (other.second - second) <= 0) return [];
-    const [from, to]: readonly [INode, INode] = sign > 0 ? [edge, other] : [other, edge];
+    if (
+      sign * (second -
+      edge.second) <= 0 ||
+      sign * (other.second -
+      second) <= 0
+    )
+      return [];
+    const [from, to]: readonly [INode, INode] = sign > 0
+      ? [edge, other]
+      : [other, edge];
     const share: number = (second - from.second) / (to.second - from.second);
-    const chord: Vector = V.addScaled(V.scale(from.place, 1 - share), to.place, share);
+    const chord: Vector = V.addScaled(
+      V.scale(from.place, 1 - share),
+      to.place,
+      share,
+    );
     const place: Vector = placeAt(second, edge, rate, sign, chord);
     const left: number = Math.abs(other.second - second);
     const isThrown: boolean = !isOne && left < seconds &&

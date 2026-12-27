@@ -21,7 +21,8 @@ export function linkDrafts(
   });
   const edges: [number, number][] = [];
   for (const list of lists.values()) {
-    if (list.length < 2 || list.every((index) => apart.has(drafts[index]!))) continue;
+    if (list.length < 2 || list.every((index) => apart.has(drafts[index]!)))
+      continue;
     list.sort((a, b) => {
       const one = drafts[a]!.interval;
       const other = drafts[b]!.interval;
@@ -32,7 +33,11 @@ export function linkDrafts(
       const next = list[at]!;
       const first = drafts[furthest]!;
       const second = drafts[next]!;
-      if ((!apart.has(first) || !apart.has(second)) && meetsTime(first.interval, second.interval))
+      if (
+        (!apart.has(first) ||
+        !apart.has(second)) &&
+        meetsTime(first.interval, second.interval)
+      )
         edges.push([Math.min(furthest, next), Math.max(furthest, next)]);
       if (second.interval.end >= first.interval.end) furthest = next;
     }

@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentSolver, IAutoMovieRigSolidMesh } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentSolver,
+  IAutoMovieRigSolidMesh,
+} from "@automovie/interface";
 
 import { surfaceFault } from "../clearance/surfaceFault";
 import type { IGarmentObstacle } from "./IGarmentObstacle";
@@ -22,8 +25,11 @@ export function raiseObstacles(
   material: number | IAutoMovieGarmentSolver.IThickness,
   deviation: number = 0,
 ): readonly IRaisedSolid[] {
-  const thickness: number = typeof material === "number" ? material : material.base;
-  const varies: boolean = typeof material !== "number" && material.faces !== undefined;
+  const thickness: number = typeof material === "number"
+    ? material
+    : material.base;
+  const varies: boolean = typeof material !== "number" &&
+    material.faces !== undefined;
   const near: number = readGarmentNear(thickness);
   return obstacles.flatMap((obstacle, index) => {
     const id: string = String(index);
@@ -52,9 +58,14 @@ export function raiseObstacles(
       raise({ ...obstacle, indices: rows }, offset, `${id}.${i}`));
   });
 
-  function raise(obstacle: IGarmentObstacle, by: number, id: string): IAutoMovieRigSolidMesh[] {
+  function raise(
+    obstacle: IGarmentObstacle,
+    by: number,
+    id: string,
+  ): IAutoMovieRigSolidMesh[] {
     const raised = raiseSurface(obstacle, by, id, (surface, base) =>
-      extrudeOpenSlab(base, surface, obstacle.incidence));
+      extrudeOpenSlab(base, surface, obstacle.incidence),
+    );
     return raised ? [raised] : [];
   }
 }
@@ -74,7 +85,11 @@ function extrudeOpenSlab(
     const a: number = srcIndices[t]!;
     const b: number = srcIndices[t + 1]!;
     const c: number = srcIndices[t + 2]!;
-    const tri: readonly (readonly [number, number])[] = [[a, b], [b, c], [c, a]];
+    const tri: readonly (readonly [number, number])[] = [
+      [a, b],
+      [b, c],
+      [c, a],
+    ];
     for (const [u, v] of tri) {
       const key: number = u * vertCount + v;
       edgeCounts.set(key, (edgeCounts.get(key) ?? 0) + 1);

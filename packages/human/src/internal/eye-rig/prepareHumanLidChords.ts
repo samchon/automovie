@@ -7,18 +7,6 @@ import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidSample } from "./IHumanLidSample";
 
 /**
- * Metres to which a chord meets its clearance: a nanometre, under which `prepareHumanLidTargets` keeps no shift of a lid, and a
- * thousandth of the least depth that a picture could show.
- */
-const DEPTH: number = 1e-9;
-/**
- * Metres to which the nearest place of a chord is found. Beside it the clearance grows by the square of the way over the diameter of
- * the globe, so on 11 mm this is the way over which it grows by `DEPTH`. At the edge of the cornea, where the globe has a bend, it
- * grows by no more than the way itself.
- */
-const PLACE: number = 4.7e-6;
-
-/**
  * Bind virtual collision samples along the lining's edges.
  *
  * The shortest radius of the chord and the least clearance from a nonspherical globe can
@@ -66,7 +54,11 @@ export function prepareHumanLidChords(
   ): AutoMovieGeometryMath.IBracketedMinimumResult {
     // Brent samples the interior. Include the two endpoints explicitly
     // as for Three.js Line3.closestPointToPointParameter with clamping.
-    const length: number = AutoMovieGeometryMath.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    const length: number = AutoMovieGeometryMath.hypot(
+      p[0] - q[0],
+      p[1] - q[1],
+      p[2] - q[2],
+    );
     if (length === 0) return { at: 0, value: start };
     function evalClearance(t: number): number {
       const u: number = 1 - t;
@@ -76,7 +68,12 @@ export function prepareHumanLidChords(
       return AutoMovieGeometryMath.hypot(x, y, z) - surface(x, y, z);
     }
     const inner: AutoMovieGeometryMath.IBracketedMinimumResult =
-      AutoMovieGeometryMath.bracketedMinimum(evalClearance, 0, 1, PLACE / length);
+      AutoMovieGeometryMath.bracketedMinimum(
+        evalClearance,
+        0,
+        1,
+        PLACE / length,
+      );
     if (start <= inner.value && start <= end) return { at: 0, value: start };
     if (end <= inner.value) return { at: 1, value: end };
     return inner;
@@ -104,7 +101,11 @@ export function prepareHumanLidChords(
       const raw: number = -(ax * dx + ay * dy + az * dz) / len2;
       t = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
     }
-    const nearestR: number = AutoMovieGeometryMath.hypot(ax + t * dx, ay + t * dy, az + t * dz);
+    const nearestR: number = AutoMovieGeometryMath.hypot(
+      ax + t * dx,
+      ay + t * dy,
+      az + t * dz,
+    );
     if (nearestR - bound.maxRadius >= floor) return true;
     if (nearestR - bound.maxAlongSegment(ax, ay, az, bx, by, bz) >= floor)
       return true;
@@ -120,7 +121,8 @@ export function prepareHumanLidChords(
       z === bz)
     )
       return false;
-    if (AutoMovieGeometryMath.hypot(x, y, z) - surface(x, y, z) < floor) return false;
+    if (AutoMovieGeometryMath.hypot(x, y, z) - surface(x, y, z) < floor)
+      return false;
     return (
       clears(ax, ay, az, x, y, z, floor, surface, bound) &&
       clears(x, y, z, bx, by, bz, floor, surface, bound)
@@ -223,7 +225,8 @@ export function prepareHumanLidChords(
       const px: number = point[0];
       const py: number = point[1];
       const pz: number = point[2];
-      const value: number = AutoMovieGeometryMath.hypot(px, py, pz) - surface(px, py, pz);
+      const value: number = AutoMovieGeometryMath.hypot(px, py, pz) -
+        surface(px, py, pz);
       gaps[lv] = value;
       return value;
     }
@@ -289,3 +292,15 @@ export function prepareHumanLidChords(
     }
   };
 }
+/**
+ * Metres to which a chord meets its clearance: a nanometre, under which `prepareHumanLidTargets` keeps no shift of a lid, and a
+ * thousandth of the least depth that a picture could show.
+ */
+const DEPTH: number = 1e-9;
+
+/**
+ * Metres to which the nearest place of a chord is found. Beside it the clearance grows by the square of the way over the diameter of
+ * the globe, so on 11 mm this is the way over which it grows by `DEPTH`. At the edge of the cornea, where the globe has a bend, it
+ * grows by no more than the way itself.
+ */
+const PLACE: number = 4.7e-6;

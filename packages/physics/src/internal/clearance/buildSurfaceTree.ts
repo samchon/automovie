@@ -23,7 +23,11 @@ export function buildSurfaceTree(corners: Float64Array): Float64Array {
     (_, triangle) => [3 * triangle, 3 * triangle + 1, 3 * triangle + 2],
   );
   const { order, nodes, nexts, firsts, counts }: IBoxTree = buildBoxTree(
-    boundPoints([corners], triangles, triangles.map(() => 0)),
+    boundPoints(
+      [corners],
+      triangles,
+      triangles.map(() => 0),
+    ),
   );
   const count: number = Math.max(1, nexts.length);
   const tree: Float64Array = new Float64Array(

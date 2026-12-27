@@ -4,13 +4,20 @@ export interface IHumanPaintLayers {
   readonly ink?: {
     readonly token: string;
     /** Compose natural multipliers and local colours in linear light, in place. */
-    apply(triangle: number, weights: readonly [number, number, number], rgb: [number, number, number]): void;
+    apply(
+      triangle: number,
+      weights: readonly [number, number, number],
+      rgb: [number, number, number],
+    ): void;
   };
 
   /** Height in metres. The normal map alone uses this channel. */
   readonly relief?: {
     readonly token: string;
     readonly triangles: Uint8Array;
-    height(triangle: number, weights: readonly [number, number, number]): number;
+    height(
+      triangle: number,
+      weights: readonly [number, number, number],
+    ): number;
   };
 }

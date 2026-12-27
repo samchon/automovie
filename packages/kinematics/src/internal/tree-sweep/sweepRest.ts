@@ -1,5 +1,8 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
-import type { IAutoMovieRig, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieRig,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { sweepFrames } from "./sweepFrames";
 
@@ -9,7 +12,9 @@ export function sweepRest(
   wanted: ReadonlySet<string>,
 ): ReadonlyMap<string, IAutoMovieRigidTransform> | null {
   if (!rig.links.length || rig.couplings?.length) return null;
-  const report: Reading.IReadingReport = Reading.openReport("AutoMovieKinematicsTreeSweep.rest");
+  const report: Reading.IReadingReport = Reading.openReport(
+    "AutoMovieKinematicsTreeSweep.rest",
+  );
   const { layout, coordinates } = Reading.readRigLaws(rig, report);
   if (report.errors.length) return null;
   const { links } = layout;
@@ -21,13 +26,19 @@ export function sweepRest(
     for (let i: number = number; i >= 0 && skip[i]; i = links[i]!.parent)
       skip[i] = 0;
   }
-  const { frames } = sweepFrames({ rig, links, coordinates }, {
-    body: 0,
-    root: Reading.IDENTITY,
-    values: Float64Array.from(coordinates, (one) => one.rest),
-    velocity: null,
-    rates: null,
-  }, skip, false, false);
+  const { frames } = sweepFrames(
+    { rig, links, coordinates },
+    {
+      body: 0,
+      root: Reading.IDENTITY,
+      values: Float64Array.from(coordinates, (one) => one.rest),
+      velocity: null,
+      rates: null,
+    },
+    skip,
+    false,
+    false,
+  );
   const placed = new Map<string, IAutoMovieRigidTransform>();
   for (const number of asked) {
     const at = (offset: number): number => frames[number * 7 + offset]!;

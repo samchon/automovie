@@ -106,7 +106,9 @@ export namespace AutoMoviePhysicsClearancePreparing {
    *
    * @param props.parts The prepared links of each body, in the order of the bodies.
    */
-  export function join(props: { readonly parts: readonly IPrepared[] }): IPrepared {
+  export function join(
+    props: { readonly parts: readonly IPrepared[] },
+  ): IPrepared {
     return joinClearances(props.parts);
   }
 }

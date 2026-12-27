@@ -10,5 +10,10 @@ export function placePlannedLayer(
 ): Promise<void> {
   return layer === null || layer.live
     ? scene.seek(seconds)
-    : scene.seekShot!(layer.shot, layer.time, seconds, scene.production?.playId(layer.entry, layer.shot));
+    : scene.seekShot!(
+        layer.shot,
+        layer.time,
+        seconds,
+        scene.production?.playId(layer.entry, layer.shot),
+      );
 }

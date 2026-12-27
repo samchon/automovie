@@ -19,11 +19,21 @@ export function decodeLinearImage(
   if (format === undefined) return null;
   const { width, height, data }: Partial<THREE.DataTextureLoaderTexData> =
     format.parse(bytes.buffer);
-  if (width === undefined || height === undefined || !(data instanceof Uint16Array))
+  if (
+    width === undefined ||
+    height === undefined ||
+    !(data instanceof
+    Uint16Array)
+  )
     throw new Error("The file holds no picture of red, green and blue");
   const row: number = width * 4;
   if (format.upward)
-    for (let low: number = 0, high: number = height - 1; low < high; ++low, --high) {
+    for (
+      let low: number = 0, high: number = height -
+      1;
+      low < high;
+      ++low, --high
+    ) {
       const kept: Uint16Array = data.slice(low * row, (low + 1) * row);
       data.copyWithin(low * row, high * row, (high + 1) * row);
       data.set(kept, high * row);
@@ -43,7 +53,9 @@ export function decodeLinearImage(
 const FORMATS: readonly {
   readonly signature: readonly number[];
   readonly upward: boolean;
-  readonly parse: (file: ArrayBuffer) => Partial<THREE.DataTextureLoaderTexData>;
+  readonly parse: (
+    file: ArrayBuffer,
+  ) => Partial<THREE.DataTextureLoaderTexData>;
 }[] = [
   {
     signature: [0x76, 0x2f, 0x31, 0x01],

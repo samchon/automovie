@@ -15,9 +15,15 @@ import { slab } from "../detail-forms/slab";
  */
 export function safeDress(hinge: 1 | -1): readonly IDetailForm.Row[] {
   const groove = (at: number, side: 1 | -1): ICellDress.Span =>
-    [[at, side], [at, side * 1.12]];
+    [
+      [at, side],
+      [at, side * 1.12],
+    ];
   const across: readonly ICellDress.Span[] = [groove(-0.5, 1), groove(0.5, -1)];
-  const whole: ICellDress.Span = [[-0.5, 1], [0.5, -1]];
+  const whole: ICellDress.Span = [
+    [-0.5, 1],
+    [0.5, -1],
+  ];
   return [
     [/^door$/, bodies(
       slab("z", [[-0.5, 0], [0.42, 0], [0.5, 0.06]], [

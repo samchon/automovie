@@ -18,7 +18,10 @@ export function clipInterval(
     asked.end <= whole.end
   )
     return asked;
-  const clip = (second: number): number => Math.max(whole.start, Math.min(whole.end, second));
+  const clip = (second: number): number => Math.max(
+    whole.start,
+    Math.min(whole.end, second),
+  );
   const [start, end]: readonly [number, number] = [
     clip(asked.start),
     clip(asked.end),

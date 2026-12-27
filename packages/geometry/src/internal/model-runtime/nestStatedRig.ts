@@ -4,11 +4,11 @@ import type {
   IAutoMovieRigCoordinate,
   IAutoMovieRigCoupling,
   IAutoMovieRigCouplingTie,
-  IAutoMovieRigidTransform,
   IAutoMovieRigLoose,
   IAutoMovieRigLooseMatter,
   IAutoMovieRigRelation,
   IAutoMovieRigSymmetryMap,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,8 +17,6 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import type { INestedRig } from "./INestedRig";
 import { carryEnd } from "./carryEnd";
-
-type Stated = IAutoMovieModelProducts.IStatedRig;
 
 /**
  * Give what a nested model states for its rig to the model that holds it.
@@ -308,12 +306,18 @@ export function nestStatedRig(
           }),
         };
       case "sheet":
-        return { ...row, ...own, ...(row.over && { over: row.over.map(name) }) };
+        return {
+          ...row,
+          ...own,
+          ...(row.over && { over: row.over.map(name) }),
+        };
       case "volume":
         return { ...row, ...own };
     }
   }
 }
+
+type Stated = IAutoMovieModelProducts.IStatedRig;
 
 /** Move each point of a list of coordinates. */
 function each(

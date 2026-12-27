@@ -1,9 +1,9 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import { weldDistance } from "../mesh-topology/weldDistance";
-import { SEPARATION_SHARE } from "./SEPARATION_SHARE";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
 import { SEPARATION_CUTS } from "./SEPARATION_CUTS";
+import { SEPARATION_SHARE } from "./SEPARATION_SHARE";
 import { readGapAlong } from "./readGapAlong";
 
 /**
@@ -165,7 +165,10 @@ export function climbSeparation(
             model[k +
             2]!;
           const cross: number = du * ev - dv * eu;
-          if (Math.abs(cross) <= SEPARATION_SHARE * width * Math.sqrt(eu * eu + ev * ev))
+          if (
+            Math.abs(cross) <=
+            SEPARATION_SHARE * width * Math.sqrt(eu * eu + ev * ev)
+          )
             continue;
           const other: number = model[k]! - model[i]!;
           consider(
@@ -267,7 +270,8 @@ export function climbSeparation(
       if (u * u + v * v > turn * turn + weldDistance(turn * turn)) return;
       let gap: number = Infinity;
       for (let i: number = 0; i < 3 * count; i += 3)
-        gap = Math.min(gap, model[i]! - base + model[i + 1]! * u + model[i + 2]! * v);
+        gap =
+          Math.min(gap, model[i]! - base + model[i + 1]! * u + model[i + 2]! * v);
       gap -= (huu * u * u + 2 * huv * u * v + hvv * v * v) / 2;
       if (!(gap > best)) return;
       best = gap;

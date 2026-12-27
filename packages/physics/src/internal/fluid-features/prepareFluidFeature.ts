@@ -1,39 +1,17 @@
 import type {
   IAutoMovieFluidDrops,
+  IAutoMovieFluidFeatureFrame,
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
   IAutoMovieLowerFluidFeature,
-  IAutoMovieFluidFeatureFrame,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
-import { STEP_HISTORY_BYTES } from "../step-history/STEP_HISTORY_BYTES";
+import { prepareFluidDrops } from "../fluid-drops/prepareFluidDrops";
 import { fluidDomainStep } from "../fluid-solver/fluidDomainStep";
 import { prepareFluidDomainReplay } from "../fluid-solver/prepareFluidDomainReplay";
-import { prepareFluidDrops } from "../fluid-drops/prepareFluidDrops";
 import { prepareFluidSurfaceGeometry } from "../fluid-surface/prepareFluidSurfaceGeometry";
-
-/** Freeze a solved state and its triangulated surface for immutable shared reads. */
-function freezeFrame(
-  state: IAutoMovieFluidState,
-  fluid: IAutoMovieFluidSurface,
-): Pick<IAutoMovieFluidFeatureFrame, "state" | "surface"> {
-  Object.freeze(state.depth);
-  Object.freeze(state.velocityX);
-  Object.freeze(state.velocityZ);
-  Object.freeze(fluid.flow);
-  Object.freeze(fluid.mesh.positions);
-  Object.freeze(fluid.mesh.normals);
-  Object.freeze(fluid.mesh.uvs);
-  Object.freeze(fluid.mesh.indices);
-  Object.freeze(fluid.mesh);
-  if (fluid.bounds !== null) {
-    Object.freeze(fluid.bounds.min);
-    Object.freeze(fluid.bounds.max);
-    Object.freeze(fluid.bounds);
-  }
-  return { state: Object.freeze(state), surface: Object.freeze(fluid) };
-}
+import { STEP_HISTORY_BYTES } from "../step-history/STEP_HISTORY_BYTES";
 
 /**
  * Bind one fluid feature to its domain once for repeated reads of its state,
@@ -72,7 +50,9 @@ export function prepareFluidFeature(
     prepareFluidDrops(domain);
   if (feature.mode === "static") {
     // Avoid pre-baking maxSteps PDE steps for static features that only ever read step 0.
-    const state: IAutoMovieFluidState = prepareFluidDomainReplay(domain, { steps: 0 })(0);
+    const state: IAutoMovieFluidState = prepareFluidDomainReplay(domain, { steps: 0 })(
+      0,
+    );
     const baked = freezeFrame(state, surface(state));
     return (): IAutoMovieFluidFeatureFrame => ({
       feature: feature.id,
@@ -90,7 +70,9 @@ export function prepareFluidFeature(
   // Conservative per-frame bytes: state arrays plus triangulated surface mesh
   // (up to 4 vertices/cell * 8 floats + 6 indices/cell * 4 bytes + 3 flow values).
   const frameBytes: number = size * 368 + 1024;
-  const keepsAll: boolean = !customHistory && (domain.solver.maxSteps + 1) * frameBytes <= STEP_HISTORY_BYTES;
+  const keepsAll: boolean = !customHistory &&
+    (domain.solver.maxSteps +
+    1) * frameBytes <= STEP_HISTORY_BYTES;
   type IKept = Pick<IAutoMovieFluidFeatureFrame, "state" | "surface">;
   /** The frames that were read, by their step. Alone the last one where not all fit. */
   const kept: Map<number, IKept> = new Map();
@@ -116,4 +98,26 @@ export function prepareFluidFeature(
       drops: drops(frame.state),
     };
   };
+}
+
+/** Freeze a solved state and its triangulated surface for immutable shared reads. */
+function freezeFrame(
+  state: IAutoMovieFluidState,
+  fluid: IAutoMovieFluidSurface,
+): Pick<IAutoMovieFluidFeatureFrame, "state" | "surface"> {
+  Object.freeze(state.depth);
+  Object.freeze(state.velocityX);
+  Object.freeze(state.velocityZ);
+  Object.freeze(fluid.flow);
+  Object.freeze(fluid.mesh.positions);
+  Object.freeze(fluid.mesh.normals);
+  Object.freeze(fluid.mesh.uvs);
+  Object.freeze(fluid.mesh.indices);
+  Object.freeze(fluid.mesh);
+  if (fluid.bounds !== null) {
+    Object.freeze(fluid.bounds.min);
+    Object.freeze(fluid.bounds.max);
+    Object.freeze(fluid.bounds);
+  }
+  return { state: Object.freeze(state), surface: Object.freeze(fluid) };
 }

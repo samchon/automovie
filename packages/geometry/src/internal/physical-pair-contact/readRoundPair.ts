@@ -44,7 +44,12 @@ export function readRoundPair(
     closestPointsBetweenSegments(a0, a1, b0, b1);
   let normal: IAutoMovieVector3;
   // Axes that meet within the rounding of their ends give no direction.
-  const reach: number = Math.max(length(a0), length(a1), length(b0), length(b1));
+  const reach: number = Math.max(
+    length(a0),
+    length(a1),
+    length(b0),
+    length(b1),
+  );
   if (closest.distance > weldDistance(reach))
     normal = scale(
       subtract(closest.pointB, closest.pointA),

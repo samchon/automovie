@@ -29,10 +29,14 @@ export function planCartoonTile(
   const radius: number = reach(widest);
   let limited: boolean = false;
   const [left, right] = margins(
-    view.offsetX * dx, (view.fullWidth - view.offsetX - view.width) * dx, width,
+    view.offsetX * dx,
+    (view.fullWidth - view.offsetX - view.width) * dx,
+    width,
   );
   const [bottom, top] = margins(
-    (view.fullHeight - view.offsetY - view.height) * dy, view.offsetY * dy, height,
+    (view.fullHeight - view.offsetY - view.height) * dy,
+    view.offsetY * dy,
+    height,
   );
   if (limited)
     report(camera, {
@@ -52,7 +56,11 @@ export function planCartoonTile(
       .multiply(camera.projectionMatrix),
   };
 
-  function margins(before: number, after: number, side: number): [number, number] {
+  function margins(
+    before: number,
+    after: number,
+    side: number,
+  ): [number, number] {
     // Match the full gate's two-pixel derivative quads at the lower left.
     const start: number = Math.max(0, Math.round(before));
     const first: number = Math.min(start, radius + (start - radius) % 2);
@@ -81,10 +89,14 @@ function reach(widest: number): number {
   const width: number = Math.max(RULES.finest, Math.fround(widest));
   const edge: number = Math.max(3, Math.floor(width));
   const hold: number = Math.max(
-    2, Math.min(RULES.walk, Math.ceil(RULES.hold * width)),
-    Math.ceil(RULES.bridge * width), Math.ceil(RULES.beside * width),
+    2,
+    Math.min(RULES.walk, Math.ceil(RULES.hold * width)),
+    Math.ceil(RULES.bridge * width),
+    Math.ceil(RULES.beside * width),
   );
   const bell: number = Math.ceil(RULES.span * Math.max(RULES.sigma, width / 2));
-  const disc: number = Math.ceil(RULES.wide * Math.max(RULES.disc, RULES.rim * width));
+  const disc: number = Math.ceil(
+    RULES.wide * Math.max(RULES.disc, RULES.rim * width),
+  );
   return Math.max(edge + hold + bell, disc);
 }

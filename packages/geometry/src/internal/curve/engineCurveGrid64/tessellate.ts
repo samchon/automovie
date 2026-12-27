@@ -15,6 +15,7 @@ import { AutoMovieGeometryBernsteinGrid64 } from "../../../geometry/curve/AutoMo
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
 import { AutoMovieGeometryPchipField64 } from "../../../geometry/curve/AutoMovieGeometryPchipField64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { locateSpan } from "../../sorted-search/locateSpan";
 import { admitNormalizedPhases64 } from "../engineCurve/admitNormalizedPhases64";
@@ -23,7 +24,6 @@ import { scale as scale64 } from "../engineCurveMath64/scale";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { CurveGrid64Row } from "./CurveGrid64Row";
 import type { CurveGrid64SpanFamily } from "./CurveGrid64SpanFamily";
-import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /** Tessellate one admitted curve grid. */
 export function tessellate(

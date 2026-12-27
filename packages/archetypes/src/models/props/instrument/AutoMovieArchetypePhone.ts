@@ -1,6 +1,3 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -8,11 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { PHONE_BUILD } from "../../../internal/handheld-electronics/PHONE_BUILD";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import { PHONE_BUILD } from "../../../internal/handheld-electronics/PHONE_BUILD";
+import { PHONE_COLORS } from "../../../internal/handheld-electronics/PHONE_COLORS";
 import { PHONE_MODELS } from "../../../internal/handheld-electronics/PHONE_MODELS";
 import { createPhoneArchetype } from "../../../internal/handheld-electronics/createPhoneArchetype";
-import { PHONE_COLORS } from "../../../internal/handheld-electronics/PHONE_COLORS";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs an upright smartphone of a metal frame between two glass plates,
@@ -35,7 +35,11 @@ export namespace AutoMovieArchetypePhone {
     AutoMovieArchetypePhone.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createPhoneArchetype(physical, seed), detail, FITTING_DETAILS.phone);
+    return dressModel(
+      createPhoneArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.phone,
+    );
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypePhone}. */

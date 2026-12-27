@@ -6,7 +6,9 @@ import { turnedForm } from "../detail-forms/turnedForm";
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
 
 /** The radius of each whorl of hairs, from the stem to the tip, in shares of the widest. */
-const WHORLS: readonly number[] = [0.5, 0.68, 0.82, 0.93, 1, 0.98, 0.9, 0.78, 0.62, 0.46];
+const WHORLS: readonly number[] = [
+  0.5, 0.68, 0.82, 0.93, 1, 0.98, 0.9, 0.78, 0.62, 0.46,
+];
 
 /** The hairs that a wire twists into whorls round a mascara wand. */
 const BRUSH: IDetailForm.Dress = turnedForm(WHORLS.flatMap((radius, index) => {
@@ -24,6 +26,12 @@ const BRUSH: IDetailForm.Dress = turnedForm(WHORLS.flatMap((radius, index) => {
 export function detailMakeupItem(
   params: AutoMovieArchetypeMakeupItem.IParams,
 ): AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"] {
-  if (params.kind !== "mascaraWand" || params.build || params.mascara || params.give) return [];
+  if (
+    params.kind !== "mascaraWand" ||
+    params.build ||
+    params.mascara ||
+    params.give
+  )
+    return [];
   return [{ part: "brush", form: BRUSH }];
 }

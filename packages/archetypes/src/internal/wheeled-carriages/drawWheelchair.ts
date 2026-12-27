@@ -190,7 +190,9 @@ function modelsOf(
         WHEELCHAIR_RECIPE_UNITS,
         SPECIMEN,
         Object.fromEntries(
-          Object.entries(WHEELCHAIR_RECIPE_RANGES[kind]).map(([model, bands]) => [model, { bands }]),
+          Object.entries(WHEELCHAIR_RECIPE_RANGES[kind]).map(
+            ([model, bands]) => [model, { bands }],
+          ),
         ),
       ),
     },

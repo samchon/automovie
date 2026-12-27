@@ -28,7 +28,10 @@ export function trimHumanSkin(
 } {
   const count: number = source.positions.length / 3;
   const { vertices, rows }: AutoMovieGeometryMeshInspectionOperations.ICompactMeshVertices =
-    AutoMovieGeometryMeshInspectionOperations.compactMeshVertices(count, source.indices);
+    AutoMovieGeometryMeshInspectionOperations.compactMeshVertices(
+      count,
+      source.indices,
+    );
   function keep(values: ArrayLike<number>): number[] {
     const kept: number[] = [];
     for (const v of vertices)
@@ -69,7 +72,9 @@ export function trimHumanSkin(
       (value: number, i: number): number =>
         i % 3 === 1 ? normalize(coordinates[i - 1]!, value) : value,
     ),
-    stationSpans: Float64Array.from(spans.flatMap(({ from, to }) => (from > to ? [0, 0] : [from, to]))),
+    stationSpans: Float64Array.from(
+      spans.flatMap(({ from, to }) => (from > to ? [0, 0] : [from, to])),
+    ),
     normalize,
   };
 }

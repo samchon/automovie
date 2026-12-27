@@ -54,7 +54,10 @@ export function createSideDrumArchetype(
               "rod",
               scaled(rods.thick / 2, diameter),
               { x: rim, y: scaled(hoop.height / 2, depth) },
-              { x: rim, y: sum(foot, scaled(1 + hoop.proud - hoop.height / 2, depth)) },
+              {
+                x: rim,
+                y: sum(foot, scaled(1 + hoop.proud - hoop.height / 2, depth)),
+              },
               colors.chrome,
               false,
             ),
@@ -67,8 +70,14 @@ export function createSideDrumArchetype(
             ),
           ],
           connection: {
-            parent: { part: null, offset: { x: wall, y: sum<Dimension>(foot, scaled(0.5, depth)) } },
-            child: { part: "lug", align: { x: "min" as const, y: "center" as const } },
+            parent: {
+              part: null,
+              offset: { x: wall, y: sum<Dimension>(foot, scaled(0.5, depth)) },
+            },
+            child: {
+              part: "lug",
+              align: { x: "min" as const, y: "center" as const },
+            },
           },
           repeat: {
             ...COUNTED,
@@ -94,7 +103,15 @@ export function createSideDrumArchetype(
           repeat: {
             ...COUNTED,
             parts: ["snare"],
-            at: { part: null, offset: { y: difference<Dimension>(foot, scaled(snares.thick / 2, diameter)) } },
+            at: {
+              part: null,
+              offset: {
+                y: difference<Dimension>(
+                  foot,
+                  scaled(snares.thick / 2, diameter),
+                ),
+              },
+            },
             course: {
               type: "line" as const,
               along: "z" as const,

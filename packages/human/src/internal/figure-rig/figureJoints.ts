@@ -20,9 +20,9 @@ import { HUMAN_JOINT_MOTIONS } from "../joint/read-human-joint-strength/HUMAN_JO
 import { isHumanLegMotion } from "../joint/read-human-joint-strength/isHumanLegMotion";
 import { readHumanJointStrength } from "../joint/read-human-joint-strength/readHumanJointStrength";
 import { readHumanLegStrength } from "../joint/read-human-joint-strength/readHumanLegStrength";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
-import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { armBall } from "./armBall";
 import { clinicalAxes } from "./clinicalAxes";
 import { clinicalDirection } from "./clinicalDirection";

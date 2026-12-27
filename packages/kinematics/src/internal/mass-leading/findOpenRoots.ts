@@ -84,9 +84,14 @@ function unanchored(
       for (const index of held.relations) {
         const relation: IAutoMovieResolvedStatement = staging.statements[index]!;
         if (!holdsRootWhole(staging, relation, body)) continue;
-        const link: ReturnType<typeof holderLink> = holderLink(staging, body, index);
+        const link: ReturnType<typeof holderLink> = holderLink(
+          staging,
+          body,
+          index,
+        );
         if (link === null || (link.body >= 0 &&
-          (!staging.bodies[link.body]!.fixed || !holdsRootWhole(staging, relation, link.body))))
+          (!staging.bodies[link.body]!.fixed ||
+            !holdsRootWhole(staging, relation, link.body))))
           continue;
         if (++anchors > 1) break;
       }
@@ -105,13 +110,27 @@ function unanchored(
  *
  * @param since Second at which an approach sets off that does not state its begin.
  */
-function approachesOf(timed: ITimed, body: number, since: number): readonly IMovement.ILed[] {
+function approachesOf(
+  timed: ITimed,
+  body: number,
+  since: number,
+): readonly IMovement.ILed[] {
   const { staging, schedule: { seconds } } = timed;
-  return staging.statements.flatMap((resolved, number): readonly IMovement.ILed[] => {
-    if (!placesRootAlone(timed, body, number)) return [];
-    const { from } = approachOf(resolved)!;
-    return [{ body, interval: { start: from === null ? since : seconds[from]!, end: statementInterval(staging, seconds, number).start } }];
-  });
+  return staging.statements.flatMap(
+    (resolved, number): readonly IMovement.ILed[] => {
+      if (!placesRootAlone(timed, body, number)) return [];
+      const { from } = approachOf(resolved)!;
+      return [
+        {
+          body,
+          interval: {
+            start: from === null ? since : seconds[from]!,
+            end: statementInterval(staging, seconds, number).start,
+          },
+        },
+      ];
+    },
+  );
 }
 
 /** What is left of some times without another one. */

@@ -33,13 +33,10 @@ export function drawCutNormal(
     : most <= 0
       ? upperTail(-most) - low
       : 1 - low - high;
-  if (span <= 0)
-    return Math.abs(least) <= Math.abs(most) ? least : most;
+  if (span <= 0) return Math.abs(least) <= Math.abs(most) ? least : most;
   const below: number = low + (draw + HALF_STEP) * span;
   const above: number = high + (1 - draw - HALF_STEP) * span;
-  const value: number = below <= above
-    ? -invertTail(below)
-    : invertTail(above);
+  const value: number = below <= above ? -invertTail(below) : invertTail(above);
   return Math.min(most, Math.max(least, value));
 }
 

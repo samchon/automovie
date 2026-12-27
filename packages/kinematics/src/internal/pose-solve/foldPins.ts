@@ -3,7 +3,10 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { frameOfLink } from "../frame-moving/frameOfLink";
 import { sweepScene } from "../statement-measuring/sweepScene";
@@ -27,9 +30,17 @@ import { readState } from "./readState";
  *
  * @reference [Lee and Shin, 1999](https://perso.liris.cnrs.fr/alexandre.meyer/teaching/master_charanim/papers_pdf/Motion_Editing_sig99.pdf)
  */
-export function foldPins(problem: IPoseProblem, start: IPoseState, limit: number) {
+export function foldPins(
+  problem: IPoseProblem,
+  start: IPoseState,
+  limit: number,
+) {
   const { freedoms, bodies, props } = problem;
-  if (limit > 0 && freedoms.length === 2 && start.misses.some(({ most }) => most > SETTLED))
+  if (
+    limit > 0 &&
+    freedoms.length === 2 &&
+    start.misses.some(({ most }) => most > SETTLED)
+  )
     return straightPin(problem, start);
   if (limit < 1 || props.solids || problem.ties.length || problem.masses.length ||
     problem.bends.length || problem.joints.length || problem.posture || problem.additions.length ||
@@ -47,7 +58,12 @@ export function foldPins(problem: IPoseProblem, start: IPoseState, limit: number
     if (bodies.some((own) => own.body === anchor.body)) return null;
     const frame = ask.b;
     const body = bodies.find((own) => own.body === frame.body);
-    if (!body || body.rig.couplings.length || body.rig.coordinates.some((one) => one.by)) return null;
+    if (
+      !body ||
+      body.rig.couplings.length ||
+      body.rig.coordinates.some((one) => one.by)
+    )
+      return null;
     const lower = body.rig.links[frame.link]!;
     const upper = body.rig.links[lower.parent];
     if (!upper || upper.count !== 1 || lower.count !== 1) return null;
@@ -64,14 +80,26 @@ export function foldPins(problem: IPoseProblem, start: IPoseState, limit: number
   // An upstream joint of one pin cannot itself be eliminated by another.
   for (const { body, frame } of pins) {
     const { links } = body.rig;
-    for (let i = links[links[frame.link]!.parent]!.parent; i > 0; i = links[i]!.parent) {
+    for (
+      let i = links[links[frame.link]!.parent]!.parent;
+      i > 0;
+      i = links[i]!.parent
+    ) {
       const { first, count } = links[i]!;
-      for (let j = first; j < first + count; ++j) if (taken.has(body.columns[j]!)) return null;
+      for (let j = first; j < first + count; ++j)
+        if (
+        taken.has(body.columns[j]!)
+      )
+        return null;
     }
   }
   const outer = freedoms.flatMap((_, i) => taken.has(i) ? [] : [i]);
   // The reduced matrix is dense. Do not replace a smaller row solve by a larger one.
-  if (outer.length > 3 * pins.length + (bodies.some(({ root }) => root) ? 6 : 0)) return null;
+  if (
+    outer.length >
+    3 * pins.length + (bodies.some(({ root }) => root) ? 6 : 0)
+  )
+    return null;
   let state = start;
   let rounds = 0;
   const abandon = () => rounds ? { state: null, rounds } : null;
@@ -87,36 +115,63 @@ export function foldPins(problem: IPoseProblem, start: IPoseState, limit: number
     const normals: Float64Array[] = [];
     for (const pin of pins) {
       const own = rows.filter((row) => row.statement === pin.statement);
-      if (own.length !== 3 || !differentiate(own, pin, directions, outer, normals)) return abandon();
+      if (
+        own.length !== 3 ||
+        !differentiate(own, pin, directions, outer, normals)
+      )
+        return abandon();
     }
     const { weights, offsets } = state.ease;
     const inner = (x: Float64Array, y: Float64Array) =>
       x.reduce((s, value, i) => s + value * weights[i]! * y[i]!, 0);
-    const matrix = Float64Array.from(directions.flatMap((x) => directions.map((y) => inner(x, y))));
+    const matrix = Float64Array.from(
+      directions.flatMap((x) => directions.map((y) => inner(x, y))),
+    );
     const factor = factorRows(matrix, outer.length);
     if (factor.repeats.includes(1)) return abandon();
-    const delta = factor.solve(Float64Array.from(directions, (axis) => -inner(axis, offsets)));
+    const delta = factor.solve(
+      Float64Array.from(directions, (axis) => -inner(axis, offsets)),
+    );
     if (normals.length) {
       // The third component of a pin keeps the moving base in the plane
       // of the two turns. Project in the metric of the reduced cost.
-      const dot = (x: Float64Array, y: Float64Array) => x.reduce((s, v, j) => s + v * y[j]!, 0);
+      const dot = (x: Float64Array, y: Float64Array) => x.reduce(
+        (s, v, j) => s + v * y[j]!,
+        0,
+      );
       const pulls = normals.map((normal) => factor.solve(normal));
-      const gram = Float64Array.from(normals.flatMap((normal) => pulls.map((pull) => dot(normal, pull))));
-      const loads = factorRows(gram, normals.length).solve(Float64Array.from(normals, (normal) => dot(normal, delta)));
+      const gram = Float64Array.from(
+        normals.flatMap((normal) => pulls.map((pull) => dot(normal, pull))),
+      );
+      const loads = factorRows(gram, normals.length).solve(
+        Float64Array.from(normals, (normal) => dot(normal, delta)),
+      );
       for (const [i, pull] of pulls.entries())
-        for (let j = 0; j < delta.length; ++j) delta[j] = delta[j]! - loads[i]! * pull[j]!;
-      if (normals.some((normal) => Math.abs(dot(normal, delta)) > SETTLED)) return abandon();
+        for (let j = 0; j < delta.length; ++j)
+          delta[j] = delta[j]! - loads[i]! * pull[j]!;
+      if (normals.some((normal) => Math.abs(dot(normal, delta)) > SETTLED))
+        return abandon();
     }
     const step = new Float64Array(freedoms.length);
     for (const [j, index] of outer.entries()) step[index] = delta[j]!;
-    const shifted = outer.length ? movePose(problem, state.pose, step) : state.pose;
-    const scene = shifted === state.pose ? state.scene : sweepScene(problem.ground, shifted, []);
-    for (const pin of pins) if (!close(pin, scene, state, step)) return abandon();
+    const shifted = outer.length
+      ? movePose(problem, state.pose, step)
+      : state.pose;
+    const scene = shifted === state.pose
+      ? state.scene
+      : sweepScene(problem.ground, shifted, []);
+    for (const pin of pins)
+      if (!close(pin, scene, state, step)) return abandon();
     if (step.some((value, i) => value <= state.box.least[i]! + AT_LIMIT * freedoms[i]!.width ||
       value >= state.box.most[i]! - AT_LIMIT * freedoms[i]!.width || Math.abs(value) > freedoms[i]!.step)) return abandon();
     if (step.every((value, i) => Math.abs(value) <= SMALL * freedoms[i]!.width))
       return { state, rounds };
-    const next = readState(problem, movePose(problem, state.pose, step), undefined, true);
+    const next = readState(
+      problem,
+      movePose(problem, state.pose, step),
+      undefined,
+      true,
+    );
     ++rounds;
     if (next.findings.length || next.misses.some(({ most }) => most > SETTLED) ||
       next.ease.cost >= state.ease.cost) return { state: null, rounds };
@@ -141,14 +196,21 @@ function differentiate(
   const x = rows[0]!.change;
   const y = rows[1]!.change;
   const z = rows[2]!.change;
-  const dot = (i: number, j: number) => x[i]! * x[j]! + y[i]! * y[j]! + z[i]! * z[j]!;
+  const dot = (i: number, j: number) => x[i]! * x[j]! +
+    y[i]! * y[j]! +
+    z[i]! * z[j]!;
   const aa = dot(a, a);
   const ab = dot(a, b);
   const bb = dot(b, b);
   const det = aa * bb - ab * ab;
   if (!(det > Number.EPSILON * aa * bb)) return false;
-  const normal = V.normalize(V.cross({ x: x[a]!, y: y[a]!, z: z[a]! }, { x: x[b]!, y: y[b]!, z: z[b]! }));
-  const across = Float64Array.from(columns, (i) => normal.x * x[i]! + normal.y * y[i]! + normal.z * z[i]!);
+  const normal = V.normalize(
+    V.cross({ x: x[a]!, y: y[a]!, z: z[a]! }, { x: x[b]!, y: y[b]!, z: z[b]! }),
+  );
+  const across = Float64Array.from(
+    columns,
+    (i) => normal.x * x[i]! + normal.y * y[i]! + normal.z * z[i]!,
+  );
   if (across.some((entry) => Math.abs(entry) > SETTLED)) normals.push(across);
   for (const [j, axis] of directions.entries()) {
     const outer = columns[j]!;
@@ -175,7 +237,11 @@ function straightPin(problem: IPoseProblem, start: IPoseState) {
     problem.masses.length || problem.ties.length || problem.posture ||
     start.box.lines.length || start.findings.length) return null;
   const body = bodies[0]!;
-  if (body.rig.couplings.length || body.rig.coordinates.some(({ by }) => by !== null)) return null;
+  if (
+    body.rig.couplings.length ||
+    body.rig.coordinates.some(({ by }) => by !== null)
+  )
+    return null;
   const rank = start.rows.findIndex((own) => own.length > 0);
   const rows = start.rows[rank]?.filter(({ implied }) => !implied);
   const row = rows?.[0];
@@ -195,14 +261,37 @@ function straightPin(problem: IPoseProblem, start: IPoseState) {
   if (a < 0 || b < 0) return null;
   const target = holdTarget(start.scene, ask, "b");
   if (!target || target.rotation) return null;
-  const missing = (["x", "y", "z"] as const).find((axis) => !rows.some(({ part }) => part === axis));
-  const normal = missing ? Q.rotateVector(ask.a.transform.rotation, { x: 0, y: 0, z: 0, [missing]: 1 }) : null;
-  const pin: IPin = { body, frame, a, b, target: target.position, statement: row.statement };
+  const missing = (["x", "y", "z"] as const).find(
+    (axis) => !rows.some(({ part }) => part === axis),
+  );
+  const normal = missing
+    ? Q.rotateVector(ask.a.transform.rotation, {
+        x: 0,
+        y: 0,
+        z: 0,
+        [missing]: 1,
+      })
+    : null;
+  const pin: IPin = {
+    body,
+    frame,
+    a,
+    b,
+    target: target.position,
+    statement: row.statement,
+  };
   const step = new Float64Array(2);
   if (!close(pin, start.scene, start, step, { normal, tolerance: row.tolerance }) ||
     !step.every((value, i) => start.box.least[i]! <= value && value <= start.box.most[i]!)) return null;
-  const end = readState(problem, movePose(problem, start.pose, step), undefined, true);
-  const state = end.findings.length === 0 && end.misses[rank]!.most <= 1 ? end : null;
+  const end = readState(
+    problem,
+    movePose(problem, start.pose, step),
+    undefined,
+    true,
+  );
+  const state = end.findings.length === 0 && end.misses[rank]!.most <= 1
+    ? end
+    : null;
   return { state, rounds: 1 };
 }
 
@@ -221,14 +310,28 @@ function close(
   const upper = rig.links[lower.parent]!;
   const axis = (link: number) => {
     const { motion } = rig.rig.joints![rig.links[link]!.joint]!;
-    return motion.type === "axes" ? Q.rotateVector(frameOfLink(frames, link).rotation, motion.axes[0]!.direction) : null;
+    return motion.type === "axes"
+      ? Q.rotateVector(
+          frameOfLink(frames, link).rotation,
+          motion.axes[0]!.direction,
+        )
+      : null;
   };
   const first = axis(lower.parent);
   const second = axis(frame.link);
-  if (!first || !second || V.length(V.cross(first, second)) > 1e-12 || upper.parent < 0) return false;
+  if (
+    !first ||
+    !second ||
+    V.length(V.cross(first, second)) > 1e-12 ||
+    upper.parent < 0
+  )
+    return false;
   const base = frameOfLink(frames, lower.parent).position;
   const end = frameOfLink(frames, frame.link);
-  const inPlane = (v: IAutoMovieVector3) => V.subtract(v, V.scale(second, V.dot(v, second)));
+  const inPlane = (v: IAutoMovieVector3) => V.subtract(
+    v,
+    V.scale(second, V.dot(v, second)),
+  );
   const u = inPlane(V.subtract(end.position, base));
   const v = inPlane(Q.rotateVector(end.rotation, frame.transform.position));
   const desired = inPlane(V.subtract(target, base));
@@ -236,30 +339,53 @@ function close(
   if (product === 0) return false;
   let angle: number;
   if (extension) {
-    if (extension.normal && V.length(V.cross(second, extension.normal)) > 1e-12) return false;
+    if (extension.normal && V.length(V.cross(second, extension.normal)) > 1e-12)
+      return false;
     const reach = V.length(u) + V.length(v);
     const radius = V.length(desired);
     // Require separation by more than the roundoff of both lengths.
-    if (!(radius > reach + 32 * Number.EPSILON * reach && radius <= reach + extension.tolerance)) return false;
+    if (
+      !(radius > reach + 32 * Number.EPSILON * reach &&
+      radius <= reach + extension.tolerance)
+    )
+      return false;
     angle = 0;
   } else {
-    const cosine = (V.dot(desired, desired) - V.dot(u, u) - V.dot(v, v)) / (2 * product);
+    const cosine = (V.dot(desired, desired) -
+      V.dot(u, u) -
+      V.dot(v, v)) /
+      (2 *
+      product);
     if (!(Math.abs(cosine) < 1)) return false;
     angle = M.acos(cosine);
   }
   const current = M.atan2(V.dot(second, V.cross(u, v)), V.dot(u, v));
   const period = 2 * Math.PI;
-  if (box.most[b]! - box.least[b]! >= period || box.most[a]! - box.least[a]! >= period) return false;
+  if (
+    box.most[b]! - box.least[b]! >= period ||
+    box.most[a]! - box.least[a]! >= period
+  )
+    return false;
   let bend: number | undefined;
-  for (const candidate of extension ? [-current] : [angle - current, -angle - current]) {
-    const turn = candidate + period * Math.ceil((box.least[b]! - candidate) / period);
+  for (
+    const candidate of
+    extension ? [-current] : [angle - current, -angle - current]
+  ) {
+    const turn = candidate +
+      period * Math.ceil((box.least[b]! - candidate) / period);
     if (turn > box.most[b]!) continue;
     if (bend !== undefined) return false;
     bend = turn;
   }
   if (bend === undefined) return false;
-  const folded = V.add(u, Q.rotateVector(Q.fromAxisAngleVector(V.scale(second, bend)), v));
-  const turn = M.atan2(V.dot(first, V.cross(folded, desired)), V.dot(folded, desired));
+  const folded = V.add(
+    u,
+    Q.rotateVector(Q.fromAxisAngleVector(V.scale(second, bend)), v),
+  );
+  const turn = M.atan2(
+    V.dot(first, V.cross(folded, desired)),
+    V.dot(folded, desired),
+  );
   step[a] = turn + period * Math.ceil((box.least[a]! - turn) / period);
   step[b] = bend;
   return true;

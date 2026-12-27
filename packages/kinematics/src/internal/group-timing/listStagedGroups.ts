@@ -65,7 +65,8 @@ function holdersOf(
       const taken: string = path[depth]!;
       // The id of the group that was taken stands between the choice and its statements.
       if (++depth < path.length) hold(depth);
-      inside = node.groups.find(({ id }): boolean => id === taken)?.statements ?? [];
+      inside =
+        node.groups.find(({ id }): boolean => id === taken)?.statements ?? [];
     } else break;
   }
   return holders;

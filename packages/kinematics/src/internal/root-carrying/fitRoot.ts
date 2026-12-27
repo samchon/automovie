@@ -89,5 +89,7 @@ export function fitRoot(props: {
     tell: tellAt(timed.passes, ["bodies", body]),
     ...(props.before === undefined ? {} : { before: props.before }),
   });
-  return curves.success ? { ...curves, value: { ...curves.value, seconds } } : curves;
+  return curves.success
+    ? { ...curves, value: { ...curves.value, seconds } }
+    : curves;
 }

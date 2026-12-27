@@ -66,7 +66,10 @@ export function deriveSkinFolds(
   const orderByY: Int32Array = new Int32Array(vertexCount);
   const sortedY: Float64Array = new Float64Array(vertexCount);
   if (vertexCount > 0) {
-    const order: number[] = Array.from({ length: vertexCount }, (_, v: number): number => v);
+    const order: number[] = Array.from(
+      { length: vertexCount },
+      (_, v: number): number => v,
+    );
     order.sort((a: number, b: number): number => {
       const diff: number = posY[a]! - posY[b]!;
       return diff !== 0 ? diff : a - b;
@@ -126,7 +129,10 @@ export function deriveSkinFolds(
       V.normalize(axes.twist),
     );
     const away: IAutoMovieVector3 = V.subtract(joint, above.worldPosition);
-    const along: IAutoMovieVector3 = V.scale(line, V.dot(line, onward(bone) ?? away) < 0 ? -1 : 1);
+    const along: IAutoMovieVector3 = V.scale(
+      line,
+      V.dot(line, onward(bone) ?? away) < 0 ? -1 : 1,
+    );
     for (const name of ["flexion", "abduction"] as const) {
       const range: IHumanAngleRange | null = constraint[name];
       if (range === null) continue;
@@ -203,15 +209,17 @@ export function deriveSkinFolds(
       plateau: PLATEAU,
       share: SHARE,
       passes: Math.max(1, Math.round(SPREAD * (ratio * ratio))),
-      swings: [{
-        bone,
-        parent,
-        axis: Q.rotateVector(Q.inverse(bent.worldRotation), along),
-        toward: Q.rotateVector(
-          Q.inverse(resolved.get(parent)!.worldRotation),
-          toward,
-        ),
-      }],
+      swings: [
+        {
+          bone,
+          parent,
+          axis: Q.rotateVector(Q.inverse(bent.worldRotation), along),
+          toward: Q.rotateVector(
+            Q.inverse(resolved.get(parent)!.worldRotation),
+            toward,
+          ),
+        },
+      ],
       from: ONSET,
       to: WHOLE,
     });
@@ -223,7 +231,10 @@ export function deriveSkinFolds(
    * straight way to the skin. Where a limb leaves a trunk or a neck, the straight way runs on
    * through these, and the ball ends at the skin beside the joint.
    */
-  function depthOf(joint: IAutoMovieVector3, toward: IAutoMovieVector3): number {
+  function depthOf(
+    joint: IAutoMovieVector3,
+    toward: IAutoMovieVector3,
+  ): number {
     const jx: number = joint.x;
     const jy: number = joint.y;
     const jz: number = joint.z;
@@ -231,7 +242,9 @@ export function deriveSkinFolds(
     const ty: number = toward.y;
     const tz: number = toward.z;
     let least: number = Infinity;
-    const tBound: number = AutoMovieGeometryMath.hypot(tx, ty, tz) * (1 + 1e-12);
+    const tBound: number = AutoMovieGeometryMath.hypot(tx, ty, tz) *
+      (1 +
+      1e-12);
     let up: number = lowerBound(sortedY, jy);
     let down: number = up - 1;
     while (up < vertexCount || down >= 0) {

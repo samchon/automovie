@@ -1,5 +1,11 @@
-import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieBinary64Dyadic, IAutoMovieStagingResult } from "@automovie/interface";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieBinary64Dyadic,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import { measureProperty } from "../findings/measureProperty";
 

@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ BASKETBALL_HOOP_BANDS } from "../../../internal/field-and-court/BASKETBALL_HOOP_BANDS";
 import { BASKETBALL_HOOP_UNITS } from "../../../internal/field-and-court/BASKETBALL_HOOP_UNITS";
+import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
 import { createBasketballHoopArchetype } from "../../../internal/field-and-court/createBasketballHoopArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeFieldGoal } from "../field/AutoMovieArchetypeFieldGoal";
 
 /** A basketball hoop: a backboard with its ring and net, on a wall or a pole. */
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeBasketballHoop {
     AutoMovieArchetypeBasketballHoop.Dimension
   > {
     const { detail, ...hoop } = params;
-    return dressModel(createBasketballHoopArchetype(hoop, seed), detail, COURT_DRESSES.basketballHoop);
+    return dressModel(
+      createBasketballHoopArchetype(hoop, seed),
+      detail,
+      COURT_DRESSES.basketballHoop,
+    );
   }
 
   /**
@@ -96,7 +100,10 @@ export namespace AutoMovieArchetypeBasketballHoop {
   export type Hem = `loop${number}`;
 
   /** What was measured of a net that hangs limp from the ring. */
-  export interface IMesh extends Pick<AutoMovieArchetypeFieldGoal.IMesh, "fabric" | "source"> {
+  export interface IMesh extends Pick<
+    AutoMovieArchetypeFieldGoal.IMesh,
+    "fabric" | "source"
+  > {
     /**
      * Mass of the whole net, kilograms.
      *

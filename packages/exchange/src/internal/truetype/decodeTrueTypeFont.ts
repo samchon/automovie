@@ -111,7 +111,10 @@ export function decodeTrueTypeFont(
   );
   if (options.characters !== undefined) {
     const wanted: ReadonlySet<number> = new Set(
-      Array.from(options.characters, (one: string): number => one.codePointAt(0)!),
+      Array.from(
+        options.characters,
+        (one: string): number => one.codePointAt(0)!,
+      ),
     );
     for (const codePoint of characters.keys())
       if (!wanted.has(codePoint)) characters.delete(codePoint);

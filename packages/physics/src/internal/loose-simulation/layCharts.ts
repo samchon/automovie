@@ -1,8 +1,6 @@
 import type { ILooseCharts } from "./ILooseCharts";
 import type { ILooseFacet } from "./ILooseFacet";
 
-type Facet = Pick<ILooseFacet, "points" | "corners">;
-
 /**
  * Join triangles that lie flat into the pieces that they were parted from.
  *
@@ -28,7 +26,10 @@ export function layCharts(
     }
     return root;
   }
-  const entries: Map<number, readonly [number, number] | null>[] = Array.from({ length: count }, () => new Map());
+  const entries: Map<number, readonly [number, number] | null>[] = Array.from(
+    { length: count },
+    () => new Map(),
+  );
   for (const { first, facets } of sheets) {
     const base: number = parents.length;
     /** Triangles at an edge, by the numbers of its points. */
@@ -44,7 +45,10 @@ export function layCharts(
           continue;
         }
         for (const other of met)
-          if (agree(facets[cell]!, facets[other]!, a) && agree(facets[cell]!, facets[other]!, b))
+          if (
+            agree(facets[cell]!, facets[other]!, a) &&
+            agree(facets[cell]!, facets[other]!, b)
+          )
             parents[rootOf(base + cell)] = rootOf(base + other);
         met.push(cell);
       }
@@ -52,11 +56,16 @@ export function layCharts(
     for (const [cell, { points, corners }] of facets.entries()) {
       const piece: number = rootOf(base + cell);
       for (const [k, point] of points.entries()) {
-        const held: Map<number, readonly [number, number] | null> = entries[first + point]!;
-        const known: readonly [number, number] | null | undefined = held.get(piece);
+        const held: Map<number, readonly [number, number] | null> = entries[first +
+          point]!;
+        const known: readonly [number, number] | null | undefined = held.get(
+          piece,
+        );
         const [x, y] = corners[k]!;
         if (known === undefined) held.set(piece, [x, y]);
-        else if (known !== null && (known[0] !== x || known[1] !== y)) held.set(piece, null);
+        else if (known !== null && (known[0] !== x ||
+          known[1] !== y))
+          held.set(piece, null);
       }
     }
   }
@@ -71,8 +80,14 @@ export function layCharts(
       }
     starts[point + 1] = pieces.length;
   }
-  return { starts, pieces: Uint32Array.from(pieces), places: Float64Array.from(places) };
+  return {
+    starts,
+    pieces: Uint32Array.from(pieces),
+    places: Float64Array.from(places),
+  };
 }
+
+type Facet = Pick<ILooseFacet, "points" | "corners">;
 
 /** Tell whether two triangles hold a point of both at one place. */
 function agree(one: Facet, other: Facet, point: number): boolean {

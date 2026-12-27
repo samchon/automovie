@@ -1,15 +1,22 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { IMovementGround } from "../clearance-measuring/IMovementGround";
-import type { ITieGround } from "../stated-ties/ITieGround";
 import type { IMovementPlan } from "../movement-plan/IMovementPlan";
-import type { prepareParts } from "./prepareParts";
+import type { ITieGround } from "../stated-ties/ITieGround";
 import type { IRigRequirement } from "./IRigRequirement";
+import type { prepareParts } from "./prepareParts";
 
 /** What is asked of every movement of one staging at one set of seconds. */
-export interface IPreparedCheck extends Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads"> {
+export interface IPreparedCheck extends Pick<
+  AutoMovieKinematicsBaseChecking.IProps,
+  "staging" | "schedule" | "reads"
+> {
   /** Keep the answers of entire connected groups that did not change. */
   readonly parts: ReturnType<typeof prepareParts>;
 

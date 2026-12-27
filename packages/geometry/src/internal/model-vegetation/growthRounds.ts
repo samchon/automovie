@@ -11,15 +11,24 @@ import { growthRoots } from "./growthRoots";
  * its seed, age or form: each kind counts as if all of a round were as large as the
  * largest. A reader that has enough stops reading.
  */
-export function* growthRounds(rule: IGrowthRule): Generator<growthRounds.IKind> {
+export function* growthRounds(
+  rule: IGrowthRule,
+): Generator<growthRounds.IKind> {
   const { limbs, rounds, least = 0 } = rule;
   let pending: Map<string, ICrowd> = new Map();
-  for (const root of growthRoots(rule)) add(pending, { ...root, start: 0, shorter: 0 }, { count: 1, size: 1 });
+  for (const root of growthRoots(rule))
+    add(pending, { ...root, start: 0, shorter: 0 }, { count: 1, size: 1 });
   for (let depth: number = 0; depth < rounds && pending.size; ++depth) {
     const next: Map<string, ICrowd> = new Map();
     for (const [name, crowd] of pending) {
       const { length, sections, bears = [] } = limbs[name]!;
-      yield { depth, limb: name, count: crowd.count, length: length * crowd.size, sections };
+      yield {
+        depth,
+        limb: name,
+        count: crowd.count,
+        length: length * crowd.size,
+        sections,
+      };
       if (depth + 1 < rounds)
         for (const bearing of bears) add(next, bearing, crowd);
     }
@@ -31,7 +40,13 @@ export function* growthRounds(rule: IGrowthRule): Generator<growthRounds.IKind> 
     { limb, count = 1, start = 0, size = 1, shorter = 0, chance = 1, vary }: IAutoMovieModelShapePattern.IBearing,
     by: ICrowd,
   ): void {
-    const largest: number = by.size * size * (1 - shorter * start) * (1 + (vary?.size ?? 0));
+    const largest: number = by.size *
+      size *
+      (1 -
+      shorter * start) *
+      (1 +
+      (vary?.size ??
+      0));
     const reach: number = limbs[limb]!.length * largest;
     if (count === 0 || chance === 0 || reach <= 0 || reach < least) return;
     const beside: ICrowd | undefined = into.get(limb);

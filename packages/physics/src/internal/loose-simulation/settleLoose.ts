@@ -100,7 +100,13 @@ export function settleLoose(
   for (const layer of restLayers(one, span)) {
     // Within a stated time it moves, and nobody asks for its rest.
     const sought = finalOnly && layer === span && props.settling === undefined
-      ? solveSheetRest({ ...moving, report: silent.report }, layer, state, bound, budget)
+      ? solveSheetRest(
+          { ...moving, report: silent.report },
+          layer,
+          state,
+          bound,
+          budget,
+        )
       : null;
     let [found, moves]: [ILooseState, number | null] = [state, null];
     if (sought) {
@@ -108,13 +114,21 @@ export function settleLoose(
       [found, moves] = [{ ...state, places: sought.places }, sought.moves];
       rests = moves === null;
     } else {
-      const { frames, since, ...rest } = comeToRest(one, layer, state, start, bound, budget);
+      const { frames, since, ...rest } = comeToRest(
+        one,
+        layer,
+        state,
+        start,
+        bound,
+        budget,
+      );
       [found, moves] = [rest.state, rest.moves];
       rests &&= moves === null;
       // Without a rest all of them count.
       tellFaults(one, frames, moves === null ? since : -Infinity);
     }
-    const gone: boolean = moves !== null && measureApart(one, found, layer === span ? laid : state) > size;
+    const gone: boolean = moves !== null &&
+      measureApart(one, found, layer === span ? laid : state) > size;
     if (moves !== null)
       report.tell("undecided", moves, sought ? "a cloth that comes to rest" : `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin ${gone ? "where they were laid" : "as they stand then"}.`, "Give the state at the begin, or something on which they can rest.");
     if (!gone) state = layer === span ? found : stopState(one, found, start);
@@ -178,9 +192,11 @@ function restLayers(one: ILooseCase, span: ILooseSpan): readonly ILooseSpan[] {
   const waiting: Set<number> = new Set(one.matters.keys());
   const layers: ILooseSpan[] = [];
   while (waiting.size > 0) {
-    const active: Set<number> = new Set([...waiting].filter((matter) =>
-      [...below[matter]].every((lower) => !waiting.has(lower)),
-    ));
+    const active: Set<number> = new Set(
+      [...waiting].filter((matter) =>
+        [...below[matter]].every((lower) => !waiting.has(lower)),
+      ),
+    );
     if (active.size === 0 || active.size === one.matters.length) return [span];
     const lightness: Float64Array = meshes.lightness.map((value, point) =>
       active.has(one.owners[point]) ? value : 0,
@@ -189,9 +205,11 @@ function restLayers(one: ILooseCase, span: ILooseSpan): readonly ILooseSpan[] {
       ...meshes,
       lightness,
       led: Array.from(lightness, (value) => value === 0),
-      crosses: new Map([...meshes.crosses].filter(([, { first, second, rule }]) =>
-        active.has(rule.still === 0 ? second : first),
-      )),
+      crosses: new Map(
+        [...meshes.crosses].filter(([, { first, second, rule }]) =>
+          active.has(rule.still === 0 ? second : first),
+        ),
+      ),
     };
     layers.push({ ...span, meshes: own });
     for (const matter of active) waiting.delete(matter);
@@ -223,13 +241,24 @@ function boundRest(
   { holds, meshes, distance, props: { gravity, settling } }: Pick<ILooseCase, "holds" | "meshes" | "distance" | "props">,
   size: number,
 ): ILooseSettling {
-  const shuts: number = holds.reduce((most, { closes }) => Math.max(most, closes ?? 0), 0);
-  if (meshes) return { shuts, longest: shuts + (settling ?? HANGS), way: CREEPS * size, lasts: STAYS };
+  const shuts: number = holds.reduce(
+    (most, { closes }) => Math.max(most, closes ?? 0),
+    0,
+  );
+  if (meshes)
+    return { shuts, longest: shuts + (settling ?? HANGS), way: CREEPS * size, lasts: STAYS };
   const pull: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
-  const settles: number = pull === 0 ? LEAST : Math.max(LEAST, FALLS * Math.sqrt((2 * size) / pull));
-  return { shuts, longest: shuts + settles + WATCHED, way: MOVES * distance, lasts: WATCHED };
+  const settles: number = pull === 0
+    ? LEAST
+    : Math.max(LEAST, FALLS * Math.sqrt((2 * size) / pull));
+  return {
+    shuts,
+    longest: shuts + settles + WATCHED,
+    way: MOVES * distance,
+    lasts: WATCHED,
+  };
 }
 
 /** Read the size of the largest part, metres. A cord has its length, and bodies on joints or ties all of theirs together. */

@@ -118,9 +118,7 @@ function alignSpan(span: AutoMovieVector3Tuple): IAutoMovieQuaternion {
     -x[0] * x[2],
   ];
   const y0: AutoMovieVector3Tuple = unit(
-    V.norm(off) > 1e-8
-      ? off
-      : [-x[2] * x[0], -x[2] * x[1], 1 - x[2] * x[2]],
+    V.norm(off) > 1e-8 ? off : [-x[2] * x[0], -x[2] * x[1], 1 - x[2] * x[2]],
   );
   const z: AutoMovieVector3Tuple = unit(V.cross(x, y0));
   const y: AutoMovieVector3Tuple = unit(V.cross(z, x));

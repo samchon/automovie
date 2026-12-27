@@ -27,15 +27,6 @@ const COMMON = ["height", "base", "foot", "stem", "collar", "mass"] as const;
  */
 const SHARES = { base: 0.45, foot: 0.15, stem: 0.45, collar: 0.62 } as const;
 
-/** The dimensions a piece with a head has. */
-const dimensionsOf = (
-  head: Readonly<AutoMovieArchetypeChessPiece.Head>,
-): readonly Dimension[] => [
-  ...COMMON,
-  ...(Object.keys(head.across) as Dimension[]),
-  ...(Object.keys(head.rise) as Dimension[]),
-];
-
 /**
  * A wooden chess piece standing on its base: a foot, a stem under a collar, and
  * the head of its kind.
@@ -176,3 +167,12 @@ export function createChessPieceArchetype(
     physics: { mass: quantity("mass"), material: "wood" },
   };
 }
+
+/** The dimensions a piece with a head has. */
+const dimensionsOf = (
+  head: Readonly<AutoMovieArchetypeChessPiece.Head>,
+): readonly Dimension[] => [
+  ...COMMON,
+  ...(Object.keys(head.across) as Dimension[]),
+  ...(Object.keys(head.rise) as Dimension[]),
+];

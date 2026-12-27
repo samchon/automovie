@@ -575,7 +575,11 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
       BEDROOM,
       {
         ...params,
-        models: { bed: params.bed, wardrobe: params.wardrobe, chest: params.chest },
+        models: {
+          bed: params.bed,
+          wardrobe: params.wardrobe,
+          chest: params.chest,
+        },
         measures: {
           bedSideDepth: params.bedSide?.depth,
           bedSideWidth: params.bedSide?.width,
@@ -659,7 +663,11 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
       {
         ...params,
         models: { bench: params.bench, dumbbell: params.dumbbell },
-        measures: { aisle: params.aisle, reach: params.reach, stations: params.stations },
+        measures: {
+          aisle: params.aisle,
+          reach: params.reach,
+          stations: params.stations,
+        },
       },
       seed,
     );
@@ -698,7 +706,10 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
           range: params.range,
           sink: params.sink,
         },
-        measures: { counterHeight: params.counterHeight, workAisle: params.workAisle },
+        measures: {
+          counterHeight: params.counterHeight,
+          workAisle: params.workAisle,
+        },
       },
       seed,
     );

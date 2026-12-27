@@ -39,8 +39,12 @@ export function environmentRig(
     rotation: AutoMovieGeometryQuaternion.identity(),
   };
   const substances: Readonly<Record<string, IAutoMovieModelSubstance>> = Object.fromEntries(
-    world.anchored.flatMap(({ material }): readonly (readonly [string, IAutoMovieModelSubstance])[] =>
-      material === null ? [] : [[material.id, material]]),
+    world.anchored.flatMap(
+      (
+        { material },
+      ): readonly (readonly [string, IAutoMovieModelSubstance])[] =>
+        material === null ? [] : [[material.id, material]],
+    ),
   );
   const links: readonly IAutoMovieRigLink[] = [
     { id: GROUND, mass: null, solids: world.anchored.map(solidOf) },
@@ -76,7 +80,12 @@ export function environmentRig(
     id,
     links,
     sites,
-    materials: modelMaterials({ substances, outcome: null, restitution: null, yields: {} }, links, [], sites),
+    materials: modelMaterials(
+      { substances, outcome: null, restitution: null, yields: {} },
+      links,
+      [],
+      sites,
+    ),
   };
 }
 

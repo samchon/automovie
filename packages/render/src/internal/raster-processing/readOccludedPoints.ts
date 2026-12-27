@@ -125,5 +125,6 @@ function stops(mesh: THREE.Mesh, hit: THREE.Intersection): boolean {
   const material: THREE.Material | undefined = Array.isArray(drawn)
     ? drawn[hit.face?.materialIndex ?? 0]
     : drawn;
-  return material !== undefined && readSightStop(material) >= SIGHT_HIDING_SHARE;
+  return material !== undefined &&
+    readSightStop(material) >= SIGHT_HIDING_SHARE;
 }

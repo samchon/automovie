@@ -17,5 +17,7 @@ export function relevantCorrections(
   if (corrections.length === 0) return corrections;
   const { bodies, end } = reachOf();
   const until: number = Math.max(end, ...between);
-  return corrections.filter((one) => bodies.has(one.body) && one.interval.start <= until);
+  return corrections.filter(
+    (one) => bodies.has(one.body) && one.interval.start <= until,
+  );
 }

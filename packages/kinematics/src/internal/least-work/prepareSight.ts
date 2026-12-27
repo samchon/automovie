@@ -31,7 +31,11 @@ export function prepareSight(
   number: number,
   frames: readonly [from: IAutoMovieResolvedFrame, to: IAutoMovieResolvedFrame],
   poseAt: Reader = prepareStatementPose(props, number),
-): (second: number, side: AutoMovieCompilerSide, stood?: ReturnType<Reader>) => IPlaceState | string {
+): (
+  second: number,
+  side: AutoMovieCompilerSide,
+  stood?: ReturnType<Reader>,
+) => IPlaceState | string {
   const { staging, schedule } = props;
   const askSight = (): IAutoMovieResolvedStaging => {
     const one: IAutoMovieResolvedStatement = staging.statements[number]!;
@@ -101,7 +105,12 @@ export function prepareSight(
     const speeds: Float64Array = new Float64Array(9);
     leftJacobianOfTurn(x!, y!, z!, turn, 0, speeds, 0);
     const about = (axis: number): number =>
-      speeds[3 * axis]! * drift[3]! + speeds[3 * axis + 1]! * drift[4]! + speeds[3 * axis + 2]! * drift[5]!;
+      speeds[3 *
+        axis]! * drift[3]! +
+        speeds[3 * axis +
+        1]! * drift[4]! +
+        speeds[3 * axis +
+        2]! * drift[5]!;
     const vector = (of: (axis: number) => number): IAutoMovieVector3 => ({
       x: of(0),
       y: of(1),

@@ -19,7 +19,8 @@ export function humanRings(
   const names: Set<string> = new Set();
   for (const [i, bone] of bones.entries()) {
     if (!bone.bone.trim() || names.has(bone.bone) || bone.radius <= 0 ||
-        bone.position.length !== 3 || (bone.tip !== null && bone.tip.length !== 3))
+        bone.position.length !== 3 || (bone.tip !== null &&
+          bone.tip.length !== 3))
       return { success: false, value: null, errors: [humanFinding(
         "human.rings", "range", ["bones", i], "unique names, finite points and a positive radius",
         "Invalid ring module input.", bone.bone,

@@ -14,7 +14,8 @@ import { fitHumanPigment } from "./fitHumanPigment";
  * the reflectance changes.
  */
 export function fitHumanLipGroups(): IHumanLipGroup[] {
-  const epidermisMm: number = HUMAN_SKIN_TISSUE.epidermisMm * HUMAN_LIP_EPIDERMIS;
+  const epidermisMm: number = HUMAN_SKIN_TISSUE.epidermisMm *
+    HUMAN_LIP_EPIDERMIS;
   return HUMAN_LIP_MEASURES.map((
     { lip: [lightness, chroma, hue], skin }: (typeof HUMAN_LIP_MEASURES)[number],
   ): IHumanLipGroup => {

@@ -12,5 +12,7 @@ export function touchDistance(a: IPlacedCore, b: IPlacedCore): number {
 
 /** A distance from the origin that no point of a placed solid exceeds. */
 function reachOf({ core: { centre, reach }, place }: IPlacedCore): number {
-  return hypotBinary64(place[0]!, place[1]!, place[2]!) + hypotBinary64(centre[0]!, centre[1]!, centre[2]!) + reach;
+  return hypotBinary64(place[0]!, place[1]!, place[2]!) +
+    hypotBinary64(centre[0]!, centre[1]!, centre[2]!) +
+    reach;
 }

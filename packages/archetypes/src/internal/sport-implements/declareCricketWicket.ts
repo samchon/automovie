@@ -16,10 +16,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { SPORT_COLORS } from "./SPORT_COLORS";
 
-type Dimension = AutoMovieArchetypeCricketWicket.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * Three stumps across X about the origin, their domed tops grooved along X, and
  * two bails that lie in the grooves and leave when they are knocked off.
@@ -212,3 +208,7 @@ export function declareCricketWicket(
     },
   };
 }
+type Dimension = AutoMovieArchetypeCricketWicket.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;

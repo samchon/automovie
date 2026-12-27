@@ -6,16 +6,16 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { DESKTOP_KEYBOARD_BUILD } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_BUILD";
-import { KEYBOARD_BLOCKS } from "../../../internal/handheld-electronics/KEYBOARD_BLOCKS";
-import { KEY_PITCH } from "../../../internal/handheld-electronics/KEY_PITCH";
-import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
-import { DESKTOP_KEYBOARD_MODELS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_MODELS";
-import { createDesktopKeyboardArchetype } from "../../../internal/handheld-electronics/createDesktopKeyboardArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { DESKTOP_KEYBOARD_BUILD } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_BUILD";
+import { DESKTOP_KEYBOARD_COLORS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_COLORS";
+import { DESKTOP_KEYBOARD_MODELS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_MODELS";
+import { KEYBOARD_BLOCKS } from "../../../internal/handheld-electronics/KEYBOARD_BLOCKS";
+import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
+import { KEY_PITCH } from "../../../internal/handheld-electronics/KEY_PITCH";
+import { createDesktopKeyboardArchetype } from "../../../internal/handheld-electronics/createDesktopKeyboardArchetype";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { DESKTOP_KEYBOARD_COLORS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_COLORS";
 
 /** A desktop keyboard with measured layouts and interaction surfaces. */
 export namespace AutoMovieArchetypeDesktopKeyboard {
@@ -41,7 +41,11 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
     AutoMovieArchetypeDesktopKeyboard.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createDesktopKeyboardArchetype(own, seed), detail, PROP_DETAILS.keyboard);
+    return dressModel(
+      createDesktopKeyboardArchetype(own, seed),
+      detail,
+      PROP_DETAILS.keyboard,
+    );
   }
 
   /* The parameters and contact identifiers of {@link AutoMovieArchetypeDesktopKeyboard}. */

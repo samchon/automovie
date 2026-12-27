@@ -7,5 +7,6 @@ import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 export function stopsBlow(
   { fixed, rig }: IAutoMovieResolvedStaging["bodies"][number],
 ): boolean {
-  return fixed && !rig.coordinates.some(({ link, least, most }) => link >= 0 && least < most);
+  return fixed &&
+    !rig.coordinates.some(({ link, least, most }) => link >= 0 && least < most);
 }

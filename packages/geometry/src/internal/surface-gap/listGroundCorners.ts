@@ -162,7 +162,13 @@ export function listGroundCorners(
   for (let at: number = 0; at < face; at += 9)
     for (const corner of [at, at + 6, at + 3])
       corners.push(corners[corner]!, foot(corners[corner + 1]!), corners[corner + 2]!);
-  return { corners: Float64Array.from(corners), holds: "volume", seeds, floor: null, spread };
+  return {
+    corners: Float64Array.from(corners),
+    holds: "volume",
+    seeds,
+    floor: null,
+    spread,
+  };
 
   function lay(
     ring: readonly IAutoMovieEnvironmentPlanPoint[],
@@ -241,7 +247,10 @@ export function listGroundCorners(
 }
 
 /** A ground in triangles. */
-interface IGroundCorners extends Pick<ISurfaceGapBody, "holds" | "seeds" | "floor"> {
+interface IGroundCorners extends Pick<
+  ISurfaceGapBody,
+  "holds" | "seeds" | "floor"
+> {
   /** Nine numbers for each triangle, those of the face first. */
   readonly corners: Float64Array;
   /** Metres between the triangles and the height rule at most. */

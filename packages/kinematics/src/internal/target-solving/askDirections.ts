@@ -59,7 +59,10 @@ export function askDirections(
       interval,
     });
   }
-  return Reading.DIRECTION_NAMES.flatMap((name, index): readonly IAskedDirection[] => {
+  return Reading.DIRECTION_NAMES.flatMap((
+    name,
+    index,
+  ): readonly IAskedDirection[] => {
     const axis = index as IAskedDirection["axis"];
     const direction = hold[name];
     if (direction === undefined)

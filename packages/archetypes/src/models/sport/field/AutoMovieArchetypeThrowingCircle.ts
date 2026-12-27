@@ -5,14 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { THROWING_CIRCLE_BANDS } from "../../../internal/sport-implements/THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_UNITS } from "../../../internal/sport-implements/THROWING_CIRCLE_UNITS";
 import { createThrowingCircleArchetype } from "../../../internal/sport-implements/createThrowingCircleArchetype";
-import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The circle or the runway a shot, discus, hammer or javelin is thrown from. */
 export namespace AutoMovieArchetypeThrowingCircle {
@@ -121,7 +121,9 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * `diameter` or the runway's `length`.
    */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, Derived>, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Exclude<Dimension, Derived>, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -171,7 +173,11 @@ export namespace AutoMovieArchetypeThrowingCircle {
     AutoMovieArchetypeThrowingCircle.Dimension
   > {
     const { detail, ...circle } = params;
-    return dressModel(createThrowingCircleArchetype(circle, seed), detail, SPORT_DRESSES.throwingCircle);
+    return dressModel(
+      createThrowingCircleArchetype(circle, seed),
+      detail,
+      SPORT_DRESSES.throwingCircle,
+    );
   }
 
   /** Each dimension's unit. */

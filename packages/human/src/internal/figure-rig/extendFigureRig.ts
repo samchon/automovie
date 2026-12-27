@@ -39,7 +39,9 @@ export function extendFigureRig(
   if (branches.some(({ pair }) => pair !== undefined)) {
     // The skin and the rest drawing may have only the anatomical links.
     // Use the same pairing as the motion rig before extending it.
-    const roots: Set<string> = new Set(anchors ?? rig.links.map(({ id }) => id));
+    const roots: Set<string> = new Set(
+      anchors ?? rig.links.map(({ id }) => id),
+    );
     const mirror = rig.symmetries?.find(({ id }) => id === AutoMovieHumanRigIds.MIRROR)
       ?? figureMirror(roots, []);
     for (const { from, to } of mirror.parts)
@@ -49,7 +51,8 @@ export function extendFigureRig(
     const first: string = "branch/" + branch.id;
     const second: string | undefined = branch.pair && "branch/" + branch.pair;
     const parent: string = surfaces.has("branch/" + branch.anchor)
-      ? "branch/" + branch.anchor : branch.anchor;
+      ? "branch/" + branch.anchor
+      : branch.anchor;
     add(branch, first, parent, false);
     if (second) {
       add(branch, second, opposite.get(parent) ?? parent, true);
@@ -81,25 +84,48 @@ export function extendFigureRig(
     pairs.push({ from, to }, { from: to, to: from });
   }
 
-  function add(branch: IAutoMovieHumanBranch, id: string, parent: string, reflected: boolean): void {
-    const shape: IAutoMovieRigSolidMesh[] = buildFigureBranch(branch, id, reflected);
+  function add(
+    branch: IAutoMovieHumanBranch,
+    id: string,
+    parent: string,
+    reflected: boolean,
+  ): void {
+    const shape: IAutoMovieRigSolidMesh[] = buildFigureBranch(
+      branch,
+      id,
+      reflected,
+    );
     surfaces.set(id, shape);
-    const local: IAutoMovieRigidTransform = reflected ? mirror(branch.frame) : branch.frame;
+    const local: IAutoMovieRigidTransform = reflected
+      ? mirror(branch.frame)
+      : branch.frame;
     const frame: IAutoMovieRigidTransform = inSkin && !surfaces.has(parent)
-      ? R.prepareCompose(inSkin(parent))(local) : local;
+      ? R.prepareCompose(inSkin(parent))(local)
+      : local;
     const mass: IAutoMovieRigMass | undefined = branch.mass;
     links.push({
       id,
-      mass: branch.decorative ? NO_MASS : mass && reflected ? {
-        ...mass,
-        centre: { ...mass.centre, x: -mass.centre.x },
-        products: { x: mass.products.x, y: -mass.products.y, z: -mass.products.z },
-      } : mass ?? null,
+      mass: branch.decorative
+        ? NO_MASS
+        : mass && reflected
+          ? {
+              ...mass,
+              centre: { ...mass.centre, x: -mass.centre.x },
+              products: {
+                x: mass.products.x,
+                y: -mass.products.y,
+                z: -mass.products.z,
+              },
+            }
+          : (mass ?? null),
       solids: branch.decorative ? [] : shape,
       ...(!branch.decorative && { drawn: 0 }),
     });
     joints.push({
-      id, parent, child: id, frame,
+      id,
+      parent,
+      child: id,
+      frame,
       motion: {
         type: "axes",
         axes: (branch.turns ?? []).map(({ id: axis, direction, range }) => ({
@@ -107,7 +133,9 @@ export function extendFigureRig(
           motion: "turn",
           range,
           rest: 0,
-          direction: reflected ? { x: direction.x, y: -direction.y, z: -direction.z } : direction,
+          direction: reflected
+            ? { x: direction.x, y: -direction.y, z: -direction.z }
+            : direction,
         })),
       },
     });
@@ -121,7 +149,9 @@ export function extendFigureRig(
   }
 }
 
-function mirror({ position, rotation }: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
+function mirror(
+  { position, rotation }: IAutoMovieRigidTransform,
+): IAutoMovieRigidTransform {
   return {
     position: { ...position, x: -position.x },
     rotation: { ...rotation, y: -rotation.y, z: -rotation.z },

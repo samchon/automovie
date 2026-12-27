@@ -132,7 +132,11 @@ export function prepareSkinBlend(
         : (surface ??= (morph ??= prepareMorphedPositionsBuffer(mesh))(
             morphWeights,
           ));
-    if (positions !== undefined && skin.correctives !== undefined && prepareOffsets !== undefined)
+    if (
+      positions !== undefined &&
+      skin.correctives !== undefined &&
+      prepareOffsets !== undefined
+    )
       shift ??= (correct ??= prepareOffsets(mesh, rest))(bones);
     const length: number = subset?.length ?? count;
 

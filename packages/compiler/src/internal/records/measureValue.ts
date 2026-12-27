@@ -123,7 +123,9 @@ export function measureValue(
   }
 
   function visitList(item: readonly unknown[]): readonly unknown[] {
-    let own: unknown[] | undefined = detach && !Object.isFrozen(item) ? new Array(item.length) : undefined;
+    let own: unknown[] | undefined = detach && !Object.isFrozen(item)
+      ? new Array(item.length)
+      : undefined;
     for (let i: number = 0; i < item.length; ++i) {
       const part: unknown = item[i];
       if (part === undefined && !Object.hasOwn(item, i)) continue;
@@ -162,11 +164,15 @@ export function measureValue(
     const prototype: unknown = Object.getPrototypeOf(item);
     if (prototype !== null && prototype !== Object.prototype)
       throw new TypeError("Expected plain compiler data");
-    let own: Record<string, unknown> | undefined = detach && !Object.isFrozen(item) ? {} : undefined;
+    let own: Record<string, unknown> | undefined = detach && !Object.isFrozen(item)
+      ? {}
+      : undefined;
     // Names alone, because a pair for each field of each corner of a mesh costs more than its visit.
     for (const name of Object.keys(item)) {
       const part: unknown = (item as Readonly<Record<string, unknown>>)[name];
-      const next: unknown = typeof part === "number" ? count(part) : visit(part);
+      const next: unknown = typeof part === "number"
+        ? count(part)
+        : visit(part);
       if (own !== undefined) {
         if (name === "__proto__")
           Object.defineProperty(own, name, {

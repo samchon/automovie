@@ -4,8 +4,6 @@ import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMo
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeCraftTool.Dimension;
-
 /** The details of the parts one craft tool has, each by its estimated share. */
 export function craftToolLaws(
   form: AutoMovieArchetypeCraftTool.IForm,
@@ -27,3 +25,5 @@ export function craftToolLaws(
         : { knobChamfer: scaled(0.25, quantity("knobLength")) }),
   };
 }
+
+type Dimension = AutoMovieArchetypeCraftTool.Dimension;

@@ -18,7 +18,8 @@ export function closureRows(loop: IClosure): IClosure.IResult {
   for (const [side, end] of ends.entries()) {
     const way: IClosure.Row[] = [[0, 0]];
     let on: boolean = true;
-    for (let i: number = 1; on && end && i <= STEPS; ++i) on = go(way, end * (i / STEPS), HALVINGS);
+    for (let i: number = 1; on && end && i <= STEPS; ++i)
+      on = go(way, end * (i / STEPS), HALVINGS);
     if (!on) stops.push(way.at(-1)![0]);
     if (side) rows.push(...way.slice(1));
     else rows.push(...way.reverse());
@@ -31,12 +32,16 @@ export function closureRows(loop: IClosure): IClosure.IResult {
     const last: IClosure.Row | undefined = way.at(-2);
     const rate: number = last ? (start - last[1]) / (from - last[0]) : 0;
     const found: number | null = settle(to, start + rate * (to - from));
-    if (found !== null && Math.abs(found - start) <= most && [0.25, 0.5, 0.75].every((part) =>
+    if (found !== null && Math.abs(found - start) <= most && [0.25, 0.5, 0.75].every((
+      part,
+    ) =>
       Math.abs(miss(from + part * (to - from), start + part * (found - start))) <= within)) {
       way.push([to, found]);
       return true;
     }
-    return halvings > 0 && go(way, from + (to - from) / 2, halvings - 1) && go(way, to, halvings - 1);
+    return halvings > 0 &&
+      go(way, from + (to - from) / 2, halvings - 1) &&
+      go(way, to, halvings - 1);
   }
 
   /** Where the followed joint closes the loop, or null where the search does not close in. */
@@ -44,7 +49,10 @@ export function closureRows(loop: IClosure): IClosure.IResult {
     let followed: number = near;
     let wrong: number = miss(driver, followed);
     for (let step: number = 0; wrong && step < STEPS; ++step) {
-      const slope: number = (miss(driver, followed + probe) - miss(driver, followed - probe)) / (2 * probe);
+      const slope: number = (miss(driver, followed + probe) -
+        miss(driver, followed - probe)) /
+        (2 *
+        probe);
       const next: number = followed - wrong / slope;
       const left: number = miss(driver, next);
       if (!(Math.abs(left) < Math.abs(wrong))) break;

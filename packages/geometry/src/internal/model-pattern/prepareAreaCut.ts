@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { FormFailure } from "../model-form/FormFailure";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { planarRounding } from "../planar-area/planarRounding";
@@ -14,7 +15,6 @@ import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Cut the copies of one face at an area of the part's plane, given by its separate regions.

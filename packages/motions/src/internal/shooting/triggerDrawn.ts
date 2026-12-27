@@ -1,4 +1,7 @@
-import type { AutoMovieBodySide, IAutoMovieStagingNumber } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieStagingNumber,
+} from "@automovie/interface";
 
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import type { AutoMovieMotionShooting } from "../../templates/archery/AutoMovieMotionShooting";
@@ -12,10 +15,21 @@ import { tilted } from "../whole-body/tilted";
  * The finger goes to the link that the joint `trigger` moves. Its frame is that of the trigger's face, whether or not the
  * weapon states a surface there.
  */
-export function triggerDrawn({ thing, travel, body, side, meets = 0.1, releases = 0.15 }: triggerDrawn.ITrigger): AutoMovieMotionShooting.IShoot.ITrigger {
+export function triggerDrawn(
+  { thing, travel, body, side, meets = 0.1, releases = 0.15 }: triggerDrawn.ITrigger,
+): AutoMovieMotionShooting.IShoot.ITrigger {
   return {
-    by: { a: onPart(thing, "trigger"), b: facing(onPart(body, `${side}IndexPad`)), hold: tilted(45) },
-    meets, coordinate: { body: thing, of: "trigger" }, pulled: travel, released: 0, releases, pace: { type: "eased" },
+    by: {
+      a: onPart(thing, "trigger"),
+      b: facing(onPart(body, `${side}IndexPad`)),
+      hold: tilted(45),
+    },
+    meets,
+    coordinate: { body: thing, of: "trigger" },
+    pulled: travel,
+    released: 0,
+    releases,
+    pace: { type: "eased" },
   };
 }
 export namespace triggerDrawn {

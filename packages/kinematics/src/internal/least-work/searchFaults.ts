@@ -26,12 +26,20 @@ import { testParts } from "./testParts";
  * Where something is missing the search goes on with the next part, and what was found is
  * kept.
  */
-export function searchFaults({ parts, side, read, time, held, within, kept = () => null }: ISearch): IFaults {
+export function searchFaults(
+  { parts, side, read, time, held, within, kept = () => null }: ISearch,
+): IFaults {
   const searched: readonly IPartFaults[] = testParts(parts, kept, searchPart);
-  const faults: IFault[] = searched.flatMap((one: IPartFaults): readonly IFault[] => one.faults);
+  const faults: IFault[] = searched.flatMap(
+    (one: IPartFaults): readonly IFault[] => one.faults,
+  );
   if (held && faults.length === 0) {
-    const positions: readonly ISampled[] = searched.flatMap((one: IPartFaults): readonly ISampled[] => one.positions ?? []);
-    const slip: ISampled | null = positions.length > 1 ? heldSlip(positions) : null;
+    const positions: readonly ISampled[] = searched.flatMap(
+      (one: IPartFaults): readonly ISampled[] => one.positions ?? [],
+    );
+    const slip: ISampled | null = positions.length > 1
+      ? heldSlip(positions)
+      : null;
     if (slip !== null) faults.push(...gatherFaults([slip]));
   }
   return {
@@ -48,26 +56,45 @@ export function searchFaults({ parts, side, read, time, held, within, kept = () 
       const previous: ISampled | undefined = samples.at(-1);
       if (!still && time !== undefined && previous !== undefined &&
           (previous.weight > 1) !== (found.weight > 1)) {
-        const { between, lacks } = narrowChange(previous, found, time, (second) => read(second, "right"));
+        const { between, lacks } = narrowChange(
+          previous,
+          found,
+          time,
+          (second) => read(second, "right"),
+        );
         missing ??= lacks;
         samples.push(...between);
       }
       samples.push(found);
     };
-    const first = start < end && !still && !held && within ? read(start, "right") : undefined;
-    if (first && typeof first !== "string" && first.weight <= 1 && within!(part, first))
+    const first = start < end && !still && !held && within
+      ? read(start, "right")
+      : undefined;
+    if (
+      first &&
+      typeof first !== "string" &&
+      first.weight <= 1 &&
+      within!(part, first)
+    )
       return { faults: [], missing: null };
-    for (const second of still ? new Set([start, end]) : seenSeconds(part, [])) {
-      const found: ISampled | string = second === start && first !== undefined ? first : read(
-        second,
-        start === end ? side : second < end ? "right" : "left",
-      );
+    for (const second of still
+      ? new Set([start, end])
+      : seenSeconds(part, [])) {
+      const found: ISampled | string = second === start && first !== undefined
+        ? first
+        : read(second, start === end ? side : second < end ? "right" : "left");
       if (typeof found === "string") {
         missing ??= found;
         break;
       }
       const last: ISampled | undefined = samples.at(-1);
-      if (held && !still && last !== undefined && last.weight <= 1 && found.weight <= 1) {
+      if (
+        held &&
+        !still &&
+        last !== undefined &&
+        last.weight <= 1 &&
+        found.weight <= 1
+      ) {
         for (const peak of heldPeaks(last, found)) {
           const at: ISampled | string = read(peak, "right");
           if (typeof at === "string") missing ??= at;
@@ -78,7 +105,11 @@ export function searchFaults({ parts, side, read, time, held, within, kept = () 
       if (found.rows.length === 0) break;
     }
     const own: readonly IFault[] = gatherFaults(samples);
-    return { faults: own, missing, ...(held && own.length === 0 ? { positions: samples } : {}) };
+    return {
+      faults: own,
+      missing,
+      ...(held && own.length === 0 ? { positions: samples } : {}),
+    };
   }
 }
 
@@ -121,7 +152,11 @@ function narrowChange(
       if (!look((left.second + right.second) / 2)) break;
       continue;
     }
-    const before: number = left.second + (span * (1 - left.weight)) / (right.weight - left.weight) - time / 2;
+    const before: number = left.second + (span *
+      (1 -
+      left.weight)) / (right.weight -
+      left.weight) -
+      time / 2;
     if (before > left.second && !look(before)) break;
     // A reading that is behind the border already is where the next aim starts from.
     if (right.second !== before) {
@@ -149,7 +184,9 @@ function heldPeaks(a: ISampled, b: ISampled): readonly number[] {
       const from: ISampledRow = a.rows[index]!;
       const to: ISampledRow | undefined = b.rows[index];
       if (
-        from.unit !== "m" || (from.part !== "x" && from.part !== "y" && from.part !== "z") ||
+        from.unit !== "m" || (from.part !== "x" &&
+          from.part !== "y" &&
+          from.part !== "z") ||
         to === undefined || to.unit !== "m" || to.part !== from.part || to.pair !== from.pair ||
         from.change === null || to.change === null ||
         from.least !== from.most || to.least !== to.most || from.tolerance !== to.tolerance
@@ -179,10 +216,14 @@ function heldPeaks(a: ISampled, b: ISampled): readonly number[] {
     slope ??= [0, 0, 0, 0, 0, 0];
   }
   const coefficients: readonly number[] = slope!;
-  const roots: readonly number[] = Polynomials.rootsViewPolynomial(coefficients);
+  const roots: readonly number[] = Polynomials.rootsViewPolynomial(
+    coefficients,
+  );
   const rate = (u: number): number => {
     let value: number = 0;
-    for (let i = coefficients.length - 1; i >= 0; --i) value = value * u + coefficients[i]!;
+    for (let i = coefficients.length -
+      1; i >= 0; --i)
+      value = value * u + coefficients[i]!;
     return value;
   };
   const peaks: number[] = [];
@@ -190,7 +231,13 @@ function heldPeaks(a: ISampled, b: ISampled): readonly number[] {
     const before: number = ((roots[index - 1] ?? 0) + root) / 2;
     const after: number = (root + (roots[index + 1] ?? 1)) / 2;
     const second: number = a.second + span * root;
-    if (rate(before) > 0 && rate(after) < 0 && second > (peaks.at(-1) ?? a.second) && second < b.second)
+    if (
+      rate(before) > 0 &&
+      rate(after) < 0 &&
+      second > (peaks.at(-1) ??
+      a.second) &&
+      second < b.second
+    )
       peaks.push(second);
   }
   return peaks;
@@ -220,7 +267,11 @@ function gatherFaults(samples: readonly ISampled[]): readonly IFault[] {
       cells: fillCells(interval, (begin, end): number => {
         while (at + 1 < run.length && run[at + 1]!.second <= begin) ++at;
         let most: number = 0;
-        for (let one: number = at; one < run.length && (one === at || run[one]!.second <= end); ++one)
+        for (
+          let one: number = at;
+          one < run.length && (one === at || run[one]!.second <= end);
+          ++one
+        )
           most = Math.max(most, run[one]!.weight);
         return most;
       }),

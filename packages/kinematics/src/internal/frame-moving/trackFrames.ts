@@ -47,7 +47,15 @@ export function trackFrames(props: {
   const asked: readonly IAutoMovieResolvedFrame[] = within === null
     ? frames
     : [...frames, within];
-  const bends = frameBends(staging, seconds, pieces, asked, interval, [], loose?.bends);
+  const bends = frameBends(
+    staging,
+    seconds,
+    pieces,
+    asked,
+    interval,
+    [],
+    loose?.bends,
+  );
   // fitMotion shares each reading between place and attitude. Keep only the
   // other frames that can still use it, for this call and this side alone.
   const pending = new Map<string, {

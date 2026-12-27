@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySparseQuadratic as Quadratic,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -114,7 +117,8 @@ export function probeUnboxedDirection(
       zIndex[col] = col;
     }
     zStart[count] = count;
-    lpHessian = { rows: count, columns: count, start: zStart, index: zIndex, value: zValue };
+    lpHessian =
+      { rows: count, columns: count, start: zStart, index: zIndex, value: zValue };
     lpMatrix = prepareMassCsc(
       system.rows,
       count,
@@ -123,7 +127,8 @@ export function probeUnboxedDirection(
       system.entryVals,
       system.entryCount,
     ).matrix;
-    lpPrepared = Quadratic.prepare({ hessian: lpHessian, constraints: lpMatrix });
+    lpPrepared =
+      Quadratic.prepare({ hessian: lpHessian, constraints: lpMatrix });
   };
 
   const { units, lower, upper } = system;

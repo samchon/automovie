@@ -36,7 +36,9 @@ export function correctionTime(
   targetsOf: (statement: number) => readonly number[],
 ): IAutoMovieMotionInterval {
   /** The bodies of which something may move. */
-  const moved: ReadonlySet<number> = new Set(Array.from(open.unknowns, (unknown) => plan.owners[unknown]!));
+  const moved: ReadonlySet<number> = new Set(
+    Array.from(open.unknowns, (unknown) => plan.owners[unknown]!),
+  );
   const first: readonly IFinding[] = findings.filter(
     ({ interval }): boolean => interval.start === violated.start,
   );
@@ -64,17 +66,33 @@ export function correctionTime(
         cut(second);
   const blockedAtStart: Set<number> = new Set();
   const blockedAtEnd: Set<number> = new Set();
-  for (const unknown of open.unknowns) for (const { interval } of placed.get(unknown) ?? []) {
+  for (const unknown of open.unknowns) for (
+    const { interval } of
+    placed.get(unknown) ??
+    []
+  ) {
     if (interval.end === violated.start) blockedAtStart.add(unknown);
     if (interval.start === violated.end) blockedAtEnd.add(unknown);
   }
   const allBlockedAtStart: boolean = blockedAtStart.size >= open.unknowns.size;
   const allBlockedAtEnd: boolean = blockedAtEnd.size >= open.unknowns.size;
-  for (const unknown of open.unknowns) for (const { interval } of placed.get(unknown) ?? []) {
+  for (const unknown of open.unknowns) for (
+    const { interval } of
+    placed.get(unknown) ??
+    []
+  ) {
     // Do not collapse growth room to zero when another open unknown (e.g. a bearer) is still free before/after the violation.
-    if (interval.end <= violated.start && (interval.end < violated.start || allBlockedAtStart))
+    if (
+      interval.end <= violated.start &&
+      (interval.end < violated.start ||
+      allBlockedAtStart)
+    )
       start = Math.max(start, interval.end);
-    if (interval.start >= violated.end && (interval.start > violated.end || allBlockedAtEnd))
+    if (
+      interval.start >= violated.end &&
+      (interval.start > violated.end ||
+      allBlockedAtEnd)
+    )
       end = Math.min(end, interval.start);
   }
   start = Math.max(start, schedule.seconds[0]!);

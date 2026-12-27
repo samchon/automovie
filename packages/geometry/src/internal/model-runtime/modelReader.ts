@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
+import { supportArea } from "../environment-runtime/supportArea";
 import { familyFinding } from "../family/familyFinding";
 import { poseLines } from "../model-lines/poseLines";
 import { modelSweep } from "../model-sweep/modelSweep";
-import { supportArea } from "../environment-runtime/supportArea";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
@@ -57,7 +57,10 @@ import { splitModel } from "./splitModel";
  */
 export function modelReader(
   record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation, issues?: ModelIssues,
-  frozen: ReturnType<typeof freezeDrawings> = freezeDrawings({ parts: record.model.parts, solids: record.solids }),
+  frozen: ReturnType<typeof freezeDrawings> = freezeDrawings({
+    parts: record.model.parts,
+    solids: record.solids,
+  }),
 ): IAutoMovieModelReader {
   type Request = IAutoMovieModelReader.IRequest;
   type Sample = IAutoMovieModelReader.ISample;
@@ -172,7 +175,8 @@ export function modelReader(
   ): IAutoMovieModelPart | undefined {
     const index: number | undefined = partIndex.get(id);
     if (index !== undefined) {
-      const candidate: IAutoMovieModelPart | undefined = posed.part?.(index) ?? posed.parts[index];
+      const candidate: IAutoMovieModelPart | undefined = posed.part?.(index) ??
+        posed.parts[index];
       if (candidate?.id === id) return candidate;
     }
     return posed.parts.find((candidate) => candidate.id === id);
@@ -184,7 +188,8 @@ export function modelReader(
   ): IAutoMovieModelPlace | undefined {
     const index: number | undefined = affordanceIndex.get(id);
     if (index !== undefined) {
-      const candidate: IAutoMovieModelPlace | undefined = posed.site?.(index) ?? posed.affordances[index];
+      const candidate: IAutoMovieModelPlace | undefined = posed.site?.(index) ??
+        posed.affordances[index];
       if (candidate?.id === id) return candidate;
     }
     return posed.affordances.find((candidate) => candidate.id === id);
@@ -267,8 +272,14 @@ export function modelReader(
         });
         for (const id of replacements.keys())
           tell(["transforms", id], "Unknown replacement part", id);
-        const adjusted = poseLines(record.model.spans, parts, affordances, record.linePaths);
-        if (adjusted.warnings) told.warnings.push(...copyPlainContent(adjusted.warnings()));
+        const adjusted = poseLines(
+          record.model.spans,
+          parts,
+          affordances,
+          record.linePaths,
+        );
+        if (adjusted.warnings)
+          told.warnings.push(...copyPlainContent(adjusted.warnings()));
         return {
           type: "repose",
           model: {
@@ -302,11 +313,15 @@ export function modelReader(
       // Scope diagnostics to the result, independently of what else may
       // already have been resolved in this batch at the same coordinates.
       if (posed.warnings) {
-        const warnings = request.type === "pose" ? posed.warnings()
-          : request.type === "mesh" ? posed.warnings(request.part)
-          : request.type === "span" ? posed.warnings(request.line)
-          : request.type === "site" ? posed.warnings(request.id, true)
-          : undefined;
+        const warnings = request.type === "pose"
+          ? posed.warnings()
+          : request.type === "mesh"
+            ? posed.warnings(request.part)
+            : request.type === "span"
+              ? posed.warnings(request.line)
+              : request.type === "site"
+                ? posed.warnings(request.id, true)
+                : undefined;
         if (warnings?.length) told.warnings.push(...copyPlainContent(warnings));
       }
       switch (request.type) {
@@ -343,8 +358,14 @@ export function modelReader(
             state: resolved,
             from: request.along,
           }).unit;
-          const x: number = dot(direction, rotateVector(area.frame.rotation, { x: 1, y: 0, z: 0 }));
-          const z: number = dot(direction, rotateVector(area.frame.rotation, { x: 0, y: 0, z: 1 }));
+          const x: number = dot(
+            direction,
+            rotateVector(area.frame.rotation, { x: 1, y: 0, z: 0 }),
+          );
+          const z: number = dot(
+            direction,
+            rotateVector(area.frame.rotation, { x: 0, y: 0, z: 1 }),
+          );
           const offset: number = dot(direction, area.frame.position);
           let min: number = Infinity;
           let max: number = -Infinity;
@@ -408,7 +429,8 @@ export function modelReader(
         }
         case "extent": {
           const along: IAutoMovieVector3 = normalize(request.along);
-          if (!length(along)) throw new RangeError("A support needs a direction");
+          if (!length(along))
+            throw new RangeError("A support needs a direction");
           if (!(Math.abs(length(request.along) - 1) <= UNIT_TOLERANCE))
             tell(
               ["along"],

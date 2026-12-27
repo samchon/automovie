@@ -208,7 +208,11 @@ function prepareTriangleSurface(
   // half-edges using zero-string open-addressed integer hashing.
   const numberOf = prepareSeamWeld(triCount);
   function physOf(v: number): number {
-    return numberOf(restPositions[3 * v]!, restPositions[3 * v + 1]!, restPositions[3 * v + 2]!);
+    return numberOf(
+      restPositions[3 * v]!,
+      restPositions[3 * v + 1]!,
+      restPositions[3 * v + 2]!,
+    );
   }
 
   let eCap: number = 16;
@@ -495,7 +499,9 @@ function prepareTriangleSurface(
       // triangle within `radius + limit` due to floating-point rounding.
       const ROUNDING_SLACK: number = 1e-12;
       // No point is farther than its distance, so a near triangle decides.
-      if (touches(px, py, pz, positions, (radius + limit) * (1 + ROUNDING_SLACK)))
+      if (
+        touches(px, py, pz, positions, (radius + limit) * (1 + ROUNDING_SLACK))
+      )
         return false;
       const most: number = windingNumber(px, py, pz, positions) +
         radius * windingSlope(px, py, pz, radius) + 2 * WINDING_ERROR;

@@ -74,7 +74,14 @@ export function checkFlight(
     } else if (wish.type === "place") {
       if (wish.second === null) {
         const { nearest: { distance: far } } = findPass(
-          (second, out) => Cubic.readStagedCurve(move.place, second, "left", out, out.subarray(3)),
+          (second, out) =>
+            Cubic.readStagedCurve(
+              move.place,
+              second,
+              "left",
+              out,
+              out.subarray(3),
+            ),
           wish.at,
           begins,
           end,

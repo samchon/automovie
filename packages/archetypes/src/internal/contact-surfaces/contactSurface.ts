@@ -27,7 +27,8 @@ export function contactSurface(
   if (outline !== undefined)
     return { surface: { type: "patch", outline: outline.map(({ x, z }) => ({ x, z })) } };
   if (width !== undefined) {
-    if (depth !== undefined) return { surface: { type: "rectangle", width, depth } };
+    if (depth !== undefined)
+      return { surface: { type: "rectangle", width, depth } };
     return height === undefined || !stated(height)
       ? {}
       : {
@@ -47,7 +48,8 @@ export function contactSurface(
       (site.to === undefined ? undefined : { between: [site.at, site.to] });
   if (length === undefined)
     return radius === undefined ? {} : { surface: { type: "round", radius } };
-  if (radius !== undefined) return { surface: { type: "span", length, radius } };
+  if (radius !== undefined)
+    return { surface: { type: "span", length, radius } };
   if (site.aperture === undefined)
     return "limb" in site.at ? {} : { surface: { type: "span", length } };
   const thick: Size | undefined = halved(site.aperture);
@@ -62,7 +64,10 @@ type Size = IAutoMovieModelDeclaration.IBind<IAutoMovieModelSite.Size, string>;
 
 /** Whether the author states a size, so that it needs no part to be measured. */
 function stated(size: Size): size is Bind {
-  return typeof size === "number" || "dimension" in size || "operator" in size || "function" in size;
+  return typeof size === "number" ||
+    "dimension" in size ||
+    "operator" in size ||
+    "function" in size;
 }
 
 /** The radius of a round body of a thickness. A part gives half its size itself. */

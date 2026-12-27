@@ -5,15 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { DISCUS_BANDS } from "../../../internal/sport-implements/DISCUS_BANDS";
 import { DISCUS_REFERENCE } from "../../../internal/sport-implements/DISCUS_REFERENCE";
 import { DISCUS_UNITS } from "../../../internal/sport-implements/DISCUS_UNITS";
-import { createDiscusArchetype } from "../../../internal/sport-implements/createDiscusArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
+import { createDiscusArchetype } from "../../../internal/sport-implements/createDiscusArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a discus for competition. */
 export namespace AutoMovieArchetypeDiscus {
@@ -74,7 +74,9 @@ export namespace AutoMovieArchetypeDiscus {
    * the rule's range or not.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -118,7 +120,12 @@ export namespace AutoMovieArchetypeDiscus {
     AutoMovieArchetypeDiscus.Dimension
   > {
     const { detail, ...discus } = params;
-    return dressModel(createDiscusArchetype(discus, seed), detail, [], () => SPORT_DRAWINGS.discus);
+    return dressModel(
+      createDiscusArchetype(discus, seed),
+      detail,
+      [],
+      () => SPORT_DRAWINGS.discus,
+    );
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */

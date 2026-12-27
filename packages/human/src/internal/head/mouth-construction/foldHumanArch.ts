@@ -19,14 +19,20 @@ export function foldHumanArch(
   teeth: readonly IAutoMovieHumanToothPlacement[],
   jaw: IAutoMovieHumanToothPlacement["jaw"],
 ): IAutoMovieHumanToothPlacement[] {
-  const row = (side: IAutoMovieHumanToothPlacement["side"]): IAutoMovieHumanToothPlacement[] =>
+  const row = (
+    side: IAutoMovieHumanToothPlacement["side"],
+  ): IAutoMovieHumanToothPlacement[] =>
     teeth.filter((tooth) => tooth.jaw === jaw && tooth.side === side);
   const [right, left] = [row("right"), row("left").map(reflectHumanTooth)];
-  const [long, short] = right.length < left.length ? [left, right] : [right, left];
+  const [long, short] = right.length < left.length
+    ? [left, right]
+    : [right, left];
   return long.map((a, i): IAutoMovieHumanToothPlacement => {
     const b: IAutoMovieHumanToothPlacement | undefined = short[i];
     if (b === undefined) return a;
-    const middle = (key: "neck" | "axis" | "along" | "out"): AutoMovieVector3Tuple =>
+    const middle = (
+      key: "neck" | "axis" | "along" | "out",
+    ): AutoMovieVector3Tuple =>
       V.scale(V.add(a[key], b[key]), 0.5);
     const direction = (key: "axis" | "along" | "out"): AutoMovieVector3Tuple =>
       V.unit(middle(key)) ?? a[key];

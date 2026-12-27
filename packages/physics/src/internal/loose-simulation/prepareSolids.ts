@@ -61,23 +61,31 @@ export function prepareSolids(
   };
   if (given.length === 0) return none;
 
-  const links: AutoMoviePhysicsClearancePreparing.IPrepared = prepareLinks(report, given, bodies.length > 0, points, pieces);
+  const links: AutoMoviePhysicsClearancePreparing.IPrepared = prepareLinks(
+    report,
+    given,
+    bodies.length > 0,
+    points,
+    pieces,
+  );
   const { balls, cores } = links;
   return {
     links,
     carriers: given.map(({ mover }) => mover),
-    solids: given.map(({ part, solid, material, clearance, rigid, shift }, index) => ({
-      part,
-      solid,
-      material,
-      clearance,
-      rigid,
-      shift,
-      inner: readInner(cores[index][0] ?? null),
-      sheet: bodies.length > 0
-        ? prepareSheet(links.links[index].solids[0] ?? solid)
-        : null,
-    })),
+    solids: given.map(
+      ({ part, solid, material, clearance, rigid, shift }, index) => ({
+        part,
+        solid,
+        material,
+        clearance,
+        rigid,
+        shift,
+        inner: readInner(cores[index][0] ?? null),
+        sheet: bodies.length > 0
+          ? prepareSheet(links.links[index].solids[0] ?? solid)
+          : null,
+      }),
+    ),
     rigids: bodies.map((one, rigid) => {
       const knots: readonly number[] = shifts.flatMap((shift) => (shift.rigid === rigid ? listFrameSeconds(shift.move) : [])).filter(
         (second) => second > start && second < end,
@@ -146,11 +154,22 @@ function prepareLinks(
   if (!rigid || !given.some(isSurface)) return prepared;
   let corners: number = 0;
   for (const [index, one] of given.entries())
-    if (!isSurface(one)) corners = Math.max(corners, prepared.cores[index]![0]?.count ?? 0);
+    if (!isSurface(one))
+      corners = Math.max(corners, prepared.cores[index]![0]?.count ?? 0);
   if (corners === 0) return prepared;
-  const extra = report.take(AutoMoviePhysicsClearancePreparing.prepare({
-    links: Array.from({ length: corners }, () => wrap({ kind: "sphere", id: "corner", material: "", transform: HERE, radius: CORNER })),
-  }));
+  const extra = report.take(
+    AutoMoviePhysicsClearancePreparing.prepare({
+      links: Array.from({ length: corners }, () =>
+        wrap({
+          kind: "sphere",
+          id: "corner",
+          material: "",
+          transform: HERE,
+          radius: CORNER,
+        }),
+      ),
+    }),
+  );
   return AutoMoviePhysicsClearancePreparing.join({ parts: [prepared, extra] });
 }
 

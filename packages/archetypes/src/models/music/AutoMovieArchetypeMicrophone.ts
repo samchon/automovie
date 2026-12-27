@@ -12,10 +12,10 @@ import { dressModel } from "../../internal/detail-forms/dressModel";
 import { MICROPHONE_BANDS } from "../../internal/instrument-construction/MICROPHONE_BANDS";
 import { MICROPHONE_UNITS } from "../../internal/instrument-construction/MICROPHONE_UNITS";
 import { createMicrophoneArchetype } from "../../internal/instrument-construction/createMicrophoneArchetype";
-import { MICROPHONE_REFERENCE } from "../../internal/microphone/MICROPHONE_REFERENCE";
 import { MICROPHONE_BUILDS } from "../../internal/microphone/MICROPHONE_BUILDS";
 import { MICROPHONE_COLORS } from "../../internal/microphone/MICROPHONE_COLORS";
 import { MICROPHONE_DRESS } from "../../internal/microphone/MICROPHONE_DRESS";
+import { MICROPHONE_REFERENCE } from "../../internal/microphone/MICROPHONE_REFERENCE";
 import { drawMicrophone } from "../../internal/microphone/drawMicrophone";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -57,8 +57,12 @@ export namespace AutoMovieArchetypeMicrophone {
     AutoMovieArchetypeMicrophone.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createMicrophoneArchetype(own, seed), detail, MICROPHONE_DRESS[own.kind],
-      () => drawMicrophone(own.kind));
+    return dressModel(
+      createMicrophoneArchetype(own, seed),
+      detail,
+      MICROPHONE_DRESS[own.kind],
+      () => drawMicrophone(own.kind),
+    );
   }
 
   /**

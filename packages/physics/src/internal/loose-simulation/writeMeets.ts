@@ -30,29 +30,6 @@ import { squared } from "./squared";
 import { staysSliding } from "./staysSliding";
 import { writeRoll } from "./writeRoll";
 
-/** Number of the one point at which something that passes is held back. */
-const INSIDE: number = -2;
-
-/** A point at which both press each other, before the speeds count. */
-interface IBorne {
-  readonly contact: ILooseContact;
-  readonly foot: readonly [number, number, number];
-  readonly old: ILooseSpot | undefined;
-
-  /** Metres that press. */
-  readonly depth: number;
-  readonly pressed: ReturnType<typeof pressMatter>;
-}
-
-/** What a pair that gives way has to stop. */
-interface IBlow {
-  /** Kilograms. */
-  readonly mass: number;
-
-  /** Newtons for each metre of depth. */
-  readonly stiffness: number;
-}
-
 /**
  * Write what solids of rigid bodies and other solids do to each other.
  *
@@ -142,7 +119,10 @@ export function writeMeets(
     return [far[0] - near[0], far[1] - near[1], far[2] - near[2]];
   }
   /** Where a place of a solid was at the begin of the step. */
-  function beginOf(solid: number, place: readonly number[]): readonly [number, number, number] {
+  function beginOf(
+    solid: number,
+    place: readonly number[],
+  ): readonly [number, number, number] {
     const [before, after] = frames[solid];
     const [x, y, z] = turnInto(
       after,
@@ -442,7 +422,10 @@ export function writeMeets(
     ];
     const u: readonly [number, number, number] = readSpeed(frames[a][0], place);
     const v: readonly [number, number, number] = readSpeed(frames[b][0], place);
-    const closes: number = normal[0] * (u[0] - v[0]) + normal[1] * (u[1] - v[1]) + normal[2] * (u[2] - v[2]) +
+    const closes: number = normal[0] * (u[0] -
+      v[0]) + normal[1] * (u[1] -
+      v[1]) + normal[2] * (u[2] -
+      v[2]) +
       weight * length;
     // How deep a blow goes into an even spring. Nobody sees one that is less, so it is resolved at once.
     const taken: boolean = blow !== null &&
@@ -470,8 +453,14 @@ export function writeMeets(
 
     const q: readonly [number, number, number] = readSpeed(frames[a][1], place);
     const r: readonly [number, number, number] = readSpeed(after, place);
-    const goes: readonly [number, number, number] = [q[0] - r[0], q[1] - r[1], q[2] - r[2]];
-    const rate: number = normal[0] * goes[0] + normal[1] * goes[1] + normal[2] * goes[2];
+    const goes: readonly [number, number, number] = [
+      q[0] - r[0],
+      q[1] - r[1],
+      q[2] - r[2],
+    ];
+    const rate: number = normal[0] * goes[0] +
+      normal[1] * goes[1] +
+      normal[2] * goes[2];
     // Critically damp overdamped inelastic contacts during compression so static placement settles cleanly,
     // while retaining the full damping ratio during unloading to suppress rebound.
     const late: number = blow
@@ -503,11 +492,7 @@ export function writeMeets(
       wy * normal[1] +
       wz * normal[2];
     const spring = pushSpring(
-      [
-        wx - rise * normal[0],
-        wy - rise * normal[1],
-        wz - rise * normal[2],
-      ],
+      [wx - rise * normal[0], wy - rise * normal[1], wz - rise * normal[2]],
       give,
       friction * press,
     );
@@ -556,13 +541,42 @@ export function writeMeets(
         b,
         id,
         kind: "touches",
-        slip: turnInto(after, 0, -give * spring.force[0], -give * spring.force[1], -give * spring.force[2]),
+        slip: turnInto(
+          after,
+          0,
+          -give * spring.force[0],
+          -give * spring.force[1],
+          -give * spring.force[2],
+        ),
         foot,
         sunk,
         slides: stays,
       },
     };
   }
+}
+
+/** Number of the one point at which something that passes is held back. */
+const INSIDE: number = -2;
+
+/** A point at which both press each other, before the speeds count. */
+interface IBorne {
+  readonly contact: ILooseContact;
+  readonly foot: readonly [number, number, number];
+  readonly old: ILooseSpot | undefined;
+
+  /** Metres that press. */
+  readonly depth: number;
+  readonly pressed: ReturnType<typeof pressMatter>;
+}
+
+/** What a pair that gives way has to stop. */
+interface IBlow {
+  /** Kilograms. */
+  readonly mass: number;
+
+  /** Newtons for each metre of depth. */
+  readonly stiffness: number;
 }
 
 /** The point that stood nearest to a place in the second solid. */

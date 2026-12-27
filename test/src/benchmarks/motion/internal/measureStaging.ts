@@ -151,7 +151,11 @@ function hashOf({ motion, report, read }: IPlayed, seed: number): string {
     verifySeekOrder(
       (second: number): string => digest(read(second).bodies.map(stateOf)),
       interval.end,
-      spread(instants.flatMap(({ second }): number[] => second === null ? [] : [second])),
+      spread(
+        instants.flatMap(({ second }): number[] =>
+          second === null ? [] : [second],
+        ),
+      ),
       seed,
     ),
   ]);

@@ -61,7 +61,6 @@ export interface IAutoMovieDrawnVideoResult {
   /** The requested tracks in request order, present when any was asked. */
   tracks?: IAutoMovieControlRecordTrack[];
 
-
   /** The forward optical flow written, present when it was asked. */
   flow?: IAutoMovieControlRecordFlow;
 }

@@ -11,8 +11,6 @@ import { readLightPatternOwner } from "./readLightPatternOwner";
 import { readLightPatternSpec } from "./readLightPatternSpec";
 import { sameLightPattern } from "./sameLightPattern";
 
-type JsonNumber = number | "-0";
-
 /**
  * Record or clear a light's JSON-cloneable pattern declaration and physical
  * base decay in `light.userData`.
@@ -96,3 +94,5 @@ export function writeLightPatternSpec(
     ...(hasNegZero ? { hasNegZero: true } : {}),
   };
 }
+
+type JsonNumber = number | "-0";

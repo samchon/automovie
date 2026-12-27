@@ -78,7 +78,9 @@ export function readLaws(props: {
   const isOnFound = (frame: IAutoMovieResolvedFrame): boolean => {
     if (frame.type === "loose")
       return finds({ body: frame.body, link: null, loose: staging.bodies[frame.body]!.rig.sites[frame.site]!.loose });
-    return frame.type === "derived" && !stays(frame) && frame.of.some(isOnFound);
+    return frame.type === "derived" &&
+      !stays(frame) &&
+      frame.of.some(isOnFound);
   };
 
   return staging.statements.flatMap((resolved, statement): readonly ILaw[] => {
@@ -92,15 +94,24 @@ export function readLaws(props: {
     const tell = (finding: IPasses.IFinding): void => props.tell(placeFinding(staging, statement, finding));
 
     /** The bodies of a common mass with all that they carry in some seconds. */
-    const groupIn = (during: IAutoMovieMotionInterval) => (named: Int32Array): readonly number[] => [
-      ...new Set([...named, ...groupsOfMass(timed, named, during).flatMap(({ on }) => on)]),
+    const groupIn = (during: IAutoMovieMotionInterval) => (
+      named: Int32Array,
+    ): readonly number[] => [
+      ...new Set([...named, ...groupsOfMass(timed, named, during).flatMap((
+        { on },
+      ) => on)]),
     ];
-    const bearers = (frame: IAutoMovieResolvedFrame): ReturnType<typeof bearersOfFrame> => bearersOfFrame(frame, groupIn(whole));
+    const bearers = (
+      frame: IAutoMovieResolvedFrame,
+    ): ReturnType<typeof bearersOfFrame> => bearersOfFrame(frame, groupIn(whole));
     /** Whether a push on a frame reaches one of the bodies. */
     const isBorne = (frame: IAutoMovieResolvedFrame): boolean =>
       isOnFound(frame) ||
       bearers(frame).some(({ body, link }) =>
-        link !== "matter" && bodies.includes(body) && (link === "any" ? staging.bodies[body]!.rig.links.some((_, one) => owns(body, one)) : owns(body, link)),
+        link !== "matter" && bodies.includes(body) && (link === "any" ? staging.bodies[body]!.rig.links.some((
+          _,
+          one,
+        ) => owns(body, one)) : owns(body, link)),
       );
     if (law.type === "force" || law.type === "impulse") {
       if (bearers(frames[0]!).length === 0) {
@@ -117,11 +128,17 @@ export function readLaws(props: {
         return [];
       }
       if (!isBorne(frames[0]!)) return [];
-    } else if (law.type === "tie" ? !frames.some(isBorne) : !sets[0]!.carried && !sets[0]!.parts.some(({ body }) => bodies.includes(body)))
+    } else if (
+      law.type === "tie" ? !frames.some(isBorne) : !sets[0]!.carried && !sets[0]!.parts.some((
+      { body },
+    ) => bodies.includes(body))
+    )
       return [];
 
     const exists: IAutoMovieMotionInterval | null = lifeOfFrames(staging, seconds, frames, whole);
-    if (exists === null || (law.type === "impulse" && exists.start > whole.start)) {
+    if (
+      exists === null || (law.type === "impulse" && exists.start > whole.start)
+    ) {
       tell(
         stagingFinding({
           kind: "missing",
@@ -170,7 +187,9 @@ export function readLaws(props: {
     const doubts: Set<string> = new Set();
     const borders: readonly number[] = secondsWithin(
       acts,
-      frames.flatMap(massesOfFrame).flatMap((named) => groupsOfMass(timed, named, acts).map(({ during }) => during.start)),
+      frames.flatMap(massesOfFrame).flatMap((named) => groupsOfMass(timed, named, acts).map((
+        { during },
+      ) => during.start)),
     );
     const periods: readonly IAutoMovieMotionInterval[] = borders.length === 1
       ? [acts]
@@ -296,17 +315,26 @@ export function readLaws(props: {
    * The part of a time in which the movement of all matter is known that some frames lie on, or `null`. Physics
    * knows that of the matter that it finds now.
    */
-  function knownLife(frames: readonly IAutoMovieResolvedFrame[], life: IAutoMovieMotionInterval): IAutoMovieMotionInterval | null {
+  function knownLife(
+    frames: readonly IAutoMovieResolvedFrame[],
+    life: IAutoMovieMotionInterval,
+  ): IAutoMovieMotionInterval | null {
     let { start, end } = life;
     const cut = (frame: IAutoMovieResolvedFrame): void => {
       if (frame.type === "derived" && !stays(frame)) frame.of.forEach(cut);
       if (frame.type !== "loose" || isOnFound(frame)) return;
-      const known: IAutoMovieMotionInterval | null = knownOfLoose(timed, { runs }, frame);
+      const known: IAutoMovieMotionInterval | null = knownOfLoose(
+        timed,
+        { runs },
+        frame,
+      );
       start = Math.max(start, known?.start ?? Infinity);
       end = Math.min(end, known?.end ?? -Infinity);
     };
     frames.forEach(cut);
-    return start < end || (start === end && life.start === life.end) ? { start, end } : null;
+    return start < end || (start === end && life.start === life.end)
+      ? { start, end }
+      : null;
   }
 }
 

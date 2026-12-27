@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometrySeparationOperations,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -62,14 +62,16 @@ export function overlappingParts(
   }
 
   if (turns === undefined) return found;
-  const known: ReadonlySet<string> = new Set(found.map(({ a, b }) => `${a}/${b}`));
+  const known: ReadonlySet<string> = new Set(
+    found.map(({ a, b }) => `${a}/${b}`),
+  );
   const inLine = pairsOf((first, second) =>
     (parents[parents[second]!] === first || parents[parents[first]!] === second) &&
     !known.has(`${bones[first]}/${bones[second]}`),
   );
   if (inLine.pairs.length === 0) return found;
-  const samples: readonly (readonly IAutoMovieQuaternion[])[] = bones.map((bone, index) =>
-    parents[index]! < 0 ? [] : turns(bone),
+  const samples: readonly (readonly IAutoMovieQuaternion[])[] = bones.map(
+    (bone, index) => parents[index]! < 0 ? [] : turns(bone),
   );
   const count: number = Math.max(1, ...samples.map(({ length }) => length));
   const counts: Uint32Array = new Uint32Array(inLine.pairs.length);
@@ -99,7 +101,9 @@ export function overlappingParts(
     });
   }
 
-  function placed(turn: (index: number) => IAutoMovieQuaternion | null): Float64Array {
+  function placed(
+    turn: (index: number) => IAutoMovieQuaternion | null,
+  ): Float64Array {
     const pose: Float64Array = new Float64Array(7 * parts.length);
     const frames: { position: IAutoMovieVector3; rotation: IAutoMovieQuaternion }[] = [];
     for (const index of order) {
@@ -112,7 +116,10 @@ export function overlappingParts(
         : {
             position: V.add(
               carrier.position,
-              Q.rotateVector(carrier.rotation, V.subtract(origin, parts[parent]!.origin)),
+              Q.rotateVector(
+                carrier.rotation,
+                V.subtract(origin, parts[parent]!.origin),
+              ),
             ),
             rotation: Q.multiply(carrier.rotation, own),
           };

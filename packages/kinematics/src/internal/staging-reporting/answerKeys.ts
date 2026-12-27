@@ -57,16 +57,25 @@ export function answerKeys(
   });
   const answers: IAutoMovieStagingAnswer[] = [];
   for (const [index, { key, use, moment, second }] of entries.entries()) {
-    if (replaced.has(index) || (second > time.whole.end && second < Infinity)) continue;
+    if (replaced.has(index) || (second > time.whole.end &&
+      second < Infinity))
+      continue;
     const rig = staging.bodies[use.body]!.rig;
-    const part = use.coordinates.length === 1 ? nameCoordinate(rig, use.coordinates[0]!) : key.of;
+    const part = use.coordinates.length === 1
+      ? nameCoordinate(rig, use.coordinates[0]!)
+      : key.of;
     if (!(second >= motion.interval.start && second <= motion.interval.end)) {
-      answers.push(untestedAnswer(motion.interval, part, nameMoment(staging, moment)));
+      answers.push(
+        untestedAnswer(motion.interval, part, nameMoment(staging, moment)),
+      );
       continue;
     }
     const interval = { start: second, end: second };
     const bound = boundNumber(key.value);
-    const near = coordinateTolerance(rig, use.coordinates[0]!, { ...staging.staging.tolerance, ...tolerance });
+    const near = coordinateTolerance(rig, use.coordinates[0]!, {
+      ...staging.staging.tolerance,
+      ...tolerance,
+    });
     answers.push(...askMeasures(
       context, part,
       [{ reader: { type: "coordinate", use }, bounds: { least: bound, most: bound }, tolerance: near > 0 ? near : null }],

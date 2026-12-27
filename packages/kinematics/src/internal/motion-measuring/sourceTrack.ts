@@ -31,7 +31,10 @@ export function sourceTrack(
   shortest: number,
 ): IMeasureSource {
   // A span that is halved shows the same seconds again, and a reading depends on nothing that was read before.
-  const known: Readonly<Record<AutoMovieCompilerSide, Map<number | "-0", ITrackEnd | IMeasureOpen>>> = { left: new Map(), right: new Map() };
+  const known: Readonly<Record<AutoMovieCompilerSide, Map<number | "-0", ITrackEnd | IMeasureOpen>>> = {
+    left: new Map(),
+    right: new Map(),
+  };
   const readEnd: ITrack["read"] = (second, side) => {
     const key: number | "-0" = Object.is(second, -0) ? "-0" : second;
     const kept: ITrackEnd | IMeasureOpen | undefined = known[side].get(key);
@@ -40,7 +43,9 @@ export function sourceTrack(
     known[side].set(key, found);
     return found;
   };
-  const bendAt = order === 2 ? prepareBend({ cuts: track.cuts, read: readEnd }, shortest) : null;
+  const bendAt = order === 2
+    ? prepareBend({ cuts: track.cuts, read: readEnd }, shortest)
+    : null;
   const read = (
     second: number,
     side: AutoMovieCompilerSide,

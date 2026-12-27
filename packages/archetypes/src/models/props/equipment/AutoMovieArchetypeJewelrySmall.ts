@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { JEWELRY_COLORS } from "../../../internal/jewelry-small/JEWELRY_COLORS";
+import { JEWELRY_DRESS } from "../../../internal/jewelry-small/JEWELRY_DRESS";
 import { JEWELRY_UNITS } from "../../../internal/jewelry-small/JEWELRY_UNITS";
 import { createBracelet } from "../../../internal/jewelry-small/createBracelet";
 import { createDecorativeHairpin } from "../../../internal/jewelry-small/createDecorativeHairpin";
 import { createEarring } from "../../../internal/jewelry-small/createEarring";
-import { JEWELRY_COLORS } from "../../../internal/jewelry-small/JEWELRY_COLORS";
-import { JEWELRY_DRESS } from "../../../internal/jewelry-small/JEWELRY_DRESS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an earring, a bracelet and an ornamental hairpin. */
@@ -38,7 +38,9 @@ export namespace AutoMovieArchetypeJewelrySmall {
     if (params.kind === "bracelet") return createBracelet(params, seed);
     const { detail, ...own } = params;
     return dressModel(
-      own.kind === "earring" ? createEarring(own, seed) : createDecorativeHairpin(own, seed),
+      own.kind === "earring"
+        ? createEarring(own, seed)
+        : createDecorativeHairpin(own, seed),
       detail,
       JEWELRY_DRESS,
     );

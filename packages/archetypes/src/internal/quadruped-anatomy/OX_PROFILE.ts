@@ -1,6 +1,6 @@
-import { OX_COLORS } from "./OX_COLORS";
 import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
+import { OX_COLORS } from "./OX_COLORS";
 import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";
 
 /**

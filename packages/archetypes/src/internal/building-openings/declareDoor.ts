@@ -73,7 +73,11 @@ export function declareDoor(
     : ({ sign: -1, hinge: "min", latch: "max", pin: "max" } as const);
 
   // A sliding leaf leaves `build.rest` inside its jamb pocket.
-  const slidingOpening: Length = { operator: "-", left: width, right: build.rest };
+  const slidingOpening: Length = {
+    operator: "-",
+    left: width,
+    right: build.rest,
+  };
   const inward: IAutoMovieVector3 = { x: side.sign, y: 0, z: 0 };
   const jambs = (
     [
@@ -270,10 +274,7 @@ export function declareDoor(
     cast: {
       from: hingeSide,
       toward: { x: -side.sign, y: 0, z: 0 },
-      stop: [
-        { plane: planeAt(leafStop) },
-        { plane: planeAt(latchSide) },
-      ],
+      stop: [{ plane: planeAt(leafStop) }, { plane: planeAt(latchSide) }],
     },
   };
   const sites: Node<IAutoMovieModelSite<AutoMovieArchetypeDoor.Affordance>>[] = [

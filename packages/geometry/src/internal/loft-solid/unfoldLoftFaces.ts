@@ -5,14 +5,6 @@ import { findWidestLoftStep } from "./findWidestLoftStep";
 import { loftFaceMargin } from "./loftFaceMargin";
 
 /**
- * Most rounds of laying turned faces out again. A round carries the rim of a
- * patch one vertex further in, and a turned face is caused by the few cells
- * around one vertex, so twelve reach across any such patch. The number bounds
- * the work. What is turned after it stays, and the caller tells it.
- */
-const ROUNDS: number = 12;
-
-/**
  * Lay out again the faces of a contour that lie turned over against the surface.
  *
  * Where cells of very different sizes meet, a vertex can land beyond the faces
@@ -43,7 +35,11 @@ export function unfoldLoftFaces(contour: {
   readonly land: (id: number) => () => void;
   /** Centre of a cell on a two-skin crossing, or null at an end or a corner. */
   readonly crossing: (id: number) => AutoMovieVector3Tuple | null;
-  readonly reflect: (id: number, sharp: ReadonlySet<number>, patch: readonly (readonly number[])[]) => void;
+  readonly reflect: (
+    id: number,
+    sharp: ReadonlySet<number>,
+    patch: readonly (readonly number[])[],
+  ) => void;
 }): void {
   const { positions, normals, faces, neighbors, creased, land, reflect } =
     contour;
@@ -59,10 +55,17 @@ export function unfoldLoftFaces(contour: {
       if (ring.at(-1) !== f) ring.push(f);
     }
   });
-  const margin = (face: readonly number[]): number => loftFaceMargin(positions, normals, face);
+  const margin = (face: readonly number[]): number => loftFaceMargin(
+    positions,
+    normals,
+    face,
+  );
   for (let round = 0; round < ROUNDS && turned.length; ++round) {
-    const loose: Set<number> = new Set(turned.flatMap((face) => face.map((id) => id % count)));
-    for (const id of [...loose]) for (const other of neighbors[id]!) loose.add(other % count);
+    const loose: Set<number> = new Set(
+      turned.flatMap((face) => face.map((id) => id % count)),
+    );
+    for (const id of [...loose])
+      for (const other of neighbors[id]!) loose.add(other % count);
     let moved: boolean = false;
     for (const id of loose) {
       const ring: number[] = rings[id]!;
@@ -70,17 +73,22 @@ export function unfoldLoftFaces(contour: {
       const sharp: Set<number> = new Set();
       for (const f of ring) {
         const face = faces[f]!;
-        for (const corner of face) if (creased[corner % count]) sharp.add(corner % count);
+        for (const corner of face)
+          if (creased[corner %
+          count])
+          sharp.add(corner % count);
         const at: number = face.indexOf(id);
         if (at < 0 || creased[id]) continue;
         for (let i = 1; i + 1 < face.length; ++i)
           sides.push([face[(at + i) % face.length]!, face[(at + i + 1) % face.length]!]);
       }
-      const step: AutoMovieVector3Tuple | null = creased[id] ? slide(id)
+      const step: AutoMovieVector3Tuple | null = creased[id]
+        ? slide(id)
         : findWidestLoftStep({ positions, normals, vertex: id, sides });
       if (!step) continue;
       const affected: Set<number> = new Set(ring);
-      for (const corner of sharp) for (const f of rings[corner]!) affected.add(f);
+      for (const corner of sharp)
+        for (const f of rings[corner]!) affected.add(f);
       const patch = [...affected].sort((a, b) => a - b).map((f) => faces[f]!);
       const before: number[] = patch.map(margin);
       const least: number = Math.min(...before);
@@ -88,10 +96,16 @@ export function unfoldLoftFaces(contour: {
       const normal: number[] = normals.slice(3 * id, 3 * id + 3);
       // Up to four halvings. A sixteenth of a cell is still above the landing error.
       for (let share = 1; share >= 1 / 16; share /= 2) {
-        for (let a = 0; a < 3; ++a) positions[3 * id + a] = here[a]! + share * step[a]!;
+        for (let a = 0; a < 3; ++a)
+          positions[3 * id +
+          a] = here[a]! + share * step[a]!;
         const keep = land(id);
         reflect(id, sharp, patch);
-        if (patch.every((face, i) => margin(face) > (before[i]! > 0 ? Math.max(0, least) : least))) {
+        if (
+          patch.every(
+          (face, i) => margin(face) > (before[i]! > 0 ? Math.max(0, least) : least),
+        )
+        ) {
           keep();
           moved = true;
           break;
@@ -109,16 +123,35 @@ export function unfoldLoftFaces(contour: {
 
   /** Step of a vertex along its crease to the mean of its two neighbors there. */
   function slide(id: number): AutoMovieVector3Tuple | null {
-    const ring: number[] = [...neighbors[id]!].filter((other) => creased[other % count]);
+    const ring: number[] = [...neighbors[id]!].filter(
+      (other) => creased[other % count],
+    );
     if (ring.length !== 2) {
       const home = contour.crossing(id);
       if (!home || !rings[id]!.some((f) => margin(faces[f]!) <= 0)) return null;
-      return [home[0] - positions[3 * id]!, home[1] - positions[3 * id + 1]!, home[2] - positions[3 * id + 2]!];
+      return [
+        home[0] - positions[3 * id]!,
+        home[1] - positions[3 * id + 1]!,
+        home[2] - positions[3 * id + 2]!,
+      ];
     }
     const way: number[] = [0, 1, 2].map((a) =>
       ring.reduce((sum, other) => sum + positions[3 * other + a]! - positions[3 * id + a]!, 0) / 2);
-    const rise: number = way.reduce((sum, v, a) => sum + v * normals[3 * id + a]!, 0);
-    const [x, y, z] = way.map((v, a) => v - rise * normals[3 * id + a]!) as AutoMovieVector3Tuple;
+    const rise: number = way.reduce(
+      (sum, v, a) => sum + v * normals[3 * id + a]!,
+      0,
+    );
+    const [x, y, z] = way.map(
+      (v, a) => v - rise * normals[3 * id + a]!,
+    ) as AutoMovieVector3Tuple;
     return [x, y, z];
   }
 }
+
+/**
+ * Most rounds of laying turned faces out again. A round carries the rim of a
+ * patch one vertex further in, and a turned face is caused by the few cells
+ * around one vertex, so twelve reach across any such patch. The number bounds
+ * the work. What is turned after it stays, and the caller tells it.
+ */
+const ROUNDS: number = 12;

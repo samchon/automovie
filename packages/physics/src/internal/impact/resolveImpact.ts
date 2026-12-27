@@ -14,6 +14,7 @@ import type { IImpactContact } from "./IImpactContact";
 import type { IImpactSystem } from "./IImpactSystem";
 import type { IImpactTouch } from "./IImpactTouch";
 import type { IProjectedJoins } from "./IProjectedJoins";
+import { STILL } from "./STILL";
 import { composeImpactSystem } from "./composeImpactSystem";
 import { directTouch } from "./directTouch";
 import { dropJoin } from "./dropJoin";
@@ -27,7 +28,6 @@ import { pushImpactRow } from "./pushImpactRow";
 import { readImpactAfter } from "./readImpactAfter";
 import { readImpactTouch } from "./readImpactTouch";
 import { resolveRounds } from "./resolveRounds";
-import { STILL } from "./STILL";
 import { spanTouch } from "./spanTouch";
 import { tellImpact } from "./tellImpact";
 import { writeImpactRows } from "./writeImpactRows";
@@ -88,7 +88,10 @@ export function resolveImpact(
     ask(a);
     ask(b);
   }
-  const prepared: readonly (IImpactBody | null)[] = bodies.map((body, index) => {
+  const prepared: readonly (IImpactBody | null)[] = bodies.map((
+    body,
+    index,
+  ) => {
     if (!asked[index]) return null;
     const moves: boolean = body.root === "answers" || body.freedoms.some((
       { state },
@@ -96,36 +99,52 @@ export function resolveImpact(
     return moves ? prepareImpactBody(body, index, origin, told) : null;
   });
 
-  const [rows, free] = writeImpactRows(
-    props,
-    prepared,
-    touches,
-    origin,
-  );
+  const [rows, free] = writeImpactRows(props, prepared, touches, origin);
   const goals: Float64Array = Float64Array.from(
     joins.flatMap(({ speeds }) => [...speeds]),
   );
-  const joinOf = joins.flatMap(({ speeds }, index) => Array.from(speeds, () => index));
+  const joinOf = joins.flatMap(({ speeds }, index) =>
+    Array.from(speeds, () => index),
+  );
   const statements = joinOf.map((index) => joins[index]!.statement);
-  const groups = groupImpactRows(bodies.length, touches.length, rows).map(([label, indices]) => {
-    const local = indices.map((index) => rows[index]!);
-    const whole: IImpactSystem = composeImpactSystem(local);
-    const held: readonly number[] = indices.filter((index) => index >= free).map((index) => index - free);
-    return {
-      label, indices, local, whole, held,
-      count: indices.length - held.length,
-      wanted: Float64Array.from(held, (index) => goals[index]!),
-    };
-  });
-  let work: number = pushBodies(props, prepared, groups.map(({ whole }) => whole), origin);
+  const groups = groupImpactRows(bodies.length, touches.length, rows).map(
+    ([label, indices]) => {
+      const local = indices.map((index) => rows[index]!);
+      const whole: IImpactSystem = composeImpactSystem(local);
+      const held: readonly number[] = indices.filter((index) => index >= free).map(
+        (index) => index - free,
+      );
+      return {
+        label,
+        indices,
+        local,
+        whole,
+        held,
+        count: indices.length - held.length,
+        wanted: Float64Array.from(held, (index) => goals[index]!),
+      };
+    },
+  );
+  let work: number = pushBodies(
+    props,
+    prepared,
+    groups.map(({ whole }) => whole),
+    origin,
+  );
 
   // Elimination is independent, but the first conflicting row is always the
   // first in the declaration, even when joins of two groups alternate.
-  const projected: IProjectedJoins[] = groups.map(({ whole, count, wanted }) => projectJoins(whole, count, wanted));
+  const projected: IProjectedJoins[] = groups.map(({ whole, count, wanted }) =>
+    projectJoins(whole, count, wanted),
+  );
   for (;;) {
     let first: number = -1;
     for (const [index, { conflict }] of projected.entries())
-      if (conflict && (first < 0 || groups[index]!.held[conflict.row]! < groups[first]!.held[projected[first]!.conflict!.row]!))
+      if (
+        conflict &&
+        (first < 0 ||
+        groups[index]!.held[conflict.row]! < groups[first]!.held[projected[first]!.conflict!.row]!)
+      )
         first = index;
     if (first < 0) break;
     const { local, whole, held, count, wanted } = groups[first]!;
@@ -146,18 +165,31 @@ export function resolveImpact(
   const contactFindings: IFinding[][] = [];
   const unsettled: IFinding[] = [];
   let loosened: number = -1;
-  for (const [index, { label, indices, whole, count, held, wanted }] of groups.entries()) {
+  for (
+    const [index, { label, indices, whole, count, held, wanted }] of
+    groups.entries()
+  ) {
     const { system, given, answer } = projected[index]!;
     const met: IImpactTouch[] = [];
-    for (let row: number = 0; row < count && indices[row]! < 3 * touches.length; row += 3)
+    for (
+      let row: number = 0;
+      row < count && indices[row]! < 3 * touches.length;
+      row += 3
+    )
       met.push({ ...touches[indices[row]! / 3]!, row });
     const contacts: readonly IImpactContact[] = prepareContacts(
-      whole, system, met, indices, (row, finding) => (contactFindings[row] ??= []).push(finding),
+      whole,
+      system,
+      met,
+      indices,
+      (row, finding) => (contactFindings[row] ??= []).push(finding),
     );
     const before: Float64Array = system.speeds.slice();
     const own: Float64Array = new Float64Array(indices.length);
     const residual: { max: number } = { max: 0 };
-    const rest: number = contacts.length ? resolveRounds(system, contacts, own, residual) : 0;
+    const rest: number = contacts.length
+      ? resolveRounds(system, contacts, own, residual)
+      : 0;
     if (rest > 0)
       unsettled.push(tellImpact(
         label >= 0 ? ["bodies", label] : [], "undecided", rest, "Touches that part, or stay together",
@@ -177,12 +209,16 @@ export function resolveImpact(
     }
     for (const [row, amount] of own.entries()) amounts[indices[row]!] = amount;
     const lost: number = findLoosenedJoin(whole, wanted, own);
-    if (lost >= 0 && (loosened < 0 || held[lost]! < loosened)) loosened = held[lost]!;
+    if (lost >= 0 && (loosened < 0 ||
+      held[lost]! < loosened))
+      loosened = held[lost]!;
     // Prepared contacts keep row order, omitting rows that cannot answer.
     let next: number = 0;
     for (const touch of met) {
       const contact = contacts[next];
-      const mobility: number = contact?.row === touch.row ? contacts[next++]!.normal : 0;
+      const mobility: number = contact?.row === touch.row
+        ? contacts[next++]!.normal
+        : 0;
       touched[indices[touch.row]! / 3] = readImpactTouch(
         touch, system, -before[touch.row]!, mobility, own,
       );
@@ -190,7 +226,9 @@ export function resolveImpact(
   }
   told.push(...contactFindings.flat(), ...unsettled);
   // Work and final velocities accumulate in the original row order.
-  for (const [row, amount] of amounts.entries()) work += pushImpactRow(prepared, rows[row]!, amount);
+  for (const [row, amount] of amounts.entries())
+    work +=
+    pushImpactRow(prepared, rows[row]!, amount);
   if (loosened >= 0)
     told.push(tellImpact(
       ["joins", joinOf[loosened]!], "conflict", statements[loosened], "A join that both sides can keep",

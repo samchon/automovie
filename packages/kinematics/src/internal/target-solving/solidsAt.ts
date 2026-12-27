@@ -35,7 +35,8 @@ export function solidsAt(
   gaps: readonly IKeptGap[],
 ): SolidsAt {
   const { passes, staging, schedule, steps } = timed;
-  const skipSolids: boolean = gaps.length === 0 && !needsSolids(staging, "measure");
+  const skipSolids: boolean = gaps.length === 0 &&
+    !needsSolids(staging, "measure");
   if (skipSolids) return () => null;
   let bound: {
     readonly first: Int32Array;
@@ -50,7 +51,8 @@ export function solidsAt(
   let hasSolid = false;
   for (let number: number = 0; number < staging.statements.length; ++number) {
     const { statement, sets } = staging.statements[number]!;
-    if (statement.type === "meeting" && statement.law.type === "solid") hasSolid = true;
+    if (statement.type === "meeting" && statement.law.type === "solid")
+      hasSolid = true;
     if (
       statement.type === "goal" &&
       statement.aim.type === "measure" &&
@@ -68,7 +70,8 @@ export function solidsAt(
     );
     if (moves.size === 0 && explicitStatements.size === 0) return null;
     const active: Int32Array = hasSolid || explicitStatements.size > 0
-      ? activeAt(staging, schedule.seconds, second) : EMPTY;
+      ? activeAt(staging, schedule.seconds, second)
+      : EMPTY;
     let hasExplicit: boolean = false;
     if (explicitStatements.size > 0) {
       for (let i: number = 0; i < active.length; ++i) {
@@ -113,14 +116,23 @@ export function solidsAt(
     // A goal can close an initially distant pair. Keep its existing clearance law
     // throughout that approach, even when the broad phase sees only the starting pose.
     // The goal names the pair without adding any lower bound of its own.
-    const linkOf = (global: number): AutoMovieKinematicsClearanceMeasuring.INamed["a"] => {
+    const linkOf = (
+      global: number,
+    ): AutoMovieKinematicsClearanceMeasuring.INamed["a"] => {
       const body: number = bodyOfLink(first, global);
       return { body, link: global - first[body]! };
     };
-    const named: AutoMovieKinematicsClearanceMeasuring.INamed[] = gaps.filter(isNow);
+    const named: AutoMovieKinematicsClearanceMeasuring.INamed[] = gaps.filter(
+      isNow,
+    );
     for (const { pair } of extra)
       named.push({ a: linkOf(pair.a), b: linkOf(pair.b), gap: -Infinity });
-    const { findings, ...base } = reader.at({ second, side, named, ...(alternate?.size && { alternate }) });
+    const { findings, ...base } = reader.at({
+      second,
+      side,
+      named,
+      ...(alternate?.size && { alternate }),
+    });
     for (const finding of findings) passes.tell(finding, second);
     // A touch that lasts states on which side the pair stays. Its shapes alone would part it on the nearer one.
     const kept: readonly (readonly [number, number])[] = (timed.touches ?? []).flatMap((
@@ -157,7 +169,8 @@ export function solidsAt(
           if (law.type !== "meeting" || law.law.type !== "solid") continue;
           const one = first[a.body]! + a.link;
           const other = first[b.body]! + b.link;
-          const key = Math.min(one, other) * base.bodies.links.length + Math.max(one, other);
+          const key = Math.min(one, other) * base.bodies.links.length +
+            Math.max(one, other);
           hits ??= new Map();
           const found = hits.get(meeting);
           if (found) found.add(key);
@@ -173,12 +186,16 @@ export function solidsAt(
           if (statement === null || !hits?.get(statement)?.has(
             Math.min(pair.a, pair.b) * base.bodies.links.length + Math.max(pair.a, pair.b),
           )) return true;
-          const selected = ({ a, b }: AutoMovieKinematicsClearanceMeasuring.INamed): boolean =>
+          const selected = (
+            { a, b }: AutoMovieKinematicsClearanceMeasuring.INamed,
+          ): boolean =>
             matches(first[a.body]! + a.link, first[b.body]! + b.link);
           return named.some(selected);
         });
     const merged: AutoMovieKinematicsStatementMeasuring.ISolids =
-      extra.length === 0 && pairs === base.pairs ? base : { ...base, pairs: [...pairs, ...extra] };
+      extra.length === 0 && pairs === base.pairs
+        ? base
+        : { ...base, pairs: [...pairs, ...extra] };
     const solids = solidsOf(merged, first, moves, later, required);
     return solids === null ? null : { solids, first };
   };

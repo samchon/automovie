@@ -25,14 +25,16 @@ export function writeRelations(
       kind: "missing", segments: ["statements", number, "lead", "keys"], value: null, expected: "A key whose moment comes",
       reason: "The share is stated as a curve, and none of its keys has a second, so it keeps the value of the first one.", fix: "State the share at a moment that comes, or as a number.",
     });
-  return written.map(({ statement, interval, lead }): IAutoMovieStagedRelation => {
-    const { address, frames } = staging.statements[statement]!;
-    return {
-      statement: address,
-      interval,
-      a: instants.number(frames[0]!),
-      b: instants.number(frames[1]!),
-      lead: lead === null ? -1 : list.add(lead),
-    };
-  });
+  return written.map(
+    ({ statement, interval, lead }): IAutoMovieStagedRelation => {
+      const { address, frames } = staging.statements[statement]!;
+      return {
+        statement: address,
+        interval,
+        a: instants.number(frames[0]!),
+        b: instants.number(frames[1]!),
+        lead: lead === null ? -1 : list.add(lead),
+      };
+    },
+  );
 }

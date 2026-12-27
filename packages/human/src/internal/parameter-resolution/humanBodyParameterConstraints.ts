@@ -48,9 +48,16 @@ export function humanBodyParameterConstraints(
     "forearmDepth",
     "forearmBreadth and forearmDepth at the largest girth of the forearm",
   );
-  section("chestCircumference", "chestBreadth", null, "chestBreadth at the chest");
+  section(
+    "chestCircumference",
+    "chestBreadth",
+    null,
+    "chestBreadth at the chest",
+  );
   for (const places of PLACES_DOWNWARD) {
-    const stated: HeightField[] = places.filter((key) => body[key] !== undefined);
+    const stated: HeightField[] = places.filter(
+      (key) => body[key] !== undefined,
+    );
     stated.slice(1).forEach((below: HeightField, i: number): void => {
       const above: HeightField = stated[i]!;
       if (body[below]! < body[above]!) return;

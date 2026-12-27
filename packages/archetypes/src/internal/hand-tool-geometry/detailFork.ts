@@ -10,18 +10,20 @@ export function detailFork(
   { tines = 4, tineGap = 1 }: Pick<AutoMovieArchetypeFork.IParams, "tines" | "tineGap">,
 ): AutoMovieArchetypeDetail.ISelection<HandToolDrawDimension>["drawings"] {
   const blade = quantity<HandToolDrawDimension>("blade");
-  return [{
-    part: "tines",
-    form: tinesForm<HandToolDrawDimension>({
-      teeth: tines,
-      gap: tineGap,
-      width: quantity("bladeWidth"),
-      root: difference(blade, quantity("tineLength")),
-      end: blade,
-      thickness: quantity("sheet"),
-      tip: 0.5,
-      neck: 0.3,
-      hollow: 1,
-    }),
-  }];
+  return [
+    {
+      part: "tines",
+      form: tinesForm<HandToolDrawDimension>({
+        teeth: tines,
+        gap: tineGap,
+        width: quantity("bladeWidth"),
+        root: difference(blade, quantity("tineLength")),
+        end: blade,
+        thickness: quantity("sheet"),
+        tip: 0.5,
+        neck: 0.3,
+        hollow: 1,
+      }),
+    },
+  ];
 }

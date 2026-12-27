@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing, IAutoMovieModelDrawingFinish } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+  IAutoMovieModelDrawingFinish,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { sum } from "../authored-measures/sum";
@@ -11,7 +15,9 @@ type Body = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawingFinish.IBody,
 const SIGHT = 0.0035;
 
 /** Seven upright grooves by which the slide is drawn back: metres from its rear end, and how deep. */
-const GROOVES = Array.from({ length: 7 }, (_, k) => 0.006 + 0.005 * k).flatMap((start) => [
+const GROOVES = Array.from({ length: 7 }, (_, k) => 0.006 + 0.005 * k).flatMap((
+  start,
+) => [
   [start, 0], [start + 0.0006, 0.0006], [start + 0.0024, 0.0006], [start + 0.003, 0],
 ] as const);
 
@@ -31,7 +37,16 @@ const grooved = (
 /** A notched blade behind and a post in front, whose tops are the slide's highest line. */
 const NOTCH: IAutoMovieModelDrawingFinish.ISection = {
   type: "polygon",
-  points: [[-1, -1], [1, -1], [0.9, 1], [0.25, 1], [0.25, 0], [-0.25, 0], [-0.25, 1], [-0.9, 1]],
+  points: [
+    [-1, -1],
+    [1, -1],
+    [0.9, 1],
+    [0.25, 1],
+    [0.25, 0],
+    [-0.25, 0],
+    [-0.25, 1],
+    [-0.9, 1],
+  ],
 };
 const POST: IAutoMovieModelDrawingFinish.ISection = { type: "rectangle" };
 
@@ -39,10 +54,16 @@ const POST: IAutoMovieModelDrawingFinish.ISection = { type: "rectangle" };
  * The slide of a self-loading pistol: a roof with cut edges, the wall beside the barrel, the
  * grooves on both of its sides and the two sights at their radius.
  */
-export function drawPistolSlide({ slide, barrel, bore }: AutoMovieArchetypeHandgun.IBuild): readonly Drawing[] {
+export function drawPistolSlide(
+  { slide, barrel, bore }: AutoMovieArchetypeHandgun.IBuild,
+): readonly Drawing[] {
   /** The barrel's top over the middle of the slide's height. */
   const roof: number = 0.5 * slide.height - bore + barrel;
-  const sight = (section: IAutoMovieModelDrawingFinish.ISection, half: number, at: Bind): Body => ({
+  const sight = (
+    section: IAutoMovieModelDrawingFinish.ISection,
+    half: number,
+    at: Bind,
+  ): Body => ({
     form: { type: "drawn", axis: "z", stations: [{ at: 0, section }, { at: 1 }] },
     // Its foot is sunk half a millimetre into the roof.
     size: { x: [0, half], y: [0, 0.5 * SIGHT + 0.00025], z: [0, 0.0015] },
@@ -58,14 +79,41 @@ export function drawPistolSlide({ slide, barrel, bore }: AutoMovieArchetypeHandg
             form: grooved((depth) => ({
               type: "polygon",
               points: [
-                [[-1, depth], [0, roof]], [[0, barrel], [0, roof]], [[0, barrel], -1], [[1, -depth], -1],
-                [[1, -depth], [1, -SIGHT - 0.003]], [[1, -0.003], [1, -SIGHT]],
-                [[-1, 0.003], [1, -SIGHT]], [[-1, depth], [1, -SIGHT - 0.003]],
+                [
+                  [-1, depth],
+                  [0, roof],
+                ],
+                [
+                  [0, barrel],
+                  [0, roof],
+                ],
+                [[0, barrel], -1],
+                [[1, -depth], -1],
+                [
+                  [1, -depth],
+                  [1, -SIGHT - 0.003],
+                ],
+                [
+                  [1, -0.003],
+                  [1, -SIGHT],
+                ],
+                [
+                  [-1, 0.003],
+                  [1, -SIGHT],
+                ],
+                [
+                  [-1, depth],
+                  [1, -SIGHT - 0.003],
+                ],
               ],
             })),
           },
           sight(NOTCH, 0.008, slide.sight),
-          sight(POST, 0.0018, sum<Dimension>(slide.sight, { dimension: "sightRadius" })),
+          sight(
+            POST,
+            0.0018,
+            sum<Dimension>(slide.sight, { dimension: "sightRadius" }),
+          ),
         ],
       },
     },
@@ -73,7 +121,14 @@ export function drawPistolSlide({ slide, barrel, bore }: AutoMovieArchetypeHandg
       part: "slide-rear",
       form: {
         type: "finish",
-        bodies: [{ form: grooved((depth) => ({ type: "rectangle", half: [[1, -depth], 1] })) }],
+        bodies: [
+          {
+            form: grooved((depth) => ({
+              type: "rectangle",
+              half: [[1, -depth], 1],
+            })),
+          },
+        ],
       },
     },
   ];

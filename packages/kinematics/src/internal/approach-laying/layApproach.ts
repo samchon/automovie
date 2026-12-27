@@ -28,26 +28,6 @@ import { standStill } from "./standStill";
 import { sumTerms } from "./sumTerms";
 import { tellApproach } from "./tellApproach";
 
-/** The way of one track, with what it passes and what cannot be laid as it was asked. */
-interface IWhole {
-  readonly curve: IAutoMovieStagedCurve | null;
-  readonly furthest: readonly IFurthest[];
-  readonly told: readonly StagedFinding[];
-}
-
-/** Lay one track. A turn that is passed is laid again without an overlap, which cannot pass it. */
-function layWhole(track: ITrack): IWhole {
-  const told: StagedFinding[] = [];
-  const first = layTrack(track, new Set(), told);
-  const beyond: readonly IFurthest[] = findBeyond(track, first);
-  const passed: readonly number[] = first.turns.filter((turn) =>
-    beyond.some((one) => one.target === turn),
-  );
-  if (passed.length === 0) return { curve: first.curve, furthest: beyond, told };
-  const again = layTrack(track, new Set(passed), told);
-  return { curve: again.curve, furthest: findBeyond(track, again), told };
-}
-
 /** Lay the way of each root and coordinate through its targets, each for itself. */
 export function layApproach(
   props: AutoMovieKinematicsApproachLaying.IProps,
@@ -120,20 +100,37 @@ export function layApproach(
       let coordinate: number | "place" | "attitude";
       if (track.kind === "scalar") {
         const limits: ITrackLimits = {
-          speed: unknown.speeds?.[index] ?? Infinity, acceleration: unknown.accelerations?.[index] ?? Infinity,
-          least: unknown.leasts?.[index] ?? -Infinity, most: unknown.mosts?.[index] ?? Infinity,
+          speed: unknown.speeds?.[index] ?? Infinity,
+          acceleration: unknown.accelerations?.[index] ?? Infinity,
+          least: unknown.leasts?.[index] ?? -Infinity,
+          most: unknown.mosts?.[index] ?? Infinity,
         };
         coordinate = unknown.coordinates[index++]!;
-        let passed: number = curve === null ? 0 : countPassed(curve, limits, track.tolerance);
+        let passed: number = curve === null
+          ? 0
+          : countPassed(curve, limits, track.tolerance);
         // A speed that is not met here is added over the whole way later on, whatever the coordinate can do.
-        const isShort = (): boolean => told.length > 0 && limits.acceleration < Infinity;
-        for (const level of passed > 0 || isShort() ? levelTracks(track, limits) : []) {
+        const isShort = (): boolean => told.length > 0 &&
+          limits.acceleration < Infinity;
+        for (
+          const level of
+          passed > 0 || isShort() ? levelTracks(track, limits) : []
+        ) {
           if (passed === 0 && !isShort()) break;
           const other: IWhole = layWhole(level);
-          const left: number = countPassed(other.curve!, limits, track.tolerance);
+          const left: number = countPassed(
+            other.curve!,
+            limits,
+            track.tolerance,
+          );
           // It takes the place of the eased way only where it costs nothing else, but it may go back for a speed.
           if (left > passed || other.told.length > told.length) continue;
-          if (other.told.length === told.length && (left === passed || other.furthest.length > furthest.length)) continue;
+          if (
+            other.told.length === told.length &&
+            (left === passed ||
+            other.furthest.length > furthest.length)
+          )
+            continue;
           ({ curve, furthest, told } = other);
           passed = left;
         }
@@ -198,4 +195,25 @@ export function layApproach(
     }, "over"));
     return { ...under, holder: -1, place: null, attitude: null };
   }
+}
+
+/** The way of one track, with what it passes and what cannot be laid as it was asked. */
+interface IWhole {
+  readonly curve: IAutoMovieStagedCurve | null;
+  readonly furthest: readonly IFurthest[];
+  readonly told: readonly StagedFinding[];
+}
+
+/** Lay one track. A turn that is passed is laid again without an overlap, which cannot pass it. */
+function layWhole(track: ITrack): IWhole {
+  const told: StagedFinding[] = [];
+  const first = layTrack(track, new Set(), told);
+  const beyond: readonly IFurthest[] = findBeyond(track, first);
+  const passed: readonly number[] = first.turns.filter((turn) =>
+    beyond.some((one) => one.target === turn),
+  );
+  if (passed.length === 0)
+    return { curve: first.curve, furthest: beyond, told };
+  const again = layTrack(track, new Set(passed), told);
+  return { curve: again.curve, furthest: findBeyond(track, again), told };
 }

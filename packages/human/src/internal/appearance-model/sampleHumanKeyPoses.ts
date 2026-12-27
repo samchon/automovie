@@ -18,14 +18,20 @@ export function sampleHumanKeyPoses(
   instance: IAutoMovieHumanSkinInstance,
   poses: readonly IAutoMovieHumanSkinInstancePatch[],
 ): IHumanAttachmentKeys {
-  const targets: readonly IAutoMovieMeshMorphTarget[] = instance.prepared.bodyMesh.targets ?? [];
+  const targets: readonly IAutoMovieMeshMorphTarget[] = instance.prepared.bodyMesh.targets ??
+    [];
   const sampled: Map<string, {
     readonly bones: readonly IAutoMovieResolvedBone[];
     readonly weights: readonly number[];
   }> = new Map();
   const lost: string[] = [];
   for (const pose of poses) {
-    if (!instance.applyPose({ root: pose.root ?? null, values: pose.values ?? [] }).success) {
+    if (
+      !instance.applyPose({
+        root: pose.root ?? null,
+        values: pose.values ?? [],
+      }).success
+    ) {
       lost.push(JSON.stringify(pose));
       continue;
     }

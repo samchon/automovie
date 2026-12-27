@@ -9,8 +9,6 @@ import { weldDistance } from "../../mesh-topology/weldDistance";
 import type { IPhysicalHullTriangle } from "./IPhysicalHullTriangle";
 import { buildPhysicalHullMesh } from "./buildPhysicalHullMesh";
 
-type Plane = Pick<IAutoMoviePhysicalHullFaces.IFace, "normal" | "offset">;
-
 /**
  * Outward supporting planes of the convex hull, one per boundary triangle.
  * Coplanar triangles may repeat a plane. This avoids building polygon loops
@@ -34,12 +32,22 @@ export function buildPhysicalHullPlanes(
   const unit: number = reach < powerOfTwo(-200) || reach > powerOfTwo(200)
     ? powerOfTwo(Math.max(-1022, Math.min(1023, ceilLog2Binary64(reach))))
     : 1;
-  const local: readonly IAutoMovieVector3[] = unit === 1 ? points : points.map(
-    ({ x, y, z }): IAutoMovieVector3 => ({ x: x / unit, y: y / unit, z: z / unit }),
-  );
+  const local: readonly IAutoMovieVector3[] = unit === 1
+    ? points
+    : points.map(
+        ({ x, y, z }): IAutoMovieVector3 => ({
+          x: x / unit,
+          y: y / unit,
+          z: z / unit,
+        }),
+      );
   const { faces } = buildPhysicalHullMesh(local, weldDistance(reach / unit));
-  return faces.map(({ normal: [x, y, z], offset }: IPhysicalHullTriangle): Plane => ({
-    normal: { x, y, z },
-    offset: offset * unit,
-  }));
+  return faces.map(
+    ({ normal: [x, y, z], offset }: IPhysicalHullTriangle): Plane => ({
+      normal: { x, y, z },
+      offset: offset * unit,
+    }),
+  );
 }
+
+type Plane = Pick<IAutoMoviePhysicalHullFaces.IFace, "normal" | "offset">;

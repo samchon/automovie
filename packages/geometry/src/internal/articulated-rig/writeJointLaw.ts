@@ -20,11 +20,15 @@ export function writeJointLaw(
     id,
     terms: [
       { coordinate: { of }, factor: 1 },
-      ...terms.filter((term) => term.type === "table" || term.ratio !== 0).map((term) => ({
+      ...terms.filter((term) => term.type === "table" || term.ratio !== 0).map((
+        term,
+      ) => ({
         coordinate: { of: term.id },
         ...(term.type === "ratio"
           ? { factor: 0 - term.ratio }
-          : { factor: -1, table: { rows: term.table.map(({ leader, follower }) => ({ at: leader, value: follower })) } }),
+          : { factor: -1, table: { rows: term.table.map((
+            { leader, follower },
+          ) => ({ at: leader, value: follower })) } }),
         ...(term.times !== undefined && { times: { of: term.times } }),
       })),
     ],

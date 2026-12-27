@@ -13,9 +13,5 @@ export const DINGHY_BANDS: Readonly<
 > = {
   length: AutoMovieArchetypeBand.value("m", 3.64, DINGHY_HULL_SOURCE),
   beam: AutoMovieArchetypeBand.value("m", 1.42, DINGHY_HULL_SOURCE),
-  mainArea: AutoMovieArchetypeBand.value(
-    "m2",
-    5.5,
-    DINGHY_HULL_SOURCE,
-  ),
+  mainArea: AutoMovieArchetypeBand.value("m2", 5.5, DINGHY_HULL_SOURCE),
 };

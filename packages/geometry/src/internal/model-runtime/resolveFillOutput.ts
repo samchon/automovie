@@ -81,14 +81,20 @@ export function resolveFillOutput(
     const { geometry, transform } = part;
     const mesh = geometry.type === "primitive"
       ? tessellateToMesh(geometry.shape)
-      : geometry.type === "mesh" ? geometry.mesh : null;
+      : geometry.type === "mesh"
+        ? geometry.mesh
+        : null;
     const indices = mesh
       ? (mesh.indices ??
         Uint32Array.from({ length: mesh.positions.length / 3 }, (_, point) => point))
       : null;
     const closed: boolean =
-      mesh !== null && indices !== null && isClosedOrientedMesh(mesh.positions, indices);
-    const room = closed ? fillVessel({ positions: mesh!.positions, indices: indices! }) : null;
+      mesh !== null &&
+        indices !== null &&
+        isClosedOrientedMesh(mesh.positions, indices);
+    const room = closed
+      ? fillVessel({ positions: mesh!.positions, indices: indices! })
+      : null;
     if (!room || room.volume <= 0 || room.volume === Infinity) {
       issues.tell(
         "model.output",
@@ -100,7 +106,11 @@ export function resolveFillOutput(
       return null;
     }
     const { rotation } = transform ?? identity();
-    const up: IAutoMovieVector3 = rotateVector(inverse(rotation), { x: 0, y: 1, z: 0 });
+    const up: IAutoMovieVector3 = rotateVector(inverse(rotation), {
+      x: 0,
+      y: 1,
+      z: 0,
+    });
     let low: number = Infinity;
     for (let i: number = 0; i < indices!.length; ++i) {
       const point: number = indices![i]!;

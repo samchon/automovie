@@ -55,7 +55,11 @@ export function chartSymmetries(
   function groupMade(): ReadonlyMap<string, readonly string[]> {
     const groups: Map<string, string[]> = new Map();
     for (const name of names)
-      for (let at: number = name.indexOf("#"); at >= 0; at = name.indexOf("#", at + 1)) {
+      for (
+        let at: number = name.indexOf("#");
+        at >= 0;
+        at = name.indexOf("#", at + 1)
+      ) {
         const from: string = name.slice(0, at);
         const group: string[] | undefined = groups.get(from);
         if (group === undefined) groups.set(from, [name]);
@@ -73,7 +77,8 @@ export function chartSymmetries(
     const index: number = axes.findIndex((one) => one.channel === axis);
     if (!balls.has(of) || index < 0) return value;
     const [side, middle, twist] = axes as [IAutoMovieModelProducts.IAxis, IAutoMovieModelProducts.IAxis, IAutoMovieModelProducts.IAxis];
-    const against: boolean = index === 1 && middleProjection(side, middle, twist) < 0;
+    const against: boolean = index === 1 &&
+      middleProjection(side, middle, twist) < 0;
     return {
       ...value,
       coordinate: { of, axis: ["x", "y", "twist"][index]! },

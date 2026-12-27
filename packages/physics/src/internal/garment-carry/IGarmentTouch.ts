@@ -3,13 +3,6 @@ import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 import type { IGarmentRise } from "./IGarmentRise";
 import type { boxGarmentSheet } from "./boxGarmentSheet";
 
-interface ISurface {
-  readonly positions: ArrayLike<number>;
-  readonly indices: Uint32Array;
-  readonly offsets: Float64Array | undefined;
-  readonly boxes: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry>;
-}
-
 /** What a point of the cloth touches in the pose that was read last. */
 export interface IGarmentTouch {
   /** The same posed triangles and hierarchy that the point queries read. */
@@ -59,4 +52,11 @@ export interface IGarmentTouch {
     reach: number,
     out: Float64Array,
   ) => number;
+}
+
+interface ISurface {
+  readonly positions: ArrayLike<number>;
+  readonly indices: Uint32Array;
+  readonly offsets: Float64Array | undefined;
+  readonly boxes: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry>;
 }

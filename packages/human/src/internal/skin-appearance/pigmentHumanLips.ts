@@ -40,7 +40,10 @@ export function pigmentHumanLips(_eumelaninShare: number): (
     const below: IHumanLipGroup = GROUPS[Math.max(0, next - 1)]!;
     const span: number = above.skin.melanin - below.skin.melanin;
     const t: number = span === 0 ? 0 : (melanin - below.skin.melanin) / span;
-    const read = (of: "lip" | "skin", kind: "haemoglobin" | "melanin"): number =>
+    const read = (
+      of: "lip" | "skin",
+      kind: "haemoglobin" | "melanin",
+    ): number =>
       below[of][kind] + t * (above[of][kind] - below[of][kind]);
     return {
       melanin: Math.min(
@@ -66,7 +69,9 @@ const GROUPS: readonly IHumanLipGroup[] = [...HUMAN_LIP_GROUPS].sort(
   (a: IHumanLipGroup, b: IHumanLipGroup): number => a.skin.melanin - b.skin.melanin,
 );
 
-const RESIDUALS: readonly number[] = HUMAN_LIP_GROUPS.map(({ lip }: IHumanLipGroup): number => lip.residual);
+const RESIDUALS: readonly number[] = HUMAN_LIP_GROUPS.map(
+  ({ lip }: IHumanLipGroup): number => lip.residual,
+);
 
 /**
  * ESTIMATE: sub-linear scaling of vermilion papillary capillary blood with forearm dermal

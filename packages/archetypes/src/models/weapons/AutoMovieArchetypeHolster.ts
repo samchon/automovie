@@ -522,7 +522,10 @@ export namespace AutoMovieArchetypeHolster {
    * The parameters every carrier shares: source location, scene id and
    * authored dimension values in their declared units.
    */
-  interface ISharedParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  interface ISharedParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

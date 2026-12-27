@@ -16,10 +16,13 @@ export function compareClipPoses(
   let distance: number = 0;
   let angle: number = 0;
   for (let link: number = 0; link < one.links.length; link += 7) {
-    distance = Math.max(distance, V.distance(vectorAt(one.links, link), vectorAt(other.links, link)));
-    angle = Math.max(angle, M.degrees(Q.angle(quaternionAt(one.links, link + 3), quaternionAt(other.links, link + 3))));
+    distance =
+      Math.max(distance, V.distance(vectorAt(one.links, link), vectorAt(other.links, link)));
+    angle =
+      Math.max(angle, M.degrees(Q.angle(quaternionAt(one.links, link + 3), quaternionAt(other.links, link + 3))));
   }
   for (let site: number = 0; site < one.sites.length; site += 3)
-    distance = Math.max(distance, V.distance(vectorAt(one.sites, site), vectorAt(other.sites, site)));
+    distance =
+      Math.max(distance, V.distance(vectorAt(one.sites, site), vectorAt(other.sites, site)));
   return { distance, angle };
 }

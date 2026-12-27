@@ -20,7 +20,9 @@ import { escapePattern } from "./escapePattern.ts";
  */
 export function writeLocations(outdir: string): void {
   const markers: ReadonlyMap<string, ILocationMarker> = new Map(
-    Object.values(LOCATION_MARKERS).map((one: ILocationMarker): [string, ILocationMarker] => [one.marker, one]),
+    Object.values(LOCATION_MARKERS).map(
+      (one: ILocationMarker): [string, ILocationMarker] => [one.marker, one],
+    ),
   );
   // A name in quotes is text of a source.
   const reads: RegExp = new RegExp(
@@ -36,7 +38,10 @@ export function writeLocations(outdir: string): void {
       JSON.parse(fs.readFileSync(`${file}.map`, "utf8")),
     );
     let requires: boolean = false;
-    const lines: string[] = code.split("\n").map((text: string, line: number): string =>
+    const lines: string[] = code.split("\n").map((
+      text: string,
+      line: number,
+    ): string =>
       text.replace(reads, (read: string, index: number): string => {
         const entry: SourceMapping | object = map.findEntry(line, index);
         // esbuild's own `__require` helper precedes every mapped line.
@@ -45,13 +50,17 @@ export function writeLocations(outdir: string): void {
         const marker: ILocationMarker | undefined = markers.get(read);
         if (marker !== undefined) return JSON.stringify(marker.value(source));
         // The lists by which chunks hand the helper on lie on lines without a source.
-        if (entry.generatedLine !== line && !/^[.(]/u.test(text.slice(index + read.length))) return read;
+        if (
+          entry.generatedLine !== line && !/^[.(]/u.test(text.slice(index + read.length))
+        )
+          return read;
         requires = true;
         return `${CREATE_REQUIRE}(${JSON.stringify(pathToFileURL(source).href)})`;
       }),
     );
     if (requires)
-      lines[0] = `import { createRequire as ${CREATE_REQUIRE} } from "node:module";${lines[0]}`;
+      lines[0] =
+        `import { createRequire as ${CREATE_REQUIRE} } from "node:module";${lines[0]}`;
     fs.writeFileSync(file, lines.join("\n"));
   }
 }

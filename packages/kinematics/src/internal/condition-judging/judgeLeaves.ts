@@ -68,7 +68,8 @@ export function judgeLeaves(
   for (const number of order) {
     // A skipped leaf changes neither the cuts nor the open branches.
     if (!pending) {
-      pending = windows.map(({ parts }) => new Set(openLeaves(predicate, reader(parts))));
+      pending =
+        windows.map(({ parts }) => new Set(openLeaves(predicate, reader(parts))));
       if (pending.every((set) => set.size === 0)) break;
     }
     const leaf: IJudgedLeaf = leaves[number]!;

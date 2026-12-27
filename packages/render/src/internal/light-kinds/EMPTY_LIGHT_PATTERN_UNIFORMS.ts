@@ -12,7 +12,10 @@ export const EMPTY_LIGHT_PATTERN_UNIFORMS: {
 } = {
   texture: createFallbackTexture(),
   places: Object.freeze(
-    Array.from({ length: LIGHT_PATTERN_SLOTS }, (): THREE.Matrix4 => new THREE.Matrix4()),
+    Array.from(
+      { length: LIGHT_PATTERN_SLOTS },
+      (): THREE.Matrix4 => new THREE.Matrix4(),
+    ),
   ),
 };
 

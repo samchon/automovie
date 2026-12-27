@@ -59,7 +59,8 @@ export function prepareMeshes(
     if (isLooseSheet(matter)) {
       const { fabrics, part, sheet } = matter;
       checkFabrics(report, sheet, part.body, part.loose!);
-      if (isLaidFlat(matter.sheet)) laid.push({ first, facets: layFacets(matter.sheet, matter) });
+      if (isLaidFlat(matter.sheet))
+        laid.push({ first, facets: layFacets(matter.sheet, matter) });
       sheets.push({ matter: number, sheet: matter, fabrics, wear });
       kinds.set(listKinds(matter, fabrics), first);
       wear += 3 * parents.length;
@@ -78,7 +79,12 @@ export function prepareMeshes(
   const edges: Map<number, readonly [number, number]> = new Map();
   for (let at: number = 0; at < facets.length; at += 3) {
     const corners: readonly number[] = facets.slice(at, at + 3);
-    const twice: number = measureDoubleArea(rest, corners[0], corners[1], corners[2]);
+    const twice: number = measureDoubleArea(
+      rest,
+      corners[0],
+      corners[1],
+      corners[2],
+    );
     for (const [corner, point] of corners.entries()) {
       areas[point] += twice / 6;
       const next: number = corners[(corner + 1) % 3];
@@ -116,7 +122,8 @@ function listKinds(
 ): readonly number[] {
   const shares: Float64Array = new Float64Array(count * materials.length);
   const numbers: Map<string, number> = new Map();
-  for (const [k, { id }] of materials.entries()) if (!numbers.has(id)) numbers.set(id, k);
+  for (const [k, { id }] of materials.entries())
+    if (!numbers.has(id)) numbers.set(id, k);
   for (const [cell, fabric] of fabrics.entries()) {
     const kind: number = numbers.get(fabric.material)!;
     for (let at: number = 3 * cell; at < 3 * cell + 3; ++at)

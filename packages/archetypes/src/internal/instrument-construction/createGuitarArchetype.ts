@@ -1,8 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { carveInstrument } from "../stringed-instruments/carveInstrument";
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import { GUITAR_BUILD } from "../stringed-instruments/GUITAR_BUILD";
+import { carveInstrument } from "../stringed-instruments/carveInstrument";
 import { declareGuitar } from "../stringed-instruments/declareGuitar";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";

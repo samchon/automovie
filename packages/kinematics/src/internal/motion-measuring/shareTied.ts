@@ -23,11 +23,15 @@ export function shareTied(
   transfers?: ReturnType<typeof prepareTransfers>,
 ): number {
   let size = 0;
-  for (const { coordinate } of strengths) size = Math.max(size, Math.abs(loads[coordinate]!));
+  for (const { coordinate } of strengths)
+    size =
+    Math.max(size, Math.abs(loads[coordinate]!));
   if (size === 0) return 0;
   // reachTied includes the whole connected group. If the independent rows span it,
   // no coordinate can move, and the ties alone bear every load.
-  const group: ReadonlySet<number> = new Set(strengths.map(({ coordinate }) => coordinate));
+  const group: ReadonlySet<number> = new Set(
+    strengths.map(({ coordinate }) => coordinate),
+  );
   const active: readonly IGearTie[] = ties.filter(({ coordinates }) =>
     coordinates.some((coordinate) => group.has(coordinate)),
   );
@@ -73,7 +77,8 @@ export function shareTied(
     rows,
   });
   if (status !== 1) return Infinity;
-  return (transfers ?? prepareTransfers()).remember(rows, primal) ?? Math.max(0, primal[0]!);
+  return (transfers ?? prepareTransfers()).remember(rows, primal) ??
+    Math.max(0, primal[0]!);
 }
 
 /**
@@ -96,8 +101,17 @@ function shareOne(
   for (const { coordinate, raising, lowering } of strengths) {
     const load: number = loads[coordinate]! / size;
     const factor: number = total.get(coordinate) ?? 0;
-    for (const [strength, sign] of [[raising / size, 1], [lowering / size, -1]] as const) {
-      const [need, slope]: readonly [number, number] = [sign * load, -sign * factor];
+    for (
+      const [strength, sign] of
+      [
+        [raising / size, 1],
+        [lowering / size, -1],
+      ] as const
+    ) {
+      const [need, slope]: readonly [number, number] = [
+        sign * load,
+        -sign * factor,
+      ];
       if (strength > 0) lines.push([need / strength, slope / strength]);
       else if (slope > 0) high = Math.min(high, -need / slope);
       else if (slope < 0) low = Math.max(low, -need / slope);

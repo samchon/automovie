@@ -40,10 +40,12 @@ export function finishGarments(
     ({ thickness }, i) => prepareGarmentLips(drawings[i]!, thickness, tolerance),
   );
   const part: ReturnType<typeof partGarmentDrawings> | undefined =
-    drawings.some(({ surface, solved }) => surface.count > solved) ? partGarmentDrawings(
-      layers.map(({ thickness }, i) => ({ ...drawings[i]!, thickness })),
-      tolerance,
-    ) : undefined;
+    drawings.some(({ surface, solved }) => surface.count > solved)
+      ? partGarmentDrawings(
+          layers.map(({ thickness }, i) => ({ ...drawings[i]!, thickness })),
+          tolerance,
+        )
+      : undefined;
   const seams: number[][][] = lips.map(({ particles }) => {
     const copies: Map<number, number[]> = new Map();
     for (const [vertex, point] of particles.entries()) {

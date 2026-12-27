@@ -38,7 +38,7 @@ export function resolveShadowProfile(
       ): void => {
         if (light.castShadow !== true) return;
         const drawn: readonly IAutoMovieSceneShadows["type"][] =
-          filters === undefined ? [type] : filters[light.type] ?? [];
+          filters === undefined ? [type] : (filters[light.type] ?? []);
         if (drawn.includes(type))
           casters.push({
             light: light.id,
@@ -54,7 +54,11 @@ export function resolveShadowProfile(
           );
       },
     );
-  const value: IAutoMovieResolveShadowProfile.IProfile = { enabled, type, casters };
+  const value: IAutoMovieResolveShadowProfile.IProfile = {
+    enabled,
+    type,
+    casters,
+  };
   const { errors, ...advice }: ReturnType<typeof foldConstraintFindings> =
     foldConstraintFindings(out.items);
   return errors.length === 0

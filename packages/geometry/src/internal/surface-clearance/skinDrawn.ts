@@ -252,7 +252,13 @@ export function skinDrawn(
           const da: number = vertexDistances[offA + s]!;
           const db: number = vertexDistances[offB + s]!;
           const dc: number = vertexDistances[offC + s]!;
-          const triMax: number = da > db ? (da > dc ? da : dc) : db > dc ? db : dc;
+          const triMax: number = da > db
+            ? da > dc
+              ? da
+              : dc
+            : db > dc
+              ? db
+              : dc;
           if (triMax < least) {
             least = triMax;
             if (least <= currentMost) break;
@@ -277,7 +283,8 @@ export function skinDrawn(
               if (least <= currentMost) break;
             }
           }
-          if (existing === undefined || least > currentMost) far.set(owner, least);
+          if (existing === undefined || least > currentMost)
+            far.set(owner, least);
         }
       }
     }

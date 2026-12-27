@@ -1,6 +1,5 @@
 import type { IAutoMovieHumanDigitJoint } from "../../typings/IAutoMovieHumanDigitJoint";
 
-
 /**
  * Mean breadth and girth of each digit's first and second joint from the tip,
  * thumb to little finger, women then men, mm; Rastgoo Balov et al. 2026 (doi

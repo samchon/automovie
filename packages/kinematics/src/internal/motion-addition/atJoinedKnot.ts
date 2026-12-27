@@ -7,6 +7,10 @@ import { NEAREST } from "./NEAREST";
  * seconds stay separate even one bit apart, so the next joined knot always
  * belongs to the next piece. Taking the midpoint would lose that distinction.
  */
-export function atJoinedKnot(knot: number, start: number, end: number): boolean {
+export function atJoinedKnot(
+  knot: number,
+  start: number,
+  end: number,
+): boolean {
   return knot <= start || (knot < end && knot - start <= NEAREST);
 }

@@ -33,7 +33,10 @@ export function addMoves(
         if (other < 0) continue;
         let at: number = offsets.get(one * sizes.length + other)!;
         for (const value of rows)
-          for (const more of columns) values[at++] += stiffness * (value * more);
+          for (const more of columns)
+            values[at++] +=
+            stiffness * (value *
+            more);
       }
     }
   if (!condition) return;
@@ -44,7 +47,8 @@ export function addMoves(
   // The pull is one unknown of its node, so it fills one row and one column alone.
   for (const { node: one, numbers } of moves) {
     if (one < 0) continue;
-    const at: number = offsets.get(node * sizes.length + one)! + row * numbers.length;
+    const at: number = offsets.get(node * sizes.length + one)! +
+      row * numbers.length;
     for (const [k, value] of numbers.entries()) values[at + k] += value;
   }
   for (const { node: one, numbers } of pushed) {

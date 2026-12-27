@@ -32,7 +32,6 @@ export function listRigidPieces(
     return [];
   }
 
-
   const color: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = geometry.getAttribute(
     "color",
   );

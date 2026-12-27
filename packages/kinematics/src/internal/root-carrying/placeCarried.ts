@@ -94,7 +94,13 @@ export function placeCarried(props: {
       AutoMovieKinematicsFrameReading.IPlaced,
     ];
     const held: IMoving = closing(
-      hold.at(props.second, props.side), borderSpeed(staging.statements[statement]!, seconds, props.second, props.side),
+      hold.at(props.second, props.side),
+      borderSpeed(
+        staging.statements[statement]!,
+        seconds,
+        props.second,
+        props.side,
+      ),
     );
     const target: IMoving = carryMotion(
       {
@@ -117,6 +123,15 @@ export function placeCarried(props: {
 }
 
 /** A held place whose second frame also goes along the normal of the first one. */
-function closing({ at, velocity: { linear, angular } }: IMoving, speed: number | null): IMoving {
-  return { at, velocity: { linear: speed === null ? linear : { ...linear, y: linear.y + speed }, angular } };
+function closing(
+  { at, velocity: { linear, angular } }: IMoving,
+  speed: number | null,
+): IMoving {
+  return {
+    at,
+    velocity: {
+      linear: speed === null ? linear : { ...linear, y: linear.y + speed },
+      angular,
+    },
+  };
 }

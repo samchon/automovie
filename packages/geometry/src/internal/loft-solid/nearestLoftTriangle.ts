@@ -23,20 +23,6 @@ interface INearestScratch {
 const nearestFrames: INearestScratch[] = [];
 let nearestDepth: number = 0;
 
-function acquireNearestFrame(depth: number): INearestScratch {
-  let frame: INearestScratch | undefined = nearestFrames[depth];
-  if (frame === undefined) {
-    frame = {
-      stack: new Int32Array(128),
-      least: new Float64Array(128),
-      shared: new Float64Array(3),
-      winners: [],
-    };
-    nearestFrames[depth] = frame;
-  }
-  return frame;
-}
-
 /**
  * Find the nearest triangle index of a lofted solid within `limit` (expanded by
  * `solid.rise`), writing `[bestDistSq, s1, s2]` to `out`.
@@ -66,14 +52,22 @@ export function nearestLoftTriangle(
   const bounds: Float64Array = solid.bounds;
   // Early root AABB reject: strictly outside root AABB implies winding === 0 and no nearby triangle.
   const checkRoot: boolean = limit < Infinity && reach > 0;
-  const rootDistance: number = checkRoot ? loftBoxDistance(bounds, 0, x, y, z) : 0;
-  if (checkRoot && !loftBoxInReach(bounds, 0, x, y, z, reach, limit2, rootDistance)) return -2;
+  const rootDistance: number = checkRoot
+    ? loftBoxDistance(bounds, 0, x, y, z)
+    : 0;
+  if (
+    checkRoot &&
+    !loftBoxInReach(bounds, 0, x, y, z, reach, limit2, rootDistance)
+  )
+    return -2;
   const { nodes, triangleCoeffs } = solid;
   const slabs: Float64Array | undefined = solid.nodeSlabs;
   const { stack, least, shared, winners } = acquireNearestFrame(nearestDepth++);
   try {
     let best: number = limit2;
-    let ceiling: number = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE);
+    let ceiling: number = best +
+      (8 * Number.EPSILON * best +
+      8 * Number.MIN_VALUE);
     let nearest: number = -1;
     let s1: number = 0;
     let s2: number = 0;
@@ -84,11 +78,41 @@ export function nearestLoftTriangle(
     if (evaluatedHint >= 0) {
       const d: number =
         triangleCoeffs !== undefined
-          ? projectLoftTriangle(solid, triangleCoeffs, evaluatedHint, x, y, z, limit2, ceiling, shared)
+          ? projectLoftTriangle(
+              solid,
+              triangleCoeffs,
+              evaluatedHint,
+              x,
+              y,
+              z,
+              limit2,
+              ceiling,
+              shared,
+            )
           : measureLoftTriangle(solid, evaluatedHint, x, y, z, shared, limit2);
-      if (compareLoftWitness(vertices, evaluatedHint, x, y, z, reach, d, best, ceiling, nearest, s1, s2, shared, winners, 0)) {
+      if (
+        compareLoftWitness(
+          vertices,
+          evaluatedHint,
+          x,
+          y,
+          z,
+          reach,
+          d,
+          best,
+          ceiling,
+          nearest,
+          s1,
+          s2,
+          shared,
+          winners,
+          0,
+        )
+      ) {
         best = d;
-        ceiling = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE) + shared[0]!;
+        ceiling =
+          best + (8 * Number.EPSILON * best +
+          8 * Number.MIN_VALUE) + shared[0]!;
         nearest = evaluatedHint;
         s1 = shared[1]!;
         s2 = shared[2]!;
@@ -113,7 +137,8 @@ export function nearestLoftTriangle(
         if (slabs !== undefined) {
           const s: number = 5 * leaf;
           if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-            leafDist = refineLoftBoxDistance(slabs, s, bounds, leaf, x, y, z, leafDist, ceiling);
+            leafDist =
+              refineLoftBoxDistance(slabs, s, bounds, leaf, x, y, z, leafDist, ceiling);
             if (leafDist > ceiling) continue;
           }
         }
@@ -122,10 +147,40 @@ export function nearestLoftTriangle(
         if (triangleCoeffs !== undefined) {
           for (let k: number = first; k < end; ++k) {
             if (k === evaluatedHint) continue;
-            const d: number = projectLoftTriangle(solid, triangleCoeffs, k, x, y, z, limit2, ceiling, shared);
-            if (compareLoftWitness(vertices, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, shared, winners, 0)) {
+            const d: number = projectLoftTriangle(
+              solid,
+              triangleCoeffs,
+              k,
+              x,
+              y,
+              z,
+              limit2,
+              ceiling,
+              shared,
+            );
+            if (
+              compareLoftWitness(
+                vertices,
+                k,
+                x,
+                y,
+                z,
+                reach,
+                d,
+                best,
+                ceiling,
+                nearest,
+                s1,
+                s2,
+                shared,
+                winners,
+                0,
+              )
+            ) {
               best = d;
-              ceiling = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE) + shared[0]!;
+              ceiling =
+                best + (8 * Number.EPSILON * best +
+                8 * Number.MIN_VALUE) + shared[0]!;
               nearest = k;
               s1 = shared[1]!;
               s2 = shared[2]!;
@@ -134,10 +189,38 @@ export function nearestLoftTriangle(
         } else {
           for (let k: number = first; k < end; ++k) {
             if (k === evaluatedHint) continue;
-            const d: number = measureLoftTriangle(solid, k, x, y, z, shared, limit2);
-            if (compareLoftWitness(vertices, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, shared, winners, 0)) {
+            const d: number = measureLoftTriangle(
+              solid,
+              k,
+              x,
+              y,
+              z,
+              shared,
+              limit2,
+            );
+            if (
+              compareLoftWitness(
+                vertices,
+                k,
+                x,
+                y,
+                z,
+                reach,
+                d,
+                best,
+                ceiling,
+                nearest,
+                s1,
+                s2,
+                shared,
+                winners,
+                0,
+              )
+            ) {
               best = d;
-              ceiling = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE) + shared[0]!;
+              ceiling =
+                best + (8 * Number.EPSILON * best +
+                8 * Number.MIN_VALUE) + shared[0]!;
               nearest = k;
               s1 = shared[1]!;
               s2 = shared[2]!;
@@ -146,18 +229,38 @@ export function nearestLoftTriangle(
         }
       }
     } else {
-      let nodeDist: number = checkRoot && root === 0 ? rootDistance : loftBoxDistance(bounds, root, x, y, z);
+      let nodeDist: number = checkRoot && root === 0
+        ? rootDistance
+        : loftBoxDistance(bounds, root, x, y, z);
       if (nodeDist <= ceiling && slabs !== undefined) {
         const s: number = 5 * root;
         if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0)
-          nodeDist = refineLoftBoxDistance(slabs, s, bounds, root, x, y, z, nodeDist, ceiling);
+          nodeDist =
+            refineLoftBoxDistance(slabs, s, bounds, root, x, y, z, nodeDist, ceiling);
       }
       if (nodeDist <= ceiling) {
         out[0] = best;
         out[1] = s1;
         out[2] = s2;
         return searchLoftSubtree(
-          solid, root, x, y, z, limit2, reach, evaluatedHint, nearest, out, shared, stack, least, 0, ceiling, winners, 0, vertices,
+          solid,
+          root,
+          x,
+          y,
+          z,
+          limit2,
+          reach,
+          evaluatedHint,
+          nearest,
+          out,
+          shared,
+          stack,
+          least,
+          0,
+          ceiling,
+          winners,
+          0,
+          vertices,
         );
       }
     }
@@ -170,4 +273,18 @@ export function nearestLoftTriangle(
     if (winners.length) winners.length = 0;
     --nearestDepth;
   }
+}
+
+function acquireNearestFrame(depth: number): INearestScratch {
+  let frame: INearestScratch | undefined = nearestFrames[depth];
+  if (frame === undefined) {
+    frame = {
+      stack: new Int32Array(128),
+      least: new Float64Array(128),
+      shared: new Float64Array(3),
+      winners: [],
+    };
+    nearestFrames[depth] = frame;
+  }
+  return frame;
 }

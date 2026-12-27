@@ -13,8 +13,7 @@ export function bodiesOfPose(
   statements: readonly IAutoMovieResolvedStatement[],
 ): readonly number[] {
   const bodies: Set<number> = new Set(part.unknowns.map(({ body }) => body));
-  for (const mass of masses)
-    for (const body of mass.bodies) bodies.add(body);
+  for (const mass of masses) for (const body of mass.bodies) bodies.add(body);
   solids?.first.forEach((first, body) => {
     if (first !== -1) bodies.add(body);
   });

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFaults } from "./IFaults";
@@ -12,7 +15,11 @@ import type { prepareJoints } from "./prepareJoints";
  */
 export interface IRigRequirement extends Omit<IRequirement, "test"> {
   /** Test it on a movement over a part of its time, but for what stands from the last look. */
-  readonly test: (look: IRigRequirement.ILook, interval: IAutoMovieMotionInterval, kept: KeptPart) => IFaults;
+  readonly test: (
+    look: IRigRequirement.ILook,
+    interval: IAutoMovieMotionInterval,
+    kept: KeptPart,
+  ) => IFaults;
 }
 export namespace IRigRequirement {
   /** The movement of a body that is looked at. */

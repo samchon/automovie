@@ -17,7 +17,9 @@ export function readWhen(
   group: number,
   that: IAutoMovieStagingPredicate,
 ): IAutoMovieResolvedStatement | null {
-  const report: Reading.IReadingReport = Reading.openReport(reading.report.producer);
+  const report: Reading.IReadingReport = Reading.openReport(
+    reading.report.producer,
+  );
   const segments: Reading.ReadingPath = [...choice.segments, "groups", group];
   const read: IAutoMovieResolvedStatement | null = readStatement(
     { ...reading, report },
@@ -44,7 +46,9 @@ export function readWhen(
         segments: place(finding.segments),
       };
       reading.report[kind].push(placed);
-      const remedy: Reading.IReadingRemedy | undefined = report.remedies.get(finding);
+      const remedy: Reading.IReadingRemedy | undefined = report.remedies.get(
+        finding,
+      );
       if (remedy !== undefined)
         reading.report.remedies.set(placed, { ...remedy, at: place(remedy.at) });
     }

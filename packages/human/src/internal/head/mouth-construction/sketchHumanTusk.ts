@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector as V, type AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector as V,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -24,11 +27,18 @@ export function sketchHumanTusk(
   const { recession = 0 } = tooth.crown;
   const row = (share: number): AutoMovieVector3Tuple[] => {
     const { centre, across, out, scale } = arc.section(share);
-    return arc.root.map(([x, y]) => V.combine([
-      [1, centre], [x * scale, across], [y * scale, out],
-    ]));
+    return arc.root.map(([x, y]) =>
+      V.combine([
+        [1, centre],
+        [x * scale, across],
+        [y * scale, out],
+      ]),
+    );
   };
-  const start = V.sub(tooth.neck, V.scale(tooth.axis, recession + HUMAN_MOUTH_PRIOR_GINGIVA / 2));
+  const start = V.sub(
+    tooth.neck,
+    V.scale(tooth.axis, recession + HUMAN_MOUTH_PRIOR_GINGIVA / 2),
+  );
   // Every sketch has the same winding and named meridians. Join those
   // directly so the narrow tip remains a single vertex at its exact station.
   const size: number = arc.root.length;

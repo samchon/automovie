@@ -2,9 +2,6 @@ import type { IAutoMoviePlanInspectionTrailTimesProps } from "@automovie/interfa
 
 import { QUOTIENT_SLACK } from "../diagnostic-overlays/QUOTIENT_SLACK";
 
-/** The most elements that an array holds. */
-const MOST: number = 4_294_967_295;
-
 /**
  * Plan the drawn second and the surrounding trail sample seconds in time order.
  * The samples lie on whole ticks of the subject's clock, so neighbouring drawn
@@ -31,8 +28,13 @@ export function planInspectionTrailTimes(
     );
 
   // The small allowance keeps an end that lies on a tick.
-  const first: number = Math.max(0, Math.ceil((seconds - reach) * ticks - QUOTIENT_SLACK));
-  const last: number = Math.floor(Math.min(duration, seconds + reach) * ticks + QUOTIENT_SLACK);
+  const first: number = Math.max(
+    0,
+    Math.ceil((seconds - reach) * ticks - QUOTIENT_SLACK),
+  );
+  const last: number = Math.floor(
+    Math.min(duration, seconds + reach) * ticks + QUOTIENT_SLACK,
+  );
   if (last - first + 2 > MOST)
     throw new RangeError(
       `Trail reach ${reach} at ${ticks} ticks per second asks for ${last - first + 1} samples; an array holds ${MOST}`,
@@ -52,3 +54,6 @@ export function planInspectionTrailTimes(
   if (!placed) times.push(seconds);
   return times;
 }
+
+/** The most elements that an array holds. */
+const MOST: number = 4_294_967_295;

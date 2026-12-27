@@ -40,9 +40,15 @@ export function comparePlayed(
   }
   const compared: Set<string> = new Set();
   for (let index: number = 0; index < edit.count; ++index) {
-    const time: IRatio = edit.boundaries.get(index) ?? frameTime(index, edit.display.rate);
+    const time: IRatio = edit.boundaries.get(index) ??
+      frameTime(index, edit.display.rate);
     const second: number = displayTime(time);
-    if (second > anchor.outputSeconds || (second === anchor.outputSeconds && anchor.side === "before")) break;
+    if (
+      second > anchor.outputSeconds ||
+      (second === anchor.outputSeconds &&
+      anchor.side === "before")
+    )
+      break;
     const shown: string[] = [...activeSpans(edit, time, false), ...activeLayers(edit, time, false)]
       .map(({ entry }): string => entry.entryId);
     if (shown.every(keeps)) {
@@ -53,7 +59,10 @@ export function comparePlayed(
     const prior: ReturnType<ProductionReader["frame"]> = parent.frame(index);
     if (!prior.success) return "unavailable parent frame";
     const current: ReturnType<ProductionReader["frame"]> = child.frame(index);
-    if (!current.success || !same(playedFrame(prior.value), playedFrame(current.value)))
+    if (
+      !current.success ||
+      !same(playedFrame(prior.value), playedFrame(current.value))
+    )
       return "changed played frame before the join";
   }
   return null;

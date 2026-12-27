@@ -20,7 +20,8 @@ export function createBall(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBall.Affordance, Dimension> {
   const { kind, restitution } = params;
   const form: AutoMovieArchetypeBall.IForm =
-    params.form ?? (kind === undefined ? { shape: "sphere" } : BALL_BUILD_FORMS[kind]);
+    params.form ??
+      (kind === undefined ? { shape: "sphere" } : BALL_BUILD_FORMS[kind]);
   const { shape, material = "composite" } = form;
   const diameter = quantity<Dimension>("diameter");
   const length = quantity<Dimension>("length");
@@ -105,9 +106,17 @@ function shaped(
     case "oval":
       return {
         type: "ellipsoid",
-        radii: { x: scaled(0.5, quantity<Dimension>("length")), y: radius, z: radius },
+        radii: {
+          x: scaled(0.5, quantity<Dimension>("length")),
+          y: radius,
+          z: radius,
+        },
       };
     case "disc":
-      return { type: "cylinder", radius, height: quantity<Dimension>("length") };
+      return {
+        type: "cylinder",
+        radius,
+        height: quantity<Dimension>("length"),
+      };
   }
 }

@@ -1,4 +1,9 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieQuaternion,
@@ -31,12 +36,21 @@ export function prepareTurnBearing(
 ): BearsTurn {
   const known = new Map<string, ISpin | null>();
   /** The body as one stiff thing where the turn ends. It bends little within a windup. */
-  const spinAt = (edge: number, side: AutoMovieCompilerSide, { bodies }: IAutoMovieResolvedMass): ISpin | null => {
+  const spinAt = (
+    edge: number,
+    side: AutoMovieCompilerSide,
+    { bodies }: IAutoMovieResolvedMass,
+  ): ISpin | null => {
     const key = `${Object.is(edge, -0) ? "-0" : edge}/${side}/${bodies.join(",")}`;
     let spin: ISpin | null | undefined = known.get(key);
     if (spin === undefined) {
-      const there: ReturnType<ReturnType<typeof massOf>> = massOf(bodies)(edge, side);
-      const inertia: ReturnType<typeof inertiaOf> | null = there.success ? inertiaOf(passes, staging, there.value.pose, body) : null;
+      const there: ReturnType<ReturnType<typeof massOf>> = massOf(bodies)(
+        edge,
+        side,
+      );
+      const inertia: ReturnType<typeof inertiaOf> | null = there.success
+        ? inertiaOf(passes, staging, there.value.pose, body)
+        : null;
       spin = there.success && inertia?.success
         ? { rotation: there.value.pose.bodies.find((one) => one.body === body)!.root.rotation, inertia: inertia.value }
         : null;
@@ -47,28 +61,50 @@ export function prepareTurnBearing(
   return ({ contacts }, second, { edge, sign }, change) => {
     const side: AutoMovieCompilerSide = sign > 0 ? "right" : "left";
     const record: IAutoMovieResolvedMass | null = recordAt(second, side);
-    if (!record?.load || contacts.some(({ moves }) => moves !== null)) return true;
+    if (!record?.load || contacts.some(({ moves }) => moves !== null))
+      return true;
     const spin: ISpin | null = spinAt(edge, side, record);
     if (spin === null) return true;
     const read = (curve: IAutoMovieStagedCurve): IAutoMovieVector3 => {
       const values: Float64Array = new Float64Array(3);
-      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values, new Float64Array(3));
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+        curve,
+        second,
+        side,
+        values,
+        new Float64Array(3),
+      );
       return { x: values[0]!, y: values[1]!, z: values[2]! };
     };
-    const [force, moment, { value: centre }] = [read(record.load.force), read(record.load.moment), readMass(record, second, side)];
+    const [force, moment, { value: centre }] = [
+      read(record.load.force),
+      read(record.load.moment),
+      readMass(record, second, side),
+    ];
     const isBorne = (more: IAutoMovieVector3): boolean =>
-      limitsOfLoad({ force, moment: AutoMovieGeometryVector3.add(moment, more) }, centre, contacts.map(({ at }) => at), { body: "", part: "" }).length === 0;
+      limitsOfLoad({ force, moment: AutoMovieGeometryVector3.add(moment, more) }, centre, contacts.map((
+        { at },
+      ) => at), { body: "", part: "" }).length ===
+        0;
     return isBorne(momentOf(spin, change)) || !isBorne({ x: 0, y: 0, z: 0 });
   };
 }
 
 /** The moment that turns a stiff thing faster, newton metres in the world, by degrees per second squared. */
-function momentOf({ rotation, inertia }: ISpin, change: IAutoMovieVector3): IAutoMovieVector3 {
+function momentOf(
+  { rotation, inertia }: ISpin,
+  change: IAutoMovieVector3,
+): IAutoMovieVector3 {
   const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-    AutoMovieGeometryQuaternion.inverse(rotation), AutoMovieGeometryVector3.scale(change, AutoMovieGeometryMath.radians(1)),
+    AutoMovieGeometryQuaternion.inverse(rotation),
+    AutoMovieGeometryVector3.scale(change, AutoMovieGeometryMath.radians(1)),
   );
   const [xx, yy, zz, yz, zx, xy] = inertia as unknown as readonly [number, number, number, number, number, number];
-  return AutoMovieGeometryQuaternion.rotateVector(rotation, { x: xx * x + xy * y + zx * z, y: xy * x + yy * y + yz * z, z: zx * x + yz * y + zz * z });
+  return AutoMovieGeometryQuaternion.rotateVector(rotation, {
+    x: xx * x + xy * y + zx * z,
+    y: xy * x + yy * y + yz * z,
+    z: zx * x + yz * y + zz * z,
+  });
 }
 
 /** How a body resists a turn. */

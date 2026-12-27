@@ -9,8 +9,7 @@ import type { IAutoMovieNumberSum } from "@automovie/interface";
 export function readSum(value: number | IAutoMovieNumberSum): number {
   if (typeof value === "number") return value;
   let result: number = group(value);
-  if (value.by)
-    for (const by of value.by) result *= group(by);
+  if (value.by) for (const by of value.by) result *= group(by);
   return result + 0;
 }
 
@@ -27,7 +26,8 @@ function group({ terms, factor, wrap }: IAutoMovieNumberSum.IGroup): number {
       for (let index = 1; index < value.terms.length; ++index) {
         const other = value.terms[index]!;
         const next: number = scale(other.value, other.factor);
-        if (value.type === "least" ? next < amount : next > amount) amount = next;
+        if (value.type === "least" ? next < amount : next > amount)
+          amount = next;
       }
     }
     total += scale(amount, term.factor);
@@ -39,7 +39,10 @@ function group({ terms, factor, wrap }: IAutoMovieNumberSum.IGroup): number {
 }
 
 /** Preserve the stated multiplication order, including the sign. */
-function scale(value: number, factor: IAutoMovieNumberSum.ITerm["factor"]): number {
+function scale(
+  value: number,
+  factor: IAutoMovieNumberSum.ITerm["factor"],
+): number {
   if (factor === undefined) return value;
   if (typeof factor === "number") return value * factor;
   for (const part of factor) value *= part;

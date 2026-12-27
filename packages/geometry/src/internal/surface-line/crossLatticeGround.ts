@@ -65,7 +65,10 @@ export function crossLatticeGround(
     for (const share of [half / square, a / half]) {
       const held: number = Math.min(1, Math.max(0, share));
       // An end that lies on the ground but for rounding counts, so that no place is lost between two stretches.
-      if (share === held || Math.abs(over(first + held * (last - first))) <= weldDistance(reach))
+      if (
+        share === held ||
+        Math.abs(over(first + held * (last - first))) <= weldDistance(reach)
+      )
         found.push(first + held * (last - first));
     }
   }

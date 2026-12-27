@@ -156,14 +156,16 @@ export function declareFlower(
   const rise = discThickness / 2;
   return AutoMovieArchetypeDetail.apply(model, {
     detail,
-    drawings: [{
-      part: "disc",
-      form: Sketch.loft([
-        roundSection(-rise, centre),
-        roundSection(0, scaled(Math.SQRT1_2, centre)),
-        Sketch.section<Dimension>(rise, [{ point: [0, 0] }]),
-      ]),
-    }],
+    drawings: [
+      {
+        part: "disc",
+        form: Sketch.loft([
+          roundSection(-rise, centre),
+          roundSection(0, scaled(Math.SQRT1_2, centre)),
+          Sketch.section<Dimension>(rise, [{ point: [0, 0] }]),
+        ]),
+      },
+    ],
   });
 }
 

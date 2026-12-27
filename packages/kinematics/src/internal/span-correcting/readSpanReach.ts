@@ -32,12 +32,10 @@ export function readSpanReach(
     bodies.add(body);
     const bodyReads = reads.bodies[body];
     if (bodyReads !== undefined) {
-      if (root)
-        for (const number of bodyReads.root) addStatement(number);
+      if (root) for (const number of bodyReads.root) addStatement(number);
       for (const coordinate of coordinates) {
         const list = bodyReads.coordinates[coordinate];
-        if (list !== undefined)
-          for (const number of list) addStatement(number);
+        if (list !== undefined) for (const number of list) addStatement(number);
       }
     }
   }
@@ -55,7 +53,10 @@ export function readSpanReach(
   for (const [number, { statement }] of staging.statements.entries()) {
     const read = reads.statements[number];
     if (statement.type !== "meeting" || read === undefined) continue;
-    for (const body of new Set([...read.unknowns, ...read.ends].map((one) => one.body))) {
+    for (
+      const body of
+      new Set([...read.unknowns, ...read.ends].map((one) => one.body))
+    ) {
       const own: number[] | undefined = meetings.get(body);
       if (own === undefined) meetings.set(body, [number]);
       else own.push(number);

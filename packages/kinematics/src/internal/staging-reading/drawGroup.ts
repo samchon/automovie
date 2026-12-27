@@ -32,7 +32,8 @@ export function drawGroup(
     scale = weights.reduce((largest, weight) => Math.max(largest, weight), 0);
     total = weights.reduce((sum, weight) => sum + weight / scale, 0);
   }
-  let left: number = AutoMovieGeometryRandom.createRandom(seed).float(0) * total;
+  let left: number = AutoMovieGeometryRandom.createRandom(seed).float(0) *
+    total;
   for (const [index, weight] of weights.entries()) {
     left -= weight / scale;
     if (left < 0) return groups[index]!;

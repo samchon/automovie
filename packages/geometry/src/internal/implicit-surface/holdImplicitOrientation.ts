@@ -1,5 +1,5 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 
 /**
  * Hold a region's push back where it would turn a face over.
@@ -299,7 +299,9 @@ export function holdImplicitOrientation(
   }
 
   function squareAt(o: number): number {
-    return squareOf(shifts[o]!) + squareOf(shifts[o + 1]!) + squareOf(shifts[o + 2]!);
+    return squareOf(shifts[o]!) +
+      squareOf(shifts[o + 1]!) +
+      squareOf(shifts[o + 2]!);
   }
 }
 

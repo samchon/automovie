@@ -41,7 +41,9 @@ export function carryTies(
       for (let c: number = 0; c < conditions.length; ++c) {
         const { coordinate, least, most, outside } = conditions[c]!;
         const value: number = values[coordinate]!;
-        const near: number = allowance !== null ? (allowance[coordinate] ?? 0) : 0;
+        const near: number = allowance !== null
+          ? (allowance[coordinate] ?? 0)
+          : 0;
         const within: boolean = value >= least - near && value <= most + near;
         if (within === (outside === true)) {
           met = false;

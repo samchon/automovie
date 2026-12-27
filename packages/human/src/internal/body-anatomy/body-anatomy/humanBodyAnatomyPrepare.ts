@@ -57,30 +57,50 @@ export function humanBodyAnatomyPrepare(
     });
   }
   const system = prepareHumanMeasureSystem();
-  const known: ReturnType<typeof readHumanMeasures> = readHumanMeasures(params, {
+  const known: ReturnType<typeof readHumanMeasures> = readHumanMeasures(
+    params,
+    {
+      system,
+      ...(extra && { extra }),
+      ...(notes ? { notes } : {}),
+    },
+  );
+  const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(
+    known,
+    sex,
+    params.body.ageYears,
     system,
-    ...(extra && { extra }),
-    ...(notes ? { notes } : {}),
-  });
-  const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex, params.body.ageYears, system);
+  );
   function likely(name: HumanMeasureName): number {
     return estimate[name].value;
   }
 
-  const measures: IAutoMovieHumanBodyMeasures = { sex } as IAutoMovieHumanBodyMeasures;
+  const measures: IAutoMovieHumanBodyMeasures = {
+    sex,
+  } as IAutoMovieHumanBodyMeasures;
   for (const name of BODY) measures[name] = likely(name);
-  for (const name of Object.keys(HUMAN_BODY_RELATIONS) as (keyof typeof HUMAN_BODY_RELATIONS)[]) {
+  for (
+    const name of
+    Object.keys(HUMAN_BODY_RELATIONS) as (keyof typeof HUMAN_BODY_RELATIONS)[]
+  ) {
     const { of, value } = HUMAN_BODY_RELATIONS[name];
-    measures[name] = given[name] ?? (of === null ? value[k] : value[k] * measures[of]);
+    measures[name] =
+      given[name] ?? (of === null ? value[k] : value[k] * measures[of]);
   }
   for (const name of HUMAN_STATED_MEASURES) {
     const value: number | undefined = given[name];
     if (value !== undefined) measures[name] = value;
   }
-  for (const { breadth, depth, girth } of Object.values(HUMAN_BODY_BOX_FIELDS)) {
+  for (const { breadth, depth, girth } of Object.values(
+    HUMAN_BODY_BOX_FIELDS,
+  )) {
     const placed: IHumanBodyBox.IPlaceResult = humanBodyBoxPlace(
       { breadth: given[breadth], depth: given[depth], girth: given[girth] },
-      { breadth: measures[breadth], depth: measures[depth], girth: measures[girth] },
+      {
+        breadth: measures[breadth],
+        depth: measures[depth],
+        girth: measures[girth],
+      },
     );
     measures[breadth] = placed.breadth;
     measures[depth] = placed.depth;
@@ -95,7 +115,9 @@ export function humanBodyAnatomyPrepare(
   );
   return { params, measures, mass: likely("mass"), foot, hand, arm, leg };
 
-  function arm(side: "left" | "right"): ReturnType<IHumanBodyDefinition["arm"]> {
+  function arm(
+    side: "left" | "right",
+  ): ReturnType<IHumanBodyDefinition["arm"]> {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["arms"]>["left"] | undefined =
       params.extremities?.arms?.[side];
     return {
@@ -104,7 +126,9 @@ export function humanBodyAnatomyPrepare(
     };
   }
 
-  function leg(side: "left" | "right"): ReturnType<IHumanBodyDefinition["leg"]> {
+  function leg(
+    side: "left" | "right",
+  ): ReturnType<IHumanBodyDefinition["leg"]> {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["legs"]>["left"] | undefined =
       params.extremities?.legs?.[side];
     return {
@@ -145,7 +169,9 @@ export function humanBodyAnatomyPrepare(
 /** The surveyed measures that are fields of the body. */
 const BODY: readonly Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[number]>[] =
   (Object.keys(HUMAN_MEASURE_TABLE.female) as HumanMeasureName[]).filter(
-    (name): name is Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[number]> =>
+    (
+      name,
+    ): name is Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[number]> =>
       !(HUMAN_PART_MEASURES as readonly string[]).includes(name));
 
 /** Positive-only stated body fields that must be finite positive numbers when present. */
@@ -161,7 +187,9 @@ const POSITIVE_BODY_FIELDS: readonly (keyof IAutoMovieHumanBodyAnatomy)[] = [
 function validateStatedBodyAnatomy(given: IAutoMovieHumanBodyAnatomy): void {
   for (const name of POSITIVE_BODY_FIELDS) {
     const value = given[name];
-    if (value === undefined || (typeof value === "number" && value > 0)) continue;
+    if (value === undefined || (typeof value === "number" &&
+      value > 0))
+      continue;
     throw new RangeError(
       `humanBodyAnatomyPrepare: stated ${name} must be a positive finite number; got ${String(value)}.`,
     );

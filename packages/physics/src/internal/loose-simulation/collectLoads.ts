@@ -36,7 +36,10 @@ export function collectLoads(
     const whole: number = steps.reduce((sum, { length }) => sum + length, 0);
     /** Where the first push of the frame meets each body. The moment of all of them is that about this place. */
     const places: Map<number, readonly [number, number, number]> = new Map();
-    for (const { loads, pushes, state, second: own, length, loadLength, meshLoadStart } of steps) {
+    for (
+      const { loads, pushes, state, second: own, length, loadLength, meshLoadStart } of
+      steps
+    ) {
       const second: number = Math.min(end, Math.max(start, own));
       const origins: Map<string, Float64Array> = new Map();
       function add(
@@ -58,7 +61,8 @@ export function collectLoads(
           { statement, body, link, values: new Float64Array(6 * frames.length), impulses: [] };
         sums.set(key, sum);
         // An average preserves momentum but loses the instant at which velocity changed.
-        if (impact) sum.impulses.push({ frame: index, second, impulse: { x, y, z } });
+        if (impact)
+          sum.impulses.push({ frame: index, second, impulse: { x, y, z } });
         const name: string = `${body}/${link}`;
         const origin: Float64Array = origins.get(name) ??
           (rigid < 0 ? readMover(movers[mover], null, second, "left") : readRigidFrame(one, state.rigids, rigid, second, -1, "left"));
@@ -109,16 +113,16 @@ export function collectLoads(
     ...frames.map(({ end }) => end),
   ]);
   const pushed = [...wholes].sort(([a], [b]) => a - b).map(([body, values]) => {
-    const most = (from: number): number => frames.reduce(
-      (greatest, _, frame) => {
+    const most = (from: number): number =>
+      frames.reduce((greatest, _, frame) => {
         const [x, y, z] = values.subarray(6 * frame + from);
         return Math.max(greatest, Math.sqrt(x * x + y * y + z * z));
-      },
-      0,
-    );
+      }, 0);
     return { body, force: most(0), moment: most(3) };
   });
-  const loads = [...sums.values()].map(({ statement, body, link, values, impulses }) => {
+  const loads = [...sums.values()].map((
+    { statement, body, link, values, impulses },
+  ) => {
     function write(from: number): IAutoMovieStagedCurve {
       const coefficients: Float64Array = new Float64Array(12 * frames.length);
       for (let frame: number = 0; frame < frames.length; ++frame)

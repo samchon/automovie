@@ -25,9 +25,6 @@ import { tellLoftSides } from "./tellLoftSides";
 import { walkOnStand } from "./walkOnStand";
 import { windLoftOwners } from "./windLoftOwners";
 
-/** Share of the finer cell within which a line comes out of a part, as in `carryLoftSkinNet.ts`. */
-const LANDED: number = 0.01;
-
 /**
  * Write a contoured mesh as places on the parts of its composition.
  *
@@ -36,40 +33,79 @@ const LANDED: number = 0.01;
  *
  * @param symmetric The mesh is one half and its reflection across x = 0, and only the half gets places.
  */
-export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symmetric: boolean = false): ILoftSkinNet {
+export function prepareLoftSkinNet(
+  mesh: ILoftMesh,
+  tree: ILoftComposition,
+  symmetric: boolean = false,
+): ILoftSkinNet {
   const { positions, normals, indices, owners, charts, parts } = mesh;
   const count: number = owners.length / (symmetric ? 2 : 1);
   const stands: readonly ILoftStand[] = listLoftStands(tree);
-  const unit: number = stands.reduce((least, { part }) => Math.min(least, part.solid.detail), Infinity);
+  const unit: number = stands.reduce(
+    (least, { part }) => Math.min(least, part.solid.detail),
+    Infinity,
+  );
   const widths: readonly (readonly number[])[] = measureLoftJoins(tree);
   /** A station on the scale that the part has at all of its sizes. */
-  const along = (part: number, station: number): number => rescaleLoftStation(stands[part]!.part.solid, station, false);
+  const along = (part: number, station: number): number => rescaleLoftStation(
+    stands[part]!.part.solid,
+    station,
+    false,
+  );
   const searches = stands.map(prepareStandSearch);
-  const sizes: readonly number[] = stands.map(({ part: { solid: { bounds } } }) =>
-    hypotBinary64(bounds[3]! - bounds[0]!, bounds[4]! - bounds[1]!, bounds[5]! - bounds[2]!));
+  const sizes: readonly number[] = stands.map(
+    ({ part: { solid: { bounds } } }) =>
+      hypotBinary64(
+        bounds[3]! - bounds[0]!,
+        bounds[4]! - bounds[1]!,
+        bounds[5]! - bounds[2]!,
+      ),
+  );
   const reachOf = (one: number, other: number): number => loftNeighbourReach(
-    widths[one]![other]!, Math.max(stands[one]!.part.solid.detail, stands[other]!.part.solid.detail),
+    widths[one]![other]!,
+    Math.max(stands[one]!.part.solid.detail, stands[other]!.part.solid.detail),
   );
 
   const heights: Float64Array = new Float64Array(count);
   const starts: Uint32Array = new Uint32Array(count + 1);
   const near: number[] = [];
   const places: number[] = [];
-  const add = (part: number, { station, turn, vertices, shares }: ILoftPlace): void => {
+  const add = (
+    part: number,
+    { station, turn, vertices, shares }: ILoftPlace,
+  ): void => {
     const { holds, folds } = stands[part]!.part;
-    const read = (values: Float64Array): number => shares.reduce((sum, share, i) => sum + share * values[vertices[i]!]!, 0);
+    const read = (values: Float64Array): number => shares.reduce(
+      (sum, share, i) => sum + share * values[vertices[i]!]!,
+      0,
+    );
     near.push(part);
-    places.push(along(part, station), turn, holds ? read(holds) : 1, folds ? read(folds) : 0);
+    places.push(
+      along(part, station),
+      turn,
+      holds ? read(holds) : 1,
+      folds ? read(folds) : 0,
+    );
   };
   for (let id: number = 0; id < count; ++id) {
-    const [x, y, z] = [positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!];
+    const [x, y, z] = [
+      positions[3 * id]!,
+      positions[3 * id + 1]!,
+      positions[3 * id + 2]!,
+    ];
     const owner: number = owners[id]!;
-    const start: number = placeOnStand(stands[owner]!, along(owner, charts[2 * id]!), charts[2 * id + 1]!).cell;
+    const start: number = placeOnStand(
+      stands[owner]!,
+      along(owner, charts[2 * id]!),
+      charts[2 * id + 1]!,
+    ).cell;
     const own: ILoftPlace = walkOnStand(stands[owner]!, start, x, y, z);
     heights[id] = own.distance;
     add(owner, own);
     searches.forEach((search, other) => {
-      const beside: ILoftPlace | null = other === owner ? null : search(x, y, z, reachOf(owner, other));
+      const beside: ILoftPlace | null = other === owner
+        ? null
+        : search(x, y, z, reachOf(owner, other));
       if (beside) add(other, beside);
     });
     starts[id + 1] = near.length;
@@ -83,11 +119,21 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
   const slides = stands.map(prepareLoftSlide);
   const cross = (vertices: readonly number[]): void => {
     const from = [0, 1, 2].map((a) =>
-      vertices.reduce((sum, id) => sum + positions[3 * id + a]! / vertices.length, 0)) as [number, number, number];
-    const on: number[] = vertices.map((id) => owners[id]!).sort((a, b) => sizes[a]! - sizes[b]! || a - b);
+      vertices.reduce(
+        (sum, id) => sum + positions[3 * id + a]! / vertices.length,
+        0,
+      ),
+    ) as [number, number, number];
+    const on: number[] = vertices.map((id) => owners[id]!).sort(
+      (a, b) => sizes[a]! - sizes[b]! || a - b,
+    );
     const closest: ILoftPlace[] = on.map((part) => searches[part]!(...from)!);
-    const within: number = Math.max(...on.slice(1).map((other) => reachOf(on[0]!, other)));
-    const isNear = (met: { readonly at: readonly [number, number, number] } | null): boolean => met !== null &&
+    const within: number = Math.max(
+      ...on.slice(1).map((other) => reachOf(on[0]!, other)),
+    );
+    const isNear = (
+      met: { readonly at: readonly [number, number, number] } | null,
+    ): boolean => met !== null &&
       hypotBinary64(met.at[0] - from[0], met.at[1] - from[1], met.at[2] - from[2]) <= within;
     // The smaller part comes first where each comes out of the other, as two stacked ones do.
     let comes: ILoftSkinNet.IComing | null = null;
@@ -96,19 +142,36 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
       const [part, other]: [number, number] = [on[which]!, on[1 - which]!];
       const wind: number = winds[vertices.find((id) => owners[id] === part)!]!;
       if (comes || Math.abs(wind) !== 1) continue;
-      const coming: ILoftSkinNet.IComing = { which, side: sides[part]![other]!, ahead: wind * slides[part]!.hand as 1 | -1 };
+      const coming: ILoftSkinNet.IComing = {
+        which,
+        side: sides[part]![other]!,
+        ahead: wind * slides[part]!.hand as 1 | -1,
+      };
       const { station, turn } = closest[which]!;
       const out = leaveLoftStand({
-        slide: slides[part]!, own: stands[part]!, other: stands[other]!, from: { along: along(part, station), turn, length: 0, share: 0 },
-        cell: closest[1 - which]!.cell, coming, near: LANDED * unit,
+        slide: slides[part]!,
+        own: stands[part]!,
+        other: stands[other]!,
+        from: { along: along(part, station), turn, length: 0, share: 0 },
+        cell: closest[1 - which]!.cell,
+        coming,
+        near: LANDED * unit,
       });
-      if (isNear(out)) [comes, met] = [coming, { at: out!.at, places: which === 0 ? out!.places : [out!.places[1], out!.places[0]] }];
+      if (isNear(out))
+        [comes, met] = [coming, { at: out!.at, places: which === 0 ? out!.places : [out!.places[1], out!.places[0]] }];
     }
-    const joined = (one: number, other: number): boolean => sides[on[one]!]![on[other]!] === 1 && sides[on[other]!]![on[one]!] === 1;
-    met ??= meetLoftStands({ stands: on.map((part) => stands[part]!), joined, cells: closest.map(({ cell }) => cell), from });
+    const joined = (one: number, other: number): boolean => sides[on[one]!]![on[other]!] === 1 &&
+      sides[on[other]!]![on[one]!] === 1;
+    met ??=
+      meetLoftStands({ stands: on.map((part) => stands[part]!), joined, cells: closest.map((
+      { cell },
+    ) => cell), from });
     const meets: boolean = isNear(met);
-    const found: readonly ILoftPlace[] = meets ? met!.places
-      : closest.map((place, i) => (i === 0 ? place : walkOnStand(stands[on[i]!]!, place.cell, ...closest[0]!.at)));
+    const found: readonly ILoftPlace[] = meets
+      ? met!.places
+      : closest.map((place, i) => (i === 0
+          ? place
+          : walkOnStand(stands[on[i]!]!, place.cell, ...closest[0]!.at)));
     stood.push(meets ? met!.at : from);
     crossings.push({
       vertices, meets, comes, lift: meets ? tellLoftLift(found, comes) : 0,
@@ -124,19 +187,30 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
     // A closed mesh passes every edge once in each direction.
     face.forEach((one, i) => {
       const other: number = face[(i + 1) % 3]!;
-      if (one < other && one < count && owners[one] !== owners[other]) cross([one, other]);
+      if (one < other && one < count && owners[one] !== owners[other])
+        cross([one, other]);
     });
   }
-  const rims: readonly ILoftSkinNet.IRim[] = chainLoftRims(indices, owners, crossings).map(({ order, closed }) => {
-    const ways: number[] = [0];
-    for (const [i, one] of (closed ? order : order.slice(0, -1)).entries()) {
-      const [[a, b, c], [x, y, z]] = [stood[one]!, stood[order[(i + 1) % order.length]!]!];
-      ways.push(ways[i]! + hypotBinary64(a - x, b - y, c - z));
-    }
-    return { order, closed, ways };
-  });
-  const forms: readonly number[] = Array.from({ length: indices.length / 3 }, (_, face) => rateLoftFace(indices, positions, normals, 3 * face));
-  const thin: readonly number[] = Array.from(forms.keys()).filter((face) => forms[face]! < THIN_FACE);
+  const rims: readonly ILoftSkinNet.IRim[] = chainLoftRims(indices, owners, crossings).map(
+    ({ order, closed }) => {
+      const ways: number[] = [0];
+      for (const [i, one] of (closed ? order : order.slice(0, -1)).entries()) {
+        const [[a, b, c], [x, y, z]] = [
+          stood[one]!,
+          stood[order[(i + 1) % order.length]!]!,
+        ];
+        ways.push(ways[i]! + hypotBinary64(a - x, b - y, c - z));
+      }
+      return { order, closed, ways };
+    },
+  );
+  const forms: readonly number[] = Array.from(
+    { length: indices.length / 3 },
+    (_, face) => rateLoftFace(indices, positions, normals, 3 * face),
+  );
+  const thin: readonly number[] = Array.from(forms.keys()).filter(
+    (face) => forms[face]! < THIN_FACE,
+  );
   const neighbors = Int32Array.from(near);
   const opposite = charts.slice(2 * count);
   for (let v = count; v < owners.length; ++v)
@@ -144,9 +218,25 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
   const placed: ILoftComposition.IPart[] = stands.map(({ part }) => part);
   return {
     placements: Int32Array.from(placed, prepareLoftOwners(placed)),
-    graph: prepareLoftGraph(indices, owners, count), walks: compileLoftWalks(tree, starts, neighbors), opposite,
-    indices, parts, count, owners, heights, starts, crossings, rims,
-    near: neighbors, places: Float64Array.from(places),
-    thin: { faces: Uint32Array.from(thin), forms: Float64Array.from(thin, (face) => forms[face]!) },
+    graph: prepareLoftGraph(indices, owners, count),
+    walks: compileLoftWalks(tree, starts, neighbors),
+    opposite,
+    indices,
+    parts,
+    count,
+    owners,
+    heights,
+    starts,
+    crossings,
+    rims,
+    near: neighbors,
+    places: Float64Array.from(places),
+    thin: {
+      faces: Uint32Array.from(thin),
+      forms: Float64Array.from(thin, (face) => forms[face]!),
+    },
   };
 }
+
+/** Share of the finer cell within which a line comes out of a part, as in `carryLoftSkinNet.ts`. */
+const LANDED: number = 0.01;

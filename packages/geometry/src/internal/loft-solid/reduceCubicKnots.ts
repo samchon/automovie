@@ -112,7 +112,8 @@ function count(lines: readonly (readonly AutoMovieVector3Tuple[])[]): number[] {
     let mean: number = 0;
     for (const line of lines) {
       const [a, b] = [line[k - 1]!, line[k % n]!];
-      mean += hypotBinary64(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / lines.length;
+      mean +=
+        hypotBinary64(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / lines.length;
     }
     knots.push(knots[k - 1]! + mean);
   }

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 import { HUMAN_HAIR_BRIGHTEST } from "../hair-material/HUMAN_HAIR_BRIGHTEST";
 import type { IHumanHairAtlas } from "./IHumanHairAtlas";
@@ -34,23 +37,43 @@ export function emitHumanHairCards(
   const colors: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
-  const order: number[] = cards.map((_: IHumanHairLockCard, i: number): number => i);
-  const depths: number[] = cards.map((card: IHumanHairLockCard): number => rank(card, centre));
-  for (const i of order.sort((a: number, b: number): number => depths[a]! - depths[b]! || a - b)) {
+  const order: number[] = cards.map(
+    (_: IHumanHairLockCard, i: number): number => i,
+  );
+  const depths: number[] = cards.map((card: IHumanHairLockCard): number =>
+    rank(card, centre),
+  );
+  for (
+    const i of
+    order.sort(
+      (a: number, b: number): number => depths[a]! - depths[b]! || a - b,
+    )
+  ) {
     const { rows, rails, columns, along }: IHumanHairLockCard = cards[i]!;
     const { x, y, width, height }: IHumanHairTile = atlas.tiles[i]!;
-    const own: number = 1.18 * 1.14 * (1 + 0.02 * AutoMovieGeometryMath.sin(27.81 * i)) / HUMAN_HAIR_BRIGHTEST;
+    const own: number = 1.18 * 1.14 * (1 +
+      0.02 * AutoMovieGeometryMath.sin(27.81 * i)) /
+      HUMAN_HAIR_BRIGHTEST;
     rows.forEach((row: number, r: number): void => {
       const light: number = own * toneHumanHair(along[row]!);
       for (let column: number = 0; column < columns; ++column) {
         const at: number = 3 * (columns * row + column);
         const vertex: number = positions.length / 3;
         positions.push(rails[at]!, rails[at + 1]!, rails[at + 2]!);
-        normals.push(...faceHumanHair(rails[at]! - centre[0], rails[at + 1]! - centre[1], rails[at + 2]! - centre[2]));
+        normals.push(
+          ...faceHumanHair(rails[at]! - centre[0], rails[at + 1]! - centre[1], rails[at + 2]! - centre[2]),
+        );
         colors.push(light, light, light);
-        uvs.push((x + width * column / (columns - 1)) / atlas.size, (y + height * along[row]!) / atlas.size);
+        uvs.push(
+          (x + width * column / (columns - 1)) / atlas.size,
+          (y + height * along[row]!) / atlas.size,
+        );
         if (r === 0 || column === 0) continue;
-        const [a, b, c]: number[] = [vertex - columns - 1, vertex - columns, vertex - 1];
+        const [a, b, c]: number[] = [
+          vertex - columns - 1,
+          vertex - columns,
+          vertex - 1,
+        ];
         indices.push(a!, b!, c!, b!, vertex, c!, a!, c!, b!, b!, c!, vertex);
       }
     });
@@ -62,26 +85,51 @@ export function emitHumanHairCards(
  * Mean distance of a strip from the middle of the head, below it from its axis, metres.
  * A piece that faces out counts as farther by up to a radius of the head.
  */
-function rank({ rows, rails, columns }: IHumanHairLockCard, centre: AutoMovieVector3Tuple): number {
+function rank(
+  { rows, rails, columns }: IHumanHairLockCard,
+  centre: AutoMovieVector3Tuple,
+): number {
   const rail = (row: number, column: number): AutoMovieVector3Tuple => {
     const at: number = 3 * (columns * row + column);
-    return [rails[at]! - centre[0], rails[at + 1]! - centre[1], rails[at + 2]! - centre[2]];
+    return [
+      rails[at]! - centre[0],
+      rails[at + 1]! - centre[1],
+      rails[at + 2]! - centre[2],
+    ];
   };
   let sum: number = 0;
   for (let r: number = 1; r < rows.length; ++r) {
-    const [a, b]: AutoMovieVector3Tuple[] = [rail(rows[r - 1]!, 0), rail(rows[r - 1]!, columns - 1)];
-    const [c, d]: AutoMovieVector3Tuple[] = [rail(rows[r]!, 0), rail(rows[r]!, columns - 1)];
-    const across: number[] = [0, 1, 2].map((k: number): number => a![k]! - b![k]!);
-    const down: number[] = [0, 1, 2].map((k: number): number => (c![k]! + d![k]! - a![k]! - b![k]!) / 2);
-    const middle: number[] = [0, 1, 2].map((k: number): number => (a![k]! + b![k]! + c![k]! + d![k]!) / 4);
+    const [a, b]: AutoMovieVector3Tuple[] = [
+      rail(rows[r - 1]!, 0),
+      rail(rows[r - 1]!, columns - 1),
+    ];
+    const [c, d]: AutoMovieVector3Tuple[] = [
+      rail(rows[r]!, 0),
+      rail(rows[r]!, columns - 1),
+    ];
+    const across: number[] = [0, 1, 2].map(
+      (k: number): number => a![k]! - b![k]!,
+    );
+    const down: number[] = [0, 1, 2].map(
+      (k: number): number => (c![k]! + d![k]! - a![k]! - b![k]!) / 2,
+    );
+    const middle: number[] = [0, 1, 2].map(
+      (k: number): number => (a![k]! + b![k]! + c![k]! + d![k]!) / 4,
+    );
     middle[1] = Math.max(0, middle[1]!);
     const cross: number[] = [
-      across[1]! * down[2]! - across[2]! * down[1]!, across[2]! * down[0]! - across[0]! * down[2]!,
+      across[1]! * down[2]! - across[2]! * down[1]!,
+      across[2]! * down[0]! - across[0]! * down[2]!,
       across[0]! * down[1]! - across[1]! * down[0]!,
     ];
-    const distance: number = AutoMovieGeometryMath.hypot(middle[0]!, middle[1]!, middle[2]!);
+    const distance: number = AutoMovieGeometryMath.hypot(
+      middle[0]!,
+      middle[1]!,
+      middle[2]!,
+    );
     const facing: number = Math.abs(cross[0]! * middle[0]! + cross[1]! * middle[1]! + cross[2]! * middle[2]!) /
-      (distance * AutoMovieGeometryMath.hypot(cross[0]!, cross[1]!, cross[2]!) || 1);
+      (distance * AutoMovieGeometryMath.hypot(cross[0]!, cross[1]!, cross[2]!) ||
+        1);
     sum += distance + 0.076 * facing;
   }
   return sum / (rows.length - 1);

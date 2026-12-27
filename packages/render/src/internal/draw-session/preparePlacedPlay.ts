@@ -24,7 +24,8 @@ export function preparePlacedPlay(
   const byId: Map<string, IAutoMovieSequenceDisplay.IEntry> = new Map();
   for (const entry of [...entries, ...layers.flatMap(({ clips }) => clips)]) {
     if (entry.type !== "play") continue;
-    const group: IAutoMovieSequenceDisplay.IEntry[] = byShot.get(entry.play.shotId) ?? [];
+    const group: IAutoMovieSequenceDisplay.IEntry[] = byShot.get(entry.play.shotId) ??
+      [];
     group.push(entry);
     byShot.set(entry.play.shotId, group);
     byId.set(entry.entryId, entry);
@@ -49,7 +50,9 @@ export function preparePlacedPlay(
     const named = entryId === undefined ? undefined : byId.get(entryId);
     const entry = entryId === undefined
       ? byShot.get(shot)?.find(matches)
-      : named && matches(named) ? named : undefined;
+      : named && matches(named)
+        ? named
+        : undefined;
     if (entry === undefined)
       throw new Error(`No play of shot "${shot}" stands at its second ${time} at ${seconds} s of the film`);
     return entry;

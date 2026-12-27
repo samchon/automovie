@@ -9,10 +9,10 @@ import { ATM_BUILD } from "../../../internal/cabinet-and-appliance/ATM_BUILD";
 import { ATM_COLORS } from "../../../internal/cabinet-and-appliance/ATM_COLORS";
 import { MACHINE_UNITS } from "../../../internal/cabinet-and-appliance/MACHINE_UNITS";
 import { SERVICE_CABINET_BANDS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
+import { createAtmArchetype } from "../../../internal/cabinet-and-appliance/createAtmArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { createAtmArchetype } from "../../../internal/cabinet-and-appliance/createAtmArchetype";
 
 /** A cash machine that stands on its own, with its screen, keys and slots. */
 export namespace AutoMovieArchetypeAtm {
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeAtm {
     AutoMovieArchetypeAtm.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createAtmArchetype(own, seed), detail, FIXTURE_DETAILS.serviceCabinet);
+    return dressModel(
+      createAtmArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.serviceCabinet,
+    );
   }
 
   /**
@@ -92,7 +96,10 @@ export namespace AutoMovieArchetypeAtm {
     SERVICE_CABINET_BANDS.atm;
 
   /** Source location, required mass, optional numeric overrides and optional scene identifier. */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

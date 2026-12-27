@@ -41,8 +41,7 @@ export async function buildMpfb(
       .split("-")
       .map((name: string): number => {
         const slot: number | undefined = slots.get(name);
-        if (slot === undefined)
-          throw new Error(`Unknown HM08 factor ${name}.`);
+        if (slot === undefined) throw new Error(`Unknown HM08 factor ${name}.`);
         return slot;
       });
     const delta: IMpfbDelta = readMpfbDelta(target.text, geometry);

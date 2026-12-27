@@ -15,7 +15,11 @@ const BOARDS = 5;
 
 /** The leather of the cradle and the edge rolled over its rim. */
 const LEATHER = easedForm(0.3);
-const RIM = { dress: easedForm(0.4), size: [1, 0.24, 1], at: [0, 0.38, 0] } as const;
+const RIM = {
+  dress: easedForm(0.4),
+  size: [1, 0.24, 1],
+  at: [0, 0.38, 0],
+} as const;
 
 /** Strapped posts, a boarded box, a cradle with rolled rims and the irons of the release. */
 export const SIEGE_ENGINE_DRESS: readonly IDetailForm.Row[] = [

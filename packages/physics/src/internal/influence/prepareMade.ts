@@ -16,7 +16,9 @@ import { writeStillFrame } from "./writeStillFrame";
  */
 export function prepareMade(
   { rule, at, undecided, members: stated }: AutoMoviePhysicsInfluencePreparing.IFrameMade,
-  prepare: (frame: AutoMoviePhysicsInfluencePreparing.IFrame) => IFrameReader | number,
+  prepare: (
+    frame: AutoMoviePhysicsInfluencePreparing.IFrame,
+  ) => IFrameReader | number,
 ): IMade | number {
   const placing: IFrameRule = prepareFrameRule(
     rule,

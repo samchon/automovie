@@ -36,7 +36,10 @@ export function findAddedLoftJoins(
   visit(tree);
   // Repeated leaves still participate in the ordered field. Only discount
   // a self-pair if it represented one surface in both compositions.
-  const current: Int32Array = Int32Array.from(stands, prepareLoftOwners(stands));
+  const current: Int32Array = Int32Array.from(
+    stands,
+    prepareLoftOwners(stands),
+  );
   const same = (a: number, b: number): boolean =>
     net.placements[a] === net.placements[b] && current[a] === current[b];
   if (stands.every((_, i: number): boolean => same(0, i))) return result;
@@ -53,14 +56,22 @@ export function findAddedLoftJoins(
   for (let f = 0; f < indices.length; f += 3) {
     let size = 0;
     for (let j = 0; j < 3; ++j) {
-      size = Math.max(size, edgeSquared(positions, indices[f + j]!, indices[f + (j + 1) % 3]!));
+      size =
+        Math.max(size, edgeSquared(positions, indices[f + j]!, indices[f + (j + 1) % 3]!));
     }
     for (let j = 0; j < 3; ++j) {
       const id = indices[f + j]!;
       if (id < count) spans[id] = Math.max(spans[id]!, size);
     }
   }
-  const boxes = stands.map(() => [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
+  const boxes = stands.map(() => [
+    Infinity,
+    Infinity,
+    Infinity,
+    -Infinity,
+    -Infinity,
+    -Infinity,
+  ]);
   for (let id = 0; id < count; ++id) {
     const owner = owners[id]!;
     const box = boxes[owner]!;
@@ -102,7 +113,11 @@ export function findAddedLoftJoins(
       const allowance = width + gap;
       const room = limits[one]! + allowance + rise;
       const box = boxes[one]!;
-      for (let a = 0; a < 3; ++a) if (box[a]! > high[a]! + room || box[a + 3]! < low[a]! - room) return;
+      for (let a = 0; a < 3; ++a)
+        if (
+        box[a]! > high[a]! + room || box[a + 3]! < low[a]! - room
+      )
+        return;
       const crossed = joined.has(pair);
       let rejected = outside.has(pair);
       for (const id of ids) {
@@ -112,7 +127,8 @@ export function findAddedLoftJoins(
         const band = limit + rise;
         if (x < low[0]! - band || x > high[0]! + band || y < low[1]! - band || y > high[1]! + band
           || z < low[2]! - band || z > high[2]! + band) continue;
-        if ((unchanged || crossed) && knowsPart(near, starts, id, other)) continue;
+        if ((unchanged || crossed) && knowsPart(near, starts, id, other))
+          continue;
         // Keep the first broad hit for comparison. After its rejection
         // query the smaller ball directly, once per remaining vertex.
         const point = enterLoftFrame(part.frame, x, y, z);
@@ -131,7 +147,9 @@ export function findAddedLoftJoins(
         };
         // The nearest triangle to the same centre wins for either radius.
         // Compare its exact distance to the open bound without a second search.
-        if (!rejected && reach < band && !loftWitnessInReach(exactLoftWitness(part.solid, triangle, ...point), reach)) {
+        if (
+          !rejected && reach < band && !loftWitnessInReach(exactLoftWitness(part.solid, triangle, ...point), reach)
+        ) {
           rejected = true;
           outside.add(pair);
           outsideWitnesses.push(witness);
@@ -153,22 +171,50 @@ function measureCut(
   id: number, allowance: number,
 ): NonNullable<ILoftAddedJoin["original"]> {
   const i = 3 * id;
-  const point = enterLoftFrame(part.frame, ...enterLoftFrame(view, cut[i]!, cut[i + 1]!, cut[i + 2]!));
-  const triangle = nearestLoftTriangle(part, ...point, Infinity, new Float64Array(3));
-  if (triangle < 0) throw new Error("The unchanged part has no triangle for the original patch.");
+  const point = enterLoftFrame(
+    part.frame,
+    ...enterLoftFrame(view, cut[i]!, cut[i + 1]!, cut[i + 2]!),
+  );
+  const triangle = nearestLoftTriangle(
+    part,
+    ...point,
+    Infinity,
+    new Float64Array(3),
+  );
+  if (triangle < 0)
+    throw new Error("The unchanged part has no triangle for the original patch.");
   const radius = cornerRadius(net, cut, id);
   return {
-    triangle, radius, reach: radius + allowance + part.solid.rise,
-    distance: projectLoftTriangleExact(part.solid, triangle, ...point, undefined, true),
+    triangle,
+    radius,
+    reach: radius + allowance + part.solid.rise,
+    distance: projectLoftTriangleExact(
+      part.solid,
+      triangle,
+      ...point,
+      undefined,
+      true,
+    ),
   };
 }
 
-function knowsPart(near: Int32Array, starts: Uint32Array, id: number, other: number): boolean {
-  for (let k = starts[id]!; k < starts[id + 1]!; ++k) if (near[k] === other) return true;
+function knowsPart(
+  near: Int32Array,
+  starts: Uint32Array,
+  id: number,
+  other: number,
+): boolean {
+  for (let k = starts[id]!; k < starts[id +
+    1]!; ++k)
+    if (near[k] === other) return true;
   return false;
 }
 
-function edgeSquared(positions: Float64Array, one: number, other: number): number {
+function edgeSquared(
+  positions: Float64Array,
+  one: number,
+  other: number,
+): number {
   const a = 3 * one, b = 3 * other;
   const x = positions[a]! - positions[b]!;
   const y = positions[a + 1]! - positions[b + 1]!;
@@ -178,19 +224,27 @@ function edgeSquared(positions: Float64Array, one: number, other: number): numbe
 
 /** A ball centred at a vertex contains every incident face by convexity
  * once it contains each neighbour, even across the mirror plane. */
-function cornerRadius({ graph, indices }: ILoftSkinNet, positions: Float64Array, id: number): number {
+function cornerRadius(
+  { graph, indices }: ILoftSkinNet,
+  positions: Float64Array,
+  id: number,
+): number {
   let size = 0;
   for (let k = graph.starts[id]!; k < graph.starts[id + 1]!; ++k) {
     const f = graph.incident[k]!;
     for (let j = f; j < f + 3; ++j) {
       const other = indices[j]!;
-      if (other !== id) size = Math.max(size, edgeSquared(positions, id, other));
+      if (other !== id)
+        size = Math.max(size, edgeSquared(positions, id, other));
     }
   }
   return Math.sqrt(size);
 }
 
-function sameSource(saved: Float64Array | undefined, source: Iterable<number> | undefined): boolean {
+function sameSource(
+  saved: Float64Array | undefined,
+  source: Iterable<number> | undefined,
+): boolean {
   if (!saved || !source) return false;
   let i: number = 0;
   for (const value of source) if (!Object.is(value, saved[i++])) return false;

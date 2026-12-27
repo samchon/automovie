@@ -37,7 +37,9 @@ export function humanPolygonBind(
         const needs = HUMAN_BOUND_MEASURES[joint];
         if (!item || !next || !positive(item.radius) ||
             (needs !== undefined && !item[needs]) ||
-            (item.section && (!positive(item.section.depth) || !positive(item.section.breadth))) ||
+            (item.section &&
+              (!positive(item.section.depth) ||
+              !positive(item.section.breadth))) ||
             // Detect overflow in the lengths of the three foot landmarks.
             (item.foot && [item.foot.heel, item.foot.heelMiddle, item.foot.ballMiddle].some(
               (p) => AutoMovieGeometryMath.hypot(p.x, p.y, p.z) === Infinity)) ||

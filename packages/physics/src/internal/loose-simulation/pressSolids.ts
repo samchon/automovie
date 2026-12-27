@@ -86,13 +86,15 @@ export function pressSolids(
       carried[axis]);
     // What was let go stays free until it was once apart.
     if (mark === 2) {
-      if (depth > 0) kept.marks.set(slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
+      if (depth > 0)
+        kept.marks.set(slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
       continue;
     }
     if (middle && !(depth > 0)) continue;
     const lies: number = depth;
     const free: number = Math.max(0, Math.min(had?.sunk ?? 0, depth));
-    if (free > 0) kept.marks.set(slot, { mark: 0, anchor: [0, 0, 0], sunk: free });
+    if (free > 0)
+      kept.marks.set(slot, { mark: 0, anchor: [0, 0, 0], sunk: free });
     depth -= free;
     if (!(depth > 0)) {
       if (lies > 0) left.set(slot, lies);
@@ -177,7 +179,9 @@ export function pressSolids(
       up,
       slow,
     );
-    const anchor: readonly [number, number, number] = had && (mark === 1 || mark === 5) ? had.anchor : begun;
+    const anchor: readonly [number, number, number] = had && (mark === 1 || mark === 5)
+      ? had.anchor
+      : begun;
     const target: readonly number[] = placeOf(anchor);
     const way: readonly number[] = target.map(
       (value, axis) => places[3 * item + axis] - radius * up[axis] - value,
@@ -192,7 +196,9 @@ export function pressSolids(
       across,
       (slides ? rule.sliding : rule.friction) * push,
     );
-    const stays: number = staysSliding(rule, slides, slips, slip, across, up) ? 5 : 1;
+    const stays: number = staysSliding(rule, slides, slips, slip, across, up)
+      ? 5
+      : 1;
     if (slips) {
       const lead: readonly number[] = carryPlace(sweep, rigid, at);
       const caught: readonly [number, number, number] = turnInto(

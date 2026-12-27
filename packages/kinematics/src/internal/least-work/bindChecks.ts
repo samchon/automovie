@@ -43,7 +43,9 @@ export function bindChecks(
       const beside: ReadonlySet<ILast | undefined> =
         new Set([seen.get(name), ...(props.last === null ? [[...seen.values()].at(-1)] : [])]);
       const found: ReturnType<IPasses["checkBase"]> =
-        checkBase(unit, { ...props, prepared: known, beside: [...beside].filter((one) => one !== undefined) });
+        checkBase(unit, { ...props, prepared: known, beside: [...beside].filter((
+          one,
+        ) => one !== undefined) });
       if (found.success) {
         const { staging, schedule, pieces, masses, wanted, tracks, forces, loose, blows, interval, last } = props;
         looks.set(name, {

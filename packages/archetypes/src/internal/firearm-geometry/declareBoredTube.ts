@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
-import { BORE_CONE } from "./BORE_CONE";
 import { sum } from "../authored-measures/sum";
+import { BORE_CONE } from "./BORE_CONE";
 
 /**
  * A gun's tube along local `+Y` from its closed breech at zero to its muzzle, its

@@ -30,9 +30,9 @@ import { joinCoordinates } from "../piece-joining/joinCoordinates";
 import { layRuns } from "../piece-joining/layRuns";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import { statementInterval } from "../schedule-setting/statementInterval";
-import { addressKey } from "../staging-reading/addressKey";
 import { declareRigs } from "../staging-opening/declareRigs";
 import { handedState } from "../staging-opening/handedState";
+import { addressKey } from "../staging-reading/addressKey";
 import type { ILooseRequest } from "./ILooseRequest";
 import type { ILooseRun } from "./ILooseRun";
 import { beginStates } from "./beginStates";
@@ -103,7 +103,9 @@ export function simulateLoose(
     end: seconds[request.to]!,
   };
   const isStill: boolean = life.start === life.end;
-  const lags: boolean = request.members.every(({ part }) => moverOfLoose(timed, part) === "lag");
+  const lags: boolean = request.members.every(
+    ({ part }) => moverOfLoose(timed, part) === "lag",
+  );
   // Retiming a release can put it before the cut. Without an earlier run, take the
   // state at the handoff instead of simulating over the finished leg.
   const begin: number = before?.interval.end ?? Math.max(life.start, from);
@@ -130,7 +132,9 @@ export function simulateLoose(
     ? [life.start, life.end]
     : secondsWithin(life, [
         ...bordersOf(timed, request),
-        ...releaseWindows(timed, request.members, life).slice(1).map(({ start }) => start),
+        ...releaseWindows(timed, request.members, life).slice(1).map((
+          { start },
+        ) => start),
       ]);
   for (const [index, end] of borders.slice(1).entries()) {
     const stage: IAutoMovieMotionInterval = { start: borders[index]!, end };
@@ -221,7 +225,9 @@ export function simulateLoose(
     const given: readonly IState[] = begun.filter(({ part }) => !isLaid(part));
     const settling: readonly number[] = lags
       ? []
-      : own.filter((body) => rigs[body]!.settles === true && members.some(({ part }) => part.body === body && isLaid(part)));
+      : own.filter(
+          (body) => rigs[body]!.settles === true && members.some(({ part }) => part.body === body && isLaid(part)),
+        );
     const settles: boolean = settling.length > 0 &&
       known.length === 0 &&
       free.length === 0 &&
@@ -325,7 +331,9 @@ export function simulateLoose(
       : during);
 
     const unit: string = `${staging.staging.id}/${members.map(({ part: { body, loose } }) => `${staging.bodies[body]!.id}.${loose ?? ""}`).join("+")}/${index}`;
-    const name: string = asked.start === stage.start ? unit : `${unit}/on/${behind}`;
+    const name: string = asked.start === stage.start
+      ? unit
+      : `${unit}/on/${behind}`;
     const common = {
       led,
       contacts: contacts.map((one) => ({ ...one, during: last(one.during) })),
@@ -345,38 +353,42 @@ export function simulateLoose(
     };
     const answer: ReturnType<IPasses["simulateLoose"]> = lags
       ? heard.passes.followLoose(name, {
-        ...common,
-        bodies: bodies.flatMap(({ body, rig, loose, pieces: carrier }) => (carrier === null
-          ? []
-          : [{ body, rig, loose, pieces: carrier }])),
-        laws: laws.flatMap((law) => (law.type === "field" || law.type === "fluid"
-          ? [{ ...law, during: last(law.during) }]
-          : [])),
-        changes: changes.changes.filter((one) => one.type === "shape"),
-      })
+          ...common,
+          bodies: bodies.flatMap(
+            ({ body, rig, loose, pieces: carrier }) => (carrier === null
+              ? []
+              : [{ body, rig, loose, pieces: carrier }]),
+          ),
+          laws: laws.flatMap(
+            (law) => (law.type === "field" || law.type === "fluid"
+              ? [{ ...law, during: last(law.during) }]
+              : []),
+          ),
+          changes: changes.changes.filter((one) => one.type === "shape"),
+        })
       : heard.passes.simulateLoose(name, {
-        ...common,
-        bodies,
-        holds: held.holds.flatMap(({ key, hold }) => (holds.includes(key)
-          ? [{ ...hold, during: last(hold.during) }]
-          : [])),
-        strands: strands.flatMap(({ key, strand }) => (holds.includes(key)
-          ? [{ ...strand, during: last(strand.during) }]
-          : [])),
-        changes: changes.changes.map((one) => (one.type === "edge"
-          ? { ...one, move: joinKnots(one.move) }
-          : one)),
-        locks: locksOfLoose(heard, members).map((one) => ({
-          ...one,
-          during: last(one.during),
-        })),
-        drives: drivesOfLoose(timed, pieces, members, stage),
-        laws: laws.map((law) => ({
-          ...law,
-          during: law.type === "impulse" ? law.during : last(law.during),
-        })),
-        most: OPERATIONS * Math.max(1, stage.end - stage.start),
-      });
+          ...common,
+          bodies,
+          holds: held.holds.flatMap(({ key, hold }) => (holds.includes(key)
+            ? [{ ...hold, during: last(hold.during) }]
+            : [])),
+          strands: strands.flatMap(({ key, strand }) => (holds.includes(key)
+            ? [{ ...strand, during: last(strand.during) }]
+            : [])),
+          changes: changes.changes.map((one) => (one.type === "edge"
+            ? { ...one, move: joinKnots(one.move) }
+            : one)),
+          locks: locksOfLoose(heard, members).map((one) => ({
+            ...one,
+            during: last(one.during),
+          })),
+          drives: drivesOfLoose(timed, pieces, members, stage),
+          laws: laws.map((law) => ({
+            ...law,
+            during: law.type === "impulse" ? law.during : last(law.during),
+          })),
+          most: OPERATIONS * Math.max(1, stage.end - stage.start),
+        });
     for (const finding of findingsOf(answer))
       tell({ ...finding, segments: own.length === 1 ? ["bodies", own[0]!] : ["bodies"] });
 
@@ -386,7 +398,8 @@ export function simulateLoose(
         if (loose === null) continue;
         // Joints released by a change have no part in the declared rig.
         const part = timed.staging.bodies[body]!.rig.rig.loose?.[loose];
-        if (part) simulated.push({ body, part: part.id, interval: isStill ? life : asked });
+        if (part)
+          simulated.push({ body, part: part.id, interval: isStill ? life : asked });
       }
     for (const [at, { body }] of bodies.entries()) {
       const parts: readonly IAutoMovieStagedLoose[] = value.loose[at] ?? [];
@@ -415,7 +428,9 @@ export function simulateLoose(
       },
     );
     // The simulation shares a pull among all that bears it. What stands for a finished movement bears nothing.
-    const loads = isStill ? [] : value.loads.filter(({ body }) => !isMade(body));
+    const loads = isStill
+      ? []
+      : value.loads.filter(({ body }) => !isMade(body));
     const nameOf = (part: IPart): IPart => (isMade(part.body)
       ? { ...part, body: -1 }
       : part);
@@ -474,7 +489,9 @@ function bordersOf(
       if (!isHold && !isWay) return [];
       const ends = isWay ? frames : frames.slice(0, 2);
       const during: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
-      if (!(during.start <= during.end) || !ends.some((frame) => movesFrame(staging, frame, moves)))
+      if (
+        !(during.start <= during.end) || !ends.some((frame) => movesFrame(staging, frame, moves))
+      )
         return [];
       const keeps: boolean = isHold && Object.values(holdOf(staging, number)).some((
         direction,

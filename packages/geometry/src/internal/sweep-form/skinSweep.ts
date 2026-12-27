@@ -1,4 +1,7 @@
-import type { IAutoMovieMeshSkin, IAutoMovieMeshSweep } from "@automovie/interface";
+import type {
+  IAutoMovieMeshSkin,
+  IAutoMovieMeshSweep,
+} from "@automovie/interface";
 
 import { readKnotShare } from "./readKnotShare";
 
@@ -15,7 +18,10 @@ export function skinSweep(
   const read = (at: number): (readonly [joint: number, weight: number])[] => {
     const [k, share] = readKnotShare(knots, at);
     const own: readonly number[] = stations[k]!.weights;
-    const next: readonly number[] = stations[Math.min(k + 1, stations.length - 1)]!.weights;
+    const next: readonly number[] = stations[Math.min(
+      k + 1,
+      stations.length - 1,
+    )]!.weights;
     return own.flatMap((weight, joint) => {
       const mixed: number = weight + (next[joint]! - weight) * share;
       return mixed > 0 ? [[joint, mixed] as const] : [];
@@ -24,7 +30,10 @@ export function skinSweep(
   // Every vertex of one ring follows the same joints.
   const rows: Map<number, ReturnType<typeof read>> = new Map();
   for (const at of shares) if (!rows.has(at)) rows.set(at, read(at));
-  const influences: number = Math.max(1, ...[...rows.values()].map((row) => row.length));
+  const influences: number = Math.max(
+    1,
+    ...[...rows.values()].map((row) => row.length),
+  );
   const boneIndices: number[] = [];
   const weights: number[] = [];
   for (const at of shares) {

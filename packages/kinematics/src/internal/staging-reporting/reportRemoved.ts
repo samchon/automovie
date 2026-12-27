@@ -1,9 +1,9 @@
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
-import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { numberFrames } from "../frame-reading/numberFrames";
 import { frameSlots } from "../frame-adding/frameSlots";
+import { numberFrames } from "../frame-reading/numberFrames";
+import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IAddedFrame } from "./IAddedFrame";
 import type { ITaken } from "./ITaken";
 import { askedTime } from "./askedTime";
@@ -73,7 +73,8 @@ export function reportRemoved(
     const time = times.get(addition);
     if (time === undefined || typeof time === "string") continue;
     const { statement, frames } = staging.statements[addition]!;
-    if (statement.type !== "addition" || statement.on[target]?.type !== "frame") continue;
+    if (statement.type !== "addition" || statement.on[target]?.type !== "frame")
+      continue;
     present.add(addition);
     let slot = slots.get(addition);
     if (!slot) slots.set(addition, slot = frameSlots(statement.on));
@@ -81,7 +82,10 @@ export function reportRemoved(
     const frame = frames[index]!;
     const key = numberOf(frame);
     const part: IAddedFrame = {
-      ...one, frame, seen: frames[index + 1]!, interval: time.interval,
+      ...one,
+      frame,
+      seen: frames[index + 1]!,
+      interval: time.interval,
       wanted: goals.get(`${addition} ${target}`) ?? [],
     };
     const group = groups.get(key);

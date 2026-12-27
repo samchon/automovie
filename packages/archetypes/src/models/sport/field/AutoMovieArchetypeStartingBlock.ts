@@ -4,14 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { STARTING_BLOCK_MODELS } from "../../../internal/track-apparatus/STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_REFERENCE } from "../../../internal/track-apparatus/STARTING_BLOCK_REFERENCE";
 import { STARTING_BLOCK_UNITS } from "../../../internal/track-apparatus/STARTING_BLOCK_UNITS";
+import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
 import { createStartingBlockArchetype } from "../../../internal/track-apparatus/createStartingBlockArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The starting blocks a sprinter pushes off from. */
 export namespace AutoMovieArchetypeStartingBlock {
@@ -42,7 +42,11 @@ export namespace AutoMovieArchetypeStartingBlock {
     AutoMovieArchetypeStartingBlock.Dimension
   > {
     const { detail, ...block } = params;
-    return dressModel(createStartingBlockArchetype(block, seed), detail, TRACK_DRESSES.startingBlock);
+    return dressModel(
+      createStartingBlockArchetype(block, seed),
+      detail,
+      TRACK_DRESSES.startingBlock,
+    );
   }
 
   /**
@@ -139,7 +143,9 @@ export namespace AutoMovieArchetypeStartingBlock {
    * band.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

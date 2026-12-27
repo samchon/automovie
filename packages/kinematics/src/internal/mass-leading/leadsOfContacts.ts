@@ -22,9 +22,6 @@ import { isWeighed } from "./isWeighed";
 import type { prepareMassReaders } from "./prepareMassReaders";
 import { supportAnchor } from "./supportAnchor";
 
-/** Sine of the angle by which an open direction may turn and still count as one. A metre along it then errs by a micrometre. */
-const TURNED: number = 1e-6;
-
 /**
  * Write the ways on which a common mass keeps the contacts that no joint can meet.
  *
@@ -44,33 +41,56 @@ export function leadsOfContacts(
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.ILead[]> {
   const { passes, staging, schedule } = timed;
   const readBodies: IMassReader = massOf(bodies);
-  const rankOf = (relation: number): number => staging.statements[relation]!.rank ?? Infinity;
-  const bearing: ReadonlySet<number> = new Set(contacts.map(({ at: { relation } }) => relation));
+  const rankOf = (relation: number): number => staging.statements[relation]!.rank ??
+    Infinity;
+  const bearing: ReadonlySet<number> = new Set(
+    contacts.map(({ at: { relation } }) => relation),
+  );
   // A contact that holds one direction alone may bear nothing, and yet it gives a place.
   const relations: readonly number[] = Array.from(schedule.phases[phase]!.relations)
     .filter((relation) => {
       const { statement, frames } = staging.statements[relation]!;
       return statement.type === "relation" && statement.meet === "frames" && placesRootAlone(timed, body, relation) &&
-        (bearing.has(relation) || frames.every((frame) => bodiesOfFrame(frame).every((one) => one === body || staging.bodies[one]!.fixed)));
+        (bearing.has(relation) || frames.every((frame) => bodiesOfFrame(frame).every((
+          one,
+        ) => one === body || staging.bodies[one]!.fixed)));
     })
     .sort((a, b) => rankOf(b) - rankOf(a));
   const leads: AutoMovieKinematicsMassMovement.ILead[] = [];
   for (const relation of relations) {
-    const support: ReturnType<typeof supportAnchor> = supportAnchor(timed, pieces, body, relation, phases[0]!.interval.start);
+    const support: ReturnType<typeof supportAnchor> = supportAnchor(
+      timed,
+      pieces,
+      body,
+      relation,
+      phases[0]!.interval.start,
+    );
     if (!support.success) return support;
     if (support.value === null) continue;
     const { own, anchor, frames, read } = support.value;
     const others: readonly number[] = bodiesOfFrame(anchor);
-    if (others.some((one) => !staging.bodies[one]!.fixed && !isWeighed(staging.bodies[one]!.rig))) continue;
+    if (
+      others.some((one) => !staging.bodies[one]!.fixed && !isWeighed(staging.bodies[one]!.rig))
+    )
+      continue;
     let open: readonly IAutoMovieVector3[] | null = null;
     let turns: boolean = false;
     const way: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
       kind: "place",
-      seconds: secondsWithin(interval, bendsOf(staging, pieces, [...bodies, ...others], body, interval)),
+      seconds: secondsWithin(
+        interval,
+        bendsOf(staging, pieces, [...bodies, ...others], body, interval),
+      ),
       read: (second: number, side: AutoMovieCompilerSide) => {
         const found: ReturnType<IMassReader> = readBodies(second, side);
         if (!found.success) return found;
-        const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [own, ...frames], second, side);
+        const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+          timed,
+          pieces,
+          [own, ...frames],
+          second,
+          side,
+        );
         if (!placed.success) return placed;
         const [site, ...rest] = placed.value;
         const { position, velocity, open: free } = read(rest);
@@ -83,7 +103,10 @@ export function leadsOfContacts(
         ];
         return {
           success: true,
-          value: { values: Float64Array.of(at!.x, at!.y, at!.z), rates: Float64Array.of(rate!.x, rate!.y, rate!.z) },
+          value: {
+            values: Float64Array.of(at!.x, at!.y, at!.z),
+            rates: Float64Array.of(rate!.x, rate!.y, rate!.z),
+          },
         };
       },
       tolerance: staging.staging.tolerance.distance,
@@ -91,7 +114,15 @@ export function leadsOfContacts(
       tell: passes.tell,
     });
     if (!way.success) return way;
-    if (!turns && open !== null && (open as readonly IAutoMovieVector3[]).length < 3) leads.push({ way: way.value, open });
+    if (
+      !turns &&
+      open !== null &&
+      (open as readonly IAutoMovieVector3[]).length < 3
+    )
+      leads.push({ way: way.value, open });
   }
   return { success: true, value: leads };
 }
+
+/** Sine of the angle by which an open direction may turn and still count as one. A metre along it then errs by a micrometre. */
+const TURNED: number = 1e-6;

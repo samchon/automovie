@@ -67,7 +67,15 @@ export function readBallDistanceToSurface(
   else {
     // On the surface itself the normal of the triangle tells the way.
     const side: 1 | -1 = type === "inside" ? 1 : -1;
-    turnDirection(places, atB, 1, side * spot[3]!, side * spot[4]!, side * spot[5]!, way);
+    turnDirection(
+      places,
+      atB,
+      1,
+      side * spot[3]!,
+      side * spot[4]!,
+      side * spot[5]!,
+      way,
+    );
   }
   const distance: number = sign * length - radius;
   out.near = distance;

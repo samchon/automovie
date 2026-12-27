@@ -96,9 +96,7 @@ export function createPillowArchetype(
       corner("rightCornerGrip", -1),
     ]),
     rig: {
-      symmetries: sidesAlike([
-        ["leftCornerGrip", "rightCornerGrip"],
-      ]),
+      symmetries: sidesAlike([["leftCornerGrip", "rightCornerGrip"]]),
     },
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };

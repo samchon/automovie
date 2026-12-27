@@ -144,12 +144,77 @@ export function eliminateBlocks(
           const s4: number = values[ro + 4]!;
           const s5: number = values[ro + 5]!;
           const so: number = 6 * a;
-          const sh0: number = s0 * values[own]! + s1 * values[own + 6]! + s2 * values[own + 12]! + s3 * values[own + 18]! + s4 * values[own + 24]! + s5 * values[own + 30]!;
-          const sh1: number = s0 * values[own + 1]! + s1 * values[own + 7]! + s2 * values[own + 13]! + s3 * values[own + 19]! + s4 * values[own + 25]! + s5 * values[own + 31]!;
-          const sh2: number = s0 * values[own + 2]! + s1 * values[own + 8]! + s2 * values[own + 14]! + s3 * values[own + 20]! + s4 * values[own + 26]! + s5 * values[own + 32]!;
-          const sh3: number = s0 * values[own + 3]! + s1 * values[own + 9]! + s2 * values[own + 15]! + s3 * values[own + 21]! + s4 * values[own + 27]! + s5 * values[own + 33]!;
-          const sh4: number = s0 * values[own + 4]! + s1 * values[own + 10]! + s2 * values[own + 16]! + s3 * values[own + 22]! + s4 * values[own + 28]! + s5 * values[own + 34]!;
-          const sh5: number = s0 * values[own + 5]! + s1 * values[own + 11]! + s2 * values[own + 17]! + s3 * values[own + 23]! + s4 * values[own + 29]! + s5 * values[own + 35]!;
+          const sh0: number = s0 * values[own]! +
+            s1 * values[own +
+            6]! +
+            s2 * values[own +
+            12]! +
+            s3 * values[own +
+            18]! +
+            s4 * values[own +
+            24]! +
+            s5 * values[own +
+            30]!;
+          const sh1: number = s0 * values[own +
+            1]! +
+            s1 * values[own +
+            7]! +
+            s2 * values[own +
+            13]! +
+            s3 * values[own +
+            19]! +
+            s4 * values[own +
+            25]! +
+            s5 * values[own +
+            31]!;
+          const sh2: number = s0 * values[own +
+            2]! +
+            s1 * values[own +
+            8]! +
+            s2 * values[own +
+            14]! +
+            s3 * values[own +
+            20]! +
+            s4 * values[own +
+            26]! +
+            s5 * values[own +
+            32]!;
+          const sh3: number = s0 * values[own +
+            3]! +
+            s1 * values[own +
+            9]! +
+            s2 * values[own +
+            15]! +
+            s3 * values[own +
+            21]! +
+            s4 * values[own +
+            27]! +
+            s5 * values[own +
+            33]!;
+          const sh4: number = s0 * values[own +
+            4]! +
+            s1 * values[own +
+            10]! +
+            s2 * values[own +
+            16]! +
+            s3 * values[own +
+            22]! +
+            s4 * values[own +
+            28]! +
+            s5 * values[own +
+            34]!;
+          const sh5: number = s0 * values[own +
+            5]! +
+            s1 * values[own +
+            11]! +
+            s2 * values[own +
+            17]! +
+            s3 * values[own +
+            23]! +
+            s4 * values[own +
+            29]! +
+            s5 * values[own +
+            35]!;
           share[so] = sh0;
           share[so + 1] = sh1;
           share[so + 2] = sh2;
@@ -269,9 +334,22 @@ export function eliminateBlocks(
       const r0: number = right[from]!;
       const r1: number = right[from + 1]!;
       const r2: number = right[from + 2]!;
-      right[from] = values[own]! * r0 + values[own + 1]! * r1 + values[own + 2]! * r2;
-      right[from + 1] = values[own + 3]! * r0 + values[own + 4]! * r1 + values[own + 5]! * r2;
-      right[from + 2] = values[own + 6]! * r0 + values[own + 7]! * r1 + values[own + 8]! * r2;
+      right[from] =
+        values[own]! * r0 + values[own +
+        1]! * r1 + values[own +
+        2]! * r2;
+      right[from +
+        1] =
+        values[own +
+        3]! * r0 + values[own +
+        4]! * r1 + values[own +
+        5]! * r2;
+      right[from +
+        2] =
+        values[own +
+        6]! * r0 + values[own +
+        7]! * r1 + values[own +
+        8]! * r2;
     } else if (size === 1) {
       right[from]! *= values[own]!;
     } else {

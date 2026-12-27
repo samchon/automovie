@@ -10,7 +10,9 @@ import type { IAutoMovieRigCoordinate } from "./IAutoMovieRigCoordinate";
  *
  * @template Coordinate How a coordinate is named.
  */
-export interface IAutoMovieRigCouplingTie<Coordinate = IAutoMovieRigCoordinate> {
+export interface IAutoMovieRigCouplingTie<
+  Coordinate = IAutoMovieRigCoordinate,
+> {
   /**
    * What has to be met, all of it, for the tie to be engaged. At any other time it binds
    * nothing. Absent, it always is.

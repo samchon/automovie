@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIELD_IMPLEMENTS_BANDS } from "../../../internal/hand-tool-geometry/FIELD_IMPLEMENTS_BANDS";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
@@ -12,7 +13,6 @@ import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geo
 import { STAGE_SPONGE_RAMMER_BUILD } from "../../../internal/hand-tool-geometry/STAGE_SPONGE_RAMMER_BUILD";
 import { STAGE_SPONGE_RAMMER_COLORS } from "../../../internal/hand-tool-geometry/STAGE_SPONGE_RAMMER_COLORS";
 import { createStageSpongeRammerArchetype } from "../../../internal/hand-tool-geometry/createStageSpongeRammerArchetype";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -33,7 +33,11 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
     LongImplementDrawDimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createStageSpongeRammerArchetype(own, seed), detail, PROP_DETAILS.spongeRammer);
+    return dressModel(
+      createStageSpongeRammerArchetype(own, seed),
+      detail,
+      PROP_DETAILS.spongeRammer,
+    );
   }
 
   /**

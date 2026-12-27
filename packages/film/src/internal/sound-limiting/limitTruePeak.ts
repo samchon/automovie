@@ -52,7 +52,8 @@ export function limitTruePeak(
     props.lookAheadSeconds * props.sampleRate,
   );
   const release: number =
-    1 - AutoMovieGeometryMath.exp(-1 / (props.releaseSeconds * props.sampleRate));
+    1 -
+      AutoMovieGeometryMath.exp(-1 / (props.releaseSeconds * props.sampleRate));
   const frames: number = pcm.length / channels;
 
   // One array holds each frame's peak, then its required gain.

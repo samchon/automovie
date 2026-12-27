@@ -36,7 +36,9 @@ export namespace AutoMovieArchetypeFoldingKnife {
     AutoMovieArchetypeFoldingKnife.Dimension
   > {
     const model = createFoldingKnifeArchetype(params);
-    return dressModel(model, detail, FOLDING_KNIFE_DRESS, () => detailFoldingKnife(params.shape));
+    return dressModel(model, detail, FOLDING_KNIFE_DRESS, () =>
+      detailFoldingKnife(params.shape),
+    );
   }
 
   /**
@@ -75,7 +77,11 @@ export namespace AutoMovieArchetypeFoldingKnife {
    * Source location, optional scene id and the author's own sizes; an estimated
    * three-inch pocket knife's where a size is left out.
    */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<ISize>, Partial<IDetail> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<ISize>,
+      Partial<IDetail> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

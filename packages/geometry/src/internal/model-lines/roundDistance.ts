@@ -27,7 +27,8 @@ export function roundDistance(
       if (value < least) {
         radial = near;
         least = value;
-        point = addScaled(points[i - 1]!, subtract(points[i]!, points[i - 1]!), t);
+        point =
+          addScaled(points[i - 1]!, subtract(points[i]!, points[i - 1]!), t);
       }
     }
     start = end;

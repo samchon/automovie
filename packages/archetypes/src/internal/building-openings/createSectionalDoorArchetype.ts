@@ -11,9 +11,6 @@ import { SECTIONAL_DOOR_BUILD } from "./SECTIONAL_DOOR_BUILD";
 import { SECTIONAL_DOOR_COLORS } from "./SECTIONAL_DOOR_COLORS";
 import { SECTIONAL_DOOR_UNITS } from "./SECTIONAL_DOOR_UNITS";
 
-type Dimension = AutoMovieArchetypeSectionalDoor.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * Level panels, each hinged to the next along their inner edges, which run up two
  * tracks, round a bend over the opening and back under the ceiling.
@@ -207,3 +204,6 @@ export function createSectionalDoorArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+type Dimension = AutoMovieArchetypeSectionalDoor.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

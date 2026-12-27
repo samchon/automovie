@@ -24,11 +24,15 @@ export function readInstants(
       if (kept[middle]! < second) low = middle + 1;
       else high = middle;
     }
-    const [before, behind]: readonly [number, number] = [kept[low - 1] ?? -Infinity, kept[low] ?? Infinity];
+    const [before, behind]: readonly [number, number] = [
+      kept[low - 1] ?? -Infinity,
+      kept[low] ?? Infinity,
+    ];
     const own: number = second - before < behind - second ? before : behind;
     if (own === second || Math.abs(own - second) > fine) continue;
     const [first, last] = ends.get(own) ?? [own, own];
     ends.set(own, [Math.min(first, second), Math.max(last, second)]);
   }
-  return (second, side) => ends.get(second)?.[side === "left" ? 0 : 1] ?? second;
+  return (second, side) => ends.get(second)?.[side === "left" ? 0 : 1] ??
+    second;
 }

@@ -61,7 +61,9 @@ export function modelCut(
     cut(context, garment.value, Object.fromEntries(sections)),
   );
   return beside<IAutoMovieGarmentCut, (typeof errors)[number]>(
-    errors.length ? { success: false, value: null, errors, warnings } : { success: true, value: null, warnings },
+    errors.length
+      ? { success: false, value: null, errors, warnings }
+      : { success: true, value: null, warnings },
     answer,
   );
 }

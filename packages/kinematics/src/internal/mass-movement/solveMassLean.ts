@@ -29,7 +29,9 @@ export function solveMassLean(
   // One transfer serves both boundary passes and the endpoints of the written curve.
   // Beyond wT = 1 use the bounded exponential form even when reading near the start.
   const short = pieces.map((piece) =>
-    piece.load && piece.speed * piece.seconds <= 1 ? shortFlow(piece, piece.seconds) : null,
+    piece.load && piece.speed * piece.seconds <= 1
+      ? shortFlow(piece, piece.seconds)
+      : null,
   );
   // What a longer piece keeps of its begin at its end, and the steady movement at both.
   const long = pieces.map((piece, index) =>
@@ -59,7 +61,11 @@ export function solveMassLean(
       } else if (far) {
         const { fades, first, ended } = far;
         const square: number = fades * fades;
-        const left: Vector = V.addScaled(V.addScaled(d, ended.place, -a), ended.rate, -b);
+        const left: Vector = V.addScaled(
+          V.addScaled(d, ended.place, -a),
+          ended.rate,
+          -b,
+        );
         [a, b] = [a * (1 + square) + b * speed * (1 - square), (a * (1 - square)) / speed + b * (1 + square)];
         d = V.addScaled(
           V.addScaled(V.scale(left, 2 * fades), first.place, a),
@@ -150,7 +156,11 @@ interface ICondition {
 }
 
 /** The coefficients of the end condition after substituting the short flow. */
-function carryBack(a: number, b: number, { rise, span, gain }: ReturnType<typeof shortFlow>): readonly [number, number] {
+function carryBack(
+  a: number,
+  b: number,
+  { rise, span, gain }: ReturnType<typeof shortFlow>,
+): readonly [number, number] {
   return [a + (a * rise + b * gain), b + (b * rise + a * span)];
 }
 
@@ -187,7 +197,9 @@ function shortFlow({ speed, load }: IPiece, u: number) {
     z: a * origin.z + b * slope.z + c * bend.z,
   });
   return {
-    rise, span, gain,
+    rise,
+    span,
+    gain,
     place: force(-rise, -u * odd, -u * u * even),
     rate: force(-gain, -rise, -2 * u * odd),
   };
@@ -205,8 +217,14 @@ function readShort(
     if (u === 0) return { place: start, rate };
     const flow = u === piece.seconds ? end : shortFlow(piece, u);
     return {
-      place: V.add(start, V.addScaled(V.addScaled(flow.place, start, flow.rise), rate, flow.span)),
-      rate: V.add(rate, V.addScaled(V.addScaled(flow.rate, start, flow.gain), rate, flow.rise)),
+      place: V.add(
+        start,
+        V.addScaled(V.addScaled(flow.place, start, flow.rise), rate, flow.span),
+      ),
+      rate: V.add(
+        rate,
+        V.addScaled(V.addScaled(flow.rate, start, flow.gain), rate, flow.rise),
+      ),
     };
   };
 }
@@ -215,7 +233,11 @@ function readShort(
 function readLoad({ speed, load }: IPiece, u: number): IMassPoint {
   const [place, rate, bend]: readonly [Vector, Vector, Vector] = load!;
   return {
-    place: V.addScaled(V.addScaled(place, rate, u), bend, u * u + 2 / (speed * speed)),
+    place: V.addScaled(
+      V.addScaled(place, rate, u),
+      bend,
+      u * u + 2 / (speed * speed),
+    ),
     rate: V.addScaled(rate, bend, 2 * u),
   };
 }

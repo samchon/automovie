@@ -63,16 +63,29 @@ export function declareTrousers(
   options?: Trousers.IBlockOptions,
 ): IAutoMovieGarmentDeclaration {
   const attached: boolean = options?.attachedWaist ?? false;
-  const waistY: IAutoMovieGarmentDeclaration.Formula | undefined = attached ? options?.waistY : undefined;
+  const waistY: IAutoMovieGarmentDeclaration.Formula | undefined = attached
+    ? options?.waistY
+    : undefined;
   const { rise, depth, band } = params;
   const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
   const { button = GARMENT_FASTENERS.trouserButton, slider = GARMENT_FASTENERS.slider } = params;
   // The fly's places on the left lip, each with the way down it.
-  const lip = (id: string, from: string, to: string): IAutoMovieGarmentSite.ILedge => ({
-    type: "ledge", id, at: { type: "line", piece: "leftFront", points: [from, to] },
+  const lip = (
+    id: string,
+    from: string,
+    to: string,
+  ): IAutoMovieGarmentSite.ILedge => ({
+    type: "ledge",
+    id,
+    at: { type: "line", piece: "leftFront", points: [from, to] },
   });
   const tooth = (i: number): IAutoMovieGarmentSite.IMark =>
-    ({ type: "mark", piece: "leftFront", point: `fly.${i}`, toward: "start.fit" });
+    ({
+      type: "mark",
+      piece: "leftFront",
+      point: `fly.${i}`,
+      toward: "start.fit",
+    });
   const fastened: readonly IAutoMovieGarmentSite[] = params.fly
     ? [
         ...(attached ? [] : [lip("waistButton", "waistIn.fit", "fly.band")]),
@@ -88,9 +101,11 @@ export function declareTrousers(
     : [];
   const centre = ["rise", "crotch"];
   type Panel = IAutoMovieGarmentDeclaration.IPiece;
-  const panels: Panel[] = SIDES.flatMap((side: Side): Panel[] => FACES.map((face: Face): Panel =>
-    piece(params, side, face, attached, waistY !== undefined),
-  ));
+  const panels: Panel[] = SIDES.flatMap((side: Side): Panel[] =>
+    FACES.map((face: Face): Panel =>
+      piece(params, side, face, attached, waistY !== undefined),
+    ),
+  );
   const bags = SIDES.flatMap((side) => FACES.map((face) => trouserPocket(params, side, face)))
     .flatMap((pocket, i) => (pocket ? [pocketPart(panels[i]!, pocket)] : []));
   return {
@@ -297,7 +312,9 @@ function piece(
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { segments } = params;
   const { seam, waist, hem } = params.allowance;
-  const band = attached ? { allowance: waist } : { allowance: waist, opening: "waist" };
+  const band = attached
+    ? { allowance: waist }
+    : { allowance: waist, opening: "waist" };
   const shin = { figure: `${side}.shin`, positive: true };
   const short = { ...shin, positive: false };
   const dart: Trousers.IDart | undefined = params.darts.find(

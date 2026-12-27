@@ -26,7 +26,12 @@ export function keepWays(
     if (now === 0) continue;
     for (let axis: number = 0; axis < 3; ++axis) {
       const next: number = places[3 * parent + axis];
-      places[3 * point + axis] = next + ((places[3 * point + axis] - next) * wanted) / now;
+      places[3 * point +
+        axis] =
+        next + ((places[3 * point +
+        axis] -
+        next) *
+        wanted) / now;
     }
   }
 }

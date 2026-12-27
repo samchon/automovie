@@ -42,11 +42,18 @@ export function measureClearance(
           },
         }))
       : stretchesOf(timed, step);
-  if (!measure) return { success: true, value: { schedule, pieces, moving, later: [], measured: [] } };
+  if (!measure)
+    return { success: true, value: { schedule, pieces, moving, later: [], measured: [] } };
   const later: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = step === null
     ? []
     : laterStretches(timed, step);
-  if (last !== null && last.schedule === schedule && last.pieces === pieces && isSame(last.moving, moving) && isSame(last.later, later))
+  if (
+    last !== null &&
+    last.schedule === schedule &&
+    last.pieces === pieces &&
+    isSame(last.moving, moving) &&
+    isSame(last.later, later)
+  )
     return last.findings ? answerWith(last, last.findings) : { success: true, value: last };
   const measured = passes.measureClearances(staging.staging.id, {
     staging,
@@ -61,7 +68,14 @@ export function measureClearance(
   });
   const findings = findingsOf(measured);
   return answerWith(
-    { schedule, pieces, moving, later, measured: measured.value ?? [], ...(findings.length && { findings }) },
+    {
+      schedule,
+      pieces,
+      moving,
+      later,
+      measured: measured.value ?? [],
+      ...(findings.length && { findings }),
+    },
     findings,
   );
 }
@@ -71,7 +85,10 @@ function isSame(
   before: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[],
   now: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[],
 ): boolean {
-  return before.length === now.length && before.every(({ body, interval }, index) => {
+  return before.length === now.length && before.every((
+    { body, interval },
+    index,
+  ) => {
     const other: AutoMovieKinematicsClearanceMeasuring.ISpan = now[index]!;
     return body === other.body && interval.start === other.interval.start && interval.end === other.interval.end;
   });

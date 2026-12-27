@@ -34,8 +34,13 @@ export function tautString(
     const points: IAutoMovieVector3[] = evenPoints(found.points, closed, count);
     // A coarse string only starts the next one. So many bars lie off a full turn by this much anyway,
     // which is what n equal bars round a circle of that length do, and nearer it need not come to rest.
-    const off: number = (Math.PI * runLength(points, closed)) / (4 * count * count);
-    found = settle(points, count === bars ? tolerance : Math.max(tolerance, off));
+    const off: number = (Math.PI *
+      runLength(points, closed)) /
+      (4 *
+      count *
+      count);
+    found =
+      settle(points, count === bars ? tolerance : Math.max(tolerance, off));
     if (count === bars) return found;
   }
 
@@ -47,7 +52,9 @@ export function tautString(
     );
     // Eigenvalues of the chain Laplacian are 4 sin²(kπ/(2 links)), with
     // double angles on a loop. Its largest is at most 4, hence the 1/4 step.
-    const rate: number = sinBinary64(((closed ? 2 : 1) * Math.PI) / (2 * links));
+    const rate: number = sinBinary64(
+      ((closed ? 2 : 1) * Math.PI) / (2 * links),
+    );
     const momentum: number = (1 - rate) / (1 + rate);
     /** What a round leaves of an error. */
     const share: number = Math.max(0.5, 1 - rate);
@@ -60,7 +67,8 @@ export function tautString(
     for (let round: number = 0; round < rounds && drift > still; ++round) {
       const before: readonly IAutoMovieVector3[] = [...points];
       const ahead: IAutoMovieVector3[] = before.map((p, i) =>
-        addScaled(p, subtract(p, previous[i]!), momentum));
+        addScaled(p, subtract(p, previous[i]!), momentum),
+      );
       previous = before;
       for (
         let i: number = closed ? 0 : 1;
@@ -101,7 +109,10 @@ export function tautString(
       };
       const step: number = length(way);
       let room: number = step;
-      if (step > STEP * radius) for (const end of [previous[(i + total - 1) % total]!, previous[(i + 1) % total]!])
+      if (step > STEP * radius) for (
+        const end of
+        [previous[(i + total - 1) % total]!, previous[(i + 1) % total]!]
+      )
         around.meet(() => at, () => end, step + radius, (gap) => {
           room = Math.min(room, STEP * radius + Math.max(0, gap - radius));
         });

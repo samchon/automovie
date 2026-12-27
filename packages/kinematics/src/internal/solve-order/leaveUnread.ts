@@ -15,10 +15,14 @@ export function leaveUnread(
   const needed = new Set(demand.unknowns.map(({ unknown }) => unknown.body));
   const used = new Set<number>();
   for (const { unknown: { body, coordinates } } of demand.unknowns)
-    for (const coordinate of coordinates) used.add(reads.roots[body]! + 1 + coordinate);
+    for (const coordinate of coordinates)
+      used.add(reads.roots[body]! + 1 + coordinate);
   return active.filter((number: number): boolean => {
     const { statement } = staging.statements[number]!;
-    if (statement.type !== "goal" || statement.required === true || !unread.has(number)) return true;
+    if (
+      statement.type !== "goal" || statement.required === true || !unread.has(number)
+    )
+      return true;
     const { may, reads: inputs, moves } = reads.statements[number]!;
     // A scalar channel moves no link. Its only writer can be left out when no other
     // statement, tie, decision or requested output reads the channel.

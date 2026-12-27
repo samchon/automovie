@@ -39,7 +39,11 @@ export function packSrgbBytesToDeep(
     }
     return target;
   }
-  for (let src: number = 0, dst: number = 0; src < bytes.length; src += 4, dst += 8)
+  for (
+    let src: number = 0, dst: number = 0;
+    src < bytes.length;
+    src += 4, dst += 8
+  )
     encodeDeepTransfer(
       SRGB_BYTE_LIGHT[bytes[src]!]!,
       SRGB_BYTE_LIGHT[bytes[src + 1]!]!,

@@ -121,7 +121,8 @@ export function checkModelRelations(
             a.thing,
             null,
             a.reach,
-            () => (posed) => clearPlane(a.thing, posed, null, normal, offset, least),
+            () => (posed) =>
+              clearPlane(a.thing, posed, null, normal, offset, least),
             (kinematics, drivers, assigned, includeInner) => {
               const clearance: number = kinematics.planeLowerBound(
                 a.thing,
@@ -155,7 +156,8 @@ export function checkModelRelations(
           a.thing,
           b.thing,
           Math.max(a.reach, b.reach),
-          () => (posed) => clearPlane(a.thing, posed, carrierBody, normal, offset, least),
+          () => (posed) =>
+            clearPlane(a.thing, posed, carrierBody, normal, offset, least),
           null,
         );
       }
@@ -232,7 +234,9 @@ export function checkModelRelations(
         throw new RangeError(`Name the copy of ${relation.of} that belongs to ${label(thing)}`);
       const a = find(thing);
       const b = find(own.thing);
-      const carrier: ReturnType<typeof relationCarrier> = relationCarrier(b.thing);
+      const carrier: ReturnType<typeof relationCarrier> = relationCarrier(
+        b.thing,
+      );
       judge(
         relation,
         index,
@@ -243,8 +247,8 @@ export function checkModelRelations(
           const inverse: IAutoMovieTransform = invertFrame(
             relationMotion(carrier.body, posed),
           );
-          const placed: readonly IRelationPlaced[] = a.thing.bodies.map((body) =>
-            move(body, compose(inverse, relationMotion(body, posed))),
+          const placed: readonly IRelationPlaced[] = a.thing.bodies.map(
+            (body) => move(body, compose(inverse, relationMotion(body, posed))),
           );
           return relation.type === "inside"
             ? relationInside(carrier, placed, least)
@@ -307,8 +311,9 @@ export function checkModelRelations(
     let worst: { readonly miss: IRelationMiss; readonly at: IAutoMovieModelReader.IState } | undefined;
     if (poses?.length) {
       const measure = prepareMeasure();
-      const states: readonly IAutoMovieModelReader.IState[] = poses.map((stands) =>
-        Object.fromEntries(stands.map(({ joint, at }) => [joint, at])),
+      const states: readonly IAutoMovieModelReader.IState[] = poses.map(
+        (stands) =>
+          Object.fromEntries(stands.map(({ joint, at }) => [joint, at])),
       );
       for (const at of states) {
         const miss: IRelationMiss = measure(pose(state(at)), near);
@@ -319,7 +324,8 @@ export function checkModelRelations(
       kinematics.ensureRest();
       const allDrivers: readonly IRelationKinematics.IDriver[] =
         kinematics.collectDrivers(a, b);
-      const prunable: boolean = bound !== null && kinematics.canPrune(allDrivers);
+      const prunable: boolean = bound !== null &&
+        kinematics.canPrune(allDrivers);
       const activeDrivers: readonly IRelationKinematics.IDriver[] = prunable
         ? kinematics.filterActiveDrivers(a, b, allDrivers)
         : allDrivers;
@@ -346,8 +352,12 @@ export function checkModelRelations(
     const turned: readonly string[] = Object.entries(at).filter(([, row]) => row.some(Boolean))
       .map(([id, row]) => `${id} at ${row.join(", ")}`);
     const target: string = type === "clear"
-      ? (b ? `the plane of ${b.name}` : "the plane")
-      : (b ? b.name : "what carries the model");
+      ? b
+        ? `the plane of ${b.name}`
+        : "the plane"
+      : b
+        ? b.name
+        : "what carries the model";
     issues.errors.push(familyFinding("model.relation", "range", ["relations", index], miss.missing,
       `${a.name} ${miss.reason} ${target} ${turned.length ? `with ${turned.join(" and ")}` : "at rest"}, ` +
         `so ${relationMetres(miss.missing)} is missing.`,
@@ -371,7 +381,10 @@ function unitNormal(normal: IAutoMovieVector3): IAutoMovieVector3 {
 
 function singleCarrierBody(thing: IRelationThing): IRelationBody {
   const [first] = thing.bodies;
-  if (!first || thing.bodies.some(({ joints }) => joints.at(-1) !== first.joints.at(-1)))
+  if (
+    !first ||
+    thing.bodies.some(({ joints }) => joints.at(-1) !== first.joints.at(-1))
+  )
     throw new RangeError(`The solids of ${thing.name} move against one another, so no single plane moves with them`);
   return first;
 }

@@ -59,10 +59,16 @@ export function carrierCourse(
       let least: number = Infinity;
       for (const { start, end } of table.cells) {
         const a: IAutoMovieVector3 = preparePoint(car(start))(carried);
-        const chord: IAutoMovieVector3 = V.subtract(preparePoint(car(end))(carried), a);
+        const chord: IAutoMovieVector3 = V.subtract(
+          preparePoint(car(end))(carried),
+          a,
+        );
         const square: number = V.dot(chord, chord);
         const share: number = square > 0
-          ? Math.min(1, Math.max(0, V.dot(V.subtract(place, a), chord) / square))
+          ? Math.min(
+              1,
+              Math.max(0, V.dot(V.subtract(place, a), chord) / square),
+            )
           : 0;
         const away: number = V.distance(place, V.addScaled(a, chord, share));
         if (away >= least) continue;

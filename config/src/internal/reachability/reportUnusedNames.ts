@@ -25,8 +25,7 @@ export function reportUnusedNames(args: readonly string[]): void {
   const unknown: string | undefined = args.find(
     (arg: string): boolean => findMember(arg) === undefined,
   );
-  if (unknown !== undefined)
-    throw new Error(`No published package ${unknown}`);
+  if (unknown !== undefined) throw new Error(`No published package ${unknown}`);
   const asked: readonly IWorkspaceMember[] = args.length
     ? args.map((arg: string): IWorkspaceMember => findMember(arg)!)
     : published;
@@ -96,9 +95,17 @@ export function reportUnusedNames(args: readonly string[]): void {
   /** Keep one folder listing and only read a file that another package can use. */
   function* sources() {
     for (const [owner, folder] of folders)
-      for (const file of fs.readdirSync(path.join(root, folder), { recursive: true, encoding: "utf8" })) {
+      for (
+        const file of
+        fs.readdirSync(path.join(root, folder), { recursive: true, encoding: "utf8" })
+      ) {
         const program: boolean = PROGRAM.test(file);
-        if ((!program && !PAGE.test(file)) || /(?:^|[\\/])node_modules(?:[\\/]|$)/u.test(file)) continue;
+        if (
+          (!program &&
+          !PAGE.test(file)) ||
+          /(?:^|[\\/])node_modules(?:[\\/]|$)/u.test(file)
+        )
+          continue;
         const full: string = path.join(root, folder, file);
         if (fs.statSync(full).isFile())
           yield { owner, program, get text(): string { return fs.readFileSync(full, "utf8"); } };

@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
@@ -9,7 +12,12 @@ type Length<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
 type Corner<D extends string> = readonly [Length<D>, Length<D>];
 
 /** How a neck widens to the bridge: shares of the way to the roots, and of the widening. */
-const SHOULDER: readonly (readonly [up: number, wide: number])[] = [[0, 0], [0.2, 0.1], [0.45, 0.5], [0.7, 0.9]];
+const SHOULDER: readonly (readonly [up: number, wide: number])[] = [
+  [0, 0],
+  [0.2, 0.1],
+  [0.45, 0.5],
+  [0.7, 0.9],
+];
 
 /**
  * The tines of a comb outline that thin to round tips, in the frame of its extrusion.
@@ -36,10 +44,17 @@ export function tinesForm<D extends string>(
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ISweep, D> {
   // The width in tines: every tine and the gaps between them.
   const run: number = teeth + (teeth - 1) * gap;
-  const place = (fromLeft: number, y: Length<D>): Corner<D> => [scaled(fromLeft / run - 0.5, width), y];
-  const along = (share: number): Length<D> => sum(scaled(1 - share, root), scaled(share, end));
+  const place = (fromLeft: number, y: Length<D>): Corner<D> => [
+    scaled(fromLeft / run - 0.5, width),
+    y,
+  ];
+  const along = (share: number): Length<D> => sum(
+    scaled(1 - share, root),
+    scaled(share, end),
+  );
   const shoulder = (side: 1 | -1): Corner<D>[] => SHOULDER.map(([up, wide]) =>
-    place(0.5 * run * (1 + side * (neck + (1 - neck) * wide)), scaled(up, root)));
+    place(0.5 * run * (1 + side * (neck + (1 - neck) * wide)), scaled(up, root)),
+  );
   const tines = Array.from({ length: teeth }, (_, back): Corner<D>[] => {
     const left: number = (teeth - 1 - back) * (1 + gap);
     const middle: number = left + 0.5;
@@ -56,11 +71,17 @@ export function tinesForm<D extends string>(
         : [place(left - 0.5 * gap, difference(root, scaled((0.5 * hollow * gap) / run, width)))]),
     ];
   }).flat();
-  const outline = [...shoulder(1), ...tines, ...shoulder(-1).reverse()].map(([x, y]) => ({ x, y }));
+  const outline = [...shoulder(1), ...tines, ...shoulder(-1).reverse()].map(
+    ([x, y]) => ({ x, y }),
+  );
   return Sketch.sweep<D>({
     correspondence: "parameter",
     spine: {
-      points: ([-0.5, 0.5] as const).map((side) => ({ x: 0, y: 0, z: scaled(side, thickness) })),
+      points: ([-0.5, 0.5] as const).map((side) => ({
+        x: 0,
+        y: 0,
+        z: scaled(side, thickness),
+      })),
       normal: { x: 1, y: 0, z: 0 },
     },
     stations: [{ at: 0, section: { type: "polygon", points: outline } }],

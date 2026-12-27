@@ -26,7 +26,9 @@ export function followMassLeads(
     if (level) {
       if (!upright) continue;
       const raise = (part: keyof IMassPoint): Vector => ({
-        x: 0, y: (V.dot(upright, way[part]) - upright.x * level[part].x - upright.z * level[part].z) / upright.y, z: 0,
+        x: 0,
+        y: (V.dot(upright, way[part]) - upright.x * level[part].x - upright.z * level[part].z) / upright.y,
+        z: 0,
       });
       return { place: raise("place"), rate: raise("rate") };
     }
@@ -35,7 +37,11 @@ export function followMassLeads(
       const gain = V.dot(direction, free);
       if (Math.abs(gain) <= 64 * Number.EPSILON) continue;
       const move = (part: keyof IMassPoint): Vector =>
-        V.addScaled(answer[part], free, V.dot(direction, V.subtract(way[part], answer[part])) / gain);
+        V.addScaled(
+          answer[part],
+          free,
+          V.dot(direction, V.subtract(way[part], answer[part])) / gain,
+        );
       answer = { place: move("place"), rate: move("rate") };
       if (held) return answer;
       held = direction;

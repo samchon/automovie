@@ -13,7 +13,9 @@ import type { IWorkspaceCompletion } from "./IWorkspaceCompletion";
  * @returns Whether the file now holds entries it lacked.
  * @throws When the file has changed since it was planned; run the command again.
  */
-export function completeWorkspaceFile({ file, target, source, next }: IWorkspaceCompletion): boolean {
+export function completeWorkspaceFile(
+  { file, target, source, next }: IWorkspaceCompletion,
+): boolean {
   if (next === source) return false;
   const pending: string = `${target}.${randomUUID()}.tmp`;
   const descriptor: number = fs.openSync(

@@ -17,17 +17,21 @@ export function changesOfReads(
   changes: readonly IBodyChanges[],
   reads: readonly IAutoMovieResolvedPart.IUnknown[],
 ): readonly { readonly body: number; readonly intervals: readonly IAutoMovieMotionInterval[] }[] {
-  return reads.flatMap(({ body, root, coordinates }: IAutoMovieResolvedPart.IUnknown) => {
+  return reads.flatMap((
+    { body, root, coordinates }: IAutoMovieResolvedPart.IUnknown,
+  ) => {
     const own: IBodyChanges = changes[body]!;
     const found: IAutoMovieMotionInterval[] = root ? [...own.root] : [];
-    for (const coordinate of coordinates) found.push(...own.coordinates[coordinate]!);
+    for (const coordinate of coordinates)
+      found.push(...own.coordinates[coordinate]!);
     if (found.length === 0) return [];
     found.sort((a, b): number => a.start - b.start);
     const intervals: IAutoMovieMotionInterval[] = [];
     for (const one of found) {
       const before: IAutoMovieMotionInterval | undefined = intervals.at(-1);
       if (before === undefined || before.end < one.start) intervals.push(one);
-      else if (before.end < one.end) intervals[intervals.length - 1] = { start: before.start, end: one.end };
+      else if (before.end < one.end)
+        intervals[intervals.length - 1] = { start: before.start, end: one.end };
     }
     return [{ body, intervals }];
   });

@@ -91,7 +91,15 @@ export function inspectFilm(
       return invalid();
     const play: IShotReader | null = gather(
       found,
-      preparePlay(request, prepareStages(request), queries, binding, edit, span, check),
+      preparePlay(
+        request,
+        prepareStages(request),
+        queries,
+        binding,
+        edit,
+        span,
+        check,
+      ),
       spanSegments(span),
     );
     if (!play) return nothing();
@@ -145,11 +153,19 @@ export function inspectFilm(
   const samples: IAutoMovieCompilerFilm.ISample[] = [];
   const times: ReturnType<typeof gridSamples>["value"] = gather(
     found,
-    gridSamples(grid ?? (occurrence ? { origin: 0, rate: occurrence.edit.display.rate } : FRAMES), interval, occurrence),
+    gridSamples(
+      grid ?? (occurrence ? { origin: 0, rate: occurrence.edit.display.rate } : FRAMES),
+      interval,
+      occurrence,
+    ),
   );
   if (!times) return nothing();
   // A camera that is pushed has told what is wrong with its surroundings when it was prepared.
-  if ((check.check === "clearance" || check.check === "visibility") && reader.binding.shot.clearance.type !== "push")
+  if (
+    (check.check === "clearance" ||
+    check.check === "visibility") &&
+    reader.binding.shot.clearance.type !== "push"
+  )
     gather(found, reader.staged.links());
   for (const instant of times)
     samples.push(inspectSample(check, reader, instant));
@@ -169,4 +185,7 @@ export function inspectFilm(
 }
 
 /** The frames of a shot that stands in no edit. */
-const FRAMES: IAutoMovieCompilerFilm.IGrid = { origin: 0, rate: { numerator: 24, denominator: 1 } };
+const FRAMES: IAutoMovieCompilerFilm.IGrid = {
+  origin: 0,
+  rate: { numerator: 24, denominator: 1 },
+};

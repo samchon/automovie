@@ -34,7 +34,8 @@ export function lawRun(
     law.draw(duration),
     tracks,
   );
-  const unit: number = law.steady ?? Math.min(law.most ?? Infinity, Math.max(1, law.least));
+  const unit: number = law.steady ??
+    Math.min(law.most ?? Infinity, Math.max(1, law.least));
   const first: ITimingReach | null = reach(unit);
   const guess: number = first === null ? 0 : unit * scaleSeconds(first);
   if (first !== null && guess === Infinity)

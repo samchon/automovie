@@ -33,7 +33,10 @@ export function isCornerApartFromFace(
 
 const FEATURES: proveApart.IFeatures = {
   spread,
-  rounding: { touching: 6.661338147750939e-15, separated: 7.549516567451064e-15 },
+  rounding: {
+    touching: 6.661338147750939e-15,
+    separated: 7.549516567451064e-15,
+  },
   triangle: true,
 };
 

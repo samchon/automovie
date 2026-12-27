@@ -35,7 +35,9 @@ export function carryTouches(props: {
         ? frame
         : { ...frame, body };
   };
-  return touches.flatMap((touch): readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] => {
+  return touches.flatMap((
+    touch,
+  ): readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] => {
     const [a, b] = [carry(touch.a), carry(touch.b)];
     if (touch.second > second || a === null || b === null) return [];
     return [

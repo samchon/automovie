@@ -1,11 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([
-  429,
-  500,
-  502,
-  503,
-  504,
+  429, 500, 502, 503, 504,
 ]);
 
 /**
@@ -23,7 +19,7 @@ export async function downloadPhotoModel(
   retries: number = 4,
   backoffMs: number = 500,
 ): Promise<ArrayBuffer> {
-  for (let attempt: number = 0; ; ++attempt) {
+  for (let attempt: number = 0;; ++attempt) {
     const controller: AbortController = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onAbort = (): void => {

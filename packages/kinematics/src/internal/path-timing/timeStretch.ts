@@ -56,9 +56,7 @@ export function timeStretch(
       const rests: boolean = stretch.start === 0 && stretch.end === 0;
       return {
         success: true,
-        value: rests
-          ? restRun(run.value)
-          : movingRun(run.value, stretch),
+        value: rests ? restRun(run.value) : movingRun(run.value, stretch),
       };
     }
     case "even":

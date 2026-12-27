@@ -27,13 +27,25 @@ export function writeLayers(
     layers.map(({ lays, ...layer }, number) => ({
       key: `${body} ${number}`,
       layer: { ...layer, body, lays: lays.flatMap(writeLay) },
-    })));
-  return written.map(({ key, layer }): IAutoMovieStagedLayer => ({ ...layer, given: given.get(key) ?? [] }));
+    })),
+  );
+  return written.map(
+    ({ key, layer }): IAutoMovieStagedLayer => ({
+      ...layer,
+      given: given.get(key) ?? [],
+    }),
+  );
 
   function writeLay(
     { begin, end: last, of, volume, ...lay }: IAutoMovieResolvedLayer.ILay,
   ): readonly IAutoMovieStagedLayer.ILay[] {
-    const interval: IAutoMovieMotionInterval | null = spanOf(schedule, begin, last, [], end);
+    const interval: IAutoMovieMotionInterval | null = spanOf(
+      schedule,
+      begin,
+      last,
+      [],
+      end,
+    );
     if (interval === null) return [];
     const whole: number = schedule.seconds[last]! - schedule.seconds[begin]!;
     const laid: number = whole > 0 && whole < Infinity

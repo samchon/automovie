@@ -47,20 +47,26 @@ export function joinedLinks(
       statements.add(tied.statement);
       for (const frame of frames) {
         const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(frame);
-        if (rigid === null) ownersOfFrame(frame).forEach((one) => bodies.add(one));
+        if (rigid === null)
+          ownersOfFrame(frame).forEach((one) => bodies.add(one));
         if (
           rigid === null || rigid.body < 0 ||
           waiting.some((one) => one.body === rigid.body && one.link === rigid.link)
         )
           continue;
         const { rig } = staging.bodies[rigid.body]!;
-        const coordinates: readonly number[] = freeCoordinates(timed, pieces, rigid.body, time).filter((one) =>
-          movesLink(rig, one, rigid.link),
+        const coordinates: readonly number[] = freeCoordinates(timed, pieces, rigid.body, time).filter(
+          (one) => movesLink(rig, one, rigid.link),
         );
         if (coordinates.length === 0) continue;
         bodies.add(rigid.body);
         waiting.push(rigid);
-        links.push({ body: rigid.body, link: rigid.link, statement: tied.statement, coordinates });
+        links.push({
+          body: rigid.body,
+          link: rigid.link,
+          statement: tied.statement,
+          coordinates,
+        });
       }
     }
   }

@@ -8,14 +8,30 @@ import { turnedForm } from "./turnedForm";
 
 /** Half a ball below the straight part of a bar, in shares of its radius. */
 const ROUND_FOOT: IDetailForm.Meridian = [
-  [0, 0], [0.26, 0, 0.034], [0.5, 0, 0.134], [0.71, 0, 0.29], [0.87, 0, 0.5], [0.97, 0, 0.74], [1, 0, 1],
+  [0, 0],
+  [0.26, 0, 0.034],
+  [0.5, 0, 0.134],
+  [0.71, 0, 0.29],
+  [0.87, 0, 0.5],
+  [0.97, 0, 0.74],
+  [1, 0, 1],
 ];
 
 /** The same meridian with its lower end up. */
 const upturned = (meridian: IDetailForm.Meridian): IDetailForm.Meridian =>
-  [...meridian].reverse().map(([radius, height, rise = 0]) => [radius, 1 - height, -rise]);
+  [...meridian].reverse().map(([radius, height, rise = 0]) => [
+    radius,
+    1 - height,
+    -rise,
+  ]);
 
-const RUBBER: IDetailForm.Meridian = [...ROUND_FOOT, [1, 0, 4], [0.92, 0, 4.4], [0.74, 0, 4.4], [0.72, 0, 4.5]];
+const RUBBER: IDetailForm.Meridian = [
+  ...ROUND_FOOT,
+  [1, 0, 4],
+  [0.92, 0, 4.4],
+  [0.74, 0, 4.4],
+  [0.72, 0, 4.5],
+];
 
 /** Round parts that many families have. */
 export const ROUND_DRESSES = {

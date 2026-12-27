@@ -6,6 +6,8 @@ import type {
 import type {
   preparePhysicalShapeFrame,
 } from "../physical-shape/frame/preparePhysicalShapeFrame";
+import type { IConvexCore } from "../physical-shape/pair/IConvexCore";
+import type { IPhysicalShapeWires } from "../physical-shape/pair/IPhysicalShapeWires";
 import type {
   preparePlaceShapeSupport,
 } from "../physical-shape/support/preparePlaceShapeSupport";
@@ -15,8 +17,6 @@ import type {
 import { CONTACT_BOX_CORNERS } from "./CONTACT_BOX_CORNERS";
 import { CONTACT_CONVEX_CORE } from "./CONTACT_CONVEX_CORE";
 import { CONTACT_SUPPORT_FRAME } from "./CONTACT_SUPPORT_FRAME";
-import type { IConvexCore } from "../physical-shape/pair/IConvexCore";
-import type { IPhysicalShapeWires } from "../physical-shape/pair/IPhysicalShapeWires";
 import type { IRoundContact } from "./IRoundContact";
 import type { ShapeNearest } from "./ShapeNearest";
 

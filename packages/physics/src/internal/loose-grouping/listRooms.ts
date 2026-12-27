@@ -60,7 +60,9 @@ export function listRooms(
       (member) => rooms[member] === null && lengths[member]! < Infinity,
     );
     if (waiting.length === 0) break;
-    const length: number = Math.min(...waiting.map((member) => lengths[member]!));
+    const length: number = Math.min(
+      ...waiting.map((member) => lengths[member]!),
+    );
 
     // A member without a reach of its own is as near as the one that holds it, and shares its boxes.
     const level: Set<number> = new Set(
@@ -82,19 +84,23 @@ export function listRooms(
       }
     }
 
-    for (const member of level) rooms[member] = meetBoxes([...holders[member]!]);
+    for (const member of level)
+      rooms[member] =
+      meetBoxes([...holders[member]!]);
     for (const member of level)
       for (const other of listHeld(member))
         if (rooms[other] === null)
           hold(other, length + members[other]!.reach, widen(rooms[member]!, members[other]!.reach));
   }
 
-  return members.map(({ part, during }, index): IRoom => ({
-    part,
-    during,
-    boxes: rooms[index]!,
-    wide: 0,
-  }));
+  return members.map(
+    ({ part, during }, index): IRoom => ({
+      part,
+      during,
+      boxes: rooms[index]!,
+      wide: 0,
+    }),
+  );
 }
 
 /** Widen each box by a reach to all sides. */
@@ -104,6 +110,8 @@ function widen(
 ): AutoMoviePhysicsLooseGrouping.IBoxes {
   return {
     times,
-    boxes: boxes.map((value, at) => (at % 6 < 3 ? value - reach : value + reach)),
+    boxes: boxes.map((value, at) => (at % 6 < 3
+      ? value - reach
+      : value + reach)),
   };
 }

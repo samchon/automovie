@@ -8,10 +8,15 @@ import { lengthOf } from "../least-work/lengthOf";
  *
  * @param rows At least one row, none of them zero.
  */
-export function decomposeDirections(rows: readonly Float64Array[]): IAutoMovieSingularDecomposition {
+export function decomposeDirections(
+  rows: readonly Float64Array[],
+): IAutoMovieSingularDecomposition {
   const width: number = rows[0]!.length;
-  return AutoMovieGeometryMath.decomposeSingularMatrix(rows.map((row) => {
-    const length: number = lengthOf(row);
-    return Array.from(row, (share) => share / length);
-  }), { maxEntries: Math.max(rows.length, width) * width, maxSweeps: 64 });
+  return AutoMovieGeometryMath.decomposeSingularMatrix(
+    rows.map((row) => {
+      const length: number = lengthOf(row);
+      return Array.from(row, (share) => share / length);
+    }),
+    { maxEntries: Math.max(rows.length, width) * width, maxSweeps: 64 },
+  );
 }

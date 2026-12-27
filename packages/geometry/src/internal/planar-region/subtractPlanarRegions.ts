@@ -44,7 +44,13 @@ export function subtractPlanarRegions(
     for (let earlier: number = 0; earlier < later; ++earlier) {
       const a = spans[earlier]!;
       const b = spans[later]!;
-      if (a.left >= b.right || b.left >= a.right || a.bottom >= b.top || b.bottom >= a.top) continue;
+      if (
+        a.left >= b.right ||
+        b.left >= a.right ||
+        a.bottom >= b.top ||
+        b.bottom >= a.top
+      )
+        continue;
       const shared: ReturnType<typeof combinePlanarRegions> =
         combinePlanarRegions([openings[earlier]!], [opening], "intersection");
       // A shared area that cannot be bounded is an area too.

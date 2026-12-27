@@ -8,11 +8,14 @@
  * @reference A. George and J. W. H. Liu, Computer Solution of Large Sparse Positive Definite Systems, 1981: the same
  *   order reversed, which fills less, begun at an end of the matter.
  */
-export function orderPatches(beside: readonly ReadonlySet<number>[]): Uint32Array {
+export function orderPatches(
+  beside: readonly ReadonlySet<number>[],
+): Uint32Array {
   const count: number = beside.length;
   const seats: Uint32Array = new Uint32Array(count);
   const placed: Uint8Array = new Uint8Array(count);
-  const fewest = (a: number, b: number): number => beside[a]!.size - beside[b]!.size || a - b;
+  const fewest = (a: number, b: number): number => beside[a]!.size - beside[b]!.size ||
+    a - b;
   let next: number = count;
   for (const patch of beside.keys()) {
     if (placed[patch]) continue;

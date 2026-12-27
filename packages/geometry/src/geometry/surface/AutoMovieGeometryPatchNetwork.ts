@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { buildPatchNetwork } from "../../internal/patch-network/buildPatchNetwork";
 
@@ -55,7 +59,9 @@ export namespace AutoMovieGeometryPatchNetwork {
    * Returns the adjusted counts and mesh, or a finding for invalid topology,
    * a singular interior or a length that could not be held within 1e-9 m.
    */
-  export function build(input: IInput): IAutoMovieResult<IMesh, IAutoMovieGeometryError, null> {
+  export function build(
+    input: IInput,
+  ): IAutoMovieResult<IMesh, IAutoMovieGeometryError, null> {
     return buildPatchNetwork(input);
   }
 }

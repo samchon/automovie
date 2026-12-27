@@ -24,8 +24,8 @@ import type { IModelForm } from "../model-form/IModelForm";
 import { extrusionRings } from "../model-form/extrusionRings";
 import { mirrorOutline } from "../model-form/mirrorOutline";
 import { sizingWeight } from "../model-form/sizingWeight";
-import { weighedExtrusion } from "../model-form/weighedExtrusion";
 import { torusPlan } from "../model-form/torusPlan";
+import { weighedExtrusion } from "../model-form/weighedExtrusion";
 import { scatteredForm } from "../model-pattern/scatteredForm";
 import { movedSkin } from "../model-skin/movedSkin";
 import { skinForm } from "../model-skin/skinForm";
@@ -37,6 +37,7 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { solveUnknowns } from "../unknown-measures/solveUnknowns";
 import { add } from "../vectors/vector3";
+import type { IModelImages } from "./IModelImages";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPlacement } from "./IModelPlacement";
 import { LeftOut } from "./LeftOut";
@@ -50,14 +51,13 @@ import { formedForms } from "./formedForms";
 import { formingTarget } from "./formingTarget";
 import { invertFrame } from "./invertFrame";
 import { matchFormingShape } from "./matchFormingShape";
-import { modelAnchor } from "./modelAnchor";
-import type { IModelImages } from "./IModelImages";
 import { mirrorAxis } from "./mirrorAxis";
 import { mirrorForm } from "./mirrorForm";
 import { mirrorFrame } from "./mirrorFrame";
 import { mirrorModel } from "./mirrorModel";
-import { moveImages } from "./moveImages";
+import { modelAnchor } from "./modelAnchor";
 import { modelPartName } from "./modelPartName";
+import { moveImages } from "./moveImages";
 import { movingParts } from "./movingParts";
 import { nestedForms } from "./nestedForms";
 import { placementExtent } from "./placementExtent";
@@ -128,8 +128,13 @@ export function placeModel(
     const name: string = modelPartName(link.child.part)!;
     if (issues.blocked.has(name)) continue;
     if (images.parts.has(name)) {
-      issues.tell("model.assembly", "conflict", [...path(link), "child", "part"],
-        "A mirror image takes its placement from its source.", name);
+      issues.tell(
+        "model.assembly",
+        "conflict",
+        [...path(link), "child", "part"],
+        "A mirror image takes its placement from its source.",
+        name,
+      );
       continue;
     }
     const shape = elements.get(name)?.shape;
@@ -221,7 +226,8 @@ export function placeModel(
       throw new RangeError("Only the placing connection may move a part for clearance");
     checkModelClosure(anchor(link.parent), anchor(link.child));
   });
-  for (const equation of input.equations ?? []) issues.attempt("model.assembly", path(equation), () => {
+  for (const equation of input.equations ??
+    []) issues.attempt("model.assembly", path(equation), () => {
     const missing: number = Math.max(...equationRows(equation, anchor).map(Math.abs));
     if (missing > PLACEMENT_ACCURACY)
       throw new RangeError(`No value of the unknown measures holds this equation, and ${missing} ${
@@ -258,7 +264,9 @@ export function placeModel(
     // A model that meets nothing stands where it is mounted, and the finding says so.
     const moved = clear && issues.attempt("model.attachment", ["attachment", "clear"], () =>
       mountClearance(ordered.values(), at, clear));
-    const transform: IAutoMovieTransform = moved ? { ...at, translation: add(at.translation, moved) } : at;
+    const transform: IAutoMovieTransform = moved
+      ? { ...at, translation: add(at.translation, moved) }
+      : at;
     // Keep local frames available to dependent anchors. Move each final frame once.
     for (const [name, item] of ordered)
       ordered.set(name, item.element.shape.type === "skin"
@@ -296,7 +304,8 @@ export function placeModel(
 
   function unknown(id: string): number {
     const value: number | undefined = values.get(id);
-    if (value === undefined) throw new RangeError(`Missing unknown measure ${id}`);
+    if (value === undefined)
+      throw new RangeError(`Missing unknown measure ${id}`);
     reading.at(-1)?.add(id);
     return value;
   }
@@ -308,7 +317,13 @@ export function placeModel(
     for (const own of input.unknowns ?? []) {
       const at: Path = path(own);
       if (unknowns.has(own.id)) {
-        issues.tell("model.assembly", "duplicate", [...at, "id"], "An unknown measure needs a unique name.", own.id);
+        issues.tell(
+          "model.assembly",
+          "duplicate",
+          [...at, "id"],
+          "An unknown measure needs a unique name.",
+          own.id,
+        );
         continue;
       }
       const min: number = Math.min(own.min, own.max);
@@ -322,8 +337,11 @@ export function placeModel(
     }
     if (!unknowns.size) return;
     const equations = input.equations ?? [];
-    const solved = solveUnknowns([...unknowns.values()], equations.length, (i, at) => attempted(at, () =>
-      equationRows(equations[i]!, anchor)));
+    const solved = solveUnknowns(
+      [...unknowns.values()],
+      equations.length,
+      (i, at) => attempted(at, () => equationRows(equations[i]!, anchor)),
+    );
     forget();
     values = solved.values;
     for (const id of solved.open) assume(paths.get(id)!, values.get(id)!,
@@ -335,7 +353,10 @@ export function placeModel(
 
   /** Tell what was taken where the declaration leaves it open. */
   function assume(at: Path, value: number, reason: string, fix: string): void {
-    issues.warnings.push({ ...familyFinding("model.assembly", "range", at, value, reason, fix), severity: "warning" });
+    issues.warnings.push({
+      ...familyFinding("model.assembly", "range", at, value, reason, fix),
+      severity: "warning",
+    });
   }
 
   /**
@@ -345,7 +366,9 @@ export function placeModel(
   function attempted(
     at: ReadonlyMap<string, number>, read: () => readonly number[],
   ): { rows: readonly number[] | null; reads: ReadonlySet<string> } {
-    const changed: readonly string[] = [...at.keys()].filter((id) => at.get(id) !== values.get(id));
+    const changed: readonly string[] = [...at.keys()].filter(
+      (id) => at.get(id) !== values.get(id),
+    );
     // The solver goes on writing its own table.
     values = new Map(at);
     for (const [part, ids] of reads)
@@ -353,7 +376,11 @@ export function placeModel(
         placed.delete(part);
         reads.delete(part);
       }
-    for (const [name, one] of named) if (changed.some((id) => one.reads.has(id))) named.delete(name);
+    for (const [name, one] of named)
+      if (
+      changed.some((id) => one.reads.has(id))
+    )
+      named.delete(name);
     weigh = prepareSizingMass(input, elements, place);
     const errors: number = issues.errors.length;
     const warnings: number = issues.warnings.length;
@@ -364,7 +391,8 @@ export function placeModel(
     reading.pop();
     issues.errors.length = errors;
     issues.warnings.length = warnings;
-    for (const id of issues.blocked.keys()) if (!blocked.has(id)) issues.blocked.delete(id);
+    for (const id of issues.blocked.keys())
+      if (!blocked.has(id)) issues.blocked.delete(id);
     return { rows, reads: seen };
   }
 
@@ -415,7 +443,11 @@ export function placeModel(
       const image = images.contacts.get(name);
       const original = image && contact(image.of);
       const frame: IAutoMovieTransform = image && original
-        ? mirrorFrame(original, image.mirror, mirrorAxis(original, image.mirror.normal))
+        ? mirrorFrame(
+            original,
+            image.mirror,
+            mirrorAxis(original, image.mirror.normal),
+          )
         : anchor(value.at);
       if (surveys === before) named.set(name, { frame, reads: seen });
       return frame;
@@ -469,7 +501,8 @@ export function placeModel(
     try {
       const item: IModelPlacement = buildOne(name, element, indices.get(name)!);
       // What moves with this part stands where its values put it.
-      for (const id of [name, ...(moving.groups.get(name) ?? [])]) reads.set(id, seen);
+      for (const id of [name, ...(moving.groups.get(name) ?? [])])
+        reads.set(id, seen);
       return item;
     } catch (error) {
       // A frame that was read from it goes with it.
@@ -501,7 +534,8 @@ export function placeModel(
         bends.has(name) || formings.has(name))
         throw new RangeError("A mirror image needs one rigid element.");
       const item: IModelPlacement = {
-        ...source, element: { ...source.element, id: name },
+        ...source,
+        element: { ...source.element, id: name },
         frame: mirrorFrame(source.frame, image.mirror, "x"),
         forms: source.forms.map(mirrorForm),
         image,
@@ -522,8 +556,10 @@ export function placeModel(
         issues.tell("model.assembly", "range", ["parts", index, element.massPer ? "massPer" : "mass"],
           "The stated mass differs from the mass that gives the solid its size", mass);
       const { massPer: _massPer, ...rest } = element;
-      if (shape.type === "strut") shape = { ...shape, radius: { ...weight, mass } };
-      else if (shape.type === "extrusion") shape = weighedExtrusion(shape, mass);
+      if (shape.type === "strut")
+        shape = { ...shape, radius: { ...weight, mass } };
+      else if (shape.type === "extrusion")
+        shape = weighedExtrusion(shape, mass);
       element = { ...rest, mass };
     }
     const draw: (() => IModelForm) | undefined = scattered(name, shape, index);
@@ -739,24 +775,38 @@ export function placeModel(
       const next = issues.attempt("model.assembly", at, () =>
         matchFormingShape(resolve(shape), own),
       );
-      return next ? [{ row: k, name: formingTarget(forming.id, k), shape: next }] : [];
+      return next
+        ? [{ row: k, name: formingTarget(forming.id, k), shape: next }]
+        : [];
     });
     const tell = (name: string, reason: string): void =>
-      issues.tell("model.assembly", "unsupported", [...path(forming), "rows"], reason, name);
+      issues.tell(
+        "model.assembly",
+        "unsupported",
+        [...path(forming), "rows"],
+        reason,
+        name,
+      );
     if (own.type === "extrusion" && !own.course && own.depth !== undefined) {
       const extruded: readonly IModelForm[] | null = formedExtrusion(
         own,
         forms,
         resolved,
         (row, run) =>
-          issues.attempt("model.assembly", [...path(forming), "rows", row, "shape"], run),
+          issues.attempt(
+            "model.assembly",
+            [...path(forming), "rows", row, "shape"],
+            run,
+          ),
         tell,
       );
       if (extruded !== null) return extruded;
     }
     const shapes = resolved.flatMap(({ row, name, shape }) => {
       const at: Path = [...path(forming), "rows", row, "shape"];
-      const other = issues.attempt("model.assembly", at, () => build(shape, false, index));
+      const other = issues.attempt("model.assembly", at, () =>
+        build(shape, false, index),
+      );
       return other ? [{ name, forms: other }] : [];
     });
     return formedForms(forms, shapes, tell);
@@ -819,7 +869,9 @@ export function placeModel(
       mirrorOutline(items.map((p) => "part" in p ? point(p) : p));
     const section = (
       row: IAutoMovieModelShapeLoft.Section,
-    ): IAutoMovieModelShapeLoft.Section => "radius" in row ? row : row.map(point);
+    ): IAutoMovieModelShapeLoft.Section => "radius" in row
+      ? row
+      : row.map(point);
     switch (shape.type) {
       case "pattern": {
         if (!("element" in shape)) {
@@ -893,7 +945,9 @@ export function placeModel(
       case "path":
         return {
           ...shape,
-          points: shape.points.map((p) => "center" in p || "bow" in p ? p : point(p)),
+          points: shape.points.map((p) =>
+            "center" in p || "bow" in p ? p : point(p),
+          ),
         };
       case "extrusion":
       case "sheet": {
@@ -934,7 +988,9 @@ export function placeModel(
 }
 
 /** Draw out the wall of an extrusion whose outline has its last size. */
-function laid(shape: IAutoMovieModelShapeExtrusion): IAutoMovieModelShapeExtrusion {
+function laid(
+  shape: IAutoMovieModelShapeExtrusion,
+): IAutoMovieModelShapeExtrusion {
   return shape.course || shape.weight ? shape : extrusionRings(shape);
 }
 

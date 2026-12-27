@@ -23,6 +23,10 @@ export namespace AutoMovieRenderEffect {
     effect: IAutoMovieCompiledEffect,
     resolve?: (id: string) => THREE.Material | undefined,
   ): IAutoMovieRenderEffectViewerObject {
-    return buildInstancedEffectInternal(statelessMotion().physics, effect, resolve);
+    return buildInstancedEffectInternal(
+      statelessMotion().physics,
+      effect,
+      resolve,
+    );
   }
 }

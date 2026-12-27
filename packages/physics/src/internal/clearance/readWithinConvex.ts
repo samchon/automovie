@@ -32,7 +32,13 @@ export function readWithinConvex(
   let x: number = 0, y: number = 0, z: number = 0;
   for (let at: number = 0; at < 3 * inner.count; at += 3) {
     carryPoint(places, atA, inner.vertices, at, atB, point);
-    const margin: number = readMargin(outer, point, spot, inner.radius, widerThan);
+    const margin: number = readMargin(
+      outer,
+      point,
+      spot,
+      inner.radius,
+      widerThan,
+    );
     if (margin - inner.radius <= widerThan) {
       out.near = widerThan;
       return;

@@ -1,6 +1,5 @@
 import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 
-
 /** Even stretches that are searched for a change of sign: two roots of one turn part by more. */
 const STRETCHES: number = 16;
 
@@ -32,7 +31,10 @@ export function rootsOf(
     known.set(at, value);
     return value;
   };
-  const [first, last]: [number | null, number | null] = [valueAt(0), valueAt(1)];
+  const [first, last]: [number | null, number | null] = [
+    valueAt(0),
+    valueAt(1),
+  ];
   if (first !== null && last !== null && first !== last) {
     const slack: number = ROUNDING * (1 + Math.abs(first) + Math.abs(last));
     const isStraight: boolean = [start, ASIDE].every((at) => {
@@ -55,7 +57,13 @@ export function rootsOf(
     const value = values[k]!;
     if (value === 0) roots.push(at);
     const after = values[k + 1];
-    if (value === null || after === null || after === undefined || value * after >= 0) continue;
+    if (
+      value === null ||
+      after === null ||
+      after === undefined ||
+      value * after >= 0
+    )
+      continue;
     const root = refine(at, value, stations[k + 1]!, after);
     if (root !== null) roots.push(root);
   }
@@ -70,7 +78,12 @@ export function rootsOf(
   function refine(
     low: number, lowValue: number, high: number, highValue: number,
   ): number | null {
-    let [a, b, fa, fb]: [number, number, number, number] = [low, high, lowValue, highValue];
+    let [a, b, fa, fb]: [number, number, number, number] = [
+      low,
+      high,
+      lowValue,
+      highValue,
+    ];
     let best: { at: number; value: number } = Math.abs(fa) < Math.abs(fb)
       ? { at: a, value: fa }
       : { at: b, value: fb };

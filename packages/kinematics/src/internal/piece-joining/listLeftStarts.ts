@@ -21,17 +21,39 @@ export function listLeftStarts(
   pieces: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMotionWriting.IStart[]> {
   const left: AutoMovieKinematicsMotionWriting.IStart[] = [];
-  const begins: ReadonlySet<number> = new Set(staging.bodies.flatMap(({ start, from }) => (start === null ? [] : [seconds[from]!])));
+  const begins: ReadonlySet<number> = new Set(
+    staging.bodies.flatMap(({ start, from }) => (start === null
+      ? []
+      : [seconds[from]!])),
+  );
   for (const second of begins) {
-    const starts: IAutoMovieStagingResult<readonly IAutoMovieResolvedPose.IBody[]> = startsAt({ passes, staging }, seconds, second);
+    const starts: IAutoMovieStagingResult<readonly IAutoMovieResolvedPose.IBody[]> = startsAt(
+      { passes, staging },
+      seconds,
+      second,
+    );
     if (!starts.success) return starts;
     const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes, staging, pieces, bodies: starts.value.map(({ body }) => body), second, side: "right",
+      passes,
+      staging,
+      pieces,
+      bodies: starts.value.map(({ body }) => body),
+      second,
+      side: "right",
     });
     if (!there.success) return there;
     for (const { body, root, values } of starts.value) {
-      const own: IAutoMovieResolvedPose.IBody | undefined = there.value.bodies.find((one) => one.body === body);
-      if (own !== undefined && !(isSamePlace(root, own.root) && values.every((value, coordinate) => value === own.values[coordinate])))
+      const own: IAutoMovieResolvedPose.IBody | undefined = there.value.bodies.find(
+        (one) => one.body === body,
+      );
+      if (
+        own !== undefined &&
+        !(isSamePlace(root, own.root) &&
+        values.every((
+        value,
+        coordinate,
+      ) => value === own.values[coordinate]))
+      )
         left.push({ body, root, values });
     }
   }
@@ -39,7 +61,10 @@ export function listLeftStarts(
 }
 
 /** Whether two places are one. Both signs of a quaternion are one attitude, and its length is right to the rounding. */
-function isSamePlace(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): boolean {
+function isSamePlace(
+  a: IAutoMovieRigidTransform,
+  b: IAutoMovieRigidTransform,
+): boolean {
   const [p, q] = [a.position, b.position];
   return p.x === q.x && p.y === q.y && p.z === q.z &&
     Math.abs(AutoMovieGeometryQuaternion.dot(a.rotation, b.rotation)) >= 1 - ROUNDING;

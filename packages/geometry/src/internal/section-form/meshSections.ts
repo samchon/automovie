@@ -15,15 +15,6 @@ import { divideSweepRows } from "../sweep-form/divideSweepRows";
 import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { ISectionForm } from "./ISectionForm";
 
-/** The open rings that end in one section plane. */
-interface IRim {
-  readonly points: AutoMovieVector2Tuple[];
-  /** Vertex of the walls at each point. */
-  readonly vertices: number[];
-  /** Pairs of points, each against the direction of the wall beside it. */
-  readonly edges: [number, number][];
-}
-
 /**
  * Draw the walls of a form and close every end in its section plane.
  *
@@ -38,12 +29,16 @@ export function meshSections(
   const positions: number[] = [];
   const indices: number[] = [];
   const rims: Map<number, IRim> = new Map();
-  const place = (at: number, outline: readonly IAutoMovieVector2[]): ISweepPlace => {
+  const place = (
+    at: number,
+    outline: readonly IAutoMovieVector2[],
+  ): ISweepPlace => {
     const frame: IAutoMovieOrientedPlane = form.frame(at);
     return {
       frame,
       loops: [outline],
-      lift: ({ x, y }) => add(frame.origin, add(scale(frame.x, x), scale(frame.y, y))),
+      lift: ({ x, y }) =>
+        add(frame.origin, add(scale(frame.x, x), scale(frame.y, y))),
     };
   };
   const write = (point: IAutoMovieVector3): number => {
@@ -53,20 +48,35 @@ export function meshSections(
 
   for (const wall of form.walls) {
     const rows: number[] = divideSweepRows(
-      { round: form.round, marks: wall.marks, place: (at) => place(at, wall.outline(at)) },
+      {
+        round: form.round,
+        marks: wall.marks,
+        place: (at) => place(at, wall.outline(at)),
+      },
       deviation,
     );
     const [first, second] = [form.frame(rows[0]!), form.frame(rows[1]!)];
-    const advance: number = dot(subtract(second.origin, first.origin), first.normal);
+    const advance: number = dot(
+      subtract(second.origin, first.origin),
+      first.normal,
+    );
     // Whether a triangle faces outwards that runs round the outline first and then to the next station.
-    const forward: boolean = ((advance > 0) !== wall.hole) === (wall.turn === 1);
+    const forward: boolean = ((advance >
+      0) !==
+      wall.hole) ===
+      (wall.turn ===
+      1);
     let before: number[] = [];
     for (const [r, at] of rows.entries()) {
       const { loops: [outline], lift } = place(at, wall.outline(at));
       const [start] = outline!;
-      const closed: boolean = outline!.every(({ x, y }) => x === start!.x && y === start!.y);
+      const closed: boolean = outline!.every(
+        ({ x, y }) => x === start!.x && y === start!.y,
+      );
       const tip: number = closed ? write(lift(start!)) : 0;
-      const ring: number[] = outline!.map((point) => closed ? tip : write(lift(point)));
+      const ring: number[] = outline!.map((point) =>
+        closed ? tip : write(lift(point)),
+      );
       const last: boolean = r === rows.length - 1;
       if (!closed && (r === 0 || last)) {
         let rim: IRim | undefined = rims.get(at);
@@ -76,14 +86,19 @@ export function meshSections(
           const next: number = base + (j + 1) % ring.length;
           rim.points.push([x, y]);
           rim.vertices.push(ring[j]!);
-          rim.edges.push(last === forward ? [base + j, next] : [next, base + j]);
+          rim.edges.push(
+            last === forward ? [base + j, next] : [next, base + j],
+          );
         }
       }
       if (r > 0)
         for (let j: number = 0; j < ring.length; ++j) {
           const k: number = (j + 1) % ring.length;
           const [a, b, c, d] = [before[j]!, before[k]!, ring[j]!, ring[k]!];
-          for (const face of forward ? [[a, b, c], [b, d, c]] : [[a, c, b], [b, c, d]])
+          for (
+            const face of
+            forward ? [[a, b, c], [b, d, c]] : [[a, c, b], [b, c, d]]
+          )
             if (new Set(face).size === 3) indices.push(...face);
         }
       before = ring;
@@ -104,9 +119,19 @@ export function meshSections(
       });
     // The end has its own vertices, so that it meets the walls in an edge.
     const base: number = positions.length / 3;
-    for (const vertex of vertices) positions.push(...positions.slice(3 * vertex, 3 * vertex + 3));
+    for (const vertex of vertices)
+      positions.push(...positions.slice(3 * vertex, 3 * vertex + 3));
     for (const [a, b, c] of cut.triangles)
       indices.push(base + a, base + (area > 0 ? b : c), base + (area > 0 ? c : b));
   }
   return { success: true, value: { positions, indices } };
+}
+
+/** The open rings that end in one section plane. */
+interface IRim {
+  readonly points: AutoMovieVector2Tuple[];
+  /** Vertex of the walls at each point. */
+  readonly vertices: number[];
+  /** Pairs of points, each against the direction of the wall beside it. */
+  readonly edges: [number, number][];
 }

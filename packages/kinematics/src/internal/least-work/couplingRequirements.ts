@@ -90,7 +90,9 @@ export function couplingRequirements(
         .filter(([limit]): boolean => Math.abs(limit) < Infinity)
         .map(([limit, low, high]): IRigRequirement => {
           if (tables !== undefined || times !== undefined)
-            return add("range", limit, (stretch: IJointStretch): readonly IFault[] =>
+            return add("range", limit, (
+              stretch: IJointStretch,
+            ): readonly IFault[] =>
               boundFaults(stretch, { least: low, most: high, tolerance: own, unit }, valueOf), coordinates);
           return add("range", limit, (
             { start, seconds, curves }: IJointStretch,

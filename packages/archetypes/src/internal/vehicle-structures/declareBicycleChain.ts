@@ -60,7 +60,11 @@ export function declareBicycleChain(
     ),
   };
   const run = {
-    length: { operator: "*" as const, left: between, right: { function: "cos" as const, of: lean } },
+    length: {
+      operator: "*" as const,
+      left: between,
+      right: { function: "cos" as const, of: lean },
+    },
   };
   // Half of the way round the sprocket.
   const behind = { radius: sprocket, turn: difference<Dimension>(90, lean) };

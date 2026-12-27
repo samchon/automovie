@@ -127,7 +127,9 @@ export function buildScene(
   try {
     softProps.update(softFrame);
   } catch (error) {
-    restoreRenderModeState([softProps.dispose, lightPatterns.dispose], { error });
+    restoreRenderModeState([softProps.dispose, lightPatterns.dispose], {
+      error,
+    });
   }
   return { scene: root, cameras, lights, softProps, lightPatterns };
 }

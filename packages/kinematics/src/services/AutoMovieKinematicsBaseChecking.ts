@@ -360,7 +360,9 @@ export namespace AutoMovieKinematicsBaseChecking {
    *
    * It holds functions, so it enters no record.
    */
-  export function prepare(props: Pick<IProps, "staging" | "schedule" | "reads">): IPrepared {
+  export function prepare(
+    props: Pick<IProps, "staging" | "schedule" | "reads">,
+  ): IPrepared {
     return prepareCheck(props);
   }
 }

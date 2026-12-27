@@ -115,14 +115,18 @@ export function placeBegun(
 
   // Resolve a loose leaf exactly as when it is itself the end. An earlier
   // held frame cannot borrow the state of this run.
-  function looseSites(frame: IAutoMovieResolvedFrame): AutoMovieKinematicsFrameReading.ILoose[] {
+  function looseSites(
+    frame: IAutoMovieResolvedFrame,
+  ): AutoMovieKinematicsFrameReading.ILoose[] {
     if (frame.type === "derived") return frame.of.flatMap(looseSites);
     if (frame.type !== "loose") return [];
     const at = place(frame);
     return at === null ? [] : [{ frame, at, velocity: null }];
   }
 
-  function place(frame: IAutoMovieResolvedFrame): IAutoMovieRigidTransform | null {
+  function place(
+    frame: IAutoMovieResolvedFrame,
+  ): IAutoMovieRigidTransform | null {
     if (
       frame.type === "derived" ||
       (frame.type === "fixed" &&

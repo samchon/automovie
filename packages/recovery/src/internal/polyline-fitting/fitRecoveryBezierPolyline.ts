@@ -1,7 +1,8 @@
-import { AutoMovieGeometryMath,
+import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
   AutoMovieGeometryCurveMath64,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
   AutoMovieBernsteinPolynomial64,
@@ -49,7 +50,8 @@ export function fitRecoveryBezierPolyline(
   return settleRecoveryInput(
     input,
     ["toleranceMm", "maxSpans"],
-    (settled: IAutoMoviePolylineFitInput): ReturnType<typeof fit> => fit(settled, observeCorrespondence),
+    (settled: IAutoMoviePolylineFitInput): ReturnType<typeof fit> =>
+      fit(settled, observeCorrespondence),
   );
 }
 

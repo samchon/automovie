@@ -38,7 +38,9 @@ export function validateSkinRig(
   const at: string = `${path}.rig`;
   const readings: readonly IAutoMovieSkinReading[] = own?.readings ?? [];
   const report: IReadingReport = openReport();
-  const layout: IRigLayout | null = own ? readRigLaws(own.rig, report).layout : null;
+  const layout: IRigLayout | null = own
+    ? readRigLaws(own.rig, report).layout
+    : null;
   tellRigFindings(report, `${at}.rig`, collector);
   // Joints that make no tree give the links no order in which a floor or a twist could be read.
   if (layout && !layout.whole) return;
@@ -48,7 +50,13 @@ export function validateSkinRig(
     validateReadings(own, at, collector);
     validateTwists(own, layout, numberOf, at, collector);
     own.floors?.forEach((floor, index): void =>
-      validateFloor(floor, layout, numberOf, `${at}.floors[${index}]`, collector),
+      validateFloor(
+        floor,
+        layout,
+        numberOf,
+        `${at}.floors[${index}]`,
+        collector,
+      ),
     );
   }
 
@@ -75,7 +83,9 @@ function validateReadings(
   collector: IAutoMovieViolationAppendSink,
 ): void {
   const taken: Set<string> = new Set(
-    [...(rig.joints ?? []), ...(rig.shares ?? []), ...(rig.channels ?? [])].map(({ id }) => id),
+    [...(rig.joints ?? []), ...(rig.shares ?? []), ...(rig.channels ?? [])].map(
+      ({ id }) => id,
+    ),
   );
   readings.forEach(({ id, joint, axes }, index): void => {
     const rp: string = `${path}.readings[${index}]`;
@@ -148,7 +158,10 @@ function validateFloor(
     collector.push("range", `${path}.end.clearance`, "clearance must be metres at least zero", end.clearance);
   if (chain.length === 0)
     collector.push("type", `${path}.chain`, "a floor needs at least one turn", chain);
-  const turned: readonly number[] = chain.map(({ coordinate, clearance }, index): number => {
+  const turned: readonly number[] = chain.map((
+    { coordinate, clearance },
+    index,
+  ): number => {
     const cp: string = `${path}.chain[${index}]`;
     if (clearance < 0)
       collector.push("range", `${cp}.clearance`, "clearance must be metres at least zero", clearance);
@@ -157,7 +170,9 @@ function validateFloor(
   });
   turned.forEach((link, index): void => {
     const before: number | undefined = turned[index - 1];
-    if (link >= 0 && before !== undefined && before >= 0 && links[link]!.parent !== before)
+    if (
+      link >= 0 && before !== undefined && before >= 0 && links[link]!.parent !== before
+    )
       collector.push(
         "type",
         `${path}.chain[${index}].coordinate`,
@@ -203,7 +218,11 @@ function validatePlane(
     collector.push("range", `${path}.relief.along`, "a relief's direction must have a part along its plane", along);
   if (step <= 0)
     collector.push("range", `${path}.relief.step`, "a relief's step must be metres above zero", step);
-  if (columns < 2 || heights.length < 2 * columns || heights.length % columns !== 0)
+  if (
+    columns < 2 ||
+    heights.length < 2 * columns ||
+    heights.length % columns !== 0
+  )
     collector.push(
       "range",
       `${path}.relief.heights`,
@@ -223,7 +242,12 @@ function turnOf(
   const number: number = numberOf(name);
   if (number < 0) tellRigCoordinate(name, path, collector);
   else if (coordinates[number]!.motion !== "turn") {
-    collector.push("type", path, `a coordinate of "${name.of}" is not a turning axis of a joint`, name);
+    collector.push(
+      "type",
+      path,
+      `a coordinate of "${name.of}" is not a turning axis of a joint`,
+      name,
+    );
     return -1;
   }
   return number;
@@ -233,6 +257,9 @@ function isRead(
   readings: readonly IAutoMovieSkinReading[],
   { of, axis }: IAutoMovieRigCoordinate,
 ): boolean {
-  const axes: readonly IAutoMovieRigAxis[] = readings.find(({ id }) => id === of)?.axes ?? [];
-  return axis === undefined ? axes.length === 1 : axes.some(({ id }) => id === axis);
+  const axes: readonly IAutoMovieRigAxis[] = readings.find(({ id }) => id === of)?.axes ??
+    [];
+  return axis === undefined
+    ? axes.length === 1
+    : axes.some(({ id }) => id === axis);
 }

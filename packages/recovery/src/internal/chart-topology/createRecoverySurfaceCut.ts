@@ -111,7 +111,8 @@ export function createRecoverySurfaceCut(
   if (count - surface.edges.size + faces + cycles.length < 2) {
     const tree: Set<number> = new Set();
     for (const [at, to] of entry.entries())
-      if (to >= 0 && at !== start) tree.add(keyRecoveryMeshEdge(previous[to]!, to));
+      if (to >= 0 && at !== start)
+        tree.add(keyRecoveryMeshEdge(previous[to]!, to));
     const crossings: IRecoverySurfaceCrossing[] = [];
     for (const [edge, rows] of surface.edges) {
       if (rows.length !== 2 || tree.has(edge)) continue;
@@ -120,7 +121,9 @@ export function createRecoverySurfaceCut(
         rows,
         length: distance[a]! + distance[b]! + surface.adjacency[a]!.get(b)!,
         word: JSON.stringify(
-          [vertexKeys[a]!, vertexKeys[b]!].sort(AutoMovieGeometryText.compareCodeUnits),
+          [vertexKeys[a]!, vertexKeys[b]!].sort(
+            AutoMovieGeometryText.compareCodeUnits,
+          ),
         ),
       });
     }

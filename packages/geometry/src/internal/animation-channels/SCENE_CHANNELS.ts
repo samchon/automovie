@@ -7,8 +7,17 @@ import { MATERIAL_CHANNELS } from "./MATERIAL_CHANNELS";
 export const SCENE_CHANNELS: IChannelField.IRecord = {
   type: "record",
   fields: {
-    lights: { type: "members", item: { type: "variants", variants: LIGHT_CHANNELS } },
-    cameras: { type: "members", item: { type: "record", fields: CAMERA_CHANNELS } },
-    materials: { type: "members", item: { type: "record", fields: MATERIAL_CHANNELS } },
+    lights: {
+      type: "members",
+      item: { type: "variants", variants: LIGHT_CHANNELS },
+    },
+    cameras: {
+      type: "members",
+      item: { type: "record", fields: CAMERA_CHANNELS },
+    },
+    materials: {
+      type: "members",
+      item: { type: "record", fields: MATERIAL_CHANNELS },
+    },
   },
 };

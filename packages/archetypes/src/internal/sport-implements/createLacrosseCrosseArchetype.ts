@@ -11,8 +11,6 @@ import { LACROSSE_CROSSE_REFERENCE } from "./LACROSSE_CROSSE_REFERENCE";
 import { LACROSSE_CROSSE_UNITS } from "./LACROSSE_CROSSE_UNITS";
 import { declareLacrosseCrosse } from "./declareLacrosseCrosse";
 
-type Dimension = AutoMovieArchetypeLacrosseCrosse.Dimension;
-
 /** Declare a lacrosse crosse. */
 export function createLacrosseCrosseArchetype(
   params: AutoMovieArchetypeLacrosseCrosse.IParams,
@@ -67,3 +65,5 @@ export function createLacrosseCrosseArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeLacrosseCrosse.Dimension;

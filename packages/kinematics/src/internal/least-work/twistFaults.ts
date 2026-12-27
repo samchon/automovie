@@ -22,7 +22,11 @@ import { sumCubics } from "./sumCubics";
  */
 export function twistFaults(
   samples: readonly IAutoMovieRigJointBall.ITwist[],
-): (stretch: IJointStretch, of: keyof IAutoMovieRigRange, bounds: ICubicBounds) => IFault[] {
+): (
+  stretch: IJointStretch,
+  of: keyof IAutoMovieRigRange,
+  bounds: ICubicBounds,
+) => IFault[] {
   let borders: ReturnType<typeof twistBorders> | undefined;
   return ({ start, seconds, curves: [across, along, twist] }, of, bounds) => {
     borders ??= twistBorders(samples);

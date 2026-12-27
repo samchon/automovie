@@ -20,7 +20,9 @@ export function prepareSheetMatter(
   for (let i: number = 0; i < single1.length; ++i)
     singleMask[single1[i]!] = singleMask[single1[i]!]! | 2;
 
-  const preparedThreads: (IPreparedSheetMatter.IThread | null)[] = new Array(threads.length);
+  const preparedThreads: (IPreparedSheetMatter.IThread | null)[] = new Array(
+    threads.length,
+  );
   const matters: (ILooseThreadMatter | null)[] = new Array(threads.length);
   for (let t: number = 0; t < threads.length; ++t) {
     const { across, facets } = threads[t]!;
@@ -83,7 +85,8 @@ export function prepareSheetMatter(
     shares: readonly ILooseSheet.ICurvature[],
     cell: number,
   ): IPreparedSheetBend | null => {
-    if (shares.length === 0 || fabrics[cell]!.bend <= 0 || areas[cell] === 0) return null;
+    if (shares.length === 0 || fabrics[cell]!.bend <= 0 || areas[cell] === 0)
+      return null;
     const points: number[] = [];
     const seats: number[] = new Array(4 * shares.length);
     let next: number = 0;

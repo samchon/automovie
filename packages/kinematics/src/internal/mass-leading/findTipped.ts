@@ -44,7 +44,10 @@ export function findTipped(
   );
   const led: IMassAsked[] = before.filter(({ isLed }) => isLed);
   const times: Map<number, IAutoMovieMotionInterval> = new Map(
-    before.filter(({ isLed }) => !isLed).map(({ body, interval }) => [body, interval]),
+    before.filter(({ isLed }) => !isLed).map(({ body, interval }) => [
+      body,
+      interval,
+    ]),
   );
   for (const { bodies, interval } of found)
     for (const body of bodies) {
@@ -58,9 +61,12 @@ export function findTipped(
       );
       if (roots.length > 0) {
         const settled: readonly IMovement.ILed[] = roots.filter((one) =>
-          isRootSettled(timed, body, one.interval));
+          isRootSettled(timed, body, one.interval),
+        );
         for (const one of askLed(timed, step, settled))
-          if (!led.some((other) => other.body === body && other.interval.start === one.interval.start))
+          if (
+            !led.some((other) => other.body === body && other.interval.start === one.interval.start)
+          )
             led.push(one);
         continue;
       }

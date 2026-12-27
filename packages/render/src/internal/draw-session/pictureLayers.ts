@@ -9,5 +9,7 @@ import { weighLayers } from "./weighLayers";
 export function pictureLayers<View>(
   picture: IAutoMovieProductionReader.IFrame<View>["picture"],
 ): readonly IAutoMovieFilmLayer<View>[] {
-  return weighLayers(picture).map(({ layer }): IAutoMovieFilmLayer<View> => layer);
+  return weighLayers(picture).map(
+    ({ layer }): IAutoMovieFilmLayer<View> => layer,
+  );
 }

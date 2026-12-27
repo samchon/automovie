@@ -6,7 +6,12 @@ export function placeInPlainContent(root: unknown, target: unknown): string {
   const seen: Set<object> = new Set();
   function find(value: unknown, place: string): string | null {
     if (value === target) return place;
-    if (typeof value !== "object" || value === null || ArrayBuffer.isView(value) || seen.has(value))
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      ArrayBuffer.isView(value) ||
+      seen.has(value)
+    )
       return null;
     seen.add(value);
     const entries: Iterable<readonly [unknown, unknown]> = value instanceof Map

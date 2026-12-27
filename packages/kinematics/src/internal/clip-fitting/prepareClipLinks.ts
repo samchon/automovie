@@ -35,7 +35,8 @@ export function prepareClipLinks(
   for (const track of clip.tracks) {
     const { channel } = track;
     if (channel.kind !== "node") continue;
-    const paths = byNode.get(channel.node) ?? new Map<string, IAutoMovieTrack>();
+    const paths = byNode.get(channel.node) ??
+      new Map<string, IAutoMovieTrack>();
     if (!paths.has(channel.path)) paths.set(channel.path, track);
     byNode.set(channel.node, paths);
   }

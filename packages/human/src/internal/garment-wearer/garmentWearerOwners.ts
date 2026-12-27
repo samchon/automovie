@@ -1,7 +1,9 @@
 import { pickHumanSurfaceOwners } from "../skin-rig/pickHumanSurfaceOwners";
 
 const WORN: ReadonlySet<string> =
-  pickHumanSurfaceOwners(({ region }) => region === "trunk" || region === "leg");
+  pickHumanSurfaceOwners(
+    ({ region }) => region === "trunk" || region === "leg",
+  );
 
 /**
  * Which owners a tape of the trunk goes round: the trunk, and the legs, which

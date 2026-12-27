@@ -83,7 +83,10 @@ export function drawFilmResponseStage(
       ? 1
       : 0;
   const shown: readonly THREE.Object3D[] = listShownObjects(scene);
-  const { masks: overlays, used }: IFilmOverlays = collectFilmOverlays(scene, shown);
+  const { masks: overlays, used }: IFilmOverlays = collectFilmOverlays(
+    scene,
+    shown,
+  );
   let failures: unknown[] | undefined;
   try {
     withFrozenSceneMatrices(scene, (): void => {
@@ -110,7 +113,9 @@ export function drawFilmResponseStage(
       }
 
       // 2. The glare kernels, each at its pyramid level, and their sum.
-      if (AutoMovieGeometryFilmPassOperations.filmGlareKernels(optics.glare).length !== 0)
+      if (
+        AutoMovieGeometryFilmPassOperations.filmGlareKernels(optics.glare).length !== 0
+      )
         drawFilmGlare(stage, renderer, targets);
 
       // 3. The response, into the host's target.

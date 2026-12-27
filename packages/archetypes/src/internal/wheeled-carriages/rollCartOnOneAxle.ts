@@ -32,7 +32,10 @@ export function rollCartOnOneAxle(
       ...drawn,
       declareCartWheels({
         track: measureCartTerms(track),
-        radius: scaled(0.5, quantity<AutoMovieArchetypeCart.Dimension>("wheelDiameter")),
+        radius: scaled(
+          0.5,
+          quantity<AutoMovieArchetypeCart.Dimension>("wheelDiameter"),
+        ),
         spokes,
         z: 0,
         prefix: "",

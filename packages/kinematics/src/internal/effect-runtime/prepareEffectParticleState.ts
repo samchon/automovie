@@ -53,7 +53,10 @@ export function prepareEffectParticleState(
 
   const blocks: Map<number, IEffectParticleBlock> = new Map();
   return (index, time) => {
-    const block: IEffectParticleBlock | undefined = effectParticleBlock(blocks, index);
+    const block: IEffectParticleBlock | undefined = effectParticleBlock(
+      blocks,
+      index,
+    );
     const slot: number = block === undefined ? 0 : index - block.first;
     let spawnTime: number;
     let lifetime: number;
@@ -138,7 +141,12 @@ export function prepareEffectParticleState(
 }
 
 /** Descending root of h + vt - gt²/2, using the conjugate for downward motion. */
-function landingTime(y: number, speed: number, floor: number, gravity: number): number {
+function landingTime(
+  y: number,
+  speed: number,
+  floor: number,
+  gravity: number,
+): number {
   if (y < floor) return 0;
   let height: number = y - floor;
   // Scale the coefficients together if the height difference overflows.

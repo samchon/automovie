@@ -53,7 +53,9 @@ export function solveMoment(
       // below it, while a separate solve cannot change either rigid frame.
       const whole: Set<number> = new Set();
       carried = carried.filter(({ body, statement }) => {
-        const isMoved: boolean = staging.statements[statement]!.frames.slice(0, 2).some((frame) =>
+        const isMoved: boolean = staging.statements[statement]!.frames.slice(0, 2).some((
+          frame,
+        ) =>
           frame.type !== "fixed" || whole.has(frame.body) ||
           changed.some((one) => one.body === frame.body && movesLink(staging.bodies[one.body]!.rig, one, frame.link)));
         if (!isMoved) return false;
@@ -84,7 +86,10 @@ export function solveMoment(
   /** What has moved since the loads were placed, or `null` before that. Setting a single joint reads none of them. */
   let moved: IAutoMovieResolvedPart.IUnknown[] | null = null;
   const place = (): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
-    const placed: IAutoMovieStagingResult<IAutoMovieResolvedPose> = carry(pose, moved);
+    const placed: IAutoMovieStagingResult<IAutoMovieResolvedPose> = carry(
+      pose,
+      moved,
+    );
     moved = [];
     return placed;
   };
@@ -95,13 +100,17 @@ export function solveMoment(
     const { bodies: found } = solved.pose;
     if (found.length === 1) {
       const only = found[0]!;
-      pose = { bodies: pose.bodies.map((one) => one.body === only.body ? only : one) };
+      pose =
+        { bodies: pose.bodies.map((one) => one.body === only.body ? only : one) };
     } else if (found.length > 1) {
       const replacements = new Map<number, IAutoMovieResolvedPose.IBody>();
-      for (const one of found) if (!replacements.has(one.body)) replacements.set(one.body, one);
-      pose = { bodies: pose.bodies.map((one) => replacements.get(one.body) ?? one) };
+      for (const one of found)
+        if (!replacements.has(one.body)) replacements.set(one.body, one);
+      pose =
+        { bodies: pose.bodies.map((one) => replacements.get(one.body) ?? one) };
     }
-    if (moved !== null) for (const unknown of part.unknowns) moved.push(unknown);
+    if (moved !== null)
+      for (const unknown of part.unknowns) moved.push(unknown);
   };
   // Only a fresh position question can take a declared base as its answer.
   const independent: readonly number[] = props.guess === null && props.former === undefined &&
@@ -133,7 +142,15 @@ export function solveMoment(
         );
     const known: AutoMovieKinematicsPoseSolve.ISolved | null = props.reach === undefined && masses.length === 0 && solids === null
       ? settleJoint(
-          { staging, part, second: props.second, side: props.side, seconds: props.seconds, near: pose, ...weights },
+          {
+            staging,
+            part,
+            second: props.second,
+            side: props.side,
+            seconds: props.seconds,
+            near: pose,
+            ...weights,
+          },
           independent,
         )
       : null;
@@ -149,7 +166,11 @@ export function solveMoment(
       : goAlong(staging, passes.sweepTree, before.value, part.unknowns, props.hung);
     const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined || props.reach !== undefined || props.repeats === undefined
       ? null
-      : props.repeats(part, pose, solids === null ? null : { solids, first: props.solids!.first });
+      : props.repeats(
+          part,
+          pose,
+          solids === null ? null : { solids, first: props.solids!.first },
+        );
     if (again !== null) {
       parts.push(again);
       take(part, again);
@@ -200,11 +221,15 @@ export function solveMoment(
   }
   const last: IAutoMovieStagingResult<IAutoMovieResolvedPose> = place();
   if (!last.success) return last;
-  const yields: readonly number[] = parts.flatMap((part) => Array.from(part.yields ?? []));
+  const yields: readonly number[] = parts.flatMap((part) =>
+    Array.from(part.yields ?? []),
+  );
   return {
     success: true,
     value: {
-      pose: last.value, asked: order.parts, parts,
+      pose: last.value,
+      asked: order.parts,
+      parts,
       ...(order.carried.length === 0 ? {} : { carried: order.carried }),
       ...(yields.length === 0 ? {} : { yields: Int32Array.from(yields) }),
     },

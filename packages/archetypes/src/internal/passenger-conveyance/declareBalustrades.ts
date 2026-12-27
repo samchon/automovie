@@ -56,7 +56,10 @@ export function declareBalustrades<D extends string>(props: {
   const newel: Bind<D> = scaled(0.5, difference(handrail, skirt.above));
   const middle: Bind<D> = scaled(0.5, sum(handrail, skirt.above));
   // The side view, whose X runs along the band: the line, so far above the band.
-  const over = (lift: Bind<D>) => line.map(({ y, z }) => ({ x: z, y: sum(y, lift) }));
+  const over = (lift: Bind<D>) => line.map(({ y, z }) => ({
+    x: z,
+    y: sum(y, lift),
+  }));
   const round = ({ y, z }: typeof first, from: number, to: number) => ({
     center: { x: z, y: sum(y, middle) },
     radii: { x: newel, y: newel },
@@ -77,7 +80,10 @@ export function declareBalustrades<D extends string>(props: {
         return {
           id: `${name}${end}Base`,
           size: [deck, skirt.above, sum(newel, railDiameter / 2)] as const,
-          on: { part: null, offset: { x: scaled(sign, sum(side, skirt.gap)), y, z } },
+          on: {
+            part: null,
+            offset: { x: scaled(sign, sum(side, skirt.gap)), y, z },
+          },
           by: { x: sign === 1 ? "min" : "max", y: "min", z: along } as const,
           color: colors.skirts,
         };
@@ -86,7 +92,9 @@ export function declareBalustrades<D extends string>(props: {
   );
   return {
     parts: [
-      ...SIDES.flatMap(([name, sign]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[] => [
+      ...SIDES.flatMap((
+        [name, sign],
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[] => [
         {
           ...extrudedPart<D>(`${name}Panel`, panel, balustrade.thickness, colors.panels),
           opacity: balustrade.opacity,
@@ -105,7 +113,9 @@ export function declareBalustrades<D extends string>(props: {
           },
           color: colors.skirts,
         },
-        ...ENDS.map(([end, to]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> => ({
+        ...ENDS.map((
+          [end, to],
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> => ({
           id: `${name}${end}Newel`,
           shape: {
             type: "path",
@@ -156,10 +166,16 @@ export function declareBalustrades<D extends string>(props: {
 }
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
 
-const SIDES = [["left", 1], ["right", -1]] as const;
+const SIDES = [
+  ["left", 1],
+  ["right", -1],
+] as const;
 
 /** Each end, the angle at which its handrail comes down, and the edge of its base at the comb. */
-const ENDS = [["Lower", 270, "max"], ["Upper", -90, "min"]] as const;
+const ENDS = [
+  ["Lower", 270, "max"],
+  ["Upper", -90, "min"],
+] as const;
 
 /** Turns a side view, whose `+X` runs along the band, to the model's `+Z`. */
 const FORWARD = { y: -90 } as const;

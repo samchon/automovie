@@ -9,6 +9,9 @@ export function combineMisses(
   read: (leaf: IPredicateLeaf) => IEnclosed,
 ): IEnclosed {
   return "of" in predicate
-    ? mixMisses(predicate.type, predicate.of.map((part) => combineMisses(part, read)))
+    ? mixMisses(
+        predicate.type,
+        predicate.of.map((part) => combineMisses(part, read)),
+      )
     : read(predicate);
 }

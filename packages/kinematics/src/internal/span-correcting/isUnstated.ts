@@ -14,5 +14,7 @@ export function isUnstated(
   targets: readonly Pick<ITarget, "second" | "statements">[],
 ): boolean {
   return seconds.length === 1 && seconds[0] === worst &&
-    !targets.some((target) => target.second === worst && target.statements.some((number) => statements.includes(number)));
+    !targets.some((target) => target.second === worst && target.statements.some((
+      number,
+    ) => statements.includes(number)));
 }

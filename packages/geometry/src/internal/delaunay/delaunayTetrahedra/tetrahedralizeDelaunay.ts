@@ -38,10 +38,18 @@ export function tetrahedralizeDelaunay(
 
   function sideOf(a: number, b: number, c: number, d: number): number {
     return orient3d(
-      px[a]!, py[a]!, pz[a]!,
-      px[b]!, py[b]!, pz[b]!,
-      px[c]!, py[c]!, pz[c]!,
-      px[d]!, py[d]!, pz[d]!,
+      px[a]!,
+      py[a]!,
+      pz[a]!,
+      px[b]!,
+      py[b]!,
+      pz[b]!,
+      px[c]!,
+      py[c]!,
+      pz[c]!,
+      px[d]!,
+      py[d]!,
+      pz[d]!,
     );
   }
   // Even a distant artificial vertex can fall inside the circumsphere of a
@@ -59,7 +67,9 @@ export function tetrahedralizeDelaunay(
     orient2d(origin.y, origin.z, through.y, through.z, p.y, p.z) !== 0,
   );
   if (plane < 0) return { tetrahedra: [], points: exact };
-  const apex: number = exact.findIndex((_, i) => sideOf(0, line, plane, i) !== 0);
+  const apex: number = exact.findIndex(
+    (_, i) => sideOf(0, line, plane, i) !== 0,
+  );
   if (apex < 0) return { tetrahedra: [], points: exact };
 
   // Flat storage of active tetrahedra (4 oriented vertex indices per cell,

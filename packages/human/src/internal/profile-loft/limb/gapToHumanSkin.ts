@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -77,7 +80,11 @@ export function gapToHumanSkin(
     if (depth >= 0) {
       const height = start;
       const least = AutoMovieGeometryMath.bracketedMinimum(
-        (step) => step === middle ? depth : over(step) ?? height, high, low, ON, ROUNDS,
+        (step) => step === middle ? depth : (over(step) ?? height),
+        high,
+        low,
+        ON,
+        ROUNDS,
       );
       if (least.value <= 0) {
         high = least.at;

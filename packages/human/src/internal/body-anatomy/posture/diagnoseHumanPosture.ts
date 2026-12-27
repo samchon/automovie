@@ -24,7 +24,9 @@ export function diagnoseHumanPosture(
   posture: IHumanPosture,
   ranges?: readonly IAutoMovieHumanJointRange[],
 ): IAutoMovieLoftContract.IDiagnostic[] {
-  const limits: Readonly<Partial<Record<string, IHumanJointLimits>>> = humanJointLimits(ranges);
+  const limits: Readonly<Partial<Record<string, IHumanJointLimits>>> = humanJointLimits(
+    ranges,
+  );
   const { fingers }: IHumanPosture = posture;
   const angles: readonly IAngle[] = [
     { name: "shoulderAbduction", value: posture.shoulderAbduction, joint: "UpperArm", axis: "abduction" },
@@ -36,8 +38,12 @@ export function diagnoseHumanPosture(
       { name: `fingers.${finger}.dip`, value: fingers[finger].dip, joint: `${joint}Distal`, axis: "flexion" },
     ]),
   ];
-  return angles.flatMap(({ name, value, joint, axis }): IAutoMovieLoftContract.IDiagnostic[] => {
-    const [left, right] = ["left", "right"].map((side): IHumanAngleRange | null | undefined =>
+  return angles.flatMap((
+    { name, value, joint, axis },
+  ): IAutoMovieLoftContract.IDiagnostic[] => {
+    const [left, right] = ["left", "right"].map((
+      side,
+    ): IHumanAngleRange | null | undefined =>
       limits[side + joint]?.[axis]);
     if (!left || !right) return [];
     // Both sides are drawn alike, so the narrower end of both holds.

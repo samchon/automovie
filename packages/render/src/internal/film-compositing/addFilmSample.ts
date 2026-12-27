@@ -42,8 +42,12 @@ export function addFilmSample(
     exposure: renderer.toneMappingExposure,
     autoClear: renderer.autoClear,
   };
-  const shown: readonly THREE.Object3D[] = props.shown ?? listShownObjects(props.scene);
-  const { masks: overlays }: IFilmOverlays = collectFilmOverlays(props.scene, shown);
+  const shown: readonly THREE.Object3D[] = props.shown ??
+    listShownObjects(props.scene);
+  const { masks: overlays }: IFilmOverlays = collectFilmOverlays(
+    props.scene,
+    shown,
+  );
   const uniforms: Record<string, THREE.IUniform> = sum.material.uniforms;
   let failures: unknown[] | undefined;
   try {

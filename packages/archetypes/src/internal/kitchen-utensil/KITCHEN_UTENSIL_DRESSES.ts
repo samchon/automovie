@@ -8,22 +8,45 @@ import { turnedForm } from "../detail-forms/turnedForm";
 
 /** One lobe of a scalloped tip, round to both of its ends. */
 const LOBE: IDetailForm.Dress = carvedForm("z", [
-  [0, 0.1, 0.1], [0.05, 0.44, 0.44], [0.17, 0.75, 0.75], [0.33, 0.94, 0.94], [0.5, 1, 1],
-  [0.67, 0.94, 0.94], [0.83, 0.75, 0.75], [0.95, 0.44, 0.44], [1, 0.1, 0.1],
+  [0, 0.1, 0.1],
+  [0.05, 0.44, 0.44],
+  [0.17, 0.75, 0.75],
+  [0.33, 0.94, 0.94],
+  [0.5, 1, 1],
+  [0.67, 0.94, 0.94],
+  [0.83, 0.75, 0.75],
+  [0.95, 0.44, 0.44],
+  [1, 0.1, 0.1],
 ]);
 
 /** A sheet whose lower and upper edges are folded over it, by the axis across the sheet. */
 const hemmed = (across: "x" | "z"): IDetailForm.Dress => {
   const fold = (at: number): IDetailForm.IPiece => ({
-    dress: roundedBox(0.3), size: across === "x" ? [2.6, 0.04, 1] : [1, 0.04, 2.6], at: [0, at, 0],
+    dress: roundedBox(0.3),
+    size: across === "x" ? [2.6, 0.04, 1] : [1, 0.04, 2.6],
+    at: [0, at, 0],
   });
-  return piecedForm({ dress: roundedBox(0.1), size: [1, 1, 1] }, fold(-0.48), fold(0.48));
+  return piecedForm(
+    { dress: roundedBox(0.1), size: [1, 1, 1] },
+    fold(-0.48),
+    fold(0.48),
+  );
 };
 
 /** A roller that is nearly all wall, so that its rims are broken by a small share of it. */
-const BARREL: IDetailForm.Row = [/^barrel$/, ringForm([
-  [0.95, 0], [1, 0, 0.05], [1, 1, -0.05], [0.95, 1], [0.05, 1], [0, 1, -0.05], [0, 0, 0.05], [0.05, 0],
-])];
+const BARREL: IDetailForm.Row = [
+  /^barrel$/,
+  ringForm([
+    [0.95, 0],
+    [1, 0, 0.05],
+    [1, 1, -0.05],
+    [0.95, 1],
+    [0.05, 1],
+    [0, 1, -0.05],
+    [0, 0, 0.05],
+    [0.05, 0],
+  ]),
+];
 
 /** The visible forms of each kitchen utensil's straight parts, and of a pin whose author turns its handles. */
 export const KITCHEN_UTENSIL_DRESSES: Readonly<

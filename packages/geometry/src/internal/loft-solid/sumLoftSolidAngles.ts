@@ -1,5 +1,5 @@
-import type { ILoftSolid } from "./ILoftSolid";
 import { atan2Binary64 } from "../binary64/binary64Operations";
+import type { ILoftSolid } from "./ILoftSolid";
 
 const stack: Int32Array = new Int32Array(128);
 

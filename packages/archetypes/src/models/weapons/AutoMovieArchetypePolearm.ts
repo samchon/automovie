@@ -9,6 +9,7 @@ import type {
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { POLEARM_BANDS } from "../../internal/stage-prop-geometry/POLEARM_BANDS";
+import { POLEARM_COLORS } from "../../internal/stage-prop-geometry/POLEARM_COLORS";
 import { POLEARM_DRESS } from "../../internal/stage-prop-geometry/POLEARM_DRESS";
 import { POLEARM_FORMS } from "../../internal/stage-prop-geometry/POLEARM_FORMS";
 import { POLEARM_LANCE } from "../../internal/stage-prop-geometry/POLEARM_LANCE";
@@ -16,7 +17,6 @@ import { POLEARM_MODELS } from "../../internal/stage-prop-geometry/POLEARM_MODEL
 import { POLEARM_REFERENCE } from "../../internal/stage-prop-geometry/POLEARM_REFERENCE";
 import { POLEARM_UNITS } from "../../internal/stage-prop-geometry/POLEARM_UNITS";
 import { createPolearmArchetype } from "../../internal/stage-prop-geometry/createPolearmArchetype";
-import { POLEARM_COLORS } from "../../internal/stage-prop-geometry/POLEARM_COLORS";
 import { drawPolearmHead } from "../../internal/stage-prop-geometry/drawPolearmHead";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -57,7 +57,9 @@ export namespace AutoMovieArchetypePolearm {
     const { detail, ...own } = params;
     const model = createPolearmArchetype(own, seed);
     const headed: boolean = { ...FORMS[own.kind], ...own.form }.headed;
-    return dressModel(model, detail, POLEARM_DRESS, () => headed ? drawPolearmHead() : []);
+    return dressModel(model, detail, POLEARM_DRESS, () =>
+      headed ? drawPolearmHead() : [],
+    );
   }
 
   /**

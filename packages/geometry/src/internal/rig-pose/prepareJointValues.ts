@@ -12,8 +12,13 @@ import { followerOf } from "../rig-room/followerOf";
 import { leadersOf } from "../rig-room/leadersOf";
 import { roomOf } from "../rig-room/roomOf";
 import { vectorOfTurn } from "../rotation-vector/vectorOfTurn";
-import { inverse, multiply, prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { prepareSplitSwingTwist } from "../rotation/prepareSplitSwingTwist";
+import {
+  inverse,
+  multiply,
+  prepareAxisAngle,
+  rotateVector,
+} from "../rotation/quaternion";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { solve3 } from "../vectors/tuple3/solve3";
 import type { INumberedRig } from "./INumberedRig";
@@ -25,12 +30,6 @@ import { orderFollowers } from "./orderFollowers";
 import { readAxisTurns } from "./readAxisTurns";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-
-/** Change below which same-link or cyclic coupling iteration has converged. */
-const SETTLED: number = 1e-12;
-
-/** Maximum fixed-point passes for same-link or mutually coupled follower joints. */
-const MAX_PASSES: number = 32;
 
 /**
  * Prepare the reading of the values of a joint off the places of its link and the parent of it.
@@ -49,26 +48,52 @@ export function prepareJointValues(
   rig: INumberedRig,
 ): (link: number, frames: ArrayLike<number>) => readonly IRead[] {
   const followers: readonly number[] = listRigFollowers(rig, new Set());
-  const followerSet: ReadonlySet<number> = new Set(followers.filter((one) => one >= 0));
-  const couplingOf: ReadonlyMap<number, number> = new Map(
-    followers.flatMap((follower, index) => (follower >= 0 ? [[follower, index] as const] : [])),
+  const followerSet: ReadonlySet<number> = new Set(
+    followers.filter((one) => one >= 0),
   );
-  const restValues: Float64Array = Float64Array.from(rig.coordinates, ({ rest }) => rest);
-  const linkHasFollowers: readonly boolean[] = rig.links.map(({ first, count }) => {
-    for (let coord: number = first; coord < first + count; ++coord) {
-      if (followerSet.has(coord)) return true;
-    }
-    return false;
-  });
+  const couplingOf: ReadonlyMap<number, number> = new Map(
+    followers.flatMap((follower, index) => (follower >= 0
+      ? [[follower, index] as const]
+      : [])),
+  );
+  const restValues: Float64Array = Float64Array.from(
+    rig.coordinates,
+    ({ rest }) => rest,
+  );
+  const linkHasFollowers: readonly boolean[] = rig.links.map(
+    ({ first, count }) => {
+      for (let coord: number = first; coord < first + count; ++coord) {
+        if (followerSet.has(coord)) return true;
+      }
+      return false;
+    },
+  );
   const plans: readonly (ILinkPlan | null)[] = rig.links.map((_, link) =>
-    linkHasFollowers[link] ? buildPlan(rig, followers, followerSet, couplingOf, link) : null,
+    linkHasFollowers[link]
+      ? buildPlan(rig, followers, followerSet, couplingOf, link)
+      : null,
   );
   return (link, frames): readonly IRead[] => {
     const plan: ILinkPlan | null = plans[link] ?? null;
     if (plan === null) return readJoint(rig, followerSet, link, frames, null);
-    return resolveWithPlan(rig, followers, followerSet, linkHasFollowers, restValues, plan, link, frames);
+    return resolveWithPlan(
+      rig,
+      followers,
+      followerSet,
+      linkHasFollowers,
+      restValues,
+      plan,
+      link,
+      frames,
+    );
   };
 }
+
+/** Change below which same-link or cyclic coupling iteration has converged. */
+const SETTLED: number = 1e-12;
+
+/** Maximum fixed-point passes for same-link or mutually coupled follower joints. */
+const MAX_PASSES: number = 32;
 
 type IRead = readonly [coordinate: number, value: number];
 
@@ -128,18 +153,21 @@ function buildPlan(
 
   visitLink(targetLink);
 
-  const waits: readonly (ReadonlySet<number> | null)[] = rig.couplings.map((_, index) => {
-    if (!neededCouplings.has(index)) return null;
-    const follower: number = followers[index]!;
-    return new Set(
-      depsOfFollower(follower).filter((one) => {
-        const depCoupling: number | undefined = couplingOf.get(one);
-        return depCoupling !== undefined && neededCouplings.has(depCoupling);
-      }),
-    );
-  });
+  const waits: readonly (ReadonlySet<number> | null)[] = rig.couplings.map(
+    (_, index) => {
+      if (!neededCouplings.has(index)) return null;
+      const follower: number = followers[index]!;
+      return new Set(
+        depsOfFollower(follower).filter((one) => {
+          const depCoupling: number | undefined = couplingOf.get(one);
+          return depCoupling !== undefined && neededCouplings.has(depCoupling);
+        }),
+      );
+    },
+  );
   const orderedCouplings: readonly number[] = orderFollowers(followers, waits);
-  const hasCouplingRing: boolean = orderedCouplings.length < neededCouplings.size;
+  const hasCouplingRing: boolean = orderedCouplings.length <
+    neededCouplings.size;
   const couplings: number[] = [...orderedCouplings];
   if (hasCouplingRing) {
     for (const index of neededCouplings) {
@@ -193,15 +221,22 @@ function buildPlan(
   const acyclicLinks: { readonly link: number; readonly selfCoupled: boolean }[] = [];
   for (let head: number = 0; head < ready.length; ++head) {
     const current: number = ready[head]!;
-    acyclicLinks.push({ link: current, selfCoupled: selfCoupledSet.has(current) });
+    acyclicLinks.push({
+      link: current,
+      selfCoupled: selfCoupledSet.has(current),
+    });
     for (const next of downstream.get(current) ?? []) {
       const remaining: number = indegree.get(next)! - 1;
       indegree.set(next, remaining);
       if (remaining === 0) ready.push(next);
     }
   }
-  const acyclicSet: Set<number> = new Set(acyclicLinks.map((entry) => entry.link));
-  const cyclicLinks: readonly number[] = [...neededLinks].filter((oneLink) => !acyclicSet.has(oneLink));
+  const acyclicSet: Set<number> = new Set(
+    acyclicLinks.map((entry) => entry.link),
+  );
+  const cyclicLinks: readonly number[] = [...neededLinks].filter(
+    (oneLink) => !acyclicSet.has(oneLink),
+  );
 
   return { couplings, hasCouplingRing, acyclicLinks, cyclicLinks };
 }
@@ -226,9 +261,18 @@ function resolveWithPlan(
       let changed: boolean = false;
       for (const couplingIndex of plan.couplings) {
         const follower: number = followers[couplingIndex]!;
-        const follow = followerOf(rig, rig.couplings[couplingIndex]!, follower, values);
+        const follow = followerOf(
+          rig,
+          rig.couplings[couplingIndex]!,
+          follower,
+          values,
+        );
         if (follow === null) continue;
-        const { least, most }: IAutoMovieRigRange = roomOf(rig, follower, values);
+        const { least, most }: IAutoMovieRigRange = roomOf(
+          rig,
+          follower,
+          values,
+        );
         const next: number = Math.min(most, Math.max(least, follow.value));
         if (Math.abs(next - values[follower]!) > SETTLED) {
           changed = true;
@@ -254,7 +298,13 @@ function resolveWithPlan(
   for (const { link: current, selfCoupled } of plan.acyclicLinks) {
     if (linkHasFollowers[current]) evalCouplings();
     if (current !== targetLink && !hasLinkFrame(rig, current, frames)) continue;
-    let reads: readonly IRead[] = readJoint(rig, followerSet, current, frames, values);
+    let reads: readonly IRead[] = readJoint(
+      rig,
+      followerSet,
+      current,
+      frames,
+      values,
+    );
     applyReads(reads);
     if (selfCoupled) {
       for (let pass: number = 0; pass < MAX_PASSES; ++pass) {
@@ -272,8 +322,15 @@ function resolveWithPlan(
       const followerChanged: boolean = evalCouplings();
       let maxDelta: number = 0;
       for (const current of plan.cyclicLinks) {
-        if (current !== targetLink && !hasLinkFrame(rig, current, frames)) continue;
-        const reads: readonly IRead[] = readJoint(rig, followerSet, current, frames, values);
+        if (current !== targetLink && !hasLinkFrame(rig, current, frames))
+          continue;
+        const reads: readonly IRead[] = readJoint(
+          rig,
+          followerSet,
+          current,
+          frames,
+          values,
+        );
         const delta: number = applyReads(reads);
         if (delta > maxDelta) maxDelta = delta;
         if (current === targetLink) targetReads = reads;
@@ -285,7 +342,11 @@ function resolveWithPlan(
   return targetReads;
 }
 
-function hasLinkFrame(rig: INumberedRig, link: number, frames: ArrayLike<number>): boolean {
+function hasLinkFrame(
+  rig: INumberedRig,
+  link: number,
+  frames: ArrayLike<number>,
+): boolean {
   const { parent } = rig.links[link]!;
   if (parent < 0) return false;
   return hasQuaternion(frames, parent) && hasQuaternion(frames, link);
@@ -311,8 +372,14 @@ function readJoint(
   const { parent, joint, first } = rig.links[link]!;
   if (parent < 0 || first < 0) return [];
   const { frame, motion }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
-  const from: IAutoMovieQuaternion = multiply(linkTurn(frames, parent), frame.rotation);
-  const turn: IAutoMovieQuaternion = multiply(inverse(from), linkTurn(frames, link));
+  const from: IAutoMovieQuaternion = multiply(
+    linkTurn(frames, parent),
+    frame.rotation,
+  );
+  const turn: IAutoMovieQuaternion = multiply(
+    inverse(from),
+    linkTurn(frames, link),
+  );
   if (motion.type === "ball") {
     const { axis, side, twist: free } = motion;
     const { swing, twist } = prepareSplitSwingTwist(axis)(turn);
@@ -322,7 +389,9 @@ function readJoint(
       [first + 1, V.dot(bent, V.cross(axis, side))],
       [first + 2, nearTurn(free, V.dot(turnVectorOf(twist), axis))],
     ];
-    return followers.size === 0 ? reads : reads.filter(([number]) => !followers.has(number));
+    return followers.size === 0
+      ? reads
+      : reads.filter(([number]) => !followers.has(number));
   }
 
   const turns: { readonly axis: IAutoMovieRigAxis; readonly number: number }[] = [];
@@ -334,7 +403,9 @@ function readJoint(
     const number: number = first + index;
     if (followers.has(number)) {
       if (values === null) continue;
-      const step: IAutoMovieQuaternion = prepareAxisAngle(axis.direction)(values[number]!);
+      const step: IAutoMovieQuaternion = prepareAxisAngle(axis.direction)(
+        values[number]!,
+      );
       if (turns.length === 0) leading = multiply(leading, step);
       else trailing = multiply(trailing, step);
     } else if (turns.length < 3) {
@@ -364,7 +435,8 @@ function readJoint(
         : [],
     )
     .slice(0, 3);
-  if (slides.length === 0) return turns.map(({ number }, index) => [number, angles[index]!]);
+  if (slides.length === 0)
+    return turns.map(({ number }, index) => [number, angles[index]!]);
 
   // A slide goes along its direction as every turn before it (free or following) has turned it.
   const start: IAutoMovieVector3 = V.add(
@@ -378,7 +450,9 @@ function readJoint(
   const angleByCoordinate: ReadonlyMap<number, number> = new Map(
     turns.map(({ number }, index) => [number, angles[index]!] as const),
   );
-  const freeSlideSet: ReadonlySet<number> = new Set(slides.map(({ number }) => number));
+  const freeSlideSet: ReadonlySet<number> = new Set(
+    slides.map(({ number }) => number),
+  );
   const ways: AutoMovieVector3Tuple[] = [];
   let before: IAutoMovieQuaternion = IDENTITY;
   for (let index: number = 0; index < motion.axes.length; ++index) {
@@ -388,7 +462,8 @@ function readJoint(
       const angle: number | undefined = followers.has(number)
         ? values?.[number]
         : angleByCoordinate.get(number);
-      if (angle !== undefined) before = multiply(before, prepareAxisAngle(axis.direction)(angle));
+      if (angle !== undefined)
+        before = multiply(before, prepareAxisAngle(axis.direction)(angle));
     } else {
       const direction: IAutoMovieVector3 = rotateVector(before, axis.direction);
       if (followers.has(number)) {
@@ -430,5 +505,9 @@ function tupleOf({ x, y, z }: IAutoMovieVector3): AutoMovieVector3Tuple {
 function turnVectorOf({ x, y, z, w }: IAutoMovieQuaternion): IAutoMovieVector3 {
   const radians: Float64Array = new Float64Array(3);
   vectorOfTurn(x, y, z, w, radians, 0);
-  return { x: radians[0]! * RAD2DEG, y: radians[1]! * RAD2DEG, z: radians[2]! * RAD2DEG };
+  return {
+    x: radians[0]! * RAD2DEG,
+    y: radians[1]! * RAD2DEG,
+    z: radians[2]! * RAD2DEG,
+  };
 }

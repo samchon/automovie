@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { CHESS_BOARD_COLORS } from "../../../internal/handheld-accessories/CHESS_BOARD_COLORS";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { CHESS_BOARD_COLORS } from "../../../internal/handheld-accessories/CHESS_BOARD_COLORS";
 import { createChessBoardArchetype } from "../../../internal/handheld-accessories/createChessBoardArchetype";
 import { drawChessBoard } from "../../../internal/handheld-accessories/drawChessBoard";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -28,7 +28,12 @@ export namespace AutoMovieArchetypeChessBoard {
     AutoMovieArchetypeChessBoard.Dimension
   > {
     const { detail, ...board } = params;
-    return dressModel(createChessBoardArchetype(board), detail, [], drawChessBoard);
+    return dressModel(
+      createChessBoardArchetype(board),
+      detail,
+      [],
+      drawChessBoard,
+    );
   }
 
   /** Column coordinate `a` through `h` from White's left to right, in order of decreasing model X. */

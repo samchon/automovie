@@ -18,20 +18,45 @@ type Drawings = AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"];
 
 /** A brush's handle from its round butt to the head: full in the palm and slender before the head. */
 const HANDLE: IDetailForm.Dress = carvedForm("y", [
-  [0, 0.26, 0.2], [0.012, 0.6, 0.5], [0.04, 0.86, 0.78], [0.09, 0.98, 0.93], [0.16, 1, 1], [0.55, 1, 1],
-  [0.72, 0.9, 0.82], [0.84, 0.86, 0.72], [1, 0.86, 0.78],
+  [0, 0.26, 0.2],
+  [0.012, 0.6, 0.5],
+  [0.04, 0.86, 0.78],
+  [0.09, 0.98, 0.93],
+  [0.16, 1, 1],
+  [0.55, 1, 1],
+  [0.72, 0.9, 0.82],
+  [0.84, 0.86, 0.72],
+  [1, 0.86, 0.78],
 ]);
 
 /** The oval board of a paddle, round over its whole edge. */
 const PADDLE: IDetailForm.Dress = carvedForm("z", [
-  [0, 0.88, 0.88], [0.07, 0.94, 0.94], [0.2, 0.98, 0.98], [0.4, 1, 1], [0.6, 1, 1], [0.8, 0.98, 0.98],
-  [0.93, 0.94, 0.94], [1, 0.88, 0.88],
+  [0, 0.88, 0.88],
+  [0.07, 0.94, 0.94],
+  [0.2, 0.98, 0.98],
+  [0.4, 1, 1],
+  [0.6, 1, 1],
+  [0.8, 0.98, 0.98],
+  [0.93, 0.94, 0.94],
+  [1, 0.88, 0.88],
 ]);
 
 /** A barrel with a cap at both of its ends. */
 const BARREL: IDetailForm.Dress = turnedForm([
-  [0.8, 0], [0.94, 0.006], [1, 0.02], [1, 0.05], [0.96, 0.054], [0.96, 0.066], [1, 0.07],
-  [1, 0.93], [0.96, 0.934], [0.96, 0.946], [1, 0.95], [1, 0.97], [0.9, 0.99], [0.7, 1],
+  [0.8, 0],
+  [0.94, 0.006],
+  [1, 0.02],
+  [1, 0.05],
+  [0.96, 0.054],
+  [0.96, 0.066],
+  [1, 0.07],
+  [1, 0.93],
+  [0.96, 0.934],
+  [0.96, 0.946],
+  [1, 0.95],
+  [1, 0.97],
+  [0.9, 0.99],
+  [0.7, 1],
 ]);
 
 /** The shaped bodies of a brush or a dryer. */
@@ -39,10 +64,13 @@ export function detailHairCare(
   model: IAutoMovieModelDeclaration<Affordance, Dimension>,
   params: AutoMovieArchetypeHairCare.IParams,
 ): Drawings {
-  if (params.kind === "hairdryer") return dryer(model, { ...HAIRDRYER_BUILD, ...params.build });
+  if (params.kind === "hairdryer")
+    return dryer(model, { ...HAIRDRYER_BUILD, ...params.build });
   return [
     { part: "handle", form: HANDLE },
-    params.head === "round" ? { part: "barrel", form: BARREL } : { part: "head", form: PADDLE },
+    params.head === "round"
+      ? { part: "barrel", form: BARREL }
+      : { part: "head", form: PADDLE },
   ];
 }
 
@@ -57,7 +85,10 @@ function dryer(
   const outlet = scaled(0.5, quantityOf("nozzleDiameter"));
   const length = quantityOf("bodyLength");
   const seam: number = (shoulder + narrowing) / 2;
-  const row = (radius: number, at: number) => ({ x: scaled(radius, body), y: scaled(at, length) });
+  const row = (radius: number, at: number) => ({
+    x: scaled(radius, body),
+    y: scaled(at, length),
+  });
   /** A share of the way from the housing's full round to its outlet. */
   const nose = (way: number, share: number) => ({
     x: sum(scaled(1 - share, body), scaled(share, outlet)),
@@ -69,11 +100,25 @@ function dryer(
     {
       part: "housing",
       form: Sketch.revolve<Dimension>([
-        lip, row(intake, 0.06 * shoulder), row(round(0.45), 0.3 * shoulder), row(round(0.82), 0.65 * shoulder),
-        row(1, shoulder), row(1, seam - 0.006), row(0.98, seam - 0.004), row(0.98, seam + 0.004), row(1, seam + 0.006),
-        row(1, narrowing), nose(0.25, 0.1), nose(0.5, 0.4), nose(0.75, 0.78), { x: outlet, y: length },
-        { x: scaled(nozzleBore, outlet), y: length }, row(bore, narrowing), row(bore, shoulder),
-        row(intakeBore, 0.06 * shoulder), lip,
+        lip,
+        row(intake, 0.06 * shoulder),
+        row(round(0.45), 0.3 * shoulder),
+        row(round(0.82), 0.65 * shoulder),
+        row(1, shoulder),
+        row(1, seam - 0.006),
+        row(0.98, seam - 0.004),
+        row(0.98, seam + 0.004),
+        row(1, seam + 0.006),
+        row(1, narrowing),
+        nose(0.25, 0.1),
+        nose(0.5, 0.4),
+        nose(0.75, 0.78),
+        { x: outlet, y: length },
+        { x: scaled(nozzleBore, outlet), y: length },
+        row(bore, narrowing),
+        row(bore, shoulder),
+        row(intakeBore, 0.06 * shoulder),
+        lip,
       ]),
     },
     ...lippedWall(model, /^nozzle$/, { rows: [[0, 0], [0.05, 0], [0.06, -0.4], [0.16, -0.4], [0.17, 0.1]] }),
@@ -83,5 +128,10 @@ function dryer(
 
 /** A moulded pistol grip, round at its foot. */
 const GRIP: IDetailForm.Dress = carvedForm("y", [
-  [0, 0.7, 0.66, 3], [0.012, 0.88, 0.86, 3.4], [0.04, 1, 1, 3.8], [0.2, 0.95, 0.96, 3.8], [0.4, 1, 1, 3.8], [1, 1, 1, 4],
+  [0, 0.7, 0.66, 3],
+  [0.012, 0.88, 0.86, 3.4],
+  [0.04, 1, 1, 3.8],
+  [0.2, 0.95, 0.96, 3.8],
+  [0.4, 1, 1, 3.8],
+  [1, 1, 1, 4],
 ]);

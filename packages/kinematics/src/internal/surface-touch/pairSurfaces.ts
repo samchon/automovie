@@ -73,7 +73,10 @@ export function pairSurfaces(
     touch: {
       under: low,
       over: high,
-      work: AutoMovieGeometrySurfaceGapOperations.createSurfaceGapWorkspace([low.body, high.body]),
+      work: AutoMovieGeometrySurfaceGapOperations.createSurfaceGapWorkspace([
+        low.body,
+        high.body,
+      ]),
     },
   };
 }

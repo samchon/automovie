@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
 
 /**

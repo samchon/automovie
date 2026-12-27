@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations,
-  AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometrySkinning,
+  AutoMovieGeometryRigPoseOperations as RigPose,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -57,11 +57,13 @@ export function prepareHumanMixTargets(
       .map(({ name }) => name),
     ...input.channels,
   ]);
-  const expressions: string[] = [...channels].filter(
-    (name: string): boolean => HUMAN_FACE_BASE_CHANNELS.has(name),
+  const expressions: string[] = [...channels].filter((name: string): boolean =>
+    HUMAN_FACE_BASE_CHANNELS.has(name),
   );
   if (expressions.length < 2) return [];
-  expressions.sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0);
+  expressions.sort((a: string, b: string): number =>
+    a < b ? -1 : a > b ? 1 : 0,
+  );
   const opening: IHumanSkinOpening = prepareHumanSkinOpening({
     positions: mesh.positions,
     indices: mesh.indices!,
@@ -75,7 +77,10 @@ export function prepareHumanMixTargets(
   );
   // An expression moves the face alone, so only its vertices are posed.
   const face: Int32Array = Int32Array.from(
-    AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(mesh.indices!, input.vertices),
+    AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(
+      mesh.indices!,
+      input.vertices,
+    ),
   );
   const corrected: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets> | undefined =
     mesh.skin?.correctives === undefined
@@ -127,8 +132,7 @@ export function prepareHumanMixTargets(
 
   // What each expression alone does to the skin.
   const drawn: IUnit[] = [];
-  for (const name of expressions)
-    drawn.push(unite([name], pose([name])));
+  for (const name of expressions) drawn.push(unite([name], pose([name])));
   function unite(names: readonly string[], posed: IPose): IUnit {
     const skin: Float32Array = restF32.slice();
     const movedVertices: number[] = [];
@@ -174,11 +178,15 @@ export function prepareHumanMixTargets(
   correct(drawn, false);
   // The halves with their own correctives serve the wholes.
   if (drawn.length === 2) return correctives;
-  const byName: Map<string, IUnit> = new Map(drawn.map((unit) => [unit.names[0]!, unit]));
+  const byName: Map<string, IUnit> = new Map(
+    drawn.map((unit) => [unit.names[0]!, unit]),
+  );
   const whole: IUnit[] = [];
   for (const { names: [left] } of drawn) {
     if (!left!.endsWith("Left") || SIDEWAYS.test(left!)) continue;
-    const right: IUnit | undefined = byName.get(left!.replace(/Left$/, "Right"));
+    const right: IUnit | undefined = byName.get(
+      left!.replace(/Left$/, "Right"),
+    );
     if (!right) continue;
     const names: string[] = [left!, right.names[0]!];
     whole.push(unite(names, pose(names)));
@@ -199,14 +207,20 @@ export function prepareHumanMixTargets(
     const factors: ReturnType<typeof RigPose.prepareShapeWeights> =
       RigPose.prepareShapeWeights(
         driven.flatMap(({ name, weight }: IAutoMovieMeshMorphTarget) =>
-          weight!.factors.map((factor) => ({ name, weight: { factors: [factor] } }))),
+          weight!.factors.map((factor) => ({
+            name,
+            weight: { factors: [factor] },
+          })),
+        ),
         poser,
       );
     const raised: Map<IUnit, boolean[]> = new Map();
     const raise = (unit: IUnit): boolean[] => {
       const known: boolean[] | undefined = raised.get(unit);
       if (known) return known;
-      const list: boolean[] = factors(unit.placed.posed).map((value: number): boolean => value !== 0);
+      const list: boolean[] = factors(unit.placed.posed).map(
+        (value: number): boolean => value !== 0,
+      );
       raised.set(unit, list);
       return list;
     };
@@ -227,8 +241,7 @@ export function prepareHumanMixTargets(
     for (let i: number = 0; i < units.length; ++i) {
       const a: IUnit = units[i]!;
       if (bilateral)
-        for (const b of drawn)
-          if (!a.names.includes(b.names[0]!)) visit(a, b);
+        for (const b of drawn) if (!a.names.includes(b.names[0]!)) visit(a, b);
       for (let j: number = i + 1; j < units.length; ++j) visit(a, units[j]!);
     }
 
@@ -251,7 +264,11 @@ export function prepareHumanMixTargets(
     read = undefined;
 
     /** The shape that opens what a pair folds, or nothing where it folds too little or stays folded. */
-    function solve(a: IUnit, b: IUnit, names: readonly string[]): IStored | undefined {
+    function solve(
+      a: IUnit,
+      b: IUnit,
+      names: readonly string[],
+    ): IStored | undefined {
       const parts: IHumanSkinOpening.IPair = [a.skin, b.skin];
       const startWord: number = Math.max(0, a.minFace, b.minFace) >> 5;
       const endWord: number = (Math.min(a.maxFace, b.maxFace) >> 5) + 1;
@@ -261,7 +278,10 @@ export function prepareHumanMixTargets(
       )
         return undefined;
       const both: Int32Array = common(a, b);
-      const { skin, placed: { bones }, morphs }: IPose = pose(names, combine(a, b) ?? combine(b, a));
+      const { skin, placed: { bones }, morphs }: IPose = pose(
+        names,
+        combine(a, b) ?? combine(b, a),
+      );
       const before = opening.inspectTurned(skin, parts, both);
       if (before.area < leastTurned) return undefined;
       const shifts: Map<number, AutoMovieVector3Tuple> = opening.open(
@@ -273,13 +293,18 @@ export function prepareHumanMixTargets(
       );
       const moved: number[] = [];
       for (const [v, shift] of shifts) {
-        if (AutoMovieGeometryMath.hypot(shift[0], shift[1], shift[2]) <= leastShift) continue;
+        if (
+          AutoMovieGeometryMath.hypot(shift[0], shift[1], shift[2]) <=
+          leastShift
+        )
+          continue;
         moved.push(v);
       }
       if (moved.length === 0) return undefined;
       // The pose belongs to this call until the next pair. Save the exact
       // coordinates in shift order, including neighbours outside the face.
-      if (saved.length < 3 * moved.length) saved = new Float64Array(3 * moved.length);
+      if (saved.length < 3 * moved.length)
+        saved = new Float64Array(3 * moved.length);
       let at: number = 0;
       for (const v of moved) {
         const o: number = 3 * v;
@@ -290,8 +315,12 @@ export function prepareHumanMixTargets(
         }
       }
       try {
-        if (opening.turned(skin, parts, both) > before.area / 2) return undefined;
-        const back: ReturnType<typeof turnBack> = turnBack(bones, opening.surround(moved));
+        if (opening.turned(skin, parts, both) > before.area / 2)
+          return undefined;
+        const back: ReturnType<typeof turnBack> = turnBack(
+          bones,
+          opening.surround(moved),
+        );
         const turned: number[] = [0, 0, 0];
         for (const v of moved) {
           back(v, shifts.get(v)!, turned);
@@ -312,7 +341,10 @@ export function prepareHumanMixTargets(
         const rows: Map<number, number> = new Map(
           indices.map((v: number, row: number): [number, number] => [v, row]),
         );
-        targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
+        targets.forEach((
+          target: IAutoMovieMeshMorphTarget,
+          i: number,
+        ): void => {
           const weight: number = morphs[i] ?? 0;
           if (weight === 0 || !target.normals) return;
           for (let from: number = 0; 3 * from < target.positions.length; ++from) {
@@ -343,7 +375,8 @@ export function prepareHumanMixTargets(
    * Read the settled channel values, which may have been clipped.
    */
   function combine(unit: IUnit, base: IUnit): IHumanPlacedRig | undefined {
-    if (!across.has(unit) || !unit.names.every((name) => free.has(name))) return undefined;
+    if (!across.has(unit) || !unit.names.every((name) => free.has(name)))
+      return undefined;
     const { bones, posed }: IHumanPlacedRig = base.placed;
     const values: Float64Array = posed.values.slice();
     for (const name of unit.names) {
@@ -357,9 +390,13 @@ export function prepareHumanMixTargets(
   function reflections(units: readonly IUnit[]): void {
     const { partners }: IHumanMixTargetInput = input;
     if (partners === undefined) return;
-    const byNames: ReadonlyMap<string, IUnit> = new Map(units.map((unit): [string, IUnit] => [nameHumanMixture(unit.names), unit]));
+    const byNames: ReadonlyMap<string, IUnit> = new Map(
+      units.map((unit): [string, IUnit] => [nameHumanMixture(unit.names), unit]),
+    );
     for (const unit of units) {
-      const other: IUnit | undefined = byNames.get(nameHumanMixture(unit.names.map(nameHumanAcross)));
+      const other: IUnit | undefined = byNames.get(
+        nameHumanMixture(unit.names.map(nameHumanAcross)),
+      );
       if (other === undefined) continue;
       if (across.get(other) === unit || face.every((v: number): boolean => {
         const [from, to]: [number, number] = [3 * v, 3 * partners[v]!];
@@ -372,7 +409,9 @@ export function prepareHumanMixTargets(
 }
 
 /** Channels that can neither move a joint nor alter another value. */
-function independentChannels({ coordinates, couplings }: RigPose.INumberedRig): ReadonlyMap<string, number> {
+function independentChannels(
+  { coordinates, couplings }: RigPose.INumberedRig,
+): ReadonlyMap<string, number> {
   const used = new Set<number>();
   for (const { by } of coordinates) if (by) used.add(by.coordinate);
   for (const tie of couplings) {

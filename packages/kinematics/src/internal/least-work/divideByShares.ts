@@ -20,7 +20,9 @@ export function divideByShares(
     for (const index of open) {
       const part = parts[index]!;
       // A zero share takes no part until every weighted joint reaches a limit.
-      const share = whole === 0 ? left / open.size : left * parts[index]!.share / whole;
+      const share = whole === 0
+        ? left / open.size
+        : left * parts[index]!.share / whole;
       if (share < part.least) lower.push(index);
       if (share > part.most) upper.push(index);
       values[index] = Math.min(part.most, Math.max(part.least, share));

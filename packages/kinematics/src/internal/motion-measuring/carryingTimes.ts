@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import { cutSeconds } from "../least-work/cutSeconds";
 import { leadCuts } from "./leadCuts";
@@ -20,7 +23,8 @@ export function carryingTimes(
     if (lead >= 0) leads.add(lead);
   }
   for (const lead of leads)
-    for (const second of leadCuts(motion.curves[lead]!, interval)) edges.push(second);
+    for (const second of leadCuts(motion.curves[lead]!, interval))
+      edges.push(second);
   const times = cutSeconds([], interval, edges);
   return times.slice(1).map((end, i) => {
     const start = times[i]!;

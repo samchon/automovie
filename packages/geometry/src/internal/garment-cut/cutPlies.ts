@@ -10,17 +10,6 @@ import type {
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import { cutEdges } from "./cutEdges";
 
-interface ITurnedEdge {
-  readonly points: readonly IAutoMovieVector2[];
-  readonly reach: number;
-  readonly reach2: number;
-  readonly plies: number;
-  readonly minX: number;
-  readonly minY: number;
-  readonly maxX: number;
-  readonly maxY: number;
-}
-
 /**
  * Count the cloths that lie on each other at each draw vertex.
  *
@@ -82,7 +71,12 @@ export function cutPlies(
         : edge.opening === opening;
     for (const piece of pieces)
       for (const edge of cutEdges(piece)) if (belongs(piece.id, edge)) {
-        pushEdge(piece.id, edge.points, edge.allowance / (plies - 1) + 2 * near, plies);
+        pushEdge(
+          piece.id,
+          edge.points,
+          edge.allowance / (plies - 1) + 2 * near,
+          plies,
+        );
       }
   }
   for (const { a, b } of seams) for (const { panel, edge: run } of [...a, ...b]) {
@@ -118,6 +112,17 @@ export function cutPlies(
   return result;
 }
 
+interface ITurnedEdge {
+  readonly points: readonly IAutoMovieVector2[];
+  readonly reach: number;
+  readonly reach2: number;
+  readonly plies: number;
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+}
+
 /** Whether a point lies within a reach of a polyline edge, with 2D AABB and squared-distance rejection. */
 function lies(p: IAutoMovieVector2, edge: ITurnedEdge): boolean {
   const px: number = p.x;
@@ -137,7 +142,9 @@ function lies(p: IAutoMovieVector2, edge: ITurnedEdge): boolean {
     const x: number = b.x - a.x;
     const y: number = b.y - a.y;
     const len2: number = x * x + y * y;
-    const rawT: number = len2 > 0 ? ((px - a.x) * x + (py - a.y) * y) / len2 : 0;
+    const rawT: number = len2 > 0
+      ? ((px - a.x) * x + (py - a.y) * y) / len2
+      : 0;
     const t: number = rawT <= 0 ? 0 : rawT >= 1 ? 1 : rawT;
     const dx: number = px - a.x - t * x;
     const dy: number = py - a.y - t * y;

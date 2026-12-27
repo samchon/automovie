@@ -16,7 +16,11 @@ export function listUnknowns(
   );
   const listed: IAutoMovieResolvedPart.IUnknown[] = [];
   let next: number = 0;
-  for (let body: number = 0; body + 1 < roots.length && next < sorted.length; ++body) {
+  for (
+    let body: number = 0;
+    body + 1 < roots.length && next < sorted.length;
+    ++body
+  ) {
     // Sparse requests often start at a late body. Skip the entire unused prefix.
     if (sorted[next]! >= roots[body + 1]!) {
       let end = roots.length - 1;

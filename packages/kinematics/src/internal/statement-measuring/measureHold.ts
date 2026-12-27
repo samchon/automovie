@@ -1,4 +1,5 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IAskedRange } from "./IAskedRange";
@@ -86,7 +87,9 @@ export function measureHold(
   const stands: ISurfacesAsk.IStand | null = ask.surfaces?.stands ?? null;
   /** The place from which a direction counts, or `null` where it is not known. */
   const origin = (axis: number): number | null => (axis === 0 || axis === 2
-    ? stands === null ? (begun?.[axis] ?? null) : stands.at[axis === 0 ? 0 : 1]
+    ? stands === null
+      ? (begun?.[axis] ?? null)
+      : stands.at[axis === 0 ? 0 : 1]
     : 0);
   const asked: readonly (IAskedRange | null)[] = ask.directions.map(
     (direction, axis: number): IAskedRange | null => {

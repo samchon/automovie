@@ -1,7 +1,6 @@
 import type { IAutoMovieMeshSkin } from "@automovie/interface";
 
 import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
-
 import { validateBufferLength } from "./validateBufferLength";
 import { validateSkinCorrectives } from "./validateSkinCorrectives";
 import { validateSkinInfluences } from "./validateSkinInfluences";

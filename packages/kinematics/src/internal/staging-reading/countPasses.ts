@@ -5,8 +5,8 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
-import { readNumber } from "./readNumber";
 import { prepareBounds } from "./prepareBounds";
+import { readNumber } from "./readNumber";
 
 /**
  * Count the passes that a cycle until a moment can need: the greatest time that all bounds

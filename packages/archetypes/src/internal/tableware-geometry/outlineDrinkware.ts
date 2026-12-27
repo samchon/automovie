@@ -6,9 +6,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IDrinkwareStation } from "./IDrinkwareStation";
 
-type Length = IDrinkwareStation["outer"];
-type Ratio = IAutoMovieModelDeclaration.IExpression<never>;
-
 /**
  * Draw the meridian between the floor and the rim or neck. The catalogue uses
  * four angular intervals below the widest section and three above it. These
@@ -25,15 +22,19 @@ export function outlineDrinkware(
   const bottom = { y: 0, outer: floor };
   const top = { y: body, outer: end };
   if (outline === "straight") return [bottom, top];
-  const widest = outline === "opening" ? top : { y: scaled(belly, body), outer: radius };
+  const widest = outline === "opening"
+    ? top
+    : { y: scaled(belly, body), outer: radius };
   const stations: IDrinkwareStation[] = [bottom];
   if (outline !== "shoulder")
     stations.push(...arc(widest, bottom, 90 - opens, 4).reverse());
   stations.push(widest);
-  if (outline !== "opening")
-    stations.push(...arc(widest, top, closes, 3), top);
+  if (outline !== "opening") stations.push(...arc(widest, top, closes, 3), top);
   return stations;
 }
+type Length = IDrinkwareStation["outer"];
+
+type Ratio = IAutoMovieModelDeclaration.IExpression<never>;
 
 /**
  * Interior points of an ellipse from its widest station to either edge.

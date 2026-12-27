@@ -1,6 +1,5 @@
 import { open, type FileHandle } from "node:fs/promises";
 
-
 /**
  * Whether a file is an archive of this producer, by the header that
  * every archive starts with. The data behind the header is not read.

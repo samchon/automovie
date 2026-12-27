@@ -97,5 +97,9 @@ export function createWeaponLoopArchetype(
       },
     },
   };
-  return dressModel(declareWeaponLoop(draw, params), params.detail, CARRIER_DRESS);
+  return dressModel(
+    declareWeaponLoop(draw, params),
+    params.detail,
+    CARRIER_DRESS,
+  );
 }

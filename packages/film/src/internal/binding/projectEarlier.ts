@@ -9,8 +9,6 @@ import type { IBinding } from "./IBinding";
 import { eachOwner } from "./eachOwner";
 import { findScope } from "./findScope";
 
-type IMissing = IAutoMovieCompilerRegistry.IRelative<"edit">;
-
 /**
  * Read which scenes went before a scene, the nearest one first.
  *
@@ -83,3 +81,5 @@ export function projectEarlier(
     later = earlier;
   }
 }
+
+type IMissing = IAutoMovieCompilerRegistry.IRelative<"edit">;

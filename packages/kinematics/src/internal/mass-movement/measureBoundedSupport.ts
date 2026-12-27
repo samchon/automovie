@@ -10,8 +10,8 @@ import type { ILoadPlace } from "./ILoadPlace";
 import type { ILoadRegion } from "./ILoadRegion";
 import { boundLoadPlaces } from "./boundLoadPlaces";
 import { findBoundedFeasiblePlace } from "./findBoundedFeasiblePlace";
-import { probeUnboxedDirection } from "./probeUnboxedDirection";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
+import { probeUnboxedDirection } from "./probeUnboxedDirection";
 
 /**
  * Outline what contacts with limits bear on any planes.
@@ -50,13 +50,7 @@ export function measureBoundedSupport(
     allowRecenter: boolean,
     expandLeft: number,
   ): ILoadRegion | undefined => {
-    const search = prepareSearch(
-      question,
-      about,
-      length,
-      box,
-      witnesses,
-    );
+    const search = prepareSearch(question, about, length, box, witnesses);
     // Exact-direction lookup preserving `Object.is` semantics including signed zero (-0 vs +0).
     const searched: Map<string, ReturnType<typeof search>> = new Map();
     const reach = (x: number, z: number): ReturnType<typeof search> => {
@@ -180,8 +174,7 @@ export function measureBoundedSupport(
           const probe = probes[i]!;
           if (probe.type === "stalled") return undefined;
           if (probe.type === "unbounded") {
-            if (i < clippedSides.length)
-              provenOpen.add(clippedSides[i]!.index);
+            if (i < clippedSides.length) provenOpen.add(clippedSides[i]!.index);
           } else {
             anyFinite = true;
             const ext: number = Math.max(Math.abs(probe.x), Math.abs(probe.z));
@@ -189,8 +182,7 @@ export function measureBoundedSupport(
           }
         }
         if (anyFinite) {
-          if (expandLeft <= 0)
-            return undefined;
+          if (expandLeft <= 0) return undefined;
           const nextBox: number = Math.max(2 * maxFiniteExtent, 2 * box);
           // Doubling the reach of the search can overflow.
           if (nextBox === Infinity) return undefined;

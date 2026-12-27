@@ -22,12 +22,21 @@ export function matchHumanShapes(
     rows.set(v, row);
   });
   const limit: number = 2 * least;
-  const far = (from: ArrayLike<number>, row: number, to: ArrayLike<number>, across: number | undefined): boolean =>
+  const far = (
+    from: ArrayLike<number>,
+    row: number,
+    to: ArrayLike<number>,
+    across: number | undefined,
+  ): boolean =>
     [1, 1, -1].some((sign: number, axis: number): boolean =>
       Math.abs(from[3 * row + axis]! - (across === undefined ? 0 : sign * to[3 * across + axis]!)) > limit);
   for (let row: number = 0; row < one.indices!.length; ++row) {
     const across: number = partners[one.indices![row]!]!;
-    if (across < 0 || far(one.positions, row, other.positions, rows.get(across))) return false;
+    if (
+      across < 0 ||
+      far(one.positions, row, other.positions, rows.get(across))
+    )
+      return false;
     rows.delete(across);
   }
   for (const row of rows.values())

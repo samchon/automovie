@@ -1,4 +1,7 @@
-import type { IAutoMovieNumberLength, IAutoMovieNumberSum } from "@automovie/interface";
+import type {
+  IAutoMovieNumberLength,
+  IAutoMovieNumberSum,
+} from "@automovie/interface";
 
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { onPart } from "../statement/onPart";
@@ -46,22 +49,43 @@ export namespace sized {
   export type IOpenShift = { readonly [Axis in keyof IShift]: IShift[Axis] | null };
 
   /** So many times the span. */
-  export function of({ body, from, to }: ISpan, share: IShare): IAutoMovieNumberLength {
-    return { type: "length", from: onPart(body, from), to: onPart(body, to), share };
+  export function of(
+    { body, from, to }: ISpan,
+    share: IShare
+  ): IAutoMovieNumberLength {
+    return {
+      type: "length",
+      from: onPart(body, from),
+      to: onPart(body, to),
+      share,
+    };
   }
 
   /** A shift of so many spans along each axis. An axis that is not stated stays so. `null` counts in metres of the scene. */
-  export function place(span: ISpan | null, { x, y, z }: IPlace<IShare>): IShift {
-    const length = (share: IShare): ILength => (span === null ? share : of(span, share));
-    return { ...(x === undefined ? {} : { x: length(x) }), ...(y === undefined ? {} : { y: length(y) }), ...(z === undefined ? {} : { z: length(z) }) };
+  export function place(
+    span: ISpan | null,
+    { x, y, z }: IPlace<IShare>
+  ): IShift {
+    const length = (share: IShare): ILength => (span === null
+      ? share
+      : of(span, share));
+    return {
+      ...(x === undefined ? {} : { x: length(x) }),
+      ...(y === undefined ? {} : { y: length(y) }),
+      ...(z === undefined ? {} : { z: length(z) }),
+    };
   }
 
   /** Declare how the length scales, in order, without reading any of its quantities. */
   export function times(share: IShare, factor: IShare): IAutoMovieNumberSum;
   export function times(length: ILength, factor: IShare): ILength;
   export function times(length: ILength, factor: IShare): ILength {
-    const measure = typeof length === "object" && length.type === "length" ? length : null;
-    const value: IShare = typeof length === "object" && length.type === "length" ? length.share : length;
+    const measure = typeof length === "object" && length.type === "length"
+      ? length
+      : null;
+    const value: IShare = typeof length === "object" && length.type === "length"
+      ? length.share
+      : length;
     const scaled: IAutoMovieNumberSum = typeof value === "number" && typeof factor === "number"
       ? sum({ value, factor })
       : product(value, factor);
@@ -70,8 +94,12 @@ export namespace sized {
 
   /** Keep products flat when a shift is scaled several times. */
   function product(value: IShare, factor: IShare): IAutoMovieNumberSum {
-    const left: IAutoMovieNumberSum = typeof value === "number" ? sum(value) : value;
-    const { type: _type, by = [], ...right } = typeof factor === "number" ? sum(factor) : factor;
+    const left: IAutoMovieNumberSum = typeof value === "number"
+      ? sum(value)
+      : value;
+    const { type: _type, by = [], ...right } = typeof factor === "number"
+      ? sum(factor)
+      : factor;
     return { ...left, by: [...(left.by ?? []), right, ...by] };
   }
 }

@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { compose, facing } from "../rigid-transforms/transform";
 import {
@@ -17,7 +18,6 @@ import {
   subtract,
 } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /** Cut the actual convex cell, including when adjacent sections have different support vertices. */
 export function loftStation(

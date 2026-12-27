@@ -12,7 +12,11 @@ const quantityOf = quantity<LongImplementDrawDimension>;
  * convex bit that flares to the full edge.
  */
 export function detailForestAxe(): AutoMovieArchetypeDetail.ISelection<LongImplementDrawDimension>["drawings"] {
-  const [edge, thick, bit] = [quantityOf("edge"), quantityOf("headThickness"), quantityOf("bitThickness")];
+  const [edge, thick, bit] = [
+    quantityOf("edge"),
+    quantityOf("headThickness"),
+    quantityOf("bitThickness"),
+  ];
   const [cheek, length] = [quantityOf("cheekLength"), quantityOf("headLength")];
   /** One section by its places between poll, cheeks and edge, and its shares of both thicknesses. */
   const row = (
@@ -21,7 +25,10 @@ export function detailForestAxe(): AutoMovieArchetypeDetail.ISelection<LongImple
     deep: number,
     flat: number,
   ) => {
-    const x = (share: number) => scaled(0.5 * share, sum(scaled(ofThick, thick), scaled(ofBit, bit)));
+    const x = (share: number) => scaled(
+      0.5 * share,
+      sum(scaled(ofThick, thick), scaled(ofBit, bit)),
+    );
     const z = (share: number) => scaled(0.5 * share * deep, edge);
     return {
       y: sum(scaled(ofCheek, cheek), scaled(ofLength, length)),
@@ -31,17 +38,19 @@ export function detailForestAxe(): AutoMovieArchetypeDetail.ISelection<LongImple
       ] as const,
     };
   };
-  return [{
-    part: "head",
-    form: sectionedForm<LongImplementDrawDimension>([
-      row([0, 0], [0.88, 0], 0.88, 0.84),
-      row([0.08, 0], [1, 0], 0.94, 0.88),
-      row([0.45, 0], [1, 0], 0.9, 0.86),
-      row([1, 0], [0.94, 0], 0.88, 0.84),
-      row([0.62, 0.38], [0.66, 0.2], 0.9, 0.86),
-      row([0.28, 0.72], [0.3, 0.6], 0.95, 0.92),
-      row([0.06, 0.94], [0.04, 0.9], 0.99, 0.96),
-      row([0, 1], [0, 0.4], 1, 0.98),
-    ]),
-  }];
+  return [
+    {
+      part: "head",
+      form: sectionedForm<LongImplementDrawDimension>([
+        row([0, 0], [0.88, 0], 0.88, 0.84),
+        row([0.08, 0], [1, 0], 0.94, 0.88),
+        row([0.45, 0], [1, 0], 0.9, 0.86),
+        row([1, 0], [0.94, 0], 0.88, 0.84),
+        row([0.62, 0.38], [0.66, 0.2], 0.9, 0.86),
+        row([0.28, 0.72], [0.3, 0.6], 0.95, 0.92),
+        row([0.06, 0.94], [0.04, 0.9], 0.99, 0.96),
+        row([0, 1], [0, 0.4], 1, 0.98),
+      ]),
+    },
+  ];
 }

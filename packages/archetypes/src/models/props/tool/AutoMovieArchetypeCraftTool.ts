@@ -6,10 +6,10 @@ import type {
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CRAFT_TOOL_COLORS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_COLORS";
 import { CRAFT_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { CRAFT_TOOL_FORMS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_FORMS";
 import { CRAFT_TOOL_KINDS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_KINDS";
 import { createCraftTool } from "../../../internal/hand-tool-geometry/createCraftTool";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a slender hand tool that works by its tip, such as a brush, a baton or a
@@ -94,21 +94,6 @@ export namespace AutoMovieArchetypeCraftTool {
 
     /** Share of a tuft's room that its hairs fill, which gives its mass; an estimated 0.5 when absent. */
     packing?: number;
-  }
-
-  /** What every craft tool has. */
-  interface IShaftForm {
-    /** What the tool is called. */
-    name: string;
-
-    /** What the shaft and its point are made of. */
-    material: "steel" | "wood";
-
-    /**
-     * What is at the butt: nothing, a flattened `eye` that a thread passes, or a
-     * knob of the sizes `knob` and `knobLength`.
-     */
-    butt: "plain" | "eye" | IKnob;
   }
 
   /** A knob round the butt. */
@@ -200,6 +185,21 @@ export namespace AutoMovieArchetypeCraftTool {
    */
   export type Colored = "shaft" | "loop" | "ferrule" | "hairs" | "knob" | "cork";
 
+  /** What every craft tool has. */
+  interface IShaftForm {
+    /** What the tool is called. */
+    name: string;
+
+    /** What the shaft and its point are made of. */
+    material: "steel" | "wood";
+
+    /**
+     * What is at the butt: nothing, a flattened `eye` that a thread passes, or a
+     * knob of the sizes `knob` and `knobLength`.
+     */
+    butt: "plain" | "eye" | IKnob;
+  }
+
   /** The authored colors by what the shaft is made of, where the author states none. */
   export const COLORS: Readonly<
     Record<IForm["material"], Readonly<Record<Colored, string>>>
@@ -233,6 +233,9 @@ export namespace AutoMovieArchetypeCraftTool {
     form: IForm;
   }
 
+  /** A tool's sizes, metres and kilograms. */
+  export interface ISize extends Partial<Record<Dimension, number>> {}
+
   /** What every craft tool takes. */
   interface ISharedParams extends ISize, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
@@ -250,9 +253,6 @@ export namespace AutoMovieArchetypeCraftTool {
      */
     give?: number;
   }
-
-  /** A tool's sizes, metres and kilograms. */
-  export interface ISize extends Partial<Record<Dimension, number>> {}
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;

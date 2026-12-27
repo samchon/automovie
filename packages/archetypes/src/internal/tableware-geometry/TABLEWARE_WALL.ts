@@ -13,12 +13,19 @@ type Half = Readonly<Record<"x" | "z", Length>>;
 
 const dim = quantity<Dimension>;
 
-const halves = (x: Dimension, z: Dimension): Half => ({ x: scaled(0.5, dim(x)), z: scaled(0.5, dim(z)) });
+const halves = (x: Dimension, z: Dimension): Half => ({
+  x: scaled(0.5, dim(x)),
+  z: scaled(0.5, dim(z)),
+});
 
 const wallOf = (foot: Half, rim: Half) => {
   const leanOf = (axis: "x" | "z"): Length => ({
     operator: "/",
-    left: { operator: "*", left: difference(rim[axis], foot[axis]), right: dim("thickness") },
+    left: {
+      operator: "*",
+      left: difference(rim[axis], foot[axis]),
+      right: dim("thickness"),
+    },
     right: dim("height"),
   });
   const lean: Half = { x: leanOf("x"), z: leanOf("z") };
@@ -40,5 +47,8 @@ const wallOf = (foot: Half, rim: Half) => {
 /** Where the flaring wall of a flat piece stands, by its outline. */
 export const TABLEWARE_WALL = {
   round: wallOf(halves("foot", "foot"), halves("diameter", "diameter")),
-  rectangular: wallOf(halves("footLength", "footWidth"), halves("length", "width")),
+  rectangular: wallOf(
+    halves("footLength", "footWidth"),
+    halves("length", "width"),
+  ),
 } as const;

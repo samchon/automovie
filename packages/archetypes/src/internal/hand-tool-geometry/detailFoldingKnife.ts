@@ -8,18 +8,24 @@ import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { sectionedForm } from "../detail-forms/sectionedForm";
 import { FOLDING_KNIFE_SHAPE } from "./FOLDING_KNIFE_SHAPE";
 
-type Dimension = AutoMovieArchetypeFoldingKnife.Dimension;
-type Length = IDetailForm.Length<Dimension>;
-
 /** The flat-ground blade of a folding knife. */
 export function detailFoldingKnife(
   stated: AutoMovieArchetypeFoldingKnife.IParams["shape"],
 ): AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"] {
-  const { shoulder, spine, edge, tip, blunt, grind } = { ...FOLDING_KNIFE_SHAPE, ...stated };
+  const { shoulder, spine, edge, tip, blunt, grind } = {
+    ...FOLDING_KNIFE_SHAPE,
+    ...stated,
+  };
   const quantityOf = quantity<Dimension>;
-  const [blade, half] = [quantityOf("blade"), scaled(0.5, quantityOf("bladeWidth"))];
+  const [blade, half] = [
+    quantityOf("blade"),
+    scaled(0.5, quantityOf("bladeWidth")),
+  ];
   const [ricasso, point] = [quantityOf("ricasso"), quantityOf("pointLength")];
-  const [body, keen] = [scaled(0.5, quantityOf("bladeThickness")), scaled(0.5, quantityOf("edgeThickness"))];
+  const [body, keen] = [
+    scaled(0.5, quantityOf("bladeThickness")),
+    scaled(0.5, quantityOf("edgeThickness")),
+  ];
   /** One section of the blade, its lower side `front` thick and ground from above its middle. */
   const row = (y: Length, high: number, low: number, front: Length) => {
     const z = (share: number) => scaled(low + share * (high - low), half);
@@ -47,3 +53,6 @@ export function detailFoldingKnife(
     },
   ];
 }
+type Dimension = AutoMovieArchetypeFoldingKnife.Dimension;
+
+type Length = IDetailForm.Length<Dimension>;

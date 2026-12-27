@@ -15,7 +15,12 @@ import { partAt } from "../piece-joining/partAt";
 export function massDuring(
   masses: readonly IAutoMovieResolvedMass[],
   body: number,
-): (second: number, side: AutoMovieCompilerSide) => IAutoMovieResolvedMass | null {
-  const own: readonly IAutoMovieResolvedMass[] = masses.filter(({ bodies }) => bodies.includes(body));
+): (
+  second: number,
+  side: AutoMovieCompilerSide,
+) => IAutoMovieResolvedMass | null {
+  const own: readonly IAutoMovieResolvedMass[] = masses.filter(({ bodies }) =>
+    bodies.includes(body),
+  );
   return (second, side) => partAt(own, second, side);
 }

@@ -6,7 +6,10 @@ import { slabForm } from "../detail-forms/slabForm";
 import { workedEdge } from "../detail-forms/workedEdge";
 
 /** A lid runs straight along the keyboard. */
-const WHOLE = [[0, 1], [1, 1]] as const;
+const WHOLE = [
+  [0, 1],
+  [1, 1],
+] as const;
 
 /** What high detail shows of an upright piano's case, keys and pedals. The mouldings are design choices. */
 export const UPRIGHT_PIANO_DRESS: readonly IDetailForm.Row[] = [

@@ -4,15 +4,20 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
-type Dimension = AutoMovieArchetypeCrutch.Dimension;
-
 /** The flat band of a forearm crutch's cuff. */
 export function drawCrutch(): AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"] {
   const wire = quantity<Dimension>("cuffSection");
   const radius = sum<Dimension>(scaled(0.5, quantity("cuffDiameter")), wire);
   const band = (at: number, wide: number) => ({
     at,
-    section: { type: "ellipse", half: [[0, scaled(wide, wire)], [0, scaled(0.4, wire)]], power: 6 },
+    section: {
+      type: "ellipse",
+      half: [
+        [0, scaled(wide, wire)],
+        [0, scaled(0.4, wire)],
+      ],
+      power: 6,
+    },
   } as const);
   return [{
     part: "cuff",
@@ -30,3 +35,5 @@ export function drawCrutch(): AutoMovieArchetypeDetail.ISelection<Dimension>["dr
     },
   }];
 }
+
+type Dimension = AutoMovieArchetypeCrutch.Dimension;

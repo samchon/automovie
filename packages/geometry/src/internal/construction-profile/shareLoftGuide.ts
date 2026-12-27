@@ -17,7 +17,10 @@ export function shareLoftGuide(
     if (inside < -before || inside > after) continue;
     const ahead: number = inside >= 0 ? after : before;
     const sign: number = inside >= 0 ? -1 : 1;
-    const x: number = Math.min(1, Math.max(0, 1 + (sign * (phase + turn - joint)) / ahead));
+    const x: number = Math.min(
+      1,
+      Math.max(0, 1 + (sign * (phase + turn - joint)) / ahead),
+    );
     sum[0] += x * x * x * (x * (6 * x - 15) + 10);
     sum[1] += (sign / ahead) * 30 * x * x * (x - 1) * (x - 1);
     sum[2] += (60 * x * (x * (2 * x - 3) + 1)) / (ahead * ahead);

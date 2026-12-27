@@ -1,4 +1,7 @@
-import type { IAutoMovieModelCourseOval, IAutoMovieModelCoursePath } from "@automovie/interface";
+import type {
+  IAutoMovieModelCourseOval,
+  IAutoMovieModelCoursePath,
+} from "@automovie/interface";
 
 import type { ICoursePath } from "./ICoursePath";
 import { prepareCourseLine } from "./prepareCourseLine";

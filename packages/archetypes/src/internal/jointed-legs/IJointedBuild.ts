@@ -44,7 +44,9 @@ export namespace IJointedBuild {
   }
 
   /** A rounded body. */
-  export interface IBody<Colored extends string = string> extends IPart<Colored> {
+  export interface IBody<
+    Colored extends string = string,
+  > extends IPart<Colored> {
     /** An ellipsoid, a bar with round ends or a body turned about its length. */
     shape: IEllipsoid | IRod | ITurned;
 
@@ -134,7 +136,9 @@ export namespace IJointedBuild {
   }
 
   /** Round bones from joint to joint. */
-  export interface ILimb<Colored extends string = string> extends IPart<Colored> {
+  export interface ILimb<
+    Colored extends string = string,
+  > extends IPart<Colored> {
     /**
      * Its joints from the body to the tip.
      *

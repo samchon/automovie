@@ -4,9 +4,9 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
+import { cubicLevels } from "../least-work/cubicLevels";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
-import { cubicLevels } from "../least-work/cubicLevels";
 import type { IDifference } from "./IDifference";
 
 /**

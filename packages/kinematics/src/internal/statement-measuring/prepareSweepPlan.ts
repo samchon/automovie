@@ -28,7 +28,10 @@ export function prepareSweepPlan(
     }
     own.add(link);
   };
-  const visitSweepFrame = (frame: IAutoMovieResolvedFrame, stated: boolean): void => {
+  const visitSweepFrame = (
+    frame: IAutoMovieResolvedFrame,
+    stated: boolean,
+  ): void => {
     if (frame.type === "fixed" && frame.body >= 0)
       addSweepLink(frame.body, frame.link);
     if (
@@ -39,9 +42,13 @@ export function prepareSweepPlan(
     )
       return;
     if (frame.rule.type === "mass")
-      for (const body of stated ? massGroup(placing.relations, frame.bodies) : frame.bodies)
+      for (
+        const body of
+        stated ? massGroup(placing.relations, frame.bodies) : frame.bodies
+      )
         sweepMasses.add(body);
-    for (const [body, link] of landingLinks(frame, staging.bodies)) addSweepLink(body, link);
+    for (const [body, link] of landingLinks(frame, staging.bodies))
+      addSweepLink(body, link);
     for (let i: number = 0; i < frame.of.length; ++i)
       visitSweepFrame(frame.of[i]!, stated);
   };

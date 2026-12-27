@@ -28,8 +28,13 @@ export function leastTransfer(
   // nearest zero, including when all slopes have the same sign.
   const index = envelope.findIndex(({ slope }) => slope >= 0);
   const first = envelope[index]!;
-  const end = first.slope === 0 ? envelope[index + 1]?.from ?? Infinity : first.from;
-  const passed = Math.min(high, Math.max(low, Math.min(end, Math.max(first.from, 0))));
+  const end = first.slope === 0
+    ? (envelope[index + 1]?.from ?? Infinity)
+    : first.from;
+  const passed = Math.min(
+    high,
+    Math.max(low, Math.min(end, Math.max(first.from, 0))),
+  );
   let share = 0;
   for (const [at, slope] of lines) share = Math.max(share, at + slope * passed);
   return share;

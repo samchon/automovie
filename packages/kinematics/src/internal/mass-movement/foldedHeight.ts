@@ -30,9 +30,21 @@ export function foldedHeight(
   const values: Float64Array = new Float64Array(3);
   for (const { middle, folded, fixed } of reaches ?? []) {
     if (folded === undefined || !fixed) continue;
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(middle, second, side, values);
-    const { x, y, z }: Vector = enter({ x: values[0]!, y: values[1]!, z: values[2]! });
-    const [ahead, across]: readonly [number, number] = [place.x - x, place.z - z];
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      middle,
+      second,
+      side,
+      values,
+    );
+    const { x, y, z }: Vector = enter({
+      x: values[0]!,
+      y: values[1]!,
+      z: values[2]!,
+    });
+    const [ahead, across]: readonly [number, number] = [
+      place.x - x,
+      place.z - z,
+    ];
     const left: number = folded * folded - (ahead * ahead + across * across);
     if (left > 0) lowest = Math.max(lowest, y + Math.sqrt(left));
   }

@@ -1,11 +1,11 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { measure } from "../curve/engineCurveLengthQuadrature64/measure";
 import { polynomialUnitRoots } from "../exact-polynomials/polynomialUnitRoots";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { cutLength } from "./cutLength";
 import { cutPoint } from "./cutPoint";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The parameter at which a curve is cut by a coordinate, a length or a share of its length.

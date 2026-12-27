@@ -169,7 +169,8 @@ function readCrf(
 /** The factor of a stated format, whose upper limit `render` knows by encoder. */
 function readRateFactor(at: string, value: unknown): number {
   // A JSON exponent can overflow when the manifest is decoded.
-  if (typeof value === "number" && value >= 0 && value !== Infinity) return value;
+  if (typeof value === "number" && value >= 0 && value !== Infinity)
+    return value;
   throw new Error(`${at}.crf must be a number of zero or more.`);
 }
 

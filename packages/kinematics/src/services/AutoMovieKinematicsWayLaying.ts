@@ -26,7 +26,9 @@ export namespace AutoMovieKinematicsWayLaying {
    * one is laid. One that leaves no way at all costs its own statement alone: every other way stands beside
    * its finding.
    */
-  export function lay(props: ILegRead & { readonly passes: IPasses }): IAutoMovieStagingResult<readonly IWay[], readonly IWay[]> {
+  export function lay(
+    props: ILegRead & { readonly passes: IPasses },
+  ): IAutoMovieStagingResult<readonly IWay[], readonly IWay[]> {
     return layWays(props);
   }
 }

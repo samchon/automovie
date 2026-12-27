@@ -18,11 +18,13 @@ export function prepareSupportProbes(
   let pieces: IAutoMovieVector3[][] | undefined;
   return ({ min, max }) => {
     pieces ??= planPieces([...boundary], holes.map((ring) => [...ring]));
-    return pieces.flatMap(prepareClipConvexPlan([
-      min,
-      { x: max.x, y: min.y, z: min.z },
-      max,
-      { x: min.x, y: min.y, z: max.z },
-    ]));
+    return pieces.flatMap(
+      prepareClipConvexPlan([
+        min,
+        { x: max.x, y: min.y, z: min.z },
+        max,
+        { x: min.x, y: min.y, z: max.z },
+      ]),
+    );
   };
 }

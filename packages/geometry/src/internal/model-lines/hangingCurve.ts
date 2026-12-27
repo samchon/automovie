@@ -14,11 +14,15 @@ export function hangingCurve(ratio: number): number {
   // The series misses the root here by a smaller share than rounding takes off the quotient.
   if (ratio - 1 < Math.sqrt(Number.EPSILON)) return Math.sqrt(6 * (ratio - 1));
   const log: number = logBinary64(2 * ratio);
-  let x: number = ratio < 3 ? Math.sqrt(6 * (ratio - 1)) : log + logBinary64(log);
+  let x: number = ratio < 3
+    ? Math.sqrt(6 * (ratio - 1))
+    : log + logBinary64(log);
   for (let step: number = 0; step < STEPS; ++step) {
     const pos: number = expBinary64(x);
     const neg: number = expBinary64(-x);
-    const sinh: number = Math.abs(x) < 1e-4 ? x * (1 + (x * x) / 6 * (1 + (x * x) / 20)) : (pos - neg) / 2;
+    const sinh: number = Math.abs(x) < 1e-4
+      ? x * (1 + (x * x) / 6 * (1 + (x * x) / 20))
+      : (pos - neg) / 2;
     const cosh: number = (pos + neg) / 2;
     const now: number = sinh / x;
     const change: number = (now - ratio) * x / (cosh - now);

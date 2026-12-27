@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
-import type { IAutoMovieGarmentSolver, IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentSolver,
+  IAutoMovieMeshQueryHierarchy,
+} from "@automovie/interface";
 
 import type { IGarmentPlace } from "./IGarmentPlace";
 import type { IGarmentRise } from "./IGarmentRise";
@@ -17,11 +20,17 @@ export function prepareGarmentTouch(
   sheet: IGarmentSheet,
   neutral: ArrayLike<number>,
   thickness?: IAutoMovieGarmentSolver.IThickness,
-  root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(sheet, neutral),
+  root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(
+    sheet,
+    neutral,
+  ),
 ): IGarmentTouch {
   const { indices, starts, faces, rim, free, ordinals } = sheet;
   const offsets: Float64Array | undefined = thickness?.faces
-    ? Float64Array.from(ordinals, (i) => (thickness.faces![i]! - thickness.base) / 2)
+    ? Float64Array.from(
+        ordinals,
+        (i) => (thickness.faces![i]! - thickness.base) / 2,
+      )
     : undefined;
   let extra: number = 0;
   if (offsets) for (const offset of offsets) extra = Math.max(extra, offset);
@@ -33,14 +42,24 @@ export function prepareGarmentTouch(
   let stamp: number = 0;
   pose(neutral);
   const climb: IGarmentRise = prepareGarmentRise(sheet, offsets);
-  return { pose, own, near, any, extra, surface, rise: (...given) => climb(positions, normals, ...given) };
+  return {
+    pose,
+    own,
+    near,
+    any,
+    extra,
+    surface,
+    rise: (...given) => climb(positions, normals, ...given),
+  };
 
   function surface(): ReturnType<IGarmentTouch["surface"]> {
     return { positions, indices, offsets, boxes: hierarchy() };
   }
 
   function hierarchy(): IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> {
-    boxes ??= refitMeshQueryHierarchy(root, ({ face }: boxGarmentSheet.IEntry): boxGarmentSheet.IEntry =>
+    boxes ??= refitMeshQueryHierarchy(root, (
+      { face }: boxGarmentSheet.IEntry,
+    ): boxGarmentSheet.IEntry =>
       boxGarmentSheet.face(indices, positions, face));
     return boxes;
   }
@@ -78,7 +97,15 @@ export function prepareGarmentTouch(
   }
 
   function own(x: number, y: number, z: number): number {
-    return findGarmentPlace(root, indices, neutral, [x, y, z], Infinity, offsets, extra)!.face;
+    return findGarmentPlace(
+      root,
+      indices,
+      neutral,
+      [x, y, z],
+      Infinity,
+      offsets,
+      extra,
+    )!.face;
   }
 
   function near(
@@ -175,7 +202,8 @@ export function prepareGarmentTouch(
         axis]! + c * normals[3 * r +
         axis]!;
     }
-    const length: number = Math.sqrt(place[3]! * place[3]! + place[4]! * place[4]! + place[5]! * place[5]!) || 1;
+    const length: number = Math.sqrt(place[3]! * place[3]! + place[4]! * place[4]! + place[5]! * place[5]!) ||
+      1;
     for (let axis: number = 3; axis < 6; ++axis) place[axis]! /= length;
     const side: number = (x -
       place[0]!) * place[3]! +

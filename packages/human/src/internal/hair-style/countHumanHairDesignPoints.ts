@@ -24,7 +24,9 @@ export function countHumanHairDesignPoints(
   helix: IHumanHairHelix | null,
 ): number {
   let longestShare: number = -Infinity;
-  for (const lock of design.locks) longestShare = Math.max(longestShare, lock.length);
+  for (const lock of design.locks)
+    longestShare =
+    Math.max(longestShare, lock.length);
   const longest: number = length * longestShare;
   let count: number = Math.max(
     3,

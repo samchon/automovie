@@ -104,7 +104,13 @@ export function prepareEnds(
       return known ? own : null;
     }
     if (end.type === "along") {
-      const along: ILooseEndAlong | null = layAlong(report, statement, matters, end, props.interval);
+      const along: ILooseEndAlong | null = layAlong(
+        report,
+        statement,
+        matters,
+        end,
+        props.interval,
+      );
       if (!along) return null;
       writeStillFrame(HERE, at, 0);
       const points: readonly number[] = [
@@ -115,7 +121,9 @@ export function prepareEnds(
         index: parts.get(end.body)!.get(end.part)!.index,
         points,
         weights: points.map(() => 0),
-        along: framed ? { ...along, axes: { statement, root: place(end.body, 0, at).end } } : along,
+        along: framed
+          ? { ...along, axes: { statement, root: place(end.body, 0, at).end } }
+          : along,
       };
     }
     if (end.type === "made") {
@@ -173,13 +181,19 @@ export function prepareEnds(
     const { declared, mesh, first, index } = matter;
     // Whatever parts makes a copy of a point.
     const whole: boolean = mesh.count === declared.rest.length / 3;
-    const beside: boolean = position.x !== 0 || position.y !== 0 || position.z !== 0;
+    const beside: boolean = position.x !== 0 ||
+      position.y !== 0 ||
+      position.z !== 0;
     if (whole && !framed && !beside) {
       // A site uses the neighbours only for its axes. Sum repeated shares in declaration order,
       // then read the points in the same order as a site on the unchanged part.
       const shares: Map<number, number> = new Map();
-      end.points.forEach((point, k) => shares.set(point, (shares.get(point) ?? 0) + end.weights[k]));
-      const points: number[] = [...shares.keys()].filter((point) => shares.get(point) !== 0).sort((a, b) => a - b);
+      end.points.forEach((point, k) =>
+        shares.set(point, (shares.get(point) ?? 0) + end.weights[k]),
+      );
+      const points: number[] = [...shares.keys()].filter((point) => shares.get(point) !== 0).sort(
+        (a, b) => a - b,
+      );
       return {
         ...NONE,
         index,

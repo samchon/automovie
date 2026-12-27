@@ -25,7 +25,9 @@ export function halveCoverageMipmap(
   const space: THREE.ColorSpace = srgb
     ? THREE.SRGBColorSpace
     : THREE.LinearSRGBColorSpace;
-  const decoded: ArrayLike<number> = COVERAGE_BYTE_LIGHT[srgb ? "srgb" : "linear"];
+  const decoded: ArrayLike<number> = COVERAGE_BYTE_LIGHT[srgb
+    ? "srgb"
+    : "linear"];
   const srcData: Uint8Array = image.data;
   const srcWidth: number = image.width;
   const srcHeight: number = image.height;

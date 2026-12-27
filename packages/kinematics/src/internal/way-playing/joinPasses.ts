@@ -42,7 +42,11 @@ export function joinPasses(
     for (let next: number = 1; next < passes.length; ++next) {
       const [before, after] = [passes[next - 1]!, passes[next]!];
       if (before.to !== after.from) continue;
-      const border: IPassBorder | null = findPassBorder(before, after, staging.staging.tolerance);
+      const border: IPassBorder | null = findPassBorder(
+        before,
+        after,
+        staging.staging.tolerance,
+      );
       if (border === null) continue;
       joined[before.index] = endWith(joined[before.index]!, border);
       joined[after.index] = beginWith(joined[after.index]!, border);
@@ -59,19 +63,43 @@ function timePass(
   seconds: Float64Array,
 ): ITimedPass | null {
   const { course } = way.course;
-  if (way.moments === null || way.path.course.type !== "points" || course.type !== "points") return null;
+  if (
+    way.moments === null ||
+    way.path.course.type !== "points" ||
+    course.type !== "points"
+  )
+    return null;
   const { from, to, moments } = staging.statements[way.statement]!;
   const [begins, ends] = [seconds[from]!, seconds[to]!];
-  const secondsOf = (list: Int32Array): readonly number[] => Array.from(list, (moment) => seconds[moment]!);
+  const secondsOf = (list: Int32Array): readonly number[] => Array.from(
+    list,
+    (moment) => seconds[moment]!,
+  );
   const points: readonly number[] = secondsOf(way.moments);
   const keys: readonly number[] = course.attitude.type === "keyed"
     ? secondsOf(moments.subarray(-course.attitude.keys.length))
     : [];
   // A pass that is cut short ends on its way, and so does one whose last moment never comes.
-  if (points.at(-1) !== ends || !(begins < ends && ends < Infinity) || [...points, ...keys].some((second) => second > ends))
+  if (
+    points.at(-1) !== ends ||
+    !(begins < ends &&
+    ends < Infinity) ||
+    [...points, ...keys].some((
+    second,
+  ) => second > ends)
+  )
     return null;
   const { points: stated } = way.path.course;
-  return { index, way, course, from: begins, to: ends, points, keys, first: stated.length > 1 ? stated[0]! : null };
+  return {
+    index,
+    way,
+    course,
+    from: begins,
+    to: ends,
+    points,
+    keys,
+    first: stated.length > 1 ? stated[0]! : null,
+  };
 }
 
 /** Give the last point of a pass what it shares with the next one. */
@@ -85,10 +113,21 @@ function endWith(way: IWay, { velocity, rate }: IPassBorder): IWay {
       ...way.course,
       course: {
         ...course,
-        points: velocity === null ? points : [...points.slice(0, -1), { ...points.at(-1)!, velocity: velocity.before }],
+        points: velocity === null
+          ? points
+          : [
+              ...points.slice(0, -1),
+              { ...points.at(-1)!, velocity: velocity.before },
+            ],
         attitude: rate === null || attitude.type !== "keyed"
           ? attitude
-          : { ...attitude, keys: [...attitude.keys.slice(0, -1), { ...attitude.keys.at(-1)!, rate: rate.before }] },
+          : {
+              ...attitude,
+              keys: [
+                ...attitude.keys.slice(0, -1),
+                { ...attitude.keys.at(-1)!, rate: rate.before },
+              ],
+            },
       },
     },
   };
@@ -106,7 +145,16 @@ function beginWith(way: IWay, { velocity, rate }: IPassBorder): IWay {
       start: velocity === null ? start : { ...start, rate: velocity.after },
       course: rate === null || attitude.type !== "keyed"
         ? course
-        : { ...course, attitude: { ...attitude, keys: [{ ...attitude.keys[0]!, rate: rate.after }, ...attitude.keys.slice(1)] } },
+        : {
+            ...course,
+            attitude: {
+              ...attitude,
+              keys: [
+                { ...attitude.keys[0]!, rate: rate.after },
+                ...attitude.keys.slice(1),
+              ],
+            },
+          },
     },
   };
 }

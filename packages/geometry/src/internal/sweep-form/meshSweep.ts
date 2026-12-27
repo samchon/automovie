@@ -32,7 +32,8 @@ export function meshSweep(
   const prepared = prepareSweep({ ...props, deviation });
   if (!prepared.success) return prepared;
   const sweep = prepared.value;
-  const rows: readonly number[] = props.rows ?? divideSweepRows(sweep, deviation);
+  const rows: readonly number[] = props.rows ??
+    divideSweepRows(sweep, deviation);
   if (rows.length < 2 || rows[0] !== 0 || rows.at(-1) !== 1)
     return refuseGeometry("mesh", "sweep mesh rows must run from 0 to 1 with at least two rings", { path: "$input.rows", value: rows });
   const rings: ISweepMeshRing[] = [];
@@ -41,13 +42,30 @@ export function meshSweep(
     if (r > 0 && at <= rows[r - 1]!)
       return refuseGeometry("mesh", `sweep mesh row ${r} must follow row ${r - 1}`, { path, value: at });
     const { frame, loops, lift } = sweep.place(at);
-    const region = canonicalRegion(loops[0]!, loops.slice(1), `sweep mesh ring ${r}`);
-    if (!region.success) return { ...region, errors: region.errors.map((error) => ({ ...error, path })) };
-    const winding: number[] = loops.map((loop) => Math.sign(measurePlanarArea(loop)));
-    const turned: number = winding.findIndex((sign, l) => r > 0 && sign !== rings[0]!.winding[l]);
+    const region = canonicalRegion(
+      loops[0]!,
+      loops.slice(1),
+      `sweep mesh ring ${r}`,
+    );
+    if (!region.success)
+      return { ...region, errors: region.errors.map((
+      error,
+    ) => ({ ...error, path })) };
+    const winding: number[] = loops.map((loop) =>
+      Math.sign(measurePlanarArea(loop)),
+    );
+    const turned: number = winding.findIndex(
+      (sign, l) => r > 0 && sign !== rings[0]!.winding[l],
+    );
     if (turned >= 0)
       return refuseGeometry("mesh", `sweep mesh ring ${r} loop ${turned} winds the other way from ring 0`, { path, value: at });
-    rings.push({ frame, along: at * sweep.length, winding, plan: region.value, points: region.value.points.map(lift) });
+    rings.push({
+      frame,
+      along: at * sweep.length,
+      winding,
+      plan: region.value,
+      points: region.value.points.map(lift),
+    });
   }
   const closed: boolean = closesSweep(rings);
   if (closed) rings.at(-1)!.points = rings[0]!.points;
@@ -55,10 +73,19 @@ export function meshSweep(
     ? ([[-1, rings[0]!], [1, rings.at(-1)!]] as const).map(([outward, ring]) =>
         ({ outward, ring, triangles: trianglesOf(ring.plan.points, ring.plan.rings) }))
     : [];
-  const mesh: IAutoMovieMesh = emitSweepMesh(rings, props.shading ?? "flat", ends, closed);
+  const mesh: IAutoMovieMesh = emitSweepMesh(
+    rings,
+    props.shading ?? "flat",
+    ends,
+    closed,
+  );
   if (props.joints) {
     // The walls hold the way along the spine in their texture, and each end is one ring.
-    const wall: number = mesh.positions.length / 3 - ends.reduce((sum, { ring }) => sum + ring.points.length, 0);
+    const wall: number = mesh.positions.length / 3 -
+      ends.reduce((
+      sum,
+      { ring },
+    ) => sum + ring.points.length, 0);
     mesh.skin = skinSweep(props.joints, [
       ...Array.from({ length: wall }, (_, i) => mesh.uvs![2 * i + 1]! / sweep.length),
       ...ends.flatMap(({ outward, ring }) => ring.points.map(() => outward === 1 ? 1 : 0)),
@@ -71,11 +98,17 @@ export function meshSweep(
     ...(prepared.warnings && { warnings: prepared.warnings }),
     success: false,
     value: mesh,
-    errors: [missGeometry("surface", `the spine bends more tightly than its section at ${at}, where ${fold.fits} of its size fits`, {
-      path: "$input.sweep.spine",
-      value: at,
-      expected: "A bend wider than the section on its inner side",
-      fix: `Widen the bend at ${at} of the spine, or make the section there at most ${fold.fits} of its size.`,
-    })],
+    errors: [
+      missGeometry(
+        "surface",
+        `the spine bends more tightly than its section at ${at}, where ${fold.fits} of its size fits`,
+        {
+          path: "$input.sweep.spine",
+          value: at,
+          expected: "A bend wider than the section on its inner side",
+          fix: `Widen the bend at ${at} of the spine, or make the section there at most ${fold.fits} of its size.`,
+        },
+      ),
+    ],
   };
 }

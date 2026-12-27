@@ -7,15 +7,15 @@ import type {
 import type * as Kinematics from "@automovie/kinematics";
 import type * as Motions from "@automovie/motions";
 
+import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import type { createCast } from "./createCast.ts";
+import type { measureStaging } from "./measureStaging.ts";
 import type { sdkCruise } from "./sdkCruise.ts";
 import type { sdkDrive } from "./sdkDrive.ts";
 import type { sdkFrames } from "./sdkFrames.ts";
 import type { sdkStage } from "./sdkStage.ts";
 import type { sdkTrot } from "./sdkTrot.ts";
 import type { sdkWalk } from "./sdkWalk.ts";
-import type { IMotionWorkload } from "../IMotionWorkload.ts";
-import type { createCast } from "./createCast.ts";
-import type { measureStaging } from "./measureStaging.ts";
 
 /** Read what {@link createCast} declares its subjects with, and the compiler that prepares them. */
 export function loadCast(read: IMotionWorkload.IRead): loadCast.ISource {

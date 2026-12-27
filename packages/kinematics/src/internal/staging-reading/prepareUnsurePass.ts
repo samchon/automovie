@@ -2,7 +2,6 @@ import type { IAutoMovieStagingAddress } from "@automovie/interface";
 
 import type { IReadingEntry } from "./IReadingEntry";
 
-
 /** Tell whether something belongs to a later pass of a cycle of which nobody knows yet how often it runs. */
 export function prepareUnsurePass(
   entries: readonly IReadingEntry[],

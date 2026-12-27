@@ -4,9 +4,9 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 import {
-  type AutoMovieKinematicsFrameReading,
   AutoMovieKinematicsMovementJoining,
   AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsFrameReading,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
@@ -31,7 +31,8 @@ export function movedTracks(
     const later: readonly (Track | null)[] = frames.flatMap((frame) =>
       tracksOf(after.tracks, frame),
     );
-    if (later.every((track) => track === null || track.interval.end <= second)) return [];
+    if (later.every((track) => track === null || track.interval.end <= second))
+      return [];
     old ??= new Map(before.staging.statements.map((one) => [AutoMovieKinematicsStagingNaming.nameAddress(one.address), one]));
     const earlier: readonly (Track | null)[] = (old.get(AutoMovieKinematicsStagingNaming.nameAddress(address))?.frames ?? []).flatMap(
       (frame) => tracksOf(before.tracks, frame),
@@ -54,7 +55,9 @@ function tracksOf(
   if (frame.type !== "derived") return [];
   if (frame.rule.type !== "base")
     return frame.of.flatMap((one) => tracksOf(tracks, one));
-  return [tracks.find((one) => AutoMovieKinematicsMovementJoining.isSameFrame(one.frame, frame)) ?? null];
+  return [
+    tracks.find((one) => AutoMovieKinematicsMovementJoining.isSameFrame(one.frame, frame)) ?? null,
+  ];
 }
 
 function isSameBehind(
@@ -72,7 +75,13 @@ function isSameBehind(
     b: IAutoMovieStagedCurve,
   ): boolean => {
     // The same numbers in two objects need no cut.
-    if (a === b || (a.repeats === undefined && b.repeats === undefined && isEqual(a.times, b.times) && isEqual(a.coefficients, b.coefficients)))
+    if (
+      a === b ||
+      (a.repeats === undefined &&
+      b.repeats === undefined &&
+      isEqual(a.times, b.times) &&
+      isEqual(a.coefficients, b.coefficients))
+    )
       return true;
     const [one, other] = [
       AutoMovieKinematicsMovementJoining.cutCurve(a, start, after.interval.end),

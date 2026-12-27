@@ -105,7 +105,9 @@ export function shiftMoments(
   // A bound can have clipped a share after its parents moved. Restore the
   // equation, then take the largest feasible fraction of the displacement
   // within each connected set. A stated second never couples two moves.
-  for (const [moment, weights] of shares) candidate[moment] = shareSecond(weights, candidate);
+  for (const [moment, weights] of shares)
+    candidate[moment] =
+    shareSecond(weights, candidate);
   const links: [number, number][] = [];
   for (const [moment, weights] of shares)
     for (const parent of weights.keys())
@@ -119,13 +121,18 @@ export function shiftMoments(
     if (after >= least) continue;
     const before = seconds[to]! - seconds[from]!;
     const slot = group[isOpen(from) ? from : to]!;
-    fractions[slot] = Math.min(fractions[slot]!, (before - least) / (before - after));
+    fractions[slot] =
+      Math.min(fractions[slot]!, (before - least) / (before - after));
   }
   for (const moment of open) {
     const fraction = fractions[group[moment]!]!;
     if (fraction < 1)
-      candidate[moment] = seconds[moment]! + fraction * (candidate[moment]! - seconds[moment]!);
+      candidate[moment] =
+        seconds[moment]! + fraction * (candidate[moment]! -
+        seconds[moment]!);
   }
-  for (const [moment, weights] of shares) candidate[moment] = shareSecond(weights, candidate);
+  for (const [moment, weights] of shares)
+    candidate[moment] =
+    shareSecond(weights, candidate);
   return candidate;
 }

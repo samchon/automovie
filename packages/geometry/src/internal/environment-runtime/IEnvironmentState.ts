@@ -1,13 +1,12 @@
 import type {
-  IAutoMovieSpaceLayer,
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentFinish,
-  IAutoMovieEnvironmentMechanism,
   IAutoMovieEnvironmentLightSet,
+  IAutoMovieEnvironmentMechanism,
   IAutoMovieEnvironmentPlanPoint,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieEnvironmentSupport,
@@ -18,6 +17,7 @@ import type {
   IAutoMoviePhysicalShapeBox,
   IAutoMoviePropSpec,
   IAutoMovieRigidTransform,
+  IAutoMovieSpaceLayer,
   IAutoMovieSurface,
   IAutoMovieVector3,
   IAutoMovieWallMount,
@@ -80,7 +80,10 @@ export namespace IEnvironmentState {
   }
 
   /** A car on its way. */
-  export interface ISlide extends Pick<IAutoMovieEnvironmentCarrier, "way" | "level"> {
+  export interface ISlide extends Pick<
+    IAutoMovieEnvironmentCarrier,
+    "way" | "level"
+  > {
     /** The joint that says how far it is along it. */
     readonly id: string;
 

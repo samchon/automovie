@@ -26,6 +26,8 @@ export function asksPlaceAlone(
   if (statement < 0) return false;
   const { statement: stated, from, to } = staging.statements[statement]!;
   if (stated.type === "keys") return key?.placeOnly === true;
-  return stated.type === "goal" && (seconds[from] === seconds[to] || (part !== null && speeds.some(({ speed }) =>
+  return stated.type === "goal" && (seconds[from] === seconds[to] || (part !== null && speeds.some((
+    { speed },
+  ) =>
     speed.statement === statement && speed.part !== null && DIRECTIONS[speed.part]?.includes(part) === true)));
 }

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryPhysicalHullFaces } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPhysicalHullFaces,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMoviePhysicalHullFaces,
@@ -50,7 +53,9 @@ export function humanPolygonMesh(
     const first: number = starts[i - 1]!;
     const covered: Set<number> = new Set();
     for (const face of hull.faces) {
-      const loop: number[] = face.loop.map((p: IAutoMovieVector3): number => numbers.get(p) ?? -1);
+      const loop: number[] = face.loop.map(
+        (p: IAutoMovieVector3): number => numbers.get(p) ?? -1,
+      );
       if (loop.includes(-1)) throw new Error("Unknown ring vertex.");
       if (loop.every((k: number): boolean => k < lower.length) ||
           loop.every((k: number): boolean => k >= lower.length)) continue;
@@ -83,5 +88,8 @@ interface IBand {
 }
 
 function bandOf(points: readonly IAutoMovieVector3[]): IBand {
-  return { points, hull: AutoMovieGeometryPhysicalHullFaces.build(points, false) };
+  return {
+    points,
+    hull: AutoMovieGeometryPhysicalHullFaces.build(points, false),
+  };
 }

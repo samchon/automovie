@@ -30,7 +30,10 @@ const wall = (thin: "x" | "z"): IDetailForm.Dress => bodies(
 
 /** From where to where up the wall, and how far in from its faces. */
 const ROLLS: readonly (readonly [low: ICellDress.Place, high: ICellDress.Place, inset: number])[] = [
-  [-0.5, -0.12, 0.06], [-0.16, 0.22, 0.06], [0.18, [0.5, -0.4], 0.06], [[0.5, -0.9], 0.5, 0],
+  [-0.5, -0.12, 0.06],
+  [-0.16, 0.22, 0.06],
+  [0.18, [0.5, -0.4], 0.06],
+  [[0.5, -0.9], 0.5, 0],
 ];
 
 const ROWS: readonly IDetailForm.Row[] = [

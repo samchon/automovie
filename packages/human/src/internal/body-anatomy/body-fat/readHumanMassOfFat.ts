@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSex, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 
 import { readHumanStature } from "../../measure-estimate/readHumanStature";
 import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "../body-anatomy/HUMAN_BODY_ANATOMY_MEAN_AGE";
@@ -16,9 +19,15 @@ export function readHumanMassOfFat(
   params: IAutoMovieHumanParameters,
 ): { readonly mass: number; readonly age: number } | null {
   const { anatomy: { bodyFatPercentage, waistCircumference, hipCircumference }, ageYears } = params.body;
-  if (bodyFatPercentage === undefined || waistCircumference !== undefined || hipCircumference !== undefined) return null;
+  if (
+    bodyFatPercentage === undefined ||
+    waistCircumference !== undefined ||
+    hipCircumference !== undefined
+  )
+    return null;
   const sex: AutoMovieHumanSex = humanBodyAnatomySexOf(params);
-  const age: number = ageYears ?? HUMAN_BODY_ANATOMY_MEAN_AGE[sex === "male" ? 1 : 0];
+  const age: number = ageYears ??
+    HUMAN_BODY_ANATOMY_MEAN_AGE[sex === "male" ? 1 : 0];
   const stature: number = readHumanStature(params, sex);
   return { mass: humanMassOfFat(bodyFatPercentage, sex, stature, age), age };
 }

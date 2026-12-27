@@ -21,10 +21,16 @@ export function nextReadOf(
     new Set([root, ...coordinates].flatMap((all) => Array.from(all)))
   ) {
     const own = staging.statements[statement]!;
-    const interval: IAutoMovieMotionInterval | null = statementInterval(own, schedule);
+    const interval: IAutoMovieMotionInterval | null = statementInterval(
+      own,
+      schedule,
+    );
     if (interval === null) continue;
     const { start, end } = interval;
-    const named: readonly number[] = Array.from(own.moments, (moment) => schedule.seconds[moment] ?? Infinity);
+    const named: readonly number[] = Array.from(
+      own.moments,
+      (moment) => schedule.seconds[moment] ?? Infinity,
+    );
     for (const at of [start, end, ...named.filter((one) => one < end)])
       if (second < at && at < next) next = at;
   }

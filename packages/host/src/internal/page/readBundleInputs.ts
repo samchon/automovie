@@ -33,7 +33,10 @@ export function readBundleInputs(
     }
   const states: Record<string, string | null> = {};
   for (const file of new Set([...files, ...settings])) {
-    const state: string | null | undefined = readFileState(file, started - 2000);
+    const state: string | null | undefined = readFileState(
+      file,
+      started - 2000,
+    );
     if (state === undefined) return null;
     states[file] = state;
   }

@@ -2,13 +2,6 @@ import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geome
 
 import type { IWayJoint } from "../way-playing/IWayJoint";
 
-/** Times relative to the start of a piece, with one quadratic starting at each. */
-interface IRamps {
-  readonly times: readonly number[];
-  readonly coefficients: readonly number[];
-  readonly error: number;
-}
-
 /**
  * Fit the two end states in the same time if their Hermite cubic breaks a joint limit.
  *
@@ -28,22 +21,36 @@ export function fitJointPiece(
   { speed = Infinity, acceleration = Infinity }: Pick<IWayJoint, "speed" | "acceleration">,
 ): IRamps | null {
   if (speed === Infinity && acceleration === Infinity) return null;
-  const gain: number = Math.max(Math.abs(2 * cubic[2]!), Math.abs(Cubic.cubicAcceleration(cubic, 0, h)));
+  const gain: number = Math.max(
+    Math.abs(2 * cubic[2]!),
+    Math.abs(Cubic.cubicAcceleration(cubic, 0, h)),
+  );
   const range = Cubic.cubicRange(cubic, 0, 0, h, 1);
-  if (gain <= acceleration && Math.max(-range.least, range.greatest) <= speed) return null;
+  if (gain <= acceleration && Math.max(-range.least, range.greatest) <= speed)
+    return null;
   // For a cubic the excess of mean speed over mean endpoint speed is −c₃h²/2.
   const sign: number = cubic[3]! < 0 ? 1 : -1;
   const d: number = Math.abs(cubic[3]!) * h * h / 2;
   const p: number = sign * cubic[1]!;
   const q: number = sign * Cubic.cubicRate(cubic, 0, h);
   const mean: number = (p + q) / 2;
-  if (d === 0 || Math.max(Math.abs(p), Math.abs(q)) > speed || mean + d >= speed) return null;
+  if (
+    d === 0 ||
+    Math.max(Math.abs(p), Math.abs(q)) > speed ||
+    mean + d >= speed
+  )
+    return null;
   const times: number[] = [];
   const coefficients: number[] = [];
   const delta = new Float64Array(4);
   let error: number = 0;
   let position: number = cubic[0]!;
-  const append = (from: number, to: number, rate: number, push: number): void => {
+  const append = (
+    from: number,
+    to: number,
+    rate: number,
+    push: number,
+  ): void => {
     if (to <= from) return;
     const span: number = to - from;
     times.push(from);
@@ -82,7 +89,9 @@ export function fitJointPiece(
   let gainNeeded: number = change / h;
   let first: number = (h + difference / gainNeeded) / 2;
   let last: number = first;
-  const cap: number = (sign === 1 ? range.greatest <= 0 : range.least >= 0) ? 0 : speed;
+  const cap: number = (sign === 1 ? range.greatest <= 0 : range.least >= 0)
+    ? 0
+    : speed;
   if (peak > cap) {
     const up: number = cap - p;
     const down: number = cap - q;
@@ -96,4 +105,11 @@ export function fitJointPiece(
   append(first, last, peak, 0);
   append(last, h, peak, -gainNeeded);
   return { times, coefficients, error };
+}
+
+/** Times relative to the start of a piece, with one quadratic starting at each. */
+interface IRamps {
+  readonly times: readonly number[];
+  readonly coefficients: readonly number[];
+  readonly error: number;
 }

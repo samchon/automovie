@@ -1,4 +1,7 @@
-import type { IAutoMoviePrimitiveShape, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePrimitiveShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { capsuleMass } from "../physical-mass-properties/capsuleMass";
 import type { IModelForm } from "./IModelForm";
@@ -39,7 +42,9 @@ export function primitiveMatter(
       const cone: boolean = shape.type === "cone";
       volume = cone ? cylinder / 3 : cylinder;
       if (cone) rise = h / 4;
-      const radial: number = cone ? 3 * rr / 20 + 3 * h * h / 80 : rr / 4 + h * h / 12;
+      const radial: number = cone
+        ? 3 * rr / 20 + 3 * h * h / 80
+        : rr / 4 + h * h / 12;
       unit = { x: radial, y: cone ? 3 * rr / 10 : rr / 2, z: radial };
     }
   }

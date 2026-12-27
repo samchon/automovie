@@ -20,27 +20,36 @@ export function createConsoleArchetype(
   AutoMovieArchetypeConsole.Affordance,
   Dimension
 > {
-  return dressModel(declareConsole(
-    params,
-    withReference<Dimension>(
-      {
-        family: "console",
-        units: CONSOLE_UNITS,
-        seed,
-        fixed: params,
-        limits: authoredLimits<Dimension>(CONSOLE_UNITS, {
-          mass: "Weigh the console without the equipment on and in it.",
-        }),
-        constraints: CONSOLE_FITS,
-        choices: {
-          size: modelChoice<Dimension>(params.size, CONSOLE_SIZES, CONSOLE_UNITS, {
-            width: "Measure the console along its operator's edge.",
+  return dressModel(
+    declareConsole(
+      params,
+      withReference<Dimension>(
+        {
+          family: "console",
+          units: CONSOLE_UNITS,
+          seed,
+          fixed: params,
+          limits: authoredLimits<Dimension>(CONSOLE_UNITS, {
+            mass: "Weigh the console without the equipment on and in it.",
           }),
+          constraints: CONSOLE_FITS,
+          choices: {
+            size: modelChoice<Dimension>(
+              params.size,
+              CONSOLE_SIZES,
+              CONSOLE_UNITS,
+              {
+                width: "Measure the console along its operator's edge.",
+              },
+            ),
+          },
         },
-      },
-      CONSOLE_REFERENCE,
+        CONSOLE_REFERENCE,
+      ),
     ),
-  ), detail, CONSOLE_DRESS);
+    detail,
+    CONSOLE_DRESS,
+  );
 }
 
 type Dimension = AutoMovieArchetypeConsole.Dimension;

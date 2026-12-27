@@ -6,7 +6,9 @@ import { countReach } from "./countReach.ts";
 /** Observe a single synchronous compilation, including failed and repeated solves. */
 export function traceReach<T>(run: () => T) {
   const counts = countReach();
-  const receive = (event: unknown): void => counts.record(event as Parameters<typeof counts.record>[0]);
+  const receive = (event: unknown): void => counts.record(
+    event as Parameters<typeof counts.record>[0],
+  );
   const source = channel(REACH_CHANNEL);
   source.subscribe(receive);
   try {

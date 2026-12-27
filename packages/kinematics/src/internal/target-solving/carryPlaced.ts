@@ -52,18 +52,30 @@ export function carryPlaced(
   const placed: Map<number, Pick<IPosedTarget, "second" | "knot">> = new Map();
   for (const one of posed)
     for (const { body, root } of one.laid)
-      if (root && one.second < second && one.second > (placed.get(body)?.second ?? -Infinity))
+      if (
+        root &&
+        one.second < second &&
+        one.second > (placed.get(body)?.second ??
+        -Infinity)
+      )
         placed.set(body, one);
   let out: IAutoMovieResolvedPieces[] | undefined;
   for (const [body, { second: then, knot }] of placed) {
     // One hold may take over from another on the way.
-    const until: number = rootSections(timed, true).reduce((reached, { body: other, by, interval: { start, end } }) =>
+    const until: number = rootSections(timed, true).reduce((
+      reached,
+      { body: other, by, interval: { start, end } },
+    ) =>
       (other === body && by === "rest" && start <= reached ? Math.max(reached, end) : reached), then);
     // What was let go in between has gone where its flight took it.
-    const touches: ReadonlySet<boolean> = new Set(timed.holders.flatMap(({ body: other, phase, holder, relations }) => {
-      const { start, end } = timed.schedule.phases[phase]!.interval;
-      return other === body && start < second && then < end ? [holder !== -1 || relations.length > 0] : [];
-    }));
+    const touches: ReadonlySet<boolean> = new Set(
+      timed.holders.flatMap(({ body: other, phase, holder, relations }) => {
+        const { start, end } = timed.schedule.phases[phase]!.interval;
+        return other === body && start < second && then < end
+          ? [holder !== -1 || relations.length > 0]
+          : [];
+      }),
+    );
     const isHeld: boolean = second <= until && touches.size === 1;
     if (!isHeld) continue;
     let next = Infinity;
@@ -74,27 +86,47 @@ export function carryPlaced(
     if (current === null) continue;
     const moved: IAutoMovieRigidTransform[] = [];
     for (const at of [then, second]) {
-      const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({ passes, staging, pieces, bodies: [body], second: at, side: "left" });
+      const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+        passes,
+        staging,
+        pieces,
+        bodies: [body],
+        second: at,
+        side: "left",
+      });
       if (!there.success) return there;
       moved.push(there.value.bodies[0]!.root);
     }
     const [before, now] = moved as [IAutoMovieRigidTransform, IAutoMovieRigidTransform];
     const { root } = knot.pose.bodies.find((one) => one.body === body)!;
-    const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(root.position, before.position);
+    const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      root.position,
+      before.position,
+    );
     // Even a turn below the angular tolerance can move a distant site
     // farther than the distance tolerance.
     const { x, y, z, w } = root.rotation;
     const from = before.rotation;
     if (way.x === 0 && way.y === 0 && way.z === 0 &&
       ((x === from.x && y === from.y && z === from.z && w === from.w) ||
-        (x === -from.x && y === -from.y && z === -from.z && w === -from.w))) continue;
-    const share: number = next === Infinity ? 1 : (next - second) / (next - then);
+        (x === -from.x &&
+          y === -from.y &&
+          z === -from.z &&
+          w === -from.w))) continue;
+    const share: number = next === Infinity
+      ? 1
+      : (next - second) / (next - then);
     const turned: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
-      AutoMovieGeometryQuaternion.multiply(root.rotation, AutoMovieGeometryQuaternion.inverse(before.rotation)),
+      AutoMovieGeometryQuaternion.multiply(
+        root.rotation,
+        AutoMovieGeometryQuaternion.inverse(before.rotation),
+      ),
       now.rotation,
     );
     const place = AutoMovieGeometryVector3.addScaled(now.position, way, share);
-    const turn = AutoMovieGeometryQuaternion.prepareSlerp(now.rotation, turned)(share);
+    const turn = AutoMovieGeometryQuaternion.prepareSlerp(now.rotation, turned)(
+      share,
+    );
     out ??= [...pieces];
     out[pieces.indexOf(current)] = {
       ...current,

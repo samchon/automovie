@@ -47,7 +47,11 @@ export function formatInspectionCameraView(
     -along * forward[2]!,
   ];
   const size: number = AutoMovieGeometryMath.hypot(...implied);
-  const recorded: [number, number, number] = [camera.up.x, camera.up.y, camera.up.z];
+  const recorded: [number, number, number] = [
+    camera.up.x,
+    camera.up.y,
+    camera.up.z,
+  ];
   const norm: number = AutoMovieGeometryMath.hypot(...recorded);
   const same: boolean =
     size > SAME &&

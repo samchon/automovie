@@ -199,7 +199,18 @@ function findFace(
   }
   return best < 0
     ? { core, frame, face: 0, normal: [0, 0, 0], even }
-    : { core, frame, face: best, normal: turn(frame, faces[4 * best], faces[4 * best + 1], faces[4 * best + 2]), even };
+    : {
+        core,
+        frame,
+        face: best,
+        normal: turn(
+          frame,
+          faces[4 * best],
+          faces[4 * best + 1],
+          faces[4 * best + 2],
+        ),
+        even,
+      };
 }
 
 /** The corners of a face in the world, or all corners of a solid that has no faces. */

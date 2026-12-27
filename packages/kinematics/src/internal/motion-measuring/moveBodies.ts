@@ -77,16 +77,21 @@ export function moveBodies(
       partedDuring(body, placement).map((one) => [one.link, laid(WORLD, one)]),
     );
     const root: IMovingFrame = laid(holder, placement);
-    const moved: IMovedBody = moveLinks(body.rig, root, parted, (coordinate) => {
-      const curve: number = body.coordinates[coordinate]!;
-      if (curve < 0) return [body.still[coordinate]!, 0, 0];
-      const [value, rate, bend] = curveState(
-        motion.curves[curve]!,
-        second,
-        side,
-      );
-      return [value[0]!, rate[0]!, bend[0]!];
-    });
+    const moved: IMovedBody = moveLinks(
+      body.rig,
+      root,
+      parted,
+      (coordinate) => {
+        const curve: number = body.coordinates[coordinate]!;
+        if (curve < 0) return [body.still[coordinate]!, 0, 0];
+        const [value, rate, bend] = curveState(
+          motion.curves[curve]!,
+          second,
+          side,
+        );
+        return [value[0]!, rate[0]!, bend[0]!];
+      },
+    );
     known.set(number, moved);
     return moved;
   };

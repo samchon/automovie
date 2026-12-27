@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanDentition, IAutoMovieHumanError } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDentition,
+  IAutoMovieHumanError,
+} from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_LOWER } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_LOWER";
 import { HUMAN_MOUTH_PRIOR_UPPER } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_UPPER";
@@ -45,13 +48,28 @@ const TEETH: readonly string[] = [
 
 /** Fields of the teeth. */
 export const HUMAN_PARAMETER_DENTITION: IHumanParameterLayout<IAutoMovieHumanDentition> = {
-  set: { type: "choice", values: { permanent: true, deciduous: true }, optional: true },
+  set: {
+    type: "choice",
+    values: { permanent: true, deciduous: true },
+    optional: true,
+  },
   incisorDisplay: { type: "measure", sign: "signed", optional: true },
   overbite: { type: "measure", sign: "signed", optional: true },
   overjet: { type: "measure", sign: "signed", optional: true },
   intermolarWidth: { type: "measure", sign: "positive", optional: true },
-  palatalIndex: { type: "measure", sign: "positive", unit: "ratio", optional: true },
-  occlusalCant: { type: "range", min: -90, max: 90, unit: "degree", optional: true },
+  palatalIndex: {
+    type: "measure",
+    sign: "positive",
+    unit: "ratio",
+    optional: true,
+  },
+  occlusalCant: {
+    type: "range",
+    min: -90,
+    max: 90,
+    unit: "degree",
+    optional: true,
+  },
   upperLipThickness: { type: "measure", sign: "positive", optional: true },
   upper: QUADRANT,
   lower: QUADRANT,
@@ -60,7 +78,11 @@ export const HUMAN_PARAMETER_DENTITION: IHumanParameterLayout<IAutoMovieHumanDen
   missing: {
     type: "record",
     optional: true,
-    read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+    read: (
+      input: unknown,
+      path: string,
+      errors: IAutoMovieHumanError[],
+    ): unknown =>
       copyHumanParameterForm(input, { list: TEETH }, path, errors),
   },
   gum: {
@@ -68,7 +90,12 @@ export const HUMAN_PARAMETER_DENTITION: IHumanParameterLayout<IAutoMovieHumanDen
     optional: true,
     fields: {
       thickness: { type: "measure", sign: "positive", optional: true },
-      papilla: { type: "measure", sign: "unsigned", unit: "ratio", optional: true },
+      papilla: {
+        type: "measure",
+        sign: "unsigned",
+        unit: "ratio",
+        optional: true,
+      },
     },
   },
 };

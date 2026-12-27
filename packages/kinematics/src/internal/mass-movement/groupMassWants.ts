@@ -21,7 +21,13 @@ export function groupMassWants(
       if (second - seconds[middle]! > near) low = middle + 1;
       else high = middle;
     }
-    if (low === seconds.length || !(Math.abs(second - seconds[low]!) <= near) || !accepts(want)) continue;
+    if (
+      low === seconds.length ||
+      !(Math.abs(second - seconds[low]!) <=
+      near) ||
+      !accepts(want)
+    )
+      continue;
     do {
       groups[low++]!.push(want);
     } while (low < seconds.length && Math.abs(second - seconds[low]!) <= near);

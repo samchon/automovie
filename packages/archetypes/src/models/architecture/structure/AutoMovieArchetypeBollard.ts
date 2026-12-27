@@ -7,14 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
 import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createBollardArchetype } from "../../../internal/street-fixtures/createBollardArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a steel bollard on the ground. */
 export namespace AutoMovieArchetypeBollard {
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeBollard {
     StreetFixtureDimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createBollardArchetype(own, seed), detail, FIXTURE_DETAILS.bollard);
+    return dressModel(
+      createBollardArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.bollard,
+    );
   }
 
   /**
@@ -99,7 +103,8 @@ export namespace AutoMovieArchetypeBollard {
    * The numeric overrides and optional scene identifier. The model fixes the
    * pipe diameter and mass.
    */
-  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Fixed, number>> {
+  export interface IParams
+    extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Fixed, number>> {
     location?: IAutoMovieCompilerLocation;
 
     /** A unique scene identifier, defaulting to the saved family name. */

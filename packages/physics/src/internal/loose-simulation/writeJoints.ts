@@ -187,9 +187,7 @@ export function writeJoints(
         old[at])) / reach;
       let stiff: number = freedom.stiffness + freedom.damping / reach;
       const slid: number = value - from.grips[at];
-      const most: number = locked.has(at)
-        ? Infinity
-        : freedom.friction * gives;
+      const most: number = locked.has(at) ? Infinity : freedom.friction * gives;
       if (most > 0 && Math.abs(slid) <= most) {
         pull += slid / gives;
         stiff += 1 / gives;
@@ -222,7 +220,8 @@ export function writeJoints(
     readPose(pose, values, second),
   );
   const steps: readonly Float64Array[] = known.before.map((before, number) =>
-    poseNow[number].map((value, coordinate) => value - before[coordinate]));
+    poseNow[number].map((value, coordinate) => value - before[coordinate]),
+  );
   /** Write slopes in the units of a rig as shares of the loose coordinates, for one unit of another coordinate. */
   function termsOf(
     pose: number,

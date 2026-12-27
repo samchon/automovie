@@ -4,7 +4,11 @@ import type { ICurveKnot } from "./ICurveKnot";
 
 /** A writer of keyed cubics for one laying of the bases. */
 export interface IKeyedCurves {
-  (name: string, kind: IAutoMovieStagedCurve["kind"], knots: readonly ICurveKnot[]): IAutoMovieStagedCurve;
+  (
+    name: string,
+    kind: IAutoMovieStagedCurve["kind"],
+    knots: readonly ICurveKnot[],
+  ): IAutoMovieStagedCurve;
 }
 
 export namespace IKeyedCurves {

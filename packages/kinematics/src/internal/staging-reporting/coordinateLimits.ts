@@ -32,7 +32,9 @@ export function coordinateLimits(
 ): readonly IAskedLimit[] {
   const { motion, schedule: { phases }, staging } = context;
   const { rig } = staging.bodies[number]!;
-  const cuts: readonly number[] = phases.flatMap(({ interval: { start, end } }) => [start, end]);
+  const cuts: readonly number[] = phases.flatMap(
+    ({ interval: { start, end } }) => [start, end],
+  );
   return rig.coordinates.flatMap((
     { by, least, most, unit },
     coordinate,
@@ -98,15 +100,30 @@ function boundOrders(
 ): readonly IBounds[] {
   const body: IAutoMovieStagedBody = motion.bodies[number]!;
   const { start, end } = motion.interval;
-  const knots: readonly number[] = [start, ...[...new Set(coordinateKnots(motion, body, [coordinate], motion.interval))].sort((a, b) => a - b), end];
-  const bounds: IBounds[] = [0, 1, 2].map(() => ({ least: Infinity, greatest: -Infinity }));
+  const knots: readonly number[] = [
+    start,
+    ...[...new Set(coordinateKnots(motion, body, [coordinate], motion.interval))].sort((
+      a,
+      b,
+    ) => a - b),
+    end,
+  ];
+  const bounds: IBounds[] = [0, 1, 2].map(() => ({
+    least: Infinity,
+    greatest: -Infinity,
+  }));
   for (let index: number = 1; index < knots.length; ++index) {
-    const cubic: Float64Array = coordinateCubic(motion, body, coordinate, knots[index - 1]!);
+    const cubic: Float64Array = coordinateCubic(
+      motion,
+      body,
+      coordinate,
+      knots[index - 1]!,
+    );
     for (const order of orders) {
       const at = knots[index - 1]!;
       const seconds = knots[index]! - at;
       const evidence = ranges?.get(`${number}/${coordinate}/${at}/${order}`);
-      const expected = order === 0 ? unit : rateUnit(unit, order) ?? "1";
+      const expected = order === 0 ? unit : (rateUnit(unit, order) ?? "1");
       const { least, greatest } = evidence !== undefined && evidence.unit === expected &&
         Object.is(evidence.start, at) && Object.is(evidence.seconds, seconds) &&
         cubic.every((value, slot) => Object.is(value, evidence.coefficients[slot]))

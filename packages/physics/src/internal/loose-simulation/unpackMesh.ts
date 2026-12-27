@@ -32,9 +32,13 @@ export function unpackMesh(
     at += length;
     return memory.subarray(at - length, at);
   }
-  const own: readonly Float64Array[] = [corners, cells, 3 * count, 3 * count].map(take);
+  const own: readonly Float64Array[] = [corners, cells, 3 * count, 3 * count].map(
+    take,
+  );
   const [places, parents, points, weights] = own;
-  const parts: readonly Float64Array[] = Array.from({ length: sides }, () => take(5));
+  const parts: readonly Float64Array[] = Array.from({ length: sides }, () =>
+    take(5),
+  );
   const [cuts, tears]: readonly Float64Array[] = [take(laid), take(parted)];
   if (
     !places.every((point) => isWhole(point, count)) ||
@@ -55,7 +59,11 @@ export function unpackMesh(
       points: Uint32Array.from(points),
       weights: weights.slice(),
       sides: parts.map(([a, b, c, second, statement]) => ({
-        a, b, ...(c === NONE ? {} : { c }), second, statement,
+        a,
+        b,
+        ...(c === NONE ? {} : { c }),
+        second,
+        statement,
       })),
       laid: [...cuts],
       parted: [...tears],

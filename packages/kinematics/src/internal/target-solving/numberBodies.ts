@@ -18,30 +18,45 @@ import { bodiesOfPose } from "./bodiesOfPose";
  */
 export function numberBodies(
   props: IProps,
-  prepare: (rigs: readonly IAutoMovieResolvedRig[]) => Pick<AutoMovieKinematicsClearanceMeasuring.IPrepared, "bodies" | "first">,
+  prepare: (
+    rigs: readonly IAutoMovieResolvedRig[],
+  ) => Pick<AutoMovieKinematicsClearanceMeasuring.IPrepared, "bodies" | "first">,
 ): INumbered {
   const { staging } = props;
   const bodies: readonly number[] = bodiesOfPose(props, staging.statements);
-  const solid: readonly number[] = bodies.filter((body) => (props.solids?.first[body] ?? -1) !== -1);
+  const solid: readonly number[] = bodies.filter(
+    (body) => (props.solids?.first[body] ?? -1) !== -1,
+  );
   // The links of all bodies of a movement stand in one list, also of those that no pair names.
   const isOwn: boolean = props.solids === null || props.solids.bodies.links.length ===
     solid.reduce((sum, body) => sum + staging.bodies[body]!.rig.links.length, 0);
-  if (isOwn && bodies.length === staging.bodies.length) return { props, widen: (solved) => solved };
+  if (isOwn && bodies.length === staging.bodies.length)
+    return { props, widen: (
+    solved,
+  ) => solved };
   const numbers: Int32Array = new Int32Array(staging.bodies.length).fill(-1);
   bodies.forEach((body, index) => {
     numbers[body] = index;
   });
 
   // The world is no body and keeps its negative number.
-  const list = (values: Int32Array): Int32Array => values.map((body) => (body < 0 ? body : numbers[body]!));
+  const list = (values: Int32Array): Int32Array => values.map(
+    (body) => (body < 0 ? body : numbers[body]!),
+  );
   const poseIn = (pose: IAutoMovieResolvedPose): IAutoMovieResolvedPose => ({
-    bodies: pose.bodies.flatMap((one) => (numbers[one.body]! < 0 ? [] : [{ ...one, body: numbers[one.body]! }])),
+    bodies: pose.bodies.flatMap((one) => (numbers[one.body]! < 0
+      ? []
+      : [{ ...one, body: numbers[one.body]! }])),
   });
   const frameIn = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame => {
-    if (frame.type === "derived") return { ...frame, of: frame.of.map(frameIn), bodies: list(frame.bodies) };
+    if (frame.type === "derived")
+      return { ...frame, of: frame.of.map(frameIn), bodies: list(frame.bodies) };
     return frame.body < 0 ? frame : { ...frame, body: numbers[frame.body]! };
   };
-  const use = <Use extends { readonly body: number }>(one: Use): Use => ({ ...one, body: numbers[one.body]! });
+  const use = <Use extends { readonly body: number }>(one: Use): Use => ({
+    ...one,
+    body: numbers[one.body]!,
+  });
   return {
     props: {
       ...props,
@@ -86,7 +101,9 @@ export function numberBodies(
   };
 
   /** The solids of the bodies that a pair names, and the pairs in the numbers of these links. */
-  function solidsIn(solids: NonNullable<IProps["solids"]>): NonNullable<IProps["solids"]> {
+  function solidsIn(
+    solids: NonNullable<IProps["solids"]>,
+  ): NonNullable<IProps["solids"]> {
     const prepared = prepare(solid.map((body) => staging.bodies[body]!.rig));
     const first: Int32Array = new Int32Array(bodies.length).fill(-1);
     solid.forEach((body, index) => {
@@ -116,5 +133,7 @@ interface INumbered {
   readonly props: IProps;
 
   /** Write the pose of an answer with the numbers of the staging. */
-  readonly widen: (solved: AutoMovieKinematicsPoseSolve.ISolved) => AutoMovieKinematicsPoseSolve.ISolved;
+  readonly widen: (
+    solved: AutoMovieKinematicsPoseSolve.ISolved,
+  ) => AutoMovieKinematicsPoseSolve.ISolved;
 }

@@ -8,11 +8,11 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { withReference } from "../authored-measures/withReference";
 import { MAGAZINE_BANDS } from "./MAGAZINE_BANDS";
+import { MAGAZINE_LAWS } from "./MAGAZINE_LAWS";
 import { MAGAZINE_REFERENCE } from "./MAGAZINE_REFERENCE";
 import { MAGAZINE_ROUND } from "./MAGAZINE_ROUND";
 import { MAGAZINE_UNITS } from "./MAGAZINE_UNITS";
 import { declareMagazine } from "./declareMagazine";
-import { MAGAZINE_LAWS } from "./MAGAZINE_LAWS";
 
 type Dimension = AutoMovieArchetypeMagazine.Dimension;
 
@@ -34,7 +34,13 @@ const LOADED: readonly IAutoMovieModelConstraint<Dimension>[] = [
     reason: "A round's nose is a part of its length.",
   },
   {
-    terms: { length: 0.5, followerDrop: -1, roundDiameter: -1, follower: -1, wall: -1 },
+    terms: {
+      length: 0.5,
+      followerDrop: -1,
+      roundDiameter: -1,
+      follower: -1,
+      wall: -1,
+    },
     minimum: 0,
     reason: "The follower lies in the upper half under the topmost round.",
   },

@@ -14,8 +14,16 @@ export function reachEdges(
   if (!first) return null;
   const edge = (t: number) => ({
     second: t,
-    left: relations.filter(({ interval }) => interval.start < t && t <= interval.end).map(({ statement }) => statement.path),
-    right: relations.filter(({ interval }) => interval.start <= t && t < interval.end).map(({ statement }) => statement.path),
+    left: relations.filter(({ interval }) => interval.start < t && t <= interval.end).map(
+      ({ statement }) => statement.path,
+    ),
+    right: relations.filter(({ interval }) => interval.start <= t && t < interval.end).map(
+      ({ statement }) => statement.path,
+    ),
   });
-  return { ...first, begin: edge(first.interval.start), peak: first.worst === null ? null : edge(first.worst) };
+  return {
+    ...first,
+    begin: edge(first.interval.start),
+    peak: first.worst === null ? null : edge(first.worst),
+  };
 }

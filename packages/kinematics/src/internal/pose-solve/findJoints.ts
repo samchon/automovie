@@ -97,15 +97,24 @@ export function findJoints(
       if (!moves(cover.a, cover.b)) continue;
       // The plane and edge rows give exact local directions at a flat contact.
       // The additional row asks about the whole surface, even between those points.
-      found.push(...coverFrames(rig, relation, place, begin - found.length, fixed, held));
+      found.push(
+        ...coverFrames(rig, relation, place, begin - found.length, fixed, held),
+      );
       const identity: IAutoMovieRigidTransform = {
-        position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
       };
       found.push({
-        number: begin - found.length, body: place, part: relation.id, outline: null, cover,
+        number: begin - found.length,
+        body: place,
+        part: relation.id,
+        outline: null,
+        cover,
         ask: {
-          type: "hold", surfaces: null,
-          a: fixed(cover.b, identity), b: fixed(cover.a, identity),
+          type: "hold",
+          surfaces: null,
+          a: fixed(cover.b, identity),
+          b: fixed(cover.a, identity),
           directions: [null, null, null, null, null, null],
           tolerance: { distance: relation.tolerance, angle: tolerance.angle },
         },

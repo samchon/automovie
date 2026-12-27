@@ -3,15 +3,12 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { ApplianceDimension } from "./ApplianceDimension";
 import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
 import { touching } from "../contact-surfaces/touching";
+import type { ApplianceDimension } from "./ApplianceDimension";
 import { WASHER_BUILD } from "./WASHER_BUILD";
 import { WASHER_COLORS } from "./WASHER_COLORS";
 import { drawAppliance } from "./drawAppliance";
-
-/** The flat sides of the drum; one lies underneath and carries a bundle. */
-const SIDES: number = 8;
 
 /**
  * A front-loading washing machine with a hinged round door, a hollow drum that
@@ -67,7 +64,11 @@ export function createWashingMachineArchetype(
   // The tub clears the corners between the drum's sides.
   const tub = {
     operator: "+",
-    left: { operator: "/", left: shell, right: { function: "cos", of: 180 / SIDES } },
+    left: {
+      operator: "/",
+      left: shell,
+      right: { function: "cos", of: 180 / SIDES },
+    },
     right: gap,
   } as const;
   const hole = {
@@ -379,3 +380,6 @@ export function createWashingMachineArchetype(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
+
+/** The flat sides of the drum; one lies underneath and carries a bundle. */
+const SIDES: number = 8;

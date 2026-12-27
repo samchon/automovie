@@ -19,18 +19,29 @@ import type { ModelIssues } from "./ModelIssues";
  *   none could be read, which has been told.
  */
 export function mountModel(
-  { frame, clear }: Pick<IModelMount.IPlan, "frame" | "clear">, place: (frame: IAutoMovieTransform) => IAutoMovieTransform,
+  { frame, clear }: Pick<IModelMount.IPlan, "frame" | "clear">, place: (
+    frame: IAutoMovieTransform,
+  ) => IAutoMovieTransform,
   solidsOf: ((part: string) => readonly IAutoMoviePhysicalShape[]) | null, issues: ModelIssues,
 ): Pick<IModelMount, "frame" | "clear"> {
   const at: IAutoMovieTransform = place(frame);
   if (!clear || !solidsOf) return { frame: at };
-  const toward: IAutoMovieVector3 = rotateVector(place(identity()).rotation, clear.toward);
-  const solids: IModelMount.IClear["solids"] = clear.parts.flatMap((part, i) => {
+  const toward: IAutoMovieVector3 = rotateVector(
+    place(identity()).rotation,
+    clear.toward,
+  );
+  const solids: IModelMount.IClear["solids"] = clear.parts.flatMap((
+    part,
+    i,
+  ) => {
     const found: readonly IAutoMoviePhysicalShape[] = solidsOf(part);
     if (!found.length)
       issues.tell("model.attachment", "reference", ["attachment", "clear", "parts", i],
         `The wearer has no solid part ${part}, so nothing is met there.`, part);
     return found.map((shape) => ({ part, shape }));
   });
-  return { frame: at, ...(solids.length && { clear: { toward, gap: clear.gap, solids } }) };
+  return {
+    frame: at,
+    ...(solids.length && { clear: { toward, gap: clear.gap, solids } }),
+  };
 }

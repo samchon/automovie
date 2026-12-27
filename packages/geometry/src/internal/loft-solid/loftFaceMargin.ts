@@ -9,7 +9,10 @@ export function loftFaceMargin(
   const [a, b, c, d] = face as readonly [number, number, number, number?];
   const first: number = triangle(a, b, c);
   if (d === undefined) return first;
-  return Math.max(Math.min(first, triangle(a, c, d)), Math.min(triangle(b, c, d), triangle(b, d, a)));
+  return Math.max(
+    Math.min(first, triangle(a, c, d)),
+    Math.min(triangle(b, c, d), triangle(b, d, a)),
+  );
 
   function triangle(one: number, two: number, three: number): number {
     const [i, j, k] = [3 * one, 3 * two, 3 * three];
@@ -20,7 +23,19 @@ export function loftFaceMargin(
     const vy: number = positions[k + 1]! - positions[i + 1]!;
     const vz: number = positions[k + 2]! - positions[i + 2]!;
     return (uy * vz - uz * vy) * (normals[i]! + normals[j]! + normals[k]!)
-      + (uz * vx - ux * vz) * (normals[i + 1]! + normals[j + 1]! + normals[k + 1]!)
-      + (ux * vy - uy * vx) * (normals[i + 2]! + normals[j + 2]! + normals[k + 2]!);
+      + (uz * vx -
+        ux * vz) * (normals[i +
+        1]! +
+        normals[j +
+        1]! +
+        normals[k +
+        1]!)
+      + (ux * vy -
+        uy * vx) * (normals[i +
+        2]! +
+        normals[j +
+        2]! +
+        normals[k +
+        2]!);
   }
 }

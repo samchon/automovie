@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawingFinish } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawingFinish,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
@@ -23,6 +26,13 @@ export function detailRacket(
   detail: AutoMovieArchetypeDetail.TMode | undefined,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRacket.Affordance, AutoMovieArchetypeRacket.Dimension> {
   return dressModel(model, detail, RACQUET_DRESSES[build], () => [
-    { part: "head", form: { type: "finish", unit: "z", bodies: [{ form: { type: "edge", stations: EDGES[build] } }] } },
+    {
+      part: "head",
+      form: {
+        type: "finish",
+        unit: "z",
+        bodies: [{ form: { type: "edge", stations: EDGES[build] } }],
+      },
+    },
   ]);
 }

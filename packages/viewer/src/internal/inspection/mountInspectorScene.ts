@@ -302,7 +302,9 @@ export function mountInspectorScene(
         compositor,
         allocations,
         page,
-      }: IAutoMovieViewerInspectorSceneHost.ICreated = host.createRenderer(instance.costLimits !== undefined);
+      }: IAutoMovieViewerInspectorSceneHost.ICreated = host.createRenderer(
+        instance.costLimits !== undefined,
+      );
       held.push((): void => renderer.dispose());
       const stages: IInspectorStages = createInspectorStages();
       held.push((): void => disposeInspectorStages(stages));
@@ -854,7 +856,9 @@ export function mountInspectorScene(
           attempt(now, cell, (): void => {
             viewed.set(
               cell.view,
-              viewCamera(now, snapshot.seconds, cell, "shown", (finding): void => {
+              viewCamera(now, snapshot.seconds, cell, "shown", (
+                finding,
+              ): void => {
                 viewFindings.push(finding);
               }),
             );
@@ -896,7 +900,9 @@ export function mountInspectorScene(
           if (cell.pass === pass)
             attempt(now, cell, (): void => {
               // Only stated limits have a picture measured.
-              if (fine || instance.costLimits === undefined || now.compositor === null)
+              if (
+                fine || instance.costLimits === undefined || now.compositor === null
+              )
                 paintCell(cell);
               else
                 costs.push(
@@ -1003,7 +1009,13 @@ export function mountInspectorScene(
             );
       }
       // A picture of one shot, with every pass of it on the canvas.
-      if (!snapshot.playing && layer === null && cells.every(({ error }): boolean => error === null))
+      if (
+        !snapshot.playing &&
+        layer === null &&
+        cells.every((
+        { error },
+      ): boolean => error === null)
+      )
         standing = { found, complete };
       for (const cell of cells) if (cell.error !== null) cell.written = null;
       now.viewed = new Map(

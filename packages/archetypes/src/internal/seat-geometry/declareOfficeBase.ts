@@ -9,14 +9,13 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeSeat.Dimension;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
 /**
  * A steel column and one arm of a star base, a `spoke` with a `caster` under its end, which
  * the seat repeats round the column.
  */
-export function declareOfficeBase(metal: string): readonly Node<IAutoMovieModelElement>[] {
+export function declareOfficeBase(
+  metal: string,
+): readonly Node<IAutoMovieModelElement>[] {
   const caster = quantity<Dimension>("caster");
   const end = (side: number): Node<IAutoMovieModelAnchor> => ({
     part: "spoke",
@@ -69,3 +68,6 @@ export function declareOfficeBase(metal: string): readonly Node<IAutoMovieModelE
     },
   ];
 }
+type Dimension = AutoMovieArchetypeSeat.Dimension;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

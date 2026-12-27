@@ -97,7 +97,12 @@ export function readStart(
   const layout: Reading.IRigLayout | null = bodyLayout(reading, body);
   const own: IAutoMovieResolvedRig.IFixed | null = start.frame === undefined || layout === null
     ? null
-    : Reading.readRigFrame(layout, reading.report, [...segments, "frame"], start.frame);
+    : Reading.readRigFrame(
+        layout,
+        reading.report,
+        [...segments, "frame"],
+        start.frame,
+      );
   return frame === null
     ? null
     : {

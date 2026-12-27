@@ -25,7 +25,8 @@ export function coatLapel(
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { collar } = params;
   const { width } = collar;
-  const { along, out } = ("bulge" in collar ? collar.bulge : undefined) ?? BULGE;
+  const { along, out } = ("bulge" in collar ? collar.bulge : undefined) ??
+    BULGE;
   const allowance: number = params.allowance.neck;
   const edge: IAutoMovieGarmentDeclaration.IPoint = { x: 0, y: 0 };
   const end: IAutoMovieGarmentDeclaration.Coordinate = {
@@ -41,14 +42,26 @@ export function coatLapel(
         type: "shift",
         id: "bulge",
         from: "third",
-        degrees: { at: -90, of: [{ measure: "angle", from: "point", to: edge, times: 1 }] },
-        length: { at: 0, of: [{ measure: "distance", from: "point", to: edge, times: out }] },
+        degrees: {
+          at: -90,
+          of: [{ measure: "angle", from: "point", to: edge, times: 1 }],
+        },
+        length: {
+          at: 0,
+          of: [{ measure: "distance", from: "point", to: edge, times: out }],
+        },
       },
     ],
     runs: [
       { id: "bottom", from: edge, allowance },
       { id: "gorge", from: { x: end, y: 0 }, allowance },
-      { id: "outer", from: "point", bend: "bulge", segments: params.segments, ...free },
+      {
+        id: "outer",
+        from: "point",
+        bend: "bulge",
+        segments: params.segments,
+        ...free,
+      },
     ],
   };
   return {

@@ -41,7 +41,11 @@ export function cutSite(
       throw new RangeError(`Site ${id} names the unknown opening ${at.opening}`);
     return { ...common, place: at };
   }
-  const place: IAutoMovieGarmentCut.ISiteStop["place"] = drawOf(`Site ${id}`, at, type === "surface");
+  const place: IAutoMovieGarmentCut.ISiteStop["place"] = drawOf(
+    `Site ${id}`,
+    at,
+    type === "surface",
+  );
   if (site.type !== "ledge" || !site.stops?.length) return { ...common, place };
   const stops: IAutoMovieGarmentCut.ISiteStop[] = [];
   for (const [index, stop] of site.stops.entries()) {
@@ -68,14 +72,29 @@ export function cutSite(
     const mirror: boolean = mirrored(target.piece);
     const points: IAutoMovieVector2[] = target.type === "run"
       ? stretch(label, target, own.panel, mirror)
-      : cutLine(label, target.type === "mark" ? [target.point, target.toward] : target.points, own, mirror, values, near);
+      : cutLine(
+          label,
+          target.type === "mark" ? [target.point, target.toward] : target.points,
+          own,
+          mirror,
+          values,
+          near,
+        );
     const [point]: IAutoMovieVector2[] = points;
     // A mirror turns the cloth to the line's right, so its direction turns too.
     if (target.type !== "run" && mirror) points.reverse();
     if (target.type === "mark") {
-      const [x, y]: [number, number] = [points[1]!.x - points[0]!.x, points[1]!.y - points[0]!.y];
+      const [x, y]: [number, number] = [
+        points[1]!.x - points[0]!.x,
+        points[1]!.y - points[0]!.y,
+      ];
       const long: number = hypotBinary64(x, y);
-      return { type: "mark", panel: target.piece, point: point!, along: { x: x / long, y: y / long } };
+      return {
+        type: "mark",
+        panel: target.piece,
+        point: point!,
+        along: { x: x / long, y: y / long },
+      };
     }
     if (cutLength(points) === 0) throw new RangeError(`${label} has no extent`);
     if (surface && measurePlanarArea(points) <= 0)

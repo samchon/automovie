@@ -27,11 +27,16 @@ export function modelGap(
   const to: readonly IPlacedCore[] = solids("to");
   if (!from.length || !to.length)
     throw new RangeError("No clearance could be measured between the two sets of parts");
-  const work: ISeparationWorkspace = createSeparationWorkspace([...from, ...to].map(({ core }) => core));
+  const work: ISeparationWorkspace = createSeparationWorkspace(
+    [...from, ...to].map(({ core }) => core),
+  );
   const found: ISeparation = createSeparation();
   let least: number = Infinity;
   for (const a of from) for (const b of to) {
-    if (!separateCores(a.core, a.place, 0, b.core, b.place, 0, least, work, found)) continue;
+    if (
+      !separateCores(a.core, a.place, 0, b.core, b.place, 0, least, work, found)
+    )
+      continue;
     if (found.distance <= touchDistance(a, b)) return 0;
     least = found.distance;
   }
@@ -39,12 +44,14 @@ export function modelGap(
 
   function solids(side: "from" | "to"): readonly IPlacedCore[] {
     const ids: readonly string[] = request[side];
-    return posedCores(record, cores, posed.parts, ids, (reason, id) => issues.tell(
-      "model.reader",
-      "reference",
-      ids.includes(id) ? [side, ids.indexOf(id)] : [side],
-      reason,
-      id,
-    ));
+    return posedCores(record, cores, posed.parts, ids, (reason, id) =>
+      issues.tell(
+        "model.reader",
+        "reference",
+        ids.includes(id) ? [side, ids.indexOf(id)] : [side],
+        reason,
+        id,
+      ),
+    );
   }
 }

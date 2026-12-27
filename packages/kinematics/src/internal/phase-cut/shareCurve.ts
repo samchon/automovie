@@ -26,7 +26,9 @@ export function shareCurve(
   const first: number = relationMomentStart(statement, moments, "load");
   return AutoMovieKinematicsNumberWriting.write({
     scalar: share,
-    seconds: typeof share === "number" ? [] : share.keys.map((_, key) => seconds[moments[first + key]!]!),
+    seconds: typeof share === "number"
+      ? []
+      : share.keys.map((_, key) => seconds[moments[first + key]!]!),
     interval,
   });
 }

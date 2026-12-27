@@ -11,26 +11,6 @@ import type { IPlayedMoment } from "./IPlayedMoment";
 import { holdsAt } from "./holdsAt";
 import { placeLoose } from "./placeLoose";
 
-/** Binary search sorted loose blocks for the one holding at `(second, side)`. */
-function findLooseSpan(
-  blocks: readonly ILooseSpan[],
-  second: number,
-  side: AutoMovieCompilerSide,
-): ILooseSpan | null {
-  let low: number = 0;
-  let high: number = blocks.length - 1;
-  while (low <= high) {
-    const mid: number = (low + high) >> 1;
-    const span: ILooseSpan = blocks[mid]!;
-    const { start, end } = span.block.interval;
-    if (holdsAt(span.block.interval, second, side)) return span;
-    if (side === "left" ? start >= second : start > second) high = mid - 1;
-    else if (end <= second) low = mid + 1;
-    else break;
-  }
-  return null;
-}
-
 /**
  * Give every body of the motion as it is played at one second, with its loose parts and with what has come
  * apart on it by then.
@@ -68,4 +48,24 @@ export function sampleBodies(
       cells: spans.map((span) => span?.cells?.slice() ?? null),
     };
   });
+}
+
+/** Binary search sorted loose blocks for the one holding at `(second, side)`. */
+function findLooseSpan(
+  blocks: readonly ILooseSpan[],
+  second: number,
+  side: AutoMovieCompilerSide,
+): ILooseSpan | null {
+  let low: number = 0;
+  let high: number = blocks.length - 1;
+  while (low <= high) {
+    const mid: number = (low + high) >> 1;
+    const span: ILooseSpan = blocks[mid]!;
+    const { start, end } = span.block.interval;
+    if (holdsAt(span.block.interval, second, side)) return span;
+    if (side === "left" ? start >= second : start > second) high = mid - 1;
+    else if (end <= second) low = mid + 1;
+    else break;
+  }
+  return null;
 }

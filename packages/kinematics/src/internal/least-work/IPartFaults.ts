@@ -5,7 +5,8 @@ import type { IFaults } from "./IFaults";
 import type { ISampled } from "./ISampled";
 
 /** The answer to one requirement over one part of its time, which nothing beside that part changes. */
-export interface IPartFaults extends IAutoMovieMotionInterval, Pick<IFaults, "faults" | "missing"> {
+export interface IPartFaults
+  extends IAutoMovieMotionInterval, Pick<IFaults, "faults" | "missing"> {
   /** The extrema proved for a joint limit over this part. */
   readonly range?: ICubicEvidence;
 

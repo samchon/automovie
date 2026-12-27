@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedReads, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedReads,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IPlacedUnknown } from "../least-work/IPlacedUnknown";
 import type { growOpenSet } from "../least-work/growOpenSet";
@@ -21,7 +25,10 @@ export interface IMovementPlan extends Pick<IAutoMovieResolvedReads, "roots"> {
   /** All holding relations, in declaration order, including both sides of a handoff. */
   readonly holders: ReadonlyMap<number, readonly IMovementPlan.IHolder[]>;
   /** Whether the root is carried throughout a miss, without a free side at either end. */
-  readonly carried: (unknown: number, interval: IAutoMovieMotionInterval) => boolean;
+  readonly carried: (
+    unknown: number,
+    interval: IAutoMovieMotionInterval,
+  ) => boolean;
   /** The corrections a base of each body lets fade in or out. */
   readonly fades: ReadonlyMap<number, readonly IMovementPlan.IFade[]>;
 }

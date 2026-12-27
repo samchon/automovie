@@ -27,7 +27,9 @@ export function weighLooseCell(
   const units: readonly (readonly number[])[] = edges.map((edge, index) =>
     edge.map((one) => one / lengths[index]!),
   );
-  const gram: number[][] = units.map((row) => units.map((column) => dot(row, column)));
+  const gram: number[][] = units.map((row) =>
+    units.map((column) => dot(row, column)),
+  );
   // The affine coordinates of a corner are known exactly. Solving for
   // them with rounded unit edges can give its neighbours a share. The
   // same pivots must still admit the cell, even at its first corner.
@@ -38,7 +40,10 @@ export function weighLooseCell(
       ? corners.map((_, i) => Number(i === corner))
       : null;
   const way: readonly number[] = place.map((one, axis) => one - at(0, axis));
-  const shares: readonly number[] | null = solveDenseSystem(gram, units.map((unit) => dot(unit, way)));
+  const shares: readonly number[] | null = solveDenseSystem(
+    gram,
+    units.map((unit) => dot(unit, way)),
+  );
   if (!shares) return null;
   const weights: readonly number[] = shares.map(
     (share, index) => share / lengths[index]!,

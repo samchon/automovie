@@ -7,17 +7,17 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { MAGAZINE_BANDS } from "../../internal/stage-prop-geometry/MAGAZINE_BANDS";
 import { MAGAZINE_BUILD } from "../../internal/stage-prop-geometry/MAGAZINE_BUILD";
+import { MAGAZINE_COLORS } from "../../internal/stage-prop-geometry/MAGAZINE_COLORS";
+import { MAGAZINE_DRESS } from "../../internal/stage-prop-geometry/MAGAZINE_DRESS";
 import { MAGAZINE_REFERENCE } from "../../internal/stage-prop-geometry/MAGAZINE_REFERENCE";
 import { MAGAZINE_ROUND } from "../../internal/stage-prop-geometry/MAGAZINE_ROUND";
 import { MAGAZINE_ROUNDS } from "../../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
 import { MAGAZINE_UNITS } from "../../internal/stage-prop-geometry/MAGAZINE_UNITS";
 import { createMagazineArchetype } from "../../internal/stage-prop-geometry/createMagazineArchetype";
-import { MAGAZINE_COLORS } from "../../internal/stage-prop-geometry/MAGAZINE_COLORS";
-import { MAGAZINE_DRESS } from "../../internal/stage-prop-geometry/MAGAZINE_DRESS";
 import { drawMagazine } from "../../internal/stage-prop-geometry/drawMagazine";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a box magazine that comes off its gun. */
@@ -58,7 +58,12 @@ export namespace AutoMovieArchetypeMagazine {
     AutoMovieArchetypeMagazine.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createMagazineArchetype(own, seed), detail, MAGAZINE_DRESS, () => drawMagazine(own));
+    return dressModel(
+      createMagazineArchetype(own, seed),
+      detail,
+      MAGAZINE_DRESS,
+      () => drawMagazine(own),
+    );
   }
 
   /**
@@ -172,7 +177,9 @@ export namespace AutoMovieArchetypeMagazine {
    * fixed to a value inside its band.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

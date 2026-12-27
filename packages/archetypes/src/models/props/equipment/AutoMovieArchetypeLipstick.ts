@@ -6,14 +6,14 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { GROOMING_PROP_DRAW_BANDS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_BANDS";
 import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
 import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import { LIPSTICK_COLORS } from "../../../internal/handheld-accessories/LIPSTICK_COLORS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LIPSTICK_DRESS } from "../../../internal/handheld-accessories/LIPSTICK_DRESS";
-import { drawBullet } from "../../../internal/handheld-accessories/drawBullet";
 import { createLipstickArchetype } from "../../../internal/handheld-accessories/createLipstickArchetype";
+import { drawBullet } from "../../../internal/handheld-accessories/drawBullet";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an exposed lipstick tip and a precision grip on its case. */
@@ -41,7 +41,12 @@ export namespace AutoMovieArchetypeLipstick {
     GroomingPropDrawDimension
   > {
     const { detail, ...lipstick } = params;
-    return dressModel(createLipstickArchetype(lipstick, seed), detail, LIPSTICK_DRESS, drawBullet);
+    return dressModel(
+      createLipstickArchetype(lipstick, seed),
+      detail,
+      LIPSTICK_DRESS,
+      drawBullet,
+    );
   }
 
   /**

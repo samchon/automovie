@@ -119,7 +119,11 @@ export function departureOf(
   let last: number = second;
   for (const goal of goals) {
     const at: number = seconds[staging.statements[goal]!.from]!;
-    const there: IAutoMovieStagingResult<IReached | null> = reach(at, "left", staging.statements[goal]!);
+    const there: IAutoMovieStagingResult<IReached | null> = reach(
+      at,
+      "left",
+      staging.statements[goal]!,
+    );
     if (!there.success) return there;
     if (there.value === null) continue;
     wishes.push(placeWish(goal, at, there.value.mass.centre));
@@ -178,7 +182,9 @@ export function departureOf(
       );
       if (!targetPlace.success) return targetPlace;
       if (targetPlace.value !== null) {
-        wishes.push(placeWish(next.holder, flight.interval.end, targetPlace.value));
+        wishes.push(
+          placeWish(next.holder, flight.interval.end, targetPlace.value),
+        );
         last = flight.interval.end;
       }
     }
@@ -187,11 +193,18 @@ export function departureOf(
     const { angular, turnTolerance } = stated.value;
     if (angular === null) return answerWith(null, findings);
     // A release continues at its incoming speed. A strike may still change it.
-    return answerWith({
-      before, turning, ...(stated.value.turnGoal !== undefined && { turnGoal: stated.value.turnGoal }),
-      linear: before.velocity, speedTolerance: null,
-      angular, turnTolerance: turnTolerance ?? 0,
-    }, findings);
+    return answerWith(
+      {
+        before,
+        turning,
+        ...(stated.value.turnGoal !== undefined && { turnGoal: stated.value.turnGoal }),
+        linear: before.velocity,
+        speedTolerance: null,
+        angular,
+        turnTolerance: turnTolerance ?? 0,
+      },
+      findings,
+    );
   }
 
   const outside: ReturnType<typeof forcesOnFlight> = forcesOnFlight({
@@ -262,9 +275,12 @@ export function departureOf(
       second: at,
       side,
     });
-    if (pose.success && isMet) pose = meetByRoot(heard, pieces, pose.value, at, wish!, body);
+    if (pose.success && isMet)
+      pose = meetByRoot(heard, pieces, pose.value, at, wish!, body);
     if (!pose.success) return pose;
-    const own: IAutoMovieResolvedPose.IBody | undefined = pose.value.bodies.find((one) => one.body === body);
+    const own: IAutoMovieResolvedPose.IBody | undefined = pose.value.bodies.find(
+      (one) => one.body === body,
+    );
     if (own === undefined) return { success: true, value: null };
     const mass: IAutoMovieStagingResult<IMassState> = massAt(
       passes,
@@ -322,7 +338,9 @@ export function departureOf(
   }
 
   /** Whether a goal says itself where the root or the mass of the body is, without what the joints do. */
-  function placesRoot({ frames: [target, own] }: IAutoMovieResolvedStatement): boolean {
+  function placesRoot(
+    { frames: [target, own] }: IAutoMovieResolvedStatement,
+  ): boolean {
     return !bodiesOfFrame(target!).includes(body) && (own!.type === "fixed"
       ? own!.body === body && own!.link === 0
       : own!.type === "derived" && own!.rule.type === "mass" && own!.bodies.length === 1 && own!.bodies[0] === body);

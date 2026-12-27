@@ -11,7 +11,12 @@ import type { ICameraLinks } from "./ICameraLinks";
 const SIDES: Readonly<Record<2 | 3 | 4, readonly (readonly [number, number, number])[]>> = {
   2: [[0, 1, 1]],
   3: [[0, 1, 2]],
-  4: [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]],
+  4: [
+    [0, 1, 2],
+    [0, 1, 3],
+    [0, 2, 3],
+    [1, 2, 3],
+  ],
 };
 
 /** All points of a cell. Most cells lie far from the way, and their box says so at once. */
@@ -36,7 +41,10 @@ export function prepareLooseObstacles(
   { loose }: Pick<ICameraLinks, "loose">,
   { bodies }: Pick<IAutoMovieStagedSample, "bodies">,
   { from, to, ball }: { readonly from: IAutoMovieVector3; readonly to: IAutoMovieVector3; readonly ball: number },
-): readonly { readonly id: string; readonly of: number; readonly distance: (at: IAutoMovieVector3) => number }[] {
+): readonly { readonly id: string; readonly of: number; readonly distance: (
+  at: IAutoMovieVector3,
+) => number
+}[] {
   const starts: readonly number[] = [from.x, from.y, from.z];
   const ends: readonly number[] = [to.x, to.y, to.z];
   const weights: Float64Array = new Float64Array(3);
@@ -58,7 +66,10 @@ export function prepareLooseObstacles(
           if (place > most) most = place;
         }
         const [start, end]: readonly [number, number] = [starts[axis]!, ends[axis]!];
-        if (least - reach > Math.max(start, end) || most + reach < Math.min(start, end)) return false;
+        if (
+          least - reach > Math.max(start, end) || most + reach < Math.min(start, end)
+        )
+          return false;
       }
       return true;
     }

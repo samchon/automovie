@@ -9,12 +9,12 @@ import type {
   IAutoMovieWorldTerrain,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../internal/binary64/binary64Operations";
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { prepareReadGroundSample } from "../internal/world-surface-height/prepareReadGroundSample";
 import { prepareWorldGround } from "../internal/world-surface-height/prepareWorldGround";
 import { prepareWorldHeightfield } from "../internal/world-surface-height/prepareWorldHeightfield";
 import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
-import { hypotBinary64 } from "../internal/binary64/binary64Operations";
 
 /** Construct and query authored world ground in metres with Y up. */
 export namespace AutoMovieGeometryWorld {
@@ -154,7 +154,8 @@ export namespace AutoMovieGeometryWorld {
     surfaces: readonly IAutoMovieWorldSurface[],
   ): (point: IAutoMovieGroundQueryPoint) => number {
     const under = prepareWorldGround(surfaces);
-    return (point: IAutoMovieGroundQueryPoint): number => under(point)?.index ?? -1;
+    return (point: IAutoMovieGroundQueryPoint): number => under(point)?.index ??
+      -1;
   }
 
   /**

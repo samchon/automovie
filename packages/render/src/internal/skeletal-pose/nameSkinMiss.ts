@@ -24,6 +24,7 @@ export function nameSkinMiss(
     ...(parts.length ? [`The skin "${mesh.name}" is drawn as near as it could be solved: ${parts.join(", ")}.`] : []),
     ...(faults.length ? [`The garment "${mesh.name}" does not fit as it should:`, ...faults] : []),
   ];
-  if (sentences.length) setDrawFault(mesh, { code: "skin-unmet", message: sentences.join(" ") });
+  if (sentences.length)
+    setDrawFault(mesh, { code: "skin-unmet", message: sentences.join(" ") });
   else clearDrawFaults(mesh, "skin-unmet");
 }

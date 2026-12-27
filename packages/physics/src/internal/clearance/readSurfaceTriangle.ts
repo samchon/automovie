@@ -13,7 +13,9 @@ export function readSurfaceTriangle(
   corners: number,
   triangleIndex: number,
 ): AutoMovieGeometrySurfaceGapOperations.ISurfaceGapTriangle {
-  let cache: IClearanceSurfaceCache | undefined = work.surfaceTriangles.get(tree);
+  let cache: IClearanceSurfaceCache | undefined = work.surfaceTriangles.get(
+    tree,
+  );
   if (cache === undefined) {
     const triCount: number = Math.floor((tree.length - corners) / 9);
     cache = {
@@ -50,7 +52,13 @@ export function readSurfaceTriangle(
     girth: 0,
     tolerance: 0,
   };
-  AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle(slot, tree, corners + 9 * triangleIndex, null, 0);
+  AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle(
+    slot,
+    tree,
+    corners + 9 * triangleIndex,
+    null,
+    0,
+  );
   cache.entries[triangleIndex] = slot;
   return slot;
 }

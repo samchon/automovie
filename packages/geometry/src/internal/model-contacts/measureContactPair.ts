@@ -19,7 +19,9 @@ export function measureContactPair(
     overlap &&
     (there.crossing().crosses(here.crossing()) ||
       here.crossing().crosses(there.crossing()));
-  const gap: number = crossing ? 0 : measureMeshGap(here.surface, there.surface);
+  const gap: number = crossing
+    ? 0
+    : measureMeshGap(here.surface, there.surface);
   const inside: number = share(here, there);
   const otherInside: number = share(there, here);
   return {

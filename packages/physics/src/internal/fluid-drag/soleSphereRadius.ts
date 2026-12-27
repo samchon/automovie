@@ -1,4 +1,7 @@
-import type { IAutoMovieRigLink, IAutoMovieRigSolid } from "@automovie/interface";
+import type {
+  IAutoMovieRigLink,
+  IAutoMovieRigSolid,
+} from "@automovie/interface";
 
 /**
  * Return the radius when the links collectively carry a single spherical solid

@@ -1,4 +1,7 @@
-import type { IAutoMovieLandmarkSet, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieLandmarkSet,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 /** Where the links and sites of a drawn rig stand in the scene now. */

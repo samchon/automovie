@@ -18,9 +18,6 @@ const SPANNED: number = 0.025;
 /** Added to the square of each normal, so that a step stays bounded where the skins look the same way. At the least volume it halves the step. */
 const DAMPED: number = SPANNED * SPANNED / 2;
 
-/** Longest step, in the greatest distance from a skin. ESTIMATE: from a place on one of two skins that cross at thirty degrees it is as far, and flatter ones take more steps. */
-const FAR: number = 2;
-
 /**
  * Find the place at which the skins of two or three parts meet, from one near it.
  *
@@ -51,19 +48,26 @@ export function meetLoftStands({ stands, joined, cells, from, holds }: {
   /** Way of the line in which two parts meet, along which nothing tells one place from the next. Null for three. */
   readonly line: Vector | null;
 } | null {
-  const near: number = MET * Math.min(...stands.map(({ part }) => part.solid.detail));
+  const near: number = MET *
+    Math.min(...stands.map(({ part }) => part.solid.detail));
   let at: Vector = from;
   /** The closest place yet, the step from there, and what is left there. */
   let last: { readonly at: Vector; readonly cells: readonly number[]; readonly step: Vector; readonly left: number } | null = null;
   let share: number = 1;
   for (let round: number = 0; round < STEPS; ++round) {
     const known: readonly number[] = last?.cells ?? cells;
-    const places: ILoftPlace[] = stands.map((stand, i) => walkOnStand(stand, known[i]!, at[0], at[1], at[2]));
+    const places: ILoftPlace[] = stands.map((stand, i) =>
+      walkOnStand(stand, known[i]!, at[0], at[1], at[2]),
+    );
     const lift: number = liftLoftCrossing(stands, places, joined, holds);
-    const left: number = places.reduce((sum, { distance }) => sum + (distance - lift) * (distance - lift), 0);
+    const left: number = places.reduce(
+      (sum, { distance }) => sum + (distance - lift) * (distance - lift),
+      0,
+    );
     if (last && left >= last.left) {
       share /= 2;
-      at = [last.at[0] + share * last.step[0], last.at[1] + share * last.step[1], last.at[2] + share * last.step[2]];
+      at =
+        [last.at[0] + share * last.step[0], last.at[1] + share * last.step[1], last.at[2] + share * last.step[2]];
       continue;
     }
     const [one, two, three] = places as [ILoftPlace, ILoftPlace, ILoftPlace | undefined];
@@ -71,33 +75,59 @@ export function meetLoftStands({ stands, joined, cells, from, holds }: {
       const along: Vector = cross(one.normal, two.normal);
       const across: Vector = three?.normal ?? unit(along);
       const volume: number = Math.abs(inner(along, across));
-      return volume < SPANNED ? null : { at, places, volume, line: three ? null : across };
+      return volume < SPANNED
+        ? null
+        : { at, places, volume, line: three ? null : across };
     }
     // Damped least squares: the step is a sum of the normals, by the inverse of their products.
-    const [d, e, f]: Vector = [one.distance - lift, two.distance - lift, three ? three.distance - lift : 0];
+    const [d, e, f]: Vector = [
+      one.distance - lift,
+      two.distance - lift,
+      three ? three.distance - lift : 0,
+    ];
     const own: number = 1 + DAMPED;
     const p: number = inner(one.normal, two.normal);
     const q: number = three ? inner(one.normal, three.normal) : 0;
     const r: number = three ? inner(two.normal, three.normal) : 0;
-    const size: number = own * own * own + 2 * p * q * r - own * (p * p + q * q + r * r);
-    const [xy, xz, yz]: Vector = [q * r - own * p, p * r - own * q, p * q - own * r];
+    const size: number = own * own * own + 2 * p * q * r -
+      own * (p * p +
+      q * q +
+      r * r);
+    const [xy, xz, yz]: Vector = [
+      q * r - own * p,
+      p * r - own * q,
+      p * q - own * r,
+    ];
     const [a, b, c]: Vector = [
       ((own * own - r * r) * d + xy * e + xz * f) / size,
       (xy * d + (own * own - q * q) * e + yz * f) / size,
       (xz * d + yz * e + (own * own - p * p) * f) / size,
     ];
-    const way = (i: 0 | 1 | 2): number => -(a * one.normal[i] + b * two.normal[i] + (three ? c * three.normal[i] : 0));
+    const way = (i: 0 | 1 | 2): number => -(a * one.normal[i] +
+      b * two.normal[i] +
+      (three ? c * three.normal[i] : 0));
     const step: Vector = [way(0), way(1), way(2)];
     last = { at, cells: places.map(({ cell }) => cell), step, left };
-    share = Math.min(1, FAR * Math.max(Math.abs(d), Math.abs(e), Math.abs(f)) / (hypotBinary64(...step) || 1));
-    at = [at[0] + share * step[0], at[1] + share * step[1], at[2] + share * step[2]];
+    share =
+      Math.min(1, FAR * Math.max(Math.abs(d), Math.abs(e), Math.abs(f)) / (hypotBinary64(...step) || 1));
+    at =
+      [at[0] + share * step[0], at[1] + share * step[1], at[2] + share * step[2]];
   }
   return null;
 }
 
-const cross = ([a, b, c]: Vector, [x, y, z]: Vector): Vector => [b * z - c * y, c * x - a * z, a * y - b * x];
+/** Longest step, in the greatest distance from a skin. ESTIMATE: from a place on one of two skins that cross at thirty degrees it is as far, and flatter ones take more steps. */
+const FAR: number = 2;
 
-const inner = ([a, b, c]: Vector, [x, y, z]: Vector): number => a * x + b * y + c * z;
+const cross = ([a, b, c]: Vector, [x, y, z]: Vector): Vector => [
+  b * z - c * y,
+  c * x - a * z,
+  a * y - b * x,
+];
+
+const inner = ([a, b, c]: Vector, [x, y, z]: Vector): number => a * x +
+  b * y +
+  c * z;
 
 function unit(vector: Vector): Vector {
   const size: number = hypotBinary64(...vector) || 1;

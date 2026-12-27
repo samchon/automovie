@@ -6,15 +6,6 @@ import { solveTouch } from "./solveTouch";
 import { stepTogether } from "./stepTogether";
 
 /**
- * Dimensionless hybrid active-set / Gauss-Seidel iteration cap (`10`, Jean,
- * CMAME 177, 1999). Most contact groups converge in 2–3 sweeps; when exhausted
- * while relative change still exceeds `STILL`, returns the last iterate and
- * records the remaining relative change in `residual` so `resolveImpact` emits
- * an `"undecided"` finding. Invariant under unit rescaling.
- */
-const STEPS: number = 10;
-
-/**
  * Find the pushes with which several touches reach their aims together.
  *
  * One touch is solved directly. Several are swept: one after the other, each against the
@@ -92,6 +83,16 @@ export function pushTogether(
     if (after < change) [state, change] = [trial, after];
     else change = sweep(state);
   }
-  if (change > STILL && residual && change > residual.max) residual.max = change;
+  if (change > STILL && residual && change > residual.max)
+    residual.max = change;
   return state;
 }
+
+/**
+ * Dimensionless hybrid active-set / Gauss-Seidel iteration cap (`10`, Jean,
+ * CMAME 177, 1999). Most contact groups converge in 2–3 sweeps; when exhausted
+ * while relative change still exceeds `STILL`, returns the last iterate and
+ * records the remaining relative change in `residual` so `resolveImpact` emits
+ * an `"undecided"` finding. Invariant under unit rescaling.
+ */
+const STEPS: number = 10;

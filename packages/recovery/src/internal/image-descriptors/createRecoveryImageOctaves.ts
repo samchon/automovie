@@ -32,8 +32,13 @@ export function* createRecoveryImageOctaves(
   if (octaves < 1) return;
   // Each octave has the same blur increments in its own pixel units.
   const increments: number[] = [];
-  for (let layer: number = 1, sigma: number = firstSigma; layer < intervals + 3; layer++) {
-    const target: number = firstSigma * AutoMovieGeometryMath.pow(2, layer / intervals);
+  for (
+    let layer: number = 1, sigma: number = firstSigma;
+    layer < intervals + 3;
+    layer++
+  ) {
+    const target: number = firstSigma *
+      AutoMovieGeometryMath.pow(2, layer / intervals);
     increments.push(Math.sqrt(target * target - sigma * sigma));
     sigma = target;
   }
@@ -52,7 +57,8 @@ export function* createRecoveryImageOctaves(
     const layers: Float32Array[] = [Float32Array.from(current)];
     let next: Float64Array = current;
     for (let layer: number = 1; layer <= increments.length; layer++) {
-      current = filterRecoveryImageGaussian(current, columns, rows, increments[layer - 1]!);
+      current =
+        filterRecoveryImageGaussian(current, columns, rows, increments[layer - 1]!);
       layers.push(Float32Array.from(current));
       if (layer === intervals) next = current;
     }

@@ -67,7 +67,10 @@ export function installHumanParameters(
     IAdmitInput, IParameters, IAutoMovieModelReader.Finding
   >({
     name: "human.admittedParameters",
-    execute: (_context, { input: { body: bodyInput, anatomy, head, extremities, design, fixed } }) => {
+    execute: (
+      _context,
+      { input: { body: bodyInput, anatomy, head, extremities, design, fixed } },
+    ) => {
       // The age, the posture and the ranges of the joints stay as they were stated.
       const known: IParameters["body"] = {
         ...bodyInput,
@@ -159,7 +162,9 @@ export function installHumanParameters(
       const ears = design?.parts?.ears;
       const sections = design?.parts?.sections?.map(({ factory }) =>
         humanSectionFactory(factory, factories)?.revision ?? null);
-      const features: IAdmitInput["features"] = design?.parts?.features?.map(({ region, factory }: IAutoMovieHumanParts.IFeature): string | null =>
+      const features: IAdmitInput["features"] = design?.parts?.features?.map((
+        { region, factory }: IAutoMovieHumanParts.IFeature,
+      ): string | null =>
         humanFeatureFactory(region, factory, factories)?.revision ?? null);
       const installed = ears && (["left", "right"] as const).flatMap((side) => {
         const selection = ears[side];

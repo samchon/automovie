@@ -21,16 +21,8 @@ export const SERVICE_CABINET_BANDS: Readonly<
   >
 > = {
   vendingMachine: {
-    height: AutoMovieArchetypeBand.value(
-      "m",
-      1.83,
-      SERVICE_CABINET_MERCHANT,
-    ),
-    depth: AutoMovieArchetypeBand.value(
-      "m",
-      0.813,
-      SERVICE_CABINET_MERCHANT,
-    ),
+    height: AutoMovieArchetypeBand.value("m", 1.83, SERVICE_CABINET_MERCHANT),
+    depth: AutoMovieArchetypeBand.value("m", 0.813, SERVICE_CABINET_MERCHANT),
   },
   atm: {
     width: AutoMovieArchetypeBand.value(
@@ -38,11 +30,7 @@ export const SERVICE_CABINET_BANDS: Readonly<
       0.77,
       noted(SERVICE_CABINET_NCR, "the fascia"),
     ),
-    height: AutoMovieArchetypeBand.value(
-      "m",
-      1.575,
-      SERVICE_CABINET_NCR,
-    ),
+    height: AutoMovieArchetypeBand.value("m", 1.575, SERVICE_CABINET_NCR),
     depth: AutoMovieArchetypeBand.value("m", 0.8, SERVICE_CABINET_NCR),
   },
   payStation: {

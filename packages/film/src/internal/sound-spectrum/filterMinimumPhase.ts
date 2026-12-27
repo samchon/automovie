@@ -90,7 +90,10 @@ export function filterMinimumPhase(
   /** Add the answer of one part from its first sample on. */
   function add(part: Float64Array, from: number): void {
     const count: number = Math.min(size, answer.length - from);
-    for (let n: number = 0; n < count; ++n) answer[from + n] = answer[from + n]! + part[n]!;
+    for (let n: number = 0; n < count; ++n)
+      answer[from +
+      n] = answer[from +
+      n]! + part[n]!;
   }
 }
 

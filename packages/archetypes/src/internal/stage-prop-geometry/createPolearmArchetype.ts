@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { quantity } from "../authored-measures/quantity";
@@ -20,7 +21,6 @@ import { POLEARM_MODELS } from "./POLEARM_MODELS";
 import { POLEARM_REFERENCE } from "./POLEARM_REFERENCE";
 import { POLEARM_UNITS } from "./POLEARM_UNITS";
 import { declarePolearm } from "./declarePolearm";
-import { difference } from "../authored-measures/difference";
 
 type Dimension = AutoMovieArchetypePolearm.Dimension;
 type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;

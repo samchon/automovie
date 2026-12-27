@@ -21,12 +21,18 @@ export function placeOfAsk(ask: StatementAsk): IAskedPlace | null {
     return { a: ask.in, b: ask.frame, parts: ["x", "y", "z"], extent: null, turned: ask.at.rotation };
   if (ask.type !== "hold") return null;
   const { a, b, surfaces } = ask;
-  if (surfaces === null) return { a, b, parts: ["x", "y", "z"], extent: null, turned: STILL };
+  if (surfaces === null)
+    return { a, b, parts: ["x", "y", "z"], extent: null, turned: STILL };
   const { height, rolls } = surfaces;
   const extent: number | null = height === null ? null : extentOf(height.over);
-  const stands: readonly ("x" | "y" | "z")[] = height !== null && height.touch === null ? ["y"] : [];
-  if (height?.plane === "b") return stands.length === 0 ? null : { a: b, b: a, parts: stands, extent, turned: null };
-  const parts: readonly ("x" | "y" | "z")[] = rolls === null ? ["x", ...stands, "z"] : stands;
+  const stands: readonly ("x" | "y" | "z")[] = height !== null && height.touch === null
+    ? ["y"]
+    : [];
+  if (height?.plane === "b")
+    return stands.length === 0 ? null : { a: b, b: a, parts: stands, extent, turned: null };
+  const parts: readonly ("x" | "y" | "z")[] = rolls === null
+    ? ["x", ...stands, "z"]
+    : stands;
   return parts.length === 0 ? null : { a, b, parts, extent, turned: FACING };
 }
 

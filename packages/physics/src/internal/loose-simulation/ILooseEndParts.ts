@@ -17,5 +17,8 @@ export interface ILooseEndParts {
    *
    * @param ahead From the end to the place of the push, which goes with it, metres.
    */
-  readonly passTo: (member: number, ahead: readonly [number, number, number]) => ILoosePass;
+  readonly passTo: (
+    member: number,
+    ahead: readonly [number, number, number],
+  ) => ILoosePass;
 }

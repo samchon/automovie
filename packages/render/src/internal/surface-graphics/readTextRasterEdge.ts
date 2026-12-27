@@ -23,7 +23,10 @@ export function readTextRasterEdge(
   // part of a letter, whose edge may be soft.
   const most: number = Math.min(
     AutoMovieGeometryMath.pow(2, 31 - Math.clz32(limit)),
-    AutoMovieGeometryMath.pow(2, 32 - Math.clz32(4 * Math.max(viewport.width, viewport.height) - 1)),
+    AutoMovieGeometryMath.pow(
+      2,
+      32 - Math.clz32(4 * Math.max(viewport.width, viewport.height) - 1),
+    ),
   );
   const clip: THREE.Matrix4 = new THREE.Matrix4()
     .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -45,7 +48,13 @@ export function readTextRasterEdge(
   }));
   return Math.min(
     most,
-    Math.max(LEAST_EDGE, AutoMovieGeometryMath.pow(2, 32 - Math.clz32(Math.ceil(Math.min(longest, most)) - 1))),
+    Math.max(
+      LEAST_EDGE,
+      AutoMovieGeometryMath.pow(
+        2,
+        32 - Math.clz32(Math.ceil(Math.min(longest, most)) - 1),
+      ),
+    ),
   );
 }
 

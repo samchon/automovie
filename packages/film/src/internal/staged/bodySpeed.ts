@@ -55,7 +55,10 @@ export function bodySpeed(
     const y: number = v.y + w.z * c.x - w.x * c.z;
     const z: number = v.z + w.x * c.y - w.y * c.x;
     energy += mass.mass * (x * x + y * y + z * z) +
-      moments.x * (w.x * w.x) + moments.y * (w.y * w.y) + moments.z * (w.z * w.z) +
+      moments.x * (w.x *
+        w.x) + moments.y * (w.y *
+        w.y) + moments.z * (w.z *
+        w.z) +
       2 * (products.x * w.y * w.z +
         products.y * w.z * w.x +
         products.z * w.x * w.y);

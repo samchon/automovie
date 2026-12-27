@@ -2,7 +2,11 @@ import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geo
 
 const ARRAY_BUFFER_DETACHED: (() => boolean) | undefined =
   Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached")?.get;
-const ARRAY_BUFFER_SLICE: (this: ArrayBuffer, begin?: number, end?: number) => ArrayBuffer =
+const ARRAY_BUFFER_SLICE: (
+  this: ArrayBuffer,
+  begin?: number,
+  end?: number,
+) => ArrayBuffer =
   ArrayBuffer.prototype.slice;
 const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
 const TYPED_ARRAY_BUFFER: (() => ArrayBufferLike) | undefined =
@@ -28,30 +32,46 @@ export function ownBinary(value: ArrayBuffer | ArrayBufferView): unknown {
   if (ArrayBuffer.isView(value)) {
     if (proto === DataView.prototype && value instanceof DataView) {
       const buffer: ArrayBufferLike =
-        DATA_VIEW_BUFFER !== undefined ? DATA_VIEW_BUFFER.call(value) : value.buffer;
+        DATA_VIEW_BUFFER !== undefined
+          ? DATA_VIEW_BUFFER.call(value)
+          : value.buffer;
       if (isDetached(buffer))
         return Plain.decodePlainContent(Plain.encodePlainContent(value).bytes);
       const byteOffset: number =
-        DATA_VIEW_BYTE_OFFSET !== undefined ? DATA_VIEW_BYTE_OFFSET.call(value) : value.byteOffset;
+        DATA_VIEW_BYTE_OFFSET !== undefined
+          ? DATA_VIEW_BYTE_OFFSET.call(value)
+          : value.byteOffset;
       const byteLength: number =
-        DATA_VIEW_BYTE_LENGTH !== undefined ? DATA_VIEW_BYTE_LENGTH.call(value) : value.byteLength;
+        DATA_VIEW_BYTE_LENGTH !== undefined
+          ? DATA_VIEW_BYTE_LENGTH.call(value)
+          : value.byteLength;
       const copy: ArrayBuffer = new ArrayBuffer(byteLength);
       if (byteLength > 0)
         new Uint8Array(copy).set(new Uint8Array(buffer, byteOffset, byteLength));
       return new DataView(copy);
     }
     const buffer: ArrayBufferLike =
-      TYPED_ARRAY_BUFFER !== undefined ? TYPED_ARRAY_BUFFER.call(value) : value.buffer;
+      TYPED_ARRAY_BUFFER !== undefined
+        ? TYPED_ARRAY_BUFFER.call(value)
+        : value.buffer;
     if (isDetached(buffer))
       return Plain.decodePlainContent(Plain.encodePlainContent(value).bytes);
     if (proto === Float64Array.prototype && value instanceof Float64Array) {
       const copy: Float64Array = new Float64Array(value);
-      Plain.PLAIN_BUFFERS.get("Float64Array")!.settle!(new DataView(copy.buffer), 0, copy.byteLength);
+      Plain.PLAIN_BUFFERS.get("Float64Array")!.settle!(
+        new DataView(copy.buffer),
+        0,
+        copy.byteLength,
+      );
       return copy;
     }
     if (proto === Float32Array.prototype && value instanceof Float32Array) {
       const copy: Float32Array = new Float32Array(value);
-      Plain.PLAIN_BUFFERS.get("Float32Array")!.settle!(new DataView(copy.buffer), 0, copy.byteLength);
+      Plain.PLAIN_BUFFERS.get("Float32Array")!.settle!(
+        new DataView(copy.buffer),
+        0,
+        copy.byteLength,
+      );
       return copy;
     }
     if (proto === Int32Array.prototype && value instanceof Int32Array)
@@ -60,7 +80,10 @@ export function ownBinary(value: ArrayBuffer | ArrayBufferView): unknown {
       return new Uint32Array(value);
     if (proto === Uint8Array.prototype && value instanceof Uint8Array)
       return new Uint8Array(value);
-    if (proto === Uint8ClampedArray.prototype && value instanceof Uint8ClampedArray)
+    if (
+      proto === Uint8ClampedArray.prototype &&
+      value instanceof Uint8ClampedArray
+    )
       return new Uint8ClampedArray(value);
     if (proto === Int8Array.prototype && value instanceof Int8Array)
       return new Int8Array(value);

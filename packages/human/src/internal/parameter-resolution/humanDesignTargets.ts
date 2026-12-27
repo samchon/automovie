@@ -43,7 +43,8 @@ export function humanDesignTargets(
     const key: string = side ? side + "." + name : name;
     let node = sites.get(key);
     if (!node) {
-      node = { name, ...(side && { side }), neutral: neutral[side ?? "left"][name] };
+      node =
+        { name, ...(side && { side }), neutral: neutral[side ?? "left"][name] };
       sites.set(key, node);
     }
     return node;
@@ -85,7 +86,8 @@ export function humanDesignTargets(
     stack.push(node);
     function read(other: INode): number {
       const length: number = resolve(other);
-      if (other.conflict && !other.pin && !fixed) node.conflict = other.conflict;
+      if (other.conflict && !other.pin && !fixed)
+        node.conflict = other.conflict;
       return length;
     }
     function reference(key: Name): number {
@@ -102,30 +104,46 @@ export function humanDesignTargets(
     } else if (!node.pin && !fixed) {
       const parent: Name | undefined = PARENT[name];
       if (parent)
-        result = original * (reference(parent) / neutral[side ?? "left"][parent]);
+        result =
+          original * (reference(parent) /
+          neutral[side ??
+          "left"][parent]);
       else if (name === "trunkLength")
         result = original - (reference("headHeight") - neutral.left.headHeight)
-          - (reference("inseam") - (neutral.left.inseam + neutral.right.inseam) / 2);
+          - (reference("inseam") -
+            (neutral.left.inseam +
+            neutral.right.inseam) / 2);
     }
     stack.pop();
     if (!(result > 0 && result < Infinity))
-      node.conflict = "The resulting length is outside the positive finite range.";
+      node.conflict =
+        "The resulting length is outside the positive finite range.";
     if (rule && !node.conflict) {
       node.requested = result;
       // Landmark closure uses squared distances. Reject an unrepresentable
       // chord here so an unrelated limb can still be constructed.
       if (!(result * result > 0 && result * result < Infinity))
-        node.conflict = "The squared length is outside the range of the landmark construction.";
+        node.conflict =
+          "The squared length is outside the range of the landmark construction.";
       else if (name === "headHeight" && result >= stature)
-        node.conflict = "Menton must stand above the floor at the fixed stature.";
+        node.conflict =
+          "Menton must stand above the floor at the fixed stature.";
       else if (name === "trunkLength" && result >= stature)
-        node.conflict = "Cervicale and the crotch must both fit below the crown.";
-      else if ((name === "inseam" || name === "midpatellaHeight") && result >= stature)
+        node.conflict =
+          "Cervicale and the crotch must both fit below the crown.";
+      else if (
+        (name === "inseam" ||
+        name === "midpatellaHeight") &&
+        result >= stature
+      )
         node.conflict = "The leg landmarks must fit below the crown.";
     }
-    if (node.achieved === undefined) node.achieved = node.conflict ? original : result;
+    if (node.achieved === undefined)
+      node.achieved = node.conflict ? original : result;
     if (node.achieved !== result && !node.conflict)
-      node.conflict = "The neutral length is fixed by " + (node.pin ?? "the measured skeleton") + ".";
+      node.conflict =
+        "The neutral length is fixed by " + (node.pin ??
+        "the measured skeleton") + ".";
     return node.achieved;
   }
   for (const name of Object.keys(HUMAN_DESIGN_SITES) as Name[])
@@ -145,13 +163,24 @@ export function humanDesignTargets(
     const path = rule!.path;
     // Only the winning rows constrain subsequent profile construction.
     const target: ITarget = rule!.target;
-    if (name === "jawWidth" || ("reference" in target && target.reference === "jawWidth")) usesJawWidth = true;
+    if (
+      name === "jawWidth" ||
+      ("reference" in target &&
+      target.reference === "jawWidth")
+    )
+      usesJawWidth = true;
     if (node.conflict)
       findings.push(humanParameterError("constraint", path,
         "a compatible " + (side ? side + " " : "") + name,
         node.conflict + " Achieved " + achievedMm + " mm.", requestedMm));
-    proportions.push({ name, ...(side && { side }), path, neutralMm,
-      ...(requestedMm !== undefined && { requestedMm }), achievedMm: achievedMm! });
+    proportions.push({
+      name,
+      ...(side && { side }),
+      path,
+      neutralMm,
+      ...(requestedMm !== undefined && { requestedMm }),
+      achievedMm: achievedMm!,
+    });
   }
   return { lengths, proportions, usesJawWidth };
 }

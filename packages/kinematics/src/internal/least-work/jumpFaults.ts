@@ -46,7 +46,10 @@ export function jumpFaults(
       if (typeof curve === "number")
         return [{ start, end, holder: one.holder, coefficients: () => Float64Array.of(curve, 0, 0, 0) }];
       const cuts: readonly number[] = cutSeconds([curve], { start, end }, []);
-      return cuts.slice(1).flatMap((next: number, index: number): readonly IPart[] => {
+      return cuts.slice(1).flatMap((
+        next: number,
+        index: number,
+      ): readonly IPart[] => {
         const part: IAutoMovieMotionInterval = {
           start: cuts[index]!,
           end: next,
@@ -61,19 +64,32 @@ export function jumpFaults(
       });
     },
   );
-  const seams: readonly ISeam[] = parts.slice(1).map((right: IPart, index: number): ISeam => {
-    const left: IPart = parts[index]!;
-    return { start: left.start, end: right.end, left, right };
-  });
-  const tested: readonly IPartFaults[] = testParts(seams, kept, ({ left, right }: ISeam) =>
+  const seams: readonly ISeam[] = parts.slice(1).map(
+    (right: IPart, index: number): ISeam => {
+      const left: IPart = parts[index]!;
+      return { start: left.start, end: right.end, left, right };
+    },
+  );
+  const tested: readonly IPartFaults[] = testParts(seams, kept, (
+    { left, right }: ISeam,
+  ) =>
     ({ missing: null, faults: faultsBetween(left, right) }));
-  return { missing: null, faults: tested.flatMap(({ faults }: IPartFaults): readonly IFault[] => faults), parts: tested };
+  return {
+    missing: null,
+    faults: tested.flatMap(
+      ({ faults }: IPartFaults): readonly IFault[] => faults,
+    ),
+    parts: tested,
+  };
 
   function faultsBetween(left: IPart, right: IPart): readonly IFault[] {
     const second: number = right.start;
     if (second - left.end > near || (held && left.holder !== right.holder))
       return [];
-    const [before, behind]: readonly [Float64Array, Float64Array] = [left.coefficients(), right.coefficients()];
+    const [before, behind]: readonly [Float64Array, Float64Array] = [
+      left.coefficients(),
+      right.coefficients(),
+    ];
     const width: number = behind.length / 4;
     const apart = compareSides(
       width,
@@ -87,7 +103,15 @@ export function jumpFaults(
     if (rate! <= Math.max(span!, tolerance) || explained(second)) return [];
     const at: IAutoMovieMotionInterval = { start: second, end: second };
     const weight: number = rate! / (tolerance || 1);
-    return [{ interval: at, worst: second, remains: { value: rate!, unit }, weight, cells: fillCells(at, (): number => weight) }];
+    return [
+      {
+        interval: at,
+        worst: second,
+        remains: { value: rate!, unit },
+        weight,
+        cells: fillCells(at, (): number => weight),
+      },
+    ];
   }
 }
 

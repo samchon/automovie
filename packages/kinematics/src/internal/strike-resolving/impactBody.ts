@@ -91,20 +91,28 @@ export function impactBody(
     const { id } = link;
     if (!declarations.has(id)) declarations.set(id, link);
   }
-  const masses: readonly IAutoMovieRigMass[] = AutoMoviePhysicsContentsWeighing.weigh({
-    rig,
-    masses: rig.links.map(({ id }) => {
-      const declared = declarations.get(id);
-      return declared === undefined ? NOTHING : AutoMoviePhysicsImpact.weigh(declared);
-    }),
-    read: (coordinate) => pose.values[coordinate]!,
-  });
+  const masses: readonly IAutoMovieRigMass[] = AutoMoviePhysicsContentsWeighing.weigh(
+    {
+      rig,
+      masses: rig.links.map(({ id }) => {
+        const declared = declarations.get(id);
+        return declared === undefined
+          ? NOTHING
+          : AutoMoviePhysicsImpact.weigh(declared);
+      }),
+      read: (coordinate) => pose.values[coordinate]!,
+    },
+  );
   const links: readonly IImpactBody.ILink[] = masses.map((own, link) => {
     const { position: origin, rotation } = frameOfLink(frames, link);
     return {
-      rotation, origin,
+      rotation,
+      origin,
       mass: own.mass,
-      centre: AutoMovieGeometryVector3.add(origin, AutoMovieGeometryQuaternion.rotateVector(rotation, own.centre)),
+      centre: AutoMovieGeometryVector3.add(
+        origin,
+        AutoMovieGeometryQuaternion.rotateVector(rotation, own.centre),
+      ),
       inertia: turnInertia(own, rotation),
       ...velocityOfLink(velocities!, link),
     };

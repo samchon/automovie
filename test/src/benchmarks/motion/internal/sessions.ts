@@ -1,4 +1,7 @@
-import type { IAutoMovieStaging, IAutoMovieStagingStatement } from "@automovie/interface";
+import type {
+  IAutoMovieStaging,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
@@ -25,11 +28,27 @@ interface ISource extends loadCast.ISource {
 }
 
 const SCENES = [
-  "limb", "person", "squat", "slides", "slides-report", "slides-play", "slides-held", "hold", "wait", "stick", "solid",
-  "still8", "still32", "still128", "limb-return", "person-return",
+  "limb",
+  "person",
+  "squat",
+  "slides",
+  "slides-report",
+  "slides-play",
+  "slides-held",
+  "hold",
+  "wait",
+  "stick",
+  "solid",
+  "still8",
+  "still32",
+  "still128",
+  "limb-return",
+  "person-return",
 ] as const;
 
-function isTrial(scene: string): scene is Parameters<ISource["sessionTrials"]>[0] {
+function isTrial(
+  scene: string,
+): scene is Parameters<ISource["sessionTrials"]>[0] {
   return scene === "squat" || scene === "slides" || scene === "slides-report" ||
     scene === "slides-play" || scene === "slides-held";
 }
@@ -38,7 +57,9 @@ function editsOf(scene: string): readonly number[] {
   if (scene === "person-return") return [1.01];
   if (scene === "limb-return") return [0.16];
   if (scene === "person") return [1.01, 1.02, 1.03, 1.04, 1.05];
-  return scene === "limb" ? [0.15, 0.17, 0.16, 0.151, 0.171, 0.161, 0.152, 0.172] : [];
+  return scene === "limb"
+    ? [0.15, 0.17, 0.16, 0.151, 0.171, 0.161, 0.152, 0.172]
+    : [];
 }
 
 function labelOf(scene: string, value: number, index: number): string {
@@ -74,7 +95,10 @@ export const sessions: IMotionWorkload<ISource> = {
   required: () => ["outputHash", "timing"],
   comparesRowsOnly: true,
   compare: compareSessions,
-  async run(source, { input: { scene }, observe, report, workSinceLast, enter, progress }) {
+  async run(
+    source,
+    { input: { scene }, observe, report, workSinceLast, enter, progress },
+  ) {
     assert(scene && SCENES.some((one) => one === scene), "Unknown session scene");
     const counted = observe !== undefined;
     progress?.("setup");
@@ -131,7 +155,10 @@ export const sessions: IMotionWorkload<ISource> = {
       await issue("return", initial);
       openBytes = keptBytes() - before;
 
-      async function issue(label: string, input: IAutoMovieStaging | (() => IAutoMovieStaging)): Promise<void> {
+      async function issue(
+        label: string,
+        input: IAutoMovieStaging | (() => IAutoMovieStaging),
+      ): Promise<void> {
         enter?.(label);
         progress?.("prepare", label);
         const staging = typeof input === "function" ? input() : input;
@@ -160,8 +187,10 @@ export const sessions: IMotionWorkload<ISource> = {
             checkReader = sample;
           }
         }
-        if (["repeat", "undo", "return"].includes(label)) assert.equal(outputHash, original);
-        if (checkReader) assert.equal(checkReader(trace, "retained"), originalSample);
+        if (["repeat", "undo", "return"].includes(label))
+          assert.equal(outputHash, original);
+        if (checkReader)
+          assert.equal(checkReader(trace, "retained"), originalSample);
         rows.push({ case: label, outcome: "measured", inputHash, outputHash, timing, calls, work, readerHash,
           findings: [...(result.success ? [] : result.errors), ...(result.warnings ?? [])],
           ...(trace && { trace: trace.finish(result, outputHash, {}, work) }),
@@ -176,7 +205,8 @@ export const sessions: IMotionWorkload<ISource> = {
       closeSession(compiler, failure);
     }
     const closed = counted ? sessionTrace() : undefined;
-    if (checkReader) assert.equal(checkReader(closed, "closed"), originalSample);
+    if (checkReader)
+      assert.equal(checkReader(closed, "closed"), originalSample);
     progress?.("closed");
     checkReader = undefined;
     const closedBytes = keptBytes() - before;
@@ -187,18 +217,32 @@ export const sessions: IMotionWorkload<ISource> = {
   },
 };
 
-function change(staging: IAutoMovieStaging, value: number, person: boolean): IAutoMovieStaging {
+function change(
+  staging: IAutoMovieStaging,
+  value: number,
+  person: boolean,
+): IAutoMovieStaging {
   if (!person) {
     const parts = JSON.stringify(staging).split('"value":0.14');
     assert.equal(parts.length, 4);
-    return JSON.parse(parts.slice(0, 3).join('"value":0.14') + '"value":' + value + parts[3]);
+    return JSON.parse(
+      parts.slice(0, 3).join('"value":0.14') + '"value":' + value + parts[3],
+    );
   }
   const declarations = staging.statements.map((one) => JSON.stringify(one));
   let last = declarations.length - 1;
   while (last >= 0 && !/"value":0\.\d+/u.test(declarations[last]!)) --last;
   assert(last >= 0);
-  const edited: IAutoMovieStagingStatement = JSON.parse(declarations[last]!.replace(
-    /"value":(0\.\d+)/u, (_, old: string) => '"value":' + Number(old) * value,
-  ));
-  return { ...staging, statements: staging.statements.map((one, index) => index === last ? edited : one) };
+  const edited: IAutoMovieStagingStatement = JSON.parse(
+    declarations[last]!.replace(
+      /"value":(0\.\d+)/u,
+      (_, old: string) => '"value":' + Number(old) * value,
+    ),
+  );
+  return {
+    ...staging,
+    statements: staging.statements.map((one, index) =>
+      index === last ? edited : one,
+    ),
+  };
 }

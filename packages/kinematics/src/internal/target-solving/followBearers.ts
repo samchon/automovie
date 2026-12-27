@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPart, IAutoMovieResolvedPose } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPose,
+} from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
 import { placeCarried } from "../root-carrying/placeCarried";
@@ -21,12 +24,23 @@ export function followBearers(
   { parts, ...request }: Omit<Parameters<typeof placeCarried>[0], "carried"> & { readonly parts: readonly IAutoMovieResolvedPart[] },
 ): IAutoMovieResolvedPose {
   const { pose, second } = request;
-  const open: ReadonlySet<number> = new Set(parts.flatMap(({ unknowns }) => unknowns.flatMap(({ body, root }) => (root ? [body] : []))));
+  const open: ReadonlySet<number> = new Set(
+    parts.flatMap(({ unknowns }) =>
+      unknowns.flatMap(({ body, root }) => (root ? [body] : [])),
+    ),
+  );
   if (open.size === 0) return pose;
-  const carried = rootSections(timed, true).flatMap(({ body, by, depth, interval: { start, end } }) =>
-    typeof by === "number" && open.has(body) && start < second && second <= end ? [{ body, statement: by, depth }] : []);
+  const carried = rootSections(timed, true).flatMap(
+    ({ body, by, depth, interval: { start, end } }) =>
+      typeof by === "number" && open.has(body) && start < second && second <= end
+        ? [{ body, statement: by, depth }]
+        : [],
+  );
   if (carried.length === 0) return pose;
   // A holder stands before what it holds.
-  const placed = placeCarried({ ...request, carried: carried.sort((a, b) => a.depth - b.depth) });
+  const placed = placeCarried({
+    ...request,
+    carried: carried.sort((a, b) => a.depth - b.depth),
+  });
   return placed.success ? placed.value : pose;
 }

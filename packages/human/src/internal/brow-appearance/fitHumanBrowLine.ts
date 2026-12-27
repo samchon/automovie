@@ -35,7 +35,11 @@ export function fitHumanBrowLine(
   side: "left" | "right",
 ): IHumanBrowLine | null {
   const sign: number = side === "right" ? 1 : -1;
-  const eye: IAutoMovieResolvedBone | undefined = findJoint(skin.restBones, "Eye", side);
+  const eye: IAutoMovieResolvedBone | undefined = findJoint(
+    skin.restBones,
+    "Eye",
+    side,
+  );
   const paths: [number[], number[]] | undefined = boundaries.margins.get(sign);
   if (eye === undefined || paths === undefined) return null;
   const centre: IAutoMovieVector3 = eye.worldPosition;
@@ -55,8 +59,17 @@ export function fitHumanBrowLine(
   if (corners[0]![0] <= 0 || corners[0]![0] >= corners[1]![0]) return null;
 
   const eyeWidth: number = corners[1]![0] - corners[0]![0];
-  const fullness: number = measureBrowRobustness(skin, surface.positions, centre, eyeWidth);
-  const stations: [number, number][] = spanHumanBrow(corners[0]!, corners[1]!, fullness);
+  const fullness: number = measureBrowRobustness(
+    skin,
+    surface.positions,
+    centre,
+    eyeWidth,
+  );
+  const stations: [number, number][] = spanHumanBrow(
+    corners[0]!,
+    corners[1]!,
+    fullness,
+  );
 
   const span: number = stations.at(-1)![0] - stations[0]![0];
   const middle: number = stations.reduce(
@@ -106,24 +119,63 @@ function measureBrowRobustness(
     if (z > jawHalf) jawHalf = z;
   }
   if (jawHalf <= 0) return sexPrior ?? 0;
-  const jawScore: number = U.smoothstepBetween(5.45, 6.1, (2 * jawHalf) / eyeWidth);
-  const lArm: IAutoMovieResolvedBone | undefined = findJoint(skin.restBones, "UpperArm", "left");
-  const rArm: IAutoMovieResolvedBone | undefined = findJoint(skin.restBones, "UpperArm", "right");
-  const lLeg: IAutoMovieResolvedBone | undefined = findJoint(skin.restBones, "UpperLeg", "left");
-  const rLeg: IAutoMovieResolvedBone | undefined = findJoint(skin.restBones, "UpperLeg", "right");
+  const jawScore: number = U.smoothstepBetween(
+    5.45,
+    6.1,
+    (2 * jawHalf) / eyeWidth,
+  );
+  const lArm: IAutoMovieResolvedBone | undefined = findJoint(
+    skin.restBones,
+    "UpperArm",
+    "left",
+  );
+  const rArm: IAutoMovieResolvedBone | undefined = findJoint(
+    skin.restBones,
+    "UpperArm",
+    "right",
+  );
+  const lLeg: IAutoMovieResolvedBone | undefined = findJoint(
+    skin.restBones,
+    "UpperLeg",
+    "left",
+  );
+  const rLeg: IAutoMovieResolvedBone | undefined = findJoint(
+    skin.restBones,
+    "UpperLeg",
+    "right",
+  );
   let structural: number = jawScore;
-  if (lArm !== undefined && rArm !== undefined && lLeg !== undefined && rLeg !== undefined) {
-    const hipWidth: number = Math.abs(lLeg.worldPosition.z - rLeg.worldPosition.z);
+  if (
+    lArm !== undefined &&
+    rArm !== undefined &&
+    lLeg !== undefined &&
+    rLeg !== undefined
+  ) {
+    const hipWidth: number = Math.abs(
+      lLeg.worldPosition.z - rLeg.worldPosition.z,
+    );
     if (hipWidth > 1e-6) {
-      const shoulderWidth: number = Math.abs(lArm.worldPosition.z - rArm.worldPosition.z);
+      const shoulderWidth: number = Math.abs(
+        lArm.worldPosition.z - rArm.worldPosition.z,
+      );
       const hipY: number = (lLeg.worldPosition.y + rLeg.worldPosition.y) / 2;
-      const maturity: number = U.smoothstepBetween(20, 27, (eye.y - hipY) / eyeWidth);
-      const bodyScore: number = U.smoothstepBetween(1.88, 2.12, shoulderWidth / hipWidth);
+      const maturity: number = U.smoothstepBetween(
+        20,
+        27,
+        (eye.y - hipY) / eyeWidth,
+      );
+      const bodyScore: number = U.smoothstepBetween(
+        1.88,
+        2.12,
+        shoulderWidth / hipWidth,
+      );
       const bodyWeight: number = 0.45 * maturity;
       structural = (1 - bodyWeight) * jawScore + bodyWeight * bodyScore;
     }
   }
-  return sexPrior === undefined ? structural : 0.75 * sexPrior + 0.25 * structural;
+  return sexPrior === undefined
+    ? structural
+    : 0.75 * sexPrior + 0.25 * structural;
 }
 
 /** Find a sided joint through `HUMAN_JOINT_TABLE` without parsing bone names. */
@@ -133,7 +185,9 @@ function findJoint(
   side: "left" | "right",
 ): IAutoMovieResolvedBone | undefined {
   return restBones.find((frame: IAutoMovieResolvedBone): boolean => {
-    const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(frame.bone);
+    const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(
+      frame.bone,
+    );
     return record !== undefined && record.part === part && record.side === side;
   });
 }

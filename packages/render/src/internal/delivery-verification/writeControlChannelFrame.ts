@@ -1,5 +1,8 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
-import type { IAutoMovieDrawnPass, IAutoMovieMaskColor } from "@automovie/interface";
+import type {
+  IAutoMovieDrawnPass,
+  IAutoMovieMaskColor,
+} from "@automovie/interface";
 
 import { framePath } from "../capture-guides/framePath";
 import { passFrames } from "../capture-guides/passFrames";

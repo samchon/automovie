@@ -1,7 +1,7 @@
 import type {
   AutoMovieBodySide,
-  IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanError,
+  IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
@@ -22,18 +22,40 @@ export function completeHumanMeasures(
   findings?: IAutoMovieHumanError[],
 ): Required<Pick<IAutoMovieHumanParameters, "head" | "extremities">> {
   // The laws of the body and the head read each measure as one that may be absent.
-  const stated: IAutoMovieHumanParameters = { body, head: head ?? {}, extremities: extremities ?? {} } as IAutoMovieHumanParameters;
+  const stated: IAutoMovieHumanParameters = {
+    body,
+    head: head ?? {},
+    extremities: extremities ?? {},
+  } as IAutoMovieHumanParameters;
   const definition: IHumanBodyDefinition = humanBodyAnatomyPrepare(stated);
-  const hand = (side: AutoMovieBodySide): NonNullable<IAutoMovieHumanExtremityDimensions["hands"]>["left"] => {
-    const { length, palm, thumb, breadth }: IHumanHandMeasures = definition.hand(side);
-    return { handLength: length, palmLength: palm, thumbLength: thumb, handBreadth: breadth };
+  const hand = (
+    side: AutoMovieBodySide,
+  ): NonNullable<IAutoMovieHumanExtremityDimensions["hands"]>["left"] => {
+    const { length, palm, thumb, breadth }: IHumanHandMeasures = definition.hand(
+      side,
+    );
+    return {
+      handLength: length,
+      palmLength: palm,
+      thumbLength: thumb,
+      handBreadth: breadth,
+    };
   };
-  const foot = (side: AutoMovieBodySide): NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] => {
-    const { length, breadth, ankle }: IHumanFootFrame.IDimensions = definition.foot(side);
+  const foot = (
+    side: AutoMovieBodySide,
+  ): NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] => {
+    const { length, breadth, ankle }: IHumanFootFrame.IDimensions = definition.foot(
+      side,
+    );
     return { footLength: length, footBreadth: breadth, ankleHeight: ankle };
   };
-  const resolvedHead: IAutoMovieHumanParameters["head"] = humanHeadAnatomyResolve(stated, definition.measures, findings);
-  if (stated.head.mandibularProtrusion === undefined) delete resolvedHead.mandibularProtrusion;
+  const resolvedHead: IAutoMovieHumanParameters["head"] = humanHeadAnatomyResolve(
+    stated,
+    definition.measures,
+    findings,
+  );
+  if (stated.head.mandibularProtrusion === undefined)
+    delete resolvedHead.mandibularProtrusion;
   return {
     head: fill(stated.head, resolvedHead),
     extremities: fill(stated.extremities, {
@@ -50,7 +72,9 @@ function fill<T>(stated: unknown, likely: T): T {
   if (stated === undefined) return likely;
   if (!isRecord(stated) || !isRecord(likely)) return stated as T;
   const filled: Record<string, unknown> = { ...stated };
-  for (const [key, value] of Object.entries(likely)) filled[key] = fill(stated[key], value);
+  for (const [key, value] of Object.entries(likely))
+    filled[key] =
+    fill(stated[key], value);
   return filled as T;
 }
 

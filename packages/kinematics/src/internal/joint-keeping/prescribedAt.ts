@@ -15,12 +15,17 @@ export function prescribedAt(
   coordinate: number,
   of?: "wish" | "base",
 ): (second: number) => boolean {
-  const naming: readonly number[] = Array.from(reads.bodies[body]!.coordinates[coordinate]!).filter((number) => {
+  const naming: readonly number[] = Array.from(reads.bodies[body]!.coordinates[coordinate]!).filter((
+    number,
+  ) => {
     const { statement, coordinates, rank } = staging.statements[number]!;
     return statement.type !== "relation" &&
       (of === undefined || (rank === null) === (of === "base")) &&
       coordinates.some((use) => use.body === body && use.coordinates.includes(coordinate));
   });
   return (second) =>
-    naming.length > 0 && activeAt(staging, schedule.seconds, second).some((number) => naming.includes(number));
+    naming.length > 0 &&
+      activeAt(staging, schedule.seconds, second).some((
+      number,
+    ) => naming.includes(number));
 }

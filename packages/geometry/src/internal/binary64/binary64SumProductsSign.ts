@@ -30,7 +30,11 @@ export function binary64SumProductsSign(
   for (let at: number = 0; at < terms.length; ++at) {
     const factors: readonly number[] = terms[at]!;
     let product: number = 1;
-    for (let factorIndex: number = 0; factorIndex < factors.length; ++factorIndex) {
+    for (
+      let factorIndex: number = 0;
+      factorIndex < factors.length;
+      ++factorIndex
+    ) {
       if (factors[factorIndex] === 0) {
         product = 0;
         break;

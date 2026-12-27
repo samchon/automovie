@@ -17,6 +17,7 @@ import type { IAutoMovieRenderDrawGlobal } from "../../draw/IAutoMovieRenderDraw
 import type { IAutoMovieRenderDrawProps } from "../../draw/IAutoMovieRenderDrawProps";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
+import type { IAutoMovieRenderAllocations } from "../../renderBudgetPreflight/IAutoMovieRenderAllocations";
 import { prepareInspectionCameraViewResolver } from "../camera-inspection/prepareInspectionCameraViewResolver";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
@@ -28,7 +29,6 @@ import { drawBeautyPlate } from "../film-compositing/drawBeautyPlate";
 import { holdBeautyLayer } from "../film-compositing/holdBeautyLayer";
 import { sampleDrawBeauty } from "../film-compositing/sampleDrawBeauty";
 import { disposeFlowState } from "../optical-flow/disposeFlowState";
-import type { IAutoMovieRenderAllocations } from "../../renderBudgetPreflight/IAutoMovieRenderAllocations";
 import { recordGraphicsAllocations } from "../render-budget/recordGraphicsAllocations";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { sortTransparentByDepth } from "../render-order/sortTransparentByDepth";
@@ -221,8 +221,7 @@ export function installDraw<Props = unknown>(
         loaded.shadeDraw?.dispose();
       },
       (): void => {
-        if (loaded.flow !== undefined)
-          disposeFlowState(loaded.flow.state);
+        if (loaded.flow !== undefined) disposeFlowState(loaded.flow.state);
       },
       (): void => {
         loaded.readBuffer = undefined;
@@ -244,7 +243,9 @@ export function installDraw<Props = unknown>(
       : { ...call, supersample: injected.supersample };
   }
   const draw: IAutoMovieRenderDrawFunction = {
-    describe: (): Promise<IAutoMovieDrawDescription> => page.use(async (loaded) => {
+    describe: (): Promise<IAutoMovieDrawDescription> => page.use(async (
+      loaded,
+    ) => {
       const context: WebGLRenderingContext | WebGL2RenderingContext =
         loaded.renderer.getContext();
       const debug: WEBGL_debug_renderer_info | null = context.getExtension(

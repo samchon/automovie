@@ -11,7 +11,8 @@ export function prepareGarmentRows(
 ): (particles: ReadonlySet<number>) => Uint32Array {
   const incident: number[][] = Array.from({ length: count }, () => []);
   for (let at: number = 0; at < rows.length; at += width)
-    for (let k: number = 0; k < width; ++k) incident[rows[at + k]!]!.push(at / width);
+    for (let k: number = 0; k < width; ++k)
+      incident[rows[at + k]!]!.push(at / width);
   return (particles) => {
     const found = new Set<number>();
     for (const particle of particles)

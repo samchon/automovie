@@ -25,10 +25,17 @@ export function weighRows(
     const { part, unit } = row;
     let vector: IVectorError;
     if (unit === "m" && (part === "x" || part === "y" || part === "z")) {
-      place ??= { count: 0, squared: 0, weight: 0, worst: row, largest: -1, sign: 1 };
+      place ??=
+        { count: 0, squared: 0, weight: 0, worst: row, largest: -1, sign: 1 };
       vector = place;
-    } else if (unit === "deg" && (part === "turnX" || part === "turnY" || part === "turnZ")) {
-      turn ??= { count: 0, squared: 0, weight: 0, worst: row, largest: -1, sign: 1 };
+    } else if (
+      unit === "deg" &&
+      (part === "turnX" ||
+      part === "turnY" ||
+      part === "turnZ")
+    ) {
+      turn ??=
+        { count: 0, squared: 0, weight: 0, worst: row, largest: -1, sign: 1 };
       vector = turn;
     } else continue;
     ++vector.count;
@@ -48,7 +55,8 @@ export function weighRows(
     if (vector.count < 2) return;
     const weight: number = Math.sqrt(vector.weight);
     if (weight > found.weight)
-      found = { second, rows, worst: vector.worst, remains: vector.sign * Math.sqrt(vector.squared), weight };
+      found =
+        { second, rows, worst: vector.worst, remains: vector.sign * Math.sqrt(vector.squared), weight };
   }
 }
 

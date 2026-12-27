@@ -15,17 +15,6 @@ import { ROW_MISS } from "../figure-rig/ROW_MISS";
 import { humanResultFailure } from "../result/humanResultFailure";
 import { spreadHumanFaceChannels } from "./spreadHumanFaceChannels";
 
-interface ISkinPoseReader {
-  readonly keyOf: (name: IAutoMovieRigCoordinate) => number | string;
-  readonly admit: (pose: IAutoMovieRigPose) => IAdmittedPose;
-}
-
-interface IAdmittedPose {
-  readonly drawn: IAutoMovieRigPose;
-  readonly warnings: IAutoMovieGeometryError[];
-  readonly place: () => RigPose.IPosedRig;
-}
-
 /**
  * Read which pose a skin draws of the one that it is asked for, and tell the difference.
  *
@@ -44,7 +33,8 @@ export function prepareAdmitHumanSkinPose(
     // Unresolved coordinates still have distinct names in findings and snapshots.
     return number >= 0 ? number : JSON.stringify([name.of, name.axis]);
   }
-  const has = (coordinate: IAutoMovieRigCoordinate): boolean => numberOf(coordinate) >= 0;
+  const has = (coordinate: IAutoMovieRigCoordinate): boolean => numberOf(coordinate) >=
+    0;
   /** What the channels of the face move, with the coupling by which they do. */
   const driven: ReadonlyMap<number, RigRoom.RigCoupling> = new Map(
     rig.couplings.flatMap((coupling): [number, RigRoom.RigCoupling][] => {
@@ -61,8 +51,19 @@ export function prepareAdmitHumanSkinPose(
 
   function admit(pose: IAutoMovieRigPose): IAdmittedPose {
     const warnings: IAutoMovieGeometryError[] = [];
-    const warn = (reason: string, path: string, value: unknown, expected: string): void => {
-      const [finding] = humanResultFailure(reason, path, value, expected, "mesh").errors;
+    const warn = (
+      reason: string,
+      path: string,
+      value: unknown,
+      expected: string,
+    ): void => {
+      const [finding] = humanResultFailure(
+        reason,
+        path,
+        value,
+        expected,
+        "mesh",
+      ).errors;
       warnings.push({ ...finding!, severity: "warning" });
     };
     let { root }: IAutoMovieRigPose = pose;
@@ -120,7 +121,9 @@ export function prepareAdmitHumanSkinPose(
         continue;
       }
       const { reason, coordinate, value, taken, least, most, unit } = fault;
-      const name: string = coordinate.axis ? `${coordinate.of}.${coordinate.axis}` : coordinate.of;
+      const name: string = coordinate.axis
+        ? `${coordinate.of}.${coordinate.axis}`
+        : coordinate.of;
       if (reason === "name")
         warn(
           `This skin has no "${name}", so its value is not drawn.`,
@@ -146,10 +149,19 @@ export function prepareAdmitHumanSkinPose(
         const coupling: RigRoom.RigCoupling = driven.get(one)!;
         const { least, most } = RigRoom.roomOf(rig, one, settled);
         const asked: number =
-          Math.min(most, Math.max(least, RigRoom.followerOf(rig, coupling, one, settled)!.value));
+          Math.min(
+            most,
+            Math.max(
+              least,
+              RigRoom.followerOf(rig, coupling, one, settled)!.value,
+            ),
+          );
         const drivers: readonly number[] = RigRoom.leadersOf(coupling, one)
           .filter((leader) => settled[leader] !== rig.coordinates[leader]!.rest);
-        if (drivers.length > 0 && Math.abs(asked - settled[one]!) > exactness(rig.coordinates[one]!.unit))
+        if (
+          drivers.length > 0 &&
+          Math.abs(asked - settled[one]!) > exactness(rig.coordinates[one]!.unit)
+        )
           warn(
             `"${nameOf(rig.coordinates[one]!)}" is stated itself. It is drawn at ${settled[one]}, and what else moves it does not count there: ${drivers.map((leader) => `"${nameOf(rig.coordinates[leader]!)}"`).join(", ")}.`,
             "$input.values",
@@ -160,6 +172,17 @@ export function prepareAdmitHumanSkinPose(
     }
     return { drawn, warnings, place };
   }
+}
+
+interface ISkinPoseReader {
+  readonly keyOf: (name: IAutoMovieRigCoordinate) => number | string;
+  readonly admit: (pose: IAutoMovieRigPose) => IAdmittedPose;
+}
+
+interface IAdmittedPose {
+  readonly drawn: IAutoMovieRigPose;
+  readonly warnings: IAutoMovieGeometryError[];
+  readonly place: () => RigPose.IPosedRig;
 }
 
 function nameOf({ of, axis }: IAutoMovieResolvedCoordinate): string {

@@ -33,7 +33,9 @@ export function writeBends(
     );
     const [long, wide]: [number, number] = [
       Math.sqrt(first[0] * first[0] + first[1] * first[1] + first[2] * first[2]),
-      Math.sqrt(second[0] * second[0] + second[1] * second[1] + second[2] * second[2]),
+      Math.sqrt(
+        second[0] * second[0] + second[1] * second[1] + second[2] * second[2],
+      ),
     ];
     const d: readonly number[] = first.map((one) => one / long);
     const e: readonly number[] = second.map((one) => one / wide);
@@ -64,7 +66,14 @@ export function writeBends(
       for (const [column, other] of slopes.entries()) {
         for (let x: number = 0; x < 3; ++x)
           for (let y: number = 0; y < 3; ++y)
-            block[3 * x + y] = own[3 * x] * other[y] + own[3 * x + 1] * other[3 + y] + own[3 * x + 2] * other[6 + y];
+            block[3 * x +
+              y] =
+              own[3 *
+              x] * other[y] + own[3 * x +
+              1] * other[3 +
+              y] + own[3 * x +
+              2] * other[6 +
+              y];
         addBlock(
           system,
           system.points[ends[row]],

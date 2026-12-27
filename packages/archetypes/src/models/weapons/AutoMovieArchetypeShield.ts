@@ -6,14 +6,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { SHIELD_COLORS } from "../../internal/stage-prop-geometry/SHIELD_COLORS";
 import { SHIELD_FORMS } from "../../internal/stage-prop-geometry/SHIELD_FORMS";
 import { SHIELD_MODELS } from "../../internal/stage-prop-geometry/SHIELD_MODELS";
 import { SHIELD_REFERENCE } from "../../internal/stage-prop-geometry/SHIELD_REFERENCE";
 import { SHIELD_UNITS } from "../../internal/stage-prop-geometry/SHIELD_UNITS";
 import { createShieldArchetype } from "../../internal/stage-prop-geometry/createShieldArchetype";
-import { SHIELD_COLORS } from "../../internal/stage-prop-geometry/SHIELD_COLORS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a round shield, held in the fist or strapped to the forearm. */
 export namespace AutoMovieArchetypeShield {

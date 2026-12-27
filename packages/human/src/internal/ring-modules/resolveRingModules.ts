@@ -678,12 +678,8 @@ export function resolveRingModules(
     treadBands(side);
   }
   function treadBands(side: "left" | "right"): void {
-    const subtalar: IAutoMovieFigureBone = boneAt(
-      `${side}Subtalar`,
-    );
-    const midfoot: IAutoMovieFigureBone = boneAt(
-      `${side}Midfoot`,
-    );
+    const subtalar: IAutoMovieFigureBone = boneAt(`${side}Subtalar`);
+    const midfoot: IAutoMovieFigureBone = boneAt(`${side}Midfoot`);
     const toes: Bone[] = children.get(midfoot.bone) ?? [];
     const toeCentre: IAutoMovieVector3 = average(toes);
     const foot: Bone | undefined = named.get(`${side}Foot`);
@@ -922,7 +918,9 @@ export function resolveRingModules(
       : 0;
     const middleRadius: number = beyond > 0
       ? Math.sqrt((bone.radius - beyond) * (bone.radius + beyond))
-      : upperArm || upperLeg ? (bone.radius + distal) / 2 : bone.radius;
+      : upperArm || upperLeg
+        ? (bone.radius + distal) / 2
+        : bone.radius;
     const middleBreadth: number = upperLeg
       ? (proximalBreadth + distal) / 2
       : middleRadius;

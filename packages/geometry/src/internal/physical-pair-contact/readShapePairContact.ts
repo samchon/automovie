@@ -358,7 +358,14 @@ function solveConvexPairContact(
       out: IHullSegmentVertex,
     ): void {
     const offset: number = out.slot * 3;
-    const idA: number = readConvexCoreVertex(coreA, dx, dy, dz, aPoints, offset);
+    const idA: number = readConvexCoreVertex(
+      coreA,
+      dx,
+      dy,
+      dz,
+      aPoints,
+      offset,
+    );
     // Direction -d in B's local frame: R^T * (-d).
     const idB: number = readConvexCoreVertex(
       coreB,

@@ -12,7 +12,8 @@ export function readSceneDeliveryCrop(
   camera: THREE.Camera & Partial<Pick<THREE.PerspectiveCamera, "view">>,
 ): IAutoMovieDeliveryCrop | undefined {
   const { view }: typeof camera = camera;
-  if (view === undefined || view === null || view.enabled === false) return undefined;
+  if (view === undefined || view === null || view.enabled === false)
+    return undefined;
   const { crop, whole, past }: ReturnType<typeof resolveSceneCrop> = resolveSceneCrop(
     {
       left: view.offsetX / view.fullWidth,
@@ -22,6 +23,7 @@ export function readSceneDeliveryCrop(
     },
   );
   // The camera draws what lies outside, so a cut window would tell another picture.
-  if (past !== null) throw new RangeError("The view offset of the camera reaches past its gate.");
+  if (past !== null)
+    throw new RangeError("The view offset of the camera reaches past its gate.");
   return whole ? undefined : crop;
 }

@@ -82,8 +82,8 @@ export function createFaceMaskArchetype(
     [...Object.values(ROOTS).flat(), "noseBridge"],
     form.shell !== "cup" && form.pleated
       ? {
-          carries: ["pleatLower", "pleatMiddle", "pleatUpper"].flatMap((pleat) =>
-            [1, 2, 3].map((bar) => `${pleat}-${bar}`),
+          carries: ["pleatLower", "pleatMiddle", "pleatUpper"].flatMap(
+            (pleat) => [1, 2, 3].map((bar) => `${pleat}-${bar}`),
           ),
         }
       : undefined,
@@ -132,7 +132,10 @@ export function createFaceMaskArchetype(
     loopLeft: roots(1),
     loopRight: roots(-1),
   };
-  const loop = (id: "loopLeft" | "loopRight", sign: 1 | -1): Node<IAutoMovieModelElement> => {
+  const loop = (
+    id: "loopLeft" | "loopRight",
+    sign: 1 | -1,
+  ): Node<IAutoMovieModelElement> => {
     const back = (y: Amount): Point => ({
       x: scaled(0.5 * sign, width),
       y,
@@ -288,9 +291,14 @@ export function createFaceMaskArchetype(
     },
     handle("leftEarLoop", halfWidth, 1),
     handle("rightEarLoop", west, -1),
-    ...(["loopLeft", "loopRight"] as const).flatMap((loopId: keyof typeof ROOTS): Node<IAutoMovieModelSite<Affordance>>[] =>
+    ...(["loopLeft", "loopRight"] as const).flatMap((
+      loopId: keyof typeof ROOTS,
+    ): Node<IAutoMovieModelSite<Affordance>>[] =>
       ROOTS[loopId].map(
-        (id: Affordance, index: number): Node<IAutoMovieModelSite<Affordance>> => ({
+        (
+          id: Affordance,
+          index: number,
+        ): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
           at: {
             part: null,

@@ -20,8 +20,12 @@ export function applyProxyBounds(
     return;
   }
   const margin: number = AutoMovieGeometrySingleRounding.reach(
-    bounds.min.x, bounds.min.y, bounds.min.z,
-    bounds.max.x, bounds.max.y, bounds.max.z,
+    bounds.min.x,
+    bounds.min.y,
+    bounds.min.z,
+    bounds.max.x,
+    bounds.max.y,
+    bounds.max.z,
   );
   proxy.margin = margin;
   proxy.padMinX = bounds.min.x - margin;

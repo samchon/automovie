@@ -59,10 +59,20 @@ export function reconstructRecoveryOpenRun(
   const owners: { part: number; record: IAutoMovieRecoveryOpenReconstruction.IOpenRun }[] = [];
   // Both sections of one height are the same station of a surface that goes on.
   const heights: Map<number, number> = new Map(
-    (bundle.levels ?? []).map(({ afterMm, coordinateMm }: IAutoMovieRecoveryLevel): [number, number] => [afterMm, coordinateMm]),
+    (bundle.levels ?? []).map(
+      ({ afterMm, coordinateMm }: IAutoMovieRecoveryLevel): [number, number] => [
+        afterMm,
+        coordinateMm,
+      ],
+    ),
   );
   const changes: Set<number> = new Set(
-    (bundle.levels ?? []).flatMap(({ beforeMm, afterMm }: IAutoMovieRecoveryLevel): number[] => [beforeMm, afterMm]),
+    (bundle.levels ?? []).flatMap(
+      ({ beforeMm, afterMm }: IAutoMovieRecoveryLevel): number[] => [
+        beforeMm,
+        afterMm,
+      ],
+    ),
   );
   function heightOf({ section }: IAutoMovieRecoveryOpenArcAddress): number {
     const coordinateMm: number = bundle.loft.sections[section]!.coordinateMm;
@@ -72,18 +82,24 @@ export function reconstructRecoveryOpenRun(
     { runs: [], pairs, unsupportedGroups, generatedRuns: 0 };
   const firsts: IAutoMovieRecoveryOpenArcAddress[] = bundle.reports.flatMap(
     ({ open }, section: number): IAutoMovieRecoveryOpenArcAddress[] =>
-      open.flatMap((_: unknown, arc: number): IAutoMovieRecoveryOpenArcAddress[] => {
-        const address: IAutoMovieRecoveryOpenArcAddress = { section, arc };
-        const at: string = key(address);
-        return !incoming.has(at) && (outgoing.has(at) || starts.has(at) || ends.has(at)) ? [address] : [];
-      }),
+      open.flatMap(
+        (_: unknown, arc: number): IAutoMovieRecoveryOpenArcAddress[] => {
+          const address: IAutoMovieRecoveryOpenArcAddress = { section, arc };
+          const at: string = key(address);
+          return !incoming.has(at) && (outgoing.has(at) || starts.has(at) || ends.has(at))
+            ? [address]
+            : [];
+        },
+      ),
   );
   for (const start of firsts) {
     const nodes: IAutoMovieRecoveryOpenArcAddress[] = [start];
     const reversals: boolean[] = [
       graph.orientations[start.section]![start.arc] === -1,
     ];
-    let current: IAutoMovieRecoveryOpenContinuationEdge | undefined = outgoing.get(key(start));
+    let current: IAutoMovieRecoveryOpenContinuationEdge | undefined = outgoing.get(
+      key(start),
+    );
     while (current) {
       const previousReversal: boolean = reversals.at(-1)!;
       nodes.push(current.after);
@@ -126,9 +142,15 @@ export function reconstructRecoveryOpenRun(
           ),
         );
       }
-      const from: IAutoMovieRecoveryOpenCurveTip | undefined = starts.get(key(start)),
-        to: IAutoMovieRecoveryOpenCurveTip | undefined = ends.get(key(nodes.at(-1)!));
-      const paths: IAutoMovieCubicBezierCurve64[] = settleRecoveryOpenPhases(saved);
+      const from: IAutoMovieRecoveryOpenCurveTip | undefined = starts.get(
+        key(start),
+      ),
+        to: IAutoMovieRecoveryOpenCurveTip | undefined = ends.get(
+          key(nodes.at(-1)!),
+        );
+      const paths: IAutoMovieCubicBezierCurve64[] = settleRecoveryOpenPhases(
+        saved,
+      );
       if (from !== undefined) {
         stations.unshift(from.coordinateMm);
         paths.unshift(shrinkPath(paths[0]!, from.pointMm));
@@ -174,7 +196,11 @@ export function reconstructRecoveryOpenRun(
           : [],
       );
       if (grown.length > 0) {
-        walls.push({ positions: grid.mesh.positions, indices: grid.mesh.indices!, ends: grown });
+        walls.push({
+          positions: grid.mesh.positions,
+          indices: grid.mesh.indices!,
+          ends: grown,
+        });
         owners.push({ part: parts.length, record });
       }
       parts.push({
@@ -223,7 +249,11 @@ export function reconstructRecoveryOpenRun(
     }
     openReports.runs.push(record);
   }
-  const { reconstruction: base, walls: joined }: IRecoveryWallReconstruction = reconstructRecoveryWalls(bundle, {}, walls);
+  const { reconstruction: base, walls: joined }: IRecoveryWallReconstruction = reconstructRecoveryWalls(
+    bundle,
+    {},
+    walls,
+  );
   for (const [i, mesh] of joined.entries()) {
     const { part, record }: (typeof owners)[number] = owners[i]!;
     parts[part]!.geometry = { type: "mesh", mesh };
@@ -246,10 +276,15 @@ export function reconstructRecoveryOpenRun(
 }
 
 /** A path of the same division as another whose every point is one point. */
-function shrinkPath(path: IAutoMovieCubicBezierCurve64, point: AutoMovieVector3Tuple): IAutoMovieCubicBezierCurve64 {
+function shrinkPath(
+  path: IAutoMovieCubicBezierCurve64,
+  point: AutoMovieVector3Tuple,
+): IAutoMovieCubicBezierCurve64 {
   return {
     ...path,
     name: `${path.name}.end`,
-    spans: path.spans.map((): AutoMovieCubicBezierControls3 => [point, point, point, point]),
+    spans: path.spans.map(
+      (): AutoMovieCubicBezierControls3 => [point, point, point, point],
+    ),
   };
 }

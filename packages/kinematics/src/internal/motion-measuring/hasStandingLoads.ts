@@ -19,8 +19,7 @@ export function hasStandingLoads(
   if (span && (!(span.start < span.end) || !schedule.phases.some(
     ({ interval }) => interval.start <= span.start && span.end <= interval.end,
   ))) return false;
-  if (motion.relations.length === 0 || influences.length > 0)
-    return false;
+  if (motion.relations.length === 0 || influences.length > 0) return false;
   for (const { statement } of staging.statements)
     if (statement.type === "relation" && statement.load !== undefined)
       return false;

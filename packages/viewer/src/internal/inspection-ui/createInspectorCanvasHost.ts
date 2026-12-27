@@ -1,4 +1,9 @@
-import { AutoMovieRenderBudgetPreflight, AutoMovieRenderSceneOrder, AutoMovieRenderSceneRenderMode, AutoMovieRenderSceneResource } from "@automovie/render";
+import {
+  AutoMovieRenderBudgetPreflight,
+  AutoMovieRenderSceneOrder,
+  AutoMovieRenderSceneRenderMode,
+  AutoMovieRenderSceneResource,
+} from "@automovie/render";
 import * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
@@ -24,13 +29,16 @@ export function createInspectorCanvasHost(
   let drawn: HTMLCanvasElement | undefined;
   let allocations: IAutoMovieViewerInspectorSceneHost.ICreated["allocations"];
   return {
-    createRenderer: (measure = false): IAutoMovieViewerInspectorSceneHost.ICreated => {
+    createRenderer: (
+      measure = false,
+    ): IAutoMovieViewerInspectorSceneHost.ICreated => {
       drawn ??= canvas.ownerDocument.createElement("canvas");
       const page: IAutoMovieViewerInspectorSceneHost.IPage =
         createInspectorDrawingPage(canvas, drawn);
       if (measure && !allocations) {
         const context = drawn.getContext("webgl2", { alpha: true, antialias: false });
-        if (!context) throw new Error("Unable to create the inspector WebGL2 context");
+        if (!context)
+          throw new Error("Unable to create the inspector WebGL2 context");
         allocations = AutoMovieRenderBudgetPreflight.recordAllocations(context);
         drawn.addEventListener("webglcontextlost", allocations.clear);
       }

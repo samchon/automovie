@@ -42,9 +42,11 @@ export function inferHumanBody(
     const mass: number = covariates.type === "mass"
       ? covariates.massKg
       : humanMassFromBmi(covariates.bmi, readHumanStature(params, sex));
-    known = readHumanMeasures(params, { extra: { mass }, notes: shoulderNotes, system });
+    known =
+      readHumanMeasures(params, { extra: { mass }, notes: shoulderNotes, system });
   } else {
-    known = readHumanMeasures({ body: { anatomy: observed } }, { notes: shoulderNotes });
+    known =
+      readHumanMeasures({ body: { anatomy: observed } }, { notes: shoulderNotes });
   }
   if (notes !== undefined) {
     for (const diagnostic of shoulderNotes) {
@@ -61,7 +63,9 @@ export function inferHumanBody(
     }
   }
   const estimates: ReturnType<typeof estimateHumanMeasures> | null =
-    covariates === null || sex === undefined ? null : estimateHumanMeasures(known, sex, covariates.ageYears, system);
+    covariates === null || sex === undefined
+      ? null
+      : estimateHumanMeasures(known, sex, covariates.ageYears, system);
   const anatomy: IAutoMovieHumanBodyAnatomy = { ...observed };
   const inferred: AutoMovieHumanParameters.IPrediction[] = [];
   const missing: AutoMovieHumanParameters.IUnresolved[] = [];
@@ -90,7 +94,9 @@ export function inferHumanBody(
       continue;
     }
     anatomy[key as Site] = value;
-    inferred.push(Object.freeze({ key: key as Site, value, deviationMm: deviation }));
+    inferred.push(
+      Object.freeze({ key: key as Site, value, deviationMm: deviation }),
+    );
   }
 
   // Only independent observations can disprove a trial estimate. Never move

@@ -12,10 +12,6 @@ import { projectAttentionSpans } from "./projectAttentionSpans";
 import { projectInspectionRefusal } from "./projectInspectionRefusal";
 import { projectInspectionResult } from "./projectInspectionResult";
 
-const CHECK: string = "attention-admission";
-
-type Told = Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
-
 /**
  * Judge where the bodies of one staged play keep still, once per mount, and show each
  * span at the pictures of the film that it covers.
@@ -28,7 +24,9 @@ export function prepareAttentionInspection(
   production: IAutoMovieProductionReader,
   frameAt: (second: number) => number,
 ): IReadDiagnostics {
-  const staged: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(entryId);
+  const staged: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(
+    entryId,
+  );
   if (!staged.success) {
     const refused: Told = projectInspectionResult(CHECK, staged);
     return () => refused;
@@ -64,3 +62,7 @@ export function prepareAttentionInspection(
     };
   };
 }
+
+const CHECK: string = "attention-admission";
+
+type Told = Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;

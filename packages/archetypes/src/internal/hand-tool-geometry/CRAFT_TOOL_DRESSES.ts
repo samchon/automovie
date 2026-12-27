@@ -4,9 +4,20 @@ import { ringForm } from "../detail-forms/ringForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
 // A round knob on the butt, as a stick's cork or the stop of a needle.
-const KNOB: IDetailForm.Row = [/^knob$/, ringForm([
-  [0, 0], [0.42, 0.02], [0.76, 0.12], [0.96, 0.3], [1, 0.5], [0.96, 0.7], [0.76, 0.88], [0.42, 0.98], [0, 1],
-])];
+const KNOB: IDetailForm.Row = [
+  /^knob$/,
+  ringForm([
+    [0, 0],
+    [0.42, 0.02],
+    [0.76, 0.12],
+    [0.96, 0.3],
+    [1, 0.5],
+    [0.96, 0.7],
+    [0.76, 0.88],
+    [0.42, 0.98],
+    [0, 1],
+  ]),
+];
 
 /** The visible forms of a craft tool by what its working end is. */
 export const CRAFT_TOOL_DRESSES: Readonly<

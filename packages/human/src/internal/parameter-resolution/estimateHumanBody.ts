@@ -61,5 +61,7 @@ export function estimateHumanBody(
     ...inferenceWarnings,
   ];
   const result = { value, ...(warnings.length ? { warnings } : {}) };
-  return errors.length ? { success: false, ...result, errors } : { success: true, ...result };
+  return errors.length
+    ? { success: false, ...result, errors }
+    : { success: true, ...result };
 }

@@ -30,7 +30,10 @@ export function tiedAt(
     (statement) => staging.statements[statement]!.statement.type === "coupling",
   );
   if (couplings.length === 0) return [];
-  const isShared: boolean = ties !== undefined && ties.staging === staging && ties.tracks === tracks && second <= ties.until;
+  const isShared: boolean = ties !== undefined &&
+    ties.staging === staging &&
+    ties.tracks === tracks &&
+    second <= ties.until;
   const { tiedAt: read } = isShared ? ties! : followTies(timed, pieces, second);
   return couplings.flatMap((statement) => read(statement, second, side) ?? []);
 }

@@ -4,10 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { CHOPPING_BLOCK_COLORS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_COLORS";
-import { CHOPPING_BLOCK_UNITS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_UNITS";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { CHOPPING_BLOCK_COLORS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_COLORS";
 import { CHOPPING_BLOCK_DRESS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_DRESS";
+import { CHOPPING_BLOCK_UNITS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_UNITS";
 import { createChoppingBlockArchetype } from "../../../internal/handheld-accessories/createChoppingBlockArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -32,7 +32,11 @@ export namespace AutoMovieArchetypeChoppingBlock {
     AutoMovieArchetypeChoppingBlock.Dimension
   > {
     const { detail, ...block } = params;
-    return dressModel(createChoppingBlockArchetype(block, seed), detail, CHOPPING_BLOCK_DRESS);
+    return dressModel(
+      createChoppingBlockArchetype(block, seed),
+      detail,
+      CHOPPING_BLOCK_DRESS,
+    );
   }
 
   /* The chopping block's dimensions and surface. */
@@ -53,7 +57,8 @@ export namespace AutoMovieArchetypeChoppingBlock {
   export const COLORS: Readonly<Record<Colored, string>> = CHOPPING_BLOCK_COLORS;
 
   /** Source location, scene identity and authored dimensions. */
-  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

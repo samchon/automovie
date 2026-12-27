@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ SNOWBOARD_REFERENCE } from "../../../internal/sport-implements/SNOWBOARD_REFERENCE";
 import { SNOWBOARD_UNITS } from "../../../internal/sport-implements/SNOWBOARD_UNITS";
-import { createSnowboardArchetype } from "../../../internal/sport-implements/createSnowboardArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createSnowboardArchetype } from "../../../internal/sport-implements/createSnowboardArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A snowboard with its bindings: a waisted deck, two pads, highbacks and straps. */
 export namespace AutoMovieArchetypeSnowboard {
@@ -39,7 +39,11 @@ export namespace AutoMovieArchetypeSnowboard {
     AutoMovieArchetypeSnowboard.Dimension
   > {
     const { detail, ...board } = params;
-    return dressModel(createSnowboardArchetype(board, seed), detail, SPORT_DRESSES.snowboard);
+    return dressModel(
+      createSnowboardArchetype(board, seed),
+      detail,
+      SPORT_DRESSES.snowboard,
+    );
   }
 
   /**

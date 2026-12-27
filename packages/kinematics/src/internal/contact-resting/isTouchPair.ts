@@ -1,7 +1,5 @@
 import type { IAutoMovieResolvedFrameFixed } from "@automovie/interface";
 
-type IPart = Pick<IAutoMovieResolvedFrameFixed, "body" | "link">;
-
 /** A contact belongs to its two links in either order, whatever their sites. */
 export function isTouchPair(
   pair: { readonly a: IPart; readonly b: IPart },
@@ -16,3 +14,5 @@ export function isTouchPair(
     (isSame(pair.a, b) &&
     isSame(pair.b, a));
 }
+
+type IPart = Pick<IAutoMovieResolvedFrameFixed, "body" | "link">;

@@ -11,12 +11,24 @@ import { wheelFace } from "./wheelFace";
 
 /** A mirror's housing, which falls away ahead of the glass on its rear face. */
 const housing: IDetailForm.Dress = bodies(
-  slab("z", [[-0.5, 0, 0.2], [0.05, 0.03, 0.25], [0.35, 0.16, 0.25], [0.5, 0.36, 0.2]]),
+  slab("z", [
+    [-0.5, 0, 0.2],
+    [0.05, 0.03, 0.25],
+    [0.35, 0.16, 0.25],
+    [0.5, 0.36, 0.2],
+  ]),
 );
 
 /** The ball on a gear lever over its collar. */
 const knob: IDetailForm.Dress = turnedForm([
-  [0.5, 0], [0.55, 0.12], [0.76, 0.24], [0.94, 0.42], [1, 0.62], [0.9, 0.82], [0.6, 0.96], [0, 1],
+  [0.5, 0],
+  [0.55, 0.12],
+  [0.76, 0.24],
+  [0.94, 0.42],
+  [1, 0.62],
+  [0.9, 0.82],
+  [0.6, 0.96],
+  [0, 1],
 ]);
 
 /**
@@ -35,5 +47,8 @@ export const CAR_DRESS: readonly IDetailForm.Row[] = [
   [/^parking-grip$/, WHEEL_DRESS.grip],
   [/^pedal-(accelerator|brake|clutch)$/, BODY_DRESS.treadle],
   [/^(door-handle|rear-door-handle)-/, WHEEL_DRESS.eased],
-  [/^(console|column-shroud|belt-reel-.*|belt-guide-.*|belt-buckle-.*|door-latch-(driver|passenger|rear-.*))$/, BODY_DRESS.cast],
+  [
+    /^(console|column-shroud|belt-reel-.*|belt-guide-.*|belt-buckle-.*|door-latch-(driver|passenger|rear-.*))$/,
+    BODY_DRESS.cast,
+  ],
 ];

@@ -13,13 +13,16 @@ export function sampleHumanMouthContact(
   accuracy: number,
   missed: (distance: number) => void,
 ): number[] {
-  let heights = Array.from({ length: FEWEST + 1 }, (_, i) => contact(i / FEWEST));
-  for (let count = FEWEST; ; count *= 2) {
+  let heights = Array.from({ length: FEWEST + 1 }, (_, i) =>
+    contact(i / FEWEST),
+  );
+  for (let count = FEWEST;; count *= 2) {
     const finer: number[] = [heights[0]!];
     let error = 0;
     for (let i = 0; i < count; ++i) {
       const middle = contact((2 * i + 1) / (2 * count));
-      error = Math.max(error, Math.abs(middle - (heights[i]! + heights[i + 1]!) / 2));
+      error =
+        Math.max(error, Math.abs(middle - (heights[i]! + heights[i + 1]!) / 2));
       finer.push(middle, heights[i + 1]!);
     }
     if (error <= accuracy) return heights;

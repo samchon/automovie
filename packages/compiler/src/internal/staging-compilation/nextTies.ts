@@ -8,11 +8,9 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsFindingPlacing,
-  type AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsTieCarrying,
+  type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
-
-type ITieState = AutoMovieGeometryRigRoomOperations.ITieState;
 
 /**
  * Find where the ties of each body engage, let go or turn back next in the finished movement.
@@ -94,6 +92,8 @@ export function nextTies({ staging, timed, motion, leg, finished }: {
   }
   return { changes, findings };
 }
+
+type ITieState = AutoMovieGeometryRigRoomOperations.ITieState;
 
 /** The next change of the ties of each body. */
 interface INextTies {

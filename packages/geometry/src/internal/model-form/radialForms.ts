@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { planarCross } from "../planar-intersection/planarCross";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
@@ -22,7 +23,6 @@ import { radialDirections } from "./radialDirections";
 import { roundSegments } from "./roundSegments";
 import { roundTube } from "./roundTube";
 import { torusPlan } from "./torusPlan";
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The convex sectors of a round form. Each has both of its radial end planes, and a hole in
@@ -78,7 +78,11 @@ export function radialForms(
             wallClamped = true;
             const outer: number = Math.max(0, station.outer);
             const inner: number = Math.min(outer, Math.max(0, rawInner));
-            return { ...station, outer, ...(station.inner === undefined ? {} : { inner }) };
+            return {
+              ...station,
+              outer,
+              ...(station.inner === undefined ? {} : { inner }),
+            };
           }
           return station;
         },
@@ -102,7 +106,8 @@ export function radialForms(
         const a = stations[i - 1]!;
         const b = stations[i]!;
         if (a.y >= b.y) continue;
-        estimatedCells += full && !a.inner && !b.inner ? 1 : directions.length - (full ? 0 : 1);
+        estimatedCells +=
+          full && !a.inner && !b.inner ? 1 : directions.length - (full ? 0 : 1);
         if (estimatedCells > MAX_RADIAL_CELLS)
           throw new RangeError("Tube resolution exceeds cell capacity");
       }
@@ -119,7 +124,8 @@ export function radialForms(
             if (!p.outer) {
               const apex: IAutoMovieVector3 = { x: 0, y: p.y, z: 0 };
               cloud.push(apex);
-              for (let k: number = 0; k < directions.length; ++k) ring.push(apex);
+              for (let k: number = 0; k < directions.length; ++k)
+                ring.push(apex);
             } else {
               for (const d of directions) {
                 const corner: IAutoMovieVector3 = place(d, p.outer, p.y);
@@ -144,10 +150,16 @@ export function radialForms(
     }
     case "ring": {
       let profiles: readonly (readonly IAutoMovieVector2[])[] = [shape.profile];
-      const crossesAxis: boolean = shape.profile.some((p: IAutoMovieVector2): boolean => p.x < 0);
+      const crossesAxis: boolean = shape.profile.some(
+        (p: IAutoMovieVector2): boolean => p.x < 0,
+      );
       if (crossesAxis) {
-        tell("profile", "A ring profile extends past its axis (x < 0); only the side at x >= 0 is revolved");
-        const maxX: number = Math.max(0, ...shape.profile.map(({ x }) => x)) + 1;
+        tell(
+          "profile",
+          "A ring profile extends past its axis (x < 0); only the side at x >= 0 is revolved",
+        );
+        const maxX: number = Math.max(0, ...shape.profile.map(({ x }) => x)) +
+          1;
         const minY: number = Math.min(...shape.profile.map(({ y }) => y)) - 1;
         const maxY: number = Math.max(...shape.profile.map(({ y }) => y)) + 1;
         const halfPlane: IAutoMoviePlanarRegion = {
@@ -158,14 +170,22 @@ export function radialForms(
             { x: 0, y: maxY },
           ],
         };
-        const clipped = combinePlanarRegions([{ outer: shape.profile }], [halfPlane], "intersection");
+        const clipped = combinePlanarRegions(
+          [{ outer: shape.profile }],
+          [halfPlane],
+          "intersection",
+        );
         if (!clipped.value?.length)
           throw new RangeError("A ring needs a nonnegative radial profile with area");
         profiles = clipped.value.map(({ outer }) => outer);
       }
       const single: readonly IAutoMovieVector2[] | undefined =
         profiles.length === 1 && !crossesAxis ? profiles[0] : undefined;
-      if (single !== undefined && planarRingFailure(single, "ring") === null && isConvexRing(single)) {
+      if (
+        single !== undefined &&
+        planarRingFailure(single, "ring") === null &&
+        isConvexRing(single)
+      ) {
         sectors(single);
       } else {
         let toldCrossing: boolean = false;
@@ -262,8 +282,7 @@ export function radialForms(
         );
         for (let i: number = 0; i < directions.length - 1; ++i) {
           const wedge: IAutoMovieVector3[] = [...axisPoints];
-          for (const row of rowsOfPoints)
-            wedge.push(row[i]!, row[i + 1]!);
+          for (const row of rowsOfPoints) wedge.push(row[i]!, row[i + 1]!);
           keep(wedge);
         }
         return result;
@@ -295,15 +314,15 @@ export function radialForms(
                 corners.push({ x: p.x * r, y: p.y * r, z: p.z * r });
               }
           const meridian = (k: number): IAutoMovieVector3[] => {
-            const low: IAutoMovieVector3 = rowsOfPoints[j]![k]!;
-            const high: IAutoMovieVector3 = rowsOfPoints[j + 1]![k]!;
-            return [
-              { x: low.x * inner, y: low.y * inner, z: low.z * inner },
-              { x: low.x * outer, y: low.y * outer, z: low.z * outer },
-              { x: high.x * outer, y: high.y * outer, z: high.z * outer },
-              { x: high.x * inner, y: high.y * inner, z: high.z * inner },
-            ];
-          };
+          const low: IAutoMovieVector3 = rowsOfPoints[j]![k]!;
+          const high: IAutoMovieVector3 = rowsOfPoints[j + 1]![k]!;
+          return [
+            { x: low.x * inner, y: low.y * inner, z: low.z * inner },
+            { x: low.x * outer, y: low.y * outer, z: low.z * outer },
+            { x: high.x * outer, y: high.y * outer, z: high.z * outer },
+            { x: high.x * inner, y: high.y * inner, z: high.z * inner },
+          ];
+        };
           const before: IAutoMovieVector3[] = meridian(i);
           const after: IAutoMovieVector3[] = meridian(next);
           keep(corners, [

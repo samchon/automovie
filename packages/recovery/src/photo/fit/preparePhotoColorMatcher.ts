@@ -36,7 +36,8 @@ export function preparePhotoColorMatcher<Name extends string>(
   const palette: ISwatch[] = [];
   for (const color of Object.keys(swatches) as Name[]) {
     const hex: string = swatches[color];
-    if (/^#[0-9a-f]{6}$/i.test(hex)) palette.push({ color, hex, lab: srgbHexToOklab(hex) });
+    if (/^#[0-9a-f]{6}$/i.test(hex))
+      palette.push({ color, hex, lab: srgbHexToOklab(hex) });
     else
       errors.push(recoveryAdmissionFinding(
         `$input.swatches[${JSON.stringify(color)}]`,
@@ -67,7 +68,11 @@ export function preparePhotoColorMatcher<Name extends string>(
     let distance: number = Infinity;
     for (const candidate of palette) {
       const [l, u, v] = candidate.lab;
-      const d: number = AutoMovieGeometryMath.hypot(lightness - l, a - u, b - v);
+      const d: number = AutoMovieGeometryMath.hypot(
+        lightness - l,
+        a - u,
+        b - v,
+      );
       if (d < distance) {
         nearest = candidate;
         distance = d;

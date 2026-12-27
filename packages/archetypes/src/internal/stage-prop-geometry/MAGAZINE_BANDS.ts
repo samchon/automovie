@@ -20,7 +20,10 @@ export const MAGAZINE_BANDS: Readonly<
     depth: AutoMovieArchetypeBand.value(
       "m",
       0.04188,
-      noted(MAGAZINE_STRIKE, "its 41.88 mm height is taken as front to back, the other two being the length and the double stack's width"),
+      noted(
+        MAGAZINE_STRIKE,
+        "its 41.88 mm height is taken as front to back, the other two being the length and the double stack's width",
+      ),
     ),
     mass: AutoMovieArchetypeBand.value(
       "kg",

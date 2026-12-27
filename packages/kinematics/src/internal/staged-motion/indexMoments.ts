@@ -1,9 +1,9 @@
-import type { IAutoMovieStagedMotion, IAutoMovieStagingAddress } from "@automovie/interface";
+import type {
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingAddress,
+} from "@automovie/interface";
 
 import { addressKey } from "../staging-reading/addressKey";
-
-/** Seconds by the names a reader outside the motion can use. A missing pass is outside cycles. */
-type Times = Map<string, Map<number | undefined, number | null>>;
 
 /** Index only when a frame actually asks for a moment. The owner of a name is
  * decided before looking up the pass or descending into a group, as in findEntry.
@@ -53,12 +53,19 @@ export function indexMoments(motion: IAutoMovieStagedMotion) {
     }
   const begun = new Set<string>();
   for (const { kind, statement, second } of motion.events) {
-    if (!note(statement) || kind === "impact" || kind === "instant" || !statement.path.length)
+    if (
+      !note(statement) ||
+      kind === "impact" ||
+      kind === "instant" ||
+      !statement.path.length
+    )
       continue;
     const key = addressKey(statement);
     if (instants.has(key)) continue;
     // A change that lasts has two events of the same kind.
-    if (kind === "end" || (kind === "change" && begun.has(key))) add(end, statement, second);
+    if (kind === "end" || (kind === "change" &&
+      begun.has(key)))
+      add(end, statement, second);
     else {
       begun.add(key);
       add(begin, statement, second);
@@ -67,3 +74,6 @@ export function indexMoments(motion: IAutoMovieStagedMotion) {
   for (const { statement } of motion.relations) note(statement);
   return { instant, begin, end, last, owners };
 }
+
+/** Seconds by the names a reader outside the motion can use. A missing pass is outside cycles. */
+type Times = Map<string, Map<number | undefined, number | null>>;

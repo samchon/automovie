@@ -1,4 +1,7 @@
-import type { IAutoMovieMesh, IAutoMovieModelShapeTube } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieModelShapeTube,
+} from "@automovie/interface";
 
 import { CREATE_CONSTRUCTION_PROFILE_GRID_CELLS } from "../construction-profile/CREATE_CONSTRUCTION_PROFILE_GRID_CELLS";
 import type { ITurnedPoint } from "../form-geometry/ITurnedPoint";
@@ -33,9 +36,13 @@ export function turnMeridian(
   }
   if (arc && arc.to - arc.from < 360)
     return revolveArc(ring ? profile.slice(1) : profile, { ...arc, segments });
-  const result = revolveProfile({ profile, segments }, {
-    vertices: CREATE_CONSTRUCTION_PROFILE_GRID_CELLS, indices: 6 * CREATE_CONSTRUCTION_PROFILE_GRID_CELLS,
-  });
+  const result = revolveProfile(
+    { profile, segments },
+    {
+      vertices: CREATE_CONSTRUCTION_PROFILE_GRID_CELLS,
+      indices: 6 * CREATE_CONSTRUCTION_PROFILE_GRID_CELLS,
+    },
+  );
   if (!result.success) throw new FormFailure("model.drawing", result.errors);
   return result.value;
 }

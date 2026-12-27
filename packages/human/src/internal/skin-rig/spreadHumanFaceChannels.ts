@@ -41,7 +41,10 @@ export function spreadHumanFaceChannels(
   for (const [of, share] of shares) {
     const own: number = kept.filter(({ coordinate }) =>
       coordinate.of === of && coordinate.axis === undefined).at(-1)?.value ?? 0;
-    kept.push({ coordinate: { of }, value: Math.min(1, weigh(of, own) + share) });
+    kept.push({
+      coordinate: { of },
+      value: Math.min(1, weigh(of, own) + share),
+    });
   }
   return kept;
 

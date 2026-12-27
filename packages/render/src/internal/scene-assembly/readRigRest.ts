@@ -11,13 +11,18 @@ import { listLinkLocals } from "./listLinkLocals";
 export function readRigRest(skinRig: IAutoMovieSkinRig): IRigRest {
   const { rig, rest }: AutoMovieGeometryRigPoseOperations.IRigPoser =
     AutoMovieGeometryRigPoseOperations.prepareRigPoser(skinRig);
-  const locals: readonly IAutoMovieRigidTransform[] = listLinkLocals(rig, rest.frames);
+  const locals: readonly IAutoMovieRigidTransform[] = listLinkLocals(
+    rig,
+    rest.frames,
+  );
   return {
-    links: rig.links.map(({ id, parent }, link): IRigRest.ILink => ({
-      id,
-      parent: parent < 0 ? null : rig.links[parent]!.id,
-      local: locals[link]!,
-    })),
+    links: rig.links.map(
+      ({ id, parent }, link): IRigRest.ILink => ({
+        id,
+        parent: parent < 0 ? null : rig.links[parent]!.id,
+        local: locals[link]!,
+      }),
+    ),
     bones: AutoMovieGeometryRigPoseOperations.linkBones(rig, rest.frames),
   };
 }

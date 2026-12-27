@@ -1,14 +1,14 @@
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LOADING_TOWER_UNITS } from "../../../internal/mounted-fixtures/LOADING_TOWER_UNITS";
 import { createLoadingTowerArchetype } from "../../../internal/mounted-fixtures/createLoadingTowerArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a timber tower on wheels with a gangway. */
 export namespace AutoMovieArchetypeLoadingTower {
@@ -31,7 +31,11 @@ export namespace AutoMovieArchetypeLoadingTower {
     AutoMovieArchetypeLoadingTower.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createLoadingTowerArchetype(physical, seed), detail, FITTING_DETAILS.loadingTower);
+    return dressModel(
+      createLoadingTowerArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.loadingTower,
+    );
   }
 
   /**
@@ -96,7 +100,8 @@ export namespace AutoMovieArchetypeLoadingTower {
   export interface IParams
     extends
       Record<Exclude<Dimension, RunningDimension>, number>,
-      Partial<Record<RunningDimension, number>>, Detail.IOptions {
+      Partial<Record<RunningDimension, number>>,
+      Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

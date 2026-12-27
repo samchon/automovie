@@ -4,8 +4,6 @@ import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsSurfacePreparing } from "../../services/AutoMovieKinematicsSurfacePreparing";
 import { listLines } from "./listLines";
 
-type IBody = AutoMovieKinematicsFrameReading.IBody;
-
 /**
  * Give the bodies onto which some frames are laid their solids once, for a caller that places these
  * frames at many seconds. All others stay as they are.
@@ -23,7 +21,11 @@ export function holdLines(
   if (under.size === 0) return bodies;
   return bodies.map((body, number): IBody => {
     if (body.lines !== undefined || !under.has(number)) return body;
-    const lines: readonly AutoMovieKinematicsSurfacePreparing.ILine[] = listLines(body.rig);
+    const lines: readonly AutoMovieKinematicsSurfacePreparing.ILine[] = listLines(
+      body.rig,
+    );
     return { ...body, lines: () => lines };
   });
 }
+
+type IBody = AutoMovieKinematicsFrameReading.IBody;

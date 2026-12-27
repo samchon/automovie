@@ -4,19 +4,6 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Largest 1D curve table length per channel (`65_536 = 2^16` entries, 768 KiB
- * as 3-channel float32), matching the Adobe `.cube` 1D LUT maximum size.
- */
-const MAX_CURVE_SIZE: number = 65_536;
-
-/**
- * Largest 3D lattice edge length (`256` entries per axis, `256^3` texels =
- * 256 MiB as RGBA32F), matching the Adobe `.cube` 3D LUT maximum size and
- * staying within WebGL 2.0 `MAX_3D_TEXTURE_SIZE`.
- */
-const MAX_LATTICE_SIZE: number = 256;
-
-/**
  * The first thing in a look that keeps it from being drawn, or null.
  *
  * Out-of-range table sizes return a descriptive fault string.
@@ -60,3 +47,16 @@ export function findFilmLookFault(look: IAutoMovieFilmLook): string | null {
   }
   return null;
 }
+
+/**
+ * Largest 1D curve table length per channel (`65_536 = 2^16` entries, 768 KiB
+ * as 3-channel float32), matching the Adobe `.cube` 1D LUT maximum size.
+ */
+const MAX_CURVE_SIZE: number = 65_536;
+
+/**
+ * Largest 3D lattice edge length (`256` entries per axis, `256^3` texels =
+ * 256 MiB as RGBA32F), matching the Adobe `.cube` 3D LUT maximum size and
+ * staying within WebGL 2.0 `MAX_3D_TEXTURE_SIZE`.
+ */
+const MAX_LATTICE_SIZE: number = 256;

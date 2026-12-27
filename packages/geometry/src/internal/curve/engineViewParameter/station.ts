@@ -1,6 +1,7 @@
-import { squareOf } from "../../scalar-arithmetic/squareOf";
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
+
 import { sinBinary64 } from "../../binary64/binary64Operations";
+import { squareOf } from "../../scalar-arithmetic/squareOf";
 
 /** Invert an admitted in-span source parameter. */
 export function station(

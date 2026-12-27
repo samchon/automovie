@@ -15,8 +15,6 @@ import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { IKeyField } from "./IKeyField";
 
-type Dimension = AutoMovieArchetypeDesktopKeyboard.Dimension;
-
 /**
  * A level board with its typing edge toward `+Z`: a frame on a bottom plate, and
  * the caps of its key blocks pressing down in an opening of the frame along the border of each block.
@@ -55,7 +53,9 @@ export function declareKeyboard(
   const travel = scaled(build.press, height);
   const cap = scaled(1 - build.floor - build.room * build.press, height);
   // A typist's fingers rest on and reach along the home row from `a` to `;`.
-  const [a, semicolon] = ["a", ";"].map((site) => field.keys.find((key) => key.site === site));
+  const [a, semicolon] = ["a", ";"].map((site) =>
+    field.keys.find((key) => key.site === site),
+  );
   const keys = field.keys.map((key) => ({
     ...key,
     place: {
@@ -163,3 +163,5 @@ export function declareKeyboard(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeDesktopKeyboard.Dimension;

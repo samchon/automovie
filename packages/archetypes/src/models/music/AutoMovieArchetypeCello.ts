@@ -5,7 +5,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { CELLO_BOW_BUILD } from "../../internal/cello/CELLO_BOW_BUILD";
 import { CELLO_BOW_COLORS } from "../../internal/cello/CELLO_BOW_COLORS";
@@ -14,6 +13,7 @@ import { CELLO_COLORS } from "../../internal/cello/CELLO_COLORS";
 import { CELLO_REFERENCE } from "../../internal/cello/CELLO_REFERENCE";
 import { CELLO_UNITS } from "../../internal/cello/CELLO_UNITS";
 import { createCelloArchetype } from "../../internal/stringed-instruments/createCelloArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares the seated cello and its bow. */
 export namespace AutoMovieArchetypeCello {
@@ -106,7 +106,10 @@ export namespace AutoMovieArchetypeCello {
   export type IParams = ICelloParams | IBowParams;
 
   /** Source location, optional scene ID and the dimensions of a kind. */
-  export interface IShared extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IShared
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
   }

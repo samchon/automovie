@@ -74,7 +74,9 @@ it("lists the problems of every nested file and fails unless each section is sat
   function run(): { said: string[]; code: typeof process.exitCode } {
     const before: typeof process.exitCode = process.exitCode;
     const said: string[] = [];
-    const log: MockInstance<typeof console.log> = vi.spyOn(console, "log").mockImplementation((line: string): void => void said.push(line));
+    const log: MockInstance<typeof console.log> = vi.spyOn(console, "log").mockImplementation((
+      line: string,
+    ): void => void said.push(line));
     process.exitCode = 0;
     try {
       checkSatisfiedLines(folder);

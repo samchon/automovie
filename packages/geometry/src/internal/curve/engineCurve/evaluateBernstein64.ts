@@ -19,7 +19,13 @@ export function evaluateBernstein64(
   piece: IAutoMovieBernsteinCurvePiece64,
   t: number,
 ): IAutoMovieEvaluateBernstein64.IResult {
-  if (!(t >= 0 && t <= 1) || !(piece.degree >= 0) || !Number.isInteger(piece.degree))
+  if (
+    !(t >= 0 &&
+    t <= 1) ||
+    !(piece.degree >=
+    0) ||
+    !Number.isInteger(piece.degree)
+  )
     throw new Error("Invalid Bernstein degree or local parameter");
   const controls: readonly Readonly<AutoMovieVector3Tuple>[] =
     piece.primitive === "polynomialBezier"

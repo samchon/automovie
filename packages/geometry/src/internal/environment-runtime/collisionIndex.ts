@@ -44,7 +44,10 @@ export function collisionIndex<T extends Pick<IAutoMovieEnvironmentCollisionShap
     const index: number = indices[0]!;
     const own: IAutoMovieWorldBounds = shapes[index]!.bounds;
     if (indices.length === 1) return { bounds: own, index, children: [] };
-    const bounds: IAutoMovieWorldBounds = { min: { ...own.min }, max: { ...own.max } };
+    const bounds: IAutoMovieWorldBounds = {
+      min: { ...own.min },
+      max: { ...own.max },
+    };
     for (const i of indices) {
       const b = shapes[i]!.bounds;
       for (const axis of axes) {

@@ -1,7 +1,7 @@
-import { DEER_COLORS } from "./DEER_COLORS";
 import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
 import { DEER_COHORTS_SKELETONS } from "./DEER_COHORTS_SKELETONS";
+import { DEER_COLORS } from "./DEER_COLORS";
 import { DOG_JOINTS } from "./DOG_JOINTS";
 import type { DeerCohortsName } from "./DeerCohortsName";
 import type { IQuadrupedSpecies } from "./IQuadrupedSpecies";
@@ -10,7 +10,12 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 import { tableQuadrupedCohorts } from "./tableQuadrupedCohorts";
 
 /** What neither study measured, estimated as shares of the height at the withers. */
-const AUTHORED = { digit: 0.11, neck: 0.34, neckRadius: 0.06, tail: 0.1 } as const;
+const AUTHORED = {
+  digit: 0.11,
+  neck: 0.34,
+  neckRadius: 0.06,
+  tail: 0.1,
+} as const;
 
 /**
  * A coarse adult Boso sika.
@@ -39,41 +44,44 @@ export const DEER_SPECIES: IQuadrupedSpecies<DeerCohortsName> = {
   family: "deer",
   name: "Boso sika",
   joints: bendQuadrupedJoints(DOG_JOINTS, CAPRINE_JOINT_ANGLES),
-  cohorts: tableQuadrupedCohorts(DEER_COHORTS_MEASURES, ({ withers, girth, body, mass }, cohort) => {
-    const bone = DEER_COHORTS_SKELETONS[cohort];
-    const digit: number = AUTHORED.digit * withers;
-    return {
-      withers,
-      girth,
-      bareMass: mass,
-      body: buildQuadrupedBodyProfile({
-        measures: {
-          withers,
-          body,
-          neck: AUTHORED.neck * withers,
-          neckRadius: AUTHORED.neckRadius * withers,
-          head: bone.head,
-          headRadius: 0.5 * bone.headWidth,
-          tail: AUTHORED.tail * withers,
-        },
-        fore: [...bone.fore, digit],
-        hind: [...bone.hind, digit],
-        construction: {
-          withersRadius: 0.045,
-          pelvisRun: 0.15,
-          neckRootDrop: 0.1,
-          neckPitch: 45,
-          headPitch: 35,
-          tailPitch: 55,
-          tailRadius: 0.009,
-          tailDock: 0.5,
-          inset: 0.2,
-          forePitch: [-25, 10, 0, 0],
-          hindPitch: [35, -35, 0, 0],
-          barRadii: [0.035, 0.022, 0.014, 0.019],
-        },
-        colors: DEER_COLORS,
-      }),
-    };
-  }),
+  cohorts: tableQuadrupedCohorts(
+    DEER_COHORTS_MEASURES,
+    ({ withers, girth, body, mass }, cohort) => {
+      const bone = DEER_COHORTS_SKELETONS[cohort];
+      const digit: number = AUTHORED.digit * withers;
+      return {
+        withers,
+        girth,
+        bareMass: mass,
+        body: buildQuadrupedBodyProfile({
+          measures: {
+            withers,
+            body,
+            neck: AUTHORED.neck * withers,
+            neckRadius: AUTHORED.neckRadius * withers,
+            head: bone.head,
+            headRadius: 0.5 * bone.headWidth,
+            tail: AUTHORED.tail * withers,
+          },
+          fore: [...bone.fore, digit],
+          hind: [...bone.hind, digit],
+          construction: {
+            withersRadius: 0.045,
+            pelvisRun: 0.15,
+            neckRootDrop: 0.1,
+            neckPitch: 45,
+            headPitch: 35,
+            tailPitch: 55,
+            tailRadius: 0.009,
+            tailDock: 0.5,
+            inset: 0.2,
+            forePitch: [-25, 10, 0, 0],
+            hindPitch: [35, -35, 0, 0],
+            barRadii: [0.035, 0.022, 0.014, 0.019],
+          },
+          colors: DEER_COLORS,
+        }),
+      };
+    },
+  ),
 };

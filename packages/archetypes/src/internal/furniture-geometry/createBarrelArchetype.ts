@@ -39,7 +39,10 @@ export function createBarrelArchetype(
     right: { dimension: "diameter" },
   } as const;
   const inner = difference<AutoMovieArchetypeBarrel.Dimension>(radius, wall);
-  const hollow = difference<AutoMovieArchetypeBarrel.Dimension>(height, 2 * wall);
+  const hollow = difference<AutoMovieArchetypeBarrel.Dimension>(
+    height,
+    2 * wall,
+  );
   const held =
     contents === undefined
       ? null

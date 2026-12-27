@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
-import type { IMovementPlan } from "../movement-plan/IMovementPlan";
-import { numberOwners } from "../movement-plan/numberOwners";
-import { statementInterval } from "./statementInterval";
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
+import type { IMovementPlan } from "../movement-plan/IMovementPlan";
+import { numberOwners } from "../movement-plan/numberOwners";
 import type { IPreparedCheck } from "./IPreparedCheck";
 import { growOpenSet } from "./growOpenSet";
 import { placedUnknowns } from "./placedUnknowns";
+import { statementInterval } from "./statementInterval";
 
 /**
  * Number the unknowns of a staging and tell what connects and what decides them at its seconds, whatever moves.
@@ -16,15 +16,22 @@ import { placedUnknowns } from "./placedUnknowns";
  */
 export function prepareGraph(
   props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads">,
-  holdersOf: IPreparedCheck["holders"] = () => AutoMovieKinematicsHolderReading.read(props),
+  holdersOf: IPreparedCheck["holders"] = () => AutoMovieKinematicsHolderReading.read(
+    props,
+  ),
 ): IPreparedCheck.IGraph {
   const { roots } = props.reads;
-  const placed: IPreparedCheck.IGraph["placed"] = placedUnknowns(props, roots, holdersOf());
+  const placed: IPreparedCheck.IGraph["placed"] = placedUnknowns(
+    props,
+    roots,
+    holdersOf(),
+  );
   const holders: Map<number, IMovementPlan.IHolder[]> = new Map();
   for (const { unknown, interval, holder } of placed.value ?? []) {
     if (holder === undefined) continue;
     const own: IMovementPlan.IHolder[] | undefined = holders.get(unknown);
-    if (own === undefined) holders.set(unknown, [{ relation: holder, interval }]);
+    if (own === undefined)
+      holders.set(unknown, [{ relation: holder, interval }]);
     else own.push({ relation: holder, interval });
   }
   const owners = numberOwners(roots);
@@ -41,9 +48,20 @@ export function prepareGraph(
     if (own === undefined) fades.set(body, [{ ...fade, interval }]);
     else own.push({ ...fade, interval });
   }
-  return { roots, owners, index: growOpenSet.prepare(props), placed, holders, fades, carried };
+  return {
+    roots,
+    owners,
+    index: growOpenSet.prepare(props),
+    placed,
+    holders,
+    fades,
+    carried,
+  };
 
-  function carried(unknown: number, violated: IAutoMovieMotionInterval): boolean {
+  function carried(
+    unknown: number,
+    violated: IAutoMovieMotionInterval,
+  ): boolean {
     const list = holders.get(unknown);
     if (list === undefined) return false;
     let coverage = spans.get(unknown);
@@ -57,7 +75,9 @@ export function prepareGraph(
 }
 
 /** Two successive holders leave no free side between them. A single instant covers neither side. */
-function mergeHolds(list: readonly IMovementPlan.IHolder[]): readonly IAutoMovieMotionInterval[] {
+function mergeHolds(
+  list: readonly IMovementPlan.IHolder[],
+): readonly IAutoMovieMotionInterval[] {
   const merged: { start: number; end: number }[] = [];
   const sorted = list.map(({ interval }) => interval).filter(({ start, end }) => start < end)
     .sort((a, b) => a.start - b.start || a.end - b.end);

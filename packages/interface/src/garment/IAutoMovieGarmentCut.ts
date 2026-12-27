@@ -1,5 +1,5 @@
-import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
+import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieGeometry } from "../model/IAutoMovieGeometry";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";

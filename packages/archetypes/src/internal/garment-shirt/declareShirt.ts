@@ -387,7 +387,9 @@ function pieces(
   const { depth, placket, segments } = params;
   const sleeveless: boolean = style.sleeveless === true;
   const attachedWaist: boolean = style.attachedWaist === true;
-  const stations: readonly number[] = style.closed ? [] : (params.stations ?? []);
+  const stations: readonly number[] = style.closed
+    ? []
+    : (params.stations ?? []);
   // The neck and the front edges are open unless something is sewn to them.
   const neckline = style.neck === undefined ? { opening: "neck" } : {};
   const edge = style.closed ? {} : { opening: `${side}.placket` };
@@ -424,7 +426,9 @@ function pieces(
     around: `${side}Arm` as const,
   });
   // What a bent arm does not take of the sleeve's length starts above the shoulder.
-  const slack: number = s === undefined || s.reach === undefined ? 0 : s.length - s.reach;
+  const slack: number = s === undefined || s.reach === undefined
+    ? 0
+    : s.length - s.reach;
   const curve = { segments, allowance: seam };
   const front = shirtNeck(
     params,
@@ -696,10 +700,15 @@ function pieces(
   ];
 }
 
-function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimit[] {
+function limits(
+  params: Shirt.IDraft,
+  style: IShirtStyle,
+): IAutoMovieGarmentLimit[] {
   const { torso, depth, halfNeck, placket, frontDrop, backDrop } = params;
   const sleeveless: boolean = style.sleeveless === true;
-  const stations: readonly number[] = style.closed ? [] : (params.stations ?? []);
+  const stations: readonly number[] = style.closed
+    ? []
+    : (params.stations ?? []);
   const hemDepth: number = style.attachedWaist ? 0 : hemBandDepth(params);
   const necklines = (
     drops: Readonly<Record<string, number>>,
@@ -713,7 +722,12 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
       },
       {
         path,
-        value: { at: drop, plus: { [path === "backDrop" ? "back.shoulderRise" : "front.shoulderRise"]: -1 } },
+        value: {
+          at: drop,
+          plus: {
+            [path === "backDrop" ? "back.shoulderRise" : "front.shoulderRise"]: -1,
+          },
+        },
         below: depth,
         reason: "the neck ends above the armhole",
       },

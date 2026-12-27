@@ -12,7 +12,10 @@ import type { IKeptGap } from "./IKeptGap";
  *
  * @param now The look at the movement that is handed over.
  */
-export function groupBreaches(gaps: readonly IKeptGap[], now: ILook): ReadonlyMap<ILook, readonly IBreach[]> {
+export function groupBreaches(
+  gaps: readonly IKeptGap[],
+  now: ILook,
+): ReadonlyMap<ILook, readonly IBreach[]> {
   const groups: Map<ILook, IBreach[]> = new Map();
   const byLook = new Map<ILook, Map<string, IClearance[]>>();
   function leastOf(gap: IKeptGap, look: ILook): number {
@@ -30,7 +33,8 @@ export function groupBreaches(gaps: readonly IKeptGap[], now: ILook): ReadonlyMa
     }
     let least = Infinity;
     for (const one of byPair.get(pairOf(gap)) ?? [])
-      if (overlapInTime(one.interval, gap.interval)) least = Math.min(least, one.least ?? one.gap);
+      if (overlapInTime(one.interval, gap.interval))
+        least = Math.min(least, one.least ?? one.gap);
     return least;
   }
   for (const gap of gaps)
@@ -50,6 +54,8 @@ type ILook = NonNullable<IKeptGap["seen"]>;
 type IClearance = AutoMovieKinematicsClearanceMeasuring.IMeasured["clearance"];
 
 /** A later law on the same links does not decide whether this one is breached. */
-function pairOf({ statement, a, b }: Pick<IKeptGap, "statement" | "a" | "b">): string {
+function pairOf(
+  { statement, a, b }: Pick<IKeptGap, "statement" | "a" | "b">,
+): string {
   return `${statement} ${a.body} ${a.link} ${b.body} ${b.link}`;
 }

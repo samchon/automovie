@@ -31,9 +31,17 @@ export function sampleHumanLashShafts(
     for (const root of roots) {
       const { seat, path }: typeof root = root;
       const now: AutoMovieVector3Tuple = readHumanLashSeat(positions, root);
-      const [x, y, z]: AutoMovieVector3Tuple = measureHumanLidTurn(V.sub(seat, eye), V.sub(now, eye));
+      const [x, y, z]: AutoMovieVector3Tuple = measureHumanLidTurn(
+        V.sub(seat, eye),
+        V.sub(now, eye),
+      );
       for (let k: number = 0; k < path.length; k += 3) {
-        const way: AutoMovieVector3Tuple = turnHumanLidRay([path[k]!, path[k + 1]!, path[k + 2]!], x, y, z);
+        const way: AutoMovieVector3Tuple = turnHumanLidRay(
+          [path[k]!, path[k + 1]!, path[k + 2]!],
+          x,
+          y,
+          z,
+        );
         for (let c: number = 0; c < 3; ++c) points[at++] = now[c]! + way[c]!;
       }
     }

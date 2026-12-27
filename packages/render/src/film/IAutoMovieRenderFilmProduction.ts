@@ -252,7 +252,6 @@ export namespace IAutoMovieRenderFilmProduction {
       Pick<IAutoMovieRenderBodyPlayer, "write">,
       Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent">> {}
 
-
   /** The camera requirements of one placed sample. */
   export interface IInspectionCamera {
     /** Subjects the delivery camera must show at the sample's time. */

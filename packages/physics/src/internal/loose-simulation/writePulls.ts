@@ -32,7 +32,8 @@ export function writePulls(
   compliance: number,
 ): void {
   const { points, pulls: nodes, forces, right, elimination: { starts } } = system;
-  const held: boolean = ties.length > 1 || system.holds.some((node) => node >= 0);
+  const held: boolean = ties.length > 1 ||
+    system.holds.some((node) => node >= 0);
   /** From the first point of a piece to the second, then its direction. One list serves all pieces. */
   const way: [number, number, number] = [0, 0, 0];
   for (let piece: number = 0; piece < lengths.length; ++piece) {

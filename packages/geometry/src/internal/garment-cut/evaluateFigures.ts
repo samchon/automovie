@@ -6,9 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { tanBinary64 } from "../binary64/binary64Operations";
 import { familyFinding } from "../family/familyFinding";
 import type { ICutInput } from "./ICutInput";
-import { tanBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Read the figures of a garment in their order, each by the ones before it. One that cannot
@@ -70,7 +70,10 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
           "The formula has no representable result.", "Use representable inputs and resolve conflicting minimum values."));
       return null;
     }
-    if (typeof expression === "object" && before === errors.length + unavailable)
+    if (
+      typeof expression === "object" &&
+      before === errors.length + unavailable
+    )
       known.set(expression, result);
     return result;
   }
@@ -131,10 +134,16 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
         return null;
       }
       case "tan": {
-        const evaluated: number | null = child(expression.degrees, path, "degrees");
+        const evaluated: number | null = child(
+          expression.degrees,
+          path,
+          "degrees",
+        );
         if (evaluated === null) return null;
         const angle: number = evaluated % 180;
-        return Math.abs(angle) === 90 ? null : tanBinary64(angle * Math.PI / 180);
+        return Math.abs(angle) === 90
+          ? null
+          : tanBinary64(angle * Math.PI / 180);
       }
       case "leastBy": {
         let least: number = Infinity;
@@ -143,7 +152,13 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
         let ok: boolean = true;
         for (const [i, choice] of expression.values.entries()) {
           const by: number | null = child(choice.by, path, "values", i, "by");
-          const value: number | null = child(choice.value, path, "values", i, "value");
+          const value: number | null = child(
+            choice.value,
+            path,
+            "values",
+            i,
+            "value",
+          );
           if (by === null || value === null) {
             ok = false;
             continue;

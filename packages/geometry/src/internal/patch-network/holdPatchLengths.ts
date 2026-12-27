@@ -43,6 +43,10 @@ export function holdPatchLengths(
     });
     return paths.map((path, i) => length(path) - metres[i]!);
   }
-  const at = leastRows(residual, paths.map(() => 0.5), 1e-10);
+  const at = leastRows(
+    residual,
+    paths.map(() => 0.5),
+    1e-10,
+  );
   return residual(at).findIndex((value) => Math.abs(value) > 1e-9);
 }

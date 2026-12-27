@@ -34,7 +34,9 @@ import { restsDead } from "./restsDead";
 export function mechanismRows(
   spec: IAutoMovieModelCouplingLine | IAutoMovieModelCouplingLinkage | IAutoMovieModelCouplingPassing,
   leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint, layout: ReturnType<typeof placeModel>,
-  owners: ReadonlyMap<string, string>, carrier: (joint: string) => string | null | undefined,
+  owners: ReadonlyMap<string, string>, carrier: (
+    joint: string,
+  ) => string | null | undefined,
   drives: Map<string, ILineDrive>, tell: (reason: string) => void,
 ): IJointLaw.IRow[] {
   const { anchor } = layout;
@@ -72,7 +74,10 @@ export function mechanismRows(
       },
     };
   });
-  meet(`Line ${line.id}`, stops.map(({ move }) => move));
+  meet(
+    `Line ${line.id}`,
+    stops.map(({ move }) => move),
+  );
   const [first, last] = [stops[0]!, stops.at(-1)!];
   const [tip, nock] = first.move.follows ? [first, last] : [last, first];
   // A limb that turns while its string is drawn straight has an exact answer.
@@ -92,19 +97,29 @@ export function mechanismRows(
     drives.set(follower.id, drive);
     return rows;
   }
-  const drawn = (...travels: [number, number]): number => tautLine(stops.map(({ move, at, round }): ILineStop => {
-    const place: IAutoMovieVector3 = move.place(at, ...travels);
-    return round
-      ? { type: "round", at: place, radius: round.radius,
-        axis: round.axis && move.along(round.axis, ...travels),
-        side: round.side && move.along(round.side, ...travels) }
-      : { type: "point", at: place };
-  })).length;
+  const drawn = (...travels: [number, number]): number => tautLine(
+    stops.map(({ move, at, round }): ILineStop => {
+      const place: IAutoMovieVector3 = move.place(at, ...travels);
+      return round
+        ? {
+            type: "round",
+            at: place,
+            radius: round.radius,
+            axis: round.axis && move.along(round.axis, ...travels),
+            side: round.side && move.along(round.side, ...travels),
+          }
+        : { type: "point", at: place };
+    }),
+  ).length;
   const rest: number = drawn(0, 0);
   const slack: number = reach - Math.abs((line.length ?? rest) - rest);
   if (!(rest > 0) || !(slack > 0))
     throw new RangeError("A line that drives a joint must be tight at rest");
-  return follow((lead, follow) => drawn(lead, follow) - rest, slack, LINE_ROUNDING * rest);
+  return follow(
+    (lead, follow) => drawn(lead, follow) - rest,
+    slack,
+    LINE_ROUNDING * rest,
+  );
 
   // A local offset or a face on a reflected part need not have the same
   // local coordinates. Reflect the resolved source frame in model space.
@@ -117,23 +132,43 @@ export function mechanismRows(
       const { source } = image;
       if (source?.type === "linkage" || source?.type === "passing") {
         const frame = located(source, which);
-        return mirrorFrame(frame, image.mirror, mirrorAxis(frame, image.mirror.normal));
+        return mirrorFrame(
+          frame,
+          image.mirror,
+          mirrorAxis(frame, image.mirror.normal),
+        );
       }
     }
-    return anchor(which === "point" ? coupling.point :
-      coupling.type === "linkage" ? coupling.against : coupling.plane);
+    return anchor(
+      which === "point"
+        ? coupling.point
+        : coupling.type === "linkage"
+          ? coupling.against
+          : coupling.plane,
+    );
   }
 
   function linkage(coupling: IAutoMovieModelCouplingLinkage): IJointLaw.IRow[] {
     const { point, against, along, within } = coupling;
-    const near = { move: moved(point.part), at: located(coupling, "point").translation };
-    const far = { move: moved(against.part), at: located(coupling, "other").translation };
+    const near = {
+      move: moved(point.part),
+      at: located(coupling, "point").translation,
+    };
+    const far = {
+      move: moved(against.part),
+      at: located(coupling, "other").translation,
+    };
     if (!near!.move.follows)
       throw new RangeError(`${follower.id} must move the point that it keeps from ${leader.id}`);
-    meet(`The loop of ${follower.id} and ${leader.id}`, [near!.move, far!.move]);
+    meet(`The loop of ${follower.id} and ${leader.id}`, [
+      near!.move,
+      far!.move,
+    ]);
     const way: IAutoMovieVector3 | null = along ? normalize(along) : null;
     const span = (...travels: [number, number]): number => {
-      const [a, b] = [near!, far!].map(({ move, at }) => move.place(at, ...travels));
+      const [a, b] = [near!, far!].map(({ move, at }) =>
+        move.place(at, ...travels),
+      );
       return way ? dot(way, subtract(a!, b!)) : distance(a!, b!);
     };
     const rest: number = span(0, 0);
@@ -144,14 +179,18 @@ export function mechanismRows(
     // A row is as exact as the places of both points, which lie as far off as the joints' arms reach.
     const size: number = Math.max(...[near!, far!].flatMap(({ at }) =>
       [leader, follower].map(({ frame }) => distance(at, frame.translation))), Math.abs(rest));
-    return follow((lead, follow) => span(lead, follow) - rest, within ?? WITHIN,
-      ROUNDING * size);
+    return follow(
+      (lead, follow) => span(lead, follow) - rest,
+      within ?? WITHIN,
+      ROUNDING * size,
+    );
   }
 
   function passing(coupling: IAutoMovieModelCouplingPassing): IJointLaw.IRow[] {
     const { point, over } = coupling;
     const { turns, way } = jointTraits(leader);
-    if (turns) throw new RangeError(`A sliding leader is required at ${leader.id}`);
+    if (turns)
+      throw new RangeError(`A sliding leader is required at ${leader.id}`);
     if (!moved(point.part).leads)
       throw new RangeError("The passing point must ride the slider");
     const crossed = located(coupling, "other");
@@ -176,9 +215,12 @@ export function mechanismRows(
   ): IJointLaw.IRow[] {
     // Several ribs lead one runner. The first one gives it a range, and it leads none of them at its dead centre.
     const leads: boolean = leader.travel !== undefined &&
-      (follower.travel === undefined || !restsDead({ miss, met, probe: PROBE }));
+      (follower.travel === undefined ||
+        !restsDead({ miss, met, probe: PROBE }));
     const [driver, followed] = leads ? [leader, follower] : [follower, leader];
-    const { minimum, maximum }: IAutoMovieModelTravelRange.IResult = affordanceTravelRange(driver);
+    const { minimum, maximum }: IAutoMovieModelTravelRange.IResult = affordanceTravelRange(
+      driver,
+    );
     if (driver.travel === undefined || minimum === null || maximum === null)
       throw new RangeError(`${leader.id} or ${follower.id} must state its range`);
     const turns: boolean = jointTraits(followed).turns;
@@ -194,7 +236,9 @@ export function mechanismRows(
       `${driver.id} cannot lead ${followed.id} beyond ${at}, where the two stand at a dead centre or out of reach`;
     if (rows.length < 2) throw new RangeError(dead(0));
     for (const at of stops) tell(dead(at));
-    const stated: IAutoMovieModelTravelRange.IResult = affordanceTravelRange(followed);
+    const stated: IAutoMovieModelTravelRange.IResult = affordanceTravelRange(
+      followed,
+    );
     const points = rows.map(([a, b], i) => {
       // An end that the followed joint has already is met where it closes the loop as well as the end found here.
       const stop: number | undefined = (i === 0 || i === rows.length - 1) && followed.travel !== undefined
@@ -206,28 +250,43 @@ export function mechanismRows(
     });
     if (leads) {
       // Beyond a dead centre the follower stands where the leader left it.
-      if (points[0]!.leader > minimum) points.unshift({ ...points[0]!, leader: minimum });
-      if (points.at(-1)!.leader < maximum) points.push({ ...points.at(-1)!, leader: maximum });
+      if (points[0]!.leader > minimum)
+        points.unshift({ ...points[0]!, leader: minimum });
+      if (points.at(-1)!.leader < maximum)
+        points.push({ ...points.at(-1)!, leader: maximum });
       return points;
     }
     // Where the leader turns back, one place of it would be two of its follower.
     const rest: number = rows.findIndex(([at]) => at === 0);
-    const sense: number = Math.sign((points[rest + 1] ?? points[rest])!.leader - points[points[rest + 1] ? rest : rest - 1]!.leader);
-    const rises = (i: number): boolean => sense * (points[i]!.leader - points[i - 1]!.leader) > 0;
+    const sense: number = Math.sign(
+      (points[rest + 1] ?? points[rest])!.leader - points[points[rest + 1] ? rest : rest - 1]!.leader,
+    );
+    const rises = (i: number): boolean => sense * (points[i]!.leader -
+      points[i -
+      1]!.leader) >
+      0;
     let [from, to] = [rest, rest];
     while (from > 0 && rises(from)) --from;
     while (to < points.length - 1 && rises(to + 1)) ++to;
     const kept: IJointLaw.IRow[] = points.slice(from, to + 1);
-    for (const at of [...(from > 0 ? [kept[0]!] : []), ...(to < points.length - 1 ? [kept.at(-1)!] : [])])
+    for (
+      const at of
+      [...(from > 0 ? [kept[0]!] : []), ...(to < points.length - 1 ? [kept.at(-1)!] : [])]
+    )
       tell(`${leader.id} turns back at ${at.leader}, so it leads ${follower.id} no farther than ${at.follower}, and ${follower.id} must lead`);
     return sense < 0 ? kept.reverse() : kept;
   }
 
   /** Check that both joints move what a mechanism joins, and no other joint moves a part of it alone. */
   function meet(what: string, moves: readonly IMechanismMove[]): void {
-    if (!moves.some(({ leads }) => leads) || !moves.some(({ follows }) => follows))
+    if (
+      !moves.some(({ leads }) => leads) ||
+      !moves.some(({ follows }) => follows)
+    )
       throw new RangeError(`${what} must hold or pass what ${leader.id} and ${follower.id} carry`);
-    const apart: IMechanismMove | undefined = moves.find(({ others }) => others !== moves[0]!.others);
+    const apart: IMechanismMove | undefined = moves.find(
+      ({ others }) => others !== moves[0]!.others,
+    );
     if (apart)
       throw new RangeError(`${what} changes with another joint, since ${apart.others || moves[0]!.others} moves a part of it alone`);
   }

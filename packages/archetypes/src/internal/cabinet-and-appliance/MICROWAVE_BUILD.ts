@@ -13,5 +13,12 @@ export const MICROWAVE_BUILD: AutoMovieArchetypeMicrowave.IBuild = {
   gap: 0.002,
   swing: 90,
   handle: { length: 0.16, radius: 0.007, inset: 0.025, stand: 0.035 },
-  keys: { columns: 3, rows: 4, pitch: 0.03, size: 0.022, depth: 0.002, travel: 0.001 },
+  keys: {
+    columns: 3,
+    rows: 4,
+    pitch: 0.03,
+    size: 0.022,
+    depth: 0.002,
+    travel: 0.001,
+  },
 };

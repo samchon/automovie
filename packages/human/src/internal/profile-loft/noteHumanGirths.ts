@@ -3,7 +3,10 @@ import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import type { HumanGirthMiss } from "./limb/HumanGirthMiss";
 
 /** Name each measure that one part of the skin does not reach. */
-export function noteHumanGirths(notes: IAutoMovieConstructionDiagnostic[], node: string): HumanGirthMiss {
+export function noteHumanGirths(
+  notes: IAutoMovieConstructionDiagnostic[],
+  node: string,
+): HumanGirthMiss {
   const report: HumanGirthMiss = (measure, place, asked, drawn, fit) => {
     notes.push({
       node, contract: "the measures that were asked for",
@@ -12,9 +15,15 @@ export function noteHumanGirths(notes: IAutoMovieConstructionDiagnostic[], node:
     });
   };
   return Object.assign(report, {
-    missing(measure: string, place: number, asked: number, reason: string): void {
+    missing(
+      measure: string,
+      place: number,
+      asked: number,
+      reason: string,
+    ): void {
       notes.push({
-        node, contract: "the measures that were asked for",
+        node,
+        contract: "the measures that were asked for",
         detail: `No ${measure} tape at place ${place} for ${asked} mm. ${reason}`,
       });
     },

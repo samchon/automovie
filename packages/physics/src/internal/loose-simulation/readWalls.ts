@@ -40,7 +40,8 @@ export function readWalls(
   const { links, solids, owners, radii, meshes } = one;
   if (!links || !meshes || solids.length === 0 || own.activePoints.length === 0)
     return { pairs: [], readings: [] };
-  const poses: Float64Array = sharedPoses ?? placeLooseLinks(one, places, states, second);
+  const poses: Float64Array = sharedPoses ??
+    placeLooseLinks(one, places, states, second);
   const solidBoxes: Float64Array =
     sharedSolidBoxes ??
     boundLooseLinks(one, places, states, second).subarray(0, 6 * solids.length);

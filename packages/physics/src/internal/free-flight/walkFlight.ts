@@ -24,14 +24,6 @@ import { writeFlightPieces } from "./writeFlightPieces";
 import { writeRoot } from "./writeRoot";
 
 /**
- * Dimensionless contact-event cap (`1000`, accommodating a `99%` restitution
- * ball's ~380 bounces from 1 m before settling). When exhausted, `walkFlight`
- * terminates the flight at the last contact and records an `"undecided"` finding.
- * Invariant under length, mass, and time unit rescaling.
- */
-const TOUCHES: number = 1_000;
-
-/**
  * Follow a body from touch to touch.
  *
  * In the air it flies its parabola, on a surface a ball slides, rolls and comes to rest, and in what it passes through it is
@@ -126,9 +118,16 @@ export function walkFlight(
     const force: Float64Array = new Float64Array(6);
     if (outside) outside.read(second, writeRoot(body, second, own, 1), force);
     const share: number = outside ? 1 / mass : 0;
-    const pull: number = -((gravity.x + share * force[0]) * nx + (gravity.y + share * force[1]) * ny + (gravity.z + share * force[2]) * nz);
+    const pull: number = -((gravity.x +
+      share * force[0]) * nx +
+      (gravity.y +
+      share * force[1]) * ny +
+      (gravity.z +
+      share * force[2]) * nz);
     return pull > 0 &&
-      (leave * (either ? Math.abs(leave) : Math.max(0, leave))) / (2 * pull) < distance;
+      (leave *
+        (either ? Math.abs(leave) : Math.max(0, leave))) / (2 *
+        pull) < distance;
   };
 
   const meets: readonly number[] = given.links && end > start
@@ -164,7 +163,15 @@ export function walkFlight(
       );
       state = state.slice();
       state.fill(0, 7);
-      ways.push(prepareArc({ state, start: now, end, pull: [0, 0, 0], twist: [0, 0, 0] }));
+      ways.push(
+        prepareArc({
+          state,
+          start: now,
+          end,
+          pull: [0, 0, 0],
+          twist: [0, 0, 0],
+        }),
+      );
       extend("rests", ride >= 0 ? ride : support >= 0 ? support : null, end);
       now = end;
       break;
@@ -233,7 +240,8 @@ export function walkFlight(
         ),
       );
     };
-    const limits: readonly AutoMoviePhysicsInfluencePreparing.ILimit[] = outside?.limits ?? [];
+    const limits: readonly AutoMoviePhysicsInfluencePreparing.ILimit[] = outside?.limits ??
+      [];
     for (const limit of limits) {
       const second: number | null = limit.type === "parts"
         ? findPassed(limit, last)
@@ -255,7 +263,8 @@ export function walkFlight(
           null,
           true,
         );
-        if (out && out.second < last) [last, left, gives] = [out.second, solid, null];
+        if (out && out.second < last)
+          [last, left, gives] = [out.second, solid, null];
       }
       if (ride < 0)
         for (const solid of meets) {
@@ -298,7 +307,8 @@ export function walkFlight(
     }
     if (now < end)
       for (const solid of [...held.keys()])
-        if (solid !== touch?.solid && readNow(solid).gap > near) held.delete(solid);
+        if (solid !== touch?.solid && readNow(solid).gap > near)
+          held.delete(solid);
 
     if (gives !== null) {
       parted.push({ second: now, statement: gives });
@@ -328,11 +338,13 @@ export function walkFlight(
     if (response === "sticks") {
       const own: Float64Array = new Float64Array(STATE);
       rideSolid(solids[solid], state, now, end).read(now, own);
-      touches.push(tell(touch, {
-        x: mass * (own[7] - state[7]),
-        y: mass * (own[8] - state[8]),
-        z: mass * (own[9] - state[9]),
-      }));
+      touches.push(
+        tell(touch, {
+          x: mass * (own[7] - state[7]),
+          y: mass * (own[8] - state[8]),
+          z: mass * (own[9] - state[9]),
+        }),
+      );
       [state, ride] = [own, solid];
       continue;
     }
@@ -351,3 +363,11 @@ export function walkFlight(
   }
   return finish(null);
 }
+
+/**
+ * Dimensionless contact-event cap (`1000`, accommodating a `99%` restitution
+ * ball's ~380 bounces from 1 m before settling). When exhausted, `walkFlight`
+ * terminates the flight at the last contact and records an `"undecided"` finding.
+ * Invariant under length, mass, and time unit rescaling.
+ */
+const TOUCHES: number = 1_000;

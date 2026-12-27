@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
 import { quantity } from "../authored-measures/quantity";
@@ -7,8 +10,6 @@ import { sum } from "../authored-measures/sum";
 import { WIND_BUILD } from "./WIND_BUILD";
 import { drawBow } from "./drawBow";
 import { drawFlares } from "./drawFlares";
-
-type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 
 /** The bells, the bends and the cup of a wind instrument in high detail. */
 export function drawWindInstrument(
@@ -37,10 +38,17 @@ export function drawWindInstrument(
   }
   const { bend } = { ...WIND_BUILD.trumpet, ...build?.trumpet };
   const tube = quantity<Dimension>("tubeDiameter");
-  const round = { radius: scaled(bend, tube), tube: scaled(0.5, tube), half: true, ferrules: true };
+  const round = {
+    radius: scaled(bend, tube),
+    tube: scaled(0.5, tube),
+    half: true,
+    ferrules: true,
+  };
   return [
     ...drawFlares(model, { bell: { rim: "bead" }, mouthpiece: { rim: "lips" } }),
     drawBow<Dimension>({ id: "tuningSlide", ...round, drain: true }),
     drawBow<Dimension>({ id: "bellBow", ...round }),
   ];
 }
+
+type Dimension = AutoMovieArchetypeWindInstrument.Dimension;

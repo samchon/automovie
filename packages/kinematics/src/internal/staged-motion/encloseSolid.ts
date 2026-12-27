@@ -98,7 +98,11 @@ export function encloseSolid(
         let maxDot: number = -Infinity;
         let minDot: number = Infinity;
         for (let at: number = 0; at < nCoords; at += 3) {
-          const d: number = x * points[at]! + y * points[at + 1]! + z * points[at + 2]!;
+          const d: number = x * points[at]! +
+            y * points[at +
+            1]! +
+            z * points[at +
+            2]!;
           if (d > maxDot) maxDot = d;
           if (d < minDot) minDot = d;
         }

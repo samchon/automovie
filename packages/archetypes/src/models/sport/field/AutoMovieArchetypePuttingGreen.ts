@@ -5,8 +5,8 @@ import type {
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ createPuttingGreenArchetype } from "../../../internal/field-and-court/createPuttingGreenArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A golf green with its hole. */
 export namespace AutoMovieArchetypePuttingGreen {
@@ -30,7 +30,11 @@ export namespace AutoMovieArchetypePuttingGreen {
     seed?: number,
   ): IAutoMovieModelDeclaration<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
     const { detail, ...green } = params;
-    return dressModel(createPuttingGreenArchetype(green, seed), detail, COURT_DRESSES.puttingGreen);
+    return dressModel(
+      createPuttingGreenArchetype(green, seed),
+      detail,
+      COURT_DRESSES.puttingGreen,
+    );
   }
 
   /** `green`, the putting surface at Y = 0; `cup`, the hole's centre on it. */

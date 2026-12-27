@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedReads, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 /** All participants, including fixed ends, a named set and the loads that a frame reads. */
 export function statementBodies(

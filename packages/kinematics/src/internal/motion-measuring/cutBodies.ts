@@ -34,13 +34,25 @@ export function cutBodies(
   const read: Set<number> = new Set();
   for (const number of group) {
     const body: IAutoMovieStagedBody = motion.bodies[number]!;
-    for (const second of coordinateKnots(motion, body, body.coordinates.keys(), interval)) cuts.push(second);
+    for (
+      const second of
+      coordinateKnots(motion, body, body.coordinates.keys(), interval)
+    )
+      cuts.push(second);
     for (const second of existenceEdges(body)) cuts.push(second);
     for (const second of partedKnots(motion, body, interval)) cuts.push(second);
     for (const placement of body.placements) {
       cuts.push(placement.interval.start, placement.interval.end);
-      for (const second of curveKnots(motion.curves[placement.place]!, interval)) cuts.push(second);
-      for (const second of curveKnots(motion.curves[placement.attitude]!, interval)) cuts.push(second);
+      for (
+        const second of
+        curveKnots(motion.curves[placement.place]!, interval)
+      )
+        cuts.push(second);
+      for (
+        const second of
+        curveKnots(motion.curves[placement.attitude]!, interval)
+      )
+        cuts.push(second);
       if (placement.type === "held") group.add(placement.body);
     }
     for (const [index, joined] of joins.entries()) {

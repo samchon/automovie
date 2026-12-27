@@ -34,13 +34,38 @@ export function goAlong(
 ): IAutoMovieResolvedPose {
   let moved: IAutoMovieResolvedPose = pose;
   for (const { body, on, from } of hung) {
-    if (!unknowns.some((one) => one.body === body && one.root && one.coordinates.length === 0)) continue;
-    const before: IAutoMovieRigidTransform | null = placeBearer(staging, sweepTree, from, on);
-    const now: IAutoMovieRigidTransform | null = placeBearer(staging, sweepTree, moved, on);
-    const had: IAutoMovieResolvedPose.IBody | undefined = from.bodies.find((one) => one.body === body);
-    if (before === null || now === null || had === undefined || isSame(before, now, had, moved)) continue;
-    const { at: root } = carryMotion(restMotion(now), restMotion(relativeTo(before, had.root)));
-    moved = { bodies: moved.bodies.map((one) => (one.body === body ? { ...one, root } : one)) };
+    if (
+      !unknowns.some((one) => one.body === body && one.root && one.coordinates.length === 0)
+    )
+      continue;
+    const before: IAutoMovieRigidTransform | null = placeBearer(
+      staging,
+      sweepTree,
+      from,
+      on,
+    );
+    const now: IAutoMovieRigidTransform | null = placeBearer(
+      staging,
+      sweepTree,
+      moved,
+      on,
+    );
+    const had: IAutoMovieResolvedPose.IBody | undefined = from.bodies.find(
+      (one) => one.body === body,
+    );
+    if (
+      before === null ||
+      now === null ||
+      had === undefined ||
+      isSame(before, now, had, moved)
+    )
+      continue;
+    const { at: root } = carryMotion(
+      restMotion(now),
+      restMotion(relativeTo(before, had.root)),
+    );
+    moved =
+      { bodies: moved.bodies.map((one) => (one.body === body ? { ...one, root } : one)) };
   }
   return moved;
 }

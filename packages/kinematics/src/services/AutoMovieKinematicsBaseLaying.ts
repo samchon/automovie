@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IKeyedCurves } from "../internal/least-work/IKeyedCurves";
-import { writeKeyed } from "../internal/least-work/writeKeyed";
 import { layBases } from "../internal/least-work/layBases";
+import { writeKeyed } from "../internal/least-work/writeKeyed";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Turn the declared base movements into curves. */
@@ -106,6 +106,9 @@ export namespace AutoMovieKinematicsBaseLaying {
   ): IAutoMovieStagingResult<IEdition, IEdition> {
     const writer = writeKeyed(before?.curves ?? []);
     const answer = layBases(props, writer.write);
-    return { ...answer, value: { pieces: answer.value, curves: writer.finish() } };
+    return {
+      ...answer,
+      value: { pieces: answer.value, curves: writer.finish() },
+    };
   }
 }

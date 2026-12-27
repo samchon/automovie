@@ -5,17 +5,17 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CUE_BANDS } from "../../../internal/sport-implements/CUE_BANDS";
 import { CUE_BUTTS } from "../../../internal/sport-implements/CUE_BUTTS";
 import { CUE_REFERENCE } from "../../../internal/sport-implements/CUE_REFERENCE";
 import { CUE_SHAFTS } from "../../../internal/sport-implements/CUE_SHAFTS";
 import { CUE_UNITS } from "../../../internal/sport-implements/CUE_UNITS";
-import { createCueArchetype } from "../../../internal/sport-implements/createCueArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createCueArchetype } from "../../../internal/sport-implements/createCueArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pool cue of two pieces. */
 export namespace AutoMovieArchetypeCue {
@@ -139,7 +139,9 @@ export namespace AutoMovieArchetypeCue {
    * The WPA asks for a cue at least 40 in long, which binds no stated length.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

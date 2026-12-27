@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector as V, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
@@ -17,9 +20,20 @@ export function levelHumanSections(
   const read = (place: number): IHumanRigFrame => {
     if (place >= turned) return frame(place);
     const { origin, along, front }: IHumanRigFrame = frame(place);
-    const share: number = place <= until ? 0 : AutoMovieGeometryUnitStepOperations.smoothstep((place - until) / (turned - until));
-    const up: AutoMovieVector3Tuple = V.unit(V.combine([[share, along], [1 - share, [0, 1, 0]]]))!;
-    const ahead: AutoMovieVector3Tuple = V.unit(V.sub(front, V.scale(up, V.dot(front, up))))!;
+    const share: number = place <= until
+      ? 0
+      : AutoMovieGeometryUnitStepOperations.smoothstep(
+          (place - until) / (turned - until),
+        );
+    const up: AutoMovieVector3Tuple = V.unit(
+      V.combine([
+        [share, along],
+        [1 - share, [0, 1, 0]],
+      ]),
+    )!;
+    const ahead: AutoMovieVector3Tuple = V.unit(
+      V.sub(front, V.scale(up, V.dot(front, up))),
+    )!;
     return { origin, along: up, front: ahead, side: V.cross(up, ahead) };
   };
   return Object.assign(read, {

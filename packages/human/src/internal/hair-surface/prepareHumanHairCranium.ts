@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMeshRayQueryOperations as Ray } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshRayQueryOperations as Ray,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieDetailedMeshRayCaster,
@@ -126,16 +129,21 @@ export function prepareHumanHairCranium(
   // The L1 radius encloses the compact wall about the eye midpoint.
   // The eye measurements above still use the first wall from the inside.
   const span = extent + Math.abs(centre[0] - middle[0]);
-  function outer(height: number, [x, y, z]: AutoMovieVector3Tuple): number | null {
+  function outer(
+    height: number,
+    [x, y, z]: AutoMovieVector3Tuple,
+  ): number | null {
     const far = 2 * (span + Math.abs(height));
     const hit = caster.nearestDetailed(
       [centre[0] + far * x, centre[1] + height + far * y, centre[2] + far * z],
-      [-x, -y, -z], far,
+      [-x, -y, -z],
+      far,
     );
     return hit ? far - hit.distance : null;
   }
   return {
-    centre, neck,
+    centre,
+    neck,
     breadth: (reach(centre, [0, 0, 1]) + reach(centre, [0, 0, -1])) / 2,
     depth: (front + rear) / 2,
     height: crown - centre[1],
@@ -143,7 +151,11 @@ export function prepareHumanHairCranium(
       return outer(0, direction);
     },
     girth(height: number, azimuth: number): number | null {
-      return outer(height, [AutoMovieGeometryMath.cos(azimuth), 0, AutoMovieGeometryMath.sin(azimuth)]);
+      return outer(height, [
+        AutoMovieGeometryMath.cos(azimuth),
+        0,
+        AutoMovieGeometryMath.sin(azimuth),
+      ]);
     },
   };
 }

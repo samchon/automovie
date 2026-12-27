@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { PARALLEL_BARS_BANDS } from "../../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
 import { PARALLEL_BARS_UNITS } from "../../internal/suspended-apparatus/PARALLEL_BARS_UNITS";
-import { createParallelBarsArchetype } from "../../internal/suspended-apparatus/createParallelBarsArchetype";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 import { SUSPENDED_DRESSES } from "../../internal/suspended-apparatus/SUSPENDED_DRESSES";
+import { createParallelBarsArchetype } from "../../internal/suspended-apparatus/createParallelBarsArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The parallel bars of men's gymnastics, or a gym's dip station. */
@@ -115,7 +115,11 @@ export namespace AutoMovieArchetypeParallelBars {
     AutoMovieArchetypeParallelBars.Dimension
   > {
     const { detail, ...bars } = params;
-    return dressModel(createParallelBarsArchetype(bars, seed), detail, SUSPENDED_DRESSES.parallelBars);
+    return dressModel(
+      createParallelBarsArchetype(bars, seed),
+      detail,
+      SUSPENDED_DRESSES.parallelBars,
+    );
   }
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

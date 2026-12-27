@@ -1,6 +1,8 @@
 import { AutoMovieGeometryMeshTopologyOperations as Topology } from "@automovie/geometry";
-import type { IAutoMovieMesh, IAutoMovieModelProducts } from "@automovie/interface";
-
+import type {
+  IAutoMovieMesh,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
 
 /** Resolve each physical point to its first surviving construction row. */
 export function registeredSkinMesh(
@@ -22,7 +24,8 @@ export function registeredSkinMesh(
       rows[retained] = raw;
       ++assigned;
     }
-    if (assigned !== count) throw new Error(`Missing construction row for ${part}.`);
+    if (assigned !== count)
+      throw new Error(`Missing construction row for ${part}.`);
   }
   // Solid boundary cycles, lid rims and globe poles share indices. An
   // attribute split with an explicit source keeps its first surviving row.
@@ -31,12 +34,16 @@ export function registeredSkinMesh(
   if (aliases) {
     if (aliases.vertices.length !== count)
       throw new Error(`Missing physical rows for ${part}.`);
-    const sources: Topology.IPhysicalSources = Topology.preparePhysicalSources(aliases.sources);
+    const sources: Topology.IPhysicalSources = Topology.preparePhysicalSources(
+      aliases.sources,
+    );
     const domains: Map<string, Map<number, number>> = new Map();
     physicalVertices = rows.map((raw: number, v: number): number => {
       const reference: number | null = aliases.vertices[v]!;
       if (reference === null) return raw;
-      if (!Number.isSafeInteger(reference) || reference < 0 || reference >= sources.count)
+      if (
+        !Number.isSafeInteger(reference) || reference < 0 || reference >= sources.count
+      )
         throw new Error(`Missing physical source for ${part} row ${raw}.`);
       const { domain, id }: Topology.IPhysicalSources.IPoint = sources.at(reference);
       let first: Map<number, number> | undefined = domains.get(domain);

@@ -20,11 +20,18 @@ export function readJointStep(
   second: number,
   locked: ReadonlySet<number>,
 ): IJointStep {
-  const held: ReadonlySet<number> = new Set([...locked, ...poses.flatMap((pose, number) => listTied(pose, ties[number]))]);
+  const held: ReadonlySet<number> = new Set([
+    ...locked,
+    ...poses.flatMap((pose, number) => listTied(pose, ties[number])),
+  ]);
   return {
-    leads: joints.map(({ parent, mover }) => (parent < 0 ? readMover(movers[mover], null, second, "left") : null)),
+    leads: joints.map(({ parent, mover }) => (parent < 0
+      ? readMover(movers[mover], null, second, "left")
+      : null)),
     before: poses.map((pose) => readPose(pose, old, second)),
-    asks: drives.map((drive) => (held.has(drive.number) ? null : readDrive(drive, second))),
+    asks: drives.map((drive) => (held.has(drive.number)
+      ? null
+      : readDrive(drive, second))),
   };
 }
 

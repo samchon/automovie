@@ -83,7 +83,8 @@ export function layRolling(
       ]);
     if (corrections.length === 0) continue;
     let next: number = 0;
-    all = all.map((one) => (one.body === layer.body ? own.value[next++]! : one));
+    all =
+      all.map((one) => (one.body === layer.body ? own.value[next++]! : one));
   }
   return {
     success: true,
@@ -107,7 +108,11 @@ function roll(
   const rolled = locateFindings(
     staging,
     staging.statements,
-    AutoMovieKinematicsSurfaceRolling.roll({ staging: passes.prepareSurfaces(staging), pieces, ...layer }),
+    AutoMovieKinematicsSurfaceRolling.roll({
+      staging: passes.prepareSurfaces(staging),
+      pieces,
+      ...layer,
+    }),
   );
   const findings: IPasses.IFinding[] = rolled.success ? [] : [...rolled.errors];
   findings.push(...(rolled.warnings ?? []));

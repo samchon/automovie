@@ -5,16 +5,16 @@ import type {
 
 import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { placeAt } from "../device-parts/placeAt";
 import { HAND_FAN_BUILDS } from "./HAND_FAN_BUILDS";
 import { HAND_FAN_COLORS } from "./HAND_FAN_COLORS";
 import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
-import { difference } from "../authored-measures/difference";
-import { sum } from "../authored-measures/sum";
-import { placeAt } from "../device-parts/placeAt";
 
 /**
  * A brisé fan: rigid blades stacked on a rivet, each turning about its foot and

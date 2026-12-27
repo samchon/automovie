@@ -119,10 +119,8 @@ export function subdivideRecoveryFeatureChartCuts(
     )
       fail("a rounded conforming midpoint collapses to an endpoint", "collapsed");
     const length: number = recoveryNorm(
-        vertices[b]!.map(
-          (x: number, k: number): number => x - vertices[a]![k]!,
-        ),
-      ),
+      vertices[b]!.map((x: number, k: number): number => x - vertices[a]![k]!),
+    ),
       fraction: number = point.reduce(
         (sum: number, x: number, k: number): number =>
           sum +

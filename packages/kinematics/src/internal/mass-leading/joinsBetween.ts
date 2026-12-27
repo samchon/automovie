@@ -20,7 +20,10 @@ export function joinsBetween(
   pieces: readonly IAutoMovieResolvedPieces[],
   before: IMassGroup.IPhase,
   after: IMassGroup.IPhase,
-  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
+    timed,
+    pieces,
+  ),
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IJoin[]> {
   const { start } = after.interval;
   const joins: AutoMovieKinematicsMassMovement.IJoin[] = [];

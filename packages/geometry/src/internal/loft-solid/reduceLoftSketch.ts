@@ -52,19 +52,19 @@ export function reduceLoftSketch(sketch: ILoftSolidSketch, tolerance: number, op
   ): T[] => {
     const side: T[] = grid.map((row) => row[j]!);
     return ends
-      ? [
-          ends[0],
-          ...side,
-          ends[1],
-          ...across.map((row) => row[j]!).reverse(),
-        ]
+      ? [ends[0], ...side, ends[1], ...across.map((row) => row[j]!).reverse()]
       : side;
   };
   const opposite: ReturnType<typeof listOppositeLoftPoints>[] = tips
     ? rows.map((row) => listOppositeLoftPoints(row, corners))
     : [];
   const lines: AutoMovieVector3Tuple[][] = rows[0]!.map((_, j) =>
-    run(rows, opposite.map((row) => row.map(({ place }) => place)), tips, j),
+    run(
+      rows,
+      opposite.map((row) => row.map(({ place }) => place)),
+      tips,
+      j,
+    ),
   );
   const facing: ILoftFacing[][] = measureLoftFacing(sketch)
     .map((row, r) => (slack ? row.map((entry, j) => ({ ...entry, slack: slack[r]![j]! })) : row));

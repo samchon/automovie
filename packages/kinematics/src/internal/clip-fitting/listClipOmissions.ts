@@ -1,4 +1,8 @@
-import type { IAutoMovieClip, IAutoMovieClipFitReport, IAutoMovieClipMap } from "@automovie/interface";
+import type {
+  IAutoMovieClip,
+  IAutoMovieClipFitReport,
+  IAutoMovieClipMap,
+} from "@automovie/interface";
 
 import type { IClipLink } from "./IClipLink";
 import { measureOmittedTrack } from "./measureOmittedTrack";
@@ -37,7 +41,7 @@ export function listClipOmissions(
   ) => support.link)]
   )
     for (
-      let link: number = id === null ? -1 : numbers.get(id) ?? -1;
+      let link: number = id === null ? -1 : (numbers.get(id) ?? -1);
       link >= 0 && !placed.has(link);
       link = links[link]!.parent
     )

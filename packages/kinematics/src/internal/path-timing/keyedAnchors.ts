@@ -37,7 +37,10 @@ export function keyedAnchors({
   for (const { at: stated, second, rate } of marks) {
     // The begin itself may be among the marks.
     if (Math.abs(stated) <= PLACE_ROUNDING && second === 0) {
-      if (rate !== null && Math.abs(rate - start) > DURATION_CLOSENESS * Math.max(rate, start))
+      if (
+        rate !== null &&
+        Math.abs(rate - start) > DURATION_CLOSENESS * Math.max(rate, start)
+      )
         told.push(...refusePath({
           kind: "conflict",
           value: rate,

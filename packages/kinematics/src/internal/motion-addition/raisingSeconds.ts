@@ -64,7 +64,11 @@ export function raisingSeconds(
     if (second !== stops[index]) ++index;
     const room = toward < 0 ? second - start : end - second;
     const neighbour = stops[index + toward];
-    const width = Math.min(pace, room, neighbour === undefined ? Infinity : Math.abs(neighbour - second) / 2);
+    const width = Math.min(
+      pace,
+      room,
+      neighbour === undefined ? Infinity : Math.abs(neighbour - second) / 2,
+    );
     if (width > 0) fades.push({ second, toward, width });
   }
   // A fade is shorter than the distance to the next border, even with the extra quarter.
@@ -83,13 +87,19 @@ export function raisingSeconds(
     const left = stops[lo - 1];
     const right = stops[lo];
     return (left !== undefined && key - left < (after.get(left) ?? 0)) ||
-      (right !== undefined && key < right && right - key < (before.get(right) ?? 0));
+      (right !== undefined &&
+        key < right &&
+        right - key < (before.get(right) ??
+        0));
   };
   const inner: readonly number[] = [
     ...borders.map(({ second }) => second),
     ...fades.map(({ second, toward, width }) => second + toward * width),
     ...keys.filter((key) => !isFading(key)),
-  ].filter((second) => start + LEAST < second && second < end - LEAST).sort((a, b) => a - b);
+  ].filter((second) => start + LEAST < second && second < end - LEAST).sort((
+    a,
+    b,
+  ) => a - b);
   const kept = [start];
   for (const second of inner)
     if (second - kept.at(-1)! > LEAST) kept.push(second);

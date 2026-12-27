@@ -111,27 +111,38 @@ export function playWay(
         : "The duration cannot be represented at this start time. The frame stays at its initial pose.",
       fix: "Choose a closer clock origin or give the path more time.",
     }, ["begin"]);
-    return answerWith({
-      place: stay(place),
-      attitude: attitude && stay(attitude),
-      roll: null,
-      error: { distance: extent(), angle: attitude ? 180 : 0 },
-    }, findings);
+    return answerWith(
+      {
+        place: stay(place),
+        attitude: attitude && stay(attitude),
+        roll: null,
+        error: { distance: extent(), angle: attitude ? 180 : 0 },
+      },
+      findings,
+    );
   }
   const played: ReturnType<typeof playFinest<IFittedWay>> = playFinest(
-    (allowed: number): IFittedWay | number => composeWay(place, progress, begin, allowed),
+    (allowed: number): IFittedWay | number =>
+      composeWay(place, progress, begin, allowed),
     tolerance.distance,
     extent,
   );
-  if (played === null) tellLimit("distance", "The place stays where it begins.");
+  if (played === null)
+    tellLimit("distance", "The place stays where it begins.");
   else if (played.coarse) tellCount("distance", played.answer.error);
   const turned: ITurned | null = attitude && turn(attitude);
-  return answerWith({
-    place: played?.answer.curve ?? stay(place),
-    attitude: turned && turned.curve,
-    roll: turned && turned.roll,
-    error: { distance: played?.answer.error ?? extent(), angle: turned ? turned.angle : 0 },
-  }, findings);
+  return answerWith(
+    {
+      place: played?.answer.curve ?? stay(place),
+      attitude: turned && turned.curve,
+      roll: turned && turned.roll,
+      error: {
+        distance: played?.answer.error ?? extent(),
+        angle: turned ? turned.angle : 0,
+      },
+    },
+    findings,
+  );
 
   /** The bounding box diagonal bounds the distance from any point of the way to its start. */
   function extent(): number {
@@ -143,7 +154,10 @@ export function playWay(
       let high: number = low;
       for (let piece: number = 0; piece < place.times.length - 1; ++piece) {
         const range: ReturnType<typeof cubicRange> = cubicRange(
-          place.coefficients, 4 * (place.width * piece + axis), 0, place.times[piece + 1]! - place.times[piece]!,
+          place.coefficients,
+          4 * (place.width * piece + axis),
+          0,
+          place.times[piece + 1]! - place.times[piece]!,
         );
         low = Math.min(low, range.least);
         high = Math.max(high, range.greatest);
@@ -158,15 +172,24 @@ export function playWay(
   function stay(way: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
     const values: Float64Array = new Float64Array(way.width);
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-      way, progress.coefficients[0]!, "right", values, null, 0,
+      way,
+      progress.coefficients[0]!,
+      "right",
+      values,
+      null,
+      0,
     );
     if (fits) return standCurve(way.kind, values, { start, end: finish });
     // Keep a finite piece even at the last representable second.
     const origin = Math.min(start, Number.MAX_VALUE);
     const width = Math.max(1, Math.abs(origin) * Number.EPSILON);
-    return standCurve(way.kind, values, origin + width < Infinity
-      ? { start: origin, end: origin + width }
-      : { start: origin - width, end: origin });
+    return standCurve(
+      way.kind,
+      values,
+      origin + width < Infinity
+        ? { start: origin, end: origin + width }
+        : { start: origin - width, end: origin },
+    );
   }
 
   /** The progress, at rest at the end of the way where it would pass it. */
@@ -257,7 +280,9 @@ export function playWay(
       tellLimit("angle", "The attitude stays where it begins.");
       return { curve: stay(along), angle: 180, roll: null };
     }
-    const lost: boolean = (balance !== null && support === null) || leaning === undefined;
+    const lost: boolean = (balance !== null &&
+      support === null) ||
+      leaning === undefined;
     const angle: number = lost ? 180 : angleOf(written.answer.error) +
       (leaning?.error ??
       0) +
@@ -274,12 +299,16 @@ export function playWay(
   function rest(fall: number): IFittedWay | null {
     type Support = Exclude<ReturnType<typeof balanceWay>, number>;
     const fitted: ReturnType<typeof playFinest<Support>> = playFinest(
-      (allowed: number): Support | number => balanceWay(place, progress, fall, allowed),
+      (allowed: number): Support | number =>
+        balanceWay(place, progress, fall, allowed),
       sineOf(tolerance.angle / 2),
       (): number => 1,
     );
     if (fitted === null) {
-      tellLimit("angle", "The attitude plays without the turn onto the support.");
+      tellLimit(
+        "angle",
+        "The attitude plays without the turn onto the support.",
+      );
       return null;
     }
     const { answer: found, coarse }: NonNullable<typeof fitted> = fitted;
@@ -382,7 +411,8 @@ export function playWay(
     };
     type Bank = Exclude<ReturnType<typeof leanWay>, number>;
     const fitted: ReturnType<typeof playFinest<Bank>> = playFinest(
-      (allowed: number): Bank | number => leanWay(place, progress, fall, directionOf, allowed),
+      (allowed: number): Bank | number =>
+        leanWay(place, progress, fall, directionOf, allowed),
       tolerance.angle / 2,
       (): number => 180,
     );
@@ -401,7 +431,10 @@ export function playWay(
         fix: "State the bank as an angle.",
       }, ["course", "attitude", "bank"]);
     if (found.jumps.length === 0) return found;
-    const eased: ILean = { ...found, curve: easeLean(found.curve, found.jumps, found.strays) };
+    const eased: ILean = {
+      ...found,
+      curve: easeLean(found.curve, found.jumps, found.strays),
+    };
     const greatest = found.jumps.reduce(
       (most, one) => (Math.abs(one.value) > Math.abs(most.value) ? one : most),
     );

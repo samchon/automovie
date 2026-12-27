@@ -163,7 +163,8 @@ export function balanceRecoveryGhoshApproximation(
     if (el === undefined || er === undefined) return undefined;
     let rho: number = (bounds.lower + bounds.upper) / 2;
     if (Math.max(el.maximum, er.maximum) > roundoffMm) {
-      if (Math.sign(el.signedSum) * Math.sign(er.signedSum) > 0) return undefined;
+      if (Math.sign(el.signedSum) * Math.sign(er.signedSum) > 0)
+        return undefined;
       const found: IAutoMovieRootSearch["value"] = AutoMovieGeometryMath.bracketedRootSearch(
         (at: number): number | null => imbalance(at)?.signedSum ?? null,
         bounds.lower,

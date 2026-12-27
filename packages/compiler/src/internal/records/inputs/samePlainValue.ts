@@ -11,14 +11,27 @@ import { sameBinary } from "./sameBinary";
  *
  * @param equal Pairs that were found equal already, each compared once wherever they stand.
  */
-export function samePlainValue(a: unknown, b: unknown, equal: ReturnType<typeof comparePairs> = comparePairs()): boolean {
+export function samePlainValue(
+  a: unknown,
+  b: unknown,
+  equal: ReturnType<typeof comparePairs> = comparePairs(),
+): boolean {
   if (Object.is(a, b)) return true;
-  if (a === null || b === null || typeof a !== "object" || typeof b !== "object")
+  if (
+    a === null ||
+    b === null ||
+    typeof a !== "object" ||
+    typeof b !== "object"
+  )
     return false;
   return equal(a, b, () => isSame(a, b, equal));
 }
 
-function isSame(a: object, b: object, equal: ReturnType<typeof comparePairs>): boolean {
+function isSame(
+  a: object,
+  b: object,
+  equal: ReturnType<typeof comparePairs>,
+): boolean {
   // Nearly every pair is two lists or two records, so their shape is asked once for all brands.
   if (!isPlainShape(a) || !isPlainShape(b)) {
     const binary: boolean | null = sameBinary(a, b);
@@ -39,10 +52,16 @@ function isSame(a: object, b: object, equal: ReturnType<typeof comparePairs>): b
   if (keysA.length !== Object.keys(b).length) return false;
   const recA = a as Readonly<Record<string, unknown>>;
   const recB = b as Readonly<Record<string, unknown>>;
-  return keysA.every((key) => Object.hasOwn(recB, key) && samePlainValue(recA[key], recB[key], equal));
+  return keysA.every(
+    (key) => Object.hasOwn(recB, key) && samePlainValue(recA[key], recB[key], equal),
+  );
 }
 
-function isSameMap(a: object, b: object, equal: ReturnType<typeof comparePairs>): boolean {
+function isSameMap(
+  a: object,
+  b: object,
+  equal: ReturnType<typeof comparePairs>,
+): boolean {
   if (!isMap(a) || !isMap(b)) return false;
   const [itA, itB] = [ENTRIES.call(a), ENTRIES.call(b)];
   for (;;) {
@@ -56,4 +75,6 @@ function isSameMap(a: object, b: object, equal: ReturnType<typeof comparePairs>)
   }
 }
 
-const ENTRIES: (this: Map<unknown, unknown>) => IterableIterator<[unknown, unknown]> = Map.prototype.entries;
+const ENTRIES: (
+  this: Map<unknown, unknown>,
+) => IterableIterator<[unknown, unknown]> = Map.prototype.entries;

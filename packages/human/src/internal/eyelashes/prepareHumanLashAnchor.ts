@@ -34,7 +34,8 @@ export function prepareHumanLashAnchor(
       high[k] = Math.max(high[k]!, positions[3 * vertex + k]! + reach);
     }
   const near: number[] = [];
-  const ranges = surface.ranges?.(low[1], high[1]) ?? [[0, indices.length] as const];
+  const ranges = surface.ranges?.(low[1], high[1]) ??
+    [[0, indices.length] as const];
   for (const [start, stop] of ranges)
     for (let offset: number = start; offset < stop; offset += 3) {
       const [a, b, c]: number[] = [

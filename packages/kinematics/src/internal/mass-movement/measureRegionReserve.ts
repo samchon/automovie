@@ -41,7 +41,10 @@ export function measureRegionReserve(
     nearest = { reserve: -distance, x, z, side };
   }
   for (const corner of corners) {
-    const [x, z]: readonly [number, number] = [place.x - corner.x, place.z - corner.z];
+    const [x, z]: readonly [number, number] = [
+      place.x - corner.x,
+      place.z - corner.z,
+    ];
     const distance: number = Math.sqrt(x * x + z * z);
     if (distance >= away) continue;
     away = distance;

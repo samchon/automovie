@@ -5,17 +5,17 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
-import type { IKeyedCurves } from "./IKeyedCurves";
+import { standCurve } from "../curve-writing/standCurve";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBodyBases } from "./IBodyBases";
+import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IPlaceState } from "./IPlaceState";
 import type { IRootAxes } from "./IRootAxes";
 import { layTrack } from "./layTrack";
 import { rideTrack } from "./rideTrack";
 import { rootTracks } from "./rootTracks";
-import { standCurve } from "../curve-writing/standCurve";
 
 /**
  * Lay the root of a body by its bases, along its way when it has one.

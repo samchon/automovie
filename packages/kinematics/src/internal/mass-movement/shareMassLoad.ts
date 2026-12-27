@@ -61,7 +61,10 @@ export function shareMassLoad(
         weights: new Array<number>(count).fill(1), lower: least, upper: most,
       });
   }
-  const found: ReturnType<typeof leastUnderRows> = leastUnderRows(diagonal, rows);
+  const found: ReturnType<typeof leastUnderRows> = leastUnderRows(
+    diagonal,
+    rows,
+  );
   if (typeof found === "string") return undefined;
   const kept: readonly number[] = found.map((part) => Math.max(0, part));
   // The parts sum to 1 but for rounding, which must not change the weight.

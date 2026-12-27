@@ -24,8 +24,8 @@ import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfLayout } from "./IGltfLayout";
 import { decodeExternalAppearance } from "./decodeExternalAppearance";
 import { planGltfLayout } from "./planGltfLayout";
-import { prepareGltfBatch } from "./prepareGltfBatch";
 import { prepareExternalReading } from "./prepareExternalReading";
+import { prepareGltfBatch } from "./prepareGltfBatch";
 import { writeGltf } from "./writeGltf";
 
 /**
@@ -216,7 +216,10 @@ export function createExportAdmission(
       );
       clearCatalog();
       if (interrupted() || batch === null) return failure(errors);
-      const request: IAutoMovieExportRequest = { ...report.request, budgets: batch.budgets };
+      const request: IAutoMovieExportRequest = {
+        ...report.request,
+        budgets: batch.budgets,
+      };
       for (const resource of report.resources) {
         const bindings: ((bytes: Uint8Array<ArrayBuffer> | null) => void)[] | undefined = pending.get(
           resource.id,
@@ -259,7 +262,10 @@ export function createExportAdmission(
       const documents: IGltfBatch<IGltfLayout>["documents"] = [];
       const joined: IGltfAsset | undefined = batch.film?.();
       // One file of all shots takes the place of the documents that were joined into it.
-      for (const { prefix, value } of joined ? [{ prefix: "", value: joined }] : batch.documents) {
+      for (
+        const { prefix, value } of
+        joined ? [{ prefix: "", value: joined }] : batch.documents
+      ) {
         if (interrupted()) return failure(errors);
         const plan: IGltfLayout | IAutoMovieExportError = planGltfLayout(
           value,

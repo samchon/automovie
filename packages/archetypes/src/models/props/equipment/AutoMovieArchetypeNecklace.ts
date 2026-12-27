@@ -9,13 +9,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { NECKLACE_BANDS } from "../../../internal/handheld-accessories/NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "../../../internal/handheld-accessories/NECKLACE_CLASP";
+import { NECKLACE_DRESS } from "../../../internal/handheld-accessories/NECKLACE_DRESS";
 import { NECKLACE_FORMS } from "../../../internal/handheld-accessories/NECKLACE_FORMS";
 import { NECKLACE_SIZES } from "../../../internal/handheld-accessories/NECKLACE_SIZES";
 import { NECKLACE_UNITS } from "../../../internal/handheld-accessories/NECKLACE_UNITS";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { NECKLACE_DRESS } from "../../../internal/handheld-accessories/NECKLACE_DRESS";
 import { createNecklaceArchetype } from "../../../internal/handheld-accessories/createNecklaceArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -46,7 +46,11 @@ export namespace AutoMovieArchetypeNecklace {
     seed?: number,
   ): IAutoMovieModelDeclaration<AutoMovieArchetypeNecklace.Affordance> {
     const { detail, ...necklace } = params;
-    return dressModel(createNecklaceArchetype(necklace, seed), detail, NECKLACE_DRESS);
+    return dressModel(
+      createNecklaceArchetype(necklace, seed),
+      detail,
+      NECKLACE_DRESS,
+    );
   }
 
   /**

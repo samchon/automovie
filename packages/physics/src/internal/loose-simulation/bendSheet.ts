@@ -46,7 +46,14 @@ export function bendSheet(
     for (const { fold, xx, xy, yy } of shares) {
       const { points: own, angle }: ILooseFold = folds[fold];
       const opening: number = readFoldOpening(
-        foldMoves(sweep.places, first + own[0], first + own[1], first + own[2], first + own[3], turns),
+        foldMoves(
+          sweep.places,
+          first + own[0],
+          first + own[1],
+          first + own[2],
+          first + own[3],
+          turns,
+        ),
         angle,
       );
       misses[0] += xx * opening;

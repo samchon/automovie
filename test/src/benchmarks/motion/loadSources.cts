@@ -24,8 +24,14 @@ interface IAsked {
 }
 
 interface IBuild {
-  onResolve(options: { filter: RegExp }, resolve: (asked: IAsked) => { path: string }): void;
-  onLoad(options: { filter: RegExp }, load: (asked: IAsked) => { contents: string; loader: "ts" | "tsx" }): void;
+  onResolve(
+    options: { filter: RegExp },
+    resolve: (asked: IAsked) => { path: string },
+  ): void;
+  onLoad(
+    options: { filter: RegExp },
+    load: (asked: IAsked) => { contents: string; loader: "ts" | "tsx" },
+  ): void;
 }
 
 interface IEsbuild {
@@ -33,7 +39,9 @@ interface IEsbuild {
     content: string,
     options: { format: "cjs"; loader: "ts" | "tsx"; sourcefile: string; target: string },
   ): { code: string };
-  build(options: Readonly<Record<string, unknown>>): Promise<{ outputFiles: { path: string; text: string }[] }>;
+  build(
+    options: Readonly<Record<string, unknown>>,
+  ): Promise<{ outputFiles: { path: string; text: string }[] }>;
 }
 
 /** The checkouts and the compile target of one run. */
@@ -59,7 +67,11 @@ interface ISources {
 interface ILoaded {
   read(specifier: string): unknown;
   /** The source and the line of a place in a bundle, all counted from zero. Any other place is given back. */
-  locate(url: string, line: number, column: number): { url: string; line: number };
+  locate(
+    url: string,
+    line: number,
+    column: number,
+  ): { url: string; line: number };
 }
 
 /** A package compiled into one module, or what stopped that. */
@@ -71,9 +83,7 @@ const PACKAGES: readonly string[] = [
 ].map((name: string): string => `@automovie/${name}`);
 
 /** Test folders of the benchmark's checkout that an older one reads as its own. */
-const SHARED: readonly string[] = [
-  "test/src/benchmarks/motion",
-];
+const SHARED: readonly string[] = ["test/src/benchmarks/motion"];
 
 /**
  * Read the modules of a checkout from its sources, compiled in memory.
@@ -89,44 +99,78 @@ const SHARED: readonly string[] = [
 async function loadSources(
   { root, benchmarkRoot, target, tree, overlay = [], sessions = false, plan = false, loose = false, instrument }: ISources,
 ): Promise<ILoaded> {
-  assert(tree !== undefined || overlay.length === 0, "Sources lie over those of a tree only");
-  assert([sessions, plan, loose].filter(Boolean).length <= 1, "Load only the requested fixtures");
+  assert(
+    tree !== undefined || overlay.length === 0,
+    "Sources lie over those of a tree only",
+  );
+  assert(
+    [sessions, plan, loose].filter(Boolean).length <= 1,
+    "Load only the requested fixtures",
+  );
   const trials = sessions || plan || loose;
-  assert(!trials || root === benchmarkRoot, "Internal fixtures require a tree or the benchmark checkout");
-  const entries = reachedEntries(root, trials
-    ? PACKAGES.filter((name) => name !== "@automovie/render")
-    : PACKAGES);
+  assert(
+    !trials || root === benchmarkRoot,
+    "Internal fixtures require a tree or the benchmark checkout",
+  );
+  const entries = reachedEntries(
+    root,
+    trials ? PACKAGES.filter((name) => name !== "@automovie/render") : PACKAGES,
+  );
   const stored: Map<string, string> | undefined = tree === undefined
     ? undefined
     : await readTree(root, tree, entries);
   if (overlay.length) {
     const { applyOverlays } = await import("./internal/applyOverlays.ts");
-    await applyOverlays(stored!, root, overlay, (source, names) => readTree(root, source, [], names), fromDisk);
+    await applyOverlays(
+      stored!,
+      root,
+      overlay,
+      (source, names) => readTree(root, source, [], names),
+      fromDisk,
+    );
   }
   async function fromDisk(file: string): Promise<void> {
     const place: string = path.join(root, file);
     if (file.endsWith("/")) {
-      assert(isWithin(path.join(root, "packages"), place), "A source overlay must be in packages");
+      assert(
+        isWithin(path.join(root, "packages"), place),
+        "A source overlay must be in packages",
+      );
       const { overlayFolder } = await import("./internal/overlayFolder.ts");
       overlayFolder(
-        stored!, place, fs.readdirSync(place, { recursive: true, encoding: "utf8" }),
+        stored!,
+        place,
+        fs.readdirSync(place, { recursive: true, encoding: "utf8" }),
         (source) => fs.readFileSync(source, "utf8"),
       );
       return;
     }
     // A file that is gone from disk is gone from this version as well.
-    if (fs.existsSync(place)) stored!.set(place, fs.readFileSync(place, "utf8"));
+    if (fs.existsSync(place))
+      stored!.set(place, fs.readFileSync(place, "utf8"));
     else assert(stored!.delete(place), `Neither the disk nor ${tree} holds ${file}`);
   }
   if (stored && loose) {
     const fixture = "packages/physics/src/internal/test/looseTrials.ts";
-    stored.set(path.join(root, fixture), fs.readFileSync(path.join(benchmarkRoot, fixture), "utf8"));
+    stored.set(
+      path.join(root, fixture),
+      fs.readFileSync(path.join(benchmarkRoot, fixture), "utf8"),
+    );
   } else if (stored && trials)
     for (const member of plan ? ["kinematics"] : ["compiler", "kinematics"]) {
       const folder = path.join("packages", member, "src/internal/test");
-      for (const file of fs.readdirSync(path.join(benchmarkRoot, folder), { recursive: true, encoding: "utf8" })) {
+      for (
+        const file of
+        fs.readdirSync(path.join(benchmarkRoot, folder), {
+          recursive: true,
+          encoding: "utf8",
+        })
+      ) {
         if (!file.endsWith(".ts") || file.endsWith(".test.ts")) continue;
-        stored.set(path.join(root, folder, file), fs.readFileSync(path.join(benchmarkRoot, folder, file), "utf8"));
+        stored.set(
+          path.join(root, folder, file),
+          fs.readFileSync(path.join(benchmarkRoot, folder, file), "utf8"),
+        );
       }
     }
   const fromRunner: NodeJS.Require = createRequire(
@@ -182,7 +226,9 @@ async function loadSources(
 
   /** Give esbuild the sources of the tree, whatever lies on disk. */
   function serveStored(asked: IBuild): void {
-    if (stored) asked.onResolve({ filter: /^\./ }, ({ path: request, importer }): { path: string } => {
+    if (stored) asked.onResolve({ filter: /^\./ }, (
+      { path: request, importer },
+    ): { path: string } => {
       const file: string | undefined = storedFile(request, importer);
       assert(file, `${tree} holds no ${request} for ${importer}`);
       return { path: file };
@@ -316,7 +362,10 @@ function loaderOf(file: string): "ts" | "tsx" {
 }
 
 /** The entries of the packages that a workload can read and of those that they need when they run. */
-function reachedEntries(root: string, packages: readonly string[]): readonly string[] {
+function reachedEntries(
+  root: string,
+  packages: readonly string[],
+): readonly string[] {
   const reached: Set<string> = new Set(packages);
   for (const name of reached) {
     const entry: string | undefined = packageEntry(root, name);
@@ -328,7 +377,11 @@ function reachedEntries(root: string, packages: readonly string[]): readonly str
     const { dependencies = {} }: { dependencies?: object } = JSON.parse(
       fs.readFileSync(path.join(path.dirname(entry), "../package.json"), "utf8"),
     );
-    for (const needed of Object.keys(dependencies)) if (needed.startsWith("@automovie/")) reached.add(needed);
+    for (const needed of Object.keys(dependencies))
+      if (
+      needed.startsWith("@automovie/")
+    )
+      reached.add(needed);
   }
   return [...reached].map((name: string): string => packageEntry(root, name)!);
 }
@@ -352,18 +405,41 @@ function packageEntry(root: string, specifier: string): string | undefined {
  *
  * Git keeps a new object in a file of its own and opens one after the other, so many processes read at once.
  */
-async function readTree(root: string, tree: string, entries: readonly string[], selected?: readonly string[]): Promise<Map<string, string>> {
-  const git = (args: readonly string[], input: string): Promise<Buffer> => new Promise((resolve, reject): void => {
-    const child = execFile(
-      "git",
-      args,
-      { cwd: root, encoding: "buffer", maxBuffer: 1024 ** 3, windowsHide: true },
-      (error, output): void => (error === null ? resolve(output) : reject(error)),
-    );
-    child.stdin!.end(input);
-  });
+async function readTree(
+  root: string,
+  tree: string,
+  entries: readonly string[],
+  selected?: readonly string[],
+): Promise<Map<string, string>> {
+  const git = (args: readonly string[], input: string): Promise<Buffer> => new Promise(
+    (resolve, reject): void => {
+      const child = execFile(
+        "git",
+        args,
+        {
+          cwd: root,
+          encoding: "buffer",
+          maxBuffer: 1024 ** 3,
+          windowsHide: true,
+        },
+        (error, output): void => (error === null
+          ? resolve(output)
+          : reject(error)),
+      );
+      child.stdin!.end(input);
+    },
+  );
   const listed: Buffer = await git(
-    ["ls-tree", "-r", "-z", "--full-tree", "--format=%(objectname) %(path)", tree, "--", ...selected ?? entries.map((file) => path.relative(root, path.dirname(file)).split(path.sep).join("/"))],
+    [
+      "ls-tree",
+      "-r",
+      "-z",
+      "--full-tree",
+      "--format=%(objectname) %(path)",
+      tree,
+      "--",
+      ...selected ?? entries.map((file) => path.relative(root, path.dirname(file)).split(path.sep).join("/")),
+    ],
     "",
   );
   const files: readonly (readonly [object: string, file: string])[] = listed.toString("utf8").split("\0")
@@ -375,8 +451,11 @@ async function readTree(root: string, tree: string, entries: readonly string[], 
     ]);
   const share: number = Math.ceil(files.length / availableParallelism());
   const shares: (typeof files)[] = [];
-  for (let from: number = 0; from < files.length; from += share) shares.push(files.slice(from, from + share));
-  const read: [string, string][][] = await Promise.all(shares.map(async (part): Promise<[string, string][]> => {
+  for (let from: number = 0; from < files.length; from += share)
+    shares.push(files.slice(from, from + share));
+  const read: [string, string][][] = await Promise.all(shares.map(async (
+    part,
+  ): Promise<[string, string][]> => {
     const output: Buffer = await git(
       ["cat-file", "--buffer", "--batch=%(objectsize)"],
       part.map(([object]): string => `${object}\n`).join(""),

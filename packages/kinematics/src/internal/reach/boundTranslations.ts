@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Bound the separation of two sites by the translations along their common chain.

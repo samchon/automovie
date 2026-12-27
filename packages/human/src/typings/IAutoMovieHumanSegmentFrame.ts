@@ -1,4 +1,7 @@
-import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieMatrix3Tuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /**
  * A Human frame with millimetre origin and unit axes X, Y, Z in the reference

@@ -34,7 +34,9 @@ export function findLinkedSiblings(
     listed.add(parent);
     for (const entry of fs.readdirSync(parent)) {
       const folder: string = path.join(parent, entry);
-      const name: string | null = folder === linked ? first : readPackageName(folder);
+      const name: string | null = folder === linked
+        ? first
+        : readPackageName(folder);
       if (name !== null && !siblings.has(name))
         siblings.set(
           name,

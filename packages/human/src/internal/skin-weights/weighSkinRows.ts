@@ -2,7 +2,10 @@ import {
   AutoMovieGeometryMeshRayQueryOperations,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
@@ -64,28 +67,49 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
   };
   const bars: ReturnType<typeof skinBoneBars> = skinBoneBars(body);
   const pieces = palette.map((joint) => bars.get(joint) ?? []);
-  const thickness: ReturnType<typeof skinJointThickness> = skinJointThickness(body);
-  const alone: ReadonlyMap<number, ReadonlyMap<number, number>> = new Map([...held].map(([v, slot]) => [v, new Map([[slot, 1]])]));
+  const thickness: ReturnType<typeof skinJointThickness> = skinJointThickness(
+    body,
+  );
+  const alone: ReadonlyMap<number, ReadonlyMap<number, number>> = new Map(
+    [...held].map(([v, slot]) => [v, new Map([[slot, 1]])]),
+  );
   // A ring divides the shares found without it. Keep the first finding even
   // when the ring supplies heat to a piece that could see no bone.
   let borrowed: readonly number[] | undefined;
   const { weights, blind } = AutoMovieGeometrySkinning.weighBones(
-    mesh, pieces, alone, thickness, caster,
-    rings?.bones.size ? (open) => {
-      borrowed = open.blind;
-      return shareHumanRings(rings, palette, parents, open.weights, RESOLUTION);
-    } : undefined,
+    mesh,
+    pieces,
+    alone,
+    thickness,
+    caster,
+    rings?.bones.size
+      ? (open) => {
+          borrowed = open.blind;
+          return shareHumanRings(
+            rings,
+            palette,
+            parents,
+            open.weights,
+            RESOLUTION,
+          );
+        }
+      : undefined,
   );
 
   const slotCount: number = palette.length;
   const slotOf: ReadonlyMap<string, number> = new Map(
     palette.map((joint, slot): [string, number] => [joint, slot]),
   );
-  const twists: ReturnType<typeof prepareTwistShares> = prepareTwistShares(rest, helpers);
+  const twists: ReturnType<typeof prepareTwistShares> = prepareTwistShares(
+    rest,
+    helpers,
+  );
   const readers = palette.map((joint) => twists.get(joint));
   const rigid: ReadonlyMap<number, number> = plateSlots();
   const vertexCount: number = positions.length / 3;
-  const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(vertexCount);
+  const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(
+    vertexCount,
+  );
   const values: Float64Array = new Float64Array(slotCount);
   const used: Int32Array = new Int32Array(slotCount);
   const vertexPlace: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };

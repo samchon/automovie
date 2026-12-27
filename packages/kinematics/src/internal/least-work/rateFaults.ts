@@ -54,8 +54,11 @@ export function rateFaults(
     one.frames[1]!,
   ];
   const tolerance: number = aim.tolerance ??
-    (measure.of.type === "angle" ?staging.staging.tolerance.angle : staging.staging.tolerance.distance);
-  const poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(read, number);
+    (measure.of.type === "angle" ? staging.staging.tolerance.angle : staging.staging.tolerance.distance);
+  const poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(
+    read,
+    number,
+  );
   return searchFaults({
     kept,
     parts: movementParts(props, one, frames, [], [wished], interval),

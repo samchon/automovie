@@ -8,11 +8,18 @@ import { readTie } from "./readTie";
 export function statedLaws(
   joints: IAutoMovieModelProducts["joints"], rig: IAutoMovieModelProducts["statedRig"],
 ): readonly IJointLaw[] {
-  const single: ReadonlySet<string> = new Set(joints.flatMap(({ id, axes }) => (axes.length === 1 ? [id] : [])));
+  const single: ReadonlySet<string> = new Set(
+    joints.flatMap(({ id, axes }) => (axes.length === 1 ? [id] : [])),
+  );
   const laws: Map<string, IJointLaw> = new Map();
   for (const coupling of rig?.couplings ?? []) {
     const law: IJointLaw | undefined = readTie(coupling)?.law;
-    if (law && !laws.has(law.id) && [law.id, ...lawLeaders(law)].every((id) => single.has(id))) laws.set(law.id, law);
+    if (
+      law &&
+      !laws.has(law.id) &&
+      [law.id, ...lawLeaders(law)].every((id) => single.has(id))
+    )
+      laws.set(law.id, law);
   }
   return [...laws.values()];
 }

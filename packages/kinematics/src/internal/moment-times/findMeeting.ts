@@ -81,7 +81,9 @@ export function findMeeting(
         const { leaves, wants } = goer;
         // The reading at departure includes a waiting mover. Just after
         // departure it must attain the arrival speed before it can meet.
-        if (before!.second === leaves && coverDistance(goer, 0, recedes).distance === -Infinity)
+        if (
+          before!.second === leaves && coverDistance(goer, 0, recedes).distance === -Infinity
+        )
           return true;
         return wants?.power === 0 && before!.second < leaves + wants.seconds &&
           second >= leaves + wants.seconds;
@@ -91,7 +93,9 @@ export function findMeeting(
       const met: number = before === null || atEnd || jumps || change === Infinity
         ? second
         : before.second + (second - before.second) * (before.left / change);
-      const there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = met === second ? read : target(met);
+      const there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = met === second
+        ? read
+        : target(met);
       if (!there.success)
         return { success: false, value: null, errors: [...errors, ...there.errors] };
       const value: AutoMovieKinematicsMeetingTime.IMeeting = {

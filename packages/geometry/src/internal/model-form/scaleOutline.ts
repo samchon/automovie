@@ -10,7 +10,10 @@ export function scaleOutline(
   items: readonly IAutoMovieModelOutlinePoint[],
   by: IAutoMovieVector2,
 ): IAutoMovieModelOutlinePoint[] {
-  const point = ({ x, y }: IAutoMovieVector2): IAutoMovieVector2 => ({ x: x * by.x, y: y * by.y });
+  const point = ({ x, y }: IAutoMovieVector2): IAutoMovieVector2 => ({
+    x: x * by.x,
+    y: y * by.y,
+  });
   return items.map((item): IAutoMovieModelOutlinePoint => {
     if ("center" in item)
       return { ...item, center: point(item.center), radii: point(ellipseAxes(item)) };

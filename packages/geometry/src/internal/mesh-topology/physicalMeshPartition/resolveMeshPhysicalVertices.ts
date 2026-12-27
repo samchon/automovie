@@ -59,14 +59,19 @@ export function resolveMeshPhysicalVertices(
       labels.push(`position:${coordinates.labels[cell]}`);
       continue;
     }
-    if (!Number.isInteger(reference) || reference < 0 || reference >= sources.count)
+    if (
+      !Number.isInteger(reference) ||
+      reference < 0 ||
+      reference >= sources.count
+    )
       refuse(
         `vertices[${vertex}] must be null or a resident source reference`,
       );
     const { domain, id }: IPhysicalSources.IPoint = sources.at(reference);
     let own: IDomain | undefined = domains.get(domain);
     if (own === undefined) {
-      own = { label: `source:[${JSON.stringify(domain)},`, identities: new Map() };
+      own =
+        { label: `source:[${JSON.stringify(domain)},`, identities: new Map() };
       domains.set(domain, own);
     }
     const known: number | undefined = own.identities.get(id);

@@ -63,7 +63,9 @@ export function surveyed(
     surface: prepareMeshGapSurface(mesh, label),
     crossing: (): AutoMovieGeometryMeshCrossingQuery =>
       (crossing ??= AutoMovieGeometryMeshCrossingQuery.prepare(mesh)),
-    winding: (point: readonly number[]): ReturnType<IPlacedContactPart["winding"]> =>
+    winding: (
+      point: readonly number[],
+    ): ReturnType<IPlacedContactPart["winding"]> =>
       (query ??= createMeshWindingQuery(mesh, true))(point),
   };
 }

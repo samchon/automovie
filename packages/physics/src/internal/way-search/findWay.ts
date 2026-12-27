@@ -53,16 +53,22 @@ function lead(search: IWaySearch): AutoMoviePhysicsWaySearch.IWay {
   const left: IWayMiss | null = deepestOf(best.misses);
   return {
     departures: best.keys === null ? [] : writeDepartures(best.keys),
-    left: left === null ? null : {
-      pair: pairs[left.index]!.pair.number,
-      second: seconds[left.at]!,
-      missing: left.missing,
-    },
+    left: left === null
+      ? null
+      : {
+          pair: pairs[left.index]!.pair.number,
+          second: seconds[left.at]!,
+          missing: left.missing,
+        },
   };
 
   /** Read the way that has the side at some seconds, and keep it where it misses less. */
   function attempt(at: readonly number[]): readonly IWayMiss[] | null {
-    const keys: readonly IWayKey[] = [start!, ...at.map((second) => ({ second, departures: side! })), end!];
+    const keys: readonly IWayKey[] = [
+      start!,
+      ...at.map((second) => ({ second, departures: side! })),
+      end!,
+    ];
     const misses: readonly IWayMiss[] | null = readWay(search, keys);
     if (
       misses !== null &&

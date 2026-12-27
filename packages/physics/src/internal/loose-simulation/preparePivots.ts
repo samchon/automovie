@@ -25,7 +25,11 @@ export function preparePivots(
   };
 
   function update(node: number): void {
-    for (let i: number = Math.floor((count + node) / 2); i > 0; i = Math.floor(i / 2))
+    for (
+      let i: number = Math.floor((count + node) / 2);
+      i > 0;
+      i = Math.floor(i / 2)
+    )
       choose(i);
   }
 

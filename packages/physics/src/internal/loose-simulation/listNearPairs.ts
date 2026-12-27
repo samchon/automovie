@@ -184,9 +184,22 @@ export function listNearPairs(
   const near: number = 2 * length * fast +
     length * length * Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z) +
     distance;
-  if (pairs.length + meets.length === 0 || !links) return { pairs: [], meets: [], near, poses: null };
-  const poses: Float64Array = placeLooseLinks(one, places, states, second, options?.roots);
-  const boxes: Float64Array = boundLooseLinks(one, places, states, second, poses);
+  if (pairs.length + meets.length === 0 || !links)
+    return { pairs: [], meets: [], near, poses: null };
+  const poses: Float64Array = placeLooseLinks(
+    one,
+    places,
+    states,
+    second,
+    options?.roots,
+  );
+  const boxes: Float64Array = boundLooseLinks(
+    one,
+    places,
+    states,
+    second,
+    poses,
+  );
   const wide: Float64Array = new Float64Array(boxes.length);
   const pad: number = near * (1 + WIDER);
   for (let k: number = 0; k < boxes.length; k += 6) {
@@ -225,7 +238,9 @@ export function listNearPairs(
     pairs: close.flatMap((pair, index) => (read[index]!.distance < near
       ? [{ pair, gap: read[index]!.distance }]
       : [])),
-    meets: searched ? followGaps(one, searched, nearMeets, poses, near) : readMeetGaps(one, nearMeets, poses, near),
+    meets: searched
+      ? followGaps(one, searched, nearMeets, poses, near)
+      : readMeetGaps(one, nearMeets, poses, near),
     near,
     poses,
   };

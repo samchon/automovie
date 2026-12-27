@@ -16,8 +16,16 @@ export function findBoxes(
   from: number = 0,
 ): readonly number[] {
   const at: number = 6 * asked;
-  const [x, y, z]: readonly number[] = [others[at]!, others[at + 1]!, others[at + 2]!];
-  const [u, v, w]: readonly number[] = [others[at + 3]!, others[at + 4]!, others[at + 5]!];
+  const [x, y, z]: readonly number[] = [
+    others[at]!,
+    others[at + 1]!,
+    others[at + 2]!,
+  ];
+  const [u, v, w]: readonly number[] = [
+    others[at + 3]!,
+    others[at + 4]!,
+    others[at + 5]!,
+  ];
   const found: number[] = [];
   for (let node: number = 0; node < nexts.length;) {
     const own: number = 6 * node;
@@ -49,7 +57,10 @@ export function findBoxes(
   for (let i: number = 1; i < found.length; ++i) {
     const box: number = found[i]!;
     let seat: number = i;
-    for (; seat > 0 && found[seat - 1]! > box; --seat) found[seat] = found[seat - 1]!;
+    for (; seat > 0 && found[seat -
+      1]! > box; --seat)
+      found[seat] = found[seat -
+      1]!;
     found[seat] = box;
   }
   return found;

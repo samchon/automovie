@@ -1,7 +1,7 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieGeometryVesselContents } from "../../space/AutoMovieGeometryVesselContents";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 
 /**
  * Default relative parabolic chord sagitta (`falls / 1024`): for a drop from rest over
@@ -10,19 +10,6 @@ import type { AutoMovieGeometryVesselContents } from "../../space/AutoMovieGeome
  * (`17` stations), keeping chord error below 0.1 % of the fall height at every scale.
  */
 const DEFAULT_RELATIVE_SAGITTA: number = 1 / 1024;
-
-/**
- * Upper bound on uniform parabolic sample segments (`1024` segments = `1025` stations),
- * preventing unbounded allocation when a caller supplies an arbitrarily tiny `chordError`.
- * When reached, `N = MAX_SEGMENTS` uniform stations are returned.
- */
-const MAX_SEGMENTS: number = 1024;
-
-/**
- * Fallback minimum stream speed in metres per second used only when the caller omits
- * `maxRadius`, preventing a singular infinite radius at a zero-velocity stagnation point.
- */
-const DEFAULT_MIN_SPEED: number = 0.1;
 
 /**
  * Sample a steady ballistic stream under uniform gravity until it has fallen `falls` metres.
@@ -50,7 +37,9 @@ export function throwStream({
   const down: number =
     (velocity.x * gravity.x + velocity.y * gravity.y + velocity.z * gravity.z) /
     pull;
-  const lasts: number = (Math.sqrt(down * down + 2 * pull * falls) - down) / pull;
+  const lasts: number = (Math.sqrt(down * down + 2 * pull * falls) -
+    down) /
+    pull;
   const sagittaLimit: number =
     chordError !== undefined && chordError > 0
       ? chordError
@@ -84,3 +73,16 @@ export function throwStream({
     return { place: place!, radius: Math.sqrt(flow / (Math.PI * fast)) };
   });
 }
+
+/**
+ * Upper bound on uniform parabolic sample segments (`1024` segments = `1025` stations),
+ * preventing unbounded allocation when a caller supplies an arbitrarily tiny `chordError`.
+ * When reached, `N = MAX_SEGMENTS` uniform stations are returned.
+ */
+const MAX_SEGMENTS: number = 1024;
+
+/**
+ * Fallback minimum stream speed in metres per second used only when the caller omits
+ * `maxRadius`, preventing a singular infinite radius at a zero-velocity stagnation point.
+ */
+const DEFAULT_MIN_SPEED: number = 0.1;

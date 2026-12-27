@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryMetaball } from "../../geometry/surface/AutoMovieGeometryMetaball";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { evaluateMetaball } from "./evaluateMetaball";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Return independent gradient and normal buffers for a full field query. */
 export function sampleMetaball(

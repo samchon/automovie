@@ -231,7 +231,9 @@ export namespace AutoMovieKinematicsSurfaceRolling {
    */
   export function prepareTouch(
     props: ITouch,
-  ): (sample: IAutoMovieStagedSample) => IAutoMovieStagingResult<ITouching, null> {
+  ): (
+    sample: IAutoMovieStagedSample,
+  ) => IAutoMovieStagingResult<ITouching, null> {
     return prepareTouching(props);
   }
 }

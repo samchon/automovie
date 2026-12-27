@@ -34,7 +34,8 @@ export function suspendGarment(
   for (const { a, b } of seams)
     for (let i: number = 0; i < a.length; ++i) {
       const particle: number = particles[a[i]!]!;
-      if (!heights.has(particle)) heights.set(particle, read(copies[particle]!));
+      if (!heights.has(particle))
+        heights.set(particle, read(copies[particle]!));
       const height: number | null = heights.get(particle)!;
       if (height === null) continue;
       for (const copy of [a[i]!, b[i]!]) {
@@ -48,10 +49,22 @@ export function suspendGarment(
   /** The height at which the copies meet, or `null` where they cannot meet at it. */
   function read(group: readonly number[]): number | null {
     const height: number = group.length === 2
-      ? AutoMovieGeometryMath.midpoint(positions[3 * group[0]! + 1]!, positions[3 * group[1]! + 1]!)
-      : group.reduce((sum: number, draw: number): number => sum + positions[3 * draw + 1]! / group.length, 0);
-    const [first, ...others]: readonly GarmentPoint[] = group.map((draw: number): GarmentPoint =>
+      ? AutoMovieGeometryMath.midpoint(
+          positions[3 * group[0]! + 1]!,
+          positions[3 * group[1]! + 1]!,
+        )
+      : group.reduce(
+          (sum: number, draw: number): number => sum + positions[3 * draw + 1]! / group.length,
+          0,
+        );
+    const [first, ...others]: readonly GarmentPoint[] = group.map((
+      draw: number,
+    ): GarmentPoint =>
       [positions[3 * draw]!, height, positions[3 * draw + 2]!]);
-    return others.some((other: GarmentPoint): boolean => passesObstacle(surfaces, first!, other, near)) ? null : height;
+    return others.some((other: GarmentPoint): boolean =>
+      passesObstacle(surfaces, first!, other, near),
+    )
+      ? null
+      : height;
   }
 }

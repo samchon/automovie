@@ -225,7 +225,9 @@ export function declareWetFloorSign(
       // Both leaning panels' upper ends seat into the cap.
       { parts: ["cap", "panel-front", "panel-back"], depth: panel },
     ],
-    joints: PANELS.map(({ name, hinge, side }): Node<IAutoMovieModelJoint<AutoMovieArchetypeFloorHazardPatch.Affordance>> => ({
+    joints: PANELS.map((
+      { name, hinge, side },
+    ): Node<IAutoMovieModelJoint<AutoMovieArchetypeFloorHazardPatch.Affordance>> => ({
       id: hinge,
       kind: "hinge",
       at: {

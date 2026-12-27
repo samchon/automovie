@@ -42,7 +42,9 @@ export function prepareSweepSpine(
     });
   const warnings: IAutoMovieGeometryError[] = [];
   // The second axis stands across the path and the stated first one.
-  const rings = mitreRings(spine.points, [], cross(first.frame.normal, spine.normal), (at) => warnings.push({
+  const rings = mitreRings(spine.points, [], cross(first.frame.normal, spine.normal), (
+    at,
+  ) => warnings.push({
     ...missGeometry("surface", `sweep spine doubles back at point ${at}, where its section stands square`, {
       path: `$input.spine.points[${at}]`,
       value: spine.points[at],
@@ -50,7 +52,9 @@ export function prepareSweepSpine(
     severity: "warning",
   }));
   const length: number = rings.at(-1)!.along;
-  const points: number[] = rings.map(({ along }, k) => k + 1 === rings.length ? 1 : along / length);
+  const points: number[] = rings.map(({ along }, k) =>
+    k + 1 === rings.length ? 1 : along / length,
+  );
   return { success: true, ...(warnings.length && { warnings }), value: {
     length,
     points,
@@ -68,7 +72,7 @@ export function prepareSweepSpine(
     },
     next: (u): IAutoMovieVector3 | null => {
       const k: number = points.indexOf(u);
-      return k > 0 ? rings[k + 1]?.frame.normal ?? null : null;
+      return k > 0 ? (rings[k + 1]?.frame.normal ?? null) : null;
     },
   } };
 }

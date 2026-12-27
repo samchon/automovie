@@ -45,7 +45,9 @@ export function contactParticipants(
     ).value;
     participants.set(subject, {
       material: material ?? undefined,
-      edges: extent ? boxEdges(AutoMovieGeometryVector3.subtract(extent.max, extent.min)) : undefined,
+      edges: extent
+        ? boxEdges(AutoMovieGeometryVector3.subtract(extent.max, extent.min))
+        : undefined,
     });
   }
   return participants;

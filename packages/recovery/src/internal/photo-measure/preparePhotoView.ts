@@ -7,7 +7,6 @@ import type {
   IAutoMovieRecoveryPhotoView,
 } from "@automovie/interface";
 
-import { refusePhotoInput } from "./refusePhotoInput";
 import { checkPhotoRotation } from "../photo-recovery/checkPhotoRotation";
 import type { IPhotoFamily } from "./IPhotoFamily";
 import type { IPhotoPreparedView } from "./IPhotoPreparedView";
@@ -15,6 +14,7 @@ import type { IPhotoRow } from "./IPhotoRow";
 import { PHOTO_ROTATION_ERROR } from "./PHOTO_ROTATION_ERROR";
 import { findPhotoRotation } from "./findPhotoRotation";
 import { isPhotoLength } from "./isPhotoLength";
+import { refusePhotoInput } from "./refusePhotoInput";
 import { refusePhotoOverflow } from "./refusePhotoOverflow";
 
 /**

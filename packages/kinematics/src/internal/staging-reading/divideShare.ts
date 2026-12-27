@@ -60,7 +60,12 @@ export function divideShare(
     return null;
   }
   // Starting and continuing a motion use the same directional rate at a limit.
-  const divided = divideValue(rig, { coordinates: numbers, shares }, value, rate);
+  const divided = divideValue(
+    rig,
+    { coordinates: numbers, shares },
+    value,
+    rate,
+  );
   if (typeof divided === "string" || divided.rates === null)
     throw new Error("A stated share and rate must have parts.");
   return { values: divided.values, rates: divided.rates };

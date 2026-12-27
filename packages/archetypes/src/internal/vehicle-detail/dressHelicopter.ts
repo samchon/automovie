@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
@@ -7,8 +10,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { block } from "../detail-forms/block";
 import { bodies } from "../detail-forms/bodies";
 import { crowned } from "../detail-forms/crowned";
@@ -22,9 +25,27 @@ import { BODY_DRESS } from "./BODY_DRESS";
 import { FOIL } from "./FOIL";
 import { WHEEL_DRESS } from "./WHEEL_DRESS";
 
+/** Dress a helicopter: its hull, doors, rotor head, blades, skids and controls. */
+export function dressHelicopter(
+  model: Model,
+  detail: Detail.TMode | undefined,
+  hull: IHull,
+): Model {
+  return dressModel(model, detail, ROWS, () => [
+    ...hull.cabin(),
+    { part: "engine-bay", form: engineBay(hull) },
+    { part: "tailboom", form: tailboom(hull) },
+    { part: "fin", form: fin(hull.fin) },
+    { part: "mast", form: mast(hull.roof) },
+    { part: "rotor-hub", form: head(hull.blades) },
+    { part: "rotor-blade", form: airfoil },
+    { part: "tail-blade", form: airfoil },
+  ]);
+}
 type Dimension = Helicopter.Dimension;
 type Value = IDetailForm.Length<Dimension>;
 type Model = IAutoMovieModelDeclaration<Helicopter.Affordance, Dimension>;
+
 type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>;
 
 /** Where the hull of a helicopter runs, in the lengths of its declaration. */
@@ -52,23 +73,12 @@ interface IHull {
   readonly cabin: () => readonly Drawing[];
 }
 
-/** Dress a helicopter: its hull, doors, rotor head, blades, skids and controls. */
-export function dressHelicopter(model: Model, detail: Detail.TMode | undefined, hull: IHull): Model {
-  return dressModel(model, detail, ROWS, () => [
-    ...hull.cabin(),
-    { part: "engine-bay", form: engineBay(hull) },
-    { part: "tailboom", form: tailboom(hull) },
-    { part: "fin", form: fin(hull.fin) },
-    { part: "mast", form: mast(hull.roof) },
-    { part: "rotor-hub", form: head(hull.blades) },
-    { part: "rotor-blade", form: airfoil },
-    { part: "tail-blade", form: airfoil },
-  ]);
-}
-
 /** A pedal plate across Z with three ribs on both faces. */
 const pedal: IDetailForm.Dress = bodies(
-  slab("z", [[-0.36, 0, 0.6], [0.36, 0, 0.6]]),
+  slab("z", [
+    [-0.36, 0, 0.6],
+    [0.36, 0, 0.6],
+  ]),
   ...[-0.28, 0, 0.28].map((y) => block([[-0.36, 0.36], [y - 0.06, y + 0.06], [-0.5, 0.5]], "x")),
 );
 
@@ -99,8 +109,23 @@ const runner: IDetailForm.Dress = {
 
 const ROWS: readonly IDetailForm.Row[] = [
   [/^cabin-roof$/, crowned("z", [-0.3, 0.3])],
-  [/^cabin-back$/, ribbed("z", [[-0.5, -0.44], [-0.05, 0.05], [0.44, 0.5]])],
-  [/^nose-(plate|pane)$/, bodies(slab("z", [[-0.5, 0, 0.5], [0.5, 0.5, 0.5]]))],
+  [
+    /^cabin-back$/,
+    ribbed("z", [
+      [-0.5, -0.44],
+      [-0.05, 0.05],
+      [0.44, 0.5],
+    ]),
+  ],
+  [
+    /^nose-(plate|pane)$/,
+    bodies(
+      slab("z", [
+        [-0.5, 0, 0.5],
+        [0.5, 0.5, 0.5],
+      ]),
+    ),
+  ],
   [/-door-(handle|pull)$/, BODY_DRESS.cast],
   [/-seat$/, softPad("y")],
   [/-seat-back$/, softPad("z")],
@@ -116,29 +141,52 @@ const ROWS: readonly IDetailForm.Row[] = [
 /** An oval section of the hull, squarer with a greater power. */
 const oval = (half: Value, rise: Value, middle: Value, power: number) => ({
   type: "superellipse" as const,
-  right: half, left: half, up: rise, down: rise,
-  exponents: { upperRight: power, upperLeft: power, lowerLeft: power, lowerRight: power },
+  right: half,
+  left: half,
+  up: rise,
+  down: rise,
+  exponents: {
+    upperRight: power,
+    upperLeft: power,
+    lowerLeft: power,
+    lowerRight: power,
+  },
   centre: { x: 0, y: middle },
 });
 
 const along = (from: Value, to: Value, height: Value) => ({
-  points: [{ x: 0, y: height, z: from }, { x: 0, y: height, z: to }],
+  points: [
+    { x: 0, y: height, z: from },
+    { x: 0, y: height, z: to },
+  ],
   normal: { x: 1, y: 0, z: 0 },
 });
 
 /** From the square back of the cabin to the round foot of the boom. */
-const engineBay = ({ back, stern, floor, roof, half, boomHalf, boom }: IHull): Drawing["form"] =>
+const engineBay = (
+  { back, stern, floor, roof, half, boomHalf, boom }: IHull,
+): Drawing["form"] =>
   Sketch.sweep<Dimension>({
     spine: along(stern, back, 0),
     walls: "smooth",
     stations: [
       { at: 0, section: oval(boomHalf, boomHalf, boom, 3) },
-      { at: 1, section: oval(half, scaled(0.5, difference(roof, floor)), scaled(0.5, sum(floor, roof)), 10) },
+      {
+        at: 1,
+        section: oval(
+          half,
+          scaled(0.5, difference(roof, floor)),
+          scaled(0.5, sum(floor, roof)),
+          10,
+        ),
+      },
     ],
   });
 
 /** A round boom with a low band round each of its frames. */
-const tailboom = ({ stern, tail, boom, boomHalf, boomTip }: IHull): Drawing["form"] =>
+const tailboom = (
+  { stern, tail, boom, boomHalf, boomTip }: IHull,
+): Drawing["form"] =>
   Sketch.sweep<Dimension>({
     spine: along(tail, stern, boom),
     stations: [
@@ -158,47 +206,93 @@ const tailboom = ({ stern, tail, boom, boomHalf, boomTip }: IHull): Drawing["for
 /** The fin's outline cut round at its points, thin at its edges. */
 function fin(reach: Value): Drawing["form"] {
   const outline = [
-    [-0.9, 0], [0.9, 0], [0.95, 0.03], [0.93, 0.07], [0.07, 0.93], [0, 0.96], [-0.07, 0.93], [-0.93, 0.07], [-0.95, 0.03],
+    [-0.9, 0],
+    [0.9, 0],
+    [0.95, 0.03],
+    [0.93, 0.07],
+    [0.07, 0.93],
+    [0, 0.96],
+    [-0.07, 0.93],
+    [-0.93, 0.07],
+    [-0.95, 0.03],
   ] as const;
   const section = (station: number, share: number) => Sketch.section<Dimension>(
     scaled(station, quantity("finThickness")),
-    outline.map(([y, z]) => ({ point: [scaled(share * z, reach), scaled(share * y, reach)] as const, corner: true })),
+    outline.map(([y, z]) => ({
+      point: [scaled(share * z, reach), scaled(share * y, reach)] as const,
+      corner: true,
+    })),
   );
   return Sketch.loft<Dimension>(
     [section(-0.5, 0.97), section(-0.2, 1), section(0.2, 1), section(0.5, 0.97)],
-    { type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 0, z: 1 }, v: { x: 0, y: 1, z: 0 } },
+    {
+      type: "straight",
+      origin: { x: 0, y: 0, z: 0 },
+      u: { x: 0, y: 0, z: 1 },
+      v: { x: 0, y: 1, z: 0 },
+    },
   );
 }
 
 /** Radii and heights of the mast from its fairing on the roof through the swashplate up into the hub. */
 const MAST = [
-  [2, 0], [1.9, 0.08], [1.4, 0.3], [1.05, 0.4], [1, 0.42], [1, 0.56], [1.8, 0.58], [1.8, 0.62], [1.1, 0.63],
-  [1.1, 0.64], [1.8, 0.65], [1.8, 0.69], [1, 0.71], [1, 1],
+  [2, 0],
+  [1.9, 0.08],
+  [1.4, 0.3],
+  [1.05, 0.4],
+  [1, 0.42],
+  [1, 0.56],
+  [1.8, 0.58],
+  [1.8, 0.62],
+  [1.1, 0.63],
+  [1.1, 0.64],
+  [1.8, 0.65],
+  [1.8, 0.69],
+  [1, 0.71],
+  [1, 1],
 ] as const;
 
 function mast(roof: Value): Drawing["form"] {
-  const length = difference<Dimension>(difference<Dimension>(quantity("height"), quantity("hubRadius")), roof);
+  const length = difference<Dimension>(
+    difference<Dimension>(quantity("height"), quantity("hubRadius")),
+    roof,
+  );
   return Sketch.revolve<Dimension>(MAST.map(([radius, at]) =>
     ({ x: scaled(radius, quantity("mastRadius")), y: scaled(at - 0.5, length) })));
 }
 
 /** Radii and heights of the rotor head's turned block and its cap, in radii of the hub. */
 const HEAD = [
-  [0.4, -1], [0.44, -0.6], [0.6, -0.5], [0.64, -0.3], [0.64, 0.3], [0.6, 0.45], [0.4, 0.5], [0.4, 0.7],
-  [0.34, 0.9], [0.2, 0.98], [0, 1],
+  [0.4, -1],
+  [0.44, -0.6],
+  [0.6, -0.5],
+  [0.64, -0.3],
+  [0.64, 0.3],
+  [0.6, 0.45],
+  [0.4, 0.5],
+  [0.4, 0.7],
+  [0.34, 0.9],
+  [0.2, 0.98],
+  [0, 1],
 ] as const;
 
 /** The rotor head, with a grip and a pitch horn for each blade. */
 function head(blades: number): Drawing["form"] {
   const radius = quantity<Dimension>("hubRadius");
-  const box = (width: number, height: number, depth: number) => Sketch.bevel<Dimension>({
-    width: scaled(width, radius), height: scaled(height, radius), depth: scaled(depth, radius),
-    inset: scaled(0.06, radius),
-  });
+  const box = (width: number, height: number, depth: number) => Sketch.bevel<Dimension>(
+    {
+      width: scaled(width, radius),
+      height: scaled(height, radius),
+      depth: scaled(depth, radius),
+      inset: scaled(0.06, radius),
+    },
+  );
   const [grip, horn] = [box(0.6, 0.5, 1), box(0.7, 0.16, 0.2)];
   return Sketch.group<Dimension>([
     { form: Sketch.revolve<Dimension>(HEAD.map(([x, y]) => ({ x: scaled(x, radius), y: scaled(y, radius) }))) },
-    ...Array.from({ length: blades }, (_, order) => 90 + (360 * order) / blades).flatMap((y) => [
+    ...Array.from({ length: blades }, (_, order) => 90 + (360 * order) / blades).flatMap((
+      y,
+    ) => [
       { form: grip, turn: { y }, reach: { z: scaled(0.72, radius) } },
       { form: horn, turn: { y }, reach: { x: scaled(0.5, radius), y: scaled(-0.12, radius), z: scaled(0.8, radius) } },
     ]),
@@ -206,8 +300,10 @@ function head(blades: number): Drawing["form"] {
 }
 
 /** A blade from its narrow root past the cuff to its cut tip. */
-const airfoil: IDetailForm.Dress = slabForm(
-  "z",
-  FOIL,
-  [[0, 0.45, 1], [0.07, 0.45, 1], [0.13, 1, 1], [0.985, 1, 1], [1, 0.88, 0.6]],
-);
+const airfoil: IDetailForm.Dress = slabForm("z", FOIL, [
+  [0, 0.45, 1],
+  [0.07, 0.45, 1],
+  [0.13, 1, 1],
+  [0.985, 1, 1],
+  [1, 0.88, 0.6],
+]);

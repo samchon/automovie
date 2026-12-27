@@ -44,14 +44,20 @@ export function declareWormBranch(
     difference(quantity("coilDiameter"), thick),
   );
   const radius = (piece: number) =>
-    scaled<Dimension>(0.5 * (build.taper + ((1 - build.taper) * piece) / pieces), thick);
+    scaled<Dimension>(
+      0.5 * (build.taper + ((1 - build.taper) * piece) / pieces),
+      thick,
+    );
   /** The place a stated number of pieces up the branch. */
   const at = (
     piece: number,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, Dimension> => ({
     part: null,
     offset: {
-      y: sum(tip, scaled(piece / pieces, difference(scaled(build.wound, room), tip))),
+      y: sum(
+        tip,
+        scaled(piece / pieces, difference(scaled(build.wound, room), tip)),
+      ),
     },
     turn: { y: start + (360 * build.turns * piece) / pieces },
     reach: { x: out },

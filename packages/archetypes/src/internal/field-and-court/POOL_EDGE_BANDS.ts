@@ -27,22 +27,34 @@ export const POOL_EDGE_BANDS: Readonly<Record<"wall" | "platform", Bands>> = {
     width: AutoMovieArchetypeBand.value(
       "m",
       2.5,
-      noted(POOL_EDGE_FR_SOURCE, "FR 2.5: lanes at least 2.5 m wide; the model takes the least"),
+      noted(
+        POOL_EDGE_FR_SOURCE,
+        "FR 2.5: lanes at least 2.5 m wide; the model takes the least",
+      ),
     ),
     freeboard: AutoMovieArchetypeBand.value(
       "m",
       0.3,
-      noted(POOL_EDGE_FR_SOURCE, "FR 2.4.3 and FR 2.15: the end wall to 0.3 m above the water for the touch panels"),
+      noted(
+        POOL_EDGE_FR_SOURCE,
+        "FR 2.4.3 and FR 2.15: the end wall to 0.3 m above the water for the touch panels",
+      ),
     ),
     poolDepth: AutoMovieArchetypeBand.value(
       "m",
       1.35,
-      noted(POOL_EDGE_FR_SOURCE, "FR 2.3: at least 1.35 m where starting platforms stand; the model takes the least"),
+      noted(
+        POOL_EDGE_FR_SOURCE,
+        "FR 2.3: at least 1.35 m where starting platforms stand; the model takes the least",
+      ),
     ),
     ledgeDepth: AutoMovieArchetypeBand.value(
       "m",
       1.2,
-      noted(POOL_EDGE_FR_SOURCE, "FR 2.4.2: rest ledges not less than 1.2 m below the water; the model takes the least"),
+      noted(
+        POOL_EDGE_FR_SOURCE,
+        "FR 2.4.2: rest ledges not less than 1.2 m below the water; the model takes the least",
+      ),
     ),
     ledgeWidth: AutoMovieArchetypeBand.metres(
       0.1,
@@ -54,12 +66,18 @@ export const POOL_EDGE_BANDS: Readonly<Record<"wall" | "platform", Bands>> = {
     platformHeight: AutoMovieArchetypeBand.metres(
       0.5,
       0.75,
-      noted(POOL_EDGE_FR_SOURCE, "FR 2.7: the platform 0.5 to 0.75 m above the water"),
+      noted(
+        POOL_EDGE_FR_SOURCE,
+        "FR 2.7: the platform 0.5 to 0.75 m above the water",
+      ),
     ),
     platformSize: AutoMovieArchetypeBand.value(
       "m",
       0.5,
-      noted(POOL_EDGE_FR_SOURCE, "FR 2.7: the top at least 0.5 x 0.5 m; the model takes the least"),
+      noted(
+        POOL_EDGE_FR_SOURCE,
+        "FR 2.7: the top at least 0.5 x 0.5 m; the model takes the least",
+      ),
     ),
     slope: AutoMovieArchetypeBand.of(
       "degrees",

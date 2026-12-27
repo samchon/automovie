@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieNumberSum } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieNumberSum,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import type { StatementDraft } from "./StatementDraft";
@@ -20,12 +23,10 @@ export function touchesOf(
   touches: readonly AutoMovieMotionReach.IRepeat.ITouch[],
 ): readonly StatementDraft[] {
   // One that lies in the next pass ends with the cycle.
-  const share = (value: number | IAutoMovieNumberSum, of?: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareOf(
-    "pass",
-    value,
-    true,
-    of,
-  );
+  const share = (
+    value: number | IAutoMovieNumberSum,
+    of?: number | IAutoMovieNumberSum,
+  ): IAutoMovieInstantReference => shareOf("pass", value, true, of);
   return touches.flatMap((
     { from, to, of, sets, comes, a, b, ...join }: AutoMovieMotionReach.IRepeat.ITouch,
     index: number,

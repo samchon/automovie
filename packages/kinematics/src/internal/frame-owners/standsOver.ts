@@ -22,20 +22,34 @@ export function standsOver(
   named: Iterable<number>,
   { start, end }: IAutoMovieMotionInterval,
 ): boolean {
-  return [...borneBodies(staging, pieces, named)].every((body: number): boolean => {
-    const [own, other]: readonly IAutoMovieResolvedPieces[] = pieces.filter((one) =>
+  return [...borneBodies(staging, pieces, named)].every((
+    body: number,
+  ): boolean => {
+    const [own, other]: readonly IAutoMovieResolvedPieces[] = pieces.filter((
+      one,
+    ) =>
       one.body === body && one.interval.start < end && start < one.interval.end);
-    if (own === undefined || other !== undefined || start < own.interval.start || own.interval.end < end) return false;
-    return [own.place, own.attitude, ...own.coordinates, ...(own.parted ?? []).flatMap((one) => [one.place, one.attitude])]
+    if (
+      own === undefined || other !== undefined || start < own.interval.start || own.interval.end < end
+    )
+      return false;
+    return [own.place, own.attitude, ...own.coordinates, ...(own.parted ?? []).flatMap((
+      one,
+    ) => [one.place, one.attitude])]
       .every((curve) => curve === null || isLevel(curve));
   });
 
   /** Whether the pieces of a curve that reach into the interval all have one value. */
-  function isLevel({ times, coefficients, repeats, width }: IAutoMovieStagedCurve): boolean {
+  function isLevel(
+    { times, coefficients, repeats, width }: IAutoMovieStagedCurve,
+  ): boolean {
     if (repeats !== undefined) return false;
     let [first, last]: [number, number] = [0, times.length - 1];
     while (first < last && times[first + 1]! <= start) ++first;
     while (first < last && end <= times[last - 1]!) --last;
-    return isStill(coefficients.subarray(4 * width * first, 4 * width * last), width);
+    return isStill(
+      coefficients.subarray(4 * width * first, 4 * width * last),
+      width,
+    );
   }
 }

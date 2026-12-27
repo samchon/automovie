@@ -112,8 +112,12 @@ export function keepRange(
     const last: number = Math.max(final, length - behind);
     // Clamp sub-ULP offsets to [start, end] so binary64 rounding of `start + first` or
     // `start + last` onto an endpoint never emits a zero-length piece or duplicate knot.
-    const tFirst: number = first > 0 ? Math.min(end, Math.max(start, start + first)) : start;
-    const tLast: number = last < length ? Math.min(end, Math.max(tFirst, start + last)) : end;
+    const tFirst: number = first > 0
+      ? Math.min(end, Math.max(start, start + first))
+      : start;
+    const tLast: number = last < length
+      ? Math.min(end, Math.max(tFirst, start + last))
+      : end;
     if (tFirst > start) write(start, tFirst, [from, fromRate], [bound, 0]);
     if (tLast > tFirst) write(tFirst, tLast, [bound, 0], [lastBound, 0]);
     if (end > tLast) write(tLast, end, [lastBound, 0], [to, toRate]);
@@ -243,7 +247,10 @@ function isInside(
   const last: number = repeats === undefined
     ? 0
     : (repeats.count - 1) * repeats.rise[0]!;
-  const [low, high]: readonly [number, number] = [least - Math.min(0, last), most - Math.max(0, last)];
+  const [low, high]: readonly [number, number] = [
+    least - Math.min(0, last),
+    most - Math.max(0, last),
+  ];
   for (let piece: number = 0; piece < times.length - 1; ++piece) {
     const length: number = times[piece + 1]! - times[piece]!;
     const from: number = coefficients[4 * piece]!;
@@ -251,9 +258,22 @@ function isInside(
     const square: number = coefficients[4 * piece + 2]! * length * length;
     const second: number = from + third;
     const next: number = second + third + square / 3;
-    const to: number = from + 3 * third + square + coefficients[4 * piece + 3]! * length * length * length;
-    if (Math.min(from, second, next, to) >= low && Math.max(from, second, next, to) <= high) continue;
-    const range: ReturnType<typeof cubicRange> = cubicRange(coefficients, 4 * piece, 0, length);
+    const to: number = from +
+      3 * third +
+      square +
+      coefficients[4 * piece +
+      3]! * length * length * length;
+    if (
+      Math.min(from, second, next, to) >= low &&
+      Math.max(from, second, next, to) <= high
+    )
+      continue;
+    const range: ReturnType<typeof cubicRange> = cubicRange(
+      coefficients,
+      4 * piece,
+      0,
+      length,
+    );
     if (range.least < low || range.greatest > high) return false;
   }
   return true;

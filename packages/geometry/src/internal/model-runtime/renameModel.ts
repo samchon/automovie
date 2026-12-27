@@ -24,7 +24,13 @@ export function renameModel(
       return field.text === "part" || field.text === "parts"
         ? part(value)
         : field.text === "contact" || field.text === "joint" ? contact(value) : value;
-    if (typeof value !== "object" || value === null || ArrayBuffer.isView(value) || field.record) return value;
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      ArrayBuffer.isView(value) ||
+      field.record
+    )
+      return value;
     if (Array.isArray(value))
       return value.map((item: unknown, i: number) =>
         rewrite(item, (i === 0 ? field.head : undefined) ?? field.list ?? {}));

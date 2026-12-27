@@ -82,7 +82,7 @@ export function boundMoments(
     if (openTrie === null || address === null) return false;
     const { path, passes } = address;
     let atPath: IOpenPathTrie | undefined = openTrie;
-    for (let i: number = 0; ; ++i) {
+    for (let i: number = 0;; ++i) {
       if (atPath.passes !== null) {
         let atPass: IOpenPassTrie | undefined = atPath.passes;
         for (let j: number = 0; j < passes.length; ++j) {
@@ -151,7 +151,9 @@ interface IOpenPathTrie {
   passes: IOpenPassTrie | null;
 }
 
-function buildOpenTrie(entries: readonly IReadingEntry[]): IOpenPathTrie | null {
+function buildOpenTrie(
+  entries: readonly IReadingEntry[],
+): IOpenPathTrie | null {
   let root: IOpenPathTrie | null = null;
   for (let i: number = 0; i < entries.length; ++i) {
     const entry: IReadingEntry = entries[i]!;
@@ -168,7 +170,8 @@ function buildOpenTrie(entries: readonly IReadingEntry[]): IOpenPathTrie | null 
       }
       atPath = next;
     }
-    if (atPath.passes === null) atPath.passes = { children: new Map(), open: false };
+    if (atPath.passes === null)
+      atPath.passes = { children: new Map(), open: false };
     let atPass: IOpenPassTrie = atPath.passes;
     for (let k: number = 0; k < passes.length; ++k) {
       const pass: number = passes[k]!;

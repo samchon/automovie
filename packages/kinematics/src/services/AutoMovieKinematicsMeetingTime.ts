@@ -36,7 +36,9 @@ export namespace AutoMovieKinematicsMeetingTime {
   }
 
   /** Read the target at a second of the interval, or tell why it cannot be read there. */
-  export type IReadTarget = (second: number) => IAutoMovieStagingResult<ITarget>;
+  export type IReadTarget = (
+    second: number,
+  ) => IAutoMovieStagingResult<ITarget>;
 
   /** The target at one second. */
   export interface ITarget {

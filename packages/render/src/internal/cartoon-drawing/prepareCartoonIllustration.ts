@@ -79,7 +79,11 @@ export function prepareCartoonIllustration(
     // Detect overflow or underflow in the binary32 frequency sent to the GPU.
     const frequency: number = Math.fround(1 / spacing);
     if (frequency <= 0 || frequency === Infinity) {
-      fault(`${key}.spacing`, "a positive spacing with a GPU-readable frequency", spacing);
+      fault(
+        `${key}.spacing`,
+        "a positive spacing with a GPU-readable frequency",
+        spacing,
+      );
       return undefined;
     }
     if (coverage < 0 || coverage > 1) {
@@ -92,7 +96,12 @@ export function prepareCartoonIllustration(
         AutoMovieGeometryMath.cos(angle) / spacing,
         AutoMovieGeometryMath.sin(angle) / spacing,
       ),
-      ink: new THREE.Vector4(color?.r ?? 0, color?.g ?? 0, color?.b ?? 0, coverage),
+      ink: new THREE.Vector4(
+        color?.r ?? 0,
+        color?.g ?? 0,
+        color?.b ?? 0,
+        coverage,
+      ),
     };
   }
 

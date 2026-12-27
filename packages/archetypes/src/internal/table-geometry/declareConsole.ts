@@ -9,8 +9,8 @@ import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovie
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
-import { CONSOLE_COLORS } from "./CONSOLE_COLORS";
 import { touching } from "../contact-surfaces/touching";
+import { CONSOLE_COLORS } from "./CONSOLE_COLORS";
 
 type Dimension = AutoMovieArchetypeConsole.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

@@ -53,9 +53,7 @@ export function readBases(
   findings: StagedFinding[],
 ): IBodyBases {
   const tell = (finding: Parameters<typeof stagedFinding>[1]): void => {
-    findings.push(
-      stagedFinding("AutoMovieKinematicsBaseLaying.lay", finding),
-    );
+    findings.push(stagedFinding("AutoMovieKinematicsBaseLaying.lay", finding));
   };
   const { rig } = staging.bodies[body]!;
   const coordinates: IBaseUse[][] = rig.coordinates.map((): IBaseUse[] => []);

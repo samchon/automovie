@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ GOLF_TEE_REFERENCE } from "../../../internal/sport-implements/GOLF_TEE_REFERENCE";
 import { GOLF_TEE_UNITS } from "../../../internal/sport-implements/GOLF_TEE_UNITS";
-import { createGolfTeeArchetype } from "../../../internal/sport-implements/createGolfTeeArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
+import { createGolfTeeArchetype } from "../../../internal/sport-implements/createGolfTeeArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A golf tee planted in the turf. */
 export namespace AutoMovieArchetypeGolfTee {
@@ -31,7 +31,12 @@ export namespace AutoMovieArchetypeGolfTee {
     seed?: number,
   ): IAutoMovieModelDeclaration<"seat", AutoMovieArchetypeGolfTee.Dimension> {
     const { detail, ...tee } = params;
-    return dressModel(createGolfTeeArchetype(tee, seed), detail, [], () => SPORT_DRAWINGS.golfTee);
+    return dressModel(
+      createGolfTeeArchetype(tee, seed),
+      detail,
+      [],
+      () => SPORT_DRAWINGS.golfTee,
+    );
   }
 
   /**

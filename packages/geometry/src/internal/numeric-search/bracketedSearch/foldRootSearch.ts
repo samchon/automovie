@@ -49,7 +49,10 @@ export function foldRootSearch<Carried>(
     const lower: number = Math.min(a, b);
     const upper: number = Math.max(a, b);
     // A step finer than the numbers themselves would not leave the end.
-    const step: number = Math.max(tolerance / 2, Number.EPSILON * Math.max(Math.abs(lower), Math.abs(upper)));
+    const step: number = Math.max(
+      tolerance / 2,
+      Number.EPSILON * Math.max(Math.abs(lower), Math.abs(upper)),
+    );
     const inward: number = chord === lower
       ? lower + step
       : chord === upper

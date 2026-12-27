@@ -7,19 +7,6 @@ import { measureProperty } from "../findings/measureProperty";
 import { elastogravitationalLength } from "./elastogravitationalLength";
 
 /**
- * Two pieces put one interior point in a bending length. This sampling
- * convention does not bound the geometric error.
- */
-const DEFAULT_PIECES_PER_BEND: number = 2;
-
-/**
- * For 32 equal arcs of a quarter circle the sagitta is
- * R (1 - cos(π/128)), below 0.0002 of the arc's total length.
- * This dimensionless default limits subdivision by bending alone.
- */
-const DEFAULT_MAX_PIECES: number = 32;
-
-/**
  * Compute the target segment length of a discretized elastic cord from its
  * elastogravitational bending length and an upper bound on segment count when
  * no explicit geometric deviation is requested.
@@ -48,7 +35,9 @@ export function cordPieceLengthForBending(
       "Supply maxPieces to choose the cap.",
     ));
 
-  const span: IAutoMovieStagingResult<number> = elastogravitationalLength(props);
+  const span: IAutoMovieStagingResult<number> = elastogravitationalLength(
+    props,
+  );
   const floor: IAutoMovieStagingResult<number> = measureProperty(
     producer,
     [
@@ -66,13 +55,34 @@ export function cordPieceLengthForBending(
     };
   const value: number = Math.max(span.value / piecesPerBend, floor.value);
   // Division by an extreme sampling density can overflow or round to zero.
-  if (value > 0 && value < Infinity) return { success: true, value, ...findings };
+  if (value > 0 && value < Infinity)
+    return { success: true, value, ...findings };
   return {
-    success: false, value: null, ...findings,
-    errors: [createFinding(
-      producer, "range", null, "a positive representable segment length",
-      "The segment length is outside the numerical range.",
-      "Check the length and sampling counts.",
-    )],
+    success: false,
+    value: null,
+    ...findings,
+    errors: [
+      createFinding(
+        producer,
+        "range",
+        null,
+        "a positive representable segment length",
+        "The segment length is outside the numerical range.",
+        "Check the length and sampling counts.",
+      ),
+    ],
   };
 }
+
+/**
+ * Two pieces put one interior point in a bending length. This sampling
+ * convention does not bound the geometric error.
+ */
+const DEFAULT_PIECES_PER_BEND: number = 2;
+
+/**
+ * For 32 equal arcs of a quarter circle the sagitta is
+ * R (1 - cos(π/128)), below 0.0002 of the arc's total length.
+ * This dimensionless default limits subdivision by bending alone.
+ */
+const DEFAULT_MAX_PIECES: number = 32;

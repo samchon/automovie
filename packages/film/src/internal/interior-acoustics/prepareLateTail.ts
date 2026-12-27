@@ -10,22 +10,6 @@ import { prepareBandSplit } from "./prepareBandSplit";
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
- * Initial network order in delay lines. Smith illustrates a 16-line network.
- * Here 16 leaves separate Hadamard entry and exit rows through seven channels
- * even with the constant entry row omitted. Double until all channels fit.
- */
-const MINIMUM_DELAY_LINES: number = 16;
-
-/**
- * Dimensionless delay-length span ratio (`4:1`, geometrically spaced from
- * `0.5 * free` to `2 * free` around the room's mean free path `free = 4V / (cS)`
- * in samples): covers one octave below to one octave above the mean reflection
- * interval before pairwise-coprime rounding so modes distribute smoothly across
- * all rooms whose mean free path exceeds ~1 ms (~0.35 m).
- */
-const DELAY_SPAN_RATIO: number = 4;
-
-/**
  * Prepare the late reverberation of one room and one sample clock.
  *
  * Sixteen delays or more feed each other through a matrix that keeps the energy, and
@@ -118,21 +102,32 @@ export function prepareLateTail(
     for (let i: number = 0; i < count; ++i) entry[i] = entry[i]! * amplitude;
     return [feedback, entry];
   }
-  const low: number = bands?.[0]?.reverberationTimeSeconds ?? reverberationSeconds;
-  const split = bands && bands.length > 2 ? prepareBandSplit(bands, sampleRate) : null;
+  const low: number = bands?.[0]?.reverberationTimeSeconds ??
+    reverberationSeconds;
+  const split = bands && bands.length > 2
+    ? prepareBandSplit(bands, sampleRate)
+    : null;
   const endpoint = split ? undefined : bands?.at(-1);
   const hz = endpoint?.hz ?? 0;
   const high = endpoint?.reverberationTimeSeconds ?? low;
   const times = split?.times ?? [low];
   const branches = times.map(weights);
   const upper = high === low ? null : weights(high);
-  const cosine: number = upper === null ? 0 : AutoMovieGeometryMath.cos(
-    (2 * Math.PI * Math.min(hz, sampleRate / 2)) / sampleRate,
-  );
+  const cosine: number = upper === null
+    ? 0
+    : AutoMovieGeometryMath.cos(
+        (2 * Math.PI * Math.min(hz, sampleRate / 2)) / sampleRate,
+      );
   const longest = times.reduce((a, b) => Math.max(a, b), high);
   const frames: number = Math.ceil(longest * sampleRate) + lengths[0]!;
-  const entries: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array => signs(count, 1 + c));
-  const exits: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array => signs(count, count / 2 + c));
+  const entries: readonly Float64Array[] = Array.from(
+    { length: channels },
+    (_, c): Float64Array => signs(count, 1 + c),
+  );
+  const exits: readonly Float64Array[] = Array.from(
+    { length: channels },
+    (_, c): Float64Array => signs(count, count / 2 + c),
+  );
   return {
     frames,
     add: (samples, from, to, output, gain): void => {
@@ -157,7 +152,11 @@ export function prepareLateTail(
       const older: Float64Array = new Float64Array(upper ? count : 0);
       const source: Float64Array = new Float64Array(count);
       const state: Float64Array = new Float64Array(count);
-      function advance(frame: number, branch: number, input: Float64Array | undefined): void {
+      function advance(
+        frame: number,
+        branch: number,
+        input: Float64Array | undefined,
+      ): void {
         const lines = banks[branch]!;
         const [feedback, entry] = branches[branch]!;
         for (let i: number = 0; i < count; ++i)
@@ -218,6 +217,22 @@ export function prepareLateTail(
   };
 }
 
+/**
+ * Initial network order in delay lines. Smith illustrates a 16-line network.
+ * Here 16 leaves separate Hadamard entry and exit rows through seven channels
+ * even with the constant entry row omitted. Double until all channels fit.
+ */
+const MINIMUM_DELAY_LINES: number = 16;
+
+/**
+ * Dimensionless delay-length span ratio (`4:1`, geometrically spaced from
+ * `0.5 * free` to `2 * free` around the room's mean free path `free = 4V / (cS)`
+ * in samples): covers one octave below to one octave above the mean reflection
+ * interval before pairwise-coprime rounding so modes distribute smoothly across
+ * all rooms whose mean free path exceeds ~1 ms (~0.35 m).
+ */
+const DELAY_SPAN_RATIO: number = 4;
+
 /** A row of the Hadamard matrix. */
 function signs(count: number, row: number): Float64Array {
   return Float64Array.from({ length: count }, (_, i): number => {
@@ -243,8 +258,7 @@ function mix(state: Float64Array, invSqrt: number): void {
         state[i] = a + b;
         state[i + half] = b - a;
       }
-  for (let i: number = 0; i < count; ++i)
-    state[i] = state[i]! * invSqrt;
+  for (let i: number = 0; i < count; ++i) state[i] = state[i]! * invSqrt;
 }
 
 function divisor(a: number, b: number): number {

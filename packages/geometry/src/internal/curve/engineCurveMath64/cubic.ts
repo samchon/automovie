@@ -1,7 +1,7 @@
-import { squareOf } from "../../scalar-arithmetic/squareOf";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { powBinary64 } from "../../binary64/binary64Operations";
+import { squareOf } from "../../scalar-arithmetic/squareOf";
 
 /** Evaluate a four-coefficient cubic Bernstein at `t`. */
 export function cubic(

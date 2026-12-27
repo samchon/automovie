@@ -1,7 +1,7 @@
 import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { grooves } from "../detail-forms/grooves";
 import { piecedForm } from "../detail-forms/piecedForm";
-import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { roundedBox } from "../detail-forms/roundedBox";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { workedEdge } from "../detail-forms/workedEdge";
@@ -27,7 +27,9 @@ export const GROOMING_TOOL_DRESSES = {
     [/^head$/, piecedForm(
       { dress: roundedBox(0.12), size: [1, 0.96, 1], at: [0, -0.02, 0] },
       { dress: roundedBox(0.2), size: [0.94, 0.1, 0.62], at: [0, 0.45, 0] },
-      ...([[0.41, 0.1], [-0.45, 0.03], [-0.4, 0.03], [-0.35, 0.03]] as const).map(([z, wide]): IDetailForm.IPiece => (
+      ...([[0.41, 0.1], [-0.45, 0.03], [-0.4, 0.03], [-0.35, 0.03]] as const).map((
+        [z, wide],
+      ): IDetailForm.IPiece => (
         { dress: roundedBox(0.3), size: [0.88, 0.1, wide], at: [0, 0.45, z] }
       )),
     )],

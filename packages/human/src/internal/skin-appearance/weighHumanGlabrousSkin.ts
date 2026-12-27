@@ -1,5 +1,8 @@
 import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
-import type { IAutoMovieMeshSkin, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMeshSkin,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinMask } from "./IHumanSkinMask";
@@ -43,8 +46,14 @@ export function weighHumanGlabrousSkin(
       return 0;
     },
   );
-  const leftPalm: IAutoMovieVector3 | null = aimHumanPalm(skin.restBones, "left");
-  const rightPalm: IAutoMovieVector3 | null = aimHumanPalm(skin.restBones, "right");
+  const leftPalm: IAutoMovieVector3 | null = aimHumanPalm(
+    skin.restBones,
+    "left",
+  );
+  const rightPalm: IAutoMovieVector3 | null = aimHumanPalm(
+    skin.restBones,
+    "right",
+  );
   const stride: number = binding.influences ?? 4;
   const boneIndices: ArrayLike<number> = binding.boneIndices;
   const skinWeights: ArrayLike<number> = binding.weights;
@@ -93,9 +102,7 @@ export function weighHumanGlabrousSkin(
     let facing: number;
     if (group >= 3) facing = -ny / length;
     else {
-      const axis: IAutoMovieVector3 | null = group === 1
-        ? leftPalm
-        : rightPalm;
+      const axis: IAutoMovieVector3 | null = group === 1 ? leftPalm : rightPalm;
       if (axis === null) continue;
       facing = (nx * axis.x + ny * axis.y + nz * axis.z) / length;
     }
@@ -107,5 +114,8 @@ export function weighHumanGlabrousSkin(
       weights.push(weight);
     }
   }
-  return { vertices: Uint32Array.from(vertices), weights: Float32Array.from(weights) };
+  return {
+    vertices: Uint32Array.from(vertices),
+    weights: Float32Array.from(weights),
+  };
 }

@@ -25,7 +25,11 @@ export interface IWholeRig {
    * @param values The value of every coordinate.
    * @param out Optional scratch buffer of length `rig.coordinates.length` to write in place.
    */
-  readonly rates: (values: Float64Array, rates: Float64Array, out?: Float64Array) => Float64Array;
+  readonly rates: (
+    values: Float64Array,
+    rates: Float64Array,
+    out?: Float64Array,
+  ) => Float64Array;
 
   /**
    * Give the pose of the whole rig from that of the links that stayed. Each other link stands

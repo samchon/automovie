@@ -34,10 +34,14 @@ export function cutSections(
   const openings: number[][] = motion.bodies.map(() => []);
   if (only) {
     const { second, side } = only;
-    const started = (at: number) => side === "left" ? at < second : at <= second;
+    const started = (at: number) => side === "left"
+      ? at < second
+      : at <= second;
     let begin = start;
     // Orders and placements are disjoint and sorted. A body may have gaps.
-    const select = (list: readonly { readonly interval: IAutoMovieMotionInterval }[]): number => {
+    const select = (
+      list: readonly { readonly interval: IAutoMovieMotionInterval }[],
+    ): number => {
       let low = -1;
       let high = list.length;
       while (high - low > 1) {
@@ -57,7 +61,11 @@ export function cutSections(
     for (const [index, { interval }] of motion.relations.entries()) {
       if (started(interval.start)) begin = Math.max(begin, interval.start);
       if (started(interval.end)) begin = Math.max(begin, interval.end);
-      if ((interval.start < interval.end || start === end) && holdsAt(interval, second, side))
+      if (
+        (interval.start < interval.end ||
+        start === end) &&
+        holdsAt(interval, second, side)
+      )
         relations.push(index);
     }
     const needed = [...(asked ?? computed)];
@@ -81,8 +89,10 @@ export function cutSections(
     }
     return { begins: Float64Array.of(begin), sections: [section(needed)] };
   }
-  for (const [index, order] of motion.orders.entries()) add(order.interval, orders, index);
-  for (const [index, relation] of motion.relations.entries()) add(relation.interval, relations, index);
+  for (const [index, order] of motion.orders.entries())
+    add(order.interval, orders, index);
+  for (const [index, relation] of motion.relations.entries())
+    add(relation.interval, relations, index);
   for (const [number, body] of motion.bodies.entries()) {
     if (!computed[number]) continue;
     for (const [index, placement] of body.placements.entries())
@@ -94,17 +104,26 @@ export function cutSections(
   return {
     begins: cuts,
     sections: Array.from(cuts, (second) => {
-      for (const [active, change] of changes.get(second) ?? []) advance(active, change);
+      for (const [active, change] of changes.get(second) ?? [])
+        advance(active, change);
       return section(computed);
     }),
   };
 
-  function section(included: readonly boolean[]): IPlayback["sections"][number] {
-    const order: IAutoMovieStagedOrder | undefined = motion.orders[orders[0] ?? -1];
-    const placements: Int32Array = Int32Array.from(positions, (active) => active[0] ?? -1);
+  function section(
+    included: readonly boolean[],
+  ): IPlayback["sections"][number] {
+    const order: IAutoMovieStagedOrder | undefined = motion.orders[orders[0] ??
+      -1];
+    const placements: Int32Array = Int32Array.from(
+      positions,
+      (active) => active[0] ?? -1,
+    );
     // A holder precedes everything it holds. Following that order backwards
     // visits each requested body's current chain before filtering the order.
-    const active: boolean[] | null = !only && asked && order ? [...asked] : null;
+    const active: boolean[] | null = !only && asked && order
+      ? [...asked]
+      : null;
     if (active && order)
       for (let index: number = order.bodies.length - 1; index >= 0; --index) {
         const body: number = order.bodies[index]!;
@@ -113,12 +132,14 @@ export function cutSections(
         if (placement?.type === "held") active[placement.body] = true;
       }
     const selected: readonly boolean[] = active ?? included;
-    const parted: (readonly IAutoMovieStagedParted[])[] = motion.bodies.map((body, number) => {
-      const placementIndex: number = placements[number]!;
-      if (placementIndex < 0) return EMPTY_PARTED;
-      const list = partedDuring(body, body.placements[placementIndex]!);
-      return list.length === 0 ? EMPTY_PARTED : list;
-    });
+    const parted: (readonly IAutoMovieStagedParted[])[] = motion.bodies.map(
+      (body, number) => {
+        const placementIndex: number = placements[number]!;
+        if (placementIndex < 0) return EMPTY_PARTED;
+        const list = partedDuring(body, body.placements[placementIndex]!);
+        return list.length === 0 ? EMPTY_PARTED : list;
+      },
+    );
     const partedLinks: (readonly number[])[] = parted.map((list) =>
       list.length === 0 ? EMPTY_NUMBERS : list.map(({ link }) => link),
     );
@@ -140,13 +161,23 @@ export function cutSections(
     };
   }
 
-  function add(interval: IAutoMovieMotionInterval, list: number[], index: number): void {
+  function add(
+    interval: IAutoMovieMotionInterval,
+    list: number[],
+    index: number,
+  ): void {
     const active: boolean = start === end || interval.start < interval.end;
     at(interval.start, list, index, true, active);
     at(interval.end, list, index, false, active && start !== end);
   }
 
-  function at(second: number, list: number[], index: number, enter: boolean, active = true): void {
+  function at(
+    second: number,
+    list: number[],
+    index: number,
+    enter: boolean,
+    active = true,
+  ): void {
     if (second >= end && second !== start) return;
     if (second >= start) seconds.add(second);
     if (!active) return;

@@ -10,7 +10,14 @@ import { roundSection } from "../container-geometry/roundSection";
 type Dimension = AutoMovieArchetypeLure.Dimension;
 
 /** One pin through the head whose domed ends are the two eyes: shares of its radius and of its length. */
-const EYES = [[0.3, 0], [0.8, 0.03], [1, 0.08], [1, 0.92], [0.8, 0.97], [0.3, 1]] as const;
+const EYES = [
+  [0.3, 0],
+  [0.8, 0.03],
+  [1, 0.08],
+  [1, 0.92],
+  [0.8, 0.97],
+  [0.3, 1],
+] as const;
 
 /** The body curved through the sections that its build states, with an eye on either side. */
 export function drawLureBody(
@@ -18,16 +25,32 @@ export function drawLureBody(
 ): AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"] {
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");
-  return parts.flatMap(({ id, shape }) => id === "body" && shape.type === "tube"
-    ? [{ part: id, form: Sketch.group<Dimension>([
-        { form: Sketch.loft<Dimension>(shape.stations.map(({ y, outer }) => roundSection<Dimension>(y, outer))) },
-        {
-          form: Sketch.revolve<Dimension>(EYES.map(([across, along]) => ({
-            x: scaled(0.13 * across, thickness), y: scaled(0.9 * (along - 0.5), thickness),
-          }))),
-          offset: { y: scaled(0.78, length) },
-          turn: { z: 90 },
-        },
-      ]) }]
-    : []);
+  return parts.flatMap(({ id, shape }) =>
+    id === "body" && shape.type === "tube"
+      ? [
+          {
+            part: id,
+            form: Sketch.group<Dimension>([
+              {
+                form: Sketch.loft<Dimension>(
+                  shape.stations.map(({ y, outer }) =>
+                    roundSection<Dimension>(y, outer),
+                  ),
+                ),
+              },
+              {
+                form: Sketch.revolve<Dimension>(
+                  EYES.map(([across, along]) => ({
+                    x: scaled(0.13 * across, thickness),
+                    y: scaled(0.9 * (along - 0.5), thickness),
+                  })),
+                ),
+                offset: { y: scaled(0.78, length) },
+                turn: { z: 90 },
+              },
+            ]),
+          },
+        ]
+      : [],
+  );
 }

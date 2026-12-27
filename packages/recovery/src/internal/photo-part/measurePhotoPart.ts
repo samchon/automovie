@@ -47,7 +47,8 @@ export function measurePhotoPart<Condition extends string>(
   const visible: boolean = front || !part.frontOnly;
   let scale: IPhotoPartScale | null = null;
   if (mmPerPixel !== undefined) {
-    if (mmPerPixel !== null && mmPerPixel > 0) scale = { type: "measured", mmPerPixel };
+    if (mmPerPixel !== null && mmPerPixel > 0)
+      scale = { type: "measured", mmPerPixel };
   } else {
     const field: string = part.scale;
     const span: IPhotoPart.ISpan<Condition> | undefined = part.spans.find(

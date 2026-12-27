@@ -1,4 +1,7 @@
-import type { IAutoMovieModelBand, IAutoMovieModelValue } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { CARE_ITEM_LIPSTICK_SOURCE } from "./CARE_ITEM_LIPSTICK_SOURCE";
@@ -23,10 +26,6 @@ export const GROOMING_PROP_DRAW_BANDS: Readonly<
       0.074,
       CARE_ITEM_LIPSTICK_SOURCE,
     ),
-    width: AutoMovieArchetypeBand.value(
-      "m",
-      0.021,
-      CARE_ITEM_LIPSTICK_SOURCE,
-    ),
+    width: AutoMovieArchetypeBand.value("m", 0.021, CARE_ITEM_LIPSTICK_SOURCE),
   },
 };

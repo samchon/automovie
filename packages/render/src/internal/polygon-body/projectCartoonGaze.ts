@@ -32,6 +32,9 @@ export function projectCartoonGaze(
   }
   return {
     horizontal: step(AutoMovieGeometryMath.atan2(x, z), 30),
-    vertical: step(AutoMovieGeometryMath.atan2(y, AutoMovieGeometryMath.hypot(x, z)), 20),
+    vertical: step(
+      AutoMovieGeometryMath.atan2(y, AutoMovieGeometryMath.hypot(x, z)),
+      20,
+    ),
   };
 }

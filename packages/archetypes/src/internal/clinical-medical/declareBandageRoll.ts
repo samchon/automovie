@@ -64,7 +64,11 @@ export function declareBandageRoll(
         undefined,
         { z: -90 },
       ),
-      placeAt("tail", { z: scaled(-build.under, diameter) }, { y: "min", z: "min" }),
+      placeAt(
+        "tail",
+        { z: scaled(-build.under, diameter) },
+        { y: "min", z: "min" },
+      ),
     ],
     joints: [
       {

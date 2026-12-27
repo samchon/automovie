@@ -27,15 +27,22 @@ export function markLocks(
   staging: IAutoMovieResolvedStaging,
   leg: AutoMovieKinematicsStepPlaying.ILeg,
 ): { readonly staging: IAutoMovieResolvedStaging; readonly leg: AutoMovieKinematicsStepPlaying.ILeg } {
-  const ties: readonly AutoMovieKinematicsTieCarrying.ITieChange[] = leg.ties?.changes ?? [];
+  const ties: readonly AutoMovieKinematicsTieCarrying.ITieChange[] = leg.ties?.changes ??
+    [];
   const meets: readonly number[] = leg.meets ?? [];
-  if (leg.locks.length === 0 && ties.length === 0 && meets.length === 0) return { staging, leg };
+  if (leg.locks.length === 0 && ties.length === 0 && meets.length === 0)
+    return { staging, leg };
   const statements: ReadonlyMap<string, IAutoMovieResolvedStatement> = new Map(
-    staging.statements.map((one) => [AutoMovieKinematicsStagingNaming.nameAddress(one.address), one]),
+    staging.statements.map((one) => [
+      AutoMovieKinematicsStagingNaming.nameAddress(one.address),
+      one,
+    ]),
   );
   const moments: IAutoMovieResolvedMoment[] = [...staging.moments];
   const durations: IAutoMovieResolvedDuration[] = [...staging.durations];
-  const begin: number = leg.passed.get(AutoMovieKinematicsStagingNaming.nameMoments(staging)[0]!)!;
+  const begin: number = leg.passed.get(
+    AutoMovieKinematicsStagingNaming.nameMoments(staging)[0]!,
+  )!;
   const last: Map<string, { readonly moment: number; readonly second: number }> = new Map();
   const marked: { readonly moment: number; readonly second: number }[] = [];
   for (const { lock, second } of leg.locks) {
@@ -52,7 +59,9 @@ export function markLocks(
   for (const [index, second] of meets.entries())
     mark({ path: [], passes: [index] }, second);
   const whole: IAutoMovieResolvedStaging = { ...staging, moments, durations };
-  const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(whole);
+  const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(
+    whole,
+  );
   const passed: ReadonlyMap<string, number> = new Map([
     ...leg.passed,
     ...marked.map(({ moment, second }): readonly [string, number] => [keys[moment]!, second]),

@@ -28,14 +28,19 @@ export function earliestShare(
   gains: boolean = false,
 ): IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> {
   /** How far it goes on behind the target. */
-  const beyondOf = ({ done }: AutoMovieKinematicsEasedStep.IStep): number => way / done - way;
+  const beyondOf = ({ done }: AutoMovieKinematicsEasedStep.IStep): number => way / done -
+    way;
   let low: number = peak;
   let high: number = 1;
-  const fastest: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep({ peak, meets: { type: "share", share: peak } });
+  const fastest: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
+    { peak, meets: { type: "share", share: peak } },
+  );
   if (!fastest.success) return fastest;
   if (beyondOf(fastest.value) <= room + near) {
     if (!gains || beyondOf(fastest.value) >= room - near) return fastest;
-    const first: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep({ peak, meets: { type: "product", product: MOST_PRODUCT } });
+    const first: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
+      { peak, meets: { type: "product", product: MOST_PRODUCT } },
+    );
     if (!first.success || beyondOf(first.value) <= room + near) return first;
     low = first.value.share;
     high = peak;
@@ -44,7 +49,9 @@ export function earliestShare(
     const share: number = (low + high) / 2;
     // Without any allowance the search ends where no number lies between both ends.
     const isLast: boolean = share === low || share === high;
-    const found: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep({ peak, meets: { type: "share", share: isLast ? high : share } });
+    const found: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
+      { peak, meets: { type: "share", share: isLast ? high : share } },
+    );
     if (!found.success || isLast) return found;
     const beyond: number = beyondOf(found.value);
     if (beyond > room + near) low = share;

@@ -8,8 +8,8 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { dressModel } from "../detail-forms/dressModel";
-import { turnedForm } from "../detail-forms/turnedForm";
 import { easedRound } from "../detail-forms/easedRound";
+import { turnedForm } from "../detail-forms/turnedForm";
 import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
@@ -54,7 +54,9 @@ export function createCookingPotArchetype(
     ...(sides === undefined ? [] : [declareSideHandles(build, sides, colors.handle)]),
   ];
   const lid =
-    params.lid === true ? declareVesselLid(build.lid, build.wall, colors) : undefined;
+    params.lid === true
+      ? declareVesselLid(build.lid, build.wall, colors)
+      : undefined;
   const model: Model = {
     type: "model",
     location: params.location,
@@ -101,13 +103,15 @@ export function createCookingPotArchetype(
         }),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
-  return dressModel(model, params.detail, [
-    ...POT_DRESS,
-    ...VESSEL_LID_DRESS,
-  ], () => [
-    ...detailVesselWell(build, { bead: 0.4 * build.wall }),
-    ...(params.lid === true ? detailVesselLid(build.lid, build.wall) : []),
-  ]);
+  return dressModel(
+    model,
+    params.detail,
+    [...POT_DRESS, ...VESSEL_LID_DRESS],
+    () => [
+      ...detailVesselWell(build, { bead: 0.4 * build.wall }),
+      ...(params.lid === true ? detailVesselLid(build.lid, build.wall) : []),
+    ],
+  );
 }
 
 const POT_DRESS: readonly IDetailForm.Row[] = [

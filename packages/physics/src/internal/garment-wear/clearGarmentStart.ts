@@ -32,7 +32,9 @@ export function clearGarmentStart(
   only?: ReadonlySet<number>,
   incident?: IGarmentStartIncident,
 ): void {
-  const faceCount: number = incident ? incident.faceCount : Math.floor(faces.length / 3);
+  const faceCount: number = incident
+    ? incident.faceCount
+    : Math.floor(faces.length / 3);
   let resolvedIncident: IGarmentStartIncident | undefined = incident;
   let seenFace: Uint32Array | null = null;
   let stamp: number = 0;
@@ -57,7 +59,10 @@ export function clearGarmentStart(
     return stamp;
   };
 
-  const collectFrontier = (moving: ReadonlySet<number>, asHeap: boolean): number[] => {
+  const collectFrontier = (
+    moving: ReadonlySet<number>,
+    asHeap: boolean,
+  ): number[] => {
     const index: IGarmentStartIncident = ensureIncident();
     const currentStamp: number = nextStamp();
     frontier.length = 0;
@@ -82,7 +87,11 @@ export function clearGarmentStart(
     return frontier;
   };
 
-  const enqueueLaterIncident = (vertex: number, afterFace: number, currentStamp: number): void => {
+  const enqueueLaterIncident = (
+    vertex: number,
+    afterFace: number,
+    currentStamp: number,
+  ): void => {
     const index: IGarmentStartIncident = ensureIncident();
     const offsets: Int32Array = index.offsets;
     if (vertex < 0 || vertex >= offsets.length - 1) return;
@@ -173,7 +182,10 @@ export function clearGarmentStart(
       // centroid distance exceeds gap + its circumradius.
       const maxEdge: number = Math.max(span(a, b), span(b, c), span(c, a));
       const maxDepth: number = maxEdge > limit
-        ? Math.min(MAX_SUBDIV_DEPTH, Math.ceil(AutoMovieGeometryMath.log(maxEdge / limit) / Math.LN2))
+        ? Math.min(
+            MAX_SUBDIV_DEPTH,
+            Math.ceil(AutoMovieGeometryMath.log(maxEdge / limit) / Math.LN2),
+          )
         : 0;
       const checkSubTriangle = (
         w0a: number, w0b: number, w0c: number,
@@ -200,7 +212,8 @@ export function clearGarmentStart(
             ? raw.resolveGap()
             : undefined;
         if (known !== undefined && known < gap && most - known > bestBy)
-          deepest = { out: raw.resolveOut(), by: most - known, weights: [wa, wb, wc] };
+          deepest =
+            { out: raw.resolveOut(), by: most - known, weights: [wa, wb, wc] };
         if (depth >= maxDepth) return;
         const bound: number = gap + Math.max(
           span(blend(a, b, c, w0a, w0b, w0c), at),
@@ -218,12 +231,60 @@ export function clearGarmentStart(
         const m20b: number = (w2b + w0b) * 0.5;
         const m20c: number = (w2c + w0c) * 0.5;
         const next: number = depth + 1;
-        checkSubTriangle(w0a, w0b, w0c, m01a, m01b, m01c, m20a, m20b, m20c, next);
-        checkSubTriangle(m01a, m01b, m01c, w1a, w1b, w1c, m12a, m12b, m12c, next);
-        checkSubTriangle(m20a, m20b, m20c, m12a, m12b, m12c, w2a, w2b, w2c, next);
-        checkSubTriangle(m01a, m01b, m01c, m12a, m12b, m12c, m20a, m20b, m20c, next, { at, raw });
+        checkSubTriangle(
+          w0a,
+          w0b,
+          w0c,
+          m01a,
+          m01b,
+          m01c,
+          m20a,
+          m20b,
+          m20c,
+          next,
+        );
+        checkSubTriangle(
+          m01a,
+          m01b,
+          m01c,
+          w1a,
+          w1b,
+          w1c,
+          m12a,
+          m12b,
+          m12c,
+          next,
+        );
+        checkSubTriangle(
+          m20a,
+          m20b,
+          m20c,
+          m12a,
+          m12b,
+          m12c,
+          w2a,
+          w2b,
+          w2c,
+          next,
+        );
+        checkSubTriangle(
+          m01a,
+          m01b,
+          m01c,
+          m12a,
+          m12b,
+          m12c,
+          m20a,
+          m20b,
+          m20c,
+          next,
+          { at, raw },
+        );
       };
-      checkSubTriangle(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, { at: middle, raw: first });
+      checkSubTriangle(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, {
+        at: middle,
+        raw: first,
+      });
       if (!deepest) return;
       const { out, by, weights } = deepest;
       const w0: number = weights[0];
@@ -238,7 +299,8 @@ export function clearGarmentStart(
           const added: boolean = !fresh.has(corner);
           if (added) {
             fresh.add(corner);
-            if (dynamicStamp > 0) enqueueLaterIncident(corner, faceIndex, dynamicStamp);
+            if (dynamicStamp > 0)
+              enqueueLaterIncident(corner, faceIndex, dynamicStamp);
           }
         }
       };
@@ -328,12 +390,25 @@ function heapPop(heap: number[]): number {
 
 /** Whether a surface lies as far off as a bound. The side is asked for only where the way to it is as long. */
 function isBeyond(raw: IGarmentDistance.IProbe, bound: number): boolean {
-  return raw.distance >= bound && (raw.signedDistance >= 0 || raw.resolveGap() >= bound);
+  return raw.distance >= bound &&
+    (raw.signedDistance >= 0 ||
+    raw.resolveGap() >= bound);
 }
 
 /** The place of a face by the weights of its corners. */
-function blend(a: GarmentPoint, b: GarmentPoint, c: GarmentPoint, u: number, v: number, w: number): GarmentPoint {
-  return [u * a[0] + v * b[0] + w * c[0], u * a[1] + v * b[1] + w * c[1], u * a[2] + v * b[2] + w * c[2]];
+function blend(
+  a: GarmentPoint,
+  b: GarmentPoint,
+  c: GarmentPoint,
+  u: number,
+  v: number,
+  w: number,
+): GarmentPoint {
+  return [
+    u * a[0] + v * b[0] + w * c[0],
+    u * a[1] + v * b[1] + w * c[1],
+    u * a[2] + v * b[2] + w * c[2],
+  ];
 }
 
 function span(a: GarmentPoint, b: GarmentPoint): number {

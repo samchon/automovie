@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedSet } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedSet,
+} from "@automovie/interface";
 
 import { answerMiss } from "../condition-judging/answerMiss";
 import { costMeasure } from "../condition-judging/costMeasure";
@@ -39,7 +42,8 @@ export function findPassages(
       const others = partSet(context, b, second);
       for (const one of ones)
         for (const other of others) {
-          if (one.body === other.body && ones.length + others.length > 2) continue;
+          if (one.body === other.body && ones.length + others.length > 2)
+            continue;
           const key = `${one.body}:${other.body}`;
           const prior = runs.get(key);
           const last = prior?.at(-1);
@@ -51,7 +55,9 @@ export function findPassages(
           }
         }
     }
-    return [...runs.values()].flat().flatMap(({ one, other, start, end }): readonly IPairFinding[] => {
+    return [...runs.values()].flat().flatMap((
+      { one, other, start, end },
+    ): readonly IPairFinding[] => {
       const interval = { start, end };
       const reader: IMeasureReader = { type: "solids", a: one.set, b: other.set, inside: false };
       const resolution = distance / 4;

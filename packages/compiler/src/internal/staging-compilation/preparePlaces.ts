@@ -14,13 +14,18 @@ export function preparePlaces(
 ): (segments: Segments) => readonly number[] {
   // Two steps lead to a statement of the staging itself, and all that it holds lies behind them.
   let lists: ReadonlyMap<string, readonly IPlaced[]> | undefined;
-  return (segments) => (lists ??= locate()).get(nameOf(segments))?.flatMap(({ number, place }) =>
+  return (segments) => (lists ??= locate()).get(nameOf(segments))?.flatMap((
+    { number, place },
+  ) =>
     place.every((step, index) => segments[index] === step) ? [number] : []) ?? [];
 
   function locate(): ReadonlyMap<string, readonly IPlaced[]> {
     const found: Map<string, IPlaced[]> = new Map();
     for (const [number, { address }] of staging.statements.entries()) {
-      const place: Segments = AutoMovieKinematicsFindingPlacing.locateStatement(staging.staging.statements, address);
+      const place: Segments = AutoMovieKinematicsFindingPlacing.locateStatement(
+        staging.staging.statements,
+        address,
+      );
       if (place.length === 0) continue;
       const name: string = nameOf(place);
       const list: IPlaced[] | undefined = found.get(name);

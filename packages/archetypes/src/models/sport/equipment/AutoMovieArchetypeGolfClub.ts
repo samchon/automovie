@@ -9,10 +9,10 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GOLF_CLUB_BANDS } from "../../../internal/sport-implements/GOLF_CLUB_BANDS";
 import { GOLF_CLUB_REFERENCE } from "../../../internal/sport-implements/GOLF_CLUB_REFERENCE";
 import { GOLF_CLUB_UNITS } from "../../../internal/sport-implements/GOLF_CLUB_UNITS";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { createGolfClubArchetype } from "../../../internal/sport-implements/createGolfClubArchetype";
 import { detailGolfClub } from "../../../internal/sport-implements/detailGolfClub";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A golf club: a driver, an iron or a putter. */
 export namespace AutoMovieArchetypeGolfClub {
@@ -144,7 +144,9 @@ export namespace AutoMovieArchetypeGolfClub {
    * `length`, `loft` and `hoselLength` are then required.
    */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, Derived>, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Exclude<Dimension, Derived>, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -166,7 +168,6 @@ export namespace AutoMovieArchetypeGolfClub {
      * the face as a blade's; the kind's when absent, and `leaning` without one.
      */
     back?: "upright" | "leaning";
-
 
     /** Whose club, by the hand that is lower on the grip; `right` when absent. */
     hand?: "right" | "left";
@@ -201,7 +202,9 @@ export namespace AutoMovieArchetypeGolfClub {
     AutoMovieArchetypeGolfClub.Dimension
   > {
     const { detail, ...club } = params;
-    const hollow = (club.back ?? (club.kind === "driver" ? "upright" : "leaning")) === "upright";
+    const hollow = (club.back ??
+      (club.kind === "driver" ? "upright" : "leaning")) ===
+      "upright";
     return detailGolfClub(createGolfClubArchetype(club, seed), detail, hollow);
   }
 

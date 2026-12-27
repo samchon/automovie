@@ -42,8 +42,12 @@ export function prepareFlightCase(
   from: number,
   to: number,
 ): IFlightCase {
-  const near: number = Number.isFinite(tolerance.distance) && tolerance.distance > 0 ? tolerance.distance : NEAR;
-  const degrees: number = Number.isFinite(tolerance.angle) && tolerance.angle > 0 ? tolerance.angle : CLOSE;
+  const near: number = Number.isFinite(tolerance.distance) && tolerance.distance > 0
+    ? tolerance.distance
+    : NEAR;
+  const degrees: number = Number.isFinite(tolerance.angle) && tolerance.angle > 0
+    ? tolerance.angle
+    : CLOSE;
   if (near !== tolerance.distance || degrees !== tolerance.angle)
     report.tell("range", [tolerance.distance, tolerance.angle], "finite tolerances above 0", `Without an error that counts as met no search ends. ${near} metres and ${degrees} degrees are taken.`, "Give a finite distance and angle above 0.");
   const gravityFinite: boolean =

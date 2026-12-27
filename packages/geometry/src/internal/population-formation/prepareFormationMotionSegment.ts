@@ -15,7 +15,9 @@ export function prepareFormationMotionSegment<Take extends { strideMeters: numbe
   const { takes, fallback } = cycle;
   return ({ advance, turn, take: last }, segment) => {
     const take: Take =
-      segment.motion === null ? fallback : (takes.get(segment.motion) ?? fallback);
+      segment.motion === null
+        ? fallback
+        : (takes.get(segment.motion) ?? fallback);
     if (take.once && take !== last) {
       advance = 0;
       turn = 0;

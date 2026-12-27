@@ -10,12 +10,12 @@ import { touching } from "../contact-surfaces/touching";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
+import { STAGE_WEAPON_COLORS } from "./STAGE_WEAPON_COLORS";
 import { declareStageHammerHead } from "./declareStageHammerHead";
 import { declareStageLinkedHead } from "./declareStageLinkedHead";
 import { declareStageMaceHead } from "./declareStageMaceHead";
 import { declareStagePoleBladeHead } from "./declareStagePoleBladeHead";
 import { declareStageShaftHead } from "./declareStageShaftHead";
-import { STAGE_WEAPON_COLORS } from "./STAGE_WEAPON_COLORS";
 
 /** One round padded shaft on its foot and the head of its form. */
 export function declareStageWeaponProp(
@@ -96,11 +96,7 @@ const headOf = (
     case "upright":
       return declareStageShaftHead(axe ? outline : undefined, colors.head);
     case "blade":
-      return declareStagePoleBladeHead(
-        OUTLINES[kind]!,
-        sideBlade,
-        colors.head,
-      );
+      return declareStagePoleBladeHead(OUTLINES[kind]!, sideBlade, colors.head);
   }
 };
 

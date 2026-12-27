@@ -4,12 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-
 import { BOX_BUILD } from "../../../internal/container-geometry/BOX_BUILD";
 import { BOX_COLORS } from "../../../internal/container-geometry/BOX_COLORS";
 import { BOX_UNITS } from "../../../internal/container-geometry/BOX_UNITS";
 import { createBoxArchetype } from "../../../internal/container-geometry/createBoxArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A cardboard carton carried by its sides. */
 export namespace AutoMovieArchetypeBox {

@@ -5,8 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { recoveryNorm } from "../../least-squares/recoveryNorm";
 import type { IPhotoSubjectView } from "../../../photo/IPhotoSubjectView";
+import { recoveryNorm } from "../../least-squares/recoveryNorm";
 import { recoveryAdmissionFinding } from "../../operation-results/recoveryAdmissionFinding";
 import type { IPhotoMaskExtent } from "./IPhotoMaskExtent";
 import type { IPhotoMaskPlane } from "./IPhotoMaskPlane";
@@ -40,7 +40,9 @@ export function measurePhotoMaskInPlane(
 > {
   const counts: boolean = Number.isSafeInteger(width) && width > 0;
   const rows: number = counts ? Math.floor(mask.length / width) : 0;
-  const value: IPhotoMaskExtent | null = counts ? measure(mask, width, rows, camera, plane) : null;
+  const value: IPhotoMaskExtent | null = counts
+    ? measure(mask, width, rows, camera, plane)
+    : null;
   if (rows * width === mask.length && counts) return { success: true, value };
   return {
     success: false,

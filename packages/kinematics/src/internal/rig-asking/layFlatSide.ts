@@ -61,7 +61,10 @@ export function layFlatSide(
   ) => number {
     return (point) => {
       const [x, z, height] = layDown(point);
-      return AutoMovieGeometryMath.hypot(height, outlineDistance([x, z], region));
+      return AutoMovieGeometryMath.hypot(
+        height,
+        outlineDistance([x, z], region),
+      );
     };
   }
 

@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { EXERCISE_MAT_SIZES } from "../../internal/training-apparatus/EXERCISE_MAT_SIZES";
 import { EXERCISE_MAT_UNITS } from "../../internal/training-apparatus/EXERCISE_MAT_UNITS";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
 import { createExerciseMat } from "../../internal/training-apparatus/createExerciseMat";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
@@ -128,7 +128,9 @@ export namespace AutoMovieArchetypeExerciseMat {
     return dressModel(
       createExerciseMat(mat, seed),
       detail,
-      mat.rolled === undefined ? TRAINING_DRESSES.exerciseMat : TRAINING_DRESSES.rolledMat,
+      mat.rolled === undefined
+        ? TRAINING_DRESSES.exerciseMat
+        : TRAINING_DRESSES.rolledMat,
     );
   }
 

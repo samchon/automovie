@@ -36,11 +36,14 @@ export function prepareSoundStage(
     channels: speakers.length,
     speakers,
     everywhere: speakers.map(({ lowFrequencyEffects }): number =>
-      lowFrequencyEffects ? 0 : Math.sqrt(2 / full.length)),
+      lowFrequencyEffects ? 0 : Math.sqrt(2 / full.length),
+    ),
     place: (direction: IAutoMovieVector3, gains: Float64Array): void => {
       const square: number = direction.x * direction.x + direction.y * direction.y + direction.z * direction.z;
       const share: number = Math.min(1, square);
-      const toward: readonly number[] | null = square > 0 ? pan(direction) : null;
+      const toward: readonly number[] | null = square > 0
+        ? pan(direction)
+        : null;
       gains.fill(0);
       for (const [index, channel] of full.entries()) {
         const gain: number = toward?.[index] ?? 0;

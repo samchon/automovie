@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ RACE_RAIL_REFERENCE } from "../../../internal/track-apparatus/RACE_RAIL_REFERENCE";
 import { RACE_RAIL_UNITS } from "../../../internal/track-apparatus/RACE_RAIL_UNITS";
+import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
 import { createRaceRailArchetype } from "../../../internal/track-apparatus/createRaceRailArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The white rail round a racecourse for horses. */
 export namespace AutoMovieArchetypeRaceRail {
@@ -36,7 +36,11 @@ export namespace AutoMovieArchetypeRaceRail {
     AutoMovieArchetypeRaceRail.Dimension
   > {
     const { detail, ...rail } = params;
-    return dressModel(createRaceRailArchetype(rail, seed), detail, TRACK_DRESSES.raceRail);
+    return dressModel(
+      createRaceRailArchetype(rail, seed),
+      detail,
+      TRACK_DRESSES.raceRail,
+    );
   }
 
   /**
@@ -74,7 +78,9 @@ export namespace AutoMovieArchetypeRaceRail {
 
   /** The parameters: each measurement of the rail. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

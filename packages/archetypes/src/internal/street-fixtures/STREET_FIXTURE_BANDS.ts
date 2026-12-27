@@ -3,8 +3,6 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { StreetFixtureDimension } from "./StreetFixtureDimension";
-import type { StreetFixtureKind } from "./StreetFixtureKind";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { noted } from "../authored-measures/noted";
@@ -15,6 +13,8 @@ import { STREET_FIXTURE_POST } from "./STREET_FIXTURE_POST";
 import { STREET_FIXTURE_SIGN } from "./STREET_FIXTURE_SIGN";
 import { STREET_FIXTURE_STERNBERG } from "./STREET_FIXTURE_STERNBERG";
 import { STREET_FIXTURE_WAVE } from "./STREET_FIXTURE_WAVE";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
+import type { StreetFixtureKind } from "./StreetFixtureKind";
 
 /** The hydrant whose nozzle and nut sizes were read, another than the one whose reaches were. */
 const MUELLER: IAutoMovieModelSource = {
@@ -79,11 +79,7 @@ export const STREET_FIXTURE_BANDS: Readonly<
       FIRE_HYDRANT_BORES.hose,
       MUELLER,
     ),
-    nut: AutoMovieArchetypeBand.value(
-      "m",
-      FIRE_HYDRANT_BORES.nut,
-      MUELLER,
-    ),
+    nut: AutoMovieArchetypeBand.value("m", FIRE_HYDRANT_BORES.nut, MUELLER),
   },
   lampPost: {
     height: AutoMovieArchetypeBand.value(

@@ -27,7 +27,8 @@ export function preparePointHullDistance(
     inside(point)
       ? 0
       : edges.reduce(
-          (least, closest) => Math.min(least, horizontalDistance(point, closest(point))),
+          (least, closest) =>
+            Math.min(least, horizontalDistance(point, closest(point))),
           Infinity,
         );
 }

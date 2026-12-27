@@ -183,14 +183,33 @@ export function declareDinghyHull({
   const drawings = (): Drawing[] => ([1, -1] as const).map((sign) => ({
     part: sign > 0 ? "shell-left" : "shell-right",
     form: Sketch.group<Dimension>([
-      { form: smoothHull<Dimension>(run.map((at) => outer(sign, at)), run.map((at) => inner(sign, at)), sign < 0 ? 2 : 0) },
+      {
+        form: smoothHull<Dimension>(
+          run.map((at) => outer(sign, at)),
+          run.map((at) => inner(sign, at)),
+          sign < 0 ? 2 : 0,
+        ),
+      },
       {
         form: Sketch.loft<Dimension>(
-          run.map(({ z, half }) => Sketch.section<Dimension>(z, STRAKE.map(([out, up]) => ({
-            point: [sum(own("rim"), scaled(up, own("plank"))), scaled(sign, sum(half, scaled(out, own("plank"))))],
-            corner: true,
-          })))),
-          { type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 } },
+          run.map(({ z, half }) =>
+            Sketch.section<Dimension>(
+              z,
+              STRAKE.map(([out, up]) => ({
+                point: [
+                  sum(own("rim"), scaled(up, own("plank"))),
+                  scaled(sign, sum(half, scaled(out, own("plank")))),
+                ],
+                corner: true,
+              })),
+            ),
+          ),
+          {
+            type: "straight",
+            origin: { x: 0, y: 0, z: 0 },
+            u: { x: 0, y: 1, z: 0 },
+            v: { x: 1, y: 0, z: 0 },
+          },
         ),
       },
     ]),
@@ -301,7 +320,14 @@ type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>;
 
 /** The rubbing strake round the rim's edge, out and up in thicknesses of the plank. A design choice. */
-const STRAKE = [[-1, -1], [1, -1], [1.4, -0.6], [1.4, 0.1], [1, 0.4], [-1, 0.4]] as const;
+const STRAKE = [
+  [-1, -1],
+  [1, -1],
+  [1.4, -0.6],
+  [1.4, 0.1],
+  [1, 0.4],
+  [-1, 0.4],
+] as const;
 
 /** One cross-section of the hull, stated for one side. */
 interface ISection {

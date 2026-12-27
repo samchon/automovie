@@ -18,7 +18,11 @@ export function spanGarmentStrip(
   for (let k: number = 0; k < faces.length; ++k) {
     const [a, b] = [faces[k]!, faces[k % 3 === 2 ? k - 2 : k + 1]!];
     const [from, to] = [rowOf(levels.get(a)!), rowOf(levels.get(b)!)];
-    for (let row: number = Math.ceil(Math.min(from, to)); row <= Math.max(from, to); ++row) {
+    for (
+      let row: number = Math.ceil(Math.min(from, to));
+      row <= Math.max(from, to);
+      ++row
+    ) {
       const t: number = from === to ? 0 : (row - from) / (to - from);
       reach(row, ways.get(a)! + t * (ways.get(b)! - ways.get(a)!));
       if (from === to) reach(row, ways.get(b)!);

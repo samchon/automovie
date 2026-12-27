@@ -19,11 +19,23 @@ export function readLineFaces(
   if (solid.kind === "mesh") {
     const { corners } = listMeshCorners(solid, tell);
     if (corners.length > 0) return { type: "triangles", corners };
-  } else if (solid.kind !== "hull" || readPhysicalShapeHull(solid).faces.length > 0)
+  } else if (
+    solid.kind !== "hull" ||
+    readPhysicalShapeHull(solid).faces.length > 0
+  )
     return { type: "convex", solid };
-  tell(missGeometry("surface", `Solid ${solid.id} has no face, so no line meets it.`, {
-    path: "$input", value: solid.id, expected: "One triangle with an area, or a hull with a volume", fix: "Give the points that span the solid.",
-  }));
+  tell(
+    missGeometry(
+      "surface",
+      `Solid ${solid.id} has no face, so no line meets it.`,
+      {
+        path: "$input",
+        value: solid.id,
+        expected: "One triangle with an area, or a hull with a volume",
+        fix: "Give the points that span the solid.",
+      },
+    ),
+  );
   return null;
 }
 

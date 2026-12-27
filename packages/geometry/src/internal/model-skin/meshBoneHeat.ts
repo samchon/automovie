@@ -34,7 +34,9 @@ export function meshBoneHeat(
   holdMore?: IBoneHeatInput["holdMore"],
 ): IBoneHeat {
   const vertexCount: number = positions.length / 3;
-  const vertices: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(vertexCount);
+  const vertices: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
+    vertexCount,
+  );
   for (let i: number = 0, p: number = 0; i < vertexCount; ++i, p += 3)
     vertices[i] = {
       x: positions[p]!,
@@ -47,15 +49,33 @@ export function meshBoneHeat(
     const ib: number = indices[t + 1]!;
     const ic: number = indices[t + 2]!;
     const pa: number = 3 * ia, pb: number = 3 * ib, pc: number = 3 * ic;
-    const ax: number = positions[pa]!, ay: number = positions[pa + 1]!, az: number = positions[pa + 2]!;
-    const abx: number = positions[pb]! - ax, aby: number = positions[pb + 1]! - ay, abz: number = positions[pb + 2]! - az;
-    const acx: number = positions[pc]! - ax, acy: number = positions[pc + 1]! - ay, acz: number = positions[pc + 2]! - az;
+    const ax: number = positions[pa]!, ay: number = positions[pa +
+      1]!, az: number = positions[pa +
+      2]!;
+    const abx: number = positions[pb]! -
+      ax, aby: number = positions[pb +
+      1]! -
+      ay, abz: number = positions[pb +
+      2]! -
+      az;
+    const acx: number = positions[pc]! -
+      ax, acy: number = positions[pc +
+      1]! -
+      ay, acz: number = positions[pc +
+      2]! -
+      az;
     const nx: number = aby * acz - abz * acy;
     const ny: number = abz * acx - abx * acz;
     const nz: number = abx * acy - aby * acx;
-    facing[pa]! += nx; facing[pa + 1]! += ny; facing[pa + 2]! += nz;
-    facing[pb]! += nx; facing[pb + 1]! += ny; facing[pb + 2]! += nz;
-    facing[pc]! += nx; facing[pc + 1]! += ny; facing[pc + 2]! += nz;
+    facing[pa]! += nx;
+    facing[pa + 1]! += ny;
+    facing[pa + 2]! += nz;
+    facing[pb]! += nx;
+    facing[pb + 1]! += ny;
+    facing[pb + 2]! += nz;
+    facing[pc]! += nx;
+    facing[pc + 1]! += ny;
+    facing[pc + 2]! += nz;
   }
   const tolerance: number = meshWeldDistance(positions);
   const twiceTol: number = 2 * tolerance;
@@ -100,7 +120,13 @@ export function meshBoneHeat(
           for (let a: number = 0; a < 3; ++a)
             leaf.corner[3 * k + a] = positions[v + a]!;
         }
-        refitRayHierarchyBoxes(local, leaf.corner, corners, undefined, leaf.box);
+        refitRayHierarchyBoxes(
+          local,
+          leaf.corner,
+          corners,
+          undefined,
+          leaf.box,
+        );
         leaf.order[0] = blocker;
       }
       return one.blocked(origin, direction, maximum, tolerance);

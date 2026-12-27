@@ -7,7 +7,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-
 /**
  * Read a frame as a rigid place in the axes that carry it: a link, the world, a loose part or a
  * frame that a rule makes. Two frames with the same axes never move against each other.
@@ -18,7 +17,8 @@ export function splitFrame(frame: IAutoMovieResolvedFrame): splitFrame.ISplit {
     return { root: { ...frame, site: -1, transform: Reading.IDENTITY }, offset: frame.transform };
   if (frame.type === "loose")
     return { root: { ...frame, transform: Reading.IDENTITY }, offset: frame.transform };
-  if (frame.rule.type !== "offset") return { root: frame, offset: Reading.IDENTITY };
+  if (frame.rule.type !== "offset")
+    return { root: frame, offset: Reading.IDENTITY };
   const { by, shift } = frame.rule;
   return {
     root: frame.of[0]!,

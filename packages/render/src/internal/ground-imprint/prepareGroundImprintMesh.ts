@@ -106,13 +106,18 @@ export function prepareGroundImprintMesh(
       else {
         // A backward seek undoes the same prints. Include a column on
         // either side where the product rounds off the lattice.
-        for (let i: number = Math.min(shown, count); i < Math.max(shown, count); ++i) {
+        for (
+          let i: number = Math.min(shown, count);
+          i < Math.max(shown, count);
+          ++i
+        ) {
           const area = extents[i]!;
           const minX: number = Math.max(0, area.minX - left - 1);
           const maxX: number = Math.min(columns - 1, area.maxX - left + 1);
           const minZ: number = Math.max(0, area.minZ - near - 1);
           const maxZ: number = Math.min(rows - 1, area.maxZ - near + 1);
-          if (minX <= maxX && minZ <= maxZ) areas.push({ minX, maxX, minZ, maxZ });
+          if (minX <= maxX && minZ <= maxZ)
+            areas.push({ minX, maxX, minZ, maxZ });
         }
       }
       if (areas.length) {
@@ -179,7 +184,8 @@ function joinAreas(
         lines.set(row, spans);
       }
       const last = spans.at(-1);
-      if (last && area.minX <= last.maxX + 1) last.maxX = Math.max(last.maxX, area.maxX);
+      if (last && area.minX <= last.maxX + 1)
+        last.maxX = Math.max(last.maxX, area.maxX);
       else spans.push({ minX: area.minX, maxX: area.maxX });
     }
   }

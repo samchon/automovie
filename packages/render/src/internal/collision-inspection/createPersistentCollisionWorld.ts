@@ -125,7 +125,8 @@ export function createPersistentCollisionWorld(
     return proxy;
   }
   for (const entry of walk.meshes) {
-    const capsules: boolean = readBoundCollisionCapsules(entry.mesh) !== undefined;
+    const capsules: boolean = readBoundCollisionCapsules(entry.mesh) !==
+      undefined;
     if (!capsules && !isInstancedMesh(entry.mesh)) {
       const proxy: IPersistentBodyProxy = addProxy(
         entry.mesh,

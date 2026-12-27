@@ -4,11 +4,17 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 export function drawFaultRows(
   records: ReadonlyMap<string, IAutoMovieInspectionDiagnostics.IFinding>,
 ): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
-  const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [...records.values()];
+  const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [
+    ...records.values(),
+  ];
   return {
     findings,
     coverage: findings.map(({ check, key, paths }) => ({
-      check, key, paths, required: false, success: true,
+      check,
+      key,
+      paths,
+      required: false,
+      success: true,
     })),
   };
 }

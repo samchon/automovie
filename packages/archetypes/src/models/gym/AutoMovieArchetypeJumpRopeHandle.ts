@@ -32,7 +32,11 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
     seed?: number,
   ): IAutoMovieModelDeclaration<"grip" | "cordMount", JumpRopeHandleDimension> {
     const { detail, ...handle } = params;
-    return dressModel(createJumpRopeHandleArchetype(handle, seed), detail, TRAINING_DRESSES.jumpRopeHandle);
+    return dressModel(
+      createJumpRopeHandleArchetype(handle, seed),
+      detail,
+      TRAINING_DRESSES.jumpRopeHandle,
+    );
   }
 
   /** Reference handle mass in kilograms. */

@@ -28,7 +28,11 @@ import { statementInterval } from "./statementInterval";
  * runs out, or at which the place is missed too, is not looked at. However often a statement is missed,
  * each of its edges is read once.
  */
-export function reachEdge(props: AutoMovieKinematicsBaseChecking.IProps): (finding: IFinding) => IFinding {
+export function reachEdge(
+  props: AutoMovieKinematicsBaseChecking.IProps,
+): (
+  finding: IFinding,
+) => IFinding {
   const { staging, schedule } = props;
   /** By statement. */
   const known: Map<number, IHeldEdges | null> = new Map();
@@ -45,8 +49,12 @@ export function reachEdge(props: AutoMovieKinematicsBaseChecking.IProps): (findi
     return {
       ...finding,
       interval: {
-        start: whole.start < start && isLeftAtSpeed(begin(), end - whole.start) ? whole.start : start,
-        end: end < whole.end && isLeftAtSpeed(last(), whole.end - start) ? whole.end : end,
+        start: whole.start < start && isLeftAtSpeed(begin(), end - whole.start)
+          ? whole.start
+          : start,
+        end: end < whole.end && isLeftAtSpeed(last(), whole.end - start)
+          ? whole.end
+          : end,
       },
     };
   };
@@ -57,10 +65,16 @@ export function reachEdge(props: AutoMovieKinematicsBaseChecking.IProps): (findi
     const { statement } = one;
     const isHeld: boolean = statement.type === "relation" ||
       (statement.type === "goal" && statement.aim.type === "frame");
-    const whole: IAutoMovieMotionInterval | null = isHeld ? statementInterval(one, schedule) : null;
+    const whole: IAutoMovieMotionInterval | null = isHeld
+      ? statementInterval(one, schedule)
+      : null;
     if (whole === null) return null;
     let look: IStatementLook | undefined;
-    const read = (edge: "begin" | "end", second: number, side: AutoMovieCompilerSide): (() => readonly ISampledRow[]) => {
+    const read = (
+      edge: "begin" | "end",
+      second: number,
+      side: AutoMovieCompilerSide,
+    ): (() => readonly ISampledRow[]) => {
       let rows: readonly ISampledRow[] | undefined;
       return () => {
         rows ??= sample();
@@ -69,15 +83,27 @@ export function reachEdge(props: AutoMovieKinematicsBaseChecking.IProps): (findi
 
       /** What holds one place there, or nothing where the place is missed or its difference runs out. */
       function sample(): readonly ISampledRow[] {
-        if (statement.type === "relation" && (statement[edge]?.over ?? 0) > 0) return [];
-        look ??= { number, wanted: null, bounds: statementBounds(one, schedule.seconds), rolled: followRound(props, number) };
-        const sampled: ISampled | string = sampleStatement(props, look, second, side);
+        if (statement.type === "relation" && (statement[edge]?.over ??
+          0) > 0)
+          return [];
+        look ??=
+          { number, wanted: null, bounds: statementBounds(one, schedule.seconds), rolled: followRound(props, number) };
+        const sampled: ISampled | string = sampleStatement(
+          props,
+          look,
+          second,
+          side,
+        );
         return typeof sampled === "string" || sampled.weight > 1
           ? []
           : sampled.rows.filter(({ least, most }) => least === most);
       }
     };
-    return { whole, begin: read("begin", whole.start, "right"), last: read("end", whole.end, "left") };
+    return {
+      whole,
+      begin: read("begin", whole.start, "right"),
+      last: read("end", whole.end, "left"),
+    };
   }
 }
 

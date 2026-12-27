@@ -1,7 +1,9 @@
 import type { IScoreDraft } from "./IScoreDraft";
 
 /** The notes that are played, cues left out, by the part and voice they belong to. */
-export function listScoreVoices(notes: readonly IScoreDraft[]): IScoreDraft[][] {
+export function listScoreVoices(
+  notes: readonly IScoreDraft[],
+): IScoreDraft[][] {
   const voices: Map<string, IScoreDraft[]> = new Map();
   for (const note of notes) {
     if (note.cue) continue;

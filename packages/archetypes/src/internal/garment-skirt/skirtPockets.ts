@@ -45,29 +45,41 @@ export function skirtPockets(
     figure: `${face}.${side}.intake`,
     positive,
   });
-  const sewn: readonly Construction[] = ["pocketInner", "pocketOuter"].flatMap((id): Construction[] => {
-    const corner: string = `${side}.${id}Low`;
-    return [
-      {
-        type: "meet",
-        id: `${side}.${id}Hem`,
-        a: ["left.hem", "right.hem"],
-        b: [corner, { x: read("x", `${id}Low`, 0), y: read("y", `${id}Low`, -1) }],
-      },
-      {
-        type: "clamp",
-        id: `${side}.${id}Sewn`,
-        point: corner,
-        axis: "y",
-        minimum: read("y", `${id}Hem`, clear),
-      },
-    ];
-  });
+  const sewn: readonly Construction[] = ["pocketInner", "pocketOuter"].flatMap(
+    (id): Construction[] => {
+      const corner: string = `${side}.${id}Low`;
+      return [
+        {
+          type: "meet",
+          id: `${side}.${id}Hem`,
+          a: ["left.hem", "right.hem"],
+          b: [
+            corner,
+            { x: read("x", `${id}Low`, 0), y: read("y", `${id}Low`, -1) },
+          ],
+        },
+        {
+          type: "clamp",
+          id: `${side}.${id}Sewn`,
+          point: corner,
+          axis: "y",
+          minimum: read("y", `${id}Hem`, clear),
+        },
+      ];
+    },
+  );
   if (face === "front") {
     const { side: from, bag } = mouths.front;
-    const level: Coordinate = { at: -Math.max(waist, mouths.clear), plus: { [`${face}.rise`]: 1 } };
+    const level: Coordinate = {
+      at: -Math.max(waist, mouths.clear),
+      plus: { [`${face}.rise`]: 1 },
+    };
     // A place on that level, kept so many clearances outside a dart.
-    const beside = (id: string, x: Coordinate, times: number): readonly Construction[] => {
+    const beside = (
+      id: string,
+      x: Coordinate,
+      times: number,
+    ): readonly Construction[] => {
       const dart: Coordinate = read("x", "dartMouthOut", sign * times * clear);
       return [
         { type: "point", id: `${side}.${id}`, when: darted(false), x, y: level },

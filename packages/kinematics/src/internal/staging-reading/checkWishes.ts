@@ -13,8 +13,8 @@ import type { PlainStatement } from "./PlainStatement";
 import { approachKeys } from "./approachKeys";
 import { listAtoms } from "./listAtoms";
 import { numberUnknowns } from "./numberUnknowns";
-import { prepareWishes } from "./prepareWishes";
 import { prepareWays } from "./prepareWays";
+import { prepareWishes } from "./prepareWishes";
 import { readStatementUnknowns } from "./readStatementUnknowns";
 
 /** The directions of a place, without those of an attitude. */
@@ -65,7 +65,8 @@ export function checkWishes(
       if (stronger !== undefined) findUnopened(wish, body, stronger);
       else {
         const { hold } = statement.aim;
-        if (PLACES.some((name) => hold?.[name]?.type !== "open")) first.set(body, wish);
+        if (PLACES.some((name) => hold?.[name]?.type !== "open"))
+          first.set(body, wish);
       }
     }
   }
@@ -77,9 +78,14 @@ export function checkWishes(
     if (stated.length < 2) return;
     if (read === undefined) {
       const roots: Int32Array = numberUnknowns(staging);
-      const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
+      const ways: ReturnType<typeof prepareWays> = prepareWays(
+        staging,
+        roots,
+        [],
+      );
       const wished = prepareWishes(staging);
-      read = (wish) => readStatementUnknowns(staging, roots, ways, wish, wished);
+      read =
+        (wish) => readStatementUnknowns(staging, roots, ways, wish, wished);
     }
     /** The first wish that states an approach for each coordinate, and what it states. */
     const first: Map<string, { readonly wish: number; readonly key: string }> = new Map<string, { readonly wish: number; readonly key: string }>();

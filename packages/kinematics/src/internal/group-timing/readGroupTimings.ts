@@ -23,17 +23,29 @@ export function readGroupTimings(
   { instants, events }: Pick<IAutoMovieStagedMotion, "instants" | "events">,
   groups: readonly IAutoMovieStagingAddress[],
 ): readonly (IAutoMovieMotionInterval | null)[] {
-  const read: readonly IRead[] = groups.map(() => ({ first: Infinity, last: -Infinity }));
+  const read: readonly IRead[] = groups.map(() => ({
+    first: Infinity,
+    last: -Infinity,
+  }));
   const numbers: ReadonlyMap<string, number> = new Map(
     groups.map((group, number) => [addressKey(group), number]),
   );
   /** The groups around an occurrence. Any number of its passes can lie outside of one. */
-  const around = ({ path, passes }: IAutoMovieStagingAddress): readonly number[] => {
+  const around = (
+    { path, passes }: IAutoMovieStagingAddress,
+  ): readonly number[] => {
     const found: number[] = [];
     for (let length: number = 1; length < path.length; ++length)
-      for (let cycles: number = 0; cycles <= Math.min(length, passes.length); ++cycles) {
+      for (
+        let cycles: number = 0;
+        cycles <= Math.min(length, passes.length);
+        ++cycles
+      ) {
         const number: number | undefined = numbers.get(
-          addressKey({ path: path.slice(0, length), passes: passes.slice(0, cycles) }),
+          addressKey({
+            path: path.slice(0, length),
+            passes: passes.slice(0, cycles),
+          }),
         );
         if (number !== undefined) found.push(number);
       }
@@ -41,7 +53,13 @@ export function readGroupTimings(
   };
 
   for (const { statement, kind, second } of events) {
-    if (kind !== "begin" && kind !== "end" && kind !== "instant" && kind !== "impact") continue;
+    if (
+      kind !== "begin" &&
+      kind !== "end" &&
+      kind !== "instant" &&
+      kind !== "impact"
+    )
+      continue;
     for (const number of around(statement)) {
       const own: IRead = read[number]!;
       if (kind !== "end") own.first = Math.min(own.first, second);
@@ -51,7 +69,9 @@ export function readGroupTimings(
   for (const { statement: { path, passes }, second } of instants) {
     const name: string | undefined = path.at(-1);
     if (second === null || (name !== "begin" && name !== "end")) continue;
-    const number: number | undefined = numbers.get(addressKey({ path: path.slice(0, -1), passes }));
+    const number: number | undefined = numbers.get(
+      addressKey({ path: path.slice(0, -1), passes }),
+    );
     if (number !== undefined) read[number]![name] = second;
   }
   return read.map(({ begin, end, first, last }) => {

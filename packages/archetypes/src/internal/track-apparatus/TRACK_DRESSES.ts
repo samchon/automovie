@@ -14,8 +14,18 @@ const ENDS = [1, -1] as const;
 
 /** A crossbar in bands, each a little sunk against the next one. */
 const BANDED: IDetailForm.Dress = turnedForm([
-  [0.8, 0], [1, 0, 0.2], [1, 0.2], [0.95, 0.201], [0.95, 0.4], [1, 0.401], [1, 0.599], [0.95, 0.6],
-  [0.95, 0.799], [1, 0.8], [1, 1, -0.2], [0.8, 1],
+  [0.8, 0],
+  [1, 0, 0.2],
+  [1, 0.2],
+  [0.95, 0.201],
+  [0.95, 0.4],
+  [1, 0.401],
+  [1, 0.599],
+  [0.95, 0.6],
+  [0.95, 0.799],
+  [1, 0.8],
+  [1, 1, -0.2],
+  [0.8, 1],
 ]);
 
 /** A door leaf: a frame of tube with bars across it, padded on the side of the horse, 1 for +Z. */

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPicture } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryPlainContentOperations as Plain,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerFinding,
@@ -165,7 +168,8 @@ export function snapshotRoot(
       if (ArrayBuffer.isView(value)) {
         const view = readView(value);
         if (isDetached(view.buffer)) return unreadable();
-        copied = copyViewSlice(view.brand, view.buffer, view.byteOffset, view.byteLength);
+        copied =
+          copyViewSlice(view.brand, view.buffer, view.byteOffset, view.byteLength);
       } else {
         if (isDetached(value)) return unreadable();
         copied = new Uint8Array(new Uint8Array(value)).buffer;
@@ -227,7 +231,10 @@ export function snapshotRoot(
             kinds.has(copy.type as string))) {
         const own: ISibling = {
           place: placeOf(copy),
-          choice: choiceOf(rows.choice, copy as Readonly<Record<string, unknown>>),
+          choice: choiceOf(
+            rows.choice,
+            copy as Readonly<Record<string, unknown>>,
+          ),
         };
         if ([...own.choice.values()].some((admitted) => !admitted.size))
           told.push(finding("range", [...segments, ...path, rows.choice!.field], own.place, null,
@@ -303,7 +310,11 @@ export function snapshotRoot(
     // `[a@1, b@2]` to `[b@1, a@2]` never aliases identical position digests.
     if (positions.length > posStart) {
       const sortedPositions: unknown[] = [];
-      for (let sortedIndex: number = 0; sortedIndex < order.length; ++sortedIndex) {
+      for (
+        let sortedIndex: number = 0;
+        sortedIndex < order.length;
+        ++sortedIndex
+      ) {
         const [from, to] = posSpans[order[sortedIndex]!]!;
         for (let p: number = from; p < to; ++p) {
           const [locPath, loc] = positions[p] as [readonly (string | number)[], IAutoMovieCompilerLocation];
@@ -312,7 +323,11 @@ export function snapshotRoot(
           sortedPositions.push([nextPath, loc]);
         }
       }
-      positions.splice(posStart, positions.length - posStart, ...sortedPositions);
+      positions.splice(
+        posStart,
+        positions.length - posStart,
+        ...sortedPositions,
+      );
     }
     return new Map(order.map((i): [unknown, unknown] => entries[i]!));
   }
@@ -362,7 +377,13 @@ export function snapshotRoot(
     const named: boolean = naming;
     naming ||= record.type === "reference";
     for (const name of Object.keys(record).sort(Plain.comparePlainKeys)) {
-      if (name === "location" && (located || source === undefined || !path.length)) continue;
+      if (
+        name === "location" &&
+        (located ||
+        source === undefined ||
+        !path.length)
+      )
+        continue;
       path.push(name);
       const rows: IDeclarationRows | null | undefined = fields &&
         Object.hasOwn(fields, name)
@@ -403,11 +424,25 @@ export function snapshotRoot(
         || row instanceof Map || row instanceof ArrayBuffer || ArrayBuffer.isView(row))
       return false;
     let nameless: boolean = false;
-    ownerOf(kinds, row as Readonly<Record<string, unknown>>, rows, (field, expected): void => {
-      nameless = true;
-      told.push(finding("range", [...segments, ...path, field], [...sources], null, expected,
-        "The row cannot be told from the others of its list, so it is left out.", "State it on the row."));
-    });
+    ownerOf(
+      kinds,
+      row as Readonly<Record<string, unknown>>,
+      rows,
+      (field, expected): void => {
+        nameless = true;
+        told.push(
+          finding(
+            "range",
+            [...segments, ...path, field],
+            [...sources],
+            null,
+            expected,
+            "The row cannot be told from the others of its list, so it is left out.",
+            "State it on the row.",
+          ),
+        );
+      },
+    );
     return nameless;
   }
 
@@ -427,8 +462,17 @@ export function snapshotRoot(
     const first: Place | undefined = seen.get(address);
     // The first one stands, so nothing else reads the later one.
     if (first !== undefined) {
-      told.push(finding("duplicate", [...segments, ...path, "id"], [...first, ...here], owner.id,
-        "One declaration per scoped id", "A sibling owns this id.", "Rename one declaration."));
+      told.push(
+        finding(
+          "duplicate",
+          [...segments, ...path, "id"],
+          [...first, ...here],
+          owner.id,
+          "One declaration per scoped id",
+          "A sibling owns this id.",
+          "Rename one declaration.",
+        ),
+      );
       return;
     }
     seen.set(address, here);
@@ -509,7 +553,9 @@ interface IHeld {
   readonly siblings?: Map<string, ISibling[]> | undefined;
 }
 
-const MAP_ENTRIES: (this: Map<unknown, unknown>) => IterableIterator<[unknown, unknown]> =
+const MAP_ENTRIES: (
+  this: Map<unknown, unknown>,
+) => IterableIterator<[unknown, unknown]> =
   Map.prototype.entries;
 
 function copyViewSlice(
@@ -522,18 +568,30 @@ function copyViewSlice(
   if (byteLength > 0)
     new Uint8Array(copyBuf).set(new Uint8Array(buffer, byteOffset, byteLength));
   switch (brand) {
-    case "DataView": return new DataView(copyBuf);
-    case "Int8Array": return new Int8Array(copyBuf);
-    case "Uint8Array": return new Uint8Array(copyBuf);
-    case "Uint8ClampedArray": return new Uint8ClampedArray(copyBuf);
-    case "Int16Array": return new Int16Array(copyBuf);
-    case "Uint16Array": return new Uint16Array(copyBuf);
-    case "Int32Array": return new Int32Array(copyBuf);
-    case "Uint32Array": return new Uint32Array(copyBuf);
-    case "Float32Array": return new Float32Array(copyBuf);
-    case "Float64Array": return new Float64Array(copyBuf);
-    case "BigInt64Array": return new BigInt64Array(copyBuf);
-    case "BigUint64Array": return new BigUint64Array(copyBuf);
+    case "DataView":
+      return new DataView(copyBuf);
+    case "Int8Array":
+      return new Int8Array(copyBuf);
+    case "Uint8Array":
+      return new Uint8Array(copyBuf);
+    case "Uint8ClampedArray":
+      return new Uint8ClampedArray(copyBuf);
+    case "Int16Array":
+      return new Int16Array(copyBuf);
+    case "Uint16Array":
+      return new Uint16Array(copyBuf);
+    case "Int32Array":
+      return new Int32Array(copyBuf);
+    case "Uint32Array":
+      return new Uint32Array(copyBuf);
+    case "Float32Array":
+      return new Float32Array(copyBuf);
+    case "Float64Array":
+      return new Float64Array(copyBuf);
+    case "BigInt64Array":
+      return new BigInt64Array(copyBuf);
+    case "BigUint64Array":
+      return new BigUint64Array(copyBuf);
     case "Float16Array": {
       const Ctor = (
         globalThis as {

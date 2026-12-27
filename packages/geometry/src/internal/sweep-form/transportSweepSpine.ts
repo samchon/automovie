@@ -3,8 +3,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { missGeometry } from "../geometry-result/missGeometry";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -12,12 +12,6 @@ import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBa
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { locateSpan } from "../sorted-search/locateSpan";
 import { TRANSPORT_SWEEP_SPINE_DENSITY } from "./TRANSPORT_SWEEP_SPINE_DENSITY";
-
-/** Share of a full reversal, by its cosine, that a turn at a spine point may miss and still be one. */
-const REVERSAL_ROUNDING: number = 1e-12;
-
-/** Sine of the least angle between the declared normal and the first tangent, about a tenth of a micrometre on 100 m. */
-const LEAST_NORMAL_ANGLE: number = 1e-9;
 
 /**
  * Allocate a spine transport for at least two points.
@@ -382,3 +376,9 @@ export function transportSweepSpine(
     frame,
   };
 }
+
+/** Share of a full reversal, by its cosine, that a turn at a spine point may miss and still be one. */
+const REVERSAL_ROUNDING: number = 1e-12;
+
+/** Sine of the least angle between the declared normal and the first tangent, about a tenth of a micrometre on 100 m. */
+const LEAST_NORMAL_ANGLE: number = 1e-9;

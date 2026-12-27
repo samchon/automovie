@@ -44,29 +44,51 @@ export function stayOutside(
   const { statement: met }: IAutoMovieResolvedStatement = staging.statements[statement]!;
   if (met.type !== "meeting" || met.law.type !== "solid") return touch;
   const { moves } = met.law;
-  const yields: readonly IAutoMovieResolvedFrameFixed[] = moves === undefined ? [a, b] : moves === "a" ? [a] : moves === "b" ? [b] : [];
+  const yields: readonly IAutoMovieResolvedFrameFixed[] = moves === undefined
+    ? [a, b]
+    : moves === "a"
+      ? [a]
+      : moves === "b"
+        ? [b]
+        : [];
   const hasJoint = ({ body, link }: IAutoMovieResolvedFrameFixed): boolean => {
     const { rig } = staging.bodies[body]!;
-    return linkChain(rig, link).some((one: number): boolean => rig.links[one]!.count > 0);
+    return linkChain(rig, link).some(
+      (one: number): boolean => rig.links[one]!.count > 0,
+    );
   };
   if (!yields.some(hasJoint)) return touch;
-  const { end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
+  const { end }: IAutoMovieMotionInterval = statementInterval(
+    staging,
+    seconds,
+    statement,
+  );
   const { time }: { readonly time: number } = staging.staging.tolerance;
 
   const read = (at: number): readonly IMoving[] | null => {
-    const both: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [a, b], at, at === end ? "left" : "right");
+    const both: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      timed,
+      pieces,
+      [a, b],
+      at,
+      at === end ? "left" : "right",
+    );
     findingsOf(both).forEach((finding) => timed.passes.tell(finding, at));
     return both.success ? both.value : null;
   };
   const start: readonly IMoving[] | null = read(second);
   if (start === null) return touch;
-  const turning = ({ velocity }: IMoving): number => AutoMovieGeometryVector3.length(velocity.angular);
+  const turning = ({ velocity }: IMoving): number => AutoMovieGeometryVector3.length(
+    velocity.angular,
+  );
   const on: "a" | "b" = turning(start[0]!) <= turning(start[1]!) ? "a" : "b";
   /** Metres by which the way is on its own side of the plane, negative behind it. */
   const outside = (at: number): number | null => {
     const both: readonly IMoving[] | null = read(at);
     if (both === null) return null;
-    const [plane, other]: readonly IMoving[] = on === "a" ? both : [both[1]!, both[0]!];
+    const [plane, other]: readonly IMoving[] = on === "a"
+      ? both
+      : [both[1]!, both[0]!];
     const { y }: IAutoMovieVector3 = relativeTo(plane!.at, other!.at).position;
     return on === "a" ? y : -y;
   };
@@ -78,7 +100,9 @@ export function stayOutside(
     .sort((one: number, other: number): number => one - other);
   for (const to of [...looks, end]) {
     for (let part: number = 1; part <= PARTS; ++part) {
-      const at: number = part === PARTS ? to : from + ((to - from) * part) / PARTS;
+      const at: number = part === PARTS
+        ? to
+        : from + ((to - from) * part) / PARTS;
       const now: number | null = outside(at);
       if (now === null) return kept;
       if (now < 0) behind = at;

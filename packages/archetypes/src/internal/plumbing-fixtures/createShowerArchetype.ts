@@ -1,17 +1,17 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryDimension";
 import type { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { streamsOf } from "../vessel-contents/streamsOf";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
 import { SHOWER_BUILD } from "./SHOWER_BUILD";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import { drawSanitary } from "./drawSanitary";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A front-entry transfer shower with a threshold, a drained floor, a wall seat,

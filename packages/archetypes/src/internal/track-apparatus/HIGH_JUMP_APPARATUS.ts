@@ -13,7 +13,10 @@ const ABOVE = ruleLimit<Dimension>(
   "m",
   0.1,
   null,
-  noted(HIGH_JUMP_WA_SOURCE, "Technical Rule 27.6: the uprights at least 0.10 m above the bar"),
+  noted(
+    HIGH_JUMP_WA_SOURCE,
+    "Technical Rule 27.6: the uprights at least 0.10 m above the bar",
+  ),
 );
 
 /** What the name of an apparatus says of it. */

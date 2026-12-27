@@ -44,7 +44,9 @@ export function createRecoveryImageDirectionSolver(
     r11 = AutoMovieGeometryMath.hypot(r11, residual[index]);
   }
   const largest: number =
-    (AutoMovieGeometryMath.hypot(r00 + r11, r01) + AutoMovieGeometryMath.hypot(r00 - r11, r01)) / 2;
+    (AutoMovieGeometryMath.hypot(r00 + r11, r01) +
+      AutoMovieGeometryMath.hypot(r00 - r11, r01)) /
+      2;
   const ratio: number = (r00 / largest) * (r11 / largest);
   if (ratio < minimumRatio)
     throw new RecoverySolverRefusal(

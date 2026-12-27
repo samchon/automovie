@@ -30,7 +30,12 @@ export function holdRest(
       return [
         name,
         direction?.type === "rested"
-          ? { type: "held", value: faces && (name === "x" || name === "z") ? 0 : values[index]! }
+          ? {
+              type: "held",
+              value: faces && (name === "x" || name === "z")
+                ? 0
+                : values[index]!,
+            }
           : direction,
       ];
     }),
@@ -45,7 +50,11 @@ export function holdRest(
         atom.type === "moment" && !(atom.path[0] === "hold" && atom.owner.type === "rested")
           ? [atom.moment] : []))
     : resolved.moments;
-  const held: IAutoMovieResolvedStatement = { ...resolved, moments, statement: { ...statement, hold } };
+  const held: IAutoMovieResolvedStatement = {
+    ...resolved,
+    moments,
+    statement: { ...statement, hold },
+  };
   if (!faces) return held;
   const [x, z] = (["x", "z"] as const).map((name): number | null =>
     (statement.hold?.[name]?.type === "rested" ? values[Reading.DIRECTION_NAMES.indexOf(name)]! : null));

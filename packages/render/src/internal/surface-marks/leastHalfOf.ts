@@ -12,9 +12,14 @@ export function leastHalfOf(solid: IAutoMovieRigSolid): number {
     case "cylinder":
       return Math.min(solid.radius, solid.halfLength);
     case "box":
-      return Math.min(solid.halfExtents.x, solid.halfExtents.y, solid.halfExtents.z);
+      return Math.min(
+        solid.halfExtents.x,
+        solid.halfExtents.y,
+        solid.halfExtents.z,
+      );
     case "hull":
-      return leastSpan(solid.points.flatMap(({ x, y, z }): readonly number[] => [x, y, z])) / 2;
+      return leastSpan(solid.points.flatMap(({ x, y, z }): readonly number[] => [x, y, z])) /
+        2;
     case "mesh":
       return leastSpan(solid.positions) / 2;
     case "terrain":

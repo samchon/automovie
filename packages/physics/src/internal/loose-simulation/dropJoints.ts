@@ -30,9 +30,7 @@ export function dropJoints(
   if (lost.size === 0) return { one, state };
   const next: ILooseCase = loseJoints(one, lost, second);
   function keysOf(from: ILooseCase): readonly number[] {
-    return listMeets(from, second).map(
-      ({ a, b }) => a * one.solids.length + b,
-    );
+    return listMeets(from, second).map(({ a, b }) => a * one.solids.length + b);
   }
   const before: ReadonlySet<number> = new Set(keysOf(one));
   return {

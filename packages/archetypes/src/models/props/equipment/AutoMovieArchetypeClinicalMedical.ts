@@ -35,7 +35,11 @@ export namespace AutoMovieArchetypeClinicalMedical {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
-    return dressModel(createClinicalMedicalArchetype(own, seed), detail, clinicalDress(own));
+    return dressModel(
+      createClinicalMedicalArchetype(own, seed),
+      detail,
+      clinicalDress(own),
+    );
   }
 
   /** The kind of equipment. A syringe comes without its needle cap. */
@@ -138,7 +142,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
   /** Source location, optional scene ID and the dimensions of a kind. */
   export interface IShared
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
   }

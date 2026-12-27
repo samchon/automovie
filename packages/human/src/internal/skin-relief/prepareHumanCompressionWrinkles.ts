@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import { fadeHumanRelief } from "./fadeHumanRelief";
 
@@ -32,11 +35,16 @@ export function prepareHumanCompressionWrinkles(
   strain: number,
   axis: readonly number[],
 ) => number {
-  const depth: number = MAX_DEPTH * (YOUNG + (1 - YOUNG) * Math.max(0, Math.min(1, wrinkles)));
+  const depth: number = MAX_DEPTH *
+    (YOUNG +
+    (1 -
+    YOUNG) * Math.max(0, Math.min(1, wrinkles)));
   const sx: number = hashScalar(seed) * WAVELENGTH;
   const sy: number = hashScalar(seed ^ 0x1b873593) * WAVELENGTH;
   const sz: number = hashScalar(seed ^ 0x85ebca6b) * WAVELENGTH;
-  const [warpX, warpY, warpZ] = [0, 1, 2].map((): INoise => prepareNoise(seed ^ 0x2c1b3c6d)) as [INoise, INoise, INoise];
+  const [warpX, warpY, warpZ] = [0, 1, 2].map((): INoise =>
+    prepareNoise(seed ^ 0x2c1b3c6d),
+  ) as [INoise, INoise, INoise];
   const fade: INoise = prepareNoise(seed ^ 0x51a7d3e9);
   return (point, normal, strain, axis): number => {
     if (strain <= 1e-4) return 0;
@@ -64,8 +72,21 @@ export function prepareHumanCompressionWrinkles(
     const wx: number = WARP * (warpX(px * 65, py * 65, pz * 65) - 0.5);
     const wy: number = WARP * (warpY(px * 65 + 11.3, py * 65, pz * 65) - 0.5);
     const wz: number = WARP * (warpZ(px * 65, py * 65 + 17.7, pz * 65) - 0.5);
-    const u1: number = (px + sx + wx) * dx + (py + sy + wy) * dy + (pz + sz + wz) * dz;
-    const u2: number = (px + 0.5 * sx - 0.6 * wx) * dx + (py + 0.5 * sy - 0.6 * wy) * dy + (pz + 0.5 * sz - 0.6 * wz) * dz;
+    const u1: number = (px +
+      sx +
+      wx) * dx +
+      (py +
+      sy +
+      wy) * dy +
+      (pz +
+      sz +
+      wz) * dz;
+    const u2: number = (px + 0.5 * sx -
+      0.6 * wx) * dx +
+      (py + 0.5 * sy -
+      0.6 * wy) * dy +
+      (pz + 0.5 * sz -
+      0.6 * wz) * dz;
     const alongFade: number = 0.55 + 0.45 * fade(px * 45, py * 45, pz * 45);
 
     // Primary buckle creases at WAVELENGTH spacing plus finer secondary folds at half wavelength.
@@ -81,7 +102,11 @@ export function prepareHumanCompressionWrinkles(
 }
 
 /** Narrow Gaussian valley between softer raised shoulders, strictly even in `coord`. */
-function creaseProfile(coord: number, wavelength: number, width: number): number {
+function creaseProfile(
+  coord: number,
+  wavelength: number,
+  width: number,
+): number {
   const phase: number = Math.abs(coord) / wavelength;
   const dist: number = (phase - Math.round(phase)) * wavelength;
   const u: number = dist / width;
@@ -102,7 +127,8 @@ function prepareNoise(seed: number): INoise {
     if (ix !== cell[0] || iy !== cell[1] || iz !== cell[2]) {
       [cell[0], cell[1], cell[2]] = [ix, iy, iz];
       for (let k: number = 0; k < 8; ++k)
-        corners[k] = hashInt(ix + (k & 1), iy + ((k >> 1) & 1), iz + (k >> 2), seed);
+        corners[k] =
+          hashInt(ix + (k & 1), iy + ((k >> 1) & 1), iz + (k >> 2), seed);
     }
     const fx: number = U.smoothstep(x - ix);
     const fy: number = U.smoothstep(y - iy);
@@ -116,7 +142,10 @@ function prepareNoise(seed: number): INoise {
 }
 
 function hashInt(x: number, y: number, z: number, seed: number): number {
-  let h: number = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(z, 0x9e3779b9) ^ seed;
+  let h: number = Math.imul(x, 0x27d4eb2d) ^
+    Math.imul(y, 0x165667b1) ^
+    Math.imul(z, 0x9e3779b9) ^
+    seed;
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;

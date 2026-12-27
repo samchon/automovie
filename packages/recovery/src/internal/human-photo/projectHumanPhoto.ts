@@ -46,7 +46,10 @@ export function projectHumanPhoto(
   ) {
     // Finite camera translation.
   } else {
-    tell("$input.view.pose.translation", "The camera translation must be finite.");
+    tell(
+      "$input.view.pose.translation",
+      "The camera translation must be finite.",
+    );
     return { success: false, value: null, errors };
   }
   const lens: IRecoveryPhotoLens = {
@@ -117,9 +120,15 @@ export function projectHumanPhoto(
     ) {
       // Projected pixel lies within the image extent.
     } else {
-      tell("$input.candidate.visible", `The projection of the site "${id}" left the image.`);
+      tell(
+        "$input.candidate.visible",
+        `The projection of the site "${id}" left the image.`,
+      );
     }
-    const errorPx: number = AutoMovieGeometryMath.hypot(pixel[0] - x, pixel[1] - y);
+    const errorPx: number = AutoMovieGeometryMath.hypot(
+      pixel[0] - x,
+      pixel[1] - y,
+    );
     if (
       pixel[0] > -Infinity &&
       pixel[0] < Infinity &&

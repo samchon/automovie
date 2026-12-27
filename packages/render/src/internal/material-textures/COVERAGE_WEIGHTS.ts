@@ -4,5 +4,8 @@
  * is the centre of the first of eight by eight parts of the square between them.
  */
 export const COVERAGE_WEIGHTS: readonly [number, number, number, number] = [
-  (15 / 16) * (15 / 16), (1 / 16) * (15 / 16), (15 / 16) * (1 / 16), (1 / 16) * (1 / 16),
+  (15 / 16) * (15 / 16),
+  (1 / 16) * (15 / 16),
+  (15 / 16) * (1 / 16),
+  (1 / 16) * (1 / 16),
 ];

@@ -79,16 +79,8 @@ export function writeMotionContent(
         }
       : heldMap(holder);
     if (map === null) return false;
-    writeCurve(
-      mapRootCurve(coverTime(place, time), map),
-      "m",
-      1,
-    );
-    writeCurve(
-      mapRootCurve(coverTime(attitude, time), map),
-      "share",
-      1,
-    );
+    writeCurve(mapRootCurve(coverTime(place, time), map), "m", 1);
+    writeCurve(mapRootCurve(coverTime(attitude, time), map), "share", 1);
     return true;
   }
 

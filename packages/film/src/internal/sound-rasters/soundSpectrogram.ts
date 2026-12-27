@@ -29,18 +29,6 @@ const HANN_PERIOD_SAMPLES: number = STFT_WINDOW_SIZE - 1;
 const HANN_COHERENT_DIVISOR: number = STFT_WINDOW_SIZE / 2;
 
 /**
- * Normalized linear DFT magnitude floor (`1e-7`, dimensionless = `-140 dB`)
- * preventing `log(0)` on silent windows.
- */
-const MAGNITUDE_FLOOR: number = 1e-7;
-
-/**
- * Display dynamic range in decibels (`100 dB`, mapping `[-100 dB, 0 dB]` to
- * `[0, 1]`, spanning full 16-bit PCM dynamic range `96.3 dB`).
- */
-const DYNAMIC_RANGE_DB: number = 100;
-
-/**
  * Render a Hann-windowed short-time Fourier transform (STFT) magnitude
  * spectrogram as an RGBA8 inspection raster.
  *
@@ -133,3 +121,15 @@ export function soundSpectrogram(
   }
   return { width, height, rgba };
 }
+
+/**
+ * Normalized linear DFT magnitude floor (`1e-7`, dimensionless = `-140 dB`)
+ * preventing `log(0)` on silent windows.
+ */
+const MAGNITUDE_FLOOR: number = 1e-7;
+
+/**
+ * Display dynamic range in decibels (`100 dB`, mapping `[-100 dB, 0 dB]` to
+ * `[0, 1]`, spanning full 16-bit PCM dynamic range `96.3 dB`).
+ */
+const DYNAMIC_RANGE_DB: number = 100;

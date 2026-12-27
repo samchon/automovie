@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IModelForm } from "../model-form/IModelForm";
 import { inverse, rotateVector } from "../rotation/quaternion";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Area of a sheet's outline seen along one of its part's axes.

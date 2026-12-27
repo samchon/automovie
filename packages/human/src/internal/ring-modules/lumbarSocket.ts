@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3, AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryVectorsOperations,
+} from "@automovie/geometry";
 
 import type { ISection } from "./ISection";
 import { SIDES } from "./SIDES";
@@ -50,7 +54,11 @@ export function lumbarSocket(
   // centre rises by the difference in radii.
   const radius: number = depth * factor;
   const planar: ISection = {
-    centre: AutoMovieGeometryVector3.addScaled(ribs.centre, AutoMovieGeometryVectorsOperations.UP, ribs.depth - radius),
+    centre: AutoMovieGeometryVector3.addScaled(
+      ribs.centre,
+      AutoMovieGeometryVectorsOperations.UP,
+      ribs.depth - radius,
+    ),
     depth: radius,
     breadth: breadth * factor,
   };

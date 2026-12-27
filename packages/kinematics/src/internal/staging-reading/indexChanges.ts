@@ -3,7 +3,9 @@ import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 import type { IBodyChange } from "./IBodyChange";
 
 /** Visit changes in author order, keeping repeated changes for the duplicate findings. */
-export function indexChanges(statements: readonly IAutoMovieResolvedStatement[]): ReadonlyMap<string, readonly IBodyChange[]> {
+export function indexChanges(
+  statements: readonly IAutoMovieResolvedStatement[],
+): ReadonlyMap<string, readonly IBodyChange[]> {
   const byId = new Map<string, IBodyChange[]>();
   for (const { statement, from: moment, frames } of statements) {
     if (statement.type !== "replace") continue;

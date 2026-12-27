@@ -28,10 +28,10 @@ import { countPasses } from "./countPasses";
 import { createReading } from "./createReading";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
+import { indexChanges } from "./indexChanges";
 import { listNodes } from "./listNodes";
 import { listStagingRemedies } from "./listStagingRemedies";
 import { listStatements } from "./listStatements";
-import { indexChanges } from "./indexChanges";
 import { prepareBounds } from "./prepareBounds";
 import { readBody } from "./readBody";
 import { readChoices } from "./readChoices";
@@ -46,13 +46,19 @@ import { warnUnused } from "./warnUnused";
 export function readStaging(
   { staging, rigs, decided = [], goesOn = [] }: AutoMovieKinematicsStagingReading.IProps,
 ): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
-  const tracks: Reading.IReadingReport = Reading.openReport("AutoMovieKinematicsStagingReading.read");
-  const { value, errors, warnings, leftOut }: ReturnType<typeof readMended<IAutoMovieStaging, IAutoMovieResolvedStaging>> = readMended(coordinateTracks(staging, tracks), {
-    read: (text: IAutoMovieStaging): IRead => readText(text, rigs, decided, goesOn),
-    isLeft: ({ bodies }): boolean => bodies.length > 0,
-    propose: listStagingRemedies,
-    order: ["bodies", "statements"],
-  });
+  const tracks: Reading.IReadingReport = Reading.openReport(
+    "AutoMovieKinematicsStagingReading.read",
+  );
+  const { value, errors, warnings, leftOut }: ReturnType<typeof readMended<IAutoMovieStaging, IAutoMovieResolvedStaging>> = readMended(
+    coordinateTracks(staging, tracks),
+    {
+      read: (text: IAutoMovieStaging): IRead =>
+        readText(text, rigs, decided, goesOn),
+      isLeft: ({ bodies }): boolean => bodies.length > 0,
+      propose: listStagingRemedies,
+      order: ["bodies", "statements"],
+    },
+  );
   return answerReading(
     value === null || leftOut.length === 0 ? value : { ...value, leftOut },
     tracks.errors.length === 0 ? errors : [...tracks.errors, ...errors],
@@ -100,10 +106,15 @@ function readText(
       least: 0,
       unit: "m",
     });
-    Reading.checkNumber(report, ["clearance", "tolerance"], clearance?.tolerance, {
-      above: 0,
-      unit: "m",
-    });
+    Reading.checkNumber(
+      report,
+      ["clearance", "tolerance"],
+      clearance?.tolerance,
+      {
+        above: 0,
+        unit: "m",
+      },
+    );
     checkMaterials(reading);
     listStatements(reading, staging.statements, ["statements"]);
     const statements: readonly IAutoMovieResolvedStatement[] = readEntries(
@@ -126,7 +137,11 @@ function readText(
     // What an earlier motion left counts at the begin alone.
     checkPlaced(
       reading,
-      bodies.flatMap(({ id, from }): readonly string[] => (from === 0 && goesOn.includes(id) ? [id] : [])),
+      bodies.flatMap(
+        ({ id, from }): readonly string[] => (from === 0 && goesOn.includes(id)
+          ? [id]
+          : []),
+      ),
     );
     const end: number = staging.end === undefined
       ? 1
@@ -192,7 +207,12 @@ function count(
 ): boolean {
   const key: string = addressKey(entry.address);
   if (needed.has(key) || entry.node.type !== "cycle") return false;
-  const passes: number | null = countPasses(reading, entry, entry.node, distances);
+  const passes: number | null = countPasses(
+    reading,
+    entry,
+    entry.node,
+    distances,
+  );
   if (passes !== null) needed.set(key, passes);
   return passes !== null;
 }

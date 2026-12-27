@@ -19,7 +19,11 @@ export function faceProjection(
     const a: IPoint | undefined = sites[from];
     const b: IPoint | undefined = sites[to];
     if (!a || !b) return null;
-    return AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y, spatial ? a.depth - b.depth : 0);
+    return AutoMovieGeometryMath.hypot(
+      a.x - b.x,
+      a.y - b.y,
+      spatial ? a.depth - b.depth : 0,
+    );
   }
   const unit = distance(table.unit);
   if (unit === null || unit <= 0) return null;

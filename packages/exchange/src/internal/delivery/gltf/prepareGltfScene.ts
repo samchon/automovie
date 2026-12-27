@@ -85,13 +85,19 @@ export function prepareGltfScene(
     if (near <= 0 || near >= far || far === Infinity)
       errors.push(exportError("binding", "camera.clip", camera.id, "Ordered positive finite clip planes",
         "The clip planes do not survive projection precision. The camera is left out.", "Choose distinct representable distances."));
-    const projection: IAutoMovieCameraProjection = camera.projection ?? { type: "perspective" };
+    const projection: IAutoMovieCameraProjection = camera.projection ??
+      { type: "perspective" };
     const yfov: number = camera.fovY * Math.PI / 180;
     const radians: number = Math.fround(yfov);
-    const ymag: number | null = projection.type === "orthographic" ? projection.height / 2 : null;
+    const ymag: number | null = projection.type === "orthographic"
+      ? projection.height / 2
+      : null;
     const xmag: number = (ymag ?? 1) * (aspect ?? 1);
     if (ymag !== null) {
-      if (before === errors.length && ![ymag, xmag, 1 / ymag, 1 / xmag, 2 / (far - near)].every(positive))
+      if (
+        before === errors.length &&
+        ![ymag, xmag, 1 / ymag, 1 / xmag, 2 / (far - near)].every(positive)
+      )
         errors.push(exportError("binding", "camera.projection", camera.id, "A finite orthographic matrix",
           "Projection coefficients overflow or collapse. The camera is left out.", "Adjust the height of the picture or the clipping distances."));
     } else if (radians <= 0 || radians >= Math.PI)
@@ -124,10 +130,23 @@ export function prepareGltfScene(
     const extras: IGltfCamera["extras"] = asset.crop && camera.id === asset.activeCamera
       ? { crop: asset.crop }
       : undefined;
-    const clip: { znear: number; zfar: number } = { znear: camera.near, zfar: camera.far };
-    asset.cameras.push(ymag === null
-      ? { type: "perspective", extras, perspective: { aspectRatio: aspect, yfov, ...clip } }
-      : { type: "orthographic", extras, orthographic: { xmag, ymag, ...clip } });
+    const clip: { znear: number; zfar: number } = {
+      znear: camera.near,
+      zfar: camera.far,
+    };
+    asset.cameras.push(
+      ymag === null
+        ? {
+            type: "perspective",
+            extras,
+            perspective: { aspectRatio: aspect, yfov, ...clip },
+          }
+        : {
+            type: "orthographic",
+            extras,
+            orthographic: { xmag, ymag, ...clip },
+          },
+    );
     const lost: string | null = projection.type === "panorama"
       ? "glTF has no panorama. The camera is written as a perspective one with its field of view."
       : projection.shiftX || projection.shiftY

@@ -19,12 +19,15 @@ export function mirrorOutline(
   const last: number = items.length - 1;
   const at: number = items.findIndex(isMirror);
   if (at < 0) return items;
-  if (at < last) throw new RangeError("The mirror of an outline is its last entry");
+  if (at < last)
+    throw new RangeError("The mirror of an outline is its last entry");
   const mirror: IAutoMovieModelOutlinePoint = items[last]!;
   if (!isMirror(mirror)) return items;
   const { across, at: line = 0 }: IAutoMovieModelOutlineMirror = mirror;
   const half: readonly IAutoMovieModelOutlinePoint[] = items.slice(0, last);
-  const own: number = weldDistance(Math.max(Math.abs(line), ...half.flatMap((item) => {
+  const own: number = weldDistance(Math.max(Math.abs(line), ...half.flatMap((
+    item,
+  ) => {
     const point: IAutoMovieVector2 | null = placeOf(item);
     return point ? [Math.abs(point.x), Math.abs(point.y)] : [];
   })));
@@ -33,11 +36,14 @@ export function mirrorOutline(
     ...half.filter((item, i) => !((i === 0 || i === last - 1) && isOwn(item))).map(image).reverse(),
   ];
 
-  function image(item: IAutoMovieModelOutlinePoint): IAutoMovieModelOutlinePoint {
+  function image(
+    item: IAutoMovieModelOutlinePoint,
+  ): IAutoMovieModelOutlinePoint {
     if ("center" in item)
       return { ...item, center: reflect(item.center), from: turn(item.to), to: turn(item.from) };
     if ("x" in item) return reflect(item);
-    if ("bow" in item) return { ...item, bow: { ...item.bow, [across]: 0 - item.bow[across] } };
+    if ("bow" in item)
+      return { ...item, bow: { ...item.bow, [across]: 0 - item.bow[across] } };
     throw new RangeError("Resolve the outline anchor before construction");
   }
 
@@ -59,7 +65,9 @@ export function mirrorOutline(
   }
 }
 
-function isMirror(item: IAutoMovieModelOutlinePoint): item is IAutoMovieModelOutlineMirror {
+function isMirror(
+  item: IAutoMovieModelOutlinePoint,
+): item is IAutoMovieModelOutlineMirror {
   return "across" in item;
 }
 

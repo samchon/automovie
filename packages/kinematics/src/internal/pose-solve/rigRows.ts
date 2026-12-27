@@ -78,7 +78,10 @@ export function rigRows(
       const change: Float64Array = changeOf(terms);
       const drift: number | null = terms.every(({ leader }) => columns[leader]! >= 0)
         ? 0
-        : rates && termsOf(rates).reduce((sum: number, { leader, slope }): number =>
+        : rates && termsOf(rates).reduce((
+          sum: number,
+          { leader, slope },
+        ): number =>
           columns[leader]! < 0 ? sum + (slope * rates[leader]!) / own(unit) : sum, 0);
       rows.push({
         ...plain,
@@ -90,12 +93,14 @@ export function rigRows(
         change,
         ...(corner && { corner: {
           body: body.body,
-          columns: terms.map(({ leader }) => columns[leader]!).filter((column) => column >= 0),
+          columns: terms.map(({ leader }) => columns[leader]!).filter((
+            column,
+          ) => column >= 0),
           tangent: (sense: Float64Array, left: boolean) => {
             // Choose the side in the direction away from the knot. A rate
             // itself is always measured in the direction of increasing time.
             const step = Float64Array.from(columns, (unknown, coordinate) => {
-              const speed = unknown < 0 ? rates?.[coordinate] ?? 0 : sense[unknown]! * freedoms[unknown]!.scale;
+              const speed = unknown < 0 ? (rates?.[coordinate] ?? 0) : sense[unknown]! * freedoms[unknown]!.scale;
               return left ? -speed : speed;
             });
             const slopes = termsOf(step);
@@ -152,14 +157,25 @@ export function rigRows(
         continue;
       const { coordinates, least, most } = coupling;
       const { value, slopes }: Room.IRigFollow = Room.sumOf(coupling, values);
-      add(rig.rig.couplings![index]!.id, "range", rig.coordinates[coordinates[0]!]!.unit, {
-        value,
-        lower: least - value,
-        upper: most - value,
-        limit: value - least <= most - value ? least : most,
-      }, (step) =>
-        slopes.map(({ leader, falling, growing }): IFollower.ISlope => ({ leader, slope: step !== null && step[leader]! > 0 ? growing : falling })),
-      slopes.some(({ falling, growing }) => falling !== growing));
+      add(
+        rig.rig.couplings![index]!.id,
+        "range",
+        rig.coordinates[coordinates[0]!]!.unit,
+        {
+          value,
+          lower: least - value,
+          upper: most - value,
+          limit: value - least <= most - value ? least : most,
+        },
+        (step) =>
+          slopes.map(
+            ({ leader, falling, growing }): IFollower.ISlope => ({
+              leader,
+              slope: step !== null && step[leader]! > 0 ? growing : falling,
+            }),
+          ),
+        slopes.some(({ falling, growing }) => falling !== growing),
+      );
     }
   }
 

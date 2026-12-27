@@ -54,7 +54,9 @@ export function fitGrowth(
   let horizontal: number = 1;
   let vertical: number = 1;
   if (fit && wood.length) {
-    let limit: number | undefined = fit.width === undefined ? undefined : fit.width / 2;
+    let limit: number | undefined = fit.width === undefined
+      ? undefined
+      : fit.width / 2;
     if (limit !== undefined && limit < fit.radius) {
       tell("fit.width", "The specified width cannot contain the base");
       limit = undefined;
@@ -66,17 +68,28 @@ export function fitGrowth(
         const r: number = radius * thickness;
         const distance: number = hypotBinary64(x, z);
         for (const d of r ? ring(limb) : [{ x: 0, y: 0 }]) {
-          const offset: IAutoMovieVector3 = rotateVector(rotation, { x: d.x * r, y: 0, z: d.y * r });
+          const offset: IAutoMovieVector3 = rotateVector(rotation, {
+            x: d.x * r,
+            y: 0,
+            z: d.y * r,
+          });
           if (y > 0) vertical = Math.min(vertical, (fit.height - offset.y) / y);
           if (limit === undefined || distance <= 0) continue;
           // Solve |s * centre + offset| <= width/2 on the positive scaling ray.
           const along: number = (x * offset.x + z * offset.z) / distance;
           const across: number = (x * offset.z - z * offset.x) / distance;
-          const reach: number = Math.sqrt(Math.max(0, (limit - across) * (limit + across)));
+          const reach: number = Math.sqrt(
+            Math.max(0, (limit - across) * (limit + across)),
+          );
           horizontal = Math.min(horizontal, (reach - along) / distance);
         }
       }
-    if (limit !== undefined && (horizontal <= 0 || (horizontal === Infinity && limit !== fit.radius))) {
+    if (
+      limit !== undefined &&
+      (horizontal <= 0 ||
+      (horizontal === Infinity &&
+      limit !== fit.radius))
+    ) {
       tell("fit.width", "The specified width cannot contain the limbs");
       limit = undefined;
     }
@@ -99,8 +112,11 @@ export function fitGrowth(
     place({ translation, rotation }) {
       const position: IAutoMovieVector3 = metres(translation);
       if (vertical === horizontal) return of(position, rotation);
-      return facing(position, metres(rotateVector(rotation, { x: 0, y: 1, z: 0 })),
-        metres(rotateVector(rotation, { x: 1, y: 0, z: 0 })));
+      return facing(
+        position,
+        metres(rotateVector(rotation, { x: 0, y: 1, z: 0 })),
+        metres(rotateVector(rotation, { x: 1, y: 0, z: 0 })),
+      );
     },
   };
 }

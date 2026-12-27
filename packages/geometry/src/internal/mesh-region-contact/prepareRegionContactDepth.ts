@@ -5,9 +5,9 @@ import type { INearestSurfacePoint } from "../mesh-nearest/INearestSurfacePoint"
 import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
-import type { IRegionContactFace } from "./IRegionContactFace";
 import type { IRegionContactDepth } from "./IRegionContactDepth";
 import type { IRegionContactDepthQuery } from "./IRegionContactDepthQuery";
+import type { IRegionContactFace } from "./IRegionContactFace";
 import type { IRegionContactPocket } from "./IRegionContactPocket";
 import type { IRegionContactTopology } from "./IRegionContactTopology";
 
@@ -245,7 +245,8 @@ export function prepareRegionContactDepth(
 
   /** Does a vertex belong to a surface that bounds a volume? */
   function isClosedAt(v: number): boolean {
-    return closed[Math.floor(corners[offsets[representatives[v]!]!]! / 3)] === 1;
+    return closed[Math.floor(corners[offsets[representatives[v]!]!]! / 3)] ===
+      1;
   }
 
   /** Does a vertex lie strictly behind a crossing plane? */
@@ -323,7 +324,9 @@ export function prepareRegionContactDepth(
       wind ??= createMeshWindingQuery({
         positions: Array.from(positions), normals: null, uvs: null, indices: solid, skin: null,
       });
-      const value = Math.floor(wind([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]).winding);
+      const value = Math.floor(
+        wind([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]).winding,
+      );
       turns.set(v, value);
       return value;
     };
@@ -340,7 +343,9 @@ export function prepareRegionContactDepth(
     seeds: readonly number[],
   ): IRegionContactPocket | null {
     if (seeds.length === 0) return null;
-    let nearest: ReturnType<typeof prepareNearestSurfacePoint> | undefined = regions.get(outer);
+    let nearest: ReturnType<typeof prepareNearestSurfacePoint> | undefined = regions.get(
+      outer,
+    );
     if (nearest === undefined) {
       nearest = prepareNearestSurfacePoint(
         positions,
@@ -368,7 +373,9 @@ export function prepareRegionContactDepth(
       if (!normal) return null;
       // The nearest point shares its feature with every corner that weighs in it,
       // and the normal belongs to that feature.
-      const near: number = 3 * indices[3 * t + (mask & 1 ? mask & 2 ? 2 : 1 : 0)]!;
+      const near: number = 3 *
+        indices[3 * t +
+        (mask & 1 ? mask & 2 ? 2 : 1 : 0)]!;
       const side: number =
         (px - positions[near]!) * normal.x +
         (py - positions[near + 1]!) * normal.y +
@@ -416,7 +423,9 @@ export function prepareRegionContactDepth(
     face: (t: number) => IRegionContactFace,
   ): IRegionContactDepthQuery => {
     const regions: Map<number, ReturnType<typeof prepareNearestSurfacePoint>> = new Map();
-    const outside: ReturnType<typeof prepareOutside> = prepareOutside(positions);
+    const outside: ReturnType<typeof prepareOutside> = prepareOutside(
+      positions,
+    );
     let normals: ReturnType<typeof prepareNormals> | undefined;
     return (
       low: number,
@@ -456,7 +465,15 @@ export function prepareRegionContactDepth(
       const first: IRegionContactPocket | null =
         pocketDepth(positions, normalAt, outside, regions, low, high, lowSeeds);
       const second: IRegionContactPocket | null =
-        pocketDepth(positions, normalAt, outside, regions, high, low, highSeeds);
+        pocketDepth(
+          positions,
+          normalAt,
+          outside,
+          regions,
+          high,
+          low,
+          highSeeds,
+        );
       return {
         depth: first === null && second === null
           ? null

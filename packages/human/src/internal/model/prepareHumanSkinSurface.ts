@@ -100,7 +100,9 @@ export function prepareHumanSkinSurface(
     if (tusks?.length) {
       const dental: IAutoMovieConstructionDiagnostic[] = [];
       const pieces = buildHumanMouthPieces(face.mouth, construction.accuracy, {
-        tusks, surface: { ...surface, mouth: drawn.mouth }, notes: dental,
+        tusks,
+        surface: { ...surface, mouth: drawn.mouth },
+        notes: dental,
       });
       preparedMouth = { pieces, notes: dental };
     }
@@ -110,12 +112,7 @@ export function prepareHumanSkinSurface(
         ...(preparedMouth && { preparedMouth }),
         surface: {
           ...surface,
-          notes: [
-            ...anatomyNotes,
-            ...notes,
-            ...mouth,
-            ...surface.notes,
-          ],
+          notes: [...anatomyNotes, ...notes, ...mouth, ...surface.notes],
         },
         face,
         skeleton,

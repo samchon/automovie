@@ -1,4 +1,7 @@
-import type { AutoMovieModelUnit, IAutoMovieModelLimit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
 import { CAR_BODY_REASONS } from "./CAR_BODY_REASONS";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
@@ -28,7 +31,11 @@ export function limitCarSizes(
 }
 
 /** An edge or a lever that leans less than level. */
-const LEANS: ReadonlySet<CarDimension> = new Set<CarDimension>(["rearDoorCut", "gearSwing", "parkingSwing"]);
+const LEANS: ReadonlySet<CarDimension> = new Set<CarDimension>([
+  "rearDoorCut",
+  "gearSwing",
+  "parkingSwing",
+]);
 
 /** How the author comes to a size that has no reason of its own. */
 const SOURCES: Readonly<Partial<Record<AutoMovieModelUnit, string>>> = {

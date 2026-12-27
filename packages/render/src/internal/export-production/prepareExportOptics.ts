@@ -68,7 +68,9 @@ export function prepareExportOptics(
     // One cycle on its own clock, read where a loop has its keys.
     let cycle: AutoMovieGeometryKeyframesOperations.ISampleClip;
     try {
-      samplers.push(AutoMovieGeometryKeyframesOperations.prepareSampleClip(clip));
+      samplers.push(
+        AutoMovieGeometryKeyframesOperations.prepareSampleClip(clip),
+      );
       cycle =
         AutoMovieGeometryKeyframesOperations.prepareSampleClip({ ...clip, loop: "none" });
     } catch (error) {

@@ -38,28 +38,36 @@ export function prepareModelSkinDrawing(
   let shape: IAutoMovieModel = model;
   let solved: AutoMovieGeometrySkinKeys.IModel | null = null;
   const skins: ReadonlyMap<string, ISkin> = new Map(
-    [...drawn].map(([id, skin]) => [id, {
-      mesh: skin.pieces[0]!.mesh,
-      weigh: solvesSkin(skin) ? prepareWeights(skin) : null,
-      write: prepareSkinWriter(skin, owned),
-      rest: skin.mesh.positions,
-      laid: null,
-    }]),
+    [...drawn].map(([id, skin]) => [
+      id,
+      {
+        mesh: skin.pieces[0]!.mesh,
+        weigh: solvesSkin(skin) ? prepareWeights(skin) : null,
+        write: prepareSkinWriter(skin, owned),
+        rest: skin.mesh.positions,
+        laid: null,
+      },
+    ]),
   );
-  const solves: boolean = [...skins.values()].some(({ weigh }): boolean => weigh !== null);
+  const solves: boolean = [...skins.values()].some(
+    ({ weigh }): boolean => weigh !== null,
+  );
   let lastTracks: readonly IAutoMovieSkinTrack[] | null = null;
   let tracksByPart: Map<string, IAutoMovieSkinTrack> | null = null;
   return {
     solves,
     pose: (posed, onContact): void => {
-      for (const { weigh, write, rest } of skins.values()) if (!weigh) write(rest, NO_VERTICES, []);
+      for (const { weigh, write, rest } of skins.values())
+        if (!weigh) write(rest, NO_VERTICES, []);
       if (!solves) return;
       for (const { part, reach, draw } of solversOf().skins) {
         const skin: ISkin | undefined = skins.get(part);
         if (!skin?.weigh) continue;
         const start: number = onContact ? performance.now() : 0;
         const weights: readonly number[] = skin.weigh();
-        if (!skin.laid || !same(skin.laid.frames, posed.frames) || !same(skin.laid.weights, weights))
+        if (
+          !skin.laid || !same(skin.laid.frames, posed.frames) || !same(skin.laid.weights, weights)
+        )
           skin.laid = { frames: posed.frames.slice(), weights, surface: draw(posed, weights) };
         const { surface } = skin.laid;
         skin.write(skin.rest, reach, [{ surface, weight: 1 }]);
@@ -100,7 +108,8 @@ export function prepareModelSkinDrawing(
 
   function solversOf(): AutoMovieGeometrySkinKeys.IModel {
     if (solved) return solved;
-    solved = shape === model ? shared() : AutoMovieGeometrySkinKeys.prepareModel(shape, shared());
+    solved =
+      shape === model ? shared() : AutoMovieGeometrySkinKeys.prepareModel(shape, shared());
     for (const part of solved.lost) {
       const mesh: THREE.Mesh | undefined = skins.get(part)?.mesh;
       if (mesh) setDrawFault(mesh, {
@@ -116,7 +125,12 @@ export function prepareModelSkinDrawing(
     renew({
       ...shape,
       parts: shape.parts.map((one): IAutoMovieModelPart =>
-        one.id === part ? { ...one, geometry: { type: "mesh", mesh: { ...meshOf(one), ...by } } } : one,
+        one.id === part
+          ? {
+              ...one,
+              geometry: { type: "mesh", mesh: { ...meshOf(one), ...by } },
+            }
+          : one,
       ),
     });
   }
@@ -170,7 +184,9 @@ function same(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
  * Each piece has its own list of influences, and every copy of a target has the same weight, so
  * one occurrence of each is read. A target that no piece draws has no weight.
  */
-function prepareWeights({ mesh: { targets = [] }, pieces }: IDrawnSkin): () => readonly number[] {
+function prepareWeights(
+  { mesh: { targets = [] }, pieces }: IDrawnSkin,
+): () => readonly number[] {
   const places: ({ readonly mesh: THREE.Mesh; readonly index: number } | undefined)[] =
     targets.map(() => undefined);
   for (const { mesh } of pieces) {
@@ -180,7 +196,9 @@ function prepareWeights({ mesh: { targets = [] }, pieces }: IDrawnSkin): () => r
       places[sources?.[index] ?? index] ??= { mesh, index };
   }
   return () => places.map((place) =>
-    place === undefined ? 0 : (place.mesh.morphTargetInfluences?.[place.index] ?? 0),
+    place === undefined
+      ? 0
+      : (place.mesh.morphTargetInfluences?.[place.index] ?? 0),
   );
 }
 
@@ -194,7 +212,9 @@ function retarget(
   target: IAutoMovieMeshMorphTarget,
   deltas: readonly IAutoMovieRenderShapeMorphDelta[],
 ): IAutoMovieMeshMorphTarget {
-  const delta: IAutoMovieRenderShapeMorphDelta | undefined = deltas.find(({ name }) => name === target.name);
+  const delta: IAutoMovieRenderShapeMorphDelta | undefined = deltas.find(
+    ({ name }) => name === target.name,
+  );
   return delta
     ? {
         ...target,

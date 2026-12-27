@@ -44,7 +44,11 @@ export namespace AutoMovieArchetypeWeaponRack {
     AutoMovieArchetypeWeaponRack.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createWeaponRackArchetype(own, seed), detail, WEAPON_RACK_DRESS);
+    return dressModel(
+      createWeaponRackArchetype(own, seed),
+      detail,
+      WEAPON_RACK_DRESS,
+    );
   }
 
   /**
@@ -117,7 +121,9 @@ export namespace AutoMovieArchetypeWeaponRack {
 
   /** Source location, model selection and authored rack dimensions. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

@@ -21,7 +21,9 @@ export function judgeTimes(
   const enclose = (start: number, end: number): ILeafPart => {
     // An instant is there at its own second and in no time around it.
     const isThere: boolean = times.some((one) =>
-      start < end ? one.start <= start && start < one.end : holdsAt(one, start, side),
+      start < end
+        ? one.start <= start && start < one.end
+        : holdsAt(one, start, side),
     );
     const miss: number = isThere === holds ? 0 : Infinity;
     return {

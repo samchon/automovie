@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
@@ -13,11 +16,6 @@ import { shareHumanHeadboard } from "../head-prior/shareHumanHeadboard";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
 import { humanBitragionBreadth } from "./humanBitragionBreadth";
 import { humanHeadNasionDepth } from "./humanHeadNasionDepth";
-
-/** How far a place that a chord from the tragion sets may lie from that of the mean head, as a share of the face height. */
-const ASIDE: number = 0.3;
-/** Millimetres to which it is found. */
-const EXACT: number = 1e-9;
 
 /**
  * Close the midline of a person's face from their own chords. An offset they
@@ -35,40 +33,73 @@ export function humanHeadMidlineOf(
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
   /** Mean distance of `a` ahead of `b`, at this head's length. */
   function ahead(a: HumanHeadboardLandmark, b: HumanHeadboardLandmark): number {
-    return ((mean[a][0] - mean[b][0]) * head.length) / HUMAN_MEASURE_TABLE[measures.sex].headLength[0]!;
+    return ((mean[a][0] -
+      mean[b][0]) *
+      head.length) /
+      HUMAN_MEASURE_TABLE[measures.sex].headLength[0]!;
   }
 
   // The survey of the head's depths names the sellion, the deepest point of the nose root, and none names the nasion with it.
   // Another one names the nasion. Both name the subnasale, so the heights between nose and brow count from there, by the nose's own.
-  const [meanNose, meanAhead]: [number, number] = [HUMAN_HEAD_ANATOMY_FACE.noseHeight.mean[own], mean.subnasale[0] - mean.sellion[0]];
-  const meanRise: number = Math.sqrt((meanNose - meanAhead) * (meanNose + meanAhead));
+  const [meanNose, meanAhead]: [number, number] = [
+    HUMAN_HEAD_ANATOMY_FACE.noseHeight.mean[own],
+    mean.subnasale[0] - mean.sellion[0],
+  ];
+  const meanRise: number = Math.sqrt(
+    (meanNose - meanAhead) * (meanNose + meanAhead),
+  );
   // From the sellion to the glabella the skin comes forward in one round, and the nasion lies on the way.
-  const hollow: number = U.smoothstepBetween(mean.subnasale[1] - mean.sellion[1], mean.subnasale[1] - mean.glabella[1], meanRise);
+  const hollow: number = U.smoothstepBetween(
+    mean.subnasale[1] - mean.sellion[1],
+    mean.subnasale[1] - mean.glabella[1],
+    meanRise,
+  );
 
   // Forward places from the nasion on.
   const menton: number = measures.stature - head.height;
-  const gx: number = head.glabellaAheadOfNasion ?? (1 - hollow) * ahead("glabella", "sellion");
-  let snx: number = gx + (head.subnasaleAheadOfGlabella ?? ahead("subnasale", "glabella"));
-  let pgx: number = gx + (head.pogonionAheadOfGlabella ?? ahead("promenton", "glabella"));
+  const gx: number = head.glabellaAheadOfNasion ??
+    (1 -
+    hollow) * ahead("glabella", "sellion");
+  let snx: number = gx +
+    (head.subnasaleAheadOfGlabella ??
+    ahead("subnasale", "glabella"));
+  let pgx: number = gx +
+    (head.pogonionAheadOfGlabella ??
+    ahead("promenton", "glabella"));
   const { tragionSubnasaleDepth: middle, tragionGnathionDepth: bottom }: IAutoMovieHumanHeadIdentity = head;
-  if ((middle !== undefined && head.subnasaleAheadOfGlabella === undefined) || (bottom !== undefined && head.pogonionAheadOfGlabella === undefined)) {
+  if (
+    (middle !== undefined &&
+    head.subnasaleAheadOfGlabella === undefined) ||
+    (bottom !== undefined &&
+    head.pogonionAheadOfGlabella === undefined)
+  ) {
     const half: number = humanBitragionBreadth(measures.sex, head) / 2;
-    const ear: number = measures.stature - humanHeadArcsTragionDrop(head, measures.sex);
+    const ear: number = measures.stature -
+      humanHeadArcsTragionDrop(head, measures.sex);
     /** Way from the tragion to a point forward of the nasion. */
     const way = (n: number, forward: number, height: number): number =>
-      AutoMovieGeometryMath.hypot(half, humanHeadNasionDepth(measures.sex, head, n - ear) + forward, height - ear);
+      AutoMovieGeometryMath.hypot(
+        half,
+        humanHeadNasionDepth(measures.sex, head, n - ear) + forward,
+        height - ear,
+      );
     const find = (miss: (forward: number) => number, usual: number): number => {
-      const [least, most]: [number, number] = [usual - ASIDE * head.faceHeight, usual + ASIDE * head.faceHeight];
-      if (miss(least) > 0 || miss(most) < 0) throw new Error("Tragion measurements do not fit the head frame");
+      const [least, most]: [number, number] = [
+        usual - ASIDE * head.faceHeight,
+        usual + ASIDE * head.faceHeight,
+      ];
+      if (miss(least) > 0 || miss(most) < 0)
+        throw new Error("Tragion measurements do not fit the head frame");
       return AutoMovieGeometryMath.bracketedRoot(miss, least, most, EXACT);
     };
     const [nose, chin]: [number, number] = [snx, pgx];
     // The place of the chin decides how high the face stands over it, so it is found for each place of the subnasale.
-    const chinOf = (forward: number): number => bottom === undefined || head.pogonionAheadOfGlabella !== undefined ? chin
+    const chinOf = (forward: number): number => bottom === undefined || head.pogonionAheadOfGlabella !== undefined
+      ? chin
       : find((back) => {
-        const { n, turn } = close(head, mean, menton, forward, back);
-        return way(n, back - turn, menton) - bottom;
-      }, chin);
+          const { n, turn } = close(head, mean, menton, forward, back);
+          return way(n, back - turn, menton) - bottom;
+        }, chin);
     if (middle !== undefined && head.subnasaleAheadOfGlabella === undefined)
       snx = find((forward) => {
         const { n, sn } = close(head, mean, menton, forward, chinOf(forward));
@@ -81,10 +112,30 @@ export function humanHeadMidlineOf(
   function over(p: HumanHeadboardLandmark): number {
     return sn + (mean.subnasale[1] - mean[p][1]) / meanRise * noseRise;
   }
-  const g: number = head.glabellaAboveNasion === undefined ? over("glabella") : n + head.glabellaAboveNasion;
-  const corner: number = head.exocanthionBelowNasion === undefined ? over("ectocanthus") : n - head.exocanthionBelowNasion;
-  return { ...chain, gx, rx: -hollow * ahead("glabella", "sellion"), snx, pgx, menton, pg: menton + chain.turn, corner, root: over("sellion"), g };
+  const g: number = head.glabellaAboveNasion === undefined
+    ? over("glabella")
+    : n + head.glabellaAboveNasion;
+  const corner: number = head.exocanthionBelowNasion === undefined
+    ? over("ectocanthus")
+    : n - head.exocanthionBelowNasion;
+  return {
+    ...chain,
+    gx,
+    rx: -hollow * ahead("glabella", "sellion"),
+    snx,
+    pgx,
+    menton,
+    pg: menton + chain.turn,
+    corner,
+    root: over("sellion"),
+    g,
+  };
 }
+/** How far a place that a chord from the tragion sets may lie from that of the mean head, as a share of the face height. */
+const ASIDE: number = 0.3;
+
+/** Millimetres to which it is found. */
+const EXACT: number = 1e-9;
 
 /** Heights of a face over its menton that its own chords give. */
 type IChain = Pick<IHumanHeadMidline, "noseRise" | "turn" | "sto" | "sn" | "n" | "measured">;
@@ -132,10 +183,19 @@ function close(
 
   // The chin's circular turn puts the menton one radius behind the pogonion. With a measured
   // pogonion height that radius is constant; else it varies linearly with the lower facial height.
-  const lipShare: number = shareHumanHeadboard(mean, "stomion", "subnasale", "menton", 1);
-  const chin: number = 1 - shareHumanHeadboard(mean, "promenton", "stomion", "menton", 1);
+  const lipShare: number = shareHumanHeadboard(
+    mean,
+    "stomion",
+    "subnasale",
+    "menton",
+    1,
+  );
+  const chin: number = 1 -
+    shareHumanHeadboard(mean, "promenton", "stomion", "menton", 1);
   const turnHeight: number | undefined = head.pogonionAboveMenton;
-  const slope: number = turnHeight === undefined ? chin * (measured === undefined ? 1 - lipShare : 1) : 0;
+  const slope: number = turnHeight === undefined
+    ? chin * (measured === undefined ? 1 - lipShare : 1)
+    : 0;
   const offset: number = (turnHeight ?? -chin * (measured?.[1] ?? 0)) - pgx;
   const a: number = slope * slope + 1;
   const b: number = 2 * (offset * slope + noseRise);
@@ -149,7 +209,14 @@ function close(
   const lower: number = b >= 0 ? (-2 * c) / (b + root) : (-b + root) / (2 * a);
   const sn: number = menton + lower;
   const sto: number = sn - (measured?.[1] ?? lipShare * lower);
-  return { noseRise, turn: turnHeight ?? chin * (sto - menton), sto, sn, n: sn + noseRise, measured };
+  return {
+    noseRise,
+    turn: turnHeight ?? chin * (sto - menton),
+    sto,
+    sn,
+    n: sn + noseRise,
+    measured,
+  };
 }
 
 /** A landmark's forward place and height. */

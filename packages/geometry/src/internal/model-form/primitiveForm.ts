@@ -30,11 +30,18 @@ export function primitiveForm(
       kind: "box",
       halfExtents: { x: shape.width / 2, y: shape.height / 2, z: shape.depth / 2 },
     };
-  else if (shape.type === "sphere") solid = { ...base, kind: "sphere", radius: shape.radius };
+  else if (shape.type === "sphere")
+    solid = { ...base, kind: "sphere", radius: shape.radius };
   else if (shape.type === "capsule")
-    solid = { ...base, kind: "capsule", radius: shape.radius, halfLength: shape.height / 2 };
+    solid =
+      { ...base, kind: "capsule", radius: shape.radius, halfLength: shape.height / 2 };
   else {
-    const hull = roundPrimitiveHull(shape.type, shape.radius, shape.height, roundCounts(shape).sides);
+    const hull = roundPrimitiveHull(
+      shape.type,
+      shape.radius,
+      shape.height,
+      roundCounts(shape).sides,
+    );
     solid = { ...base, kind: "hull", points: hull.vertices, hull };
   }
   return {

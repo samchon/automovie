@@ -211,7 +211,11 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           },
           gains: {
             type: "record", optional: true,
-            read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+            read: (
+              input: unknown,
+              path: string,
+              errors: IAutoMovieHumanError[],
+            ): unknown =>
               copyHumanParameterForm(input, { named: "number" }, path, errors),
           },
         },
@@ -283,17 +287,29 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
             type: "group", optional: true, fields: {
               base: {
                 type: "record", optional: true,
-                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                read: (
+                  input: unknown,
+                  path: string,
+                  errors: IAutoMovieHumanError[],
+                ): unknown =>
                   copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.color, path, errors),
               },
               undertone: {
                 type: "record", optional: true,
-                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                read: (
+                  input: unknown,
+                  path: string,
+                  errors: IAutoMovieHumanError[],
+                ): unknown =>
                   copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.color, path, errors),
               },
               patterns: {
                 type: "record", optional: true,
-                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                read: (
+                  input: unknown,
+                  path: string,
+                  errors: IAutoMovieHumanError[],
+                ): unknown =>
                   copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.patterns, path, errors),
               },
             },
@@ -306,7 +322,11 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               melasma: HUMAN_PARAMETER_SKIN_MARK, mottling: HUMAN_PARAMETER_SKIN_MARK,
               own: {
                 type: "record", optional: true,
-                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                read: (
+                  input: unknown,
+                  path: string,
+                  errors: IAutoMovieHumanError[],
+                ): unknown =>
                   copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.own, path, errors),
               },
             },
@@ -325,12 +345,20 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           length: { type: "range", min: 0, max: 1500 },
           curl: {
             type: "variant", values: { I: true, II: true, III: true, IV: true, V: true, VI: true, VII: true, VIII: true },
-            read: (input: object, path: string, errors: IAutoMovieHumanError[]): unknown =>
+            read: (
+              input: object,
+              path: string,
+              errors: IAutoMovieHumanError[],
+            ): unknown =>
               copyHumanParameterForm(input, { fields: { diameterMm: "number", pitchMm: "number" } }, path, errors),
           },
           hairline: {
             type: "variant", values: { round: true, mShaped: true, rectangular: true, bellShaped: true, triangular: true },
-            read: (input: object, path: string, errors: IAutoMovieHumanError[]): unknown =>
+            read: (
+              input: object,
+              path: string,
+              errors: IAutoMovieHumanError[],
+            ): unknown =>
               copyHumanParameterForm(input, { list: { fields: { bearing: "number", elevation: "number" } } }, path, errors),
           },
           density: { type: "range", min: 10, max: 400, optional: true },

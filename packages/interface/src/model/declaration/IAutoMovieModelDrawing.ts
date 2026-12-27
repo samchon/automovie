@@ -56,8 +56,10 @@ export namespace IAutoMovieModelDrawing {
    * One form of a group. Its place takes `offset`, `turn` and `reach` as an anchor does:
    * a bolt of a flange turns about the axis and then reaches out to its circle.
    */
-  export interface IBody
-    extends Pick<IAutoMovieModelAnchor, "offset" | "turn" | "reach"> {
+  export interface IBody extends Pick<
+    IAutoMovieModelAnchor,
+    "offset" | "turn" | "reach"
+  > {
     readonly form: Exclude<IForm, IAutoMovieModelDrawingTruncate>;
   }
 

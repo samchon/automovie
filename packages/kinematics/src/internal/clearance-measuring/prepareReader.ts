@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
@@ -14,14 +17,6 @@ import { prepareMovementGround } from "./prepareMovementGround";
 import { preparePairTable } from "./preparePairTable";
 import { readerCuts } from "./readerCuts";
 
-type Pieces = readonly IAutoMovieResolvedPieces[];
-
-interface ISlice extends IAutoMovieMotionInterval {
-  readonly span: () => ITravelSlice;
-  readonly begin?: () => ITravelSlice;
-  readonly finish?: () => ITravelSlice;
-}
-
 /**
  * Prepare the pair laws and the travel between changes, including isolated pieces at a cut.
  *
@@ -33,14 +28,24 @@ export function prepareReader(
   need?: "stages",
 ): AutoMovieKinematicsClearanceMeasuring.IReader | Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> {
   const { pieces, prepared, staging } = movement;
-  const ground: IMovementGround = movement.ground ?? prepareMovementGround(movement);
-  const table: IPairTable = preparePairTable(ground.open(pieces), prepared.rules, [], ground.pairs);
+  const ground: IMovementGround = movement.ground ??
+    prepareMovementGround(movement);
+  const table: IPairTable = preparePairTable(
+    ground.open(pieces),
+    prepared.rules,
+    [],
+    ground.pairs,
+  );
   let cuts: readonly number[] | undefined;
   const stages: Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> = {
-    during: (interval: IAutoMovieMotionInterval): readonly AutoMovieKinematicsClearanceMeasuring.IStage[] =>
+    during: (
+      interval: IAutoMovieMotionInterval,
+    ): readonly AutoMovieKinematicsClearanceMeasuring.IStage[] =>
       listStages(
         table.times,
-        (index: number): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] =>
+        (
+          index: number,
+        ): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] =>
           table.pairsOf(table.during(table.times[index]!), table.moves),
         interval,
       ),
@@ -61,7 +66,9 @@ export function prepareReader(
   for (const { interval: { start, end } } of pieces)
     if (start === end) instants.add(start);
 
-  const slices: readonly ISlice[] = table.times.flatMap((time): readonly ISlice[] => {
+  const slices: readonly ISlice[] = table.times.flatMap((
+    time,
+  ): readonly ISlice[] => {
     let previous: { readonly pieces: Pieces; readonly span: ITravelSlice } | undefined;
     const prepare = (
       interval: IAutoMovieMotionInterval,
@@ -133,7 +140,9 @@ export function prepareReader(
     ...stages,
   };
 
-  function find({ second, side }: AutoMovieKinematicsClearanceMeasuring.IAt): ITravelSlice | undefined {
+  function find(
+    { second, side }: AutoMovieKinematicsClearanceMeasuring.IAt,
+  ): ITravelSlice | undefined {
     let low: number = 0;
     let high: number = slices.length - 1;
     while (low < high) {
@@ -149,6 +158,14 @@ export function prepareReader(
     if (second === slice.end) return (slice.finish ?? slice.span)();
     return slice.span();
   }
+}
+
+type Pieces = readonly IAutoMovieResolvedPieces[];
+
+interface ISlice extends IAutoMovieMotionInterval {
+  readonly span: () => ITravelSlice;
+  readonly begin?: () => ITravelSlice;
+  readonly finish?: () => ITravelSlice;
 }
 
 /** Ask for something at its first use, and keep it. */

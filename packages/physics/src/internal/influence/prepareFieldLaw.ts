@@ -4,7 +4,6 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import { FRAME } from "./FRAME";
 import type { IFrameReader } from "./IFrameReader";
 import type { IInfluenceLaw } from "./IInfluenceLaw";
-
 import { addWrench } from "./addWrench";
 import { listFrameSeconds } from "./listFrameSeconds";
 import { prepareFlowSolid } from "./prepareFlowSolid";
@@ -46,7 +45,9 @@ export function prepareFieldLaw(
           return [link, Math3.pow((3 * volume) / (4 * Math.PI), 1 / 3)] as const;
         }),
   );
-  const borders: readonly (readonly [link: number, radius: number])[] = [...balls].filter(([, radius]) => radius > 0);
+  const borders: readonly (readonly [link: number, radius: number])[] = [...balls].filter(
+    ([, radius]) => radius > 0,
+  );
   const spheres: readonly (readonly [link: number, x: number, y: number, z: number, radius: number])[] = [...balls].flatMap((
     [link, ball],
   ) =>

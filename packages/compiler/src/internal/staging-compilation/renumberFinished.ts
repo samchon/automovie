@@ -3,8 +3,8 @@ import type {
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
 import {
-  type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsMovementJoining,
+  type AutoMovieKinematicsLooseStopping,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
@@ -27,7 +27,8 @@ export function renumberFinished(
   const { movement } = finished;
   const isSame: boolean = bodies.every((number, body) => number === body);
   // Where every number stays, what is finished stays the same object.
-  const isKept: boolean = isSame && statements.every((number, statement) => number === statement);
+  const isKept: boolean = isSame &&
+    statements.every((number, statement) => number === statement);
   const move = <Entry extends { readonly body: number }>(
     entries: readonly Entry[],
   ): readonly Entry[] =>
@@ -38,12 +39,18 @@ export function renumberFinished(
   const movePieces = (
     entries: readonly IAutoMovieResolvedPieces[],
   ): readonly IAutoMovieResolvedPieces[] =>
-    isKept ? entries : move(entries).flatMap((one) => {
-      const holder: number = one.holder === -1 ? -1 : statements[one.holder]!;
-      if (one.holder !== -1 && holder === -1) return [];
-      return [holder === one.holder ? one : { ...one, holder }];
-    });
-  const moveBodies = (all: Int32Array): Int32Array => all.map((body) => bodies[body]!).filter((body) => body !== -1).sort();
+    isKept
+      ? entries
+      : move(entries).flatMap((one) => {
+          const holder: number = one.holder === -1
+            ? -1
+            : statements[one.holder]!;
+          if (one.holder !== -1 && holder === -1) return [];
+          return [holder === one.holder ? one : { ...one, holder }];
+        });
+  const moveBodies = (all: Int32Array): Int32Array => all.map((body) => bodies[body]!).filter((
+    body,
+  ) => body !== -1).sort();
   const numberOf = (statement: number): number => (statement === -1
     ? -1
     : statements[statement]!);
@@ -51,25 +58,32 @@ export function renumberFinished(
     ...part,
     body: bodies[part.body] ?? -1,
   });
-  const moveRun = (run: AutoMovieKinematicsLooseStopping.ILooseRun): AutoMovieKinematicsLooseStopping.ILooseRun => (isKept ? run : {
-    ...run,
-    pieces: movePieces(run.pieces),
-    loose: move(run.loose),
-    ...(run.simulated === undefined ? {} : { simulated: move(run.simulated) }),
-    loads: move(run.loads).map((one) => ({
-      ...one,
-      statement: numberOf(one.statement),
-    })),
-    events: run.events.flatMap((one) => {
-      const [a, b] = [movePart(one.a), one.b === null ? null : movePart(one.b)];
-      return a.body === -1 || b?.body === -1
-        ? []
-        : [{ ...one, statement: numberOf(one.statement), a, b }];
-    }),
-    ...(run.opened === undefined ? {} : { opened: move(run.opened) }),
-    end: run.end.map((one) => ({ ...one, part: movePart(one.part) })),
-    fits: isSame ? run.fits : "",
-  });
+  const moveRun = (
+    run: AutoMovieKinematicsLooseStopping.ILooseRun,
+  ): AutoMovieKinematicsLooseStopping.ILooseRun => (isKept
+    ? run
+    : {
+        ...run,
+        pieces: movePieces(run.pieces),
+        loose: move(run.loose),
+        ...(run.simulated === undefined ? {} : { simulated: move(run.simulated) }),
+        loads: move(run.loads).map((one) => ({
+          ...one,
+          statement: numberOf(one.statement),
+        })),
+        events: run.events.flatMap((one) => {
+          const [a, b] = [
+            movePart(one.a),
+            one.b === null ? null : movePart(one.b),
+          ];
+          return a.body === -1 || b?.body === -1
+            ? []
+            : [{ ...one, statement: numberOf(one.statement), a, b }];
+        }),
+        ...(run.opened === undefined ? {} : { opened: move(run.opened) }),
+        end: run.end.map((one) => ({ ...one, part: movePart(one.part) })),
+        fits: isSame ? run.fits : "",
+      });
   return {
     movement: {
       stated: movePieces(movement.stated),
@@ -91,7 +105,9 @@ export function renumberFinished(
         const own: number = phases.reduce((last, { interval }, phase) => (interval.start <= mass.interval.start ? phase : last), 0);
         return isSame && own === mass.phase
           ? mass
-          : { ...mass, bodies: mass.bodies.map((body) => bodies[body]!).filter((body) => body !== -1), phase: own };
+          : { ...mass, bodies: mass.bodies.map((body) => bodies[body]!).filter((
+            body,
+          ) => body !== -1), phase: own };
       }),
       // The next leg lays the runs that go on, and measures anew what pushes from outside.
       runs: [],
@@ -119,7 +135,9 @@ export function renumberFinished(
       return statement === -1 ? [] : [{ ...one, statement }];
     }),
     untested: finished.untested,
-    violations: isKept ? finished.violations.filter((one) => one.bodies.length > 0) : finished.violations.flatMap((one) => {
+    violations: isKept ? finished.violations.filter((one) => one.bodies.length > 0) : finished.violations.flatMap((
+      one,
+    ) => {
       const statement: number = numberOf(one.statement);
       const concerned: Int32Array = one.bodies.map((body) => bodies[body]!).filter(
         (body) => body !== -1,

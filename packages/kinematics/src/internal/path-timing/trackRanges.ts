@@ -58,7 +58,10 @@ export function trackRanges(
   const nearest: number = second.least <= 0 && second.greatest >= 0
     ? 0
     : Math.min(Math.abs(second.least), Math.abs(second.greatest));
-  const farthest: number = Math.max(Math.abs(second.least), Math.abs(second.greatest));
+  const farthest: number = Math.max(
+    Math.abs(second.least),
+    Math.abs(second.greatest),
+  );
   return {
     first,
     second,

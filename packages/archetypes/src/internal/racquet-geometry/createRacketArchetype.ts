@@ -21,11 +21,6 @@ import { RACKET_THROATS } from "./RACKET_THROATS";
 import { RACKET_UNITS } from "./RACKET_UNITS";
 import { declareRacket } from "./declareRacket";
 
-type Dimension = AutoMovieArchetypeRacket.Dimension;
-type Bands = Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>;
-type Figures = Readonly<Partial<Record<Dimension, number>>>;
-type Limits = Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
-
 /** Declare a racket or a bat, by its sport or by its build. */
 export function createRacketArchetype(
   params: AutoMovieArchetypeRacket.IParams,
@@ -177,6 +172,11 @@ export function createRacketArchetype(
     },
   );
 }
+type Dimension = AutoMovieArchetypeRacket.Dimension;
+type Bands = Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>;
+type Figures = Readonly<Partial<Record<Dimension, number>>>;
+
+type Limits = Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
 
 /** One axis of an elliptic head of the drawn area, as slender as the rule's. */
 function ovalAxis(
@@ -187,7 +187,11 @@ function ovalAxis(
     function: "sqrt",
     of: {
       operator: "*",
-      left: { operator: "/", left: { dimension: "headArea" }, right: Math.PI / 4 },
+      left: {
+        operator: "/",
+        left: { dimension: "headArea" },
+        right: Math.PI / 4,
+      },
       right: {
         operator: "/",
         left: { dimension: across ? "ruleWidth" : "ruleLength" },

@@ -24,10 +24,12 @@ export function rootBodies(
   body: number,
 ): ReadonlySet<number> {
   const holderOf = (number: number): readonly number[] =>
-    ways[number]!.flatMap(({ holder }: IAutoMovieResolvedPieces): readonly number[] => {
-      const frame = holder < 0 ? null : carryingFrame(staging, holder, number);
-      return frame === null ? [] : [frame.body];
-    });
+    ways[number]!.flatMap(
+      ({ holder }: IAutoMovieResolvedPieces): readonly number[] => {
+        const frame = holder < 0 ? null : carryingFrame(staging, holder, number);
+        return frame === null ? [] : [frame.body];
+      },
+    );
   const waits: number[] = [];
   for (const number of stated) {
     const { statement, frames } = staging.statements[number]!;
@@ -35,7 +37,8 @@ export function rootBodies(
     // Where the body begins and what carries it is the same for each of its bases.
     if (waits.length === 0)
       waits.push(...frameBodies(staging, staging.bodies[body]!.start?.in ?? null), ...holderOf(body));
-    if (statement.root.in !== undefined) waits.push(...frameBodies(staging, frames[0]!));
+    if (statement.root.in !== undefined)
+      waits.push(...frameBodies(staging, frames[0]!));
   }
   const found: Set<number> = new Set();
   for (

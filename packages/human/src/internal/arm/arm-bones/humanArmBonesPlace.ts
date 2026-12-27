@@ -42,7 +42,9 @@ export function humanArmBonesPlace(
     AutoMovieGeometrySolidVector.scale(upper, humerus),
   );
   const forearm: number =
-    HUMAN_ARM_BONES_RADIALE * acromionRadiale + radialeStylion + HUMAN_ARM_BONES_STYLION_WRIST;
+    HUMAN_ARM_BONES_RADIALE * acromionRadiale +
+      radialeStylion +
+      HUMAN_ARM_BONES_STYLION_WRIST;
   return {
     shoulder,
     elbow,

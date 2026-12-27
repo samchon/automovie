@@ -257,7 +257,13 @@ export function placeContact(
             transform: rig.rig.joints![rig.links[chain.links[0]!]!.joint]!.frame,
           },
           to: bearing
-            ? { link: bearing.link, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }
+            ? {
+                link: bearing.link,
+                transform: {
+                  position: { x: 0, y: 0, z: 0 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              }
             : { link: tip.link, transform: tip.transform },
           free: chain.coordinates,
           values: wanted.values,

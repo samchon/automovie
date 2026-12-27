@@ -5,13 +5,13 @@ import type {
 
 import { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import type { IMeshRegionContact } from "./IMeshRegionContact";
+import type { IMeshRegionSurface } from "./IMeshRegionSurface";
 import type { IRegionContactAccumulator } from "./IRegionContactAccumulator";
 import type { IRegionContactFace } from "./IRegionContactFace";
 import type { IRegionContactFaceEvidence } from "./IRegionContactFaceEvidence";
 import type { IRegionContactMeasurement } from "./IRegionContactMeasurement";
 import type { IRegionContactPair } from "./IRegionContactPair";
-import type { IMeshRegionSurface } from "./IMeshRegionSurface";
-import type { IMeshRegionContact } from "./IMeshRegionContact";
 import type { IRegionContactTopology } from "./IRegionContactTopology";
 import { inspectRegionContactFace } from "./inspectRegionContactFace";
 import { markClosedContactFaces } from "./markClosedContactFaces";
@@ -146,7 +146,12 @@ export function prepareMeshRegionContact(
     offsets,
     corners,
     regionTriangles,
-    closed: markClosedContactFaces({ indices, representatives, offsets, corners }),
+    closed: markClosedContactFaces({
+      indices,
+      representatives,
+      offsets,
+      corners,
+    }),
   };
   const bindDepth: ReturnType<typeof prepareRegionContactDepth> =
     prepareRegionContactDepth(topology);
@@ -247,7 +252,10 @@ export function prepareMeshRegionContact(
       const depthOf: ReturnType<typeof bindDepth> = bindDepth(positions, face);
       const measured: IRegionContactPair[] = [...pairs.values()]
         .sort(
-          (x: IRegionContactAccumulator, y: IRegionContactAccumulator): number =>
+          (
+            x: IRegionContactAccumulator,
+            y: IRegionContactAccumulator,
+          ): number =>
             x.low - y.low || x.high - y.high,
         )
         .map(

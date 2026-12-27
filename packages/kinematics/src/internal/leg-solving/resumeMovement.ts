@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { runOut } from "../curve-writing/runOut";
-import { layAdded } from "../frame-adding/layAdded";
 import type { IMovedFrame } from "../frame-adding/IMovedFrame";
+import { layAdded } from "../frame-adding/layAdded";
 import { EMPTY_OUTSIDE } from "../outside-influence/EMPTY_OUTSIDE";
 import type { IMovement } from "./IMovement";
 import type { IOpenedLeg } from "./IOpenedLeg";

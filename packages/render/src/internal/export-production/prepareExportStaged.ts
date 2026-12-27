@@ -52,7 +52,10 @@ export function prepareExportStaged(
   );
   let present: boolean = true;
   // The model has to be at rest where it is bound, and where its hierarchy is listed.
-  const binding: IAutoMovieRenderBodyBinding = bindStagedBody({ ...target, plain: true }, body);
+  const binding: IAutoMovieRenderBodyBinding = bindStagedBody(
+    { ...target, plain: true },
+    body,
+  );
   const tracks: readonly IExportTrack[] = listExportTracks(
     props,
     errors,
@@ -63,7 +66,11 @@ export function prepareExportStaged(
     ]),
   );
 
-  const { breaks, keys }: IStagedSeconds = stagedSeconds(motion, number, interval);
+  const { breaks, keys }: IStagedSeconds = stagedSeconds(
+    motion,
+    number,
+    interval,
+  );
   const seconds: readonly number[] = [...new Set([...keys, ...times.filter(inside)])].sort(
     (a, b): number => a - b,
   );

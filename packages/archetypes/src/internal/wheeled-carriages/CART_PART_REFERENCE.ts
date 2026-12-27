@@ -26,7 +26,12 @@ export const CART_PART_REFERENCE: Readonly<
     axleDiameter: 0.05,
     spokeDiameter: 0.026,
   },
-  front: { poleHitch: 0.1, houndDiameter: 0.04, turnGap: 0.02, bolsterDepth: 0.1 },
+  front: {
+    poleHitch: 0.1,
+    houndDiameter: 0.04,
+    turnGap: 0.02,
+    bolsterDepth: 0.1,
+  },
   pole: { poleDiameter: 0.08, tongueHeight: CART_WAGON.drop },
   shafts: { shaftDiameter: 0.05 },
   stay: { stayDiameter: 0.025 },

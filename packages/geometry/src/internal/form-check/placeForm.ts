@@ -1,4 +1,7 @@
-import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import { modelPartMatrices } from "../model-parts/modelPartMatrices";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";
@@ -9,12 +12,14 @@ import type { IFormPart } from "./IFormPart";
 export function placeForm(model: IAutoMovieModel): IFormPart[] {
   const matrices: Map<IAutoMovieModelPart, number[] | null> =
     modelPartMatrices(model);
-  return model.parts.map((part: IAutoMovieModelPart): IFormPart => ({
-    id: part.id,
-    mesh: placeModelPartMesh(
-      realizeGeometry(part.geometry).mesh,
-      matrices.get(part) ?? null,
-      `form part "${part.id}"`,
-    ),
-  }));
+  return model.parts.map(
+    (part: IAutoMovieModelPart): IFormPart => ({
+      id: part.id,
+      mesh: placeModelPartMesh(
+        realizeGeometry(part.geometry).mesh,
+        matrices.get(part) ?? null,
+        `form part "${part.id}"`,
+      ),
+    }),
+  );
 }

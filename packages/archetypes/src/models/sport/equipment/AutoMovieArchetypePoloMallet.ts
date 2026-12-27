@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ POLO_MALLET_REFERENCE } from "../../../internal/sport-implements/POLO_MALLET_REFERENCE";
 import { POLO_MALLET_UNITS } from "../../../internal/sport-implements/POLO_MALLET_UNITS";
-import { createPoloMalletArchetype } from "../../../internal/sport-implements/createPoloMalletArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createPoloMalletArchetype } from "../../../internal/sport-implements/createPoloMalletArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The mallet a polo player strikes the ball with from the saddle. */
 export namespace AutoMovieArchetypePoloMallet {
@@ -72,7 +72,9 @@ export namespace AutoMovieArchetypePoloMallet {
 
   /** The parameters: the sizes of one mallet, as its author measured it. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -125,7 +127,10 @@ export namespace AutoMovieArchetypePoloMallet {
   > {
     const { detail, ...mallet } = params;
     return dressModel(
-      createPoloMalletArchetype(mallet, seed), detail, SPORT_DRESSES.poloMallet, () => SPORT_DRAWINGS.poloMallet,
+      createPoloMalletArchetype(mallet, seed),
+      detail,
+      SPORT_DRESSES.poloMallet,
+      () => SPORT_DRAWINGS.poloMallet,
     );
   }
 

@@ -54,7 +54,8 @@ export async function accumulateFilmSamples(
     await props.seek(seconds);
     placed = seconds;
   }
-  const fixed: boolean = samples.length > 1 && samples.every(({ seconds }) => seconds === props.seconds);
+  const fixed: boolean = samples.length > 1 &&
+    samples.every(({ seconds }) => seconds === props.seconds);
   let reuse: ReturnType<typeof prepareLensShadows>;
   for (const [index, sample] of samples.entries()) {
     await place(sample.seconds);

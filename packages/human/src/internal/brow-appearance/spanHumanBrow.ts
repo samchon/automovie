@@ -34,6 +34,8 @@ export function spanHumanBrow(
   );
   const scale: number = shared / size;
   const robust: number = AutoMovieGeometryMath.clamp(robustness, 0, 1);
-  return stations.map(({ lateral, breadth, above: [women, men] }): [number, number] =>
+  return stations.map((
+    { lateral, breadth, above: [women, men] },
+  ): [number, number] =>
     [scale * lateral, to + scale * (women + robust * (men - women) + breadth / 2)]);
 }

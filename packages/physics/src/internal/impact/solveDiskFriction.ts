@@ -1,9 +1,6 @@
 import type { IDiskFriction } from "./IDiskFriction";
 import { STILL } from "./STILL";
 
-/** Greatest number of steps. The function is nearly straight, so a few give all digits that count. */
-const STEPS: number = 8;
-
 /**
  * Find the push inside a disk that leaves the least energy of slip.
  *
@@ -51,7 +48,12 @@ export function solveDiskFriction(
   for (let step: number = 0; step < STEPS; ++step) {
     const [a, b] = rim(slip);
     const length: number = Math.sqrt(a * a + b * b);
-    const fall: number = (a * a) / (values[0] + slip) + (b * b) / (values[1] + slip);
+    const fall: number = (a *
+      a) / (values[0] +
+      slip) +
+      (b *
+      b) / (values[1] +
+      slip);
     const next: number = slip +
       (length * length * (length - radius)) / (radius * fall);
     if (!(next > slip)) break;
@@ -63,3 +65,6 @@ export function solveDiskFriction(
   const share: number = Math.min(1, radius / Math.sqrt(a * a + b * b));
   return { push: [-share * a, -share * b], slip };
 }
+
+/** Greatest number of steps. The function is nearly straight, so a few give all digits that count. */
+const STEPS: number = 8;

@@ -310,7 +310,9 @@ export function declareSword(
       },
     },
   };
-  return dressModel(model, params.detail, swordDress(params.kind, shape), () => drawSwordCup(shape));
+  return dressModel(model, params.detail, swordDress(params.kind, shape), () =>
+    drawSwordCup(shape),
+  );
 }
 type Affordance = AutoMovieArchetypeSword.Affordance;
 type Dimension = AutoMovieArchetypeSword.Dimension;

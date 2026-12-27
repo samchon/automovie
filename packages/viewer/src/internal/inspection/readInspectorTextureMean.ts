@@ -30,14 +30,17 @@ export function readInspectorTextureMean(
   function linear(value: number): number {
     if (whole === 1) return value;
     const share: number = value / whole;
-    return (light[value] ??= color.setRGB(share, share, share, texture.colorSpace).r);
+    return (light[value] ??=
+      color.setRGB(share, share, share, texture.colorSpace).r);
   }
   const sums: [number, number, number] = [0, 0, 0];
   let weight: number = 0;
   const texels: number = data.length / channels;
   const count: number = Math.min(texels, MOST);
   for (let sample: number = 0; sample < count; ++sample) {
-    const texel: number = count === texels ? sample : Math.floor(((sample * GOLDEN) % 1) * texels);
+    const texel: number = count === texels
+      ? sample
+      : Math.floor(((sample * GOLDEN) % 1) * texels);
     const at: number = channels * texel;
     const alpha: number =
       cutout && channels === 4 ? data[at + 3]! / whole : 1;

@@ -60,7 +60,9 @@ test("a local require keeps its parameter and introduces no module loader", asyn
     const shadowCode: string = fs.readFileSync(shadowOut, "utf8");
     assert.ok(!shadowCode.includes("__automovieCreateRequire"));
     assert.ok(!shadowCode.includes("__automovieRequire"));
-    const local: { folder: string; label: string; wrap(read: (name: string) => string): string } =
+    const local: { folder: string; label: string; wrap(
+      read: (name: string) => string,
+    ): string } =
       await import(pathToFileURL(shadowOut).href);
     assert.equal(local.folder, home);
     assert.equal(local.label, "require");

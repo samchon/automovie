@@ -24,8 +24,13 @@ export function prepareLensShadows(
     if (!object.castShadow || varying) return;
     if (isPointLight(object) || isSpotLight(object)) {
       const parent = object.parent;
-      if (parent && isRectAreaLight(parent) && PANEL_CASTERS.get(parent) === object) return;
-      if ((object.layers.mask & mask) && object.shadow.autoUpdate && object.shadow.map)
+      if (
+        parent && isRectAreaLight(parent) && PANEL_CASTERS.get(parent) === object
+      )
+        return;
+      if (
+        (object.layers.mask & mask) && object.shadow.autoUpdate && object.shadow.map
+      )
         maps.push(object.shadow);
     } else if (isDrawn(object)) {
       const material = object.material;

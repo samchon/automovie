@@ -5,5 +5,7 @@
  * @param name The name of the expression.
  */
 export function nameHumanAcross(name: string): string {
-  return name.replace(/(Left|Right)$/u, (side: string): string => side === "Left" ? "Right" : "Left");
+  return name.replace(/(Left|Right)$/u, (side: string): string =>
+    side === "Left" ? "Right" : "Left",
+  );
 }

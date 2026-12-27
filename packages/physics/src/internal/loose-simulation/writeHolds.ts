@@ -99,7 +99,9 @@ export function writeHolds(
       (value, axis) => value - far.place[axis],
     );
     // Point holds can duplicate the length row of an already taut cord.
-    const give: number = bare ? Math.sqrt(Number.EPSILON) * from.give : from.give;
+    const give: number = bare
+      ? Math.sqrt(Number.EPSILON) * from.give
+      : from.give;
     const force: [number, number, number] = [0, 0, 0];
     const moment: [number, number, number] = [0, 0, 0];
     const rows: number = directions.length / 3;

@@ -47,7 +47,9 @@ import { timeWay } from "./timeWay";
  * one is laid. One that leaves no way at all costs its own statement alone: every other way stands beside
  * its finding.
  */
-export function layWays(props: ILegRead & { readonly passes: IPasses }): IAutoMovieStagingResult<readonly IWay[], readonly IWay[]> {
+export function layWays(
+  props: ILegRead & { readonly passes: IPasses },
+): IAutoMovieStagingResult<readonly IWay[], readonly IWay[]> {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const ways: IWay[] = [];
   props.staging.statements.forEach(
@@ -161,17 +163,15 @@ function layWay(
   if (laid === null)
     return { success: false, value: null, errors: [...findingsOf(answer)] };
   findingsOf(answer).forEach((finding) => passes.tell(finding));
-  const along: ReturnType<typeof limitWay> = limitWay(
-    {
-      passes,
-      staging,
-      reads,
-      demand,
-      before,
-      way: open,
-      laid,
-    },
-  );
+  const along: ReturnType<typeof limitWay> = limitWay({
+    passes,
+    staging,
+    reads,
+    demand,
+    before,
+    way: open,
+    laid,
+  });
   findingsOf(along).forEach((finding) => passes.tell(finding));
   const way: IWay = {
     ...open,
@@ -228,11 +228,14 @@ function keyPoints(
   points.set(named[0]!, "begin");
   moments.forEach((moment, index) => {
     if (moment === null || points.has(moment)) return;
-    points.set(moment, leads ? index === 0 ? "begin" : index - 1 : index);
+    points.set(moment, leads ? (index === 0 ? "begin" : index - 1) : index);
   });
   if (!points.has(named[1]!)) points.set(named[1]!, "end");
   // The attitude keys are the last moment references of a path.
-  return Array.from(named.subarray(-count), (moment) => points.get(moment) ?? null);
+  return Array.from(
+    named.subarray(-count),
+    (moment) => points.get(moment) ?? null,
+  );
 }
 
 /** Where a course begins, in the frame in which it is stated. */

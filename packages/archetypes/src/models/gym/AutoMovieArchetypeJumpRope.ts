@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { JUMP_ROPE_CABLES } from "../../internal/training-apparatus/JUMP_ROPE_CABLES";
 import { JUMP_ROPE_HANDLES } from "../../internal/training-apparatus/JUMP_ROPE_HANDLES";
 import { JUMP_ROPE_UNITS } from "../../internal/training-apparatus/JUMP_ROPE_UNITS";
-import { createJumpRopeArchetype } from "../../internal/training-apparatus/createJumpRopeArchetype";
-import { dressModel } from "../../internal/detail-forms/dressModel";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { createJumpRopeArchetype } from "../../internal/training-apparatus/createJumpRopeArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A skipping rope, laid straight or opened into a loop that turns. */
@@ -38,7 +38,11 @@ export namespace AutoMovieArchetypeJumpRope {
     AutoMovieArchetypeJumpRope.Dimension
   > {
     const { detail, ...rope } = params;
-    return dressModel(createJumpRopeArchetype(rope, seed), detail, TRAINING_DRESSES.jumpRope);
+    return dressModel(
+      createJumpRopeArchetype(rope, seed),
+      detail,
+      TRAINING_DRESSES.jumpRope,
+    );
   }
 
   /**

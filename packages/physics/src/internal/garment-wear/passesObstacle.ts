@@ -16,12 +16,20 @@ export function passesObstacle(
   to: GarmentPoint,
   near: number,
 ): boolean {
-  const [x, y, z]: readonly number[] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const [x, y, z]: readonly number[] = [
+    to[0] - from[0],
+    to[1] - from[1],
+    to[2] - from[2],
+  ];
   const length: number = Math.sqrt(x! * x! + y! * y! + z! * z!);
   return surfaces.some((read: IGarmentDistance): boolean => {
     for (let gone: number = 0; gone <= length;) {
       const share: number = length > 0 ? gone / length : 0;
-      const { gap } = read([from[0] + share * x!, from[1] + share * y!, from[2] + share * z!]);
+      const { gap } = read([
+        from[0] + share * x!,
+        from[1] + share * y!,
+        from[2] + share * z!,
+      ]);
       if (gap < -near) return true;
       gone += Math.max(gap, near);
     }

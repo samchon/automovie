@@ -17,22 +17,28 @@ export function truncateHull(
   share: number,
 ): IAutoMovieMesh {
   const met: Map<IAutoMovieVector3, number> = new Map();
-  for (const { loop } of faces) for (const vertex of loop) met.set(vertex, (met.get(vertex) ?? 0) + 1);
-  const isCorner = (vertex: IAutoMovieVector3): boolean => met.get(vertex)! >= 3;
+  for (const { loop } of faces)
+    for (const vertex of loop) met.set(vertex, (met.get(vertex) ?? 0) + 1);
+  const isCorner = (vertex: IAutoMovieVector3): boolean => met.get(vertex)! >=
+    3;
   const corners: readonly IAutoMovieVector3[] = vertices.filter(isCorner);
   const retained: Set<IAutoMovieVector3> = new Set();
   for (const axis of ["x", "y", "z"] as const)
     for (const sign of [-1, 1]) {
       let best: number = -Infinity;
       for (const corner of corners) best = Math.max(best, sign * corner[axis]);
-      const extreme = corners.filter((corner) => sign * corner[axis] >= best - tolerance);
+      const extreme = corners.filter(
+        (corner) => sign * corner[axis] >= best - tolerance,
+      );
       // An extreme edge keeps both cut points in its original support plane.
       if (extreme.length === 1) retained.add(extreme[0]!);
     }
   const points: IAutoMovieVector3[] = Array.from(retained);
   // Opposite signs can overflow the difference before interpolation.
   function at(x: number, y: number): number {
-    return (x < 0) === (y < 0) ? x + share * (y - x) : (1 - share) * x + share * y;
+    return (x < 0) === (y < 0)
+      ? x + share * (y - x)
+      : (1 - share) * x + share * y;
   }
   // The two incident faces traverse an edge in opposite directions. Each
   // therefore contributes just the point adjacent to its own starting vertex.

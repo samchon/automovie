@@ -13,7 +13,10 @@ export function prepareHumanTexturedSkin(
   return {
     model: coatHumanSkin(prepared, paint, "drawing"),
     sources: paint.layout?.sources ?? Int32Array.from(
-      { length: prepared.bodyMesh.positions.length / 3 }, (_: unknown, v: number): number => v,
+      { length: prepared.bodyMesh.positions.length / 3 }, (
+        _: unknown,
+        v: number,
+      ): number => v,
     ),
     clipped: paint.clipped,
     findings: paint.findings,

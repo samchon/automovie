@@ -15,11 +15,6 @@ import { CLOTHES_HANGER_BUILD } from "./CLOTHES_HANGER_BUILD";
 import { GARMENT_STORAGE_COLORS } from "./GARMENT_STORAGE_COLORS";
 import { drawGarmentStorage } from "./drawGarmentStorage";
 
-type Affordance = AutoMovieArchetypeGarmentStorage.Affordance;
-type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieModelPoint, Dimension>;
-
 /** A shaped wooden clothes hanger with a bent wire hook and a trouser bar. */
 export function createClothesHangerArchetype(
   params: AutoMovieArchetypeGarmentStorage.IClothesHangerParams,
@@ -196,3 +191,8 @@ export function createClothesHangerArchetype(
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
+type Affordance = AutoMovieArchetypeGarmentStorage.Affordance;
+type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieModelPoint, Dimension>;

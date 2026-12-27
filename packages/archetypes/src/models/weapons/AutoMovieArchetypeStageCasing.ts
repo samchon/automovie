@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { STAGE_CASING_COLORS } from "../../internal/stage-prop-geometry/STAGE_CASING_COLORS";
 import { STAGE_CASING_DRESS } from "../../internal/stage-prop-geometry/STAGE_CASING_DRESS";
 import { STAGE_CASING_REFERENCE } from "../../internal/stage-prop-geometry/STAGE_CASING_REFERENCE";
 import { STAGE_CASING_UNITS } from "../../internal/stage-prop-geometry/STAGE_CASING_UNITS";
 import { createStageCasingArchetype } from "../../internal/stage-prop-geometry/createStageCasingArchetype";
-import { STAGE_CASING_COLORS } from "../../internal/stage-prop-geometry/STAGE_CASING_COLORS";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a spent rifle casing. */
@@ -33,7 +33,11 @@ export namespace AutoMovieArchetypeStageCasing {
     AutoMovieArchetypeStageCasing.Dimension
   > {
     const { detail, ...own } = params;
-    return dressModel(createStageCasingArchetype(own), detail, STAGE_CASING_DRESS);
+    return dressModel(
+      createStageCasingArchetype(own),
+      detail,
+      STAGE_CASING_DRESS,
+    );
   }
 
   /**
@@ -88,7 +92,9 @@ export namespace AutoMovieArchetypeStageCasing {
 
   /** The casing, any of its sizes and the scene id. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

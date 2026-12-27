@@ -43,5 +43,8 @@ export interface IRequirement {
   readonly struck?: readonly number[];
 
   /** Test it over a part of that time, but for what stands from the last look. */
-  readonly test: (interval: IAutoMovieMotionInterval, kept: KeptPart) => IFaults;
+  readonly test: (
+    interval: IAutoMovieMotionInterval,
+    kept: KeptPart,
+  ) => IFaults;
 }

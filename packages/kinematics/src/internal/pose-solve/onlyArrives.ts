@@ -6,6 +6,8 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
  *
  * Such a rate comes to a bound from within. Any other one leaves the bound inward.
  */
-export function onlyArrives({ side }: Pick<AutoMovieKinematicsPoseSolve.IProps, "side">): boolean {
+export function onlyArrives(
+  { side }: Pick<AutoMovieKinematicsPoseSolve.IProps, "side">,
+): boolean {
   return side === "left";
 }

@@ -104,9 +104,21 @@ export function closestPointOnTriangle(
         bcx * bcx + bcy * bcy + bcz * bcz,
       );
       const ac: number = segmentShare(d2, acx * acx + acy * acy + acz * acz);
-      const onAb: number = square(apx - ab * abx, apy - ab * aby, apz - ab * abz);
-      const onBc: number = square(bpx - bc * bcx, bpy - bc * bcy, bpz - bc * bcz);
-      const onAc: number = square(apx - ac * acx, apy - ac * acy, apz - ac * acz);
+      const onAb: number = square(
+        apx - ab * abx,
+        apy - ab * aby,
+        apz - ab * abz,
+      );
+      const onBc: number = square(
+        bpx - bc * bcx,
+        bpy - bc * bcy,
+        bpz - bc * bcz,
+      );
+      const onAc: number = square(
+        apx - ac * acx,
+        apy - ac * acy,
+        apz - ac * acz,
+      );
       if (onAc < onAb && onAc < onBc) {
         weights[0] = 1 - ac;
         weights[1] = 0;

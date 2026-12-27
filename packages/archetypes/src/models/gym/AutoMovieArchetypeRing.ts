@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { RING_UNITS } from "../../internal/suspended-apparatus/RING_UNITS";
-import { createRingArchetype } from "../../internal/suspended-apparatus/createRingArchetype";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { RING_UNITS } from "../../internal/suspended-apparatus/RING_UNITS";
 import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 import { SUSPENDED_DRESSES } from "../../internal/suspended-apparatus/SUSPENDED_DRESSES";
+import { createRingArchetype } from "../../internal/suspended-apparatus/createRingArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A boxing, kickboxing or wrestling ring: a raised canvas inside ropes on four posts. */
@@ -43,7 +43,11 @@ export namespace AutoMovieArchetypeRing {
     AutoMovieArchetypeRing.Dimension
   > {
     const { detail, ...ring } = params;
-    return dressModel(createRingArchetype(ring, seed), detail, SUSPENDED_DRESSES.ring);
+    return dressModel(
+      createRingArchetype(ring, seed),
+      detail,
+      SUSPENDED_DRESSES.ring,
+    );
   }
 
   /**
@@ -103,7 +107,10 @@ export namespace AutoMovieArchetypeRing {
    * inside the ropes, the canvas 1 m high with an apron of 85 cm, the posts 35 cm in
    * from its edge and ropes of 4 cm at 40, 70, 100 and 130 cm.
    */
-  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

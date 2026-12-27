@@ -51,7 +51,10 @@ export function searchMeshes(
   }
   /** Whether each matter may meet any other one or itself. What meets nothing asks for nothing. */
   const asks: boolean[] = matters.map((_, own) =>
-    matters.some((_other, other) => Math.max(own, other) >= cordCount && crosses.has(Math.min(own, other) * matterCount + Math.max(own, other))));
+    matters.some(
+      (_other, other) => Math.max(own, other) >= cordCount && crosses.has(Math.min(own, other) * matterCount + Math.max(own, other)),
+    ),
+  );
   function isOne(a: number, b: number): boolean {
     return a === b || (joins !== null && joins[a] === joins[b]);
   }
@@ -72,11 +75,19 @@ export function searchMeshes(
     const i2: number = 3 * p2;
     const b: number = 6 * f;
     around[b] = Math.min(places[i0]!, places[i1]!, places[i2]!) - w;
-    around[b + 1] = Math.min(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!) - w;
-    around[b + 2] = Math.min(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!) - w;
+    around[b +
+      1] =
+      Math.min(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!) - w;
+    around[b +
+      2] =
+      Math.min(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!) - w;
     around[b + 3] = Math.max(places[i0]!, places[i1]!, places[i2]!) + w;
-    around[b + 4] = Math.max(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!) + w;
-    around[b + 5] = Math.max(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!) + w;
+    around[b +
+      4] =
+      Math.max(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!) + w;
+    around[b +
+      5] =
+      Math.max(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!) + w;
   }
   const spots: Float64Array =
     searchCache && searchCache.pointBoxes.length === 6 * pointCount
@@ -119,10 +130,17 @@ export function searchMeshes(
       )
         continue;
       const reach: number = pointReachBase + wide[facet]!;
-      const distSq: number = nearestOnFacet(places, point, facets, facet, shares);
+      const distSq: number = nearestOnFacet(
+        places,
+        point,
+        facets,
+        facet,
+        shares,
+      );
       if (distSq <= reach * reach) {
         corners.push(point, facet);
-        if (firstClose !== undefined) firstClose.addCorner(point, facet, distSq, shares);
+        if (firstClose !== undefined)
+          firstClose.addCorner(point, facet, distSq, shares);
       }
     }
   }
@@ -140,7 +158,9 @@ export function searchMeshes(
     const folded: boolean = places[ia] === places[ib] &&
       places[ia + 1] === places[ib + 1] &&
       places[ia + 2] === places[ib + 2];
-    const w: number = folded ? Infinity : Math.max(radii[a]!, radii[bPt]!) + slack;
+    const w: number = folded
+      ? Infinity
+      : Math.max(radii[a]!, radii[bPt]!) + slack;
     long[e] = w;
     const boxAt: number = 6 * e;
     along[boxAt] = Math.min(places[ia]!, places[ib]!) - w;
@@ -167,7 +187,14 @@ export function searchMeshes(
     for (const other of findBoxes(rows, along, along, edge, edge + 1)) {
       const c: number = edges[2 * other]!;
       const d: number = edges[2 * other + 1]!;
-      if (isOne(a, c) || isOne(a, d) || isOne(bPt, c) || isOne(bPt, d) || !meets(a, c)) continue;
+      if (
+        isOne(a, c) ||
+        isOne(a, d) ||
+        isOne(bPt, c) ||
+        isOne(bPt, d) ||
+        !meets(a, c)
+      )
+        continue;
       const reach: number = longEdge + long[other]!;
       if (reach === Infinity) {
         pairs.push(edge, other);
@@ -179,7 +206,8 @@ export function searchMeshes(
         const distSq: number = nearestShares(places, a, bPt, c, d, shares);
         if (distSq <= reach * reach) {
           pairs.push(edge, other);
-          if (firstClose !== undefined) firstClose.addEdge(edge, other, distSq, shares);
+          if (firstClose !== undefined)
+            firstClose.addEdge(edge, other, distSq, shares);
         }
       }
     }

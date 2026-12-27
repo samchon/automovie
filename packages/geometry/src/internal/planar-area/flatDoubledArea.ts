@@ -1,5 +1,5 @@
-import { planarRounding } from "./planarRounding";
 import { hypotBinary64 } from "../binary64/binary64Operations";
+import { planarRounding } from "./planarRounding";
 
 /**
  * Twice the area that rounding can give a ring without area, in square units.

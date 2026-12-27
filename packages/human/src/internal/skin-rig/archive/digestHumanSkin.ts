@@ -30,4 +30,10 @@ export function digestHumanSkin(
 }
 
 /** The options that watch a preparation or say where it runs. The skin is the same with any of them. */
-const OBSERVERS = ["onStage", "onSubStage", "onContactProgress", "divide", "keep"] as const;
+const OBSERVERS = [
+  "onStage",
+  "onSubStage",
+  "onContactProgress",
+  "divide",
+  "keep",
+] as const;

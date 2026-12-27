@@ -1,4 +1,3 @@
-
 import type { IAutoMovieRenderFigureBonePlacement } from "../../scene/skeletal/IAutoMovieRenderFigureBonePlacement";
 import { validatePlacement } from "./validatePlacement";
 

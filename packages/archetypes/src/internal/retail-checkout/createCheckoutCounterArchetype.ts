@@ -44,7 +44,11 @@ export function createCheckoutCounterArchetype(
   } as const;
   const beltLap = {
     operator: "+",
-    left: { operator: "*", left: 2, right: { operator: "-", left: beltLength, right: beltThickness } },
+    left: {
+      operator: "*",
+      left: 2,
+      right: { operator: "-", left: beltLength, right: beltThickness },
+    },
     right: { operator: "*", left: Math.PI, right: beltThickness },
   } as const;
   const plateTop = { operator: "-", left: height, right: inlayProud } as const;

@@ -48,7 +48,8 @@ export function writeSum(
   const termsAt = (index: number): ICurveTerm[] => {
     const begin = anchors[index]!.second;
     const end = anchors[index + 1]?.second ?? Infinity;
-    if (index > 0) active = active.filter(({ term }) => term.times.at(-1)! > begin);
+    if (index > 0)
+      active = active.filter(({ term }) => term.times.at(-1)! > begin);
     const old = next;
     while (next < pending.length && pending[next]!.begins < end)
       active.push(pending[next++]!);

@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+} from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 

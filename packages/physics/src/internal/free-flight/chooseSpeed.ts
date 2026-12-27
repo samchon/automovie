@@ -49,7 +49,9 @@ export function chooseSpeed(
       Math.sqrt(2 * weight * Math.max(0, height.above + lift)) / Vector.dot(way, up),
     );
   if (wishes.length === 0) return { x: 0, y: 0, z: 0 };
-  const statements: readonly number[] = wishes.map(({ statement }) => statement);
+  const statements: readonly number[] = wishes.map(
+    ({ statement }) => statement,
+  );
   if (!direction)
     report.tell("missing", [...statements, slow], "a direction beside the speed", `The begin has a speed and nothing tells its direction. The body leaves ${weight === 0 ? "along the axis y" : "against its weight"} with ${slow} metres per second.`, "State its direction, or a place that it gets to.");
   else if (!wishes.some(({ type }) => type === "speed"))

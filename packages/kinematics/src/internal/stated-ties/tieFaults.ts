@@ -31,7 +31,10 @@ export function tieFaults(
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const tieGround: ITieGround | null =
     prepared ?? followed?.ground ?? prepareTieGround(staging, number);
-  const poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(props, number);
+  const poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(
+    props,
+    number,
+  );
   return searchFaults({
     // What a tie remembers comes from all seconds before.
     ...(followed === null ? { kept } : {}),

@@ -18,10 +18,7 @@ export function frameBodyIds(
         ...frameBodyIds(frame.to),
       ];
     case "aligned":
-      return [
-        ...frameBodyIds(frame.place),
-        ...frameBodyIds(frame.attitude),
-      ];
+      return [...frameBodyIds(frame.place), ...frameBodyIds(frame.attitude)];
     case "between":
       return frame.members.flatMap((member): readonly string[] =>
         frameBodyIds(member.frame),

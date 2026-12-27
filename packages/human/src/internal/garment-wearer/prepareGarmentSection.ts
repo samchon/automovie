@@ -32,7 +32,9 @@ export function prepareGarmentSection(
   const { indices, accepts } = wearer;
   if (indices.length % 3 || wearer.positions.length % 3)
     return (center) => refuseGarmentWearer("center", center, "Invalid measurement frame or triangle layout.");
-  const joints: IAutoMovieGarmentWearer["joints"] = structuredClone(wearer.joints);
+  const joints: IAutoMovieGarmentWearer["joints"] = structuredClone(
+    wearer.joints,
+  );
   const pairs: IAutoMovieGarmentWearer["pairs"] = structuredClone(wearer.pairs);
   const segments: ISegment[] = [];
   for (const [name, rotation] of Object.entries(wearer.orientation ?? {})) {
@@ -101,7 +103,11 @@ export function prepareGarmentSection(
     return rows?.[vertex] ?? vertex;
   }
   function invalid(index: number): Reader {
-    return () => refuseGarmentWearer("indices", index, "Invalid triangle vertex.");
+    return () => refuseGarmentWearer(
+      "indices",
+      index,
+      "Invalid triangle vertex.",
+    );
   }
   for (let i = 0; i < indices.length; i += 3) {
     const a = rowAt(i);
@@ -111,7 +117,10 @@ export function prepareGarmentSection(
     const c = rowAt(i + 2);
     if (c < 0) return invalid(i + 2);
     // Keep excluded incidences in the unused tail for an open cut.
-    const keep = !active || (active[a] === 1 && active[b] === 1 && active[c] === 1);
+    const keep = !active ||
+      (active[a] === 1 &&
+      active[b] === 1 &&
+      active[c] === 1);
     if (!keep) end -= 3;
     const offset = keep ? length : end;
     selected[offset] = a;
@@ -128,7 +137,10 @@ export function prepareGarmentSection(
     if (!frame.success) return frame;
     const { up, left, front } = frame.value;
     read ??= prepareGarmentSectionRanges(positions, triangles);
-    const ranges: Uint32Array[] = read(up, heightOver(center, up), (low, high) => low <= 0 && high > 0)
+    const ranges: Uint32Array[] = read(up, heightOver(center, up), (
+      low,
+      high,
+    ) => low <= 0 && high > 0)
       .map(([start, stop]) => triangles.subarray(start, stop));
     return cut(positions, ranges, excluded, center, up, left, front);
   };
@@ -139,7 +151,12 @@ function heightOver(
   center: IAutoMovieVector3,
   up: IAutoMovieVector3,
 ): (x: number, y: number, z: number) => number {
-  return (x, y, z) => up.x * (x - center.x) + up.y * (y - center.y) + up.z * (z - center.z);
+  return (x, y, z) => up.x * (x -
+    center.x) +
+    up.y * (y -
+    center.y) +
+    up.z * (z -
+    center.z);
 }
 
 interface ISegment {
@@ -184,7 +201,11 @@ function cut(
   function height(i: number): number {
     const prior = heights.get(i);
     if (prior !== undefined) return prior;
-    const h: number = over(positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!);
+    const h: number = over(
+      positions[3 * i]!,
+      positions[3 * i + 1]!,
+      positions[3 * i + 2]!,
+    );
     heights.set(i, h);
     return h;
   }
@@ -262,7 +283,12 @@ function cut(
       const x = excluded[j]!;
       const y = excluded[j + 1]!;
       const z = excluded[j + 2]!;
-      if ((x === a || y === a || z === a) && (x === b || y === b || z === b)) ++omitted;
+      if ((x === a ||
+        y === a ||
+        z === a) && (x === b ||
+        y === b ||
+        z === b))
+        ++omitted;
     }
     return refuseGarmentWearer(
       "section", center,
@@ -296,10 +322,16 @@ function cut(
       current = next;
     } while (!walked[current]);
     const rounding: number = Planar.planarRounding(loop);
-    const corners: readonly IAutoMovieVector2[] = sectionCorners(positions, loop, edges, rounding);
+    const corners: readonly IAutoMovieVector2[] = sectionCorners(
+      positions,
+      loop,
+      edges,
+      rounding,
+    );
     if (corners.length < 3 || !Planar.polygonIsSimple(corners))
       return refuseGarmentWearer("section", center, "A loop of the skin section crosses itself.");
-    if (Planar.placeInRing(origin, loop, rounding) >= 0) around.push({ loop, edges });
+    if (Planar.placeInRing(origin, loop, rounding) >= 0)
+      around.push({ loop, edges });
   }
   if (around.length !== 1)
     return refuseGarmentWearer("section", center, "Expected one loop enclosing the anatomical centre.");

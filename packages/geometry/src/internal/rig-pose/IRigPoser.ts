@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRigCoordinate,
-  IAutoMovieRigidTransform,
   IAutoMovieRigPose,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { INumberedRig } from "./INumberedRig";
@@ -31,5 +31,7 @@ export interface IRigPoser {
    * Prepare the reader of one named value: a coordinate, a channel or an axis of a reading. It is
    * `null` when the rig has none of that name.
    */
-  readonly valueOf: (coordinate: IAutoMovieRigCoordinate) => IRigValueReader | null;
+  readonly valueOf: (
+    coordinate: IAutoMovieRigCoordinate,
+  ) => IRigValueReader | null;
 }

@@ -24,8 +24,8 @@ export function measureStatement(
     );
   const scene: IMeasuringScene = sweepScene(ground, pose, unknowns);
   const findings: StagedFinding[] = [...ground.findings];
-  const compared: readonly IComparedRow[] = asks.flatMap(
-    (ask) => measureAsk(staging, scene, ask, statement, findings),
+  const compared: readonly IComparedRow[] = asks.flatMap((ask) =>
+    measureAsk(staging, scene, ask, statement, findings),
   );
 
   const { width } = scene;

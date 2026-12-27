@@ -38,12 +38,18 @@ export function stagedSeconds(
     const { times, repeats } = curve;
     const last: number = times.length - 1;
     const count: number = repeats?.count ?? 1;
-    const first: number = lowerBound(count, (pass) => Cubic.curveKnotSecond(times, last, pass) >= start);
+    const first: number = lowerBound(
+      count,
+      (pass) => Cubic.curveKnotSecond(times, last, pass) >= start,
+    );
     // The rounded end of one pass and the next beginning can be distinct keys.
     for (let pass: number = first; pass < count; ++pass) {
       if (Cubic.curveKnotSecond(times, 0, pass) > end) break;
       const from: number = Cubic.curveKnotSecond(times, 0, pass) < start
-        ? lowerBound(times.length, (knot) => Cubic.curveKnotSecond(times, knot, pass) >= start)
+        ? lowerBound(
+            times.length,
+            (knot) => Cubic.curveKnotSecond(times, knot, pass) >= start,
+          )
         : 0;
       for (let knot: number = from; knot <= last; ++knot) {
         const second: number = Cubic.curveKnotSecond(times, knot, pass);
@@ -73,12 +79,16 @@ export function stagedSeconds(
     for (const placement of placements)
       if (placement.type === "held") movers.add(placement.body);
   }
-  for (const { second } of motion.instants) if (second !== null) add(second, false);
+  for (const { second } of motion.instants)
+    if (second !== null) add(second, false);
   return { keys: inOrder(keys), breaks: inOrder(breaks) };
 }
 
 /** First index satisfying an increasing predicate, or the length. */
-function lowerBound(length: number, reached: (index: number) => boolean): number {
+function lowerBound(
+  length: number,
+  reached: (index: number) => boolean,
+): number {
   let low: number = 0;
   let high: number = length;
   while (low < high) {
@@ -101,8 +111,12 @@ function jumpsAt(
   const t: number = second - Cubic.curveKnotSecond(times, piece, previous);
   for (let component: number = 0; component < width; ++component) {
     const rise: number = repeats?.rise[component] ?? 0;
-    const left: number = Cubic.cubicValue(coefficients, 4 * (width * piece + component), t) + previous * rise;
-    const right: number = coefficients[4 * (width * knot + component)]! + pass * rise;
+    const left: number = Cubic.cubicValue(coefficients, 4 * (width * piece + component), t) +
+      previous * rise;
+    const right: number = coefficients[4 *
+      (width * knot +
+      component)]! +
+      pass * rise;
     if (Math.fround(left) !== Math.fround(right)) return true;
   }
   return false;

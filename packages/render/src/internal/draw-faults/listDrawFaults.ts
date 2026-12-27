@@ -50,8 +50,10 @@ export function listDrawFaults(
   for (const [holder, objects] of holders) {
     const paths: readonly string[] = [...objects].map((object): string => inspectionEntityPathOfImplementation(root, object, frontiers))
       .sort(AutoMovieGeometryText.compareCodeUnits);
-    const standalone: boolean = !!drawing && DIRECT_FAULTS.get(holder)?.drawing === drawing;
-    for (const fault of readDrawFaults(holder, standalone)) recordDrawFault(findings, paths, fault);
+    const standalone: boolean = !!drawing &&
+      DIRECT_FAULTS.get(holder)?.drawing === drawing;
+    for (const fault of readDrawFaults(holder, standalone))
+      recordDrawFault(findings, paths, fault);
   }
   return drawFaultRows(findings);
 }

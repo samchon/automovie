@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanHeadIdentity,
+} from "@automovie/interface";
 
 import { shareHumanHeadMean } from "../head-anatomy/shareHumanHeadMean";
 import { humanBitragionBreadth } from "./humanBitragionBreadth";
@@ -19,8 +22,10 @@ export function humanHeadNasionDepth(
   above: number,
 ): number {
   const half: number = humanBitragionBreadth(sex, head) / 2;
-  const chord: number = head.tragionNasionDepth ?? shareHumanHeadMean(sex, "tragionNasionDepth", "headLength") * head.length;
+  const chord: number = head.tragionNasionDepth ??
+    shareHumanHeadMean(sex, "tragionNasionDepth", "headLength") * head.length;
   const squared: number = (chord - half) * (chord + half) - above * above;
-  if (half <= 0 || squared <= 0) throw new Error("Tragion measurements do not fit the head frame");
+  if (half <= 0 || squared <= 0)
+    throw new Error("Tragion measurements do not fit the head frame");
   return Math.sqrt(squared);
 }

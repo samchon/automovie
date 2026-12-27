@@ -70,11 +70,15 @@ export function joinSpan(
     }
     return start;
   };
-  const isSolved = (second: number): boolean => knots[at(second, false)]?.second === second;
+  const isSolved = (second: number): boolean => knots[at(second, false)]?.second ===
+    second;
   const original: Map<IAutoMovieResolvedPieces, number> = new Map();
   let scanned: number = 0;
   // Only the final replay enters this lookup. Keep the first identity, including when a piece occurs twice.
-  const enteringPiece = (kept: IMadeMovement.IKept, part: IAutoMovieResolvedPieces): IAutoMovieResolvedPieces => {
+  const enteringPiece = (
+    kept: IMadeMovement.IKept,
+    part: IAutoMovieResolvedPieces,
+  ): IAutoMovieResolvedPieces => {
     let index: number | undefined = original.get(part);
     while (index === undefined && scanned < kept.pieces.length) {
       const next = kept.pieces[scanned]!;
@@ -82,7 +86,9 @@ export function joinSpan(
       if (next === part) index = scanned;
       ++scanned;
     }
-    return index !== undefined && typeof kept.sections[index]?.by === "number" ? kept.given[index]! : part;
+    return index !== undefined && typeof kept.sections[index]?.by === "number"
+      ? kept.given[index]!
+      : part;
   };
   const joinPart = (
     base: readonly IAutoMovieResolvedPieces[],
@@ -103,11 +109,12 @@ export function joinSpan(
     const fades: boolean = time.end === within.end &&
       (time.end !== life.end ||
       (violated.end < time.end && !isSolved(time.end)));
-    const own: readonly ISolvedKnot[] = knots.slice(at(time.start, grows), at(time.end, !fades));
-    if (own.length === 0) return;
-    const holders: Int32Array = new Int32Array(staging.bodies.length).fill(
-      -1,
+    const own: readonly ISolvedKnot[] = knots.slice(
+      at(time.start, grows),
+      at(time.end, !fades),
     );
+    if (own.length === 0) return;
+    const holders: Int32Array = new Int32Array(staging.bodies.length).fill(-1);
     holders[body] = holder;
     const ends: AutoMovieKinematicsPoseJoining.IProps["ends"] = [
       endOf(own[0]!.second, time.start),
@@ -118,7 +125,9 @@ export function joinSpan(
     // incoming root before that join. The previous join belonged to the old
     // pose. Subtracting it too would carry its offset into the new hold.
     const entering: IMadeMovement.IKept | undefined =
-      holder >= 0 && time.start > within.start && ends[0].type === "kept" ? kept : undefined;
+      holder >= 0 && time.start > within.start && ends[0].type === "kept"
+        ? kept
+        : undefined;
     const one: ReturnType<typeof passes.joinPoses> = passes.joinPoses({
       staging,
       // At a border the entry of the other holder states the root in other axes.
@@ -139,7 +148,14 @@ export function joinSpan(
     const parts: readonly IAutoMovieResolvedPieces[] = unknown.root || between === "clear"
       ? one.value
       : one.value.map((part) => {
-          const laid = layFree(timed, base, keepFreeKeys(timed, part), known, movement, own);
+          const laid = layFree(
+            timed,
+            base,
+            keepFreeKeys(timed, part),
+            known,
+            movement,
+            own,
+          );
           return easeHeldRates(timed, base, laid, own, movement);
         });
     if (ends[1].type === "nothing") {
@@ -147,7 +163,10 @@ export function joinSpan(
       for (const part of parts) out.push({ ...part, fadeFrom });
     } else for (const part of parts) out.push(part);
     for (const pieces of parts)
-      for (const swing of findSwings(pieces, ends[0].type === "nothing", ends[1].type === "nothing"))
+      for (
+        const swing of
+        findSwings(pieces, ends[0].type === "nothing", ends[1].type === "nothing")
+      )
         swings.push(swing);
   };
 
@@ -219,7 +238,11 @@ export function joinSpan(
   // through carryRoots so the root difference is measured against the post-coordinate carried base.
   let rootBase: readonly IAutoMovieResolvedPieces[] = below;
   let kept: IMadeMovement.IKept | undefined = movement?.made?.kept;
-  if (movement !== undefined && coordCorrections.length > 0 && rootEntries.length > 0) {
+  if (
+    movement !== undefined &&
+    coordCorrections.length > 0 &&
+    rootEntries.length > 0
+  ) {
     const dependent: readonly IAutoMovieResolvedPieces[] = dependentCoordCorrections(
       timed,
       below,
@@ -239,16 +262,34 @@ export function joinSpan(
       }
     }
   }
-  const roots = rootBase === below ? byBody : piecesByBody(rootBase, rootEntries);
+  const roots = rootBase === below
+    ? byBody
+    : piecesByBody(rootBase, rootEntries);
   for (const { body, life, within } of rootEntries) {
     const parts = roots(body);
     // A normal handover partitions time. For a zero-length or overlapping entry keep all covering
     // pieces in their original order so the two sides of the boundary see the same base as before.
     const partition: boolean = parts.every(({ interval: time }, i) =>
       time.start < time.end && (i === 0 || parts[i - 1]!.interval.end <= time.start));
-    for (const [unknown, time, holder, part] of holdersOf(parts, body, within)) {
-      const base = partition && time.start < time.end ? [part] : parts.filter((one) => covers(one.interval, time));
-      joinPart(base, body, life, within, unknown, time, holder, corrections, kept);
+    for (const [unknown, time, holder, part] of holdersOf(
+      parts,
+      body,
+      within,
+    )) {
+      const base = partition && time.start < time.end
+        ? [part]
+        : parts.filter((one) => covers(one.interval, time));
+      joinPart(
+        base,
+        body,
+        life,
+        within,
+        unknown,
+        time,
+        holder,
+        corrections,
+        kept,
+      );
     }
   }
 
@@ -271,8 +312,8 @@ function dependentCoordCorrections(
   }[],
   byBody: (body: number) => readonly IAutoMovieResolvedPieces[],
 ): readonly IAutoMovieResolvedPieces[] {
-  const activeCoords: readonly IAutoMovieResolvedPieces[] = coordCorrections.filter((one) =>
-    one.coordinates.some((curve) => curve !== null),
+  const activeCoords: readonly IAutoMovieResolvedPieces[] = coordCorrections.filter(
+    (one) => one.coordinates.some((curve) => curve !== null),
   );
   if (activeCoords.length === 0) return [];
   const heldSections: (readonly [number, IAutoMovieMotionInterval, number])[] =
@@ -282,14 +323,20 @@ function dependentCoordCorrections(
         .map(([, time, holder]) => [body, time, holder] as const),
     );
   const first = new Map<number, IAutoMovieMotionInterval>();
-  for (const { body, within } of rootEntries) if (!first.has(body)) first.set(body, within);
+  for (const { body, within } of rootEntries)
+    if (!first.has(body)) first.set(body, within);
   if (timed.holders.some(({ body, holder, relations }) =>
     holder === -1 && relations.length > 1 && first.has(body),
   )) {
-    const sections = movement.made?.carried.sections.map(({ section }) => section) ?? rootSections(timed, true);
+    const sections = movement.made?.carried.sections.map(({ section }) => section) ??
+      rootSections(timed, true);
     for (const section of sections) {
       const { body, holder, by, interval } = section;
-      if (holder !== -1 || typeof by !== "number" || sourcesOfSection(timed.staging, section).length === 0)
+      if (
+        holder !== -1 ||
+        typeof by !== "number" ||
+        sourcesOfSection(timed.staging, section).length === 0
+      )
         continue;
       const within = first.get(body);
       if (within === undefined) continue;
@@ -456,8 +503,7 @@ function piecesByBody(
 ): (body: number) => readonly IAutoMovieResolvedPieces[] {
   const parts = new Map<number, IAutoMovieResolvedPieces[]>();
   for (const { body } of wanted) parts.set(body, []);
-  if (parts.size > 0)
-    for (const one of base) parts.get(one.body)?.push(one);
+  if (parts.size > 0) for (const one of base) parts.get(one.body)?.push(one);
   return (body) => parts.get(body)!;
 }
 

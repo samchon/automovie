@@ -134,9 +134,17 @@ export function findDepartures(
     const freedoms: readonly AutoMoviePhysicsWaySearch.IFreedom[] = (root ? [...costs.slice(6), ...costs.slice(0, 3)] : [...costs]).map(
       (cost) => ({ cost }),
     );
-    const prepared = prepareDeparture(staging, pieces, departing, first, poses.at);
+    const prepared = prepareDeparture(
+      staging,
+      pieces,
+      departing,
+      first,
+      poses.at,
+    );
     const answer: ReturnType<IPasses["findWay"]> = passes.findWay({
-      pose: prepared.pose, lean: prepared.lean, hold: prepared.hold,
+      pose: prepared.pose,
+      lean: prepared.lean,
+      hold: prepared.hold,
       bodies,
       seconds,
       stages,
@@ -144,9 +152,15 @@ export function findDepartures(
       slack: (clearance?.tolerance ?? tolerance.distance) / 2,
     });
     const way = answer.value;
-    const followed = way.departures.length === 0 ? null : followDeparture(
-      staging.bodies[body]!.rig, departing, way.departures, prepared.followed, tolerance,
-    );
+    const followed = way.departures.length === 0
+      ? null
+      : followDeparture(
+          staging.bodies[body]!.rig,
+          departing,
+          way.departures,
+          prepared.followed,
+          tolerance,
+        );
     for (const one of [...findingsOf(answer), ...poses.findings.slice(told)])
       findings.push({ ...one, segments: ["bodies", body] });
     return followed === null ? null : { departing, way, followed };
@@ -164,4 +178,3 @@ interface IFound {
 function missingOf({ left }: AutoMoviePhysicsWaySearch.IWay): number {
   return left?.missing ?? 0;
 }
-

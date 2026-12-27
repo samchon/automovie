@@ -7,16 +7,6 @@ import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
 import { walkOnStand } from "./walkOnStand";
 
-/** A part near a point. */
-interface INear {
-  readonly stand: ILoftStand;
-  /** Share that its skin keeps in a join there, and one over the widest round that its folds allow. */
-  readonly hold: number;
-  readonly fold: number;
-  /** Cell from which the closest place is walked to. It moves on with each reading. */
-  place: ILoftPlace;
-}
-
 /**
  * Read a composition at a point by walking on the parts near it.
  *
@@ -33,24 +23,47 @@ export function walkLoftComposition(
     const place = walkOnStand(near.stand, near.place.cell, x, y, z);
     near.place = place;
     return {
-      distance: place.distance, hold: near.hold, fold: near.fold,
+      distance: place.distance,
+      hold: near.hold,
+      fold: near.fold,
       parts: [{ part: near.stand.part, weight: 1, reading: place }],
     };
   }
   const { type, children, cut } = program;
   const radius = radii[program.radius]!;
-  const read = (i: number): ILoftComposition.IReading => walkLoftComposition(children[i]!, parts, radii, x, y, z);
+  const read = (i: number): ILoftComposition.IReading => walkLoftComposition(
+    children[i]!,
+    parts,
+    radii,
+    x,
+    y,
+    z,
+  );
   // Without its first operand a cut lies deep inside that operand.
-  let result: ILoftComposition.IReading = cut ? { distance: -Infinity, hold: 1, fold: 0, parts: [] } : read(0);
+  let result: ILoftComposition.IReading = cut
+    ? { distance: -Infinity, hold: 1, fold: 0, parts: [] }
+    : read(0);
   if (type === "difference") {
-    for (let i = cut ? 0 : 1; i < children.length; ++i) result = cutLoftReading(result, read(i), radius);
+    for (let i = cut ? 0 : 1; i < children.length; ++i)
+      result = cutLoftReading(result, read(i), radius);
     return result;
   }
   const joined: ILoftComposition.IReading[] = [result];
   for (let i = 1; i < children.length; ++i) {
     const other = read(i);
-    result = blendLoftReadings(result, other, radius, true, measureLoftGap(joined, other));
+    result =
+      blendLoftReadings(result, other, radius, true, measureLoftGap(joined, other));
     joined.push(other);
   }
   return result;
+}
+
+/** A part near a point. */
+interface INear {
+  readonly stand: ILoftStand;
+  /** Share that its skin keeps in a join there, and one over the widest round that its folds allow. */
+  readonly hold: number;
+  readonly fold: number;
+  /** Cell from which the closest place is walked to. It moves on with each reading. */
+  place: ILoftPlace;
 }

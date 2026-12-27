@@ -21,12 +21,17 @@ interface IReady {
 }
 
 interface ISource {
-  looseTrials(shape: Shape, counting: boolean): { stage: unknown; prepare(): IReady };
+  looseTrials(
+    shape: Shape,
+    counting: boolean,
+  ): { stage: unknown; prepare(): IReady };
 }
 
 function requests(input: IMotionWorkload.IInput): Request[] {
   assert(input.first === "place" || input.first === "grip");
-  const work: Request[] = input.first === "place" ? ["place", "grip"] : ["grip", "place"];
+  const work: Request[] = input.first === "place"
+    ? ["place", "grip"]
+    : ["grip", "place"];
   work.push("turn");
   if (input.shape === "cord") work.push("load");
   return work;
@@ -96,7 +101,9 @@ export const loose: IMotionWorkload<ISource> = {
     }
 
     enter?.("prepare");
-    const ready = await record("prepare", [], prepare, (value) => value, (value) => value.site);
+    const ready = await record("prepare", [], prepare, (value) => value, (
+      value,
+    ) => value.site);
     for (const name of requests(input)) {
       const read = ready[name];
       for (const phase of PHASES) {
@@ -109,7 +116,9 @@ export const loose: IMotionWorkload<ISource> = {
         }
         ready.reads.weights = 0;
         ready.reads.rest = 0;
-        await record(name + "-" + phase, order, () => order.map(read), () => ready, (values) => values);
+        await record(name + "-" + phase, order, () => order.map(read), () => ready, (
+          values,
+        ) => values);
       }
     }
     enter?.(null);

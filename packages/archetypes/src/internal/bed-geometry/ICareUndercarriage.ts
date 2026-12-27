@@ -10,7 +10,6 @@ import type {
 
 import type { IBedInputs } from "./IBedInputs";
 
-
 /** The undercarriage of a care bed, for the declaration to spread. */
 export interface ICareUndercarriage {
   /** Wheels, forks, chassis and columns. */

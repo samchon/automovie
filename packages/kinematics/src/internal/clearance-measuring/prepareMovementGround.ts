@@ -11,8 +11,6 @@ import type { IPairGround } from "./IPairGround";
 import { openContext } from "./openContext";
 import { preparePairGround } from "./preparePairGround";
 
-type Entries = readonly IAutoMovieResolvedPieces[];
-
 /**
  * Prepare to measure many movements of one staging at its seconds.
  *
@@ -23,7 +21,11 @@ export function prepareMovementGround(
   { prepared, schedule, staging }: Pick<AutoMovieKinematicsClearanceMeasuring.IMovement, "schedule" | "staging"> &
     Partial<Pick<AutoMovieKinematicsClearanceMeasuring.IMovement, "prepared">>,
 ): IMovementGround {
-  const base: IWritingBase = prepareWriting(staging, schedule, schedule.seconds[1]!);
+  const base: IWritingBase = prepareWriting(
+    staging,
+    schedule,
+    schedule.seconds[1]!,
+  );
   const covered: { readonly from: Entries; readonly entries: Entries }[] = [];
   const joined: { readonly from: Entries; readonly curves: IJoinedCoordinates }[] = [];
   const kept: IWritingBase = {
@@ -47,7 +49,8 @@ export function prepareMovementGround(
   let pairs: IPairGround | undefined;
   const open = (pieces: Entries): IMeasureContext => {
     if (last === undefined || last.pieces !== pieces)
-      last = { pieces, context: openContext({ staging, schedule, pieces }, kept) };
+      last =
+        { pieces, context: openContext({ staging, schedule, pieces }, kept) };
     return last.context;
   };
   return {
@@ -55,13 +58,18 @@ export function prepareMovementGround(
     schedule,
     open,
     get pairs() {
-      pairs ??= preparePairGround(last?.context ?? open([]), prepared?.rules ?? staging.bodies.map(({ rig }) => findRigRules(rig)));
+      pairs ??= preparePairGround(last?.context ?? open([]), prepared?.rules ?? staging.bodies.map((
+        { rig },
+      ) => findRigRules(rig)));
       return pairs;
     },
   };
 }
 
+type Entries = readonly IAutoMovieResolvedPieces[];
+
 /** Whether a body has the same entries. */
 function isSame(before: Entries, now: Entries): boolean {
-  return before.length === now.length && before.every((one, index) => one === now[index]);
+  return before.length === now.length &&
+    before.every((one, index) => one === now[index]);
 }

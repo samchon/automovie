@@ -145,7 +145,10 @@ export function braceMassLoad(
   }
 
   for (let round: number = 0; round < ROUNDS; ++round) {
-    const primal: ReturnType<typeof leastUnderRows> = leastUnderRows(diagonal, rows);
+    const primal: ReturnType<typeof leastUnderRows> = leastUnderRows(
+      diagonal,
+      rows,
+    );
     // Every plane holds the whole cone, so what contradicts some of them contradicts the cones.
     if (primal === "none") return undefined;
     if (primal === "undecided") return primal;

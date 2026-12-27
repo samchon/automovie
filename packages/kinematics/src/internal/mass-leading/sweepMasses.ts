@@ -19,11 +19,13 @@ export function sweepMasses(
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsTreeSweep.IMass[]> {
   const masses: AutoMovieKinematicsTreeSweep.IMass[] = [];
   for (const pose of bodies) {
-    const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = passes.sweepTree({
-      rig: staging.bodies[pose.body]!.rig,
-      pose,
-      want: { mass: true },
-    });
+    const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = passes.sweepTree(
+      {
+        rig: staging.bodies[pose.body]!.rig,
+        pose,
+        want: { mass: true },
+      },
+    );
     if (!swept.success) return swept;
     masses.push(swept.value.mass!);
   }

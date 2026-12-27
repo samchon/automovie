@@ -12,8 +12,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { stroked } from "../rig-ties/stroked";
-import { WRIST_ROLLER_UNITS } from "./WRIST_ROLLER_UNITS";
 import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
+import { WRIST_ROLLER_UNITS } from "./WRIST_ROLLER_UNITS";
 
 /**
  * A bar along `X` with a strap that winds round its middle and lifts a clip.

@@ -12,7 +12,12 @@ import { readHumanSectionSelection } from "./readHumanSectionSelection";
 export function humanParameterFieldsFor(
   factories?: IAutoMovieHumanPartFactories,
 ): typeof HUMAN_PARAMETER_FIELDS {
-  if (!factories?.ears && !factories?.sections && !factories?.features && !factories?.attachments)
+  if (
+    !factories?.ears &&
+    !factories?.sections &&
+    !factories?.features &&
+    !factories?.attachments
+  )
     return HUMAN_PARAMETER_FIELDS;
   const { appearance } = HUMAN_PARAMETER_FIELDS;
   const attach: IHumanParameterRecord["read"] = (input, path, errors) =>
@@ -28,19 +33,30 @@ export function humanParameterFieldsFor(
   };
   const section: IHumanParameterRecord["read"] = (input, path, errors) =>
     readHumanSectionSelection(input, path, errors, factories);
-  const feature: IHumanParameterRecord["read"] = (input: unknown, path: string, errors: IAutoMovieHumanError[]): ReturnType<typeof readHumanFeatureSelection> =>
+  const feature: IHumanParameterRecord["read"] = (
+    input: unknown,
+    path: string,
+    errors: IAutoMovieHumanError[],
+  ): ReturnType<typeof readHumanFeatureSelection> =>
     readHumanFeatureSelection(input, path, errors, factories);
-  const selected = { ...parts, fields: {
-    ...parts.fields,
-    ears: { ...ears, fields },
-    sections: { ...parts.fields.sections, read: section },
-    features: { ...parts.fields.features, read: feature },
-  } };
+  const selected = {
+    ...parts,
+    fields: {
+      ...parts.fields,
+      ears: { ...ears, fields },
+      sections: { ...parts.fields.sections, read: section },
+      features: { ...parts.fields.features, read: feature },
+    },
+  };
   return {
     ...HUMAN_PARAMETER_FIELDS,
-    appearance: { ...appearance, fields: {
-      ...appearance.fields, attachments: { ...appearance.fields.attachments, read: attach },
-    } },
+    appearance: {
+      ...appearance,
+      fields: {
+        ...appearance.fields,
+        attachments: { ...appearance.fields.attachments, read: attach },
+      },
+    },
     design: { ...design, fields: { ...design.fields, parts: selected } },
   };
 }

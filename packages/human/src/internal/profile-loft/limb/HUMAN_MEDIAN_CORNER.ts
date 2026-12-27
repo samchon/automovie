@@ -4,4 +4,8 @@
  * over this share of a bone on either side, some 20 mm. Skin has no edge on the median either: there it turns over the lesser share,
  * some 10 mm on either side, in a round as wide as a finger.
  */
-export const HUMAN_MEDIAN_CORNER: { readonly width: number; readonly way: number; readonly least: number } = { width: 17, way: 0.15, least: 0.06 };
+export const HUMAN_MEDIAN_CORNER: { readonly width: number; readonly way: number; readonly least: number } = {
+  width: 17,
+  way: 0.15,
+  least: 0.06,
+};

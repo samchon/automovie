@@ -6,7 +6,14 @@ import { scaled } from "../authored-measures/scaled";
 type Dimension = AutoMovieArchetypeChessBoard.Dimension;
 
 /** The moulding round the board: shares of its thickness and how far it stands in the border. */
-const MOULDING = [[0, 0.25], [0.12, 0], [0.55, 0], [0.62, 0.3], [0.82, 0.4], [1, 0.6]] as const;
+const MOULDING = [
+  [0, 0.25],
+  [0.12, 0],
+  [0.55, 0],
+  [0.62, 0.3],
+  [0.82, 0.4],
+  [1, 0.6],
+] as const;
 
 /** The board under its squares, whose moulded edge stays inside the border. */
 export function drawChessBoard(): AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"] {

@@ -19,10 +19,6 @@ import { declareShipOars } from "./declareShipOars";
 import { declareShipSails } from "./declareShipSails";
 import { drawScenicShip } from "./drawScenicShip";
 
-type Affordance = AutoMovieArchetypeScenicShip.Affordance;
-type Dimension = AutoMovieArchetypeScenicShip.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /** A fictional ship for people on deck, rowed, sailed or powered. */
 export function createScenicShipArchetype(
   { detail, ...params }: AutoMovieArchetypeScenicShip.IParams,
@@ -111,3 +107,7 @@ export function createScenicShipArchetype(
     ...fittings.flatMap(({ drawings }) => drawings?.() ?? []),
   ]);
 }
+type Affordance = AutoMovieArchetypeScenicShip.Affordance;
+type Dimension = AutoMovieArchetypeScenicShip.Dimension;
+
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;

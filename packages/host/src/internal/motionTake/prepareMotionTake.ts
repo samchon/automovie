@@ -158,7 +158,12 @@ async function prepare(
     IResolvedMotionTakeCut,
     IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.ICutTimeline | null
-  > = resolveMotionTakeCut(current, recipe, selection, artifact === undefined ? "select" : "reopen");
+  > = resolveMotionTakeCut(
+    current,
+    recipe,
+    selection,
+    artifact === undefined ? "select" : "reopen",
+  );
   warnings.push(...(resolved.warnings ?? []));
   if (!resolved.success) {
     const admitted: AutoMovieHostMotionTake.ICutTimeline | undefined =
@@ -198,7 +203,11 @@ async function prepare(
       return { ...admitted, value: { cut }, warnings };
     for (const error of admitted.errors) {
       const [owner, field] = error.segments;
-      const inputs = owner === "take" ? changes : owner === "parent" ? parentChanges : [];
+      const inputs = owner === "take"
+        ? changes
+        : owner === "parent"
+          ? parentChanges
+          : [];
       if (error.producer === "film.take" && error.segments.length === 2 &&
           (field === "source" || field === "provenance") &&
           inputs.some(({ path }): boolean => path.startsWith(`$artifact.${field}.`)))

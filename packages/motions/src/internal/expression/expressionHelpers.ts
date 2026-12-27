@@ -9,6 +9,12 @@ export namespace expressionHelpers {
 
   /** The face of a name. */
   export function named(name: Name): IExpression {
-    return name in EXPRESSIONS ? EXPRESSIONS[name as keyof typeof EXPRESSIONS] : { intensity: 1, times: [0.3, 1.5, 0.5], shows: FACES[name as keyof typeof FACES] };
+    return name in EXPRESSIONS
+      ? EXPRESSIONS[name as keyof typeof EXPRESSIONS]
+      : {
+          intensity: 1,
+          times: [0.3, 1.5, 0.5],
+          shows: FACES[name as keyof typeof FACES],
+        };
   }
 }

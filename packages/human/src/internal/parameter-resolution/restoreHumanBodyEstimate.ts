@@ -28,8 +28,7 @@ export function restoreHumanBodyEstimate(
     return invalid("$.policy", `policy ${HUMAN_INFERENCE_POLICY_VERSION}`);
   const replay: ReturnType<typeof estimateHumanBody> =
     estimateHumanBody(record.observed, record.prior, record);
-  if (!replay.success)
-    return { ...replay, value: null };
+  if (!replay.success) return { ...replay, value: null };
   if (replay.value.identity !== identity)
     return {
       ...invalid("$", "the exact saved estimate under the current policy"),

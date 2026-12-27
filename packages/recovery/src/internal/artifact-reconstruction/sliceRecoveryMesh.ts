@@ -19,7 +19,13 @@ export function sliceRecoveryMesh(
   const positions: number[] = [],
     normals: number[] = [],
     indices: number[] = [];
-  for (let i: number = 3 * firstTriangle; i < 3 * (firstTriangle + triangleCount); i++) {
+  for (
+    let i: number = 3 *
+    firstTriangle;
+    i < 3 * (firstTriangle +
+    triangleCount);
+    i++
+  ) {
     const point: number = mesh.indices[i]!;
     let next: number | undefined = kept.get(point);
     if (next === undefined) {

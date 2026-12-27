@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { NECKTIE_COLORS } from "../../../internal/necktie/NECKTIE_COLORS";
 import { NECKTIE_UNITS } from "../../../internal/necktie/NECKTIE_UNITS";
 import { createBowtie } from "../../../internal/necktie/createBowtie";
 import { createNecktie } from "../../../internal/necktie/createNecktie";
-import { NECKTIE_COLORS } from "../../../internal/necktie/NECKTIE_COLORS";
 
 /** Declares a necktie whose knot slides down, and a bow tie. */
 export namespace AutoMovieArchetypeNecktie {

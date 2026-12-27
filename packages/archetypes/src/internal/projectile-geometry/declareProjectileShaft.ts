@@ -4,14 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { PROJECTILE_COLORS } from "./PROJECTILE_COLORS";
-import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-
-type Dimension = AutoMovieArchetypeProjectile.Dimension;
 
 /**
  * A shaft upright on its nock, with a four-sided steel head where it has one and
@@ -182,3 +180,5 @@ export function declareProjectileShaft(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeProjectile.Dimension;

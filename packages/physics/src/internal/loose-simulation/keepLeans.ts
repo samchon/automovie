@@ -32,7 +32,10 @@ export function keepLeans(
       shares.every((share, k) => Math.abs(share - nearest!.shares[k]!) < SAME);
     const same: ILooseRun.ILean | undefined = before.get(pair)?.find(isSame);
     if (same) [nearest!.push, nearest!.pull] = [same.push, same.pull];
-    kept.set(pair, [nearest!, ...others.filter((lean) => !isSame(lean)).sort((a, b) => a.gap - b.gap).slice(0, PLACES - 1)]);
+    kept.set(pair, [
+      nearest!,
+      ...others.filter((lean) => !isSame(lean)).sort((a, b) => a.gap - b.gap).slice(0, PLACES - 1),
+    ]);
   }
   return [...kept.values()].flat();
 }

@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { CLOTH_UNITS } from "../../../internal/textile-geometry/CLOTH_UNITS";
-import { createCloth } from "../../../internal/textile-geometry/createCloth";
 import { FLAG_COLORS } from "../../../internal/textile-geometry/FLAG_COLORS";
+import { createCloth } from "../../../internal/textile-geometry/createCloth";
 
 /** A cloth held in the hands: a towel, a sheet or a flag on its staff. */
 export namespace AutoMovieArchetypeCloth {

@@ -4,11 +4,11 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieQuaternion as Quaternion,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieStagingResult,
+  IAutoMovieQuaternion as Quaternion,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -20,29 +20,6 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
-
-/** The site of a body and the frame that fixes some of its coordinates. */
-interface ISupport {
-  readonly own: IAutoMovieResolvedFrameFixed;
-  readonly anchor: IAutoMovieResolvedFrame;
-  /** Distance between the sites, metres, or null when a translation is free. */
-  readonly separation: number | null;
-  /** Whether the relation holds the attitude of the own link. */
-  readonly turns: boolean;
-  /** What `read` takes: the anchor, and the own site only where the offset lies in its axes. */
-  readonly frames: readonly IAutoMovieResolvedFrame[];
-  readonly read: (placed: readonly IMoving[]) => {
-    readonly position: Vector;
-    readonly velocity: Vector;
-    /** Attitude of the link that carries the own site, or null when a turn is free. */
-    readonly rotation: Quaternion | null;
-    /** Degrees per second with which that attitude turns. */
-    readonly angular: Vector;
-    /** Unit directions in the world along which the relation leaves the place free. */
-    readonly open: readonly Vector[];
-    readonly holds: (direction: Vector) => boolean;
-  };
-}
 
 /**
  * Read a support in world axes. The relation measures its second frame in its
@@ -66,19 +43,27 @@ export function supportAnchor(
   if (!a || !b) return { success: true, value: null };
   const first = a.type === "fixed" && a.body === body;
   const [own, anchor] = first ? [a, b] : [b, a];
-  if (own.type !== "fixed" || own.body !== body || own.link < 0 || ownersOfFrame(anchor).includes(body))
+  if (
+    own.type !== "fixed" ||
+    own.body !== body ||
+    own.link < 0 ||
+    ownersOfFrame(anchor).includes(body)
+  )
     return { success: true, value: null };
   const hold = placesOfHold(staging, relation);
   const shift = { x: 0, y: 0, z: 0 };
   const turn: Float64Array = new Float64Array(6);
   const { statement } = staging.statements[relation]!;
-  let turns: boolean = statement.type === "relation" && statement.meet === "frames";
+  let turns: boolean = statement.type === "relation" &&
+    statement.meet === "frames";
   const open: Vector[] = [];
   const had: Map<number, Float64Array> = new Map();
   for (const [index, name] of Reading.DIRECTION_NAMES.entries()) {
     const one = hold[name];
     if (one === undefined) continue;
-    let value: number | null = one.type === "held" && typeof one.value === "number" ? one.value : null;
+    let value: number | null = one.type === "held" && typeof one.value === "number"
+      ? one.value
+      : null;
     if (one.type === "kept") {
       const moment: number | undefined = reads.statements[relation]!.values.find(
         ({ of }) => of.type === "direction" && of.direction === name,
@@ -87,7 +72,13 @@ export function supportAnchor(
         let six: Float64Array | undefined = had.get(moment);
         if (six === undefined) {
           const second: number = seconds[moment]!;
-          const placed = frameMotion(timed, pieces, [a, b], second, second === seconds[0] ? "right" : "left");
+          const placed = frameMotion(
+            timed,
+            pieces,
+            [a, b],
+            second,
+            second === seconds[0] ? "right" : "left",
+          );
           if (!placed.success) return placed;
           six = directionsBetween(placed.value[0]!.at, placed.value[1]!.at);
           had.set(moment, six);
@@ -103,10 +94,12 @@ export function supportAnchor(
   }
   const { rotation } = frameFromDirections(turn);
   const attitude: Quaternion | null = turns
-    ? AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(
-        first ? AutoMovieGeometryQuaternion.inverse(rotation) : rotation,
-        AutoMovieGeometryQuaternion.inverse(own.transform.rotation),
-      ))
+    ? AutoMovieGeometryQuaternion.normalize(
+        AutoMovieGeometryQuaternion.multiply(
+          first ? AutoMovieGeometryQuaternion.inverse(rotation) : rotation,
+          AutoMovieGeometryQuaternion.inverse(own.transform.rotation),
+        ),
+      )
     : null;
   const separation: number = V.length(shift);
   const turnsWithOwn: boolean = first && (separation > 0 || open.length > 0);
@@ -135,6 +128,29 @@ export function supportAnchor(
         };
       },
     },
+  };
+}
+
+/** The site of a body and the frame that fixes some of its coordinates. */
+interface ISupport {
+  readonly own: IAutoMovieResolvedFrameFixed;
+  readonly anchor: IAutoMovieResolvedFrame;
+  /** Distance between the sites, metres, or null when a translation is free. */
+  readonly separation: number | null;
+  /** Whether the relation holds the attitude of the own link. */
+  readonly turns: boolean;
+  /** What `read` takes: the anchor, and the own site only where the offset lies in its axes. */
+  readonly frames: readonly IAutoMovieResolvedFrame[];
+  readonly read: (placed: readonly IMoving[]) => {
+    readonly position: Vector;
+    readonly velocity: Vector;
+    /** Attitude of the link that carries the own site, or null when a turn is free. */
+    readonly rotation: Quaternion | null;
+    /** Degrees per second with which that attitude turns. */
+    readonly angular: Vector;
+    /** Unit directions in the world along which the relation leaves the place free. */
+    readonly open: readonly Vector[];
+    readonly holds: (direction: Vector) => boolean;
   };
 }
 

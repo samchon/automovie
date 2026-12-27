@@ -2,11 +2,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { weldDistance } from "../mesh-topology/weldDistance";
-import { of } from "../rigid-transforms/transform";
-import { prepareAxisAngle } from "../rotation/quaternion";
-import type { prepareCourseLine } from "./prepareCourseLine";
-import type { ICoursePath } from "./ICoursePath";
 import {
   asinBinary64,
   atan2Binary64,
@@ -14,15 +9,22 @@ import {
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
-
-type IOnPath = ReturnType<ReturnType<typeof prepareCourseLine>["placeAt"]>;
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { of } from "../rigid-transforms/transform";
+import { prepareAxisAngle } from "../rotation/quaternion";
+import type { ICoursePath } from "./ICoursePath";
+import type { prepareCourseLine } from "./prepareCourseLine";
 
 /** Place a point or a link by the distance of its middle along the pitch line. */
 export function readCourseLine(
   { way, ways, closed, turns, minRadius, placeAt, pieceAt }: ReturnType<typeof prepareCourseLine>,
   link: number | undefined,
 ): ICoursePath {
-  const about: ReturnType<typeof prepareAxisAngle> = prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const about: ReturnType<typeof prepareAxisAngle> = prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   if (link === undefined)
     return {
       length: way,
@@ -37,7 +39,9 @@ export function readCourseLine(
     throw new RangeError(`A copy on a path of ${way} m is longer than 0 and shorter than the path`);
   const chordLength: number = link;
   const half: number = chordLength / 2;
-  const wrap = (at: number): number => closed ? ((at % way) + way) % way : Math.min(way, Math.max(0, at));
+  const wrap = (at: number): number => closed
+    ? ((at % way) + way) % way
+    : Math.min(way, Math.max(0, at));
   const fineStep: number = Math.max(
     chordLength / 64,
     minRadius < Infinity ? Math.min(half, minRadius * 0.25) : half,
@@ -47,7 +51,10 @@ export function readCourseLine(
     length: way,
     closed,
     // The link turns otherwise wherever one of its ends does.
-    ways: [...new Set([0, way, ...ways.flatMap((at) => [wrap(at - half), wrap(at + half)])])].sort((a, b) => a - b),
+    ways: [...new Set([0, way, ...ways.flatMap((at) => [wrap(at - half), wrap(at + half)])])].sort((
+      a,
+      b,
+    ) => a - b),
     at: (at): IAutoMovieTransform => {
       const { back, front } = chordEnds(at);
       const [dx, dz] = [front.x - back.x, front.z - back.z];
@@ -66,7 +73,9 @@ export function readCourseLine(
    * chord, so Newton steps from there find them. Where the chord does not grow along these
    * steps, the first crossing of its length is bracketed and bisected.
    */
-  function chordEnds(at: number): { readonly back: IOnPath; readonly front: IOnPath } {
+  function chordEnds(
+    at: number,
+  ): { readonly back: IOnPath; readonly front: IOnPath } {
     const sample = (pos: number): IOnPath => placeAt(closed ? wrap(pos) : pos);
     const pair = (delta: number): {
       readonly back: IOnPath;
@@ -85,21 +94,32 @@ export function readCourseLine(
     const { radius, way: from, length } = pieceAt(middle);
     if (radius > half) {
       const delta: number = radius * asinBinary64(half / radius);
-      if (middle - delta >= from && middle + delta <= from + length) return pair(delta);
+      if (middle - delta >= from && middle + delta <= from + length)
+        return pair(delta);
     }
     const initial = pair(half);
-    if (Math.abs(initial.distance - chordLength) <= chordTolerance) return initial;
-    const limit: number = closed ? way / 2 : Math.max(way, Math.abs(at)) + chordLength;
+    if (Math.abs(initial.distance - chordLength) <= chordTolerance)
+      return initial;
+    const limit: number = closed
+      ? way / 2
+      : Math.max(way, Math.abs(at)) + chordLength;
     if (initial.distance > chordLength) return initial;
 
     let near = initial;
     let reach: number = half;
     for (let round: number = 0; round < NEWTON_ROUNDS; ++round) {
       const { back, front, distance } = near;
-      const [behind, ahead] = [(back.heading * Math.PI) / 180, (front.heading * Math.PI) / 180];
+      const [behind, ahead] = [
+        (back.heading * Math.PI) / 180,
+        (front.heading * Math.PI) / 180,
+      ];
       // How fast the chord grows as both ends go on along the path.
-      const growth: number = ((front.x - back.x) * (sinBinary64(behind) + sinBinary64(ahead)) +
-        (front.z - back.z) * (cosBinary64(behind) + cosBinary64(ahead))) / distance;
+      const growth: number = ((front.x -
+        back.x) * (sinBinary64(behind) +
+        sinBinary64(ahead)) +
+        (front.z -
+          back.z) * (cosBinary64(behind) +
+          cosBinary64(ahead))) / distance;
       if (!(growth > 0)) break;
       reach += (chordLength - distance) / growth;
       if (!(reach >= half && reach <= half + fineStep)) break;
@@ -136,6 +156,8 @@ export function readCourseLine(
     return initial;
   }
 }
+
+type IOnPath = ReturnType<ReturnType<typeof prepareCourseLine>["placeAt"]>;
 
 /** Refine a monotone bracket `[low, high]` where chord distance crosses `target`. */
 function bisectChord(

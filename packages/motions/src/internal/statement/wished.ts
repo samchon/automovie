@@ -1,8 +1,11 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingInterval } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingInterval,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
-import type { StatementDraft } from "./StatementDraft";
 import { OPEN_TURNS } from "./OPEN_TURNS";
+import type { StatementDraft } from "./StatementDraft";
 import { stated } from "./stated";
 import { windowOf } from "./windowOf";
 

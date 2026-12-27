@@ -166,7 +166,8 @@ export function turnMarks(
     const had: ILooseMark | undefined = marks.get(slot);
     let mark: number = had?.mark ?? 0;
     let sunk: number = had?.sunk ?? 0;
-    if (points.some((point) => holders.get(point)?.has(keys[solid]))) mark = gap > 0 ? 0 : 2;
+    if (points.some((point) => holders.get(point)?.has(keys[solid])))
+      mark = gap > 0 ? 0 : 2;
     else if ((mark === 1 || mark === 5) && rule.kind !== "meets") mark = 0;
     else if (mark === 3 && rule.kind !== "sticks") mark = 2;
     /** By how much this piece or point would push, beyond what its ends do. */
@@ -182,7 +183,8 @@ export function turnMarks(
     // A measured layer bears by its depth, as long as it can be so deep.
     else if (pairBegins)
       sunk = rule.layers.length === 0 || deeper ? Math.max(0, own) : 0;
-    if (mark !== 0 || sunk > 0) marks.set(slot, { mark, anchor: had?.anchor ?? [0, 0, 0], sunk });
+    if (mark !== 0 || sunk > 0)
+      marks.set(slot, { mark, anchor: had?.anchor ?? [0, 0, 0], sunk });
     else marks.delete(slot);
     if (mark !== 0 || rule.kind === "passes") continue;
     if (pairBegins) {
@@ -231,7 +233,14 @@ export function turnMarks(
   const laid: ILooseSpot[] = [];
   for (
     const { meet: { a, b, rule }, gap, contacts, side } of
-    poses ? readMeets(one, readMeetGaps(one, meets, poses, distance), poses, state.spots) : []
+    poses
+      ? readMeets(
+          one,
+          readMeetGaps(one, meets, poses, distance),
+          poses,
+          state.spots,
+        )
+      : []
   ) {
     if (
       side &&
@@ -280,7 +289,14 @@ export function turnMarks(
     !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === (kind === "lies" || kind === "rolls" ? "touches" : kind)));
   const { swept } = state;
   const thinned: ILooseState["swept"] = swept && meshes && (begins || (fresh !== undefined && fresh.matters.size > 0))
-    ? thinMeshes(one, meshes, state, swept, second, begins ? undefined : fresh?.matters)
+    ? thinMeshes(
+        one,
+        meshes,
+        state,
+        swept,
+        second,
+        begins ? undefined : fresh?.matters,
+      )
     : swept;
   return {
     marks,

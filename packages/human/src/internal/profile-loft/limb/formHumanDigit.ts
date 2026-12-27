@@ -6,10 +6,21 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 export function formHumanDigit(
   shared: IHumanLimbForm, { girth: size, ratio: depth = 1, front: ahead = 0, ...digit }: IHumanDigitTraits,
 ): IHumanDigitForm {
-  return { ...digit, skin: { ...shared, stations: shared.stations.map((station) => ({
-    ...station,
-    girth: Object.fromEntries(Object.entries(station.girth).map(([tape, share]) => [tape, share * size])),
-    ratio: station.ratio * depth,
-    front: station.front + ahead,
-  })) } };
+  return {
+    ...digit,
+    skin: {
+      ...shared,
+      stations: shared.stations.map((station) => ({
+        ...station,
+        girth: Object.fromEntries(
+          Object.entries(station.girth).map(([tape, share]) => [
+            tape,
+            share * size,
+          ]),
+        ),
+        ratio: station.ratio * depth,
+        front: station.front + ahead,
+      })),
+    },
+  };
 }

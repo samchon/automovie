@@ -18,5 +18,9 @@ export function poseLines(
     (part: IAutoMovieModelPart): IAutoMovieModelPart => part,
     (site: IAutoMovieModelPlace): IAutoMovieModelPlace => site,
   );
-  return { parts: pose.parts, affordances: pose.affordances, warnings: pose.warnings };
+  return {
+    parts: pose.parts,
+    affordances: pose.affordances,
+    warnings: pose.warnings,
+  };
 }

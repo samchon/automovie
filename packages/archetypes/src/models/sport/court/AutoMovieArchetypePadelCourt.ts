@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import{ PADEL_COURT_REFERENCE } from "../../../internal/sport-implements/PADEL_COURT_REFERENCE";
 import { PADEL_COURT_UNITS } from "../../../internal/sport-implements/PADEL_COURT_UNITS";
-import { createPadelCourtArchetype } from "../../../internal/sport-implements/createPadelCourtArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createPadelCourtArchetype } from "../../../internal/sport-implements/createPadelCourtArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A padel court with its glass walls, mesh fences and net. */
 export namespace AutoMovieArchetypePadelCourt {
@@ -42,7 +42,11 @@ export namespace AutoMovieArchetypePadelCourt {
     AutoMovieArchetypePadelCourt.Dimension
   > {
     const { detail, ...court } = params;
-    return dressModel(createPadelCourtArchetype(court, seed), detail, SPORT_DRESSES.padelCourt);
+    return dressModel(
+      createPadelCourtArchetype(court, seed),
+      detail,
+      SPORT_DRESSES.padelCourt,
+    );
   }
 
   /* Companion types and constants of {@link AutoMovieArchetypePadelCourt.create}. */

@@ -69,7 +69,22 @@ export function placeRelationSide(
     links.push(
       swept?.success
         ? weighed.has(body)
-          ? { ...swept.value, mass: findCentre(swept.value, weighFilled(rig, readBodyValues(staging, pieces, body, { start: second, end: second }, second))) }
+          ? {
+              ...swept.value,
+              mass: findCentre(
+                swept.value,
+                weighFilled(
+                  rig,
+                  readBodyValues(
+                    staging,
+                    pieces,
+                    body,
+                    { start: second, end: second },
+                    second,
+                  ),
+                ),
+              ),
+            }
           : swept.value
         : null,
     );

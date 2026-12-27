@@ -8,11 +8,6 @@ import type { IHeldSpan } from "./IHeldSpan";
 import { holdsAt } from "./holdsAt";
 import { writtenCurves } from "./writtenCurves";
 
-interface IPreparedBody {
-  readonly times: IAutoMovieMotionInterval[];
-  readonly entries: IBodyCurves[];
-}
-
 /**
  * Cut an interval where a body or one that carries it changes its holder. The seconds in
  * which the body does not exist are left out.
@@ -28,7 +23,9 @@ export function heldSpans(
   const prepared: Map<number, IPreparedBody> = new Map();
   return (body) => interval.start < interval.end
     ? during(body, interval, ["right", "left"])
-    : (["left", "right"] as const).flatMap((side) => during(body, interval, [side, side]));
+    : (["left", "right"] as const).flatMap((side) =>
+        during(body, interval, [side, side]),
+      );
 
   function during(
     body: number,
@@ -50,23 +47,33 @@ export function heldSpans(
     let past: number = placements.length;
     while (first < past) {
       const mid: number = Math.floor((first + past) / 2);
-      const cut: IAutoMovieMotionInterval = times[mid] ??= placements[mid]!.interval;
+      const cut: IAutoMovieMotionInterval = times[mid] ??=
+        placements[mid]!.interval;
       if (point ? cut.end < start : cut.end <= start) first = mid + 1;
       else past = mid;
     }
     for (let index: number = first; index < placements.length; ++index) {
-      const cut: IAutoMovieMotionInterval = times[index] ??= placements[index]!.interval;
+      const cut: IAutoMovieMotionInterval = times[index] ??=
+        placements[index]!.interval;
       if (point ? cut.start > end : cut.start >= end) break;
       const part: IAutoMovieMotionInterval = point
         ? { start, end }
         : { start: Math.max(start, cut.start), end: Math.min(end, cut.end) };
-      if (point ? !holdsAt(cut, start, sides[0]) : part.start >= part.end) continue;
-      const curves: IBodyCurves = entries[index] ??= writtenCurves(motion, body, placements[index]!);
-      if (curves.carrier < 0) spans.push({ interval: part, sides, chain: [curves] });
+      if (point ? !holdsAt(cut, start, sides[0]) : part.start >= part.end)
+        continue;
+      const curves: IBodyCurves = entries[index] ??=
+        writtenCurves(motion, body, placements[index]!);
+      if (curves.carrier < 0)
+        spans.push({ interval: part, sides, chain: [curves] });
       else
         for (const span of during(curves.carrier, part, sides))
           spans.push({ ...span, chain: [...span.chain, curves] });
     }
     return spans;
   }
+}
+
+interface IPreparedBody {
+  readonly times: IAutoMovieMotionInterval[];
+  readonly entries: IBodyCurves[];
 }

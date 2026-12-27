@@ -71,7 +71,11 @@ export function writeScaffold(
     if (isScaffoldInstruction(relative)) continue;
     const file: string = path.join(directory, relative);
     if (fs.existsSync(file)) {
-      if (relative === "pnpm-workspace.yaml" && local !== null && completeWorkspaceFile(local))
+      if (
+        relative === "pnpm-workspace.yaml" &&
+        local !== null &&
+        completeWorkspaceFile(local)
+      )
         written.push(relative);
       else kept.push(relative);
       continue;

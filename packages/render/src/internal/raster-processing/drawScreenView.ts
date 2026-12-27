@@ -86,7 +86,9 @@ export function drawScreenView(
     return PQ.decode(rolled * scale) / (most * SCREEN_VIEW.white);
   }
   // The brightest code of a PQ pixel decides its share, so each code is rolled off once.
-  const shares: Float64Array = new Float64Array(transfer === "pq" ? top + 1 : 0).fill(-1);
+  const shares: Float64Array = new Float64Array(transfer === "pq" ? top + 1 : 0).fill(
+    -1,
+  );
   const pixels: Uint8ClampedArray<ArrayBuffer> = new Uint8ClampedArray(
     width * height * 4,
   );
@@ -96,7 +98,8 @@ export function drawScreenView(
     let b: number = lightOf(data[at + 2]!);
     if (transfer === "hlg") {
       const gain: number =
-        SCREEN_VIEW.peak * AutoMovieGeometryMath.pow(wr * r + wg * g + wb * b, 0.2);
+        SCREEN_VIEW.peak *
+          AutoMovieGeometryMath.pow(wr * r + wg * g + wb * b, 0.2);
       r *= gain;
       g *= gain;
       b *= gain;

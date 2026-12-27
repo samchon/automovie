@@ -15,9 +15,6 @@ import { settleRecoveryConicOptions } from "./settleRecoveryConicOptions";
 import { snapshotRecoveryPlanarPoint } from "./snapshotRecoveryPlanarPoint";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
-/** Share of its length by which an arc may fall short of the longest one. */
-const LENGTH_SHARE: number = 0.01;
-
 /**
  * Fits bitangent conics using sampled equal signed normal extrema.
  *
@@ -103,7 +100,8 @@ export function approximateRecoveryConicsGhosh(
     const parameterScale: number = Math.max(width, Math.abs(t));
     const scale: number =
       AutoMovieGeometryMath.hypot(v[0], v[1]) *
-      (AutoMovieGeometryMath.hypot(a[0], a[1]) + parameterScale * AutoMovieGeometryMath.hypot(j[0], j[1]));
+      (AutoMovieGeometryMath.hypot(a[0], a[1]) +
+        parameterScale * AutoMovieGeometryMath.hypot(j[0], j[1]));
     return Math.abs(crossRecoveryConicDirections(v, a)) <= roundoff * scale;
   }
 
@@ -154,7 +152,11 @@ export function approximateRecoveryConicsGhosh(
       const determinant: number = crossRecoveryConicDirections(v, acceleration);
       const determinantScale: number =
         vNorm * AutoMovieGeometryMath.hypot(acceleration[0], acceleration[1]);
-      if ((i === 0 || i === 8) && zeroCurvature(t, v, acceleration, point(t, 3, side))) {
+      if (
+        (i === 0 ||
+        i === 8) &&
+        zeroCurvature(t, v, acceleration, point(t, 3, side))
+      ) {
         ++boundary;
         ++zero;
         continue;
@@ -295,7 +297,10 @@ export function approximateRecoveryConicsGhosh(
       ? 0
       : Math.abs(crossRecoveryConicDirections(z, accelerationB)) / (zLen * zLen * zLen);
     const xLen: number = AutoMovieGeometryMath.hypot(x[0], x[1]);
-    const endLen: number = AutoMovieGeometryMath.hypot(endDirection[0], endDirection[1]);
+    const endLen: number = AutoMovieGeometryMath.hypot(
+      endDirection[0],
+      endDirection[1],
+    );
     const wa: number = Math.sqrt(
       Math.abs(area) / (2 * ka * xLen * xLen * xLen),
     );
@@ -429,8 +434,16 @@ export function approximateRecoveryConicsGhosh(
           // error tells how much longer or shorter the arc may be.
           const growth: number = candidate === undefined
             ? Infinity
-            : AutoMovieGeometryMath.pow(options.toleranceMm / candidate.maximumSampleErrorMm, 1 / 5);
-          if (accepted !== undefined && candidate === accepted && growth <= 1 + LENGTH_SHARE) break;
+            : AutoMovieGeometryMath.pow(
+                options.toleranceMm / candidate.maximumSampleErrorMm,
+                1 / 5,
+              );
+          if (
+            accepted !== undefined &&
+            candidate === accepted &&
+            growth <= 1 + LENGTH_SHARE
+          )
+            break;
           const aimed: number = candidate === undefined
             ? Infinity
             : a + (candidate.domain[1] - a) * growth * (1 - LENGTH_SHARE / 2);
@@ -478,3 +491,6 @@ export function approximateRecoveryConicsGhosh(
   }
   return result();
 }
+
+/** Share of its length by which an arc may fall short of the longest one. */
+const LENGTH_SHARE: number = 0.01;

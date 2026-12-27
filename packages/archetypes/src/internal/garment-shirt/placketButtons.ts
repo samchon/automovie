@@ -17,11 +17,18 @@ export function placketButtons(
   button: IAutoMovieGarmentSolid.IBody,
 ): Required<Pick<IAutoMovieGarmentDeclaration, "sites" | "solids">> {
   return {
-    sites: stations.map((y, i): IAutoMovieGarmentSite => ({
-      type: "ledge",
-      id: `button${i}`,
-      at: { type: "mark", piece: "left.placket", point: { x: 0, y }, toward: { x: 0, y: 0 } },
-    })),
+    sites: stations.map(
+      (y, i): IAutoMovieGarmentSite => ({
+        type: "ledge",
+        id: `button${i}`,
+        at: {
+          type: "mark",
+          piece: "left.placket",
+          point: { x: 0, y },
+          toward: { x: 0, y: 0 },
+        },
+      }),
+    ),
     solids: stations.map((_, i) => solidAt(`button${i}`, button)),
   };
 }

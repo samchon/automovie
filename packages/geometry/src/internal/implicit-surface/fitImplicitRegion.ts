@@ -1,7 +1,7 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IHermiteField } from "./IHermiteField";
 import { centreSpacing } from "./centreSpacing";

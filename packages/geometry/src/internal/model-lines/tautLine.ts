@@ -18,7 +18,7 @@ import { touchRound } from "./touchRound";
 export function tautLine(stops: readonly ILineStop[]): ITautLine {
   const touched: (ILineContact | null)[] = stops.map(() => null);
   let known: number = Infinity;
-  for (let round: number = 0; ; ++round) {
+  for (let round: number = 0;; ++round) {
     for (const [i, stop] of stops.entries())
       if (stop.type === "round")
         touched[i] = touchRound(stop, beside(i, -1), beside(i, 1));
@@ -32,10 +32,18 @@ export function tautLine(stops: readonly ILineStop[]): ITautLine {
         (clear ??= []).push(stop);
         continue;
       }
-      const next: IAutoMovieVector3 = stop.type === "point" ? stop.at : contact!.from;
+      const next: IAutoMovieVector3 = stop.type === "point"
+        ? stop.at
+        : contact!.from;
       if (at) {
         const length: number = distance(at, next);
-        pieces.push({ type: "span", from: at, to: next, length, ...(clear && { clear }) });
+        pieces.push({
+          type: "span",
+          from: at,
+          to: next,
+          length,
+          ...(clear && { clear }),
+        });
         clear = undefined;
         total += length;
       }
@@ -45,16 +53,21 @@ export function tautLine(stops: readonly ILineStop[]): ITautLine {
       }
       at = contact ? contact.to : next;
     }
-    if (Math.abs(total - known) <= roundingBound(OPERATIONS * pieces.length, total) || round === ROUNDS || total === Infinity)
+    if (
+      Math.abs(total - known) <= roundingBound(OPERATIONS * pieces.length, total) ||
+      round === ROUNDS ||
+      total === Infinity
+    )
       return { length: total, pieces };
     known = total;
   }
 
   /** Where the line comes from or goes to beside a body. */
   function beside(index: number, step: 1 | -1): IAutoMovieVector3 {
-    for (let i: number = index + step; ; i += step) {
+    for (let i: number = index + step;; i += step) {
       const stop: ILineStop | undefined = stops[i];
-      if (!stop) throw new RangeError("A line needs an end on both sides of a round body");
+      if (!stop)
+        throw new RangeError("A line needs an end on both sides of a round body");
       if (stop.type === "point") return stop.at;
       const contact: ILineContact | null = touched[i]!;
       if (contact) return step < 0 ? contact.to : contact.from;

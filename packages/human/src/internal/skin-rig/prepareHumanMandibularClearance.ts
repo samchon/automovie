@@ -99,7 +99,10 @@ export function prepareHumanMandibularClearance(
 
   const nearest: ReturnType<
     typeof AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint
-  > = AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint(vertices, faces);
+  > = AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint(
+    vertices,
+    faces,
+  );
   const depthReady: Uint8Array = new Uint8Array(vertexCount);
   const gapCache: Float64Array = new Float64Array(vertexCount);
   const supportCache: Float64Array = new Float64Array(vertexCount);
@@ -140,7 +143,8 @@ export function prepareHumanMandibularClearance(
       )
         return;
       gap = nearest([px, y, pz])!.distance;
-      support = AutoMovieGeometryUnitStepOperations.smootherstepClamped((line - y) / height);
+      support =
+        AutoMovieGeometryUnitStepOperations.smootherstepClamped((line - y) / height);
       gapCache[v] = gap;
       supportCache[v] = support;
       depthReady[v] = 1;

@@ -1,4 +1,11 @@
-import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieNumberSum, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieNumberSum,
+  IAutoMovieStagingGroup,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { BLOWS as BLOW_TABLE } from "../../../internal/fight/BLOWS";
 import type { IBlow as Blow } from "../../../internal/fight/IBlow";
@@ -94,13 +101,24 @@ export namespace AutoMovieMotionFight {
    */
   export function guard(props: IGuard): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, lead, stood = at("begin"), ground, stance }) => ({
-      moments: [after("arrival", at("way/goes/guard"), 0), after("end", at("arrival"), 0)],
-      way: [
-        AutoMovieMotionPassage.course({ ...fightCourse({ body, stood, ground, lead, stance }), id: "goes", location, from: at("begin") }),
-        ...SIDES.flatMap((side) => fist({ location, body, side, shape: "fist", lasts: null, stance })),
-      ],
-    }));
+    return act(
+      props,
+      ({ body, lead, stood = at("begin"), ground, stance }) => ({
+        moments: [
+          after("arrival", at("way/goes/guard"), 0),
+          after("end", at("arrival"), 0),
+        ],
+        way: [
+          AutoMovieMotionPassage.course({
+            ...fightCourse({ body, stood, ground, lead, stance }),
+            id: "goes",
+            location,
+            from: at("begin"),
+          }),
+          ...SIDES.flatMap((side) => fist({ location, body, side, shape: "fist", lasts: null, stance })),
+        ],
+      }),
+    );
   }
 
   /** Authored strike timing and spread parameters. */
@@ -151,14 +169,20 @@ export namespace AutoMovieMotionFight {
    */
   export function strike(props: IStrike): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, blow, timing, lead, against, speed, stood = at("begin"), ground, stance }) => {
+    return act(props, (
+      { body, blow, timing, lead, against, speed, stood = at("begin"), ground, stance },
+    ) => {
       const { own, end: name, ends, back, along, drives, chest, elbow, shape = "fist", kicks = false, switches, faces, draws, push = timing.push, sinks = timing.sinks }: IBlow = blow;
       const { legs } = limbsOf(body);
       const side: AutoMovieBodySide = own === "lead" ? lead : otherOf(lead);
       // The table is that of a left foot ahead. A right one ahead turns every length and every degree to the left into one to the right.
       const sided = (value: number): IAutoMovieNumberSum => sum({ value, factor: outOf(lead) });
-      const mirrored = ({ x, y, z }: IAutoMovieVector3): sized.IPlace<sized.IShare> => ({ x: sided(x), y, z });
-      const degrees = ([winds, lands]: readonly [number, number]): readonly [sized.IShare, sized.IShare] => [sided(winds), sided(lands)];
+      const mirrored = (
+        { x, y, z }: IAutoMovieVector3,
+      ): sized.IPlace<sized.IShare> => ({ x: sided(x), y, z });
+      const degrees = (
+        [winds, lands]: readonly [number, number],
+      ): readonly [sized.IShare, sized.IShare] => [sided(winds), sided(lands)];
       const end: IAutoMovieFrameReference = strikingEnd(body, side, name);
       const target: IAutoMovieFrameReference = against === null
         ? shifted(held(onPart(body), stood), legs(mirrored(ends)))
@@ -196,7 +220,10 @@ export namespace AutoMovieMotionFight {
         ],
         way: [
           ...SIDES.flatMap((hand) => fist({ location, body, side: hand, shape, lasts: chest !== undefined && hand === side ? at("blow/begin") : null, stance })),
-          ...(chest === undefined ? [] : degrees(chest).map((turned, index): StatementDraft => ({
+          ...(chest === undefined ? [] : degrees(chest).map((
+            turned,
+            index,
+          ): StatementDraft => ({
             type: "goal", id: index === 0 ? "chestWinds" : "chestComes", when: { type: "moment", at: at(index === 0 ? "turn" : "contact") }, approach: { from: index === 0 ? from : at("turn") },
             aim: { type: "frame", in: shifted(held(onPart(body), stood), undefined, leaning({ yaw: turned })), frame: onPart(body, "chest"), hold: { ...OPEN_PLACE, ...OPEN_TURNS, turnY: ZERO } },
           }))),
@@ -217,8 +244,24 @@ function fist({ location, body, side, shape, lasts, stance }: Pick<IAutoMovieMot
   const arrives: IAutoMovieInstantReference = at("goes/guard");
   return [
     AutoMovieMotionStriking.guard({
-      id: `${side}Fist`, location, from: at("begin"), goes: null, raises: [{ ...fistRaised(body, side, stance.fist), arrives }], arrives, lasts, sways: [], looks: [], stance: UNSTATED,
+      id: `${side}Fist`,
+      location,
+      from: at("begin"),
+      goes: null,
+      raises: [{ ...fistRaised(body, side, stance.fist), arrives }],
+      arrives,
+      lasts,
+      sways: [],
+      looks: [],
+      stance: UNSTATED,
     }),
-    AutoMovieMotionPosture.show({ id: `${side}Hand`, location, from: at("begin"), bends: grip.shape({ body, side }, shape), arrives: stance.handArrives, lasts: null }),
+    AutoMovieMotionPosture.show({
+      id: `${side}Hand`,
+      location,
+      from: at("begin"),
+      bends: grip.shape({ body, side }, shape),
+      arrives: stance.handArrives,
+      lasts: null,
+    }),
   ];
 }

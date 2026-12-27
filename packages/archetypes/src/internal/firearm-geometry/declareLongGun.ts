@@ -52,7 +52,11 @@ export function declareLongGun(
   const { steel } = colors;
   const breech: Quantity = { operator: "-", left: length, right: barrel };
   const muzzleLoaded: boolean = form.action === "flintlock";
-  const type = muzzleLoaded ? "solid" : form.action === "bolt" ? "bolt" : "block";
+  const type = muzzleLoaded
+    ? "solid"
+    : form.action === "bolt"
+      ? "bolt"
+      : "block";
   // A tube that a stock slides on is still in it at the end of the travel.
   const lap: Quantity =
     form.action === "sliding-stock"

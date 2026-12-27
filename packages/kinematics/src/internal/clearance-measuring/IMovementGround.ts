@@ -16,7 +16,9 @@ export interface IMovementGround {
   readonly schedule: IAutoMovieResolvedSchedule;
 
   /** See a movement as what every measure of a motion reads. */
-  readonly open: (pieces: readonly IAutoMovieResolvedPieces[]) => IMeasureContext;
+  readonly open: (
+    pieces: readonly IAutoMovieResolvedPieces[],
+  ) => IMeasureContext;
 
   /** What its pairs have in common. */
   readonly pairs: IPairGround;

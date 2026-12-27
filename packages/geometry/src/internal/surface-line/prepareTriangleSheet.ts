@@ -115,7 +115,9 @@ export function prepareTriangleSheet(
     }
     const [first]: readonly IAutoMovieVector3[] = normals;
     if (first === undefined) return null;
-    const flat: boolean = normals.every((one) => 1 - dot(one, first) <= nestedCoordinateRounding(1));
+    const flat: boolean = normals.every(
+      (one) => 1 - dot(one, first) <= nestedCoordinateRounding(1),
+    );
     return { against, bend: flat ? 0 : Infinity, flat };
 
     /** Whether something of a triangle or an edge lies in the square tube, cut at its six sides one after the other. */

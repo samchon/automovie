@@ -1,7 +1,6 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
 
-
 /** Test the runs of a sheet whose matter differs: their triangles and their own numbers. */
 export function checkPanels(
   report: Reading.IReadingReport,

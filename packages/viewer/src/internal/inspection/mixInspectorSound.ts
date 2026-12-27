@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieMixFilmSound } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieMixFilmSound,
+} from "@automovie/interface";
 import {
   AutoMovieRenderAudio,
   AutoMovieRenderVideo,

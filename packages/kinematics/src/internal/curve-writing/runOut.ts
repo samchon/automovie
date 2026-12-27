@@ -81,7 +81,11 @@ export function runOut(
   for (const { statement, body, coordinate } of parts) {
     if (!bodies.has(body)) continue;
     const { cuts, to } = staging.statements[statement]!;
-    if (schedule.seconds[to] !== second || !cuts.some((cut) => schedule.seconds[cut] === second)) continue;
+    if (
+      schedule.seconds[to] !== second ||
+      !cuts.some((cut) => schedule.seconds[cut] === second)
+    )
+      continue;
     const axes = stopped.get(body);
     if (axes === undefined) stopped.set(body, new Set([coordinate]));
     else axes.add(coordinate);
@@ -112,8 +116,14 @@ export function runOut(
     // Only the difference between the played left side and the new base runs out.
     const resumed = bases.get(body);
     const axes = stopped.get(body);
-    const joints: readonly (IAutoMovieStagedCurve | null)[] = rig.coordinates.map((_, coordinate) => {
-      if (!axes?.has(coordinate) && !ended.some((one) => one.coordinates[coordinate] !== null)) return null;
+    const joints: readonly (IAutoMovieStagedCurve | null)[] = rig.coordinates.map((
+      _,
+      coordinate,
+    ) => {
+      if (
+        !axes?.has(coordinate) && !ended.some((one) => one.coordinates[coordinate] !== null)
+      )
+        return null;
       const before: IMoving = jointAt(last, coordinate, second, "left");
       if (resumed !== undefined) {
         const after: IMoving = jointAt(resumed, coordinate, second, "right");
@@ -133,7 +143,12 @@ export function runOut(
       sections = rootSections(timed, true);
       roots = new Map();
       for (const one of sections)
-        if (prefix.has(one.body) && !roots.has(one.body) && one.interval.start <= second && second < one.interval.end)
+        if (
+          prefix.has(one.body) &&
+          !roots.has(one.body) &&
+          one.interval.start <= second &&
+          second < one.interval.end
+        )
           roots.set(one.body, one);
     }
     const section: IRootSection | undefined = roots.get(body);

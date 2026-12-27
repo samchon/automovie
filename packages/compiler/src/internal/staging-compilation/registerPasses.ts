@@ -34,9 +34,9 @@ import {
   AutoMovieKinematicsStagingReading,
   AutoMovieKinematicsStagingReporting,
   AutoMovieKinematicsStatementReads,
-  type AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
+  type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 import {
   AutoMoviePhysicsClearancePreparing,
@@ -65,12 +65,19 @@ import { registerSurfaces } from "./registerSurfaces";
  */
 export function registerPasses(
   records: IAutoMovieCompilerRecords,
-): (context: IAutoMovieCompilerQueryContext) => AutoMovieKinematicsStepPlaying.IPasses {
-  const surfaces: ReturnType<typeof registerSurfaces> = registerSurfaces(records);
+): (
+  context: IAutoMovieCompilerQueryContext,
+) => AutoMovieKinematicsStepPlaying.IPasses {
+  const surfaces: ReturnType<typeof registerSurfaces> = registerSurfaces(
+    records,
+  );
   const keep = <Props, Value, Fallback>(
     name: string,
     service: (props: Props) => IAutoMovieStagingResult<Value, Fallback>,
-    stand: (context: IAutoMovieCompilerQueryContext, props: Props) => Props = (_context, props) => props,
+    stand: (context: IAutoMovieCompilerQueryContext, props: Props) => Props = (
+      _context,
+      props,
+    ) => props,
   ): Kept<Props, Value, Fallback> => {
     const run: (
       context: IAutoMovieCompilerQueryContext,
@@ -117,9 +124,10 @@ export function registerPasses(
   >({
     name: "stagingCompilation.rig",
     key: ({ rig, digest, keep }) => (digest ? [digest, keep] : { rig, keep }),
-    compute: (_context, { rig, prepared, keep }) => prepared
-      ? AutoMovieKinematicsRigAdmission.project(prepared, keep)
-      : AutoMovieKinematicsRigAdmission.admit({ rig, keep }),
+    compute: (_context, { rig, prepared, keep }) =>
+      prepared
+        ? AutoMovieKinematicsRigAdmission.project(prepared, keep)
+        : AutoMovieKinematicsRigAdmission.admit({ rig, keep }),
   });
 
   // Per-rig clearance solid BVH preparation shared across all stagings and sessions.
@@ -151,7 +159,9 @@ export function registerPasses(
     key: ({ rigs }) => rigs.map((rig) => rig.digest || rig),
     compute: (_context, { parts }) => ({
       success: true,
-      value: AutoMoviePhysicsClearancePreparing.join({ parts: parts.map(({ value }) => value.bodies) }),
+      value: AutoMoviePhysicsClearancePreparing.join({
+        parts: parts.map(({ value }) => value.bodies),
+      }),
     }),
   });
 
@@ -169,7 +179,10 @@ export function registerPasses(
     compute: (context, rigs) => {
       const parts = rigs.map((rig) => prepareRigClearance(context, rig));
       const bodies = prepareClearanceBodies(context, { rigs, parts });
-      return AutoMovieKinematicsClearanceMeasuring.join({ parts, bodies: bodies.value });
+      return AutoMovieKinematicsClearanceMeasuring.join({
+        parts,
+        bodies: bodies.value,
+      });
     },
   });
 
@@ -187,15 +200,25 @@ export function registerPasses(
     name: "stagingCompilation.base",
     identity: ({ unit }) => unit,
     compute: (context, { props }, before) =>
-      AutoMovieKinematicsBaseLaying.revise(staged(context, props), before ?? undefined),
+      AutoMovieKinematicsBaseLaying.revise(
+        staged(context, props),
+        before ?? undefined,
+      ),
   });
-  const placeContacts = keep("places", AutoMovieKinematicsContactPlacing.place, staged);
+  const placeContacts = keep(
+    "places",
+    AutoMovieKinematicsContactPlacing.place,
+    staged,
+  );
   // A recorded pose receives a detached input. Rate questions can therefore
   // share a reading inside one play, but neither a caller's mutable buffers
   // nor a context from an earlier execution may enter that reading.
   type Question = Omit<AutoMovieKinematicsPoseSolve.IProps, "boundReach">;
   type Answer = ReturnType<typeof AutoMovieKinematicsPoseSolve.solve>;
-  const cold = (current: IAutoMovieCompilerQueryContext, input: Question): Answer =>
+  const cold = (
+    current: IAutoMovieCompilerQueryContext,
+    input: Question,
+  ): Answer =>
     AutoMovieKinematicsPoseSolve.solve(staged(current, input));
   let solving = cold;
   const solvePose = records.record<
@@ -207,7 +230,9 @@ export function registerPasses(
     compute: (current, input) => solving(current, input.props),
   });
 
-  function poseFor(context: IAutoMovieCompilerQueryContext): AutoMovieKinematicsStepPlaying.IPasses["solvePose"] {
+  function poseFor(
+    context: IAutoMovieCompilerQueryContext,
+  ): AutoMovieKinematicsStepPlaying.IPasses["solvePose"] {
     let previous: {
       readonly original: IAutoMovieResolvedStaging;
       readonly owned: IAutoMovieResolvedStaging;
@@ -219,7 +244,10 @@ export function registerPasses(
     const prepare = surfaces(loans.read);
     return (unit, props) => {
       const { boundReach, ...input } = props;
-      if (boundReach !== undefined && boundReach !== AutoMovieKinematicsReach.bound)
+      if (
+        boundReach !== undefined &&
+        boundReach !== AutoMovieKinematicsReach.bound
+      )
         return context.service("stagingCompilation.pose", AutoMovieKinematicsPoseSolve.solve, staged(context, props));
       const outer = solving;
       try {
@@ -238,7 +266,8 @@ export function registerPasses(
             const answer = loans.during(current, () =>
               (solve ??= AutoMovieKinematicsPoseSolve.bind({ kept: true }))({ ...owned, staging: prepared }),
             );
-            if (answer.success) previous = { original: props.staging, owned: owned.staging, prepared };
+            if (answer.success)
+              previous = { original: props.staging, owned: owned.staging, prepared };
             return answer;
           } finally {
             active = false;
@@ -259,7 +288,10 @@ export function registerPasses(
   const reportStaging = keep(
     "report",
     AutoMovieKinematicsStagingReporting.report,
-    (context, props) => ({ ...staged(context, props), motion: surfaces(context)(props.motion) }),
+    (context, props) => ({
+      ...staged(context, props),
+      motion: surfaces(context)(props.motion),
+    }),
   );
 
   return (context) => ({

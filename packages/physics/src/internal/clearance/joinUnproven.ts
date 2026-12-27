@@ -6,8 +6,13 @@ export function joinUnproven(
   spans: readonly AutoMoviePhysicsClearanceProof.ISpan[],
 ): AutoMoviePhysicsClearanceProof.ISpan[] {
   const joined: AutoMoviePhysicsClearanceProof.ISpan[] = [];
-  for (const span of [...spans].sort((one, other) => one.from[0]! - other.from[0]!)) {
-    const before: AutoMoviePhysicsClearanceProof.ISpan | undefined = joined.at(-1);
+  for (
+    const span of
+    [...spans].sort((one, other) => one.from[0]! - other.from[0]!)
+  ) {
+    const before: AutoMoviePhysicsClearanceProof.ISpan | undefined = joined.at(
+      -1,
+    );
     if (before === undefined || before.to[0] !== span.from[0])
       joined.push(span);
     else

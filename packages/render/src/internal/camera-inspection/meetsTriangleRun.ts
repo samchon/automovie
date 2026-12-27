@@ -27,8 +27,12 @@ export function meetsTriangleRun(
       if (from < low - slack || from > high + slack) return false;
       continue;
     }
-    const near: number = ((along > 0 ? low - slack : high + slack) - from) / along;
-    const far: number = ((along > 0 ? high + slack : low - slack) - from) / along;
+    const near: number = ((along > 0 ? low - slack : high + slack) -
+      from) /
+      along;
+    const far: number = ((along > 0 ? high + slack : low - slack) -
+      from) /
+      along;
     if (near > enter) enter = near;
     if (far < leave) leave = far;
   }

@@ -27,7 +27,11 @@ export function rollingCuts(
       piece.interval.end,
     ]),
   );
-  const curvesOver: ReturnType<typeof prepareWayCurves> = prepareWayCurves(staging, pieces, [flat, round]);
+  const curvesOver: ReturnType<typeof prepareWayCurves> = prepareWayCurves(
+    staging,
+    pieces,
+    [flat, round],
+  );
   const cuts: number[] = [seams[0]!];
   for (let index: number = 1; index < seams.length; ++index) {
     const part: IAutoMovieMotionInterval = {

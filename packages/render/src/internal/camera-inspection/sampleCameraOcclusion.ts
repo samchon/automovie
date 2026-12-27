@@ -57,7 +57,9 @@ export function sampleCameraOcclusion(
   target.traverseVisible((object: Object3D): void => {
     if (!supportedTarget) return;
     const part: ICameraRayCandidate | undefined = cameraScene.judge(object);
-    if (part !== undefined && part.mesh === undefined && overlaps(part.projected))
+    if (
+      part !== undefined && part.mesh === undefined && overlaps(part.projected)
+    )
       supportedTarget = false;
   });
   if (!supportedTarget) return undefined;

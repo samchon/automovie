@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigRoomOperations,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -160,7 +160,14 @@ export function readContactPass(
     z: frames[7 * link + 2]!,
   };
   const masses = weighFilled(rig, pose.values);
-  const inertia: number = measureSpinInertia(rig, masses, frames, link, axis, origin);
+  const inertia: number = measureSpinInertia(
+    rig,
+    masses,
+    frames,
+    link,
+    axis,
+    origin,
+  );
   const curve: IAutoMovieStagedCurve | null = own.coordinates[spin] ?? null;
   const allowed: number = DRAWN * masses.reduce((
     sum,

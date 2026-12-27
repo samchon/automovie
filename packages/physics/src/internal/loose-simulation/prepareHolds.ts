@@ -89,7 +89,9 @@ export function prepareHolds(
       lack(statement);
       continue;
     }
-    const leaves: readonly ILooseEnd[] = [one, other].flatMap((end) => leavesOf(end));
+    const leaves: readonly ILooseEnd[] = [one, other].flatMap((end) =>
+      leavesOf(end),
+    );
     if (isFirm(leaves)) continue;
     if (
       turned &&
@@ -128,9 +130,20 @@ export function prepareHolds(
     const { statement, during, a, b, over, length, breaks, ...tie } of
     [...(props.strands ?? []), ...stretched]
   ) {
-    const [shortest] = boundCurve(length, length.times[0], length.times[length.times.length - 1]);
+    const [shortest] = boundCurve(
+      length,
+      length.times[0],
+      length.times[length.times.length - 1],
+    );
     if ("stretch" in tie && !(shortest > 0)) {
-      report.tell("range", [statement, shortest], "a length above 0 metres", `The tie of statement ${statement} has no length at some second, so its strain has no size. It is left out.`, "Give it a length, or join the two frames by a relation.", [statement]);
+      report.tell(
+        "range",
+        [statement, shortest],
+        "a length above 0 metres",
+        `The tie of statement ${statement} has no length at some second, so its strain has no size. It is left out.`,
+        "Give it a length, or join the two frames by a relation.",
+        [statement],
+      );
       continue;
     }
     const [one, other]: readonly (ILooseEnd | null)[] = [

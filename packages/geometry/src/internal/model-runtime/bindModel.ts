@@ -200,12 +200,16 @@ export function bindModel(
     node: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>,
     path: Path
   ): boolean {
-    return holdsChoice(draw.provenance.models, node.when, ({ axis, finding }) => {
-      issues.errors.push({
-        ...finding("model.bind", path),
-        ...(axis === undefined ? {} : causes(axis)),
-      });
-    });
+    return holdsChoice(
+      draw.provenance.models,
+      node.when,
+      ({ axis, finding }) => {
+        issues.errors.push({
+          ...finding("model.bind", path),
+          ...(axis === undefined ? {} : causes(axis)),
+        });
+      },
+    );
   }
 
   function list<Value>(field: string, item: ModelField<Value>, nodes?: readonly IAutoMovieCompilerQueryContext.IData<
@@ -324,8 +328,13 @@ export function bindModel(
    * for each table that reads it, unless it tells a finding, which belongs to every place.
    * An element of a list is always its own, since later findings are placed by the element.
    */
-  function held(node: unknown, reference: IModelField.Reference, path: Path): unknown {
-    if (node === null || typeof node !== "object") return visit(node, reference, path);
+  function held(
+    node: unknown,
+    reference: IModelField.Reference,
+    path: Path
+  ): unknown {
+    if (node === null || typeof node !== "object")
+      return visit(node, reference, path);
     const field: IModelField = readModelField(reference);
     const known: unknown = evaluated.get(node)?.get(field);
     if (known !== undefined) return known;
@@ -333,7 +342,8 @@ export function bindModel(
     const warnings: number = issues.warnings.length;
     const value: unknown = visit(node, field, path);
     if (issues.errors.length === errors && issues.warnings.length === warnings) {
-      const tables: Map<IModelField, unknown> = evaluated.get(node) ?? new Map();
+      const tables: Map<IModelField, unknown> = evaluated.get(node) ??
+        new Map();
       evaluated.set(node, tables.set(field, value));
     }
     return value;
@@ -406,8 +416,12 @@ export function bindModel(
   ): IModelMeasure {
     let source: IModelDraw | undefined = model ? undefined : draw;
     if (model && model.target === "model") {
-      const entry = pathNode(draws, model.scope
-        ? [model.id, "exact", ...ownerPath(model.scope)] : [model.id, "nearest"]);
+      const entry = pathNode(
+        draws,
+        model.scope
+          ? [model.id, "exact", ...ownerPath(model.scope)]
+          : [model.id, "nearest"],
+      );
       if (entry.value === undefined) {
         const chain: readonly IAutoMovieCompilerOwner[] = model.scope ??
           [...scope, { type: "model", id: member.id }];
