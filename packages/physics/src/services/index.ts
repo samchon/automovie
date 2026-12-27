@@ -1,3 +1,4 @@
+export * from "./AutoMoviePhysicsBallSweep";
 export * from "./AutoMoviePhysicsBeamMechanics";
 export * from "./AutoMoviePhysicsBodyParting";
 export * from "./AutoMoviePhysicsClearance";
