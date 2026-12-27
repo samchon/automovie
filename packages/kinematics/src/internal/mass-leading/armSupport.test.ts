@@ -20,6 +20,7 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
+import { prepareMassReaders } from "./prepareMassReaders";
 
 const END = 0.3;
 const STEP = 0.04;
@@ -59,6 +60,18 @@ for (const share of [0.5, 0.1, 0])
     }
     assert.ok(miss > 0.001 && miss < 0.002);
   });
+
+test("one planted foot alone bears the same weight after a correction", (): void => {
+  const changed = reach(0.5, knotCurve("scalar", keys(STEP + 0.001)), true);
+  const after = prepareBearingMeasure(placeAgain(changed));
+  for (const second of [0, END / 2, END]) {
+    const side = second === END ? "left" : "right";
+    const answer = after.bearing([1], second, side, 0.001);
+    assert.ok("loads" in answer && answer.loads, JSON.stringify(answer));
+    assert.equal(answer.loads.length, 1);
+    near(answer.loads[0]!.force.y, GRAVITY, 1e-9, "one foot bears the full weight");
+  }
+});
 
 test("recovering the force alone can leave both feet 10.4 mm off their marks", (): void => {
   const changed = reach(0.5, knotCurve("scalar", keys(STEP + 0.0208)));
@@ -104,10 +117,37 @@ function placeAgain(context: IMeasureContext): IMeasureContext {
   const interval = { start: 0, end: END };
   const centre = standCurve("place", [0, 1, 0], interval);
   return withTimed(staging.staging, (timed) => {
-    const placed = rootUnderMass(timed, pieces, {
+    const { passes, schedule } = timed;
+    const contacts = passes.readContacts({ staging, schedule, pieces, bodies: Int32Array.of(1), phase: 0 });
+    assert.ok(contacts.success, JSON.stringify(contacts));
+    assert.equal(contacts.value.length, motion.relations.length);
+    let sweeps = 0;
+    const counted = {
+      ...timed,
+      passes: {
+        ...passes,
+        sweepTree: (props: Parameters<typeof passes.sweepTree>[0]) => {
+          if (props.want.mass) ++sweeps;
+          return passes.sweepTree(props);
+        },
+      },
+    };
+    const prepare = prepareMassReaders(counted, pieces);
+    const asked = new Set<string>();
+    const placed = rootUnderMass(counted, pieces, {
       body: 1, isLed: true, isAhead: false, until: END,
-      phases: [{ phase: 0, interval, bodies: [1], contacts: [], burdens: [] }],
-    }, [{ phase: 0, interval, bodies: Int32Array.of(1), centre, load: null, mass: 1 }], () => true);
+      phases: [{ phase: 0, interval, bodies: [1], contacts: contacts.value, burdens: [] }],
+    }, [{ phase: 0, interval, bodies: Int32Array.of(1), centre, load: null, mass: 1 }], () => false, (bodies) => {
+      const group = [...bodies];
+      const read = prepare(group);
+      return (second, side) => {
+        assert.deepEqual(group, [1]);
+        asked.add(`${Object.is(second, -0) ? "-0" : second} ${side}`);
+        return read(second, side);
+      };
+    });
+    assert.ok(asked.has("0 right") && asked.has(END + " left"));
+    assert.equal(sweeps, asked.size, "one sweep for each distinct request, whatever the number of feet");
     assert.ok(placed.success, placed.success ? "" : JSON.stringify(placed.errors));
     const index = motion.bodies[1]!.placements[0]!.place;
     const curves = motion.curves.map((curve, i) => i === index ? placed.value.place : curve);
@@ -120,7 +160,7 @@ function keys(distance: number): readonly ICurveKnot[] {
 }
 
 /** The root balances the first reach U by moving through −mU/(1−m). All three slides cancel that movement. */
-function reach(share: number, arm: IAutoMovieStagedCurve): IMeasureContext {
+function reach(share: number, arm: IAutoMovieStagedCurve, single: boolean = false): IMeasureContext {
   const floor = createBlockRig({
     id: "floor", mass: null, half: { x: 1, y: 0.5, z: 1 },
     sites: [{ id: "top", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.5, z: 0 } }, patch: { x: 1, z: 1 } }],
@@ -132,11 +172,11 @@ function reach(share: number, arm: IAutoMovieStagedCurve): IMeasureContext {
     bodies: [
       { id: "ground", rig: floor, fixed: true, place: [0, -0.5, 0] },
       {
-        id: "pair", rig: pair(share), place: [slide.map((x) => -x), 1, 0],
+        id: "pair", rig: pair(share, single), place: [slide.map((x) => -x), 1, 0],
         values: { arm: slide, left: slide, right: slide },
       },
     ],
-    statements: FEET.map((site) => ({
+    statements: FEET.slice(0, single ? 1 : 2).map((site) => ({
       type: "relation", id: site, meet: "surfaces", during: spanOf(atMoment("start")),
       a: onBody("ground", "top"), b: onBody("pair", site),
     })),
@@ -149,7 +189,7 @@ function reach(share: number, arm: IAutoMovieStagedCurve): IMeasureContext {
   return createContext({ ...played, motion: { ...motion, curves } }, null);
 }
 
-function pair(share: number): IAutoMovieRig {
+function pair(share: number, single: boolean): IAutoMovieRig {
   const weigh = (mass: number): IAutoMovieRigMass => ({
     mass, centre: TRIAL_ORIGIN.position, moments: { x: mass / 100, y: mass / 100, z: mass / 100 }, products: TRIAL_ORIGIN.position,
   });
@@ -162,7 +202,7 @@ function pair(share: number): IAutoMovieRig {
     ],
     joints: ["arm", ...FEET].map((id) => ({
       id, parent: "body", child: id,
-      frame: id === "arm" ? TRIAL_ORIGIN : { ...TRIAL_ORIGIN, position: { x: 0, y: -1, z: id === "left" ? 0.1 : -0.1 } },
+      frame: id === "arm" ? TRIAL_ORIGIN : { ...TRIAL_ORIGIN, position: { x: 0, y: -1, z: id === "left" ? (single ? 0 : 0.1) : -0.1 } },
       motion: { type: "axes", axes: [{ id: "across", motion: "slide", direction: { x: 1, y: 0, z: 0 }, rest: 0, range: null }] },
     })),
     sites: FEET.map((id) => ({
