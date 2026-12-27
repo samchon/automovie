@@ -102,6 +102,20 @@ describe("renderScreenplay", (): void => {
     );
   });
 
+  test("finishes the first act even when the second act's beat is declared first", (): void => {
+    const tree: IAutoMovieScriptNode[] = [
+      { ...base, id: "y", parent: "b", kind: "beat", payload: { beat: "b2", direction: "She stops.", dialogue: [], caption: null } },
+      { ...base, id: "a", parent: "i", kind: "act", payload: { purpose: "One" } },
+      { ...base, id: "x", parent: "a", kind: "beat", payload: { beat: "b1", direction: "She looks.", dialogue: [], caption: null } },
+      { ...base, id: "i", parent: null, kind: "intent", payload: { logline: "Gone.", theme: "Loss" } },
+      { ...base, id: "b", parent: "i", kind: "act", payload: { purpose: "Two" } },
+    ];
+    assert.equal(
+      renderScreenplay(script(tree)),
+      "LOGLINE: Gone.\nTHEME: Loss\n\nACT, One\n\nBEAT, Search\nShe looks.\n\nACT, Two\n\nBEAT, Find\nShe stops.\n",
+    );
+  });
+
   test("writes the header alone of a script without beats", (): void => {
     assert.equal(
       renderScreenplay({ ...script(null), beats: [] }),
