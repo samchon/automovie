@@ -29,6 +29,7 @@ import { massDuring } from "../mass-leading/massDuring";
 import { prepareMassReaders } from "../mass-leading/prepareMassReaders";
 import { readMass } from "../mass-leading/readMass";
 import { findPieces } from "../pose-joining/findPieces";
+import type { prepareIncoming } from "../strike-resolving/prepareIncoming";
 import { prepareTurnBearing } from "./prepareTurnBearing";
 import { turnRoot } from "./turnRoot";
 
@@ -45,6 +46,7 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * @param masses The records of this group alone, in order of time.
  * @param isHeld Whether another group holds this one at a second.
  * @param massOf Readers of these pieces, shared with whoever read the masses before.
+ * @param incoming Impacts already resolved for the movement of this mass.
  * @returns Its curves in the world over the time of the group that is finished now.
  */
 export function rootUnderMass(
@@ -57,6 +59,7 @@ export function rootUnderMass(
     timed,
     pieces,
   ),
+  incoming?: ReturnType<typeof prepareIncoming>,
 ): IAutoMovieStagingResult<IRootCurves> {
   const { passes, staging } = timed;
   const { body, phases, until } = group;
@@ -71,6 +74,7 @@ export function rootUnderMass(
     group,
     isHeld,
     prepareTurnBearing(timed, body, recordAt, massOf),
+    incoming,
   );
   if (!turned.success) return turned;
 

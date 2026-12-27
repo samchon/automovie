@@ -1,22 +1,23 @@
 import { AutoMovieArchetypeHandgun } from "@automovie/archetypes";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingBody, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { ORIGIN } from "../../statement/ORIGIN";
 import type { IPlayedActs } from "./IPlayedActs";
 import { STAGE_START } from "./STAGE_START";
 import { placeAthlete } from "./placeAthlete";
-import { placeModel } from "./placeModel";
 import { playActs } from "./playActs";
 import { limbsOf } from "../../whole-body/limbsOf";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import type { AutoMovieMotionPistol } from "../../../templates/archery/AutoMovieMotionPistol";
 
-/** One person who stays where they stand, and a pistol beside them. */
+/** The primary grasp places the pistol from the first instant on either side. */
 export function armed() {
   const person = placeAthlete("a", "m-average", "aim");
-  const gun = placeModel({ declaration: AutoMovieArchetypeHandgun.create({ id: "gun", frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: 0.012 }, 1), at: ORIGIN });
-  return { bodies: [{ ...person, fixed: true }, gun.body], declarations: [gun.declaration] };
+  const gun = AutoMovieArchetypeHandgun.create({ id: "gun", frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: 0.012 }, 1);
+  const body: IAutoMovieStagingBody = {
+    id: gun.id, rig: { type: "reference", target: "model", id: gun.id },
+  };
+  return { bodies: [{ ...person, fixed: true }, body], declarations: [gun] };
 }
 
 /** The slide stays shut all the time. */
@@ -71,9 +72,23 @@ export function tracePistol(played: Required<IPlayedActs>): string {
     const sight = sample.bodies[gun]?.type === "present" ? played.pose("gun", sample)("sight") : null;
     return { side, joints, sight };
   });
+  const torso = motion.bodies[person];
+  const outgoing = launch === null || launch === undefined || !torso ? [] : torso.rig.coordinates.flatMap(({ of, axis }, index) => {
+    if (of !== "waist" && of !== "chest") return [];
+    const curve = motion.curves[torso.coordinates[index]!];
+    if (!curve || curve.kind !== "scalar") return [];
+    const next = curve.times.findIndex((time) => time > launch);
+    if (next <= 0) return [];
+    const from = curve.times[next - 1]!;
+    const to = curve.times[next]!;
+    const at = 4 * (next - 1);
+    const start = 2 * curve.coefficients[at + 2]!;
+    const end = start + 6 * (to - from) * curve.coefficients[at + 3]!;
+    return [{ of, axis, from, to, start, end }];
+  });
   return JSON.stringify({
-    clock, grip, left: palms?.("leftPalm"), right: palms?.("rightPalm"),
-    initial: grasp?.answers.filter(({ interval }) => interval.start === 0), holds, seam,
+    clock, outgoing, seam, grip, left: palms?.("leftPalm"), right: palms?.("rightPalm"),
+    initial: grasp?.answers.filter(({ interval }) => interval.start === 0), holds,
     start: motion.bodies[gun]?.start?.root, placements: motion.bodies[gun]?.placements,
   }, (_, value: unknown) => typeof value === "number" ? String(value) : value);
 }

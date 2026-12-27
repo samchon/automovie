@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanBodyMeasures,
 } from "@automovie/interface";
 
+import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import type { IHumanChinFloor } from "../face/IHumanChinFloor";
 import { noteHumanGirths } from "../noteHumanGirths";
 import { readHumanJoint } from "../readHumanJoint";
@@ -93,7 +94,7 @@ export function layHumanTrunk(
       miss("sideNeckToBustPoint", bust.place, body.sideNeckToBustPoint!, bust.drawn);
     notes.push(...told);
     return {
-      form: laid,
+      form: withShoulderDepths(laid, tube, body),
       way,
       neck: { at: (place, direction) => tube.at(joint + place, direction) },
       tube,
@@ -105,6 +106,33 @@ export function layHumanTrunk(
 const BUST: number = 1;
 
 const ROUNDS: number = 6;
+
+/**
+ * The shoulder section turns with the spine. An arm angled forward
+ * crosses its ridge at a different place than one laid in the frontal
+ * plane. Carry the actual standing depths only after the final fit.
+ */
+function withShoulderDepths(
+  form: IHumanLimbForm, tube: IHumanLimbTube, body: IMeasures,
+): IHumanLimbForm {
+  const { shoulder } = form;
+  if (!shoulder) return form;
+  const base = shoulder.base ?? body.acromialHeight;
+  const depths: [number, number][] = [[base, humanAcromionForward(body)]];
+  for (const station of form.stations) {
+    if (station.alone && station.alone !== "side") continue;
+    const end = station.level === "sideNeck" || station.also === "sideNeck";
+    if (end) {
+      depths.push([body.sideNeckPointHeight, tube.at(station.place, 0)[2]]);
+      break;
+    }
+    if (station.beside === undefined) continue;
+    const [, up, ahead] = tube.at(station.place, 0);
+    if (up > depths.at(-1)![0] && up < body.sideNeckPointHeight)
+      depths.push([up, ahead]);
+  }
+  return { ...form, shoulder: { ...shoulder, depths } };
+}
 
 type IMeasures = IHumanGirths
   & Pick<IAutoMovieHumanBodyMeasures, "sex" | "stature" | "acromialHeight" | "biacromialBreadth" | "cervicaleHeight" | "cervicaleForward" | "sideNeckPointHeight" | "suprasternaleHeight">

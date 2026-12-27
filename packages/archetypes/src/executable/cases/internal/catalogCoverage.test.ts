@@ -1,0 +1,437 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { archetypeMigrationFixtures } from "../archetypeMigrationFixtures";
+import type { IArchetypeCatalogCoverageReport } from "./IArchetypeCatalogCoverageReport";
+import type { IArchetypeMigrationDestination } from "./IArchetypeMigrationDestination";
+import type { IArchetypeMigrationEntry } from "./IArchetypeMigrationEntry";
+import type { IArchetypePublishedExport } from "./IArchetypePublishedExport";
+import type { IArchetypePublishedGraph } from "./IArchetypePublishedGraph";
+import type { IArchetypeSources } from "./IArchetypeSources";
+import { compareArchetypeCatalogCoverage } from "./compareArchetypeCatalogCoverage";
+import { createArchetypeReach } from "./createArchetypeReach";
+import { createSourceLoader } from "./createSourceLoader";
+import { discoverPublishedArchetypes } from "./discoverPublishedArchetypes";
+import { readArchetypeMigration } from "./readArchetypeMigration";
+import { readArchetypeSources } from "./readArchetypeSources";
+
+const READERS: readonly string[] = [
+  "packages/archetypes/src",
+  "packages/cli/scaffold",
+  "packages/cli/src",
+  "packages/human/src",
+  "packages/motions/src",
+  "packages/physics/src",
+  "packages/render/src",
+  "test/src",
+  "website/scripts",
+  "website/src",
+];
+
+const WHEEL_HUB_KEY: string =
+  "models/vehicles/land/AutoMovieArchetypeWheelHub.ts#AutoMovieArchetypeWheelHub.create";
+const WHEEL_SERVICE_HUB_KEY: string =
+  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.createHub";
+const WHEEL_HUB_BUILDER: string =
+  "internal/wheel-service/createWheelServiceHub.ts#createWheelServiceHub";
+
+let cachedSources: IArchetypeSources | undefined;
+let cachedGraph: IArchetypePublishedGraph | undefined;
+
+function getPublishedGraph(): {
+  readonly sources: IArchetypeSources;
+  readonly graph: IArchetypePublishedGraph;
+} {
+  if (cachedSources === undefined || cachedGraph === undefined) {
+    cachedSources = readArchetypeSources(READERS);
+    cachedGraph = discoverPublishedArchetypes(cachedSources);
+  }
+  return { sources: cachedSources, graph: cachedGraph };
+}
+
+function keyOf(call: {
+  readonly module: string;
+  readonly exportName: string;
+  readonly method: string | null;
+}): string {
+  return `${call.module}#${call.exportName}${call.method === null ? "" : `.${call.method}`}`;
+}
+
+function order(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+describe("archetype catalog migration coverage", (): void => {
+  test("detects an omitted grouped export and missing variant", (): void => {
+    const { graph } = getPublishedGraph();
+    const { baseline, inventory, destinations } = readArchetypeMigration();
+
+    const intact: IArchetypeCatalogCoverageReport =
+      compareArchetypeCatalogCoverage({
+        graph,
+        baseline,
+        inventory,
+        destinations,
+      });
+    assert.deepEqual(intact.findings, []);
+
+    const omittedGroupedInventory: readonly IArchetypeMigrationEntry[] =
+      inventory.filter(
+        (entry: IArchetypeMigrationEntry): boolean =>
+          keyOf(entry) !== WHEEL_SERVICE_HUB_KEY,
+      );
+    assert.equal(omittedGroupedInventory.length, inventory.length - 1);
+
+    const missingVariantTarget: string = "AC37:Walker";
+    const missingVariant: string = "variant=rollator";
+    const reducedDestinations: readonly IArchetypeMigrationDestination[] =
+      destinations.map(
+        (
+          destination: IArchetypeMigrationDestination,
+        ): IArchetypeMigrationDestination =>
+          destination.target === missingVariantTarget
+            ? {
+                ...destination,
+                variants: destination.variants.filter(
+                  (variant: string): boolean => variant !== missingVariant,
+                ),
+              }
+            : destination,
+      );
+
+    const report: IArchetypeCatalogCoverageReport =
+      compareArchetypeCatalogCoverage({
+        graph,
+        baseline,
+        inventory: omittedGroupedInventory,
+        destinations: reducedDestinations,
+      });
+
+    assert.deepEqual(report.findings, [
+      {
+        kind: "missing-variant",
+        subject: missingVariantTarget,
+        detail: missingVariant,
+      },
+      {
+        kind: "omitted-export",
+        subject: WHEEL_SERVICE_HUB_KEY,
+        detail: null,
+      },
+      {
+        kind: "unclaimed-use",
+        subject: "AC31:WheelHub",
+        detail: "motions",
+      },
+    ]);
+  });
+
+  test("accounts for 459 baseline create model modules plus 23 supporting and environment entries outside models/garment", (): void => {
+    const { graph } = getPublishedGraph();
+    const { baseline, inventory, destinations } = readArchetypeMigration();
+
+    assert.equal(baseline.commit, "b889fb0634907c8bdd89702b0487e532a4f14909");
+
+    const modelCreateModules: Set<string> = new Set(
+      baseline.calls
+        .filter(
+          (call): boolean =>
+            call.module.startsWith("models/") && call.method === "create",
+        )
+        .map((call): string => call.module),
+    );
+    const supportingAndEnvironmentModules: Set<string> = new Set(
+      baseline.calls
+        .map((call): string => call.module)
+        .filter((module: string): boolean => !modelCreateModules.has(module)),
+    );
+
+    assert.equal(modelCreateModules.size, 459);
+    assert.equal(supportingAndEnvironmentModules.size, 23);
+    assert.equal(
+      modelCreateModules.size + supportingAndEnvironmentModules.size,
+      482,
+    );
+
+    // Storage furniture is counted separately from clothing construction.
+    assert.ok(
+      modelCreateModules.has(
+        "models/furniture/AutoMovieArchetypeGarmentStorage.ts",
+      ),
+    );
+    assert.equal(
+      baseline.calls.some((call): boolean =>
+        call.module.startsWith("models/garment/"),
+      ),
+      false,
+    );
+    assert.equal(
+      inventory.some((entry): boolean =>
+        entry.module.startsWith("models/garment/"),
+      ),
+      false,
+    );
+    assert.ok(graph.garmentModules.length > 0);
+    assert.ok(graph.bridgeModules.length > 0);
+
+    // Newly introduced exports since baseline are captured and reported as added.
+    const report: IArchetypeCatalogCoverageReport =
+      compareArchetypeCatalogCoverage({
+        graph,
+        baseline,
+        inventory,
+        destinations,
+      });
+    assert.deepEqual(report.findings, []);
+    assert.ok(
+      report.added.includes(
+        "models/core/AutoMovieArchetypePart.ts#AutoMovieArchetypePart.leaf",
+      ),
+    );
+    assert.ok(
+      report.added.includes(
+        "models/core/AutoMovieArchetypePart.ts#AutoMovieArchetypePart.assemble",
+      ),
+    );
+  });
+
+  test("distinguishes WheelHub.create and WheelService.createHub as two public calls sharing one builder", (): void => {
+    const { sources, graph } = getPublishedGraph();
+    const { baseline, inventory, destinations } = readArchetypeMigration();
+
+    const liveHub: IArchetypePublishedExport | undefined = graph.entries.find(
+      (entry: IArchetypePublishedExport): boolean =>
+        keyOf(entry) === WHEEL_HUB_KEY,
+    );
+    const liveServiceHub: IArchetypePublishedExport | undefined =
+      graph.entries.find(
+        (entry: IArchetypePublishedExport): boolean =>
+          keyOf(entry) === WHEEL_SERVICE_HUB_KEY,
+      );
+    assert.ok(liveHub !== undefined);
+    assert.ok(liveServiceHub !== undefined);
+    assert.equal(liveHub.sharedBuilder, WHEEL_HUB_BUILDER);
+    assert.equal(liveServiceHub.sharedBuilder, WHEEL_HUB_BUILDER);
+    assert.deepEqual(liveHub.affordances, [
+      "fastenerMount",
+      "liftMount",
+      "mount",
+      "spin",
+    ]);
+    assert.deepEqual(liveServiceHub.affordances, liveHub.affordances);
+
+    const reach = createArchetypeReach(createSourceLoader(sources));
+    const hubReach = reach("src/internal/wheel-service/createWheelServiceHub.ts");
+    assert.ok(hubReach.joints.has("spin"));
+    assert.ok(hubReach.sites.has("mount"));
+
+    const invHub: IArchetypeMigrationEntry | undefined = inventory.find(
+      (entry: IArchetypeMigrationEntry): boolean =>
+        keyOf(entry) === WHEEL_HUB_KEY,
+    );
+    const invServiceHub: IArchetypeMigrationEntry | undefined = inventory.find(
+      (entry: IArchetypeMigrationEntry): boolean =>
+        keyOf(entry) === WHEEL_SERVICE_HUB_KEY,
+    );
+    assert.ok(invHub !== undefined);
+    assert.ok(invServiceHub !== undefined);
+    assert.equal(invHub.classification, "consolidated");
+    assert.equal(invServiceHub.classification, "consolidated");
+    assert.equal(invHub.target, "AC31:WheelHub");
+    assert.equal(invServiceHub.target, "AC31:WheelHub");
+    assert.equal(invHub.sharedBuilder, WHEEL_HUB_BUILDER);
+    assert.equal(invServiceHub.sharedBuilder, WHEEL_HUB_BUILDER);
+
+    // Clearing sharedBuilder on one sibling must be detected.
+    const unsharedInventory: readonly IArchetypeMigrationEntry[] = inventory.map(
+      (entry: IArchetypeMigrationEntry): IArchetypeMigrationEntry =>
+        keyOf(entry) === WHEEL_SERVICE_HUB_KEY
+          ? { ...entry, sharedBuilder: null }
+          : entry,
+    );
+    const report: IArchetypeCatalogCoverageReport =
+      compareArchetypeCatalogCoverage({
+        graph,
+        baseline,
+        inventory: unsharedInventory,
+        destinations,
+      });
+    assert.deepEqual(report.findings, [
+      {
+        kind: "unshared-builder",
+        subject: WHEEL_SERVICE_HUB_KEY,
+        detail: WHEEL_HUB_BUILDER,
+      },
+    ]);
+  });
+
+  test("keeps the inventory valid after removing registry discovery and retired baseline sources", (): void => {
+    const { graph } = getPublishedGraph();
+    const { baseline, inventory, destinations } = readArchetypeMigration();
+
+    const registryKey: string =
+      "models/AutoMovieArchetypeFamilies.ts#AutoMovieArchetypeFamilies";
+    const retiredGraph: Pick<IArchetypePublishedGraph, "entries"> = {
+      entries: graph.entries.filter(
+        (entry: IArchetypePublishedExport): boolean =>
+          keyOf(entry) !== registryKey && keyOf(entry) !== WHEEL_HUB_KEY,
+      ),
+    };
+
+    const report: IArchetypeCatalogCoverageReport =
+      compareArchetypeCatalogCoverage({
+        graph: retiredGraph,
+        baseline,
+        inventory,
+        destinations,
+      });
+    assert.deepEqual(report.findings, []);
+    assert.deepEqual(report.removed, [registryKey, WHEEL_HUB_KEY].sort(order));
+  });
+
+  test("reports every bidirectional inventory and destination discrepancy", (): void => {
+    const { graph } = getPublishedGraph();
+    const { baseline, inventory, destinations } = readArchetypeMigration();
+
+    const hubEntry: IArchetypeMigrationEntry = inventory.find(
+      (entry: IArchetypeMigrationEntry): boolean =>
+        keyOf(entry) === WHEEL_HUB_KEY,
+    )!;
+    assert.notEqual(hubEntry.classification, "retired");
+    const keptHub: IArchetypeMigrationEntry.IKept =
+      hubEntry as IArchetypeMigrationEntry.IKept;
+    const mutatedInventory: IArchetypeMigrationEntry[] = [
+      ...inventory.map(
+        (entry: IArchetypeMigrationEntry): IArchetypeMigrationEntry => {
+          if (keyOf(entry) === WHEEL_SERVICE_HUB_KEY) {
+            return {
+              ...entry,
+              controlNames: [],
+            };
+          }
+          if (entry.module === "models/props/equipment/AutoMovieArchetypeWalker.ts") {
+            return {
+              ...entry,
+              variants: entry.variants.filter(
+                (variant: string): boolean => variant !== "variant=rollator",
+              ),
+            };
+          }
+          return entry;
+        },
+      ),
+      keptHub,
+      {
+        ...keptHub,
+        module: "models/garment/AutoMovieArchetypeShirt.ts",
+        exportName: "AutoMovieArchetypeShirt",
+        target: "AC31:WheelHub",
+      },
+      {
+        ...keptHub,
+        module: "models/unknown/AutoMovieArchetypeGhost.ts",
+        exportName: "AutoMovieArchetypeGhost",
+        target: "AC31:MissingDestination",
+      },
+    ];
+
+    const mutatedDestinations: IArchetypeMigrationDestination[] = [
+      ...destinations.map(
+        (
+          destination: IArchetypeMigrationDestination,
+        ): IArchetypeMigrationDestination => {
+          if (destination.target === "AC34:Dog") {
+            return {
+              ...destination,
+              uses: destination.uses.filter(
+                (use: string): boolean => use !== "motions",
+              ),
+            };
+          }
+          if (destination.target === "AC31:WheelHub") {
+            return {
+              ...destination,
+              variants: [...destination.variants, "staleVariant=extra"],
+              uses: [...destination.uses, "staleUse"],
+            };
+          }
+          return destination;
+        },
+      ),
+      destinations[0]!,
+      {
+        target: "AC31:UnclaimedDestination",
+        owner: "AC31",
+        variants: ["default"],
+        uses: [],
+      },
+    ];
+
+    const report: IArchetypeCatalogCoverageReport =
+      compareArchetypeCatalogCoverage({
+        graph,
+        baseline,
+        inventory: mutatedInventory,
+        destinations: mutatedDestinations,
+      });
+
+    const kinds: Set<string> = new Set(
+      report.findings.map((finding): string => finding.kind),
+    );
+    assert.ok(kinds.has("duplicate-entry"));
+    assert.ok(kinds.has("excluded-entry"));
+    assert.ok(kinds.has("unknown-entry"));
+    assert.ok(kinds.has("omitted-variant"));
+    assert.ok(kinds.has("omitted-affordance"));
+    assert.ok(kinds.has("duplicate-destination"));
+    assert.ok(kinds.has("missing-destination"));
+    assert.ok(kinds.has("unclaimed-destination"));
+    assert.ok(kinds.has("unclaimed-variant"));
+    assert.ok(kinds.has("missing-use"));
+    assert.ok(kinds.has("unclaimed-use"));
+  });
+
+  test("executes independent migration fixtures without loading registry discovery", (): void => {
+    const { inventory } = readArchetypeMigration();
+    const byKey: Map<string, IArchetypeMigrationEntry> = new Map(
+      inventory.map(
+        (
+          entry: IArchetypeMigrationEntry,
+        ): [string, IArchetypeMigrationEntry] => [keyOf(entry), entry],
+      ),
+    );
+
+    assert.ok(archetypeMigrationFixtures.length >= 6);
+    for (const fixture of archetypeMigrationFixtures) {
+      const entry: IArchetypeMigrationEntry | undefined = byKey.get(
+        keyOf(fixture),
+      );
+      assert.ok(entry !== undefined, `Missing inventory entry for ${fixture.id}`);
+      assert.equal(entry.owner, fixture.owner);
+      assert.equal(entry.target, fixture.target);
+      assert.ok(entry.variants.includes(fixture.variant));
+
+      const produced: unknown = fixture.create();
+      assert.equal(typeof produced, "object");
+      assert.ok(produced !== null);
+      const record = produced as {
+        readonly type?: string;
+        readonly sites?: readonly { readonly id: string }[];
+        readonly joints?: readonly { readonly id: string }[];
+        readonly ports?: Readonly<Record<string, unknown>>;
+      };
+      const actualIds: string[] =
+        record.type === "leaf"
+          ? Object.keys(record.ports ?? {}).sort(order)
+          : [
+              ...(record.sites ?? []).map((site): string => site.id),
+              ...(record.joints ?? []).map((joint): string => joint.id),
+            ].sort(order);
+      assert.deepEqual(
+        actualIds,
+        [...fixture.expectedAffordances].sort(order),
+        `Unexpected affordances for fixture ${fixture.id}`,
+      );
+    }
+  });
+});

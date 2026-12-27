@@ -53,6 +53,17 @@ test("support and report find a single knot in the last pass without reading ear
   }
 });
 
+test("movement knots keep a short force at a late clock and each side of a slide", (): void => {
+  const { staging } = relateBodies({ bodies: [{ rig: GROUND_RIG }], end: 8, relations: [] });
+  for (const start of [0, 9_007_199_254_740_992]) {
+    const interval = { start, end: start + 8 };
+    const curve = repeating(Float64Array.of(start, start + 2, start + 6), 1);
+    const transition = start + 4;
+    assert.deepEqual(listMovementKnots(staging, [], Int32Array.of(0), [curve], interval,
+      [transition, transition, start + 2]), [start, start + 2, transition, start + 6, start + 8]);
+  }
+});
+
 test("one narrow window of a holder does not read a whole pass or its rise", (): void => {
   const { staging, motion, pieces, statementAt } = createContext(playSquat(), null);
   const holder = statementAt(motion.relations[0]!.statement);

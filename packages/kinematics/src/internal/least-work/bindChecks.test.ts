@@ -71,6 +71,66 @@ test("what is asked of a staging is listed once for all looks, until a statement
   assert.equal(lists.at(-1), own);
 });
 
+test("independent wanted edit changes the prepared checks when loose selection or settling changes", () => {
+  const [input] = lean(10);
+  const entries: Checking.IPrepared[] = [];
+  const bound = bindChecks({
+    checkBase: (unit, props) => {
+      entries.push(props.prepared!);
+      return check(unit, props);
+    },
+  });
+  const { staging } = input!;
+  const body = staging.bodies[0]!;
+  const selected = { ...body, simulates: [] };
+  const settled = { ...selected, settles: true };
+  for (const version of [body, { ...body }, selected, settled, { ...settled }, body]) {
+    const props = { ...input!, staging: { ...staging, bodies: [version] } };
+    assert.deepEqual(bound.checkBase("arm", props), check("arm", props));
+  }
+  assert.equal(entries[0], entries[1]);
+  assert.notEqual(entries[1], entries[2]);
+  assert.notEqual(entries[2], entries[3]);
+  assert.equal(entries[3], entries[4]);
+  assert.notEqual(entries[4], entries[5]);
+});
+
+test("independent wanted edit forgets a saved group after an incompatible look or an intervening staging", () => {
+  const [input] = lean(10);
+  assert.ok(input);
+  const base = Checking.prepare(input);
+  let rigs = 0;
+  let statements = 0;
+  const prepared: Checking.IPrepared = {
+    ...base,
+    parts: (props, rig, statement) => base.parts(props,
+      (number) => { ++rigs; return rig(number); },
+      (number) => { ++statements; return statement(number); }),
+  };
+  let last: Checking.ILast | null = null;
+  const look = (now: Checking.IProps, reuse: boolean) => {
+    rigs = statements = 0;
+    const checked = acceptStaged(Checking.check({ ...now, prepared, last }));
+    assert.deepEqual(checked, acceptStaged(Checking.check(now)));
+    assert.deepEqual([rigs, statements], reuse ? [0, 0] : [now.staging.bodies.length, now.staging.statements.length]);
+    last = { ...now, checked };
+    return last;
+  };
+  look(input, false);
+  for (const changed of [
+    { ...input, reads: { ...input.reads } },
+    { ...input, schedule: { ...input.schedule } },
+    { ...input, staging: { ...input.staging } },
+  ]) {
+    const saved = look(input, true);
+    look(changed, false);
+    // Even a caller that presents the older answer cannot resurrect it.
+    last = saved;
+    look(input, false);
+  }
+  look(input, true);
+});
+
 test("a play finds beside each look the one of another play at its place, and at first also how that play ended", (): void => {
   const given: Checking.IProps["beside"][] = [];
   /** Look at three movements, two of them in one part of the play, each behind the one before it. */

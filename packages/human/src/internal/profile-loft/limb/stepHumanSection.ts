@@ -1,6 +1,7 @@
 import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import { roundHumanSection } from "./roundHumanSection";
+import { roundHumanTrunkSection } from "./roundHumanTrunkSection";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
@@ -16,14 +17,17 @@ import { tapeHumanSkin } from "./tapeHumanSkin";
  * @param size The breadth and the depth that were asked for, in millimetres, at least one of them.
  * @param error How much longer than the tape round the skin the one that was asked for is.
  * @param last A section that has stood at the limit of its corners and wants to pass it gives up its size.
+ * @param outline The family of curves whose corners are being fitted.
  */
 export function stepHumanSection(
   { radius, ratio, square, held }: ISection, behind: readonly [half: number, more: number] | null,
   radii: ArrayLike<number>, size: readonly [number | undefined, number | undefined], error: number, last: boolean,
+  outline: typeof roundHumanSection = roundHumanSection,
+  known?: { readonly drawn?: number; readonly breadth?: number; readonly depth?: number },
 ): ISection {
   const [breadth, depth]: [number, number] = [
-    spanHumanSkin(radii, 0),
-    spanHumanSkin(radii, 90),
+    known?.breadth ?? spanHumanSkin(radii, 0),
+    known?.depth ?? spanHumanSkin(radii, 90),
   ];
   const [across, ahead]: [number, number] = [
     2 * radius / (1 + ratio),
@@ -49,7 +53,25 @@ export function stepHumanSection(
     return { ...lay([breadth + rest - (size[1]! - depth), size[1]!]), square, held };
   if (size[1] === undefined)
     return { ...lay([size[0], depth + rest - (size[0] - breadth)]), square, held };
-  const [now, trial] = [square, square + TRIAL].map(roundHumanSection) as [ReturnType<typeof roundHumanSection>, ReturnType<typeof roundHumanSection>];
+  const hold = (): ISection => {
+    // The tape sizes the section, and the two keep the proportion that was asked for.
+    const share: number = size[1]! / size[0]!;
+    const wider: number = (rest + depth - share * breadth) / (1 + share);
+    return {
+      ...lay([breadth + wider, depth + rest - wider]),
+      square,
+      held: true,
+    };
+  };
+  // Once corners are held, the tape-only update never reads the corner derivative.
+  if (held) return hold();
+  const now = outline(square);
+  // A measured trunk can require a fuller quadrant than an ordinary
+  // limb. Keep the derivative probe strictly inside the rectangular
+  // limit of the outline, including at the last feasible corner.
+  const most = outline === roundHumanTrunkSection ? Math.SQRT2 - 1 - TRIAL : HUMAN_SQUARE_LIMITS[1];
+  const delta = square >= most ? -TRIAL : TRIAL;
+  const trial = outline(square + delta);
   const more: number = tapeHumanSkin(
     Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos, sin }, i) => {
       const [x, y]: [number, number] = [
@@ -63,24 +85,15 @@ export function stepHumanSection(
     (rest -
     (size[0] + size[1] -
     breadth -
-    depth)) * Math.PI / 2 * TRIAL / (more -
-    tapeHumanSkin(radii));
+    depth)) * Math.PI / 2 * delta / (more -
+    (known?.drawn ?? tapeHumanSkin(radii)));
   const near: number = Math.min(
-    HUMAN_SQUARE_LIMITS[1],
+    most,
     Math.max(HUMAN_SQUARE_LIMITS[0], wanted),
   );
-  if (!held && !(last &&
-    square === near &&
-    near !== wanted))
+  if (!(last && square === near && near !== wanted))
     return { ...lay([size[0], size[1]]), square: near, held };
-  // The tape sizes the section, and the two keep the proportion that was asked for.
-  const share: number = size[1] / size[0];
-  const wider: number = (rest + depth - share * breadth) / (1 + share);
-  return {
-    ...lay([breadth + wider, depth + rest - wider]),
-    square,
-    held: true,
-  };
+  return hold();
 }
 /** Trial share by which the corners stand out, to read how much tape they take. */
 const TRIAL: number = 0.01;

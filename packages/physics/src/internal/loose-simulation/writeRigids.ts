@@ -63,12 +63,11 @@ export function writeRigids(
     );
     const momAt: number = MOMENTA * number;
     for (let axis: number = 0; axis < 3; ++axis) {
-      const drive: number = near * from.rigids[at +
-        7 +
-        axis]! +
-        far * from.rigidsBefore[at +
-        7 +
-        axis]!;
+      // The two history weights sum to one. Subtract speeds first so
+      // a common translation cannot supply a fictitious force.
+      const speed = from.rigids[at + 7 + axis]!;
+      const previous = from.rigidsBefore[at + 7 + axis]!;
+      const drive = far === 0 || previous === speed ? speed : speed + far * (previous - speed);
       right[to +
         axis]! +=
         mass * (pull[axis]! -

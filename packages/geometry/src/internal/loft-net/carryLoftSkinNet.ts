@@ -2,6 +2,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 import type { ILoftCarryTrace } from "./ILoftCarryTrace";
 import type { ILoftPlace } from "./ILoftPlace";
+import type { ILoftRimOffset } from "./ILoftRimOffset";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
 import { leaveLoftStand } from "./leaveLoftStand";
@@ -11,6 +12,7 @@ import { openLoftFaces } from "./openLoftFaces";
 import { placeOnStand } from "./placeOnStand";
 import { prepareLoftSlide } from "./prepareLoftSlide";
 import { prepareLoftSpread } from "./prepareLoftSpread";
+import { slopeLoftRim } from "./slopeLoftRim";
 import { stretchLoftRim } from "./stretchLoftRim";
 import { tellLoftLift } from "./tellLoftLift";
 import { tellLoftSides } from "./tellLoftSides";
@@ -32,6 +34,8 @@ import { walkOnStand } from "./walkOnStand";
 export function carryLoftSkinNet(
   net: ILoftSkinNet, tree: ILoftComposition,
   trace?: ILoftCarryTrace & {
+    readonly offset?: (id: number, reading: ILoftRimOffset) => void;
+    readonly transverse?: (place: ILoftPlace) => void;
     readonly open?: Parameters<typeof openLoftFaces>[0]["observe"];
     readonly meeting?: (
       crossing: ILoftSkinNet.ICrossing, seed: Readonly<Vector> | null, found: ReturnType<typeof meetLoftStands>,
@@ -109,7 +113,10 @@ export function carryLoftSkinNet(
     const i: number = crossing.on.findIndex(({ part }) => part === owners[id]);
     const { part, station, turn } = crossing.on[i]!;
     const was = slides[part]!.between(station, turn, feet[id]!);
-    const goes = still.has(crossing) ? was : turns.get(crossing)![i]!(was);
+    const observe = trace?.offset;
+    const goes = still.has(crossing) ? was : turns.get(crossing)![i]!(
+      was, observe && ((reading) => observe(id, reading)),
+    );
     return {
       far: hypotBinary64(was[0], was[1] * girths[id]!),
       shift: [goes[0] - was[0], goes[1] - was[1]],
@@ -146,14 +153,18 @@ export function carryLoftSkinNet(
     };
     const known = placed.get(crossing);
     if (known || !meets) return { before, found: known ?? null };
+    // It stood over its feet, where the gap between the skins is filled. Skins that cross flatly
+    // meet to the same precision at places far apart, so another start would find another place.
+    const { at: [x, y, z], normal: [a, b, c] } = before[crossing.comes?.which ?? 0]!;
+    const from: Readonly<Vector> = [x + crossing.lift * a, y + crossing.lift * b, z + crossing.lift * c];
     const found = meetLoftStands({
       stands: on.map(({ part }) => stands[part]!),
       joined,
       cells: before.map(({ cell }) => cell),
       holds: crossing.holds,
-      from: before[0]!.at,
+      from,
     });
-    trace?.meeting?.(crossing, before[0]!.at, found);
+    trace?.meeting?.(crossing, from, found);
     if (found) reached.set(crossing, found);
     return { before, found: found ?? reached.get(crossing) ?? null };
   };
@@ -361,20 +372,42 @@ export function carryLoftSkinNet(
     });
     // An end between three parts is found by itself.
     if (!found) continue;
+    const slopes = new Map<ILoftPlace, readonly [number, number]>();
+    const transverse = (
+      one: number, i: 0 | 1, pair: readonly [ILoftPlace, ILoftPlace],
+    ): readonly [number, number] => {
+      const foot = pair[i];
+      const known = slopes.get(foot);
+      if (known) return known;
+      const result = slopeLoftRim(slides[one]!, i, pair);
+      slopes.set(foot, result);
+      trace?.transverse?.(foot);
+      return result;
+    };
     const [own, others] = found.still
       ? []
-      : [part, other].map((one, i) =>
+      : ([[part, 0], [other, 1]] as const).map(([one, i]) =>
           turnLoftRim({
             rim,
+            samples: rim.samples.map(({ way, on }) => ({ way, ...on[i] })),
+            facing: rim.facing,
             slide: slides[one]!,
             near: unit,
+            precision: LANDED * unit,
             stretch: found.stretch,
             lines: rim.order.map(
               (k) => crossings[k]!.on.find((place) => place.part === one)!,
             ),
-            at: (way) => {
+            at: (way, transverseNeeded) => {
               const { low, high, share } = found.at(way);
-              return { low: low.places[i]!, high: high.places[i]!, share };
+              const bounds = { low: low.places[i], high: high.places[i], share };
+              if (!transverseNeeded) return bounds;
+              const a = transverse(one, i, low.places);
+              const b = transverse(one, i, high.places);
+              return {
+                ...bounds,
+                across: [a[0] + share * (b[0] - a[0]), a[1] + share * (b[1] - a[1])],
+              };
             },
           }),
         );

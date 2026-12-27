@@ -18,31 +18,55 @@ export function prepareFourier(length: number): IFourier {
     cosine[k] = AutoMovieGeometryMath.cos((2 * Math.PI * k) / size);
     sine[k] = -AutoMovieGeometryMath.sin((2 * Math.PI * k) / size);
   }
+  // Precompute bit-reversal index pairs so each forward call runs scalar swaps
+  // with zero temporary array allocations.
+  const rawSwaps: Uint32Array = new Uint32Array(size);
+  let swapLength: number = 0;
+  for (let i: number = 1, j: number = 0; i < size; ++i) {
+    let bit: number = size >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i >= j) continue;
+    rawSwaps[swapLength++] = i;
+    rawSwaps[swapLength++] = j;
+  }
+  const swapPairs: Uint32Array = rawSwaps.subarray(0, swapLength);
+  // `size` is a power of two, so `1 / size` is exact in binary64 and
+  // multiplying by `invSize` is bit-identical to dividing by `size`.
+  const invSize: number = 1 / size;
 
   function forward(re: Float64Array, im: Float64Array): void {
     // Each sample goes to the place whose binary digits are its own reversed.
-    for (let i: number = 1, j: number = 0; i < size; ++i) {
-      let bit: number = size >> 1;
-      for (; j & bit; bit >>= 1) j ^= bit;
-      j ^= bit;
-      if (i >= j) continue;
-      [re[i], re[j]] = [re[j]!, re[i]!];
-      [im[i], im[j]] = [im[j]!, im[i]!];
+    for (let p: number = 0; p < swapLength; p += 2) {
+      const i: number = swapPairs[p]!;
+      const j: number = swapPairs[p + 1]!;
+      const tr: number = re[i]!;
+      re[i] = re[j]!;
+      re[j] = tr;
+      const ti: number = im[i]!;
+      im[i] = im[j]!;
+      im[j] = ti;
     }
     for (let half: number = 1; half < size; half *= 2) {
-      const step: number = size / (2 * half);
-      for (let start: number = 0; start < size; start += 2 * half)
+      const span: number = 2 * half;
+      const step: number = size / span;
+      for (let start: number = 0; start < size; start += span)
         for (let k: number = 0; k < half; ++k) {
           const a: number = start + k;
           const b: number = a + half;
-          const c: number = cosine[k * step]!;
-          const s: number = sine[k * step]!;
-          const x: number = re[b]! * c - im[b]! * s;
-          const y: number = re[b]! * s + im[b]! * c;
-          re[b] = re[a]! - x;
-          im[b] = im[a]! - y;
-          re[a] = re[a]! + x;
-          im[a] = im[a]! + y;
+          const tw: number = k * step;
+          const c: number = cosine[tw]!;
+          const s: number = sine[tw]!;
+          const rb: number = re[b]!;
+          const ib: number = im[b]!;
+          const ra: number = re[a]!;
+          const ia: number = im[a]!;
+          const x: number = rb * c - ib * s;
+          const y: number = rb * s + ib * c;
+          re[b] = ra - x;
+          im[b] = ia - y;
+          re[a] = ra + x;
+          im[a] = ia + y;
         }
     }
   }
@@ -54,8 +78,8 @@ export function prepareFourier(length: number): IFourier {
       // Exchanging the two parts conjugates the kernel.
       forward(im, re);
       for (let i: number = 0; i < size; ++i) {
-        re[i] = re[i]! / size;
-        im[i] = im[i]! / size;
+        re[i] = re[i]! * invSize;
+        im[i] = im[i]! * invSize;
       }
     },
   };

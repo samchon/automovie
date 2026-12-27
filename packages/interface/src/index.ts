@@ -21,6 +21,7 @@ export type * from "./io";
 export type * from "./material";
 export type * from "./model";
 export type * from "./motion";
+export type * from "./part-model";
 export type * from "./physics";
 export type * from "./pose";
 export type * from "./production";

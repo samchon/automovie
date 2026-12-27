@@ -15,19 +15,30 @@ export function compareMisses(
   b: readonly IPoseMiss[],
   gathered: number,
 ): number {
-  const compare = (first: number, second: number): number => {
-    const equal: number = Math.max(EQUAL, EQUAL_PART * second);
+  const compare = (first: number, second: number, shared: number): number => {
+    const equal: number = Math.max(EQUAL, EQUAL_PART * Math.max(0, second - shared));
     return second - first > equal ? 1 : first - second > equal ? -1 : 0;
   };
   if (gathered > 0) {
-    const sum = (misses: readonly IPoseMiss[]): number => misses.slice(0, gathered).reduce(
-      (all: number, one: IPoseMiss): number => all + one.sum,
-      0,
-    );
-    return compare(sum(a), sum(b));
+    let first: number = 0;
+    let second: number = 0;
+    let shared: number = 0;
+    for (let rank: number = 0; rank < gathered; ++rank) {
+      const one: IPoseMiss = a[rank]!;
+      const other: IPoseMiss = b[rank]!;
+      first += one.sum;
+      second += other.sum;
+      shared += Math.min(one.fixed ?? 0, other.fixed ?? 0);
+    }
+    return compare(first, second, shared);
   }
   for (const [rank, one] of a.entries()) {
-    const found: number = compare(one.sum, b[rank]!.sum);
+    const other: IPoseMiss = b[rank]!;
+    const found: number = compare(
+      one.sum,
+      other.sum,
+      Math.min(one.fixed ?? 0, other.fixed ?? 0),
+    );
     if (found !== 0) return found;
   }
   return 0;

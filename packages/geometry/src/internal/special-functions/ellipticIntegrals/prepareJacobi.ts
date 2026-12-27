@@ -4,6 +4,7 @@ import { atanBinary64 } from "../../binary64/binary64Operations/atanBinary64";
 import { cosBinary64 } from "../../binary64/binary64Operations/cosBinary64";
 import { expBinary64 } from "../../binary64/binary64Operations/expBinary64";
 import { sinBinary64 } from "../../binary64/binary64Operations/sinBinary64";
+import { writeSineCosine } from "../../binary64/binary64Operations/writeSineCosine";
 import { MACHEP } from "./MACHEP";
 
 /**
@@ -23,18 +24,21 @@ export function prepareJacobi(
   u: number,
 ) => AutoMovieGeometryEllipticFunctions.IJacobi {
   if (m < 0 || m > 1) throw new Error(`ellpj: m ${m} lies outside 0 to 1`);
-  if (m < 1e-9)
+  if (m < 1e-9) {
+    const turned: Float64Array = new Float64Array(2);
     return (u: number): AutoMovieGeometryEllipticFunctions.IJacobi => {
-    const t: number = sinBinary64(u);
-    const b: number = cosBinary64(u);
-    const ai: number = 0.25 * m * (u - t * b);
-    return {
-      sn: t - ai * b,
-      cn: b + ai * t,
-      dn: 1 - 0.5 * m * t * t,
-      phi: u - ai,
+      writeSineCosine(u, turned, 0);
+      const t: number = turned[0]!;
+      const b: number = turned[1]!;
+      const ai: number = 0.25 * m * (u - t * b);
+      return {
+        sn: t - ai * b,
+        cn: b + ai * t,
+        dn: 1 - 0.5 * m * t * t,
+        phi: u - ai,
+      };
     };
-  };
+  }
   if (m >= 0.9999999999) {
     const quarter: number = 0.25 * (1 - m);
     return (u: number): AutoMovieGeometryEllipticFunctions.IJacobi => {
@@ -78,6 +82,7 @@ export function prepareJacobi(
 
   const terms: number = i;
   const scale: number = twon * a[terms]!;
+  const turned: Float64Array = new Float64Array(2);
 
   // The backward recurrence.
   return (u: number): AutoMovieGeometryEllipticFunctions.IJacobi => {
@@ -89,8 +94,9 @@ export function prepareJacobi(
       before = phi;
       phi = (asinBinary64(t) + phi) / 2;
     } while (--term);
-    const sn: number = sinBinary64(phi);
-    const cn: number = cosBinary64(phi);
+    writeSineCosine(phi, turned, 0);
+    const sn: number = turned[0]!;
+    const cn: number = turned[1]!;
     const dnfac: number = cosBinary64(phi - before);
     return {
       sn,

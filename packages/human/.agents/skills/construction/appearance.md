@@ -9,8 +9,8 @@
 ## Hair
 
 - Grow every cut and length by one law, and state a style as data.
-- Root the lashes on the margin that the lid's form defines, and none beside the caruncle.
+- Root lashes along the modeled lid margin. Leave the area beside the caruncle bare.
 - Carry scalp hair as a [rigid attachment](../../../../../.agents/skills/3d-modeling/rigging.md#attachments) of the head. Brows and lashes follow the deformed skin. Check them through head turns, one-sided brow raises and blinks.
-- Settle long guides once over the rest head's own skin, including the ears, in a fixed number of small steps, and keep the settled shape with the figure. Hold length and clearance together in each step, because restoring the length afterwards can draw the hair back under the skin.
-- Rest hair that is longer than the neck on the shoulders and the body. Name in a finding what it passes through at rest and once the head turns.
-- Reuse the guides when only the dye, the cards or the camera distance changes. Order the roots so that the first of them, however many are drawn, cover the scalp evenly, and draw fewer from afar.
+- Settle long guides once on the head's own skin at rest, including the ears. Use a fixed number of small steps and store the settled shape with the figure. Enforce length and clearance together at each step. Restoring length later can pull hair under the skin.
+- Rest hair longer than the neck on the shoulders and body. Name in a finding what it passes through at rest and after head turns.
+- Reuse guides when only dye, cards or camera distance changes. Order roots so any prefix covers the scalp evenly. Draw fewer roots at a distance.

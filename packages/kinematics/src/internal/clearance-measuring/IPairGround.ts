@@ -30,6 +30,8 @@ export interface IPairGround {
   readonly during: (
     second: number,
     touches: readonly ITouch[],
+    /** End of an adjacent positive span with no readable interior second. */
+    until?: number,
   ) => IPairTable.IDuring;
 
   /** List the pairs of whole links for one of these, where some bodies move. */

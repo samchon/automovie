@@ -40,7 +40,7 @@ export function layStated(timed: ITimed): Pick<IMovement, "stated" | "added"> {
       null,
     );
     const previous = ways.value.carried;
-    ways = carry(overlayAdded(below.stated, below.added));
+    ways = carry(overlayAdded(below.stated, below.added, timed));
     // Further rounds have exactly the same inputs at a fixed point.
     if (round + 1 < rounds && sameInput(previous, ways.value.carried)) break;
   }

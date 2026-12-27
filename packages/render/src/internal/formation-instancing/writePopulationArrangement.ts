@@ -31,6 +31,10 @@ export function writePopulationArrangement(
         mesh?.setMatrixAt(index, matrix(slot, designed, point, mirrored));
       }
       if (mesh === undefined) continue;
+      for (const tier of tiers.values()) {
+        tier.boundingBox = null;
+        tier.boundingSphere = null;
+      }
       // One whole range replaces the sparse ones that wait for an upload.
       const { instanceMatrix } = mesh;
       instanceMatrix.clearUpdateRanges();

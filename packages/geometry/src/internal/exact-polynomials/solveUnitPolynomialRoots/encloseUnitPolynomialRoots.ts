@@ -1,8 +1,12 @@
 import {
   MOTION_KEY_ONE,
   MOTION_KEY_ZERO,
+  addMotionKeyFractions,
   divideMotionKeyFractions,
   integerMotionKeyCoefficients,
+  makeMotionKeyFraction,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
   subtractMotionKeyFractions,
   toMotionKeyFraction,
   type IMotionKeyFraction,
@@ -40,16 +44,36 @@ export function encloseUnitPolynomialRoots(
     atStart === 0 ? signAt(polynomial, MOTION_KEY_ZERO, 1) : atStart;
   const atEnd: number = signAt(polynomial, MOTION_KEY_ONE);
   const interior: IGridRoot[] = [];
+  function affineRoot(line: readonly bigint[]): void {
+    const root: IMotionKeyFraction = makeMotionKeyFraction(-line[0]!, line[1]!);
+    const time: IMotionKeyFraction = addMotionKeyFractions(epoch, multiplyMotionKeyFractions(duration, root));
+    interior.push({
+      start: roundMotionKeyFraction(time, -1),
+      end: roundMotionKeyFraction(time, 1),
+      count: 1,
+      after: signAt(polynomial, root, 1),
+    });
+  }
   if (polynomial.length > 1) {
     const { at, squareFree } = prepareSturm(polynomial, true);
     const low: ISturmPoint = at(MOTION_KEY_ZERO);
     const high: ISturmPoint = at(MOTION_KEY_ONE);
-    if (openRootCount(low, high) > 0) {
+    const total: number = openRootCount(low, high);
+    if (total === 1 && squareFree.length === 2) {
+      // The one root of an affine square-free part is a rational number.
+      // This includes a repeated root of the original polynomial.
+      affineRoot(squareFree);
+    } else if (total > 0) {
       const grid: IBinary64TimeGrid = binary64TimeGrid();
       const unit: boolean =
         start === 0 && end === 1 && epoch.numerator === 0n &&
         duration.numerator === duration.denominator;
-      let unitSign: ((t: number) => number) | undefined;
+      const length: IMotionKeyFraction | null = start === 0 && epoch.numerator === 0n && !unit
+        ? toMotionKeyFraction(end)
+        : null;
+      const local: boolean = length !== null && length.numerator === duration.numerator &&
+        length.denominator === duration.denominator;
+      let singleSign: ((t: number) => number) | undefined;
       function fraction(t: number): IMotionKeyFraction {
         if (unit) return toMotionKeyFraction(t);
         return divideMotionKeyFractions(
@@ -68,17 +92,21 @@ export function encloseUnitPolynomialRoots(
         if (count === 0) return;
         let left: bigint = a;
         let right: bigint = b;
-        if (unit && count === 1 && right - left > 1n) {
+        if (count === 1 && right - left > 1n) {
           // One distinct open root is a simple crossing of the square-free
           // part. An endpoint root needs the sign immediately to its right.
-          unitSign ??= prepareUnitSign(squareFree);
+          singleSign ??= unit
+            ? prepareUnitSign(squareFree)
+            : local
+              ? prepareUnitSign(squareFree, { duration: end, fraction })
+              : (time: number): number => signAt(squareFree, fraction(time));
           const before: number = lo.root
             ? signAt(squareFree, fraction(grid.time(left)), 1)
-            : unitSign(grid.time(left));
+            : singleSign(grid.time(left));
           while (right - left > 1n) {
             const middle: bigint = (left + right) >> 1n;
             const time: number = grid.time(middle);
-            const sign: number = unitSign(time);
+            const sign: number = singleSign(time);
             if (sign === 0) {
               interior.push({
                 start: time,

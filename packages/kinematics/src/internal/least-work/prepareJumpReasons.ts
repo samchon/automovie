@@ -20,21 +20,34 @@ import { statementInterval } from "./statementInterval";
  */
 export function prepareJumpReasons(
   { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
+  edgeSeconds?: Set<number>,
 ): (
   second: number,
   blows?: AutoMovieKinematicsBaseChecking.IProps["blows"],
 ) => ReadonlySet<number> {
   const { bodies, statements } = staging;
-  const timed: readonly ITimed[] = statements.flatMap((one) => {
-    const time: IAutoMovieMotionInterval | null = statementInterval(
-      one,
-      schedule,
-    );
-    return time === null ? [] : [{ one, time }];
-  });
-  const edges: ReadonlySet<number> = new Set(
-    timed.flatMap(({ time }) => [time.start, time.end]),
-  );
+  const edges = new Map<number, { met: number[]; struck: number[] }>();
+  const relations: { time: IAutoMovieMotionInterval; ends: readonly number[] }[] = [];
+  for (const one of statements) {
+    const { statement } = one;
+    if (statement.type !== "relation" && statement.type !== "cut" && statement.type !== "lock" &&
+      statement.type !== "release" && statement.type !== "replace" && statement.type !== "shape" &&
+      !(statement.type === "influence" && statement.law.type === "impulse")) continue;
+    const time = statementInterval(one, schedule);
+    if (time === null) continue;
+    const ends = statement.type === "relation" ? relationEnds(one) : undefined;
+    if (ends !== undefined) relations.push({ time, ends });
+    for (const [second, begins] of [[time.start, true], [time.end, false]] as const) {
+      const affected = ends ?? jumpingBodies(one, begins);
+      if (affected.length === 0) continue;
+      let edge = edges.get(second);
+      if (!edge) {
+        edges.set(second, edge = { met: [], struck: [] });
+        edgeSeconds?.add(second);
+      }
+      (isBlow(one, begins) ? edge.struck : edge.met).push(...affected);
+    }
+  }
   const known: Map<number, ReadonlySet<number>> = new Map();
   const none: ReadonlySet<number> = new Set();
   return (second, blows = []) => {
@@ -53,19 +66,14 @@ export function prepareJumpReasons(
   };
 
   function strike(second: number, hit: readonly number[]): ReadonlySet<number> {
-    const joined: (readonly number[])[] = [];
-    const met: number[] = [];
-    const struck: number[] = [...hit];
-    for (const { one, time } of timed) {
-      if (second < time.start || time.end < second) continue;
-      if (one.statement.type === "relation") joined.push(relationEnds(one));
-      for (
-        const [edge, begins] of
-        [[time.start, true], [time.end, false]] as const
-      )
-        if (edge === second)
-          (isBlow(one, begins) ? struck : met).push(...jumpingBodies(one, begins));
-    }
+    const edge = edges.get(second);
+    const met = edge?.met ?? [];
+    const struck = [...hit, ...(edge?.struck ?? [])];
+    if (!struck.length) return new Set(met);
+    // Only a blow propagates. Both the ending and starting relation
+    // carry it at a handover, including a relation of zero duration.
+    const joined = relations.filter(({ time }) => time.start <= second && second <= time.end)
+      .map(({ ends }) => ends);
     return new Set([
       ...met,
       ...joltedBodies(struck, joined, (body) => stopsBlow(bodies[body]!)),
@@ -84,12 +92,6 @@ function isBlow(
   return statement.type === "relation" &&
     ((begins ? statement.begin : statement.end)?.speed ??
     0) > 0;
-}
-
-/** A statement and when it holds. */
-interface ITimed {
-  readonly one: IAutoMovieResolvedStatement;
-  readonly time: IAutoMovieMotionInterval;
 }
 
 /** The bodies whose speed an edge of a statement can change at once. */

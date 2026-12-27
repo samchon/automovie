@@ -55,6 +55,8 @@ export function indexHumanSkinMarkSupport(
   const pairTriangle: number[] = [];
   const pairMark: number[] = [];
   const rowSize: Int32Array = new Int32Array(triangleCount + 1);
+  // Takes the shares of the nearest point, which nobody reads.
+  const shares: Float64Array = new Float64Array(3);
   for (let m: number = 0; m < holding.length; ++m) {
     const cx: number = centres[3 * m]!;
     const cy: number = centres[3 * m + 1]!;
@@ -76,7 +78,7 @@ export function indexHumanSkinMarkSupport(
           if (stamp[n] === m) continue;
           stamp[n] = m;
           if (barred !== undefined && barred[n] === 1) continue;
-          if (distance2(positions, corners, n, cx, cy, cz) <= limit)
+          if (distance2(positions, corners, n, cx, cy, cz, shares) <= limit)
             queue.push(n);
         }
       }
@@ -105,6 +107,7 @@ function distance2(
   px: number,
   py: number,
   pz: number,
+  shares: Float64Array,
 ): number {
   const a: number = 3 * corners[3 * t]!;
   const b: number = 3 * corners[3 * t + 1]!;
@@ -122,9 +125,6 @@ function distance2(
     positions[c]!,
     positions[c + 1]!,
     positions[c + 2]!,
-    WEIGHTS,
+    shares,
   );
 }
-
-/** Takes the shares of the nearest point, which nobody reads. */
-const WEIGHTS: Float64Array = new Float64Array(3);

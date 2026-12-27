@@ -766,6 +766,13 @@ export function assembleModel(
     });
   if (input.drawings?.length && layout.images.parts.size)
     mirrorDrawings(layout.images, pieces, parts);
+  // A child contributes its original forms to layout, even through several assemblies.
+  // Keep only the substitutions. Rendering still uses the published parts above.
+  let layoutGeometry: Map<number, IAutoMovieModelPart["geometry"]> | undefined;
+  if (input.drawings?.length || mounts.length)
+    for (const [index, { form }] of pieces.entries())
+      if (form.geometry !== parts[index]!.geometry)
+        (layoutGeometry ??= new Map()).set(index, form.geometry);
   const scene: IAutoMovieModel = {
     id: model.id,
     name: model.name,
@@ -782,6 +789,7 @@ export function assembleModel(
     ...(model.acoustic ? { acoustic: model.acoustic } : {}),
   };
   return {
+    ...(layoutGeometry && { layoutGeometry }),
     ...(linePaths.size && { linePaths: Object.fromEntries(linePaths) }),
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
     ...(statedRig && { statedRig }),

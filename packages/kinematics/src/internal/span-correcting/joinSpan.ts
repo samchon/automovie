@@ -20,6 +20,8 @@ import { rootSections } from "../root-carrying/rootSections";
 import { sourcesOfSection } from "../root-carrying/sourcesOfSection";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISwing } from "./ISwing";
+import { boundContactRates } from "./boundContactRates";
+import { correctionRoots } from "./correctionRoots";
 import { easeHeldRates } from "./easeHeldRates";
 import { findSwings } from "./findSwings";
 import { keepFreeKeys } from "./keepFreeKeys";
@@ -51,6 +53,7 @@ export function joinSpan(
   below: readonly IAutoMovieResolvedPieces[],
   solved: readonly ISolvedKnot[],
   movement?: IMovement,
+  permission: ReturnType<typeof correctionRoots> = correctionRoots(timed, unknowns),
 ): IJoined {
   const { passes, staging, schedule } = timed;
   const corrections: IAutoMovieResolvedPieces[] = [];
@@ -109,10 +112,13 @@ export function joinSpan(
     const fades: boolean = time.end === within.end &&
       (time.end !== life.end ||
       (violated.end < time.end && !isSolved(time.end)));
-    const own: readonly ISolvedKnot[] = knots.slice(
+    const selected: readonly ISolvedKnot[] = knots.slice(
       at(time.start, grows),
       at(time.end, !fades),
     );
+    const own = unknown.root || between === "clear"
+      ? selected
+      : boundContactRates(timed, unknown, selected);
     if (own.length === 0) return;
     const holders: Int32Array = new Int32Array(staging.bodies.length).fill(-1);
     holders[body] = holder;
@@ -199,16 +205,21 @@ export function joinSpan(
               for (const [axis, curve] of before) curves[axis] = curve;
               return { ...part, coordinates: curves };
             });
-      joinPart(
-        base,
-        body,
-        life,
-        within,
-        { body, root: false, coordinates },
-        within,
-        -1,
-        coordCorrections,
-      );
+      // Keep the common join for unrestricted joints. A coordinate
+      // owned by a base must return to that base on each occupied side.
+      const full: number[] = [];
+      for (const axis of coordinates) {
+        const sections = permission.free(body, within, axis);
+        if (sections.length === 1 && sections[0] === within) full.push(axis);
+        else for (const time of sections)
+          joinPart(base, body, life, time, {
+            body, root: false, coordinates: Int32Array.of(axis),
+          }, time, -1, coordCorrections);
+      }
+      if (full.length > 0)
+        joinPart(base, body, life, within, {
+          body, root: false, coordinates: full.length === coordinates.length ? coordinates : Int32Array.from(full),
+        }, within, -1, coordCorrections);
     }
     if (root) {
       let rootStart: number = within.start;
@@ -224,11 +235,8 @@ export function joinSpan(
         }
       }
       if (rootStart <= rootEnd)
-        rootEntries.push({
-          body,
-          life,
-          within: { start: rootStart, end: rootEnd },
-        });
+        for (const time of permission.free(body, { start: rootStart, end: rootEnd }))
+          rootEntries.push({ body, life, within: time });
     }
   }
   for (const part of coordCorrections) corrections.push(part);
@@ -322,11 +330,14 @@ function dependentCoordCorrections(
         .filter(([, , holder]) => holder >= 0)
         .map(([, time, holder]) => [body, time, holder] as const),
     );
-  const first = new Map<number, IAutoMovieMotionInterval>();
-  for (const { body, within } of rootEntries)
-    if (!first.has(body)) first.set(body, within);
+  const windows = new Map<number, IAutoMovieMotionInterval[]>();
+  for (const { body, within } of rootEntries) {
+    const list = windows.get(body);
+    if (list) list.push(within);
+    else windows.set(body, [within]);
+  }
   if (timed.holders.some(({ body, holder, relations }) =>
-    holder === -1 && relations.length > 1 && first.has(body),
+    holder === -1 && relations.length > 1 && windows.has(body),
   )) {
     const sections = movement.made?.carried.sections.map(({ section }) => section) ??
       rootSections(timed, true);
@@ -338,11 +349,11 @@ function dependentCoordCorrections(
         sourcesOfSection(timed.staging, section).length === 0
       )
         continue;
-      const within = first.get(body);
-      if (within === undefined) continue;
-      const start: number = Math.max(interval.start, within.start);
-      const end: number = Math.min(interval.end, within.end);
-      if (start < end) heldSections.push([body, { start, end }, by]);
+      for (const within of windows.get(body) ?? []) {
+        const start: number = Math.max(interval.start, within.start);
+        const end: number = Math.min(interval.end, within.end);
+        if (start < end) heldSections.push([body, { start, end }, by]);
+      }
     }
   }
   if (heldSections.length === 0) return [];

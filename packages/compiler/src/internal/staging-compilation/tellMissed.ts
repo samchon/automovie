@@ -91,9 +91,11 @@ export function tellMissed(props: {
       severity: "warning",
       segments: firstBody >= 0 ? ["bodies", firstBody] : [],
       value: rounds,
-      expected: "All meeting rounds settled within the round limit",
-      reason: `The ${work} rounds for ${bodies.join(", ")} stopped after ${rounds} rounds from ${interval.start} s to ${interval.end} s with ${remains.value} ${remains.unit} remaining [${roundIdentity(round)}].`,
-      fix: "Give the meeting bodies more room or time so contact rounds settle.",
+      expected: `All ${work} rounds settled within the round limit`,
+      reason: `The ${work} rounds for ${bodies.join(", ")} stopped after ${rounds} rounds from ${interval.start} s to ${interval.end} s with ${remains.value} ${remains.unit} remaining in the last attempt [${roundIdentity(round)}].`,
+      fix: work === "meeting"
+        ? "Give the meeting bodies more room or time so contact rounds settle."
+        : "Check the selected movement and its answers before changing the constraints.",
     });
   });
   return [...[...places.values()].flatMap(tellPlace), ...roundFindings];

@@ -28,7 +28,7 @@ import { sameDeclaration } from "./sameDeclaration";
  */
 export function changedBodies(props: {
   readonly before: Plan;
-  readonly after: Plan & Pick<AutoMovieKinematicsStepPlaying.ITimed, "steps" | "requests">;
+  readonly after: Plan;
   readonly second: number;
   readonly previous?: Int32Array;
   readonly tracked: readonly number[];
@@ -37,7 +37,6 @@ export function changedBodies(props: {
   readonly led?: readonly { readonly bodies: readonly string[]; readonly leaders: readonly string[] }[];
 }): ReadonlySet<string> {
   const { before, after, second, tracked, begun = [], together = [], led = [] } = props;
-  const tolerance: number = after.staging.staging.tolerance.time;
   const changed: Set<string> = new Set(begun);
   const add = ({ staging, reads }: Plan, statement: number): void =>
     reads.statements[statement]!.changes.forEach((body) =>
@@ -93,23 +92,42 @@ export function changedBodies(props: {
 
   // All members of a step or group move together. Link each to its first
   // member in both directions, but link separate steps only toward readers.
-  const readers = new Map<string, string[]>();
-  const leaders = after.steps.map(({ stretches, runs }) =>
-    join([
-      ...stretches.map(({ body }) => body),
-      ...runs.flatMap(({ request }) => after.requests[request]!.members.map((
-        { part },
-      ) => part.body)),
-    ].map((body) => after.staging.bodies[body]!.id)),
-  );
-  for (const [step, { after: earlier }] of after.steps.entries()) {
-    const reader = leaders[step];
-    if (reader === undefined) continue;
-    for (const previous of earlier) {
-      const source = leaders[previous];
-      if (source !== undefined) link(source, reader);
+  const readers: Map<string, Set<string>> = new Map();
+  // A removed read may be the only edge from a changed source to a
+  // consumer. Index each plan in its own numbering, then forget the union.
+  const indexSteps = ({ staging, schedule, steps, requests }: Plan): void => {
+    // A beginning that has already been played uses the carried state.
+    // At the decision itself the frame must still be read from this leg.
+    for (const { id, start, from } of staging.bodies) {
+      if (start === null || from < 0 || schedule.seconds[from]! < second) continue;
+      const frame = start.in;
+      if (frame.type === "derived") changed.add(id);
+      else if (frame.body !== -1) link(staging.bodies[frame.body]!.id, id);
     }
-  }
+    const leaders: readonly (string | undefined)[] = steps.map(({ stretches, runs }) =>
+      join([
+        ...stretches.map(({ body }) => body),
+        ...runs.flatMap(({ request }) => requests[request]!.members.map((
+          { part },
+        ) => part.body)),
+      ].map((body) => staging.bodies[body]!.id)),
+    );
+    for (const [step, { after: earlier }] of steps.entries()) {
+      const reader = leaders[step];
+      if (reader === undefined) continue;
+      for (const previous of earlier) {
+        const source = leaders[previous];
+        // If no body can witness the predecessor, no unchanged group
+        // can stand for its result. Start the reader and its successors.
+        if (source === undefined) changed.add(reader);
+        else link(source, reader);
+      }
+    }
+  };
+  indexSteps(after);
+  if (before.steps !== after.steps || before.staging.bodies !== after.staging.bodies ||
+      before.requests !== after.requests || before.schedule.seconds !== after.schedule.seconds)
+    indexSteps(before);
   for (const group of together) join(group);
   for (const { bodies, leaders: sources } of led) {
     const reader = join(bodies);
@@ -119,7 +137,7 @@ export function changedBodies(props: {
 
   // Set iteration visits each newly reached body once, including in cycles.
   for (const source of changed) {
-    const next = readers.get(source);
+    const next: ReadonlySet<string> | undefined = readers.get(source);
     if (next) for (const reader of next) changed.add(reader);
   }
   return changed;
@@ -137,9 +155,9 @@ export function changedBodies(props: {
 
   function link(source: string, reader: string): void {
     if (source === reader) return;
-    const next = readers.get(source);
-    if (next) next.push(reader);
-    else readers.set(source, [reader]);
+    const next: Set<string> | undefined = readers.get(source);
+    if (next) next.add(reader);
+    else readers.set(source, new Set([reader]));
   }
 
   function isSame(
@@ -150,10 +168,16 @@ export function changedBodies(props: {
   ): boolean {
     const a: IAutoMovieResolvedStatement = one.staging.statements[first]!;
     const b: IAutoMovieResolvedStatement = other.staging.statements[last]!;
-    return (
-      sameDeclaration(a, b) &&
-      isNear(momentsOf(one, [a.from, a.to, ...a.moments, ...a.cuts]), momentsOf(other, [b.from, b.to, ...b.moments, ...b.cuts]))
-    );
+    // A key before the decision can shape the segment that crosses it. A
+    // goal moving onto the decision itself also becomes active there. Only
+    // lastsBehind can discard a statement whose work is entirely over.
+    const sameMoment = (x: number, y: number): boolean =>
+      Object.is(one.schedule.seconds[x] ?? Infinity, other.schedule.seconds[y] ?? Infinity);
+    return sameDeclaration(a, b) &&
+      sameMoment(a.from, b.from) && sameMoment(a.to, b.to) &&
+      a.moments.length === b.moments.length && a.cuts.length === b.cuts.length &&
+      a.moments.every((moment, i) => sameMoment(moment, b.moments[i]!)) &&
+      a.cuts.every((cut, i) => sameMoment(cut, b.cuts[i]!));
   }
 
   /** Whether something of a statement lies behind the second. */
@@ -165,7 +189,7 @@ export function changedBodies(props: {
     return from !== -1 && !(schedule.seconds[to]! < second);
   }
 
-  /** The seconds of some moments. What lies before the second is one for all, and so is what never comes. */
+  /** The portion of a body lifetime that remains after the decision. */
   function momentsOf(
     { schedule }: Plan,
     moments: readonly number[],
@@ -174,12 +198,7 @@ export function changedBodies(props: {
       moment === -1 ? Infinity : Math.max(schedule.seconds[moment]!, second),
     );
   }
-
-  function isNear(one: readonly number[], other: readonly number[]): boolean {
-    return one.length === other.length &&
-      one.every((at, index) => at === other[index] || Math.abs(at - other[index]!) <= tolerance);
-  }
 }
 
 /** One plan of a staging, as far as it says what the bodies do. */
-type Plan = Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "reads" | "schedule">;
+type Plan = Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "reads" | "schedule" | "steps" | "requests">;

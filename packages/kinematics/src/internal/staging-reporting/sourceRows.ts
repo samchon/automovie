@@ -1,7 +1,11 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryOutwardIntervalOperations as Interval,
+} from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
-import { cubicLevels } from "../least-work/cubicLevels";
+import { firstTableRow } from "../least-work/firstTableRow";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { rowPlane } from "./rowPlane";
@@ -20,30 +24,42 @@ export function sourceRows(
 ): IMeasureSource {
   // Compare local displacements throughout. A large offset followed by a
   // tiny movement would otherwise round to the same row for most of a piece.
-  function crossings(curve: Float64Array, duration: number): number[] {
+  function crossings(curve: Float64Array, duration: number): Polynomial.IGridRoot[] {
     if (curve[1] === 0 && curve[2] === 0 && curve[3] === 0) return [];
-    const origin = curve[0]!;
+    const origin: number = curve[0]!;
     const local = Float64Array.of(0, curve[1]!, curve[2]!, curve[3]!);
-    const { least, greatest } = Cubic.cubicRange(local, 0, 0, duration, 0);
-    // Round out the range by the scale of the cubic terms, including cancellation.
-    const margin = 16 * Number.EPSILON * duration *
-      (Math.abs(local[1]!) +
-        duration * (Math.abs(local[2]!) +
-        duration * Math.abs(local[3]!)));
-    let low = 0;
-    let high = rows.length / width;
-    while (low < high) {
-      const mid = (low + high) >>> 1;
-      if (rows[mid * width]! - origin < least - margin) low = mid + 1;
-      else high = mid;
-    }
-    const found: number[] = [];
-    for (let at = low * width; at < rows.length; at += width) {
-      const level = rows[at]! - origin;
-      if (level > greatest + margin) break;
-      for (const cut of cubicLevels(local, duration, level)) found.push(cut);
+    const { min, max } = Cubic.cubicHullBounds(local, 0, duration);
+    const found: Polynomial.IGridRoot[] = [];
+    for (let at = firstTableRow(rows, width, origin, min); at < rows.length; at += width) {
+      const value: number = rows[at]!;
+      const level: number = value - origin;
+      if (level > max) break;
+      found.push(...Polynomial.encloseCubicLevel(curve, duration, value).interior);
     }
     return found;
+  }
+  // Between adjacent motion seconds the leader may cross several rows.
+  // A continuous linear table reaches its extremes at the ends or a row.
+  function columnRange(curve: Float64Array, duration: number): Interval.IOutwardInterval {
+    const { addOutwardIntervals: add, multiplyOutwardIntervals: multiply } = Interval;
+    const origin: number = curve[0]!;
+    const { min, max } = Cubic.cubicHullBounds(Float64Array.of(0, curve[1]!, curve[2]!, curve[3]!), 0, duration);
+    let low: number = Infinity;
+    let high: number = -Infinity;
+    for (const change of [min, max]) {
+      const line = rowPlane(rows, width, column, origin, change);
+      const fixed: number = line.origin?.[0] ?? origin;
+      const delta = add(add([origin, origin], [-fixed, -fixed]), [change, change]);
+      const slope: number = line.slopes[0]!;
+      const value = add([line.base, line.base], multiply([slope, slope], delta));
+      low = Math.min(low, value[0]);
+      high = Math.max(high, value[1]);
+    }
+    for (let at = firstTableRow(rows, width, origin, min); at < rows.length && rows[at]! - origin <= max; at += width) {
+      low = Math.min(low, rows[at + column]!);
+      high = Math.max(high, rows[at + column]!);
+    }
+    return [low, high];
   }
   return sourceFollower(
     context,
@@ -53,5 +69,6 @@ export function sourceRows(
     crossings,
     ([value], change) => rowPlane(rows, width, column, value!, change),
     interval,
+    columnRange,
   );
 }

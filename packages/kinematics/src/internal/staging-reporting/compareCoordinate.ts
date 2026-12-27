@@ -1,10 +1,9 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
-import { cubicLevels } from "../least-work/cubicLevels";
+import { cubicExcursions } from "../least-work/cubicExcursions";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import type { IDifference } from "./IDifference";
@@ -26,7 +25,6 @@ export function compareCoordinate(
   tolerance: number,
   interval: IAutoMovieMotionInterval,
 ): readonly IDifference[] {
-  const { cubicRange } = AutoMovieGeometryCubicPieceOperations;
   const [own, other] = [played.bodies[body]!, laid.bodies[body]!];
   const { start, end } = interval;
   const knots: readonly number[] = [
@@ -39,53 +37,22 @@ export function compareCoordinate(
     end,
   ];
   const found: IDifference[] = [];
-  let isOpen: boolean = false;
   for (const [index, to] of cuts.slice(1).entries()) {
     const from: number = cuts[index]!;
     const below: Float64Array = coordinateCubic(laid, other, coordinate, from);
-    const cubic: Float64Array = coordinateCubic(played, own, coordinate, from).map(
-      (one, power) => one - below[power]!,
-    );
-    const passes: readonly number[] = [tolerance, -tolerance].flatMap((level) => cubicLevels(cubic, to - from, level)).sort(
-      (a, b) => a - b,
-    );
-    const borders: readonly number[] = [0, ...passes, to - from];
-    for (const [part, until] of borders.slice(1).entries()) {
-      const since: number = borders[part]!;
-      const { greatest, greatestAt, least, leastAt } = cubicRange(
-        cubic,
-        0,
-        since,
-        until,
-      );
-      const [most, worst]: readonly [number, number] = greatest >= -least
-        ? [greatest, greatestAt]
-        : [least, leastAt];
-      // Inside of two crossings it is above the tolerance as a whole or nowhere.
-      const middle: number = AutoMovieGeometryCubicPieceOperations.cubicValue(
-        cubic,
-        0,
-        since + (until - since) / 2,
-      );
-      if (!(Math.abs(middle) > tolerance)) {
-        isOpen = false;
-        continue;
-      }
-      const piece: IDifference = {
-        interval: {
-          start: from + since,
-          end: until === to - from ? to : from + until,
-        },
-        most,
-        worst: from + worst,
-      };
+    const above: Float64Array = coordinateCubic(played, own, coordinate, from);
+    const cubic: Float64Array = above.map((one, power) => one - below[power]!);
+    const excursions = cubicExcursions(cubic, from, to - from, -tolerance, tolerance, undefined, {
+      curve: above, bound: below,
+    });
+    for (const { interval, value, worst, local } of excursions) {
+      const piece: IDifference = { interval, most: value, worst, ...(local ? { local } : {}) };
       const before: IDifference | undefined = found.at(-1);
-      if (!isOpen || !before) found.push(piece);
+      if (!before || local || before.local || before.interval.end < interval.start) found.push(piece);
       else found[found.length - 1] = {
-        ...(Math.abs(piece.most) > Math.abs(before.most) ? piece : before),
-        interval: { start: before.interval.start, end: piece.interval.end },
+        ...(Math.abs(value) > Math.abs(before.most) ? piece : before),
+        interval: { start: before.interval.start, end: Math.max(before.interval.end, interval.end) },
       };
-      isOpen = true;
     }
   }
   return found;

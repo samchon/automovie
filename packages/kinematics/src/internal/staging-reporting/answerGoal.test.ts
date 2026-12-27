@@ -2,7 +2,10 @@ import type { IAutoMovieResolvedMass, IAutoMovieStagingLoad } from "@automovie/i
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import { viewPieces } from "../motion-measuring/viewPieces";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
 import { playStated } from "../test/playStated";
@@ -52,6 +55,52 @@ test("a turn counts from the start of the complete free interval", () => {
     assert.equal(both.outcome.remains.unit, "deg");
     assert.ok(Math.abs(both.outcome.remains.value - sign * 180) <= 1e-8);
     assert.equal(both.worst, 2);
+  }
+});
+
+test("an earlier full turn changes a point verdict at the same final pose and rate", (): void => {
+  const axis = { x: 0, y: 0, z: 1 };
+  const rig = drawChain("drum", [{
+    length: 1, direction: axis, freedom: { range: { least: -720, most: 720 } },
+  }]);
+  const basis = playStated({
+    end: 2,
+    bodies: [{ id: "drum", rig, values: { "joint-1": [0, 0, 0, 0] } }],
+    statements: [{
+      type: "goal", id: "aim", when: { type: "moment", at: atMoment("last") },
+      aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("drum", "link-1"), turns: { axis, count: 1 } },
+    }],
+  });
+  const { motion, staging, schedule } = basis;
+  const index: number = motion.bodies[0]!.coordinates[0]!;
+  const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+  const masses: readonly IAutoMovieResolvedMass[] = [{
+    phase: 0, bodies: Int32Array.of(0), interval: motion.interval, mass: 1, load: null, centre: motion.curves[0]!,
+  }];
+  let last: Checking.ILast | null = null;
+  for (const spin of [true, false, true]) {
+    // Both paths rest at 360 degrees from one second on.
+    const curves = motion.curves.map((curve, number) => number === index ? {
+      ...curve, times: Float64Array.of(0, 1, 2),
+      coefficients: Float64Array.of(...(spin ? [0, 0, 1080, -720] : [360, 0, 0, 0]), 360, 0, 0, 0),
+    } : curve);
+    const played = { ...basis, motion: { ...motion, curves } };
+    const props: Checking.IProps = {
+      staging, schedule, reads, masses, interval: motion.interval,
+      pieces: viewPieces(staging, played.motion), last: null, wanted: [], clearances: [],
+    };
+    const checked: Checking.IChecked = acceptStaged(Checking.check({ ...props, last }));
+    assert.deepEqual(checked, acceptStaged(Checking.check(props)));
+    const misses = checked.violations.filter(({ statement }) => statement === basis.numberOf("aim"));
+    assert.deepEqual(misses.map(({ interval, worst, remains }) => ({ interval, worst, remains })), spin ? [] : [{
+      interval: { start: 2, end: 2 }, worst: 2, remains: { unit: "deg", value: -180 },
+    }]);
+    const report = answers(played, masses).find(({ part }) => part === "turns")!;
+    assert.equal(report.outcome.type, spin ? "met" : "nearest");
+    assert.ok(report.outcome.type === "met" || report.outcome.type === "nearest");
+    assert.deepEqual(report.outcome.remains, { unit: "deg", value: spin ? 0 : -180 });
+    assert.equal(report.worst, 2);
+    last = { ...props, checked };
   }
 });
 

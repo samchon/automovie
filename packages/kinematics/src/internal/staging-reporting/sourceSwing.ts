@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
@@ -8,7 +9,6 @@ import type {
   IAutoMovieStagedBody,
 } from "@automovie/interface";
 
-import { cubicLevels } from "../least-work/cubicLevels";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { controlRange } from "../motion-measuring/controlRange";
@@ -51,12 +51,15 @@ export function sourceSwing(
       ) => a - b),
       interval.end,
     ];
-    return knots.slice(1).flatMap((to, index) => [
-      to,
-      ...cubicLevels(coordinateCubic(motion, body, coordinate, knots[index]!), to - knots[index]!, 0).map((
-        seconds,
-      ) => knots[index]! + seconds),
-    ]);
+    return knots.slice(1).flatMap((to, index) => {
+      const start = knots[index]!;
+      const cubic = coordinateCubic(motion, body, coordinate, start);
+      const { interior } = Polynomial.encloseCubicLevel(cubic, to - start, 0);
+      return [to, ...interior.flatMap((root) => {
+        const projected = Polynomial.projectCubicRoot(root, start);
+        return [Math.max(start, projected.start), Math.min(to, projected.end)];
+      })];
+    });
   });
   return {
     unit: "share",
@@ -66,16 +69,30 @@ export function sourceSwing(
       if (absent) return absent;
       const seconds: number = end - start;
       let sum: readonly number[] = new Array<number>(7).fill(0);
+      let mixed: number = 0;
+      let first: number = 0;
+      let last: number = 0;
       for (const { coordinate, range } of swings) {
         const cubic: Float64Array = coordinateCubic(motion, body, coordinate, start);
-        const half: number = halfOf(range, AutoMovieGeometryCubicPieceOperations.cubicValue(cubic, 0, seconds / 2));
-        const share: readonly number[] = monomialControls(cubic, seconds).map((
-          one,
-        ) => one / half);
+        const controls = monomialControls(cubic, seconds);
+        const square = (value: number): number => {
+          const share: number = value / halfOf(range, value);
+          return share * share;
+        };
+        const [low, high] = controlRange(controls);
+        if (low < 0 && high > 0 && -range.least !== range.most) {
+          // The two signs may have distinct radii inside one clock step.
+          mixed += Math.max(square(low), square(high));
+          first += square(cubic[0]!);
+          last += square(AutoMovieGeometryCubicPieceOperations.cubicValue(cubic, 0, seconds));
+          continue;
+        }
+        const half: number = halfOf(range, low < 0 ? low : high);
+        const share: readonly number[] = controls.map((one) => one / half);
         sum = AutoMovieGeometryBernsteinAlgebra64.addS(sum, AutoMovieGeometryBernsteinAlgebra64.product(share, share));
       }
       const [least, most] = controlRange(sum);
-      return rangeOf({ least, most, first: sum[0]!, last: sum[6]! }, "proof");
+      return rangeOf({ least, most: most + mixed, first: sum[0]! + first, last: sum[6]! + last }, "proof");
     },
     read: (second, side) =>
       missingBody(body, second, side) ??

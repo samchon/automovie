@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
   AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieRigRange } from "@automovie/interface";
@@ -9,7 +10,7 @@ import type { IAutoMovieRigRange } from "@automovie/interface";
 import { monomialControls } from "../motion-measuring/monomialControls";
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
-import { cubicLevels } from "./cubicLevels";
+import { fillCells } from "./fillCells";
 import { readCells } from "./readCells";
 import { restartCubic } from "./restartCubic";
 
@@ -75,12 +76,34 @@ export function swingFaults(
       controls,
       shortest,
     );
-    const { size, weight } = missAt(at);
-    const found: Pick<IFault, "interval" | "worst" | "weight"> = {
-      interval: { start: start + from, end: start + to },
-      worst: start + at,
-      weight,
-    };
+    const absolute = Polynomial.projectCubicRoot({ start: from, end: to }, start);
+    const peak = Polynomial.projectCubicRoot({ start: at, end: at }, start);
+    let worst: number | null = null;
+    let best = 1 + ROUNDING;
+    // The summit may project outside this quadrant or onto a range
+    // violation. Recheck both its neighbours and the inner endpoints.
+    for (const second of new Set([
+      Polynomial.projectCubicRoot({ start: from, end: from }, start).end,
+      peak.start, peak.end,
+      Polynomial.projectCubicRoot({ start: to, end: to }, start).start,
+    ])) {
+      const local = second - start;
+      if (local < from || local > to) continue;
+      const values = valueAt(local);
+      if (values.some((value, i) =>
+        value < ranges[i]!.least - allowance || value > ranges[i]!.most + allowance)) continue;
+      const size = values.reduce((sum, value, i) => {
+        const half = halfOf(value, i);
+        const share = half > 0 ? value / (half + allowance) : 0;
+        return sum + share * share;
+      }, 0);
+      if (size > best || (size === best && worst !== null && second < worst)) {
+        worst = second;
+        best = size;
+      }
+    }
+    const { size, weight } = missAt(worst === null ? at : worst - start);
+    const found = { interval: absolute, worst, weight };
     faults.push({
       ...found,
       remains: { value: size - 1, unit: "share" },
@@ -96,7 +119,7 @@ export function swingFaults(
     controls: readonly number[],
   ): void => {
     if (controls.every((one: number): boolean => one <= 1 + ROUNDING)) return;
-    const middle: number = (from + to) / 2;
+    const middle: number = from + (to - from) / 2;
     const beyond: boolean = Math.max(controls[0]!, controls.at(-1)!) >
       1 + ROUNDING;
     const whole: boolean = controls.every(
@@ -123,7 +146,7 @@ export function swingFaults(
       (level: number): number[] =>
         level === -Infinity || level === Infinity
           ? []
-          : cubicLevels(one, seconds, level),
+          : Polynomial.encloseCubicLevel(one, seconds, level).interior.flatMap((root) => [root.start, root.end]),
     );
   const cuts: readonly number[] = [
     0,
@@ -136,7 +159,31 @@ export function swingFaults(
       cuts[index]!,
     ];
     if (from === to && seconds > 0) continue;
-    const sides: readonly number[] = valueAt((from + to) / 2);
+    const middle: number = from + (to - from) / 2;
+    if (from < to && !(from < middle && middle < to)) {
+      // There is no readable interior point to choose a quadrant. Each
+      // half-angle gives a monotone square on its side of the origin.
+      const upper: number = swings.reduce((total, curve, slot) => {
+        const { min, max } = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(
+          restartCubic(curve, from), 0, to - from,
+        );
+        const square = (value: number): number => {
+          const half: number = halfOf(value, slot);
+          const share: number = half > 0 ? value / (half + allowance) : 0;
+          return share * share;
+        };
+        return total + Math.max(square(min), square(max));
+      }, 0);
+      if (upper > 1 + ROUNDING) {
+        const interval = Polynomial.projectCubicRoot({ start: from, end: to }, start);
+        faults.push({
+          interval, worst: null, weight: 0, remains: { value: 0, unit: "share" },
+          cells: fillCells(interval, () => 0),
+        });
+      }
+      continue;
+    }
+    const sides: readonly number[] = valueAt(middle);
     // A swing that leaves its own range alone is named by that range already.
     if (
       sides.some(

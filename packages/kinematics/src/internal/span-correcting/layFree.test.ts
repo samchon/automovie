@@ -18,11 +18,14 @@ import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import type { ISolvedKnot } from "./ISolvedKnot";
 import { layFree } from "./layFree";
 
 interface ICase {
@@ -47,20 +50,37 @@ const piece = (seconds: number, from: number, leaves: number, to: number, comes:
   return { kind: "scalar", width: 1, times: Float64Array.of(0, seconds), coefficients };
 };
 
-const time = ({ turns, seconds, places, limits: { speed, acceleration, least, most } }: ICase, statements: readonly IAutoMovieStagingStatement[]): ITimed => {
+const time = (
+  { turns, seconds, places, limits: { speed, acceleration, least, most } }: ICase,
+  statements: readonly IAutoMovieStagingStatement[],
+  withObstacle: boolean = false,
+): ITimed => {
   const freedom: IAutoMovieRigFreedom = { range: { least, most }, rest: places[0], speed, acceleration };
   const motion: IAutoMovieRigJointMotion = {
     type: "axes", axes: [{ id: "turn", motion: turns ? "turn" : "slide", direction: { x: 1, y: 0, z: 0 }, ...freedom }],
   };
+  const solids = withObstacle
+    ? [{ kind: "sphere" as const, id: "pad", material: "steel", radius: 0.05, transform: TRIAL_ORIGIN }]
+    : [];
+  const post = createBlockRig({ id: "post", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, sites: [] });
   return timeStaging({
     ...TRIAL_SETTING, id: "lay-free", end: atMoment("end"),
-    bodies: [placeBody("leg", drawChain("leg", [{ length: 0.4, motion }]), { place: TRIAL_ORIGIN })],
+    bodies: [
+      placeBody("leg", drawChain("leg", [{ length: 0.4, motion, solids }]), { place: TRIAL_ORIGIN }),
+      ...(withObstacle ? [placeBody("post", post, { place: { ...TRIAL_ORIGIN, position: { x: 5, y: 0, z: 0 } } }, true)] : []),
+    ],
     statements: [momentAt("begin", 0), momentAt("mid", seconds / 2), momentAt("end", seconds), ...statements],
   });
 };
 
 /** The movement below from rest to rest, and a correction that brings both speeds. */
-const lay = (one: ICase, statements: readonly IAutoMovieStagingStatement[] = [], share: number = 1): {
+const lay = (
+  one: ICase,
+  statements: readonly IAutoMovieStagingStatement[] = [],
+  share: number = 1,
+  withObstacle: boolean = false,
+): {
+  readonly timed: ITimed;
   readonly given: IAutoMovieResolvedPieces;
   readonly laid: IAutoMovieResolvedPieces;
   readonly sumOf: (part: IAutoMovieResolvedPieces) => IAutoMovieStagedCurve;
@@ -71,11 +91,13 @@ const lay = (one: ICase, statements: readonly IAutoMovieStagingStatement[] = [],
     body: 0, interval, holder: -1, place: standCurve("place", [0, 0, 0], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
     coordinates: [curve], still: new Float64Array(1),
   });
+  const timed: ITimed = time(one, statements, withObstacle);
   const below: IAutoMovieResolvedPieces = partOf(piece(seconds, from, 0, to, 0));
   const given: IAutoMovieResolvedPieces = partOf(piece(seconds, 0, share * leaves, 0, share * comes));
   return {
+    timed,
     given,
-    laid: layFree(time(one, statements), [below], given, [0, seconds]),
+    laid: layFree(timed, [below], given, [0, seconds]),
     sumOf: ({ coordinates: [curve] }) => addCurves(below.coordinates[0]!, curve!),
   };
 };
@@ -97,5 +119,76 @@ describe("layFree", (): void => {
     assert.equal(slow.laid, slow.given);
     const stated = lay(one, [goalOnValue({ id: "asked", at: atMoment("mid"), body: "leg", of: "joint-1", axis: "turn", value: one.places[0], spread: 0 })]);
     assert.equal(stated.laid, stated.given);
+  });
+
+  test.each(CASES)("$name still lays limits and eases free rates across an active meeting", (one): void => {
+    const meeting: IAutoMovieStagingStatement = {
+      type: "meeting",
+      id: "gap",
+      during: spanOf(atMoment("begin"), atMoment("end")),
+      a: { bodies: ["leg"] },
+      b: { bodies: ["post"] },
+      law: { type: "solid", depth: 0 },
+    };
+    const { timed, given, laid, sumOf } = lay(one, [meeting], 1, true);
+    const meetingIndex: number = timed.staging.statements.findIndex(({ statement }) => statement.id === "gap");
+    assert.ok(timed.reads.bodies[0]!.coordinates[0]!.includes(meetingIndex));
+    assert.ok(countPassed(sumOf(given), one.limits, 1e-6) > 0);
+    const sum: IAutoMovieStagedCurve = sumOf(laid);
+    assert.equal(countPassed(sum, one.limits, 1e-6), 0);
+  });
+
+  test("an active meeting allows easeSpanRates inside its span while still cutting at its boundary", (): void => {
+    const limits = { speed: 1.5, acceleration: 4, least: 0, most: 1.1875 };
+    const times = Float64Array.of(0, 1, 1.5);
+    const givenCurve: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times, coefficients: Float64Array.of(0, 0, 3, -2, 1, 0, 2.25, -3),
+    };
+    const interval = { start: 0, end: 1.5 };
+    const pose = { bodies: [] };
+    const knots: ISolvedKnot[] = Array.from(times, (second) => ({
+      second, pose,
+      asked: [{
+        statements: new Int32Array(), after: new Int32Array(),
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      }],
+      parts: [{ pose, answers: [], limits: [], rounds: 1, stopped: "settled", eased: true, freeRates: Int32Array.of(0) }],
+    }));
+    const run = (until: "mid" | "end"): IAutoMovieStagedCurve => {
+      const freedom: IAutoMovieRigFreedom = { range: { least: limits.least, most: limits.most }, rest: 0, speed: limits.speed, acceleration: limits.acceleration };
+      const solids = [{ kind: "sphere" as const, id: "pad", material: "steel", radius: 0.05, transform: TRIAL_ORIGIN }];
+      const post = createBlockRig({ id: "post", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, sites: [] });
+      const timed = timeStaging({
+        ...TRIAL_SETTING, id: "lay-free-meeting", end: atMoment("end"),
+        bodies: [
+          placeBody("leg", drawChain("leg", [{ length: 0.4, freedom, solids }]), { place: TRIAL_ORIGIN }),
+          placeBody("post", post, { place: { ...TRIAL_ORIGIN, position: { x: 5, y: 0, z: 0 } } }, true),
+        ],
+        statements: [
+          momentAt("begin", 0), momentAt("mid", 1), momentAt("end", 1.5),
+          {
+            type: "meeting", id: "gap",
+            during: spanOf(atMoment("begin"), atMoment(until)),
+            a: { bodies: ["leg"] }, b: { bodies: ["post"] },
+            law: { type: "solid", depth: 0 },
+          },
+        ],
+      });
+      const meetingIndex: number = timed.staging.statements.findIndex(({ statement }) => statement.id === "gap");
+      assert.ok(timed.reads.bodies[0]!.coordinates[0]!.includes(meetingIndex));
+      const below: IAutoMovieResolvedPieces = {
+        body: 0, interval, holder: -1,
+        place: standCurve("place", [0, 0, 0], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+        coordinates: [standCurve("scalar", [0], interval)], still: new Float64Array(1),
+      };
+      const part: IAutoMovieResolvedPieces = { ...below, coordinates: [givenCurve] };
+      const laid = layFree(timed, [below], part, [...times], undefined, knots);
+      return laid.coordinates[0]!;
+    };
+    const spanned = run("end");
+    assert.equal(countPassed(spanned, limits, 0), 0);
+    near(evaluateStagedCurve(spanned, 1, 1)[0]!, 1, 1e-9, "interior free rate eased inside meeting");
+    const cut = run("mid");
+    near(evaluateStagedCurve(cut, 1, 1)[0]!, 0, 1e-9, "meeting boundary still cuts easeSpanRates");
   });
 });

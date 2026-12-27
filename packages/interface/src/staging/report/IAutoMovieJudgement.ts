@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieStagingOutcome } from "./IAutoMovieStagingOutcome";
+import type { IAutoMovieStagingOutcomeUndecided } from "./IAutoMovieStagingOutcomeUndecided";
 
 /** When a predicate is true over an interval. */
 export interface IAutoMovieJudgement {
@@ -27,6 +28,9 @@ export namespace IAutoMovieJudgement {
     /** `met` where it is true. */
     readonly outcome: IAutoMovieStagingOutcome;
 
+    /** Local misses without a readable time alongside the reported outcome. */
+    readonly hidden?: readonly IAutoMovieStagingOutcomeUndecided[];
+
     /**
      * Which measure of the predicate decided it, counted from 0 in the order in
      * which the declaration lists them, inner ones where they stand. `null` when
@@ -34,7 +38,7 @@ export namespace IAutoMovieJudgement {
      */
     readonly measure: number | null;
 
-    /** The second at which it is worst, or `null` for an untested one. */
+    /** The worst second, or `null` when untested or when no absolute witness can be represented. */
     readonly worst: number | null;
   }
 }

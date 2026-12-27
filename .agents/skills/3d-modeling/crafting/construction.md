@@ -1,17 +1,17 @@
 # Construction
 
-Declare forms through the modeling SDK and let the compiler calculate them. Report an operation the SDK lacks to its owner.
+Declare forms in the modeling SDK for the compiler to calculate. Report missing operations to the SDK owner.
 
 ## Representation
 
 - [Loft](lofting.md) limbs and bodies.
 - Use metaballs only for rounded masses that blend into one rigid part.
-- Leave out an optional segment count, and the compiler takes the fewest within 1 mm of the curve and 20 degrees from one segment to the next. The count does not depend on a camera, because one model serves every shot. State one when the real form has that many sides, an action addresses one of them, or the view or a contact needs less than a millimeter of error.
+- Omit optional segment counts by default. The compiler uses the fewest segments within 1 mm of the curve and 20 degrees between adjacent segments, regardless of camera. One model serves every shot. Specify a count to match real sides, target a side in an action or keep error below a millimeter for a view or contact.
 - Take placements, weights, UVs and measurements from the definition that generates a part, never from its display mesh.
-- Define a boundary that two parts share once, and have both read it.
-- Size a feature on a surface in physical units, never in chart parameters.
+- Define shared boundaries once for both parts to read.
+- Size surface features in physical units, never chart parameters.
 - Apply stylization as a separate transform over the real form.
 
 ## Tests
 
-A band is the range a seed draws a dimension from. It never limits a stated value. Test the center and both ends of each band, one dimension at a time.
+A band bounds a seeded dimension, never an explicit value. Test its center and both ends one dimension at a time.

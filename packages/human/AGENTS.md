@@ -2,11 +2,13 @@
 
 `@automovie/human` decides what a person is and gives it to the other packages as data: body parameters and measurements, form, skeleton, joint limits, strengths, masses, contact sites, face channels, skin and binding, color, hair and garment-wearer queries. Likeness from photographs, strand physics and photographed skin texture are out of scope.
 
+For every change that can affect the picture, [inspect the face and whole figure together](.agents/skills/inspection/SKILL.md) and [verify the change](.agents/skills/verification/SKILL.md#accept-a-change), including changes to defaults, shared geometry and performance.
+
 | Task | Skill |
 | --- | --- |
 | Study a part before shaping it, or record the basis of a formula | [Research](.agents/skills/research/SKILL.md) |
 | Write a law or measure, join parts, place joints, bind, color or store the skin, or grow hair | [Construction](.agents/skills/construction/SKILL.md) |
-| Draw the figure and find what is wrong with it. Start a repair here | [Inspection](.agents/skills/inspection/SKILL.md) |
+| Judge first impressions, inspect the figure or start a repair | [Inspection](.agents/skills/inspection/SKILL.md) |
 | Test, profile or accept a change | [Verification](.agents/skills/verification/SKILL.md) |
 | Check public contracts and evidence clauses | [Contracts](.agents/skills/contracts/clauses.md) |
 

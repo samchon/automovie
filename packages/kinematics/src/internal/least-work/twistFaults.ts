@@ -1,3 +1,4 @@
+import { AutoMovieGeometryExactPolynomialsOperations as Polynomial } from "@automovie/geometry";
 import type {
   IAutoMovieRigJointBall,
   IAutoMovieRigRange,
@@ -8,8 +9,7 @@ import { twistPlane } from "../staging-reporting/twistPlane";
 import type { ICubicBounds } from "./ICubicBounds";
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
-import { cubicFaults } from "./cubicFaults";
-import { cubicLevels } from "./cubicLevels";
+import { planeFaults } from "./planeFaults";
 import { restartCubic } from "./restartCubic";
 import { sumCubics } from "./sumCubics";
 
@@ -31,36 +31,17 @@ export function twistFaults(
   return ({ start, seconds, curves: [across, along, twist] }, of, bounds) => {
     borders ??= twistBorders(samples);
     const swings: readonly Float64Array[] = [across!, along!];
-    const cuts: readonly number[] = [
-      0,
-      ...borders
-        .flatMap(({ weights, value }): number[] => cubicLevels(sumCubics(swings, weights, 0), seconds, value))
-        .sort((a: number, b: number): number => a - b),
-      seconds,
-    ];
-    const faults: IFault[] = [];
-    for (let index: number = 1; index < cuts.length; ++index) {
-      const [from, to]: readonly [number, number] = [
-        cuts[index - 1]!,
-        cuts[index]!,
-      ];
-      if (from === to && seconds > 0) continue;
-      const [x, y] = swings.map((one: Float64Array): number =>
-        one.reduceRight(
-          (sum: number, part: number): number => (sum * (from + to)) / 2 + part,
-          0,
-        ),
-      );
+    const roots = borders.flatMap(({ weights, value }) =>
+      Polynomial.encloseCubicLevel(sumCubics(swings, weights, 0), seconds, value).interior);
+    return planeFaults(start, seconds, roots, (from, at) => {
+      const local = swings.map((curve) => restartCubic(curve, from));
+      const [x, y] = local.map((one) => one.reduceRight((sum, term) => sum * at + term, 0));
       const { base, slopes } = twistPlane(samples, of, x!, y!);
-      const line: Float64Array = sumCubics(
-        [...swings, twist!],
-        [...slopes.map((slope: number): number => -slope), 1],
+      return sumCubics(
+        [...local, restartCubic(twist!, from)],
+        [...slopes.map((slope) => -slope), 1],
         -base,
       );
-      faults.push(
-        ...cubicFaults(restartCubic(line, from), start + from, to - from, bounds),
-      );
-    }
-    return faults;
+    }, bounds);
   };
 }

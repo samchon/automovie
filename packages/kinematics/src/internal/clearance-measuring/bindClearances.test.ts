@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { acceptStaged } from "../test/acceptStaged";
 import { bindPasses } from "../test/bindPasses";
+import { drawChain } from "../test/drawChain";
 import { playStated } from "../test/playStated";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
@@ -45,6 +47,86 @@ const WHOLE = { start: 0, end: 1 };
 const measure = ({ measureClearances }: Pick<IPasses, "measureClearances">, movement: IMovement) =>
   acceptStaged(measureClearances("pass", { ...movement, moving: [{ body: 0, interval: WHOLE }], later: [], last: null }));
 
+test("a box-only step preserves the previous shared search for the final look", () => {
+  const { staging, schedule, motion } = playStated({
+    end: 1, clearance: { margin: 0.1 }, statements: [],
+    bodies: [0, 0.25, 4].map((x, i) => ({
+      id: "box" + i, rig: cube("box" + i, 0.1), place: [x, 0, 0],
+    })),
+  });
+  const pieces = viewPieces(staging, motion);
+  const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({
+    rigs: staging.bodies.map(({ rig }) => rig),
+  }));
+  const passes = bindPasses();
+  const proofs: number[] = [];
+  const shapes: number[] = [];
+  const warning = stagingFinding({
+    severity: "warning", kind: "missing", segments: ["bodies", 2], value: null,
+    expected: "A complete measurement", reason: "A body was omitted from this look.",
+    fix: "Measure all bodies together.",
+  });
+  const bound = bindClearances({
+    readClearances: passes.readClearances,
+    measureClearances(unit, props) {
+      const ground = props.ground!;
+      ground.open(props.pieces);
+      const pairs = ground.pairs;
+      const result = passes.measureClearances(unit, {
+        ...props,
+        ground: {
+          ...ground,
+          pairs: {
+            ...pairs,
+            shapes: {
+              shapeOf(one) {
+                shapes.push(one.body);
+                return pairs.shapes.shapeOf(one);
+              },
+              proveOver(bodies) {
+                const prove = pairs.shapes.proveOver(bodies);
+                return (asked) => {
+                  proofs.push(asked.pairs.length);
+                  return prove(asked);
+                };
+              },
+            },
+          },
+        },
+      });
+      return unit === "incomplete" ? { ...result, warnings: [warning] } : result;
+    },
+  });
+  let last: AutoMovieKinematicsClearanceMeasuring.ILast | null = null;
+  for (const bodies of [[1], [2], [0, 1, 2]]) {
+    const input = {
+      staging, schedule, pieces,
+      prepared: { ...prepared, rules: prepared.rules.map((rules) => [...rules]) },
+      moving: bodies.map((body) => ({ body, interval: WHOLE })), later: [],
+    };
+    const measured: AutoMovieKinematicsClearanceMeasuring.IMeasurements = acceptStaged(
+      bound.measureClearances("look", { ...input, last }),
+    );
+    assert.deepEqual(measured, acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({ ...input, last: null })));
+    last = { ...input, measured };
+  }
+  assert.deepEqual(proofs, [1]);
+  assert.deepEqual(shapes, [0, 1]);
+  const movement = { staging, schedule, prepared, pieces };
+  const incomplete = bound.measureClearances("incomplete", {
+    ...movement, moving: [{ body: 2, interval: WHOLE }], later: [], last: null,
+  });
+  assert.deepEqual(incomplete.warnings, [warning]);
+  assert.deepEqual(proofs, [1]);
+  measure(bound, movement);
+  assert.deepEqual(proofs, [1, 1]);
+  assert.deepEqual(shapes, [0, 1, 0, 1]);
+  // The same movement under another clock must prepare a fresh proof.
+  measure(bound, { ...movement, schedule: { ...schedule } });
+  assert.deepEqual(proofs, [1, 1, 1]);
+  assert.deepEqual(shapes, [0, 1, 0, 1, 0, 1]);
+});
+
 test("all looks at the movements of one staging share one ground, until a statement or a second changes", (): void => {
   const passes: IPasses = bindPasses();
   const grounds: IMovement["ground"][] = [];
@@ -73,6 +155,30 @@ test("all looks at the movements of one staging share one ground, until a statem
   bound.readClearances({ ...first!, staging: { ...staging, statements: [...staging.statements] } });
   bound.readClearances({ ...first!, schedule: { ...schedule } });
   assert.equal(new Set(grounds).size, 3);
+
+  const rig = drawChain("arm", ["upper", "lower"].map((id) => ({
+    length: 1, solids: cube(id, 0.1).links[0]!.solids,
+  })), { materials: cube("arm", 0.1).materials });
+  const arm = playStated({ bodies: [{ id: "arm", rig }], statements: [], end: 1 });
+  const solids = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [arm.staging.bodies[0]!.rig] }));
+  const pieces = viewPieces(arm.staging, arm.motion);
+  const law = (gap: number) => ({
+    type: "apart" as const, a: { links: [1], solids: [] }, b: { links: [2], solids: [] },
+    gap, tolerance: 0,
+  });
+  const look = (gaps: readonly number[]) => {
+    bound.readClearances({
+      staging: arm.staging, schedule: arm.schedule, pieces,
+      prepared: { ...solids, rules: [gaps.map(law)] },
+    }, "stages");
+    return grounds.at(-1);
+  };
+  const ordered = look([0, 0.01]);
+  assert.ok(ordered);
+  assert.equal(look([0, 0.01]), ordered);
+  assert.notEqual(look([0.01, 0]), ordered);
+  const positive = look([0, 0.01]);
+  assert.notEqual(look([-0, 0.01]), positive);
 
   const own = prepareMovementGround(first!);
   bound.readClearances({ ...first!, ground: own });

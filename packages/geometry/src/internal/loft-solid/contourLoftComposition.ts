@@ -18,13 +18,13 @@ import { leaveLoftFrame } from "./leaveLoftFrame";
 import { measureLoftRoom } from "./measureLoftRoom";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { prepareLoftOwners } from "./prepareLoftOwners";
+import { prepareLoftReturns } from "./prepareLoftReturns";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
 import { reflectLoftFrame } from "./reflectLoftFrame";
 import { splitLoftFaces } from "./splitLoftFaces";
 import { tellTurnedLoftTriangles } from "./tellTurnedLoftTriangles";
-import { thinLoftCreases } from "./thinLoftCreases";
 import { unfoldLoftFaces } from "./unfoldLoftFaces";
 
 /**
@@ -733,8 +733,8 @@ export function contourLoftComposition(
     z,
   ) =>
     (read(near, x, y, z, 2 * size * unit)?.distance ?? Infinity) < 0);
-  const seeds = new Float64Array(3 * count);
   const marks: number[][][] = Array.from({ length: count }, () => []);
+  const { seeds, choose, thin } = prepareLoftReturns(marks, origin, unit);
   const owns: ILoftCell[] = [];
   edges.forEach(({ cells: around, from, axis, size, inside }, i) => {
     const mark: number[] = crossing(
@@ -782,15 +782,7 @@ export function contourLoftComposition(
       ),
     );
     if (!creased[id]) {
-      let best = -Infinity;
-      for (const mark of met) {
-        const support = mark[3]! * nx + mark[4]! * ny + mark[5]! * nz;
-        if (support <= best) continue;
-        best = support;
-        for (let a = 0; a < 3; ++a)
-          seeds[3 * id +
-          a] = origin[a]! + unit * mark[a]!;
-      }
+      choose(id, nx, ny, nz);
       continue;
     }
     const { skins, round } = partSkins(near, size * unit);
@@ -805,7 +797,7 @@ export function contourLoftComposition(
     });
     land(id, 1);
   }
-  thinLoftCreases({ faces, creased });
+  thin(faces, creased, skinsOf.keys(), normals);
   // Release octree and dual-edge tables once every vertex has its home cell.
   corners.clear();
   for (let i: number = 0; i < crossingsByOctAxis.length; ++i)

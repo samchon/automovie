@@ -133,6 +133,50 @@ describe("The rates on both sides of a second", (): void => {
     assert.deepEqual(failures, []);
   });
 
+  test("a simultaneous contact on another body gives a released load no impulse", () => {
+    const rig = createBlockRig({ id: "load", half: { x: 0.1, y: 0.2, z: 0.3 }, mass: 1, sites: [] });
+    return withTimed({
+      ...TRIAL_SETTING, id: "simultaneous", end: atMoment("end"),
+      bodies: [placeBody("bar", rig, {}, true), placeBody("weight", rig), placeBody("other", rig)],
+      statements: [
+        momentAt("begin", 0), momentAt("half", HALF), momentAt("end", 1),
+        {
+          type: "relation", id: "ride", meet: "frames", during: spanOf(atMoment("begin"), atMoment("half")),
+          a: onBody("bar"), b: onBody("weight"), lead: 1,
+        },
+        {
+          type: "relation", id: "stop", meet: "frames", during: spanOf(atMoment("half"), atMoment("end")),
+          a: TRIAL_WORLD, b: onBody("other"), lead: 1,
+        },
+      ],
+    }, (timed) => {
+      const holder = timed.staging.statements.findIndex(({ statement }) => statement.id === "ride");
+      const piece = (body: number, start: number, end: number, by = -1): IAutoMovieResolvedPieces => ({
+        body, holder: by, interval: { start, end },
+        place: standCurve("place", [0, 0, 0], { start, end }),
+        attitude: standCurve("attitude", [0, 0, 0, 1], { start, end }),
+        coordinates: [], still: new Float64Array(),
+      });
+      const pieces = [
+        { ...piece(0, 0, 1), place: lineCurve("place", 0, 1, [-HALF, 0, 0], [HALF, 0, 0]) },
+        piece(1, 0, HALF, holder), piece(1, HALF, 1),
+        { ...piece(2, 0, HALF), place: lineCurve("place", 0, HALF, [0, HALF, 0], [0, 0, 0]) },
+        piece(2, HALF, 1),
+      ];
+      const props = {
+        unit: "load/others", pieces, solved: [],
+        open: [1, 2].map((body) => ({ body, root: true, coordinates: new Int32Array() })),
+      };
+      const common = valueOf(solveSecond(timed, { ...props, second: HALF, stated: () => true }));
+      const knot = valueOf(rateSides(timed, props, common));
+      assert.ok(knot.before);
+      for (const pose of [knot.before, knot.pose])
+        near(pose.bodies[1]!.velocity!.linear.x, 1, 1e-9, "load keeps the carrier velocity");
+      near(knot.before.bodies[2]!.velocity!.linear.y, -1, 1e-9, "other body arrives");
+      near(knot.pose.bodies[2]!.velocity!.linear.y, 0, 1e-9, "other body stops");
+    });
+  });
+
   test.each([30, -10, 0])("a rigid release into free space inherits the carrier rate once at %d degrees per second", (rate) => {
     const box = createBlockRig({ id: "load", half: { x: 0.1, y: 0.2, z: 0.3 }, mass: 1, sites: [] });
     const missed: string[] = [];

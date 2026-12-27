@@ -197,7 +197,7 @@ export function moveCommonMasses(
         world.fine,
       );
       written[group] = [...writeMassRecords(
-        groups[group]!.bodies, courses[group]!.stretches, { read: own.read, seconds }, world,
+        groups[group]!.bodies, courses[group]!.stretches, { ...own, seconds }, world,
         () => ({ force: NONE, moment: NONE }), readInstants(seconds, own.seconds, world.fine),
       )];
     }
@@ -233,7 +233,7 @@ export function moveCommonMasses(
       }
       const seconds = joinSeconds(stated, all, world.near, world.fine);
       written[group]![index] = writeMassRecords(
-        groups[group]!.bodies, [stretch], { read: own.read, seconds }, world,
+        groups[group]!.bodies, [stretch], { ...own, seconds }, world,
         (second, side, centre) => press(group, second, side, centre),
         readInstants(seconds, all, world.fine),
       )[0]!;

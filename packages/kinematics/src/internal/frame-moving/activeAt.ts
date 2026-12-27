@@ -1,10 +1,6 @@
-import type {
-  IAutoMovieMotionInterval,
-  IAutoMovieResolvedStaging,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
-import { prepareKeyed } from "../joint-keeping/prepareKeyed";
-import { statementInterval } from "../schedule-setting/statementInterval";
+import { prepareActivity } from "./prepareActivity";
 
 /**
  * Numbers of the relations, couplings and wishes that hold at a second.
@@ -19,21 +15,5 @@ export function activeAt(
   seconds: Float64Array,
   second: number,
 ): Int32Array {
-  return Int32Array.from(
-    staging.statements.flatMap((resolved, number): readonly number[] => {
-      const { statement } = resolved;
-      if (statement.type === "keys")
-        return prepareKeyed(resolved, seconds).has(second) ? [number] : [];
-      if (
-        statement.type !== "relation" && statement.type !== "coupling" && statement.type !== "goal" && statement.type !== "path"
-      )
-        return [];
-      const { start, end }: IAutoMovieMotionInterval = statementInterval(
-        staging,
-        seconds,
-        number,
-      );
-      return start <= second && second <= end ? [number] : [];
-    }),
-  );
+  return prepareActivity(staging, seconds).at(second);
 }

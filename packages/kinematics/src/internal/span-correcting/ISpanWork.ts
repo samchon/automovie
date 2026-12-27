@@ -45,6 +45,19 @@ export interface ISpanWork {
   /** Whether a joint limit has required a correction while dividing this span. */
   readonly jointLimited?: boolean;
 
+  /** This refinement addresses only acceleration misses with a common pair of fixed rates. */
+  readonly acceleration?: IAutoMovieMotionInterval;
+
+  /** Gaps with measured acceleration excess whose generated tangents may be solved again. */
+  readonly rateGaps?: readonly IAutoMovieMotionInterval[];
+
+  /** Actual acceleration limits that led to each divided gap, in report order. */
+  readonly rateLimits?: readonly {
+    readonly start: number;
+    readonly body: string;
+    readonly part: string;
+  }[];
+
   /**
    * The corrections of the other spans on which its seconds were solved, or `null` before the
    * first solve. While they are the same, every solved second stands.

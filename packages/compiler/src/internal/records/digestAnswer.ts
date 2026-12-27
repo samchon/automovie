@@ -7,8 +7,48 @@ import type { IAnswer } from "./IAnswer";
 import type { IStore } from "./IStore";
 
 /** Say in one text what a plain answer is, with its warnings and errors. */
-export function digestAnswer(store: IStore, answer: IAnswer): string {
+export function digestAnswer(store: IStore, answer: IAnswer, frozen = false): string {
+  const repeats = frozen ? repeatedObjects(answer) : undefined;
   return AutoMovieGeometryPicture.digestAutoMovieBytes(
-    Plain.encodePlainContent(answer, undefined, store.kept).bytes,
+    Plain.encodePlainContent(repeats?.length ? [answer, repeats] : answer, undefined, store.kept).bytes,
   );
+}
+
+/**
+ * Plain content alone does not say which of two equal children are one.
+ * Count only object occurrences in a fixed walk, visiting each object's
+ * children once. A pair gives the occurrence and its first occurrence.
+ * A first occurrence of -1 marks a record without an inherited prototype.
+ */
+function repeatedObjects(answer: IAnswer): readonly number[] {
+  const first = new Map<object, number>();
+  const pairs: number[] = [];
+  let next: number = 0;
+  visit(answer);
+  return pairs;
+
+  function visit(value: unknown): void {
+    if (value === null || typeof value !== "object") return;
+    const index: number = next++;
+    const old: number | undefined = first.get(value);
+    if (old !== undefined) {
+      pairs.push(index, old);
+      return;
+    }
+    first.set(value, index);
+    if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return;
+    if (Array.isArray(value)) {
+      for (let i: number = 0; i < value.length; ++i) visit(value[i]);
+    } else if (value instanceof Map) {
+      for (const [key, part] of value) {
+        visit(key);
+        visit(part);
+      }
+    } else {
+      if (Object.getPrototypeOf(value) === null) pairs.push(index, -1);
+      const record = value as Readonly<Record<string, unknown>>;
+      for (const name of Object.keys(record).sort((a, b) => a < b ? -1 : a > b ? 1 : 0))
+        visit(record[name]);
+    }
+  }
 }

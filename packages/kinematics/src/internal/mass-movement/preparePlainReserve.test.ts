@@ -14,6 +14,8 @@ test("inside a fixed support the sign needs no further side reads and a miss kee
     sides: sides.map(({ x, z }) => ({ x, z, get most(): number { ++reads; return 1; } })),
   }, near);
   assert.equal(reads, 4);
+  assert.equal(read({ x: 0, z: 0 }), 1);
+  assert.equal(reads, 4);
   for (const count of [31, 62])
     for (let step: number = count; step >= 0; --step) {
       const point = { x: step / count - 0.5, z: 0.25 };

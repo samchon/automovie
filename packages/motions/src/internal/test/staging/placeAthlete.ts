@@ -1,4 +1,4 @@
-import type { IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ORIGIN } from "../../statement/ORIGIN";
 import { SIDES } from "../../whole-body/SIDES";
@@ -29,9 +29,9 @@ export function placeAthlete(
     ({ x: x * factor, y: y * factor, z: z * factor });
   const keep = (name: string): boolean => parts === "aim" ||
     (!name.endsWith("Eye") && (parts === "grip" || parts === "guard" || !/(Thumb|Index|Middle|Ring|Little)/.test(name)));
-  const site = (name: string, link: string, y: number, z: number, angle: number): IAutoMovieRigSite => ({
+  const site = (name: string, link: string, y: number, z: number, rotation: IAutoMovieQuaternion): IAutoMovieRigSite => ({
     id: name, surface: { type: "point" },
-    on: { type: "link", id: link, frame: { position: { ...ORIGIN, y, z }, rotation: rotatedBy("x", angle) } },
+    on: { type: "link", id: link, frame: { position: { ...ORIGIN, y, z }, rotation } },
   });
   // The cheeks sit below the eyes (0.06 m above the head joint), the jaw below the cheeks.
   const face: readonly IAutoMovieRigSite[] = parts !== "guard" ? [] : SIDES.flatMap((side) => {
@@ -47,17 +47,18 @@ export function placeAthlete(
   });
   const support: readonly IAutoMovieRigSite[] = parts === "feet" ? [] : [
     ...face,
-    site("seat", "trunk", -0.09, -0.04, 180),
-    site("lowerBack", "trunk", 0.1, -0.1, -90),
-    site("upperBack", "chest", 0.1, -0.1, -90),
-    site("headBack", "head", 0.05, -0.1, -90),
-    site("abdomen", "trunk", 0.15, 0.1, 90),
-    site("sternum", "chest", 0.1, 0.1, 90),
+    // The seat faces down with +Z ahead, like the soles in placeStrider.
+    site("seat", "trunk", -0.09, -0.04, rotatedBy("z", 180)),
+    site("lowerBack", "trunk", 0.1, -0.1, rotatedBy("x", -90)),
+    site("upperBack", "chest", 0.1, -0.1, rotatedBy("x", -90)),
+    site("headBack", "head", 0.05, -0.1, rotatedBy("x", -90)),
+    site("abdomen", "trunk", 0.15, 0.1, rotatedBy("x", 90)),
+    site("sternum", "chest", 0.1, 0.1, rotatedBy("x", 90)),
     ...SIDES.flatMap((side) => [
-      site(`${side}Knee`, `${side}LowerLeg`, 0, 0.05, 90),
-      site(`${side}ThighFront`, `${side}UpperLeg`, -0.3, 0.06, 90),
-      site(`${side}Knuckles`, `${side}Hand`, -0.1, 0, 180),
-      ...(parts === "aim" ? [site(`${side}IndexPad`, `${side}IndexDistal`, -0.012, 0, 180)] : []),
+      site(`${side}Knee`, `${side}LowerLeg`, 0, 0.05, rotatedBy("x", 90)),
+      site(`${side}ThighFront`, `${side}UpperLeg`, -0.3, 0.06, rotatedBy("x", 90)),
+      site(`${side}Knuckles`, `${side}Hand`, -0.1, 0, rotatedBy("x", 180)),
+      ...(parts === "aim" ? [site(`${side}IndexPad`, `${side}IndexDistal`, -0.012, 0, rotatedBy("x", 180))] : []),
     ]),
   ];
   return {

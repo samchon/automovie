@@ -6,7 +6,7 @@ import { fitWaveMatrix } from "./fitWaveMatrix";
 import { mixChannels } from "./mixChannels";
 import { readWave } from "./readWave";
 import { readWaveChannels } from "./readWaveChannels";
-import { resampleProductionAudio } from "./resampleProductionAudio";
+import { resampleProductionChannels } from "./resampleProductionChannels";
 
 /**
  * Decode a WAVE file of any channel count, mix it as the caller says and move
@@ -72,9 +72,7 @@ export function decodeWaveSound(
     channels:
       sampleRate === from
         ? mixed
-        : mixed.map((channel: Float32Array): Float32Array =>
-            resampleProductionAudio(channel, from, sampleRate),
-          ),
+        : resampleProductionChannels(mixed, from, sampleRate),
     ...(findings.length === 0 ? {} : { findings }),
   };
 }

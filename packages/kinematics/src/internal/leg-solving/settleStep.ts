@@ -28,7 +28,9 @@ import type { IRetimed } from "./IRetimed";
 import type { IRetiming } from "./IRetiming";
 import type { IRound } from "./IRound";
 import type { ITimed } from "./ITimed";
+import { isSameWay } from "./isSameWay";
 import { moveRound } from "./moveRound";
+import { relayCorrections } from "./relayCorrections";
 import { runRounds } from "./runRounds";
 import { scoreMovement } from "./scoreMovement";
 import { valueOrBefore } from "./valueOrBefore";
@@ -145,21 +147,33 @@ export function settleStep(
             leadAround(timed, moved.movement, step, lists.gaps, near),
             { movement: moved.movement, distances: near },
           );
-    const corrected: IAutoMovieStagingResult<ICorrected> = correctSpans(
-      timed,
-      around,
-      step,
-      targets,
-      {
-        growths: SPAN_GROWTHS - lists.grown,
-        known: lists.spans,
-        distances: measured,
-        previous: best === null ? (previous?.look ?? null) : best.corrected.look,
-        stretch: best === null
-          ? (violations) => stretch(violations, "before")
-          : null,
-      },
-    );
+    // Masses that settle where they were leave every solve as it was asked, unless a
+    // span had to grow, a clearance gap or outside influence changed, or a body asks
+    // its joints to move its centre under a fixed root.
+    const isSettled: boolean = known !== null &&
+      best!.corrected.larger.length === 0 &&
+      around.outside === best!.laid.outside &&
+      isSameGaps(best!.laid.gaps, around.gaps) &&
+      !hasUnledMass(best!.laid.masses) &&
+      !hasUnledMass(around.masses) &&
+      isSameWay(timed.staging, best!.laid.pieces, around.pieces);
+    const corrected: IAutoMovieStagingResult<ICorrected> = isSettled
+      ? relayCorrections(timed, around, step, targets, best!.corrected, measured)
+      : correctSpans(
+          timed,
+          around,
+          step,
+          targets,
+          {
+            growths: SPAN_GROWTHS - lists.grown,
+            known: lists.spans,
+            distances: measured,
+            previous: best === null ? (previous?.look ?? null) : best.corrected.look,
+            stretch: best === null
+              ? (violations) => stretch(violations, "before")
+              : null,
+          },
+        );
     if (!corrected.success) return corrected;
     const { movement, look: { checked, distances: heard, timing }, larger, grown, next } = corrected.value;
     if (next !== undefined)
@@ -216,6 +230,8 @@ export function settleStep(
         ],
         isRenewed: isLedAnew,
         corrected: corrected.value,
+        // Compared with the way that was solved, so small shifts of several rounds never add up.
+        laid: isSettled ? best!.laid : around,
         held: moved.held,
         tipped: tipped.violations,
         rounds: stretched.rounds,
@@ -252,6 +268,10 @@ interface IStepRound extends IRound {
   readonly lists: ILists;
 
   readonly corrected: ICorrected;
+
+  /** The movement on which its corrections were solved. */
+  readonly laid: IMovement;
+
   readonly held: readonly IAutoMovieStagingHeld[];
 
   /** What its contacts do not bear. */
@@ -268,6 +288,22 @@ interface IStepRound extends IRound {
 interface ISettled extends ICorrected {
   readonly type: "settled";
   readonly held: readonly IAutoMovieStagingHeld[];
+}
+
+/** Whether both movements ask for the same clearance gaps. */
+function isSameGaps(
+  a: IMovement["gaps"],
+  b: IMovement["gaps"],
+): boolean {
+  const first: readonly IKeptGap[] = a ?? [];
+  const second: readonly IKeptGap[] = b ?? [];
+  return first.length === second.length &&
+    first.every((one, index) => one === second[index]);
+}
+
+/** Whether any mass record asks the joints to shift a body's centre under a non-mass-led root. */
+function hasUnledMass(masses: readonly IMovement.IMass[]): boolean {
+  return masses.some(({ leads }) => leads === false);
 }
 
 /** Tell what is still missed of a kind when the work ends. */

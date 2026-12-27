@@ -61,6 +61,29 @@ test("images produce editable dimensions from confirmed views and the selected p
   assert.ok(nclose(breadth.ratios[0]!.ratio, 0.1875, 1e-12));
 });
 
+test("two waist outlines leave the abdominal layers for the author to measure", async () => {
+  const result = await Photo.recover({
+    ...fixture(),
+    confirm({ height }, index): Photo.IMarks {
+      const span: Photo.IEdges = { left: 100, right: index === 0 ? 240 : 210, y: 400, evidence: "surface" };
+      return {
+        levels: { floor: height - 100, stature: 100, waistHeight: 400 },
+        spans: index === 0 ? { waistBreadth: span } : { waistDepth: span },
+      };
+    },
+  });
+  assert.ok(result.success);
+  const { parameters, measurement } = result.value;
+  assert.ok(nclose(measurement.anatomy.waistBreadth!, 280, 1e-9));
+  assert.ok(nclose(measurement.anatomy.waistDepth!, 220, 1e-9));
+  for (const key of ["rectusAbdominisThickness", "abdominalSubcutaneousFatThickness"] as const) {
+    assert.equal(Object.hasOwn(parameters.body.anatomy, key), false);
+    parameters.body.anatomy[key] = key === "rectusAbdominisThickness" ? 14 : 28;
+    assert.equal(Object.hasOwn(measurement.anatomy, key), false);
+    assert.ok(measurement.defaulted.includes(key), key);
+  }
+});
+
 test("a request without photos keeps the baseline and an unreadable photo is never confirmed", async () => {
   const calls: string[] = [];
   const request: Photo.IPhotoRequest = {

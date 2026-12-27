@@ -9,6 +9,7 @@ import type { IPoseState } from "./IPoseState";
 import type { IRateRow } from "./IRateRow";
 import { answerSpeeds } from "./answerSpeeds";
 import { asksPlaceAlone } from "./asksPlaceAlone";
+import { holdVelocity } from "./holdVelocity";
 import { listYields } from "./listYields";
 import { onlyArrives } from "./onlyArrives";
 import { passesLine } from "./passesLine";
@@ -16,6 +17,7 @@ import { prepareBalance } from "./prepareBalance";
 import { rankRates } from "./rankRates";
 import { ratePose } from "./ratePose";
 import { rateRows } from "./rateRows";
+import { ratesInReach } from "./ratesInReach";
 import { sharpnessOf } from "./sharpnessOf";
 import { softenRows } from "./softenRows";
 import { speedRows } from "./speedRows";
@@ -82,14 +84,18 @@ export function rateOfPose(
   // Two neighbours can force a unique value at a passing knot even at full speed.
   // These bounds carry position loads but put no stop on its instantaneous rate.
   const travel = props.reach?.jointsOnly || props.reach?.other !== undefined;
+  const isTravel = (index: number): boolean => {
+    const field = state.box.limits[index]?.field;
+    return field === "speed" || field === "acceleration";
+  };
   const atLeast = travel
     ? hold.atLeast.map((flag, i) =>
-        state.box.limits[i]?.field === "speed" ? 0 : flag,
+        isTravel(i) ? 0 : flag,
       )
     : hold.atLeast;
   const atMost = travel
     ? hold.atMost.map((flag, i) =>
-        state.box.limits[count + i]?.field === "speed" ? 0 : flag,
+        isTravel(count + i) ? 0 : flag,
       )
     : hold.atMost;
   const rows = hold.rows.filter(
@@ -99,7 +105,7 @@ export function rateOfPose(
   const touched = (unknown: number, most: boolean): boolean => {
     const { body, coordinate } = freedoms[unknown]!;
     return (most ? atMost : atLeast)[unknown] === 1 && coordinate >= 0 && props.passing?.includes(bodies[body]!.body) === true
-      && state.box.limits[most ? freedoms.length + unknown : unknown]?.field !== "speed";
+      && !isTravel(most ? freedoms.length + unknown : unknown);
   };
   /** One without room keeps still whether or not something presses it, so no curve touches its end. */
   const isLocked = (unknown: number): boolean => atLeast[unknown] === 1 &&
@@ -111,11 +117,13 @@ export function rateOfPose(
     ((side < 0 && atLeast[unknown]) || (side > 0 && atMost[unknown]) ? side
       : touched(unknown, true) ? 1 : touched(unknown, false) || isLocked(unknown) ? -1 : 0));
   const kept = rows.filter(({ presses }) => presses);
+  // The settled positions determine which tangents can still reach the neighbouring knots.
+  const bounds: AutoMovieKinematicsPoseSolve.IRates | null = ratesInReach(problem, state);
   // The direct projection needs no identity rows, even with caller bounds that it meets.
   let asked: readonly (readonly IRateRow[])[] | undefined;
   const requests = (): readonly (readonly IRateRow[])[] =>
     (asked ??=
-      rateRows(problem, state, { ...hold, pressed, atLeast, atMost }, speeds, base));
+      rateRows(problem, state, { ...hold, pressed, atLeast, atMost }, speeds, base, bounds));
   // Rows of the ranges and of the limits of several coordinates that a passing body only touches.
   const touches: boolean = pressed.some((
     side: number,
@@ -228,7 +236,7 @@ export function rateOfPose(
       }
     }
     // Which rows hold the rates is known only behind the program, so what gives way is asked there.
-    let wanted = withBounds || props.rates === null
+    let wanted = withBounds || bounds === null
       ? requests()
       : requests().slice(0, -1);
     let softness: Float64Array | null = null;
@@ -258,7 +266,7 @@ export function rateOfPose(
           if (++turns > count + 1) return [rates, false, []];
           wanted = next;
           asked =
-            withBounds || props.rates === null ? next : [...next, requests().at(-1)!];
+            withBounds || bounds === null ? next : [...next, requests().at(-1)!];
           softness = null;
           continue;
         }
@@ -323,8 +331,7 @@ export function rateOfPose(
     }
   };
 
-  // The bounds of the caller are the last rank. Rates that stay within them unasked are the answer.
-  const bounds: AutoMovieKinematicsPoseSolve.IRates | null = props.rates;
+  // Rates that already meet the last rank need no second solve.
   let [rates, settled, yields] = find(base, false, plain);
   if (bounds !== null && rates.some((
     rate: number,
@@ -334,6 +341,8 @@ export function rateOfPose(
     return value < bounds.least[unknown]! || value > bounds.most[unknown]!;
   }))
     [rates, settled, yields] = find(base, true, false);
+  if (settled && speeds.length === 0 && bounds === null && !props.reach)
+    rates = holdVelocity(problem, state, rates, STILL, requests);
   // Use the rows of the solve that ran. Materialising the ranked program just to
   // describe an unconstrained column would add one dense identity per direct solve.
   const freeRates: number[] = [];

@@ -185,6 +185,41 @@ describe("The effort of coordinates that a coupling ties", (): void => {
     assert.equal(still.type === "open" ? still.missing : "", "strength of spin of lever, needed up to 0 N*m");
   });
 
+  test("point effort keeps the requested acceleration side when strength is missing", (): void => {
+    const rig: IAutoMovieRig = {
+      type: "rig", id: "lift",
+      links: ["base", "load"].map((id) => ({ id, mass: weighs(2), solids: [] })),
+      joints: [{
+        id: "tray", parent: "base", child: "load", frame: STILL,
+        motion: { type: "axes", axes: [{
+          id: "rise", motion: "slide", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0,
+        }] },
+      }],
+    };
+    const played = playStated({
+      end: 2, bodies: [{ id: "lift", rig, fixed: true, values: { tray: [0, 0, 1] } }], statements: [],
+    });
+    // Height and speed agree at 1 s. The lift stops accelerating there.
+    const { motion } = played;
+    const index = motion.bodies[0]!.coordinates[0]!;
+    const curves = motion.curves.map((curve, i) => i !== index ? curve : {
+      ...curve, times: Float64Array.of(0, 1, 2),
+      coefficients: Float64Array.of(0, 0, 1, 0, 1, 2, 0, 0),
+    });
+    const context = createContext({ ...played, motion: { ...motion, curves } }, null);
+    const use = { body: 0, coordinates: Int32Array.of(0), shares: null };
+    for (const order of [["left", "right"], ["right", "left"]] as const) {
+      const ask = sourceEffort(context, use, { start: 1, end: 1 });
+      for (const side of [...order, ...order]) {
+        const result = ask.read(1, side);
+        assert.ok(result.type === "open");
+        const force = 2 * (GRAVITY + (side === "left" ? 2 : 0));
+        near(result.needed!.value, force);
+        assert.equal(result.missing, `strength of tray of lift, needed up to ${Number(force.toPrecision(3))} N`);
+      }
+    }
+  });
+
   test("a sum with a range bears nothing, so its slide needs a strength of its own", (): void => {
     const coupling: IAutoMovieRigCoupling = {
       type: "sum", id: "room", terms: [{ coordinate: { of: "tray" }, factor: 1 }, { coordinate: { of: "drum" }, factor: 1 }], range: { least: -90, most: 90 }, holds: { of: "tray" },

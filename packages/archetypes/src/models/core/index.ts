@@ -4,6 +4,7 @@ export * from "./AutoMovieArchetypeDetail";
 export * from "./AutoMovieArchetypeFriction";
 export * from "./AutoMovieArchetypeMaterial";
 export * from "./AutoMovieArchetypePaint";
+export * from "./AutoMovieArchetypePart";
 export * from "./AutoMovieArchetypeSketch";
 export * from "./AutoMovieArchetypeSoundAbsorption";
 export * from "./AutoMovieArchetypeUnits";

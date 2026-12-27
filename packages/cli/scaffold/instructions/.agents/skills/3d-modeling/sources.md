@@ -1,24 +1,32 @@
 # Sources
 
-Adopt an existing asset when it meets the required appearance and controls, and take it in under [Conditioning](conditioning.md). A collection that is not listed below is as eligible as a listed one. Before adoption, open the item's own page and check:
+Adopt existing assets from any collection under [Conditioning](conditioning.md) when appearance and controls fit. First open the item's own page. Check form, scale and controls against the use. Check its terms for required credit and permission to put the file in a public repository. Item and collection terms can differ.
 
-- its form, scale and controls against the use
-- its own terms, which can differ from the collection's, and the credit they require
-- whether those terms allow the file in a public repository
-
-Choose a motion clip by the rig that plays it. Its joints must map to the target's joints, and its rest pose, units and frame times must be known. When no clip fits the rig, declare the motion.
+Choose a motion clip whose joints map to the target rig and whose rest pose, units and frame times are known. If none fits, declare the motion.
 
 ## Channels
 
-<!-- @reference Every linked page was opened on 2026-12-23. The dimensions unit was compared with the published entry of one Poly Haven texture. -->
-
-These facts were checked on 2026-12-23.
+<!-- @reference The original channels were checked on 2026-12-23, including the dimensions unit of a Poly Haven texture. The NVIDIA and CodePawl SimReady cards and sample packages were read on 2026-12-27. -->
 
 | Source | Offers | Terms |
 | --- | --- | --- |
-| [Poly Haven](https://polyhaven.com/license) | Photoreal models, HDRIs that suit environment light, and textures. Its models cover common props and furniture, not specific subjects. A [public API](https://api.polyhaven.com) serves scripted fetching, and its `info` gives a texture's physical `dimensions` in millimeters. | CC0 |
+| [Poly Haven](https://polyhaven.com/license) | Photoreal models of common props and furniture, HDRIs for environment lighting and textures. Models exclude specific subjects. The [public API](https://api.polyhaven.com) supports scripted downloads. Its `info` gives physical texture `dimensions` in millimeters. | CC0 |
 | [ambientCG](https://docs.ambientcg.com/license/) | PBR materials and HDRIs for surfaces on crafted or recovered geometry | CC0 |
 | [Kenney](https://kenney.nl/assets/category:3D) | Consistent low-poly kits and characters for identifiable stand-ins and fast blocking | CC0 |
-| [codepawl](https://huggingface.co/datasets/codepawl/abo-glb) | Real-scale GLB repacks of Amazon Berkeley Objects (`abo-glb`), Google Scanned Objects (`scanned-objects-glb`) and NVIDIA SimReady (`simready-glb`) | CC BY 4.0, each naming whom to credit |
+| [NVIDIA SimReady](https://huggingface.co/datasets/nvidia/simready-assets) | OpenUSD props, appliances and workshop equipment. [Choose a package or GLB](#simready) by the surfaces and moving parts the shot needs. | CC BY 4.0 on the dataset. Check each package and its dependencies. |
+| [CodePawl](https://huggingface.co/datasets/codepawl/abo-glb) | Real-scale GLB repacks of Amazon Berkeley Objects (`abo-glb`), Google Scanned Objects (`scanned-objects-glb`) and a [SimReady subset](https://huggingface.co/datasets/codepawl/simready-glb) | CC BY 4.0, each naming whom to credit |
 | [Quixel Megascans](https://www.fab.com/sellers/Quixel%20Megascans) | Photoscanned assets, surfaces and vegetation, with a Fab account | The [Fab Standard License](https://www.fab.com/eula) allows commercial use and modification. Keep source scans out of public commits. |
 | [100STYLE](https://www.ianxmason.com/100style/) | Stylized locomotion motion capture in BVH, all styles by one actor, for a body whose joints map to a person's | CC BY 4.0 |
+
+### SimReady
+
+<!-- @reference [NVIDIA's search and download guide](https://huggingface.co/spaces/nvidia/simready-central/blob/main/README.md), the NVIDIA mug and pliers manifests, licenses and OmniPBR notices, the CodePawl conversion notes and [CC BY 4.0 section 3](https://creativecommons.org/licenses/by/4.0/legalcode.en). -->
+
+Search [SimReady Central](https://huggingface.co/spaces/nvidia/simready-central) by object or task. Confirm the result belongs to the public `nvidia/simready-assets` dataset. Compare preview and dimensions with the shot. Search CodePawl by the same name, such as `dishware_mug_coffee_a01` or `handTool_pliers_circlip_a01`.
+
+Check the selected revision's `com.nvidia.simready.packaging.json` and `.metadata/LICENSE.txt`. Where applicable, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) allows commercial use, adaptation and redistribution. When sharing, credit NVIDIA and other named parties, link source and license, retain supplied notices and identify changes including prior conversions. Check separate terms before publishing source files. The mug's `OmniPBR.mdl`, for example, requires its own copyright, conditions and disclaimer.
+
+Record the downloaded revision and any supplied package ID with the [frozen source](conditioning.md#frozen-source).
+
+- If the GLB meets the shot's material and detail requirements and you need neither original textures nor joint definitions, fetch only `engine/<asset>/<asset>.glb` at a recorded CodePawl revision for uncompressed geometry and JPEG textures. Follow [GLB import](conditioning.md#import).
+- Otherwise, choose `Download with hf` in SimReady Central. Run the pinned command for that package only. Preserve relative paths and check file hashes against `.metadata/com.nvidia.simready.packaging.bom.json` before [USD conversion](conditioning.md#openusd).

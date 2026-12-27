@@ -14,6 +14,8 @@ export interface IClearancePart {
    * such points are known.
    */
   readonly hull: Float64Array | null;
+  /** Metres to add to a rigid hull projection. Absent without a certified rigid bound. */
+  readonly projectionError?: number;
   /** Greatest distance of these points from the centre of the ball. */
   readonly span: number;
   /**

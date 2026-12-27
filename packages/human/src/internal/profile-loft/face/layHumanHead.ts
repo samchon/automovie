@@ -96,8 +96,19 @@ export function layHumanHead(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
   neck: IHumanNeck, notes: IAutoMovieConstructionDiagnostic[], form: IHumanLimbForm = HUMAN_HEAD_FORM,
 ): IHumanHead {
-  const eye: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
+  const left: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
+  const right: AutoMovieVector3Tuple = readHumanJoint(joints, "rightEye");
   const skeleton: IHumanSkeletonLaw.IHead = humanHeadJointsOf(measures, head);
+  // Fit a single reflected support to both centres. Different axial
+  // lengths place the centres at different depths even with the corneas
+  // level. Translate the face from the corresponding calibrated mean.
+  const eye: AutoMovieVector3Tuple = [
+    (left[0] - right[0]) / 2,
+    (left[1] + right[1]) / 2,
+    (left[2] + right[2]) / 2,
+  ];
+  const { left: a, right: b } = skeleton.eyes;
+  const depth: number = (a.centre[0] + b.centre[0]) / 2;
   // The eyes divide the height of each head in their own way, a child's far lower than an adult's.
   const above: number = skeleton.crown[1] - skeleton.eyes.left.centre[1];
   const below: number = head.height - above;
@@ -109,7 +120,7 @@ export function layHumanHead(
   const brow: AutoMovieVector3Tuple = [
     0,
     eye[1] + points.glabella[1] - skeleton.eyes.left.centre[1],
-    eye[2] + points.glabella[0] - skeleton.eyes.left.centre[0],
+    eye[2] + points.glabella[0] - depth,
   ];
   const inside = (
     { left = 0, up, ahead }: { readonly left?: number; readonly up: number; readonly ahead: number },
@@ -145,6 +156,7 @@ export function layHumanHead(
     arc === undefined
       ? undefined
       : arc - HAIR[measures.sex === "female" ? 0 : 1],
+    notes,
   );
   const sections: IHumanLimbTube = prepareHumanLimbTube(
     laid,
@@ -164,16 +176,17 @@ export function layHumanHead(
       [name, { place, direction }],
     ) =>
       [name, name === "vertex" ? vertex : at(place, direction)])) as ISites;
-  const { goals, stomion, pronasale, tragion, throat: throatPlace } = measureHumanHead(
+  const { goals, fit, stomion, pronasale, tragion, throat: throatPlace } = measureHumanHead(
     sitesOn(skin),
     eye,
-    readHumanJoint(joints, "rightEye"),
+    brow,
     skeleton,
     points,
     neck,
     measures,
     head,
     notes,
+    true,
   );
   const closed: ReturnType<typeof closeHumanHead> = closeHumanHead(skin, back, {
     tragion,
@@ -190,9 +203,10 @@ export function layHumanHead(
       : turn === -90 || turn === 270
         ? 2 * tube.reach.to - place
         : undefined;
-  const pairs: IPair[] = Object.entries(goals).map(([name, goal]) => {
+  const names = Object.keys(goals) as (keyof ISites)[];
+  const pairs: IPair[] = names.map((name) => {
     const { place, direction } = HUMAN_HEAD_SITES.landmarks[name as keyof ISites];
-    return [own[name as keyof ISites], goal, along(place, direction)];
+    return [own[name], goals[name]!, along(place, direction)];
   });
   pairs.push([inside(HUMAN_HEAD_SITES.eye), eye]);
   // The throat is already the neck up to the measured cervical point.
@@ -243,11 +257,13 @@ export function layHumanHead(
   // closeHumanHead draws the median floor between the measured endpoints
   // after mapping the chin. Its interior has no independent shifts. On a
   // short floor, sampling it again here makes the field nearly singular.
-  const carry: IHumanHead["carry"] = prepareCarry(
-    pairs,
-    REACH * widestGap(pairs),
-    notes,
-  );
+  const map: IMap = prepareCarry(pairs, names, REACH * widestGap(pairs), notes);
+  // The control polygon locates the cheek before the map exists. A
+  // measured tape follows the convex part of the final section, where
+  // the skin can stand well outside the polygon between its vertices.
+  const fitted = fit?.((sites) =>
+    sectionOf(closed(map(sites)), tragion, goals.subnasale!));
+  const carry: IHumanHead["carry"] = map(fitted);
   const at: IHumanHead["at"] = closed(carry);
   const front: IHumanHead["front"] = prepareHumanHeadLookup(at, "front");
   // Keep the support of the form at the base of the vault. The eurion
@@ -269,6 +285,7 @@ export function layHumanHead(
     measures.sex,
     head.face.nose,
     front,
+    notes,
   );
   return {
     tube,
@@ -284,7 +301,10 @@ export function layHumanHead(
         STEEPEST,
         AutoMovieGeometryMath.hypot(
           1,
-          (front(left + span, height) - front(Math.max(0, left - span), height)) / (2 * span),
+          // Continue the section across the median by reflection. Clipping
+          // the second sample to zero gives even a round lip a lateral
+          // slope at its centre and changes how deeply the seam is buried.
+          left === 0 ? 0 : (front(left + span, height) - front(Math.abs(left - span), height)) / (2 * span),
           (front(left, height + span) - front(left, height - span)) / (2 * span),
         ),
       ),
@@ -293,6 +313,50 @@ export function layHumanHead(
 }
 
 const STEEPEST: number = 4;
+
+/** Walk the taut half tape from tragion to subnasale in their shared plane.
+ * A turn toward the face bridges a hollow. The two ends are fixed. */
+function sectionOf(
+  at: IHumanHead["at"],
+  ear: AutoMovieVector3Tuple,
+  end: AutoMovieVector3Tuple,
+): AutoMovieVector3Tuple[] {
+  const across = V.cross(V.sub(end, ear), [1, 0, 0]);
+  const held: AutoMovieVector3Tuple[] = [ear];
+  const add = (point: AutoMovieVector3Tuple): void => {
+    while (held.length > 1) {
+      const last = held.at(-1)!;
+      const turn = V.cross(V.sub(last, held.at(-2)!), V.sub(point, last));
+      if (V.dot(turn, across) < 0) break;
+      held.pop();
+    }
+    held.push(point);
+  };
+  // A 2.5 degree chord on a 100 mm radius misses by less than 0.025 mm.
+  for (let turn = 0; turn < 90; turn += 2.5) {
+    const { jowl, eurion } = HUMAN_HEAD_SITES.landmarks;
+    const height = (point: AutoMovieVector3Tuple): number => V.dot(across, V.sub(point, ear));
+    const low = height(at(jowl.place, turn));
+    if (low >= 0) continue;
+    let place: number = eurion.place;
+    let point = at(place, turn);
+    const high = height(point);
+    if (high <= 0) continue;
+    // Illinois starts at the two limits and returns its last probe.
+    // Reuse the mapped points, keeping the same bracket and precision.
+    const root = AutoMovieGeometryMath.bracketedRoot((trial) => {
+      if (trial === jowl.place) return low;
+      if (trial === eurion.place) return high;
+      place = trial;
+      point = at(place, turn);
+      return height(point);
+    }, jowl.place, eurion.place, SECTION);
+    if (place !== root) point = at(root, turn);
+    if (point[2] > ear[2]) add(point);
+  }
+  add(end);
+  return held.slice(1);
+}
 
 /** A point before or behind the bones lies on the median plane, without what rounding leaves of its side. */
 function median(
@@ -312,12 +376,16 @@ function widestGap(pairs: readonly IPair[]): number {
   );
 }
 
+/** The map with the named sites taken to other places than those of their pairs, if any are given. */
+type IMap = (sites?: Partial<ISites>) => IHumanHead["carry"];
+
 /** The smooth map that takes the first place of each pair and its reflection to the second one, and nothing beyond the reach. */
 function prepareCarry(
   pairs: readonly IPair[],
+  names: readonly (keyof ISites)[],
   reach: number,
   notes: IAutoMovieConstructionDiagnostic[],
-): IHumanHead["carry"] {
+): IMap {
   const places: AutoMovieVector3Tuple[] = [];
   const shifts: AutoMovieVector3Tuple[] = [];
   for (const [from, to] of pairs) {
@@ -331,25 +399,46 @@ function prepareCarry(
     { places, reach },
   );
   const indices = places.map((_, i) => i);
-  const solved = prepared.success
-    ? prepared.value.solve(indices, shifts)
-    : prepared;
-  if (solved.success) return (point) => V.add(point, solved.value.at(point));
-  // Only a refused solve needs the closest pair. Record the requested
-  // shifts too, since coincident sites can prescribe different motions.
-  let closest: number = Infinity;
-  let pair: string = "";
-  for (let i = 1; i < places.length; ++i) for (let j = 0; j < i; ++j) {
-    const gap = V.norm(V.sub(places[i]!, places[j]!));
-    if (gap < closest) {
-      closest = gap;
-      pair =
-        `#${j} ${places[j]} and #${i} ${places[i]}, shifts ${shifts[j]} and ${shifts[i]}`;
+  // Refitting the cheek changes only the right-hand sides. The sites,
+  // reach, index order and Cholesky factor stay fixed for every trial.
+  let refused = false;
+  return (sites) => {
+    if (refused) return (point) => point;
+    if (sites) {
+      let i = 0;
+      for (const [k, name] of names.entries()) {
+        const from = pairs[k]![0];
+        const to = sites[name];
+        const both = Math.abs(from[0]) >= 1e-6;
+        if (to) {
+          const shift = V.sub(to, from);
+          shifts[i] = shift;
+          if (both) shifts[i + 1] = [-shift[0], shift[1], shift[2]];
+        }
+        i += both ? 2 : 1;
+      }
     }
-  }
-  notes.push(...solved.errors.map(({ reason }) => ({
-    node: "head", contract: "a map from the form to the person",
-    detail: `${reason} The form is drawn without the map. Reach ${reach} mm, closest sites ${closest} mm apart: ${pair}.`,
-  })));
-  return (point) => point;
+    const solved = prepared.success
+      ? prepared.value.solve(indices, shifts)
+      : prepared;
+    if (solved.success) return (point) => V.add(point, solved.value.at(point));
+    refused = true;
+    // Only a refused solve needs the closest pair. Record the requested
+    // shifts too, since coincident sites can prescribe different motions.
+    let closest: number = Infinity;
+    let pair: string = "";
+    for (let i = 1; i < places.length; ++i) for (let j = 0; j < i; ++j) {
+      const gap = V.norm(V.sub(places[i]!, places[j]!));
+      if (gap < closest) {
+        closest = gap;
+        pair =
+          `#${j} ${places[j]} and #${i} ${places[i]}, shifts ${shifts[j]} and ${shifts[i]}`;
+      }
+    }
+    notes.push(...solved.errors.map(({ reason }) => ({
+      node: "head", contract: "a map from the form to the person",
+      detail: `${reason} The form is drawn without the map. Reach ${reach} mm, closest sites ${closest} mm apart: ${pair}.`,
+    })));
+    return (point) => point;
+  };
 }

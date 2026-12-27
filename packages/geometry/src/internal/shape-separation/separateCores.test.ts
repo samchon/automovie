@@ -211,6 +211,41 @@ describe("separateCores", () => {
     assert.deepEqual(faults, []);
   });
 
+  it("keeps the signed distance between unequal balls in either order at a strict cutoff", () => {
+    for (const h of [1, 1 / 64]) {
+      const step = h * Number.EPSILON / 4;
+      for (const [centre, small, gap] of [
+        [h, h / 4 + step, -step],
+        [h, h / 4, 0],
+        [h, h / 4 - step, step],
+        // The centre is now inside both balls. Rounding the first
+        // subtraction alone would put the second one exactly at a tie.
+        [h / 4 - step / 2, h / 4 + step, -3 * h / 4 - 2 * step],
+      ] as const) {
+        const large = place(sphere(3 * h / 4));
+        const little = place(sphere(small), at(centre, 0, 0));
+        for (const [a, b, sign] of [[large, little, 1], [little, large, -1]] as const) {
+          const one = prepareSeparationCore(a.shape);
+          const two = prepareSeparationCore(b.shape);
+          const work = createSeparationWorkspace([one, two]);
+          const out = createSeparation();
+          for (const limit of [Infinity, gap, gap + 2 * step, gap - 2 * step])
+            for (const target of [null, out]) {
+              const found = separateCores(one, pack(a), 0, two, pack(b), 0, limit, work, target);
+              assert.equal(found, gap < limit);
+              if (!found || !target) continue;
+              assert.equal(target.distance, gap);
+              assert.equal(target.normal.x, sign);
+              if (centre === h) {
+                assert.equal(target.pointA.x, 3 * h / 4);
+                assert.equal(target.pointB.x, 3 * h / 4);
+              }
+            }
+        }
+      }
+    }
+  });
+
   it("subtracts common local centres before adding a smaller separation", () => {
     const offset: number = powerOfTwo(54);
     const faults: string[] = [];

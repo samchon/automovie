@@ -7,24 +7,33 @@ description: Tests the laws and the skin of the figure, measures its cost and de
 
 ## Automated tests
 
-- Change each authored measure and require the drawn skin to follow it, also on one side alone. On a shared mesh, require regions independent of the edit to stay unchanged, both on the opposite side and away from the edit.
-- Use synthetic or analytic bodies, and require bilateral symmetry only under symmetric inputs.
-- Assert closed-manifold invariants on assembled skin: zero open boundary edges, consistent outward winding and no self-intersections.
-- Compare the drawn skin with the collision solids and contact sites at the same landmarks, for people of different builds.
-- Guard bounded-scope, single-pass preparation with deterministic [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) rather than wall-clock timers, including confirming that a polygon-only request skips skin preparation.
-- For body, skeleton, placement or contact changes, also run the affected motion compiler and declaration suites under the [local run rules](../../../../../.agents/skills/development/testing/running.md#local-runs).
-- The `capture` and `inspect` scripts and their variants skip the type check, so check a changed tool under [type checking](../../../../../.agents/skills/development/testing/running.md#type-checking) before trusting its output.
+- Use synthetic or analytic inputs for [unit tests](../../../../../.agents/skills/development/testing/unit.md#what-to-test). Require bilateral symmetry only under symmetric inputs.
+- Change each authored measure and check its effect on the intended part, also on one side alone. On a shared mesh, require regions independent of the edit to stay unchanged, both on the opposite side and away from the edit.
+- Verify bounded, single-pass preparation with deterministic [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards). Never use wall-clock timers for these checks. Verify that polygon-only requests skip skin preparation.
+- For body, skeleton, placement or contact changes, include the affected motion compiler and declaration cases in [local runs](../../../../../.agents/skills/development/testing/running.md#local-runs) and their suites in CI.
+- The `capture` and `inspect` scripts and their variants skip type checks. Follow [type checking](../../../../../.agents/skills/development/testing/running.md#type-checking) before trusting a changed tool's output.
+
+## Assembled skin
+
+Check the complete person alongside the [pictures](../inspection/SKILL.md#views) at each delivered resolution.
+
+- Verify zero open boundary edges, consistent outward winding and no self-intersections on the assembled skin.
+- Check the [openings and contacts](../construction/regions.md#check-the-assembled-form) on the final skin. Trace each rim before sealing and measure the result after sealing.
+- Compare the drawn features and attachments with the request. Check for missing, duplicated or displaced parts even when the skin is closed.
+- Compare the drawn skin with the collision solids and contact sites at the same landmarks on different builds.
 
 ## Cost
 
-Profile construction, realization and skin preparation with the environment variable `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE` set to `1`. Only the host's preparation child reports the phases, on standard error. The page's last stage of `human.skin` must read `prepared: host`, because a reused archive measures no preparation.
+Set the environment variable `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE` to `1` to profile construction, realization and skin preparation. Only the host's preparation child reports phases on standard error. Require `prepared: host` at the page's last `human.skin` stage. A reused archive measures no preparation.
 
 ## Accept a change
 
-Accept a pushed revision only when its affected unit suites, [CI workflows](../../../../../.agents/skills/development/testing/running.md#ci) and matched [captures](../inspection/SKILL.md#views) of the changed regions and their neighbors pass on that exact revision. The accepting agent opens those captures itself, and checks on the actual diff that:
+Accept a pushed revision only when its affected suites, [CI workflows](../../../../../.agents/skills/development/testing/running.md#ci), [assembled skin checks](#assembled-skin) and [matched views](../inspection/SKILL.md) pass on that exact revision. Open the pictures yourself. Reconcile every construction and appearance finding with the person drawn. A reported omission still fails a required feature.
 
-- each dimension, equation and coefficient follows from [body parameters](../construction/parameters.md) and has its [basis](../research/SKILL.md#basis) recorded;
-- unrelated regions are unchanged and failed trials are gone;
-- no stage takes longer than before at fixed detail and accuracy, judged by [matched measurements and run variation](../../../../../.agents/skills/optimization/measurement.md#judge-the-change).
+Check the actual diff for all three conditions.
 
-A law that replaces hardcoded values must keep the accepted form of the reference body in matched views. Any other replacement needs a measured, visible improvement without regression beside it.
+- Each dimension, equation and coefficient follows from [body parameters](../construction/parameters.md) and has a recorded [basis](../research/SKILL.md#basis).
+- Unrelated regions are unchanged and failed trials are gone.
+- No stage takes longer at fixed detail and accuracy, judged by [matched measurements and run variation](../../../../../.agents/skills/optimization/measurement.md#judge-the-change).
+
+A law that replaces hardcoded values must preserve the accepted features of the reference person. Any other change to the form needs a measured, visible improvement without regression elsewhere. For an optimization alone, require [exact parity](../../../../../.agents/skills/development/testing/unit.md#expectations).

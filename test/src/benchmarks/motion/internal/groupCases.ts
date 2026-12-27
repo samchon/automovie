@@ -22,7 +22,10 @@ export function groupCases(
       label,
     ]);
     const known = cases.get(key);
-    if (known) return known;
+    if (known) {
+      if (expected) known.faults.push("duplicate requested case");
+      return known;
+    }
     const found: groupCases.ICase = {
       workload,
       label: [...Object.values(input), ...(label === undefined ? [] : [label])].join(
@@ -45,9 +48,12 @@ export function groupCases(
   )
     for (const [index, row] of rows.entries()) {
       const found = enter(row.input, row.case, false);
+      if (!Number.isSafeInteger(repeat) || repeat < 1 || repeat > repeats)
+        found.faults.push(`${version}, unexpected trial ${repeat}`);
       for (const name of requiredCounts) {
         const value = row.work?.[name];
-        if (value === undefined || !Number.isSafeInteger(value) || value <= 0)
+        if (!row.work || !Object.hasOwn(row.work, name) || value === undefined ||
+            !Number.isSafeInteger(value) || value <= 0)
           found.faults.push(`${version}, trial ${repeat} has no positive count for ${name}`);
       }
       if (row.workload !== workload || order[index] !== found)

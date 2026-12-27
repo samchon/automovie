@@ -84,6 +84,20 @@ describe("deriveHumanJawRig", (): void => {
     assert.equal(notes.length, 1);
   });
 
+  test("without incisors the measured opening is a chord at stomion about the supplied pivot", () => {
+    const bare = { ...mouth, teeth: [], front: 120, stomion: 1450 };
+    // The first radius is 50 mm, so the chord subtends an equilateral
+    // triangle. At twice that radius the cosine is 1 - 50² / (2 × 100²).
+    for (const [pivot, cosine] of [
+      [[0.08, 1.48, 0], 0.5],
+      [[0.04, 1.51, 0], 0.875],
+    ] as const) {
+      const jaw = deriveHumanJawRig(bare, LIMITS, [...pivot]);
+      close(jaw.pivot, pivot, 0, "hinge");
+      close([Q.rotate(Q.fromAxisAngle([0, 0, -1], jaw.flexionLimit), [1, 0, 0])[0]], [cosine], 1e-9, "cosine");
+    }
+  });
+
   test("a mouth without teeth still opens", (): void => {
     const bare: IHumanJawRig = deriveHumanJawRig({ ...mouth, teeth: [] }, LIMITS);
     assert.ok(Math.abs(bare.metric.maximum - 50) < 1e-9 && bare.metric.neutral === 0);

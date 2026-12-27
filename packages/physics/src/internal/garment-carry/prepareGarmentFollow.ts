@@ -228,6 +228,20 @@ export function prepareGarmentFollow(
       );
       if (distance < place.distance)
         place = { face, shares: [weights[0]!, weights[1]!, weights[2]!], distance };
+      else if (distance === place.distance) {
+        const candidate: IGarmentPlace = {
+          face,
+          shares: [weights[0]!, weights[1]!, weights[2]!],
+          distance,
+        };
+        // Match the hierarchy on a shared edge, even when a closer
+        // disconnected sheet made us approach it from the other face,
+        // without jumping across a gap to an unjoined wall.
+        const reach: boolean = joined(from, home, candidate);
+        const kept: boolean = joined(from, home, place);
+        if ((reach && !kept) || (reach === kept && face < place.face))
+          place = candidate;
+      }
       return false;
     });
     return place;

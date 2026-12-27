@@ -22,6 +22,7 @@ import { layHumanDigit } from "./layHumanDigit";
 import { partHumanToes } from "./partHumanToes";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { raiseHumanDigit } from "./raiseHumanDigit";
+import { seatHumanInstep } from "./seatHumanInstep";
 import { standHumanTube } from "./standHumanTube";
 
 const UP: AutoMovieVector3Tuple = [0, 1, 0];
@@ -46,7 +47,7 @@ const HEADS: number = HUMAN_FOOT_PRIOR_PRIOR.toes.at(-1)!.head -
  */
 export function sketchHumanFoot(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
-  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape> & Partial<Pick<IAutoMovieHumanBodyMeasures, "heelBreadth">>,
+  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape> & Partial<Pick<IAutoMovieHumanBodyMeasures, "heelBreadth" | "bimalleolarBreadth">>,
   ankle: Pick<IHumanLimbTube, "girdle">, notes: IAutoMovieConstructionDiagnostic[],
   forms?: Pick<IHumanSkinForms, "foot" | "toes">,
 ): { readonly sole: IHumanLimbTube; readonly parts: Readonly<Record<string, IHumanSkinSketch>> } {
@@ -57,7 +58,7 @@ export function sketchHumanFoot(
   const footForm = forms?.foot ?? HUMAN_FOOT_FORM;
   const across: AutoMovieVector3Tuple = V.sub(big!, little!);
   const heel0: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
-  const foot: IHumanLimbTube = standHumanTube(
+  const standing: IHumanLimbTube = standHumanTube(
     prepareHumanLimbTube(
       footForm,
       [heel0, ball!],
@@ -69,6 +70,9 @@ export function sketchHumanFoot(
     [heel0, ball!],
     "both",
   );
+  const foot = body.bimalleolarBreadth
+    ? seatHumanInstep(standing, joint!, body.bimalleolarBreadth / 2)
+    : standing;
   const heel: AutoMovieVector3Tuple = foot.frame(0).origin;
   const turns: number[] = Array.from(
     { length: POINTS },
@@ -98,14 +102,17 @@ export function sketchHumanFoot(
     toeDetail,
   );
   for (const [i, [name, form]] of formsList.entries()) {
-    const toe: IHumanLimbTube = raiseHumanDigit(toes[i]!, foot);
+    const raw: IHumanLimbTube = toes[i]!;
+    // Ground each toe on the floor before burying its root and blending its dorsal crest onto the forefoot,
+    // so grounding never rotates a pre-buried root out of alignment with the foot's skin.
+    const grounded: IHumanLimbTube = standHumanTube(
+      raw,
+      [raw.frame(1).origin, raw.frame(raw.reach.to).origin],
+      "end",
+    );
     const { skin, nail } = drawHumanDigit(
       form,
-      standHumanTube(
-        toe,
-        [toe.frame(1).origin, toe.frame(toe.reach.to).origin],
-        "end",
-      ),
+      raiseHumanDigit(grounded, foot),
       toeDetail,
     );
     parts[name] = skin;

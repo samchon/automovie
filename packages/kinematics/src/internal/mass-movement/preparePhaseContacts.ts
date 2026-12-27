@@ -6,6 +6,7 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
@@ -326,12 +327,13 @@ export function preparePhaseContacts(
   function evaluate(
     second: number,
     wantMoves: boolean,
+    side: AutoMovieCompilerSide = second < interval.end || interval.start === interval.end ? "right" : "left",
   ): {
     readonly contacts: readonly AutoMovieKinematicsMassMovement.IContact[];
     readonly instant: readonly AutoMovieKinematicsMassSupport.IContact[];
     readonly findings: readonly StagedFinding[];
   } {
-    const placing: IBodyPlacing = placingAt(interval, second, false);
+    const placing: IBodyPlacing = placingAt(interval, second, false, side);
     const contacts: AutoMovieKinematicsMassMovement.IContact[] = [];
     const instant: AutoMovieKinematicsMassSupport.IContact[] = [];
     const findings: StagedFinding[] = [];
@@ -466,8 +468,8 @@ export function preparePhaseContacts(
 
       const load: IReadLoad | null = readPreparedLoad(
         preparedLoad,
-        interval,
         second,
+        side,
       );
       if (loadMissingWarning !== null) findings.push(loadMissingWarning);
 
@@ -675,19 +677,19 @@ export function preparePhaseContacts(
               ...(passes ? { passes } : {}),
             };
       if (wantMoves) contacts.push(full);
-      else instant.push(readContactAt(full, { begin: second, end: second }, 0));
+      else instant.push(readContactAt(full, { begin: second, end: second, side }, 0));
     }
 
     return { contacts, instant, findings };
   }
 
   return {
-    readAt: (second: number) => {
-      const { contacts, findings } = evaluate(second, true);
+    readAt: (second, side) => {
+      const { contacts, findings } = evaluate(second, true, side);
       return answerWith(contacts, findings);
     },
-    readInstant: (second: number) => {
-      const { instant, findings } = evaluate(second, false);
+    readInstant: (second, side) => {
+      const { instant, findings } = evaluate(second, false, side);
       return answerWith(instant, findings);
     },
   };
@@ -744,8 +746,8 @@ function prepareLoad(
 
 function readPreparedLoad(
   prepared: IPreparedLoad,
-  interval: IAutoMovieMotionInterval,
   second: number,
+  side: AutoMovieCompilerSide,
 ): IReadLoad | null {
   if (prepared.kind === "none" || prepared.kind === "missing") return null;
   if (prepared.kind === "constant")
@@ -754,7 +756,7 @@ function readPreparedLoad(
   Cubic.readStagedCurve(
     prepared.curve,
     second,
-    second < interval.end || interval.end === interval.start ? "right" : "left",
+    side,
     read,
   );
   return {

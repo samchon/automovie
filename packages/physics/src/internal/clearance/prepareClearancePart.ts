@@ -29,6 +29,7 @@ export function prepareClearancePart(
   );
   const ball: Float64Array = bodies.balls.slice(4 * link, 4 * link + 4);
   const hull: number[] = [];
+  let projectionError: number = 0;
   for (const solid of solids) {
     if (
       solid.type === "ground" ||
@@ -36,14 +37,20 @@ export function prepareClearancePart(
       solid.solid.kind === "terrain")
     )
       return { link, solids, ball, hull: null, span: 0, axes: null };
-    if (solid.type === "surface")
+    if (solid.type === "surface") {
+      projectionError = Infinity;
       for (let corner: number = 0; corner < 8; ++corner) {
         for (let axis: number = 0; axis < 3; ++axis)
           hull.push(solid.tree[SURFACE_TREE_HEADER + (corner & (1 << axis) ? 3 : 0) + axis]!);
         hull.push(0);
       }
-    else {
+    } else {
       const { vertices, radius } = solid.corners;
+      // Only a rigid core with known feature tolerance can certify
+      // a negative endpoint query. Keep the other hulls for bending.
+      const error: number = solid.corners.tolerance + solid.spread;
+      projectionError = solid.corners.disc !== null || error >= Number.MAX_VALUE
+        ? Infinity : Math.max(projectionError, AutoMovieGeometryMath.adjacentFloat64(error, true));
       for (let at: number = 0; at < vertices.length; at += 3)
         hull.push(vertices[at]!, vertices[at + 1]!, vertices[at + 2]!, radius);
       // The prism of the proof may stand out a little more than the prepared one.
@@ -57,6 +64,7 @@ export function prepareClearancePart(
     solids,
     ball,
     hull: Float64Array.from(hull),
+    ...(projectionError < Infinity && { projectionError }),
     span: furthest(0),
     axes: findOwnAxes(solids),
   };

@@ -151,6 +151,8 @@ export namespace IPoseProblem {
     readonly least: number;
     readonly most: number;
     readonly speed: number;
+    /** The acceleration cap where it gives a tighter bound than speed on either side. */
+    readonly faster?: { readonly least: boolean; readonly most: boolean; readonly acceleration: number };
   }
 
   /** One rank with what makes its rows. */

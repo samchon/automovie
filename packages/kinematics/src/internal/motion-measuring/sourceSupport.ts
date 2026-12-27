@@ -12,6 +12,7 @@ import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import { actingInfluence } from "./actingInfluence";
 import { carriedGroup } from "./carriedGroup";
+import { cutBodies } from "./cutBodies";
 import { instantRange } from "./instantRange";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { sampleSeen } from "./sampleSeen";
@@ -63,12 +64,17 @@ export function sourceSupport(
     );
   return {
     unit: "m",
-    cuts: interval.start < interval.end ? cuts() : [],
+    cuts: interval.start < interval.end ? [
+      ...cuts(),
+      ...(context.influences.length || context.motion.relations.some(({ lead }) => lead >= 0)
+        ? cutBodies(context.motion, bodies, interval, context.influences) : []),
+    ] : [],
     enclose: (start, end): IMeasureRange | IMeasureOpen => {
       const influence: string | null = actingInfluence(
         context,
         groupAt(start, "right"),
         { start, end },
+        "right",
       );
       return influence === null
         ? enclose(start, end)

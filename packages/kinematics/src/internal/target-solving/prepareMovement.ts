@@ -3,6 +3,7 @@ import { holdLocks } from "../joint-keeping/holdLocks";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
+import { prepareCostComparison } from "./prepareCostComparison";
 import { solidsAt } from "./solidsAt";
 import type { solveSecond } from "./solveSecond";
 
@@ -17,9 +18,12 @@ export function prepareMovement(
   timed: ITimed,
   { pieces, locks }: Pick<IMovement, "pieces" | "locks">,
   until: number,
-): Required<Pick<Parameters<typeof solveSecond>[1], "plan" | "locks" | "solids" | "ties">> {
+): Required<Pick<Parameters<typeof solveSecond>[1], "plan" | "locks" | "solids" | "ties">> & {
+  readonly sameCosts?: ReturnType<typeof prepareCostComparison>;
+} {
   return {
     plan: prepareSolvePlan((asked) => timed.passes.orderSolve(asked)),
+    sameCosts: prepareCostComparison(timed),
     locks: locks ?? holdLocks(timed, pieces),
     solids: solidsAt(timed, pieces, []),
     ties: followTies(timed, pieces, until),

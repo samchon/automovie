@@ -7,9 +7,9 @@ description: Assembles installed production trees from scaffold sources, decides
 
 ## What a production owns
 
-A production owns every scaffold file except `AGENTS.md` and `.agents/**`, its dependency versions, and every instruction a user added or changed.
+A production owns its dependency versions and every scaffold file except `AGENTS.md` and `.agents/**`. It also owns every instruction a user added or changed.
 
-The packages own every behavior a production needs, each as an exported function, plugin, preset or CLI command. A production's `vite.config.ts` imports nothing from AutoMovie, and its commands apply what their own pages need through Vite's API. AutoMovie commands read a production's configuration the way its tool does, so that no customization is dropped.
+Provide each behavior through an exported package function, plugin, preset or CLI command. Keep AutoMovie imports out of a production's `vite.config.ts`. Commands apply page requirements through Vite's API and read configuration as the production's tool does, preserving customizations.
 
 Ship no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in a production reveals this repository, such as a release version, license, private catalog name or unused build policy.
 
@@ -21,13 +21,13 @@ Ship no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in 
 
 ## Choose dependencies
 
-- Give every published SDK package, also a missing entry in an existing catalog, the range `^` followed by the installing CLI's version. A production must not mix SDK releases whose contracts differ.
+- Use `^` followed by the installing CLI's version for every published SDK package, including missing entries in an existing catalog. Never mix SDK releases with different contracts.
 - Declare in the production starter everything its files and commands use, so that one install suffices.
 - Decide which names are the SDK's by the published list, never by their spelling.
 
 ## Keep what a user wrote
 
-Record the digest of every instruction an installation writes. On the next one, replace or remove an instruction only while its text still matches the record. Keep a changed one and list it in the output. Write any other path only when it is missing. A workspace member's reinstall removes nothing.
+Record the digest of each installed instruction. On reinstall, replace or remove only instructions that still match. Keep and list modified instructions. Write other files only if missing. Never remove files when reinstalling a workspace member.
 
 <!-- @reference Debian Policy Manual, section 10.7.3: local changes must be preserved during an upgrade, and obsolete files without local changes removed. dpkg(1), --force-confold: a modified file stays when the shipped version changed. -->
 
@@ -37,13 +37,13 @@ Record the digest of every instruction an installation writes. On the next one, 
 ## Join a workspace
 
 - Take a member's folder from the user, and list it in the workspace file only when no pattern there covers it.
-- Add only missing catalog entries and keep every other setting, also where an anchor shares a mapping. Complete the default catalog where the file keeps it, because pnpm refuses a file with both a top-level `catalog` and `catalogs.default`.
+- Add only missing catalog entries. Preserve other settings even when an anchor shares a mapping. Extend the default catalog in place. pnpm rejects a file with both a top-level `catalog` and `catalogs.default`.
 
 ## Verify
 
-Rebuild the generated inputs, then judge the files a production receives, not the scaffold sources.
+Rebuild the generated inputs, then verify the installed files.
 
-- Create a standalone production, a workspace root and a member. Resolve each tree's links and heading anchors with an independent port of a Markdown host's checker, never with the generator's own path logic.
+- Create a standalone production, a workspace root and a member. Check each tree's links and heading anchors with an independent port of a Markdown host's checker. Never reuse the generator's path logic.
 - Resolve every cited SDK name against the public declarations.
 - Install twice and require identical files. Then reinstall over each kind of user change.
 

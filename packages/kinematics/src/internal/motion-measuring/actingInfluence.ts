@@ -19,7 +19,7 @@ export function actingInfluence(
   { influences }: IMeasureContext,
   bodies: Iterable<number>,
   { start, end }: IAutoMovieMotionInterval,
-  side: AutoMovieCompilerSide = "right",
+  side: AutoMovieCompilerSide,
 ): string | null {
   for (const one of influences) {
     const meets: boolean = start === end

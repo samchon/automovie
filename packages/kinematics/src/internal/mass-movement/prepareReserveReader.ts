@@ -78,6 +78,8 @@ export function prepareReserveReader(
     bodies,
     more.filter((curve) => !!curve),
     schedule.phases[phase]!.interval,
+    contacts.flatMap(({ slides }) =>
+      (slides ?? []).flatMap(({ interval }) => [interval.start, interval.end])),
   );
   const supportSolver = prepareBoundedSupportSolver();
   const still: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
@@ -220,8 +222,14 @@ export function prepareReserveReader(
     }
     return { force, moment };
   }
-  const placedAt = (second: number, side: AutoMovieCompilerSide) =>
-    contacts.map((contact) => placeContactAt(contact, part, second, side)).filter(
+  const placedAt = (
+    second: number,
+    side: AutoMovieCompilerSide,
+    missed?: AutoMovieKinematicsMassSupport.IContact[],
+  ) =>
+    contacts.map((contact) => placeContactAt(contact, second, side, missed && ((face) => {
+      missed.push(face);
+    }))).filter(
       (one) => one !== null,
     );
   /** The reader of contacts at their places of a second, the one before where they stand alike. */
@@ -257,11 +265,11 @@ export function prepareReserveReader(
     const pull: number = V.length(gravity);
     if (pull === 0) return { success: true, value: null };
     const from: AutoMovieCompilerSide = second < part.end ? "right" : "left";
-    const borne: readonly AutoMovieKinematicsMassSupport.IContact[] = bearWeight(
-      placedAt(second, from),
-      V.scale(gravity, -1 / pull),
-    );
-    if (borne.length === 0) return { success: true, value: null };
+    const up = V.scale(gravity, -1 / pull);
+    const missed: AutoMovieKinematicsMassSupport.IContact[] = [];
+    const borne = bearWeight(placedAt(second, from, missed), up);
+    const faces = borne.length ? borne : bearWeight(missed, up);
+    if (!faces.length) return { success: true, value: null };
     const weight = {
       force: V.scale(gravity, -mass),
       moment: { x: 0, y: 0, z: 0 },
@@ -271,34 +279,44 @@ export function prepareReserveReader(
       value: {
         load: afterApplied(weight, centre, second, from),
         centre,
-        ...bearBy(borne),
+        ...bearBy(faces),
+        separated: !borne.length,
       },
     };
+  };
+  // An infeasible reserve and its opponent describe the very same load.
+  // Keep one placed question including its side. The distance and sign
+  // answers can differ even when that question is unchanged.
+  let previous: {
+    readonly second: number;
+    readonly side: AutoMovieCompilerSide;
+    readonly asked: IAutoMovieStagingResult<IAsked | null>;
+  } | undefined;
+  const question = (second: number, side: AutoMovieCompilerSide) => {
+    if (previous && Object.is(previous.second, second) && previous.side === side) return previous.asked;
+    const asked = askAt(second, side);
+    previous = { second, side, asked };
+    return asked;
   };
   return {
     success: true,
     value: {
       parts,
       read: (second, side, exact = true) => {
-        const asked: IAutoMovieStagingResult<IAsked | null> = askAt(
-          second,
-          side,
-        );
+        const asked = question(second, side);
         if (!asked.success) return asked;
-        return asked.value === null
-          ? { success: true, value: Infinity }
-          : asked.value.bearing.read(
-              asked.value.load,
-              asked.value.centre,
-              exact,
-            );
+        if (asked.value === null) return { success: true, value: Infinity };
+        const { load, centre, bearing, separated } = asked.value;
+        const result = bearing.read(load, centre, exact);
+        // The bearing face gives a distance to a missed edge, never
+        // evidence of support in the absence of an intersection.
+        return separated && result.success && result.value >= 0
+          ? { success: true, value: -Infinity }
+          : result;
       },
       limits: (second, side, named) => {
-        const asked: IAutoMovieStagingResult<IAsked | null> = askAt(
-          second,
-          side,
-        );
-        return asked.success && asked.value !== null
+        const asked = question(second, side);
+        return asked.success && asked.value !== null && !asked.value.separated
           ? limitsOfLoad(
               asked.value.load,
               asked.value.centre,
@@ -313,6 +331,8 @@ export function prepareReserveReader(
 
 /** A load at a second with the contacts that have to give it. */
 interface IAsked {
+  /** Only the outline of a missed bearing face remains. */
+  readonly separated?: boolean;
   readonly load: IMassLoad;
 
   /** The place about which the moment is told. */

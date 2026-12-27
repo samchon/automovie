@@ -95,21 +95,20 @@ function fold(
     ? times[kept[index + 1]!]!
     : times[last]!);
   const meets = (index: number): boolean => {
-    // Whether the piece ends with the value with which the next one begins.
+    // Outside the shortened curve a reader holds the evaluated endpoint.
+    // It must be the exact rest value, even at a joint stop.
     const [piece, next]: readonly [number, number] = [
       kept[index]!,
       kept[index + 1]!,
     ];
     const seconds: number = times[next]! - times[piece]!;
     for (let c: number = 0; c < stride; c += 4) {
-      const size = pieceSize(coefficients, stride * piece + c, seconds);
       const end: number = AutoMovieGeometryCubicPieceOperations.cubicValue(
         coefficients,
         stride * piece + c,
         seconds,
       );
-      if (Math.abs(end - coefficients[stride * next + c]!) > CLOSENESS * size)
-        return false;
+      if (end !== coefficients[stride * next + c]) return false;
     }
     return true;
   };
@@ -170,6 +169,13 @@ function continues(
       before,
     );
     const at: number = stride * piece + c;
+    // A constant following another constant can otherwise disappear before
+    // the endpoint comparison, or change the value of an interior hold.
+    if (
+      coefficients[at + 1] === 0 && coefficients[at + 2] === 0 && coefficients[at + 3] === 0 &&
+      coefficients[at] !== moved[0]
+    )
+      return false;
     const most: number = CLOSENESS * pieceSize(coefficients, at, seconds);
     if (
       Math.abs(coefficients[at]! - moved[0]!) > most ||
@@ -191,6 +197,13 @@ function continues(
       Math.abs(square - moved[3]! * seconds * seconds * 3) > allowance
     )
       return false;
+    // The acceleration and jerk at the join are observed independently.
+    // Their common factors of two and six cancel before any multiplication.
+    for (let order: number = 2; order <= 3; ++order) {
+      const value: number = coefficients[at + order]!;
+      if (Math.abs(value - moved[order]!) > CLOSENESS * Math.abs(value))
+        return false;
+    }
   }
   return true;
 }

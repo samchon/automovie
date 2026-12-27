@@ -17,7 +17,9 @@ import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import type { IRigidPrototype } from "./IRigidPrototype";
+import type { TierSource } from "./TierSource";
 import { animateFormationTier } from "./animateFormationTier";
+import { boundFormationCycle } from "./boundFormationCycle";
 import { exactPaletteMaterial } from "./exactPaletteMaterial";
 import { fillMissingTiers } from "./fillMissingTiers";
 import { flattenInstancedModel } from "./flattenInstancedModel";
@@ -27,8 +29,8 @@ import { readRigidPrototype } from "./readRigidPrototype";
 /**
  * Prepare one prototype's complete LOD table.
  *
- * A tier whose supplied model or loaded object is already in `prepared` reuses
- * that representation. Adjacent generated records can also share geometry
+ * A tier reuses a representation with the same source and animation.
+ * Adjacent generated records can also share geometry
  * when the complete rigid input agrees and materials can be cloned safely.
  *
  * A tier whose model is missing or cannot be drawn takes the nearest tier that can
@@ -40,14 +42,14 @@ export function preparePopulationRepresentation(
   input: IAutoMovieRenderBuildPopulationProps,
   prototype: IAutoMovieCompiledInstancePrototype,
   index: number,
-  prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IFormationTierRepresentation>,
+  prepared: Map<TierSource, IFormationTierRepresentation>,
   adjacent?: { current?: IRigidPrototype },
 ): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation>, IAutoMovieConstraintError, Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation> | null> {
   return constructOwnedSceneResources(
     (own: <Resource extends IOwnedResource>(resource: Resource) => Resource):
       IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation>, IAutoMovieConstraintError, Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation> | null> => {
       const tiers: Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation> = new Map();
-      const created: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IFormationTierRepresentation> = new Map();
+      const created: Map<TierSource, IFormationTierRepresentation> = new Map();
       const errors: IAutoMovieConstraintError[] = [];
       if (prototype.lod.length === 0)
         errors.push({
@@ -89,15 +91,18 @@ export function preparePopulationRepresentation(
             reason: `${owner} binds textures, and without their pixels a cut-out draws its whole card.`,
             fix: "Prime an AutoMovieRenderTextureCache with the model's bindings and images and pass its resolve as resolveTexture.",
           });
-        const source: IAutoMovieModel | IAutoMovieRenderModelObject = loaded ?? model;
+        const motions: readonly IAutoMovieRenderFormationMotion[] | undefined =
+          input.cycles?.get(lod.runtimeModel);
+        // The resolver lends a separate wrapper for each runtime binding.
+        const bound: boolean = loaded === undefined && input.resolveTexture !== undefined &&
+          model.materials.some((material: IAutoMovieMaterial): boolean => materialTextureBindings(material).length > 0);
+        const source: TierSource = motions?.length || bound ? lod.runtimeModel : loaded ?? model;
         const reused: IFormationTierRepresentation | undefined = prepared.get(source) ?? created.get(source);
         if (reused !== undefined) {
           tiers.set(lod.tier, reused);
           continue;
         }
-        const motions: readonly IAutoMovieRenderFormationMotion[] | undefined =
-          input.cycles?.get(lod.runtimeModel);
-        const values: readonly unknown[] | undefined = adjacent !== undefined && loaded === undefined && !motions?.length
+        const values: readonly unknown[] | undefined = adjacent !== undefined && source === model
           ? readRigidPrototype(model) : undefined;
         if (values !== undefined && previous !== undefined &&
           values.length === previous.values.length &&
@@ -141,10 +146,13 @@ export function preparePopulationRepresentation(
           cycle: representation.cycle,
           shadows: null,
         };
+        if (tier.cycle !== null) boundFormationCycle(tier.geometry, tier.cycle);
         animateFormationTier(tier);
         if (tier.shadows) own(tier.shadows);
-        created.set(source, tier);
         tiers.set(lod.tier, tier);
+        // A partial draw's diagnostics belong to this occurrence and path.
+        if (!shaped.success) continue;
+        created.set(source, tier);
         // Three's material clone drops custom shader closures.
         if (values !== undefined && tier.materials.every((material) =>
           !Object.hasOwn(material, "onBeforeCompile") && !Object.hasOwn(material, "customProgramCacheKey")))

@@ -3,6 +3,32 @@ import { test } from "vitest";
 
 import { straysAcross } from "./straysAcross";
 
+test("a change of jerk alone separates two cubics at the exact Hermite error", () => {
+  for (const length of [0.25, 1, 2])
+    for (const place of [0.125, 0.25, 0.5, 0.75, 0.875]) {
+      // Integrate a unit jump three times and subtract the cubic fixed
+      // by its two endpoint values and rates at the stationary point.
+      const c = Math.min(place, 1 - place);
+      const peak = 1 - 2 * (1 - c) / (3 - 2 * c);
+      const s = place <= 0.5 ? peak : 1 - peak;
+      const h = length * (1 - place);
+      const position = h * h * h / 6;
+      const rate = h * h / 2;
+      const elapsed = Math.max(0, s - place) * length;
+      const actual = elapsed * elapsed * elapsed / 6;
+      const joined = s * s * ((3 - 2 * s) * position + (s - 1) * length * rate);
+      const threshold = 1 / Math.abs(joined - actual);
+      for (const factor of [0.999, 1.001]) {
+        const jump = { rate: 0, acceleration: 0, jerk: threshold * factor };
+        assert.equal(straysAcross(jump, length, place), factor > 1);
+        if (factor > 1) assert.ok(straysAcross(jump, length));
+      }
+    }
+  const middle = { rate: 0, acceleration: 0, jerk: 192 };
+  assert.equal(straysAcross(middle, 1, 0.5), false);
+  assert.equal(straysAcross(middle, 1), false);
+});
+
 test("the first cut keeps an acceleration jump even just below 62 tolerances per second squared", (): void => {
   // The curve is flat then accelerates. Its Hermite interpolant misses it most before the bend.
   const place = 1 - (5 - Math.sqrt(13)) / 6;

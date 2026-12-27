@@ -1,0 +1,64 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import assert from "node:assert/strict";
+import { describe, test, vi } from "vitest";
+
+import { dampedLaw } from "./dampedLaw";
+
+describe("Critically damped timing law", (): void => {
+  test("shares each knot exponential between position and speed and carries endpoints across pieces", (): void => {
+    const expSpy = vi.spyOn(AutoMovieGeometryMath, "exp");
+    try {
+      const stretch = { from: 0, to: 1, start: 1.5, end: 0 };
+      const measure = (tolerance: number): { readonly pieces: number; readonly exps: number; readonly least: number } => {
+        expSpy.mockClear();
+        const result = dampedLaw({ type: "damped", frequency: 1 }, stretch, tolerance);
+        assert.ok(result.success);
+        const drawn = result.value.draw(result.value.least);
+        const pieces: number = drawn.times.length - 1;
+        // Forced final rest: end of last piece reaches `to` with zero slope.
+        const lastBase: number = 4 * (pieces - 1);
+        const h: number = drawn.times[pieces]! - drawn.times[pieces - 1]!;
+        const c0: number = drawn.coefficients[lastBase]!;
+        const c1: number = drawn.coefficients[lastBase + 1]!;
+        const c2: number = drawn.coefficients[lastBase + 2]!;
+        const c3: number = drawn.coefficients[lastBase + 3]!;
+        const endValue: number = c0 + h * (c1 + h * (c2 + h * c3));
+        const endRate: number = c1 + h * (2 * c2 + 3 * h * c3);
+        assert.ok(Math.abs(endValue - 1) < 1e-12);
+        assert.ok(Math.abs(endRate) < 1e-12);
+        return { pieces, exps: expSpy.mock.calls.length, least: result.value.least };
+      };
+
+      const coarse = measure(1e-5);
+      const fine = measure(1e-5 / 16);
+      assert.ok(fine.pieces > coarse.pieces * 1.5);
+      // Coefficient loop uses at most `pieces - 1` exp calls (vs 4 * pieces - 2 before).
+      // Separate end search takes <= 60 calls regardless of piece count.
+      assert.ok(
+        coarse.exps <= coarse.pieces + 60,
+        `coarse exp count ${coarse.exps} exceeded bound for ${coarse.pieces} pieces`,
+      );
+      assert.ok(
+        fine.exps <= fine.pieces + 60,
+        `fine exp count ${fine.exps} exceeded bound for ${fine.pieces} pieces`,
+      );
+      // Doubling piece count grows exp calls by ~1x (not 4x) of the added pieces.
+      const addedPieces: number = fine.pieces - coarse.pieces;
+      const addedExps: number = fine.exps - coarse.exps;
+      assert.ok(
+        addedExps <= addedPieces + 12,
+        `added ${addedExps} exp calls for ${addedPieces} added pieces`,
+      );
+
+      // Overshoot refusal is preserved.
+      const refused = dampedLaw(
+        { type: "damped", frequency: 1 },
+        { from: 0, to: 1, start: 2 * Math.PI * 1.2, end: 0 },
+        1e-4,
+      );
+      assert.equal(refused.success, false);
+    } finally {
+      expSpy.mockRestore();
+    }
+  });
+});

@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
@@ -31,6 +32,29 @@ function fit(more: Partial<IHumanLimbMeasures> = {}, form: IHumanLimbForm = FORM
 const near = (actual: number, expected: number, tolerance: number): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
 const at = (skin: IHumanLimbSkin, place: number) => (direction: number): number => skin.radius(place, direction);
+
+test("only the fitted deltoid that crosses the shoulder line moves inward", (): void => {
+  // A round arm of radius 50 clears a shoulder line 55 mm from the bone.
+  // The peak of the deltoid projects through the line even after the
+  // surrounding section has yielded to keep its girth.
+  const girth: number = 100 * Math.PI;
+  const draw = (height: number, ceiling?: number): IHumanLimbSkin => {
+    const form: IHumanLimbForm = {
+      stations: [0, 1, 2].map((place) => station(place, { ratio: 1, ...(place === 1 && { ceiling }) })),
+      reach: { from: 0, root: 0, to: 2, depth: 0 },
+      swellings: { deltoid: { place: 1, direction: 180, height: 0, width: 20, above: 0.3, below: 0.3 } },
+    };
+    return fitHumanLimb(form, { girths: [girth, girth, girth], swellings: { deltoid: height } },
+      (name, _, asked, drawn) => assert.fail(`${name}: ${drawn} for ${asked}`));
+  };
+  const outside = (skin: IHumanLimbSkin): number => skin.radius(1, 180) - skin.middle(1)[0];
+  const free = draw(15);
+  assert.ok(outside(free) > 55);
+  const under = draw(15, 55);
+  near(outside(under), 55, 0.1);
+  near(tapeHumanSkin(at(under, 1)), girth, 0.01);
+  near(outside(draw(0, 55)), 50, 0.01);
+});
 
 describe("the skin of a trunk", (): void => {
   test("has the girth, the breadth and the depth of the waist at once", (): void => {
@@ -259,6 +283,38 @@ describe("the skin of a trunk", (): void => {
     }
   });
 
+  test("a trunk fits both calipers and its tape at the two actual crests", () => {
+    const { skin, told } = fit({
+      girths: [900, 672, 797],
+      swellings: {},
+      sections: undefined,
+      chest: [280, 239],
+      breast: { width: 185, girth: 907 },
+    }, { ...FORM, hip: HUMAN_TRUNK_FORM.hip, swellings: {} });
+    assert.deepEqual(told, []);
+    const radius = at(skin, 2);
+    near(spanHumanSkin(radius, 0), 280, 0.1);
+    near(spanHumanSkin(radius, 90), 239, 0.1);
+    near(tapeHumanSkin(radius), 907, 0.01);
+    // An independent angular scan includes both ends of each half.
+    // Half of a 0.02 degree step on a 200 mm radius is under 0.04 mm.
+    for (const side of [-1, 1]) {
+      let front = -Infinity;
+      let aside = 0;
+      for (let i = 0; i <= 4500; ++i) {
+        const angle = 90 + side * i / 50;
+        const length = radius(angle);
+        const depth = length * AutoMovieGeometryMath.sin(angle * Math.PI / 180);
+        if (depth <= front) continue;
+        front = depth;
+        aside = length * AutoMovieGeometryMath.cos(angle * Math.PI / 180);
+      }
+      near(aside, -side * 185 / 2, 0.1);
+      near(front + radius(270), 239, 0.1);
+      assert.ok(front > radius(90));
+    }
+  });
+
   test("tells of a chest that is too large for the tape over the bust, and keeps that tape", (): void => {
     const { skin, told } = fit({ chest: [320, 260] });
     assert.deepEqual(told.map(([measure]) => measure), ["chestBreadth", "chestDepth"]);
@@ -327,5 +383,40 @@ describe("the skin of a trunk", (): void => {
       assert.deepEqual(one.middle(place), other.middle(place));
       for (let direction: number = 0; direction < 360; direction += 15) assert.equal(one.radius(place, direction), other.radius(place, direction));
     }
+  });
+
+  test("prepares lifts once per request and reuses the single walled skin without rebuilding splines", (): void => {
+    let heightReads = 0;
+    let wallReads = 0;
+    const wall = [90, 90, 90] as const;
+    const reach: IHumanLimbForm.IReach = {
+      ...FORM.reach,
+      get wall() {
+        ++wallReads;
+        return wall;
+      },
+    };
+    const form: IHumanLimbForm = {
+      ...FORM,
+      reach,
+      stations: [
+        station(0, { beside: 60 }),
+        station(1, { ratio: 1, beside: 90, outside: 100, median: { front: 95 } }),
+        station(2, { beside: 60 }),
+      ],
+    };
+    const swellings: Record<string, number> = {
+      get muscle() {
+        ++heightReads;
+        return 4;
+      },
+    };
+    const { skin, told } = fit({ girths: [500, 640, 500], swellings, sections: undefined, breast: undefined }, form);
+    assert.deepEqual(told, []);
+    // Heights are read once at request setup instead of once (or twice on walled legs) per round.
+    assert.equal(heightReads, 1);
+    // The reach object's wall is read once per round (cut) plus setup and final return, never duplicated for whole.
+    assert.ok(wallReads <= 20, `wall reads ${wallReads}`);
+    near(tapeHumanSkin(at(skin, 1)), 640, 0.01);
   });
 });

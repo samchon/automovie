@@ -30,8 +30,10 @@ import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { holderLink } from "../frame-owners/holderLink";
 import type { IStated } from "../joint-keeping/IStated";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
+import { keepSolvedRest } from "../joint-keeping/keepSolvedRest";
 import { layKeys } from "../joint-keeping/layKeys";
 import { layRates } from "../joint-keeping/layRates";
+import { roundedArrival } from "../joint-keeping/roundedArrival";
 import { statedBy } from "../joint-keeping/statedBy";
 import { stopBehind } from "../joint-keeping/stopBehind";
 import { takeOver } from "../joint-keeping/takeOver";
@@ -49,16 +51,21 @@ import { rootSections } from "../root-carrying/rootSections";
 import { borderSpeed } from "../schedule-setting/borderSpeed";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { nameSecond } from "../staging-opening/nameSecond";
+import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
 import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
+import { earliestShare } from "./earliestShare";
 import { hangWays } from "./hangWays";
 import { playSources } from "./playSources";
 
 /** The movement with the ways between its targets. */
 interface ILaid {
   readonly movement: IMovement;
+
+  /** Begins adjusted to the rates of earlier ways, for the passage and the report. */
+  readonly plans?: readonly IApproachPlan[];
 
   /** Coordinates that go further than they were asked. */
   readonly beyond: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
@@ -468,6 +475,7 @@ function layOnce(
     referenceMade = answer.value.made;
     return answer;
   };
+  let adjusted: Map<IApproachPlan, IApproachPlan> | undefined;
   const layGroup = (
     group: readonly IApproachPlan[],
   ): IAutoMovieStagingResult<{ readonly changed: boolean; readonly changedRoot: boolean }> => {
@@ -526,11 +534,55 @@ function layOnce(
       laid = answer.value;
     } else if (meets.length > 0) {
       // All lists of a group meet the same targets, and that of the root leads the rest.
-      const leading: IApproachPlan = root ?? first;
       const stops: Map<number, number | null> = new Map();
       const valueAt = (number: number): IAutoMovieResolvedPose.IBody => comingTo(targets[number]!).bodies.find(
         (one) => one.body === body,
       )!;
+      // layTrack runs the initial rate out over the full first interval,
+      // even when the step itself sets off later. Use the rate of the
+      // actual departure here, after all earlier targets have been fitted.
+      let changedTime = false;
+      for (const plan of group) {
+        const meet = plan.meets[0]!;
+        const { delay } = meet;
+        const axis = plan.freedom;
+        if (!delay || axis === "root") continue;
+        const initial = now.rates?.[axis] ?? 0;
+        let at = delay.delayed;
+        if (initial !== 0) {
+          const to = valueAt(meet.target);
+          const second = targets[meet.target]!.second;
+          const run = initial * ((second - begin) / 2);
+          const chord = to.values[axis]! - now.values[axis]!;
+          const rate = to.rates?.[axis] ?? 0;
+          const left = chord - run;
+          const speed = Math.sign(left) * rate;
+          const way = Math.abs(left);
+          at = delay.begin;
+          // Only a forward step can need a later begin. It still runs
+          // toward the same stop as the original requested arrival rate.
+          if (way > 0 && speed * (second - at) >= EASED_PRODUCT * way) {
+            const step = earliestShare(passes, meet.time.peak, way, delay.room, delay.near);
+            if (!step.success) return step;
+            const seconds = (step.value.product * way) / speed;
+            if (seconds > 0) at = second - seconds;
+          }
+          // layTrack also bounds the rate on the whole displacement when
+          // the ends are distinct. Do not lengthen the step past that bound.
+          if (at < delay.delayed && rate * chord * (second - at) >= EASED_PRODUCT * (chord * chord)) {
+            const unit = AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate: axis, tolerance });
+            if (chord * chord > unit * unit) at = delay.delayed;
+          }
+        }
+        if (at === meet.time.begin) continue;
+        const next = { ...meet, time: { ...meet.time, begin: at } };
+        (adjusted ??= new Map()).set(plan, {
+          ...plan, meets: [next, ...plan.meets.slice(1)],
+        });
+        changedTime = true;
+      }
+      if (changedTime) group = group.map((plan) => adjusted!.get(plan) ?? plan);
+      const leading: IApproachPlan = root ?? group[0]!;
       const final = meets.at(-1)!.target;
       const there = valueAt(final);
       const prior = meets.at(-2);
@@ -748,6 +800,24 @@ function layOnce(
           laid?.coordinates[freedom] ?? null,
           now.values.slice(freedom, freedom + 1),
         );
+        const { least, most } = rig.coordinates[freedom]!;
+        // A hold can start a new plan at the preceding plan's last
+        // target. Its first value comes from the rounded left evaluation.
+        const arrival = targetAt.get(begin);
+        if (arrival && arrival.laid.some((one) => one.body === body && one.coordinates.includes(freedom))) {
+          const solved = arrival.knot.pose.bodies.find((one) => one.body === body);
+          const value = solved?.values[freedom];
+          if (value !== undefined && (value === least || value === most) && !solved?.rates?.[freedom])
+            ownedCoords[freedom] = keepSolvedRest(ownedCoords[freedom]!, begin, value, value === most);
+        }
+        for (const { target } of plan.meets) {
+          const goal = targets[target]!;
+          if (goal.second > time.end || goal.second >= life.end) continue;
+          const solved = comingTo(goal).bodies.find((one) => one.body === body);
+          const value = solved?.values[freedom];
+          if (value !== undefined && (value === least || value === most) && !solved?.rates?.[freedom])
+            ownedCoords[freedom] = keepSolvedRest(ownedCoords[freedom]!, goal.second, value, value === most);
+        }
         if (rollingOf(body, freedom).includes(begin))
           taken.push({ body, coordinate: freedom, second: begin });
       }
@@ -860,7 +930,14 @@ function layOnce(
 
   const all: IAutoMovieStagingResult<IMovement> = play(null);
   return all.success
-    ? { success: true, value: { movement: all.value, beyond } }
+    ? {
+        success: true,
+        value: {
+          movement: all.value,
+          beyond,
+          ...(adjusted && { plans: plans.map((plan) => adjusted!.get(plan) ?? plan) }),
+        },
+      }
     : all;
 
   /** The second at which a contact stops the last way of a freedom, or `null` where the way runs out by itself. */
@@ -998,13 +1075,6 @@ function layOnce(
           one.interval.start === second && one.holder >= 0,
       );
     const values: Float64Array = own.values.slice();
-    // Before its first target a body has no way that could have led it to this pose.
-    if (posed !== undefined && second === life.start)
-      for (const { body: other, coordinates } of first!.laid)
-        if (other === body)
-          for (const coordinate of coordinates)
-          values[coordinate] =
-          posed.values[coordinate]!;
     const isRootPosed: boolean =
       posed !== undefined &&
         second === life.start &&
@@ -1024,6 +1094,25 @@ function layOnce(
       stands && (isTouched || !hasTargetRates)
         ? ((isTouched ? posed?.rates?.slice() : undefined) ?? new Float64Array(values.length))
         : ((begun ?? own).rates?.slice() ?? null);
+    // Begin a hold at the solved stop. Feeding the rounded incoming
+    // value into an eased approach would make a new movement back to it.
+    if (posed && (second === life.start || (stands && !isTouched && !hasTargetRates)))
+      for (const { body: other, coordinates } of first!.laid) {
+        if (other !== body) continue;
+        for (const coordinate of coordinates) {
+          const value = posed.values[coordinate]!;
+          if (second === life.start) {
+            values[coordinate] = value;
+            continue;
+          }
+          const curve = entry.coordinates[coordinate];
+          if (!curve || carriedCoords.includes(coordinate)) continue;
+          const { least, most } = staging.bodies[body]!.rig.coordinates[coordinate]!;
+          if ((value === least || value === most) &&
+            roundedArrival(curve, second, values[coordinate]!, value, value === most))
+            values[coordinate] = value;
+        }
+      }
     // Carry the incoming pose once, without adding the layer twice.
     if (carriedCoords.length > 0) {
       const played: IAutoMovieResolvedPose.IBody = beforeBody!;

@@ -1,11 +1,28 @@
 import assert from "node:assert/strict";
 
 import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import { test } from "vitest";
 
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
+import { humanSuprasternaleForward } from "../../head/head-joints/humanSuprasternaleForward";
+import { leanHumanNeckTape } from "../../measure-landmarks/leanHumanNeckTape";
+import { placeHumanNeckTape } from "../../measure-landmarks/placeHumanNeckTape";
+import { drawHumanHead } from "../face/drawHumanHead";
+import { floorHumanChin } from "../face/floorHumanChin";
+import { layHumanFace } from "../face/layHumanFace";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
+import { layHumanTrunk } from "./layHumanTrunk";
+import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
+import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { seatHumanHead } from "./seatHumanHead";
+import { squareHumanNeckTape } from "./squareHumanNeckTape";
+import { tapeHumanNeckBase } from "./tapeHumanNeckBase";
+import { tapeHumanPlane } from "./tapeHumanPlane";
+import { tapeHumanPoints } from "./tapeHumanPoints";
 
 /** Radius of a neck, and the ways of the throat and the nape from its bones, of which the throat is the nearer one. */
 const NECK: number = 40;
@@ -74,6 +91,47 @@ test("the jaw and the floor under the chin stay where they stand off the neck", 
   for (const [i, row] of seated.entries()) for (const [k, point] of row.entries()) assert.ok(V.norm(V.sub(point, rows[i + 1]![k]!)) < 0.1, `row ${i}: ${point} for ${rows[i + 1]![k]}`);
 });
 
+test.each([0, 100])("a root straddling the end plane still closes entirely inside one neck section at offset %i", (offset) => {
+  const root = TURNS.map((turn): AutoMovieVector3Tuple => {
+    const angle = turn * Math.PI / 180;
+    const place = TIP - 0.1 + 0.2 * AutoMovieGeometryMath.sin(angle);
+    return [80 * AutoMovieGeometryMath.cos(angle), BONE * place, offset + 80 * AutoMovieGeometryMath.sin(angle)];
+  });
+  const trunk: typeof TRUNK = {
+    ...TRUNK, reach: { ...TRUNK.reach, to: TIP + 0.05 },
+    at(place, turn) {
+      assert.ok(place >= 0 && place <= TIP + 0.05, String(place));
+      return at(place, turn);
+    },
+    placeOf: (point) => point[1] > BONE * (TIP + 0.05) ? null : TRUNK.placeOf(point),
+  };
+  const seated = seatHumanHead({ detail: 1, rows: [root] }, trunk, NECK, NECK);
+  const row = seated.rows[0]!;
+  const centre = seated.start!;
+  const place = centre[1] / BONE;
+  assert.ok(place < TIP);
+  for (const [i, point] of row.entries()) {
+    assert.ok(Math.abs(point[1] - centre[1]) < 1e-9);
+    assert.ok(wayTo(point) >= HUMAN_HEAD_REACH.depth * NECK - NET);
+    const next = row[(i + 1) % row.length]!;
+    assert.ok(V.cross(V.sub(point, centre), V.sub(next, centre))[1] < 0);
+  }
+});
+
+test("a doubly wound projection still makes one closing fan", () => {
+  const row = TURNS.map((turn) => at(FIRST, 2 * turn + 90));
+  const { rows, start } = seatHumanHead({ detail: 1, rows: [row] }, TRUNK, NECK, NECK);
+  const rays = rows[0]!.map((p) => V.sub(p, start!));
+  let angle = 0;
+  for (const [i, ray] of rays.entries()) {
+    const next = rays[(i + 1) % rays.length]!;
+    const sine = -V.cross(ray, next)[1];
+    assert.ok(sine > 0);
+    angle += AutoMovieGeometryMath.atan2(sine, V.dot(ray, next));
+  }
+  assert.ok(Math.abs(angle - 2 * Math.PI) < 1e-9);
+});
+
 test("the root of the head leaves the skin of the neck without a slope", (): void => {
   // At a tenth of its way down a root with a slope would already lie a tenth of its depth under the skin.
   const place: number = TIP - 0.1 * (TIP - FIRST);
@@ -110,4 +168,82 @@ test.each([12, 24])("a missing root stops after the first %s points and an exter
   assert.equal(reads, 25 * 13);
   for (const point of [...rows[0]!, start!]) assert.ok(cylinder.over(point, 3) < -28.552);
   assert.deepEqual(rows[1], head.rows[1]);
+});
+
+test.each(["luiza", "karim"] as const)("the seated neck of %s keeps the tape in the same oblique plane", (name) => {
+  const params = HUMAN_CAST[name]!.parameters;
+  const body = humanBodyAnatomyResolve(params);
+  const identity = humanHeadAnatomyResolve(params, body);
+  const joints = humanCanonicalJointsOf(params);
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const chin = floorHumanChin(joints.leftEye!, body, identity);
+  const trunk = layHumanTrunk(joints, body, notes, undefined, chin);
+  const { form, way, tube, neck } = trunk;
+  const draw = prepareHumanBodyDrawing(body);
+  const { head, lids, mouth } = layHumanFace(joints, body, identity, neck, notes);
+  const raw = drawHumanHead(head, lids, mouth);
+  const seated = draw.head(tube, raw);
+  const torso = draw.torso(trunk);
+  const own = prepareHumanLimbTube({ ...form, reach: { ...form.reach, tipDepth: 0 } },
+    way, [0, 0, 1], body, undefined, undefined, true);
+  const tip = tube.reach.tip!;
+  const base = tapeHumanNeckBase(own.at, {
+    cervicale: form.stations.find((s) => s.level === "cervicale")!.place,
+    sideNeck: body.sideNeckPointHeight,
+    low: form.stations.find((s) => s.level === "suprasternale")!.place,
+    high: tip,
+  });
+  const notch: AutoMovieVector3Tuple = [0, body.suprasternaleHeight, body.cervicaleForward + humanSuprasternaleForward(body)];
+  const point = placeHumanNeckTape(chin, [notch, own.at(tip, 90)], [base.back, base.middle]);
+  const limit = leanHumanNeckTape(point, joints.atlas!, body.neckCircumference);
+  for (const flip of [false, true]) {
+    const readings: { normal: AutoMovieVector3Tuple; own: number | null; trunk: number; raw: number | null; seated: number | null; joined: number }[] = [];
+    const shortest = squareHumanNeckTape((normal) => {
+      const front = V.cross([1, 0, 0], normal);
+      const cut = ({ rows, start, end }: typeof raw): [number, number][] => {
+        const points: [number, number][] = [];
+        const above = (a: AutoMovieVector3Tuple) => V.dot(normal, V.sub(a, point));
+        const edge = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple) => {
+          const low = above(a);
+          const high = above(b);
+          if ((low < 0) === (high < 0)) return;
+          const p = V.add(a, V.scale(V.sub(b, a), low / (low - high)));
+          points.push([p[0], V.dot(p, front)]);
+        };
+        rows.forEach((row, i) => row.forEach((a, j) => {
+          const k = (j + 1) % row.length;
+          edge(a, row[k]!);
+          if (i === 0 && start) edge(a, start);
+          if (i === rows.length - 1 && end) edge(a, end);
+          if (!i) return;
+          edge(a, rows[i - 1]![j]!);
+          if (flip) edge(a, rows[i - 1]![k]!);
+          else edge(row[k]!, rows[i - 1]![j]!);
+        }));
+        // The tape can pass entirely below a short head root. Its
+        // absence needs a separating plane for both caps and all rows.
+        if (points.length === 0) {
+          assert.ok(rows.every((row) => row.every((p) => above(p) > 0)));
+          assert.ok(!start || above(start) > 0);
+          assert.ok(!end || above(end) > 0);
+        } else assert.ok(points.length >= 3);
+        return points;
+      };
+      const bodyCut = cut(torso);
+      assert.ok(bodyCut.length >= 3);
+      const rawCut = cut(raw);
+      const headCut = cut(seated);
+      const joined = tapeHumanPoints([...bodyCut, ...headCut]);
+      readings.push({ normal, own: tapeHumanPlane(own, { point, normal }, tip, 0.08),
+        trunk: tapeHumanPoints(bodyCut), raw: rawCut.length ? tapeHumanPoints(rawCut) : null,
+        seated: headCut.length ? tapeHumanPoints(headCut) : null, joined });
+      return joined;
+    }, limit);
+    assert.ok(shortest !== null);
+    assert.ok(readings.some((r) => r.raw !== null), JSON.stringify({ point, flip, readings }));
+    assert.ok(readings.some((r) => r.seated !== null), JSON.stringify({ point, flip, readings }));
+    const asked = body.neckCircumference;
+    assert.ok(Math.abs(shortest - asked) <= Math.max(2, 0.005 * asked),
+      JSON.stringify({ asked, point, flip, shortest, readings, notes }));
+  }
 });

@@ -1,0 +1,41 @@
+import type { IArchetypeMigrationEntry } from "./internal/IArchetypeMigrationEntry";
+
+/**
+ * One executable independent migration fixture exercising a public archetype
+ * producer directly without loading `AutoMovieArchetypeFamilies` or
+ * `isArchetypeFamily`.
+ */
+export interface IArchetypeMigrationFixture {
+  /** Stable fixture identifier. */
+  readonly id: string;
+
+  /** Source module path relative to `packages/archetypes/src/`. */
+  readonly module: string;
+
+  /** Public export name invoked by this fixture. */
+  readonly exportName: string;
+
+  /** Exported method name invoked by this fixture. */
+  readonly method: string;
+
+  /** Variant covered by this fixture. */
+  readonly variant: string;
+
+  /** Replacement campaign issue owning migration of this producer. */
+  readonly owner: IArchetypeMigrationEntry["owner"];
+
+  /** Destination symbol key in the target fixture set. */
+  readonly target: string;
+
+  /** Shared internal builder path when multiple public calls share one builder, or `null`. */
+  readonly sharedBuilder: string | null;
+
+  /** Invokes the public producer directly with independent fixture inputs. */
+  readonly create: () => unknown;
+
+  /** Expected affordance or structural keys declared by the produced declaration. */
+  readonly expectedAffordances: readonly string[];
+
+  /** Independent behavioral contract checked for this fixture. */
+  readonly expectedBehavior: string;
+}

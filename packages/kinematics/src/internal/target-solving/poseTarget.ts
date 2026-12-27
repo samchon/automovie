@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { holdOf } from "../contact-resting/holdOf";
 import { sumAdded } from "../frame-adding/sumAdded";
 import { activeAt } from "../frame-moving/activeAt";
 import type { IStated } from "../joint-keeping/IStated";
@@ -18,6 +19,7 @@ import { basesAt } from "../root-carrying/basesAt";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { sharesUnknown } from "../span-correcting/sharesUnknown";
+import { bodiesOfStatement } from "../staging-opening/bodiesOfStatement";
 import { nameSecond } from "../staging-opening/nameSecond";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IStartOf } from "./IStartOf";
@@ -31,7 +33,6 @@ import { prepareMovement } from "./prepareMovement";
 import { repeatAnswer } from "./repeatAnswer";
 import { solveSecond } from "./solveSecond";
 import { turnGoals } from "./turnGoals";
-import { wishedValue } from "./wishedValue";
 import { wishesAt } from "./wishesAt";
 
 /**
@@ -92,7 +93,7 @@ export function poseTarget(
     basesAt(staging, schedule.seconds, second),
   );
   const written: IStated = statedUntil(timed, second);
-  const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(
+  const wishes: ReturnType<typeof wishesAt> = wishesAt(
     staging,
     schedule.seconds,
     second,
@@ -117,7 +118,7 @@ export function poseTarget(
     stated(body, freedom) ||
     starts(body, freedom) === "movement" ||
     (written(body, freedom) &&
-      wishedValue(wishes, schedule.seconds, second, body, freedom) === null);
+      wishes.value(body, freedom) === null);
   const isLaid = (
     one: IPosedTarget,
     body: number,
@@ -181,7 +182,12 @@ export function poseTarget(
     activeAt(staging, schedule.seconds, second),
   );
   const standing: ReadonlySet<number> = new Set(
-    open.flatMap(({ body, root }) => (root && moved.has(body) ? [body] : [])),
+    open.flatMap(({ body, root, coordinates }) =>
+      root && (moved.has(body) || (
+        coordinates.length > 0 && target.roots.includes(body) &&
+        !stated(body, "root") && standsForReach(timed, body, second, active, masses, written, open)
+      )) ? [body] : [],
+    ),
   );
   const isStanding: boolean = standing.size > 0;
 
@@ -244,7 +250,9 @@ export function poseTarget(
       near: seed,
       masses,
       ...(missed === null
-        ? { repeats: (part, near, solids) => repeatAnswer(timed, { pieces, part, second, near, starts, solids }, answered) }
+        ? { repeats: (part, near, solids, kept) => repeatAnswer(
+            timed, { pieces, part, second, near, starts, solids, kept }, answered, prepared.sameCosts,
+          ) }
         : { guess: missed.pose }),
     });
     return found.success
@@ -285,22 +293,23 @@ export function poseTarget(
         }
       : found;
   };
+  const standingNeeded: readonly number[] = isStanding
+    ? [...new Set([...statements, ...active.filter((number) =>
+        staging.statements[number]!.statement.type === "relation" &&
+        timed.reads.statements[number]!.unknowns.some(({ body, root }) => root && standing.has(body)))])]
+    : statements;
   let asked: readonly IAutoMovieResolvedPart.IUnknown[] = free;
   let answer: IAutoMovieStagingResult<ICounted> = solve(
     isStanding ? free.map((one) => (standing.has(one.body) ? { ...one, root: false } : one)) : free,
     null,
     // A wish for the root alone asks nothing of the joints that its contacts bend under it.
-    isStanding
-      ? [...new Set([...statements, ...active.filter((number) =>
-          staging.statements[number]!.statement.type === "relation" &&
-          timed.reads.statements[number]!.unknowns.some(({ body, root }) => root && standing.has(body)))])]
-      : statements,
+    standingNeeded,
   );
   if (!answer.success) return answer;
   if (isStanding) {
     const { near }: ICounted = answer.value;
     answer =
-      isMissed(answer.value.knot, statements) ? solve(free, null) : solveOn(free, `${unit}/root`, answer.value.knot.pose);
+      isMissed(answer.value.knot, standingNeeded, true) ? solve(free, null) : solveOn(free, `${unit}/root`, answer.value.knot.pose);
     if (!answer.success) return answer;
     answer = { success: true, value: { ...answer.value, near } };
   }
@@ -426,6 +435,67 @@ export function poseTarget(
   };
 }
 
+/**
+ * Keep the same joint-first start when an unchanged support continues past
+ * the reach. At a support change the mass preview already does this. Between
+ * changes the preview gives only the borders, and the limbs can still reach
+ * before the root has to move. The full solve checks the pose either way.
+ */
+function standsForReach(
+  { staging, schedule, reads }: ITimed,
+  body: number,
+  second: number,
+  active: readonly number[],
+  masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[],
+  written: IStated,
+  open: readonly IAutoMovieResolvedPart.IUnknown[],
+): boolean {
+  const source = staging.bodies[body]!;
+  if (source.fixed || source.start === null) return false;
+  let supported = false;
+  for (const mass of masses) {
+    if (!mass.bodies.includes(body)) continue;
+    if (mass.bodies.length !== 1 || mass.velocity !== null ||
+      mass.centre.some((value) => value !== null)) return false;
+    if (mass.edges.length) supported = true;
+  }
+  let planted = false;
+  let reaches = false;
+  for (const number of active) {
+    const resolved = staging.statements[number]!;
+    if (!bodiesOfStatement(staging.statements, resolved).includes(body)) continue;
+    const { frames, statement } = resolved;
+    const [a, b] = frames;
+    if (a?.type !== "fixed" || b?.type !== "fixed") return false;
+    const [own, other] = a.body === body ? [a, b] : [b, a];
+    if (own.body !== body || own.link <= 0) return false;
+    if (other.body >= 0) {
+      // A fixed root can still ride a carrier or be moved explicitly.
+      const base = staging.bodies[other.body]!;
+      if (!base.fixed || other.link !== 0 ||
+        base.start?.in.type !== "fixed" || base.start.in.body >= 0 ||
+        written(other.body, "root") ||
+        open.some((one) => one.body === other.body && one.root)) return false;
+    }
+    if (statement.type === "relation" && statement.meet === "frames") {
+      // A limb can already be pinned to a stationary frame before a
+      // support polygon is available. A kept direction only starts to
+      // constrain it after the pose from which that direction was read.
+      const hold = holdOf(staging, number);
+      const { start } = statementInterval(staging, schedule.seconds, number);
+      const pinned = start < second &&
+        Object.values(hold).every((one) => one === undefined || one.type === "kept" ||
+          (one.type === "held" && typeof one.value === "number")) &&
+        reads.statements[number]!.values.every(({ moment }) => schedule.seconds[moment]! < second);
+      if (supported || pinned) planted = true;
+    } else if (statement.type === "goal" && statement.aim.type === "frame" &&
+      statement.aim.velocity === undefined && statement.roots === undefined && b.body === body)
+      reaches = true;
+    else return false;
+  }
+  return planted && reaches;
+}
+
 /** The movement and, for the target second alone, the roots that earlier targets placed. */
 type ITargetMovement = Pick<IMovement, "pieces" | "added"> & Partial<Pick<IMovement, "led">> & {
   readonly placed?: IMovement["pieces"];
@@ -463,7 +533,7 @@ function heldPosture(
   { pieces, added, led = [], placed: present = pieces }: ITargetMovement,
   target: ITarget,
   written: IStated,
-  here: readonly IAutoMovieResolvedStatement[],
+  here: ReturnType<typeof wishesAt>,
   answered: readonly IPosedTarget[],
   solved: readonly ISolvedKnot[],
   known: readonly ISolvedKnot[],
@@ -474,7 +544,7 @@ function heldPosture(
   let there: ReturnType<typeof nearTarget> | undefined;
   let asking: readonly number[] | undefined;
   const held: Map<number, boolean> = new Map();
-  const ends: Map<number, readonly IAutoMovieResolvedStatement[]> = new Map();
+  const ends: Map<number, ReturnType<typeof wishesAt>> = new Map();
   const shares: Map<IAutoMovieResolvedPart, boolean> = new Map();
   const answers: Map<IAutoMovieResolvedPart, boolean> = new Map();
   /**
@@ -508,7 +578,7 @@ function heldPosture(
     for (const coordinate of coordinates) {
       if (
         written(body, coordinate) ||
-        wishedValue(here, seconds, second, body, coordinate) !== null
+        here.value(body, coordinate) !== null
       )
         continue;
       let hint: number | null = null;
@@ -564,20 +634,14 @@ function heldPosture(
         }
         for (const at of [start, end]) {
           if (at === second) continue;
-          let wishes: readonly IAutoMovieResolvedStatement[] | undefined = ends.get(
+          let wishes: ReturnType<typeof wishesAt> | undefined = ends.get(
             at,
           );
           if (wishes === undefined) {
             wishes = wishesAt(staging, seconds, at);
             ends.set(at, wishes);
           }
-          const value: number | null = wishedValue(
-            wishes,
-            seconds,
-            at,
-            body,
-            coordinate,
-          );
+          const value: number | null = wishes.value(body, coordinate);
           if (value === null) continue;
           if (wished !== null && wished !== value) conflict = true;
           wished = value;
@@ -716,7 +780,7 @@ function adjoiningPosture(
     const { start, end } = statementInterval(staging, seconds, number);
     if (at < start || end < at) return null;
   }
-  const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(
+  const wishes: ReturnType<typeof wishesAt> = wishesAt(
     staging,
     seconds,
     at,
@@ -724,7 +788,7 @@ function adjoiningPosture(
   const bodies: number[] = open.flatMap(({ body, coordinates }) =>
     holds.some((number) => reads.statements[number]!.may.some((one) =>
       one.body === body && one.coordinates.some((coordinate) =>
-        coordinates.includes(coordinate) && wishedValue(wishes, seconds, at, body, coordinate) !== null,
+        coordinates.includes(coordinate) && wishes.value(body, coordinate) !== null,
       ),
     )) ? [body] : [],
   );
@@ -757,10 +821,12 @@ function turnAlong(
 function isMissed(
   { parts }: ISolvedKnot,
   statements: readonly number[],
+  includeLimits: boolean = false,
 ): boolean {
   return parts.some(({ answers }) =>
     answers.some(
-      ({ statement, outcome }) => statements.includes(statement) && outcome.type !== "met",
+      ({ statement, outcome }) =>
+        ((includeLimits && statement < 0) || statements.includes(statement)) && outcome.type !== "met",
     ),
   );
 }

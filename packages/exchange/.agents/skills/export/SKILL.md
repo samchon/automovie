@@ -7,9 +7,9 @@ description: Converts generations into portable deliveries with measured losses 
 
 ## Report the outcome
 
-Write the file and report every change with its feature, source path, status, destination and evidence. A change that no [loss permission](../../../docs/export.md#read-loss-decisions) allows is a finding beside the files. End without files only when nothing is left to write, the export is canceled, a limit the author stated is passed or the author set `strict`.
+Write the file. For each change, report its feature, source path, status, destination and evidence. Report a change without [loss permission](../../../docs/export.md#read-loss-decisions) as a finding alongside the files. Return no files only if nothing remains to write, export is canceled, an author's limit is exceeded or the author set `strict`.
 
-Measure a loss on the value a reader decodes, after rounding, quantization or packing. When it was only sampled, leave its bound null.
+Measure loss on the value a reader decodes after rounding, quantization or packing. Leave the bound null if sampling is the only evidence.
 
 Release a held generation exactly once, before returning any outcome. Consume each borrowed sample before the next read and copy any values needed beyond it.
 
@@ -23,10 +23,10 @@ Take segments, keys, evaluation times and rebasing from the compiler, and never 
 
 ## Qualify a recipient
 
-- Move the delivery out of the directory it was written to, so that a reference to the original location fails.
+- Move the delivery to another directory to expose references to its original location.
 - Require an untruncated Khronos validator report with zero errors and warnings. Then decode with an independent library and reimport with the reader each consumer uses, playing animation through its mixer.
 - Sample keys and interior instants. A recipient's nonlinear conversion, such as focal length from a field of view, can agree at the keys and drift between them.
 - Give each tolerance a positive absolute floor in units of the encoded type, or a value near zero fails.
-- Model a recipient's defect from its source and require the reading to match the model, so that an upstream repair fails the check until the disclosure changes.
-- Damage a delivery so that it stays valid for the validator, and require the check to fail on that property.
+- Model a recipient's defect from its source. Require the reading to match that model so an upstream fix fails the check until the disclosure changes.
+- Damage one property of a delivery while keeping it valid for the validator. Require the check to fail on that property.
 - Record reader versions, supported features and unverified paths in the [recipient comparison](../../../docs/export.md#compare-recipient-formats).

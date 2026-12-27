@@ -97,12 +97,12 @@ export function reportStaging(
   for (const { statement, what } of assumed)
     (decisions[statement] ??= []).push(what);
   for (const one of held) (obstacles[one.statement] ??= []).push(one);
-  for (const { interval, missing, of } of untested) {
+  for (const { interval, missing, of, local } of untested) {
     if (of.type !== "statement") continue;
     const key = addressKey(of.statement);
     let own = unanswered.get(key);
     if (!own) unanswered.set(key, (own = []));
-    own.push(untestedAnswer(interval, null, missing));
+    own.push(untestedAnswer(interval, null, missing, local));
   }
   // Even without the detailed correction report, a base can owe its
   // growth time to the solver. Compare just those bodies to their bases.

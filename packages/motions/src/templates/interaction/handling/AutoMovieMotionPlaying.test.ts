@@ -1,5 +1,6 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieResolvedFrame,
@@ -127,8 +128,8 @@ function site(motion: IAutoMovieStagedMotion, frame: IAutoMovieResolvedFrame): r
 }
 
 /** Follow the same references the solver received, with that staging's own tolerance. */
-function perform(staging: IAutoMovieStaging, frames: readonly IAutoMovieFrameReference[]) {
-  const compiled = session.compiler().staging.compile({ staging });
+function perform(staging: IAutoMovieStaging, frames: readonly IAutoMovieFrameReference[], compiler: AutoMovieCompiler = session.compiler()) {
+  const compiled = compiler.staging.compile({ staging });
   if (compiled.value === null) assert.fail(JSON.stringify(compiled));
   const { motion, report } = compiled.value;
   const read = AutoMovieKinematicsStagingReading.read({
@@ -142,11 +143,50 @@ function perform(staging: IAutoMovieStaging, frames: readonly IAutoMovieFrameRef
     frames,
   });
   if (!player.success) assert.fail(JSON.stringify(player.errors));
-  const sample = (second: number) => player.value.read({ second, side: second === 1 ? "left" : "right" }).map((frame) => {
+  const sample = (second: number, side: "left" | "right" = second === 1 ? "left" : "right") => player.value.read({ second, side }).map((frame) => {
     assert.ok(frame);
     return frame.at;
   });
   return { motion, report, statements: read.value.statements, goal, sample, distance, errors: compiled.success ? [] : compiled.errors };
+}
+
+/** Read the actual slider pieces on either side of a reported or sampled miss. */
+function dipAt({ motion, report }: ReturnType<typeof perform>, second: number) {
+  const piano = motion.bodies.find(({ id }) => id === "piano");
+  assert.ok(piano);
+  const axis = piano.rig.coordinates.findIndex(({ of }) => of === "dip");
+  const curve = motion.curves[piano.coordinates[axis]!];
+  assert.ok(curve);
+  const { times, coefficients } = curve;
+  const pieces = Array.from(times).flatMap((start, index) => {
+    const end = times[index + 1];
+    return end !== undefined && start <= second && second <= end
+      ? [{ start, end, coefficients: Array.from(coefficients.subarray(4 * index, 4 * index + 4)) }]
+      : [];
+  });
+  const rounds = report.rounds.filter(({ interval }) => interval.start <= second && second <= interval.end);
+  const sides = (["left", "right"] as const).map((side) => {
+    const at = Cubic.locateCurvePiece(times, second, side, curve.repeats?.count);
+    const offset: number = 4 * at.piece;
+    return {
+      side, piece: at.piece, local: at.seconds,
+      value: Cubic.cubicValue(coefficients, offset, at.seconds) + at.pass * (curve.repeats?.rise[0] ?? 0),
+      rate: at.outside ? 0 : Cubic.cubicRate(coefficients, offset, at.seconds),
+      acceleration: at.outside ? 0 : Cubic.cubicAcceleration(coefficients, offset, at.seconds),
+    };
+  });
+  const corrections = report.corrections?.filter(({ body, coordinate, interval }) =>
+    body === "piano" && coordinate?.of === "dip" && interval.start <= second && second <= interval.end);
+  return { second, sides, pieces, rounds, corrections };
+}
+
+/** Keep unavailable rate evidence distinct from measured positional misses. */
+function describePress(run: ReturnType<typeof perform>) {
+  const answers = run.report.statements.flatMap(({ statement, answers }) =>
+    answers.flatMap(({ part, interval, worst, outcome }) =>
+      outcome.type === "met" ? [] : [{ path: statement.path, part, interval, worst, outcome }]));
+  const witnesses = new Set(answers.flatMap(({ worst }) => worst === null ? [] : [worst]));
+  return { answers, witnesses: Array.from(witnesses, (second) => dipAt(run, second)) };
 }
 
 describe("Declared key contacts", (): void => {
@@ -195,6 +235,20 @@ describe("Declared key contacts", (): void => {
     assert.ok(vclose(target.position, { ...expected, y: second >= 0.3 && second <= 0.55 ? 1.01 : 1.02 }, 1e-12), JSON.stringify({ second, target, expected }));
   });
 
+  test("the fingertip follows the key through the last stroke before release", () => {
+    // Read the end of the hold as finely as the adjacent release, independently
+    // of the report's witness and of the span chosen for correction.
+    const width = 0.5625 - 0.55;
+    for (const share of [1, 0.75, 0.5, 0.25, 0]) {
+      const second = 0.55 - share * width;
+      const [, target, finger] = moving.sample(second);
+      assert.ok(target && finger);
+      const gap = V.distance(target.position, finger.position);
+      if (gap > moving.distance)
+        assert.fail(JSON.stringify({ gap, target, finger, ...dipAt(moving, second) }));
+    }
+  });
+
   test("the index tip reaches the depressed moving key within the solver's distance", (): void => {
     const [, target, index] = moving.sample(0.3);
     assert.ok(target && index);
@@ -202,7 +256,7 @@ describe("Declared key contacts", (): void => {
     assert.ok(error <= moving.distance, JSON.stringify({ error, index, target }));
     assert.ok(V.distance(index.position, target.position) <= moving.distance, JSON.stringify({ index, target, distance: moving.distance }));
     assert.deepEqual(moving.errors, [], JSON.stringify({
-      second: 0.3, target, index, error, distance: moving.distance, errors: moving.errors,
+      second: 0.3, target, index, error, distance: moving.distance, errors: moving.errors, ...describePress(moving),
     }));
   });
 });
@@ -315,23 +369,40 @@ describe("Carrier plan and driven key", (): void => {
         };
       }),
     };
-    const run = perform(staging, [rest, board, onPart("a", "hips"), key, onPart("a", "indexTipRight")]);
-    const rows = [0.2875, 0.3, 0.45, 0.55, 0.5625].map((second) => {
-      const [plan, base, hips, surface, finger] = run.sample(second);
+    const frames = [rest, board, onPart("a", "hips"), key, onPart("a", "indexTipRight")];
+    const run = perform(staging, frames);
+    const times = [0.2875, 0.3, 0.45, 0.55, 0.5625];
+    const sides = ["left", "right"] as const;
+    if (kind === "wrist" || kind === "rates") {
+      const compiler = new AutoMovieCompiler();
+      try {
+        const clean = perform(staging, frames, compiler);
+        for (const second of times)
+          for (const side of sides)
+            assert.deepEqual(run.sample(second, side), clean.sample(second, side), `${kind} in a fresh session at ${second} s from the ${side}`);
+        assert.deepEqual(run.report.statements, clean.report.statements);
+        assert.deepEqual(run.errors, clean.errors);
+      } finally {
+        compiler.close();
+      }
+    }
+    const rows = times.flatMap((second) => sides.map((side) => {
+      const [plan, base, hips, surface, finger] = run.sample(second, side);
       assert.ok(plan && base && hips && surface && finger);
       const x: number = 0.5 * second;
       const expected = { x: x - 0.16, y: 1.02, z: 0.32 };
       const down = { ...expected, y: second >= 0.3 && second <= 0.55 ? 1.01 : 1.02 };
       return {
-        second, plan: V.distance(plan.position, expected), base: base.position.x - x, hips: hips.position.x - x,
+        second, side, plan: V.distance(plan.position, expected), base: base.position.x - x, hips: hips.position.x - x,
         surface: V.distance(surface.position, down), dip: surface.position.y - down.y, tip: V.distance(finger.position, down),
       };
-    });
-    const faults = run.report.statements.filter((entry) => entry.answers.some(({ outcome }) => outcome.type !== "met"));
+    }));
     const fits = (row: (typeof rows)[number]) =>
       row.plan <= 1e-12 && Math.abs(row.base) <= 1e-12 && Math.abs(row.hips) <= 1e-12 && row.surface <= 1e-12;
     const detail = () => JSON.stringify({
-      kind, first: rows.find((row) => !fits(row)), rows, missed: faults.map(({ statement }) => statement.path), errors: run.errors,
+      kind, first: rows.find((row) => !fits(row)), rows,
+      dips: times.filter((time) => rows.some((row) => row.second === time && !fits(row))).map((second) => dipAt(run, second)),
+      ...describePress(run), errors: run.errors,
     });
     if (!rows.every(fits)) assert.fail(detail());
     assert.deepEqual(run.errors, [], run.errors.length ? detail() : undefined);

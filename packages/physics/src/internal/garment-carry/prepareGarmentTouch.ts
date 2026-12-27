@@ -142,7 +142,7 @@ export function prepareGarmentTouch(
             const gap: number = Math.sqrt(distance) - offsets[next]!;
             const best: number = Math.sqrt(least) - offsets[face]!;
             if (gap > best || (gap === best && next >= face)) continue;
-          } else if (distance >= least) continue;
+          } else if (distance > least || (distance === least && next >= face)) continue;
           [face, least] = [next, distance];
           [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
         }

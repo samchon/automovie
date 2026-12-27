@@ -18,7 +18,7 @@ import { coordinateTolerance } from "./coordinateTolerance";
 import { cubicDerivative } from "./cubicDerivative";
 import { cubicFaults } from "./cubicFaults";
 import { limitOf } from "./limitOf";
-import { rateAllowance } from "./rateAllowance";
+import { prepareRateAllowance } from "./prepareRateAllowance";
 import { tableFaults } from "./tableFaults";
 import { testJoints } from "./testJoints";
 
@@ -37,6 +37,7 @@ export function limitRequirements(
   interval: IAutoMovieMotionInterval,
 ): IRigRequirement[] {
   const { id, rig } = staging.bodies[body]!;
+  const allowance = prepareRateAllowance(schedule.phases, staging.staging.tolerance.time);
   // Keep rate-limit faults separate across phase and scheduled-moment boundaries so a
   // certain excess in a short handoff phase never bleeds into an adjacent movement phase.
   const rateCuts: ReadonlySet<number> = new Set([
@@ -78,8 +79,12 @@ export function limitRequirements(
           };
           if (order === 0) stretch.position = range;
           const allowed: number = order === 0 ? past
-            : rateAllowance(schedule.phases, { start, end: start + seconds }, high, order, staging.staging.tolerance.time);
-          const faults: IFault[] = cubicFaults(own, start, seconds, { least: low, most: high, tolerance: allowed, scale: (order ? tolerance : past) || 1, unit: per }, range.raw);
+            : allowance({ start, end: start + seconds }, high, order);
+          const faults: IFault[] = cubicFaults(
+            own, start, seconds,
+            { least: low, most: high, tolerance: allowed, scale: (order ? tolerance : past) || 1, unit: per },
+            range.raw, order === 0 ? undefined : { curve: coefficients, order },
+          );
           if (order === 0 || faults.length === 0) return { faults, range };
           const certain: number = certainExcess(own, seconds, order, high);
           return { range, faults: faults.map((fault: IFault): IFault => ({ ...fault, certain: certain > allowed ? certain : 0 })) };

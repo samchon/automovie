@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { type IAutoMovieCompiledEffect, type IAutoMovieContactReceipt, type IAutoMovieEffectRecipe, type IAutoMovieEffectSample, type IAutoMovieVector3 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import { filmEffectRecipe } from "../test/engine/filmEffectRecipe";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
 import { filmEffectZone } from "../test/engine/filmEffectZone";
@@ -612,5 +612,52 @@ describe("Effect compiled particle retention", (): void => {
     // Born at 1.90, 1.95 and 2.00. The first is drawn and the next two omitted.
     assert.equal(partialSample.particles[0]!.index, 37);
     assert.equal(partialSample.omitted, 2);
+  });
+
+  test("same-age burst shares default sine fade evaluation while distinct ages evaluate each", (): void => {
+    const makeBurst = (
+      burst: number,
+      variedLifetime: boolean,
+      turbulence: number = 0,
+    ): IAutoMovieCompiledEffect => {
+      const recipe: IAutoMovieEffectRecipe = filmEffectRecipe();
+      recipe.emission = { rate: 0, burst, duration: 1 };
+      recipe.particle.lifetime = variedLifetime ? { min: 1, max: 2 } : { min: 2, max: 2 };
+      recipe.particle.opacity = { min: 0.5, max: 0.9 };
+      recipe.motion = { wind: { x: 0, y: 0, z: 0 }, rise: 0, turbulence };
+      recipe.budget = { maxParticles: burst };
+      return materializeCompiledEffects({
+        type: "film",
+        world: { effectRecipes: [recipe], effectZones: [filmEffectZone("yard", recipe.id, 13)] },
+        seedOwner: { production: "production", film: "film" },
+        fixedStepSeconds: 0.05,
+        cues: [{ id: "burst", zone: "yard", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
+      }).value[0]!;
+    };
+    const sinSpy = vi.spyOn(AutoMovieGeometryMath, "sin");
+    try {
+      for (const burst of [32, 64]) {
+        const sample = prepareEffectSample(makeBurst(burst, false, 0));
+        sinSpy.mockClear();
+        const frame = sample(0.5);
+        assert.equal(frame.particles.length, burst);
+        // Zero turbulence skips per-particle trig and all burst particles share 1 sine fade call.
+        assert.equal(sinSpy.mock.calls.length, 1);
+      }
+      // With nonzero turbulence, subsequent frames still share 1 sine fade call across all 32 particles.
+      const turbulent = prepareEffectSample(makeBurst(32, false, 0.5));
+      turbulent(0.25);
+      sinSpy.mockClear();
+      assert.equal(turbulent(0.5).particles.length, 32);
+      assert.equal(sinSpy.mock.calls.length, 1);
+      // Positive control: varied lifetimes produce distinct ageRatio values and evaluate each.
+      const varied = prepareEffectSample(makeBurst(16, true, 0));
+      sinSpy.mockClear();
+      const variedFrame = varied(0.5);
+      assert.equal(variedFrame.particles.length, 16);
+      assert.equal(sinSpy.mock.calls.length, 16);
+    } finally {
+      sinSpy.mockRestore();
+    }
   });
 });

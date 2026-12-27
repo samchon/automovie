@@ -21,6 +21,12 @@ export function lendAnswer(
     if (plain && !spine.has(item)) return item;
     const known: unknown = lent.get(item);
     if (known !== undefined) return known;
+    if (item instanceof Map) {
+      const entries: Map<unknown, unknown> = new Map();
+      lent.set(item, entries);
+      for (const [key, value] of item) entries.set(lend(key), lend(value));
+      return entries;
+    }
     const copy: unknown = !plain
       ? Plain.copyPlainContent(item)
       : Array.isArray(item)
@@ -28,6 +34,8 @@ export function lendAnswer(
         : Object.fromEntries(
             Object.entries(item).map(([name, part]) => [name, lend(part)]),
           );
+    if (plain && Object.getPrototypeOf(item) === null)
+      Object.setPrototypeOf(copy, null);
     lent.set(item, copy);
     return copy;
   }

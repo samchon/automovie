@@ -54,10 +54,7 @@ export function valueFaults(
   const ones: readonly number[] = parts.map((): number => 1);
   const faults: IFault[] = jointStretches(pieces, use.body, parts, interval).flatMap(
     ({ start, seconds, curves }: IJointStretch): IFault[] => {
-      const whole: Float64Array = cubicDerivative(
-        sumCubics(curves, ones, 0),
-        order,
-      );
+      const whole: Float64Array = sumCubics(curves, ones, 0);
       const cuts: readonly number[] = cutSeconds(
         [],
         { start, end: start + seconds },
@@ -65,20 +62,23 @@ export function valueFaults(
       );
       return cuts.slice(1).flatMap((end: number, index: number): IFault[] => {
         const from: number = cuts[index]!;
-        const own: Float64Array = restartCubic(whole, from - start);
-        const beyond = (bound: IMeasureBound | null, sign: 1 | -1): IFault[] =>
-          bound === null
-            ? []
-            : cubicFaults(
-                sumCubics([own, bound.from(from)], [1, -1], 0),
-                from,
-                end - from,
-                {
-                  ...near,
-                  least: sign < 0 ? 0 : -Infinity,
-                  most: sign < 0 ? Infinity : 0,
-                },
-              );
+        const curve: Float64Array = restartCubic(whole, from - start);
+        const own: Float64Array = cubicDerivative(curve, order);
+        const beyond = (bound: IMeasureBound | null, sign: 1 | -1): IFault[] => {
+          if (bound === null) return [];
+          const other: Float64Array = bound.from(from);
+          return cubicFaults(
+            sumCubics([own, other], [1, -1], 0),
+            from,
+            end - from,
+            {
+              ...near,
+              least: sign < 0 ? 0 : -Infinity,
+              most: sign < 0 ? Infinity : 0,
+            },
+            undefined, { curve, order, bound: other },
+          );
+        };
         return [...beyond(least, -1), ...beyond(most, 1)];
       });
     },

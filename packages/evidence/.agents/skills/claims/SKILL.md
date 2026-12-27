@@ -5,11 +5,11 @@ description: Designs the Evidence claims, stage activation and reading of existi
 
 # Claims
 
-A claim binds hosts to the reference items they must answer. Layers are data, so no claim builder names one. When a layer needs something [IAutoMovieEvidenceLayer](../../../src/narrative/IAutoMovieEvidenceLayer.ts) cannot say, add a property any layer can use.
+A claim links hosts to the references they must answer. Pass layers as data. Never name a layer in a claim builder. If [IAutoMovieEvidenceLayer](../../../src/narrative/IAutoMovieEvidenceLayer.ts) cannot express a layer's needs, add a property any layer can use.
 
 ## Choose the hosts
 
-Select exactly the hosts that owe a claim's references, with a separate claim for each checklist.
+Select exactly the hosts responsible for the references. Give each checklist its own claim.
 
 | Question | Host | Answer |
 | --- | --- | --- |
@@ -26,19 +26,19 @@ Select exactly the hosts that owe a claim's references, with a separate claim fo
 
 ## Activate by stage
 
-Only the `evidence` stage activates a layer's claim, with three exceptions:
+Activate a layer's claim only in `evidence`, with three exceptions.
 
-- A layer's discovery claim stays active while that layer or a later one of the route is in `evidence`, because later citations resolve only to contracts an active claim selects.
-- A relation that permits exclusion is disabled while its cited layer holds no file, because the checker refuses a reference that selects none.
+- Keep discovery active while the layer or a later one on its route is in `evidence`. Later citations resolve only to contracts selected by an active claim.
+- Disable a relation that allows exclusion while its cited layer has no files. The checker rejects references that select nothing.
 - An installation without outline contracts keeps its optional outline coverage active at every stage.
 
 ## Read existing productions
 
-This package cannot migrate a production's files, so read every layout a supported production can hold.
+Read every supported production layout. This package cannot migrate files.
 
 - Omit the claim of an absent optional contract. Refuse an installation with only one of the two settings outline contracts.
 - Refuse a retired contract location with an error naming its new path. Reading nothing there would drop its duties.
 - Let filesystem errors and malformed entries propagate.
-- Read the highest-numbered legacy round only when no current file exists, and never fill a missing current counterpart from it.
+- Read the highest-numbered legacy round only if no current file exists. Never use it to fill a missing current counterpart.
 
 Test the assembled claims exactly through the [public entry](../contracts/clauses.md#public-proof-on-unrelated-layouts), with a layer and a folder no code names, each stage exception and every layout error.

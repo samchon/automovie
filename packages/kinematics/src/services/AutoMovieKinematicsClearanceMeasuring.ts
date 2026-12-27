@@ -20,6 +20,7 @@ import { joinSolids } from "../internal/clearance-measuring/joinSolids";
 import { measureClearances } from "../internal/clearance-measuring/measureClearances";
 import { prepareReader } from "../internal/clearance-measuring/prepareReader";
 import { prepareSolids } from "../internal/clearance-measuring/prepareSolids";
+import type { IBodyCurves } from "../internal/staged-motion/IBodyCurves";
 import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
 
 /**
@@ -102,10 +103,17 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
 
     /**
      * An earlier look at the same staging, or `null`. A pair that was looked at there and whose links
-     * have not moved to each other since then keeps its answer. One that was clear is proven again
-     * only over the time in which they have, also where the seconds behind it are other ones.
+     * have not moved to each other may supply a lower bound. The ordered observations of a
+     * search stand only when its entire placement and pose budget are the same.
      */
     readonly last: ILast | null;
+
+    /**
+     * The most recent complete search of this play when the intervening
+     * step needed only box bounds. It can supply a whole ordered search,
+     * never individual bounds or a subset of its observations.
+     */
+    readonly lastSearch?: ILast;
   }
 
   /** A time of one body. */
@@ -122,17 +130,79 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
     IProps,
     "schedule" | "pieces" | "moving" | "later"
   > {
+    /** Staging edition of a complete look, required to replay its findings. */
+    readonly staging?: IAutoMovieResolvedStaging;
+
     /** What was found. */
-    readonly measured: readonly IMeasured[];
+    readonly measured: IMeasurements;
 
     /** Findings that accompany this answer when the same look is used again. */
     readonly findings?: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
   }
 
-  /** What was found of two links over a time, with what may be done about it. */
-  export interface IMeasured extends IDuty {
+  /** A result for two links, with the original readings where several were joined. */
+  export interface IMeasured extends IUnitMeasurement {
+    readonly parts?: readonly IUnitMeasurement[];
+  }
+
+  /** A distance and the question that produced it, when available for another look. */
+  export interface IUnitMeasurement extends IDuty {
     /** The distance. */
     readonly clearance: IAutoMovieResolvedClearance;
+
+    /** Absent on a finding without a reusable measurement. */
+    readonly proof?: IPairProof;
+  }
+
+  /** A shared budget belongs to the complete result, never to one link in isolation. */
+  export interface IMeasurements extends ReadonlyArray<IMeasured> {
+    /** Filtering or copying individual readings loses permission to replay a shared search. */
+    readonly searches?: ReadonlyMap<IPairProof, ISearchEntry>;
+  }
+
+  /** Position of a unit pair in one complete search, before any link readings were joined. */
+  export interface ISearchEntry {
+    readonly search: IPairSearch;
+    readonly pair: number;
+  }
+
+  /** The ordered placement behind a shared search for every breach, including each carrier. */
+  export interface IPairSearch {
+    /** Number of pairs sharing the cuts and the per-slack pose budgets. */
+    readonly size: number;
+    /** The relevant rigs and the played curves that determine all knots and jumps. */
+    readonly paths: readonly {
+      readonly rig: IAutoMovieResolvedRig;
+      readonly curves: IBodyCurves;
+    }[];
+  }
+
+  /** One complete search for all breaches of two units in the same staging. */
+  export interface IPairProof {
+    /** Solid numbers of the first and second link in their respective rigs. */
+    readonly a: readonly number[];
+    readonly b: readonly number[];
+    readonly type: "clear" | "solid" | "inside";
+    readonly isFirstInside: boolean;
+    /** Metres. */
+    readonly slack: number;
+    /** Seconds. The search budget follows from this resolution and the domain. */
+    readonly resolution: number;
+    /** Seconds searched, including the clear space between breach brackets. */
+    readonly domain: IAutoMovieMotionInterval;
+    /** Requires the original collection's search entry to account for its siblings. */
+    readonly budgeted?: true;
+    /** Rigs that assigned the solid numbers, also for independent box bounds. */
+    readonly rigs?: readonly [IAutoMovieResolvedRig, IAutoMovieResolvedRig];
+    /** Missing placement of each unit, in the original direction. An exhausted search has neither. */
+    readonly absent?: readonly [string | null, string | null];
+    /** Number of readings required to account for this search. */
+    readonly count: number;
+    /** Position before neighbouring readings were joined for the report. */
+    readonly index: number;
+    /** Observations at the two ends of a breach bracket, needed to rejoin it. */
+    readonly startsBelow?: boolean;
+    readonly endsBelow?: boolean;
   }
 
   /** What follows from a distance that is too small. */
@@ -260,7 +330,7 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
    */
   export function measure(
     props: IProps,
-  ): IAutoMovieStagingResult<readonly IMeasured[], readonly IMeasured[]> {
+  ): IAutoMovieStagingResult<IMeasurements, IMeasurements> {
     return measureClearances(props);
   }
 

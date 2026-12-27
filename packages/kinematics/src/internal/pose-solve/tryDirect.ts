@@ -429,10 +429,9 @@ function solveDirect(
     if (beyond) return { state: null, rounds: round };
     if (far) {
       linear ??= hasLinearShifts(problem);
-      if (
-        !linear ||
-        step.some((change, index) => freedoms[index]!.kind !== "shift" && Math.abs(change) > TURN)
-      )
+      const shifts = linear &&
+        !step.some((change, index) => freedoms[index]!.kind !== "shift" && Math.abs(change) > TURN);
+      if (!shifts && !translatesMass(problem, step))
         return { state: null, rounds: round };
     }
 
@@ -618,6 +617,36 @@ function hasLinearShifts(
       } else if (ask.type !== "measure" || ask.reader.type !== "distance" ||
         ask.reader.along === null || !fixed(ask.reader.from) || ask.reader.to.type !== "fixed") return false;
     }
+  }
+  return true;
+}
+
+/**
+ * When all turns stay fixed, the world position of each link is a sum
+ * of translations along constant axes. Frame differences in those axes
+ * and a mass-weighted mean are affine in exactly the same step. Keep
+ * the usual range checks and read every row again at the resulting pose.
+ */
+function translatesMass(
+  { props, freedoms, ground, masses, bodies }: IPoseProblem,
+  step: Float64Array,
+): boolean {
+  // A support edge can become binding inside a long step even if the
+  // initial pose has no active edge. Only extend centre equalities.
+  if (masses.length === 0 || props.masses.some(({ centre, edges }) =>
+    edges.length > 0 || centre.every((value) => value === null)) ||
+    props.solids !== null || props.reach !== null ||
+    props.rates !== null || bodies.some(({ rig }) => rig.couplings.length > 0) ||
+    freedoms.some(({ kind }, index) => kind !== "shift" && kind !== "slide" && step[index] !== 0))
+    return false;
+  for (const [number, asks] of ground.asks) {
+    if (number < 0) {
+      if (!masses.includes(number)) return false;
+      continue;
+    }
+    if (asks.length === 0 || !asks.every((ask) => ask.type === "hold" &&
+      ask.surfaces === null && ask.a.type === "fixed" && ask.b.type === "fixed"))
+      return false;
   }
   return true;
 }

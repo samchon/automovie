@@ -22,12 +22,12 @@ import type { IKeySegment } from "./IKeySegment";
 import type { IPairGate } from "./IPairGate";
 import type { IPlacement } from "./IPlacement";
 import type { ISingleGate } from "./ISingleGate";
-import { blendAround } from "./blendAround";
 import type { frameInputs } from "./frameInputs";
 import type { placeCamera } from "./placeCamera";
 import { placementInput } from "./placementInput";
 import { placementKeys } from "./placementKeys";
 import type { placementStations } from "./placementStations";
+import { prepareBlendAround } from "./prepareBlendAround";
 import { prepareKeyTrack } from "./prepareKeyTrack";
 import { preparePair } from "./preparePair";
 import { prepareSingle } from "./prepareSingle";
@@ -307,6 +307,9 @@ export function preparePlacement(
     activeProjection: IAutoMovieFilmView.IProjection,
     activeReads: readonly (IRead | null)[],
   ): IPlacementReader {
+    const cachedAround: (ICachedAround | undefined)[] = new Array<
+      ICachedAround | undefined
+    >(keys.length);
     const reader: IPlacementReader = Object.assign(
       (
         sample: ICameraSample,
@@ -325,7 +328,68 @@ export function preparePlacement(
         if (around !== null) {
           const points: IAutoMovieVector3[] | null = regions(around);
           const centre: IAutoMovieVector3 | null = points && regionCentre(points);
-          return centre && blendAround(left, right, centre, share);
+          if (!centre) return null;
+          const lpx: number = left.position.x;
+          const lpy: number = left.position.y;
+          const lpz: number = left.position.z;
+          const lrx: number = left.rotation.x;
+          const lry: number = left.rotation.y;
+          const lrz: number = left.rotation.z;
+          const lrw: number = left.rotation.w;
+          const rpx: number = right.position.x;
+          const rpy: number = right.position.y;
+          const rpz: number = right.position.z;
+          const rrx: number = right.rotation.x;
+          const rry: number = right.rotation.y;
+          const rrz: number = right.rotation.z;
+          const rrw: number = right.rotation.w;
+          const cx: number = centre.x;
+          const cy: number = centre.y;
+          const cz: number = centre.z;
+          let entry: ICachedAround | undefined = cachedAround[from];
+          if (
+            entry === undefined ||
+            !Object.is(entry.lpx, lpx) ||
+            !Object.is(entry.lpy, lpy) ||
+            !Object.is(entry.lpz, lpz) ||
+            !Object.is(entry.lrx, lrx) ||
+            !Object.is(entry.lry, lry) ||
+            !Object.is(entry.lrz, lrz) ||
+            !Object.is(entry.lrw, lrw) ||
+            !Object.is(entry.rpx, rpx) ||
+            !Object.is(entry.rpy, rpy) ||
+            !Object.is(entry.rpz, rpz) ||
+            !Object.is(entry.rrx, rrx) ||
+            !Object.is(entry.rry, rry) ||
+            !Object.is(entry.rrz, rrz) ||
+            !Object.is(entry.rrw, rrw) ||
+            !Object.is(entry.cx, cx) ||
+            !Object.is(entry.cy, cy) ||
+            !Object.is(entry.cz, cz)
+          ) {
+            entry = {
+              lpx,
+              lpy,
+              lpz,
+              lrx,
+              lry,
+              lrz,
+              lrw,
+              rpx,
+              rpy,
+              rpz,
+              rrx,
+              rry,
+              rrz,
+              rrw,
+              cx,
+              cy,
+              cz,
+              blend: prepareBlendAround(left, right, centre),
+            };
+            cachedAround[from] = entry;
+          }
+          return entry.blend ? entry.blend(share) : null;
         }
         const position: IAutoMovieVector3 = {
           x: left.position.x + (right.position.x - left.position.x) * share,
@@ -427,6 +491,27 @@ function slerpQuaternion(
     z: a.z * wa + z * wb,
     w: a.w * wa + w * wb,
   });
+}
+
+interface ICachedAround {
+  readonly lpx: number;
+  readonly lpy: number;
+  readonly lpz: number;
+  readonly lrx: number;
+  readonly lry: number;
+  readonly lrz: number;
+  readonly lrw: number;
+  readonly rpx: number;
+  readonly rpy: number;
+  readonly rpz: number;
+  readonly rrx: number;
+  readonly rry: number;
+  readonly rrz: number;
+  readonly rrw: number;
+  readonly cx: number;
+  readonly cy: number;
+  readonly cz: number;
+  readonly blend: ((share: number) => IAutoMovieResolvedCamera | null) | null;
 }
 
 interface IPlacementReader {

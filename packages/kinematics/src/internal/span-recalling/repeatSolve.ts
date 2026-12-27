@@ -26,10 +26,11 @@ export function repeatSolve<Value>(
   if (replay.current !== timed) {
     replay.current = timed;
     const { staging, schedule, reads, begin, cut, rates, holders, opened, tracks, struck,
-      touches, ways, rigs, rolling, demand } = timed;
+      touches, ways, rigs, rolling, demand, weights } = timed;
     replay.ground = {
       staging, schedule, reads, begin, cut, rates, holders, opened, tracks, ways, rolling,
       ...(struck && { struck }), ...(touches && { touches }), ...(rigs && { rigs }), ...(demand && { demand }),
+      ...(weights && { weights }),
     };
   }
   const ground: IReplay.IGround = replay.ground!;
@@ -42,20 +43,27 @@ export function repeatSolve<Value>(
       replay.comparison = {
         was: prior.ground,
         now: ground,
-        change: firstChangedWish(prior.ground, ground),
+        change: replay.before.componentsOnly ? -Infinity : firstChangedWish(prior.ground, ground),
+        sameClock: sameInput(prior.ground.schedule.seconds, ground.schedule.seconds),
       };
-    if (until < replay.comparison.change &&
-      sameInput(prior.inputs, inputs) && samePrefix(prior.pieces, pieces, until) &&
+    const through = Math.max(until, prior.through);
+    if (!replay.before.componentsOnly && through < replay.comparison.change &&
+      sameInput(prior.inputs, inputs) && samePrefix(prior.pieces, pieces, through) &&
       poses.restore(prior.changes)) {
       const value: Value = renew(prior.value);
-      saved.push({ ...prior, ground, inputs, pieces, value });
+      saved.push({ ...prior, ground, through, inputs, pieces, value });
       for (const fold of prior.folded) replay.now.folds.push(fold);
       return { success: true, value };
     }
   }
   const at: number = replay.now.folds.length;
   let told: boolean = false;
-  poses.begin();
+  // A constant pose can discard durations when narrowing its question.
+  // Rebuild the partition and its history on a different clock.
+  poses.begin(prior && replay.before && replay.comparison?.sameClock
+    ? prior.changes
+    : undefined);
+  replay.through = until;
   const answer: IAutoMovieStagingResult<Value> = solve({
     ...timed,
     passes: {
@@ -67,10 +75,13 @@ export function repeatSolve<Value>(
     },
   });
   const changes: IReplay.ISolve<Value>["changes"] = poses.end();
+  const through = replay.through;
+  replay.through = undefined;
   saved.push(
     answer.success && !told && !answer.warnings?.length
       ? {
           ground,
+          through,
           inputs,
           pieces,
           changes,

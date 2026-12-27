@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieRig,
@@ -248,8 +248,20 @@ describe("warmPose", (): void => {
     }
   });
 
-  test("warm-starts a 5-link spherical-shoulder + straight-elbow + movable-wrist arm across its own trunk", (): void => {
-    const rig: IAutoMovieRig = buildFiveLinkBallArmRig();
+  test.each(["trunk", "upperTrunk"])("warm-starts a 5-link spherical-shoulder + straight-elbow + movable-wrist arm across its own trunk at %s", (link): void => {
+    const original = buildFiveLinkBallArmRig();
+    // Keep the same world target at rest. The upper trunk can move, but
+    // turning the arm cannot carry the site on it along with the hand.
+    const rig: IAutoMovieRig = link === "trunk" ? original : {
+      ...original,
+      sites: original.sites!.map((site) => {
+        if (site.id !== "oppositeTrunk" || site.on.type !== "link") return site;
+        const { frame } = site.on;
+        return { ...site, on: { ...site.on, id: link, frame: {
+          ...frame, position: { ...frame.position, y: frame.position.y - 0.12 },
+        } } };
+      }),
+    };
     const across: IAutoMovieStagingStatement = {
       type: "relation",
       id: "across",
@@ -281,6 +293,8 @@ describe("warmPose", (): void => {
     const effectorLink: number = own.rig.links.findIndex(({ id }) => id === "effector");
     const trunkSite = rig.sites!.find(({ id }) => id === "oppositeTrunk")!;
     assert.ok(trunkSite.on.type === "link");
+    const reference = trunkSite.on;
+    const referenceLink = own.rig.links.findIndex(({ id }) => id === reference.id);
     const hingeStart: number = own.rig.links[hingeLink]!.first;
     const effectorStart: number = own.rig.links[effectorLink]!.first;
     const warmedValues: Float64Array = warmed.bodies[0]!.values;
@@ -294,7 +308,8 @@ describe("warmPose", (): void => {
     const distOf = (pose: IAutoMovieResolvedPose): number => {
       const swept = sweepScene(problem.ground, pose, []).placing.links[0]!.frames;
       const effectorWorld = frameOfLink(swept, effectorLink);
-      const targetWorld = trunkSite.on.type === "link" ? trunkSite.on.frame.position : { x: 0, y: 0, z: 0 };
+      const anchor = frameOfLink(swept, referenceLink);
+      const targetWorld = V.add(anchor.position, Q.rotateVector(anchor.rotation, reference.frame.position));
       return V.distance(effectorWorld.position, targetWorld);
     };
     assert.ok(

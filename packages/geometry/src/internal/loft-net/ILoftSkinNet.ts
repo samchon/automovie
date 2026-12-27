@@ -71,6 +71,21 @@ export namespace ILoftSkinNet {
     readonly closed: boolean;
     /** Way along the rim to each crossing, and to the first one again where it is closed. */
     readonly ways: readonly number[];
+    /** The crossings and the meetings between them. A closed rim ends with its first one again. */
+    readonly samples: readonly IRimSample[];
+    /** Sign that turns the slopes of the samples up to the left of the rim over most of its way. */
+    readonly facing: 1 | -1;
+  }
+  export interface IRimSample {
+    readonly way: number;
+    /** Foot on the part that comes out, and on the other one. */
+    readonly on: readonly [IRimFoot, IRimFoot];
+  }
+  export interface IRimFoot {
+    readonly station: number;
+    readonly turn: number;
+    /** Rise over the other skin per length along the part and per turn, up to the sign of the rim. */
+    readonly slope: readonly [along: number, turn: number];
   }
   export interface IPlaceOn {
     readonly part: number;

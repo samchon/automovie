@@ -10,10 +10,13 @@ import type {
 
 import { awayAt } from "../curve-writing/awayAt";
 import { fadeCurve } from "../curve-writing/fadeCurve";
+import { overwriteCurve } from "../curve-writing/overwriteCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
+import { restMotion } from "../frame-moving/restMotion";
+import { startsAt } from "../frame-moving/startsAt";
 import { holderLink } from "../frame-owners/holderLink";
 import { isReleasedUntil } from "../joint-keeping/isReleasedUntil";
 import { lengthOf } from "../least-work/lengthOf";
@@ -63,6 +66,7 @@ export function keepHolders(
   const {
     passes,
     staging,
+    reads,
     demand,
     requests,
     schedule: { seconds },
@@ -75,9 +79,14 @@ export function keepHolders(
   const changes: Map<number, IPieceChange[]> =
     last === undefined ? new Map() : findPieceChanges(last.given, pieces);
   const order: readonly number[] = [...pieces.keys()].sort(
-    (a, b) => pieces[a]!.interval.start - pieces[b]!.interval.start || a - b,
+    (a, b) =>
+      pieces[a]!.interval.start - pieces[b]!.interval.start ||
+      (givers[a]?.depth ?? 0) - (givers[b]?.depth ?? 0) ||
+      a - b,
   );
   const lastIndex: Map<string, number> = new Map();
+  const births = new Map<number, IMoving>();
+  let bornAt: number | undefined;
   if (last !== undefined) {
     for (let i: number = 0; i < last.given.length; ++i) {
       const one: IAutoMovieResolvedPieces = last.given[i]!;
@@ -169,6 +178,26 @@ export function keepHolders(
     const { body } = entry;
     const second: number = section.interval.start;
     if (entry.place === null || entry.attitude === null) return same;
+    // A correction can already be continuous at the handover yet fade
+    // afterwards. A complete relative lock reads the corrected arrival,
+    // even when the two sections share a single world-space curve.
+    if (typeof section.by === "number" && section.holder === entry.holder &&
+      (entry.holder === section.by ||
+        (entry.holder === -1 && holderLink(staging, body, section.by)?.body === -1))) {
+      const kept = reads.statements[section.by]!.values.filter(({ of }) => of.type === "direction");
+      const end = Math.min(section.interval.end, entry.interval.end);
+      if (second < end && kept.length === 6 && kept.every(({ moment }) => seconds[moment] === second)) {
+        const hold = (before: IAutoMovieStagedCurve): IAutoMovieStagedCurve => {
+          const values = new Float64Array(before.width);
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(before, second, "left", values);
+          return overwriteCurve({
+            before, kind: before.kind, curve: null, values,
+            time: { start: second, end }, life: entry.interval,
+          });
+        };
+        return { success: true, value: { ...entry, place: hold(entry.place), attitude: hold(entry.attitude) } };
+      }
+    }
     const place: IOffset = awayAt(entry.place, entry.place, second);
     const attitude: IOffset = awayAt(entry.attitude, entry.attitude, second);
     if (
@@ -292,7 +321,30 @@ export function keepHolders(
     const earlier: boolean = all.some(
       (one) => one.body === body && one.interval.end === second && one.interval.start < second,
     );
-    if (section === null || !earlier) return same;
+    if (section === null) return same;
+    // At birth a stated root is the arrival for a partial grip. A complete
+    // carrying relation places the body itself, and without a start a partial
+    // grip places it too.
+    let initial: IMoving | undefined;
+    if (!earlier) {
+      const source = staging.bodies[body]!;
+      if (
+        source.start === null ||
+        seconds[source.from] !== second ||
+        section.by !== "rest" ||
+        entry.holder === -1
+      )
+        return same;
+      if (bornAt !== second) {
+        const starts = startsAt({ passes, staging }, seconds, second);
+        if (!starts.success) return starts;
+        births.clear();
+        for (const one of starts.value) births.set(one.body, restMotion(one.root));
+        bornAt = second;
+      }
+      initial = births.get(body);
+      if (initial === undefined) return same;
+    }
     const link: { readonly body: number; readonly link: number } | null =
       entry.holder === -1
         ? { body: -1, link: -1 }
@@ -303,15 +355,16 @@ export function keepHolders(
     const before: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
       timed,
       all,
-      [linkFrame(link.body, link.link), linkFrame(body, 0)],
+      initial === undefined
+        ? [linkFrame(link.body, link.link), linkFrame(body, 0)]
+        : [linkFrame(link.body, link.link)],
       second,
-      "left",
+      initial === undefined ? "left" : "right",
     );
     if (!before.success) return before;
-    const [bearer, own] = before.value as readonly [IMoving, IMoving];
     const there: ReturnType<typeof relativeMotion> = relativeMotion(
-      bearer,
-      own,
+      before.value[0]!,
+      initial === undefined ? before.value[1]! : initial,
     );
     const place: IOffset = offsetOf(entry.place, there.place);
     const attitude: IOffset = offsetOf(entry.attitude, there.attitude);

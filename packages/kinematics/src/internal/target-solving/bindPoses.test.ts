@@ -68,3 +68,67 @@ test("a settled solve without the requested answer cannot stand for another pass
   }
   assert.equal(solves, 2);
 });
+
+test("only the requested hinge reaches the solver across repeated passes", () => {
+  for (const size of [4, 8]) {
+    const input = ask(createBend(1, 2, 0));
+    const selected = input.staging.bodies[0]!;
+    const pose = input.near.bodies[0]!;
+    const visits: number[] = [];
+    const solves: number[] = [];
+    const bound = bindPoses({
+      prepareClearance: () => assert.fail("A hinge value has no collision question."),
+      solvePose: (_unit, question) => {
+        assert.deepEqual(question.staging.bodies.map(({ id }) => id), [selected.id]);
+        assert.equal(question.near.bodies.length, 1);
+        solves.push(question.near.bodies[0]!.values[0]!);
+        return AutoMovieKinematicsPoseSolve.solve(question);
+      },
+    });
+    const run = (pass: number, degrees: number) => {
+      const staging = {
+        ...input.staging,
+        statements: input.staging.statements.map(one => ({
+          ...one, address: { ...one.address, passes: [pass] },
+        })),
+      };
+      const near = { bodies: [{ ...pose, values: Float64Array.of(degrees) }] };
+      const other = Array.from({ length: size }, (_, i) => i + 1);
+      const result = bound.solvePose("row", {
+        ...input,
+        staging: {
+          ...staging,
+          bodies: [...staging.bodies, ...other.map(body => ({
+            ...selected, id: "idle-" + body,
+            get rig() {
+              visits.push(body);
+              return selected.rig;
+            },
+          }))],
+        },
+        near: {
+          bodies: [...near.bodies, ...other.map(body => ({
+            ...pose, body,
+            get values() {
+              visits.push(body);
+              return pose.values;
+            },
+          }))],
+        },
+      });
+      const direct = AutoMovieKinematicsPoseSolve.solve({ ...input, staging, near });
+      assert.ok(direct.success && direct.value.stopped === "settled");
+      assert.equal(direct.value.answers[0]?.outcome.type, "met");
+      assert.deepEqual(result, direct);
+      assert.deepEqual(visits, []);
+    };
+    for (let pass = 0; pass < size; ++pass) run(pass, 0);
+    assert.deepEqual(solves, [0]);
+    // The same path and a new pass cannot hide a changed starting angle.
+    run(size, 5);
+    run(size + 1, 5);
+    assert.deepEqual(solves, [0, 5]);
+    run(size + 2, 0);
+    assert.deepEqual(solves, [0, 5, 0]);
+  }
+});

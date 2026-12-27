@@ -60,15 +60,20 @@ const SHARED: readonly IDetailForm.Row[] = [
   [/^(side-(left|right)|back|roof|bottom|plinth|shelf|box.*)$/, JOINERY.board],
 ];
 
-/** What each part of a piece of storage shows in high detail, by what it is made of. */
+const LEFT = louvred(1);
+const RIGHT = louvred(-1);
+const STEEL: readonly IDetailForm.Row[] = [
+  ...SHARED,
+  [/^door-left$/, LEFT],
+  [/^door-right$/, RIGHT],
+  [/^front$/, labelled],
+];
+
+/** A single steel door has the same part name on either hinge. */
 export const STORAGE_DRESS: Readonly<Record<
-  NonNullable<AutoMovieArchetypeStorage.IForm["matter"]>, readonly IDetailForm.Row[]
+  AutoMovieArchetypeStorage.IForm["matter"] | "steelLeft", readonly IDetailForm.Row[]
 >> = {
   wood: [...SHARED, [/^(door(-(left|right))?|front)$/, JOINERY.leaf]],
-  steel: [
-    ...SHARED,
-    [/^door-left$/, louvred(1)],
-    [/^door(-right)?$/, louvred(-1)],
-    [/^front$/, labelled],
-  ],
+  steel: [...STEEL, [/^door$/, RIGHT]],
+  steelLeft: [...STEEL, [/^door$/, LEFT]],
 };

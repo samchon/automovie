@@ -9,6 +9,8 @@ import type {
   IAutoMovieModelYieldCord,
   IAutoMoviePhysicalShape,
   IAutoMovieRigLooseCord,
+  IAutoMovieRigSite,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -17,7 +19,9 @@ import { describe, test } from "vitest";
 import { modelSource } from "../test/modelSource";
 import type { IMadeRig } from "./IMadeRig";
 import type { IModelSource } from "./IModelSource";
+import type { IModelTree } from "./IModelTree";
 import { modelRig } from "./modelRig";
+import { partCords } from "./partCords";
 
 const cordCourse = AutoMovieGeometryCordCourseOperations.cordCourse;
 const cordWay = AutoMovieGeometryCordCourseOperations.cordWay;
@@ -181,6 +185,89 @@ describe("A long limp part of a model", (): void => {
       assert.equal(value.loose, undefined);
       assert.ok(warnings!.some((finding) => finding.value === "rope"));
     }
+  });
+
+  test("finds the site of each hold and the cord of each site without a walk over the others", (): void => {
+    for (const [holds, count] of [[64, 100], [128, 200]] as const) {
+      const height = (index: number): number => (index + 0.5) / count;
+      const names: readonly string[] = Array.from({ length: count }, (_, index) => `s${index}`);
+      // The last sites hold it, so a search from the first one on would pass all others.
+      const held: readonly string[] = names.slice(count - holds);
+      const source: IModelSource = modelSource({
+        contacts: names.map((id, index) => ({
+          id, part: index < count - holds ? "rope" : "hook",
+          point: { x: 0, y: height(index), z: 0 }, normal: { x: 1, y: 0, z: 0 },
+        })),
+        fixedParts: ["hook", "rope"],
+        masses: { hook: 1, rope: 0.3 },
+        solids: { rope: [bar("rope", { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, 0.001)] },
+        yields: { rope: { type: "cord", held, matter: give.matter } },
+      });
+      let ids: number = 0;
+      let frames: number = 0;
+      const siteAt = (id: string, y: number): IAutoMovieRigSite => ({
+        get id(): string { ++ids; return id; },
+        on: { type: "link", id: "root", frame: { position: { x: 0, y, z: 0 }, rotation: upright } },
+        surface: { type: "point" },
+      });
+      const tree: IModelTree = {
+        root: "root", joints: [],
+        frames: new (class extends Map<string, IAutoMovieRigidTransform> {
+          public override get(id: string): IAutoMovieRigidTransform | undefined { ++frames; return super.get(id); }
+        })([["root", still]]),
+      };
+      const sites: readonly IAutoMovieRigSite[] = [
+        ...names.map((id, index) => siteAt(id, height(index))),
+        // Of two sites with one id the first holds.
+        siteAt(held[0]!, 0),
+      ];
+      const bound: number = 8 * sites.length + holds;
+      for (const id of held) assert.ok(sites.find((site) => site.id === id));
+      assert.ok(ids > bound, "the bound must refuse a search for each hold");
+      ids = 0;
+      const made = partCords(source, tree, sites, new Set(names), []);
+      assert.ok(ids <= bound, `${ids} ids of ${sites.length} sites and ${holds} holds`);
+      assert.ok(frames <= 4, `${frames} frames of one link`);
+
+      const [cord] = made.loose;
+      assert.ok(cord !== undefined);
+      const points = pointsOf(cord);
+      assert.deepEqual(cord.fixed.map(({ link }) => link), ["root"]);
+      const fixed: readonly number[] = [...cord.fixed[0]!.points];
+      assert.equal(fixed.length, holds);
+      fixed.forEach((point, index) => assert.ok(nclose(points[point]!.y, height(count - holds + index), 1e-9)));
+      made.sites.slice(0, count).forEach(({ on }, index) => {
+        if (index >= count - holds) return assert.equal(on.type, "link");
+        assert.ok(on.type === "loose" && on.id === "rope");
+        assert.ok(nclose(on.points.reduce((sum, { index: at, weight }) => sum + weight * points[at]!.y, 0), height(index), 1e-9));
+      });
+    }
+  });
+
+  test("lets a site on a part of two cords follow the first one that it does not hold", (): void => {
+    const rope = (x: number, held: readonly string[]) => ({
+      solid: bar(`rope${x}`, { x, y: 0, z: 0 }, { x, y: 1, z: 0 }, 0.01),
+      give: { type: "cord", held, carries: ["bead"], matter: give.matter } satisfies IAutoMovieModelYieldCord,
+    });
+    const [one, two] = [rope(0, ["first"]), rope(1, [])];
+    const made = partCords(
+      modelSource({
+        contacts: ["first", "free"].map((id) => ({ id, part: "bead", point: { x: 0, y: 1, z: 0 }, normal: { x: 0, y: 1, z: 0 } })),
+        features: [{ partId: "bead", source: { path: ["bead"] }, cells: [], frame: frame(0.5, 0.5, 0) }],
+        fixedParts: ["rope0", "rope1", "bead"],
+        masses: { rope0: 0.1, rope1: 0.1, bead: 0.1 },
+        solids: { rope0: [one.solid], rope1: [two.solid] },
+        yields: { rope0: one.give, rope1: two.give },
+      }),
+      { root: "root", joints: [], frames: new Map([["root", still]]) },
+      ["first", "free"].map((id): IAutoMovieRigSite => ({
+        id, on: { type: "link", id: "root", frame: { position: { x: 0, y: 1, z: 0 }, rotation: upright } }, surface: { type: "point" },
+      })),
+      new Set(["root", "first", "free"]),
+      [],
+    );
+    assert.deepEqual([...made.parts], ["rope0", "bead", "rope1"]);
+    assert.deepEqual(made.sites.map(({ on }) => [on.type, on.type === "loose" ? on.id : null]), [["loose", "rope1"], ["loose", "rope0"]]);
   });
 });
 

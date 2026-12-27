@@ -64,6 +64,12 @@ test("both sides of a seam belong to the solved prefix, later pieces do not", ()
     assert.equal(samePrefix([one], [{ ...one, holder: 1 }], 1), false);
     const repeated = { ...curve, repeats: { count: 2, rise: Float64Array.of(1) } };
     assert.equal(samePrefix([one], [{ ...one, coordinates: [repeated] }], 1), false);
+    const still = (value: number) => ({
+      ...one, coordinates: [{ ...curve, times: Float64Array.of(0), coefficients: Float64Array.of(value) }],
+    });
+    assert.equal(samePrefix([still(0)], [still(0)], 0), true);
+    assert.equal(samePrefix([still(0)], [still(-0)], 0), false);
+    assert.equal(samePrefix([still(0)], [one], 0), false);
   });
 });
 
@@ -95,10 +101,12 @@ test("a clean solve restores once, a changed question, refusal or finding execut
     const cold = ask();
     const warm = ask(cold);
     assert.deepEqual([solves, restores], [1, 1]);
-    ask(warm, -0);
+    ask({ ...warm, componentsOnly: true });
     assert.deepEqual([solves, restores], [2, 1]);
+    ask(warm, -0);
+    assert.deepEqual([solves, restores], [3, 1]);
     ask(warm, 0, "refused");
-    assert.deepEqual([solves, restores], [3, 2]);
+    assert.deepEqual([solves, restores], [4, 2]);
     for (const mode of ["failure", "told", "warning"]) {
       const count = solves;
       ask(ask(undefined, 0, mode));

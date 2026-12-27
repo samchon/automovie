@@ -170,7 +170,9 @@ export namespace AutoMovieMotionClosing {
             index: number,
           ): StatementDraft => ({
             ...measured(`enters${index}`, at("begin"), { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, { least: sum({ value: depth, factor: -1 }) }),
-            by, roots: [],
+            // Entry is tested at the start itself. An implicit approach
+            // would move a free start one clock resolution past birth.
+            by, roots: [], approach: { from: at("begin") },
           })),
           ...opens.map((
             bend: IAutoMovieMotionBend,

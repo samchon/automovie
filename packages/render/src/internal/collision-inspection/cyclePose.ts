@@ -22,7 +22,7 @@ export function cyclePose(
   index: number,
   instance: THREE.Matrix4,
   placement: THREE.Matrix4,
-  topology: ICollisionTopology,
+  topology: Pick<ICollisionTopology, "positions">,
   cycle: IAutoMovieRenderFormationClip,
   take: IAutoMovieRenderFormationClipTake,
 ): ((vertex: number, target: THREE.Vector3) => THREE.Vector3) | null {

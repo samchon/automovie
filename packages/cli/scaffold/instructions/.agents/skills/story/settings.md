@@ -1,6 +1,6 @@
 # Settings and brief
 
-Record facts and baseline states in [canon records](#canon-records) with support and uncertainty, including only facets planned scenes use (keep dimensions and timing in studies unless they constrain story or design).
+Limit [canon records](#canon-records) to facets planned scenes use. Document facts, baseline states, support and uncertainty. Keep dimensions and timing in studies unless they constrain story or design.
 
 | Domain | Facets scenes may need |
 | --- | --- |
@@ -12,7 +12,9 @@ Record facts and baseline states in [canon records](#canon-records) with support
 | `cinematography` | Framing, camera motion, medium or rendering style, lighting, lens character and grade |
 | `sound` | Ambience and music palettes |
 
-An animal or machine that decides or reacts belongs in `cast`; one only used by performers belongs in `props`. Voices belong in `cast`. When later layers or staging establish a persistent fact, record it citing that beat before dependent work continues (following [closed passes](repair.md#closed-passes) after acceptance).
+Voices belong in `cast`. Put animals and machines in `cast` if they decide or react and in `props` if performers only use them.
+
+When later layers or staging establish a persistent fact, record it and cite that beat before dependent work resumes. After acceptance, follow [closed passes](repair.md#closed-passes).
 
 ### Cast facets
 
@@ -26,12 +28,12 @@ An animal or machine that decides or reacts belongs in `cast`; one only used by 
 
 ## Canon records
 
-Give each subject one file (H1 subject, H2 facet group, anchored H3 per fact) cited by path and anchor; without settings or brief, store records in `docs/instructions/subject-<subject>.md`. Embed commissioned references from `media/diffusion/images/<domain>/`.
+Give each subject one file (H1 subject, H2 facet group, anchored H3 per fact) cited by path and anchor. Without settings or brief, store records in `docs/instructions/subject-<subject>.md`. Embed commissioned references from `media/diffusion/images/<domain>/`.
 
 ## Settings
 
-Settings serve the long route and state what the commissioned [representation](../production/project-context.md#what-to-record) cannot show. List domains as H2s and files as H3s in reading order in `outline/index.md`, anchored by settings-relative path without `.md` (`/` -> `--`), with each record citing its entry.
+On the long route, state in settings what the commissioned [representation](../production/project-context.md#what-to-record) cannot show. List domains as H2s and files as H3s in reading order in `outline/index.md`, anchored by settings-relative path without `.md` (`/` -> `--`). Have each record cite its entry.
 
 ## Brief
 
-The brief serves the short route (one brief may serve multiple shorts). Before the screenplay, record each named character, location, recurring or plot-driving prop, subject with commissioned appearance references and each crowd; settle premise-critical rules, group roles, layouts and prop behavior, leaving events to the screenplay.
+One brief may serve several shorts. Before writing the short-route screenplay, record every named character, location, recurring or plot-driving prop, subject with commissioned appearance references and crowd. Settle premise-critical rules, group roles, layouts and prop behavior. Leave events to the screenplay.

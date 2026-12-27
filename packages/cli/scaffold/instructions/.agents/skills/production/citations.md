@@ -2,18 +2,18 @@
 
 <!-- @reference `@wrtnlabs/evidence` 0.12.1, README sections 1.3, 3.1, 3.3 and 4: claims, coverage, states and configuration. The starter's table was run with that version's checker on a film with parts and episodes, on a short and on a new production. -->
 
-Citation checks verify that every subject, event and screenplay scene is cited by its consumer; a human or reviewer still judges whether each reason holds.
+Citation checks verify that every subject, event and screenplay scene is cited by its consumer. A human or reviewer judges each reason.
 
 ## The table of relations
 
-`evidence.config.ts` belongs to the production. `layers` lists story layers and what each must cite; `sources` does the same for code. Files match at any depth under each layer's folder.
+`evidence.config.ts` belongs to the production. `layers` lists what each story layer must cite. `sources` does the same for code. Files match at any depth under each layer's folder.
 
 - Add entries for custom layers such as storyboards, and remove entries the production does not use.
 - Set `exclusion: false` when every item in the cited layer must be cited.
 - Narrow `files` for a pilot (for example `["<film>/001-part/**/*.md"]`) and set `stage: "disabled"` on draft layers.
 - Add layer checklists under `docs/contracts/story/principles/`, in `common.md` or `<layer>.md`.
 
-A relation whose citing or cited files do not yet exist is inactive. After changing folders, compare the reported active claim count with what you expect.
+A relation stays inactive until both sides have files. After folder changes, compare reported and expected active claim counts.
 
 ## Writing a citation
 

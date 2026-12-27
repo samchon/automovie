@@ -33,8 +33,11 @@ test("a person of the mean stature and mass has the mean of every measure", (): 
       assert.ok(deviationMm > 0);
       assert.equal(fit.value.observed[key], undefined);
     }
-    // No survey measured how the head is carried, nor the top hip girth.
-    for (const key of ["craniovertebralAngle", "highHipCircumference", "forearmBreadth", "acrossBackShoulderWidth"] as const) {
+    // No observation of these sites follows from a survey mean.
+    for (const key of [
+      "craniovertebralAngle", "highHipCircumference", "forearmBreadth", "acrossBackShoulderWidth",
+      "rectusAbdominisThickness", "abdominalSubcutaneousFatThickness",
+    ] as const) {
       assert.equal(prediction(fit.value, key), undefined);
       assert.deepEqual(fit.value.missing.find((item): boolean => item.key === key), { key, reason: "unmodelled" });
     }

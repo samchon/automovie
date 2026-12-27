@@ -1,12 +1,11 @@
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
 import { holdsAt } from "../staged-motion/holdsAt";
 import { createContext } from "./createContext";
-import { nameStatement } from "./nameStatement";
+import { loadStatement } from "./loadStatement";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { prepareLoads } from "./prepareLoads";
 import { standingLoads } from "./standingLoads";
@@ -22,24 +21,12 @@ export function prepareRelationLoads(
   props: AutoMovieKinematicsLoadReading.IPrepareProps,
   demand: "reader" | "instant" = "reader",
 ): AutoMovieKinematicsLoadReading.IReader {
-  const { staging, motion } = props;
+  const { motion } = props;
   const context = createContext(props, null);
   const measure = prepareBearingMeasure(context);
-  // Collision-free occurrence index matching `sameAddress` (first occurrence wins).
-  const byAddress: Map<string, number> = new Map();
-  for (let index: number = 0; index < staging.statements.length; ++index) {
-    const key: string = addressKey(staging.statements[index]!.address);
-    if (!byAddress.has(key)) byAddress.set(key, index);
-  }
   const occurrences = motion.relations.map(({ statement }) => {
-    const index: number = byAddress.get(addressKey(statement)) ?? -1;
-    const resolved = staging.statements[index];
-    return resolved?.statement.type === "relation" && resolved.frames.length >= 2
-      ? index
-      : {
-          type: "unknown" as const,
-          missing: `staging relation ${nameStatement(statement)}`,
-        };
+    const index = loadStatement(context, statement);
+    return typeof index === "number" ? index : { type: "unknown" as const, missing: index };
   });
 
   const read = (
@@ -58,19 +45,5 @@ export function prepareRelationLoads(
         : { type: "loaded", ...load };
     });
   };
-  return demand === "reader"
-    ? (standingLoads(context, read) ?? { read })
-    : { read };
-}
-
-/** Length-prefixed encoding of `address.path` and `address.passes`, collision-free for any strings. */
-function addressKey({ path, passes }: IAutoMovieStagingAddress): string {
-  let key: string = `${path.length}:`;
-  for (let i: number = 0; i < path.length; ++i) {
-    const segment: string = path[i]!;
-    key += `${segment.length}:${segment}`;
-  }
-  key += `|${passes.length}:`;
-  for (let i: number = 0; i < passes.length; ++i) key += `${passes[i]!},`;
-  return key;
+  return demand === "reader" ? (standingLoads(context, read) ?? { read }) : { read };
 }

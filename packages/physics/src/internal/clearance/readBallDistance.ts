@@ -1,8 +1,9 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
-import { placePoint } from "./placePoint";
+import { centreDifference } from "./centreDifference";
+import { turnDirection } from "./turnDirection";
 
 /**
  * Read how far the balls around two links are apart. The solids are never nearer.
@@ -44,22 +45,21 @@ export function readBallDistance(
     normal.z = 0;
     return out.near;
   }
-  placePoint(places, atA, balls, 4 * a, from);
-  placePoint(places, atB, balls, 4 * b, to);
-  const x: number = to[0]! -
-    from[0]!, y: number = to[1]! -
-    from[1]!, z: number = to[2]! -
-    from[2]!;
+  turnDirection(places, atA, 1, balls[4 * a]!, balls[4 * a + 1]!, balls[4 * a + 2]!, from);
+  turnDirection(places, atB, 1, balls[4 * b]!, balls[4 * b + 1]!, balls[4 * b + 2]!, to);
+  const x = centreDifference(places[atA]!, places[atB]!, from[0]!, to[0]!);
+  const y = centreDifference(places[atA + 1]!, places[atB + 1]!, from[1]!, to[1]!);
+  const z = centreDifference(places[atA + 2]!, places[atB + 2]!, from[2]!, to[2]!);
   const between: number = AutoMovieGeometryMath.hypot(x, y, z);
-  out.near = between - radiusA - radiusB;
+  out.near = AutoMovieGeometrySeparationOperations.ballSeparation(between, radiusA, radiusB);
   out.distance = out.near;
   if (between === 0) {
-    pointA.x = from[0]!;
-    pointA.y = from[1]!;
-    pointA.z = from[2]!;
-    pointB.x = to[0]!;
-    pointB.y = to[1]!;
-    pointB.z = to[2]!;
+    pointA.x = places[atA]! + from[0]!;
+    pointA.y = places[atA + 1]! + from[1]!;
+    pointA.z = places[atA + 2]! + from[2]!;
+    pointB.x = places[atB]! + to[0]!;
+    pointB.y = places[atB + 1]! + to[1]!;
+    pointB.z = places[atB + 2]! + to[2]!;
     normal.x = 0;
     normal.y = 1;
     normal.z = 0;
@@ -68,11 +68,12 @@ export function readBallDistance(
   normal.x = x / between;
   normal.y = y / between;
   normal.z = z / between;
-  pointA.x = from[0]! + radiusA * normal.x;
-  pointA.y = from[1]! + radiusA * normal.y;
-  pointA.z = from[2]! + radiusA * normal.z;
-  pointB.x = to[0]! - radiusB * normal.x;
-  pointB.y = to[1]! - radiusB * normal.y;
-  pointB.z = to[2]! - radiusB * normal.z;
+  // World points are only for delivery, never for the distance cutoff.
+  pointA.x = places[atA]! + (from[0]! + radiusA * normal.x);
+  pointA.y = places[atA + 1]! + (from[1]! + radiusA * normal.y);
+  pointA.z = places[atA + 2]! + (from[2]! + radiusA * normal.z);
+  pointB.x = places[atB]! + (to[0]! - radiusB * normal.x);
+  pointB.y = places[atB + 1]! + (to[1]! - radiusB * normal.y);
+  pointB.z = places[atB + 2]! + (to[2]! - radiusB * normal.z);
   return out.near;
 }

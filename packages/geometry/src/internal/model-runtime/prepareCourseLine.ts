@@ -3,11 +3,7 @@ import type {
   IAutoMovieModelCoursePath,
 } from "@automovie/interface";
 
-import {
-  cosBinary64,
-  hypotBinary64,
-  sinBinary64,
-} from "../binary64/binary64Operations";
+import { hypotBinary64, writeSineCosine } from "../binary64/binary64Operations";
 import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 
 /** Lay out every piece once. The resulting pitch line can carry points or rigid links. */
@@ -40,6 +36,7 @@ function lay(
   const start: readonly [number, number] = [x, z];
   let way: number = 0;
   let heading: number = 0;
+  let { sine, cosine }: IFacing = facingOf(heading);
   for (const piece of pieces) {
     const arc: boolean = "radius" in piece;
     const turn: number = "radius" in piece ? piece.turn : 0;
@@ -53,6 +50,8 @@ function lay(
       x,
       z,
       heading,
+      sine,
+      cosine,
       turn,
       length,
       radius: "radius" in piece ? piece.radius : 0,
@@ -63,7 +62,10 @@ function lay(
       ways.push(way + (length * i) / steps);
     ({ x, z } = placeOn(laying, length));
     way += length;
-    heading += turn;
+    if (turn !== 0) {
+      heading += turn;
+      ({ sine, cosine } = facingOf(heading));
+    }
   }
   if (laid.length === 0) throw new RangeError("A path needs a piece");
   if (closed) {
@@ -86,7 +88,10 @@ function lay(
       return placeOn({ ...first!, turn: 0 }, at);
     }
     if (at > way)
-      return placeOn({ way, x, z, heading, turn: 0, length: 1, radius: 0 }, at - way);
+      return placeOn(
+        { way, x, z, heading, sine, cosine, turn: 0, length: 1, radius: 0 },
+        at - way,
+      );
     const piece: ILaidPiece = pieceAt(at);
     return placeOn(piece, at - piece.way);
   }
@@ -123,24 +128,37 @@ interface IOnPath {
 
 /** The place some way along a piece. */
 function placeOn(
-  { x, z, heading, turn, length, radius }: ILaidPiece,
+  { x, z, heading, sine, cosine, turn, length, radius }: ILaidPiece,
   way: number,
 ): IOnPath {
-  const from: number = (heading * Math.PI) / 180;
   if (turn === 0)
-    return { x: x + way * sinBinary64(from), z: z + way * cosBinary64(from), heading };
+    return { x: x + way * sine, z: z + way * cosine, heading };
   const now: number = heading + (turn * way) / length;
-  const to: number = (now * Math.PI) / 180;
+  const to: IFacing = facingOf(now);
   const side: number = Math.sign(turn) * radius;
   return {
-    x: x + side * (cosBinary64(from) - cosBinary64(to)),
-    z: z + side * (sinBinary64(to) - sinBinary64(from)),
+    x: x + side * (cosine - to.cosine),
+    z: z + side * (to.sine - sine),
     heading: now,
   };
 }
 
-/** A piece where it lies on its path. */
-interface ILaidPiece {
+function facingOf(heading: number): IFacing {
+  writeSineCosine((heading * Math.PI) / 180, FACING, 0);
+  return { sine: FACING[0]!, cosine: FACING[1]! };
+}
+
+/** Holds one sine and cosine from their writing until they are read, within `facingOf`. */
+const FACING: Float64Array = new Float64Array(2);
+
+/** Sine and cosine of a direction. */
+interface IFacing {
+  readonly sine: number;
+  readonly cosine: number;
+}
+
+/** A piece where it lies on its path, with the sine and cosine of the direction in which it starts. */
+interface ILaidPiece extends IFacing {
   /** Way at which it starts, metres. */
   readonly way: number;
   readonly x: number;

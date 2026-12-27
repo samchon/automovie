@@ -1,11 +1,11 @@
 ---
 name: 3d-modeling-crafting
-description: Builds a form in code, by lofting or by recovery from a mesh.
+description: Builds forms in code by lofting or mesh recovery.
 ---
 
 # Crafting
 
 | Read | For |
 | --- | --- |
-| [Construction](construction.md) | Choose how a form is built, and test it |
+| [Construction](construction.md) | Choose and test a construction method |
 | [Lofting](lofting.md) | Loft and join parts, or recover them from a mesh |

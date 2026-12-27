@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPchip64 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryPchip64,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedPose,
@@ -11,11 +14,15 @@ import { activeAt } from "../frame-moving/activeAt";
 import { readPose } from "../frame-moving/readPose";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { findPieces } from "../pose-joining/findPieces";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import type { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { solveSecond } from "../target-solving/solveSecond";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import { correctionRoots } from "./correctionRoots";
+import { solvedPrefix } from "./solvedPrefix";
 
 /**
  * Give a stretched chain the rate at which it bends towards the known seconds beside it.
@@ -41,6 +48,8 @@ export function bendStretched(
   { pieces, locks }: Pick<IMovement, "pieces" | "locks">,
   { interval, unknowns }: Pick<IAutoMovieResolvedSpan, "interval" | "unknowns">,
   knots: readonly ISolvedKnot[],
+  permission: ReturnType<typeof correctionRoots> = correctionRoots(timed, unknowns),
+  plan?: ReturnType<typeof prepareSolvePlan>,
 ): IAutoMovieStagingResult<readonly ISolvedKnot[]> {
   const { passes, reads, staging, schedule: { seconds } } = timed;
   if (knots.every(({ yields }) => yields === undefined))
@@ -57,6 +66,10 @@ export function bendStretched(
     knots.at(-1)!.second,
   );
   if (!ends.success) return ends;
+  // Both sides of every stretched limb read the same original knots.
+  // A distant kept frame may precede either neighbour and uses the first
+  // knot at its own second, even if a later knot there has a new rate.
+  const prefix = solvedPrefix(knots);
   const bent: ISolvedKnot[] = [];
   for (const [index, knot] of knots.entries()) {
     const others = {
@@ -89,6 +102,7 @@ export function bendStretched(
         knot.pose,
         "both",
         shared,
+        [others.left, others.right],
       );
       if (!both.success) return both;
       bent.push(both.value === null ? knot : { ...knot, pose: both.value });
@@ -99,6 +113,7 @@ export function bendStretched(
       knot.pose,
       "right",
       [...shared, ...ownRight],
+      [others.right],
     );
     if (!goes.success) return goes;
     const comes: IAutoMovieStagingResult<IAutoMovieResolvedPose | null> = rate(
@@ -106,6 +121,7 @@ export function bendStretched(
       knot.before ?? knot.pose,
       "left",
       [...shared, ...ownLeft],
+      [others.left],
     );
     if (!comes.success) return comes;
     bent.push(
@@ -172,6 +188,7 @@ export function bendStretched(
     const there: IAutoMovieResolvedPose = side === "right"
       ? (other.before ?? other.pose)
       : other.pose;
+    const allowed = permission.open(unknowns, second, other.second);
     for (const statement of knot.yields) {
       const { start, end } = statementInterval(staging, seconds, statement);
       if (
@@ -187,7 +204,7 @@ export function bendStretched(
         const next: IAutoMovieResolvedPose.IBody | undefined = there.bodies.find(
           (one) => one.body === body,
         );
-        const open: Int32Array | undefined = unknowns.find(
+        const open: Int32Array | undefined = allowed.find(
           (one) => one.body === body,
         )?.coordinates;
         if (!now?.rates || !next?.rates || open === undefined) continue;
@@ -214,6 +231,7 @@ export function bendStretched(
     pose: IAutoMovieResolvedPose,
     side: AutoMovieCompilerSide | "both",
     rows: readonly IBend[],
+    neighbours: readonly (IKnown | undefined)[],
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose | null> {
     const { second } = knot;
     let isBent: boolean = false;
@@ -241,15 +259,138 @@ export function bendStretched(
       unit: `${staging.staging.id}/${nameSecond(timed, second)}/bend/${side}`,
       second,
       pieces,
-      open: unknowns,
+      ...(plan && { plan }),
+      open: permission.open(unknowns, second),
       near,
       stated: () => true,
-      solved: knots,
+      ...prefix,
       rated: side,
       silent: weakerOn(knot, rows),
       ...(locks === undefined ? {} : { locks }),
     });
-    return rated.success ? { success: true, value: rated.value.pose } : rated;
+    if (!rated.success) return rated;
+    // A stretched-limb bend is optional. A singular contact or steep neighbour
+    // return can push a Hermite span outside its joint stops where the original
+    // coupled answer stayed inside. Keep the original answer in that case.
+    if (breaksStop(second, pose, rated.value.pose, neighbours, rows))
+      return { success: true, value: null };
+    return { success: true, value: rated.value.pose };
+  }
+
+  /** Compare the actual Hermite ranges on every adjacent span against the joint stops. */
+  function breaksStop(
+    second: number,
+    original: IAutoMovieResolvedPose,
+    candidate: IAutoMovieResolvedPose,
+    neighbours: readonly (IKnown | undefined)[],
+    rows: readonly IBend[],
+  ): boolean {
+    const coefficients: Float64Array = new Float64Array(4);
+    const pieceBuf: Float64Array = new Float64Array(4);
+    const diffBuf: Float64Array = new Float64Array(4);
+    for (const neighbour of neighbours) {
+      if (neighbour === undefined) continue;
+      const dt: number = neighbour.second - second;
+      if (dt === 0) continue;
+      const other: IAutoMovieResolvedPose = dt > 0 ? (neighbour.before ?? neighbour.pose) : neighbour.pose;
+      const start: number = Math.min(second, neighbour.second);
+      const end: number = Math.max(second, neighbour.second);
+      const duration: number = end - start;
+      for (const { body, coordinate } of rows) {
+        const here = original.bodies.find((one) => one.body === body);
+        const next = candidate.bodies.find((one) => one.body === body);
+        const there = other.bodies.find((one) => one.body === body);
+        if (!here?.rates || !next?.rates || !there?.rates) continue;
+        const q: number = here.values[coordinate]!;
+        const old: number = here.rates[coordinate]!;
+        const v: number = next.rates[coordinate]!;
+        const rig = staging.bodies[body]!.rig;
+        const { least, most, by } = rig.coordinates[coordinate]!;
+        if (old === v || next.values[coordinate] !== q || by !== null) continue;
+        const p: number = there.values[coordinate]!;
+        const u: number = there.rates[coordinate]!;
+        const base = findPieces(pieces, body, start, "right");
+        if (!base || findPieces(pieces, body, end, "left") !== base) continue;
+        const curve = base.coordinates[coordinate];
+        let firstPiece: number = -1;
+        let lastPiece: number = -1;
+        if (curve) {
+          if (curve.repeats) continue;
+          const first = Cubic.locateCurvePiece(curve.times, start, "right");
+          const last = Cubic.locateCurvePiece(curve.times, end, "left");
+          if (first.outside || last.outside) continue;
+          firstPiece = first.piece;
+          lastPiece = last.piece;
+        }
+        const singlePiece: boolean = !curve || firstPiece === lastPiece;
+        // All four Bernstein control points lie inside [least, most] iff the
+        // convex hull guarantees the single Hermite cubic stays within the stops.
+        if (singlePiece) {
+          const c1: number = q + (dt * v) / 3;
+          const c2: number = p - (dt * u) / 3;
+          if (
+            least <= q && q <= most &&
+            least <= p && p <= most &&
+            least <= c1 && c1 <= most &&
+            least <= c2 && c2 <= most
+          )
+            continue;
+        }
+        const tolerance: number = AutoMovieKinematicsCoordinateTolerance.allowance({
+          rig, coordinate, tolerance: staging.staging.tolerance,
+        });
+        const low: number = least - tolerance;
+        const high: number = most + tolerance;
+        const fits = (speed: number): boolean => {
+          const qStart: number = dt > 0 ? q : p;
+          const vStart: number = dt > 0 ? speed : u;
+          const qEnd: number = dt > 0 ? p : q;
+          const vEnd: number = dt > 0 ? u : speed;
+          if (singlePiece) {
+            Cubic.writeCubicPiece(coefficients, 0, duration, qStart, vStart, qEnd, vEnd);
+            const range = Cubic.cubicRange(coefficients, 0, 0, duration);
+            return range.least >= low && range.greatest <= high;
+          }
+          const baseCurve = curve!;
+          const startOff: number = start - baseCurve.times[firstPiece]!;
+          const endOff: number = end - baseCurve.times[lastPiece]!;
+          const baseStartQ: number = Cubic.cubicValue(baseCurve.coefficients, 4 * firstPiece, startOff);
+          const baseStartV: number = Cubic.cubicRate(baseCurve.coefficients, 4 * firstPiece, startOff);
+          const baseEndQ: number = Cubic.cubicValue(baseCurve.coefficients, 4 * lastPiece, endOff);
+          const baseEndV: number = Cubic.cubicRate(baseCurve.coefficients, 4 * lastPiece, endOff);
+          Cubic.writeCubicPiece(
+            coefficients,
+            0,
+            duration,
+            qStart - baseStartQ,
+            vStart - baseStartV,
+            qEnd - baseEndQ,
+            vEnd - baseEndV,
+          );
+          for (let index: number = firstPiece; index <= lastPiece; ++index) {
+            const subStart: number = Math.max(start, baseCurve.times[index]!);
+            const subEnd: number = Math.min(end, baseCurve.times[index + 1]!);
+            if (subEnd <= subStart) continue;
+            Cubic.restartCubicPiece(
+              pieceBuf,
+              0,
+              baseCurve.coefficients,
+              4 * index,
+              subStart - baseCurve.times[index]!,
+            );
+            Cubic.restartCubicPiece(diffBuf, 0, coefficients, 0, subStart - start);
+            for (let k: number = 0; k < 4; ++k)
+              pieceBuf[k] = pieceBuf[k]! + diffBuf[k]!;
+            const range = Cubic.cubicRange(pieceBuf, 0, 0, subEnd - subStart);
+            if (range.least >= low && range.greatest <= high) continue;
+            return false;
+          }
+          return true;
+        };
+        if (!fits(v) && fits(old)) return true;
+      }
+    }
+    return false;
   }
 
   /** Statements on bent coordinates that are weaker than a place which has let one of them go. */

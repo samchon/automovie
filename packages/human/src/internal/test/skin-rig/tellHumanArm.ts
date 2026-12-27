@@ -25,10 +25,10 @@ import { drawHumanTestBody } from "./drawHumanTestBody";
 const STEP: number = 0.05;
 
 function tell(name: string): void {
-  const { joints, body, sketches, notes } = drawHumanTestBody(HUMAN_CAST[name]?.parameters ?? HUMAN_TEST_PEOPLE[name as keyof typeof HUMAN_TEST_PEOPLE].params);
+  const { joints, body, sketches, notes, ridge } = drawHumanTestBody(HUMAN_CAST[name]?.parameters ?? HUMAN_TEST_PEOPLE[name as keyof typeof HUMAN_TEST_PEOPLE].params);
   const bones: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map((joint) => joints[joint]!);
   const axes: AutoMovieVector3Tuple[] = bones.slice(1).map((bone, i) => V.unit(V.sub(bone, bones[i]!))!);
-  const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, bones, body);
+  const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, bones, body, ridge);
   const lost: string[] = Object.entries(sketches).flatMap(([part, { rows }]) => {
     // A point on the measured person must fit inside a span of two statures from the origin.
     const span: number = 2 * body.stature;
@@ -58,7 +58,7 @@ function tell(name: string): void {
     ...notes.filter(({ node }) => node.startsWith("arm")).map(({ detail }) => `not met: ${detail}`),
     `laid in ${timeOf(form, bones, body)} ms, with every tape in its leaning section in ${timeOf({
       ...form, stations: form.stations.map(({ across: _, ...station }) => station) }, bones, body)} ms`,
-    tapesOf(bones, body),
+    tapesOf(form, bones, body),
     "place: lean girth breadth depth | outside inside front back",
   ].join("\n"));
   for (let place: number = 1.1; place < 2.98; place += place > 1.84 && place < 2.29 ? STEP / 2.5 : STEP) {
@@ -80,8 +80,7 @@ function tell(name: string): void {
 }
 
 /** Tape square to the bone at each station of the person's own arm, against the one asked for, before the arm is drawn. */
-function tapesOf(bones: readonly AutoMovieVector3Tuple[], body: Parameters<typeof layHumanShoulder>[2] & IHumanGirths): string {
-  const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, bones, body);
+function tapesOf(form: IHumanLimbForm, bones: readonly AutoMovieVector3Tuple[], body: IHumanGirths): string {
   const tube: ReturnType<typeof prepareHumanLimbTube> = prepareHumanLimbTube(form, bones, [0, 0, 1], body, undefined, undefined, true);
   return form.stations.filter(({ place }) => place > 1.05 && place < 2.98).map(({ place, girth }) => {
     const asked: number = Object.entries(girth).reduce((sum, [tape, share]) => sum + share * (body[tape as keyof IHumanGirths] as number), 0);

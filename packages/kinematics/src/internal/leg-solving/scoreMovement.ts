@@ -5,7 +5,9 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
+import { fillCells } from "../least-work/fillCells";
 import { isRateLimit } from "../schedule-setting/isRateLimit";
+import { addressKey } from "../staging-reading/addressKey";
 import type { IMovementScore } from "./IMovementScore";
 
 /**
@@ -17,15 +19,35 @@ import type { IMovementScore } from "./IMovementScore";
  *
  * What an addition misses counts nothing, because an addition gives way to every wish.
  *
+ * A distance that was asked for and not read counts as a miss without an end in each of its cells.
+ * Nothing bounds how near the pair has come, so losing the reading is never better than any distance
+ * that was read. Two pairs can share an opponent, so each reading counts by itself.
+ *
  * @param checked What the check of the movement has found.
  * @param isCounted Which misses count. Absent, all of them do.
  */
 export function scoreMovement(
   { statements }: Pick<IAutoMovieResolvedStaging, "statements">,
   { answers }: Pick<AutoMovieKinematicsBaseChecking.IChecked, "answers">,
-  isCounted: (miss: IMiss) => boolean = () => true,
+  isCounted: (miss: IMissed) => boolean = () => true,
 ): IMovementScore {
   const found: Map<AutoMovieStagingRank, number[]> = new Map();
+  /** Numbers of the statements by their address, made for the first reading that is missing. */
+  let numbers: ReadonlyMap<string, number> | undefined;
+  for (const { untested } of answers.clearances)
+    for (const { of, interval } of untested) {
+      const statement: number = of.type === "statement"
+        ? (numbers ??= new Map(statements.map(({ address }, number) => [addressKey(address), number])))
+            .get(addressKey(of.statement)) ?? -1
+        : -1;
+      if (!isCounted({ of, statement })) continue;
+      const rank: AutoMovieStagingRank | null = rankOf(statements, { of, statement });
+      if (rank === null) continue;
+      let own = found.get(rank);
+      if (own === undefined) found.set(rank, own = []);
+      for (const weight of fillCells(interval, () => Infinity).weights)
+        own.push(weight);
+    }
   for (
     const list of
     [answers.requirements, answers.supports, answers.clearances]
@@ -51,12 +73,13 @@ export function scoreMovement(
   );
 }
 
-type IMiss = AutoMovieKinematicsBaseChecking.IMiss;
+/** What is not met, or not known to be met. */
+type IMissed = Pick<AutoMovieKinematicsBaseChecking.IMiss, "of" | "statement">;
 
 /** The strength of what is missed, or `null` when it does not count. */
 function rankOf(
   statements: IAutoMovieResolvedStaging["statements"],
-  { of, statement }: IMiss,
+  { of, statement }: IMissed,
 ): AutoMovieStagingRank | null {
   if (statement >= 0) {
     const { rank, statement: stated } = statements[statement]!;

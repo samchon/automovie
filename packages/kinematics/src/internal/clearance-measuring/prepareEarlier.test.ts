@@ -5,6 +5,8 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsClearanceMeasuring as Measuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { standCurve } from "../curve-writing/standCurve";
 import { viewPieces } from "../motion-measuring/viewPieces";
+import { preparePairRecall } from "../staging-reporting/preparePairRecall";
+import { reportPairs } from "../staging-reporting/reportPairs";
 import { TWO_LEGGED_RIG } from "../test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../test/acceptStaged";
 import { playStated } from "../test/playStated";
@@ -12,7 +14,9 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { measureClearances } from "./measureClearances";
 import { openContext } from "./openContext";
+import { prepareBodySpans } from "./prepareBodySpans";
 import { prepareEarlier } from "./prepareEarlier";
+import { prepareMovementGround } from "./prepareMovementGround";
 import { preparePairTable } from "./preparePairTable";
 
 /** Half of the time in which something goes aside and back, seconds. */
@@ -69,7 +73,7 @@ function askBehind(movement: Measuring.IMovement, last: Measuring.ILast | null):
 /** Measure a movement, also behind another one, and tell over which times pairs were asked. */
 function measure(movement: Measuring.IMovement, before: Measuring.IMovement | null = null): {
   readonly asked: readonly IAutoMovieMotionInterval[];
-  readonly found: readonly Measuring.IMeasured[];
+  readonly found: Measuring.IMeasurements;
 } {
   const last: Measuring.ILast | null = before && {
     schedule: before.schedule, pieces: before.pieces, moving: wholeOf(before), later: [], measured: measure(before).found,
@@ -83,6 +87,438 @@ function measure(movement: Measuring.IMovement, before: Measuring.IMovement | nu
 const isNear = (a: number, b: number, error: number): void => assert.ok(Math.abs(a - b) <= error, `${a} is not ${b}`);
 
 describe("What is known of a pair from an earlier look", (): void => {
+  test("a corrected approach can breach either end of a previously clear pair", (): void => {
+    const { staging, schedule, motion } = playStated({
+      end: 1,
+      bodies: [{ id: "post", rig: BOX, fixed: true }, { id: "runner", rig: BOX, place: [0.4, 0, 0] }],
+      statements: [{
+        type: "meeting", id: "apart",
+        during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+        a: { bodies: ["post"] }, b: { bodies: ["runner"] }, law: { type: "clear", margin: 0.1 },
+      }],
+    });
+    const prepared = acceptStaged(Measuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+    const moving = [{ body: 1, interval: motion.interval }];
+    const base = viewPieces(staging, motion);
+    let last: Measuring.ILast | null = null;
+    for (const at of [null, 1, null, 0, null]) {
+      const pieces = base.map((piece) => {
+        if (piece.body !== 1 || at === null) return piece;
+        const place = standCurve("place", [at === 0 ? 0.25 : 0.4, 0, 0], motion.interval);
+        place.coefficients[1] = at === 0 ? 0.15 : -0.15;
+        return { ...piece, place };
+      });
+      const request = { staging, schedule, pieces, prepared, moving, later: [] };
+      const measured: Measuring.IMeasurements = acceptStaged(Measuring.measure({ ...request, last }));
+      const cold = acceptStaged(Measuring.measure({ ...request, last: null }));
+      const answers = measured.map(({ clearance }) => clearance);
+      assert.deepEqual(answers, cold.map(({ clearance }) => clearance));
+      assert.deepEqual(answers.map(({ answer }) => answer), [at === null ? "clear" : "below"]);
+      if (at !== null) {
+        assert.equal(answers[0]!.worst, at);
+        isNear(answers[0]!.least!, 0.05, 1e-9);
+      }
+      last = { ...request, measured };
+    }
+  });
+
+  test("a clear solid cannot cover omitted time, another solid or another resolution", (): void => {
+    const movement: Measuring.IMovement = pass(0, 4);
+    const moving: readonly Measuring.ISpan[] = wholeOf(movement);
+    const found: readonly Measuring.IMeasured[] = measure(movement).found;
+    const last: Measuring.ILast = {
+      schedule: movement.schedule, pieces: movement.pieces, moving, later: [], measured: found,
+    };
+    const first: Measuring.IMeasured = found[0]!;
+    assert.equal(first.clearance.answer, "clear");
+    const whole = { start: 0, end: 10 };
+    assert.deepEqual(askBehind(movement, last), []);
+    const early = [{ body: 1, interval: { start: 0, end: 4 } }];
+    const partial = acceptStaged(Measuring.measure({ ...movement, moving: early, later: [], last: null }));
+    assert.deepEqual(partial.map(({ clearance }) => clearance.interval), [early[0]!.interval]);
+    assert.deepEqual(askBehind(movement, { ...last, moving: early, measured: partial }), [{ start: 4, end: 10 }]);
+    const proof: Measuring.IPairProof = first.proof!;
+    for (const other of [
+      { ...proof, a: [] },
+      { ...proof, b: [1] },
+      { ...proof, type: "inside" as const },
+      { ...proof, slack: proof.slack / 2 },
+      { ...proof, resolution: proof.resolution / 2 },
+      { ...proof, domain: early[0]!.interval },
+      { ...proof, count: 2 },
+      { ...proof, index: 1 },
+    ]) {
+      const prior: Measuring.ILast = { ...last, measured: [{ ...first, proof: other }] };
+      assert.deepEqual(askBehind(movement, prior), [whole]);
+      const replay = acceptStaged(Measuring.measure({ ...movement, moving, later: [], last: prior }));
+      assert.deepEqual(replay, found);
+    }
+    assert.deepEqual(askBehind(movement, last), []);
+  });
+
+  test("a cut needs one covering span and no partial deferral even in reverse order", (): void => {
+    const spans = [
+      { body: 1, interval: { start: 2, end: 4 } },
+      { body: 2, interval: { start: 2, end: 2 } },
+      { body: 3, interval: { start: -2, end: 6 } },
+      { body: 1, interval: { start: 0, end: 2 } },
+      { body: 4, interval: { start: 1, end: 3 } },
+    ];
+    const moving = prepareBodySpans(spans);
+    const deferred = prepareBodySpans(spans, "overlap");
+    for (const [start, end] of [[1, 3], [2, 2], [2, 4], [0, 2], [-1, 5], [1, 3]] as const) {
+      const time = { start, end };
+      const cover = spans.filter(({ interval }) => interval.start <= start && end <= interval.end);
+      const overlap = spans.filter(({ interval }) => interval.start < end && start < interval.end);
+      assert.deepEqual(moving(time), new Set(cover.map(({ body }) => body)));
+      assert.deepEqual(deferred(time), new Set(overlap.map(({ body }) => body)));
+      assert.equal(moving({ ...time }), moving(time));
+      assert.equal(deferred({ ...time }), deferred(time));
+    }
+  });
+
+  test("earlier cuts of one pair seek only the overlapping measurement", (): void => {
+    const movement = pass(0, 4);
+    const table = preparePairTable(openContext(movement), movement.prepared.rules);
+    const { units, lawOf } = table.during({ start: 0, end: 10 });
+    const a = units[0]!;
+    const b = units[1]!;
+    const law = lawOf(a, b);
+    assert.ok(law !== null && typeof law !== "string");
+    for (const count of [32, 64]) {
+      const moving = Array.from({ length: count }, (_, i) => ({
+        body: 1, interval: { start: i * 10 / count, end: (i + 1) * 10 / count },
+      }));
+      // Point deferrals at the cuts touch both neighbours and cover neither.
+      // Count the actual span endpoints separately for measurement and recall.
+      const visits = [0, 0];
+      const observe = (index: number) => moving.map(({ body, interval }) => ({
+        body: index === 0 ? body : 0,
+        interval: {
+          get start() { ++visits[index]!; return interval.start; },
+          get end() { ++visits[index]!; return index === 0 ? interval.end : interval.start; },
+        },
+      }));
+      const active = observe(0);
+      const later = observe(1);
+      const cold = acceptStaged(Measuring.measure({ ...movement, moving: active, later, last: null }));
+      for (const n of visits) assert.ok(n >= 2 * count && n <= 9 * count, String(n));
+      visits.fill(0);
+      assert.equal(cold.length, 1);
+      assert.equal(cold[0]!.clearance.answer, "clear");
+      const parts = cold[0]!.parts!;
+      assert.equal(parts.length, count);
+      let reads = 0;
+      let starts = 0;
+      let ends = 0;
+      const searches = new Map<Measuring.IPairProof, Measuring.ISearchEntry>();
+      const rows = parts.map((part) => {
+        const prior = part.proof!;
+        const proof = {
+          ...prior,
+          domain: {
+            get start() { ++starts; return prior.domain.start; },
+            get end() { ++ends; return prior.domain.end; },
+          },
+        };
+        const entry = cold.searches?.get(prior);
+        if (entry) searches.set(proof, entry);
+        return { ...part, proof, get clearance() { ++reads; return part.clearance; } };
+      });
+      const earlier = prepareEarlier({
+        ...movement, last: { ...movement, moving: active, later, measured: Object.assign(rows, { searches }) },
+      });
+      assert.equal(reads, count);
+      assert.ok(starts <= 3 * count && ends <= 3 * count);
+      starts = 0;
+      ends = 0;
+      for (let i = count - 1; i >= 0; --i) {
+        const found = earlier(a, b, law, moving[i]!.interval);
+        assert.ok(found && "whole" in found);
+        assert.deepEqual(found.whole, [parts[i]!.clearance]);
+      }
+      for (const n of visits) assert.ok(n >= 2 * count && n <= 7 * count, String(n));
+      assert.equal(reads, 3 * count);
+      assert.ok(starts <= 4 * count, String(starts));
+      assert.ok(ends <= count * (Math.log2(count) + 3), String(ends));
+      assert.equal(earlier(a, b, { ...law, gap: law.gap + 1 }, moving[0]!.interval), null);
+      assert.equal(reads, 3 * count + 1);
+    }
+  });
+
+  test("adjacent searches cover both sides of a cut and separated ones leave the middle to measure", (): void => {
+    const before: Measuring.IMovement = pass(0, 4);
+    const changed: Measuring.IMovement = pass(-0.1, 4);
+    const whole = wholeOf(before);
+    const context = openContext(before);
+    const found = reportPairs(context, false, []);
+    const cold = measure(changed).found;
+    assert.deepEqual(found, []);
+    assert.deepEqual(cold.map(({ clearance }) => clearance.answer), ["below"]);
+    for (const resume of [4, 6, 4]) {
+      const moving = [
+        { body: 1, interval: { start: 0, end: 4 } },
+        { body: 1, interval: { start: resume, end: 10 } },
+      ];
+      const measured = acceptStaged(Measuring.measure({ ...before, moving, later: [], last: null }));
+      const last = { schedule: before.schedule, pieces: before.pieces, moving, later: [], measured };
+      assert.deepEqual(askBehind(before, last), resume === 4 ? [] : [{ start: 4, end: 6 }]);
+      assert.deepEqual(reportPairs(context, false, measured), found);
+      const asked = askBehind(changed, last);
+      assert.equal(asked.length, 1);
+      assert.equal(asked[0]!.start, 4);
+      isNear(asked[0]!.end, resume === 4 ? 4.2 : 6, 1e-12);
+      const next = acceptStaged(Measuring.measure({ ...changed, moving: whole, later: [], last }));
+      assert.deepEqual(next.map(({ clearance }) => clearance.answer), ["below"]);
+      isNear(next[0]!.clearance.worst!, cold[0]!.clearance.worst!, 0.001);
+      isNear(next[0]!.clearance.least!, cold[0]!.clearance.least!, 0.001);
+      assert.deepEqual(reportPairs(openContext(changed), false, next), reportPairs(openContext(changed), false, []));
+    }
+  });
+
+  test("a common translation keeps a local sphere breach through measurement and reporting", (): void => {
+    const ball = (x: number): IAutoMovieRig => ({
+      ...BOX, links: [{
+        ...BOX.links[0]!,
+        solids: [{
+          kind: "sphere", id: "ball", material: "surface", radius: 0.5,
+          transform: { ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } },
+        }],
+      }],
+    });
+    // Both links travel together. Rounding each centre in world axes
+    // before subtracting would change the 0.5 m separation into 2 m.
+    for (const offsets of [[0.75, 1.25], [1.25, 0.75]]) {
+      const { staging, schedule, motion } = playStated({
+        end: 1, clearance: { margin: 0.1 }, statements: [],
+        bodies: offsets.map((offset, index) => ({
+          id: "ball" + index, rig: ball(offset), place: [0, [0, 0.125], 0],
+        })),
+      });
+      const prepared = acceptStaged(Measuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+      const initial = viewPieces(staging, motion);
+      let last: Measuring.ILast | null = null;
+      for (const x of [0, 2 ** 53, 2 ** 53, 0]) {
+        const pieces = initial.map((one) => ({
+          ...one,
+          place: {
+            ...one.place!,
+            coefficients: one.place!.coefficients.map((v, slot) => slot === 0 ? x : v),
+          },
+        }));
+        const input = {
+          staging, schedule, pieces, moving: [{ body: 1, interval: motion.interval }], later: [], prepared,
+        };
+        const measured: readonly Measuring.IMeasured[] = acceptStaged(Measuring.measure({ ...input, last: null }));
+        assert.deepEqual(measured.map(({ clearance: { answer, least } }) => [answer, least]), [["below", -0.5]]);
+        assert.deepEqual(acceptStaged(Measuring.measure({ ...input, last })), measured);
+        const context = openContext(input);
+        const report = reportPairs(context, false, []);
+        assert.deepEqual(report.map(({ least }) => least), [{ value: -0.5, unit: "m" }]);
+        assert.deepEqual(reportPairs(context, false, measured), report);
+        if (last) assert.deepEqual(reportPairs(context, false, last.measured), report);
+        last = { ...input, measured };
+      }
+    }
+  });
+
+  test("a meeting stops at its cut when the next clearance span has no interior clock", (): void => {
+    for (const before of [true, false]) {
+      const interval = before
+        ? { start: 1 - Number.EPSILON / 2, end: 1 }
+        : { start: 1, end: 1 + Number.EPSILON };
+      // Both midpoints round to the meeting boundary. A 5 cm gap keeps
+      // the meeting's 1 cm margin, but breaks the ordinary 10 cm margin.
+      const { staging, schedule, motion } = playStated({
+        end: 2, instants: { half: 1 }, clearance: { margin: 0.1 },
+        bodies: [0, 0.25].map((x, index) => ({
+          id: "box" + index, rig: BOX, place: [x, [0, 0.125], 0],
+        })),
+        statements: [{
+          type: "meeting", id: "closer",
+          during: {
+            type: "interval",
+            from: { type: "instant", id: before ? "half" : "start" },
+            to: before ? null : { type: "instant", id: "half" },
+          },
+          a: { bodies: ["box0"] }, b: { bodies: ["box1"] },
+          law: { type: "clear", margin: 0.01 },
+        }],
+      });
+      const input = {
+        staging, schedule, pieces: viewPieces(staging, motion),
+        prepared: acceptStaged(Measuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) })),
+        moving: [{ body: 1, interval }], later: [],
+      };
+      const original = openContext(input);
+      const context = { ...original, motion: { ...original.motion, interval } };
+      const table = preparePairTable(context, input.prepared.rules);
+      const point = table.during({ start: 1, end: 1 });
+      const span = table.during(interval);
+      const gap = (stage: typeof point): number => {
+        const law = stage.lawOf(stage.units[0]!, stage.units[1]!);
+        assert.ok(law && typeof law !== "string");
+        return law.gap;
+      };
+      assert.equal(gap(point), 0.01);
+      assert.equal(gap(span), 0.1);
+      const measured = acceptStaged(Measuring.measure({ ...input, last: null }));
+      assert.deepEqual(measured.map(({ clearance: { answer, gap, statement } }) =>
+        [answer, gap, statement]), [["below", 0.1, -1]]);
+      const report = reportPairs(context, false, []);
+      assert.deepEqual(report.map(({ meeting, answer }) =>
+        [meeting, answer.outcome.type]), [[null, "nearest"]]);
+      assert.deepEqual(reportPairs(context, false, measured), report);
+      assert.deepEqual(acceptStaged(Measuring.measure({ ...input, last: { ...input, measured } })), measured);
+    }
+  });
+
+  test("a shared pose budget follows the whole group, a companion break and undo", (): void => {
+    const { staging, schedule, motion } = playStated({
+      end: 1, clearance: { margin: 0.1 }, statements: [],
+      bodies: [0, 0.09, 0.18].map((x, index) => ({
+        id: "box" + index, rig: BOX, place: [[x, 0.01], 0, 0],
+      })),
+    });
+    const prepared = acceptStaged(Measuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+    const pieces = viewPieces(staging, motion);
+    const moving = pieces.map(({ body, interval }) => ({ body, interval }));
+    const base = prepareMovementGround({ staging, schedule, prepared });
+    base.open(pieces);
+    const calls: number[][] = [];
+    const ground: ReturnType<typeof prepareMovementGround> = {
+      ...base, pairs: {
+        ...base.pairs, shapes: {
+          ...base.pairs.shapes,
+          proveOver: (bodies) => {
+            const prove = base.pairs.shapes.proveOver(bodies);
+            return (request) => {
+              const { from, to } = request.domain[0]!;
+              calls.push([request.pairs.length, from, to, request.most]);
+              return prove(request);
+            };
+          },
+        },
+      },
+    };
+    const props = { staging, schedule, prepared, pieces, moving, later: [], ground };
+    const jump = {
+      ...props,
+      pieces: pieces.map((one) => one.body !== 2 ? one : {
+        ...one,
+        place: {
+          kind: "place" as const, width: 3 as const, times: Float64Array.of(0, 0.5, 1),
+          coefficients: Float64Array.of(
+            0.18, 0.01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0.21, 0.01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          ),
+        },
+      }),
+    };
+    const few = { ...props, moving: moving.slice(0, 1) };
+    let last: Measuring.ILast | null = null;
+    for (const [input, repeat] of [
+      [props, false], [props, true], [few, false], [few, true], [props, false],
+      [jump, false], [jump, true], [props, false],
+    ] as const) {
+      calls.length = 0;
+      const cold = acceptStaged(Measuring.measure({ ...input, last: null }));
+      const expected = calls.slice();
+      assert.deepEqual(expected.map(([count, from, to]) => [count, from, to]), input === jump
+        ? [[3, 0, 0.5], [3, 0.5, 1]] : [[input === few ? 2 : 3, 0, 1]]);
+      calls.length = 0;
+      const warm: readonly Measuring.IMeasured[] = acceptStaged(Measuring.measure({ ...input, last }));
+      assert.deepEqual(warm, cold);
+      assert.deepEqual(calls, repeat ? [] : expected);
+      if (repeat && last) {
+        // A copy of the rows alone cannot certify the order of a shared search.
+        const detached: Measuring.ILast = { ...last, measured: [...last.measured] };
+        assert.deepEqual(acceptStaged(Measuring.measure({ ...input, last: detached })), cold);
+        assert.deepEqual(calls, expected);
+      }
+      const context = ground.open(input.pieces);
+      const report = reportPairs(context, false, []);
+      assert.deepEqual(reportPairs(context, false, warm), report);
+      if (last) assert.deepEqual(reportPairs(context, false, last.measured), report);
+      last = { ...input, measured: warm };
+    }
+  });
+
+  test("a changed solid at the same ordinal invalidates an earlier box bound without a staging token", () => {
+    const original = pass(0, 4);
+    const first = measure(original).found;
+    const large = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.3 }, mass: 1, sites: [] });
+    const { staging, schedule } = playStated({
+      end: 10, clearance: { margin: 0.1 }, statements: [],
+      bodies: [{ id: "post", rig: large, fixed: true }, { id: "runner", rig: BOX, place: [-0.82, 0, 0.35] }],
+    });
+    const input = {
+      staging, schedule, pieces: original.pieces, moving: wholeOf(original), later: [],
+      prepared: acceptStaged(Measuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) })),
+    };
+    const prior = { schedule, pieces: input.pieces, moving: input.moving, later: [], measured: first };
+    const fresh = acceptStaged(Measuring.measure({ ...input, last: null }));
+    assert.equal(first[0]!.clearance.answer, "clear");
+    assert.equal(fresh[0]!.clearance.answer, "below");
+    assert.deepEqual(askBehind(input, prior), [input.moving[0]!.interval]);
+    assert.deepEqual(acceptStaged(Measuring.measure({ ...input, last: prior })), fresh);
+    const context = openContext(input);
+    assert.deepEqual(reportPairs(context, false, first), reportPairs(context, false, []));
+    // Replay the same paths with the smaller staged solids, keeping the played rigs unchanged.
+    const small = { ...context, staging: original.staging };
+    const report = reportPairs(small, false, []);
+    assert.notDeepEqual(report, reportPairs(context, false, []));
+    assert.deepEqual(reportPairs(small, false, fresh), report);
+  });
+
+  test("a missing breach leaves the rest of the search unproven", (): void => {
+    const original: Measuring.IMovement = pass(0, 2);
+    const z = [...strays(0.35, 0, -0.1, 2, 10), ...strays(0.35, 0, -0.1, 6, 10).slice(1)];
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, 2, 2.1, 2.2, 6, 6.1, 6.2, 10),
+      coefficients: Float64Array.from(z.flatMap((row) => [0, 0, 0, 0, 0, 0, 0, 0, ...row])),
+    };
+    const movement: Measuring.IMovement = {
+      ...original, pieces: original.pieces.map((one) => one.body === 1 ? { ...one, place } : one),
+    };
+    const moving: readonly Measuring.ISpan[] = wholeOf(movement);
+    const measured: Measuring.IMeasurements = measure(movement).found;
+    assert.deepEqual(measured.map(({ clearance }) => clearance.answer), ["below", "below"]);
+    isNear(measured[0]!.clearance.worst!, 2.1, 0.001);
+    isNear(measured[1]!.clearance.worst!, 6.1, 0.001);
+    const context = openContext(movement);
+    const { interval } = context.motion;
+    const { units, lawOf } = preparePairTable(context, movement.prepared.rules).during(interval);
+    const law = lawOf(units[0]!, units[1]!);
+    assert.ok(law !== null && typeof law !== "string");
+    const withSearches = (rows: readonly Measuring.IMeasured[]): Measuring.IMeasurements =>
+      Object.assign([...rows], { searches: measured.searches });
+    const recall = (rows: Measuring.IMeasurements) =>
+      preparePairRecall(rows, movement.staging.staging.tolerance.time)(law, units[0]!, units[1]!, interval);
+    const cold = reportPairs(context, false, []);
+    assert.equal(cold.length, 2);
+    assert.deepEqual(reportPairs(context, false, measured), cold);
+    assert.equal(recall([...measured].reverse()), null);
+    assert.deepEqual(recall(withSearches([...measured].reverse()))?.map(({ worst }) => worst),
+      measured.map(({ clearance }) => clearance.worst));
+    const last: Measuring.ILast = {
+      schedule: movement.schedule, pieces: movement.pieces, moving, later: [], measured,
+    };
+    assert.deepEqual(askBehind(movement, last), []);
+    for (const one of measured) {
+      for (const rows of [withSearches([one]), withSearches([one, one])]) {
+        const incomplete: Measuring.ILast = { ...last, measured: rows };
+        assert.equal(recall(rows), null);
+        assert.deepEqual(reportPairs(context, false, rows), cold);
+        assert.deepEqual(askBehind(movement, incomplete), [{ start: 0, end: 10 }]);
+        assert.deepEqual(acceptStaged(Measuring.measure({
+          ...movement, moving, later: [], last: incomplete,
+        })), measured);
+      }
+    }
+    assert.deepEqual(acceptStaged(Measuring.measure({ ...movement, moving, later: [], last })), measured);
+  });
+
   test("a clear solid cannot cover a breach on its link outside the changed time", (): void => {
     for (const reversed of [false, true]) {
       const link = BOX.links[0]!;

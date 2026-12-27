@@ -26,6 +26,7 @@ import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { traceActFailure } from "../../internal/test/staging/traceActFailure";
+import { traceBearings } from "../../internal/test/staging/traceBearings";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionWindupJoints } from "../act/IAutoMovieMotionWindupJoints";
@@ -166,6 +167,18 @@ const wished = (id: string, second: number, aim: Partial<Extract<Extract<IAutoMo
 function playWished(wish: IAutoMovieStagingStatement, lacks: number, more: readonly IAutoMovieStagingStatement[] = []): Required<IPlayedActs> {
   const { played, errors, warnings } = drawActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [wish, ...more] }));
   assertBlow({ errors, played });
+  const contact = played.second("blow/contact");
+  const actual = played.motion.events.filter(({ kind }) => kind === "impact");
+  assert.deepEqual(actual.map(({ second }) => second), [contact]);
+  const pad = played.motion.bodies.findIndex(({ id }) => id === "pad");
+  const incoming = played.reader.read({ second: contact, side: "left", rates: true }).bodies[pad];
+  const outgoing = played.reader.read({ second: contact, side: "right", rates: true }).bodies[pad];
+  assert.ok(incoming?.type === "present" && incoming.velocities && outgoing?.type === "present" && outgoing.velocities);
+  // The wish changes the launch. It cannot accelerate a resting pad
+  // before the impact or replace its post-impact travel with a later jump.
+  assertNear(incoming.velocities[2]!, 0, () => transfer(played));
+  assertNear(outgoing.velocities[2]!, leaving(played, contact), () => transfer(played));
+  assert.ok(outgoing.velocities[2]! > 0, "the pad leaves at the impact");
   const told: readonly number[] = warnings.flatMap(({ reason }) => {
     const speed: string | undefined = /let pad leave with a speed that is (\S+) m\/s away/.exec(reason)?.[1];
     return speed === undefined ? [] : [Number(speed)];
@@ -284,7 +297,15 @@ describe("One blow on bodies of every kind", (): void => {
     const played = playActs({
       seconds: 1.6, bodies: [ground, body, pad], declarations,
       statements: [handStrike(front, rear, ahead, target)],
-    });
+    }, (one) => traceBearings(one, "person", ["leftSole", "rightSole", "rightPalm"]));
+    // The rear sole never releases. Read its vertical error on both sides
+    // of each change in the front bearing, and inside the next stance.
+    const turn = played.second("blow/turn");
+    const hit = played.second("blow/contact");
+    for (const second of [turn / 2, turn, (turn + hit) / 2, hit])
+      for (const side of ["left", "right"] as const)
+        assertNear(played.frame("person", "rightSole", second, side).position.y, 0,
+          () => `rear sole at ${second} s on the ${side}: ${traceBearings(played, "person", ["rightSole"])}`);
     assertNear(distanceOf(played.frame("person", "leftSole", 1).position, foothold), 0, "front foot");
     assertNear(distanceOf(played.frame("person", "rightSole", 1).position, { ...rear, y: 0 }), 0, "rear foot");
     assertNear(distanceOf(played.frame("person", "rightPalm", 1).position, target), 0, "target");
@@ -351,7 +372,7 @@ describe("One blow on bodies of every kind", (): void => {
     const played = playActs({
       seconds: 1.4, bodies: [ground, body, pad], declarations,
       statements: [hoofStrike(target)],
-    });
+    }, (one) => traceBearings(one, "horse", stands));
     const start = played.pose("horse", 0);
     const hit = played.pose("horse", 0.8);
     assertNear(distanceOf(hit("leftHind").position, target), 0, "target");

@@ -2,19 +2,33 @@
 
 ## Restoring the instrument
 
-Restore a broken viewer or capture before other work, and verify it through the affected consumer. Fix a missing capability, such as a view, pass or selection, at its owner, so every consumer gains it. Leave running every process another owner started.
+Restore broken viewers or captures first. Verify through the affected consumer. Add missing capabilities such as views, passes or selections at their owner for all consumers. Leave other owners' processes running.
+
+## Screening
+
+For a first impression, inspect the whole subject at viewing scale. For limited views or passes, report only what they show. One visible defect warrants rejection. Acceptance requires the subject skill's full inspection.
 
 ## Conditions
 
-Judge appearance from captured stills. Capture the actual consumer at the current revision, and record what reproduces each still.
+Capture the actual consumer. Record revision, uncommitted changes affecting the picture and inputs for reproduction. After subject or dependency changes, recapture every affected cell on the revision under review.
 
-Judge pose, contacts, form, staging and silhouette in clay, with material detail off under the scene's lights. Inspect across multiple passes together because clay alone hides material, texture, hair, brow, contrast, orientation and fold defects: use `beauty` in the delivery renderer for lighting, shadows, materials and textures, `albedo` for base color and contrast without lighting, `normal` for surface continuity and shading seams, `faces` for flipped winding, and `outline` for silhouette and fold breaks.
+Judge pose, contacts, form, staging and silhouette in clay under scene lighting with material detail off. Inspect passes together because clay alone hides material, texture, hair, brow, contrast, orientation and fold defects.
 
-A result holds only for the subjects, views, times and states its capture covered. Mark missing cells with their cause and leave them unverified.
+| Pass | Inspect |
+| --- | --- |
+| `beauty` in the delivery renderer | Lighting, shadows, materials and textures |
+| `albedo` | Base color and contrast without lighting |
+| `normal` | Surface continuity and shading seams |
+| `faces` | Flipped winding |
+| `outline` | Silhouette and fold breaks |
+
+Check every requested cell against its record and open its still. Successful commands can omit cells or parts. Report causes of missing or failed cells and leave them unverified.
+
+Read findings and warnings in both record and host output. Separate observations from measurements. Attribute a finding to a visible defect only after tracing it to the same place and state.
 
 ## Cells
 
-Plan one cell per subject, time or pose, view and pass that the round's questions need, and gather them all in one run.
+Capture all required combinations of subject, time or pose, view and pass in one run, one cell per combination.
 
 ### Subject
 
@@ -26,20 +40,20 @@ Add angles to expose occlusions and a second view to tell shape from foreshorten
 
 ### Passes
 
-Draw every pass and overlay of a cell from the same subjects, camera, time and evaluated state. Draw each kind of thing in one color throughout a capture.
+Use the same subjects, camera, time and evaluated state for every pass and overlay of a cell. Keep one color per kind throughout a capture.
 
-Mark measured defect locations in a reserved color and name each finding in the legend. A mark shows where a measurement fired, never that the unmarked rest is right.
+Mark measured defects in a reserved color and name each finding in the legend. Marks locate measurements. Unmarked areas may still have defects.
 
 ### Times
 
 Choose the cadence from the fastest movement in question. In diagnosis and final review, inspect every native frame through decisive moves, contacts, cuts and joins.
 
-Diagnose on chronological sheets across the scene. Start at 5 frames per second and raise the rate until consecutive frames show each phase of the fastest movement.
+Diagnose from chronological sheets covering the scene. Start at 5 frames per second and increase until consecutive frames show every phase of the fastest movement.
 
-For final review, review the exact cut in contiguous windows of up to 10 seconds. Include the first and last frames and decode rendered files.
+Review the exact final cut in contiguous windows of up to 10 seconds. Include first and last frames and decode rendered files.
 
 - Outside those moves, inspect distinct frames at most 0.1 seconds apart.
-- Plan the frames with the capture command's review plan, calling the command itself.
+- Invoke the capture command itself to plan frames with its review plan.
 - Report a repeating movement at half the native rate or faster as one the cut cannot show.
 - Match source and delivery times, and record the windows and frame indices.
 
@@ -49,4 +63,4 @@ Judge pace in continuous 1× playback, separate from the stills.
 
 Open full-size stills or crops for detail that decides a finding. Keep each sheet within the reading model's image limits, with enough pixels per cell to see the deciding detail.
 
-Where a pixel's owner is in doubt, ask the capture what lies under it instead of guessing from color.
+When unsure who owns a pixel, query the capture instead of guessing from color.

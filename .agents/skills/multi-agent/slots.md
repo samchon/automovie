@@ -1,24 +1,24 @@
 # Slots
 
-A slot is a place for one owner, an agent that carries an outcome through implementation, verification and repair. There are eight unless the user sets another cap.
+Each owner implements, verifies and repairs a whole outcome and takes one slot. The cap is eight unless the user sets another.
 
-The supervisor, coordinator, auditor, investigators and agents for a single task, such as revising a document, take no slot. An agent that takes over an outcome takes one from then on.
+The supervisor, coordinator, auditor, researchers and single-task agents such as document editors take no slot until they take over an outcome.
 
 ## Filling
 
-Start an owner at once when all of these hold:
+The coordinator asks the supervisor to start an owner as soon as all four conditions hold.
 
-- a user order covers the outcome;
-- the inputs it needs to start exist;
-- no existing owner holds the outcome or shares its cause, contract or files;
-- a slot is free.
+- A user order covers the outcome.
+- The inputs needed to start exist.
+- No existing owner holds the outcome or shares its cause, contract or files.
+- A slot is free.
 
-Give the work to an existing owner that holds the outcome or shares its cause, contract or files.
+Assign work to an existing owner that holds the outcome or shares its cause, contract or files. If that owner is idle, the coordinator asks the supervisor to resume that owner when a slot is free.
 
 Never split an outcome or start an agent only to fill a slot.
 
-When the user orders an owner while every slot is taken, ask which order holds.
+If the user orders another owner when all slots are taken, the supervisor asks which order holds.
 
 ## Counting
 
-Count by thread ID the owners whose run or command is unfinished. State the used slots and the cap with the owners' names. List the other running agents separately.
+Count owners with unfinished runs or commands by thread ID. Report their names, slots used and cap. List other running agents separately.

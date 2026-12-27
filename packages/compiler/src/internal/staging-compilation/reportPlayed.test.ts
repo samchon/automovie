@@ -1,10 +1,11 @@
 import type { IAutoMovieRig, IAutoMovieStagedMotion, IAutoMovieStaging } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
+import { createBarrierStaging } from "../test/createBarrierStaging";
 import { createRidingBarrier } from "../test/createRidingBarrier";
 import { read } from "../test/read";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -12,10 +13,111 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { compileStagingMotion } from "./compileStagingMotion";
 import { registerPasses } from "./registerPasses";
 import { reportPlayed } from "./reportPlayed";
+
+test("each checked hinge supplies every eased piece to the final report without playing again", () => {
+  const { rig } = createBarrierStaging().bodies[1]!;
+  assert.equal(rig.type, "rig");
+  for (const count of [2, 4]) {
+    const db = createDatabase();
+    try {
+      const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+      read(db, (context) => {
+        const passes = register(context);
+        const bodies = Array.from({ length: count }, (_, i) =>
+          placeBody("gate" + i, rig, {}, true));
+        const staging: IAutoMovieStaging = {
+          ...TRIAL_SETTING, id: "gates", bodies, end: atMoment("end"),
+          statements: [
+            momentAt("start", 0), momentAt("end", 1),
+            ...bodies.map(({ id }, i) => ({
+              type: "base" as const, id: "raise" + i, body: id, during: spanOf(atMoment("start")),
+              pace: { type: "eased" as const },
+              keys: [0, 30 + i].map((value, k) => ({
+                at: atMoment(k ? "end" : "start"), values: [{ of: "hinge", axis: "lift", value }],
+              })),
+            })),
+          ],
+        };
+        const compiled = compileStagingMotion({
+          passes: { ...passes, reportStaging: () => assert.fail("Reporting is deferred.") },
+          staging, continues: null, rig: () => assert.fail("The rig is inline."),
+        });
+        assert.ok(compiled.success);
+        const basis = compiled.value.reportBasis;
+        assert.equal(basis.type, "played");
+        const ranges = basis.played.checked.ranges!;
+        // A centred eased step has a rising, a middle and a falling cubic.
+        // Match each actual played piece, including the duration after rounding.
+        const { motion } = compiled.value;
+        const pieces = motion.bodies.flatMap(({ coordinates }, body) => {
+          const { times } = motion.curves[coordinates[0]!]!;
+          return [...times].slice(1).map((end, i) => [body, 0, 0, times[i]!, end - times[i]!]);
+        });
+        assert.equal(pieces.length, 3 * count);
+        assert.deepEqual(ranges.map(({ body, coordinate, order, start, seconds }) =>
+          [body, coordinate, order, start, seconds]), pieces);
+        const report = (change: number | null) => {
+          const hits: number[] = [];
+          const lower: number[] = [];
+          const upper: number[] = [];
+          const coefficients = pieces.map(() => [0, 0, 0, 0]);
+          let calls = 0;
+          const unexpected = (): never => assert.fail("A report must consume the finished movement.");
+          const answer = reportPlayed({
+            ...passes,
+            checkBase: unexpected, solvePose: unexpected, moveMass: unexpected, writeMotion: unexpected,
+            reportStaging: (_, props) => {
+              ++calls;
+              assert.equal(props.ranges, ranges);
+              assert.equal(props.reads, basis.timed.reads);
+              assert.equal(props.motion, compiled.value.motion);
+              // Observe the comparison and each actual use of the extrema.
+              // Merely fetching evidence and discarding it cannot satisfy this.
+              return AutoMovieKinematicsStagingReporting.report({
+                ...props,
+                ranges: change === null ? [] : ranges.map((row, i) => ({
+                  ...row,
+                  seconds: i === change ? row.seconds / 2 : row.seconds,
+                  coefficients: new Proxy(row.coefficients, {
+                    get(target, key) {
+                      if (key === "0" || key === "1" || key === "2" || key === "3")
+                        ++coefficients[i]![Number(key)]!;
+                      return Reflect.get(target, key, target);
+                    },
+                  }),
+                  get raw() {
+                    hits.push(i);
+                    return {
+                      ...row.raw,
+                      get least() { lower.push(i); return row.raw.least; },
+                      get greatest() { upper.push(i); return row.raw.greatest; },
+                    };
+                  },
+                })),
+              });
+            },
+          }, compiled.value);
+          assert.equal(calls, 1);
+          const reused = change === null ? [] : pieces.flatMap((_, i) => i === change ? [] : [i]);
+          assert.deepEqual(coefficients, pieces.map((_, i) =>
+            change === null || i === change ? [0, 0, 0, 0] : [1, 1, 1, 1]));
+          for (const trace of [hits, lower, upper]) assert.deepEqual(trace, reused);
+          return answer;
+        };
+        const fresh = report(null);
+        assert.deepEqual(fresh.report.limits, []);
+        for (const change of [-1, 0, -1]) assert.deepEqual(report(change), fresh);
+      });
+    } finally {
+      db.close();
+    }
+  }
+});
 
 test("the motion before the corrections is needed for implicit growth even without a list of corrections", (): void => {
   const db = createDatabase();

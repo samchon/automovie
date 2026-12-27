@@ -1,6 +1,7 @@
 import type { ILooseGuess } from "./ILooseGuess";
 import type { ILooseLayer } from "./ILooseLayer";
 import type { ILooseSide } from "./ILooseSide";
+import type { prepareLayers } from "./prepareLayers";
 
 /** What two parts do where they meet, for a while. */
 export interface ILooseRule {
@@ -33,6 +34,9 @@ export interface ILooseRule {
 
   /** Measured layers of both sides that are pressed one behind the other, beside `give`. */
   readonly layers: readonly ILooseLayer[];
+
+  /** Precomputed plateau tables for {@link layers}, built once when the rule is read. */
+  readonly preparedLayers?: ReturnType<typeof prepareLayers>;
 
   /** What the material of each side tells, or `null` when a statement or nobody tells how both give way. */
   readonly sides: readonly [ILooseSide, ILooseSide] | null;

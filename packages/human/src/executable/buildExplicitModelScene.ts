@@ -1,6 +1,13 @@
-import type { IAutoMovieMark, IAutoMovieModel } from "@automovie/interface";
+import { AutoMovieFilmRenderSemanticMask } from "@automovie/film";
+import type {
+  IAutoMovieMark,
+  IAutoMovieModel,
+  IAutoMovieRenderDrawable,
+  IAutoMovieSceneDisplay,
+} from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
+  AutoMovieRenderSemanticMask,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderModelInstance,
   type IAutoMovieRenderPreparedModel,
@@ -20,6 +27,9 @@ import { createHumanMatrixStage } from "./createHumanMatrixStage";
  * the same light, lens and crop. The model must use the figure frame: metres, +X
  * forward and +Y up.
  *
+ * Each drawn part is bound to its own semantic mask entry so the `mask` pass
+ * identifies part ownership on every triangle and seam.
+ *
  * @param model Model to draw.
  */
 export function buildExplicitModelScene(
@@ -36,6 +46,7 @@ export function buildExplicitModelScene(
   }
   const { scene, camera, centre, size, response }: IHumanMatrixStage =
     createHumanMatrixStage(model.id, instance.model.object, { form: true });
+  attachPartMask(scene, model, instance);
   camera.position
     .copy(centre)
     .add(new THREE.Vector3(0, 0, humanCaptureSphereDistance(size / 2)));
@@ -56,4 +67,41 @@ export function buildExplicitModelScene(
       template.dispose();
     },
   };
+}
+
+/** Bind each part object to a distinct semantic mask entry for per-part coloring. */
+function attachPartMask(
+  scene: THREE.Scene,
+  model: IAutoMovieModel,
+  instance: IAutoMovieRenderModelInstance,
+): void {
+  const drawables: IAutoMovieRenderDrawable[] = [];
+  for (const [partId, object] of instance.model.parts) {
+    const id: string = `part:${partId}`;
+    AutoMovieRenderSemanticMask.bindNode(object, id);
+    drawables.push({
+      id,
+      kind: "part",
+      label: partId,
+      owner: null,
+      nodes: [id],
+    });
+  }
+  if (drawables.length === 0) return;
+  const design: IAutoMovieSceneDisplay = {
+    id: model.id,
+    name: model.name,
+    nodes: [],
+    cameras: [],
+    lights: [],
+  };
+  const derived = AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask({
+    scene: design,
+    drawables,
+  });
+  if (!derived.success)
+    throw new Error(
+      `Failed to derive per-part semantic mask for "${model.id}": ${derived.errors.map(({ reason }) => reason).join("; ")}`,
+    );
+  AutoMovieRenderSemanticMask.attach(scene, { design, mask: derived.value });
 }

@@ -5,4 +5,7 @@ export interface IPoseMiss {
 
   /** Weighted sum of the squared errors, and 0 where the greatest one is negligible. */
   readonly sum: number;
+
+  /** Share of `sum` from rows whose slopes are all zero on the open unknowns. */
+  readonly fixed?: number;
 }

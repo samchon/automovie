@@ -51,6 +51,14 @@ describe("Signs that a body gives in the air", (): void => {
     // Over the rest value of -80 degrees, a quarter and three quarters of a wave after the stroke.
     assertNear(played.value("sign", "bend", 1.2), -75, "shake up", 0.05);
     assertNear(played.value("sign", "bend", 1.6), -85, "shake down", 0.05);
+    const sign = played.motion.bodies.findIndex(({ id }) => id === "sign");
+    const bend = played.motion.bodies[sign]!.rig.coordinates.findIndex(({ of }) => of === "bend");
+    for (const second of [1, 1.8]) for (const side of ["left", "right"] as const) {
+      const arm = played.reader.read({ second, side, rates: true }).bodies[sign]!;
+      assert.equal(arm.type, "present");
+      assertNear(arm.values[bend]!, -80, `shake level at ${second} ${side}`, 1e-9);
+      assertNear(arm.rates![bend]!, 10 * Math.PI / 0.8, `shake rate at ${second} ${side}`, 1e-8);
+    }
     for (const time of [0.9, 1.5, 2.4]) {
       const { position, rotation: { x, y, z, w } } = played.frame("eye", "tip", time, "left");
       const { position: target } = played.frame("arm", "tip", time, "left");

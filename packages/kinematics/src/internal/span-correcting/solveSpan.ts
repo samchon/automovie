@@ -7,13 +7,15 @@ import type {
 } from "@automovie/interface";
 
 import { holdOf } from "../contact-resting/holdOf";
-import { activeAt } from "../frame-moving/activeAt";
+import { isRolled } from "../contact-resting/isRolled";
 import { isEdge } from "../frame-moving/isEdge";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
 import { followTies } from "../joint-keeping/followTies";
 import { holdLocks } from "../joint-keeping/holdLocks";
+import { isRated } from "../joint-keeping/isRated";
 import { restNear } from "../joint-keeping/restNear";
+import { coordinateName } from "../least-work/coordinateName";
 import { statementInterval as activeInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -34,7 +36,9 @@ import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanReach } from "./ISpanReach";
 import type { ISpanWork } from "./ISpanWork";
 import { bendStretched } from "./bendStretched";
+import { canKeepJoin } from "./canKeepJoin";
 import { carryDifference } from "./carryDifference";
+import { correctionRoots } from "./correctionRoots";
 import { easeInteriorNear } from "./easeInteriorNear";
 import { findHeldSources } from "./findHeldSources";
 import { groupLockedSeconds } from "./groupLockedSeconds";
@@ -83,6 +87,7 @@ import { withContactRates } from "./withContactRates";
  * @param below The movement with every other correction and without this one.
  * @param targets The poses that were solved to lead the movement.
  * @param reachOf What the span can read, where a caller has it already.
+ * @param prior A previous join of these same endpoints on the same movement.
  */
 export function solveSpan(
   timed: ITimed,
@@ -90,9 +95,11 @@ export function solveSpan(
   work: ISpanWork,
   targets: readonly IPosedTarget[],
   reachOf: () => ISpanReach = () => readSpanReach(timed, work.span, below),
+  prior?: ISpanWork,
 ): IAutoMovieStagingResult<ISpanWork> {
   const { passes, staging, schedule } = timed;
   const { span } = work;
+  const roots = correctionRoots(timed, span.unknowns);
   const plan = prepareSolvePlan((asked) => passes.orderSolve(asked));
   const relevantUnder: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
     below.corrections,
@@ -115,6 +122,48 @@ export function solveSpan(
   const targetAt = new Map<number, IPosedTarget>();
   for (const target of targets)
     if (!targetAt.has(target.second)) targetAt.set(target.second, target);
+  // Only reopen a generated interior pose when the played joint actually
+  // missed acceleration in its gap. The existing subdivision then solves
+  // both neighbours with the new knot, keeping targets and impacts fixed.
+  const cleared = new Map<number, IAutoMovieResolvedSpan["unknowns"]>();
+  if (travel && work.rateGaps?.length && knownBySecond.size) {
+    const contact = span.statements.some((number) => staging.statements[number]!.statement.type === "relation");
+    for (const { start, end } of work.rateGaps)
+      for (const second of [start, end]) {
+        const knot = knownBySecond.get(second);
+        if (!knot || knot.before || knot.kept?.length || knot.openings?.length ||
+          targetAt.has(second) || !work.between.includes(second)) continue;
+        if (!contact) {
+          // A gap beside a meeting can use a different tangent only on
+          // the joint that exceeded acceleration and moves that clearance.
+          const open = roots.open(span.unknowns, second).flatMap(({ body, coordinates }) => {
+            const { id, rig } = staging.bodies[body]!;
+            const free = coordinates.filter((axis) => {
+              if (isRated(timed, body, axis, second) || isRolled(timed, body, axis, second) ||
+                below.locks?.some((lock) => lock.body === body && lock.coordinate === axis &&
+                  lock.interval.start <= second && second <= lock.interval.end)) return false;
+              const name = coordinateName(rig, axis);
+              if (!work.rateLimits?.some((limit) => limit.start === start && limit.body === id && limit.part === name) ||
+                rig.coordinates.some((_, i) => i !== axis && coordinateName(rig, i) === name)) return false;
+              return span.statements.some((index) => {
+                const resolved = staging.statements[index]!;
+                const { statement } = resolved;
+                if (statement.type !== "meeting" && !(statement.type === "goal" &&
+                  statement.aim.type === "measure" && statement.aim.measure.type === "clearance")) return false;
+                const held = activeInterval(resolved, schedule);
+                return held !== null && held.start <= second && second <= held.end &&
+                  held.start < end && start < held.end && timed.reads.statements[index]!.may.some((one) =>
+                    one.body === body && one.coordinates.includes(axis));
+              });
+            });
+            return free.length ? [{ body, root: false, coordinates: free }] : [];
+          });
+          if (!open.length) continue;
+          cleared.set(second, open);
+        }
+        knownBySecond.delete(second);
+      }
+  }
   const sources: ReadonlyMap<number, IHeldSource> = findHeldSources(
     timed,
     span,
@@ -161,7 +210,8 @@ export function solveSpan(
         {
           unit,
           pieces,
-          open: span.unknowns,
+          plan,
+          open: cleared.get(knot.second) ?? roots.open(span.unknowns, knot.second),
           ...(replay === undefined ? {} : { replay }),
           ...prefix,
           locks: movementLocks,
@@ -221,9 +271,11 @@ export function solveSpan(
           ) => one.body === body)?.parted),
         );
         if (!isSameOpening) origin = fromRest(staging, target);
-        const isHeard: boolean =
-          masses.value.every(({ edges }) => edges.length === 0) ||
-          target.knot.parts.some(({ answers }) => answers.some(isEdge));
+        const apart = target.knot.supported !== undefined && sameValue(target.knot.supported, masses.value);
+        const isHeard: boolean = apart || (
+          (masses.value.every(({ edges }) => edges.length === 0) ||
+            target.knot.parts.some(({ answers }) => answers.some(isEdge))) &&
+          !joinsWriters(staging, plan.movesMass, target.knot, masses.value));
         const isAnswered: boolean = span.statements.every(
           (statement) =>
             !holdsAt(statement, second) ||
@@ -242,11 +294,11 @@ export function solveSpan(
         const replay: IAutoMovieResolvedPose | null =
           again === undefined && isHeard && isAnswered &&
           guess !== undefined && isSamePose(staging, guess, there.value)
-            ? takeJoints(target.knot, there.value, span, movementLocks)
+            ? takeJoints(timed, target.knot, there.value, roots.open(span.unknowns, second), movementLocks)
             : null;
         const fits: IAutoMovieStagingResult<boolean> = replay === null
           ? { success: true, value: false }
-          : fitsMasses(timed, replay, masses.value);
+          : fitsMasses(timed, replay, masses.value, apart);
         if (!fits.success) return fits;
         if (replay !== null && fits.value) {
           let knot: ISolvedKnot = { ...target.knot, pose: replay };
@@ -258,7 +310,7 @@ export function solveSpan(
           );
           const active: readonly number[] | null = contact === null
             ? null
-            : Array.from(activeAt(staging, schedule.seconds, second));
+            : Array.from(plan.active(staging, schedule.seconds, second));
           const plain: boolean = masses.value.length === 0 &&
             !below.gaps?.length;
           if (
@@ -285,7 +337,7 @@ export function solveSpan(
                 second,
                 pieces,
                 plan,
-                open: span.unknowns,
+                open: roots.open(span.unknowns, second),
                 near: replay,
                 stated: () => true,
                 ...prefix,
@@ -337,9 +389,14 @@ export function solveSpan(
             : [];
         });
       };
-      const openNow = openAtSecond(second);
+      const openNow = cleared.get(second) ?? roots.open(
+        openAtSecond(second), second, second,
+        target && { roots: target.roots, interval: span.interval },
+      );
       let interiorNear: IAutoMovieResolvedPose | null = null;
-      if (firsts !== null && target === undefined) {
+      if (cleared.has(second)) {
+        interiorNear = work.knots.find((one) => one.second === second)!.pose;
+      } else if (firsts !== null && target === undefined) {
         const eased = easeInteriorNear(timed, pieces, openNow, second);
         if (!eased.success) return eased;
         interiorNear = eased.value;
@@ -452,7 +509,7 @@ export function solveSpan(
       success: true,
       value: carryDifference(
         staging,
-        source.unknowns,
+        roots.open(source.unknowns, second, source.from),
         there.value,
         from.pose,
         here.value,
@@ -468,11 +525,13 @@ export function solveSpan(
       below,
       span,
       all,
+      roots,
+      plan,
     );
     return bent.success
       ? {
           success: true,
-          value: joinSpan(timed, span, below.pieces, bent.value, below),
+          value: joinSpan(timed, span, below.pieces, bent.value, below, roots),
         }
       : bent;
   };
@@ -523,9 +582,10 @@ export function solveSpan(
       isSame && reopen.size === 0 &&
       !work.copied &&
       work.between.length > 0 &&
-      work.corrections.length > 0 &&
       knots.every((knot) => knownBySecond.get(knot.second) === knot) &&
-      ((work.jointLimited === true && sameHolds()) || fixedBetweenKnots());
+      (canKeepJoin(work, knots, prior, knownBySecond, below) ||
+        (work.corrections.length > 0 &&
+          ((work.jointLimited === true && sameHolds()) || fixedBetweenKnots())));
     let joined: ReturnType<typeof join> = keep
       ? { success: true, value: work }
       : join(knots);
@@ -550,6 +610,8 @@ export function solveSpan(
         ...work,
         ...joined.value,
         knots,
+        rateGaps: undefined,
+        rateLimits: undefined,
         under: relevantUnder,
         unreachable: travel?.unreachable(knots) ?? [],
       },
@@ -672,6 +734,32 @@ function samePlaces(
   });
 }
 
+/**
+ * Agreement at the centre at one instant does not certify its velocity.
+ * A new shared row requires a common pose and rate solve even if the
+ * independently posed bodies already meet the position target.
+ */
+function joinsWriters(
+  staging: ITimed["staging"],
+  movesMass: ReturnType<typeof prepareSolvePlan>["movesMass"],
+  { asked, carried }: ISolvedKnot,
+  masses: NonNullable<Parameters<typeof solveSecond>[1]["masses"]>,
+): boolean {
+  if (asked.length < 2 && !carried?.length) return false;
+  const separate = !carried?.length && masses.every(({ bodies }) => bodies.length === 1);
+  for (const { bodies } of masses) {
+    if (carried?.some(({ body }) => bodies.includes(body))) return true;
+    let found = false;
+    for (const part of asked) {
+      if (!part.unknowns.some((one) => bodies.includes(one.body) &&
+        (!separate || movesMass(staging.bodies[one.body]!.rig, one)))) continue;
+      if (found) return true;
+      found = true;
+    }
+  }
+  return false;
+}
+
 /** A separate incoming pose must describe the same bodies with their own rates. */
 function hasIncomingRates({ pose, before }: ISolvedKnot): boolean {
   return before === undefined || pose.bodies.every(({ body }, index) => {
@@ -694,9 +782,10 @@ function hasRates(knot: ISolvedKnot): boolean {
  * If a changed coordinate cannot be written by both solves, or a root has moved, ask again.
  */
 function takeJoints(
+  timed: ITimed,
   { second, pose, asked }: ISolvedKnot,
   there: IAutoMovieResolvedPose,
-  span: IAutoMovieResolvedSpan,
+  unknowns: IAutoMovieResolvedSpan["unknowns"],
   locks: readonly ILocked[],
 ): IAutoMovieResolvedPose | null {
   let bodies: IAutoMovieResolvedPose.IBody[] | undefined;
@@ -717,12 +806,13 @@ function takeJoints(
     if (!sameRotation) return null;
     if (solved.values.every((value, i) => value === current.values[i]))
       continue;
-    const open = span.unknowns.find((one) => one.body === body);
+    const open = unknowns.find((one) => one.body === body);
     if (open === undefined) return null;
     for (const [i, value] of solved.values.entries()) {
       if (value === current.values[i]) continue;
       if (
         !open.coordinates.includes(i) ||
+        isRated(timed, body, i, second) || isRolled(timed, body, i, second) ||
         !asked.some((part) => part.unknowns.some((one) => one.body === body && one.coordinates.includes(i))) ||
         locks.some((one) => one.body === body && one.coordinate === i && one.interval.start < second && second <= one.interval.end)
       ) return null;

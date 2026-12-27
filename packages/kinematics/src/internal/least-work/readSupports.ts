@@ -15,8 +15,11 @@ import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinem
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { delayedSecond } from "../frame-reading/delayedSecond";
+import { massGroup } from "../frame-reading/massGroup";
 import { sameContent } from "../frame-reading/sameContent";
 import type { IReserveReader } from "../mass-movement/IReserveReader";
+import { listCarriers } from "../mass-movement/listCarriers";
 import { prepareReserveReader } from "../mass-movement/prepareReserveReader";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { spanOf } from "../staged-motion/spanOf";
@@ -30,6 +33,8 @@ import type { ISampled } from "./ISampled";
 import type { KeptPart } from "./KeptPart";
 import { bearingGroups } from "./bearingGroups";
 import { contactChanges } from "./contactChanges";
+import { firstLaid } from "./firstLaid";
+import { frameUnknowns } from "./frameUnknowns";
 import type { keepAnswers } from "./keepAnswers";
 import { limitOf } from "./limitOf";
 import { movingBodies } from "./movingBodies";
@@ -192,7 +197,11 @@ export function readSupports(
           ): boolean => bodies.includes(body)))
           .flatMap(({ moving }): readonly number[] => moving)
           .filter((body: number): boolean => !bodies.includes(body));
+        const sources = touching.flatMap(({ elsewhere }) => elsewhere);
         kept = keep("supports", asked.name, {
+          ...(sources.length && {
+            elsewhere: (last) => supportSources(props, last, holding, sources, time),
+          }),
           ...asked, statement: -1,
           reads: holding([...own, ...others.map((body: number): IUnknown => wholeBody(staging, body))]),
           stands: (look): boolean => props.forces === look.forces || sameContent(forces, forcesOn(look.forces, phase, bodies)),
@@ -219,6 +228,9 @@ interface IMet {
   /** Bodies with which its frames move. */
   readonly moving: readonly number[];
 
+  /** Frames fixed at an earlier moment or following a delayed movement. */
+  readonly elsewhere: readonly IAutoMovieResolvedFrame[];
+
   /** Moments at which it stands. A frame of a contact may stay where it was at another moment. */
   readonly anchors: readonly IAutoMovieMotionInterval[];
 }
@@ -237,6 +249,7 @@ function listMet(
     );
     const one: IMet = {
       moving: frames.flatMap(movingBodies),
+      elsewhere: frames.flatMap(otherClocks),
       anchors: statementMoments(statement, reads.statements[relation]!).map((
         moment: number,
       ): IAutoMovieMotionInterval =>
@@ -249,6 +262,69 @@ function listMet(
     }
   }
   return met;
+}
+
+/** Only the outer clock applies here. A nested one starts from its parent's reading. */
+function otherClocks(frame: IAutoMovieResolvedFrame): readonly IAutoMovieResolvedFrame[] {
+  if (frame.type !== "derived") return [];
+  return frame.rule.type === "held" || frame.rule.type === "delayed"
+    ? [frame] : frame.of.flatMap(otherClocks);
+}
+
+/**
+ * A held or delayed frame places a contact without carrying its load.
+ * Follow the same clock changes as placeRelationSide, including the
+ * first available pose. Off-clock edits need not move this contact.
+ */
+function supportSources(
+  { staging, schedule, pieces, loose }: AutoMovieKinematicsBaseChecking.IProps,
+  last: AutoMovieKinematicsBaseChecking.ILast,
+  holding: ReturnType<typeof prepareHeldReads>,
+  frames: readonly IAutoMovieResolvedFrame[],
+  time: IAutoMovieMotionInterval,
+): readonly Pick<IRequirement, "interval" | "reads">[] | null {
+  const sources: Pick<IRequirement, "interval" | "reads">[] = [];
+  const follow = (frame: IAutoMovieResolvedFrame, interval: IAutoMovieMotionInterval): boolean => {
+    if (frame.type === "derived") {
+      if (frame.rule.type === "held") {
+        const second = schedule.seconds[frame.moment]!;
+        return Object.is(second, last.schedule.seconds[frame.moment]) &&
+          follow(frame.of[0]!, { start: second, end: second });
+      }
+      if (frame.rule.type === "delayed") {
+        const at = (second: number, from: typeof pieces) =>
+          delayedSecond(frame, second, "right", -Infinity, firstLaid(from)).second;
+        const start = at(interval.start, pieces);
+        const end = at(interval.end, pieces);
+        return Object.is(start, at(interval.start, last.pieces)) &&
+          Object.is(end, at(interval.end, last.pieces)) &&
+          follow(frame.of[0]!, { start, end });
+      }
+      if (frame.rule.type === "mass") {
+        // placeRelationSide adds what the named bodies bear at the
+        // source time. The holder of that load alone cannot tell its pose.
+        if (loose?.length || last.staging !== staging || last.schedule !== schedule) return false;
+        const phaseOf = (at: number) => schedule.phases.findIndex(({ interval: span }) =>
+          span.start <= at && at <= span.end);
+        const first = phaseOf(interval.start);
+        const end = phaseOf(interval.end);
+        if (first < 0 || end < first) return false;
+        for (let phase = first; phase <= end; ++phase) {
+          const span = schedule.phases[phase]!.interval;
+          const bodies = massGroup(listCarriers({ staging, schedule, phase }), frame.bodies);
+          sources.push({
+            interval: { start: Math.max(span.start, interval.start), end: Math.min(span.end, interval.end) },
+            reads: holding(bodies.map((body) => wholeBody(staging, body))),
+          });
+        }
+      } else if (frame.bodies.length)
+        sources.push({ interval, reads: holding(Array.from(frame.bodies, (body) => wholeBody(staging, body))) });
+      return frame.of.every((part) => follow(part, interval));
+    }
+    sources.push({ interval, reads: holding(frameUnknowns(staging, frame)) });
+    return true;
+  };
+  return frames.every((frame) => follow(frame, time)) ? sources : null;
 }
 
 interface IForces {

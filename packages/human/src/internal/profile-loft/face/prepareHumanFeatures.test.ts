@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieGeneratorInputs,
+  IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanParameters,
   IAutoMovieHumanParts,
   IAutoMovieLandmarkSet,
@@ -21,6 +23,7 @@ import { resolveHumanDesign } from "../../parameter-resolution/resolveHumanDesig
 import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
+import type { IHumanHead } from "./IHumanHead";
 import { drawHumanOpenings } from "./drawHumanOpenings";
 import { fitsHumanOpening } from "./fitsHumanOpening";
 import { layHumanFace } from "./layHumanFace";
@@ -41,6 +44,84 @@ type IRigResult = ReturnType<typeof AutoMovieCompiler.prototype.model.product<[I
 function choose(region: Feature, side?: "left" | "right"): IAutoMovieHumanParts.IFeature {
   return { region, factory: region, revision: "one", ...(side && { side }) };
 }
+
+test.each([0, 1, 2])("replaced lips and lids reject a missing common strip at %i times the lap", (scale) => {
+  const { params } = HUMAN_TEST_PEOPLE.smallWoman;
+  const measures = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  const head = humanHeadAnatomyResolve(params, measures);
+  const fitted = {
+    front: () => 100, stomion: 1500,
+    landmarks: {
+      stomion: [0, 1500, 100], labraleSuperius: [0, 1508, 100], labraleInferius: [0, 1490, 100],
+    },
+  } as unknown as IHumanHead;
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const features = prepareHumanFeatures([choose("lids", "right"), choose("lips")], { features: {
+    lids: {
+      region: "lids", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lids">) {
+        const lid = anatomical();
+        return { ...lid, under: scale * lid.lap };
+      },
+    },
+    lips: {
+      region: "lips", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lips">) {
+        const lip = anatomical();
+        return { ...lip, under: scale * lip.lap };
+      },
+    },
+  } }, joints, measures, head, 0.25, notes);
+  const baseline = layHumanOpenings(fitted, joints, measures, head);
+  const { lids, mouth } = layHumanOpenings(fitted, joints, measures, head, features, notes);
+  assert.deepEqual(notes.filter((n) => n.contract === "compatible facial joins").map((n) => n.node), ["lids.right", "lips"]);
+  assert.equal(lids[1]!.under, (baseline.lids[1] ?? baseline.lids[0]).under);
+  assert.equal(mouth.under, baseline.mouth.under);
+  assert.deepEqual(mouth.contact(0.5), baseline.mouth.contact(0.5));
+});
+
+test("shared and independently drawn lids report only their own impossible pupil positions", () => {
+  // A fitted carrier is sufficient here. Only the lips need its sagittal
+  // landmarks. There is no dependence on trunk fitting or the ear plates.
+  const fitted = {
+    front: () => 100, stomion: 1500,
+    landmarks: {
+      stomion: [0, 1500, 100], labraleSuperius: [0, 1508, 100], labraleInferius: [0, 1490, 100],
+    },
+  } as unknown as IHumanHead;
+  const eye = { palpebralFissureLength: 30, palpebralFissureHeight: 10, creaseHeight: 15, creaseDepth: 1 };
+  const head = {
+    face: {
+      intercanthalWidth: 32, eyePair: { left: eye, right: eye },
+      mouth: { width: 50, upperVermilionHeight: 8, lowerVermilionHeight: 10 },
+    },
+  } as IAutoMovieHumanHeadIdentity;
+  const body = { sex: "female" } as Parameters<typeof layHumanOpenings>[2];
+  for (const [left, right, custom, expected] of [
+    [16, -16, false, ["lids"]], [31, -16, false, ["lids.right"]],
+    [16, -16, true, ["lids", "lids.right"]], [31, -31, true, []],
+  ] as const) {
+    const joints: Parameters<typeof layHumanOpenings>[1] = {
+      leftEye: [left, 1600, 80], rightEye: [right, 1600, 80],
+    };
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const features = custom ? prepareHumanFeatures([choose("lids", "right")], { features: {
+      lids: {
+        region: "lids", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lids">) {
+          const lid = anatomical();
+          return { ...lid, crease: { ...lid.crease, depth: 0 } };
+        },
+      },
+    } }, joints, body, head, 0.25, notes) : undefined;
+    const { lids } = layHumanOpenings(fitted, joints, body, head, features, notes);
+    assert.deepEqual(notes.map(({ node }) => node), expected);
+    assert.equal(lids.length, custom || left !== -right ? 2 : 1);
+    if (custom) {
+      assert.ok(lids[1]!.breadth(0, 1) < lids[0].breadth(0, 1));
+      assert.equal(lids[1]!.crease.height, 0);
+      assert.ok(lids[0].crease.height > 0);
+    }
+  }
+});
 
 test("facial builders carry a rejected brow profile into the rig findings", (): void => {
   const { params, mass } = HUMAN_TEST_PEOPLE.smallWoman;
@@ -244,6 +325,59 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
       assert.deepEqual(after.teeth, before.teeth);
       assert.ok(after.tongue.dorsum > before.tongue.dorsum);
       assert.notDeepEqual(sketchHumanOralLining(after, 0.00025).rows, sketchHumanOralLining(before, 0.00025).rows);
+    });
+
+    test("the measured lip chords reach the same contact as the skin and the slit enters the oral lining", () => {
+      const { upperVermilionHeight, lowerVermilionHeight } = head.face.mouth;
+      const [x, y, z] = plain.landmarks.stomion;
+      assert.deepEqual([x, y, z], [0, ...plain.mouth.contact(0)]);
+      for (const [lip, length] of [["upper", upperVermilionHeight], ["lower", lowerVermilionHeight]] as const) {
+        const [up, front] = plain.mouth.border(0, lip);
+        // Held landmark coordinates in millimetres, before meshing.
+        assert.ok(nclose(AutoMovieGeometryMath.hypot(up - y, front - z), length, 1e-6));
+      }
+      for (const [sketches, mouth] of [[baseline, before], [edited, after]] as const) {
+        const skin = sketches.lips!.rows.find((row) => row[0]![0] === 0)!;
+        assert.ok(skin.some(([, up, ahead]) => up === y && ahead === z));
+        const inside = AutoMovieGeometryLoftAssembly.prepareDistance(sketchHumanOralLining(mouth, 0.00025));
+        const rows = sketches.lipSlit!.rows;
+        const centre = rows.findIndex((ring) => ring[0]![0] === 0);
+        for (const index of [centre - 1, centre, centre + 1]) {
+          const row = rows[index]!;
+          const back = row[row.length / 2]!;
+          assert.ok(inside(back) < 0, `The slit ends outside the lining at ${back}.`);
+          assert.ok(inside(row[0]!) > 0);
+        }
+      }
+    });
+
+    test.each(["contact", "upper", "lower"] as const)("rejects a lip drawing detached at the %s landmark", (shift) => {
+      const findings: IAutoMovieConstructionDiagnostic[] = [];
+      const custom: Factories = { features: {
+        lips: {
+          region: "lips", revision: "one",
+          prepare({ anatomical }: Factories.IFeatureInput<"lips">): Factories.IFeatureParts["lips"] {
+            const base = anatomical();
+            return {
+              ...base,
+              contact: (side) => {
+                const [y, z] = base.contact(side);
+                return [y, z + (shift === "contact" ? 1 : 0)];
+              },
+              border: (side, lip) => {
+                const [y, z] = base.border(side, lip);
+                return [y, z + (shift === lip ? 1 : 0)];
+              },
+            };
+          },
+        },
+      } };
+      const selected = prepareHumanFeatures([choose("lips")], custom, joints, measures, head, 0.25, findings);
+      const profile = prepareHumanLipProfile(plain.head, head, selected);
+      assert.deepEqual(findings.map(({ node, contract }) => [node, contract]), [["lips", "compatible facial joins"]]);
+      assert.deepEqual(profile.contact(0), plain.mouth.contact(0));
+      for (const lip of ["upper", "lower"] as const)
+        assert.deepEqual(profile.border(0, lip), plain.mouth.border(0, lip));
     });
 
     test("rejects a collapsed socket, a reversed nostril and an inconsistent lip away from the midline", () => {

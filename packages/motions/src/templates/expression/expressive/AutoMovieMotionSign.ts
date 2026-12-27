@@ -196,7 +196,7 @@ export namespace AutoMovieMotionSign {
   }
 
   /**
-   * Point at something. How far the arm is stretched follows from the joints.
+   * Point at something. A thumb points from chest height. How far the arm is stretched follows from the joints.
    *
    * @returns The act with the moments `begin`, `stroke0`, `left0` and `end`.
    */
@@ -205,7 +205,15 @@ export namespace AutoMovieMotionSign {
   ): IAutoMovieStagingGroup {
     const palm: boolean = by === "palm";
     return AutoMovieMotionGesture.gesture({
-      ...start, stance: UNSTATED, strokes: [{ arrives, lasts: stays, places: [], shakes: [], shape: grip.shape({ body, side }, POINTED[by]) }],
+      ...start, stance: UNSTATED, strokes: [{
+        arrives, lasts: stays, shakes: [], shape: grip.shape({ body, side }, POINTED[by]),
+        // A hanging hand can already point its thumb forward. Show the
+        // hand at the chest and leave its reach and turns to the aim.
+        places: by === "thumb" ? [{
+          end: onPart(body, `${side}Palm`), target: onPart(body, "chest"),
+          hold: { x: OPEN, z: OPEN }, stance: UNSTATED,
+        }] : [],
+      }],
       aims: [
         { frame: onPart(body, `${side}${palm ? "Palm" : by === "thumb" ? "ThumbTip" : "IndexTip"}`), axis: palm ? AHEAD : UP, toward, within: within.aim, arrives },
         // An open palm is turned up, as far as the arm allows.

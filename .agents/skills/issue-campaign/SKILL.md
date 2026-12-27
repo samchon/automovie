@@ -5,17 +5,17 @@ description: Runs discovery rounds and resolves their issues in one pull request
 
 # Issue campaign
 
-Stay within the authorized phases and the campaign's topic. An audit-only request publishes and pushes nothing. Report at once any work that must reach beyond the topic.
+Stay within the authorized phases and topic. For audits alone, publish and push nothing. Report necessary work beyond the topic immediately.
 
 Finish when the latest baseline has no findings, every accepted issue is closed, the campaign's branches are deleted and its pull requests are closed.
 
 ## Discovery
 
-Run complete rounds over the declared scope under the [review rules](../review/SKILL.md#review-rules), for inspection only. Check behavior against the documented API and its callers even where tests pass. Check each finding for duplicates before accepting it.
+Run inspection-only [review rounds](../review/SKILL.md#review-rules) over the full scope. Check behavior against the documented API and its callers even when tests pass. Check for duplicates before accepting findings.
 
-Repeat full rounds on one baseline until one yields no accepted finding, then accept no more for the cycle. A target-branch change restarts discovery.
+Repeat on one baseline until a round accepts no findings. Accept no more that cycle. Restart discovery if the target branch changes.
 
-With publication authority, publish each accepted issue under the [published text](../pull-request/published-text.md) rules, written so a fresh agent can start from it alone: the reproduction and root cause, the affected and required behavior, acceptance cases with commands, and dependencies.
+When authorized, [publish](../pull-request/published-text.md) each accepted issue so a new agent can start from it alone. Include reproduction, root cause, affected and required behavior, acceptance cases with commands, and dependencies.
 
 Drop an issue only as a duplicate, invalid, out of scope or externally blocked, and say so on the issue.
 
@@ -30,10 +30,10 @@ Drop an issue only as a duplicate, invalid, out of scope or externally blocked, 
 
 ## Handoff
 
-When the user ends a campaign, hand off unfinished work and its checks as they stand:
+When the user ends a campaign, hand off unfinished work and current checks.
 
 1. Relay the end order to every subagent, which then [ends its work](../multi-agent/worker.md#final-report).
-2. Publish one handoff issue with where the code, tools and tests are, the baseline results, and each open item in order with its verified cause, the measurements that ruled out others and the next action.
+2. Publish one handoff issue locating code, tools and tests. Include baseline results and each open item in order with its verified cause, measurements excluding other causes and next action.
 3. Comment on each open issue with its progress and the handoff.
 4. State met and unmet criteria in the pull request body. Merge as the user directs.
 

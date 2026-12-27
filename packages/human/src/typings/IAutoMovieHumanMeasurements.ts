@@ -7,8 +7,9 @@ import type { IAutoMovieHumanBodyAnatomy } from "@automovie/interface";
  * its site, protocol and millimetre unit. Landmark heights stand above
  * the standing surface. The girth, breadth and depth at the chest, the natural
  * waist and the hip are separate measures. The bony biacromial breadth and the
- * soft-tissue bideltoid breadth are separate too. An omitted measurement is
- * unknown: a survey estimate or the anatomy record's default replaces it.
+ * soft-tissue bideltoid breadth are separate too. The two abdominal layers
+ * require direct observations. Neither is inferred from a photograph.
+ * Omitted measurements outside the survey can remain unknown.
  * `sex` selects the survey statistics behind both.
  */
 export type IAutoMovieHumanMeasurements = Pick<
@@ -33,6 +34,8 @@ export type IAutoMovieHumanMeasurements = Pick<
   | "waistCircumference"
   | "waistBreadth"
   | "waistDepth"
+  | "rectusAbdominisThickness"
+  | "abdominalSubcutaneousFatThickness"
   | "hipCircumference"
   | "hipBreadth"
   | "buttockDepth"

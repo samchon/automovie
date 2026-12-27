@@ -37,7 +37,8 @@ test("what lies between two levels keeps its share of the way", (): void => {
 test("the hip's section, the start of its closing and its dive lie at the seat, and it closes at the crotch", (): void => {
   assert.equal(laid.stations[0]!.place, own.seat);
   assert.equal(laid.reach.root, own.seat);
-  assert.deepEqual(laid.reach.round, [{ from: own.seat, to: own.crotch, power: 2 }]);
+  const { power } = HUMAN_TRUNK_FORM.reach.round![0]!;
+  assert.deepEqual(laid.reach.round, [{ from: own.seat, to: own.crotch, power }]);
 });
 
 test("the bones stay with the joints and everything from the end on stays", (): void => {
@@ -46,6 +47,13 @@ test("the bones stay with the joints and everything from the end on stays", (): 
     else assert.notEqual(laid.swellings[key]!.place, place, key);
   const above = ({ stations }: IHumanLimbForm): readonly IHumanLimbForm.IStation[] => stations.filter(({ place }) => place >= first.end);
   assert.deepEqual(above(laid), above(HUMAN_TRUNK_FORM));
+});
+
+test("both rectus bellies still end at the navel and their shared intersection after the waist moves", () => {
+  const { rectus, rectusUpper, rectusLower, navel } = laid.swellings;
+  assert.ok(Math.abs(rectus!.place - rectus!.above - navel!.place) < 1e-10);
+  assert.ok(Math.abs(rectusLower!.place + rectusLower!.below - navel!.place) < 1e-10);
+  assert.ok(Math.abs(rectus!.place + rectus!.below - rectusUpper!.place + rectusUpper!.above) < 1e-10);
 });
 
 test("there is no form where the levels lie in another order", (): void => {

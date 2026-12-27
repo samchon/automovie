@@ -14,7 +14,9 @@ import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { ICurveKnot } from "./ICurveKnot";
+import type { IKeyWay } from "./IKeyWay";
 import type { IPacedWay } from "./IPacedWay";
+import type { IPassSpeeds } from "./IPassSpeeds";
 import { alongOf } from "./alongOf";
 import { brakeKnots } from "./brakeKnots";
 import { chainCurves } from "./chainCurves";
@@ -67,7 +69,7 @@ export function timedWay(
   findings: StagedFinding[],
 ): IPacedWay | null {
   const [first, ...rest]: readonly IBaseUse["keys"][number][] = keys;
-  const speeds: readonly number[] = passSpeeds(
+  const { speeds, ways }: IPassSpeeds = passSpeeds(
     { kind, limits, tolerance, time },
     keys,
     pace,
@@ -101,10 +103,22 @@ export function timedWay(
   };
 
   for (const [index, key] of rest.entries()) {
-    let way = keyWay(kind, state.value, key.value);
-    let start: number = alongOf(state.rate, way.read(0).slope);
+    const prepared = ways !== null && state.value === keys[index]!.value
+      ? ways[index]
+      : undefined;
+    let way: IKeyWay = prepared !== undefined
+      ? prepared.way
+      : keyWay(kind, state.value, key.value);
+    const begins: readonly number[] = prepared !== undefined
+      ? prepared.begin
+      : way.read(0).slope;
+    let preparedEnd: readonly number[] | null = prepared !== undefined
+      ? prepared.end
+      : null;
+    let start: number = alongOf(state.rate, begins);
+    const positiveStart: number = Math.max(0, start);
     let beside: readonly number[] = state.rate.map(
-      (rate: number, c: number): number => rate - Math.max(0, start) * way.read(0).slope[c]!,
+      (rate: number, c: number): number => rate - positiveStart * begins[c]!,
     );
     if (lengthOf(beside) <= ROUNDING * lengthOf(state.rate)) beside = zeros;
     if (pace.type === "fastest") {
@@ -120,7 +134,7 @@ export function timedWay(
         return refuse("missing", state.second, "A greatest acceleration in the pace or in the rig", "goes as fast as the limits allow, and nothing limits its acceleration, so its speed would jump.", "State the acceleration of the pace.");
       const sideways: number = lengthOf(
         state.rate.map(
-          (rate: number, c: number): number => rate - start * way.read(0).slope[c]!,
+          (rate: number, c: number): number => rate - start * begins[c]!,
         ),
       );
       if (way.size > 0 && sideways * (key.second - state.second) > tolerance)
@@ -137,11 +151,12 @@ export function timedWay(
         strips.push(knotCurve(kind, knots));
         [state, start, beside] = [stands, 0, zeros];
         way = keyWay(kind, state.value, key.value);
+        preparedEnd = null;
       }
     }
 
     const seconds: number = key.second - state.second;
-    const ends: readonly number[] = way.read(1).slope;
+    const ends: readonly number[] = preparedEnd ?? way.read(1).slope;
     const end: number = key.rate !== null
       ? alongOf(key.rate, ends)
       : way.size === 0

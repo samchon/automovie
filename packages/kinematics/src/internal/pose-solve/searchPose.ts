@@ -1,6 +1,7 @@
 import type { IAutoMovieResolvedPose } from "@automovie/interface";
 import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
+import { prepareMassWriters } from "../solve-order/prepareMassWriters";
 import { takeStaged } from "../staged-answers/takeStaged";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import { approachOf } from "../target-solving/approachOf";
@@ -9,11 +10,14 @@ import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
 import { MET } from "./MET";
+import { SETTLED } from "./SETTLED";
 import { beginPose } from "./beginPose";
 import { comparePoses } from "./comparePoses";
 import { departPose } from "./departPose";
 import { followBase } from "./followBase";
+import { heldShift } from "./heldShift";
 import { keepPosture } from "./keepPosture";
+import { keepsPins } from "./keepsPins";
 import { leaveSaddle } from "./leaveSaddle";
 import { movePose } from "./movePose";
 import { placeOfAsk } from "./placeOfAsk";
@@ -56,12 +60,54 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
     };
   }
 
+  if (problem.masses.length && fixedMassMiss(problem, start))
+    return { state: start, rounds: 0, stopped: "settled", eased: true };
   const found: ISolvedSteps = searchFrom(problem, start);
   // A gathered step may give up a stronger wish while seeking a pose that meets them all.
   // With no round left to restore it, judge both poses by the original ranks.
-  return found.stopped === "rounds" && comparePoses(start, found.state, 0)
+  const kept = found.stopped === "rounds" && comparePoses(start, found.state, 0)
     ? { ...found, state: start, eased: false }
     : found;
+  // Individual components can meet their intervals while their frame
+  // misses the distance tolerance. Eliminate the common translation
+  // or coupled pin residual over a few tangent steps, judging every
+  // original rank on each resulting pose.
+  let shifted: IPoseState = kept.state;
+  for (let pass = 0; pass < 3 && shifted.misses.some(({ most }) => most > MET); ++pass) {
+    const step = heldShift(problem, shifted);
+    if (step === null) break;
+    const state = readState(problem, movePose(problem, shifted.pose, step), undefined, true);
+    if (state.findings.length || !comparePoses(state, shifted, 0) || !keepsPins(shifted, state))
+      break;
+    shifted = state;
+  }
+  if (shifted !== kept.state) return { ...kept, state: shifted, eased: false };
+  return kept;
+}
+
+/**
+ * At the minimum of the posture cost, a fixed centre cannot justify a
+ * departure from settled pins. Leave its residual in the answer. A zero
+ * derivative alone cannot distinguish a fixed branch from a straight one.
+ */
+function fixedMassMiss(problem: IPoseProblem, start: IPoseState): boolean {
+  if (start.findings.length || problem.findings.length ||
+    start.ease.offsets.some((value) => value !== 0)) return false;
+  let missed = false;
+  for (const rank of start.rows) for (const row of rank) {
+    const error = Math.abs(rowError(row));
+    if (!Number.isFinite(error)) return false;
+    if (row.statement < 0 && row.limit?.field === "mass") {
+      if (row.change.some((value) => value !== 0)) return false;
+      if (error > 1) missed = true;
+    } else if (!(error <= SETTLED)) return false;
+  }
+  if (!missed) return false;
+  const { staging, part, masses } = problem.props;
+  const writes = prepareMassWriters();
+  return part.unknowns.every((unknown) =>
+    !masses.some(({ bodies }) => bodies.includes(unknown.body)) ||
+    !writes(staging.bodies[unknown.body]!.rig, unknown));
 }
 
 function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
@@ -151,6 +197,27 @@ function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
       ...ended,
       state: readState(problem, ended.state.pose, undefined, true),
     };
+  }
+
+  // A former answer that already misses a joint wish sits on the solved
+  // branch of a rank conflict. Keep the same joint costs and start ranked
+  // steps directly instead of spending direct and homotopy rounds trying to
+  // satisfy every rank at once.
+  if (props.former !== undefined) {
+    const kept = keepPosture(problem, begun);
+    if (kept !== problem) {
+      const held = readState(kept, begun.pose, undefined, true);
+      const steps = solveSteps(kept, held, limit - restored, undefined, true);
+      const ended = searchOn(
+        kept,
+        held,
+        { ...steps, rounds: restored + steps.rounds },
+        isPosed(problem),
+      );
+      const plain = readState(problem, ended.state.pose, undefined, true);
+      if (plain.misses[kept.posture!.rank]!.most > 1)
+        return { ...ended, state: plain };
+    }
   }
 
   const { rounds, state, nearest, fixed, contradicts } = tryDirect(

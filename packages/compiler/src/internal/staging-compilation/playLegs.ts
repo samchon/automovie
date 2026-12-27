@@ -302,7 +302,7 @@ export function playLegs(props: {
           ) => one.request), schedule: timed.schedule, staging: timed.staging, tracks: timed.tracks, cut: timed.cut, cap: planned.second };
         return Math.min(planned.second, answer.value?.second ?? Infinity);
       },
-    }, known !== null && isNumberedAlike(known.timed.staging, staging) ? known.looks : []);
+    }, earlierLooks(known, staging));
     if (!answer.success) return { ...answer, value: reading };
     const { played, loose, done, told, met } = answer.value;
     const plain: IBegunLeg = opened!;
@@ -705,14 +705,24 @@ function isOfEnd(
     runs.every((run, index) => run === found.runs[index]);
 }
 
-/** Whether each number names the same body and the same statement in both readings. A look names them by number. */
-function isNumberedAlike(
-  before: IBefore["staging"],
+/** Only a fully matched numbering can supply checked rows or a completed solve. */
+function earlierLooks(
+  known: IEditionLeg | null,
   after: IBefore["staging"],
-): boolean {
-  const { bodies, statements } = numbersBetween(before, after);
-  return bodies.length === after.bodies.length && statements.length === after.statements.length &&
-    [bodies, statements].every((numbers) => numbers.every((number, index) => number === index));
+): IEditionLeg["looks"] {
+  if (known === null) return [];
+  const { bodies, statements } = numbersBetween(known.timed.staging, after);
+  if (bodies.length !== after.bodies.length || !bodies.every((number, index) => number === index))
+    return [];
+  const count: number = after.statements.length;
+  if (!statements.every((number, index) => number === (index < count ? index : -1))) return [];
+  if (statements.length === count) return known.looks;
+  // Appending or dropping a tail leaves every common address in place.
+  // Kinematics compares each narrowed pose request on its new clock.
+  return known.looks.map(({ solved }) => ({
+    looks: new Map(),
+    solved: { componentsOnly: true, targets: solved.targets, spans: solved.spans, folds: [] },
+  }));
 }
 
 type Written = IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>;

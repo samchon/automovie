@@ -31,6 +31,7 @@ import { drawChain } from "../test/drawChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
@@ -41,12 +42,57 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { wishFrame } from "../test/wishFrame";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
 import { halveSpan } from "./halveSpan";
 import { joinSpan } from "./joinSpan";
 import { solveSpan } from "./solveSpan";
 import { solvedPrefix } from "./solvedPrefix";
+
+test("a continuing hold cannot carry a root offset into a declared base", (): void => {
+  const arm: IAutoMovieRig = drawChain("arm", [{ length: 1 }]);
+  const block: IAutoMovieRig = createBlockRig({ id: "block", mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [] });
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "hold", end: atMoment("end"),
+    bodies: [placeBody("arm", arm), placeBody("block", block)],
+    statements: [
+      momentAt("begin", 0), momentAt("seated", 1), momentAt("end", 2),
+      baseOf("seat", "arm", spanOf(atMoment("seated")), [], {
+        root: { keys: [{ at: atMoment("seated"), place: TRIAL_ORIGIN }] },
+      }),
+      { type: "relation", id: "stay", a: onBody("arm"), b: onBody("block"), meet: "frames",
+        lead: 0.5, during: spanOf(atMoment("begin")) },
+      goalOnPlace("away", atMoment("begin"), onBody("arm"), { x: 0.25, y: 0, z: 0 }),
+      goalOnPlace("turn", atMoment("seated"), onBody("arm", "tip"), { x: 0, y: Math.sqrt(3) / 2, z: 0.5 }),
+    ],
+  });
+  const below: IMovement = acceptStaged(playMovement(timed, {
+    ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+  }));
+  const interval = { start: 0, end: 2 };
+  const work: ISpanWork = acceptStaged(solveSpan(timed, below, {
+    span: {
+      interval, violated: { start: 0, end: 1 }, violations: new Int32Array(), worst: 0,
+      seconds: Float64Array.of(0, 1),
+      statements: Int32Array.from(["stay", "away", "turn"], (id) =>
+        timed.staging.statements.findIndex(({ statement }) => statement.id === id)),
+      unknowns: [
+        { body: 0, root: true, coordinates: Int32Array.of(0) },
+        { body: 1, root: true, coordinates: new Int32Array() },
+      ],
+    },
+    between: [], knots: [], corrections: [], findings: [], swings: [], halved: [], under: null,
+  }, []));
+  const [away, seated] = work.knots;
+  for (const one of away!.pose.bodies)
+    near(one.root.position.x, 0.25, TRIAL_SETTING.tolerance.distance, "shared place before the base");
+  assert.deepEqual(seated!.asked.flatMap(({ unknowns }) => unknowns.filter(({ body }) => body === 0)),
+    [{ body: 0, root: false, coordinates: Int32Array.of(0) }]);
+  for (const one of seated!.pose.bodies)
+    near(one.root.position.x, 0, TRIAL_SETTING.tolerance.distance, "both frames return to the stated root");
+  near(seated!.pose.bodies[0]!.values[0]!, 30, TRIAL_SETTING.tolerance.angle, "the hinge remains free");
+});
 
 function makeFixture(extra: IAutoMovieStaging["statements"] = []): { readonly timed: ITimed; readonly movement: IMovement } {
   const rigA = createBlockRig({ id: "a", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
@@ -147,6 +193,46 @@ function makeCachedWork(seconds: readonly number[], getterCounter: { reads: numb
 }
 
 describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
+  test("a first split of a free root joins only the new knots and a changed rate invalidates the guide", () => {
+    const { timed, movement } = makeFixture();
+    for (const size of [2, 4]) {
+      const seconds = Array.from({ length: size + 1 }, (_, index) => 2 * index / size);
+      const prior = acceptStaged(solveSpan(timed, movement, makeCachedWork(seconds, { reads: 0 }), []));
+      const between = seconds.slice(1).map((second) => second - 1 / size);
+      const run = (work: ISpanWork, guide?: ISpanWork) => {
+        const joins: number[][] = [];
+        const measured: ITimed = { ...timed, passes: {
+          ...timed.passes,
+          joinPoses: (input) => {
+            joins.push(input.knots.map(({ second }) => second));
+            return timed.passes.joinPoses(input);
+          },
+        } };
+        const value = acceptStaged(solveSpan(measured, movement, { ...work, between }, [], undefined, guide));
+        return { joins, value };
+      };
+      const all = [...seconds, ...between].sort((a, b) => a - b);
+      const cold = run(prior);
+      const warm = run(prior, prior);
+      assert.deepEqual(cold.joins, [seconds, all]);
+      assert.deepEqual(warm.joins, [all]);
+      assert.deepEqual(warm.value, cold.value);
+      const changed = {
+        ...prior,
+        knots: prior.knots.map((knot, index) => index !== 1 ? knot : {
+          ...knot,
+          before: { bodies: knot.pose.bodies.map((body) => ({
+            ...body,
+            velocity: { linear: { x: 0.125, y: 0, z: 0 }, angular: TRIAL_ORIGIN.position },
+          })) },
+        }),
+      };
+      const fresh = run(changed);
+      assert.deepEqual(fresh.joins, [seconds, all]);
+      assert.deepEqual(run(changed, prior), fresh);
+      assert.notDeepEqual(fresh.value.corrections, warm.value.corrections);
+    }
+  });
   // At 101 and 102 degrees the outer pad is respectively inside and outside
   // the wall. One degree is within the staging's joint tolerance.
   for (const [gap, nearStop, farStop, freeAngle, stoppedAngle, label] of [
@@ -842,6 +928,78 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     assert.deepEqual(samples.map(({ sweeps, placements, orders, calls }) => [sweeps, placements, orders, calls.length]), [
       [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 1, 1], [0, 0, 2, 2],
     ], JSON.stringify(samples));
+  });
+
+  test("a new common mass velocity reopens independently posed targets at the same centre", (): void => {
+    const { timed, movement } = makeFixture([
+      momentAt("mark", 1),
+      wishFrame({ id: "left", when: { type: "moment", at: atMoment("mark") }, of: onBody("a"), hold: { x: 0 } }),
+      wishFrame({ id: "right", when: { type: "moment", at: atMoment("mark") }, of: onBody("b"), hold: { x: 5 } }),
+    ]);
+    const statements = ["left", "right"].map((id) =>
+      timed.staging.statements.findIndex((one) => one.statement.id === id));
+    const unknowns = [0, 1].map((body) => ({ body, root: true, coordinates: new Int32Array() }));
+    const target = acceptStaged(poseTarget(timed, movement, {
+      second: 1, statements, open: unknowns, roots: [0, 1],
+    }, [], [], []))!;
+    assert.equal(target.knot.asked.length, 2);
+    const interval = { start: 0, end: 2 };
+    const work: ISpanWork = {
+      span: {
+        interval, violated: interval, violations: new Int32Array(), statements: Int32Array.from(statements),
+        worst: 1, seconds: Float64Array.of(1), unknowns,
+      },
+      between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+    };
+    const moved: IMovement = {
+      ...movement,
+      masses: [{
+        bodies: Int32Array.of(0, 1), phase: 0, interval, mass: 2, load: null,
+        centre: lineCurve("place", 0, 2, [2.5, -1, 0], [2.5, 1, 0]),
+      }],
+    };
+    const replayed = acceptStaged(solveSpan(timed, moved, work, [target])).knots[0]!;
+    const complete = acceptStaged(solveSpan(timed, moved, work, [])).knots[0]!;
+    assert.equal(replayed.asked.length, 1);
+    assert.deepEqual(replayed.asked, complete.asked);
+    assert.deepEqual(replayed.pose, complete.pose);
+    assert.deepEqual(replayed.asked[0]!.unknowns, unknowns);
+    near(replayed.pose.bodies.reduce((sum, one) => sum + one.velocity!.linear.y, 0) / 2,
+      1, 1e-9, "speed of the shared centre");
+  });
+
+  test("one writer reopens for a changed centre velocity at an unchanged position", (): void => {
+    const { timed, movement } = makeFixture([
+      momentAt("mark", 1),
+      wishFrame({ id: "left", when: { type: "moment", at: atMoment("mark") }, of: onBody("a"), hold: { x: 0 } }),
+    ]);
+    const statement = timed.staging.statements.findIndex((one) => one.statement.id === "left");
+    const unknowns = [{ body: 0, root: true, coordinates: new Int32Array() }];
+    const target = acceptStaged(poseTarget(timed, movement, {
+      second: 1, statements: [statement], open: unknowns, roots: [0],
+    }, [], [], []))!;
+    const interval = { start: 0, end: 2 };
+    const work: ISpanWork = {
+      span: {
+        interval, violated: interval, violations: new Int32Array(), statements: Int32Array.of(statement),
+        worst: 1, seconds: Float64Array.of(1), unknowns,
+      },
+      between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+    };
+    for (const speed of [1, -1]) {
+      const moved: IMovement = {
+        ...movement,
+        masses: [{
+          bodies: Int32Array.of(0), phase: 0, interval, mass: 1, load: null,
+          centre: lineCurve("place", 0, 2, [0, -speed, 0], [0, speed, 0]),
+        }],
+      };
+      const replayed = acceptStaged(solveSpan(timed, moved, work, [target]));
+      const complete = acceptStaged(solveSpan(timed, moved, work, []));
+      assert.deepEqual(replayed.knots[0]!.pose, complete.knots[0]!.pose);
+      assert.deepEqual(replayed.findings, complete.findings);
+      near(replayed.knots[0]!.pose.bodies[0]!.velocity!.linear.y, speed, 1e-9, "centre velocity");
+    }
   });
 
   test("only a reusable target needs a mass check and each group supplies its centre once", (): void => {

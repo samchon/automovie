@@ -1,11 +1,11 @@
 ---
 name: pull-request
-description: Commits work, publishes issues and comments, and opens, updates and merges AutoMovie pull requests when authorized.
+description: Commits changes, publishes issues and comments, and manages authorized AutoMovie pull requests.
 ---
 
 # Pull request
 
-These pages apply once the user authorizes a commit, push, publication or merge, directly or through a brief.
+Apply these pages once the user authorizes a commit, push, publication or merge directly or through a brief.
 
 | Read | For |
 | --- | --- |

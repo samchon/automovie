@@ -1,3 +1,5 @@
+import { channel } from "node:diagnostics_channel";
+
 import type { IMotionRow } from "../IMotionRow.ts";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { InputFailure } from "./InputFailure.ts";
@@ -22,6 +24,14 @@ export async function runInput<Source>(
   const cursor: { phase: InputFailure["progress"]["phase"] } = {
     phase: "setup",
   };
+  const probe = channel("automovie.benchmark.owner");
+  const receive = (message: unknown) => {
+    const { name, amount, mode } = message as {
+      name: string; amount?: number; mode?: "add" | "set" | "peak";
+    };
+    counter!.add(name, amount, mode);
+  };
+  if (counter) probe.subscribe(receive);
   try {
     await workload.run(source, {
       input,
@@ -71,11 +81,16 @@ export async function runInput<Source>(
       unreached: labels.slice(Math.max(reached.length, reportedCases.size)),
       totalWork: counter?.read(),
     });
+  } finally {
+    if (counter) probe.unsubscribe(receive);
   }
   for (const row of rows) {
     publish(row);
+    if (Array.isArray(row.parity))
+      for (const mismatch of row.parity) fault(new Error(String(mismatch)), row.case);
     for (const name of counts ?? [])
-      if (!((row.work?.[name] ?? 0) > 0))
+      if (!row.work || !Object.hasOwn(row.work, name) ||
+          !Number.isSafeInteger(row.work[name]) || row.work[name]! <= 0)
         fault(new Error(`The count ${name} never fired`), row.case);
   }
   return counter?.read();

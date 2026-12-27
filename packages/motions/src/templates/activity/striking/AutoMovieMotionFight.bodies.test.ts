@@ -15,6 +15,7 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
+import { traceBearings } from "../../../internal/test/staging/traceBearings";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -27,10 +28,13 @@ import { AutoMovieMotionFight } from "./AutoMovieMotionFight";
 
 useStageCompiler();
 
+const traceGuard = (played: Parameters<typeof traceBearings>[0]) =>
+  traceBearings(played, "a", ["leftHeel", "leftToePads", "rightHeel", "rightToePads", "head"]);
+
 /** An act of one person with the one foot ahead and with the other. */
 function onBoth(act: (lead: AutoMovieBodySide) => IAutoMovieStagingGroup) {
   const body = placeAthlete("a", "m-large", "guard");
-  const plays = (lead: AutoMovieBodySide) => playActs({ bodies: [body], statements: [act(lead)] });
+  const plays = (lead: AutoMovieBodySide) => playActs({ bodies: [body], statements: [act(lead)] }, traceGuard);
   return { left: plays("left"), right: plays("right") };
 }
 
@@ -73,7 +77,7 @@ describe("Blows of a person", (): void => {
         AutoMovieMotionContact.bear({ id: "waits", from: STAGE_START, lasts: 0.1, balanced: ["a"], pose: UNSTATED, ends: [firstFoot!, ...otherFeet] }),
         AutoMovieMotionFight.guard({ id: "guards", from: stood, body: "a", lead: "left", ground, stood, stance: STANCE }),
       ],
-    });
+    }, traceGuard);
     // The stand of 0.1 s, and then the still, the load, the pass and the guard of the stance.
     const expectedArrival: number = 1;
     assertNear(played.second("guards/arrival"), expectedArrival, "guard arrival moment");
@@ -114,7 +118,7 @@ describe("Blows of a person", (): void => {
             ? [{ of, axis, value: a.values[i], rate: a.rates?.[i] }] : []),
         };
       }));
-      assert.fail(JSON.stringify({ errors, rounds: played.report.rounds, axes: traceActFailure(played), impacts, legs }));
+      assert.fail(JSON.stringify({ errors, rounds: played.report.rounds, axes: traceActFailure(played), bearings: traceGuard(played), impacts, legs }));
     }
     const contact: number = played.second("jabs/contact");
     assert.ok(played.second("jabs/guard") < played.second("jabs/turn") && played.second("jabs/turn") < contact, "guard -> turn -> contact order");

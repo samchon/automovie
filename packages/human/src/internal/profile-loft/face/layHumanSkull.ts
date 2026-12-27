@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
 } from "@automovie/interface";
 
@@ -60,10 +61,13 @@ const ROUNDS: number = 4;
  * Seen from the front these head forms follow an oval of the power 2.1 over their widest place, and 106 living men one of 2.03 (Claus,
  * McManus and Durand 1974, AD-787277). Halfway a power of 2.1 stands 1.7 % out of the ellipse.
  *
- * ESTIMATE: a corner flatter than the lower bound or fuller than the upper one is no skull.
+ * ESTIMATE: a corner flatter than the lower bound is no skull. In the
+ * central coronal plane the normalized height is y + 4c(y³ − y⁵).
+ * Its derivative at the pole is 1 − 8c. A larger c puts two peaks
+ * above the vertex. The side and forehead terms stay below that bound.
  */
 const CROWN: { readonly usual: number; readonly least: number; readonly most: number; readonly steps: number; readonly exact: number } =
-  { usual: 0.017, least: -0.15, most: 0.2, steps: 24, exact: 1e-4 };
+  { usual: 0.017, least: -0.15, most: 1 / 8, steps: 24, exact: 1e-4 };
 /**
  * Shares of the vault's height over the glabella from which the skin passes from the brow onto the closed vault, and at which it lies on
  * it, before the face and beside it. The sides have no brow and lie on it sooner.
@@ -103,6 +107,7 @@ const FOREHEAD: { readonly slope: readonly [women: number, men: number]; readonl
  * @param apex Deepest point of the nape, as far as it was measured.
  * @param ear Notch over the tragus of the left ear.
  * @param arc Tape over the skin of the head from ear to ear, if one was measured.
+ * @param notes Takes any tape the vault cannot meet.
  * @returns The form with the stations of the vault, whose skin the median sets. `vault` takes a point of the
  *   skin over the glabella out of the middle of the vault onto its closed surface, which three sections alone do not hold.
  *   `back` is the head behind the ears, where it is a surface over the height and not over the places of the bones.
@@ -111,6 +116,7 @@ export function layHumanSkull(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], glabella: AutoMovieVector3Tuple, top: number,
   head: { readonly length: number; readonly cephalicIndex: number; readonly circumference: number }, neck: IHumanNeck,
   sex: IAutoMovieHumanBodyMeasures["sex"], apex: IApex, ear: AutoMovieVector3Tuple, arc: number | undefined,
+  notes: IAutoMovieConstructionDiagnostic[],
 ): {
   /** Height of the widest side of the vault in millimetres. */
   readonly widest: number;
@@ -210,17 +216,27 @@ export function layHumanSkull(
       4 * crown * x * x * y * y +
       forehead * y * y * before * before * before;
   };
+  const plane: number = (ear[2] - vault.ahead) / vault.deep;
   const crown: number = arc === undefined
     ? CROWN.usual
     : fillCrown(
-        { arc, ear },
-        (y, z, share): AutoMovieVector3Tuple => {
-          const x: number = Math.sqrt(Math.max(0, 1 - y * y - z * z));
+        { arc, ear, plane },
+        (cos, sin, share): AutoMovieVector3Tuple => {
+          // The radial correction scales depth too. Intersect the finished
+          // vault with the plane through the ears, not the unit sphere.
+          const miss = (z: number): number => {
+            const radius: number = Math.sqrt(1 - z * z);
+            return z * stand(radius * cos, radius * sin, z, share) - plane;
+          };
+          const z = plane === 0 ? 0 : AutoMovieGeometryMath.bracketedRoot(miss, -1, 1, EXACT);
+          const radius: number = Math.sqrt(1 - z * z);
+          const x: number = radius * cos;
+          const y: number = radius * sin;
           const far: number = stand(x, y, z, share);
-          const height: number = Math.min(top, up + vault.high * y * far);
-          return [side * x * far * Math.sqrt(spread(height)), height, 0];
+          const height: number = up + vault.high * y * far;
+          return [side * x * far * Math.sqrt(spread(height)), height, ear[2]];
         },
-        (ear[2] - vault.ahead) / vault.deep,
+        notes,
       );
   /** A point of the skin on the closed surface of the vault, and its height on the unit sphere and direction there. */
   const close = (
@@ -284,40 +300,56 @@ export function layHumanSkull(
 /**
  * Find how full the vault is between its sides and the vertex, so that a tape over it from ear to ear has its measured length.
  *
- * @param skin Skin of the left side in the plane of the ears, by its height and its way ahead on the unit sphere and by that share.
+ * @param skin Skin in the plane of the ears by direction from the side towards the vertex and fullness.
  */
 function fillCrown(
-  { arc, ear }: ITape,
-  skin: (y: number, z: number, share: number) => AutoMovieVector3Tuple,
-  z: number,
+  { arc, ear, plane }: ITape,
+  skin: (cos: number, sin: number, share: number) => AutoMovieVector3Tuple,
+  notes: IAutoMovieConstructionDiagnostic[],
 ): number {
+  if (Math.abs(plane) >= 1) {
+    notes.push({
+      node: "head", contract: "bitragionCoronalArc",
+      detail: "The plane through the ears misses the vault. Kept its usual fullness.",
+    });
+    return CROWN.usual;
+  }
   const long = (share: number): number => {
-    let [last, sum]: [AutoMovieVector3Tuple, number] = [[ear[0], ear[1], 0], 0];
-    for (let i: number = 0; i <= CROWN.steps; ++i) {
-      const next: AutoMovieVector3Tuple = skin(
-        Math.sqrt(1 - z * z) * AutoMovieGeometryMath.sin(Math.PI / 2 * i / CROWN.steps),
-        z,
-        share,
-      );
+    let last: AutoMovieVector3Tuple = ear;
+    let sum: number = 0;
+    for (const [cos, sin] of DIRECTIONS) {
+      const next: AutoMovieVector3Tuple = skin(cos, sin, share);
       sum += V.norm(V.sub(next, last));
       last = next;
     }
     return 2 * sum - arc;
   };
   const { least, most }: typeof CROWN = CROWN;
-  return long(least) >= 0
-    ? least
-    : long(most) <= 0
-      ? most
-      : AutoMovieGeometryMath.bracketedRoot(long, least, most, CROWN.exact);
+  const low: number = long(least);
+  const high: number = long(most);
+  if (low === 0) return least;
+  if (high === 0) return most;
+  if ((low < 0) !== (high < 0))
+    return AutoMovieGeometryMath.bracketedRoot(long, least, most, CROWN.exact);
+  notes.push({
+    node: "head", contract: "bitragionCoronalArc",
+    detail: `The vault limits miss the requested skin arc of ${arc} mm by ${low} and ${high} mm. Kept the closer limit.`,
+  });
+  return Math.abs(low) <= Math.abs(high) ? least : most;
 }
+
+/** Equal angular intervals from the side to the median in the coronal section. */
+const DIRECTIONS = Array.from({ length: CROWN.steps + 1 }, (_, i) => {
+  const angle: number = Math.PI / 2 * i / CROWN.steps;
+  return [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)] as const;
+});
 
 /**
  * Run the back of the median from an ellipse down in one hollow into a person's neck.
  *
- * Between the ellipse and the nape the line is a parabola over the height, whose lean changes evenly. It leaves
- * the ellipse where it then meets the neck with the neck's own lean, so there is one such height for each
- * person and no step in the lean at either end.
+ * Leave the ellipse where a parabola meets the nape with its own lean.
+ * If that would leave less room than the interval over which the lean
+ * is read, leave earlier and use a cubic with the same end tangents.
  *
  * @param apex Deepest point of the nape, as far as it was measured. The neck leads up to it from under its middle.
  * @returns How far ahead of its bone a section meets that line, the line itself by its height, the height of the hollow, and the
@@ -351,7 +383,7 @@ function runBack(
     (high *
     Math.sqrt(high * high - down * down));
   // Down from the hollow a nape leads back. Where it leads on ahead there is no hollow, and the line ends upright. So it does at a measured one.
-  const last: number = apex.ahead === undefined
+  const last: number = apex.ahead === undefined && over[1] > under[1]
     ? Math.min(0, (under[2] - over[2]) / (over[1] - under[1]))
     : 0;
   const wanted: number = end - (ahead - deep);
@@ -359,7 +391,10 @@ function runBack(
     last) / 2 * (fall -
     down) -
     wanted;
-  const most: number = Math.min(LEVEL * high, fall);
+  // At fall itself a quadratic cannot change depth, and even a
+  // coincident endpoint inherits the wrong slope. Reserve at least the
+  // span of the neck tangent sample, or the entire intervening arc.
+  const most: number = Math.max(0, Math.min(LEVEL * high, fall - Math.abs(over[1] - under[1])));
   const leave: number = miss(0) >= 0
     ? 0
     : miss(most) <= 0
@@ -367,6 +402,7 @@ function runBack(
       : AutoMovieGeometryMath.bracketedRoot(miss, 0, most, EXACT);
   const [start, span]: [number, number] = [round(leave), fall - leave];
   const rise: number = slope(leave) * span;
+  const bend: number = rise + last * span - 2 * (wanted - start);
   // A measured depth is an extremum. Adding a smooth displacement
   // alone leaves the original neck slope there. Interpolate the actual
   // median depth from the foot of the transition to the measurement.
@@ -415,12 +451,10 @@ function runBack(
       point[2] + behind * behind * (median(place) - centre[2]),
     ];
   };
-  const between = (way: number): number => ahead - deep +
-    start +
-    way * rise +
-    way * way * (wanted -
-    start -
-    rise);
+  // The Hermite correction is zero at both ends and has zero
+  // derivative at the ellipse. It vanishes for the quadratic fit.
+  const between = (way: number): number => ahead - deep + start +
+    way * rise + way * way * (wanted - start - rise + (way - 1) * bend);
   /** The neck from below up to the hollow at 0, and from there up to the ellipse at 1. */
   const at = (share: number): AutoMovieVector3Tuple =>
     share <= 0
@@ -465,6 +499,8 @@ interface IOval {
 interface ITape {
   readonly arc: number;
   readonly ear: AutoMovieVector3Tuple;
+  /** Distance ahead of the vault centre in units of its sagittal radius. */
+  readonly plane: number;
 }
 
 /** Height and way ahead of the deepest point of the nape, where they were measured. */

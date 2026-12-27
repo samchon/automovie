@@ -17,28 +17,38 @@ import { readKnot } from "./readKnot";
 export function roundCorners(
   curve: IAutoMovieStagedCurve,
   tolerance: number,
+  bridges?: ReadonlyMap<number, number>,
 ): IAutoMovieStagedCurve {
   const { times } = curve;
   const strips: IAutoMovieStagedCurve[] = [];
   let from: number = times[0]!;
   for (let knot: number = 1; knot < times.length - 1; ++knot) {
     const second: number = times[knot]!;
+    // The short chord between two neighbours of one crossing has no
+    // writable midpoint. Round the two outer rates in a single piece.
+    const bridge = bridges?.get(second);
+    const last = bridge === times[knot + 1] && knot + 2 < times.length ? knot + 1 : knot;
+    const until = times[last]!;
     const [before, after]: readonly [number, number] = [
       readKnot(curve, second, "left").rate[0]!,
-      readKnot(curve, second, "right").rate[0]!,
+      readKnot(curve, until, "right").rate[0]!,
     ];
-    const jump: number = Math.abs(after - before);
+    const chord = last === knot ? before : readKnot(curve, second, "right").rate[0]!;
+    const jump: number = Math.max(Math.abs(after - before), Math.abs(chord - before), Math.abs(chord - after));
     if (jump <= ROUNDING * Math.max(Math.abs(before), Math.abs(after)))
       continue;
     const reach: number = Math.min(
       (2 * tolerance) / jump,
       (second - times[knot - 1]!) / 2,
-      (times[knot + 1]! - second) / 2,
+      (times[last + 1]! - until) / 2,
     );
-    if (reach <= 0) continue;
+    // Both sides need a distinct writable second for the rounding cubic.
+    if (until - second > reach || second - reach >= second || until + reach <= until ||
+      second - reach < from || until + reach > times[last + 1]!) continue;
+    knot = last;
     const [begin, end]: readonly [ICurveKnot, ICurveKnot] = [
       readKnot(curve, second - reach, "right"),
-      readKnot(curve, second + reach, "left"),
+      readKnot(curve, until + reach, "left"),
     ];
     if (begin.second > from)
       strips.push(coverTime(curve, { start: from, end: begin.second }));

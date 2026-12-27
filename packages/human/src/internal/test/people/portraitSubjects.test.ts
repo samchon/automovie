@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { subjects as shapeSubjects } from "../../../executable/shapeSubjects";
 import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
 import { subjects } from "./portraitSubjects";
 
@@ -16,6 +17,17 @@ test("the portrait host offers the original adults separately from the numerical
 
 test("f1 is offered by her head alone", (): void => {
   assert.deepEqual(Object.keys(subjects()).filter((name) => name.startsWith("f1")).sort(), ["f1.shape@head", "f1@head"]);
+});
+
+test("the original adults have distinct skull, neck, shoulder and posed edge inspections", (): void => {
+  const offered = subjects();
+  for (const name of Object.keys(HUMAN_TEST_PEOPLE))
+    for (const region of ["skull.beforeSeat", "skull", "neck", "neck.lined", "neck.sealed", "arm", "shoulder", "edges@head", "edges@mannequin"]) {
+      const id: string = `${name}.shape.${region}`;
+      assert.equal(Object.hasOwn(offered, id), name !== "child", id);
+    }
+  const person = HUMAN_TEST_PEOPLE.averageMan.params;
+  assert.throws(() => shapeSubjects({ ...person, body: { ...person.body, ageYears: 17 } }), /requires an adult/u);
 });
 
 test("the cast portraits exclude measurement-only records", (): void => {

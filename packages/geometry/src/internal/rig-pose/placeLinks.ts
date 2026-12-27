@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { writeSineCosine } from "../binary64/binary64Operations";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { INumberedRig } from "./INumberedRig";
 
@@ -13,7 +13,8 @@ import type { INumberedRig } from "./INumberedRig";
  *
  * The axes of a joint act one after the other. A ball turns by its twist and then by its swing,
  * each as a rotation vector. The parent of the first link of the run has to be placed already,
- * and so has the root when the run begins with it.
+ * and so has the root when the run begins with it. A turn of no angle still multiplies, which keeps
+ * the sign of every zero, but takes no sine.
  *
  * @param values Value of each coordinate of the rig, degrees and metres.
  * @param frames What is written, seven numbers for each link of the rig.
@@ -93,12 +94,12 @@ export function placeLinks(
           const vy: number = angleRad * dir.y;
           const vz: number = angleRad * dir.z;
           const len: number = Math.sqrt(vx * vx + vy * vy + vz * vz);
-          const half: number = len / 2;
-          const factor: number = len > 0 ? sinBinary64(half) / len : 0.5;
+          if (len > 0) writeSineCosine(len / 2, HALF_TURN, 0);
+          const factor: number = len > 0 ? HALF_TURN[0]! / len : 0.5;
           const bx: number = factor * vx;
           const by: number = factor * vy;
           const bz: number = factor * vz;
-          const bw: number = cosBinary64(half);
+          const bw: number = len > 0 ? HALF_TURN[1]! : 1;
           const nx: number = aw * bx + bw * ax + ay * bz - az * by;
           const ny: number = aw * by + bw * ay + az * bx - ax * bz;
           const nz: number = aw * bz + bw * az + ax * by - ay * bx;
@@ -131,12 +132,12 @@ export function placeLinks(
       const v1z: number =
         angle1 * (sx * side.z + sy * (axis.x * side.y - axis.y * side.x));
       const len1: number = Math.sqrt(v1x * v1x + v1y * v1y + v1z * v1z);
-      const half1: number = len1 / 2;
-      const factor1: number = len1 > 0 ? sinBinary64(half1) / len1 : 0.5;
+      if (len1 > 0) writeSineCosine(len1 / 2, HALF_TURN, 0);
+      const factor1: number = len1 > 0 ? HALF_TURN[0]! / len1 : 0.5;
       const b1x: number = factor1 * v1x;
       const b1y: number = factor1 * v1y;
       const b1z: number = factor1 * v1z;
-      const b1w: number = cosBinary64(half1);
+      const b1w: number = len1 > 0 ? HALF_TURN[1]! : 1;
       const n1x: number = aw * b1x + b1w * ax + ay * b1z - az * b1y;
       const n1y: number = aw * b1y + b1w * ay + az * b1x - ax * b1z;
       const n1z: number = aw * b1z + b1w * az + ax * b1y - ay * b1x;
@@ -151,12 +152,12 @@ export function placeLinks(
       const v2y: number = angle2 * axis.y;
       const v2z: number = angle2 * axis.z;
       const len2: number = Math.sqrt(v2x * v2x + v2y * v2y + v2z * v2z);
-      const half2: number = len2 / 2;
-      const factor2: number = len2 > 0 ? sinBinary64(half2) / len2 : 0.5;
+      if (len2 > 0) writeSineCosine(len2 / 2, HALF_TURN, 0);
+      const factor2: number = len2 > 0 ? HALF_TURN[0]! / len2 : 0.5;
       const b2x: number = factor2 * v2x;
       const b2y: number = factor2 * v2y;
       const b2z: number = factor2 * v2z;
-      const b2w: number = cosBinary64(half2);
+      const b2w: number = len2 > 0 ? HALF_TURN[1]! : 1;
       const n2x: number = aw * b2x + b2w * ax + ay * b2z - az * b2y;
       const n2y: number = aw * b2y + b2w * ay + az * b2x - ax * b2z;
       const n2z: number = aw * b2z + b2w * az + ax * b2y - ay * b2x;
@@ -176,3 +177,6 @@ export function placeLinks(
     frames[dst + 6] = aw;
   }
 }
+
+/** Holds the sine and cosine of one half angle from their writing until the turn is made. */
+const HALF_TURN: Float64Array = new Float64Array(2);

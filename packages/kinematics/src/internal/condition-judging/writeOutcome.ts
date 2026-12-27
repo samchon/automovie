@@ -1,6 +1,7 @@
 import type {
   IAutoMovieJudgement,
   IAutoMovieMotionInterval,
+  IAutoMovieStagingOutcomeUndecided,
 } from "@automovie/interface";
 
 import type { IJudgedLeaf } from "./IJudgedLeaf";
@@ -22,6 +23,38 @@ export function writeOutcome(
   deciding: readonly number[],
   shortest: number,
 ): IAutoMovieJudgement.IWindow {
+  const answer = summarize(windows, before, leaves, deciding, shortest);
+  let hidden: IAutoMovieStagingOutcomeUndecided[] | undefined;
+  let seen: Set<NonNullable<ILeafPart["local"]>> | undefined;
+  for (const { parts, interval } of windows)
+    for (const index of deciding) {
+      const leaf = leaves[index]!;
+      const evidence = parts[index]?.hidden;
+      if (!evidence) continue;
+      for (const local of evidence) {
+        if (seen?.has(local)) continue;
+        seen ??= new Set();
+        seen.add(local);
+        (hidden ??= []).push({
+          type: "undecided", termination: "stalled", local,
+          reason: "The motion clock cannot represent another local violation.",
+          witness: {
+            task: `measure ${leaf.measure}`, interval, unit: leaf.unit, bound: leaf.tolerance,
+            ...(local.extreme === undefined ? {} : { measured: Math.abs(local.extreme[1]) }),
+          },
+        });
+      }
+    }
+  return hidden ? { ...answer, hidden } : answer;
+}
+
+function summarize(
+  windows: readonly IJudgedWindow[],
+  before: IJudgedWindow["parts"] | null,
+  leaves: readonly IJudgedLeaf[],
+  deciding: readonly number[],
+  shortest: number,
+): IAutoMovieJudgement.IWindow {
   const spans: readonly IAutoMovieMotionInterval[] = windows.map(
     (one) => one.interval,
   );
@@ -37,6 +70,35 @@ export function writeOutcome(
     );
     if (lacking !== undefined)
       return { interval, measure: leaves[lacking]!.measure, worst: null, outcome: { type: "untested", missing: partOf(lacking)!.missing! } };
+    const hidden: number | undefined = deciding.find((leaf) => partOf(leaf)?.local !== undefined);
+    if (hidden !== undefined) {
+      const local = partOf(hidden)!.local!;
+      const leaf: IJudgedLeaf = leaves[hidden]!;
+      return {
+        interval, measure: leaf.measure, worst: null,
+        outcome: {
+          type: "undecided", termination: "stalled", local,
+          reason: local.crossings.length > 0
+            ? "The motion clock cannot represent the local crossing or extremum."
+            : "The continuous comparison has no representable witness with a measurable difference.",
+          witness: {
+            task: `measure ${leaf.measure}`, interval, unit: leaf.unit, bound: leaf.tolerance,
+            ...(local.extreme === undefined ? {} : { measured: Math.abs(local.extreme[1]) }),
+          },
+        },
+      };
+    }
+    const stopped: number | undefined = deciding.find((leaf) => partOf(leaf)?.stalled !== undefined);
+    if (stopped !== undefined) {
+      const leaf: IJudgedLeaf = leaves[stopped]!;
+      return {
+        interval, measure: leaf.measure, worst: null,
+        outcome: {
+          type: "undecided", termination: "stalled", reason: partOf(stopped)!.stalled!,
+          witness: { task: `measure ${leaf.measure}`, interval, unit: leaf.unit, bound: leaf.tolerance },
+        },
+      };
+    }
     const open: IJudgedLeaf = leaves[deciding[0]!]!;
     return {
       interval,

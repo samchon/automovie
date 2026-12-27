@@ -8,17 +8,29 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * sees it end on a circle, and the way goes to that circle's foremost side.
  *
  * @param from Back edge of the margin from the middle of the eyeball: left, up and forward.
- * @param radius Radius on which the back edges lie.
+ * @param radius Equatorial radius on which the back edges lie.
+ * @param axial Scleral semi-axis along the gaze.
+ * @param dome Depth of the corneal cap at the same transverse position.
+ * @returns Unit direction in the frame where each semi-axis has length one.
  */
 export function faceHumanEyeball(
   from: AutoMovieVector3Tuple,
   radius: number,
+  axial: number = radius,
+  dome: number = -Infinity,
 ): AutoMovieVector3Tuple {
-  const own: AutoMovieVector3Tuple = V.unit(from) ?? AHEAD;
+  // Affine scaling preserves tangency. A point seated on the corneal
+  // dome already touches the eye even when it stands above the sclera.
+  const point: AutoMovieVector3Tuple = [
+    from[0] / radius, from[1] / radius, from[2] / axial,
+  ];
+  const length: number = V.norm(point);
+  if (length === 0) return AHEAD;
+  const own: AutoMovieVector3Tuple = V.scale(point, 1 / length);
+  if (length <= 1 || from[2] <= dome) return own;
   // The radius and sight line meet at a right angle. The line from
   // the centre to the margin is the hypotenuse of that triangle.
-  const cos: number = Math.min(1, radius / (V.norm(from) || radius));
-  if (cos === 1) return own;
+  const cos: number = 1 / length;
   const across: AutoMovieVector3Tuple | null = V.unit(
     V.sub(AHEAD, V.scale(own, V.dot(own, AHEAD))),
   );

@@ -42,27 +42,50 @@ export function leaveLoftStand({ slide, own, other, from: { along, turn, length,
       at: foot.at,
       length: way,
       out: side * place.distance,
+      advance: Math.abs(place.distance),
       places: [foot, place],
     };
-    if (side < 0 || bare.out <= 0 && inner(foot.normal, place.normal) >= 0)
+    if (side < 0 || inner(foot.normal, place.normal) >= 0)
       return bare;
+    // Facing skins meet above both feet. Just inside the other skin the bare
+    // distance alone is already small, even when the crossing is still far
+    // along the line. Keep the lift on both sides of that zero. It may
+    // disappear around a bend, so it cannot lengthen a step from inside.
+    if (bare.out <= 0)
+      return {
+        ...bare,
+        out: bare.out - liftLoftCrossing([own, other], bare.places, () => true, holds),
+      };
     // Go up from the skin to where the other one is as far.
     let [at, height]: [Vector, number] = [foot.at, 0];
+    let facing = true;
     for (let step: number = 0; step < BETWEEN; ++step) {
       const cosine: number = inner(foot.normal, place.normal);
-      if (cosine >= 0) return bare;
+      if (cosine >= 0) {
+        facing = false;
+        break;
+      }
       const more: number = (place.distance - height) / (1 - cosine);
       if (Math.abs(more) <= near / 4) break;
+      if (height + more < 0) {
+        facing = false;
+        break;
+      }
       height += more;
-      if (height < 0) return bare;
       at =
         [foot.at[0] + height * foot.normal[0], foot.at[1] + height * foot.normal[1], foot.at[2] + height * foot.normal[2]];
       place = walk(at);
     }
+    const lift = liftLoftCrossing([own, other], [foot, place], () => true, holds);
+    const out = height - lift;
+    const across = place.distance - lift;
     return {
       at,
       length: way,
-      out: height - liftLoftCrossing([own, other], [foot, place], () => true, holds),
+      // A small last increment can still leave one skin outside the bracket's precision.
+      out: Math.abs(out) >= Math.abs(across) ? out : across,
+      // Keep the step from the first skin even when the other residual is larger.
+      advance: facing ? Math.abs(out) : bare.advance,
       places: [foot, place],
     };
   };
@@ -77,7 +100,7 @@ export function leaveLoftStand({ slide, own, other, from: { along, turn, length,
       forth,
       Math.max(
         back,
-        now.length + way * Math.max(LEAST * other.part.solid.detail, Math.abs(now.out)),
+        now.length + way * Math.max(LEAST * other.part.solid.detail, now.advance),
       ),
     );
     if (step === STEPS || next === now.length) return null;
@@ -116,6 +139,8 @@ interface ILook {
   readonly at: Vector;
   readonly length: number;
   readonly out: number;
+  /** Length to advance before applying the minimum step. */
+  readonly advance: number;
   readonly places: readonly [own: ILoftPlace, other: ILoftPlace];
 }
 

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IClearanceEnd } from "./IClearanceEnd";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePose } from "./IClearancePose";
@@ -5,6 +7,8 @@ import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { readBallDistance } from "./readBallDistance";
 import { readLinkDistance } from "./readLinkDistance";
+import type { sweptApart } from "./sweptApart";
+import { upperSum } from "./upperSum";
 
 /**
  * Read one pair at one place of the domain.
@@ -18,6 +22,7 @@ export function readClearanceEnd(
   enough: number,
   short: number,
   work: IClearanceWorkspace,
+  excludes?: ReturnType<typeof sweptApart>,
 ): IClearanceEnd {
   const { best, trial } = work;
   const atA: number = 7 * a.link;
@@ -25,18 +30,23 @@ export function readClearanceEnd(
   if (read !== null) {
     const distance: number = read(places);
     readBallDistance("apart", balls, 0, 1, places, atA, atB, work, best);
-    const valid: number = Number.isFinite(distance) ? distance : NaN;
+    // Measured callbacks can overflow to ±Infinity; replace infinities with NaN before subtracting gap so opposite infinities cannot cancel.
+    const valid: number = AutoMovieGeometryMath.overflowsBinary64(distance)
+      ? NaN
+      : distance;
     best.near = valid;
     best.far = valid;
     best.distance = valid;
   } else {
+    const cutoff: number = upperSum(gap, enough);
     const between: number = type === "inside"
       ? -Infinity
       : readBallDistance("apart", balls, 0, 1, places, atA, atB, work, trial);
-    if (between >= gap + enough)
+    if (between >= cutoff)
       return { near: between - gap, far: Infinity, normal: directionOf(trial), breach: null };
     if (
-      !readLinkDistance(type === "inside" ? "inside" : "apart", a.solids, atA, b.solids, atB, places, gap + enough, work)
+      (type === "apart" && gap >= 0 && enough >= 0 && excludes?.(a, b, places, cutoff)) ||
+      !readLinkDistance(type === "inside" ? "inside" : "apart", a.solids, atA, b.solids, atB, places, cutoff, work)
     )
       return { near: Math.max(enough, between - gap), far: Infinity, normal: directionOf(trial), breach: null };
   }

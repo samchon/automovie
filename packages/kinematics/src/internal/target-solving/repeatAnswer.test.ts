@@ -12,6 +12,7 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
@@ -23,6 +24,7 @@ import { turnBy } from "../test/trial/turnBy";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IStartOf } from "./IStartOf";
 import { poseTarget } from "./poseTarget";
+import { prepareCostComparison } from "./prepareCostComparison";
 import { repeatAnswer } from "./repeatAnswer";
 import { solidsAt } from "./solidsAt";
 
@@ -55,7 +57,7 @@ const REACHES: IAutoMovieStagingGoal["aim"] = {
   hold: { x: { type: "held", value: 0.15 }, z: { type: "held", value: 0.8598076211353316 }, turnY: { type: "held", value: STOP } },
 };
 
-const stage = (aim: IAutoMovieStagingGoal["aim"]): ITimed => timeStaging({
+const stage = (aim: IAutoMovieStagingGoal["aim"], approach?: IAutoMovieStagingGoal["approach"]): ITimed => timeStaging({
   ...TRIAL_SETTING, id: "grips", tolerance: { distance: 0.001, angle: 0.5, time: 0.001 }, end: atMoment("end"),
   bodies: [
     placeBody("claw", CLAW, {}, true),
@@ -64,11 +66,58 @@ const stage = (aim: IAutoMovieStagingGoal["aim"]): ITimed => timeStaging({
   statements: [
     momentAt("begin", 0), momentAt("closed", 1), momentAt("opens", 2), momentAt("end", 3),
     { type: "meeting", id: "solid", during: spanOf(atMoment("begin")), a: { bodies: ["claw"] }, b: { bodies: ["block"] }, law: { type: "solid", depth: 0 } },
-    { type: "goal", id: "holds", when: spanOf(atMoment("closed"), atMoment("opens")), by: [{ body: "claw", of: "h2" }], roots: [], aim },
+    { type: "goal", id: "holds", when: spanOf(atMoment("closed"), atMoment("opens")), by: [{ body: "claw", of: "h2" }], roots: [], aim, ...(approach && { approach }) },
   ],
 });
 const numberOf = ({ staging }: ITimed, id: string): number => staging.statements.findIndex(({ statement }) => statement.id === id);
 const FINGER: IAutoMovieResolvedPart.IUnknown = { body: 0, root: false, coordinates: Int32Array.of(2) };
+
+test("a clearance answer follows the solved opening of the finger", () => {
+  const timed = stage(CLOSES, { from: atMoment("begin") });
+  const movement = acceptStaged(layBase(timed));
+  const calls: number[] = [];
+  const measured: ITimed = { ...timed, passes: {
+    ...timed.passes,
+    solvePose: (unit, props) => {
+      calls.push(props.near.bodies.find(({ body }) => body === 0)!.values[2]!);
+      return timed.passes.solvePose(unit, props);
+    },
+  } };
+  const ask = (second: number, angle: number | null, prior: IPosedTarget[] = [], neck = 0) => {
+    const opening = angle === null ? [] : [{
+      second: 0, asked: [], parts: [],
+      pose: { bodies: [
+        { body: 0, root: TRIAL_ORIGIN, velocity: null, rates: null, values: Float64Array.of(0, 0, angle, neck) },
+        { body: 1, root: BLOCK, velocity: null, rates: null, values: new Float64Array() },
+      ] },
+    }];
+    return acceptStaged(poseTarget(
+      measured, movement, { second, statements: [numberOf(timed, "holds")], open: [FINGER], roots: [] },
+      prior, opening, [],
+    )) ?? assert.fail("The clearance goal opens the finger.");
+  };
+  const first = ask(1, 0);
+  const same = ask(2, 0, [first], 12);
+  assert.deepEqual(calls, [0]);
+  // Reuse only the finger. The neck keeps the actual preceding pose.
+  const cold = ask(2, 0, [], 12);
+  assert.deepEqual(calls, [0, 0]);
+  assert.deepEqual(same.knot.pose, cold.knot.pose);
+  const claw = (target: IPosedTarget) => target.knot.pose.bodies.find(({ body }) => body === 0)!.values;
+  assert.equal(claw(same)[2], claw(first)[2]);
+  assert.equal(claw(first)[3], 0);
+  assert.equal(claw(same)[3], 12);
+  for (const [before, after] of [[0, 15], [15, null], [null, 0], [15, 15 + 2 ** -49]] as const) {
+    const prior = ask(1, before);
+    calls.length = 0;
+    const current = ask(2, after, [prior]);
+    assert.deepEqual(calls, [after ?? 0]);
+    const fresh = ask(2, after);
+    assert.deepEqual(calls, [after ?? 0, after ?? 0]);
+    assert.deepEqual(current.knot, fresh.knot);
+    assert.deepEqual(current.near, prior.near);
+  }
+});
 
 /** Quarter turn about Y, which takes what is ahead of the shoulder to its side. */
 const QUARTER: IAutoMovieRigidTransform = { position: TRIAL_ORIGIN.position, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
@@ -82,6 +131,8 @@ test.each([
   { name: "it missed then and begins at its rest again", outcome: "impossible", taken: true },
   { name: "it missed then and begins where it was left", outcome: "impossible", begin: STOP, from: "movement", taken: false },
   { name: "the finger begins at another angle", begin: 10, from: "given", taken: false },
+  { name: "the departure changes by less than the angle tolerance", begin: 0.1, taken: false },
+  { name: "a small turn of the block changes the relative pose", block: { ...BLOCK, rotation: turnBy("y", 0.1) }, taken: false },
   { name: "the open finger closes on a block that has slipped by 5 mm in the hand", block: placed(0.129, 0, 0.69), taken: false },
   // The gap of 4 mm becomes 9 mm and 24 mm, and the goal allows 15 mm.
   { name: "the block has slipped by 5 mm from the closed finger", begin: STOP, from: "movement", block: placed(0.129, 0, 0.69), taken: true },
@@ -143,6 +194,10 @@ test("a pass from a different source cannot hide an earlier exact answer", () =>
   };
   const middle: IPosedTarget = { ...first, second: 1.5, starts: () => "given", knot: { ...first.knot, second: 1.5 } };
   const request = { pieces: [], part, second: 2, near, starts: () => "rest" as const, solids: null };
+  for (const stopped of ["stalled", "rounds"] as const) {
+    const unfinished = { ...first, knot: { ...first.knot, parts: [{ ...answer, stopped }] } };
+    assert.equal(repeatAnswer(timed, request, [unfinished]), null);
+  }
   for (const degrees of [-0.25, 0.25]) {
     const root = { ...TRIAL_ORIGIN, rotation: turnBy("y", degrees) };
     const rotated = { bodies: [{ ...near.bodies[0]!, root }] };
@@ -167,6 +222,57 @@ test("a pass from a different source cannot hide an earlier exact answer", () =>
     assert.deepEqual(repeatAnswer(timed, request, order), { ...answer, rounds: 0 });
   const changed = { ...first, near: { bodies: [{ ...near.bodies[0]!, values: Float64Array.of(0, 0, 0.01, 0) }] } };
   assert.equal(repeatAnswer(timed, request, [changed, middle]), null);
+});
+
+test("the last base at a shared end determines only its own joint cost", () => {
+  const original = stage(REACHES).staging.staging;
+  const cost = (id: string, from: string, to: string, value: number) => ({
+    ...baseOf(id, "claw", spanOf(atMoment(from), atMoment(to)), [
+      { at: atMoment(from), values: [{ of: "neck", axis: "turn", value: 0 }] },
+    ]),
+    correction: { costs: [{ coordinate: { body: "claw", of: "h2" }, cost: value }] },
+  });
+  const timed = timeStaging({
+    ...original, statements: [
+      ...original.statements, cost("first", "begin", "closed", 2),
+      cost("middle", "closed", "opens", 2), cost("last", "opens", "end", 4),
+    ],
+  });
+  const same = prepareCostComparison(timed);
+  assert.equal(same(0, FINGER.coordinates, 0, 1.5), true);
+  assert.equal(same(0, FINGER.coordinates, 1.5, 2), false);
+  assert.equal(same(0, FINGER.coordinates, 2, 3), true);
+  assert.equal(same(0, Int32Array.of(0), 2, 0), true);
+  assert.equal(same(0, Int32Array.of(0, 2), 2, 0), false);
+});
+
+test("a repeated joint answer respects a new local correction cost", () => {
+  const original = stage(REACHES).staging.staging;
+  for (const joint of ["h0", "h2"]) {
+    const timed = timeStaging({
+      ...original, statements: [
+        ...original.statements,
+        {
+          ...baseOf("cost", "claw", spanOf(atMoment("opens")), [
+            { at: atMoment("opens"), values: [{ of: "neck", axis: "turn", value: 0 }] },
+          ]),
+          correction: { costs: [{ coordinate: { body: "claw", of: joint }, cost: 4 }] },
+        },
+      ],
+    });
+    const statement = numberOf(timed, "holds");
+    const movement = acceptStaged(layBase(timed));
+    const target = acceptStaged(poseTarget(timed, movement, {
+      second: 1, statements: [statement], open: [FINGER], roots: [],
+    }, [], [], []))!;
+    const part = target.knot.asked[0]!;
+    const answer = repeatAnswer(timed, {
+      pieces: movement.pieces, part, second: 2, near: target.near,
+      starts: target.starts, solids: null,
+    }, [target]);
+    assert.equal(answer !== null, joint === "h0");
+    if (answer) assert.deepEqual(answer.answers, target.knot.parts[0]!.answers);
+  }
 });
 
 interface ICase {

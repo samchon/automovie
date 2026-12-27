@@ -61,6 +61,26 @@ export interface IAutoMovieHumanBodyAnatomy {
   waistCircumference?: number;
 
   /**
+   * Maximum front-to-back thickness of the right rectus abdominis at the
+   * level of the navel, in millimetres, excluding its sheath. Measure the
+   * relaxed muscle lying face up at the end of a normal exhalation without
+   * pressing the abdomen. When omitted the trunk estimates its relief.
+   *
+   * @exclusiveMinimum 0
+   */
+  rectusAbdominisThickness?: number;
+
+  /**
+   * Thickness of the fat between the inner skin surface and the anterior
+   * rectus sheath, in millimetres, 50 mm to the right of the navel at its
+   * height. Measure lying face up at the end of a normal exhalation without
+   * compression. When omitted the trunk estimates the covering layer.
+   *
+   * @exclusiveMinimum 0
+   */
+  abdominalSubcutaneousFatThickness?: number;
+
+  /**
    * Top hip girth: horizontal midway between the waist and hip levels (ISO
    * 8559-1 5.3.12). It sets the girth of the trunk there. No survey takes it;
    * absent, the waist and hip girths size the trunk between them.

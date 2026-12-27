@@ -1,0 +1,147 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { test } from "vitest";
+
+import { digest } from "./digest.ts";
+import { markSessions } from "./markSessions.ts";
+import { sessionTrace } from "./sessionTrace.ts";
+
+function source(file: string): string {
+  return readFileSync(resolve(__dirname, "../../../../..", file), "utf8").replaceAll("\r\n", "\n");
+}
+
+test("session accounting instruments the complete physical owner set before accepting any work", () => {
+  const markers = markSessions();
+  // Keep the expected owners independent of the marker's registry. Check
+  // runRecord first so an old marker fails at its actual reuse boundary.
+  const expected: Record<string, number> = {};
+  function include(folder: string, counts: Record<string, number>): void {
+    for (const [name, count] of Object.entries(counts))
+      expected["packages/" + folder + "/" + name + ".ts"] = count;
+  }
+  include("compiler/src/internal/records", {
+    runRecord: 5, workOf: 1, register: 1, keepAnswer: 1, testRecord: 2, inputHolds: 3,
+    measureValue: 9, ownInput: 1, charge: 2, createSharedStore: 2, createDatabase: 2,
+    lendAnswer: 1, shareLists: 9,
+  });
+  include("compiler/src/internal/staging-compilation", { registerPasses: 3 });
+  include("kinematics/src/internal", {
+    "target-solving/solveMoment": 8, "target-solving/bindPoses": 3, "target-solving/recallPoses": 2,
+    "pose-solve/solvePose": 2, "pose-solve/holdPose": 1, "pose-solve/readState": 1,
+    "least-work/prepareParts": 3, "least-work/prepareWantedPlaces": 5,
+    "piece-joining/groupPieces": 1, "piece-joining/isSameList": 1,
+    "motion-measuring/sourceCubics": 5, "motion-measuring/readCubicEvidence": 2,
+    "staging-reporting/coordinateLimits": 2, "schedule-setting/stretchTimes": 1,
+    "span-correcting/correctSpans": 1, "mass-leading/weighPhase": 1,
+    "mass-movement/leanMass": 4, "mass-movement/layMassCourse": 2,
+    "mass-movement/writeMassRecords": 1, "leg-solving/settleStep": 1, "leg-solving/runRounds": 3,
+  });
+  include("geometry/src/internal", { "cubic-piece/cubicRange": 1, "exact-polynomials/encloseCubicLevel": 2 });
+  include("physics/src/internal/clearance", {
+    readLinkDistance: 1, readSolidDistance: 1, proveOverTime: 3, sweptApart: 4,
+  });
+  for (const file of Object.keys(expected)) {
+    const original = source(file);
+    const marked = markers.instrument(file, original);
+    assert.equal(marked.split("const ownerProbe = ").length, 2, file);
+    assert.throws(() => markers.instrument(file, original), /Repeated session source/u);
+  }
+  const { sites } = markers.finish();
+  assert.deepEqual(sites, expected);
+});
+
+test("session accounting counts hidden field scans only on retained data and charges prefix copies at the loop", () => {
+  const file = "packages/compiler/src/internal/records/measureValue.ts";
+  const original = source(file);
+  const marked = markSessions().instrument(file, original);
+  assert.equal(marked.split('name: "ownership.keyScans"').length, 3);
+  assert.equal(marked.split('name: "ownership.descriptors"').length, 3);
+  assert.match(marked, /"ownership\.prefixSlots", amount: end,.*\nconst result = new Array/u);
+  for (const limit of ["present + 1", "names.length"]) {
+    const scan = "Reflect.ownKeys(item).length !== " + limit;
+    assert.throws(() => markSessions().instrument(file, original.replace(scan, "false")), /Unexpected site/u);
+    assert.throws(() => markSessions().instrument(file, original + "\n" + scan), /Unexpected site/u);
+  }
+});
+
+test("session accounting keeps both runRecord reuse paths inside their own exception boundaries", () => {
+  const file = "packages/compiler/src/internal/records/runRecord.ts";
+  const live = source(file);
+  // 501d used a single line per observer. Exercise it in the complete owner, including the nested try.
+  const compact = live.replace(/store\.observe\?\.\(\s*(workOf\(record, "reuse", place\.forest\.revision, place\.entry\)),?\s*\);/gu,
+    "store.observe?.($1);");
+  assert.equal(compact.split('store.observe?.(workOf(record, "reuse",').length, 3);
+  for (const text of [live, compact, live.replaceAll("\n", "\r\n")]) {
+    const marked = markSessions().instrument(file, text);
+    const blocks = marked.split("catch (error)");
+    assert.match(blocks[0]!, /try \{\s*ownerProbe\.publish\(\{ name: "store.restoreAttempts".*\n\s*saved = restoreAnswer/u);
+    assert.match(blocks[0]!, /store.restoredHit.*store\.observe\?\.\(\s*workOf\(.*answer: saved.answer/u);
+    assert.match(blocks[1]!, /if \(shared !== undefined\) \{\s*try \{\s*ownerProbe\.publish\(\{ name: "store.sharedHit".*store\.observe\?\.\(\s*workOf\(.*answer: shared/u);
+    for (const block of blocks.slice(1, 3)) assert.match(block, /^\s*\{\s*discardIfEmpty\(\);\s*throw error;/u);
+    assert.equal(marked.split("record.query.execute(").length, 2);
+    assert.equal(marked.split('workOf({ ...record, key, version }, "execute"').length, 2);
+    for (const site of ["if (saved) {", "if (shared !== undefined) {", "saved = restoreAnswer(",
+      'workOf({ ...record, key }, "execute",', "return record.query.execute("]) {
+      const absent = text.replace(site, "");
+      assert.throws(() => markSessions().instrument(file, absent));
+      assert.throws(() => markSessions().instrument(file, text + "\n" + text.slice(text.indexOf(site))));
+    }
+    assert.throws(() => markSessions().instrument(file,
+      text.replace(/(if \(shared !== undefined\) \{\s*)try \{/u, "$1")), /sharedHit/u);
+  }
+});
+
+test("session accounting reconciles component outcomes, pose evaluations and active Gram blocks independently", () => {
+  const root = "packages/kinematics/src/internal/";
+  const mark = (owner: string) => markSessions().instrument(root + owner, source(root + owner));
+  const parts = mark("target-solving/solveMoment.ts");
+  assert.match(parts, /for \(const part of order\.parts\)[^]*?"components\.visited"[^]*?bodies\.map\(body => staging.bodies\[body\]\.id\)[^]*?weighUnknowns\(\{/u);
+  assert.match(parts, /if \(!before\.success\) \{ .*"components\.carryFailed".*return before;/u);
+  assert.match(parts, /if \(found === null\) \{ .*"components\.solveFailed".*"target-failed".*return \{ success: false/u);
+  assert.match(mark("pose-solve/readState.ts"), /"pose\.evaluations".*"pose-state".*columns: freedoms\.length/u);
+  assert.match(mark("pose-solve/holdPose.ts"), /"pose\.blocks".*"pose-block".*columns: columns\.length.*\nconst gram:/u);
+
+  const trace = sessionTrace();
+  for (const unit of ["arm", "motor", "rig", "load", "other"]) trace.record("component", { unit });
+  trace.record("target", { unit: "arm" });
+  trace.record("pose-state", { rows: 7, columns: 5 });
+  trace.record("pose-state", { rows: 6, columns: 5 });
+  trace.record("pose-block", { rows: 2, columns: 3 });
+  trace.record("pose-block", { rows: 3, columns: 2 });
+  trace.record("wide", { unit: "arm" });
+  trace.record("target", { unit: "other" });
+  trace.record("target-failed", { unit: "other" });
+  const work = {
+    "components.visited": 5, "components.scalar": 1, "components.repeated": 1, "components.narrowed": 2,
+    "components.carryFailed": 1, "components.solveFailed": 1,
+    "pose.evaluations": 2, "pose.rows": 13, "pose.columns": 10,
+    "pose.blocks": 2, "pose.activeRows": 5, "pose.activeColumns": 5, "pose.gramElements": 13,
+  };
+  const finish = (counts: Record<string, number>) => trace.finish({}, digest({}), {}, counts);
+  finish(work);
+  for (const key of Object.keys(work))
+    assert.throws(() => finish({ ...work, [key]: 0 }), assert.AssertionError, key);
+  assert.throws(() => finish({ ...work, "pose.gramElements": 25 }), /gramElements/u);
+  trace.record("wide", { unit: "other" });
+  assert.throws(() => finish(work), /widened/u);
+});
+
+test("session accounting distinguishes reused cubic extrema, uncovered pieces, differences and endpoint reads", () => {
+  const path = "packages/kinematics/src/internal/motion-measuring/";
+  const markers = markSessions();
+  const marked = markers.instrument(path + "sourceCubics.ts", source(path + "sourceCubics.ts"));
+  assert.match(marked, /known\?\.[^;]+\?\?\s*\(ownerProbe\.publish\(\{ name: "ranges.raw"/u);
+  assert.match(marked, /return \(ownerProbe\.publish\(\{ name: "ranges.open".*curve\);/u);
+  const hits = markers.instrument(path + "readCubicEvidence.ts", source(path + "readCubicEvidence.ts"));
+  assert.match(hits, /return \(ownerProbe\.publish\(\{ name: "ranges.hit".*row\.raw\);/u);
+  const finish = (work: Record<string, number>) => sessionTrace().finish({}, digest({}), {}, work);
+  const calls = { "ranges.enclose": 3, "ranges.open": 1, "ranges.less": 5, "ranges.endpoint": 4 };
+  finish({ ...calls, "ranges.raw": 2 });
+  const reused = { ...calls, "ranges.lookup": 2, "ranges.raw": 1, "ranges.hit": 1 };
+  finish(reused);
+  finish({ ...reused, "ranges.boundOrders": 2, "ranges.boundRaw": 1, "ranges.hit": 2 });
+  assert.throws(() => finish({ ...reused, "ranges.raw": 2 }), /enclosure/u);
+  assert.throws(() => finish({ ...reused, "ranges.hit": 0 }), /enclosure/u);
+  assert.throws(() => finish({ ...reused, "ranges.lookup": 0 }), /lookup/u);
+});

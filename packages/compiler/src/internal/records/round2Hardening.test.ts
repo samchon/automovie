@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { createJobQueue } from "../job/createJobQueue";
@@ -636,27 +636,34 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
           execute: (context, { input }) => {
             const kept = makeTracked(context, { input });
             assert.ok(kept.success);
-            getterReads = 0;
-            if (sizeFirst) {
-              const s1 = context.size(kept.value);
-              const d1 = context.digest(kept.value);
-              const s2 = context.size(kept.value);
-              const d2 = context.digest(kept.value);
+            // Ownership snapshots the source getter. Observe the encoder's
+            // own field walk on that exact snapshot in either query order.
+            assert.equal(getterReads, 1);
+            assert.equal(Object.getOwnPropertyDescriptor(kept.value, "v")?.value, 42);
+            const keys = vi.spyOn(Object, "keys");
+            const walks = () => keys.mock.calls.filter(([item]) => item === kept.value).length;
+            try {
+              const first = sizeFirst ? context.size(kept.value) : context.digest(kept.value);
+              assert.equal(walks(), 1);
+              const s1 = typeof first === "number" ? first : context.size(kept.value);
+              const d1 = typeof first === "string" ? first : context.digest(kept.value);
+              assert.equal(walks(), 1);
+              const again = sizeFirst ? context.size(kept.value) : context.digest(kept.value);
+              const s2 = typeof again === "number" ? again : context.size(kept.value);
+              const d2 = typeof again === "string" ? again : context.digest(kept.value);
+              assert.equal(walks(), 1);
+              assert.equal(getterReads, 1);
               assert.equal(s1, s2);
               assert.equal(d1, d2);
               return { success: true, value: [s1, d1] as const };
+            } finally {
+              keys.mockRestore();
             }
-            const d1 = context.digest(kept.value);
-            const s1 = context.size(kept.value);
-            const d2 = context.digest(kept.value);
-            const s2 = context.size(kept.value);
-            assert.equal(s1, s2);
-            assert.equal(d1, d2);
-            return { success: true, value: [s1, d1] as const };
           },
         });
         const out = read(db, (context) => inspect(context, { input: "k" }));
         assert.ok(out.success);
+        assert.deepEqual(out.value, [Plain.encodePlainContent({ v: 42 }).bytes.length, Plain.digestPlainContent({ v: 42 })]);
         assert.equal(getterReads, 1);
       };
       checkOrder(true);

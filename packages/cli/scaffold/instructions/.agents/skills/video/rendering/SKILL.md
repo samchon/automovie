@@ -1,13 +1,13 @@
 ---
 name: video-rendering
-description: Finishes a programmed 3D scene and renders it as the delivered film.
+description: Finishes and renders a programmed 3D scene for delivery.
 ---
 
 # Rendering
 
 | Read | To |
 | --- | --- |
-| [Look](look.md) | Carry the accepted performance into its final forms, clothing, dressing and light |
+| [Look](look.md) | Finish forms, clothing, dressing and lighting for the accepted performance |
 | [Optics](optics.md) | Expose, grade, focus and sample the placed shot |
-| [Speech](speech.md) | Time the faces to commissioned dialogue |
+| [Speech](speech.md) | Time faces to commissioned dialogue |
 | [Render review](preview.md) | Preview and inspect the beauty output |

@@ -14,6 +14,8 @@ export interface IReplay {
   readonly now: IReplay.IHistory;
   before?: IReplay.IHistory;
   poses?: IPoseHistory;
+  /** Furthest pose or remembered value read by the current solve. */
+  through?: number;
   clock?: {
     readonly moments: ITimed["staging"]["moments"];
     readonly durations: ITimed["staging"]["durations"];
@@ -26,12 +28,15 @@ export interface IReplay {
     readonly was: IReplay.IGround;
     readonly now: IReplay.IGround;
     readonly change: number;
+    readonly sameClock: boolean;
   };
 }
 
 export namespace IReplay {
   /** Only the inputs and completed results pass to a later edition. */
   export interface IHistory {
+    /** Changed statement numbering permits only independently matched pose requests. */
+    readonly componentsOnly?: true;
     readonly targets: (ISolve<IPosedTarget | null> | null)[];
     readonly spans: (ISolve<ISpanWork> | null)[];
     readonly folds: IFold[];
@@ -45,10 +50,12 @@ export namespace IReplay {
   /** The common declarations and clock, without the services of the request. */
   export type IGround = Pick<ITimed,
     "staging" | "schedule" | "reads" | "begin" | "cut" | "rates" | "holders" |
-    "opened" | "tracks" | "struck" | "touches" | "ways" | "rigs" | "rolling" | "demand">;
+    "opened" | "tracks" | "struck" | "touches" | "ways" | "rigs" | "rolling" | "demand" | "weights">;
 
   export interface ISolve<Value> {
     readonly ground: IGround;
+    /** A preview can read beyond the target or span it helps solve. */
+    readonly through: number;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
     readonly inputs: unknown;
     readonly value: Value;

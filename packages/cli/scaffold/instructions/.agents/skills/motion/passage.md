@@ -1,29 +1,29 @@
 # Stage a passage
 
-A simple animation is enough. Declare a path, a cycle, a constraint or a base motion with a target laid on it first. Request a calculation, such as [simulation](#physical-response), only where none of these shows the picture.
+Start with simple animation using a path, cycle, constraint or base motion with an overlaid target. Request calculations such as [simulation](#physical-response) only when none shows the required action.
 
 ## Stage the beat
 
 <!-- @reference Production director, first programming assignment. Story planning, performance study. -->
 
-Name the change the audience must see and its cue. In the registered shot, play one actor alone from the pre-beat pose through its consequence, with the supports and [props](../3d-modeling/archetypes.md) they touch. Add the partner next, and judge shared contacts only then.
+Name the change the audience must see and its cue. In the registered shot, play one actor alone from the pre-beat pose through its consequence, with the supports and [props](../3d-modeling/archetypes.md) they touch. Then add the partner before judging shared contacts.
 
 ## Choose an action
 
 <!-- @reference Installed act declarations. AutoMovieMotionHandling.pickUp and putDown, AutoMovieMotionContact.handOver. -->
 
-Search `@automovie/motions` in the [installed SDK](../development/sdk.md) by activity, then verb. Match each act's starting and ending grips and supports to its neighbors. If none fits, [write an action](custom-actions.md).
+Search `@automovie/motions` in the [installed SDK](../development/sdk.md) by activity, then verb. Match each act's starting and ending grips and supports to its neighbors. If no combination fits, [write an action](custom-actions.md).
 
-During a handover, something must hold the object at every instant, and two simultaneous hands need separate sites on it:
+Keep the object supported throughout a handover. Give simultaneous grips separate sites.
 
-- Across a counter, begin the receiver's `AutoMovieMotionHandling.pickUp` at or after `leaves` of the giver's `putDown`, with `support` set to the placement surface and `putDown`'s `stays` ending at `pickUp`'s `lifts`.
-- For a direct pass, use one `AutoMovieMotionContact.handOver` with both grips; both hold the prop from `contact` to `parts`.
+- Across a counter, start the receiver's `AutoMovieMotionHandling.pickUp` at or after the giver's `putDown` reaches `leaves`. Set `support` to the placement surface. End `putDown`'s `stays` at `pickUp`'s `lifts`.
+- For a direct pass, use one `AutoMovieMotionContact.handOver` with both grips. Both hold the prop from `contact` to `parts`.
 
 ## Compose the passage
 
 <!-- @reference Production starter src/examples and its test in the CLI package. Installed staging and act declarations. AutoMovieMotionTouch, AutoMovieMotionGrappling, AutoMovieMotionPassage and AutoMovieMotionPosture. -->
 
-`src/examples/` holds complete staged beats. Copy the nearest example with its imported helpers into its scene under [source layout](../development/source-layout.md#scenes-and-films), and delete `src/examples/` before delivery if nothing imports it.
+Copy the closest staged beat from `src/examples/` and its imported helpers into the [scene](../development/source-layout.md#scenes-and-films). Delete `src/examples/` before delivery if nothing imports it.
 
 | File | Shows |
 | --- | --- |
@@ -31,12 +31,12 @@ During a handover, something must hold the object at every instant, and two simu
 | `mugBeat.ts` | One person walks to a bench, drinks from a mug and puts it back |
 | `livingBeat.ts` | One person waits, reads a phone, is surprised and sighs |
 | `socialDuet.ts` | Two people hug, whisper and walk on hand in hand |
-| `dialogueShot.ts` | Two people talk in a shot of a film |
+| `dialogueShot.ts` | Two people talk in a film shot |
 
-Put every performer and prop of the passage in one staging and compile it with `compiler.staging.compile({ staging })` on the [compiler session](../development/sdk.md#compiler). Declare what happens and leave solving to the compiler:
+Put all passage performers and props in one staging. Compile it with `compiler.staging.compile({ staging })` on the [compiler session](../development/sdk.md#compiler). Declare the action and let the compiler solve it.
 
-- Name the two sites that meet, such as a palm and handle or mouth and lip, instead of a hand coordinate.
-- Start each act at an instant of another act or line, such as `picks/lifts`, instead of a computed second. Start a reaction only when its performer can perceive the cue.
+- Name both meeting sites, such as palm and handle or mouth and lip. Never substitute hand coordinates.
+- Start each act at a named instant of another act or line, such as `picks/lifts`. Never compute its start second. Start a reaction only when its performer can perceive the cue.
 - Place face, gaze, posture or gesture acts alongside an act on joints it leaves free.
 - Write a shared interaction as one act naming a site on each participant.
 - Layer breath and unrest over acts with `AutoMovieMotionPosture.layOver`.
@@ -54,7 +54,7 @@ Compilation returns motion alongside findings. When a beat misses a target or li
 
 <!-- @reference `IAutoMovieStagingBody.simulates` in `@automovie/interface`. -->
 
-Choose the first option that shows the response the beat needs:
+Choose the first option that shows the required response.
 
 1. Passive lag of a loose part, such as hair or a hem, following its body.
 2. An installed act or effect.

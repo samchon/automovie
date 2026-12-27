@@ -30,3 +30,16 @@ test("a missing base cannot replace an earlier closed tape or supply a secant", 
   assert.deepEqual([fit.selected, fit.trials], [1, 2]);
   assert.equal(fit.drawn.base, 352);
 });
+
+test("a widening base crossing both tapes recovers from a step that overshoots both", () => {
+  const wanted = { neckCircumference: 410, neckBaseCircumference: 475 };
+  const fit = fitHumanNeckTapes((size, wide) => ({
+    size, wide, end: 0 as const,
+    girth: 410 + 4 * (size - 65) + 10 * (wide - 78),
+    base: 475 + 2 * (size - 65) + 12 * (wide - 78),
+  }), wanted, 65, [65, 80], 0.25, 12);
+  assert.equal(fit.stop, "met");
+  assert.ok(Math.abs(fit.drawn.size - 65) < 1e-8);
+  assert.ok(Math.abs(fit.drawn.wide - 78) < 1e-8);
+  assert.ok(fit.trials <= 13);
+});

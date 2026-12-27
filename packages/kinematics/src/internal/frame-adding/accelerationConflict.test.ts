@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { near } from "../test/trial/near";
+import type { IAccelerationKey } from "./IAccelerationKey";
+import { accelerationConflict } from "./accelerationConflict";
+
+function key(second: number, value: number, rate: number | null): IAccelerationKey {
+  return { statement: 0, key: 0, entry: 0, moment: 0, second, value, rate, tolerance: 0, time: 0 };
+}
+
+test("fixed endpoint acceleration encloses both signed displacement extrema and the constant-rate limit", () => {
+  for (const direction of [-1, 1]) {
+    const from = key(0, 0, 0);
+    const to = key(1, direction, 0);
+    const failure = accelerationConflict(from, to, 2);
+    assert.equal(failure?.bound, "displacement");
+    // A triangular speed profile has height 1 at the half second.
+    near(failure.allowed, 0.5, 1e-14, "area of the triangular speed profile");
+    near(failure.least!, Math.sqrt(2), 1e-14, "time to travel one metre");
+    assert.equal(accelerationConflict(from, to, 4), null);
+    assert.equal(accelerationConflict(from, { ...to, second: 2 }, 2), null);
+    assert.equal(accelerationConflict({ ...from, rate: null }, to, 2), null);
+    assert.equal(accelerationConflict(from, { ...to, second: 0 }, 2), null);
+    assert.equal(accelerationConflict(from, { ...to, tolerance: 0.5 }, 2), null);
+    assert.equal(accelerationConflict({ ...from, time: 0.25 }, { ...to, time: 0.25 }, 2), null);
+    assert.equal(accelerationConflict(from, to, 0)?.bound, "displacement");
+    assert.equal(accelerationConflict(key(0, 0, direction), key(1, direction, direction), 0), null);
+    assert.equal(accelerationConflict(from, key(1, direction, 2 * direction), 0)?.bound, "rate change");
+    // Constant acceleration reaches the same distance with a nonzero final speed.
+    assert.equal(accelerationConflict(from, key(1, direction, 2 * direction), 2), null);
+    assert.equal(accelerationConflict(from, key(1, direction, 3 * direction), 2)?.bound, "rate change");
+  }
+});
+
+test("fixed endpoint acceleration accounts for the area spent reaching a different final rate", () => {
+  for (const direction of [-1, 1]) {
+    const from = key(0, 0, 0);
+    // Accelerate for 3/4 s and brake for 1/4 s. The two trapezoids
+    // have areas 9/16 and 5/16, with final speed one.
+    const edge = key(1, direction * 7 / 8, direction);
+    assert.equal(accelerationConflict(from, edge, 2), null);
+    const outside = key(1, direction * 15 / 16, direction);
+    const conflict = accelerationConflict(from, outside, 2);
+    assert.equal(conflict?.bound, "displacement");
+    near(conflict.allowed, 3 / 8, 1e-14, "distance apart from mean-rate travel");
+    assert.equal(accelerationConflict(from, { ...outside, tolerance: 1 / 16 }, 2), null);
+    assert.equal(accelerationConflict(from, key(1, direction / 8, direction), 2), null);
+    assert.equal(accelerationConflict(from, key(1, 0, direction), 2)?.bound, "displacement");
+  }
+});
+
+test("fixed endpoint acceleration is invariant to the origin and units of time and distance", () => {
+  for (const [seconds, distance, maximum] of [
+    [1 / 1024, 1024, 2147483648],
+    [1024, 1 / 1024, 1 / 536870912],
+    [2, 4, 2],
+  ] as const) {
+    const origin: number = 4503599627370496 * seconds;
+    const value: number = 4503599627370496 * distance;
+    const left = key(origin, value, 0);
+    const right = key(origin + seconds, value + distance, 0);
+    const proof = accelerationConflict(left, right, maximum);
+    assert.equal(proof?.bound, "displacement");
+    near(proof.allowed / distance, 0.5, 1e-14, "fraction of the required distance");
+    near(proof.least! / seconds, Math.sqrt(2), 1e-14, "relative duration");
+    assert.equal(accelerationConflict(left, right, 2 * maximum), null);
+  }
+});
+
+test("fixed endpoint acceleration leaves a feasible nonzero-rate duration and a reversing path open", () => {
+  const from = key(0, 0, 1);
+  const to = key(1, 2, 1);
+  const failure = accelerationConflict(from, to, 1);
+  assert.equal(failure?.bound, "displacement");
+  assert.ok(failure.least !== null && 1 < failure.least && failure.least < 1.5);
+  // A baseline of 1 plus a triangle of height 2/3 travels 2 in 1.5 seconds.
+  assert.equal(accelerationConflict(from, { ...to, second: 1.5 }, 1), null);
+  assert.equal(accelerationConflict(from, key(1, 0, -1), 2), null);
+  // At equal times a velocity jump is an event, outside a continuous interval.
+  assert.equal(accelerationConflict(from, key(0, 0, -1), 0), null);
+});
+
+test("fixed endpoint acceleration bounds three adjacent positions without prescribing the rates", () => {
+  const epoch = 9007199254740992;
+  const from = key(epoch, 0, null);
+  const via = key(epoch + 2, 2, null);
+  const to = key(epoch + 4, 0, null);
+  assert.equal(accelerationConflict(from, to, 0.5, via)?.bound, "secants");
+  // 2t - t²/2 passes through all three with acceleration -1.
+  assert.equal(accelerationConflict(from, to, 1, via), null);
+  assert.equal(accelerationConflict(from, to, 0.5, { ...via, tolerance: 1 }), null);
+  assert.equal(accelerationConflict(from, to, 0.5, { ...via, time: 2 }), null);
+  assert.equal(accelerationConflict(from, to, 0, key(epoch + 2, 0, null)), null);
+});

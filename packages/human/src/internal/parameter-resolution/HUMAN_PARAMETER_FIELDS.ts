@@ -47,6 +47,8 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           chestCircumference: { type: "measure", sign: "positive", optional: true },
           underbustCircumference: { type: "measure", sign: "positive", optional: true },
           waistCircumference: { type: "measure", sign: "positive", optional: true },
+          rectusAbdominisThickness: { type: "measure", sign: "positive", optional: true },
+          abdominalSubcutaneousFatThickness: { type: "measure", sign: "positive", optional: true },
           highHipCircumference: { type: "measure", sign: "positive", optional: true },
           hipCircumference: { type: "measure", sign: "positive", optional: true },
           neckBaseCircumference: { type: "measure", sign: "positive", optional: true },

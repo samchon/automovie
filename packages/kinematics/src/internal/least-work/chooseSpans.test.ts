@@ -1,4 +1,4 @@
-import type { IAutoMovieRig, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieRig, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,12 +6,14 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { chainCurves } from "../curve-writing/chainCurves";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { correctionRoots } from "../span-correcting/correctionRoots";
 import { drawChain } from "../test/drawChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -20,6 +22,183 @@ import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import type { IFinding } from "./IFinding";
 import { chooseSpans } from "./chooseSpans";
+
+test("a lock or a base on one side leaves the other half of a missed joint open", () => {
+  const interval = { start: 0, end: 4 };
+  const during = spanOf(atMoment("start"), atMoment("end"));
+  const tip = onBody("arm", "tip");
+  const joint = { body: "arm", of: "joint-1" };
+  const exclusion = {
+    ...baseOf("seated", "arm", during, [
+      { at: atMoment("start"), values: [{ of: "joint-2", value: 0 }] },
+    ]),
+    correction: { by: [] },
+  };
+  const free = baseOf("move", "arm", spanOf(atMoment("start"), atMoment("middle")), [
+    { at: atMoment("start"), values: [{ of: "joint-1", value: 0 }] },
+  ]);
+  const lock = {
+    type: "lock", id: "lock", during: spanOf(atMoment("middle"), atMoment("end")), coordinates: [joint],
+  } as const;
+  const conditional = {
+    ...lock, during, while: {
+      type: "within", within: { least: 0 },
+      measure: { type: "distance", from: { type: "world" }, to: tip },
+    },
+  } as const;
+  for (const rows of [[lock], [conditional], [free, exclusion], [exclusion, free]])
+    withTimed({
+      ...TRIAL_SETTING, id: "rights", end: atMoment("end"),
+      bodies: [placeBody("arm", drawChain("arm", [{ length: 1 }, { length: 1 }]), {}, true)],
+      statements: [
+        momentAt("start", 0), momentAt("middle", 2), momentAt("end", 4), ...rows,
+        {
+          ...goalOnPlace("wish", atMoment("start"), tip, { x: 0, y: 1, z: 1 }),
+          when: during, by: [joint], roots: [],
+        },
+      ],
+    }, ({ staging, schedule, reads }) => {
+      const statement = staging.statements.findIndex((one) => one.statement.id === "wish");
+      const opened = rows[0] === conditional
+        ? [{ statement: staging.statements.findIndex((one) => one.statement.id === "lock"), interval: { start: 2, end: 4 } }]
+        : [];
+      const select = (time: IAutoMovieMotionInterval) => {
+        const result = chooseSpans({
+          staging, schedule, reads, interval, opened,
+          pieces: [], masses: [], clearances: [], wanted: [], last: null,
+        }, [{
+          statement, of: { type: "statement", statement: staging.statements[statement]!.address },
+          bodies: Int32Array.of(0), interval: time, worst: time.start,
+          weight: 1, cells: { first: 0, weights: Float64Array.of(1) },
+          remains: { value: 1, unit: "m" }, reads: [],
+        }]);
+        assert.ok(result.success);
+        return result.value.flatMap((span) => span.unknowns);
+      };
+      const allowed = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+      assert.deepEqual(select(interval), allowed);
+      assert.deepEqual(select({ start: 1, end: 1 }), allowed);
+      if (rows[0] === lock || rows[0] === conditional)
+        assert.deepEqual(select({ start: 2, end: 2 }), allowed);
+      assert.deepEqual(select({ start: 3, end: 3 }), []);
+      assert.deepEqual(select({ start: 4, end: 4 }), []);
+    });
+});
+
+test("a base at one moment never reverses the free interval of an overlapping joint", () => {
+  const instant = atMoment("middle");
+  const exclusion = {
+    ...baseOf("seat", "arm", spanOf(instant, instant), [
+      { at: instant, values: [{ of: "joint-2", value: 0 }] },
+    ]),
+    correction: { by: [] },
+  };
+  const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+  const interval = { start: 0, end: 4 };
+  for (const [from, to] of [["start", "end"], ["start", "middle"], ["middle", "end"]] as const) {
+    const free = baseOf("move", "arm", spanOf(atMoment(from), atMoment(to)), [
+      { at: atMoment(from), values: [{ of: "joint-1", value: 0 }] },
+    ]);
+    for (const rows of [[exclusion], [exclusion, free], [free, exclusion]]) {
+      withTimed({
+        ...TRIAL_SETTING, id: "instant", end: atMoment("end"),
+        bodies: [placeBody("arm", drawChain("arm", [{ length: 1 }, { length: 1 }]), {}, true)],
+        statements: [momentAt("start", 0), momentAt("middle", 2), momentAt("end", 4), ...rows],
+      }, (timed) => {
+        const rights = correctionRoots(timed, unknowns);
+        assert.deepEqual(rights.open(unknowns, 2), rows.length > 1 ? unknowns : []);
+        assert.deepEqual(rights.free(0, interval, 0), rows.length > 1
+          ? [interval] : [{ start: 0, end: 2 }, { start: 2, end: 4 }]);
+      });
+    }
+  }
+});
+
+test("a narrowed correction discards the sole root permission beyond a met target", (): void => {
+  const tip = onBody("chain", "tip");
+  const place = { x: 0, y: 1, z: 0 };
+  for (const permitted of [false, true]) {
+    // The two earlier goals share the joint. Only the one at the final
+    // boundary can still grant the root when the window narrows to [2,4].
+    const boundary = goalOnPlace("boundary", atMoment("edge"), tip, place);
+    withTimed({
+      ...TRIAL_SETTING,
+      id: "narrow",
+      end: atMoment("end"),
+      bodies: [placeBody("chain", drawChain("chain", [{ length: 1 }]))],
+      statements: [
+        momentAt("start", 0), momentAt("past", 1), momentAt("edge", 2),
+        momentAt("miss", 3), momentAt("end", 4),
+        goalOnPlace("earlier", atMoment("past"), tip, place),
+        permitted ? boundary : { ...boundary, roots: [] },
+        { ...goalOnPlace("target", atMoment("miss"), tip, { x: 0, y: 0, z: 1 }), roots: [] },
+      ],
+    }, ({ staging, schedule, reads }) => {
+      const number = (id: string): number => staging.statements.findIndex((one) => one.statement.id === id);
+      const statement: number = number("target");
+      const result = chooseSpans({
+        staging, schedule, reads, interval: { start: 0, end: 4 },
+        pieces: [], masses: [], clearances: [], wanted: [], last: null,
+      }, [{
+        statement, of: { type: "statement", statement: staging.statements[statement]!.address },
+        bodies: Int32Array.of(0), interval: { start: 3, end: 3 }, worst: 3,
+        weight: 1, cells: { first: 0, weights: Float64Array.of(1) },
+        remains: { value: 1, unit: "m" }, reads: [],
+      }]);
+      assert.ok(result.success);
+      assert.equal(result.value.length, 1);
+      const span = result.value[0]!;
+      assert.deepEqual(span.interval, { start: 2, end: 4 });
+      assert.deepEqual(span.statements, Int32Array.of(number("boundary"), statement));
+      assert.deepEqual(span.unknowns, [{ body: 0, root: permitted, coordinates: Int32Array.of(0) }]);
+    });
+  }
+});
+
+test("a span keeps a movable root only while some of the missed hold lies outside the declared bases", () => {
+  const interval = { start: 0, end: 4 };
+  for (const [first, last, free] of [
+    ["start", "end", false],
+    ["enter", "leave", true],
+  ] as const) {
+    const base = (id: string, begin: string, end: string) =>
+      baseOf(id, "arm", spanOf(atMoment(begin), atMoment(end)), [], {
+        root: { in: { type: "world" }, keys: [{ at: atMoment(begin), place: TRIAL_ORIGIN }] },
+      });
+    withTimed({
+      ...TRIAL_SETTING, id: "joined", end: atMoment("end"),
+      bodies: [placeBody("arm", drawChain("arm", [{ length: 1 }]))],
+      statements: [
+        momentAt("start", 0), momentAt("enter", 1), momentAt("middle", 2),
+        momentAt("leave", 3), momentAt("end", 4),
+        base("right", "middle", last), base("left", first, "middle"),
+        {
+          ...goalOnPlace("hold", atMoment("start"), onBody("arm", "tip"), { x: 1, y: 0, z: 0 }),
+          when: spanOf(atMoment("start"), atMoment("end")),
+        },
+      ],
+    }, ({ staging, schedule, reads }) => {
+      const statement = staging.statements.findIndex((one) => one.statement.id === "hold");
+      const missed: IFinding = {
+        statement, of: { type: "statement", statement: staging.statements[statement]!.address },
+        bodies: Int32Array.of(0), interval, worst: 2,
+        weight: 2, cells: { first: 0, weights: Float64Array.of(2) },
+        remains: { value: 1, unit: "m" }, reads: [],
+      };
+      const props = { staging, schedule, reads, interval, pieces: [], masses: [], clearances: [], wanted: [], last: null };
+      const result = chooseSpans(props, [missed]);
+      assert.ok(result.success);
+      assert.deepEqual(result.value.map((span) => span.unknowns),
+        [[{ body: 0, root: free, coordinates: Int32Array.of(0) }]]);
+      for (const at of [1, 2, 3]) {
+        const point = chooseSpans(props, [{ ...missed, worst: at, interval: { start: at, end: at } }]);
+        assert.ok(point.success);
+        assert.deepEqual(point.value.map((span) => span.unknowns),
+          [[{ body: 0, root: false, coordinates: Int32Array.of(0) }]]);
+      }
+    });
+  }
+});
 
 /** A rig with two independent articulated branches (`leftBranch` and `rightBranch`) off its root `base`. */
 function createTwoBranchRig(id: string): IAutoMovieRig {

@@ -329,7 +329,18 @@ test.each([[1, undefined], [-1, "mirror"]] as const)("a spin steps round by a qu
     const second = failed.second(`spins/${name}`);
     const pose = failed.pose("horse", second, "left");
     const [left, right] = ["leftHind", "rightHind"].map((id) => pose(id).position);
-    return { name, second, trunk: pose(null), hindMidpoint: {
+    const body = failed.motion.bodies.find((one) => one.id === "horse")!;
+    const hips = body.rig.coordinates.flatMap(({ of, axis }, index) => {
+      if (axis !== "spread") return [];
+      const curve = failed.motion.curves[body.coordinates[index]!];
+      if (!curve) return [];
+      const cut = curve.times.findIndex((time) => time >= second);
+      if (cut < 0) return [];
+      const start = Math.max(0, cut - 2);
+      return [{ of, times: Array.from(curve.times.subarray(start, cut + 3)),
+        cubics: Array.from(curve.coefficients.subarray(4 * start, 4 * (cut + 2))) }];
+    });
+    return { name, second, hips, trunk: pose(null), hindMidpoint: {
       x: (left!.x + right!.x) / 2, z: (left!.z + right!.z) / 2,
     }, feet: AutoMovieMotionAnimal.FEET.map((site) => pose(site).position) };
   })));

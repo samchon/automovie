@@ -216,7 +216,8 @@ describe("Work of several bodies", (): void => {
       });
       const { limits, rounds } = played.report;
       return {
-        closing, carrying, free, contact: played.second("lifts/contact"), lifts: played.second("lifts/lifts"),
+        closing, carrying, free, ready: played.second("ready"), begin: played.second("lifts/begin"),
+        contact: played.second("lifts/contact"), lifts: played.second("lifts/lifts"),
         gaps: [0.6, 0.75, ...(carrying ? [1.15] : [])].flatMap((second) =>
           (["left", "right"] as const).map((side) => distanceOf(
             played.frame("one", "tip", second, side).position, played.frame("bucket", "top", second, side).position,
@@ -235,6 +236,7 @@ describe("Work of several bodies", (): void => {
     for (const row of rows) {
       const { contact, lifts, gaps, errors, limits } = row;
       const detail = JSON.stringify([row, ...rows.filter((other) => other !== row)]);
+      assert.deepEqual([row.ready, row.begin], [0, 0], detail);
       assertNear(contact, 0.6, `contact, ${detail}`);
       assertNear(lifts, 0.75, `lift, ${detail}`);
       assert.deepEqual(errors, [], detail);

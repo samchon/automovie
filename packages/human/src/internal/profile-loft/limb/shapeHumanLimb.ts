@@ -10,6 +10,7 @@ import { lineHumanStations } from "./lineHumanStations";
 import { raiseHumanBust } from "./raiseHumanBust";
 import { roundHumanLess } from "./roundHumanLess";
 import { roundHumanSection } from "./roundHumanSection";
+import { roundHumanTrunkSection } from "./roundHumanTrunkSection";
 
 /**
  * Own: share of the mean radius over which a skin comes to a wall and leaves it along the limb. It rounds the edge there to
@@ -36,8 +37,9 @@ const FLAT: readonly [median: number, beside: number] = [0, 0];
  * @param mound The breasts, one on each side.
  */
 export function shapeHumanLimb(
-  { stations, swellings, reach: { round = [], even, wall } }: IHumanLimbForm, radii: readonly number[],
+  { stations, swellings, hip, reach: { round = [], even, wall } }: IHumanLimbForm, radii: readonly number[],
   heights: Readonly<Record<string, number>>, mound?: IHumanMound,
+  preparedLifts?: readonly shapeHumanLimb.ILift[],
 ): shapeHumanLimb.ISkin {
   /** Runs through the stations that have a value of their own. */
   const line = (
@@ -62,9 +64,10 @@ export function shapeHumanLimb(
     // The same line in the mirror of its first point, which it therefore passes without a slope.
     // Mirror only the lower span. Mirroring the neck would feed its trial
     // breadths back into the abdomen through the other end of the spline.
-    const [first, ...rest]: number[] = shoulder === undefined
+    const split = shoulder ?? corner;
+    const [first, ...rest]: number[] = split === undefined
       ? places
-      : places.slice(0, shoulder + 1);
+      : places.slice(0, split + 1);
     return lineHumanStations(
       [...rest.map((place) => 2 * first! - place).reverse(), ...places],
       [...values.slice(1, rest.length + 1).reverse(), ...values],
@@ -142,12 +145,8 @@ export function shapeHumanLimb(
     over("front", ahead),
     over("behind", behind),
   ];
-  const lifts: [Pick<IHumanLimbForm.ISwelling, "place" | "direction" | "above" | "below" | "width">, number][] = [];
-  for (const [name, swelling] of Object.entries(swellings)) {
-    lifts.push([swelling, heights[name]!]);
-    if (swelling.paired)
-      lifts.push([{ ...swelling, direction: 180 - swelling.direction }, heights[name]!]);
-  }
+  const lifts: readonly shapeHumanLimb.ILift[] = preparedLifts ??
+    shapeHumanLimb.prepareLifts(swellings, heights);
   let cachedPlace: number | undefined;
   let cachedBreadth: number = 0;
   let cachedDepth: number = 0;
@@ -156,7 +155,8 @@ export function shapeHumanLimb(
   let cachedOverBehind: readonly [median: number, beside: number] = FLAT;
   let cachedSquare: number = 0;
   let cachedSquareAhead: number = 0;
-  let cachedRound: ReturnType<typeof roundHumanSection> = roundHumanSection(0);
+  const outline = hip ? roundHumanTrunkSection : roundHumanSection;
+  let cachedRound: ReturnType<typeof roundHumanSection> = outline(0);
   let cachedRoundAhead: ReturnType<typeof roundHumanSection> = cachedRound;
   let cachedClose: number = 1;
   let cachedMoundOff: number = 0;
@@ -177,8 +177,8 @@ export function shapeHumanLimb(
     cachedOverBehind = overBehind!(place);
     cachedSquare = square(place);
     cachedSquareAhead = squareAhead(place);
-    cachedRound = roundHumanSection(cachedSquare);
-    cachedRoundAhead = roundHumanSection(cachedSquareAhead);
+    cachedRound = outline(cachedSquare);
+    cachedRoundAhead = outline(cachedSquareAhead);
     let close: number = 1;
     for (let i: number = 0; i < round.length; ++i)
       close *= closeHumanLimb(round[i]!, place);
@@ -211,12 +211,15 @@ export function shapeHumanLimb(
     terms?: shapeHumanLimb.ITerms,
     collect?: number[],
   ): number => {
-    const turn: number = direction * Math.PI / 180;
     const grid = Number.isInteger(direction) && direction >= 0 && direction < HUMAN_TAPE_DIRECTIONS.length && !Object.is(direction, -0)
       ? HUMAN_TAPE_DIRECTIONS[direction]
       : undefined;
-    const sinTurn: number = grid?.sin ?? AutoMovieGeometryMath.sin(turn);
-    const cosTurn: number = grid?.cos ?? AutoMovieGeometryMath.cos(turn);
+    const negGrid = grid === undefined && Number.isInteger(direction) && direction < 0 && -direction < HUMAN_TAPE_DIRECTIONS.length
+      ? HUMAN_TAPE_DIRECTIONS[-direction]
+      : undefined;
+    const turn: number = grid === undefined && negGrid === undefined ? direction * Math.PI / 180 : 0;
+    const sinTurn: number = grid !== undefined ? grid.sin : negGrid !== undefined ? -negGrid.sin : AutoMovieGeometryMath.sin(turn);
+    const cosTurn: number = grid !== undefined ? grid.cos : negGrid !== undefined ? negGrid.cos : AutoMovieGeometryMath.cos(turn);
     let deep: number = sinTurn < 0 ? cachedBehind : cachedDepth;
     const [median, beside]: readonly [number, number] = sinTurn < 0
       ? cachedOverBehind
@@ -256,6 +259,7 @@ export function shapeHumanLimb(
   };
 
   return {
+    outline,
     middle: (place) => [side(place), front(place)],
     sample: (place, terms, previous) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
@@ -263,7 +267,7 @@ export function shapeHumanLimb(
       // only through the depth behind it and the distance to the wall. The tape reads radii alone.
       const section = mound ? undefined : [
         place, cachedBreadth, cachedDepth, cachedBehind, ...cachedOverFront, ...cachedOverBehind,
-        cachedSquare, cachedSquareAhead, cachedClose, cachedWall, cachedCorner, wall ? 1 : 0,
+        cachedSquare, cachedSquareAhead, cachedClose, cachedWall, cachedCorner, wall ? 1 : 0, hip ? 1 : 0,
       ];
       if (section && previous?.section && previous.terms === terms &&
         section.every((value, i) => Object.is(value, previous.section![i]))) return previous;
@@ -286,10 +290,35 @@ export function shapeHumanLimb(
       if (!Object.is(place, cachedPlace)) preparePlace(place);
       return radiusAt(direction, wall !== undefined) * cachedClose;
     },
+    radiusUnwalled: (place, direction) => {
+      if (!Object.is(place, cachedPlace)) preparePlace(place);
+      return radiusAt(direction, false) * cachedClose;
+    },
   };
 }
 
 export namespace shapeHumanLimb {
+  /** One pre-expanded swelling entry and its resolved height in millimetres, reusable within a single fit request. */
+  export type ILift = readonly [
+    Pick<IHumanLimbForm.ISwelling, "place" | "direction" | "above" | "below" | "width">,
+    number,
+  ];
+
+  /** Expand paired swellings and bind their heights once for all rounds of a single limb fit. */
+  export function prepareLifts(
+    swellings: IHumanLimbForm["swellings"],
+    heights: Readonly<Record<string, number>>,
+  ): readonly ILift[] {
+    const lifts: ILift[] = [];
+    for (const [name, swelling] of Object.entries(swellings)) {
+      const height: number = heights[name]!;
+      lifts.push([swelling, height]);
+      if (swelling.paired)
+        lifts.push([{ ...swelling, direction: 180 - swelling.direction }, height]);
+    }
+    return lifts;
+  }
+
   /** Individual lifts in drawing order. Adding a subtotal would round a different sum. */
   export interface ITerms {
     readonly starts: Uint32Array;
@@ -304,8 +333,12 @@ export namespace shapeHumanLimb {
   }
 
   export interface ISkin extends IHumanLimbSkin {
+    /** Use the same curve for a trial change of the corners as for the skin. */
+    readonly outline: typeof roundHumanSection;
     /** A tape's radii at whole degrees. Only trials with the same place, marks and heights may share the lifts. */
     sample(place: number, terms?: ITerms, previous?: ISample): ISample;
+    /** Radius before any parting wall cuts the inner side. */
+    radiusUnwalled(place: number, direction: number): number;
   }
 }
 

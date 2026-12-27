@@ -124,6 +124,7 @@ export namespace AutoMovieMotionDance {
       footAfter(falls, "left", count).turn,
       footAfter(falls, "right", count).turn,
     );
+    const bearing = new Map<AutoMovieBodySide, string>();
     const [first, ...others] = falls.flatMap(
       (
         { name, at: comes, side, foot: to, hips: stated, rises, air: stepAir },
@@ -135,6 +136,12 @@ export namespace AutoMovieMotionDance {
         ];
         const rising: IAutoMovieNumberSum = half(stepAir ?? air);
         const sole = onPart(body, `${side}Sole`);
+        // The foot that stays carries the transfer. A heel that has not
+        // come down cannot contribute to its centre of support.
+        const other = otherOf(side);
+        const support = bearing.get(other) ?? `${other}Sole`;
+        const landed = falls[index]!.ball ? `${side}ToePads` : `${side}Sole`;
+        bearing.set(side, landed);
         return [
           beat(
             `off ${name}`,
@@ -143,13 +150,10 @@ export namespace AutoMovieMotionDance {
               { value: stepAir ?? air, factor: -1 },
               { value: last, factor: -1 },
             ),
-            index === 0
-              ? {
-                  root: placed({}, undefined, true),
-                  named: [massOver({ [`${otherOf(side)}Sole`]: 1 })],
-                  sets: "begin",
-                }
-              : {},
+            {
+              ...(index === 0 ? { root: placed({}, undefined, true), sets: "begin" } : {}),
+              named: [massOver({ [support]: 1 })],
+            },
           ),
           beat(`mid ${name}`, rising, {
             sets: `off ${name}`,
@@ -171,7 +175,7 @@ export namespace AutoMovieMotionDance {
             stated === undefined
               ? {
                   root: placed({ turn: turnAfter(index + 1) }, rises, true),
-                  named: [massOver({ [`${side}Sole`]: 1 })],
+                  named: [massOver({ [landed]: 1 })],
                 }
               : { root: placed(stated, rises) },
           ),
@@ -302,11 +306,11 @@ export namespace AutoMovieMotionDance {
         ? [
           beat("riseTail", half(seconds), { root: placed({ x: passesLeft }, 0), sets: "begin" }),
           beat("dipTail", half(seconds), { root: placed({ x: right }, low) }),
-          beat("upTail", half(seconds), { root: placed({}, 0) }),
+          beat("upTail", half(seconds), { root: placed({ x: passesRight }, 0) }),
           beat("stood", closes, { root: placed({}, 0) }),
         ]
         : [
-          beat("upTail", half(seconds), { root: placed({}, 0), sets: "begin" }),
+          beat("upTail", half(seconds), { root: placed({ x: passesLeft }, 0), sets: "begin" }),
           beat("stood", closes, { root: placed({}, 0) }),
         ];
       return {

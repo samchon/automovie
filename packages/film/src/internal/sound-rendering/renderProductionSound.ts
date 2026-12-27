@@ -20,6 +20,7 @@ import { analyzeProductionSound } from "../sound-limiting/analyzeProductionSound
 import { resolveProductionLoudness } from "../sound-limiting/resolveProductionLoudness";
 import { levelProductionDialogueLine } from "../sound-mixing/levelProductionDialogueLine";
 import { productionScoreDuckingEnvelope } from "../sound-mixing/productionScoreDuckingEnvelope";
+import { prepareSoundAbsorption } from "../sound-propagation/prepareSoundAbsorption";
 import type { ISoundRooms } from "../sound-rooms/ISoundRooms";
 import { prepareSoundRooms } from "../sound-rooms/prepareSoundRooms";
 import { roomOfEvent } from "../sound-rooms/roomOfEvent";
@@ -207,6 +208,9 @@ export function renderProductionSound(
   const reference: number = law?.kind === "inverse-distance-v1"
     ? law.referenceMeters
     : 1;
+  const absorb: ReturnType<typeof prepareSoundAbsorption> =
+    prepareSoundAbsorption();
+  const passThrough = (samples: Float64Array): Float64Array => samples;
   /** The sound of one source, made once for its direct way, its echoes and its room. */
   function signalOf(event: IAutoMovieProductionSoundEvent): Float64Array {
     return renderEventSignal(
@@ -245,6 +249,7 @@ export function renderProductionSound(
         level: number,
         at: ISoundStage,
         signal: Float64Array,
+        absorbSignal: typeof absorb = absorb,
       ): void {
         mixEvent(
           out,
@@ -253,13 +258,19 @@ export function renderProductionSound(
           sampleAtFrame,
           at,
           signal,
+          absorbSignal,
         );
       }
       if (response.success && !fault && response.value.path === "same-room")
         rooms.respond(response.value, (bus, gain): void => {
-          const signal: Float64Array = signalOf(event);
-          heard(pcm, 1, stage, signal);
-          heard(bus, gain, roomStage, signal);
+          if (event.propagation?.boundary === "trimmed-at-segment") return;
+          const absorbed: Float64Array = absorb(
+            signalOf(event),
+            event.propagation,
+            plan.sampleRate,
+          );
+          heard(pcm, 1, stage, absorbed, passThrough);
+          heard(bus, gain, roomStage, absorbed, passThrough);
         });
       else
         heard(pcm, response.success && !fault && response.value.path === "different-room" ? response.value.transmissionGain! : 1,
@@ -273,7 +284,7 @@ export function renderProductionSound(
       event.listener,
     );
     function direct(signal: Float64Array): void {
-      mixEvent(pcm, plan.sampleRate, event, sampleAtFrame, stage, signal);
+      mixEvent(pcm, plan.sampleRate, event, sampleAtFrame, stage, signal, absorb);
       if (echoes)
         mixEventEchoes(pcm, plan.sampleRate, event, echoes,
           (event.propagation && law) ?? { kind: "inverse-distance-v1", referenceMeters: 1 },
@@ -291,7 +302,7 @@ export function renderProductionSound(
             arrivalTimeSeconds: event.propagation.arrivalTimeSeconds, boundary: event.propagation.boundary,
             distanceGain: gain, highFrequencyGain: null,
           } }),
-        }, sampleAtFrame, roomStage, signal);
+        }, sampleAtFrame, roomStage, signal, absorb);
       }, echoes?.order);
     if (!reverberates) direct(signalOf(event));
   }

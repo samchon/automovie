@@ -42,14 +42,18 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     { place: 2.15, girth: { headCircumference: 0.973 }, ratio: 1.223, square: 0.072, squareAhead: 0.05, side: 0, front: 0.1025 },
   ],
   swellings: {
+    // Orbital and supraorbital reliefs in shares of section radius (vertical
+    // half-widths in bone-station units, horizontal half-widths in degrees).
+    // Holds for adults of both sexes; individual brow prominence and nasal
+    // root depth follow each person's measured landmarks in `measureHumanHead`.
     // The root of the nose lies 2.0 mm behind the glabella in women and 2.7 in men (Gordon et al. 1989), hardly a hollow.
-    nasion: { place: 2.073, direction: 90, height: 0.02, above: 0.05, below: 0.07, width: 7.6 },
-    browRidge: { place: 2.192, direction: 73.3, height: 0.065, above: 0.066, below: 0.085, width: 14.5, paired: true },
-    browTail: { place: 2.119, direction: 55.5, height: 0.077, above: 0.063, below: 0.061, width: 11.5, paired: true },
-    eyeSocket: { place: 2.058, direction: 62.2, height: -0.13, above: 0.066, below: 0.119, width: 20.9, paired: true },
+    nasion: { place: 2.073, direction: 90, height: 0.015, above: 0.07, below: 0.08, width: 9 },
+    browRidge: { place: 2.192, direction: 73.3, height: 0.022, above: 0.12, below: 0.09, width: 18, paired: true },
+    browTail: { place: 2.119, direction: 55.5, height: 0.024, above: 0.11, below: 0.08, width: 15, paired: true },
+    eyeSocket: { place: 2.058, direction: 62.2, height: -0.075, above: 0.075, below: 0.095, width: 20, paired: true },
     // Under the inner corner of the eye it runs out over the root of the cheek, which is no hollow.
-    innerSocket: { place: 2.036, direction: 76.9, height: -0.075, above: 0.055, below: 0.05, width: 9.5, paired: true },
-    lidFold: { place: 2.183, direction: 58.6, height: 0.025, above: 0.038, below: 0.059, width: 9.4, paired: true },
+    innerSocket: { place: 2.036, direction: 76.9, height: -0.03, above: 0.07, below: 0.065, width: 11, paired: true },
+    lidFold: { place: 2.183, direction: 58.6, height: 0.01, above: 0.07, below: 0.07, width: 12, paired: true },
     // The base on which the nose stands. `drawHumanNose` draws the nose itself.
     noseBridge: { place: 2.002, direction: 90, height: 0.03, above: 0.103, below: 0.113, width: 6.9 },
     // Two low ridges that run apart from the columella to the peaks of the red, with a groove between them that is deepest over the red.

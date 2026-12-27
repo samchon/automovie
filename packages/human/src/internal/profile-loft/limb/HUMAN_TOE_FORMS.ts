@@ -50,7 +50,8 @@ export const HUMAN_TOE_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         jointBack: { place: 2.014, direction: 90, height: 0.345, above: 0.51, below: 0.476, width: 38.4 },
         tipPad: { place: 2.522, direction: 270, height: 0.052, above: 0.473, below: 0.383, width: 75.8 },
       },
-      reach: { from: 0.62, root: 0.9, to: 3, depth: 0.1, band: { from: 0.64, to: 1.08 }, round: [{ from: 0.74, to: 0.62, power: 2 }, { from: 2.55, to: 3, power: 2.3 }] },
+      // ESTIMATE (all builds, sexes, ages): depth 0.22 buries the proximal hallux root cleanly inside the forefoot beyond the loft blend radius.
+      reach: { from: 0.62, root: 0.9, to: 3, depth: 0.22, band: { from: 0.64, to: 1.08 }, round: [{ from: 0.74, to: 0.62, power: 2 }, { from: 2.55, to: 3, power: 2.3 }] },
     },
   },
   indextoe: toe("Toe2", { roll: -2.6, girth: 1.05, ratio: 0.9, front: 0.08, tip: { along: 1.356, side: 0, front: -0.05 } }),

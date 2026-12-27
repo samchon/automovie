@@ -36,7 +36,20 @@ export function composeWay(
   const coefficients: number[] = [];
   let error: number = 0;
   let end: number = begin;
-  for (const { pace, piece, from, to } of listWaySpans(way, progress)) {
+  let incoming: Float64Array | undefined;
+  let incomingLength = 0;
+  const spans = listWaySpans(way, progress);
+  // Compare adjacent extensions only when every switch survives and
+  // both sides are actual cubics, including at the next clock boundary.
+  const translate = begin !== 0 && limits === undefined && way.kind !== "attitude" &&
+    spans.every(({ from, to, pace, piece }) =>
+      begin + from < begin + to &&
+      ((progress.coefficients[4 * pace + 2] === 0 && progress.coefficients[4 * pace + 3] === 0) ||
+        components.every((c) => {
+          const offset = 4 * (piece * width + c);
+          return way.coefficients[offset + 2] === 0 && way.coefficients[offset + 3] === 0;
+        })));
+  for (const { pace, piece, from, to } of spans) {
     const [start, base] = [progress.times[pace]!, way.times[piece]!];
     const at = (second: number): number => cubicValue(progress.coefficients, 4 * pace, second - start) -
       base;
@@ -159,7 +172,31 @@ export function composeWay(
         Math.abs(stored - h),
       );
       let loss = 0;
-      if (drift > 0) {
+      // Where composition itself is cubic, write it at the stored clock origin.
+      // Only the strip between the true and rounded switch can play the wrong
+      // polynomial. Compare the two extensions there in a common local clock.
+      if (translate && drift > 0) {
+        const shift = begin + first - begin - first;
+        const tail = begin + last - begin - last;
+        if (shift !== 0 && incoming) {
+          const delta = new Float64Array(4);
+          loss = size((c) => {
+            AutoMovieGeometryCubicPieceOperations.restartCubicPiece(delta, 0, incoming!, 4 * c, incomingLength);
+            for (let j = 0; j < 4; ++j) delta[j] = delta[j]! - out[4 * c + j]!;
+            const gap = cubicRange(delta, 0, Math.min(0, shift), Math.max(0, shift));
+            return Math.max(-gap.least, gap.greatest);
+          });
+        }
+        if ((tail !== 0 && last === progress.times.at(-1)) || (shift !== 0 && !incoming))
+          loss = Math.max(loss, Math.max(Math.abs(tail), incoming ? 0 : Math.abs(shift)) * size((c) => {
+            const rate = cubicRange(out, 4 * c, Math.min(0, shift), Math.max(h, h + tail), 1);
+            return Math.max(-rate.least, rate.greatest);
+          }));
+        if (!(loss <= tolerance)) return false;
+        if (shift !== 0)
+          for (const c of components)
+            AutoMovieGeometryCubicPieceOperations.restartCubicPiece(out, 4 * c, out, 4 * c, shift);
+      } else if (drift > 0) {
         loss = drift * size((c) => {
           const range = cubicRange(out, 4 * c, 0, Math.max(stored, h), 1);
           return Math.max(-range.least, range.greatest);
@@ -171,6 +208,8 @@ export function composeWay(
           }
         } else return false;
       }
+      incoming = translate ? out : undefined;
+      incomingLength = last - (begin + first - begin);
       const fit = limits === undefined
         ? null
         : fitJointPiece(out, last - first, limits);

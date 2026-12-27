@@ -4,6 +4,8 @@ import { partStaging } from "../movement-plan/partStaging";
 import { groupPieces } from "../piece-joining/groupPieces";
 import { isSameList } from "../piece-joining/isSameList";
 import type { IFindings } from "./IFindings";
+import { looseCuts } from "./looseCuts";
+import type { prepareWantedPlaces } from "./prepareWantedPlaces";
 
 /**
  * Reuse a whole group's answers only for the immediately preceding look on the same clock.
@@ -15,21 +17,19 @@ export function prepareParts(
   props: Pick<Props, "staging" | "reads" | "schedule">,
 ) {
   const { schedule, reads } = props;
-  let groups: ReturnType<typeof partStaging> | undefined;
-  let prior: {
-    readonly inputs: Inputs;
-    readonly pieces: ReturnType<typeof groupPieces>;
-    readonly rows: Rows;
-    readonly answers: readonly IFindings[];
-  } | undefined;
+  // The caller supplies the staging of the last successful check. Its
+  // surface readers can own a request, so keep only the rows here.
+  let prior: ILook | undefined;
   return (
-    next: Props,
+    next: Props & {
+      readonly wantedOf: ReturnType<typeof prepareWantedPlaces>;
+      readonly publish: (save: () => void) => void;
+    },
     rig: (body: number) => readonly IFindings[],
     statement: (number: number) => readonly IFindings[],
   ): readonly IFindings[] => {
     const { staging, interval, masses, wanted, loose, tracks, blows, opened } = next;
-    const inputs = {
-      staging,
+    const inputs: Inputs = {
       interval,
       masses,
       wanted,
@@ -38,43 +38,71 @@ export function prepareParts(
       blows,
       opened,
     };
-    const pieces = groupPieces(next.pieces);
-    const old = prior !== undefined && next.schedule === schedule && next.reads === reads &&
-      next.last?.checked.answers.requirements === prior.answers && staging === prior.inputs.staging &&
-      Object.is(interval.start, prior.inputs.interval.start) && Object.is(interval.end, prior.inputs.interval.end) &&
-      isSameList(wanted, prior.inputs.wanted) && isSameList(tracks ?? [], prior.inputs.tracks ?? []) &&
-      isSameList(masses, prior.inputs.masses) && isSameList(loose ?? [], prior.inputs.loose ?? []) &&
-      isSameList(blows ?? [], prior.inputs.blows ?? []) && sameContent(opened, prior.inputs.opened)
-      ? prior : undefined;
-    const count = staging.bodies.length;
+    const compatible: boolean = next.schedule === schedule && next.reads === reads;
+    const last = compatible && next.last?.staging === staging &&
+      next.last.checked.answers.requirements === prior?.answers ? prior : undefined;
+    const old: ILook | undefined = last !== undefined &&
+      Object.is(interval.start, last.inputs.interval.start) && Object.is(interval.end, last.inputs.interval.end) &&
+      isSameList(tracks ?? [], last.inputs.tracks ?? []) &&
+      isSameList(masses, last.inputs.masses) && isSameList(loose ?? [], last.inputs.loose ?? []) &&
+      isSameList(blows ?? [], last.inputs.blows ?? []) && sameContent(opened, last.inputs.opened)
+      ? last : undefined;
+    const count: number = staging.bodies.length;
     const rows: (readonly IFindings[])[] = new Array(
       count + staging.statements.length,
     );
-    if (old !== undefined) {
+    let groups = last?.groups;
+    const identical: boolean = old !== undefined && (next.pieces === old.ordered || isSameList(next.pieces, old.ordered));
+    if (old !== undefined && (identical ||
+      ((wanted === old.inputs.wanted || isSameList(wanted, old.inputs.wanted)) &&
+        looseCuts(old.ordered, next.pieces).length === 0))) {
       // Only a compatible earlier answer can supply a group. A fresh
       // preparation may instead reuse individual curve checks alone.
-      groups ??= partStaging(props);
+      groups ??= partStaging(next);
+      const pieces = identical ? undefined : groupPieces(next.pieces);
+      const previous = identical ? undefined : groupPieces(old.ordered);
+      // Only active statements asked for a slot. Recheck every one they
+      // asked for, including misses, before skipping their callbacks.
+      const unchanged = (number: number): boolean => {
+        const slots = old.origins.get(number);
+        if (slots === undefined) return true;
+        for (const [slot, before] of slots) {
+          const now = next.wantedOf.origin(number, slot);
+          if (now === before) continue;
+          if (now === null || before === null ||
+              now.place !== before.place || now.attitude !== before.attitude)
+            return false;
+        }
+        return true;
+      };
       for (const group of groups) {
         if (
-          !group.bodies.every((body) => isSameList(pieces.get(body) ?? [], old.pieces.get(body) ?? []))
+          (pieces && previous && !group.bodies.every((body) =>
+            isSameList(pieces.get(body) ?? [], previous.get(body) ?? []))) ||
+          !group.statements.every(unchanged)
         )
           continue;
         for (const body of group.bodies) rows[body] = old.rows[body]!;
         for (const n of group.statements)
-          rows[count +
-          n] =
-          old.rows[count +
-          n]!;
+          rows[count + n] = old.rows[count + n]!;
       }
     }
     for (const body of staging.bodies.keys()) rows[body] ??= rig(body);
     for (const n of staging.statements.keys()) rows[count + n] ??= statement(n);
-    const answers = rows.flat();
-    prior = { inputs, pieces, rows, answers };
+    const answers: readonly IFindings[] = rows.flat();
+    const saved: ILook = { inputs, groups, rows, answers, ordered: next.pieces, origins: next.wantedOf.selected };
+    next.publish(() => { prior = compatible ? saved : undefined; });
     return answers;
   };
 }
 type Props = AutoMovieKinematicsBaseChecking.IProps;
-type Rows = readonly (readonly IFindings[])[];
+type Inputs = Pick<Props, "interval" | "masses" | "wanted" | "loose" | "tracks" | "blows" | "opened">;
 
-type Inputs = Pick<Props, "staging" | "interval" | "masses" | "wanted" | "loose" | "tracks" | "blows" | "opened">;
+interface ILook {
+  readonly inputs: Inputs;
+  readonly groups: ReturnType<typeof partStaging> | undefined;
+  readonly ordered: Props["pieces"];
+  readonly origins: ReturnType<typeof prepareWantedPlaces>["selected"];
+  readonly rows: readonly (readonly IFindings[])[];
+  readonly answers: readonly IFindings[];
+}

@@ -54,6 +54,9 @@ function walk(declared: ITimed, name: string, count: number) {
     const request = args[1];
     work.push({
       unit: args[0], side: args[1].side, success: answer.success,
+      columns: request.part.unknowns.map(({ body, root, coordinates }) => [body, root, coordinates.length]),
+      budget: request.rounds, pairs: request.solids?.pairs.length ?? 0, masses: request.masses.length,
+      bounded: request.rates !== null, travel: request.reach !== null,
       requested: Array.from(request.part.statements, (number) => {
         const one = request.staging.statements[number]!;
         return [number, one.address, one.rank];

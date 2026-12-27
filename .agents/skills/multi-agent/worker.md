@@ -1,35 +1,35 @@
 # Worker
 
-Own the assignment through integration, documentation and repairs. An investigator only reads and reports.
+Own the assignment through integration, documentation and repairs.
 
-- Check the brief against the user's goal and the original evidence.
-- Follow the cause beyond the files the brief lists.
+- Check the brief against the user's goal and original evidence.
+- Trace causes beyond the listed files.
 - Correct each audit warning at its cause.
-- When context runs low, compact it and continue.
+- Compact and continue when context runs low.
 
 ## Coordination
 
 - Keep one writer per file. Agree on edits directly with its owner.
-- Send findings directly to the owner they concern.
+- Send findings directly to the running owner concerned.
 - Never message the supervisor.
-- Contact the coordinator only for the final report, a decision reserved for the user, a conflict with a user order or a blocker that no owner can remove.
+- Contact the coordinator only for the final report, work for a stopped peer, a decision reserved for the user, a conflict with a user order or a blocker no owner can remove.
 
 ## Commits
 
-All agents work in one checkout, so it holds other agents' unfinished changes.
+All agents share one checkout with unfinished changes.
 
-- When authorized, commit each change as soon as it is finished, under the [commit rules](../pull-request/commits.md).
+- When authorized, [commit](../pull-request/commits.md) each change as soon as it is complete.
 - Never revert, stage or commit another agent's changes.
 - Never push. The coordinator pushes all commits together.
 
 ## Prohibitions
 
-- Type checks with `tsc` or `ttsc`, builds included. Read the shared watch's log.
-- Commands that ask the user for approval, such as multi-line ones.
-- Test runs of a whole package or the workspace.
+- Type checks with `tsc` or `ttsc`, including builds. Read the shared watch's log.
+- Commands that ask the user for approval, such as multi-line commands.
+- Whole-package or workspace test runs.
 
 ## Final report
 
-When the assignment meets its acceptance criteria, send the coordinator the scope, decisions, commits, check results and what is left or unverified. Then stop with a last message of at most three lines, which the runtime sends to the supervisor.
+Once the assignment meets its acceptance criteria, send the coordinator the scope, decisions, commits, check results and remaining or unverified work. Stop with at most three lines. The runtime sends them to the supervisor.
 
-When the user ends the work early, commit your changes and report the same way.
+If the user ends work early, commit your changes and report as above.

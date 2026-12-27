@@ -1,0 +1,222 @@
+import type {
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSample,
+  IAutoMovieStaging,
+} from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying as Playing } from "@automovie/kinematics";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieCompiler } from "../../AutoMovieCompiler";
+import { createBarrierStaging } from "../test/createBarrierStaging";
+import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
+import { momentAt } from "../test/trial/momentAt";
+import { spanOf } from "../test/trial/spanOf";
+
+/** A prescribed hinge with alternating one-second strokes and no free body. */
+function strokes(count: number, angle: number): IAutoMovieStaging {
+  const trial = createBarrierStaging();
+  const knots = Array.from({ length: count + 1 }, (_, i) => momentAt("k" + i, i));
+  const keys = knots.map(({ id }, i) => ({
+    at: atMoment(id), values: [{ of: "hinge", axis: "lift", value: i % 2 ? angle : 0, rate: 0 }],
+  }));
+  return {
+    ...trial, bodies: [trial.bodies[1]!], end: atMoment("k" + count),
+    statements: [
+      ...knots,
+      baseOf("strokes", "barrier", spanOf(atMoment("k0"), atMoment("k" + count)), keys),
+    ],
+  };
+}
+
+/** Read the published coefficients through the real prepared player. */
+function trace(motion: IAutoMovieStagedMotion, count: number, angle: number) {
+  const index = motion.bodies[0]!.coordinates[0]!;
+  const curve = motion.curves[index]!;
+  assert.equal(curve.times.length, count + 1);
+  let probes = 0;
+  let copies = 0;
+  let bulk = 0;
+  let pulls = 0;
+  const borrowed: number[] = [];
+  const coefficients = new Proxy(curve.coefficients, {
+    get(target, key) {
+      ++pulls;
+      if (key === "subarray") return (start: number, end: number) => {
+        borrowed.push(start, end);
+        return target.subarray(start, end);
+      };
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const times = new Proxy(curve.times, {
+    get(target, key) {
+      const value = Reflect.get(target, key, target);
+      if (typeof value === "function") {
+        ++bulk;
+        return value.bind(target);
+      }
+      if (key === "buffer") ++bulk;
+      if (key !== "length") ++probes;
+      return value;
+    },
+  });
+  const curves = motion.curves.map((one, i) => i !== index ? one : {
+    ...one, times,
+    get coefficients() {
+      ++copies;
+      return coefficients;
+    },
+  });
+  const measured = Playing.prepare({ motion: { ...motion, curves } });
+  const clean = Playing.prepare({ motion });
+  assert.ok(measured.success && clean.success);
+  assert.deepEqual(measured.warnings, clean.warnings);
+  assert.ok(copies > 0 && copies <= count + 2);
+  // Only isStill may inspect the coefficients before each piece is borrowed.
+  // Its first nonzero power belongs to the very first stroke.
+  assert.ok(pulls <= count + 2, String(pulls));
+  assert.ok(probes > 0 && probes <= 2 * count + 8);
+  // One key for the shared clock. Reads may never enumerate, borrow
+  // the buffer of, or copy the entire time array again.
+  assert.equal(bulk, 1);
+  bulk = 0;
+  assert.deepEqual(borrowed, Array.from({ length: count }, (_, i) => [4 * i, 4 * (i + 1)]).flat());
+  const before = copies;
+  const prepared = pulls;
+  return () => {
+    for (const fps of [30, 60]) {
+      const requests: Playing.IRead[] = [
+        { second: count - 0.5, side: "right", rates: true },
+        ...Array.from({ length: fps }, (_, i) => ({ second: i / fps, rates: true })),
+        { second: 1, side: "left", rates: true }, { second: 1, side: "right", rates: true },
+        { second: 0.5, side: "right", rates: true },
+      ];
+      probes = 0;
+      const frames: readonly IAutoMovieStagedSample[] = measured.value.batch(requests);
+      assert.deepEqual(frames, requests.map((request): IAutoMovieStagedSample => clean.value.read(request)));
+      assert.equal(frames.length, fps + 4);
+      for (const [i, value, rate] of [
+        [0, angle / 2, -1.5 * angle], [fps + 1, angle, 0], [fps + 2, angle, 0], [fps + 3, angle / 2, 1.5 * angle],
+      ] as const) {
+        const body = frames[i]!.bodies[0]!;
+        assert.ok(body.type === "present" && body.values[0] === value && body.rates?.[0] === rate);
+      }
+      // Two endpoint reads and three cursor reads per frame, plus
+      // the three nonsequential seeks and a sided boundary search.
+      assert.ok(probes > 0 && probes <= 5 * frames.length + 24, String(probes));
+      for (const second of [count - 0.5, 0.5, count / 2 + 0.5, 0.5]) {
+        probes = 0;
+        assert.deepEqual(measured.value.read({ second }), clean.value.read({ second }));
+        assert.ok(probes > 0 && probes <= 6, String(probes));
+      }
+      assert.equal(copies, before);
+      assert.equal(pulls, prepared);
+      assert.equal(bulk, 0);
+    }
+  };
+}
+
+test("declared strokes compile once without a pose or simulation and play by indexed lookup", () => {
+  for (const count of [16, 32]) {
+    const calls: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute" || type === "service") calls.push(name);
+      },
+    });
+    const work = (...names: string[]) => names.map((name) =>
+      calls.filter((item) => item === "stagingCompilation." + name).length);
+    const readers: (() => void)[] = [];
+    try {
+      for (const angle of [24, 48]) {
+        const stage = strokes(count, angle);
+        assert.ok(compiler.replace([stage]).success);
+        const request = { staging: stage.id };
+        calls.length = 0;
+        const motion = compiler.staging.motion(request);
+        assert.ok(motion.success, JSON.stringify(motion.warnings));
+        assert.deepEqual(work("played", "base", "report", "pose", "approach", "loose", "flight"), [1, 1, 0, 0, 0, 0, 0]);
+        assert.equal(work("check")[0], 1);
+        const loads = compiler.staging.prepareLoads(request);
+        assert.ok(loads.success);
+        const result = compiler.staging.compile(request);
+        assert.ok(result.success);
+        assert.deepEqual(result.value.motion, motion.value);
+        assert.deepEqual(work("played", "base", "loadReader", "report", "pose", "approach", "loose", "flight"),
+          [1, 1, 1, 1, 0, 0, 0, 0]);
+        const fresh = new AutoMovieCompiler();
+        try {
+          assert.ok(fresh.replace([structuredClone(stage)]).success);
+          assert.deepEqual(result, fresh.staging.compile(request));
+        } finally {
+          fresh.close();
+        }
+        readers.push(trace(motion.value, count, angle));
+        calls.length = 0;
+        assert.deepEqual(compiler.staging.motion(request), motion);
+        assert.deepEqual(compiler.staging.compile(request), result);
+        for (const read of readers) read();
+        for (const second of [count, 0.5, 1, 0.5])
+          assert.deepEqual(loads.value.read({ second, side: "left" }), []);
+        assert.deepEqual(calls, []);
+      }
+    } finally {
+      compiler.close();
+    }
+    for (const read of readers) read();
+  }
+});
+
+test("declared strokes hand over one moment without reading other coefficient blocks", () => {
+  for (const count of [16, 32]) {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const stage = strokes(count, 24);
+      assert.ok(compiler.replace([stage]).success);
+      const result = compiler.staging.motion({ staging: stage.id });
+      assert.ok(result.success);
+      const motion = result.value;
+      const all = Playing.prepare({ motion });
+      assert.ok(all.success);
+      const index = motion.bodies[0]!.coordinates[0]!;
+      const curve = motion.curves[index]!;
+      assert.equal(curve.times.length, count + 1);
+      for (const second of [count - 0.5, 1, count / 2, 0.5, count - 1])
+        for (const side of ["left", "right"] as const) {
+          const piece = side === "left" ? Math.ceil(second) - 1 : Math.floor(second);
+          let probes = 0;
+          const borrowed: number[][] = [];
+          const watch = (array: Float64Array, stride: number) => new Proxy(array, {
+            get(target, key) {
+              if (key === "length") return target.length;
+              if (key === "subarray") return (from: number, to: number) => {
+                borrowed.push([stride, from, to]);
+                return target.subarray(from, to);
+              };
+              // An iterator, .slice(), .join() or raw buffer could visit
+              // the entire motion while leaving only a short view at exit.
+              if (stride !== 1 || typeof key !== "string" || !/^\d+$/.test(key))
+                assert.fail(`Unexpected access to stride ${stride} at ${String(key)}`);
+              ++probes;
+              return Reflect.get(target, key, target);
+            },
+          });
+          const curves = motion.curves.map((one, i) => i === index ? {
+            ...one, times: watch(one.times, 1), coefficients: watch(one.coefficients, 4),
+          } : one);
+          const answer = Playing.state({ motion: { ...motion, curves }, second, side });
+          assert.ok(answer.success);
+          assert.deepEqual(answer.value.bodies[0]!.sample, all.value.read({ second, side, rates: true }).bodies[0]);
+          assert.deepEqual(borrowed, [[4, 4 * piece, 4 * piece + 4], [1, piece, piece + 2]]);
+          // Three reads per binary search step (knot and pass endpoints)
+          // plus first, last, local origin and the pass length.
+          assert.ok(probes > 0 && probes <= 9 + 3 * (31 - Math.clz32(count)), String(probes));
+        }
+    } finally {
+      compiler.close();
+    }
+  }
+});

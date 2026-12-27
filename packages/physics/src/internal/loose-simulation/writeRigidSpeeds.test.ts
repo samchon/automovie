@@ -69,12 +69,48 @@ describe("writeRigidSpeeds BDF and trapezoidal kinematics and quaternion double-
         state[1] += 2 * step;
         const d: number = 1 + 2 * r;
         const reach: number = (step * (1 + r)) / d;
-        writeRigidSpeeds(state, before, ((1 + r) * (1 + r)) / d, -(r * r) / d, reach);
+        writeRigidSpeeds(state, { ...before, step: h }, ((1 + r) * (1 + r)) / d, -(r * r) / d, reach, step);
         rows.push({ r, origin, linear: [...state.slice(7, 10)], angular: [...state.slice(10)] });
       }
     assert.ok(rows.every(({ linear, angular }) =>
       linear[0] === 0 && linear[2] === 0 && Math.abs(linear[1]! - 2) <= 8 * Number.EPSILON &&
       angular.every((rate) => rate === 0)), JSON.stringify(rows));
+  });
+
+  test("unequal steps preserve uniform translation in both directions without masking curvature", () => {
+    const origin = [0, 0, 0] as const;
+    const q = [0, 0, 0, 1] as const;
+    for (const speed of [-2, -0.25, 0.25, 2]) {
+      const initial = makeFromState(origin, q, [speed, -speed, speed], origin);
+      let previous = initial.rigids;
+      let current = initial.rigids;
+      let start = 0;
+      let step = 0;
+      for (let i = 1; i <= 240; ++i) {
+        const end = i / 240;
+        const length = end - start;
+        const ratio = step === 0 ? 0 : length / step;
+        const whole = 1 + 2 * ratio;
+        const next = current.slice();
+        for (let axis = 0; axis < 3; ++axis)
+          next[axis] = current[axis]! + length * current[7 + axis]!;
+        writeRigidSpeeds(next, { ...initial, rigids: current, rigidsBefore: previous, step },
+          ((1 + ratio) * (1 + ratio)) / whole, -(ratio * ratio) / whole, length * (1 + ratio) / whole, length);
+        assert.deepEqual([...next.slice(0, 3)], [end * speed, -end * speed, end * speed]);
+        assert.deepEqual([...next.slice(7, 10)], [speed, -speed, speed]);
+        previous = current;
+        current = next;
+        start = end;
+        step = length;
+      }
+    }
+    // x(t) = t² at -1/8, 0 and 1/16. Both rates in the history are
+    // deliberately zero so only the two displacements can give x'(1/16).
+    const base = makeFromState(origin, q, origin, origin, [1 / 64, 0, 0]);
+    const end = base.rigids.slice();
+    end[0] = 1 / 256;
+    writeRigidSpeeds(end, { ...base, step: 1 / 8 }, 9 / 8, -1 / 8, 3 / 64, 1 / 16);
+    assert.equal(end[7], 1 / 8);
   });
 
   test("reproduces exact v(t) = v0 + g*t for quadratic gravity trajectories under trapezoidal and BDF-2", (): void => {
@@ -90,13 +126,13 @@ describe("writeRigidSpeeds BDF and trapezoidal kinematics and quaternion double-
     // Stage 1: trapezoidal (reach = h / 2).
     const from0 = makeFromState([0, x0, 0], [0, 0, 0, 1], [0, v0, 0], [0, 0, 0]);
     const states1 = Float64Array.of(0, x1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
-    writeRigidSpeeds(states1, from0, 1, 0, 0.5 * h, true);
+    writeRigidSpeeds(states1, from0, 1, 0, 0.5 * h, h, true);
     assert.ok(Math.abs(states1[8]! - v1) < 1e-12, `trapezoidal vy=${states1[8]} vs ${v1}`);
 
     // Stage 2: BDF-2 equal steps (near = 4/3, far = -1/3, reach = 2h/3).
     const from1 = makeFromState([0, x1, 0], [0, 0, 0, 1], [0, v1, 0], [0, 0, 0], [0, x0, 0], [0, 0, 0, 1]);
     const states2 = Float64Array.of(0, x2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
-    writeRigidSpeeds(states2, from1, 4 / 3, -1 / 3, (2 * h) / 3, false);
+    writeRigidSpeeds(states2, { ...from1, step: h }, 4 / 3, -1 / 3, (2 * h) / 3, h, false);
     assert.ok(Math.abs(states2[8]! - v2) < 1e-12, `BDF-2 vy=${states2[8]} vs ${v2}`);
   });
 
@@ -113,8 +149,8 @@ describe("writeRigidSpeeds BDF and trapezoidal kinematics and quaternion double-
     const fromTrap = makeFromState([0, 0, 0], q(angle0), [0, 0, 0], w0);
     const sPos = Float64Array.of(0, 0, 0, ...q(angle1), 0, 0, 0, 0, 0, 0);
     const sNeg = Float64Array.of(0, 0, 0, ...neg(q(angle1)), 0, 0, 0, 0, 0, 0);
-    writeRigidSpeeds(sPos, fromTrap, 1, 0, 0.5 * h, true);
-    writeRigidSpeeds(sNeg, fromTrap, 1, 0, 0.5 * h, true);
+    writeRigidSpeeds(sPos, fromTrap, 1, 0, 0.5 * h, h, true);
+    writeRigidSpeeds(sNeg, fromTrap, 1, 0, 0.5 * h, h, true);
     for (let k: number = 10; k < STATE; ++k)
       assert.ok(Math.abs(sPos[k]! - sNeg[k]!) < 1e-12, `trapezoidal sign flip mismatch at ${k}`);
 
@@ -123,8 +159,8 @@ describe("writeRigidSpeeds BDF and trapezoidal kinematics and quaternion double-
     const fromBdfNeg = makeFromState([0, 0, 0], q(angle1), [0, 0, 0], w0, [0, 0, 0], neg(q(angle0)));
     const bPos = Float64Array.of(0, 0, 0, ...q(angle2), 0, 0, 0, 0, 0, 0);
     const bNeg = Float64Array.of(0, 0, 0, ...q(angle2), 0, 0, 0, 0, 0, 0);
-    writeRigidSpeeds(bPos, fromBdfPos, 4 / 3, -1 / 3, (2 * h) / 3, false);
-    writeRigidSpeeds(bNeg, fromBdfNeg, 4 / 3, -1 / 3, (2 * h) / 3, false);
+    writeRigidSpeeds(bPos, { ...fromBdfPos, step: h }, 4 / 3, -1 / 3, (2 * h) / 3, h, false);
+    writeRigidSpeeds(bNeg, { ...fromBdfNeg, step: h }, 4 / 3, -1 / 3, (2 * h) / 3, h, false);
     for (let k: number = 10; k < STATE; ++k)
       assert.ok(Math.abs(bPos[k]! - bNeg[k]!) < 1e-12, `BDF-2 sign flip mismatch at ${k}`);
   });

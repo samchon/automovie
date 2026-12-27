@@ -43,9 +43,15 @@ test.each([2, 32, 64])("each clearance needs its own link and time among %d pair
   const check = (...more: IAutoMovieResolvedClearance[]) => readClearances({ ...props, clearances: [...rest, ...more] });
   const times = (...more: IAutoMovieResolvedClearance[]) => check(...more).untested.map((one) => one.interval);
   let visits = 0;
-  const counted = all.map((pair) => ({ ...pair, get a() { ++visits; return pair.a; } }));
+  let visitsB = 0;
+  const counted = all.map((pair) => ({
+    ...pair,
+    get a() { ++visits; return pair.a; },
+    get b() { ++visitsB; return pair.b; },
+  }));
   assert.deepEqual(readClearances({ ...props, clearances: counted }), { violations: [], untested: [] });
   assert.equal(visits, count);
+  assert.equal(visitsB, count);
   assert.deepEqual(times(), [interval]);
   assert.deepEqual(times(rest[0]!), [interval]);
   assert.deepEqual(times({ ...first!, interval: { start: 2, end: 3 } }), [interval]);
@@ -81,6 +87,79 @@ test("each clearance belongs only to its active window and actual solids", (): v
     assert.deepEqual(ask(1), shared && !empty ? [{ start: 0, end: 1 }] : []);
     assert.deepEqual(ask(3), empty ? [] : [{ start: shared ? 0 : 2, end: 3 }]);
   }
+});
+
+test("a separated pair recruits the other rail again after a correction enters its gap", (): void => {
+  const interval = { start: 0, end: 1 };
+  const half = { x: 0.125, y: 0.125, z: 0.125 };
+  const base = createBlockRig({ id: "base", half, mass: 1, sites: [] });
+  const head = createBlockRig({ id: "head", half, mass: 1, sites: [] });
+  const slider: IAutoMovieRig = {
+    ...head, links: [...base.links, ...head.links],
+    joints: [{
+      id: "rail", parent: base.links[0]!.id, child: head.links[0]!.id,
+      frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 2, z: 0 } },
+      motion: { type: "axes", axes: [{
+        id: "travel", motion: "slide", direction: { x: 0, y: 1, z: 0 },
+        range: { least: -0.375, most: 1 }, rest: 0,
+      }] },
+    }],
+  };
+  const endOf = (body: string) => ({ bodies: [body], only: [{ body, part: head.links[0]!.id }] });
+  const { staging, schedule, reads } = timeStaging({
+    ...TRIAL_SETTING, id: "rails", end: atMoment("end"),
+    bodies: ["driver", "other"].map((id) => placeBody(id, slider, {}, true)),
+    statements: [momentAt("begin", 0), momentAt("end", 1), {
+      type: "meeting", id: "apart", during: spanOf(atMoment("begin")),
+      a: endOf("driver"), b: endOf("other"), law: { type: "clear", margin: 0.125 },
+    }],
+  });
+  const common = { staging, schedule, reads, interval, masses: [], wanted: [], last: null };
+  const prepared = AutoMovieKinematicsBaseChecking.prepare(common);
+  const ground = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+  let previous: AutoMovieKinematicsClearanceMeasuring.ILast | null = null;
+  let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
+  const attempt = (enters: boolean) => {
+    // The first rail always violates its own range at the ends. Its head
+    // reaches the other one only at midspan in the second movement.
+    const pieces: AutoMovieKinematicsBaseChecking.IProps["pieces"] = [0, 1].map((body) => ({
+      body, interval, holder: -1,
+      place: standCurve("place", [0, body === 0 ? -2.25 : -2, 0], interval),
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      still: new Float64Array(1),
+      coordinates: [{
+        kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+        coefficients: Float64Array.of(body === 0 ? -0.5 : 0,
+          body === 0 && enters ? 2 : 0, body === 0 && enters ? -2 : 0, 0),
+      }],
+    }));
+    const movement = { staging, schedule, pieces, moving: [{ body: 0, interval }], later: [], prepared: ground };
+    const measured = acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({ ...movement, last: previous }));
+    previous = { ...movement, measured };
+    const clearances = measured.map(({ clearance }) => clearance);
+    assert.deepEqual(clearances, acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({
+      ...movement, last: null,
+    })).map(({ clearance }) => clearance));
+    assert.ok(clearances.length > 0);
+    assert.equal(clearances.some(({ answer }) => answer === "below"), enters);
+    const read = (rows: readonly IAutoMovieResolvedClearance[]) => {
+      const props = { ...common, pieces, clearances: rows };
+      const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...props, prepared, last }));
+      assert.deepEqual(checked.spans, acceptStaged(AutoMovieKinematicsBaseChecking.check(props)).spans);
+      if (rows === clearances) last = { ...props, checked };
+      return [...new Set(checked.spans.flatMap(({ unknowns }) => unknowns.map(({ body }) => body)))];
+    };
+    assert.deepEqual(read(clearances), enters ? [0, 1] : [0]);
+    if (enters) return;
+    assert.deepEqual(read([]), [0, 1]);
+    assert.deepEqual(read(clearances.map((row) => ({ ...row, least: row.gap }))), [0, 1]);
+    assert.deepEqual(read(clearances.map((row) => ({ ...row, a: row.b, b: row.a }))), [0]);
+    assert.deepEqual(read(clearances.map((row) => ({ ...row, interval: { start: 0, end: 0.5 } }))), [0, 1]);
+    assert.deepEqual(read(clearances.map((row) => ({ ...row, answer: "untested", least: null }))), [0, 1]);
+  };
+  attempt(false);
+  attempt(true);
+  attempt(false);
 });
 
 test("a slide meeting a panel at zero speed can stop without moving either fixed root", (): void => {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryNaturalSpline as Spline } from "@automovie/geometry";
+import { AutoMovieGeometryMath as M, AutoMovieGeometryNaturalSpline as Spline } from "@automovie/geometry";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
 import type { IHumanGirths } from "./IHumanGirths";
@@ -8,7 +8,7 @@ import { raiseHumanMark } from "./raiseHumanMark";
 
 /** Sizes of one person's trunk or limb: every share of the form times the person's own measures. */
 export function measureHumanLimb(
-  { stations, swellings, layer, breast }: IHumanLimbForm, body: Partial<IHumanGirths>,
+  { stations, swellings, layer, breast, hip }: IHumanLimbForm, body: Partial<IHumanGirths>,
 ): IHumanLimbMeasures {
   const read = <Key extends keyof IHumanGirths>(
     name: Key,
@@ -31,7 +31,12 @@ export function measureHumanLimb(
     i,
   ) =>
     (alone ? [] : [[place, girths[i]!] as const]));
-  const girthAt: IAutoMovieNaturalCubicSpline = Spline.create(
+  // On the trunk the shoulder narrows to the neck over closely spaced sections.
+  // Their girths size the relief there alone. A natural spline carries that steep
+  // slope down past the rib cage and can even give a negative radius between
+  // two positive tapes. ESTIMATE: interpolate tissue size locally, like fat share.
+  // The skin itself still follows the smooth lines through the fitted stations.
+  const spline: IAutoMovieNaturalCubicSpline | undefined = hip ? undefined : Spline.create(
     sized.map(([place]) => place),
     sized.map(([, girth]) => girth),
   );
@@ -56,14 +61,35 @@ export function measureHumanLimb(
       return own && body[own] !== undefined ? [[i, own]] : [];
     })),
     swellings: Object.fromEntries(Object.entries(swellings).map((
-      [name, { place, height, width, tissue, bone, sex }],
+      [name, { place, height, width, tissue, bone, sex, abdomen, direction }],
     ) => {
-      const radius: number = Spline.evaluate(girthAt, place) / (2 * Math.PI);
-      const lift: number = tissue ? raiseHumanMark({
-        tissue, height, radius, bone: bone ? read(bone) : 0, layer: fatAt(place, radius), half: width * Math.PI / 180 * radius,
-      }) : height * radius;
+      const girth: number = spline ? Spline.evaluate(spline, place) : shareAt(sized, place);
+      const radius: number = girth / (2 * Math.PI);
+      const half = width * Math.PI / 180 * radius;
+      const lift = (): number => {
+        if (!tissue) return height * radius;
+        const estimated = fatAt(place, radius);
+        const layer = abdomen ? body.abdominalSubcutaneousFatThickness ?? estimated : estimated;
+        if (abdomen && tissue === "muscle") {
+          // ESTIMATE: absent a local reading, retain the form's share of
+          // the lean radius. The stated muscle thickness and its cover
+          // are independent. One reading describes both sides and all
+          // bellies (measurement sites: https://pmc.ncbi.nlm.nih.gov/articles/PMC3474411/).
+          const thickness = body.rectusAbdominisThickness ?? height * Math.max(0, radius - estimated);
+          // The narrower feature is the seam between the muscles. Its
+          // half width ends at the inner inflection of a Gaussian belly.
+          const seam = Math.max(0, (90 - direction) * Math.PI / 180 * radius - half / Math.SQRT2);
+          return covered(thickness, seam, layer);
+        }
+        // The navel is tethered. A deep cover rounds its narrow opening
+        // instead of cutting a hole deeper than the opening is wide.
+        const cover = abdomen && tissue === "fold" ? covered(layer, half, layer) : layer;
+        return raiseHumanMark({
+          tissue, height, radius, bone: bone ? read(bone) : 0, layer: cover, half,
+        });
+      };
       const scale: number = sex ? sex[read("sex")] : 1;
-      return [name, lift * scale];
+      return [name, lift() * scale];
     })),
     sections: Object.fromEntries(stations.flatMap((
       { section, calipers },
@@ -82,6 +108,16 @@ export function measureHumanLimb(
     ...(femaleBreast && body.chestBreadth !== undefined && body.chestDepth !== undefined && { chest: [body.chestBreadth, body.chestDepth] as const }),
     ...(femaleBreast && { breast: { width: read("bustPointWidth"), girth: read("chestCircumference") } }),
   };
+}
+
+/** Avoid overflowing an intermediate area when the resulting length is finite. */
+function covered(thickness: number, half: number, layer: number): number {
+  const span = M.hypot(half, layer) || 1;
+  // A submillimetre span can lose a small area before division.
+  if (span < 1) return thickness * (half / span);
+  const area = thickness * half;
+  // An overflowing area has half > 1 and span >= half, so divide first.
+  return area === Infinity ? (thickness / span) * half : area / span;
 }
 
 /** Value between two places on the straight line, and that of the nearest one outside. */

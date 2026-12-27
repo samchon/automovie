@@ -10,6 +10,7 @@ import type { AutoMovieKinematicsSurfacePreparing } from "../../services/AutoMov
 import { sameContent } from "../frame-reading/sameContent";
 import { bodiesOfStatement } from "../staging-opening/bodiesOfStatement";
 import type { ILookLikeness } from "./ILookLikeness";
+import { looseCuts } from "./looseCuts";
 
 /**
  * Tell what of the staging and its times is the same for two looks at it.
@@ -37,7 +38,8 @@ export function compareLooks(
   ];
   const { tolerance, gravity } = staging.staging;
   // Statements and moments are named by their numbers, so without as many of them no number means the same.
-  if (old!.length !== next!.length || before!.length !== now!.length ||
+  if (last.staging.bodies.length !== staging.bodies.length ||
+      old!.length !== next!.length || before!.length !== now!.length ||
       !sameContent(last.staging.staging.tolerance, tolerance) || !sameContent(last.staging.staging.gravity, gravity))
     return { until: () => -Infinity, cuts, says: () => false, times: () => false, body: () => false };
 
@@ -74,7 +76,7 @@ export function compareLooks(
     ): boolean => same[other]!),
     times: (number) => {
       const { from, to, moments, cuts: ends }: IAutoMovieResolvedStatement = next![number]!;
-      return [from, to, ...moments, ...ends].every((moment: number): boolean => before![moment] === now![moment]);
+      return [from, to, ...moments, ...ends].every((moment: number): boolean => Object.is(before![moment], now![moment]));
     },
     body: (number) => {
       let found: boolean | undefined = bodies.get(number);
@@ -112,7 +114,7 @@ function firstChange(
   let until: number = Infinity;
   for (const [moment, second] of is.seconds.entries()) {
     const before: number = was.seconds[moment]!;
-    if (before !== second) until = Math.min(until, before, second);
+    if (!Object.is(before, second)) until = Math.min(until, before, second);
   }
   for (
     let index: number = 0;
@@ -123,8 +125,8 @@ function firstChange(
       was.phases[index],
       is.phases[index],
     ];
-    if (a !== undefined && b !== undefined && a.interval.start === b.interval.start &&
-        a.interval.end === b.interval.end && sameContent(a.relations, b.relations))
+    if (a !== undefined && b !== undefined && Object.is(a.interval.start, b.interval.start) &&
+        Object.is(a.interval.end, b.interval.end) && sameContent(a.relations, b.relations))
       continue;
     return Math.min(
       until,
@@ -133,17 +135,4 @@ function firstChange(
     );
   }
   return until;
-}
-
-/** The seconds at which only one of both movements goes from one piece to the next. */
-function looseCuts(
-  was: IStaged["pieces"],
-  is: IStaged["pieces"],
-): readonly number[] {
-  const [old, next]: readonly ReadonlySet<number>[] = [was, is].map((pieces) =>
-    new Set(pieces.flatMap(({ interval: { start, end } }) => [start, end])));
-  return [
-    ...[...old!].filter((second: number): boolean => !next!.has(second)),
-    ...[...next!].filter((second: number): boolean => !old!.has(second)),
-  ];
 }

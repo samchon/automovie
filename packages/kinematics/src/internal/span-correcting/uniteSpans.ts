@@ -104,9 +104,20 @@ function unite(
   const violations = new Set<number>();
   const statements = new Set<number>();
   for (const span of spans) {
-    for (const bend of span.bends ??
-      [])
-      if (!bends.has(bend.second)) bends.set(bend.second, bend);
+    for (const bend of span.bends ?? []) {
+      const prior = bends.get(bend.second);
+      if (!prior) bends.set(bend.second, bend);
+      else if (bend.rate > prior.rate || bend.acceleration > prior.acceleration ||
+        (bend.jerk ?? 0) > (prior.jerk ?? 0)) {
+        const jerk = Math.max(prior.jerk ?? 0, bend.jerk ?? 0);
+        bends.set(bend.second, {
+          second: bend.second,
+          rate: Math.max(prior.rate, bend.rate),
+          acceleration: Math.max(prior.acceleration, bend.acceleration),
+          ...(jerk > 0 && { jerk }),
+        });
+      }
+    }
     for (const second of span.seconds) seconds.add(second);
     for (const index of span.violations) violations.add(index);
     for (const index of span.statements) statements.add(index);

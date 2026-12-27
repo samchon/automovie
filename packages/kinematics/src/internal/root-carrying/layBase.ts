@@ -30,6 +30,7 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   const whole: readonly IAutoMovieResolvedPieces[] = overlayAdded(
     stated,
     added,
+    timed,
   );
   const carried: IAutoMovieStagingResult<IMadeMovement.ICarried> = carryRoots(
     timed,

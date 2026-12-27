@@ -12,16 +12,23 @@ export function tellFaults(
   { faults, missing, parts }: IFaults,
 ): IFindings {
   return {
-    violations: faults.map(
-      (fault): IFinding => ({
+    violations: faults.flatMap(
+      (fault): IFinding[] => fault.worst === null ? [] : [{
         of,
         statement,
         bodies: Int32Array.from(bodies),
         ...fault,
+        worst: fault.worst,
         reads,
-      }),
+      }],
     ),
-    untested: missing === null ? [] : [{ of, interval: window, missing }],
+    untested: [
+      ...(missing === null ? [] : [{ of, interval: window, missing }]),
+      ...faults.flatMap(({ interval, worst, local }) => worst !== null ? [] : [{
+        ...(local ? { local } : {}),
+        of, interval, missing: "The local violation has no readable motion second.",
+      }]),
+    ],
     ...(parts === undefined ? {} : { parts }),
   };
 }

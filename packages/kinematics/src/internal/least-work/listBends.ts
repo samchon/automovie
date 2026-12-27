@@ -105,10 +105,11 @@ export function listBends(
       first: number,
       final: number,
     ): void {
-      const { rate, acceleration } = jumpBetween(curve!, before, after);
+      const { rate, acceleration, jerk } = jumpBetween(curve!, before, after);
       const jump = {
         rate: rate / allowed,
         acceleration: acceleration / allowed,
+        jerk: jerk / allowed,
       };
       if (!straysAcross(jump, within.end - within.start)) return;
       for (
@@ -123,10 +124,12 @@ export function listBends(
         );
         if (second <= start || second >= end) continue;
         const known: IBend | undefined = found.get(second);
+        const third = Math.max(jump.jerk, known?.jerk ?? 0);
         found.set(second, {
           second,
           rate: Math.max(jump.rate, known?.rate ?? 0),
           acceleration: Math.max(jump.acceleration, known?.acceleration ?? 0),
+          ...(third > 0 && { jerk: third }),
         });
       }
     }
@@ -135,18 +138,19 @@ export function listBends(
 
 type IBend = IAutoMovieResolvedSpan.IBend;
 
-/** By how much the rate and the acceleration of a curve jump from the end of a piece to the begin of another one. `null` is rest. */
+/** Jumps of the first three derivatives across a knot. A missing piece is at rest. */
 function jumpBetween(
   { times, coefficients, width }: IAutoMovieStagedCurve,
   before: number | null,
   after: number | null,
-): Pick<IBend, "rate" | "acceleration"> {
+): Required<Omit<IBend, "second">> {
   const { cubicAcceleration, cubicRate } = AutoMovieGeometryCubicPieceOperations;
   const span: number = before === null
     ? 0
     : times[before + 1]! - times[before]!;
   let rate: number = 0;
   let acceleration: number = 0;
+  let jerk = 0;
   for (let component: number = 0; component < width; ++component) {
     const read = (
       of: typeof cubicRate,
@@ -160,8 +164,11 @@ function jumpBetween(
       read(cubicRate, before, span);
     const harder: number = read(cubicAcceleration, after, 0) -
       read(cubicAcceleration, before, span);
+    const left = before === null ? 0 : coefficients[4 * (width * before + component) + 3]!;
+    const right = after === null ? 0 : coefficients[4 * (width * after + component) + 3]!;
+    jerk += (right - left) * (right - left);
     rate += faster * faster;
     acceleration += harder * harder;
   }
-  return { rate: Math.sqrt(rate), acceleration: Math.sqrt(acceleration) };
+  return { rate: Math.sqrt(rate), acceleration: Math.sqrt(acceleration), jerk: 6 * Math.sqrt(jerk) };
 }

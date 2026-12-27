@@ -1,14 +1,63 @@
 import assert from "node:assert/strict";
 
 import { AutoMovieGeometryMath as M } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import { test } from "vitest";
 
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import { closeHumanHead } from "./closeHumanHead";
 import { layHumanSkull } from "./layHumanSkull";
 
-test("the measured hollow stops a sloping nape on both sides of the join", () => {
+test.each([-40, 0, 40])("the tape cuts the corrected vault in the ear plane at %i mm", (plane) => {
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const ear: AutoMovieVector3Tuple = [65, 190, plane];
+  const draw = (arc?: number) => layHumanSkull(
+    HUMAN_HEAD_FORM, [[0, 0, 0], [0, 100, 0], [0, 200, 0], [0, 300, 0]],
+    [0, 210, 100], 310, { length: 200, cephalicIndex: 80, circumference: 560 },
+    { at: (place, turn) => [50 * M.cos(M.radians(turn)), 100 * place, 50 * M.sin(M.radians(turn))] },
+    "female", {}, ear, arc, notes,
+  ).back;
+  // Independently intersect rays in physical millimetres with the finished
+  // surface. Four times the angular resolution of the fitting polygon.
+  const tape = ({ close }: ReturnType<typeof draw>): number => {
+    let length = 0;
+    let previous = ear;
+    for (let i = 0; i <= 96; ++i) {
+      const angle = Math.PI / 2 * i / 96;
+      const ray = (z: number) => close([80 * M.cos(angle), 210 + 100 * M.sin(angle), z]);
+      const point = ray(M.bracketedRoot((z) => ray(z)[2] - plane, -200, 200, 1e-7));
+      length += M.hypot(point[0] - previous[0], point[1] - previous[1]);
+      previous = point;
+    }
+    return 2 * length;
+  };
+  const baseline = tape(draw());
+  for (const change of [-4, 4]) {
+    const target = baseline + change;
+    const actual = tape(draw(target));
+    // A 24-chord quarter of a 100 mm circle falls short by 0.028 mm.
+    // Allow twice that whole-tape deficit for the unequal radii.
+    assert.ok(Math.abs(actual - target) < 0.12, JSON.stringify({ target, actual }));
+  }
+  assert.deepEqual(notes, []);
+  draw(1);
+  const full = draw(1000);
+  // Even the fullest permitted vault must rise to its one measured
+  // vertex. Close physical rays, independently of the fitted tape.
+  if (plane === 0) {
+    let previous = 210;
+    for (let x = 80; x >= 0; --x) {
+      const point = full.close([x, 310, 0]);
+      assert.ok(point[1] > previous && point[1] <= 310, JSON.stringify(point));
+      previous = point[1];
+    }
+    assert.ok(Math.abs(previous - 310) < 1e-9);
+  }
+  assert.deepEqual(notes.map(({ contract }) => contract), ["bitragionCoronalArc", "bitragionCoronalArc"]);
+});
+
+test.each([-72, -60, -100 + 75.6 * (1 - Math.sqrt(1 - 85 * 85 / (102 * 102)))])(
+  "the measured hollow stops a sloping nape on both sides of the join at %f", (depth) => {
   const neck = {
     at(place: number, turn: number): AutoMovieVector3Tuple {
       const angle = M.radians(turn);
@@ -19,10 +68,10 @@ test("the measured hollow stops a sloping nape on both sides of the join", () =>
   const draw = (ahead?: number) => layHumanSkull(
     HUMAN_HEAD_FORM, [[0, 0, 0], [0, 100, 0], [0, 200, 0], [0, 300, 0]],
     [0, 210, 100], 310, { length: 200, cephalicIndex: 80, circumference: 560 },
-    neck, "female", ahead === undefined ? {} : { ahead, up: 125 }, tragion, undefined,
+    neck, "female", ahead === undefined ? {} : { ahead, up: 125 }, tragion, undefined, [],
   ).back;
   const plain = draw();
-  const back = draw(-72);
+  const back = draw(depth);
   const skin = closeHumanHead(neck.at, back, {
     tragion, gonion: [50, 142, 0], menton: [0, 129, 84], cervical: neck.at(1, 90), throatPlace: 1,
   })((p) => p);
@@ -31,7 +80,12 @@ test("the measured hollow stops a sloping nape on both sides of the join", () =>
     assert.deepEqual(back.nape(p, 0), neck.at(p, 0));
   }
   const at = (p: number) => skin(p, -90)[2];
-  assert.ok(Math.abs(at(1.25) + 72) < 1e-9);
+  assert.ok(Math.abs(at(1.25) - depth) < 1e-9);
+  // Check the outline independently of the blend into the neck.
+  assert.ok(Math.abs(back.line(125) - depth) < 1e-9);
+  assert.ok(Math.abs(back.line(125.001) - depth) < 1e-6);
+  for (let y = 126; y <= 210; ++y)
+    assert.ok(back.line(y) < back.line(y - 1), String(y));
   for (let i = 1; i <= 75; ++i) {
     const p = 0.5 + i / 100;
     assert.ok(at(p) > at(p - 0.01));

@@ -4,29 +4,34 @@ Find every defect and prove every cause under the [workflow](../development/work
 
 ## Finding defects
 
-[Capture](capture.md#cells) the subject as a whole and each of its parts close up with the adjacent parts, at every required scale, view, pass and time. Name each capture with the capture request's `round` key, because the next capture replaces an unnamed one. Measure the quantities the subject skill names. Record each defect with its cell.
+Before editing, [capture](capture.md#cells) the whole subject and close-ups of each part with its neighbors at every required scale, view, pass and time. Name each capture with the request's `round` key to prevent replacement. Take the subject skill's measurements. Record each defect with its cell.
 
-Judge the subject by the real thing or the recorded design it represents. A defect stays a defect when a reference model or an earlier version shows it too.
+Judge against the real subject or recorded design. Defects in reference models or prior versions still count.
 
 ## Proving causes
 
-Trace each defect through generation, display, shared boundaries and derived outputs. For each suspected cause:
+Trace defects through generation, display, shared boundaries and derived outputs. Test each suspected cause separately.
 
-1. Change one factor alone, such as the mesh spacing, a neighboring part, a term of a formula, a key of the motion or a light.
+1. Vary one factor such as mesh spacing, an adjacent part, a formula term, a motion key or a light.
 2. Draw the result beside an unchanged control in the [same cell](comparison.md#matched-cells).
-3. If the defect stays the same, rule the factor out. If it changes, the factor takes part in the cause.
-4. Undo the change.
+3. Confirm the changed value reached the affected part. A changed defect shows a contribution under those conditions.
+4. If unchanged, check for masking by another cause. Exclude a factor only where the comparison could reveal its effect.
+5. Undo the trial change.
 
-Narrow the factors that take part down to the value or logic to correct.
+Trace contributing factors to the value or logic to correct.
 
 ## Correcting
 
-Fix the round's findings together by cause after confirming every cause, and add a [regression check](../development/repair.md#verification) at each owner when none covers it.
+Once all causes are confirmed, fix them together and add a [regression check](../development/repair.md#verification) at each owner lacking coverage.
 
 ## Comparing again
 
-Measure and capture the same cells again, for all parts, views, times and states, with the request's `compare` key set to the best earlier round. Open every current capture beside its earlier one.
+<!-- @reference IAutoMovieCaptureFindingDiff defines outcomes over errors only and reports missing diagnostics separately. -->
 
-Keep the round's changes only if its finding outcome, as `IAutoMovieCaptureFindingDiff` defines it, is not `worse` and the stills, judged by eye under [comparison](comparison.md), show nothing worse. Otherwise undo them and prove the causes again.
+Remeasure and recapture the same cells for the whole batch. Set the request's `compare` key to the best earlier [matched round](comparison.md#matched-cells). Open each current still beside its match from that round. For new subjects without earlier rounds, judge the first capture against the design and retain it for comparison.
 
-Record every defect that remains or appeared, with its numbers, and take it into the next round. Continue until none remains but those whose cause another owner has received.
+Read each finding and the comparison outcome. Recheck unmatched intervals in the round missing coverage. Missing diagnostics leave the findings comparison unverified.
+
+If the outcome is `worse` or stills show any regression, undo the batch and prove causes again. Record remaining and new defects with measurements for the next round.
+
+Send defects to their owners. Withhold acceptance until the assembled result passes every required check, including other owners' checks.

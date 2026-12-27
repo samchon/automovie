@@ -5,20 +5,30 @@ Clean or reduce an asset only when a measured defect or cost warrants it.
 ## Frozen source
 
 1. Save the original under [media records](../production/media-records.md) before any tool reads it, recording origin, terms and physical texture size.
-2. Keep every converted, reduced or rigged derivative apart from the original with the settings that produced it.
+2. Store converted, reduced or rigged derivatives with their settings, separate from the original.
 
 ## Import
 
 <!-- @reference `AutoMovieIngestGltf` in `@automovie/exchange` and `AutoMovieRenderImportedModel` in `@automovie/render`. -->
 
-1. Convert non-GLB formats (such as FBX) to GLB, recording the converter and any loss.
+1. Convert non-GLB formats such as [OpenUSD](#openusd) or FBX to GLB. Record the converter and any loss.
 2. Inspect with `AutoMovieIngestGltf.inspect` from `@automovie/exchange` and settle findings.
-3. Convert in one step to meters, right-handed axes, +Y up and +Z front, placing the origin at the base (or pivot for hinged or mounted parts).
+3. Verify meters, right-handed axes, +Y up and +Z front. Apply only conversions the exporter missed, in one step. Place the origin at the base or, for hinged or mounted parts, the pivot.
 4. Load with Three.js's glTF loader and wrap with `AutoMovieRenderImportedModel.create` from `@automovie/render`.
-5. Register collision and measurement proxies and place contact sites on them; the engine infers neither from the mesh.
+5. Register collision and measurement proxies and place contact sites on them. The engine infers neither from the mesh.
 6. Drive moving parts (doors, wheels) by node path, [separating](parts.md#parts) fused parts first.
 
-Before adopting a rigged body, verify its skin follows a staged action; see [rigging](rigging.md) for binding a new skin.
+Before adopting a rigged body, check its skin follows a staged action. See [rigging](rigging.md) for new skins.
+
+### OpenUSD
+
+<!-- @reference [NVIDIA interchange guidance](https://docs.omniverse.nvidia.com/simready/latest/exchange-simready-assets.html), [OpenUSD units](https://openusd.org/release/api/group___usd_geom_linear_units__group.html) and [axes](https://openusd.org/release/api/group___usd_geom_up_axis__group.html), the SimReady coffee mug's material bindings, circlip pliers' physics layer and [CodePawl conversion losses](https://huggingface.co/datasets/codepawl/simready-glb). -->
+
+Open the root layer in a USD tool. SimReady lists it in `.metadata/com.nvidia.simready.root_usds.json`. Resolve references, payloads and textures for the selected variant. Read the composed stage's `metersPerUnit`, `upAxis` and transforms. Export visible parts to GLB without drawing collision helpers.
+
+Compare GLB and stage under identical lighting. Check UVs, base color, normals, roughness and metalness against material bindings. Bake or rebuild required MDL shading lost in export.
+
+Treat physics layers and GLB extras as references. Declare the action's joints and proxies in AutoMovie. For example, move both plier handles through their declared range and check the tips at both limits.
 
 ## Cleanup
 
@@ -38,7 +48,7 @@ Before adopting a rigged body, verify its skin follows a staged action; see [rig
 ## Reduction
 
 - Reduce triangles for the closest view while keeping seams and visible [detail](parts.md#level-of-detail), before skin binding.
-- Reduce other costs only when [measurement](../visual-debugging/passes.md#drawing-cost) shows they limit rendering; reduce joints and influences under [rigging](rigging.md#binding).
+- Reduce other costs only when [measurement](../visual-debugging/passes.md#drawing-cost) shows they limit rendering. Reduce joints and influences under [rigging](rigging.md#binding).
 - Use flat cards only for distant views without depth or contact.
 
 ## Variation

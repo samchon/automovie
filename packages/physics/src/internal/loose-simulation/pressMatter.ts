@@ -24,7 +24,10 @@ import { prepareLayers } from "./prepareLayers";
  *   depth between opposing surfaces according to their relative compliance
  */
 export function pressMatter(
-  { give, layers, sides }: Pick<ILooseRule, "give" | "layers" | "sides">,
+  { give, layers, sides, preparedLayers }: Pick<
+    ILooseRule,
+    "give" | "layers" | "sides" | "preparedLayers"
+  >,
   firm: number,
   { area, part }: Pick<ILooseContact, "area" | "part">,
   depth: number,
@@ -55,37 +58,38 @@ export function pressMatter(
   const own: number = (((give ?? 0) + firm) * area) / part;
   /** Metres that the first side gives beside its layer for each pascal. */
   const lean: number = ((sides?.[0].compliance ?? 0) * area) / part;
-  const { pressures, reach } = prepared ?? prepareLayers(layers);
-  function sum(
-    [first, second]: readonly [number, number],
-    pressure: number,
-  ): number {
-    return first + second + own * pressure;
-  }
-  let [from, low]: [number, number] = [0, 0];
-  let before: readonly [number, number] = [0, 0];
-  for (const pressure of pressures) {
-    const [least, most] = [reach(pressure, false), reach(pressure, true)];
-    const [near, far]: [number, number] = [
-      sum(least, pressure),
-      sum(most, pressure),
-    ];
+  const { pressures, leastFirst, leastSum, mostFirst, mostSum } = prepared ?? preparedLayers ?? prepareLayers(layers);
+  let from: number = 0;
+  let low: number = 0;
+  let beforeFirst: number = 0;
+  for (let i: number = 0; i < pressures.length; ++i) {
+    const pressure: number = pressures[i]!;
+    const near: number = leastSum[i]! + own * pressure;
+    const far: number = mostSum[i]! + own * pressure;
+    const l0: number = leastFirst[i]!;
+    const m0: number = mostFirst[i]!;
     // A layer may give way at one pressure from one depth to another.
     if (depth <= far && depth > near)
-      return { force: pressure * area, give: depth / (pressure * area), first: lean * pressure + least[0] + ((most[0] - least[0]) * (depth - near)) / (far - near) };
+      return {
+        force: pressure * area,
+        give: depth / (pressure * area),
+        first: lean * pressure + l0 + ((m0 - l0) * (depth - near)) / (far - near),
+      };
     if (depth <= near && near > low) {
       const share: number = (depth - low) / (near - low);
       const now: number = from + share * (pressure - from);
       return {
         force: now * area,
         give: (near - low) / ((pressure - from) * area),
-        first: lean * now + before[0] + share * (least[0] - before[0]),
+        first: lean * now + beforeFirst + share * (l0 - beforeFirst),
       };
     }
-    [from, low, before] = [pressure, far, most];
+    from = pressure;
+    low = far;
+    beforeFirst = m0;
   }
   const now: number = from + (depth - low) / own;
-  return { force: now * area, give: own / area, first: lean * now + before[0] };
+  return { force: now * area, give: own / area, first: lean * now + beforeFirst };
 }
 
 /** What two things do that overlap. */

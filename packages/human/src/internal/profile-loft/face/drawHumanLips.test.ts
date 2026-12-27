@@ -35,11 +35,18 @@ test.each([0.18, 0.95])("both lips share each contact and one corner for a slit 
   assert.equal(rows.length, 31);
   assert.equal(contacts, 13);
   assert.equal(corners, 1);
-  assert.equal(queries, 198);
+  // The first ten sections of each lip use their border directly.
+  // With the taller cut, the upper red at 89% is already thinner than
+  // the required wall and has to be extended on the skin.
+  assert.equal(queries, cut === 0.18 ? 178 : 179);
   for (let i: number = 15; i < rows.length; ++i) {
     const row = rows[i]!;
     if (i > 15) assert.deepEqual(rows[30 - i], row.map(([x, y, z]) => [-x, y, z]));
     const [x, y, z] = row[12]!;
+    if (i === 15) {
+      assert.deepEqual(row[5], [0, 1406, 117]);
+      assert.deepEqual(row[19], [0, 1392, 117]);
+    }
     const side: number = Math.min(1, x / half);
     assert.equal(y, middle(side));
     const t: number = Math.max(0, Math.min(1, (x - half) / mouth.lap));

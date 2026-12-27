@@ -5,7 +5,9 @@ import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { InputFailure } from "./InputFailure.ts";
 import { compareRows } from "./compareRows.ts";
 import { comparisonReader } from "./comparisonReader.ts";
+import { digest } from "./digest.ts";
 import { runInput } from "./runInput.ts";
+import { sessionTrace } from "./sessionTrace.ts";
 import { sessions } from "./sessions.ts";
 
 test("judging saved sessions never loads a third bundle and module comparisons share their candidate reader", async () => {
@@ -16,13 +18,23 @@ test("judging saved sessions never loads a third bundle and module comparisons s
     return reader;
   };
   const saved = await comparisonReader(sessions, undefined, load);
-  const cold = {
-    workload: "sessions", input: { scene: "limb" }, case: "cold", outcome: "measured",
-    timing: { wallMs: 1, cpuMs: 1 }, inputHash: "request", outputHash: "first",
+  const input = { scene: "limb" };
+  const answer = { values: [1, 2] };
+  const capture = sessionTrace();
+  capture.record("input", input);
+  const row = {
+    workload: "sessions", input, case: "cold", outcome: "measured",
+    timing: { wallMs: 1, cpuMs: 1 }, inputHash: digest(input), outputHash: digest(answer),
   } as const;
+  const cold = { ...row, trace: capture.finish(answer, row.outputHash, {}) };
+  assert.deepEqual(compareRows(sessions, [cold], [cold], saved ?? reader), { status: "equal", faults: [] });
   const result = compareRows(sessions, [cold], [{ ...cold, outputHash: "other" }], saved ?? reader);
   assert.equal(result.status, "fault");
   assert.deepEqual(result.faults, ["outputHash differs"]);
+  assert.deepEqual(compareRows(sessions, [row], [row], saved ?? reader), {
+    status: "fault",
+    faults: ["missing session witnesses on both versions", "a measured row has no trace"],
+  });
   assert.equal(saved, undefined);
   assert.equal(await comparisonReader({}, undefined, load), undefined);
   assert.equal(loads, 0);

@@ -2,10 +2,10 @@
 
 ## Test a pass for generality
 
-Every combination the authoring types allow compiles. Name a law as missing only when no path, cycle, constraint or base motion gives the picture. Test each pass, constant and table you add or change:
+Compile every combination the authoring types allow. Report a missing law only when no path, cycle, constraint or base motion gives the picture. Test each new or changed pass, constant and table.
 
 - Rename the action, the bodies and their joints in a declaration and its rigs. Only the names in the result may change.
-- Reorder alternatives and independent statements. The result must not change, so choose by a measure and break a tie by geometry or time, never by the place in a list.
+- Reorder alternatives and independent statements. Require the same result. Choose by a measure and break ties by geometry or time, never list position.
 - Trace each number to a declared value, the rig or a cited law. A number with none of these origins is [hardcoded](../../../../../.agents/skills/development/implementation.md#design).
 
 ## Add an operation
@@ -17,5 +17,5 @@ Every combination the authoring types allow compiles. Name a law as missing only
 ## Bind a declaration
 
 - Check the structure of every group of a choice, including those never taken. Solve only what the decision and the selected group require.
-- Mend a structural error by the least change: take the nearest value of a range, or leave out the field and then the statement that holds the fault. Compile the rest and report every error as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
+- Make the smallest structural correction. Use the nearest value in range or omit the faulty field before omitting its statement. Compile the rest and report every error as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
 - Leave out the edge that closes an unsolved dependency cycle, and show the closed path. Settle mutually dependent poses inside one query.

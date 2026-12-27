@@ -31,8 +31,17 @@ function play(bodies: readonly IAutoMovieStagingBody[], statements: readonly IAu
   });
   const findings: IPasses.IFinding[] = [];
   const solves: unknown[] = [];
+  const approaches: unknown[] = [];
   const passes: IPasses = {
     ...timed.passes, tell: (one) => { findings.push(one); },
+    layApproach: (unit, request) => {
+      const body = request.from.bodies[0];
+      approaches.push({
+        unit, start: request.start, value: body?.values[0], rate: body?.rates?.[0],
+        targets: request.targets.map(({ second, pose }) => [second, pose.bodies[0]?.values[0]]),
+      });
+      return timed.passes.layApproach(unit, request);
+    },
     solvePose: (unit, request) => {
       const answer = timed.passes.solvePose(unit, request);
       const body = answer.value?.pose.bodies[0];
@@ -66,9 +75,16 @@ function play(bodies: readonly IAutoMovieStagingBody[], statements: readonly IAu
           rate: curve ? evaluateStagedCurve(curve, second, 1)[0] : 0 }];
       });
       return JSON.stringify({ second, samples, intervals: corrections.map(({ interval }) => interval),
-        solves, stated: layer(movement.stated), corrections: layer(corrections), joints: layer(joints),
+        solves, approaches, stated: layer(movement.stated), corrections: layer(corrections), joints: layer(joints),
         beforeStops: beforeStops && evaluateStagedCurve(beforeStops, second),
         stopped: movement.made?.beforeStops?.get(0)?.has(0), violation: checked.violations[0], held: held[0] });
+    },
+    rate(second: number, side: "left" | "right") {
+      const { rates } = acceptStaged(readPose({
+        passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second, side,
+      })).bodies[0]!;
+      assert.ok(rates);
+      return rates[0]!;
     },
     at(second: number, body: number = 0): Float64Array {
       return acceptStaged(readPose({
@@ -160,6 +176,12 @@ test.each(["hold", "key", "table"])("an unreachable %s reports a miss and stays 
   const within = value >= -160 && value <= -5;
   assert.ok(within, within ? undefined : `elbow at ${value} ${[0.5, 0.65, 0.8].map(played.trace).join(" ")}`);
   if (kind === "hold") near(value, -5, 0.51, "nearest bend");
+  const held = drive ? [0.5, 0.55, 0.65] : [0.5, 0.55, 0.65, 0.75, 0.8];
+  for (const second of held) {
+    assert.equal(played.at(second)[0], -5, "the solved stop is held exactly");
+    assert.equal(Math.abs(played.rate(second, "right")), 0);
+    if (second > 0.5) assert.equal(Math.abs(played.rate(second, "left")), 0);
+  }
 });
 
 test("a finite table follows the keyed joint and an omitted table leaves its namesake at rest", (): void => {

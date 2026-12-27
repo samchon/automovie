@@ -2,19 +2,25 @@
 
 ## What to test
 
-Test each guarantee of a package on the smallest input that exercises it, even when the operation calls another package. Keep whole scenes and whole people out of unit tests. When a scene reveals a defect, reproduce it at the operation that owns it.
+Test each package guarantee on the smallest input that exercises it, even across package calls. Exclude whole scenes and whole people. Reproduce scene defects at the responsible operation.
 
-Write no test for a constant, table, preset, static switch or trivial function of up to 15 lines, such as a getter, copy, formatter or wrapper. Write no assertion that checks only existence or a type, repeats the implementation's formula or echoes its fixture. Test a small private helper through the operation that calls it.
+Write no test for a constant, table, preset, static switch or trivial function of up to 15 lines, such as a getter, copy, formatter or wrapper. Never assert only existence or type, repeat the implementation's formula or echo a fixture. Test small private helpers through their callers.
 
 Start no host process or GPU rendering in a unit test.
 
+## Regression tests
+
+For each guarantee a change adds, repairs or risks, keep a test that proves it now and catches a specific future failure. Reuse existing cases that do both. Assert all relevant results, boundaries, ordered findings, state transitions and side effects that expose the failure to the caller. Leave implementation choices open.
+
+For example, if rejection must preserve a value, the error alone cannot prove it. Store a value, submit an invalid replacement, check the finding and read back the original. For a [repair](../repair.md#verification), confirm the test catches the original defect.
+
 ## Cases
 
-Choose cases by the distinct decisions, boundaries and interactions they exercise. Omit redundant combinations of independent inputs when one case can check each guarantee separately.
+Cover distinct decisions, boundaries and interactions. Omit redundant combinations of independent inputs when one case can check each guarantee separately.
 
-- Run code that reads a rig on small rigs with contrasting proportions and joint hierarchies, such as those of a person, a horse and a machine.
+- Test rig readers on small rigs with contrasting proportions and joint hierarchies, such as a person, a horse and a machine.
 - For a [ported algorithm](../foreign-source.md), cover the upstream test cases that its contract admits.
-- Check the [domain conditions](../implementation.md#inputs) at the operation that owns them, with the findings of a missed one and the operation's own overflow.
+- At the owning operation, check domain conditions, its own overflow and the findings for each violation.
 - For a [reused buffer](../../optimization/reuse.md#decide), repeat a call after a larger, a smaller and a failed one, and inside a callback where one is permitted. Require the result of the call run alone.
 - For [static errors](../convention.md#static-errors), combine independent faults with a check that one of them blocks. Assert the full ordered findings and that no live operation ran.
 
@@ -24,11 +30,13 @@ Derive each expectation independently of the code under test, by hand, from a cl
 
 ## Work-count guards
 
-For each optimization, test the result together with a deterministic structural bound on its work: operation, probe, read or evaluation counts, cache-hit counts, allocated byte budgets, or N-versus-2N complexity scaling. Include a change that must trigger the work and a case that must skip it, such as an output nobody requests. Count through a counting getter, typed reader or allocation measure on an existing input, never by wall-clock elapsed time. Never widen a tolerance, raise a timeout or weaken a gate to pass an optimization test.
+Test each optimization through the consumer's path. Check the result, ordered findings and a deterministic upper bound on work derived from the input and requested result. Verify that the bound rejects restored unnecessary work and allows cheaper algorithms.
 
-Exercise the path the consumer uses. Derive the bound from the input and the requested result. Where the operation selects inputs, check which ones it visits and how often. Check that removing the saving would break the bound.
+Count reads, probes, evaluations, cache hits or allocated bytes at an existing boundary, such as a getter or typed reader. Never substitute a test implementation or judge cost by elapsed time. Never widen tolerances, raise timeouts or weaken gates to pass.
 
-Where cost depends on input shape, compare N and 2N across distributions the input admits, such as balanced and skewed trees or tied keys. Hold output size fixed where possible. Count extra visits, depth and temporary storage separately from the work of producing the output.
+Where the operation selects inputs, count visits per input. Require zero executions for work the request must skip and a positive count after a change requires it. For [reuse](../../optimization/reuse.md#test), count recomputations across requests and edits.
+
+For growth guarantees or shape-dependent costs, check the bound at N and 2N. Compare shapes that affect cost, such as balanced and skewed trees or distinct and tied keys. Hold output size fixed where possible. Count extra visits, depth and temporary storage separately from the work of producing the output.
 
 For [pending work](../../optimization/work.md#pending-work), stall or fail a consumer and complete requests out of order. Check peak live bytes and handles, buffer lifetime and publication order. Where one request can supersede another, do so with and without a remaining reader. Count stages started after cancellation and require no stale publication.
 
@@ -36,12 +44,12 @@ When a prepared reader is sampled over time, require no preparation, no solving 
 
 ## Suites
 
-Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`, with `assert` from `node:assert/strict` and the comparison helpers of `@automovie/config`. Assert the result that a helper returns.
+Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`, with `assert` from `node:assert/strict` and the comparison helpers of `@automovie/config`. Assert the result a helper returns.
 
 Build inputs in memory from typed declarations. Where an operation needs real files, use a temporary folder outside the checkout and remove it in `finally`. Keep fixtures that several suites share in the package's `src/internal/test/`. Never put a fixture choice, a counter or another test-only parameter into production code.
 
 Replace a module only at a process or external boundary. Call `vi.mock` and its kin in the test file itself under the name `vi`.
 
-In a slow suite, separate the cost of preparing inputs and checking results from the cost of the operation. When reducing a case, preserve the triggering conditions, the interval it covers and each assertion that catches a defect. When replacing a failed or unfinished case, keep it open until its replacement verifies the same guarantees.
+In a slow suite, separate the cost of preparing inputs and checking results from the cost of the operation. Preserve triggers, covered intervals and assertions that catch defects when reducing a case. Keep a failed or unfinished case open until its replacement verifies the same guarantees.
 
 Keep suites and `src/internal/test/` out of what the package builds.

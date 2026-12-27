@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedCoordinateUse,
@@ -9,11 +10,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { flightsOf } from "../flight-timing/flightsOf";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { coordinateName } from "../least-work/coordinateName";
 import { statementInterval } from "../least-work/statementInterval";
 import type { ITimed } from "../leg-solving/ITimed";
+import { rootSections } from "../root-carrying/rootSections";
 import type { IAskedDuration } from "./IAskedDuration";
+import type { IClockViolation } from "./IClockViolation";
 import { firstPhaseEndingAfter } from "./firstPhaseEndingAfter";
 import { missingTime } from "./missingTime";
 import { needsTime } from "./needsTime";
@@ -28,17 +32,36 @@ import { needsTime } from "./needsTime";
  * further poses. The mass of a body on its contacts does not scale so, which is why the caller
  * may have to ask again.
  *
- * A base that stands still and takes over in stated seconds moves a coordinate by that ramp alone.
- * The ramp lasts as long in a longer phase, so it asks for no time and its limit is told as passed.
+ * Phase scaling only applies where the bound is monotonic in duration. A base that stands still
+ * and takes over in stated seconds moves a coordinate by that ramp alone, so it asks for no time.
+ * Under nonzero gravity, lengthening a ballistic flight raises takeoff and landing speeds rather
+ * than lowering them, so spans overlapping or bordering a gravity flight are not phase-scaled.
+ * Likewise, an acceleration miss on a span with a fixed nonzero endpoint rate (or a rate run) is
+ * non-monotonic in duration and asks for no phase-scaled lower bound; only direct proven-monotone
+ * duration requests apply there.
  *
  * @param tolerance Seconds within which two times are one. A span that would become longer by no
  *   more than that asks for nothing.
  */
 export function stretchPhases(
-  { staging, schedule }: Pick<ITimed, "staging" | "schedule">,
-  violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
+  timed: Pick<ITimed, "staging" | "schedule"> &
+    Partial<Omit<ITimed, "staging" | "schedule">>,
+  violations: readonly IClockViolation[],
   tolerance: number,
 ): readonly IAskedDuration[] {
+  const { staging, schedule } = timed;
+  if (violations.length === 0) return [];
+  // Both peaks of one correction may be owned by different steps. Select
+  // the step first, then ask once for their common duration. A fixed-rate
+  // request has its own moments and needs no phase scaling.
+  let direct: Set<IAskedDuration> | undefined;
+  let firstScaled: number = 0;
+  for (; firstScaled < violations.length; ++firstScaled) {
+    const { duration } = violations[firstScaled]!;
+    if (duration === undefined) break;
+    (direct ??= new Set()).add(duration);
+  }
+  if (firstScaled === violations.length) return [...direct!];
   const { seconds, phases } = schedule;
   let lastPhaseEnd: number = -Infinity;
   const activePhases: IAutoMovieResolvedPhase[] = [];
@@ -53,18 +76,20 @@ export function stretchPhases(
     prevEnd = end;
     activePhases.push(phase);
   }
-  if (activePhases.length === 0 || violations.length === 0) return [];
-
-  const firstPhaseStart: number = activePhases[0]!.interval.start;
+  const firstPhaseStart: number = activePhases[0]?.interval.start ?? Infinity;
   const lastActiveEnd: number =
-    activePhases[activePhases.length - 1]!.interval.end;
+    activePhases[activePhases.length - 1]?.interval.end ?? -Infinity;
 
   // Pre-filter qualifying violations and gather only the bodies that actually need moment indexing.
   const activeViolations: AutoMovieKinematicsBaseChecking.IViolation[] = [];
   const neededBodies: Set<number> = new Set();
-  for (let i: number = 0; i < violations.length; ++i) {
-    const violation: AutoMovieKinematicsBaseChecking.IViolation =
-      violations[i]!;
+  for (let i: number = firstScaled; i < violations.length; ++i) {
+    const violation: IClockViolation = violations[i]!;
+    if (violation.duration !== undefined) {
+      (direct ??= new Set()).add(violation.duration);
+      continue;
+    }
+    if (activePhases.length === 0) continue;
     const { of, bodies, interval, certain = 0 } = violation;
     if (of.type !== "limit" || !needsTime({ of, certain })) continue;
     if (
@@ -81,12 +106,35 @@ export function stretchPhases(
     for (let b: number = 0; b < bodies.length; ++b)
       neededBodies.add(bodies[b]!);
   }
-  if (activeViolations.length === 0) return [];
+  if (activeViolations.length === 0) return direct === undefined ? [] : [...direct];
 
-  const { byBody, ramps }: IIndexedBodies =
+  const { byBody, ramps, fixedRates, names }: IIndexedBodies =
     neededBodies.size === 0
-      ? { byBody: new Map(), ramps: [] }
+      ? { byBody: new Map(), ramps: [], fixedRates: [], names: new Map() }
       : indexBodyMoments(staging, seconds, neededBodies);
+  if (timed.rates !== undefined && timed.rates.length > 0) {
+    for (const run of timed.rates) {
+      if (!neededBodies.has(run.body)) continue;
+      const entry: IFixedRate | null = fixedRateEntry(
+        staging,
+        names,
+        run.body,
+        run.coordinate,
+        run.interval.start,
+        run.interval.end,
+        true,
+      );
+      if (entry !== null) fixedRates.push(entry);
+    }
+  }
+  const flightsByBody: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> | null =
+    indexGravityFlights(timed, neededBodies);
+  const beginSecond: number | null =
+    timed.begin !== undefined &&
+    timed.begin > 0 &&
+    seconds[timed.begin]! > seconds[0]!
+      ? seconds[timed.begin]!
+      : null;
   const mergedCache: Map<string, readonly IIndexedMoment[]> = new Map();
 
   const asked: Map<
@@ -101,7 +149,62 @@ export function stretchPhases(
     }
   > = new Map();
 
+  const touchesGravityFlight = (
+    bodies: Int32Array,
+    start: number,
+    end: number,
+  ): boolean => {
+    if (flightsByBody === null) return false;
+    for (let b: number = 0; b < bodies.length; ++b) {
+      const own: readonly IAutoMovieMotionInterval[] | undefined =
+        flightsByBody.get(bodies[b]!);
+      if (own === undefined) continue;
+      for (let f: number = 0; f < own.length; ++f) {
+        const flight: IAutoMovieMotionInterval = own[f]!;
+        if (start <= flight.end + tolerance && flight.start - tolerance <= end)
+          return true;
+      }
+    }
+    return false;
+  };
+
+  const hasFixedRate = (
+    miss: IViolationWithReads,
+    limit: IAutoMovieStagingOpponentLimit,
+    start: number,
+    end: number,
+  ): boolean => {
+    const isAcceleration: boolean = limit.field === "acceleration";
+    if (
+      isAcceleration &&
+      beginSecond !== null &&
+      start <= beginSecond + tolerance &&
+      beginSecond - tolerance <= end
+    )
+      return true;
+    for (let r: number = 0; r < fixedRates.length; ++r) {
+      const rate: IFixedRate = fixedRates[r]!;
+      if (!rate.anyField && !isAcceleration) continue;
+      if (rate.body !== limit.body || rate.part !== limit.part) continue;
+      if (
+        !rate.unique &&
+        !(
+          miss.reads?.length === 1 &&
+          miss.reads[0]!.body === rate.owner &&
+          miss.reads[0]!.coordinates.length === 1 &&
+          miss.reads[0]!.coordinates[0] === rate.axis
+        )
+      )
+        continue;
+      if (start - tolerance <= rate.end && rate.start <= end + tolerance)
+        return true;
+    }
+    return false;
+  };
+
   const recordSpan = (
+    bodies: Int32Array,
+    miss: IViolationWithReads,
     from: number,
     start: number,
     to: number,
@@ -110,6 +213,8 @@ export function stretchPhases(
     certain: number,
   ): void => {
     if (!(end > start)) return;
+    if (touchesGravityFlight(bodies, start, end)) return;
+    if (hasFixedRate(miss, limit, start, end)) return;
     const length: number = end - start;
     const more: number = missingTime(
       limit.limit.value + certain,
@@ -123,6 +228,8 @@ export function stretchPhases(
   };
 
   const visitPhase = (
+    bodies: Int32Array,
+    miss: IViolationWithReads,
     phase: IAutoMovieResolvedPhase,
     owned: readonly IIndexedMoment[],
     interval: IAutoMovieMotionInterval,
@@ -148,6 +255,8 @@ export function stretchPhases(
         const left: IIndexedMoment | undefined =
           hi > lo ? owned[hi - 1] : undefined;
         recordSpan(
+          bodies,
+          miss,
           left !== undefined ? left.moment : first,
           left !== undefined ? left.second : phaseStart,
           last,
@@ -164,7 +273,7 @@ export function stretchPhases(
         idx > lo ? owned[idx - 1]!.second : phaseStart;
       const to: number = idx < hi ? owned[idx]!.moment : last;
       const end: number = idx < hi ? owned[idx]!.second : phaseEnd;
-      recordSpan(from, start, to, end, limit, certain);
+      recordSpan(bodies, miss, from, start, to, end, limit, certain);
       return;
     }
 
@@ -176,14 +285,14 @@ export function stretchPhases(
       const to: number = k === hi ? last : owned[k]!.moment;
       const end: number = k === hi ? phaseEnd : owned[k]!.second;
       if (interval.start < end)
-        recordSpan(from, start, to, end, limit, certain);
+        recordSpan(bodies, miss, from, start, to, end, limit, certain);
     }
   };
 
   for (let i: number = 0; i < activeViolations.length; ++i) {
     const { of, bodies, interval, certain = 0 } = activeViolations[i]!;
     if (of.type !== "limit") continue;
-    const miss: AutoMovieKinematicsBaseChecking.IViolation & Partial<Pick<AutoMovieKinematicsBaseChecking.IMiss, "reads">> = activeViolations[i]!;
+    const miss: IViolationWithReads = activeViolations[i]!;
     const isRamp: boolean = ramps.some(
       ({ body, part, start, end, owner, axis, unique }): boolean =>
         body === of.body && part === of.part &&
@@ -207,13 +316,13 @@ export function stretchPhases(
             last.interval.end === lastPhaseEnd &&
             last.interval.start <= point
           )
-            visitPhase(last, owned, interval, of, certain);
+            visitPhase(bodies, miss, last, owned, interval, of, certain);
         } else {
           const idx: number = firstPhaseEndingAfter(activePhases, point);
           if (idx < activePhases.length) {
             const phase: IAutoMovieResolvedPhase = activePhases[idx]!;
             if (phase.interval.start <= point)
-              visitPhase(phase, owned, interval, of, certain);
+              visitPhase(bodies, miss, phase, owned, interval, of, certain);
           }
         }
       } else {
@@ -221,20 +330,20 @@ export function stretchPhases(
         for (let p: number = idx; p < activePhases.length; ++p) {
           const phase: IAutoMovieResolvedPhase = activePhases[p]!;
           if (!(phase.interval.start < interval.end)) break;
-          visitPhase(phase, owned, interval, of, certain);
+          visitPhase(bodies, miss, phase, owned, interval, of, certain);
         }
       }
     } else {
       for (let p: number = 0; p < activePhases.length; ++p) {
         const phase: IAutoMovieResolvedPhase = activePhases[p]!;
         if (!phaseOverlaps(phase.interval, lastPhaseEnd, interval)) continue;
-        visitPhase(phase, owned, interval, of, certain);
+        visitPhase(bodies, miss, phase, owned, interval, of, certain);
       }
     }
   }
 
   const ordered = [...asked.values()].sort((a, b) => a.start - b.start);
-  const result: IAskedDuration[] = [];
+  const result: IAskedDuration[] = direct === undefined ? [] : [...direct];
   for (let i: number = 0; i < ordered.length; ++i) {
     const { from, to, length, more, limit } = ordered[i]!;
     if (more <= tolerance) continue;
@@ -253,6 +362,9 @@ export function stretchPhases(
   }
   return result;
 }
+
+type IViolationWithReads = AutoMovieKinematicsBaseChecking.IViolation &
+  Partial<Pick<AutoMovieKinematicsBaseChecking.IMiss, "reads">>;
 
 interface IIndexedMoment {
   readonly moment: number;
@@ -274,13 +386,109 @@ interface IStillRamp {
   readonly end: number;
 }
 
+/** A fixed nonzero rate or rate run on one coordinate where phase scaling is non-monotonic. */
+interface IFixedRate extends IStillRamp {
+  /** Whether both speed and acceleration fail to scale (true for rate runs). */
+  readonly anyField: boolean;
+}
+
 /** What one scan of the statements finds of the bodies that exceed a limit. */
 interface IIndexedBodies {
   readonly byBody: ReadonlyMap<number, readonly IIndexedMoment[]>;
   readonly ramps: readonly IStillRamp[];
+  readonly fixedRates: IFixedRate[];
+  readonly names: Map<number, Set<string>>;
 }
 
 const EMPTY_MOMENTS: readonly IIndexedMoment[] = [];
+
+function indexGravityFlights(
+  timed: Pick<ITimed, "staging" | "schedule"> &
+    Partial<Omit<ITimed, "staging" | "schedule">>,
+  neededBodies: ReadonlySet<number>,
+): ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> | null {
+  const { staging, holders, reads, ways } = timed;
+  if (
+    holders === undefined ||
+    reads === undefined ||
+    ways === undefined ||
+    AutoMovieGeometryVector3.length(staging.staging.gravity) === 0
+  )
+    return null;
+  let hasFreeUnfixed: boolean = false;
+  for (let i: number = 0; i < holders.length; ++i) {
+    const one = holders[i]!;
+    if (
+      one.holder === -1 &&
+      one.relations.length === 0 &&
+      neededBodies.has(one.body) &&
+      !staging.bodies[one.body]!.fixed
+    ) {
+      hasFreeUnfixed = true;
+      break;
+    }
+  }
+  if (!hasFreeUnfixed) return null;
+  const full: ITimed = timed as ITimed;
+  const flights = flightsOf(full, rootSections(full, true));
+  if (flights.length === 0) return null;
+  const grouped: Map<number, IAutoMovieMotionInterval[]> = new Map();
+  for (let i: number = 0; i < flights.length; ++i) {
+    const flight = flights[i]!;
+    if (!neededBodies.has(flight.body)) continue;
+    const list: IAutoMovieMotionInterval[] | undefined = grouped.get(
+      flight.body,
+    );
+    if (list === undefined) grouped.set(flight.body, [flight.interval]);
+    else list.push(flight.interval);
+  }
+  return grouped.size === 0 ? null : grouped;
+}
+
+function duplicateCoordinateNames(
+  { bodies }: Pick<IAutoMovieResolvedStaging, "bodies">,
+  names: Map<number, Set<string>>,
+  body: number,
+): Set<string> {
+  let duplicates: Set<string> | undefined = names.get(body);
+  if (duplicates !== undefined) return duplicates;
+  const { rig } = bodies[body]!;
+  duplicates = new Set();
+  const seen: Set<string> = new Set();
+  for (const i of rig.coordinates.keys()) {
+    const name: string = coordinateName(rig, i);
+    if (seen.has(name)) duplicates.add(name);
+    seen.add(name);
+  }
+  names.set(body, duplicates);
+  return duplicates;
+}
+
+function fixedRateEntry(
+  staging: Pick<IAutoMovieResolvedStaging, "bodies">,
+  names: Map<number, Set<string>>,
+  body: number,
+  coordinate: number,
+  start: number,
+  end: number,
+  anyField: boolean,
+): IFixedRate | null {
+  const { id, rig } = staging.bodies[body]!;
+  const { speed, acceleration } = coordinateLimits(id, rig, coordinate);
+  const limit: IAutoMovieStagingOpponentLimit | null = speed ?? acceleration;
+  if (limit === null) return null;
+  const duplicates: Set<string> = duplicateCoordinateNames(staging, names, body);
+  return {
+    body: id,
+    part: limit.part,
+    owner: body,
+    axis: coordinate,
+    unique: !duplicates.has(limit.part),
+    start,
+    end,
+    anyField,
+  };
+}
 
 function overlapsTimeline(
   interval: IAutoMovieMotionInterval,
@@ -366,18 +574,15 @@ function collectNeededFrameBodies(
 
 /** The ramps of a base that stands still in a coordinate and takes over in stated seconds. */
 function listStillRamps(
-  { bodies }: Pick<IAutoMovieResolvedStaging, "bodies">,
-  { statement, coordinates, from }: IAutoMovieResolvedStatement,
+  staging: Pick<IAutoMovieResolvedStaging, "bodies">,
+  statement: Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "base" }>,
+  coordinates: IAutoMovieResolvedStatement["coordinates"],
+  from: number,
   names: Map<number, Set<string>>,
   seconds: Float64Array,
   until: number,
 ): readonly IStillRamp[] {
-  if (
-    statement.type !== "base" ||
-    typeof statement.ramp !== "number" ||
-    statement.ramp === 0
-  )
-    return [];
+  if (typeof statement.ramp !== "number" || statement.ramp === 0) return [];
   const { ramp, keys } = statement;
   const values: Map<number, { readonly body: number; readonly value: number; still: boolean }> = new Map();
   let next: number = 0;
@@ -396,28 +601,80 @@ function listStillRamps(
     [coordinate, { body, still }],
   ): readonly IStillRamp[] => {
     if (!still) return [];
-    const { id, rig } = bodies[body]!;
+    const { id, rig } = staging.bodies[body]!;
     const { speed, acceleration } = coordinateLimits(id, rig, coordinate);
     const limit: IAutoMovieStagingOpponentLimit | null = speed ?? acceleration;
     if (!limit) return [];
     // A single joint "motor.turn" and axis "turn" of "motor" have the
     // same display name. Only explicit coordinate reads disambiguate it.
-    let duplicates = names.get(body);
-    if (!duplicates) {
-      duplicates = new Set();
-      const seen = new Set<string>();
-      for (const i of rig.coordinates.keys()) {
-        const name = coordinateName(rig, i);
-        if (seen.has(name)) duplicates.add(name);
-        seen.add(name);
-      }
-      names.set(body, duplicates);
-    }
+    const duplicates: Set<string> = duplicateCoordinateNames(
+      staging,
+      names,
+      body,
+    );
     return [{
       body: id, part: limit.part, start, end: Math.min(start + ramp, until),
       owner: body, axis: coordinate, unique: !duplicates.has(limit.part),
     }];
   });
+}
+
+function collectKeyFixedRates(
+  staging: Pick<IAutoMovieResolvedStaging, "bodies">,
+  statement: Extract<
+    IAutoMovieResolvedStatement["statement"],
+    { readonly type: "keys" | "base" }
+  >,
+  one: IAutoMovieResolvedStatement,
+  names: Map<number, Set<string>>,
+  seconds: Float64Array,
+  neededBodies: ReadonlySet<number>,
+  span: IAutoMovieMotionInterval | undefined,
+  into: IFixedRate[],
+): void {
+  const { coordinates, moments } = one;
+  const offset: number = statement.type === "base" ? 2 : 0;
+  const latest: Map<
+    string,
+    { readonly body: number; readonly coordinate: number; readonly second: number; readonly rate: number | null }
+  > = new Map();
+  let next: number = 0;
+  for (let k: number = 0; k < statement.keys.length; ++k) {
+    const moment: number = moments[k + offset]!;
+    const second: number = seconds[moment]!;
+    const inSpan: boolean =
+      second !== Infinity &&
+      (span === undefined || (second >= span.start && second <= span.end));
+    const { values } = statement.keys[k]!;
+    for (let v: number = 0; v < values.length; ++v) {
+      const { body, coordinates: named }: IAutoMovieResolvedCoordinateUse =
+        coordinates[next++]!;
+      if (!inSpan || !neededBodies.has(body)) continue;
+      const rate: number | null = values[v]!.rate ?? null;
+      for (let c: number = 0; c < named.length; ++c) {
+        const coordinate: number = named[c]!;
+        latest.set(`${body}/${coordinate}/${second}`, {
+          body,
+          coordinate,
+          second,
+          rate,
+        });
+      }
+    }
+  }
+  for (const { body, coordinate, second, rate } of latest.values()) {
+    if (rate === null || rate === 0) continue;
+    const entry: IFixedRate | null = fixedRateEntry(
+      staging,
+      names,
+      body,
+      coordinate,
+      second,
+      second,
+      false,
+    );
+    if (entry !== null) into.push(entry);
+  }
 }
 
 function indexBodyMoments(
@@ -427,6 +684,7 @@ function indexBodyMoments(
 ): IIndexedBodies {
   const { statements } = staging;
   const ramps: IStillRamp[] = [];
+  const fixedRates: IFixedRate[] = [];
   const names = new Map<number, Set<string>>();
   const byBodySeconds: Map<number, Map<number, IIndexedMoment>> = new Map();
   const touched: Set<number> = new Set();
@@ -451,7 +709,8 @@ function indexBodyMoments(
 
   for (let s: number = 0; s < statements.length; ++s) {
     const one: IAutoMovieResolvedStatement = statements[s]!;
-    const { type } = one.statement;
+    const { statement } = one;
+    const { type } = statement;
     if (type === "instant") continue;
     touched.clear();
     for (let i: number = 0; i < one.bodies.length; ++i) {
@@ -470,10 +729,41 @@ function indexBodyMoments(
       ? statementInterval(one, { seconds })
       : undefined;
     if (span === null) continue;
-    if (type === "base") {
+    if (statement.type === "base") {
       const until = span?.end ??
         Math.min(seconds[one.to] ?? Infinity, seconds[1]!);
-      ramps.push(...listStillRamps(staging, one, names, seconds, until));
+      ramps.push(
+        ...listStillRamps(
+          staging,
+          statement,
+          one.coordinates,
+          one.from,
+          names,
+          seconds,
+          until,
+        ),
+      );
+      collectKeyFixedRates(
+        staging,
+        statement,
+        one,
+        names,
+        seconds,
+        neededBodies,
+        span,
+        fixedRates,
+      );
+    } else if (statement.type === "keys") {
+      collectKeyFixedRates(
+        staging,
+        statement,
+        one,
+        names,
+        seconds,
+        neededBodies,
+        span,
+        fixedRates,
+      );
     }
     recordMoment(one.from);
     if (one.to !== one.from) {
@@ -494,7 +784,7 @@ function indexBodyMoments(
     );
     byBody.set(body, sorted);
   }
-  return { byBody, ramps };
+  return { byBody, ramps, fixedRates, names };
 }
 
 function resolveOwnedMoments(

@@ -124,6 +124,7 @@ export function runRecord(
       );
     return keepAnswer(request, record, place, {
       answer,
+      before,
       edges,
       lent: [...lent],
       ...(owned && { input: { version, ...owned } }),

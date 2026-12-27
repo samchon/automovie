@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { standCurve } from "../curve-writing/standCurve";
+import { recallPoses } from "../target-solving/recallPoses";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -28,7 +29,14 @@ describe("bendStretched", (): void => {
   // The limb is straight in the middle. One second beside it lies in the hold and tells how it bends, the other lies outside.
   for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
     for (const [way, from, to, inside, outside] of [["behind", 0.2, 1, 1, 0.1], ["ahead of", 0, 0.8, 0, 0.9]] as const) {
-      const solve = (begin: number, end: number, isKeyed: boolean = false): ISolvedKnot => {
+      const solve = (
+        begin: number,
+        end: number,
+        isKeyed: boolean = false,
+        returnAngle: number = 0,
+        lean: number = LEAN,
+        splitBase: boolean = false,
+      ): ISolvedKnot => {
         const timed = timeStaging({
           ...TRIAL_SETTING, id: "bends", end: atMoment("end"),
           bodies: [placeBody("limb", createReachRig("limb", ["x", "x"], length, 0), {}, true)],
@@ -52,18 +60,79 @@ describe("bendStretched", (): void => {
         const knotOf = (second: number, pose: IAutoMovieResolvedPose): ISolvedKnot => ({ second, pose, asked: [], parts: [] });
         const knots: readonly ISolvedKnot[] = [
           { ...knotOf(MIDDLE, poseOf([0, 0], [0, 0])), yields: Int32Array.of(plant) },
-          knotOf(inside, poseOf([-LEAN, 2 * LEAN], [0, 0])),
+          knotOf(inside, poseOf([-lean, 2 * lean], [
+            returnAngle / (2 * (inside - MIDDLE)), -returnAngle / (inside - MIDDLE),
+          ])),
           knotOf(outside, poseOf([0, 0], [0, 0])),
         ].sort((a, b) => a.second - b.second);
+        const mid = (MIDDLE + inside) / 2;
+        const flat = splitBase
+          ? {
+              kind: "scalar" as const,
+              width: 1 as const,
+              times: Float64Array.of(0, mid, 1),
+              coefficients: new Float64Array(8),
+            }
+          : null;
         const pieces = [{
           body: 0, interval: life, holder: -1, place: standCurve("place", [0, 0, 0], life), attitude: standCurve("attitude", [0, 0, 0, 1], life),
-          coordinates: [null, null], still: new Float64Array(2),
+          coordinates: [flat, flat], still: new Float64Array(2),
         }];
         const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
-        return acceptStaged(bendStretched(timed, { pieces }, { interval: life, unknowns }, knots)).find(({ second }) => second === MIDDLE)!;
+        let calls = 0;
+        const play = { ...timed, passes: { ...timed.passes, ...recallPoses({
+          solvePose: (unit, request) => {
+            ++calls;
+            return timed.passes.solvePose(unit, request);
+          },
+        }) } };
+        const read = (all: readonly ISolvedKnot[]) =>
+          acceptStaged(bendStretched(play, { pieces }, { interval: life, unknowns }, all));
+        const cold = read(knots);
+        const count = calls;
+        assert.ok(count > 0);
+        assert.deepEqual(read(knots), cold);
+        assert.equal(calls, count);
+        const changed = knots.map((one) => one.second === inside
+          ? knotOf(inside, poseOf([-LEAN / 2, LEAN], [0, 0]))
+          : one);
+        const edited = read(changed);
+        assert.ok(calls > count);
+        assert.deepEqual(edited, acceptStaged(bendStretched(timed, { pieces }, { interval: life, unknowns }, changed)));
+        return cold.find(({ second }) => second === MIDDLE)!;
       };
       // The parabola that comes to rest there leaves the middle with twice the mean rate.
       const mean: number = LEAN / (inside - MIDDLE);
+
+      test(`a one-sided bend ${way} a straight ${name} keeps the earlier solution if its cubic crosses a stop`, () => {
+        const atEdge = (angle: number, lean: number = LEAN, splitBase: boolean = false) => {
+          const knot = way === "behind"
+            ? solve(MIDDLE, 1, false, angle, lean, splitBase)
+            : solve(0, MIDDLE, false, angle, lean, splitBase);
+          const [held, free] = way === "behind" ? [knot.pose, knot.before] : [knot.before ?? knot.pose, knot.pose];
+          assert.ok(!free || free.bodies[0]!.rates!.every((v) => v === 0));
+          return held.bodies[0]!.rates!;
+        };
+        // The old shank cubic is bounded by 20 + 800*4/27 < 170 degrees.
+        // Its proposed parabola reaches 15 + 800/4 = 215 at the midpoint.
+        // Reject the entire pair so the straight foot retains its velocity.
+        assert.deepEqual([...atEdge(800)], [0, 0]);
+        // An interior base knot between the two solved seconds does not change the cubic.
+        assert.deepEqual([...atEdge(800, LEAN, true)], [0, 0]);
+        // At lean 70 deg (shank 140 deg) and returnAngle 220 deg, the near control
+        // point is 500/3 < 170 while the far control point is 140 + 220/3 > 170.
+        // The old cubic peaks at 155.34 deg <= 170, while the parabola reaches 173.61 deg.
+        assert.deepEqual([...atEdge(220, 70)], [0, 0]);
+        // A control point outside the range is insufficient evidence.
+        // 540 puts the first control at 580/3, but the vertex is below 151.
+        const kept = atEdge(540);
+        near(kept[1]! / mean, 58, 0.02, "the returning shank");
+        near(kept[0]! / mean, -29, 0.02, "the other hinge follows");
+        // An ongoing hold uses one shared rate on both sides and still rejects a stop crossing.
+        const ongoing = solve(from, to, false, 800);
+        assert.equal(ongoing.before, undefined);
+        assert.deepEqual([...ongoing.pose.bodies[0]!.rates!], [0, 0]);
+      });
 
       for (const isKeyed of [false, true])
         test(`${name} that is straight inside of its hold has one rate where only the second ${way} it is held too${isKeyed ? ", whatever the weaker keys of its joints ask" : ""}`, (): void => {

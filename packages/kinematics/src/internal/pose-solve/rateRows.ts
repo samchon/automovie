@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingOpponent } from "@automovie/interface";
 
+import { RANKED_LIMITS } from "../ranked-program/RANKED_LIMITS";
 import { AT_BOUND } from "./AT_BOUND";
 import { AT_LIMIT } from "./AT_LIMIT";
 import type { IPoseHold } from "./IPoseHold";
@@ -32,9 +33,10 @@ export function rateRows(
   { rows: held, pressed, atLeast, atMost }: IPoseHold,
   speeds: readonly ISpeedRow[],
   direction?: Float64Array,
+  rates: IPoseProblem["props"]["rates"] = problem.props.rates,
 ): readonly (readonly IRateRow[])[] {
   const { props, ranks, freedoms, bodies } = problem;
-  const { staging, rates } = props;
+  const { staging } = props;
   const count: number = freedoms.length;
   const unit = (unknown: number): Float64Array => Float64Array.from(
     freedoms,
@@ -97,8 +99,20 @@ export function rateRows(
         }
         const wanted: number = rate - drift;
         const name: IAutoMovieStagingOpponent | null = nameOf(row);
+        // A slide or shift perpendicular to a world axis can retain a
+        // 1e-15..1e-28 projection from quaternion rounding. Zero such a
+        // row so the ranked program cannot divide roundoff drift by it.
+        const flatSlide: boolean =
+          row.corner === undefined &&
+          change.some((slope: number): boolean => slope !== 0) &&
+          change.every((slope: number, column: number): boolean => {
+            const { kind } = freedoms[column]!;
+            return kind === "slide" || kind === "shift"
+              ? Math.abs(slope) * row.tolerance <= RANKED_LIMITS.implied
+              : slope === 0;
+          });
         const own: Omit<IRateRow, "least" | "most"> = {
-          change,
+          change: flatSlide ? new Float64Array(count) : change,
           weight,
           sharpness: sharpnessOf(bodies, row.unit, row.tolerance),
           statement: row.statement,

@@ -10,6 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { holdOf } from "../contact-resting/holdOf";
+import { holdsPlace } from "../contact-resting/holdsPlace";
 import { readHold } from "../contact-resting/readHold";
 import type { IFittedBefore } from "../curve-writing/IFittedBefore";
 import type { IRootCurves } from "../curve-writing/IRootCurves";
@@ -26,6 +28,7 @@ import { tellAt } from "../finding-placing/tellAt";
 import type { IMoving } from "../frame-moving/IMoving";
 import { WORLD_FRAME } from "../frame-moving/WORLD_FRAME";
 import { carryMotion } from "../frame-moving/carryMotion";
+import { frameFromDirections } from "../frame-moving/frameFromDirections";
 import { invertMotion } from "../frame-moving/invertMotion";
 import { isStanding } from "../frame-moving/isStanding";
 import { keptDirections } from "../frame-moving/keptDirections";
@@ -344,6 +347,32 @@ function compareRoots(
   });
 }
 
+/** Start a pinned frame at rest within its turn bounds, in the bearing link's axes. */
+function initialGrip(
+  staging: ITimed["staging"],
+  body: number,
+  relation: number,
+): IAutoMovieRigidTransform | null {
+  if (!holdsPlace(staging, body, relation)) return null;
+  const { frames } = staging.statements[relation]!;
+  if (frames[0]?.type !== "fixed" || frames[1]?.type !== "fixed") return null;
+  const hold = holdOf(staging, relation);
+  const values = new Float64Array(6);
+  for (const [index, name] of (["x", "y", "z", "turnX", "turnY", "turnZ"] as const).entries()) {
+    const direction = hold[name];
+    if (!direction || direction.type === "open") continue;
+    if (direction.type === "held" && typeof direction.value === "number")
+      values[index] = direction.value;
+    else if (direction.type === "bounded") {
+      const { least = -Infinity, most = Infinity } = direction;
+      if (typeof least !== "number" || typeof most !== "number" || least > most)
+        return null;
+      values[index] = Math.min(most, Math.max(least, 0));
+    } else return null;
+  }
+  return frameFromDirections(values);
+}
+
 function layRoot(
   timed: ITimed,
   givers: readonly IRootSection[],
@@ -389,10 +418,18 @@ function layRoot(
     ],
   });
 
-  if (typeof by === "number") {
-    const relation = staging.statements[by]!;
+  // A partial hold gives a body without a start an initial placement.
+  // It remains a rest section, so the solve can still use the free turns.
+  const initial = by === "rest" && holder >= 0 &&
+    staging.bodies[body]!.start === null &&
+    interval.start === timed.schedule.seconds[staging.bodies[body]!.from]
+    ? initialGrip(staging, body, holder)
+    : null;
+  if (typeof by === "number" || initial !== null) {
+    const number = typeof by === "number" ? by : holder;
+    const relation = staging.statements[number]!;
     const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
-    for (const { moment } of timed.reads.statements[by]!.values) {
+    for (const { moment } of timed.reads.statements[number]!.values) {
       const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = before(
         timed.schedule.seconds[moment]!,
         relation.frames.flatMap(bodiesOfFrame),
@@ -404,16 +441,16 @@ function layRoot(
       passes,
       staging,
       reads: timed.reads,
-      relation: by,
+      relation: number,
       kept,
     });
     if (!had.success) return had;
-    const hold: ReturnType<typeof readHold> = readHold(
+    const hold: ReturnType<typeof readHold> = initial === null ? readHold(
       staging,
       timed.schedule.seconds,
-      by,
+      number,
       had.value,
-    );
+    ) : { bends: [], at: () => restMotion(initial) };
     const [a, b] = relation.frames;
     if (hold === null || a?.type !== "fixed" || b?.type !== "fixed")
       return refuse(

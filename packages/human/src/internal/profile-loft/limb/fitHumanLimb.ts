@@ -145,6 +145,10 @@ export function fitHumanLimb(
     ),
   };
   const open: IHumanLimbForm.IReach = { ...form.reach, round: undefined };
+  const lifts: readonly shapeHumanLimb.ILift[] = shapeHumanLimb.prepareLifts(
+    form.swellings,
+    swellings,
+  );
   const base: IHumanLimbForm["breast"] = breast &&
     form.breast &&
     { ...form.breast };
@@ -158,13 +162,11 @@ export function fitHumanLimb(
       { ...form, stations, reach: open },
       radii,
       swellings,
+      undefined,
+      lifts,
     );
     const whole: IHumanLimbSkin = open.wall
-      ? shapeHumanLimb(
-          { ...form, stations, reach: { ...open, wall: undefined } },
-          radii,
-          swellings,
-        )
+      ? { middle: cut.middle, radius: cut.radiusUnwalled }
       : cut;
     const misses: IMiss[] = [];
     const next = {
@@ -182,6 +184,7 @@ export function fitHumanLimb(
       skin: Float64Array,
       size: Parameters<typeof stepHumanSection>[3],
       error: number,
+      known?: Parameters<typeof stepHumanSection>[7],
     ): void => {
       const { ratio, square, front }: IHumanLimbForm.IStation = stations[i]!;
       const { behind, more } = sides[i]!;
@@ -192,13 +195,15 @@ export function fitHumanLimb(
         size,
         error,
         round > ROUNDS / 3,
+        cut.outline,
+        known,
       );
       next.stations[i] =
         { ...next.stations[i]!, ratio: nearer.ratio, square: nearer.square };
       [next.radii[i], next.held[i]] = [nearer.radius, nearer.held];
     };
     form.stations.forEach((
-      { place, girth, least, section, calipers, level, median, outside, beside, alone },
+      { place, girth, least, section, calipers, level, median, outside, ceiling, beside, alone, side },
       i,
     ) => {
       // The stated sides are those of the section's own form. The tape goes round what the plane beside the limb leaves of it.
@@ -208,10 +213,14 @@ export function fitHumanLimb(
         misses.push(weigh("the half breadth", place, beside, drawn, CALLIPER));
         inner = beside - drawn;
       }
-      if (outside !== undefined) {
-        const drawn: number = reachSection(whole, place, 180) - whole.middle(place)[0];
-        misses.push(weigh("the outer side", place, outside, drawn, CALLIPER));
-        outer = outside - drawn;
+      if (outside !== undefined || ceiling !== undefined) {
+        const extent: number = reachSection(whole, place, 180);
+        const drawn: number = extent - whole.middle(place)[0];
+        // Measure a free arm from the original centre at this round's
+        // radius. A previous trial may already have moved it inwards.
+        const asked: number = outside ?? Math.min(ceiling!, extent - side * radii[i]!);
+        misses.push(weigh("the outer side", place, asked, drawn, CALLIPER));
+        outer = asked - drawn;
       }
       // One side alone widens the section or moves it. Both together do the one by their mean and the other by half their difference.
       const wider: number = beside === undefined ? 0 : outside === undefined ? inner : (inner + outer) / 2;
@@ -220,7 +229,7 @@ export function fitHumanLimb(
         next.stations[i] = { ...next.stations[i]!, ratio: full / (full / (1 + stations[i]!.ratio) + wider) - 1 };
         if (alone === "side") return;
       }
-      if (outside !== undefined)
+      if (outside !== undefined || ceiling !== undefined)
         next.stations[i] = { ...next.stations[i]!, side: stations[i]!.side + (wider - outer) / radii[i]! };
       if (median) {
         const [, middle]: readonly [number, number] = whole.middle(place);
@@ -246,7 +255,8 @@ export function fitHumanLimb(
       if (i === ribs) return;
       const own: readonly (number | undefined)[] | undefined = sections[i];
       const sampled: Float64Array = sampleSection(cut, place);
-      const drawn: number = Math.min(tapeHumanSkin(sampled), ...(least ? TIGHTEST.map((
+      const taped: number = tapeHumanSkin(sampled);
+      const drawn: number = Math.min(taped, ...(least ? TIGHTEST.map((
         share,
       ) => tapeHumanSkin(sampleSection(cut, place + share * least))) : []));
       const error: number = girths[i]! - drawn;
@@ -265,11 +275,13 @@ export function fitHumanLimb(
         return;
       }
       const both: boolean = own[0] !== undefined && own[1] !== undefined;
-      [0, 90].forEach((way, k) => {
-        if (own[k] !== undefined)
-          misses.push(weigh(calipers?.[k] ?? `${section}${SPANS[k]}`, place, own[k]!, spanHumanSkin(sampled, way), CALLIPER, both && held[i]));
-      });
-      step(i, sampled, [own[0], own[1]], error);
+      const breadth: number | undefined = own[0] !== undefined ? spanHumanSkin(sampled, 0) : undefined;
+      const depth: number | undefined = own[1] !== undefined ? spanHumanSkin(sampled, 90) : undefined;
+      if (breadth !== undefined)
+        misses.push(weigh(calipers?.[0] ?? `${section}${SPANS[0]}`, place, own[0]!, breadth, CALLIPER, both && held[i]));
+      if (depth !== undefined)
+        misses.push(weigh(calipers?.[1] ?? `${section}${SPANS[1]}`, place, own[1]!, depth, CALLIPER, both && held[i]));
+      step(i, sampled, [own[0], own[1]], error, { drawn: taped, breadth, depth });
     });
     /** How far the chest still goes to where its sizes rest, against a calliper. */
     let moved: number = 0;
@@ -333,6 +345,8 @@ export function fitHumanLimb(
             { ...form, stations: trial, reach: open },
             radii.map((one, i) => (i === ribs ? radius : one)),
             swellings,
+            undefined,
+            lifts,
           );
           const cage: Float64Array = sampleSection(skin, place);
           const { full, ahead, slant } = fillHumanBust(
@@ -465,7 +479,7 @@ export function fitHumanLimb(
       `Trial ${selected}/${trials} (${best!.rank.settled ? "settled" : "limit"}), ${mode}, rank ${best!.rank.total}, movement ${movement} callipers.${corners}`
       + section);
   }
-  return shapeHumanLimb({ ...form, stations }, radii, swellings, best!.mound);
+  return shapeHumanLimb({ ...form, stations }, radii, swellings, best!.mound, lifts);
 }
 
 /** How far a section reaches to one side. A muscle beside the axis can stand out farther than the skin on it. */

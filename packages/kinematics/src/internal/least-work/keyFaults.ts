@@ -45,5 +45,5 @@ export function keyFaults(
       );
     }
   }
-  return faults.sort((a: IFault, b: IFault): number => a.worst - b.worst);
+  return faults.sort((a: IFault, b: IFault): number => a.interval.start - b.interval.start);
 }

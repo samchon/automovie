@@ -21,6 +21,6 @@ export interface IHumanLimbTube {
     point: AutoMovieVector3Tuple,
     place: number,
   ): { readonly direction: number; readonly out: AutoMovieVector3Tuple };
-  /** How far a point stands out of the skin in the section of its place. */
-  over(point: AutoMovieVector3Tuple, place: number): number;
+  /** Signed radial gap. A carried section can also read the surface and the centre of the measured ray. */
+  over(point: AutoMovieVector3Tuple, place: number, contact?: (skin: AutoMovieVector3Tuple, middle?: AutoMovieVector3Tuple) => void): number;
 }

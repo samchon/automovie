@@ -14,11 +14,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
+import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { relateBodies } from "../test/relateBodies";
 import { atMoment } from "../test/trial/atMoment";
 import { placeContactAt } from "./placeContactAt";
+import { placeStretchContacts } from "./placeStretchContacts";
 import { preparePhaseContacts } from "./preparePhaseContacts";
 import { readContactAt } from "./readContactAt";
 
@@ -170,7 +172,7 @@ test("sliding patches can lose and regain area across the edge of the bearer", (
     assert.ok(full.success);
     const contact = full.value[0]!;
     assert.ok(contact.slides?.length);
-    const sample = (second: number) => placeContactAt(contact, { start: 0, end: 1 }, second, "right");
+    const sample = (second: number) => placeContactAt(contact, second, "right");
     for (const second of [0.25, 0]) {
       const found = sample(second);
       assert.ok(found);
@@ -1178,6 +1180,85 @@ test("moving friction anchors share fixed slide samples in either reading order"
       // each knot. The first outer reading can precede grid preparation.
       assert.ok(reads >= 2 * count * 9 && reads <= 2 * (count * 9 + 1), `${reads} pose reads`);
     }
+  }
+});
+
+test("a sliding patch reverses friction at a velocity cut without changing its footprint", (): void => {
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: slab("floor", square(1)), fixed: true }, { rig: slab("pad", square(0.05)) }],
+    relations: [{ id: "slide", a: SITE(0, 0), b: SITE(1, 0), meet: "surfaces" }],
+    end: 1,
+  });
+  const floor = makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]);
+  const pad = makeSegmentedCurves(1, [0, 0.5, 1], () => [0, 0, 0], () => [0, 0, 0], () => [1, 0, 0, 0]);
+  const place: IAutoMovieStagedCurve = {
+    ...pad.place!,
+    coefficients: Float64Array.of(
+      0, 0.25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0.125, -0.25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ),
+  };
+  const statements = staging.statements.map((one) => one.statement.type !== "relation" ? one : {
+    ...one, statement: { ...one.statement, hold: { x: { type: "open" as const } } },
+  });
+  const reader = preparePhaseContacts({
+    staging: { ...staging, statements }, schedule,
+    pieces: [floor, { ...pad, place }], bodies: Int32Array.of(1), phase: 0,
+  });
+  const full = reader.readAt(0);
+  assert.ok(full.success);
+  const source: AutoMovieKinematicsMassMovement.IPhase = {
+    phase: 0, interval: { start: 0, end: 1 }, mass: 2, contacts: full.value, applied: [], inner: null,
+  };
+  for (const side of ["left", "right", "left"] as const) {
+    const instant = reader.readInstant(0.5, side);
+    assert.ok(instant.success);
+    const [placed] = placeStretchContacts({ source, begin: 0, end: 1 }, 0.5, side);
+    for (const contact of [instant.value[0]!, placed!]) {
+      assert.equal(contact.slides?.against.x, side === "left" ? -1 : 1);
+      const xs = contact.corners.map(({ x }) => x);
+      assert.ok(Math.abs(Math.min(...xs) - 0.075) <= 1e-12);
+      assert.ok(Math.abs(Math.max(...xs) - 0.175) <= 1e-12);
+    }
+  }
+});
+
+test("instantaneous load and sliding direction use the same side at a reversal", (): void => {
+  const contact: AutoMovieKinematicsMassMovement.IContact = {
+    at: {
+      relation: 0, corners: [ORIGIN.position], normal: { x: 0, y: 1, z: 0 }, habit: null,
+      share: null, force: 5, most: null, pull: null, friction: 0.5,
+    },
+    moves: null,
+    load: {
+      kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2),
+      coefficients: Float64Array.of(5, 2, 0, 0, 11, 0, 0, 0),
+    },
+    slides: [0, 1].map((start) => ({
+      interval: { start, end: start + 1 }, friction: 0.25,
+      against: {
+        kind: "place", width: 3, times: Float64Array.of(start, start + 1),
+        coefficients: Float64Array.of(start === 0 ? -1 : 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+      },
+    })),
+  };
+  for (const side of ["right", "left", "right", "left"] as const) {
+    const hit = readContactAt(contact, { begin: 1, end: 1, side }, 0);
+    assert.equal(hit.force, side === "left" ? 7 : 11);
+    assert.equal(hit.slides?.against.x, side === "left" ? -1 : 1);
+    assert.deepEqual(hit, side === "left"
+      ? readContactAt(contact, { begin: 0, end: 1 }, 1)
+      : readContactAt(contact, { begin: 1, end: 2 }, 0));
+    const source: AutoMovieKinematicsMassMovement.IPhase = {
+      phase: 0, interval: { start: 0, end: 2 }, mass: 1, contacts: [contact], applied: [], inner: null,
+    };
+    for (const end of [1 + Number.EPSILON, 2]) {
+      const stretch = { source, begin: 1, end };
+      assert.deepEqual(placeStretchContacts(stretch, 1, side), [hit]);
+    }
+    const beside = side === "right" ? 1 - Number.EPSILON : 1 + Number.EPSILON;
+    const [close] = placeStretchContacts({ source, begin: 0, end: 2 }, beside, side);
+    assert.equal(close!.slides?.against.x, side === "right" ? -1 : 1);
   }
 });
 

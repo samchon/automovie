@@ -1,10 +1,17 @@
+import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type { IAutoMovieStagingGroup } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { sum } from "../../../internal/statement/sum";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { initialFrames } from "../../../internal/test/staging/initialFrames";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { AutoMovieMotionFloor } from "./AutoMovieMotionFloor";
@@ -63,6 +70,27 @@ describe("Declared supports during changes of stance", (): void => {
           assert.deepEqual(down.sites("begin"), FEET);
           assert.deepEqual(down.sites(last), up.sites("begin"), onto);
           assert.deepEqual(up.sites("end"), FEET);
+          if (onto === "back") {
+            const seated = [...FEET, "seat"];
+            const rolling = [...seated, "lowerBack"].sort(byName);
+            const supine = [...rolling, "upperBack", "headBack"].sort(byName);
+            assert.deepEqual(down.sites("seated"), seated);
+            assert.deepEqual(down.sites("rolls"), rolling);
+            assert.deepEqual(down.sites("supine"), supine);
+            assert.deepEqual(up.sites("begin"), supine);
+            assert.deepEqual(up.sites("supine"), rolling);
+            assert.deepEqual(up.sites("rolls"), seated);
+          }
+          if (onto === "fours") {
+            const toes = ["leftToePads", "rightToePads"];
+            const palms = ["leftPalm", "rightPalm"];
+            const other = side === "left" ? "right" : "left";
+            assert.deepEqual(down.sites("still"), toes);
+            assert.deepEqual(down.sites("folds"), [...toes, ...palms].sort(byName));
+            assert.deepEqual(down.sites("tips"), [...palms, `${other}ToePads`].sort(byName));
+            assert.deepEqual(down.sites("stepped"), [...palms, `${side}Knee`, `${side}ToePads`].sort(byName));
+            assert.deepEqual(down.sites("fours"), [...toes, ...palms, "leftKnee", "rightKnee"].sort(byName));
+          }
           if (custom) {
             assert.equal(down.delay(last), 1.1);
             assert.equal(up.delay("stands"), 0.9);
@@ -71,6 +99,77 @@ describe("Declared supports during changes of stance", (): void => {
       }
     });
   }
+
+  test("the prone handover admits a straight knee with both toe pads flat at their declared places", () => {
+    const down = supports(AutoMovieMotionFloor.down({ ...START, id: "down", onto: "front", ground: GROUND }));
+    const up = supports(AutoMovieMotionFloor.up({
+      ...START, id: "up", off: "front", ground: GROUND, from: at("down/end"), stood: START.from,
+    }));
+    const sites = ["abdomen", "leftToePads", "rightToePads", "sternum"];
+    for (const [act, beat] of [[down, "prone"], [up, "begin"]] as const) {
+      assert.deepEqual(act.sites(beat), sites);
+      const pads = act.way.statements.flatMap((one) => {
+        if (one.type !== "relation" || one.b.type !== "offset" || one.b.from.type !== "body" ||
+            !one.b.from.frame?.endsWith("ToePads") || one.a.type !== "carried") return [];
+        const { to } = one.a;
+        assert.ok(to.type === "aligned" && to.place.type === "held" && to.place.frame.type === "offset");
+        assert.deepEqual(to.place.frame.shift?.z, limbsOf(START.body).leg(-0.92));
+        return [one.b.from.frame];
+      });
+      assert.deepEqual(pads.sort(byName), ["leftToePads", "rightToePads"]);
+    }
+
+    for (const size of ["f-small", "f-average", "m-large"] as const) {
+      const body = placeAthlete(START.body, size, "floor");
+      const { rig } = body;
+      assert.ok(rig.type === "rig");
+      const standing = initialFrames(body);
+      const rest = initialFrames({ ...body, start: {
+        in: { type: "world" }, place: { position: ORIGIN, rotation: rotatedBy("x", 0) },
+      } });
+      const leg = distanceOf(rest(null).position, rest("leftSole").position);
+      const height = rest("abdomen").position.z;
+      const ankle = rest("leftFoot").position;
+      const toes = rest("leftToes").position;
+      // Pitch the foot 70 degrees, with the toes bent back to horizontal.
+      // The ankle must clear the ground by the vertical projection of the foot.
+      const pitch = 70;
+      const drop = (ankle.y - toes.y) * M.cos(M.radians(pitch)) +
+        (toes.z - ankle.z) * M.sin(M.radians(pitch));
+      const lift = M.degrees(M.asin((drop - height) / (rest("leftUpperLeg").position.y - ankle.y)));
+      const sweep = (angle: number, z: number) => {
+        const values = ["left", "right"].flatMap(side => [
+          { of: side + "UpperLeg", axis: "flexion", value: -angle },
+          { of: side + "LowerLeg", axis: "flexion", value: 0 },
+          { of: side + "Foot", axis: "flexion", value: 90 + angle - pitch },
+          { of: side + "Toes", axis: "flexion", value: pitch },
+        ]);
+        for (const { of, value } of values) {
+          const motion = rig.joints?.find(({ id }) => id === of)?.motion;
+          assert.ok(motion?.type === "axes");
+          const range = motion.axes.find(({ id }) => id === "flexion")?.range;
+          assert.ok(range && range.least <= value && value <= range.most);
+        }
+        return initialFrames({ ...body, start: {
+          in: { type: "world" }, place: { position: { x: 0, y: height, z }, rotation: rotatedBy("x", 90) }, values,
+        } });
+      };
+      // A horizontal straight leg at the same foot pitch drives the pads through the floor.
+      assert.ok(sweep(0, 0)("leftToePads").position.y < -0.001);
+      const target = standing("leftToePads").position.z - 0.92 * leg;
+      const placed = sweep(lift, target - sweep(lift, 0)("leftToePads").position.z);
+      for (const site of sites) {
+        const { position, rotation } = placed(site);
+        assertNear(position.y, 0, site, 0.001);
+        assertNear(Q.rotateVector(rotation, { ...ORIGIN, y: 1 }).y, -1, site, 1e-10);
+        if (site.endsWith("ToePads")) {
+          const from = standing(site).position;
+          assertNear(position.x, from.x, site, 0.001);
+          assertNear(position.z, from.z - 0.92 * leg, site, 0.001);
+        }
+      }
+    }
+  });
 
   test("keeps the seat through gathering and the feet through standing, with the cut scoped to the way", (): void => {
     const on = onPart("stool", "top");

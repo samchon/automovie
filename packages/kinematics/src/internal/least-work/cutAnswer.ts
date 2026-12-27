@@ -44,6 +44,8 @@ function trim(
   // What a part has read of a held place reaches behind the end with it.
   if (
     violations.length > 0 ||
+    // A clipped local bracket can lose either root and its extremum.
+    untested.some((one) => one.local && one.interval.start < end && end < one.interval.end) ||
     parts?.some((one: IPartFaults): boolean => one.start < end && end < one.end && !isPlain(one))
   )
     return null;

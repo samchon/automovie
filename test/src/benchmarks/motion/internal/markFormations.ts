@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+
+/** Mark the writes and short-circuit comparisons only in counted bundles. */
+export function markFormations() {
+  const root = "packages/render/src/internal/formation-instancing/";
+  const files = new Set<string>();
+  const sites = new Map<string, readonly [string, string]>([
+    ["buildPopulationBatch.ts", ["initial", "mesh.setMatrixAt(index, props.matrix(slot));"]],
+    ["writePopulationArrangement.ts", ["arrangement", "mesh?.setMatrixAt(index, matrix(slot, designed, point, mirrored));"]],
+    ["placeSlotExceptions.ts", ["slot", "mesh.setMatrixAt(index, placed);"]],
+  ] as const);
+  function instrument(file: string, source: string): string {
+    if (!file.startsWith(root)) return source;
+    const name = file.slice(root.length);
+    const site = sites.get(name);
+    if (!site) return source;
+    assert(!files.has(file) && !source.includes("frameProbe"), "Duplicate formation source " + file);
+    files.add(file);
+    const [kind, write] = site;
+    const tick = (key: string) =>
+      'frameProbe.publish({ name: "formation.' + key + '" })';
+    function mark(text: string, replacement: string): void {
+      assert.equal(source.split(text).length, 2, "Missing or repeated formation site " + text);
+      source = source.replace(text, () => replacement);
+    }
+    mark(write, (kind === "arrangement" ? "if (mesh !== undefined) " : "") +
+      tick(kind + "MatrixWrites") + ";\n" + write);
+    if (kind === "arrangement")
+      mark("instanceMatrix.needsUpdate = true;",
+        tick("arrangementVersions") + ";\ninstanceMatrix.needsUpdate = true;");
+    if (kind === "slot") {
+      mark("exception.sample(t)", "(" + tick("slotSamples") + ", exception.sample(t))");
+      const fields = ["x", "y", "z", "facingOffsetDeg"];
+      const values = ["offset.x", "offset.y", "offset.z", "facingOffsetDeg"];
+      const snapshot = source.includes("placement.tiltX");
+      const comparisons = [
+        "placement.present !== state.present",
+        ...fields.map((key, index) => snapshot
+          ? "!Object.is(placement." + key + ", state." + values[index] + ")"
+          : "placement." + key + " !== state." + values[index]),
+        ...(snapshot ? ["x", "y", "z", "w"].map((axis) =>
+          "!Object.is(placement.tilt" + axis.toUpperCase() + ", state.tilt?." + axis + ")")
+          : ["placement.tilt !== state.tilt"]),
+      ];
+      for (const part of comparisons)
+        mark(part, "(" + tick("slotComparisons") + ", " + part + ")");
+      mark("placement = {", tick("placementSnapshots") + ";\nplacement = {");
+      mark("mesh.instanceMatrix.needsUpdate = true;",
+        tick("slotVersions") + ";\nmesh.instanceMatrix.needsUpdate = true;");
+      mark("mesh.instanceMatrix.addUpdateRange(index * 16, 16);",
+        tick("slotRanges") + ";\nmesh.instanceMatrix.addUpdateRange(index * 16, 16);");
+      if (snapshot) mark("tier.boundingSphere = null;",
+        tick("tierBoundsInvalidations") + ";\ntier.boundingSphere = null;");
+    }
+    return source + '\nimport { channel as frameChannel } from "node:diagnostics_channel";\n' +
+      'const frameProbe = frameChannel("automovie.benchmark.owner");\n';
+  }
+  return {
+    instrument,
+    finish() {
+      for (const name of sites.keys())
+        assert(files.has(root + name), "Missing formation source " + name);
+      return { formations: true };
+    },
+  };
+}

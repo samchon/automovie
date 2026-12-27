@@ -1,8 +1,9 @@
-import type { IAutoMovieResolvedPieces } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieStagingPath } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsStatementMeasuring as Measuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { acceptStaged } from "../test/acceptStaged";
@@ -22,6 +23,127 @@ import { findRequirements } from "./findRequirements";
 import { keepAnswers } from "./keepAnswers";
 import { prepareCheck } from "./prepareCheck";
 import { prepareHeldReads } from "./prepareHeldReads";
+
+test("independent wanted edit keeps both earlier sides and the other prescribed track at a late seam", () => {
+  for (const duration of [10, 20, 100]) {
+    const ids = ["near", "far"];
+    const { staging, reads, schedule, passes } = timeStaging({
+      ...TRIAL_SETTING, id: "lines", end: atMoment("end"),
+      bodies: ids.map((id) => placeBody(id, createBlockRig({
+        id, mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [],
+      }))),
+      statements: [
+        momentAt("start", 0), momentAt("end", duration),
+        ...ids.map((id): IAutoMovieStagingPath => ({
+          type: "path", id: id + "Path", during: spanOf(atMoment("start"), atMoment("end")), pace: { type: "eased" },
+          course: {
+            type: "points", in: TRIAL_WORLD, frame: onBody(id), attitude: { type: "free" },
+            points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0, y: 0, z: 1 } }],
+          },
+        })),
+      ],
+    });
+    const interval = { start: 0, end: duration };
+    const sampled: [number, number, string][] = [];
+    let checking = false;
+    // Bounds and values visit both c0 and c1. Only a derivative visits
+    // c1 without c0. Pair each such read with the side actually judged.
+    const rates = ids.map(() => 0);
+    const wanted = ids.map((_, body) => {
+      const curve = standCurve("place", [body, 0, 0], interval);
+      const coefficients = new Proxy(curve.coefficients, {
+        get(target, key) {
+          if (checking && (key === "0" || key === "1"))
+            rates[body] = rates[body]! + (key === "1" ? 1 : -1);
+          return Reflect.get(target, key, target);
+        },
+      });
+      const place = { ...curve, get coefficients() { return checking ? coefficients : curve.coefficients; } };
+      return { statement: body + 2, target: 0, place, attitude: null };
+    });
+    const pieces = ids.flatMap((_, body) =>
+      Array.from({ length: duration }, (__, start): IAutoMovieResolvedPieces => {
+        const time = { start, end: start + 1 };
+        return {
+          body, interval: time, holder: -1, coordinates: [], still: new Float64Array(0),
+          place: standCurve("place", [body, 0, 0], time),
+          attitude: standCurve("attitude", [0, 0, 0, 1], time),
+        };
+      }));
+    const changed = pieces.map((piece) => piece.body === 0 && piece.interval.end === duration
+      ? { ...piece, place: lineCurve("place", duration - 1, duration, [0, 0, 0], [0, 0, 1]) } : piece);
+    const input: Checking.IProps = { staging, schedule, reads, pieces, interval, wanted, last: null, clearances: [], masses: [] };
+    const base = prepareCheck(input);
+    const asked: number[] = [];
+    const rigs: number[] = [];
+    const prepared: Checking.IPrepared = {
+      ...base,
+      parts: (props, rig, statement) => {
+        checking = true;
+        try {
+          return base.parts(props,
+            (body) => { rigs.push(body); return rig(body); },
+            (number) => { asked.push(number); return statement(number); });
+        } finally {
+          checking = false;
+        }
+      },
+    };
+    const parts = (checked: Checking.IChecked, number: number) => {
+      const row = checked.answers.requirements.find((one) => one.asked?.name === `${number}/0/`);
+      assert.equal(row?.parts?.length, duration);
+      return row!.parts!;
+    };
+    const evaluate = Measuring.measure;
+    const spy = vi.spyOn(Measuring, "measure").mockImplementation((request) => {
+      if (checking && request.ways.length) {
+        const body = request.statement - 2;
+        assert.equal(rates[body], 1);
+        rates[body] = 0;
+        sampled.push([body, request.second, request.side]);
+      }
+      return evaluate(request);
+    });
+    try {
+      const first = acceptStaged(passes.checkBase("lines", { ...input, prepared }));
+      assert.deepEqual(rates, [0, 0]);
+      assert.deepEqual(asked.splice(0), [0, 1, 2, 3]);
+      assert.deepEqual(rigs.splice(0), [0, 1]);
+      assert.deepEqual(sampled, pieces.flatMap(({ body, interval }) => [
+        [body, interval.start, "right"], [body, interval.end, "left"],
+      ]));
+      let last: Checking.ILast = { ...input, checked: first };
+      for (const [step, now] of [changed, changed, pieces].entries()) {
+        const next: Checking.IProps = { ...input, pieces: now };
+        sampled.length = 0;
+        const checked = acceptStaged(passes.checkBase("lines", { ...next, prepared, last }));
+        assert.deepEqual(rates, [0, 0]);
+        assert.deepEqual(checked, acceptStaged(passes.checkBase("lines", next)));
+        assert.deepEqual(asked.splice(0), step === 1 ? [] : [2]);
+        assert.deepEqual(rigs.splice(0), step === 1 ? [] : [0]);
+        if (step === 1) assert.equal(sampled.length, 0);
+        else {
+          assert.deepEqual(sampled[0], [0, duration - 1, "right"]);
+          assert.deepEqual(sampled.at(-1), [0, duration, "left"]);
+          assert.ok(sampled.every(([body, t, side]) => body === 0 &&
+            (t > duration - 1 || (t === duration - 1 && side === "right")) && t <= duration));
+          assert.equal(new Set(sampled.map((row) => row.join("/"))).size, sampled.length);
+          if (now === pieces) assert.equal(sampled.length, 2);
+        }
+        assert.equal(parts(checked, 3), parts(last.checked, 3));
+        const previous = parts(last.checked, 2);
+        const current = parts(checked, 2);
+        assert.deepEqual(current.flatMap((part, i) => part === previous[i] ? [] : [part.start]),
+          step === 1 ? [] : [duration - 1]);
+        assert.equal(current[duration - 1]!.faults.length > 0, now === changed);
+        last = { ...next, checked };
+      }
+      assert.deepEqual(last.checked, first);
+    } finally {
+      spy.mockRestore();
+    }
+  }
+});
 
 test("work at a held boundary follows the side that the contact reads", () => {
   const rig = createBlockRig({

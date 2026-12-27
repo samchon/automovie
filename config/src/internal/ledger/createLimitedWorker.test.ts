@@ -31,6 +31,7 @@ interface IProcess {
 /** The step in which the hanging file stays open. */
 interface IOpenStep {
   id?: string;
+  nextId?: string;
 
   /** Whether the file ends as soon as the step has been stopped once. */
   passes: boolean;
@@ -111,8 +112,9 @@ async function play(
   /** Open the step again, and tell whether the file ends without it. */
   const onHang = (): boolean => {
     if (hold === undefined) return false;
-    step = { file: HANGS, id: hold.id, name: "a case", at: Date.now() };
-    return hold.passes && stops.length > 0;
+    const next = hold.nextId !== undefined && stops.length > 0;
+    step = { file: HANGS, id: next ? hold.nextId : hold.id, name: next ? "another case" : "a case", at: Date.now() };
+    return hold.passes && stops.length >= (hold.nextId === undefined ? 1 : 2);
   };
   const cancels: Set<() => void> = new Set();
   const worker: PoolWorker = createLimitedWorker({
@@ -205,6 +207,19 @@ describe("a worker with a limit for each file", () => {
     assert.deepEqual(messages(await end), []);
     assert.deepEqual(open, [["a case", true]]);
     assert.deepEqual(processes.map(played), [[FIRST, HANGS], [HANGS, LAST]]);
+  });
+
+  test("two different stopped steps each restart the file once and leave the next file intact", async (): Promise<void> => {
+    const scene = await play([FIRST, HANGS, LAST], undefined, { id: "A", nextId: "B", passes: true });
+    try {
+      assert.deepEqual(messages(await scene.end), []);
+      assert.deepEqual(scene.stops, [HANGS, HANGS]);
+      assert.deepEqual(scene.open, [["a case", true], ["another case", true]]);
+      assert.deepEqual(scene.processes.map(played), [[FIRST, HANGS], [HANGS], [HANGS, LAST]]);
+      assert.deepEqual(scene.processes.map((own) => own.stopped), [true, true, false]);
+    } finally {
+      await scene.worker.stop();
+    }
   });
 
   test("fails the run for a file that hangs while loading or twice in one step", async (): Promise<void> => {

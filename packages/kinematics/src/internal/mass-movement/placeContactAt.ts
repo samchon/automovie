@@ -5,7 +5,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieRigidTransform,
   IAutoMovieVector3 as Vector,
@@ -21,14 +20,14 @@ import { readLinkFrame } from "./readLinkFrame";
 /** Give the contact at one second, or null when the sliding patches no longer intersect. */
 export function placeContactAt(
   contact: IMovingContact,
-  { start, end }: IAutoMovieMotionInterval,
   second: number,
   side: AutoMovieCompilerSide,
+  missed?: (face: AutoMovieKinematicsMassSupport.IContact) => void,
 ): AutoMovieKinematicsMassSupport.IContact | null {
   const at: AutoMovieKinematicsMassSupport.IContact = readContactAt(
     contact,
-    { begin: start, end },
-    second - start,
+    { begin: second, end: second, side },
+    0,
   );
   if (contact.patches) {
     const { sites, motions, tolerance } = contact.patches;
@@ -44,8 +43,21 @@ export function placeContactAt(
           }
         : site;
     };
-    const area = outlineContactArea(moved(0), moved(1), tolerance);
-    return typeof area === "string" ? null : { ...at, ...area };
+    const bearer = moved(0);
+    const area = outlineContactArea(bearer, moved(1), tolerance);
+    if (typeof area !== "string") return { ...at, ...area };
+    // A separated patch exerts no force. Retain its bearing face solely
+    // to measure how far an externally moved centre has left the edge.
+    if (missed && bearer.site?.surface.type === "patch") {
+      const place = Rigid.preparePoint(bearer.at);
+      missed({
+        ...at,
+        corners: bearer.site.surface.outline.map(({ x, z }) => place({ x, y: 0, z })),
+        normal: Rigid.prepareDirection(bearer.at)({ x: 0, y: 1, z: 0 }),
+        habit: null,
+      });
+    }
+    return null;
   }
   if (!contact.moves) return at;
   const frame = displacement(contact.moves, second, side);

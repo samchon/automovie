@@ -1,34 +1,74 @@
+import { createHash } from "node:crypto";
 import { inflateRawSync } from "node:zlib";
 
 import type { IMotionRow } from "../IMotionRow.ts";
+import { SESSION_OBSERVATIONS } from "./SESSION_OBSERVATIONS.ts";
 import { digest } from "./digest.ts";
 
 /** Locate a failed equality without treating different amounts of work as failures. */
 export function compareSessions(
   base: IMotionRow,
   head: IMotionRow,
+  phase: "all" | "fresh" | "reader" | "retained" | "closed" = "all",
 ): readonly string[] {
   const faults: string[] = [];
+  if (phase === "all")
+    for (const row of [base, head])
+      if (Array.isArray(row.parity)) faults.push(...row.parity);
   const pair = (field: "trace" | "closed") => {
     const left = base[field] as { witness?: string } | undefined;
     const right = head[field] as { witness?: string } | undefined;
     const present = [left?.witness !== undefined, right?.witness !== undefined];
     if (present[0] !== present[1])
       faults.push(field + ".witness present " + JSON.stringify(present));
+    if (!present[0] && !present[1] && (left !== undefined || right !== undefined))
+      faults.push("missing " + field + ".witness");
     return left?.witness === undefined || right?.witness === undefined
       ? null
       : [left.witness, right.witness] as const;
   };
   const trace = pair("trace");
-  const closed = pair("closed");
-  if (!trace || (base.outputHash === head.outputHash && base.readerHash === head.readerHash &&
-    base.retainedReaderHash === head.retainedReaderHash)) return faults;
+  if (!trace && !faults.length) faults.push("missing session witnesses on both versions");
+  const closed = phase === "all" ? pair("closed") : null;
+  const prefix = JSON.stringify({ scene: head.input.scene, request: head.case,
+    ...(phase !== "all" && { reference: base.case }) });
+  function afterClose(): void {
+    if (!closed) return;
+    const left = unpack(closed[0]);
+    const right = unpack(closed[1]);
+    const answer = JSON.parse(left.answer);
+    const final = orderedReads(left, right, "closed") ??
+      change(answer, JSON.parse(right.answer), "closed.answer") ??
+      closedReads(left, answer);
+    if (final) faults.push(prefix + " " + final);
+  }
+  if (!trace) {
+    afterClose();
+    return faults;
+  }
   const before = unpack(trace[0]);
   const after = unpack(trace[1]);
+  if (phase === "reader" || phase === "retained" || phase === "closed") {
+    const expected = { ...before, events: { [phase]: before.events.reader ?? [] } };
+    if (!expected.events[phase]?.length && !after.events[phase]?.length)
+      return [prefix + " missing samples on both sides of " + phase];
+    const fault = firstRead(expected, after, phase);
+    return fault ? [prefix + " " + fault] : [];
+  }
   const former = JSON.parse(before.answer);
   const latter = JSON.parse(after.answer);
-  const first = change(former, latter, "answer");
+  if ((base.storeState !== undefined || head.storeState !== undefined) &&
+      (before.events.input?.length !== 1 || after.events.input?.length !== 1))
+    faults.push(prefix + " expected one forced input");
+  const first = firstRead(before, after, "input") ?? firstRead(before, after, "publication") ??
+    change(former, latter, "answer");
+  const read = orderedReads(before, after, phase);
+  if (first || read) faults.push(prefix + " " + (first ?? read));
   if (first) faults.push(first);
+  if (read) faults.push(read);
+  afterClose();
+  // Internal calls are evidence about a divergence, never part of parity.
+  if (!faults.length || phase !== "all" || (!first && !read)) return faults;
   const detail = change(former, latter, "answer", true);
   if (detail && detail !== first) faults.push(detail);
   if (
@@ -44,25 +84,19 @@ export function compareSessions(
       statement.answers = keys.filter((row) => !rate(row));
       return keys.filter(rate);
     };
-    const left = rates(former);
-    const right = rates(latter);
+    const formerCopy = structuredClone(former);
+    const latterCopy = structuredClone(latter);
+    const left = rates(formerCopy);
+    const right = rates(latterCopy);
     faults.push(
       JSON.stringify({
         rates: [left, right],
-        other: change(former, latter, "answer") ?? null,
+        other: change(formerCopy, latterCopy, "answer") ?? null,
       }),
     );
   }
   const order = change(before.order, after.order, "order");
   if (order) faults.push(order);
-  if (closed) {
-    const final = change(
-      unpack(closed[0]).events,
-      unpack(closed[1]).events,
-      "closed",
-    );
-    if (final) faults.push(final);
-  }
   for (
     const kind of
     new Set([...Object.keys(before.events), ...Object.keys(after.events)])
@@ -76,8 +110,8 @@ export function compareSessions(
     const b = right[i];
     const path = kind + "[" + i + "]";
     const prior = i === 0 ? null : summary(left[i - 1]);
-    const old = a && JSON.parse(a);
-    const next = b && JSON.parse(b);
+    const old = a && expand(before, a);
+    const next = b && expand(after, b);
     const first = change(old, next, path) ?? path;
     const pose = (record: typeof old) => record?.props?.near ?? record?.near ??
       record?.answer?.value?.pose ?? record?.solved?.pose ?? record?.pose;
@@ -115,7 +149,7 @@ export function compareSessions(
           : row.masses?.[0]?.load?.[key];
       const left = curve(x);
       const right = curve(y);
-      if (!left || !right) continue;
+      if (!left?.coefficients?.data || !right?.coefficients?.data) continue;
       const values = (record: typeof x): number[] => Object.values(
         record.coefficients.data,
       );
@@ -154,6 +188,86 @@ interface IWitness {
   readonly answer: string;
   readonly order?: readonly string[];
   readonly events: Readonly<Record<string, readonly string[]>>;
+  readonly inputs?: readonly string[];
+}
+
+/** Equal traces can both lose a replay. Check the shared stream against the receipt for each reader. */
+function closedReads(witness: IWitness, answer: unknown): string | undefined {
+  if (!Array.isArray(answer)) return "missing closed.answer reader list";
+  const events = witness.events.closed ?? [];
+  let cursor = 0;
+  for (const [index, reader] of answer.entries()) {
+    const field = "closed.answer[" + index + "]";
+    if (typeof reader?.label !== "string" || typeof reader.hash !== "string")
+      return field + " missing reader label or hash";
+    const path = field + " " + reader.label;
+    const marker = events[cursor];
+    if (marker === undefined || JSON.parse(marker)?.label !== reader.label)
+      return path + " expected label at closed[" + cursor + "]";
+    ++cursor;
+    const start = cursor;
+    const hash = createHash("sha256").update("[");
+    while (cursor < events.length) {
+      const point = JSON.parse(events[cursor]!);
+      if (point?.label !== undefined) break;
+      if (point === null || typeof point !== "object" || !Object.hasOwn(point, "second") ||
+          (point.side !== "left" && point.side !== "right") || !Object.hasOwn(point, "value"))
+        return path + " invalid sample at closed[" + cursor + "]";
+      // These are already encoded observations. Running stringifyObservation
+      // again would escape the tags for borrowed views and special numbers.
+      if (cursor !== start) hash.update(",");
+      hash.update(JSON.stringify(point.value));
+      ++cursor;
+    }
+    if (cursor === start) return path + " missing closed samples";
+    if (hash.update("]").digest("hex") !== reader.hash)
+      return path + " closed sample digest differs";
+  }
+  if (cursor < events.length) return "unexpected replay at closed[" + cursor + "]";
+  return undefined;
+}
+
+/** Follow the actual order of the public reads. A fresh control need not read a prior reader or an archive. */
+function orderedReads(before: IWitness, after: IWitness, phase: "all" | "fresh" | "closed"): string | undefined {
+  const observable = (kind: string) => SESSION_OBSERVATIONS.has(kind) &&
+    (phase !== "fresh" || (kind !== "archive" && kind !== "retained"));
+  const left = before.order?.filter(observable);
+  const right = after.order?.filter(observable);
+  if (!left || !right) return "missing order of public observations";
+  const seen = new Map<string, number>();
+  for (let i = 0; i < Math.max(left.length, right.length); ++i) {
+    const kind = left[i];
+    if (kind === undefined || kind !== right[i])
+      return change(left, right, phase + ".observations");
+    const index = seen.get(kind) ?? 0;
+    const a = before.events[kind]?.[index];
+    const b = after.events[kind]?.[index];
+    if (a === undefined || b === undefined)
+      return "missing " + kind + "[" + index + "] in recorded order";
+    if (a !== b) return firstRead(before, after, kind);
+    seen.set(kind, index + 1);
+  }
+  for (const kind of SESSION_OBSERVATIONS) {
+    if (!observable(kind)) continue;
+    for (const witness of [before, after])
+      if ((witness.events[kind]?.length ?? 0) !== (seen.get(kind) ?? 0))
+        return "unlisted " + kind + " observation";
+  }
+  return undefined;
+}
+
+/** Interned staging numbers apply only to their own trace. Recover the actual inputs for diagnosis. */
+function expand(witness: IWitness, record: string) {
+  const item = JSON.parse(record);
+  for (const name of ["asked", "props"]) {
+    const fields = item?.[name];
+    const encoded = witness.inputs?.[fields?.stagingIndex];
+    if (encoded !== undefined) {
+      delete fields.stagingIndex;
+      fields.staging = JSON.parse(encoded);
+    }
+  }
+  return item;
 }
 
 /** Positions refer to the original event stream before grouping. */
@@ -181,7 +295,7 @@ function sourceOf(witness: IWitness, index: number) {
     if (event === "target") {
       ++target;
       open = true;
-    } else if (event === "wide") open = false;
+    } else if (event === "wide" || event === "target-failed") open = false;
     if (event !== "pose-executed" || type !== "reuse") continue;
     const prior = JSON.parse(executed[seen]!);
     if (prior.unit === unit && prior.version === version) previous = seen;
@@ -200,7 +314,7 @@ function unpack(witness: string): IWitness {
 
 function summary(record: string | undefined) {
   if (record === undefined) return null;
-  const { unit, second, side, success, rounds, ...fields } = JSON.parse(record);
+  const { unit, second, side, success, rounds, ...fields } = JSON.parse(record) ?? {};
   const { type, version, props, addresses, columns, part, isMoved, isAsked, isLedAnew, from, to, piece } = fields;
   return {
     unit,
@@ -238,6 +352,13 @@ function change(
   if (Object.is(left, right)) return undefined;
   if (left && right && typeof left === "object" && typeof right === "object"
       && Array.isArray(left) === Array.isArray(right)) {
+    if (Object.hasOwn(left, "$buffer") && Object.hasOwn(right, "$buffer") &&
+        Reflect.get(left, "$buffer") === Reflect.get(right, "$buffer")) {
+      const a = Buffer.from(Reflect.get(left, "bytes"), "base64");
+      const b = Buffer.from(Reflect.get(right, "bytes"), "base64");
+      for (let i = 0; i < Math.max(a.length, b.length); ++i)
+        if (a[i] !== b[i]) return change(a[i], b[i], path + ".bytes[" + i + "]");
+    }
     const a = Object.keys(left).filter((key) => !contents || key !== "digest");
     const b = Object.keys(right).filter((key) => !contents || key !== "digest");
     for (let i = 0; i < Math.max(a.length, b.length); ++i) {
@@ -259,5 +380,31 @@ function change(
     }
     return undefined;
   }
-  return path + " " + JSON.stringify([left, right]);
+  // Encoded undefined is a tagged object. A missing observation has no
+  // encoded value at all, and must never be printed as a public null.
+  return path + " " + JSON.stringify([
+    left === undefined ? { $missing: true } : left,
+    right === undefined ? { $missing: true } : right,
+  ]);
+}
+
+/** Retain the request coordinates even if only a single value differs. */
+function firstRead(before: IWitness, after: IWitness, kind: string): string | undefined {
+  const left = before.events[kind] ?? [];
+  const right = after.events[kind] ?? [];
+  for (let i = 0; i < Math.max(left.length, right.length); ++i) {
+    if (left[i] === right[i]) continue;
+    const a = left[i] === undefined ? undefined : JSON.parse(left[i]!);
+    const b = right[i] === undefined ? undefined : JSON.parse(right[i]!);
+    const point = a ?? b;
+    const detail = change(a, b, kind + "[" + i + "]")!;
+    const body = /\.bodies\[(\d+)\]/u.exec(detail);
+    const coordinate = /\.(values|rates|frames|velocities)\.data\.(\d+)/u.exec(detail);
+    return JSON.stringify({
+      phase: kind, second: point?.second, side: point?.side,
+      ...(body && { body: Number(body[1]) }),
+      ...(coordinate && { field: coordinate[1], coordinate: Number(coordinate[2]) }),
+    }) + " " + detail;
+  }
+  return undefined;
 }

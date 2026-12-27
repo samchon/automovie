@@ -14,6 +14,9 @@ export interface IPopulationChunk {
   /** Reach of the places at rest from that centre, metres. */
   readonly restRadius: number;
 
+  /** Reach in metres beyond a member's root, including baked motion. */
+  readonly padding: number;
+
   /** Reach of the current arrangement, without sparse offsets and models. */
   radius: number;
 

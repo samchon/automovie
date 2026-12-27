@@ -2,7 +2,6 @@ import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geo
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
-  IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -10,6 +9,8 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import { holdOf } from "../contact-resting/holdOf";
 import type { IPlacedUnknown } from "./IPlacedUnknown";
+import { placedByDeclarations } from "./placedByDeclarations";
+import { placedLock } from "./placedLock";
 import { statementInterval } from "./statementInterval";
 
 /**
@@ -44,67 +45,22 @@ export function placedUnknowns(
         : { unknown, interval, holder },
     );
   };
-  const coordinate = (body: number, number: number): number => roots[body]! +
-    1 +
-    number;
+  const coordinate = (body: number, number: number): number => roots[body]! + 1 + number;
   for (const [body, { fixed, rig }] of staging.bodies.entries()) {
     if (fixed) add(roots[body]!, always);
     for (const [number, { least, most }] of rig.coordinates.entries())
-      if (
-      least ===
-      most
-    )
-      add(coordinate(body, number), always);
+      if (least === most) add(coordinate(body, number), always);
   }
 
-  const bases: IBaseRights[] = [];
-  for (const [number, one] of staging.statements.entries()) {
-    const interval: IAutoMovieMotionInterval | null = statementInterval(
-      one,
-      schedule,
-    );
-    if (interval === null) continue;
+  for (const one of staging.statements) {
     const { statement } = one;
-    if (
-      statement.type === "lock" ||
-      (statement.type === "path" &&
-      statement.course.type === "rate")
-    )
-      for (const use of one.coordinates)
-        for (const part of use.coordinates)
-        add(coordinate(use.body, part), interval);
-    else if (statement.type === "path") {
-      const led: IAutoMovieResolvedFrame = one.frames[0]!;
-      if (
-        led.type === "fixed" &&
-        led.body >= 0 &&
-        led.link === 0 &&
-        statement.course.type !== "rate" &&
-        statement.course.attitude.type !== "free"
-      )
-        add(roots[led.body]!, interval);
-    } else if (statement.type === "base") {
-      const base: IBaseRights = readRights(number, one, interval);
-      bases.push(base);
-      if (
-        statement.correction?.root === false ||
-        (statement.root !== undefined &&
-        statement.correction?.root !== true)
-      )
-        add(roots[base.body]!, interval);
-    }
+    if (statement.type !== "lock" || statement.while !== undefined) continue;
+    const interval = statementInterval(one, schedule);
+    if (interval !== null)
+      placedLock({ staging, schedule }, roots, one, interval, (row) => placed.push(row));
   }
-  for (const { number, body, interval, lets } of bases) {
-    if (lets === null) continue;
-    for (const part of staging.bodies[body]!.rig.coordinates.keys()) {
-      const other: boolean = bases.some(
-        (one: IBaseRights): boolean =>
-          one.number !== number && one.body === body && one.interval.start < interval.end && interval.start < one.interval.end &&
-          one.states.has(part) && (one.lets === null || one.lets.has(part)),
-      );
-      if (!lets.has(part) && !other) add(coordinate(body, part), interval);
-    }
-  }
+  placedByDeclarations({ staging, schedule }, (body, part, interval) =>
+    add(part === null ? roots[body]! : coordinate(body, part), interval));
 
   if (!held.success) return held;
   for (const { body, phase, holder } of held.value) {
@@ -115,8 +71,7 @@ export function placedUnknowns(
     const stiff: boolean = staging.bodies[body]!.rig.coordinates.every(
       ({ least, most }): boolean => least === most,
     );
-    if (stiff || (own?.type === "fixed" &&
-      own.link === 0))
+    if (stiff || (own?.type === "fixed" && own.link === 0))
       add(roots[body]!, schedule.phases[phase]!.interval, holder);
   }
   return { success: true, value: placed };
@@ -142,41 +97,4 @@ function holdsWholePlace(
       direction.type === "kept"
     );
   });
-}
-
-/** A base that counts, with the coordinates that it states and those that it lets go. */
-interface IBaseRights {
-  readonly number: number;
-  readonly body: number;
-  readonly interval: IAutoMovieMotionInterval;
-  readonly states: ReadonlySet<number>;
-  readonly lets: ReadonlySet<number> | null;
-}
-
-/** Its coordinates stand in the order of its fields: those of the keys, then those of the correction. */
-function readRights(
-  number: number,
-  { statement, coordinates, bodies }: IAutoMovieResolvedStatement,
-  interval: IAutoMovieMotionInterval,
-): IBaseRights {
-  const { keys, correction } = statement as Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "base" }>;
-  const count: number = keys.reduce(
-    (sum: number, { values }): number => sum + values.length,
-    0,
-  );
-  const parts = (from: number, to: number): ReadonlySet<number> =>
-    new Set(
-      coordinates.slice(from, to).flatMap((use): number[] =>
-        Array.from(use.coordinates),
-      ),
-    );
-  return {
-    number,
-    body: bodies[0]!,
-    interval,
-    states: parts(0, count),
-    lets: correction?.by === undefined
-      ? null
-      : parts(count, count + correction.by.length),
-  };
 }

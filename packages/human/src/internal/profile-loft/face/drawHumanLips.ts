@@ -10,6 +10,7 @@ import type {
 
 import { lapHumanSkin } from "../limb/lapHumanSkin";
 import { reflectHumanPoint } from "../reflectHumanPoint";
+import { HUMAN_LIP_STATIONS } from "./HUMAN_LIP_STATIONS";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 import { archHumanLip } from "./archHumanLip";
@@ -19,27 +20,27 @@ const DETAIL_SHARE: number = 0.5 / 50;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.35, 0.65];
 /** Sketches as shares of the way from the midline to a corner. */
 const SIDES: readonly number[] = [
-  0, 0.1, 0.2, 0.3, 0.41, 0.52, 0.63, 0.73, 0.82, 0.89, 0.94, 0.98,
+  ...HUMAN_LIP_STATIONS, 0.94, 0.98,
 ];
 /** Points of the red between the border and the line where the lips meet, as shares of the way. */
 const RED: readonly number[] = [0.16, 0.34, 0.52, 0.7, 0.86, 0.95];
 
 /**
  * The red of a lip follows a cubic Bezier curve from its border to the other
- * lip. Its two inner points lie at the first shares of the lip's height from the
- * border, and stand the second shares of it before the border and the contact.
+ * lip. The first control sets its fullness. The second follows the tangent
+ * rising from the contact, measured from the forward axis.
  * ESTIMATE: no survey states the curve. The front lies as far ahead as surgeons read it, and both
  * lips round into the line between them at about 50 degrees, so that neither ends in a shelf. The red of the upper lip is fullest under its
  * border and not on it. Without that round it would be a wedge under an edge.
  */
-const UPPER = { over: [0.45, 0.85], stand: [0.33, 0.34] } as const;
-const LOWER = { over: [0.3, 0.8], stand: [0.5, 0.25] } as const;
+const UPPER = { over: [0.45, 0.85], stand: 0.35 } as const;
+const LOWER = { over: [0.42, 0.8], stand: 0.3 } as const;
+const CONTACT_RUN: number = 1 / AutoMovieGeometryMath.tan(50 * Math.PI / 180);
 
-/** Places of the skin outside the red as shares of its breadth, and the lift of the border (white roll) as a share of the mouth's width. */
+/** Places of the skin outside the red as shares of its breadth. */
 const BESIDE: readonly number[] = [1, 0.8, 0.6, 0.4, 0.2];
-const ROLL: number = 0.011;
-/** The red stands out less and less towards the corners: 1 - side ^ this. The lips press on each other less even before that. ESTIMATE: read on one woman. */
-const FLAT: number = 4.958;
+/** The red stands out less and less towards the corners: 1 - side ^ this. The lips press on each other less even before that. ESTIMATE: natural lateral vermilion taper toward the commissures across adult and child mouths. */
+const FLAT: number = 2.3;
 const PRESS: number = 2;
 /** Past the corners the lips go on as skin alone, at these shares of its breadth. The red keeps this multiple of the cell size near them so corners stay clear of star folds. */
 const PAST: readonly number[] = [0.15, 0.4, 0.65, 0.88];
@@ -62,21 +63,25 @@ export function drawHumanLips(
     ...PAST.map((share) => mouth.half + share * mouth.breadth),
   ];
   // Every row meets the same dimple. Its depth is measured once on this head.
-  const { half, lap, breadth, beside } = mouth;
+  const { half, lap, breadth, beside, under } = mouth;
   const [corner, ahead] = mouth.contact(1);
   const depth: number = head.front(half, corner) - ahead;
-  const skinAt: ISkin = (x, up) => {
-    const under: number = lapHumanSkin((beside(x, up) - lap) / (breadth - lap));
+  const skinAt: ISkin = (x, up, sampled) => {
+    const distance: number = beside(x, up);
+    const sink: number = lapHumanSkin((distance - lap) / (breadth - lap));
+    // The corner dimple belongs to the lip. End its relief and slope
+    // where the head first returns to the common skin.
     const dimple: number = depth *
+      (1 - U.smoothstepBetween(0, under, distance)) *
       (1 -
       U.smoothstepBetween(0, 1, AutoMovieGeometryMath.hypot(x - half, up - corner) / lap));
-    return head.front(x, up) -
+    return (sampled ?? head.front(x, up)) -
       dimple -
-      (under > 0 ? under * head.steep(x, up) : 0);
+      (sink > 0 ? sink * head.steep(x, up) : 0);
   };
-  const left: AutoMovieVector3Tuple[][] = reach.map((x) => {
-    const contact: readonly [number, number] = x <= half
-      ? mouth.contact(x / half)
+  const left: AutoMovieVector3Tuple[][] = reach.map((x, i) => {
+    const contact: readonly [number, number] = i < SIDES.length
+      ? mouth.contact(SIDES[i]!)
       : [corner, skinAt(x, corner)];
     const upper: AutoMovieVector2Tuple[] = lip(
       skinAt,
@@ -131,7 +136,7 @@ const CORNER_FLOOR: number = 0.0002;
 /** The body of the lips lies this far behind their border, as a share of the mouth's width. Past the corners it closes round with the skin. */
 const BEHIND: number = 0.2471;
 
-type ISkin = (x: number, up: number) => number;
+type ISkin = (x: number, up: number, sampled?: number) => number;
 
 /** Depth of the body behind the border. */
 function behind({ half, breadth }: IHumanMouth, x: number): number {
@@ -150,16 +155,15 @@ function lip(
 ): AutoMovieVector2Tuple[] {
   const { over, stand } = name === "upper" ? UPPER : LOWER;
   const away: number = name === "upper" ? 1 : -1;
-  const [height] = mouth.border(Math.min(1, x / mouth.half), name);
+  const [height, ahead] = mouth.border(Math.min(1, x / mouth.half), name);
   const top: number = away * Math.max(away * height, away * contact[0] + low);
   const flat: number = 1 -
     AutoMovieGeometryMath.pow(Math.min(1, x / mouth.half), FLAT);
-  const roll: number = flat *
-    ROLL *
-    2 *
-    mouth.half *
-    Math.min(1, Math.max(0, Math.abs(top - contact[0]) / low - 1) / 3);
-  const border: readonly [number, number] = [top, skinAt(x, top)];
+  // The measured border supplies both coordinates. Only the extension
+  // past the red needs a new sample of the surrounding skin.
+  const border: AutoMovieVector2Tuple = [
+    top, skinAt(x, top, top === height && x <= mouth.half ? ahead : undefined),
+  ];
   const high: number = Math.abs(top - contact[0]);
   const past: number = Math.max(0, x - mouth.half);
   const full: number = flat * high;
@@ -172,13 +176,12 @@ function lip(
   const arch: number = name === "upper" && x < mouth.half
     ? archHumanLip((side) => mouth.border(side, name)[1], x / mouth.half)
     : border[1];
-  const ridge: number = border[1] - arch;
   const course: readonly (readonly [number, number])[] = [
     border,
-    [border[0] - away * over[0] * high, arch + over[0] * fall + stand[0] * full],
+    [border[0] - away * over[0] * high, arch + over[0] * fall + stand * full],
     [
       border[0] - away * over[1] * high,
-      contact[1] - (1 - over[1]) * fall + stand[1] * press,
+      contact[1] + (1 - over[1]) * (CONTACT_RUN * press - fall),
     ],
     contact,
   ];
@@ -187,10 +190,11 @@ function lip(
     ...BESIDE.map((share): AutoMovieVector2Tuple => {
       // Past the corner the breadth lies on a circle round it.
       const up: number = top + away * share * Math.sqrt(Math.max(floorSq, mouth.breadth * mouth.breadth - past * past));
+      // The border already turns into the red. The next control on
+      // the face follows its slope, without a second raised contour.
       return [up, skinAt(x, up)];
     }),
-    // A ridge of the philtrum runs into the roll. One on top of the other would stand as a point on the red.
-    [border[0], ridge > 0 ? arch + AutoMovieGeometryMath.hypot(ridge, roll) : border[1] + roll],
+    border,
     ...RED.map((t): AutoMovieVector2Tuple => {
       const oneMinus: number = 1 - t;
       const shares: readonly number[] = [oneMinus * oneMinus * oneMinus, 3 * t * oneMinus * oneMinus, 3 * t * t * oneMinus, t * t * t];

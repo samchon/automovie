@@ -14,6 +14,7 @@ import { tellAt } from "../finding-placing/tellAt";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { holdFindings } from "../leg-solving/holdFindings";
 import { playMovement } from "../leg-solving/playMovement";
 import type { IOutside } from "../outside-influence/IOutside";
 import { rootUnderMass } from "../root-carrying/rootUnderMass";
@@ -21,6 +22,7 @@ import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { lookUntil } from "../span-correcting/lookUntil";
 import { applyJointImpacts } from "../strike-resolving/applyJointImpacts";
 import { meetOutside } from "../strike-resolving/meetOutside";
+import { prepareIncoming } from "../strike-resolving/prepareIncoming";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { IMassAsked } from "./IMassAsked";
 import type { IMassFound } from "./IMassFound";
@@ -70,8 +72,6 @@ export function moveMasses(
   corrections?: readonly IAutoMovieResolvedPieces[],
   known?: IMassFound,
 ): IAutoMovieStagingResult<IMassed> {
-  const { passes, staging, schedule } = timed;
-  const { gravity, tolerance } = staging.staging;
   // Before the poses are known nobody can tell how far behind a cut the way still counts.
   const looked: number = targets.length === 0
     ? Infinity
@@ -86,6 +86,38 @@ export function moveMasses(
     })),
     ...tipped.filter(({ interval: { start, end } }) => start < end),
   ];
+  const incoming = prepareIncoming(timed, asked);
+  const move = (now: ITimed, name: string) => moveFrom(
+    now, movement, pieces, step, targets, asked, name, incoming, corrections, known,
+  );
+  if (incoming.advance === null) return move(timed, part);
+  // Each renewal settles at least one more impact second. Start from the
+  // original movement so neither a push nor a joint correction is added twice.
+  for (let pass = 0; ; ++pass) {
+    const held = holdFindings(timed);
+    const answer = move(held.timed, pass === 0 ? part : `${part}/arrival/${pass}`);
+    if (!answer.success || !incoming.advance(held.timed, answer.value.movement)) {
+      held.release();
+      return answer;
+    }
+  }
+}
+
+/** Lay one set of outside pushes and its joint changes on the unchanged first way. */
+function moveFrom(
+  timed: ITimed,
+  movement: IMovement,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  step: number,
+  targets: readonly IPosedTarget[],
+  asked: readonly IMassAsked[],
+  part: string,
+  incoming: ReturnType<typeof prepareIncoming>,
+  corrections?: readonly IAutoMovieResolvedPieces[],
+  known?: IMassFound,
+): IAutoMovieStagingResult<IMassed> {
+  const { passes, staging, schedule } = timed;
+  const { gravity, tolerance } = staging.staging;
   // What the declared impacts give follows from the speeds of now, so each call finds it anew. What is
   // wrong with one is told also where no mass moves.
   const outside: IOutside = meetOutside(timed, pieces, movement.outside, step, (
@@ -102,7 +134,7 @@ export function moveMasses(
       pieces = movement.pieces;
     }
     return pieces;
-  });
+  }, incoming);
   if (asked.length === 0)
     return { success: true, value: { movement, held: [] } };
   const isKnown: boolean =
@@ -229,6 +261,7 @@ export function moveMasses(
             own,
             (second) => isHeld(index, second),
             massOf,
+            incoming,
           )
         : { success: true, value: null };
       if (!root.success) return blame(root, group.body);

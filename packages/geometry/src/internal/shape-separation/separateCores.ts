@@ -2,6 +2,7 @@ import type { ISeparation } from "./ISeparation";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
 import { SAME_DIRECTION } from "./SAME_DIRECTION";
+import { ballSeparation } from "./ballSeparation";
 import { centreSharedFeature } from "./centreSharedFeature";
 import { searchCores } from "./searchCores";
 import { separateRoundCores } from "./separateRoundCores";
@@ -82,7 +83,9 @@ export function separateCores(
   if (round || (a.count > 1 &&
     b.count > 1))
     centreSharedFeature(a, b, work, round ? level : slack, !round);
-  const distance: number = found[3]! - a.radius - b.radius;
+  const distance: number = !round && a.count === 1 && b.count === 1
+    ? ballSeparation(found[3]!, a.radius, b.radius)
+    : found[3]! - a.radius - b.radius;
   // The conjugate of A's attitude.
   const ax: number = -placedA[atA +
     3]!, ay: number = -placedA[atA +

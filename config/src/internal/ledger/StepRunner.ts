@@ -11,7 +11,9 @@ import {
 import type { IUnitStep } from "./IUnitStep";
 import { appendJsonLine } from "./appendJsonLine.ts";
 import { readJsonLines } from "./readJsonLines.ts";
+import { readLastStep } from "./readLastStep.ts";
 import { relativeFile } from "./relativeFile.ts";
+import { replaySteps } from "./replaySteps.ts";
 import { unitFolder } from "./unitFolder.ts";
 
 /** The clock before a test replaces it. */
@@ -25,20 +27,20 @@ const now: () => number = Date.now;
  * control lets this process send nothing. It stops the process of a step that
  * reaches its limit and plays the file again. The stopped test then fails here
  * by its name without being called, a suite whose hooks were stopped fails with
- * its tests skipped, and all others are played.
+ * its tests skipped, and completed tests report their own results again.
  */
 export default class StepRunner extends TestRunner {
   private readonly folder: string = unitFolder(this.config.root)!;
   private stopped: ReadonlySet<string | undefined> = new Set();
+  private replay?: ReturnType<typeof replaySteps>;
 
   override onCollectStart(file: RunnerTestFile): void {
     super.onCollectStart(file);
     const name: string = relativeFile(this.config.root, file.filepath);
-    this.stopped = new Set(
-      readJsonLines<IUnitStep>(path.join(this.folder, "stopped.jsonl"))
-        .filter((step: IUnitStep): boolean => step.file === name)
-        .map(({ id }: IUnitStep): string | undefined => id),
-    );
+    const stops = readJsonLines<IUnitStep>(path.join(this.folder, "stopped.jsonl"))
+      .filter((step) => step.file === name);
+    this.stopped = new Set(stops.map(({ id }) => id));
+    this.replay = replaySteps(name, stops, readLastStep.all(path.join(this.folder, "steps.jsonl"), name));
     this.begin(file, { name: "loading" });
   }
 
@@ -55,9 +57,11 @@ export default class StepRunner extends TestRunner {
   }
 
   override async onBeforeRunTask(test: RunnerTestCase): Promise<void> {
+    const name = nameTask(test);
+    this.replay?.(test, name);
     await super.onBeforeRunTask(test);
     if (test.mode === "run" || test.mode === "queued")
-      this.begin(test.file, { id: test.id, name: nameTask(test) });
+      this.begin(test.file, { id: test.id, name });
   }
 
   override onBeforeTryTask(
@@ -69,22 +73,18 @@ export default class StepRunner extends TestRunner {
 
   override onAfterRunTask(test: RunnerTestCase): void {
     super.onAfterRunTask(test);
-    this.beginHooks(test.suite ?? test.file);
+    this.beginHooks(test.suite ?? test.file, this.stopped.has(test.id) ? undefined : replaySteps.finish(test, nameTask(test)));
   }
 
-  private beginHooks(suite: RunnerTestSuite): void {
+  private beginHooks(suite: RunnerTestSuite, finished?: IUnitStep["finished"]): void {
     this.begin(suite.file, {
       id: suite.id,
-      name: ["hooks", nameTask(suite)].filter((name: string): boolean => name !== "").join(
-        " of ",
-      ),
+      ...(finished && { finished }),
+      name: ["hooks", nameTask(suite)].filter((name: string): boolean => name !== "").join(" of "),
     });
   }
 
-  private begin(
-    file: RunnerTestFile,
-    step: Pick<IUnitStep, "id" | "name">,
-  ): void {
+  private begin(file: RunnerTestFile, step: Pick<IUnitStep, "id" | "name" | "finished">): void {
     appendJsonLine(path.join(this.folder, "steps.jsonl"), {
       file: relativeFile(this.config.root, file.filepath),
       ...step,

@@ -20,9 +20,9 @@ import type {
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { partedAt } from "../least-work/partedAt";
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IBodyPlacing } from "./IBodyPlacing";
 import type { IRelationSide } from "./IRelationSide";
-import { findBodyPieces } from "./findBodyPieces";
 import { readLinkFrame } from "./readLinkFrame";
 import { refuseMass } from "./refuseMass";
 import { takeRelationSide } from "./takeRelationSide";
@@ -51,8 +51,17 @@ export function preparePhasePlacing(
   interval: IAutoMovieMotionInterval,
   second: number,
   speeds?: boolean,
+  side?: AutoMovieCompilerSide,
 ) => IBodyPlacing {
   const begunCache: Map<number, IBegunEntry> = new Map();
+  // A placement may change inside a phase without changing its relations.
+  // Keep their original order, as the played body's placement reader does.
+  const placements: Map<number, IAutoMovieResolvedPieces[]> = new Map();
+  for (const one of pieces) {
+    const own = placements.get(one.body);
+    if (own) own.push(one);
+    else placements.set(one.body, [one]);
+  }
   const sweepCache: Record<
     AutoMovieCompilerSide,
     Map<string, Map<number, ISweepEntry>>
@@ -179,10 +188,8 @@ export function preparePhasePlacing(
     interval: IAutoMovieMotionInterval,
     second: number,
     speeds: boolean = false,
+    side: AutoMovieCompilerSide = second < interval.end || interval.start === interval.end ? "right" : "left",
   ): IBodyPlacing => {
-    const side: AutoMovieCompilerSide = second < interval.end
-      ? "right"
-      : "left";
     const effectiveSpeeds: boolean = speeds || alwaysSpeeds;
     const key: string | null = knots.has(second)
       ? Object.is(second, -0)
@@ -200,10 +207,8 @@ export function preparePhasePlacing(
       const hit: IAutoMovieStagingResult<Sweep> | undefined = local.get(body);
       if (hit !== undefined) return hit;
 
-      const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
-        pieces,
-        body,
-        interval,
+      const own: IAutoMovieResolvedPieces | undefined = placements.get(body)?.find(
+        (one) => holdsAt(one.interval, second, side),
       );
       const cached: ISweepEntry | undefined = byBody?.get(body);
       if (

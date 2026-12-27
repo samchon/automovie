@@ -225,7 +225,8 @@ describe("What a motion shows of its staging", (): void => {
     assert.ok(corrections?.length === 1);
     const [only] = corrections;
     assert.equal(only?.coordinate?.of, "boom");
-    assert.ok(only && Math.abs(Math.abs(only.most.value) - 3) < 0.01 && Math.abs(only.worst - 3) < 0.1);
+    assert.ok(only && only.worst !== null && only.most !== null);
+    assert.ok(Math.abs(Math.abs(only.most.value) - 3) < 0.01 && Math.abs(only.worst - 3) < 0.1);
     assert.deepEqual(report(30, writeBoom(30).motion).corrections, []);
   });
 

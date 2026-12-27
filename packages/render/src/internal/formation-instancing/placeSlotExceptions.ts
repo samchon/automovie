@@ -39,11 +39,14 @@ export function placeSlotExceptions(
       rewritten ||
       placement === null ||
       placement.present !== state.present ||
-      placement.x !== state.offset.x ||
-      placement.y !== state.offset.y ||
-      placement.z !== state.offset.z ||
-      placement.facingOffsetDeg !== state.facingOffsetDeg ||
-      placement.tilt !== state.tilt
+      !Object.is(placement.x, state.offset.x) ||
+      !Object.is(placement.y, state.offset.y) ||
+      !Object.is(placement.z, state.offset.z) ||
+      !Object.is(placement.facingOffsetDeg, state.facingOffsetDeg) ||
+      !Object.is(placement.tiltX, state.tilt?.x) ||
+      !Object.is(placement.tiltY, state.tilt?.y) ||
+      !Object.is(placement.tiltZ, state.tilt?.z) ||
+      !Object.is(placement.tiltW, state.tilt?.w)
     ) {
       const designed: IAutoMovieVector3 = member.positionAt(arrangement);
       offset(designed, point).add(turn(state.offset));
@@ -58,6 +61,12 @@ export function placeSlotExceptions(
       const [mesh] = batch.tiers.values();
       if (mesh !== undefined) {
         mesh.setMatrixAt(index, placed);
+        // Three keeps separate bounds per tier for sorting and ray casting.
+        if (!rewritten)
+          for (const tier of batch.tiers.values()) {
+            tier.boundingBox = null;
+            tier.boundingSphere = null;
+          }
         // A hidden batch may wait many frames for an upload. A full rewrite
         // covers every slot. Otherwise check this slot's last queue position,
         // since three clears the ranges after consuming them.
@@ -75,7 +84,10 @@ export function placeSlotExceptions(
       placement = {
         ...state.offset,
         facingOffsetDeg: state.facingOffsetDeg,
-        tilt: state.tilt,
+        tiltX: state.tilt?.x,
+        tiltY: state.tilt?.y,
+        tiltZ: state.tilt?.z,
+        tiltW: state.tilt?.w,
         present: state.present,
         radius: state.present ? point.distanceTo(chunk.center) : 0,
       };

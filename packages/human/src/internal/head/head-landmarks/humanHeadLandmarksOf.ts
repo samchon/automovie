@@ -6,7 +6,6 @@ import type {
 
 import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
-import { shareHumanHeadMean } from "../head-anatomy/shareHumanHeadMean";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { shareHumanHeadboard } from "../head-prior/shareHumanHeadboard";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
@@ -37,13 +36,12 @@ export function humanHeadLandmarksOf(
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
 
   const vertex: number = measures.stature;
-  const { gx, rx, snx, pgx, noseRise, menton, turn, pg, sto, sn, root, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(
+  const { gx, rx, snx, pgx, noseRise, menton, turn, pg, sto, sn, root, n, g, measured, upperOffset, lowerOffset, stoOffset }: IHumanHeadMidline = humanHeadMidlineOf(
     measures,
     head,
   );
   if (g <= n || vertex <= g || pg < menton || sto <= pg || sn <= sto)
     throw new Error("The sagittal profile requires ordered facial stations");
-  const face: number = head.faceHeight;
   const nose: number = head.face.nose.height;
   const protrusion: number = head.face.nose.protrusion;
 
@@ -72,15 +70,6 @@ export function humanHeadLandmarksOf(
   const tangent: P2 = [(snx - pgx) / span, (sn - pg) / span];
   const upperLip: number = head.face.mouth.upperVermilionHeight;
   const lowerLip: number = head.face.mouth.lowerVermilionHeight;
-  const upperOffset: number = head.upperLipProtrusion ??
-    shareHumanHeadMean(measures.sex, "upperLipProtrusion", "faceHeight") * face;
-  const lowerOffset: number = head.lowerLipProtrusion ??
-    shareHumanHeadMean(measures.sex, "lowerLipProtrusion", "faceHeight") * face;
-  // Without measured chords the straight line through both borders divides
-  // their offsets in the ratio of the two vermilion heights.
-  const stoOffset: number = measured === undefined
-    ? (lowerLip * upperOffset + upperLip * lowerOffset) / (upperLip + lowerLip)
-    : (measured[0] - snx) * tangent[1] - (sto - sn) * tangent[0];
   const stomion: P2 = [
     measured?.[0] ??
       snx + (tangent[0] * (sto - sn) + stoOffset) / tangent[1],

@@ -118,8 +118,21 @@ export function cutSpans(
     if (unknowns.length === 0) return [];
     const isBegun: boolean = own.every(({ body }) => schedule.seconds[staging.bodies[body]!.from]! < start);
     const isAfter = (second: number): boolean => (isBegun && start > span.interval.start ? second > start : second >= start);
+    // A decision inside a missed hold hands the actual incoming pose and
+    // velocity to the next leg. Solving at a later planned release alone
+    // leaves that handover on an interpolant which may still penetrate.
+    const decision = timed.cut === null ? Infinity : schedule.seconds[timed.cut]!;
+    const passesHold = start < decision && decision < cut && mended.some((index) => {
+      const { statement, interval } = violations[index]!;
+      if (statement < 0 || decision < interval.start || interval.end < decision) return false;
+      const relation = staging.statements[statement]!;
+      if (relation.statement.type !== "relation") return false;
+      const held = statementInterval(relation, schedule);
+      return held !== null && held.start < decision && decision <= held.end;
+    });
     const seconds: ReadonlySet<number> = new Set([
       ...span.seconds.filter((second) => isAfter(second) && second <= cut),
+      ...(passesHold ? [decision] : []),
       // What another body reads at the cut is a solved second and never one of a cubic.
       ...(cut < span.interval.end ? [cut] : []),
       ...locked

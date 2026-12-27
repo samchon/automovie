@@ -11,6 +11,8 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import { layBase } from "../root-carrying/layBase";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import type { IReplay } from "../span-recalling/IReplay";
+import { repeatSolve } from "../span-recalling/repeatSolve";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -32,9 +34,58 @@ import { timeStaging } from "../test/trial/timeStaging";
 import { turnBy } from "../test/trial/turnBy";
 import type { IPosedTarget } from "./IPosedTarget";
 import { poseTarget } from "./poseTarget";
+import { recallPoses } from "./recallPoses";
 import { solveSecond } from "./solveSecond";
 
 const OPEN = { type: "open" } as const;
+
+test("the opening of a hold reads the next pose before replaying its answer", () => {
+  const rig = createReachRig("held", ["x", "x"], 1, 0);
+  const ask = (y: number, before?: IReplay.IHistory) => {
+    const declared = timeStaging({
+      ...TRIAL_SETTING, id: "preview", end: atMoment("end"),
+      bodies: [placeBody("held", rig, {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("middle", 0.5), momentAt("end", 1),
+        {
+          type: "relation", id: "stay", during: spanOf(atMoment("begin"), atMoment("end")),
+          a: TRIAL_WORLD, b: onBody("held", "tip"), meet: "frames",
+          hold: { x: { type: "held", value: 0 }, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+        },
+        goalOnValue({ id: "straight", at: atMoment("middle"), body: "held", of: "h0", axis: "turn", value: 0, spread: 0 }),
+        goalOnPlace("point", atMoment("middle"), onBody("held", "tip"), { x: 0, y, z: 1 + Math.sqrt(0.75) }),
+      ],
+    });
+    const now: IReplay.IHistory = { targets: [], spans: [], folds: [] };
+    const replay: IReplay = { now, before };
+    const timed = { ...declared, replay, passes: { ...declared.passes, ...recallPoses(declared.passes, replay) } };
+    const base = acceptStaged(layBase(timed));
+    const hold = timed.staging.statements.findIndex(({ statement }) => statement.id === "stay");
+    const target = {
+      second: 0, statements: [hold], roots: [],
+      open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+    };
+    let calls = 0;
+    const answer = acceptStaged(repeatSolve(
+      timed, now.targets, before?.targets, base.pieces, 0, target,
+      (at) => {
+        ++calls;
+        return poseTarget(at, base, target, [], [], []);
+      }, (value) => value,
+    ));
+    assert.ok(answer);
+    assert.equal(now.targets[0]?.through, 0.5);
+    return { now, calls, pose: answer.knot.pose };
+  };
+  const first = ask(-0.5);
+  const same = ask(-0.5, first.now);
+  assert.equal(same.calls, 0);
+  const changed = ask(0.5, same.now);
+  assert.equal(changed.calls, 1);
+  assert.notDeepEqual(changed.pose, first.pose);
+  assert.deepEqual(changed.pose, ask(0.5).pose);
+  assert.deepEqual(ask(-0.5, changed.now).pose, first.pose);
+});
 
 test("a late hold keeps its own solved posture until release, across an unrelated knot", (): void => {
   // Rotation around X leaves the tip on x=0. No position constraint chooses the angle.

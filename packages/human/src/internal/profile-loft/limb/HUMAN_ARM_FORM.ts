@@ -30,15 +30,16 @@ const WRIST: Omit<IHumanLimbForm.IStation, "place"> = {
  */
 export const HUMAN_ARM_FORM: IHumanLimbForm = {
   stations: [
-    { place: 0.348, girth: { axillaryArmCircumference: 0.86 }, ratio: 1.962, square: -0.1, side: -0.325, front: -0.512 },
-    { place: 0.548, girth: { axillaryArmCircumference: 1.201 }, ratio: 0.99, square: -0.048, side: 0.151, front: -0.435 },
+    // ESTIMATE (all builds, sexes, ages): proximal buried root pulled forward and narrower inside the trunk so its cap stays deeply buried behind the scapula.
+    { place: 0.348, girth: { axillaryArmCircumference: 0.72 }, ratio: 1.962, square: -0.1, side: -0.325, front: -0.22 },
+    { place: 0.548, girth: { axillaryArmCircumference: 1.201 }, ratio: 0.99, square: -0.048, side: 0.151, front: -0.2 },
     // Before the joint the arm lies in the chest and stands out before it nowhere, or a groove would run down from the shoulder point.
     { place: 0.815, girth: { axillaryArmCircumference: 1.48 }, ratio: 0.66, square: 0.04, side: 0.26, front: -0.2 },
     // Behind the joint lie half the head of the humerus, the tendons on it, the deltoid and the fat. ESTIMATE: at least 21, 9, 12 and 6 mm on a
-    // woman and 24, 9, 12 and 6 on a man. The section holds them, so the back runs from the blade over the joint to the deltoid without a pit.
-    { place: 1.004, girth: { axillaryArmCircumference: 1.32 }, ratio: 0.85, square: 0.06, side: 0.12, front: -0.22 },
-    // Where the deltoid stands out farthest. ESTIMATE: between the joint and the armpit, whose depth it keeps.
-    { place: 1.092, girth: { axillaryArmCircumference: 1.15 }, ratio: 1.1, square: 0.02, side: -0.11, front: -0.1 },
+    // woman and 24, 9, 12 and 6 on a man; ratio 0.98 -> 1.24 -> 1.735 progresses evenly into the axillary depth across all builds, sexes and ages.
+    { place: 1.004, girth: { axillaryArmCircumference: 1.32 }, ratio: 0.98, square: 0.06, side: 0.12, front: -0.22 },
+    // Where the deltoid stands out farthest. ESTIMATE: between the joint and the armpit, preserving own half-breadth while bridging into the axillary ratio.
+    { place: 1.092, girth: { axillaryArmCircumference: 1.2 }, ratio: 1.24, square: 0.02, side: -0.11, front: -0.1 },
     // At the armpit the arm is far deeper than broad, for its folds run into the chest and the back. Source: 113.6 of depth at a girth of
     // 302.4 on 46 women (Young et al. 1983, FAA-AM-83-16) and 124.9 at 319.1 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119).
     // Derived: these depths, 0.376 and 0.391 of the girth, with what both folds of the armpit still add here to the corners.
@@ -72,12 +73,13 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     { place: 3.12, ...WRIST },
   ],
   swellings: {
-    deltoidFront: { place: 0.973, direction: 116.2, tissue: "muscle", height: 0.27, above: 0.24, below: 0.24, width: 40 },
+    // ESTIMATE (all builds, sexes, ages): anterior deltoid bridges closer to the front (105 deg, width 46 deg) to fill the anterior shoulder hollow.
+    deltoidFront: { place: 0.973, direction: 105, tissue: "muscle", height: 0.22, above: 0.24, below: 0.24, width: 46 },
     deltoidBack: { place: 1.141, direction: 213.1, tissue: "muscle", height: 0.303, above: 0.241, below: 0.4, width: 38.3 },
-    // Both folds of the armpit, the front one of the great pectoral and the back one of teres major and latissimus. They run from the inner
-    // front and the inner back of the arm into the trunk. ESTIMATE: as high as half of the muscle, and gone below the armpit.
-    pectoralTendon: { place: 1.05, direction: 45, tissue: "muscle", height: 0.5, above: 0.3, below: 0.16, width: 26 },
-    teresMajor: { place: 1.05, direction: 315, tissue: "muscle", height: 0.5, above: 0.3, below: 0.18, width: 26 },
+    // Both folds of the armpit, the front one of the great pectoral and the back one of teres major and latissimus.
+    // ESTIMATE (all builds, sexes, ages): moderated and broadened (0.26, 38 deg, below 0.24) so the axillary folds blend smoothly without a sharp pinch crease.
+    pectoralTendon: { place: 1.05, direction: 45, tissue: "muscle", height: 0.26, above: 0.3, below: 0.24, width: 38 },
+    teresMajor: { place: 1.05, direction: 315, tissue: "muscle", height: 0.26, above: 0.3, below: 0.24, width: 38 },
     triceps: { place: 1.57, direction: 255.7, tissue: "muscle", height: 0.311, above: 0.356, below: 0.459, width: 68 },
     // Its belly fills the front of the arm from the armpit on, so it fades upwards over a third of the bone.
     biceps: { place: 1.72, direction: 86.7, tissue: "muscle", height: 0.38, above: 0.35, below: 0.172, width: 53.7 },
@@ -100,5 +102,6 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     { place: 2.2, female: 0.9, male: 0.5 },
     { place: 2.95, female: 0.4, male: 0.3 },
   ],
-  reach: { from: 0.298, root: 0.497, to: 3.15, seat: 0.892, depth: 0.277 },
+  // ESTIMATE (all builds, sexes, ages): depth 0.42 keeps the proximal buried arm cap well inside the trunk's back wall.
+  reach: { from: 0.298, root: 0.497, to: 3.15, seat: 0.892, depth: 0.42 },
 };

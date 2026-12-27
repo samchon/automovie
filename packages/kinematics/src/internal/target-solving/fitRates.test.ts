@@ -562,6 +562,8 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
         const fitted = valueOf(fitRates(shiftedTimed, { pieces, added }, [target], plans, 0));
         const begin: number = fitted.plans[0]!.meets[0]!.time.begin;
         assert.ok(begin > 0, `expected begin > 0, got ${begin}`);
+        assert.equal(fitted.plans[0]!.meets[0]!.delay?.begin, 0);
+        assert.equal(fitted.plans[0]!.meets[0]!.delay?.delayed, begin);
         const seconds: number = 1 - begin;
         assert.ok(29.5 * seconds < EASED_PRODUCT * 9.5, `product ${(29.5 * seconds) / 9.5} should stay below ${EASED_PRODUCT}`);
         near(fitted.target.knot.pose.bodies[0]!.values[0]!, 9.5, 1e-9, "shifted pose value");

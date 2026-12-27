@@ -84,56 +84,88 @@ export function prepareSpeakerPanner(
     return corners.flatMap((corner, i): ITriangle[] => triangle([corner, corners[(i + 1) % corners.length]!, middle]));
   });
 
+  const speakerCount: number = speakers.length;
+
   return (direction: IAutoMovieVector3): readonly number[] => {
+    const dx: number = direction.x;
+    const dy: number = direction.y;
+    const dz: number = direction.z;
     let best: ITriangle = triangles[0]!;
     let least: number = -Infinity;
+    let bestD0: number = best.r0.x * dx + best.r0.y * dy + best.r0.z * dz;
+    let bestD1: number = best.r1.x * dx + best.r1.y * dy + best.r1.z * dz;
+    let bestD2: number = best.r2.x * dx + best.r2.y * dy + best.r2.z * dz;
+    const firstLowest: number = Math.min(bestD0, bestD1, bestD2);
+    if (firstLowest > least) least = firstLowest;
     // Each share is positive in the facet that holds the direction.
-    for (const candidate of triangles) {
-      const lowest: number = Math.min(
-        ...candidate.rows.map((row): number => dot(row, direction)),
-      );
+    for (let i: number = 1; i < triangles.length; ++i) {
+      const candidate: ITriangle = triangles[i]!;
+      const r0: IAutoMovieVector3 = candidate.r0;
+      const r1: IAutoMovieVector3 = candidate.r1;
+      const r2: IAutoMovieVector3 = candidate.r2;
+      const d0: number = r0.x * dx + r0.y * dy + r0.z * dz;
+      const d1: number = r1.x * dx + r1.y * dy + r1.z * dz;
+      const d2: number = r2.x * dx + r2.y * dy + r2.z * dz;
+      const lowest: number = Math.min(d0, d1, d2);
       if (lowest <= least) continue;
       least = lowest;
       best = candidate;
+      bestD0 = d0;
+      bestD1 = d1;
+      bestD2 = d2;
     }
-    const shares: number[] = best.rows.map((row): number =>
-      Math.max(0, dot(row, direction)),
-    );
-    const gains: number[] = speakers.map((_, n): number =>
-      shares.reduce(
-        (sum, share, corner): number => sum + share * best.sends[corner]![n]!,
-        0,
-      ),
-    );
-    const power: number = Math.sqrt(
-      gains.reduce((sum, gain): number => sum + gain * gain, 0),
-    );
-    return gains.map((gain): number => gain / power);
+    const share0: number = Math.max(0, bestD0);
+    const share1: number = Math.max(0, bestD1);
+    const share2: number = Math.max(0, bestD2);
+    const send0: readonly number[] = best.s0;
+    const send1: readonly number[] = best.s1;
+    const send2: readonly number[] = best.s2;
+    const gains: number[] = new Array<number>(speakerCount);
+    let sumSq: number = 0;
+    for (let n: number = 0; n < speakerCount; ++n) {
+      const gain: number =
+        (share0 * send0[n]! + share1 * send1[n]!) + share2 * send2[n]!;
+      gains[n] = gain;
+      sumSq += gain * gain;
+    }
+    const power: number = Math.sqrt(sumSq);
+    for (let n: number = 0; n < speakerCount; ++n) gains[n] = gains[n]! / power;
+    return gains;
   };
 }
 
 /** Three corners of the hull, with what each sends to the loudspeakers. */
 interface ITriangle {
   /** Rows that give the share of each corner in a direction. */
-  readonly rows: readonly IAutoMovieVector3[];
-  readonly sends: readonly (readonly number[])[];
+  readonly r0: IAutoMovieVector3;
+  readonly r1: IAutoMovieVector3;
+  readonly r2: IAutoMovieVector3;
+  readonly s0: readonly number[];
+  readonly s1: readonly number[];
+  readonly s2: readonly number[];
 }
 
 /** Prepare three corners, or none when two of them share a place. */
 function triangle(
   corners: readonly { at: IAutoMovieVector3; send: readonly number[] }[],
 ): ITriangle[] {
-  const [a, b, c]: IAutoMovieVector3[] = corners.map(
-    ({ at }): IAutoMovieVector3 => at,
-  );
-  const volume: number = dot(a!, cross(b!, c!));
+  const c0: { at: IAutoMovieVector3; send: readonly number[] } = corners[0]!;
+  const c1: { at: IAutoMovieVector3; send: readonly number[] } = corners[1]!;
+  const c2: { at: IAutoMovieVector3; send: readonly number[] } = corners[2]!;
+  const a: IAutoMovieVector3 = c0.at;
+  const b: IAutoMovieVector3 = c1.at;
+  const c: IAutoMovieVector3 = c2.at;
+  const volume: number = dot(a, cross(b, c));
   if (Math.abs(volume) <= COPLANAR) return [];
+  const invVolume: number = 1 / volume;
   return [
     {
-      rows: [cross(b!, c!), cross(c!, a!), cross(a!, b!)].map(
-        (row): IAutoMovieVector3 => scale(row, 1 / volume),
-      ),
-      sends: corners.map(({ send }): readonly number[] => send),
+      r0: scale(cross(b, c), invVolume),
+      r1: scale(cross(c, a), invVolume),
+      r2: scale(cross(a, b), invVolume),
+      s0: c0.send,
+      s1: c1.send,
+      s2: c2.send,
     },
   ];
 }

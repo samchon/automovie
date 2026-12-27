@@ -17,6 +17,49 @@ const cubicMiss = (start: number, end: number): number => {
 };
 
 describe("Dividing the time between solved seconds", (): void => {
+  test("an acceleration miss reopens only the generated neighbours of the divided gap", () => {
+    const initial = spanOf([0, 1]);
+    const work = { ...initial, between: [0.5], knots: [0, 0.5, 1].map((at) => knotAt(at)) };
+    const miss = rateOf("acceleration", 0, 0.5, 0.25, 0);
+    const next = halveSpan(work, [miss], IDS).work;
+    assert.deepEqual(next.rateGaps, [{ start: 0, end: 0.5 }]);
+    assert.deepEqual(next.rateLimits, [{ start: 0, body: "b", part: "j" }]);
+    assert.equal(halveSpan(work, [rateOf("speed", 0, 0.5, 0.25, 0)], IDS).work.rateLimits, undefined);
+    assert.deepEqual(next.between, [0.25, 0.5]);
+    assert.equal(halveSpan(work, [rateOf("speed", 0, 0.5, 0.25, 0)], IDS).work.rateGaps, undefined);
+    assert.equal(halveSpan(work, [miss], IDS, undefined, undefined,
+      new Map([[miss, { start: 0, end: 0.5 }]])).work.rateGaps, undefined);
+  });
+
+  test("a repeated request for an absent knot cannot consume another refinement", () => {
+    const work = { ...spanOf([0, 1]), between: [0.5], halved: [{ start: 0, end: 1 }] };
+    const missed = rateOf("acceleration", 0, 1, 0, 0);
+    const result = halveSpan(work, [missed], IDS, undefined, undefined,
+      new Map([[missed, { start: 0, end: 1 }]]));
+    assert.equal(result.work, work);
+    assert.deepEqual(result.ended.map(({ interval, rounds, remains }) => ({ interval, rounds, remains })), [
+      { interval: { start: 0, end: 1 }, rounds: 1, remains: missed.remains },
+    ]);
+    // A peak at the start asks for the first quarter unless a pair of
+    // fixed ends prescribes the midpoint. These are distinct requests.
+    assert.deepEqual(halveSpan(work, [missed], IDS).work.between, [0.25, 0.5]);
+    for (const bend of [false, true]) {
+      const initial = spanOf([0, 1]);
+      const first = halveSpan(bend ? {
+        ...initial, span: { ...initial.span, bends: [{ second: 0.125, rate: 1000, acceleration: 0 }] },
+      } : initial, [missed], IDS);
+      assert.deepEqual(first.work.between, [bend ? 0.125 : 0.25]);
+      assert.deepEqual(first.ended, []);
+      assert.equal(first.work.halved.length, bend ? 0 : 1);
+      const repeated = halveSpan(first.work, [missed], IDS);
+      assert.equal(repeated.work, first.work);
+      assert.deepEqual(repeated.ended, [{
+        work: "refinement", bodies: ["b"], interval: { start: 0, end: 1 },
+        rounds: bend ? 0 : 1, remains: missed.remains,
+      }]);
+    }
+  });
+
   test("a rate miss at a solved end needs a representable second before another solve", (): void => {
     const start = 1;
     for (const steps of [1, 2]) {
@@ -206,6 +249,21 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.equal(halveSpan(both, [violation], IDS).work, both);
     const small = { ...NEAREST, remains: { value: 0.1, unit: "m" as const } };
     assert.deepEqual(halveSpan(work(small, small), [violation], IDS).work.between, [0.5]);
+    for (const sign of [1, -1]) {
+      const missed = missOf(0, 1, sign);
+      const opposite = { ...NEAREST, remains: { value: -sign, unit: "m" as const } };
+      const blocked = work(NEAREST, opposite);
+      assert.equal(halveSpan(blocked, [missed], IDS).work, blocked);
+      for (const lesser of [small, MET, { ...NEAREST, remains: { value: 2, unit: "deg" as const } }]) {
+        for (const open of [work(lesser, opposite), work(opposite, lesser)]) {
+          assert.deepEqual(halveSpan(open, [missed], IDS).work.between, [0.5]);
+          const gap = { start: 0, end: 1 };
+          const exhausted = halveSpan({ ...open, halved: [gap, gap, gap] }, [missed], IDS);
+          assert.deepEqual(exhausted.ended.map((one) => one.remains), [missed.remains]);
+        }
+      }
+      assert.deepEqual(halveSpan(blocked, [{ ...missed, statement: 4 }], IDS).work.between, [0.5]);
+    }
   });
 
   test("a balance that a copy misses is solved, and one that no solve could place is not", (): void => {
@@ -222,6 +280,26 @@ describe("Dividing the time between solved seconds", (): void => {
     const answer = halveSpan(work, [{ ...missOf(0, 1, 1), worst: 0.5 }, rateOf("speed", 0, 0.5, 0.25, 1)], IDS);
     assert.equal(answer.work, work);
     assert.deepEqual(answer.ended, []);
+  });
+
+  test("a support miss at a knot needs an adjustable pressure on that body and side", () => {
+    const missed: IAutoMovieResolvedViolation = {
+      ...missOf(0, 0.1, 1), worst: 0, statement: -1,
+      of: { type: "limit", body: "b", part: "mass", field: "support", limit: { value: 0, unit: "m" } },
+    };
+    const edge = (second: number, body: number): ISolvedKnot => ({
+      ...knotAt(second, MET, true),
+      asked: [{
+        statements: new Int32Array(0), after: new Int32Array(0),
+        unknowns: [{ body, root: true, coordinates: new Int32Array(0) }],
+      }],
+    });
+    const work = spanOf([0, 1, 2]);
+    for (const body of [0, 1]) {
+      const next = halveSpan({ ...work, knots: [knotAt(0), edge(1, body), edge(2, 1)] }, [missed], IDS);
+      assert.deepEqual(next.work.between, body === 1 ? [0.25] : []);
+      assert.deepEqual(next.ended, []);
+    }
   });
 
   test("a support miss at a knot refines the cubic on the affected side", (): void => {

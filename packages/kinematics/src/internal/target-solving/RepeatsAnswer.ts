@@ -11,4 +11,5 @@ export type RepeatsAnswer = (
   part: IAutoMovieResolvedPart,
   near: IAutoMovieResolvedPose,
   solids: IPoseSolids | null,
+  kept: readonly AutoMovieKinematicsPoseSolve.IKept[],
 ) => AutoMovieKinematicsPoseSolve.ISolved | null;

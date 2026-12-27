@@ -2,8 +2,11 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { acceptStaged } from "../test/acceptStaged";
+import { near } from "../test/trial/near";
 import { limitsOfLoad } from "./limitsOfLoad";
+import { measureFlatSupport } from "./measureFlatSupport";
 
 const at = (x: number, y: number, z: number): Vector => ({ x, y, z });
 const NAMED = { body: "one", part: "trunk" } as const;
@@ -38,6 +41,157 @@ test("a force beside the place of the mass turns about the place where it presse
 
 test("contacts that press along two directions give no single number", (): void => {
   assert.deepEqual(tell(at(0, -30, 0), at(0, 0, 0), [...pair(at(0, 1, 0)), ...pair(at(1, 0, 0))]), []);
+});
+
+test("a second supporting contact restores the required tangential force", (): void => {
+  const up = at(0, 1, 0);
+  const zero = at(0, 0, 0);
+  const [first, other] = pair(up);
+  const force = at(60, 100, 0);
+  assert.deepEqual(tell(force, zero, [first!]), [["friction", 0.5, "1", 0.6]]);
+  // Each carries 50 N vertically. The two tangential reactions can be
+  // 25 N and 35 N. Apply their resultant at the contact plane.
+  const contacts = [first!, { ...other!, friction: 0.7 }];
+  assert.deepEqual(limitsOfLoad({ force, moment: zero }, zero, contacts, NAMED), []);
+  const support = (on: typeof contacts) => acceptStaged(AutoMovieKinematicsMassSupport.measure({
+    mass: 1, gravity: at(0, -100, 0), centre: zero, acceleration: at(60, 0, 0), turning: zero,
+    force: zero, moment: zero, contacts: on, tolerance: 0.001, loads: true,
+  }));
+  assert.equal(support([first!]).reserve, -Infinity);
+  const result = support(contacts);
+  assert.ok(result.reserve >= 0);
+  assert.ok(result.loads);
+  for (const [i, load] of result.loads.entries()) {
+    near(load.force.y, 50, 1e-9, "normal equilibrium");
+    near(load.force.x, i === 0 ? 25 : 35, 1e-9, "friction at the shared limit");
+  }
+  assert.equal(result.loads.length, 2);
+  assert.deepEqual(limitsOfLoad({ force, moment: zero }, zero, [
+    first!, { ...other!, friction: null },
+  ], NAMED), []);
+
+  // A force along the second normal needs no friction at all. A pair of
+  // opposite tilts can also share a vertical load with zero shear.
+  const tilt: number = 1 / 1024;
+  const height: number = Math.sqrt(1 - tilt * tilt);
+  const tilted = { ...other!, normal: at(tilt, height, 0), friction: 0 };
+  const level = { ...first!, friction: 0 };
+  assert.equal(tell(tilted.normal, zero, [level]).length, 1);
+  assert.deepEqual(limitsOfLoad(
+    { force: tilted.normal, moment: zero }, tilted.corners[0]!, [level, tilted], NAMED,
+  ), []);
+  assert.deepEqual(tell(up, zero, [{ ...level, normal: at(-tilt, height, 0) }, tilted]), []);
+});
+
+test("a second supporting contact clips the pressure segment for either direction and order", () => {
+  const zero = at(0, 0, 0);
+  const supports = pair(at(0, 1, 0)).map((one, index) => ({
+    ...one, friction: index === 0 ? 0.5 : 0.75, corners: [at(index - 0.5, 0, 0)],
+  }));
+  for (const contacts of [supports, [...supports].reverse()])
+    for (const sign of [1, -1])
+      for (const [shear, reserve] of [[5, 0], [5.5, -0.25], [6, -0.5]] as const) {
+        const result = acceptStaged(AutoMovieKinematicsMassSupport.measure({
+          mass: 1, gravity: at(0, -8, 0), centre: zero, acceleration: at(sign * shear, 0, 0),
+          turning: zero, force: zero, moment: zero, contacts, tolerance: 0.001, loads: true,
+        }));
+        assert.equal(result.reserve, reserve);
+        if (reserve < 0) assert.equal(result.loads, null);
+        else {
+          assert.equal(result.loads?.length, 2);
+          for (const [index, one] of result.loads!.entries()) {
+            near(one.force.y, 4, 1e-9, "equal pressure");
+            near(one.force.x, sign * 4 * contacts[index]!.friction, 1e-9, "fully used friction");
+          }
+        }
+      }
+  const question = {
+    contacts: supports.map((one, index) => ({ ...one, corners: [at(index, 0, 0)] })),
+    force: at(5, 8, 0), height: 0, twist: 0, near: 64 * Number.EPSILON,
+  };
+  assert.ok(measureFlatSupport(question));
+  // Both shears round to 6 N. Only the axial one is within the
+  // strongest contact's capacity, even with exact collinearity.
+  for (const z of [0, 2 ** -100]) {
+    const aligned = {
+      ...question, force: at(6, 8, z), near: 1e-13,
+      contacts: question.contacts.map((one, i) => ({ ...one, corners: [at(i * 6, 0, i * z)] })),
+    };
+    assert.equal(measureFlatSupport(aligned) !== undefined, z === 0);
+  }
+  assert.equal(measureFlatSupport({ ...question, force: at(5, 8, Number.MIN_VALUE) }), undefined);
+  assert.equal(measureFlatSupport({ ...question, twist: Number.EPSILON }), undefined);
+  assert.equal(measureFlatSupport({ ...question, contacts: question.contacts.map((one) => ({ ...one, most: 4 })) }), undefined);
+});
+
+test("unilateral support and shear bounds include equality at each pressure scale", () => {
+  const zero = at(0, 0, 0);
+  for (const scale of [1 / 1024, 1, 1024]) {
+    const contact = {
+      ...pair(at(0, 1, 0))[0]!, corners: [zero], most: 8 * scale, pull: 2 * scale,
+    };
+    const bound = (shear: number, push: number) => limitsOfLoad(
+      { force: at(shear * scale, push * scale, 0), moment: zero }, zero, [contact], NAMED,
+    ).map(({ field }) => field);
+    assert.deepEqual(bound(0, -2), []);
+    assert.deepEqual(bound(0, -3), ["pull"]);
+    assert.deepEqual(bound(5, 8), []);
+    assert.deepEqual(bound(5, 9), ["load"]);
+    assert.deepEqual(bound(6, 8), ["friction"]);
+  }
+  // Each small contact can carry one more newton. Adding those newtons
+  // one at a time to the first capacity can round both contributions away.
+  const large: number = 9007199254740992;
+  const supports = [large, 1, 1].map((capacity, relation) => ({
+    ...pair(at(0, 1, 0))[0]!, relation, corners: [zero], most: capacity, pull: capacity,
+  }));
+  for (const order of [supports, [...supports].reverse()])
+    for (const sign of [1, -1]) {
+      const load = (pressure: number) => limitsOfLoad(
+        { force: at(0, pressure * sign, 0), moment: zero }, zero, order, NAMED,
+      );
+      assert.deepEqual(load(large + 2), []);
+      assert.deepEqual(load(large + 128).map(({ field }) => field), [sign === 1 ? "load" : "pull"]);
+    }
+});
+
+test("a reaction parallel to a tilted normal needs no tangential force", () => {
+  const zero = at(0, 0, 0);
+  const component: number = 1 / Math.sqrt(3);
+  const normal = at(component, component, component);
+  const contact = { ...pair(normal)[0]!, corners: [zero], friction: 0 };
+  assert.deepEqual(limitsOfLoad({ force: normal, moment: zero }, zero, [contact], NAMED), []);
+});
+
+test("a rounded moment at one supporting contact leaves equilibrium open", () => {
+  const zero = at(0, 0, 0);
+  const contact = { ...pair(at(0, 1, 0))[0]!, corners: [at(0.1, 0, 0)] };
+  const force = at(0, 10, 3);
+  // The moment about y is -0.1 × 3. Rounding the product and rounding
+  // the decimal moment separately gives two adjacent binary64 numbers.
+  const limits = (y: number) => limitsOfLoad({ force, moment: at(0, y, 1) }, zero, [contact], NAMED);
+  assert.deepEqual(limits(-0.3), []);
+  assert.deepEqual(limits(-0.25).map(({ field }) => field), ["moment"]);
+});
+
+test("parallel supports on different planes defer the moment to the contact solve", () => {
+  const [left, right] = pair(at(0, 1, 0));
+  const contacts = [{ ...left!, friction: 4 }, { ...right!, friction: 4, corners: [at(0.3, 1, 0)] }];
+  // Reactions (200,50,0) and (0,50,200) N each meet the friction limit.
+  // About (0,1,0) they give (0,0,185) and (0,-60,15) N m.
+  const force = at(200, 100, 200);
+  for (const order of [contacts, [...contacts].reverse()]) {
+    assert.deepEqual(tell(force, at(0, -60, 200), order), []);
+    assert.deepEqual(tell(at(500, 100, 0), at(0, 50, 0), order), [["friction", 4, "1", 5]]);
+  }
+});
+
+test("sliding uses the moving friction even when the resting coefficient differs", (): void => {
+  const up = at(0, 1, 0);
+  const sliding = {
+    ...pair(up)[0]!, slides: { friction: 0.25, against: at(1, 0, 0) },
+  };
+  assert.deepEqual(tell(at(40, 100, 0), at(0, 0, 0), [sliding]), [["friction", 0.25, "1", 0.4]]);
 });
 
 test("a transverse demand without pressure has no finite coefficient", (): void => {

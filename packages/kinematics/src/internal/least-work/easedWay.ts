@@ -4,7 +4,8 @@ import type {
   IAutoMovieStagingPaceEased,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
+import type { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
+import { prepareEasedStep } from "../path-timing/prepareEasedStep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IBaseKey } from "./IBaseKey";
@@ -35,6 +36,8 @@ export function easedWay(
   const knots: ICurveKnot[] = [
     { second: first.second, value: first.value, rate: first.rate ?? from },
   ];
+  const shape = prepareEasedStep(peak);
+  let shared: AutoMovieKinematicsEasedStep.IStep | null = null;
   let last: number | null = null;
   for (let index: number = 1; index < keys.length; ++index) {
     const key: IBaseKey = keys[index]!;
@@ -43,14 +46,19 @@ export function easedWay(
     const left: number[] = value.map(
       (begin: number, c: number): number => key.value[c]! - begin - (rate[c]! * seconds) / 2,
     );
-    const step: AutoMovieKinematicsEasedStep.IStep | null = takeStaged(AutoMovieKinematicsEasedStep.shape({
-      peak,
-      meets:
-        passes !== undefined || key.rate === null
-          ? { type: "share", share: passes ?? 1 }
-          : { type: "product", product: key.rate[0] === 0 ? 0 : (key.rate[0]! * seconds) / left[0]! },
-    }), findings);
+    const byShare: boolean = passes !== undefined || key.rate === null;
+    const step: AutoMovieKinematicsEasedStep.IStep | null = byShare && shared !== null
+      ? shared
+      : takeStaged(
+          shape(
+            byShare
+              ? { type: "share", share: passes ?? 1 }
+              : { type: "product", product: key.rate![0] === 0 ? 0 : (key.rate![0]! * seconds) / left[0]! },
+          ),
+          findings,
+        );
     if (step === null) return null;
+    if (byShare) shared = step;
 
     const at = (time: number): ICurveKnot => {
       const [done, speed]: readonly [number, number] = stepAt(
@@ -69,7 +77,12 @@ export function easedWay(
       };
     };
     const end: number = index === keys.length - 1 ? 1 / step.share : 1;
-    const bends: number[] = [0.5, 1, step.bends[0] / step.share, step.bends[1] / step.share]
+    // Only the run-out of an incoming rate changes cubic at half time.
+    // Splitting a single rise there would write its zero curvature twice
+    // from independently rounded values and rates.
+    const fade: boolean = rate.some((speed: number): boolean => speed !== 0);
+    const bends: number[] = [1, step.bends[0] / step.share, step.bends[1] / step.share]
+      .concat(fade ? [0.5] : [])
       .filter((time: number): boolean => time < end)
       .sort((a: number, b: number): number => a - b);
     for (const [place, time] of bends.entries())

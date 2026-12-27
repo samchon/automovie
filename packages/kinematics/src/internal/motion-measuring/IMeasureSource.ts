@@ -3,6 +3,7 @@ import type {
   AutoMovieStagingUnit,
 } from "@automovie/interface";
 
+import type { ICubicPassages } from "./ICubicPassages";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
 
@@ -31,6 +32,12 @@ export interface IMeasureSource {
     side: AutoMovieCompilerSide,
   ) => IMeasureRange | IMeasureOpen;
 
+  /** Evaluate the same piece in local seconds, even between adjacent motion times. */
+  readonly localValue?: (start: number, offset: number) => number | null;
+
+  /** A projected change of plane can leave only an enclosure on this part of the clock. */
+  readonly crossesPlane?: (start: number, end: number) => boolean;
+
   /**
    * The least and the greatest difference to a cubic over a span, given by its four
    * coefficients from the begin of the span on. Present where the measure is a cubic
@@ -43,13 +50,13 @@ export interface IMeasureSource {
   ) => readonly [number, number];
 
   /**
-   * The seconds inside a span between two neighbouring cuts at which its difference to such a
-   * cubic is a number. Present where the measure is a cubic itself.
+   * Signs and roots in seconds from the start, or null if arithmetic cannot enclose them.
+   * Only a polynomial measure between neighbouring cuts can answer this.
    */
   readonly passes?: (
     start: number,
     end: number,
     cubic: Float64Array,
     difference: number,
-  ) => readonly number[];
+  ) => ICubicPassages | null;
 }

@@ -1,5 +1,8 @@
 import type { AutoMovieKinematicsSolveOrder } from "../../services/AutoMovieKinematicsSolveOrder";
+import { prepareActivity } from "../frame-moving/prepareActivity";
+import { prepareChainTies } from "./prepareChainTies";
 import { prepareLeaders } from "./prepareLeaders";
+import { prepareMassWriters } from "./prepareMassWriters";
 
 /**
  * Prepare an uninterrupted group of questions over the same declarations.
@@ -7,6 +10,7 @@ import { prepareLeaders } from "./prepareLeaders";
  * the partition even when a caller reuses the same arrays.
  */
 export function prepareSolvePlan(order: Order): IPlan {
+  let activity: ReturnType<typeof prepareActivity> | undefined;
   let source: IProps["staging"] | undefined;
   let active: Int32Array | undefined;
   let leaders: ReturnType<typeof prepareLeaders> | undefined;
@@ -32,6 +36,13 @@ export function prepareSolvePlan(order: Order): IPlan {
   }
 
   return {
+    active: (staging, seconds, second) => {
+      if (activity?.staging !== staging || activity.seconds !== seconds)
+        activity = prepareActivity(staging, seconds);
+      return activity.at(second);
+    },
+    chainTies: prepareChainTies(),
+    movesMass: prepareMassWriters(),
     leaders: (staging, statements) => {
       enter(staging, statements);
       return (leaders ??= prepareLeaders(staging, statements));
@@ -62,6 +73,9 @@ type Order = typeof AutoMovieKinematicsSolveOrder.order;
 
 /** The active declarations and the last ordering question for one span. */
 interface IPlan {
+  readonly active: (staging: IProps["staging"], seconds: Float64Array, second: number) => Int32Array;
+  readonly chainTies: ReturnType<typeof prepareChainTies>;
+  readonly movesMass: ReturnType<typeof prepareMassWriters>;
   readonly leaders: typeof prepareLeaders;
   readonly order: Order;
 }

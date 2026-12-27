@@ -9,7 +9,7 @@ export function numbersOf(row: IMotionRow): Map<string, number> {
   const add = (path: string, value: number): void => {
     if (
       row.work === undefined ||
-      !path.endsWith("Ms") ||
+      (!path.endsWith("Ms") && !/(?:^|\.)missedFrames$/u.test(path)) ||
       path.startsWith("calls.") ||
       path.startsWith("work.")
     )

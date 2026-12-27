@@ -18,8 +18,8 @@ export function readStaging(
   const staging: IAutoMovieCompilerQueryContext.IData<IAutoMovieStaging> = {
     type: "staging",
     id: member.id,
-    bodies: member.field("bodies")!.value,
-    statements: member.field("statements")!.value,
+    bodies: occurrences(member.child("bodies")!),
+    statements: occurrences(member.child("statements")!),
     tolerance: member.field("tolerance")!.value,
     gravity: member.field("gravity")!.value,
     clearance: member.field("clearance")!.value,
@@ -27,4 +27,17 @@ export function readStaging(
     ...(report === undefined ? {} : { report }),
   };
   return staging as unknown as IAutoMovieStaging;
+}
+
+/** Track order and absences without retaining a projection in a solver input. */
+function occurrences<Row>(
+  list: IAutoMovieCompilerQueryContext.IProjection<readonly Row[]>,
+): readonly IAutoMovieCompilerQueryContext.IData<Row>[] {
+  const length: number = list.child("length")!.value;
+  const rows: IAutoMovieCompilerQueryContext.IData<Row>[] = new Array(length);
+  for (let index: number = 0; index < length; ++index) {
+    const row: IAutoMovieCompilerQueryContext.IProjection<Row> | undefined = list.child(index);
+    if (row) rows[index] = row.value;
+  }
+  return rows;
 }

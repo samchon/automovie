@@ -19,9 +19,11 @@ import { growOpenSet } from "./growOpenSet";
 import { linkDrafts } from "./linkDrafts";
 import { listBends } from "./listBends";
 import { meetsTime } from "./meetsTime";
+import { placedLock } from "./placedLock";
 import { prepareGraph } from "./prepareGraph";
 import { prepareTargets } from "./prepareTargets";
 import { reachEdge } from "./reachEdge";
+import { statementInterval } from "./statementInterval";
 
 /**
  * Choose which solves mend the violations of a movement.
@@ -35,6 +37,7 @@ import { reachEdge } from "./reachEdge";
 export function chooseSpans(
   props: AutoMovieKinematicsBaseChecking.IProps,
   missed: readonly IFinding[],
+  separated?: ReadonlySet<number>,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedSpan[]> {
   if (missed.length === 0) return { success: true, value: [] };
   const findings: readonly IFinding[] = missed.map(reachEdge(props));
@@ -44,27 +47,58 @@ export function chooseSpans(
   const { roots, index: graph, placed: declared, holders: heldByAll } = plan;
   if (!declared.success) return declared;
   // The movement of a common mass decides the roots of its bodies, unless it only shares their weight.
-  const placed: readonly IPlacedUnknown[] = [
-    ...declared.value,
-    ...props.masses.flatMap((
-      { bodies, interval, leads },
-    ): readonly IPlacedUnknown[] =>
-      leads === false ? [] : Array.from(bodies, (
-        body: number,
-      ): IPlacedUnknown => ({ unknown: roots[body]!, interval }))),
-  ];
-
-  const byUnknown: Map<number, IPlacedUnknown[]> = new Map();
-  for (const row of placed) {
+  type Placement = IPlacedUnknown & { readonly mass?: true };
+  const byUnknown = new Map<number, Placement[]>();
+  const addPlacement = (row: Placement): void => {
     const previous = byUnknown.get(row.unknown);
     if (previous === undefined) byUnknown.set(row.unknown, [row]);
     else previous.push(row);
+  };
+  for (const row of declared.value) addPlacement(row);
+  // Conditions belong to this movement. The prepared graph can serve a
+  // later movement in which the same lock opens at a different time.
+  for (const { statement, interval } of props.opened ?? []) {
+    const row = staging.statements[statement]!;
+    if (row.statement.type !== "lock" || row.statement.while === undefined) continue;
+    const whole = statementInterval(row, props.schedule);
+    if (!whole) continue;
+    const start = Math.max(interval.start, whole.start);
+    const end = Math.min(interval.end, whole.end);
+    if (start >= end) continue;
+    placedLock(props, roots, row, { start, end }, addPlacement);
+  }
+  for (const { bodies, interval, leads } of props.masses)
+    if (leads !== false)
+      for (const body of bodies)
+        addPlacement({ unknown: roots[body]!, interval, mass: true });
+  // One joined correction may cross a declared base. Its free side still
+  // needs a root, while solveSpan and joinSpan protect each placed section.
+  type Section = { start: number; end: number; afterStart: boolean };
+  const sections = new Map<number, readonly Section[]>();
+  function placedThroughout(unknown: number, time: IAutoMovieMotionInterval): boolean {
+    let list = sections.get(unknown);
+    if (!list) {
+      const joined: Section[] = [];
+      const times = byUnknown.get(unknown)!
+        .filter((one) => one.holder === undefined && !one.mass)
+        .sort((a, b) => a.interval.start - b.interval.start ||
+          Number(!!a.afterStart) - Number(!!b.afterStart));
+      for (const { interval: { start, end }, afterStart = false } of times) {
+        const last = joined.at(-1);
+        if (last && start <= last.end) last.end = Math.max(last.end, end);
+        else joined.push({ start, end, afterStart });
+      }
+      sections.set(unknown, list = joined);
+    }
+    return list.some(({ start, end, afterStart }) =>
+      (start < time.start || (!afterStart && start === time.start)) && time.end <= end);
   }
   const targetsOf: ReturnType<typeof prepareTargets> = prepareTargets(props);
   const grow: ReturnType<typeof growOpenSet> = growOpenSet(
     props,
     graph,
     heldByAll,
+    separated,
   );
 
   let drafts: readonly ISpanDraft[] = findings
@@ -236,40 +270,50 @@ export function chooseSpans(
       violated.start = Math.min(violated.start, interval.start);
       violated.end = Math.max(violated.end, interval.end);
     }
-    const decided = {
-      has: (unknown: number): boolean =>
-        byUnknown.get(unknown)?.some((one) => one.holder === undefined && meetsTime(one.interval, violated)) === true ||
-        plan.carried(unknown, violated),
-    };
-    const seeds: readonly number[] = own.flatMap(
-      ({ statement, reads }: IFinding) =>
-        statement < 0
-          ? reads.flatMap((unknown) => unknownNumbers(roots, unknown))
-          : Array.from(props.reads.statements[statement]!.moves),
-    );
-    const initialStatements: Set<number> = new Set(
-      own.map((one: IFinding): number => one.statement).filter(
-        (number: number): boolean => number >= 0,
-      ),
-    );
-    for (const seed of seeds) {
-      const holders = heldByAll.get(seed);
-      if (holders === undefined || !decided.has(seed)) continue;
-      for (const { relation, interval: span } of holders)
-        if (
-          violated.start === violated.end
-            ? span.start <= violated.start && violated.end <= span.end
-            : span.start < violated.end && violated.start < span.end
-        )
-          initialStatements.add(relation);
-    }
     let interval: IAutoMovieMotionInterval = violated;
-    let open: IOpenSet = grow(decided, interval, {
-      unknowns: new Set(
-        seeds.filter((number: number): boolean => !decided.has(number)),
-      ),
-      statements: initialStatements,
-    });
+    const decided = {
+      has: (unknown: number, during?: IAutoMovieMotionInterval): boolean => {
+        const placements = byUnknown.get(unknown);
+        if (!placements) return false;
+        if (plan.carried(unknown, violated)) return true;
+        if (placedThroughout(unknown, violated)) return true;
+        const overlap = during && {
+          start: Math.max(during.start, interval.start),
+          end: Math.min(during.end, interval.end),
+        };
+        if (overlap && placedThroughout(unknown, overlap)) return true;
+        return placements.some((one) => one.mass &&
+          (meetsTime(one.interval, violated) || (overlap !== undefined &&
+            one.interval.start <= overlap.start && overlap.end <= one.interval.end)));
+      },
+    };
+    const initialStatements = new Set<number>();
+    const points = new Map<number, IAutoMovieMotionInterval>();
+    const writable = new Set<number>();
+    for (const { statement, reads, interval: affected } of own) {
+      if (statement >= 0) initialStatements.add(statement);
+      const seeds = statement < 0
+        ? reads.flatMap((unknown) => unknownNumbers(roots, unknown))
+        : props.reads.statements[statement]!.moves;
+      for (const seed of seeds) {
+        if (!decided.has(seed, affected)) {
+          writable.add(seed);
+          continue;
+        }
+        for (const { relation, interval: span } of heldByAll.get(seed) ?? [])
+          if (
+            affected.start === affected.end
+              ? span.start <= affected.start && affected.end <= span.end
+              : span.start < affected.end && affected.start < span.end
+          ) {
+            initialStatements.add(relation);
+            if (affected.start === affected.end) points.set(relation, affected);
+          }
+      }
+    }
+    const begin: IOpenSet = { unknowns: writable, statements: initialStatements };
+    let open: IOpenSet = grow(decided, interval, begin, points);
+    let narrowed = false;
     // The time follows from what is open and what is open from the time, until neither changes the other.
     for (
       let size: number = -1;
@@ -280,8 +324,12 @@ export function chooseSpans(
       interval =
         correctionTime(props, plan, byUnknown, violated, own, open, targetsOf);
       if (interval.start === before.start && interval.end === before.end) break;
-      open = grow(decided, interval, open);
+      if (interval.start > before.start || interval.end < before.end) narrowed = true;
+      open = grow(decided, interval, open, points);
     }
+    // A met target discovered on the first expansion can shorten the fade.
+    // Keep that boundary, but grant no freedom through a row beyond it.
+    if (narrowed) open = grow(decided, interval, begin, points);
     return { findings: indexes, violated, interval, open };
   }
 

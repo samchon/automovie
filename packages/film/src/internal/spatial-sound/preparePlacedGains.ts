@@ -32,20 +32,28 @@ export function preparePlacedGains(
   if (place === undefined) return (): ArrayLike<number> => stage.everywhere;
   const { keys, referenceMeters }: IAutoMovieSoundPlace = place;
   const origin: number = sampleAtFrame(startFrame);
-  const from: Float64Array = new Float64Array(stage.channels);
-  const to: Float64Array = new Float64Array(stage.channels);
+  let from: Float64Array = new Float64Array(stage.channels);
+  let to: Float64Array = new Float64Array(stage.channels);
   const gains: Float64Array = new Float64Array(stage.channels);
   function write(position: IAutoMovieVector3, out: Float64Array): void {
     const metres: number = length(position);
     stage.place(metres > 0 ? scale(position, 1 / metres) : position, out);
     const level: number = Math.SQRT2 *
       (referenceMeters === undefined ? 1 : distanceGain(metres, referenceMeters));
-    for (const [channel, gain] of out.entries()) out[channel] = gain * level;
+    for (let channel: number = 0; channel < out.length; ++channel)
+      out[channel] = out[channel]! * level;
   }
   let frame: number = startFrame - 1;
   let start: number = 0;
   let end: number = 0;
   let next: number = 0;
+  let stationary: boolean = false;
+  let stationaryKeyIndex: number = -1;
+  let hasTo: boolean = false;
+  let toFrame: number = -Infinity;
+  let toKeyIndex: number = -1;
+  let toNextIndex: number = -1;
+  let step: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   return (at: number): ArrayLike<number> => {
     if (at >= end) {
       while (at >= end) {
@@ -53,24 +61,56 @@ export function preparePlacedGains(
         end = sampleAtFrame(++frame + 1) - origin;
       }
       while (next < keys.length && keys[next]!.frame <= frame) ++next;
-      const before: IAutoMovieSoundPlace.IKey = keys[Math.max(0, next - 1)]!;
+      const beforeIndex: number = Math.max(0, next - 1);
+      const before: IAutoMovieSoundPlace.IKey = keys[beforeIndex]!;
       const after: IAutoMovieSoundPlace.IKey | undefined = keys[next];
       const moving: boolean = next > 0 && after !== undefined && !after.cut;
-      const step: IAutoMovieVector3 = moving
-        ? scale(
+      if (!moving) {
+        if (!stationary || stationaryKeyIndex !== beforeIndex) {
+          write(
+            {
+              x: before.position.x + 0,
+              y: before.position.y + 0,
+              z: before.position.z + 0,
+            },
+            gains,
+          );
+          stationary = true;
+          stationaryKeyIndex = beforeIndex;
+          hasTo = false;
+        }
+      } else {
+        stationary = false;
+        if (
+          hasTo &&
+          frame === toFrame &&
+          beforeIndex === toKeyIndex &&
+          next === toNextIndex
+        ) {
+          const previous: Float64Array = from;
+          from = to;
+          to = previous;
+        } else {
+          step = scale(
             subtract(after!.position, before.position),
             1 / (after!.frame - before.frame),
-          )
-        : { x: 0, y: 0, z: 0 };
-      write(
-        add(before.position, scale(step, moving ? frame - before.frame : 0)),
-        from,
-      );
-      write(
-        add(before.position, scale(step, moving ? frame + 1 - before.frame : 0)),
-        to,
-      );
+          );
+          write(
+            add(before.position, scale(step, frame - before.frame)),
+            from,
+          );
+        }
+        write(
+          add(before.position, scale(step, frame + 1 - before.frame)),
+          to,
+        );
+        hasTo = true;
+        toFrame = frame + 1;
+        toKeyIndex = beforeIndex;
+        toNextIndex = next;
+      }
     }
+    if (stationary) return gains;
     const share: number = (at - start) / (end - start);
     for (let channel: number = 0; channel < gains.length; ++channel)
       gains[channel] = from[channel]! + (to[channel]! - from[channel]!) * share;

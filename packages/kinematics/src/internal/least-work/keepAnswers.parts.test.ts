@@ -71,6 +71,23 @@ function recheck(before: Checking.IProps, now: Checking.IProps): IRechecked {
 }
 
 describe("What a look behind another one tests", (): void => {
+  test("a fixed played prefix keeps its checks and reports the current lifetime in both directions", () => {
+    const { pieces, interval } = look(2, 2);
+    const prefix = (end: number) => ({ ...look(end, 3), pieces, interval });
+    for (const [from, to] of [[10, 12], [12, 10]] as const) {
+      const { checked, warm, tested } = recheck(prefix(from), prefix(to));
+      const limits = checked.answers.requirements.filter((one) => one.asked?.interval.end === from);
+      assert.ok(limits.length > 0);
+      assert.deepEqual(tested, []);
+      for (const old of limits) {
+        const now = warm.answers.requirements.find((one) => one.asked?.name === old.asked!.name);
+        assert.equal(now!.asked!.interval.end, to);
+        assert.equal(old.asked!.interval.end, from);
+        assert.equal(now!.parts, old.parts);
+      }
+    }
+  });
+
   test("compares the second track of a frame once for all its requirements", () => {
     const input = look(3, 3);
     const statement = input.staging.statements.findIndex(({ statement }) => statement.type === "relation");

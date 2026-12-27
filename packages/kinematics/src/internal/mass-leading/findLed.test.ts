@@ -129,7 +129,8 @@ test("a fixed root stays on its support when another contact acts through a join
     assert.deepEqual(moving({ ...anchor, a: TRIAL_WORLD }, wheel), []);
     assert.deepEqual(moving({ ...anchor, during: spanOf(atMoment("begin"), atMoment("middle")) }, wheel),
       [{ start: 1, end: 2 }]);
-    assert.deepEqual(moving({ ...anchor, hold: { turnY: { type: "open" } } }, wheel), free);
+    assert.deepEqual(moving({ ...anchor, hold: { turnY: { type: "open" } } }, wheel), [], "a free turn about a place that is held");
+    assert.deepEqual(moving({ ...anchor, hold: { y: { type: "open" } } }, wheel), free, "an open height");
     assert.deepEqual(moving({
       ...anchor,
       a: offsetFrom(onBody("ground", "floor"), { x: 0, y: 0, z: 0 }, turnBy("z", 50)),

@@ -57,7 +57,7 @@ const RUNS: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = [{ body: 1,
 const measure = (
   movement: AutoMovieKinematicsClearanceMeasuring.IMovement,
   more: Partial<AutoMovieKinematicsClearanceMeasuring.IProps> = {},
-): readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[] =>
+): AutoMovieKinematicsClearanceMeasuring.IMeasurements =>
   acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({ ...movement, moving: RUNS, later: [], last: null, ...more }));
 const near = (actual: number | null, expected: number, error: number): void =>
   assert.ok(actual !== null && Math.abs(actual - expected) <= error, `${actual} is not ${expected}`);
@@ -309,10 +309,15 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     const first = run(0.25);
     const before = measure(first.movement);
     // An answer that no measuring gives shows where it was taken from.
-    const marked = before.map((one) => ({ ...one, clearance: { ...one.clearance, least: 0.0123 } }));
+    const detached = before.map((one) => ({ ...one, clearance: { ...one.clearance, least: 0.0123 } }));
+    const marked: AutoMovieKinematicsClearanceMeasuring.IMeasurements = Object.assign(
+      [...detached],
+      { searches: before.searches },
+    );
     const last = { schedule: first.movement.schedule, pieces: first.movement.pieces, moving: RUNS, later: [], measured: marked };
-    // The same numbers in other arrays are the same movement.
+    // The same numbers in other arrays are the same movement, while a copy without its search map is measured again.
     assert.equal(measure(run(0.25).movement, { last })[0]!.clearance.least, 0.0123);
+    near(measure(run(0.25).movement, { last: { ...last, measured: detached } })[0]!.clearance.least, 0.05, 0.001);
     near(measure({ ...first.movement, pieces: run(0.26).movement.pieces }, { last })[0]!.clearance.least, 0.06, 0.001);
     // What that look had left out is no answer now.
     near(measure(first.movement, { last: { ...last, later: [{ body: 0, interval: whole }] } })[0]!.clearance.least, 0.05, 0.001);

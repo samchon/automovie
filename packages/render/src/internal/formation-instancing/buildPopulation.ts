@@ -24,8 +24,10 @@ import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSc
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { toThreeVector } from "../scene-assembly/toThreeVector";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
+import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
+import { INSTANCE_PRECISION } from "./INSTANCE_PRECISION";
 import type { IPopulationBatch } from "./IPopulationBatch";
 import type { IPopulationChunk } from "./IPopulationChunk";
 import type { IPopulationMember } from "./IPopulationMember";
@@ -77,6 +79,8 @@ export function buildPopulation(
       root.position.copy(toThreeVector(anchor));
 
       const drawable: IAutoMovieCompiledInstancePrototype[] = [];
+      const ordered: Map<string, IAutoMovieCompiledInstancePrototype> = new Map();
+      const reaches: Map<string, number> = new Map();
       const representations: Map<
         string,
         Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation>
@@ -102,6 +106,15 @@ export function buildPopulation(
           built.value.values()
         ) {
           own(geometry);
+          if (materials.some((material: THREE.Material): boolean =>
+            material.transparent || (isMeshPhysicalMaterial(material) && material.transmission > 0)))
+            ordered.set(prototype.id, prototype);
+          if (cycle !== null) {
+            const sphere: THREE.Sphere = geometry.boundingSphere!;
+            reaches.set(prototype.id, Math.max(
+              reaches.get(prototype.id) ?? 0, sphere.center.length() + sphere.radius,
+            ));
+          }
           for (const material of materials) own(material);
           for (const { texture } of cycle?.takes.values() ?? []) own(texture);
           if (shadows !== null) own(shadows);
@@ -138,10 +151,15 @@ export function buildPopulation(
       };
       let offset: ReturnType<typeof spaced> = spaced(spacing);
       const restPoint: THREE.Vector3 = new THREE.Vector3();
-      const largest: number =
+      const scaleLimit: number =
         AutoMovieGeometryPopulationRuntime.maximumInstanceScale(population);
+      // Narrowing the three rotated axes to Float32 adds at most the
+      // Frobenius norm of the rounding errors. Each column has length
+      // at most scaleLimit, with half a subnormal step per component.
+      const largest: number = scaleLimit + Math.sqrt(3) * scaleLimit * INSTANCE_PRECISION.relative +
+        1.5 * INSTANCE_PRECISION.subnormal;
       // The bounds hold the places alone, so a model reaches past them.
-      const padding: number = population.projectionRadius * largest;
+      const restPadding: number = population.projectionRadius * largest;
 
       // Each swatch is read once by the transfer function of the models' own
       // colours. That of three depends on a global switch of the host.
@@ -178,16 +196,21 @@ export function buildPopulation(
       const drawn: Set<string> = new Set();
       const chunks: IPopulationChunk[] = population.chunks.map(
         (runtime): IPopulationChunk => {
+          let padding: number = restPadding;
           const batches: IPopulationBatch[] = splitPopulationChunk(
             runtime,
             drawable,
+            ordered,
             read,
             tellFlat,
           ).map(({ prototype, mirrored, slots }): IPopulationBatch => {
             drawn.add(prototype.id);
+            const reach: number | undefined = reaches.get(prototype.id);
+            if (reach !== undefined) padding = Math.max(padding, reach * largest);
             return {
               mirrored,
-              projectionRadius: prototype.projectionRadius * largest,
+              projectionRadius: Math.max(prototype.projectionRadius, reach ?? 0) * largest,
+              ordered: ordered.has(prototype.id),
               count: slots.length,
               lod: prototype.lod,
               tiers: buildPopulationBatch({
@@ -195,6 +218,7 @@ export function buildPopulation(
                 population,
                 chunk: runtime.index,
                 prototype,
+                ordered: ordered.has(prototype.id),
                 mirrored,
                 slots,
                 representations: representations.get(prototype.id)!,
@@ -228,6 +252,7 @@ export function buildPopulation(
             runtime,
             center: toThreeVector(runtime.centroid).sub(root.position),
             restRadius,
+            padding,
             radius: restRadius,
             exceptionRadius: 0,
             batches,
@@ -334,11 +359,11 @@ export function buildPopulation(
 
           const { lateral, depth } = motion.spacingScale;
           const rearranged: boolean =
-            lateral !== spacing.lateral ||
-            depth !== spacing.depth ||
+            !Object.is(lateral, spacing.lateral) ||
+            !Object.is(depth, spacing.depth) ||
             motion.reform?.layout !== reform?.layout ||
             motion.reform?.fromLayout !== reform?.fromLayout ||
-            motion.reform?.progress !== reform?.progress;
+            !Object.is(motion.reform?.progress, reform?.progress);
           if (rearranged) {
             spacing = { lateral, depth };
             reform = motion.reform;
@@ -379,7 +404,6 @@ export function buildPopulation(
           showPopulationChunks(
             root,
             chunks,
-            padding,
             frustum,
             view,
             stats,

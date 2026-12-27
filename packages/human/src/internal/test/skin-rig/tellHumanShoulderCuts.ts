@@ -14,13 +14,13 @@ import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBo
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_SKIN_ASSEMBLY } from "../../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import { composeHumanSkin } from "../../profile-loft/composeHumanSkin";
+import { keepHumanSkinParts } from "../../profile-loft/keepHumanSkinParts";
 import type { IHumanLimbTube } from "../../profile-loft/limb/IHumanLimbTube";
 import { layHumanShoulder } from "../../profile-loft/limb/layHumanShoulder";
 import { prepareHumanLimbTube } from "../../profile-loft/limb/prepareHumanLimbTube";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 import { changeHumanArmForm } from "./changeHumanArmForm";
 import { drawHumanTestBody } from "./drawHumanTestBody";
-import { keepHumanSkinParts } from "./keepHumanSkinParts";
 
 type Line = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple];
 type Side = -1 | 1;

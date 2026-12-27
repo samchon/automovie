@@ -12,6 +12,7 @@ import { standCurve } from "../curve-writing/standCurve";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { addCurves } from "../least-work/addCurves";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -38,14 +39,20 @@ export function easeHeldRates(
   const { body, interval } = part;
   const { schedule, staging, reads } = timed;
   const { id, rig } = staging.bodies[body]!;
-  // A follower or a moving bound needs its own path check after a joint changes.
-  if (rig.couplings.length || rig.coordinates.some((one) => one.by !== null))
-    return part;
+  // Leave both sides of each moving bound or coupling on their checked paths.
+  // Other joints of that body can still change rate together.
+  const shaped = new Set(
+    rig.couplings.flatMap((one) => couplingCoordinates(rig, one)),
+  );
+  for (const [axis, { by }] of rig.coordinates.entries())
+    if (by !== null) {
+      shaped.add(axis);
+      shaped.add(by.coordinate);
+    }
   const cuts = new Set(timed.touches?.map(({ second }) => second));
   for (const n of timed.struck ??
     [])
     cuts.add(schedule.seconds[staging.statements[n]!.from]!);
-  const shaped = new Set<number>();
   const overlaps = (time: typeof interval) => time.start < interval.end &&
     time.end > interval.start;
   if (
@@ -53,7 +60,10 @@ export function easeHeldRates(
   )
     return part;
   for (const [axis, curve] of part.coordinates.entries()) {
-    if (!curve) continue;
+    if (!curve) {
+      shaped.add(axis);
+      continue;
+    }
     if (movement?.locks?.some((lock) => lock.body === body && lock.coordinate === axis && overlaps(lock.interval)) ||
       movement?.raised.some((one) => one.body === body && one.coordinates[axis] && overlaps(one.interval)) ||
       movement?.corrections.some((one) => one.body === body && one.coordinates[axis] && overlaps(one.interval)))
@@ -92,7 +102,7 @@ export function easeHeldRates(
     const right = knots[i + 1]!.second;
     while (at < borders.length && borders[at]! <= left) ++at;
     const group = left < knot.second && knot.second < right && (borders[at] ?? Infinity) >= right
-      ? groupAt(knot, body)
+      ? groupAt(knot, body, shaped)
       : null;
     if (
       !group ||
@@ -112,8 +122,6 @@ export function easeHeldRates(
   return coordinates ? { ...part, coordinates } : part;
 
   function fit(to: number): void {
-    if (axes.some((axis) => shaped.has(axis) || !part.coordinates[axis]))
-      return;
     const own = knots.slice(to - rows.length - 1, to + 1);
     const times = Float64Array.from(own, ({ second }) => second);
     const time = { start: times[0]!, end: times.at(-1)! };
@@ -188,8 +196,11 @@ export function easeHeldRates(
   }
 }
 
-/** Restrict the rows to one body, leaving every other rate unchanged. */
-function groupAt(knot: ISolvedKnot, body: number) {
+/**
+ * Rows constrain changes in rate. Fixed joints contribute zero change to
+ * every row, including a row shared with joints that may still turn.
+ */
+function groupAt(knot: ISolvedKnot, body: number, fixed: ReadonlySet<number>) {
   if (knot.before || knot.yields?.length || knot.carried?.length) return null;
   const index = knot.asked.findIndex((part) =>
     part.unknowns.some((one) => one.body === body),
@@ -207,14 +218,23 @@ function groupAt(knot: ISolvedKnot, body: number) {
         part.rateTies.flatMap((row) => row.map(([column]) => column)),
       );
       const columns = Array.from(unknown.coordinates.keys()).filter((j) =>
-        used.has(offset + j),
+        used.has(offset + j) && !fixed.has(unknown.coordinates[j]!),
       );
       if (columns.length < 2) return null;
       const axes = columns.map((j) => unknown.coordinates[j]!);
-      const rows = part.rateTies.map((row) => {
-        const terms = new Map(row);
-        return Float64Array.from(columns, (j) => terms.get(offset + j) ?? 0);
-      });
+      const projection = new Map(columns.map((column, j) => [offset + column, j]));
+      const rows: Float64Array[] = [];
+      for (const row of part.rateTies) {
+        let terms: Float64Array | undefined;
+        for (const term of row) {
+          const position = projection.get(term[0]);
+          if (position === undefined) continue;
+          terms ??= new Float64Array(columns.length);
+          terms[position] = term[1];
+        }
+        // A singleton still pins its one remaining joint.
+        if (terms) rows.push(terms);
+      }
       return { axes, rows };
     }
     offset += unknown.coordinates.length;

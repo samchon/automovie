@@ -32,12 +32,14 @@ export const sdkTrot = {
    * their stance, and the other two pass them in the air. That both feet of a pair go together
    * is a choice of the staging.
    */
-  steps: ({ id, dog, strides }: {
+  steps: ({ id, dog, strides, clearance = 0.04 }: {
     readonly id: string;
 
     /** Id of the body. */
     readonly dog: string;
     readonly strides: number;
+    /** Metres above the previous contact on departure. */
+    readonly clearance?: number;
   }): IAutoMovieStagingGroup => {
     const { beside, facing, moment, near, on, stood } = sdkFrames;
     const start: IAutoMovieInstantReference = moment("start");
@@ -52,7 +54,7 @@ export const sdkTrot = {
         beside: { ...stands(0), from: start, to: moment("start", seconds / 2) },
         end: {
           id: limb, phase: middle - bears / 2, hangs: !first, limb: null,
-          contacts: [{ ...stands(middle), from: 0, to: bears, begin: { over: 0, clear: 0.04 }, end: { over: 0, clear: 0.04 } }],
+          contacts: [{ ...stands(middle), from: 0, to: bears, begin: { over: 0, clear: clearance }, end: { over: 0, clear: 0.04 } }],
         },
       } as const;
     };

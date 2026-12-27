@@ -102,15 +102,15 @@ export function shapeHumanEar(
   };
   const [low, high, far, crown] = ends(line.edge.reach, outline ? knots : 0);
   const tall: number = length / (high - low);
-  const middle: readonly [number, number] = [
+  const origin: readonly [number, number] = [
     form.middle * wide,
     form.from * length - tall * low,
   ];
-  const across: number = (form.breadth * wide - middle[0]) / far;
+  const across: number = (form.breadth * wide - origin[0]) / far;
   const requested = (turn: number): readonly [number, number] => {
     const [back, up] = ray(turn);
     const reach: number = line.edge.reach(turn);
-    return [middle[0] + reach * back * across, middle[1] + reach * up * tall];
+    return [origin[0] + reach * back * across, origin[1] + reach * up * tall];
   };
 
   // The protrusion is taken at the tragion. Towards both ends the plate turns back to the head, as far as brings its top to its own share of it.
@@ -138,7 +138,21 @@ export function shapeHumanEar(
     : beyond(1) >= 0
       ? 1
       : AutoMovieGeometryMath.bracketedRoot(beyond, 0, 1, CLOSE);
-  const place: IHumanEar["place"] = (point) => turnedBy(point, turned);
+  const thickness: number = plateThickness ?? form.thickness * wide;
+  // A swing fitted at the crown does not locate the lobule on a sloping
+  // cheek. At the midpoint of its front edge leave the transverse
+  // thickness of the plate over the cheek. Carry that displacement
+  // through the shell and hollow, fading to zero at the tragion.
+  const lobe: number = (1 + form.root.lobule) / 2;
+  const lower: AutoMovieVector3Tuple = [...requested(lobe), wide * line.edge.height(lobe)];
+  const [lateralEdge, level, depth] = turnedBy(lower, turned);
+  const excess: number = Math.max(0, lateralEdge - side(level, depth) - thickness * cos);
+  const place: IHumanEar["place"] = (point) => {
+    const placed = turnedBy(point, turned);
+    if (excess > 0 && point[1] < 0 && lower[1] < 0)
+      placed[0] -= excess * U.smoothstepBetween(0, 1, point[1] / lower[1]);
+    return placed;
+  };
 
   // The concha has its own measures where they were taken. The intertragic notch is its lowest place.
   const [bottom, top, wall] = ends(line.rim.reach);
@@ -150,12 +164,25 @@ export function shapeHumanEar(
   const bowl: number = conchaLength === undefined
     ? baseTall
     : conchaLength / (top - bottom);
-  const broad: number = conchaBreadth === undefined
-    ? (form.breadth * wide - middle[0]) / baseFar
-    : (conchaBreadth - middle[0]) / wall;
+  // Cho b–k starts at the porion. Scale the entire bowl from that point.
+  // A fixed floor centre would reverse the rim on a narrow concha and put
+  // the radial sections of the hollow outside the shell.
+  const baseBroad: number = (form.breadth * wide - origin[0]) / baseFar;
+  const lateral: number = conchaBreadth === undefined
+    ? 1
+    : conchaBreadth / (origin[0] + wall * baseBroad);
+  const broad: number = baseBroad * lateral;
   const notch: number = lobuleLength === undefined
-    ? middle[1] + baseTall * bottom
+    ? origin[1] + baseTall * bottom
     : form.from * length + lobuleLength;
+  // The floor, foot and crus follow the same transform from the notch
+  // to the superior concha. The external helix keeps its own outline.
+  const middle: readonly [number, number] = [
+    origin[0] * lateral,
+    lobuleLength === undefined && conchaLength === undefined
+      ? origin[1]
+      : notch - bottom * bowl,
+  ];
   const inner = (turn: number): readonly [number, number] => {
     const [back, up] = ray(turn);
     const reach: number = line.rim.reach(turn);
@@ -216,7 +243,6 @@ export function shapeHumanEar(
       scapha = Math.min(1, fit * groove / 2 / (room - fit * centre));
     }
   }
-  const thickness: number = plateThickness ?? form.thickness * wide;
   const between = (turn: number, share: number): readonly [number, number] => {
     const [[a, b], [c, d]] = [inner(turn), outer(turn)];
     return [a + share * (c - a), b + share * (d - b)];
@@ -234,60 +260,50 @@ export function shapeHumanEar(
   };
 
   const head: IHumanEar["head"] = (back, up, apply = place) => {
+    const accuracy: number = apply === place ? SEEN : PLATE_GAP;
     let out: number = 0;
-    // A newly placed plate may meet the skull at a different angle. Use
-    // the preceding two samples to read the actual slope of that crossing.
-    // Keep the nearest sampled point if the secant does not converge.
-    if (apply !== place) {
-      let previous: number = 0;
-      let prior: number = 0;
-      let best: number = 0;
-      let least: number = Infinity;
-      // The initial sample is not a correction. Evaluate the last
-      // secant proposal too, just as for the untransformed plate.
-      for (let i: number = 0; i <= ROUNDS; ++i) {
-        const [left, height, ahead] = apply([back, up, out]);
-        const gap: number = side(height, ahead) - left;
-        if (Math.abs(gap) < least) {
-          least = Math.abs(gap);
-          best = out;
-        }
-        if (Math.abs(gap) < PLATE_GAP || i === ROUNDS) break;
-        const step: number = i && gap !== prior
-          ? gap * (previous - out) / (gap - prior)
-          : gap * cos;
-        previous = out;
-        prior = gap;
-        out += step;
-        if (out === previous) break;
-      }
-      if (least >= PLATE_GAP) report?.({
-        node: "ear", contract: "plate on the head",
-        detail: `The closest projection at (${back}, ${up}) mm misses the head by ${least} mm.`,
-      });
-      return best;
-    }
+    // Even an unmodified plate can cross a steep cheek. The plate
+    // angle alone gives the first step, then the two placed samples
+    // give the slope relative to the actual head.
+    let previous: number = 0;
+    let prior: number = 0;
+    let best: number = 0;
+    let least: number = Infinity;
+    let bracket: [low: number, high: number] | undefined;
     for (let i: number = 0; i <= ROUNDS; ++i) {
       const [left, height, ahead] = apply([back, up, out]);
       const gap: number = side(height, ahead) - left;
-      if (Math.abs(gap) < SEEN) return out;
-      if (i === ROUNDS) {
-        report?.({
-          node: "ear",
-          contract: "plate on the head",
-          detail: `The projection at (${back}, ${up}) mm misses the head by ${gap} mm.`,
-        });
-        break;
+      if (Math.abs(gap) < least) {
+        least = Math.abs(gap);
+        best = out;
       }
-      out += gap * cos;
+      if (least < accuracy || i === ROUNDS) break;
+      // Keep subsequent secants within the bracket once it exists.
+      if (i && (gap < 0) !== (prior < 0)) {
+        bracket = [Math.min(out, previous), Math.max(out, previous)];
+      } else if (bracket) {
+        if (out < previous) bracket[1] = out;
+        else bracket[0] = out;
+      }
+      const step: number = i && gap !== prior ? gap * (previous - out) / (gap - prior) : gap * cos;
+      previous = out;
+      prior = gap;
+      out += step;
+      if (bracket && (out <= bracket[0] || out >= bracket[1]))
+        out = (bracket[0] + bracket[1]) / 2;
+      if (out === previous) break;
     }
-    return out;
+    if (least >= accuracy) report?.({
+      node: "ear", contract: "plate on the head",
+      detail: `The closest projection at (${back}, ${up}) mm misses the head by ${least} mm.`,
+    });
+    return best;
   };
   // The crus starts on the rim in front and ends on the floor.
   const [fromBack, fromUp]: readonly [number, number] = inner(form.crus.turn);
   const [toBack, toUp]: readonly [number, number] = [
-    middle[0] + form.crus.back * wide,
-    middle[1] + form.crus.up * wide,
+    middle[0] + form.crus.back * wide * lateral,
+    middle[1] + form.crus.up * wide * (bowl / baseTall),
   ];
   const crus: IHumanEar["crus"] = (back, up) => {
     const [x, y]: readonly [number, number] = [

@@ -5,6 +5,31 @@ import { test } from "vitest";
 
 import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 
+test("abdominal observations replay under policy six and earlier missing lists are refused", (): void => {
+  const given = { sex: "female", stature: 1600, rectusAbdominisThickness: 8 } as const;
+  const prior = { type: "mass", massKg: 64, ageYears: 30 } as const;
+  const estimate = AutoMovieHumanParameters.estimateBody(given, prior);
+  assert.ok(estimate.success);
+  const saved = estimate.value;
+  assert.equal(saved.schema, 2);
+  assert.equal(saved.policy, 6);
+  assert.deepEqual(saved.observed, given);
+  const key = "abdominalSubcutaneousFatThickness";
+  assert.deepEqual(saved.missing.find((item) => item.key === key), { key, reason: "unmodelled" });
+  const restored = AutoMovieHumanParameters.restoreBodyEstimate(saved.identity);
+  assert.ok(restored.success);
+  assert.deepEqual(restored.value, saved);
+  const old = AutoMovieHumanParameters.restoreBodyEstimate(JSON.stringify({
+    ...JSON.parse(saved.identity), policy: 5, missing: saved.missing.filter((item) => item.key !== key),
+  }));
+  assert.ok(!old.success);
+  assert.equal(old.value, null);
+  assert.deepEqual(old.errors.map(({ path }) => path), ["$.policy"]);
+  const missing = AutoMovieHumanParameters.estimateBody(given, { ...prior, massKg: 0 });
+  assert.ok(!missing.success && missing.value.prior === null);
+  assert.deepEqual(missing.value.missing.find((item) => item.key === key), { key, reason: "covariates" });
+});
+
 test("zero completed years is named and round-trips exactly", (): void => {
   const result: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
     AutoMovieHumanParameters.estimateBody(

@@ -222,3 +222,84 @@ test("turns the angle of a wave at a rest place once, however many seconds are d
   assert.equal(position[0], 0);
   assert.deepEqual([phases, frequencies], [120, 18]);
 });
+
+test("combined sine-cosine evaluation preserves Object.is bit identity across flat, displaced, particle and lagrangian reads", () => {
+  const { sin, cos, hypot } = AutoMovieGeometryMath;
+  const level: number = 0.3;
+  // 1. Flat (sampleFlat) + particle bit identity.
+  const flatWave: IFluidWave = wave({
+    amplitude: 0.4,
+    kx: 1.3,
+    kz: -0.7,
+    phase: 0.25,
+    frequency: 1.8,
+    slopeX: 0.52,
+    slopeZ: -0.28,
+    riseRate: 0.72,
+    travelX: 0.3,
+    travelZ: -0.15,
+  });
+  const flatSurface = prepareWaveSum(level, 0.4, 0, 1.5, [flatWave]);
+  const fx: number = 1.7;
+  const fz: number = -2.3;
+  const ft: number = 0.65;
+  const flatSample = flatSurface.at(fx, fz, ft);
+  const fAngle: number = flatWave.kx * fx + flatWave.kz * fz + (flatWave.phase - flatWave.frequency * ft);
+  const fSin: number = sin(fAngle);
+  const fCos: number = cos(fAngle);
+  assert.ok(Object.is(flatSample.height, level + flatWave.amplitude * fCos));
+  assert.ok(Object.is(flatSample.velocity.x, flatWave.travelX * fCos));
+  assert.ok(Object.is(flatSample.velocity.y, flatWave.riseRate * fSin));
+  assert.ok(Object.is(flatSample.velocity.z, flatWave.travelZ * fCos));
+
+  const flatParticle = flatSurface.particle(fx, fz, ft);
+  assert.ok(Object.is(flatParticle.x, fx));
+  assert.ok(Object.is(flatParticle.y, level + flatWave.amplitude * fCos));
+  assert.ok(Object.is(flatParticle.z, fz));
+
+  // 2. Mixed displaced + flat (horizontal, sample, particle, lagrangian rest & time loops).
+  const mixedSurface = prepareWaveSum(level, 0.65, 0.5, 1.5, [trochoid, flatWave]);
+  const pt = mixedSurface.particle(fx, fz, ft);
+  const tAngle: number = trochoid.kx * fx + trochoid.kz * fz + (trochoid.phase - trochoid.frequency * ft);
+  const expPx: number = fx - trochoid.shiftX * sin(tAngle) - flatWave.shiftX * fSin;
+  const expPy: number = level + trochoid.amplitude * cos(tAngle) + flatWave.amplitude * fCos;
+  const expPz: number = fz - trochoid.shiftZ * sin(tAngle) - flatWave.shiftZ * fSin;
+  assert.ok(Object.is(pt.x, expPx));
+  assert.ok(Object.is(pt.y, expPy));
+  assert.ok(Object.is(pt.z, expPz));
+
+  // Lagrangian position-only and position+normal bit identity against sin/cos angle-difference identity.
+  const posOnly = new Float64Array(3);
+  const posWithNorm = new Float64Array(3);
+  const normOut = new Float64Array(3);
+  const frame = mixedSurface.lagrangian([fx, fz])(ft);
+  frame.sampleInto(0, posOnly, 0, null);
+  frame.sampleInto(0, posWithNorm, 0, normOut, 0);
+  const r0: number = trochoid.kx * fx + trochoid.kz * fz + trochoid.phase;
+  const t0: number = trochoid.frequency * ft;
+  const s0: number = sin(r0) * cos(t0) - cos(r0) * sin(t0);
+  const c0: number = cos(r0) * cos(t0) + sin(r0) * sin(t0);
+  const r1: number = flatWave.kx * fx + flatWave.kz * fz + flatWave.phase;
+  const t1: number = flatWave.frequency * ft;
+  const s1: number = sin(r1) * cos(t1) - cos(r1) * sin(t1);
+  const c1: number = cos(r1) * cos(t1) + sin(r1) * sin(t1);
+  assert.ok(Object.is(posOnly[0], fx - trochoid.shiftX * s0 - flatWave.shiftX * s1));
+  assert.ok(Object.is(posOnly[1], level + trochoid.amplitude * c0 + flatWave.amplitude * c1));
+  assert.ok(Object.is(posOnly[2], fz - trochoid.shiftZ * s0 - flatWave.shiftZ * s1));
+  assert.ok(Object.is(posWithNorm[0], posOnly[0]));
+  assert.ok(Object.is(posWithNorm[1], posOnly[1]));
+  assert.ok(Object.is(posWithNorm[2], posOnly[2]));
+  const hx: number = -trochoid.slopeX * s0 - flatWave.slopeX * s1;
+  const hz: number = -trochoid.slopeZ * s0 - flatWave.slopeZ * s1;
+  const xx: number = 1 - trochoid.xx * c0 - flatWave.xx * c1;
+  const xz: number = -trochoid.xz * c0 - flatWave.xz * c1;
+  const zz: number = 1 - trochoid.zz * c0 - flatWave.zz * c1;
+  const scale: number = Math.max(1, Math.abs(hx), Math.abs(hz));
+  const nx: number = xz * (hz / scale) - zz * (hx / scale);
+  const ny: number = (xx * zz - xz * xz) / scale;
+  const nz: number = xz * (hx / scale) - xx * (hz / scale);
+  const normLen: number = hypot(nx, ny, nz);
+  assert.ok(Object.is(normOut[0], nx / normLen));
+  assert.ok(Object.is(normOut[1], ny / normLen));
+  assert.ok(Object.is(normOut[2], nz / normLen));
+});

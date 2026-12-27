@@ -2,10 +2,15 @@ import type { IAutoMovieResolvedClearance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { joinMeasured } from "../clearance-measuring/joinMeasured";
 import type { IPairLaw } from "./IPairLaw";
 import type { ISolidUnit } from "./ISolidUnit";
 import { listedGap } from "./listedGap";
-import { preparePairRecall } from "./preparePairRecall";
+import { preparePairRecall as prepare } from "./preparePairRecall";
+
+const resolution: number = 0.001;
+const preparePairRecall = (entries: Parameters<typeof prepare>[0]): ReturnType<typeof prepare> =>
+  prepare(entries, resolution);
 
 const law = (more: Partial<IPairLaw> = {}): IPairLaw => ({
   type: "clear",
@@ -33,6 +38,10 @@ describe("What the last check has read of a pair", (): void => {
   ) => ({
     away: true,
     yields: null,
+    proof: {
+      type: "clear" as const, isFirstInside: false, slack: 0.01, resolution,
+      a: [0], b: [0], domain: interval, count: 1, index: 0,
+    },
     clearance: {
       a: { body: 0, link: 2 },
       b: { body: 1, link: 3 },
@@ -48,6 +57,39 @@ describe("What the last check has read of a pair", (): void => {
   });
   const [one, other]: readonly [ISolidUnit, ISolidUnit] = [unit(0, 2), unit(1, 3)];
   const whole = { start: 0, end: 4 };
+
+  test("one omitted solid or a different admission rule leaves a fresh question", (): void => {
+    const clear = measured("clear", whole, 0.25);
+    const recall = preparePairRecall([clear]);
+    const extra = { ...one, numbers: [0, 1] };
+    assert.equal(recall(law(), extra, other, whole), null);
+    assert.equal(recall(law(), other, extra, whole), null);
+    assert.equal(recall(law({ type: "solid" }), one, other, whole), null);
+    assert.equal(recall(law({ slack: 0.005 }), one, other, whole), null);
+    assert.equal(prepare([clear], resolution / 2)(law(), one, other, whole), null);
+    const { proof: _proof, ...unproven } = clear;
+    assert.equal(preparePairRecall([unproven])(law(), one, other, whole), null);
+    const inside = preparePairRecall([{
+      ...clear, proof: { ...clear.proof, type: "inside", isFirstInside: true },
+    }]);
+    const first = law({ type: "inside", isFirstInside: true });
+    assert.deepEqual(inside(first, one, other, whole), []);
+    assert.equal(inside(first, other, one, whole), null);
+    assert.deepEqual(inside(law({ type: "inside" }), other, one, whole), []);
+    assert.deepEqual(recall(law(), one, other, whole), []);
+  });
+
+  test("a point gap between intervals cannot be bridged by clear neighbours", (): void => {
+    const left = measured("clear", { start: 0, end: 2 }, 0.25);
+    const right = measured("clear", { start: 2, end: 4 }, 0.25);
+    const point = { start: 2, end: 2 };
+    const missing = measured("untested", point, null, { missing: "a pose" });
+    const recall = preparePairRecall([left, missing, right]);
+    assert.equal(recall(law(), one, other, whole), null);
+    assert.equal(recall(law(), one, other, point), null);
+    assert.equal(preparePairRecall([left])(law(), one, other, { start: 3, end: 3 }), null);
+    assert.deepEqual(preparePairRecall([left, right])(law(), one, other, whole), []);
+  });
 
   test("a clear reading covers only its own time and whole links", () => {
     const left = measured("clear", { start: 0, end: 2 }, 0.2);
@@ -81,18 +123,73 @@ describe("What the last check has read of a pair", (): void => {
     }
   });
 
+  test("successive intervals of one law visit only their own clearance", () => {
+    for (const count of [32, 64]) {
+      let reads = 0;
+      let starts = 0;
+      let ends = 0;
+      const entries = Array.from({ length: count }, (_, start) => {
+        const interval = { start, end: start + 1 };
+        const entry = measured("below", interval, -start, { worst: start + 0.5 });
+        entry.proof.domain = {
+          get start() { ++starts; return start; },
+          get end() { ++ends; return start + 1; },
+        };
+        return { ...entry, get clearance() { ++reads; return entry.clearance; } };
+      });
+      const recall = preparePairRecall(entries);
+      assert.equal(reads, count);
+      assert.ok(starts <= 3 * count);
+      starts = 0;
+      assert.ok(ends <= 3 * count);
+      ends = 0;
+      for (let start = count - 1; start >= 0; --start) {
+        const interval = { start, end: start + 1 };
+        const found = recall(law(), one, other, interval);
+        assert.deepEqual(found, [{
+          interval, least: -start, worst: start + 0.5,
+          outcome: { type: "nearest", remains: { value: 0.1 + start, unit: "m" }, against: [] },
+        }]);
+      }
+      assert.equal(reads, 2 * count);
+      assert.ok(starts <= 5 * count, String(starts));
+      starts = 0;
+      assert.ok(ends <= count * (Math.log2(count) + 4), String(ends));
+      ends = 0;
+      assert.equal(recall(law(), one, other, { start: count, end: count + 1 }), null);
+      assert.equal(starts, 0);
+      assert.ok(ends <= Math.log2(count) + 1);
+      ends = 0;
+      assert.equal(reads, 2 * count);
+      const all = recall(law(), one, other, { start: 0, end: count });
+      assert.deepEqual(all?.map(({ worst }) => worst), entries.map((_, index) => index + 0.5));
+      assert.equal(reads, 3 * count);
+      assert.ok(starts <= 4 * count);
+      assert.ok(ends <= 3 * count + Math.log2(count) + 1);
+    }
+  });
+
   test("a miss is told within the time that is asked, whichever link stands first", (): void => {
     const miss = measured("below", { start: 1, end: 3 }, 0.04);
     const tail = measured("clear", { start: 3, end: 4 }, 0.2);
     const inside = measured("below", miss.clearance.interval, 0.04, { worst: 2 });
     const unknown = measured("untested", miss.clearance.interval, null);
+    const absent = {
+      ...unknown, proof: { ...unknown.proof, absent: ["first placement", "second placement"] as const },
+    };
     const recall = preparePairRecall([inside, tail]);
     for (const [a, b] of [[one, other], [other, one]] as const) {
       const query = { start: 2, end: 4 };
       // Neither an uncovered tail nor a minimum at 1 can be reported as a minimum at 2.
       for (const readings of [[miss], [miss, tail], [inside], [unknown]])
         assert.equal(preparePairRecall(readings)(law(), a, b, query), null);
-      assert.equal(preparePairRecall([unknown, tail])(law(), a, b, query)?.length, 1);
+      assert.equal(preparePairRecall([unknown, tail])(law(), a, b, query), null);
+      const missing = preparePairRecall([absent, tail])(law(), a, b, query);
+      assert.equal(missing?.length, 1);
+      assert.deepEqual(missing![0]!.interval, { start: 2, end: 3 });
+      assert.deepEqual(missing![0]!.outcome, {
+        type: "untested", missing: a === one ? "first placement" : "second placement",
+      });
       const [found, ...more] = recall(law(), a, b, { start: 2, end: 4 })!;
       assert.equal(more.length, 0);
       assert.deepEqual([found!.interval, found!.least, found!.worst], [{ start: 2, end: 3 }, 0.04, 2]);
@@ -103,8 +200,68 @@ describe("What the last check has read of a pair", (): void => {
 
   test("a pair that kept its law says nothing, and one that could not be tested says why", (): void => {
     assert.deepEqual(preparePairRecall([measured("clear", whole, 0.2)])(law(), one, other, whole), []);
-    const [found] = preparePairRecall([measured("untested", whole, null, { missing: "a solid" })])(law(), one, other, whole)!;
+    const missing = measured("untested", whole, null, { missing: "a solid" });
+    const [found] = preparePairRecall([{
+      ...missing, proof: { ...missing.proof, absent: ["a solid", null] },
+    }])(law(), one, other, whole)!;
     assert.deepEqual(found!.outcome, { type: "untested", missing: "a solid" });
+  });
+
+  test("a shared pose budget cannot be clipped or split across searches", (): void => {
+    const search = { size: 1, paths: [] };
+    const together = (rows: readonly ReturnType<typeof measured>[], separate = false, size = 1) => {
+      const shared = { ...search, size };
+      return preparePairRecall(Object.assign([...rows], {
+        searches: new Map(rows.map(({ proof }) => [proof, { search: separate ? { ...shared } : shared, pair: 0 }])),
+      }));
+    };
+    const early = { start: 0, end: 2 };
+    const late = { start: 2, end: 4 };
+    const spent = measured("untested", whole, null, { missing: "pose budget exhausted" });
+    const breach = measured("below", whole, -0.25, { worst: 2 });
+    for (const row of [spent, breach]) {
+      const full = { ...row, proof: { ...row.proof, budgeted: true as const } };
+      const kept = together([full]);
+      assert.equal(preparePairRecall([full])(law(), one, other, whole), null);
+      assert.equal(kept(law(), one, other, whole)?.length, 1);
+      assert.equal(kept(law(), one, other, early), null);
+      assert.equal(kept(law(), one, other, late), null);
+      assert.equal(kept(law(), other, one, whole), null);
+      assert.equal(together([full], false, 2)(law(), one, other, whole), null);
+    }
+    const first = { ...breach, clearance: { ...breach.clearance, interval: early, worst: 1 },
+      proof: { ...breach.proof, budgeted: true as const, count: 2 } };
+    const last = { ...spent, clearance: { ...spent.clearance, interval: late },
+      proof: { ...spent.proof, budgeted: true as const, count: 2, index: 1 } };
+    const all = together([last, first])(law(), one, other, whole);
+    assert.deepEqual(all?.map(({ outcome }) => outcome.type), ["nearest", "untested"]);
+    assert.equal(together([first, last], true)(law(), one, other, whole), null);
+  });
+
+  test("a minimum at the discarded right edge cannot witness a shorter search", (): void => {
+    const bracket = measured("below", whole, 0.025, { worst: 2 });
+    const kept = preparePairRecall([bracket]);
+    for (const [a, b] of [[one, other], [other, one]] as const) {
+      assert.equal(kept(law(), a, b, { start: 0, end: 2 }), null);
+      assert.equal(kept(law(), a, b, { start: 2.5, end: 4 }), null);
+      const found = kept(law(), a, b, { start: 1, end: 3 });
+      assert.deepEqual(found?.map(({ interval, worst }) => [interval, worst]), [[{ start: 1, end: 3 }, 2]]);
+      assert.deepEqual(kept(law(), a, b, whole)?.map(({ interval, worst }) => [interval, worst]), [[whole, 2]]);
+    }
+  });
+
+  test("signed zero gaps remain distinct even in the same link bucket", (): void => {
+    const negative = measured("below", whole, -0.25, { gap: -0 });
+    const positive = measured("clear", whole, 0.25, { gap: 0 });
+    const paired = joinMeasured([positive, measured("clear", whole, 0.25, { gap: -0 })]);
+    assert.deepEqual(paired.map(({ clearance }) => clearance.gap), [0, -0]);
+    for (const entries of [[negative, positive], [positive, negative]]) {
+      const recall = preparePairRecall(entries);
+      assert.deepEqual(recall(law({ gap: 0 }), one, other, whole), []);
+      const [reading] = recall(law({ gap: -0 }), one, other, whole)!;
+      assert.equal(reading?.least, -0.25);
+      assert.equal(reading?.worst, 0);
+    }
   });
 
   test("another pair, another gap and another statement are no answer", (): void => {

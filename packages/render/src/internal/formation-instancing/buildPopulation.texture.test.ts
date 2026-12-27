@@ -69,6 +69,40 @@ test("draws a cut-out card's texture in a population and names its absence", ():
   }
 });
 
+test.each([true, false])("shared population edit resolves each generated card's private texture binding (alias %s)", (alias: boolean): void => {
+  const source = compiled.prototypes[0]!;
+  const first: IAutoMovieModel = card(runtimeModel);
+  const maps = [new THREE.DataTexture(), new THREE.DataTexture()];
+  let bindings = 0;
+  const built = AutoMovieRenderPopulation.preparePopulation({
+    population: {
+      ...compiled,
+      prototypes: [{
+        ...source,
+        lod: [
+          { ...source.lod[0]!, tier: "near", minimumPixels: 24 },
+          { ...source.lod[0]!, tier: "far", runtimeModel: "other" },
+        ],
+      }],
+    },
+    models: new Map([[runtimeModel, first], ["other", alias ? first : card("other")]]),
+    resolveTexture: () => maps[bindings++],
+  });
+  try {
+    assert.ok(built.success);
+    assert.equal(bindings, 2);
+    for (const [index, mesh] of built.value.object.children.entries()) {
+      assert.ok(mesh instanceof THREE.InstancedMesh);
+      const material = [mesh.material].flat()[0];
+      assert.ok(material instanceof THREE.MeshStandardMaterial);
+      assert.equal(material.map, maps[index]);
+    }
+  } finally {
+    built.value.dispose();
+    for (const map of maps) map.dispose();
+  }
+});
+
 /** One square card whose `v` runs from base to tip, under a masked texture. */
 function card(id: string): IAutoMovieModel {
   const mesh: IAutoMovieMesh = {

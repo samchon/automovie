@@ -19,8 +19,8 @@ export function nestedForms(
     throw new RangeError("An assembly requires at least one member that can be drawn");
   if (!envelope && (child.model.spans.length || child.model.fractures.length))
     tell("An assembly requires rigid members without independent lines or fractures");
-  return child.model.parts.map((part: IAutoMovieModelPart): IModelForm => {
-    const { geometry } = part;
+  return child.model.parts.map((part: IAutoMovieModelPart, index): IModelForm => {
+    const geometry = child.layoutGeometry?.get(index) ?? part.geometry;
     if (
       part.attachedBone || (geometry.type === "mesh" && geometry.mesh.skin)
     )
@@ -30,7 +30,8 @@ export function nestedForms(
     if (
       !cell && geometry.type === "primitive" && geometry.shape.type !== "plane"
     )
-      return primitiveForm(geometry.shape, frame);
+      // Reconstruct the physical data without marking an undrawn primitive as a replacement.
+      return { ...primitiveForm(geometry.shape, frame), geometry };
     const local = identity();
     const solid = Object.hasOwn(child.solids, part.id) ? child.solids[part.id] : undefined;
     const stem = Object.hasOwn(child.model.stems, part.id) ? child.model.stems[part.id] : undefined;

@@ -48,9 +48,9 @@ export function reportLimits(
   const { time } = staging.staging.tolerance;
   const meetings = findStatedMeetings(context, findMeetings(context));
   const checked: readonly IHanded[] = [
-    ...untested.map(({ of, interval, missing }) => ({
+    ...untested.map(({ of, interval, missing, local }): IHanded => ({
       of,
-      answer: untestedAnswer(interval, null, missing),
+      answer: untestedAnswer(interval, null, missing, local),
     })),
     ...violations.map((
       { of, interval, worst, remains, against = [] },
@@ -103,7 +103,12 @@ export function reportLimits(
       const isOpen = answer.outcome.type === "nearest" && read.some((
         { limit, answer: { interval, outcome } },
       ) =>
-        isOwn(limit) && outcome.type === "undecided" && interval.start <= answer.interval.end && answer.interval.start <= interval.end);
+        isOwn(limit) && outcome.type === "undecided" &&
+        // A local peak rounded to an endpoint is not a second witness of that peak.
+        !(outcome.local && answer.worst !== null &&
+          of.limit.unit === limit.limit.unit && Object.is(of.limit.value, limit.limit.value) &&
+          interval.start <= answer.worst && answer.worst <= interval.end) &&
+        interval.start <= answer.interval.end && answer.interval.start <= interval.end);
       return isOpen || !asked.some(isOwn) ? [{ limit: of, answer }] : [];
     });
     return [...read, ...handed].sort((a, b) =>

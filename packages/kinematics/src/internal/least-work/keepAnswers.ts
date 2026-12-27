@@ -33,6 +33,7 @@ import { prepareWantedPlaces } from "./prepareWantedPlaces";
  */
 export function keepAnswers(
   props: AutoMovieKinematicsBaseChecking.IProps,
+  wanted?: ReturnType<typeof prepareWantedPlaces>,
 ): (
   list: Exclude<keyof IAnswers, "clearances">,
   name: string,
@@ -70,7 +71,7 @@ export function keepAnswers(
         read.stands?.(look.at) === false
       )
         continue;
-      const found: IStood | null = (look.keep ??= keepFrom(props, look.at))(
+      const found: IStood | null = (look.keep ??= keepFrom(props, look.at, wanted))(
         list,
         name,
         read,
@@ -99,12 +100,20 @@ export function keepAnswers(
 function keepFrom(
   props: AutoMovieKinematicsBaseChecking.IProps,
   last: ILast,
+  wanted?: ReturnType<typeof prepareWantedPlaces>,
 ): (
   list: Exclude<keyof IAnswers, "clearances">,
   name: string,
   read: IRead,
 ) => IStood | null {
   const { staging, pieces, masses } = props;
+  // Piece, contact and holder indices belong to one numbering. Do not
+  // index the current body table with a piece of a removed body.
+  const before = last.staging.bodies;
+  if (staging.bodies !== before &&
+      (staging.bodies.length !== before.length ||
+        staging.bodies.some(({ id }, index) => id !== before[index]!.id)))
+    return () => null;
   const likeness: ILookLikeness = compareLooks(props, last);
   const shorten = cutAnswer();
   const alike = prepareTrackComparison(last.tracks ?? [], props.tracks ?? []);
@@ -157,8 +166,11 @@ function keepFrom(
     number: number,
     target: number,
   ): readonly IAutoMovieMotionInterval[] | null => {
+    // An inherited addition depends on both the ordered offers and the
+    // declared frames. Only together do they identify the same lookup.
+    if (last.wanted === props.wanted && last.staging.statements === staging.statements) return [];
     wantedOf ??=
-      [prepareWantedPlaces({ staging, wanted: last.wanted }), prepareWantedPlaces(props)];
+      [prepareWantedPlaces(last), wanted ?? prepareWantedPlaces(props)];
     const [was, is]: readonly (IWanted | null)[] = wantedOf.map((placeOf) =>
       placeOf(number, target),
     );
@@ -174,6 +186,7 @@ function keepFrom(
     { statement, interval, anchors, flights: flies, struck, reads }: IRead,
     { interval: asked, anchors: held }: NonNullable<IFindings["asked"]>,
   ): boolean => {
+    if (!sameContent(anchors, held)) return false;
     if (
       flies === true &&
       !(flown ??=
@@ -198,7 +211,7 @@ function keepFrom(
     }
     return statement < 0 || (
       likeness.says(statement) && likeness.times(statement) &&
-      interval.start === asked.start && interval.end === asked.end && sameContent(anchors, held) &&
+      Object.is(interval.start, asked.start) && Object.is(interval.end, asked.end) &&
       alike(staging.statements[statement]!.frames)
     );
   };
@@ -213,10 +226,22 @@ function keepFrom(
     ): boolean => likeness.body(body))
     )
       return null;
+    if (read.elsewhere) {
+      const sources = read.elsewhere(last);
+      if (sources === null) return null;
+      for (const source of sources) {
+        const bodies = source.reads.map(({ body }) => body);
+        if (!bodies.every(likeness.body) || source.interval.end > likeness.until(bodies)) return null;
+        const changed = changesOfReads(changes, source.reads);
+        if (changed === null || changed.some(({ intervals }) =>
+          intervals.some((one) => touches(one, source.interval)))) return null;
+      }
+    }
     const moved: ReturnType<typeof changesOfReads> = changesOfReads(
       changes,
       reads,
     );
+    if (moved === null) return null;
     const strays = (time: IAutoMovieMotionInterval): boolean =>
       moved.some(({ intervals }): boolean =>
         intervals.some((one): boolean => touches(one, time)),
@@ -254,24 +279,32 @@ function keepFrom(
     // A point has its own side and rate allowance. A balance needs its new end,
     // and cutting across a seam may take away the entire piece on its right.
     // In each case keep only complete matching parts for the new reading.
-    const canKeepEnd: boolean = looked.end === window.end || (list !== "supports" && window.start < window.end &&
+    const canKeepEnd: boolean = Object.is(looked.end, window.end) || (looked.end > window.end &&
+      list !== "supports" && window.start < window.end &&
       (read.struck === undefined ||
         !parts.some((part) => part.start < window.end && window.end < part.end)));
     const stands: boolean = canKeepEnd &&
       wished.length === 0 && window.end <= until &&
-      looked.start === window.start && looked.end >= window.end &&
+      Object.is(looked.start, window.start) &&
       !likeness.cuts.some((second): boolean => window.start < second && second < window.end) &&
       (inside ? standsWithin(interval) : !strays(interval));
+    // A rig limit can keep every part in the played window even when its
+    // full lifetime changes. The next look must see the current request.
+    const kept = stands ? shorten(known, looked.end, window.end) : null;
+    const asked = known.asked.interval;
+    const whole = kept && (!Object.is(interval.start, asked.start) || !Object.is(interval.end, asked.end))
+      ? { ...kept, asked: { name, interval, anchors } } : kept;
     let next: number = 0;
     return {
-      whole: stands ? shorten(known, looked.end, window.end) : null,
+      whole,
       contacts: known.contacts ?? null,
       part: (time) => {
         while (next < parts.length && parts[next]!.start < time.start) ++next;
         const before: IPartFaults | undefined = parts[next];
         // One second alone is read from a side that the movement around it chooses.
         if (
-          before === undefined || time.start === time.end || before.start !== time.start || before.end !== time.end
+          before === undefined || time.start === time.end ||
+          !Object.is(before.start, time.start) || !Object.is(before.end, time.end)
         )
           return null;
         return time.end <= until && !wished.some((one): boolean => touches(one, time)) && standsWithin(time) ? before : null;
@@ -340,6 +373,9 @@ interface IRead extends Pick<
 > {
   /** Whether what it reads beside the movement and the statements was the same at an earlier look. Absent, it reads nothing else. */
   readonly stands?: (last: ILast) => boolean;
+
+  /** Sources read on another clock, or null when the clock itself changed. */
+  readonly elsewhere?: (last: ILast) => readonly Pick<IRequirement, "interval" | "reads">[] | null;
 }
 
 /** What stands of an answer in all earlier looks. */

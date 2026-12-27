@@ -1,0 +1,108 @@
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
+
+import type { ICubicExcursion } from "./ICubicExcursion";
+import type { ICubicOperands } from "./ICubicOperands";
+
+/**
+ * Open components of a cubic outside its bounds, in local order.
+ * Only a reading on the inner side of both root brackets is a witness.
+ * A clock gap still carries the local extremum and all root counts.
+ */
+export function cubicExcursions(
+  coefficients: Float64Array,
+  start: number,
+  seconds: number,
+  least: number,
+  most: number,
+  whole = Cubic.cubicRange(coefficients, 0, 0, seconds),
+  original?: ICubicOperands,
+): readonly ICubicExcursion[] {
+  const found: ICubicExcursion[] = [];
+  const end: number = start + seconds;
+  const read = (offset: number): number => original
+    ? [Cubic.cubicValue, Cubic.cubicRate, Cubic.cubicAcceleration][original.order ?? 0]!(original.curve, 0, offset) -
+      (original.bound ? Cubic.cubicValue(original.bound, 0, offset) : 0)
+    : Cubic.cubicValue(coefficients, 0, offset);
+  let turns: readonly Polynomial.IGridRoot[] | undefined;
+  if (most < Infinity) collect(most, 1);
+  if (least > -Infinity) collect(least, -1);
+  return found.sort((a, b) => a.from - b.from);
+
+  function collect(level: number, direction: number): void {
+    const roots = Polynomial.encloseCubicLevel(
+      original?.curve ?? coefficients, seconds, level, 0, 0, original?.bound, original?.order,
+    );
+    let previous: Polynomial.IGridRoot | undefined;
+    let sign: number = roots.afterStart;
+    for (const root of roots.interior) {
+      if (sign * direction > 0) add(previous, root);
+      if (root.count > 1) add(root, root);
+      previous = root;
+      sign = root.after;
+    }
+    if (sign * direction > 0) add(previous, undefined);
+
+    function add(left: Polynomial.IGridRoot | undefined, right: Polynomial.IGridRoot | undefined): void {
+      const from: number = left?.start ?? 0;
+      const to: number = right?.end ?? seconds;
+      const low = left && Polynomial.projectCubicRoot(left, start);
+      const high = right && Polynomial.projectCubicRoot(right, start);
+      const interval = { start: Math.max(start, low?.start ?? start), end: Math.min(end, high?.end ?? end) };
+      const range = from === 0 && to === seconds ? whole : Cubic.cubicRange(coefficients, 0, from, to);
+      const offset: number = direction > 0 ? range.greatestAt : range.leastAt;
+      const candidates = new Set<number>([interval.start, interval.end]);
+      const include = (point: { readonly start: number; readonly end: number }): void => {
+        const projected = Polynomial.projectCubicRoot(point, start);
+        candidates.add(projected.start);
+        candidates.add(projected.end);
+      };
+      include({ start: offset, end: offset });
+      if (coefficients[2] !== 0 || coefficients[3] !== 0 || original?.bound) {
+        turns ??= Polynomial.encloseCubicLevel(
+          original?.curve ?? coefficients, seconds, 0, 0, 1, original?.bound, original?.order,
+        ).interior;
+        for (const turn of turns)
+          if (from <= turn.end && turn.start <= to) include(turn);
+      }
+      let worst: number | null = null;
+      const localValue: number = read(offset);
+      let value: number = localValue;
+      // Test both neighbours, including an endpoint beside a hidden turn.
+      for (const at of candidates) {
+        if (at < interval.start || at > interval.end ||
+          (low && (at <= low.start || at < low.end)) ||
+          (high && (at >= high.end || at > high.start)) ||
+          (at === start && direction * roots.atStart <= 0) ||
+          (at === end && direction * roots.atEnd <= 0)) continue;
+        const actual: number = read(at - start);
+        // An overflowing evaluation has no finite report magnitude.
+        if (AutoMovieGeometryMath.overflowsBinary64(actual) ||
+          AutoMovieGeometryMath.overflowsBinary64(actual - level) || direction * (actual - level) <= 0) continue;
+        if (worst === null || direction * (actual - value) > 0 || (actual === value && at < worst)) {
+          worst = at;
+          value = actual;
+        }
+      }
+      const component = { interval, from, to, worst, value, above: direction > 0 };
+      // A readable violation can coexist with a stronger hidden extremum.
+      // Retain it for the proof without assigning its size to the witness.
+      const hidden: boolean = start + offset - start !== offset && direction * (localValue - value) > 0;
+      if (worst !== null && !hidden)
+        found.push(component);
+      else found.push({
+        ...component,
+        local: {
+          start, duration: seconds, side: direction > 0 ? "most" : "least",
+          signs: [roots.atStart, roots.afterStart, roots.atEnd], crossings: roots.interior,
+          ...((left && left === right) || direction * (localValue - level) <= 0 ||
+            AutoMovieGeometryMath.overflowsBinary64(localValue - level)
+            ? {} : { extreme: [offset, localValue - level, localValue] as const }),
+        },
+      });
+    }
+  }
+}

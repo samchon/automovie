@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -16,6 +17,7 @@ import { playActs } from "../../internal/test/staging/playActs";
 import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { traceContact } from "../../internal/test/staging/traceContact";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+import { withStageCompiler } from "../../internal/test/staging/withStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
@@ -75,7 +77,20 @@ function compareHolds(kept: Required<IPlayedActs>, stated: Required<IPlayedActs>
         first: misses.length === 0 ? { kept: trace(kept), stated: trace(stated) } : undefined });
     }
   }
-  assert.deepEqual(misses, []);
+  const stance = (played: Required<IPlayedActs>) => {
+    const actor = played.motion.bodies.find(({ id }) => id === "a")!;
+    return {
+      placements: actor.placements.map(({ type, interval, place }) => ({
+        type, interval, knots: played.motion.curves[place]!.times.length,
+      })),
+      roots: [0, 1, 1.2].map((second) => played.frame("a", null, second).position),
+    };
+  };
+  assert.deepEqual(misses, [], JSON.stringify({
+    gaps: misses.map(({ second, side, part, gap }) => ({ second, side, part, gap })),
+    placement: misses.length ? [stance(kept), stance(stated)] : undefined,
+    poses: misses[0]?.first,
+  }));
 }
 
 describe("The reach of a body that stands on its soles", (): void => {
@@ -155,11 +170,30 @@ describe("The reach of a body that stands on its soles", (): void => {
         ? { ...one, during: { ...one.during, to: null } }
         : one;
     };
-    const kept = reaching(TARGET, {}, "right", extend);
-    const stated = reaching(TARGET, { bearings: SOLES.map((end) => ({
+    const keep = () => reaching(TARGET, {}, "right", extend);
+    const state = () => reaching(TARGET, { bearings: SOLES.map((end) => ({
       type: "on", end: onPart("a", end), since: STAGE_START, until: null,
       on: worldAt({ ...neutral()(end).position, y: 0 }),
     })) });
+    const kept = keep();
+    const stated = state();
+    // An edit of a hold has to agree with a fresh compile of that same
+    // declaration, even when the other version used different axes.
+    for (const [played, act] of [[kept, keep], [stated, state]] as const) {
+      const session = new AutoMovieCompiler();
+      try {
+        const cold = withStageCompiler(session, act);
+        for (const second of [0, 0.25, 0.5, 0.75, 1, 1.2])
+          for (const side of ["left", "right"] as const) {
+            const actual = played.pose("a", second, side);
+            const fresh = cold.pose("a", second, side);
+            for (const part of [null, "rightPalm", "head", ...SOLES])
+              assert.deepEqual(actual(part), fresh(part), `replayed ${part} at ${second} on the ${side}`);
+          }
+      } finally {
+        session.close();
+      }
+    }
     compareHolds(kept, stated, [0, 0.25, 0.5, 0.75, 1, 1.2]);
     assert.deepEqual(assumed(stated), []);
     for (const end of ["leftHeel", "leftToes", "rightHeel", "rightToes"]) assert.ok(assumed(kept).includes(end), end);

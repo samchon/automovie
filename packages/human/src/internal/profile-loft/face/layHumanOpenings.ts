@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
@@ -21,22 +22,42 @@ export function layHumanOpenings(
   head: IHumanHead,
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, identity: IAutoMovieHumanHeadIdentity,
   features?: ReturnType<typeof prepareHumanFeatures>,
+  notes?: IAutoMovieConstructionDiagnostic[],
 ): Omit<IHumanFace, "sketches"> & { readonly head: IHumanHead; readonly lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening] } {
   const opening = (
     eye: AutoMovieVector3Tuple,
     side: "left" | "right",
   ): IHumanLidOpening => {
-    const anatomical = (): IHumanLidOpening => openHumanLids(
-      eye,
-      measures.sex,
-      identity,
-      side,
-    );
-    return features?.draw("lids", side, eye, anatomical, (
+    let measured: IHumanLidOpening | undefined;
+    const anatomical = (): IHumanLidOpening => {
+      measured ??= openHumanLids(eye, measures.sex, identity, side, notes);
+      return measured;
+    };
+    const drawn = features?.draw("lids", side, eye, anatomical, (
       part: IHumanLidOpening,
     ): boolean =>
       part.eye.every((value: number, i: number): boolean => value === eye[i]) && part.radius > 0 && part.axial > 0 &&
-      part.half[0] > 0 && part.half[1] > 0 && part.lap > 0 && part.lap < 1) ?? anatomical();
+      part.half[0] > 0 && part.half[1] > 0 &&
+      part.under > 0 && part.under < part.lap && part.lap < 1) ?? anatomical();
+    // A builder can remove just the fold from a measured lid. Its inherited
+    // brow support and the matching sink still close over the old height.
+    if (!measured || drawn === measured || drawn.crease.depth !== 0 ||
+        measured.crease.depth === 0 ||
+        (drawn.breadth !== measured.breadth && drawn.beside !== measured.beside))
+      return drawn;
+    const { face } = identity;
+    const plain = openHumanLids(eye, measures.sex, {
+      face: {
+        ...face,
+        eyePair: { ...face.eyePair, [side]: { ...face.eyePair[side], creaseDepth: 0 } },
+      },
+    }, side);
+    return {
+      ...drawn,
+      crease: plain.crease,
+      breadth: drawn.breadth === measured.breadth ? plain.breadth : drawn.breadth,
+      beside: drawn.beside === measured.beside ? plain.beside : drawn.beside,
+    };
   };
   const left: IHumanLidOpening = opening(joints.leftEye!, "left");
   const { eyePair, eyeGlobe } = identity.face;

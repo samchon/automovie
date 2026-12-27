@@ -17,6 +17,7 @@ import { inertiaOf } from "../mass-leading/inertiaOf";
 import { massAt } from "../mass-leading/massAt";
 import { impactGroup } from "./impactGroup";
 import { impactsAt } from "./impactsAt";
+import type { prepareIncoming } from "./prepareIncoming";
 import { pushesOfStop } from "./pushesOfStop";
 import { strikesAt } from "./strikesAt";
 
@@ -30,17 +31,20 @@ export function struckTurnings(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   body: number,
+  incoming?: ReturnType<typeof prepareIncoming>,
 ): ReadonlyMap<number, IStruckTurning> {
   const { passes, staging } = timed;
   const { addScaled, cross, dot, scale, subtract } = AutoMovieGeometryVector3;
   const found: Map<number, IStruckTurning> = new Map();
-  for (const [second, strikes] of strikesAt(timed)) {
+  for (const [second, strikes] of incoming?.strikes ?? strikesAt(timed)) {
     if (
       !strikes.some(({ kind }) => kind !== "end") ||
       !impactGroup(timed, strikes.filter(({ kind }) => kind !== "end")).reached.has(body)
     )
       continue;
-    const { gains, turnings } = impactsAt(timed, pieces, strikes).value;
+    // Use the same momentum and centre as the push that moved this mass.
+    const met = incoming?.at?.(second);
+    const { gains, turnings } = (met?.answer ?? impactsAt(timed, pieces, strikes)).value;
     // A stated angular velocity overrides the increment even for zero linear impulse.
     const angular = turnings.get(body);
     if (angular !== undefined) {
@@ -52,7 +56,7 @@ export function struckTurnings(
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
-      pieces,
+      pieces: met?.pieces ?? pieces,
       bodies: [body],
       second,
       side: "left",

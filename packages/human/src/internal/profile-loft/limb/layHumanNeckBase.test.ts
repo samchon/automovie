@@ -5,7 +5,9 @@ import { afterAll, describe, test } from "vitest";
 
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { placeHumanNeckTape } from "../../measure-landmarks/placeHumanNeckTape";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
+import { HUMAN_SHOULDER_TURN } from "./HUMAN_SHOULDER_TURN";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -14,6 +16,16 @@ import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { sinkHumanLimb } from "./sinkHumanLimb";
 import { tapeHumanNeckBase } from "./tapeHumanNeckBase";
 import { tapeHumanPlane } from "./tapeHumanPlane";
+
+test("a chin clear of the same throat still changes the height of its tape", () => {
+  const height = (slope: number) => placeHumanNeckTape(
+    { end: [0, 100, 10], way: [0, -slope, -1] },
+    [[0, 0, 0], [0, 100, 0]],
+    [[0, 50, -20], [0, 50, -10]],
+  )[1];
+  assert.equal(height(0), 85);
+  assert.equal(height(1), 78);
+});
 
 /** An upright trunk, so that a level of the body is a section of it. */
 const WAY: readonly AutoMovieVector3Tuple[] = [[0, 850, 0], [0, 980, 0], [0, 1190, 0], [0, 1370, 0], [0, 1420, 0]];
@@ -42,9 +54,9 @@ function lay(change: Partial<IAutoMovieHumanBodyMeasures> = {}): ILaid {
   return { body, form, told, tube: prepareHumanLimbTube(form, WAY, AHEAD, body, undefined, undefined, true) };
 }
 
-const indexOf = ({ stations }: IHumanLimbForm, level: IHumanLimbForm.IStation["level"]): number =>
-  stations.findIndex((station) => station.level === level);
-const placeOf = (form: IHumanLimbForm, level: IHumanLimbForm.IStation["level"]): number => form.stations[indexOf(form, level)]!.place;
+const indexOf = ({ stations }: IHumanLimbForm, level: IHumanLimbForm.Level): number =>
+  stations.findIndex((station) => station.level === level || station.also === level);
+const placeOf = (form: IHumanLimbForm, level: IHumanLimbForm.Level): number => form.stations[indexOf(form, level)]!.place;
 /** The level at which the neck has its own section. */
 const neckOf = (form: IHumanLimbForm): number => form.stations.find(({ median, place }) => median?.front === undefined && place > placeOf(form, "sideNeck"))!.place;
 
@@ -98,6 +110,38 @@ describe("layHumanNeckBase", (): void => {
     }
     assert.ok(form.swellings.larynx!.place > end);
     assert.ok(form.swellings.larynx!.place < neckOf(form));
+  });
+
+  test("level shoulder landmarks share one section on each side of the neck base", (): void => {
+    const { form, tube, body } = lay({
+      acromialHeight: BODY.suprasternaleHeight,
+      sideNeckPointHeight: BODY.cervicaleHeight,
+    });
+    const front = placeOf(form, "suprasternale");
+    const back = placeOf(form, "cervicale");
+    assert.equal(placeOf(form, "sideNeck"), back);
+    const widths = form.stations.filter(({ alone }) => !alone || alone === "side");
+    for (const place of [front, back])
+      assert.equal(widths.filter((station) => Math.abs(station.place - place) < 1e-6).length, 1);
+    assert.ok(Math.abs(tube.at(front, 0)[0] - body.biacromialBreadth / 2) < CALLIPER);
+    assert.ok(Math.abs(tube.at(back, -90)[2] - body.cervicaleForward) < CALLIPER);
+    assert.ok(form.shoulder && form.shoulder.half > 0);
+  });
+
+  test.each([0, 12])("reports an acromion %i mm above the side neck point and keeps a finite ridge", (over) => {
+    const { told, form, tube } = lay({ acromialHeight: BODY.sideNeckPointHeight + over });
+    assert.ok(told.some((note) => note.startsWith("acromialHeight ")));
+    assert.equal(form.shoulder?.base, BODY.suprasternaleHeight);
+    assert.ok(form.shoulder && form.shoulder.half > 0 && form.shoulder.half <= BODY.biacromialBreadth / 2);
+    assert.ok(form.shoulder.turn >= HUMAN_SHOULDER_TURN && form.shoulder.turn <= 1);
+    // No trunk section extends a whole stature from its own bone.
+    for (const { place } of form.stations) {
+      const { origin } = tube.frame(place);
+      for (const turn of [-90, 0, 45, 90]) {
+        const [x, y, z] = tube.at(place, turn);
+        assert.ok(AutoMovieGeometryMath.hypot(x - origin[0], y - origin[1], z - origin[2]) < BODY.stature);
+      }
+    }
   });
 
   test("falls back from the chest to the notch all the way and without a corner", (): void => {
@@ -170,6 +214,12 @@ describe("layHumanNeckBase", (): void => {
     for (const laid of readings) {
       const { neckBaseCircumference } = laid.body;
       assert.ok(Math.abs(tapeOf(laid) - neckBaseCircumference) <= 0.5, `${tapeOf(laid)} for ${neckBaseCircumference}`);
+      const { shoulder } = laid.form;
+      assert.ok(shoulder);
+      // The shoulder curve joins the neck at the fitted lateral radius.
+      const side = laid.form.stations[indexOf(laid.form, "sideNeck")]!;
+      const radius = side.girth.neckCircumference! * laid.body.neckCircumference / (2 * Math.PI);
+      assert.ok(Math.abs(shoulder.half - 2 * radius / (1 + side.ratio)) < CALLIPER);
     }
   });
 

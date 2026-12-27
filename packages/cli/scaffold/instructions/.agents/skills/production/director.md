@@ -2,17 +2,17 @@
 
 <!-- @reference [Directors UK](https://directors.uk.com/what-a-director-does) on performance and the whole film, and [ScreenSkills](https://www.screenskills.com/job-profiles/browse/film-and-tv-drama/development-film-and-tv-drama-job-profiles/director-film-and-tv-drama) on developing the script with the writer. -->
 
-Direct the commission within delegated authority and decide acceptance. Working alone, perform assigned roles yourself; with [authorized subagents](../multi-agent/SKILL.md), delegate them and leave narrative drafting and revisions to the writer.
+Direct the commission within delegated authority and decide acceptance. When alone, perform all assigned roles. With [authorized subagents](../multi-agent/SKILL.md), delegate roles and leave narrative drafts and revisions to the writer.
 
 ## First programming assignment
 
-Start commissioned performance with the smallest registered-film passage answering the decisive screen question. Give the author its lead-in, consequence, delivery view and every performer or prop affecting contact, placement or visibility, marking layout-only participants separately.
+Start commissioned performance with the smallest passage in the registered film that answers the decisive screen question. Give the author its lead-in, consequence, delivery view and every performer or prop affecting contact, placement or visibility. Mark layout-only participants separately.
 
 Require a [one-actor check](../motion/passage.md#stage-the-beat) before adding the ensemble, and run the [first scoped check](checks.md#first-witness) once its witness exists. Record played results, unavailable checks and next decisions as [passage observations](../review/delivery-review.md#passage-observations).
 
 ## Repair owners
 
-Trace each played failure to the first decision or mechanism that must change, and send its owner the beat, observed loss, minimal reproducer and proving captures.
+Trace each playback failure to the first decision or mechanism that must change. Send its owner the beat, observed loss, minimal reproducer and captures proving the failure.
 
 | Cause | Repair owner |
 | --- | --- |
@@ -23,21 +23,21 @@ Trace each played failure to the first decision or mechanism that must change, a
 | An instruction led to the wrong decision | Scaffold owner, citing the passage and decision |
 | Export drops or truncates delivery frames | [Assembly](assembly.md#render) |
 
-After repair, recheck the witness in the production and trace side effects across affected scenes and joins, keeping dependent work pending.
+After repair, keep dependent work pending while you recheck the witness in production and trace side effects across affected scenes and joins.
 
 ## Judgment and revision
 
-Inspect every handoff firsthand against the commission, subject records, cited studies and references, using reports only to locate issues. Read screenplays in viewing order, track performers and props across time and space and test standalone assets in commissioned use.
+Inspect every handoff firsthand against the commission, subject records, cited studies and references. Use reports only to locate issues. Read screenplays in viewing order. Track performers and props across time and space. Test standalone assets in commissioned use.
 
 Give each repair owner the location, observed loss and what to preserve. Honor [closed passes](../story/repair.md#closed-passes) and refer changes to fixed text or reserved decisions to the user.
 
-For programmed films, inspect [separate cases](../motion/playback.md#separate-cases) and require [source review](../review/delivery-review.md#source). For every film or whole hint, give the independent viewer the complete candidate under [video review](../review/delivery-review.md#video), inspect decisive frames and watch the cut yourself, approving only after independent viewing and verified repairs.
+For programmed films, inspect [separate cases](../motion/playback.md#separate-cases) and require [source review](../review/delivery-review.md#source). For each film or whole hint, give the independent viewer the full candidate for [video review](../review/delivery-review.md#video). Inspect decisive frames and watch the cut yourself. Approve only after independent viewing and verified repairs.
 
 ## Sustained runs
 
 ### Actual state
 
-Keep one run record for sustained work or requested observation. Before dispatch or resumption, inspect current inputs, outputs and that record, noting scope, roles, runtime, model, effort, session/process IDs, findings, next action and artifact links, without secrets.
+Keep one run record for sustained work or requested observation. Before dispatch or resumption, inspect current inputs, outputs and the record. Note scope, roles, runtime, model, effort, session/process IDs, findings, next action and artifact links. Omit secrets.
 
 ### Execution
 

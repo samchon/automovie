@@ -36,6 +36,7 @@ import { preparePlainReserve } from "./preparePlainReserve";
 import { preparePyramidSeparation } from "./preparePyramidSeparation";
 import { prepareRoundSupport } from "./prepareRoundSupport";
 import { prepareWeightSpread } from "./prepareWeightSpread";
+import { supportRounding } from "./supportRounding";
 import { widestPair } from "./widestPair";
 
 /** Rounding of a place that comes from a few products. */
@@ -299,7 +300,7 @@ export function prepareBearingReader(
     const length: number = V.length(force);
     if (length > 0) {
       const along: Vector = V.scale(force, 1 / length);
-      const twist: number = V.dot(moment, along);
+      const twist: number = V.dot(force, moment) / length;
       const shift: Vector = V.scale(
         V.cross(force, moment),
         1 / (length * length),
@@ -312,17 +313,7 @@ export function prepareBearingReader(
         : turnContacts(frame);
       const centre: Vector = frame.enter(V.subtract(about, origin));
       const line: Vector = V.add(centre, frame.enter(shift));
-      let furthest: number = V.length(centre);
-      if (turned === fixed)
-        places.forEach((corner, index) => {
-          furthest = Math.max(furthest, reaches[index]! + V.distance(corner, centre));
-        });
-      else
-        for (const { corners } of turned)
-          for (const corner of corners)
-            furthest =
-            Math.max(furthest, V.length(corner) + V.distance(corner, centre));
-      const askNear: number = ROUNDING * furthest;
+      const askNear: number = supportRounding(centre, turned, turned === fixed ? reaches : undefined);
       if (
         cachedAsk !== null &&
         (cachedAsk.fromFlat || cachedAsk.exact === exact) &&
@@ -473,9 +464,9 @@ export function prepareBearingReader(
             if (lean > sub.minRough * push.y) continue;
             const awayX: number = ((y - sub.height) * push.x - turn.z) / push.y;
             const awayZ: number = ((y - sub.height) * push.z + turn.x) / push.y;
-            const twist: number = Math.abs(
-              turn.y + awayZ * push.x - awayX * push.z,
-            );
+            const twist: number = turn.x === 0 && turn.z === 0
+              ? Math.abs(turn.y)
+              : Math.abs(turn.y + awayZ * push.x - awayX * push.z);
             if (twist > sub.maxTwistFactor * push.y) continue;
             const place: ILevelPoint = { x: x - awayX, z: z - awayZ };
             const reserve: IRegionReserve = measureRegionReserve(
@@ -515,16 +506,22 @@ export function prepareBearingReader(
 
     // The place on the plane about which the load has no moment but that about the upright.
     const turn: Vector = level.enter(load.moment);
-    const { x, y, z }: Vector = level.enter(V.subtract(about, origin));
+    const centre: Vector = level.enter(V.subtract(about, origin));
+    const { x, y, z }: Vector = centre;
     const awayX: number = ((y - height) * push.x - turn.z) / push.y;
     const awayZ: number = ((y - height) * push.z + turn.x) / push.y;
-    const twist: number = Math.abs(turn.y + awayZ * push.x - awayX * push.z);
+    // A force through the centre contributes no twist. Subtracting the two
+    // rounded lever products can invent one even when the moment is zero.
+    const twist: number = turn.x === 0 && turn.z === 0
+      ? Math.abs(turn.y)
+      : Math.abs(turn.y + awayZ * push.x - awayX * push.z);
     const place: ILevelPoint = { x: x - awayX, z: z - awayZ };
     if (twist > maxTwistFactor * push.y)
       return { success: true, value: -Infinity };
+    const rounding = (): number => supportRounding(centre, fixed, reaches);
     if (!exact && twist === 0 && region.corners.length >= 3)
-      return { success: true, value: (plainReserve ??= preparePlainReserve(region, near))(place) };
-    const reserve: IRegionReserve = measureRegionReserve(region, place, near);
+      return { success: true, value: (plainReserve ??= preparePlainReserve(region, near))(place, rounding) };
+    const reserve: IRegionReserve = measureRegionReserve(region, place, rounding);
     if (twist === 0) return { success: true, value: reserve.reserve };
     if (reserve.reserve > 0 && !exact) {
       const held: number = turnMost(region, place, push.y, lean);

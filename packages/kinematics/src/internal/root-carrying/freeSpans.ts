@@ -10,6 +10,7 @@ import type { ILooseRequest } from "../loose-running/ILooseRequest";
 import { isOnLoose } from "../loose-running/isOnLoose";
 import { isWeighed } from "../mass-leading/isWeighed";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
+import { strikesOf } from "../strike-resolving/strikesOf";
 import { isRootAsked } from "./isRootAsked";
 import { rootSections } from "./rootSections";
 
@@ -33,6 +34,25 @@ export function freeSpans(timed: ITimed): readonly ILooseRequest.IMember[] {
     ...rootSections(timed, true).filter(({ by }) => by === "base" || typeof by === "object"),
     ...rolling.led,
   ];
+  // A world goal names only the striker. Its unique responding partner is
+  // known through the meeting, even when no departure speed is prescribed.
+  // Let the mass carry that partner through the strike. The measured gap
+  // still decides whether an impulse is delivered.
+  let arrivals: Map<number, number> | undefined;
+  const awaitsStrike = (body: number, start: number): boolean => {
+    if (!arrivals) {
+      arrivals = new Map();
+      if (staging.statements.some(({ statement }) => statement.type === "meeting"))
+        for (const [number, { statement }] of staging.statements.entries()) {
+          if (statement.type !== "goal" || statement.aim.type !== "frame") continue;
+          for (const { b, second, answers } of strikesOf(timed, number)) {
+            if (b.frame !== null || !answers[1] || !able[b.body]) continue;
+            arrivals.set(b.body, Math.max(arrivals.get(b.body) ?? -Infinity, second));
+          }
+        }
+    }
+    return (arrivals.get(body) ?? -Infinity) >= start;
+  };
   const free: ReadonlySet<number>[] = phases.map(({ interval }, phase) => {
     const own = holders.filter((held) => {
       if (held.phase !== phase || !able[held.body]) return false;
@@ -52,7 +72,8 @@ export function freeSpans(timed: ITimed): readonly ILooseRequest.IMember[] {
       const isLast: boolean =
         relations.length === 0 && holders.every((held) => held.body !== body || held.phase <= phase || held.relations.length === 0);
       if (
-        isLast && !isRootAsked(timed, body, { start: interval.start, end }, -1)
+        isLast && !isRootAsked(timed, body, { start: interval.start, end }, -1) &&
+        !awaitsStrike(body, interval.start)
       )
         group.add(body);
     }

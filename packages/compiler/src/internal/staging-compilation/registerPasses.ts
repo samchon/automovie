@@ -294,6 +294,33 @@ export function registerPasses(
     }),
   );
 
+  // Only looks in this particular execution can share a surface loan.
+  // A later record must acquire its own lines and gaps on first use.
+  const checkFor = (context: IAutoMovieCompilerQueryContext): AutoMovieKinematicsStepPlaying.IPasses["checkBase"] => {
+    let previous: {
+      source: IAutoMovieResolvedStaging;
+      staging: IAutoMovieResolvedStaging;
+      requirements: AutoMovieKinematicsBaseChecking.IAnswers["requirements"];
+    } | undefined;
+    return (_unit, props) => {
+      const known = previous?.source === props.staging ? previous : undefined;
+      const staging = known?.staging ?? surfaces(context)(props.staging);
+      // Retiming can replace the violations without replacing the requirement rows.
+      const last = props.last?.staging === props.staging &&
+        props.last.checked.answers.requirements === known?.requirements
+        ? { ...props.last, staging } : props.last;
+      const result = context.service("stagingCompilation.check", AutoMovieKinematicsBaseChecking.check, {
+        ...props,
+        staging,
+        last,
+        ...(last && props.last && props.beside?.includes(props.last)
+          ? { beside: props.beside.map((one) => one === props.last ? last : one) } : {}),
+      });
+      if (result.success) previous = { source: props.staging, staging, requirements: result.value.answers.requirements };
+      return result;
+    };
+  };
+
   return (context) => ({
     admitRig: (_unit, props) => {
       const stripped: IAutoMovieRig = stripLocation(props.rig);
@@ -340,8 +367,7 @@ export function registerPasses(
     // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing. Observers still see each run.
     measureClearances: (_unit, props) =>
       context.service("stagingCompilation.clearances", AutoMovieKinematicsClearanceMeasuring.measure, props),
-    checkBase: (_unit, props) =>
-      context.service("stagingCompilation.check", AutoMovieKinematicsBaseChecking.check, staged(context, props)),
+    checkBase: checkFor(context),
     writeMotion: writeMotion(context),
     reportStaging: reportStaging(context),
     cutPhases: AutoMovieKinematicsPhaseCut.cut,

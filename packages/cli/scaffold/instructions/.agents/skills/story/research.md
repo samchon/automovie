@@ -1,12 +1,12 @@
 # Research
 
-Study the facts and practices that a decision depends on, before the layer that takes the decision: world facts for the brief or settings, and a practice's limits for the first treatment, script or screenplay that uses it. Each layer is a scope of its own under the [workflow](../development/workflow.md#research). For direct writing, fixed text or a standalone asset, study the choices left open. Reuse a study that covers the depicted conditions, and cite it where it informs the work.
+Apply the [workflow](../development/workflow.md#research) separately to each layer. Study facts and practices before the layer that depends on them. Verify world facts before the brief or settings and a practice's limits before the first treatment, script or screenplay that uses it. For direct writing, fixed text or a standalone asset, study the choices left open. Reuse a study that covers the depicted conditions, and cite it where it informs the work.
 
 ## Performance study
 
-Study a skilled performance even when installed actions cover it. Watch a complete passage at the depicted skill level and in its cultural, historical or genre context, and how it was filmed when camera choices matter. Record changes in timing, action density and variation, and keep measurements apart from estimates.
+Study skilled performance even when installed actions cover it. Watch a full passage at the depicted skill level in its cultural, historical or genre context. Study how it was filmed when camera choices matter. Record changes in timing, action density and variation, and keep measurements apart from estimates.
 
-Compare the staged action, entity or sound with the corresponding phases of the study, on matched frames when tracing the same action.
+Compare staged action, entity or sound with matching study phases. Match frames when tracing the same action.
 
 ## Sources
 

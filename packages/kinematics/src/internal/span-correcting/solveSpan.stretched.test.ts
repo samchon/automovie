@@ -6,6 +6,7 @@ import { standCurve } from "../curve-writing/standCurve";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
 import type { IMovement } from "../leg-solving/IMovement";
+import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import { layBase } from "../root-carrying/layBase";
 import { acceptStaged } from "../test/acceptStaged";
@@ -133,3 +134,66 @@ for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
         assert.ok(Math.sqrt(x * x + y * y + z * z) <= 1e-4 * 2 * length, `${share}/16: ${x} ${y} ${z} ${facts}`);
       }
     });
+
+test("a first split of a stretched limb reuses its prior endpoint join without repeating bendStretched", (): void => {
+  const open = { type: "open" } as const;
+  const length: number = 0.4375;
+  const highAt = (second: number): number => length * (2 - second * second * (SINKS - SLOWS * second));
+  const speedAt = (second: number): number => -length * second * (2 * SINKS - 3 * SLOWS * second);
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "stretched-reuse", end: atMoment("end"),
+    bodies: [placeBody("limb", createReachRig("limb", ["x", "x"], length, 0), {}, true)],
+    statements: [momentAt("begin", 0), momentAt("end", END), {
+      type: "relation", id: "plant", meet: "frames", a: { type: "world" }, b: onBody("limb", "tip"), during: spanOf(atMoment("begin")),
+      hold: { turnX: open, turnY: open, turnZ: open },
+    }],
+  });
+  const base = acceptStaged(layBase(timed));
+  const coefficients: Float64Array = new Float64Array(12);
+  Cubic.writeCubicPiece(coefficients, 8, END, -highAt(0), -speedAt(0), -highAt(END), -speedAt(END));
+  const interval = { start: 0, end: END };
+  const below: IMovement = acceptStaged(playMovement(timed, {
+    ...base, led: [{ body: 0, interval }], corrections: [], masses: [],
+    stated: base.stated.map((one) => ({
+      ...one,
+      place: { kind: "place", width: 3, times: Float64Array.of(0, END), coefficients },
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+    })),
+  }));
+  const plant: number = timed.staging.statements.findIndex((one) => one.statement.id === "plant");
+  const prior = acceptStaged(solveSpan(timed, below, {
+    span: {
+      interval, violated: interval, violations: new Int32Array(0), worst: 1, seconds: Float64Array.of(0, END),
+      statements: Int32Array.of(plant), unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+    },
+    between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+  }, []));
+  assert.ok(prior.knots.some(({ yields }) => yields !== undefined));
+  const run = (guide?: typeof prior) => {
+    const joins: number[][] = [];
+    const bends: string[] = [];
+    const measured: ITimed = {
+      ...timed,
+      passes: {
+        ...timed.passes,
+        joinPoses: (input) => {
+          joins.push(input.knots.map(({ second }) => second));
+          return timed.passes.joinPoses(input);
+        },
+        solvePose: (unit, request) => {
+          if (unit.includes("/bend/")) bends.push(unit);
+          return timed.passes.solvePose(unit, request);
+        },
+      },
+    };
+    const value = acceptStaged(solveSpan(measured, below, { ...prior, between: [END / 2] }, [], undefined, guide));
+    return { joins, bends, value };
+  };
+  const cold = run();
+  const warm = run(prior);
+  assert.deepEqual(cold.joins, [[0, END], [0, END / 2, END]]);
+  assert.deepEqual(warm.joins, [[0, END / 2, END]]);
+  assert.equal(cold.bends.length, 2);
+  assert.equal(warm.bends.length, 1);
+  assert.deepEqual(warm.value, cold.value);
+});

@@ -84,6 +84,18 @@ describe("tapeHumanNeckBase", (): void => {
     const bare: number = lengthOf(neck(), places);
     assert.ok(drawn <= bare + 2 * (2 - Math.PI / 2) * RADIUS * Math.sqrt(1 + (20 / RADIUS) * (20 / RADIUS)), `${drawn} for ${bare}`);
   });
+
+  test("the last chord crosses the side of the tape continuously", () => {
+    const places = { cervicale: SIDE + 20, sideNeck: SIDE, ...BETWEEN };
+    const at = neck();
+    const read = (width: number) => lengthOf((place, turn) => {
+      const [x, y, z] = at(place, turn);
+      // At the level side section the two landmarks stay where they
+      // were. A point of the shoulder crosses the oblique tape.
+      return [turn === 60 && y < SIDE - 1 ? width : x, y, z];
+    }, places);
+    assert.ok(Math.abs(read(RADIUS - 1e-5) - read(RADIUS + 1e-5)) < 1e-3);
+  });
 });
 
 

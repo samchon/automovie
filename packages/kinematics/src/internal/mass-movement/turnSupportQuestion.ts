@@ -6,6 +6,7 @@ import type { IContactWrench } from "./IContactWrench";
 import type { ILevelFrame } from "./ILevelFrame";
 import type { ISupportQuestion } from "./ISupportQuestion";
 import { prepareLevelFrame } from "./prepareLevelFrame";
+import { supportRounding } from "./supportRounding";
 
 /** Rounding of a place that comes from a few products. */
 const ROUNDING: number = 64 * Number.EPSILON;
@@ -51,9 +52,7 @@ export function turnSupportQuestion(
     shift: frame.enter(wrench.shift),
   };
   const centre: Vector = relative(about);
-  const near: number = ROUNDING *
-    Math.max(V.length(centre), ...turned.flatMap(({ corners }) =>
-      corners.map((corner) => V.length(corner) + V.distance(corner, centre))));
+  const near: number = supportRounding(centre, turned);
   const line: Vector = V.add(centre, asked.shift);
   return {
     origin,

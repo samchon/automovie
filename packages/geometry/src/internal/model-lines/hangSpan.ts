@@ -80,21 +80,25 @@ export function hangSpan(
   return { points, from: along(first), to: along(last) };
 }
 
+// The exponential of the magnitude is at least 1, so its reciprocal keeps its digits.
 function sinhBinary64(x: number): number {
-  return Math.abs(x) < 1e-4
-    ? x * (1 + (x * x) / 6 * (1 + (x * x) / 20))
-    : (expBinary64(x) - expBinary64(-x)) / 2;
+  const a: number = Math.abs(x);
+  if (a < 1e-4) return x * (1 + (x * x) / 6 * (1 + (x * x) / 20));
+  const growth: number = expBinary64(a);
+  const value: number = (growth - 1 / growth) / 2;
+  return x < 0 ? -value : value;
 }
 
 function coshBinary64(x: number): number {
-  return (expBinary64(x) + expBinary64(-x)) / 2;
+  const growth: number = expBinary64(Math.abs(x));
+  return (growth + 1 / growth) / 2;
 }
 
 function tanhBinary64(x: number): number {
   const a: number = Math.abs(x);
-  const value: number = a < 1e-4
-    ? a * (1 - (a * a) / 3 * (1 - (2 * a * a) / 5))
-    : (1 - expBinary64(-2 * a)) / (1 + expBinary64(-2 * a));
+  if (a < 1e-4) return x * (1 - (a * a) / 3 * (1 - (2 * a * a) / 5));
+  const decay: number = expBinary64(-2 * a);
+  const value: number = (1 - decay) / (1 + decay);
   return x < 0 ? -value : value;
 }
 

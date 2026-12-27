@@ -12,6 +12,44 @@ import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { prepareJumpReasons } from "./prepareJumpReasons";
 
+test("fixed endpoint acceleration indexes both sides of each handover before a blow", () => {
+  for (const count of [4, 8]) {
+    const ids = Array.from({ length: count + 1 }, (_, i) => i === 0 ? "start" : i === count ? "last" : `at-${i}`);
+    const { staging, seconds } = stateBodies({
+      bodies: ["hand", "first", "other", "held", "elsewhere"].map((id) => ({
+        rig: drawChain(id, [{ length: 0.2 }]),
+      })),
+      statements: [
+        meetAt("heldAll", spanOf(atMoment("start"), atMoment("last")), onBody("first"), onBody("held")),
+        ...ids.slice(0, -1).map((id, i) => meetAt(
+          `join-${i}`, spanOf(atMoment(id), atMoment(ids[i + 1]!)), onBody("hand"),
+          onBody(i % 2 === 0 ? "first" : "other"),
+        )),
+      ],
+      instants: Object.fromEntries(ids.map((id, i) => [id, i])),
+    });
+    const schedule = { seconds, phases: [], missed: [] };
+    let reads: number = 0;
+    const counted = { ...staging, statements: staging.statements.map((one) => ({
+      ...one, get statement() { ++reads; return one.statement; },
+    })) };
+    const edges = new Set<number>();
+    const reasons = prepareJumpReasons({ staging: counted, schedule }, edges);
+    assert.deepEqual([...edges].sort((a, b) => a - b), ids.map((_, i) => i));
+    reads = 0;
+    for (let second = count - 1; second > 0; --second) {
+      const quiet = reasons(second);
+      assert.deepEqual(quiet, new Set([0, 1, 2]));
+      const blows = [{ second, bodies: [0] }, { second, bodies: [4] }];
+      const struck = reasons(second, blows);
+      assert.deepEqual(struck, new Set([0, 1, 2, 3, 4]));
+      assert.deepEqual(struck, strikeBodies({ staging, schedule }, second, [0, 4]));
+      assert.equal(reasons(second), quiet);
+    }
+    assert.equal(reads, 0, "a new edge must not rescan the declarations");
+  }
+});
+
 test("a blow can reach through a joint on a fixed root, while a quiet contact and a force cannot", () => {
   const whole = spanOf(atMoment("start"), atMoment("last"));
   const part = spanOf(atMoment("hit"), atMoment("last"));

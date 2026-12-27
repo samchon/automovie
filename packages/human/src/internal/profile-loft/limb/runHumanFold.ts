@@ -15,9 +15,6 @@ const RISE: { readonly inside: number; readonly outside: number } = {
   inside: 0.9,
   outside: 1.9,
 };
-/** Shares of the way from the bone to the hindmost skin over which the front and the sides pass into the back. */
-const BACK: readonly [number, number] = [0.2, 0.7];
-
 /**
  * How the fold of the buttock runs round the thigh.
  *
@@ -36,8 +33,8 @@ export function runHumanFold(
 ): { readonly rise: number; readonly held: number } {
   const share: number = left / outside;
   const behind: number = U.smoothstepBetween(
-    BACK[0],
-    BACK[1],
+    runHumanFold.BACK[0],
+    runHumanFold.BACK[1],
     (bone - ahead) / (bone - back),
   );
   const aside: number = share - LOWEST;
@@ -47,4 +44,9 @@ export function runHumanFold(
     rise: (aside < 0 ? RISE.inside : RISE.outside) * aside * aside * kept,
     held: behind * U.smoothstepBetween(END, LOWEST, share),
   };
+}
+
+export namespace runHumanFold {
+  /** Shares of the way from the bone to the hindmost skin over which the front and the sides pass into the back. */
+  export const BACK: readonly [number, number] = [0.2, 0.7];
 }

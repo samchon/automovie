@@ -3,6 +3,8 @@ import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { boxGarmentSheet } from "./boxGarmentSheet";
+import { findGarmentPlace } from "./findGarmentPlace";
 import { prepareGarmentCarrying } from "./prepareGarmentCarrying";
 import { prepareGarmentFollow } from "./prepareGarmentFollow";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
@@ -92,6 +94,56 @@ const upper = grid(8, 0.02, 0.006);
 const wide = grid(10, 0.02, 0.003);
 
 describe("garment carrying", () => {
+  it("binds a shared edge to the same face across a hierarchy split and a nearer disconnected sheet", () => {
+    for (const d of [1 / 512, 1 / 128]) for (const sign of [-1, 1]) {
+      // Both faces project the lattice origin onto the middle of their
+      // common edge. Only the second face turns when the sheet folds.
+      const z = sign * d;
+      const positions = Float64Array.of(-d, 0, z, d, 0, z, 0, d, z, 0, -d, z);
+      const indices = [0, 1, 2, 1, 0, 3];
+      const sheet = prepareGarmentSheet(indices, 4);
+      const leaf = (face: number) => {
+        const entry = boxGarmentSheet.face(indices, positions, face);
+        return { type: "leaf" as const, low: entry.low, high: entry.high, triangles: [entry] };
+      };
+      const root = {
+        type: "branch" as const, low: [-d, -d, z], high: [d, d, z],
+        left: leaf(1), right: leaf(0),
+      };
+      const point = [0, 0, 0] as const;
+      const square = d * d;
+      assert.equal(findGarmentPlace(root, indices, positions, point, square), null);
+      const winner = findGarmentPlace(root, indices, positions, point);
+      assert.equal(winner?.face, 0);
+      assert.equal(winner?.distance, square);
+      const touch = prepareGarmentTouch(sheet, positions);
+      const place = new Float64Array(8);
+      for (const from of [1, 0]) {
+        assert.equal(Math.abs(touch.near(from, ...point, place)), d);
+        assert.equal(place[7], 0);
+      }
+
+      const other = Float64Array.of(...positions, -d, -d, z / 2, d, -d, z / 2, 0, d, z / 2);
+      const together = { positions: other, indices: [...indices, 4, 5, 6] };
+      for (const [skin, follow] of [
+        [positions, prepareGarmentFollow({ positions, indices }, sheet, root)],
+        [other, prepareGarmentFollow(together)],
+      ] as const) {
+        assert.ok(follow.success);
+        const folded = skin.slice();
+        folded[10] = 0;
+        folded[11] = 2 * z;
+        for (const anchor of [1, 0]) {
+          const move = follow.value(point, Uint32Array.of(anchor));
+          assert.ok(move.success);
+          const out = new Float64Array(3);
+          move.value(folded, out);
+          assert.deepEqual([...out], [0, 0, 0]);
+        }
+      }
+    }
+  });
+
   it("keeps the shared diagonal of an open sheet distinct from its free edges", (): void => {
     const failures: number[][] = [];
     for (const step of [0.125, 2])
@@ -467,6 +519,124 @@ describe("garment carrying", () => {
     }
   });
 
+  it("binds a tilted cloth at its own vertex after probing across a slit", () => {
+    const wall = grid(2, 0.04, -0.001);
+    const count = wall.positions.length / 3;
+    const indices = [...wall.indices, ...wall.indices.map((v) => v + count).reverse()];
+    const touch = prepareGarmentTouch(
+      prepareGarmentSheet(indices, 2 * count),
+      Float64Array.of(...wall.positions, ...grid(2, 0.04, 0.001).positions),
+    );
+    for (const sign of [1, -1]) {
+      const z = sign * 0.0005;
+      // The first point projects to the common vertex of six faces. The
+      // tilted normal probes the interior of a different triangle beyond it.
+      const chart = Float64Array.of(0, 0, z, 0.000125, 0, z + 0.0000625, 0, 0.000125, z + 0.00003125);
+      const cloth = { positions: chart, indices: sign > 0 ? [0, 1, 2] : [0, 2, 1] };
+      const anchors = new Uint32Array(3);
+      prepareGarmentSettle({
+        ...wear(cloth), chart, anchors,
+        under: [{ touch, gap: 0.001, solid: true }],
+      });
+      // In either winding the first face of the carrying wall owns the tie.
+      assert.equal(anchors[0], sign > 0 ? 0 : wall.indices.length / 3);
+    }
+  });
+
+  it("does not accelerate a particle against the extension past a free edge", () => {
+    const floor = grid(2, 0.04, 0);
+    const count = floor.positions.length / 3;
+    const cloth = { positions: grid(1, 0.002, 0.001).positions.slice(0, 9), indices: [0, 1, 2] };
+    for (const sign of [1, -1]) {
+      const flap = grid(2, 0.0018, 0.007);
+      for (let i = 0; i < flap.positions.length; i += 3) {
+        flap.positions[i + 2]! -= sign * flap.positions[i]! / 2;
+        flap.positions[i]! -= sign * 0.009;
+      }
+      const sheet = prepareGarmentSheet([
+        ...floor.indices, ...flap.indices.map((v) => v + count).reverse(),
+      ], 2 * count);
+      const touch = prepareGarmentTouch(sheet, Float64Array.of(...floor.positions, ...flap.positions));
+      const { settle } = prepareGarmentSettle({
+        ...wear(cloth), chart: cloth.positions,
+        under: [{ touch, gap: 0.001, solid: true }],
+      });
+      const points = grid(1, 0.002, 0.0055).positions.slice(0, 9);
+      const at = sign > 0 ? 0 : 3;
+      points[at] = -sign * 0.009;
+      // Initially 1.5 / sqrt(1.25) mm below the flap. Restoring the
+      // 2 mm edge brings the particle past its rim, where the extended
+      // plane cuts the cloth but no material touches it.
+      const place = new Float64Array(8);
+      const gap = touch.any(points[at]!, points[at + 1]!, points[at + 2]!, 0.01, place);
+      assert.ok(gap > 0.001 && gap < 0.002);
+      settle(points);
+      assert.ok(sign * points[at]! > -0.0072);
+      for (let i = 2; i < points.length; i += 3) assert.equal(points[i], 0.0055);
+    }
+  });
+
+  it("keeps a third wall active after the opposite wall of a slit moves away", () => {
+    const wall = grid(2, 0.04, 0);
+    const count = wall.positions.length / 3;
+    const indices = [
+      ...wall.indices,
+      ...wall.indices.map((i) => i + count).reverse(),
+      ...wall.indices.map((i) => i + 2 * count).reverse(),
+    ];
+    const sheet = prepareGarmentSheet(indices, 3 * count);
+    const walls = (stop: number, third: number) => Float64Array.of(
+      ...grid(2, 0.04, -0.001).positions,
+      ...grid(2, 0.04, stop).positions,
+      ...grid(2, 0.04, third).positions,
+    );
+    const touch = prepareGarmentTouch(sheet, walls(0.001, 0.012));
+    const cloth = grid(1, 0.02, 0.0005);
+    const { settle } = prepareGarmentSettle({
+      ...wear(cloth), chart: cloth.positions,
+      under: [{ touch, gap: 0.001, solid: true }],
+    });
+    // The new obstacle, unlike the original stop, was not worn closer
+    // than the clearance. It must leave the full millimetre.
+    for (const height of [0.004, 0.012, 0.004]) {
+      touch.pose(walls(0.014, height));
+      const points = grid(1, 0.02, 0.0045).positions;
+      settle(points);
+      for (let i = 2; i < points.length; i += 3)
+        assert.ok(Math.abs(points[i]! - Math.min(0.0045, height - 0.001)) < 1e-12);
+    }
+  });
+
+  it("projects both stops of a moving slit onto the settled cloth in either orientation", () => {
+    const wall = grid(2, 0.04, 0);
+    const count = wall.positions.length / 3;
+    const indices = [...wall.indices, ...wall.indices.map((v) => v + count).reverse()];
+    const sheet = prepareGarmentSheet(indices, 2 * count);
+    const walls = (z: number) => Float64Array.of(
+      ...grid(2, 0.04, z - 0.001).positions, ...grid(2, 0.04, z + 0.001).positions,
+    );
+    for (const sign of [-1, 1]) {
+      const cloth = grid(1, 0.02, sign * 0.0005);
+      if (sign < 0) cloth.indices.reverse();
+      const touch = prepareGarmentTouch(sheet, walls(0));
+      const { settle } = prepareGarmentSettle({
+        ...wear(cloth), chart: cloth.positions,
+        under: [{ touch, gap: 0.001, solid: true }],
+      });
+      // The two walls leave exactly the original room, 1.5 mm against
+      // the carrier and 0.5 mm against the stop. Approach from both sides.
+      for (const shift of [0.003, -0.003, 0.003]) {
+        touch.pose(walls(shift));
+        for (const offset of [-0.03, -0.00025, 0.00025, 0.03]) {
+          const points = cloth.positions.map((v, i) => i % 3 === 2 ? v + shift + offset : v);
+          settle(points);
+          for (let i = 2; i < points.length; i += 3)
+            assert.ok(Math.abs(points[i]! - shift - sign * 0.0005) < 1e-12);
+        }
+      }
+    }
+  });
+
   it("carries on the inside of a slit whichever side of the cloth faces out", (): void => {
     const wall = grid(2, 0.04, 0);
     const count = wall.positions.length / 3;
@@ -500,6 +670,7 @@ describe("garment carrying", () => {
       const skinOf = (bent: boolean) => closed ? finger(bent) : tube(0.0085, 0, 30, bent);
       const sleeve = tube(0.01, 2, 28, false);
       const carried: Float64Array[] = [];
+      const bindings: Uint32Array[] = [];
       const worn = [false, true].map((beside): Float64Array => {
         const at = (bent: boolean): Float64Array => {
           const own: Float64Array = skinOf(bent).positions;
@@ -523,6 +694,7 @@ describe("garment carrying", () => {
           ...wear(sleeve), chart: sleeve.positions, anchors, flat: sleeve.flat,
           under: [{ touch: prepareGarmentTouch(sheet, body.positions), gap: 0.001, solid: true }],
         });
+        bindings.push(anchors);
         const follow = prepareGarmentFollow(body, sheet);
         assert.ok(follow.success);
         const move = follow.value(sleeve.positions, anchors);
@@ -567,7 +739,10 @@ describe("garment carrying", () => {
         `peak ${peak} m at coordinate ${coordinate}, ` + poses.map(({ minimum, maximum, other, along }, i) =>
           `${i ? "paired" : "alone"} ${minimum} to ${maximum} m, neighbour ${other} m, turn cosine ${along}`,
         ).join(", ");
-      const detail = `Spacing ${apart} m. Before settling ${describePose(before)}. After settling ${describePose(after)}.`;
+      const changed = bindings[0]!.findIndex((face, i) => face !== bindings[1]![i]);
+      const support = changed < 0 ? "Same anchors" :
+        `First changed anchor ${changed} from ${bindings[0]![changed]} to ${bindings[1]![changed]}`;
+      const detail = `Spacing ${apart} m. ${support}. Before settling ${describePose(before)}. After settling ${describePose(after)}.`;
       for (const [i, value] of near!.entries())
         assert.ok(Math.abs(value - alone![i]!) < 1e-4, `${i}: ${value - alone![i]!} ${detail}`);
       for (const { minimum, maximum, along } of after.poses) {
@@ -576,6 +751,86 @@ describe("garment carrying", () => {
       }
       assert.ok(before.peak < 1e-4, detail);
     });
+
+  it("settles the same carried points when a second finger stays clear of the worn sleeve", () => {
+    const skin = finger(false);
+    const bent = finger(true);
+    const sleeve = tube(0.01, 2, 28, false);
+    const beside = skin.positions.map((v, i) => i % 3 === 2 ? v + 0.019 : v);
+    const count = skin.positions.length / 3;
+    const faces = skin.indices.length / 3;
+    const follow = prepareGarmentFollow(skin);
+    assert.ok(follow.success);
+    const carry = follow.value(sleeve.positions);
+    assert.ok(carry.success);
+    const incoming = new Float64Array(sleeve.positions.length);
+    carry.value(bent.positions, incoming);
+
+    // Compare the primary support reads in order. Queries of the stop
+    // itself are extra and must not shift the comparison by a particle.
+    const reference: number[] = [];
+    const width = 6;
+    const support: number[] = [];
+    function settleWith(paired: boolean) {
+      const positions = paired ? Float64Array.of(...skin.positions, ...beside) : skin.positions;
+      const indices = paired ? [...skin.indices, ...skin.indices.map((i) => i + count)] : skin.indices;
+      const touch = prepareGarmentTouch(prepareGarmentSheet(indices, positions.length / 3), positions);
+      const points = incoming.slice();
+      let moving = false;
+      let reads = 0;
+      let rises = 0;
+      let searches = 0;
+      let stop = Infinity;
+      let first: string | undefined;
+      let firstSupport: string | undefined;
+      let surfaces = 0;
+      const { settle } = prepareGarmentSettle({
+        ...wear(sleeve), chart: sleeve.positions, flat: sleeve.flat,
+        under: [{ solid: true, gap: 0.001, touch: {
+          ...touch,
+          near(from, x, y, z, place) {
+            const distance = touch.near(from, x, y, z, place);
+            if (!moving) return distance;
+            if (from >= faces) stop = Math.min(stop, distance);
+            else {
+              const row = [from, x, y, z, place[7]!, distance];
+              const offset = width * reads;
+              if (!paired) reference.push(...row);
+              else if (first === undefined && row.some((value, i) => value !== reference[offset + i]))
+                first = JSON.stringify({
+                  reads, rises, searches, stop, row, alone: reference.slice(offset, offset + width),
+                });
+              ++reads;
+            }
+            return distance;
+          },
+          rise(...args) {
+            if (!moving) {
+              if (!paired) support.push(args[0]);
+              else if (firstSupport === undefined && support[surfaces] !== args[0])
+                firstSupport = JSON.stringify({ face: surfaces, from: support[surfaces], to: args[0] });
+              ++surfaces;
+            }
+            if (moving) ++rises;
+            return touch.rise(...args);
+          },
+          any(...args) {
+            ++searches;
+            return touch.any(...args);
+          },
+        } }],
+      });
+      touch.pose(paired ? Float64Array.of(...bent.positions, ...beside) : bent.positions);
+      moving = true;
+      settle(points);
+      return { points, firstSupport, surfaces, first, reads, rises, searches, stop };
+    }
+    const { points: alone, ...baseline } = settleWith(false);
+    const { points: paired, ...actual } = settleWith(true);
+    const errors = paired.map((v, i) => Math.abs(v - alone[i]!));
+    const peak = Math.max(...errors);
+    assert.ok(peak < 1e-4, JSON.stringify({ peak, coordinate: errors.indexOf(peak), baseline, actual }));
+  });
 
   it("tells a skin without a face", () => {
     assert.equal(prepareGarmentCarrying({ positions: skin.positions, indices: [] }).success, false);

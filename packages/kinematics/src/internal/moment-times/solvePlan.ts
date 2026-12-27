@@ -100,6 +100,7 @@ export function solvePlan(
     never.filter((
     gone: boolean,
   ): boolean => !gone).length;
+  const declared: number = props.declared ?? durations.length;
   for (;;) {
     const network: IMomentNetwork = {
       rows: loosenRows(
@@ -107,6 +108,8 @@ export function solvePlan(
           ({ duration }: IMomentRow): boolean => !late.has(duration) && !plan.passed.has(duration),
         ),
         given,
+        durations,
+        declared,
         tolerance,
       ),
       seconds: plan.seconds,
@@ -154,7 +157,7 @@ export function solvePlan(
     const left: IMomentEdge | null = yieldingEdge(
       durations,
       edges,
-      props.declared ?? durations.length,
+      declared,
     );
     const finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> = ringFinding(
       props,

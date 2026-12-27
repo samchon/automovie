@@ -1,4 +1,4 @@
-import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { IClockViolation } from "./IClockViolation";
 import { isRateLimit } from "./isRateLimit";
 
 /**
@@ -9,7 +9,7 @@ import { isRateLimit } from "./isRateLimit";
  * asks for, and more time would slow a movement that needs none.
  */
 export function needsTime(
-  { of, certain }: Pick<AutoMovieKinematicsBaseChecking.IViolation, "of" | "certain">,
+  { of, certain, duration }: Pick<IClockViolation, "of" | "certain" | "duration">,
 ): boolean {
-  return isRateLimit({ of }) && (certain ?? 0) > 0;
+  return isRateLimit({ of }) && (duration !== undefined || (certain ?? 0) > 0);
 }

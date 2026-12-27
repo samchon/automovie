@@ -205,3 +205,25 @@ test("constant progress has exactly zero rates on the resting side of each cut",
     }
   }
 });
+
+test("a translated switch charges only the difference between its two cubic extensions", () => {
+  const epoch = 2 ** 53;
+  for (const cut of [3, 5]) {
+    const way = scalar(0, 8, 0, 0);
+    const clock = (rate: number): IAutoMovieStagedCurve => ({
+      ...scalar(0, 1 / 8, 0, 0, cut / 8, rate, 0, 0),
+      times: Float64Array.of(0, cut, 8),
+    });
+    const through = composeWay(way, clock(1 / 8), epoch, 1e-12);
+    assert.ok(typeof through !== "number");
+    assert.equal(through.error, 0);
+    assert.deepEqual(through.curve.times, Float64Array.of(epoch, epoch + 4, epoch + 8));
+    for (const offset of [0, 2, 4, 6, 8])
+      assert.equal(evaluateStagedCurve(through.curve, epoch + offset)[0], offset);
+    const stop = composeWay(way, clock(0), epoch, 1);
+    assert.ok(typeof stop !== "number");
+    assert.equal(stop.error, 1);
+    assert.equal(evaluateStagedCurve(stop.curve, epoch + 6)[0], cut);
+    assert.equal(typeof composeWay(way, clock(0), epoch, 0.5), "number");
+  }
+});

@@ -7,5 +7,8 @@ export interface IMassTrack {
   /** Seconds at which it begins a new piece, with both ends, rising. */
   readonly seconds: readonly number[];
 
+  /** Smooth landings where the supported piece starts with the acceleration of free flight. */
+  readonly landings?: ReadonlySet<number>;
+
   readonly read: (second: number, side: AutoMovieCompilerSide) => IMassPoint;
 }

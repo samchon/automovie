@@ -1,9 +1,22 @@
+import type { IAutoMovieProductionSoundEvent } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IFourier } from "../sound-spectrum/IFourier";
+import { MINIMUM_PHASE_RING } from "../sound-spectrum/MINIMUM_PHASE_RING";
+import { prepareFourier } from "../sound-spectrum/prepareFourier";
+import { absorbSound } from "./absorbSound";
 import { filterBands } from "./filterBands";
+import { prepareSoundAbsorption } from "./prepareSoundAbsorption";
 
 const RATE: number = 48_000;
+
+function nextFloat64(value: number): number {
+  const f64: Float64Array = Float64Array.of(value);
+  const u64: BigUint64Array = new BigUint64Array(f64.buffer);
+  u64[0] = u64[0]! + 1n;
+  return f64[0]!;
+}
 
 /** The level in decibels of a filter's answer to an impulse at one frequency. */
 function decibels(answer: Float64Array, hz: number): number {
@@ -48,4 +61,85 @@ test("answers from the first sample and changes a flat loss into a gain alone", 
   const signal: Float64Array = Float64Array.of(0.5, -0.25, 1, 0);
   const flat: Float64Array = filterBands(signal, [{ hz: 1000, gain: 0.25 }], RATE);
   assert.ok(flat.every((value, n): boolean => Math.abs(value - 0.25 * (signal[n] ?? 0)) < 1e-12));
+});
+
+test("prepareSoundAbsorption reuses exact-match band kernels and rebuilds on 1-ULP, -0, or rate changes", (): void => {
+  const base: IFourier = prepareFourier(2 * MINIMUM_PHASE_RING);
+  let fftCalls: number = 0;
+  const counted: IFourier = {
+    size: base.size,
+    forward(re: Float64Array, im: Float64Array): void {
+      ++fftCalls;
+      base.forward(re, im);
+    },
+    inverse(re: Float64Array, im: Float64Array): void {
+      ++fftCalls;
+      base.inverse(re, im);
+    },
+  };
+  const absorb = prepareSoundAbsorption(counted);
+  const signal1: Float64Array = Float64Array.of(1, -0.5, 0.25, 0.125);
+  const signal2: Float64Array = Float64Array.of(0.5, 0.25, -0.75, 0.5);
+  const baseProp: IAutoMovieProductionSoundEvent.IPropagation = {
+    profile: "outdoors",
+    arrivalFrame: 0,
+    arrivalTimeSeconds: 0,
+    distanceGain: 1,
+    highFrequencyGain: null,
+    boundary: "carried-across-cut",
+  };
+
+  // Non-band propagation performs zero FFTs.
+  assert.equal(absorb(signal1, undefined, RATE), signal1);
+  absorb(signal1, { ...baseProp, highFrequencyGain: 0.5 }, RATE);
+  assert.equal(fftCalls, 0);
+
+  // First bandGains call builds kernel (4 FFTs) + applies overlap-add (2 FFTs) = 6.
+  const bandsA: { hz: number; gain: number }[] = [
+    { hz: 500, gain: 0.5 },
+    { hz: 4000, gain: 0.25 },
+  ];
+  const out1: Float64Array = absorb(signal1, { ...baseProp, bandGains: bandsA }, RATE);
+  assert.equal(fftCalls, 6);
+
+  // Second call with a fresh array of exact equal values reuses the kernel (+2 FFTs only).
+  const bandsSame: { hz: number; gain: number }[] = [
+    { hz: 500, gain: 0.5 },
+    { hz: 4000, gain: 0.25 },
+  ];
+  const out2: Float64Array = absorb(signal2, { ...baseProp, bandGains: bandsSame }, RATE);
+  assert.equal(fftCalls, 8);
+  const fresh2: Float64Array = absorbSound(signal2, { ...baseProp, bandGains: bandsSame }, RATE, base);
+  for (let i: number = 0; i < out2.length; ++i) assert.ok(Object.is(out2[i], fresh2[i]), `same[${i}]`);
+
+  // Positive control 1: 1-ULP band gain change MUST rebuild kernel (+6 FFTs).
+  const bandsUlp: { hz: number; gain: number }[] = [
+    { hz: 500, gain: nextFloat64(0.5) },
+    { hz: 4000, gain: 0.25 },
+  ];
+  const outUlp: Float64Array = absorb(signal1, { ...baseProp, bandGains: bandsUlp }, RATE);
+  assert.equal(fftCalls, 14);
+  const freshUlp: Float64Array = absorbSound(signal1, { ...baseProp, bandGains: bandsUlp }, RATE, base);
+  for (let i: number = 0; i < outUlp.length; ++i) assert.ok(Object.is(outUlp[i], freshUlp[i]), `ulp[${i}]`);
+
+  // Positive control 2: +0 vs -0 distinguishes Object.is keys (+6 FFTs each).
+  absorb(signal1, { ...baseProp, bandGains: [{ hz: 500, gain: 0 }] }, RATE);
+  assert.equal(fftCalls, 20);
+  absorb(signal1, { ...baseProp, bandGains: [{ hz: 500, gain: -0 }] }, RATE);
+  assert.equal(fftCalls, 26);
+
+  // Positive control 3: sampleRate change rebuilds (+6 FFTs).
+  absorb(signal1, { ...baseProp, bandGains: bandsSame }, 44_100);
+  assert.equal(fftCalls, 32);
+
+  // Positive control 4: mutating the original bands array in place rebuilds (+6 FFTs).
+  bandsA[0]!.gain = 0.75;
+  const outMut: Float64Array = absorb(signal1, { ...baseProp, bandGains: bandsA }, RATE);
+  assert.equal(fftCalls, 38);
+  const fresh1: Float64Array = absorbSound(signal1, { ...baseProp, bandGains: [{ hz: 500, gain: 0.5 }, { hz: 4000, gain: 0.25 }] }, RATE, base);
+  const freshMut: Float64Array = absorbSound(signal1, { ...baseProp, bandGains: bandsA }, RATE, base);
+  for (let i: number = 0; i < out1.length; ++i) {
+    assert.ok(Object.is(out1[i], fresh1[i]), `orig[${i}]`);
+    assert.ok(Object.is(outMut[i], freshMut[i]), `mut[${i}]`);
+  }
 });

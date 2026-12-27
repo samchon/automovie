@@ -1,23 +1,16 @@
-import {
-  AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
-} from "@automovie/geometry";
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { ICubicBounds } from "./ICubicBounds";
+import type { ICubicOperands } from "./ICubicOperands";
 import type { IFault } from "./IFault";
-import { cubicLevels } from "./cubicLevels";
+import { cubicAllowance } from "./cubicAllowance";
+import { cubicExcursions } from "./cubicExcursions";
 import { fillCells } from "./fillCells";
 
-/** Above the rounding of the few products and sums that give a value of a cubic. */
-const ROUNDING: number = AutoMovieGeometryMath.pow(2, -44);
-
 /**
- * Find where one cubic leaves its bounds. Whether it does is exact but for rounding, and when is
- * found as nearly as `cubicLevels` finds a second.
- *
- * It is cut where it passes a bound. A part between two passages lies outside as a whole
- * or not at all, so its middle decides, and its turns give the greatest miss.
+ * Find the components outside a cubic's bounds after its original rounding allowance.
+ * At a crossing the sign changes only for odd multiplicity. Every component is
+ * clipped in local seconds before its extremum is placed on the motion clock.
  *
  * @param start Second at which the cubic starts.
  */
@@ -32,53 +25,42 @@ export function cubicFaults(
     0,
     seconds,
   ),
+  original?: ICubicOperands,
 ): IFault[] {
-  const size: number = coefficients.reduceRight(
-    (sum: number, one: number): number => sum * seconds + Math.abs(one),
-    0,
-  );
-  const free: number = tolerance + size * ROUNDING;
-  const { cubicRange, cubicValue } = AutoMovieGeometryCubicPieceOperations;
-  if (whole.greatest <= most + free && whole.least >= least - free) return [];
-
-  const cuts: readonly number[] = [
-    0,
-    ...[most + free, least - free]
-      .filter((level: number): boolean => Math.abs(level) < Infinity)
-      .flatMap((level: number): number[] => cubicLevels(coefficients, seconds, level))
-      .sort((a: number, b: number): number => a - b),
-    seconds,
-  ];
-  const faults: IFault[] = [];
-  for (let index: number = 1; index < cuts.length; ++index) {
-    const from: number = cuts[index - 1]!;
-    const to: number = cuts[index]!;
-    if (from === to && seconds > 0) continue;
-    const middle: number = cubicValue(coefficients, 0, (from + to) / 2);
-    if (middle <= most + free && middle >= least - free) continue;
-    const range = from === 0 && to === seconds
-      ? whole
-      : cubicRange(coefficients, 0, from, to);
-    const above: boolean = middle > most;
-    const value: number = above ? range.greatest - most : range.least - least;
+  const free: number = cubicAllowance(coefficients, seconds, tolerance);
+  // An overflowing derivative or rounding allowance cannot prove a pass.
+  if (free === Infinity && tolerance !== Infinity) {
+    const interval = { start, end: start + seconds };
+    return [{ interval, worst: null, weight: 0, remains: { value: 0, unit },
+      cells: fillCells(interval, () => 0) }];
+  }
+  const { cubicRange } = AutoMovieGeometryCubicPieceOperations;
+  return cubicExcursions(coefficients, start, seconds, least - free, most + free, whole, original).map(({
+    interval, from, to, worst, local, above, value: measured,
+  }): IFault => {
+    const value: number = measured - (above ? most : least);
+    // Even when both operands fit, their difference or its weight can overflow.
+    if (AutoMovieGeometryMath.overflowsBinary64(value) || AutoMovieGeometryMath.overflowsBinary64(value / scale))
+      return {
+        interval, worst: null, ...(local ? { local } : {}),
+        weight: 0, remains: { value: 0, unit }, cells: fillCells(interval, () => 0),
+      };
     const inside = (second: number): number => Math.min(
       Math.max(second - start, from),
       to,
     );
-    const interval: IAutoMovieMotionInterval = {
-      start: start + from,
-      end: start + to,
-    };
-    faults.push({
-      interval,
-      worst: start + (above ? range.greatestAt : range.leastAt),
+    return {
+      interval, worst,
+      ...(local ? { local: {
+        ...local,
+        ...(local.extreme ? { extreme: [local.extreme[0], local.extreme[2] - (above ? most : least), local.extreme[2]] as const } : {}),
+      } } : {}),
       remains: { value, unit },
       weight: Math.abs(value) / scale,
       cells: fillCells(interval, (begin: number, end: number): number => {
         const own = cubicRange(coefficients, 0, inside(begin), inside(end));
         return Math.max(0, above ? own.greatest - most : least - own.least) / scale;
       }),
-    });
-  }
-  return faults;
+    };
+  });
 }

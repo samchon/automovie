@@ -9,6 +9,7 @@ import { reduceHullSegmentSimplex } from "../convex-hull/physical-hull/hullSegme
 import { closestPackedSegments } from "../segment-geometry/closestPackedSegments";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
+import { ballSeparation } from "./ballSeparation";
 import { separateByFacets } from "./separateByFacets";
 import { separationScale } from "./separationScale";
 
@@ -147,7 +148,7 @@ export function searchCores(
       tz,
     );
     const distance: number = hypotBinary64(dx, dy, dz);
-    if (distance - a.radius - b.radius >= within) return -1;
+    if (ballSeparation(distance, a.radius, b.radius) >= within) return -1;
     if (quick) return 0;
     // Use the same transverse direction as the facet search at coincidence.
     found[0] = distance === 0 ? -1 : -dx / distance;

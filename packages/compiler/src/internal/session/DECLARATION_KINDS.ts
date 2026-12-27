@@ -37,6 +37,7 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
     space: "model",
     rows: { source: { rows: { model: { rows: { parts: { type: "part" } } } } } },
   },
+  "part-model": { rows: {} },
   human: { rows: { branches: null } },
   skin: { rows: {} },
   garment: {

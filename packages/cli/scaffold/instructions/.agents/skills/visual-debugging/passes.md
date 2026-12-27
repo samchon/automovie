@@ -1,6 +1,6 @@
 # Passes and pairs
 
-Inspect each entity in commissioned use. `pnpm run dev`'s inspector and `pnpm run capture` share one request format, keyed by `AutoMovieRenderInspectionKeys` in `@automovie/render`.
+Inspect each entity in commissioned use. The `pnpm run dev` inspector and `pnpm run capture` share a request format keyed by `AutoMovieRenderInspectionKeys` in `@automovie/render`.
 
 ## Choosing a pass
 
@@ -16,7 +16,7 @@ Verify each structural quantity's range and convention. Label marks drawn throug
 
 ## Choosing a pair
 
-Compare pairs under [comparison](comparison.md), running configured `pnpm run check` targets before and after over the same bounds. Test package-owned factors only through the package's declared inputs.
+Follow [comparison](comparison.md). Run configured `pnpm run check` targets before and after over identical bounds. Test package-owned factors only through the package's declared inputs.
 
 | Pair | Separates |
 | --- | --- |
@@ -30,6 +30,6 @@ Compare pairs under [comparison](comparison.md), running configured `pnpm run ch
 
 ## Drawing cost
 
-Measure startup, motion evaluation, transform updates, drawing, capture and encoding separately at target resolution, asset count and motion load, splitting deforming from rigid geometry. Compare on identical inputs and hardware, claiming a gain only above run-to-run variance, and report failures and timeouts separately from successes.
+At target resolution, asset count and motion load, measure startup, motion evaluation, transform updates, drawing, capture and encoding separately. Separate deforming and rigid geometry. Compare on identical inputs and hardware. Claim gains only above run-to-run variance. Report failures and timeouts separately from successes.
 
 Test the lowest-spec supported host (or report it untested) and record accepted compromises in `PROJECT.md`. Run `pnpm exec automovie doctor --subject <name>` for per-action preparation times, and [prepare slow stagings](../motion/playback.md#before-capture).

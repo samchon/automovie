@@ -4,6 +4,7 @@ import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometry
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { beforeAll, test } from "vitest";
 
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
@@ -24,21 +25,22 @@ import { floorHumanChin } from "./floorHumanChin";
 import { layHumanFace } from "./layHumanFace";
 
 type Name = "averageWoman" | "averageMan" | "heavyMan";
+type Drawing = Name | "caio";
 type Laid = ReturnType<typeof layHumanFace>;
 
 // Each test subject owns one drawing for this suite. Its two depth
 // measurements share the same surface, prepared only when requested.
-function prepare(name: Name) {
-  const { params } = HUMAN_TEST_PEOPLE[name];
+function prepare(name: Drawing) {
+  const params = name === "caio" ? HUMAN_CAST[name]!.parameters : HUMAN_TEST_PEOPLE[name].params;
   const measures = humanBodyAnatomyResolve(params);
   const joints = humanCanonicalJointsOf(params);
   const identity = humanHeadAnatomyResolve(params, measures);
   const trunk = layHumanTrunk(joints, measures, [], undefined, floorHumanChin(joints.leftEye!, measures, identity));
   const face = layHumanFace(joints, measures, identity, trunk.neck, []);
-  return { measures, joints, trunk, face };
+  return { measures, joints, trunk, identity, face };
 }
 
-function subject(name: Name) {
+function subject(name: Drawing) {
   let drawing: ReturnType<typeof prepare> | undefined;
   let drawn: IHumanSkinSketch | undefined;
   const raw: AutoMovieVector3Tuple[] = [];
@@ -61,12 +63,13 @@ function subject(name: Name) {
   return { base, head, face, read, raw, depth: () => surface ??= prepareDepth(face(), read()) };
 }
 
-let subjects: Readonly<Record<Name, ReturnType<typeof subject>>> | undefined;
+let subjects: Readonly<Record<Drawing, ReturnType<typeof subject>>> | undefined;
 beforeAll(() => {
   subjects = {
     averageWoman: subject("averageWoman"),
     averageMan: subject("averageMan"),
     heavyMan: subject("heavyMan"),
+    caio: subject("caio"),
   };
   return () => { subjects = undefined; };
 });
@@ -123,13 +126,29 @@ function turnsOf(line: readonly number[], step: number): number[] {
   return leans.slice(1).map((lean, i) => lean - leans[i]!);
 }
 
+test.each(["averageWoman", "averageMan"] as const)("the cheek of %s continues past the subpupil marker to the alar base without a furrow", (name: Name) => {
+  const { orbitale, subnasale, alarBase } = lay(name).head.landmarks;
+  const at = depth(name);
+  for (const left of [24, 28]) {
+    const top = orbitale[1] + 6;
+    let peak = -Infinity;
+    for (let y = top; ; y = Math.max(y - 3, alarBase[1])) {
+      const ahead = at(left, y - subnasale[1]);
+      peak = Math.max(peak, ahead);
+      assert.ok(peak - ahead < 1, JSON.stringify({ left, y, peak, ahead }));
+      if (y <= alarBase[1]) break;
+    }
+  }
+});
+
 test.each(["averageWoman", "averageMan"] as const)("the skin of %s runs from the lower lid to the cheek without a furrow, and the ridges of the philtrum end at the red", (name: Name): void => {
   const laid: Laid = lay(name);
   const at = depth(name);
-  const { subnasale, orbitale, subpupil, labraleSuperius } = laid.head.landmarks;
+  const { subnasale, orbitale, labraleSuperius } = laid.head.landmarks;
+  // Keep the former lower bound independent of the moved subpupil marker.
+  const bottom = subnasale[1] + 0.41 * (laid.lids[0].eye[1] - subnasale[1]);
   const found: string[] = [24, 28].flatMap((left): string[] => {
-    // Down from under the lid's margin over the edge of the orbit to the cheek.
-    const line: number[] = Array.from({ length: Math.floor((orbitale[1] - subpupil[1] + 6) / 3) }, (_, i) => at(left, orbitale[1] - subnasale[1] + 6 - 3 * i));
+    const line: number[] = Array.from({ length: Math.floor((orbitale[1] - bottom + 6) / 3) }, (_, i) => at(left, orbitale[1] - subnasale[1] + 6 - 3 * i));
     const most: number = Math.max(...line.map((deep, i) => Math.max(0, ...line.slice(0, i).map((over) => over - deep))));
     // ESTIMATE: skin that goes back by less than a millimetre before it comes forward is no furrow.
     return most < 1 ? [] : [`${left} aside ${most.toFixed(1)} back: ${line.map((ahead) => ahead.toFixed(1)).join(" ")}`];
@@ -189,6 +208,89 @@ test.each(["averageWoman", "averageMan"] as const)("the fold beside the nose of 
       : [`${(up - subnasale[1]).toFixed(0)} over the subnasale, from ${(middle - 9).toFixed(0)} aside by 3: ${line.map((ahead) => (ahead - subnasale[2]).toFixed(1)).join(" ")}; turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}`];
   });
   assert.deepEqual(found, []);
+});
+
+test.each(["averageWoman", "averageMan", "heavyMan", "caio"] as const)(
+  "the brow of %s stays on the original skull outside the lid recess", (name: Drawing) => {
+    const subject = subjects![name];
+    const { rows } = subject.head();
+    const { head, lids: [lid] } = subject.face();
+    const { browHead, glabella } = head.landmarks;
+    const half = rows[0]!.length / 2 + 1;
+    // Sample the actual sketch columns nearest the median, inner
+    // brow and pupil. Read the distance in the lid's local plane.
+    for (const left of [0, 8, 12, 16, browHead[0], lid.eye[0]]) {
+      let checked = 0;
+      for (const [i, row] of rows.entries()) {
+        const raw = subject.raw.slice(i * half, (i + 1) * half);
+        let column = half - 1;
+        for (let j = column - 1; j >= 0; --j) {
+          if (Math.abs(raw[j]![0] - left) >= Math.abs(raw[column]![0] - left)) break;
+          column = j;
+        }
+        const before = raw[column]!;
+        const [x, y, z] = before;
+        if (z < lid.eye[2] || y < lid.eye[1] || y > glabella[1]) continue;
+        const distance = lid.beside(x - lid.eye[0], y - lid.eye[1]);
+        const after = row[column]!;
+        assert.equal(after[0], x);
+        assert.equal(after[1], y);
+        if (distance >= lid.under) {
+          assert.equal(after[2], z, JSON.stringify({ left, i, column, before, after, distance }));
+          ++checked;
+        } else assert.ok(after[2] <= z, JSON.stringify({ left, i, column, before, after, distance }));
+      }
+      assert.ok(checked > 0, JSON.stringify({ left, browHead, glabella }));
+    }
+  },
+);
+
+test.each(["averageWoman", "averageMan", "caio"] as const)("the inner brow of %s through the skull, sketch and lid recess", (name) => {
+  const own = subjects![name];
+  const { rows } = own.head();
+  const { head: { front, landmarks: { browHead, glabella, opisthocranion } }, lids: [{ eye }] } = own.face();
+  const length = glabella[2] - opisthocranion[2];
+  const half = rows[0]!.length / 2 + 1;
+  const lines = [8, 12, 16, browHead[0]].map((left) => {
+    // Intersect each actual row from its front median outwards. The
+    // recess changes only depth, so the two sketches share both weights.
+    const line: AutoMovieVector3Tuple[] = [];
+    for (const [i, row] of rows.entries()) {
+      for (let j = half - 1; j > 0; --j) {
+        const a = own.raw[i * half + j]!;
+        const b = own.raw[i * half + j - 1]!;
+        if (b[0] < left) continue;
+        const t = (left - a[0]) / (b[0] - a[0]);
+        const up = a[1] + t * (b[1] - a[1]) - eye[1];
+        const before = a[2] + t * (b[2] - a[2]);
+        const after = row[j]![2] + t * (row[j - 1]![2] - row[j]![2]);
+        if (up > 0 && up < 55) line.push([up, before, after]);
+        break;
+      }
+    }
+    const read = (up: number): AutoMovieVector3Tuple => {
+      const i = line.findIndex(([height]) => height >= up);
+      assert.ok(i > 0, JSON.stringify({ name, left, up, line }));
+      const a = line[i - 1]!;
+      const b = line[i]!;
+      const t = (up - a[0]) / (b[0] - a[0]);
+      return [front(left, eye[1] + up), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
+    };
+    // Compare one-millimetre secants at the visible ledge and on
+    // either side. A dark band alone cannot identify a change of slope.
+    const slopes = [12, 15, 18, 21].map((up) => V.sub(read(up + 0.5), read(up - 0.5)));
+    const depths = Array.from({ length: 8 }, (_, i) => read(39 - 3 * i));
+    return { left, slopes, depths, ledge: read(15) };
+  });
+  for (const line of lines) {
+    // A one-millimetre secant across the inner brow cannot span the
+    // whole head from the brow to the back of the vault.
+    assert.ok(line.slopes.flat().every((dz) => Math.abs(dz) < length), JSON.stringify(line));
+    for (const [, before, after] of [...line.depths, line.ledge]) assert.ok(after <= before, JSON.stringify(line));
+    // Repeat the forehead limit independently for every inner column.
+    const skin = line.depths.map(([z]) => z);
+    assert.ok(Math.max(...skin) - Math.min(...skin) < 4, JSON.stringify(line));
+  }
 });
 
 test.each(["averageWoman", "averageMan"] as const)("the forehead of %s runs on over the brow and goes back only to the fold of the lid", (name: Name): void => {
@@ -527,7 +629,7 @@ test.each(["averageWoman", "averageMan"] as const)("both diagonals of the mouth 
   assert.deepEqual(failures, []);
 });
 
-test.each(["averageWoman", "averageMan", "heavyMan"] as const)("the skin of %s goes over from the neck to the jaw without a crease", (name: Name): void => {
+test.each(["averageWoman", "averageMan", "heavyMan", "caio"] as const)("the skin of %s goes over from the neck to the jaw without a crease", (name: Drawing): void => {
   const own = subjects![name];
   const { measures, trunk, face: { landmarks: { gonion } } } = own.base();
   // Only the neck rows of these two parts enter the original join.

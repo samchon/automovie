@@ -23,6 +23,7 @@ import { arrivesAt } from "../target-solving/arrivesAt";
 import type { IImpactBody } from "./IImpactBody";
 import type { IPushed } from "./IPushed";
 import type { IStrike } from "./IStrike";
+import { followDeparture } from "./followDeparture";
 import { impactGroup } from "./impactGroup";
 import { placeImpact } from "./placeImpact";
 import { pushOfStrike } from "./pushOfStrike";
@@ -156,16 +157,36 @@ export function impactsAt(
           if (side.answers && side.body >= 0)
             pushedBodies.add(bodies[side.body]!.pose.body);
       };
-      for (const [index, { impulse }] of impact.value.touches.entries())
-        if (impulse.x !== 0 || impulse.y !== 0 || impulse.z !== 0)
-          remember(request.touches[index]!);
-      for (const [index, amounts] of impact.value.joins.entries())
-        if (amounts.some((amount) => amount !== 0))
-          remember(request.joins[index]!);
+      const rememberAll = (
+        { touches: met, joins }: AutoMoviePhysicsImpact.IProps,
+        pushed: AutoMoviePhysicsImpact.IImpact,
+      ): void => {
+        for (const [index, { impulse }] of pushed.touches.entries())
+          if (impulse.x !== 0 || impulse.y !== 0 || impulse.z !== 0)
+            remember(met[index]!);
+        for (const [index, amounts] of pushed.joins.entries())
+          if (amounts.some((amount) => amount !== 0)) remember(joins[index]!);
+      };
+      rememberAll(request, impact.value);
+      let behind: AutoMoviePhysicsImpact.IImpact = impact.value;
+      if (departures.size > 0) {
+        const followed: ReturnType<typeof followDeparture> = followDeparture(
+          timed,
+          request,
+          bodies,
+          impact.value,
+          new Map([...departures.keys()].map((body) => [body, wanted.get(body)!])),
+        );
+        if (!followed.success) return { ...followed, value: result };
+        if (followed.value !== null) {
+          rememberAll(followed.value.request, followed.value.impact);
+          behind = followed.value.impact;
+        }
+      }
       for (const [index, one] of bodies.entries()) {
         const gain: IAutoMovieStagingResult<IStop | null> = gainOf(
           one,
-          impact.value.bodies[index]!,
+          behind.bodies[index]!,
           first,
         );
         if (!gain.success) return { ...gain, value: result };

@@ -15,8 +15,8 @@ export function writeAnswers(
   windows: readonly IAutoMovieJudgement.IWindow[],
 ): readonly IAutoMovieStagingAnswer[] {
   const answers: IAutoMovieStagingAnswer[] = [];
-  for (const { interval, outcome, worst } of windows) {
-    const answer: IAutoMovieStagingAnswer = { interval, part, outcome, worst };
+  for (const { interval, outcome, worst, hidden } of windows) {
+    const answer: IAutoMovieStagingAnswer = { interval, part, outcome, worst, ...(hidden && { hidden }) };
     const before: IAutoMovieStagingAnswer | undefined = answers.at(-1);
     const joined: IAutoMovieStagingAnswer | null = before
       ? joinAnswers(before, answer)
@@ -31,6 +31,7 @@ function joinAnswers(
   before: IAutoMovieStagingAnswer,
   behind: IAutoMovieStagingAnswer,
 ): IAutoMovieStagingAnswer | null {
+  if (before.hidden || behind.hidden) return null;
   const [a, b]: readonly [IAutoMovieStagingOutcome, IAutoMovieStagingOutcome] = [
     before.outcome,
     behind.outcome,

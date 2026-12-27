@@ -13,9 +13,8 @@ import { AutoMovieGeometryViewOutline } from "../../geometry/surface/AutoMovieGe
 import { AutoMovieGeometryViewOutlineRead } from "../../geometry/surface/AutoMovieGeometryViewOutlineRead";
 import { AutoMovieGeometryViewParameter } from "../../geometry/surface/AutoMovieGeometryViewParameter";
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
-import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL } from "./ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL";
@@ -78,6 +77,8 @@ export function rollViewAxis(
       })),
     };
   const source: IAutoMovieViewOutline.IOutline = prepared.value;
+  // Each read takes both numbers out before anything else writes them.
+  const rolled: Float64Array = new Float64Array(2);
 
   /*
    * Preserve the base origin/normal plane while reading the prepared rotation
@@ -96,8 +97,9 @@ export function rollViewAxis(
         throw new Error(`material roll source: ${readGeometryFailureReason(result)}`);
       rotation = result.value;
     }
-    const c: number = cosBinary64(rotation);
-    const s: number = sinBinary64(rotation);
+    writeSineCosine(rotation, rolled, 0);
+    const s: number = rolled[0]!;
+    const c: number = rolled[1]!;
     return {
       origin: frame.origin,
       u: frame.u.map(
@@ -144,8 +146,9 @@ export function rollViewAxis(
               : 0;
             const rotation: number =
               station <= from ? 0 : station >= to ? angle : reading.value;
-            const c: number = cosBinary64(rotation);
-            const s: number = sinBinary64(rotation);
+            writeSineCosine(rotation, rolled, 0);
+            const s: number = rolled[0]!;
+            const c: number = rolled[1]!;
             const value: IAutoMovieLoftSectionFrame =
               station <= from
                 ? frame.value

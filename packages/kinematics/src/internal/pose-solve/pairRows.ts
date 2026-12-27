@@ -237,7 +237,14 @@ export function pairRows(
       : `apart:${pair.a <= pair.b ? `${pair.a}:${pair.b}` : `${pair.b}:${pair.a}`}`;
   const boundedMost: Map<
     string,
-    { readonly most: number; readonly tolerance: number; row?: number }
+    {
+      readonly most: number;
+      readonly tolerance: number;
+      row?: number;
+      earlier?: number[];
+      solidRank?: number;
+      interior?: number;
+    }
   > = new Map();
   /** Metres that one step can bring a solid. One without an end that moves can come from anywhere. */
   const stepOf = (solid: number): number => {
@@ -413,8 +420,10 @@ export function pairRows(
           row.asked.least === -Infinity
         ) {
           const cap = boundedMost.get(pairKey(pairs[row.pair]!.pair));
-          if (cap?.most === row.asked.most && cap.tolerance === tolerance)
+          if (cap?.most === row.asked.most && cap.tolerance === tolerance) {
+            if (cap.row !== undefined) (cap.earlier ??= []).push(cap.row);
             cap.row = found.length;
+          }
         }
         add(row);
       }
@@ -487,11 +496,8 @@ export function pairRows(
             // put the result just inside. Aim the joined equation at the same
             // interior point as the kept row. Score both original rows as usual.
             if (cap.row !== undefined && cap.most === own.gap) {
-              const { rank, row } = found[cap.row]!;
-              found[cap.row] = {
-                rank,
-                row: { ...row, directUpper: (least - row.value) / row.tolerance },
-              };
+              cap.solidRank = Math.min(cap.solidRank ?? Infinity, pairs[one.pair]!.rank);
+              cap.interior = least;
             }
             boundSolids([one], () => least, null, 0, distanceTolerance).forEach(
               add,
@@ -505,7 +511,31 @@ export function pairRows(
       }
     }
   }
+  // Direct projection uses one representative of a repeated cap. In a
+  // ranked solve each earlier closing wish can pin the pair prematurely.
+  // A stronger or equal solid already participates when the cap is solved:
+  // changing that cap would change the balance of the original wishes.
+  if (kept.length > 0) for (const cap of boundedMost.values()) {
+    if (cap.row === undefined || cap.interior === undefined || cap.solidRank === undefined) continue;
+    if (cap.earlier) for (const index of cap.earlier)
+      aim(index, cap.interior, cap.solidRank, false);
+    aim(cap.row, cap.interior, cap.solidRank, true);
+  }
   return found;
+
+  function aim(index: number, interior: number, solidRank: number, direct: boolean): void {
+    const { rank, row } = found[index]!;
+    if (!direct && rank >= solidRank) return;
+    const upper = (interior - row.value) / row.tolerance;
+    found[index] = {
+      rank,
+      row: {
+        ...row,
+        ...(direct && { directUpper: upper }),
+        ...(rank < solidRank && { rankedUpper: upper }),
+      },
+    };
+  }
 
   function keptGaps(
     query: readonly number[],

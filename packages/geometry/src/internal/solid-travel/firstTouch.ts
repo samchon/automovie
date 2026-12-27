@@ -5,22 +5,19 @@ import type { ISurfaceGap } from "../surface-gap/ISurfaceGap";
 import type { ISurfaceGapWorkspace } from "../surface-gap/ISurfaceGapWorkspace";
 import { createSurfaceGap } from "../surface-gap/createSurfaceGap";
 import { createSurfaceGapWorkspace } from "../surface-gap/createSurfaceGapWorkspace";
-import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
-import { distance } from "../vectors/vector3";
+import type { ITravelEntry } from "./ITravelEntry";
 import type { ITraveller } from "./ITraveller";
+import { compareEntries } from "./compareEntries";
+import { linearSphereEntry } from "./linearSphereEntry";
+import { missesPace } from "./missesPace";
 import { prepareTraveller } from "./prepareTraveller";
+import { readTravelWitness } from "./readTravelWitness";
+import { sameSweep } from "./sameSweep";
+import { surfaceEntry } from "./surfaceEntry";
 
 /**
- * Find the first solid that a body touches while both move and turn on any way.
- *
- * Nothing can touch before the gap has been closed by the fastest that both bodies move: the speed of their
- * origins against each other, and each turn at the farthest place of the solid. So the time goes on by
- * the gap over that speed, and never past a touch. A step is at least the margin over the speed, so
- * the way ends.
- *
- * @reference [FCL](https://github.com/flexible-collision-library/fcl): conservative advancement, the method alone
- *
- * @param tell Hears of each statement that cannot be followed. The rest is measured.
+ * Find the first entry below the margin, with the earliest readable
+ * witness. Report any pair that could have entered earlier beside it.
  */
 export function firstTouch(
   { body, others, margin }: IAutoMovieCompilerEnvironment.ITravel,
@@ -34,72 +31,76 @@ export function firstTouch(
   const met: readonly ITraveller[] = others.flatMap((other, i) =>
     prepareTraveller(other, ["others", i], tell) ?? [],
   );
-  if (!mover) return null;
-  const work: ISurfaceGapWorkspace = createSurfaceGapWorkspace(
-    [mover, ...met].flatMap(({ solids }) => solids.map((solid) => solid.body)),
-  );
+  if (!mover || met.length === 0) return null;
+  let work: ISurfaceGapWorkspace | undefined;
+  const workspace = (): ISurfaceGapWorkspace => {
+    work ??= createSurfaceGapWorkspace(
+      [mover, ...met].flatMap(({ solids }) => solids.map((solid) => solid.body)),
+    );
+    return work;
+  };
   const gap: ISurfaceGap = createSurfaceGap();
-  let best = null as IAutoMovieCompilerEnvironment.ITouch | null;
+  let best: ITravelEntry | null = null;
+  let winner: readonly [ITraveller.ISolid, ITraveller, ITraveller.ISolid] | undefined;
+  let value: IAutoMovieCompilerEnvironment.ITouch | null = null;
   let end: number = mover.end;
   for (const other of met) end = Math.max(end, other.end);
+  const open: Array<readonly [ITravelEntry, EnvironmentFault]> = [];
   for (const other of met)
     for (const own of mover.solids)
-      for (const solid of other.solids) advance(own, other, solid);
-  return best;
-
-  function advance(
-    own: ITraveller.ISolid,
-    other: ITraveller,
-    solid: ITraveller.ISolid,
-  ): void {
-    let time: number = mover!.start;
-    // Of two that are touched at one moment the first declared one stays.
-    while (time <= end && !(best && time >= best.time)) {
-      const a: ITraveller.IPace = mover!.pace(time);
-      const b: ITraveller.IPace = other.pace(time);
-      const until: number = Math.min(a.until, b.until, end);
-      const speed: number = distance(a.velocity, b.velocity) +
-        a.turn * own.reach +
-        b.turn * solid.reach;
-      const spread: number = own.body.spread + solid.body.spread;
-      let next: number = until;
-      if (
-        readSurfaceGap(
-          own.body,
-          mover!.place(time),
-          solid.body,
-          other.place(time),
-          speed * (until - time) + near + spread,
-          work,
-          gap,
-        )
-      ) {
-        const least: number = gap.distance - spread;
-        if (least < near) {
-          best =
-            { id: other.id, own: own.id, solid: solid.id, time, gap: gap.distance, at: { ...gap.pointB }, normal: { ...gap.normal } };
-          end = time;
-          return;
+      for (const solid of other.solids) {
+        let start: number = mover.start;
+        while (start <= end && (best === null || start <= (best.unresolved ? best.time! : best.high))) {
+          const a: number = mover.passed(start);
+          const b: number = other.passed(start);
+          const until: number = Math.min(end, mover.stops[a + 1]?.time ?? end,
+            other.stops[b + 1]?.time ?? end);
+          if (missesPace(mover.stops, a, own, other.stops, b, solid, near)) {
+            if (until === end) break;
+            start = until;
+            continue;
+          }
+          const exact: ITravelEntry | null | undefined =
+            linearSphereEntry(mover, own, other, solid, start, until, near);
+          const entry: ITravelEntry | null = exact === undefined
+            ? surfaceEntry(mover, own, other, solid, start, until, near, workspace(), gap)
+            : exact;
+          if (entry !== null) {
+            const order: number | null = best === null ? -1 : best.unresolved ? null : compareEntries(entry, best);
+            if (order !== null && order >= 0) break;
+            if (order === null && winner && !entry.unresolved && !best?.unresolved &&
+                sameSweep(mover, own.source, mover, winner[0].source) &&
+                sameSweep(other, solid.source, winner[1], winner[2].source)) break;
+            const { time, low, high } = entry;
+            const readable: boolean = time !== null && entry.gap !== undefined && entry.gap < near &&
+              readTravelWitness(mover, own, other, solid, time, workspace, gap);
+            if (!readable || entry.unresolved || (order === null && !best?.unresolved)) {
+              open.push([entry, new EnvironmentFault(solid.path,
+                `First contact of ${mover.id}/${own.id} and ${other.id}/${solid.id} is unresolved over [${low}, ${high}] s.`,
+                undefined, "Supply closer stops or a time origin with finer resolution.")]);
+            }
+            if (readable && time !== null) {
+              if (value === null || (order !== null && !entry.unresolved) || time < value.time) {
+                best = entry;
+                winner = [own, other, solid];
+                value = {
+                  id: other.id, own: own.id, solid: solid.id, time,
+                  gap: entry.gap!, at: { ...gap.pointB }, normal: { ...gap.normal },
+                };
+                // Never clip another pair at this witness. It could enter
+                // earlier but need a later time to report a strict gap.
+              }
+              break;
+            }
+          }
+          if (until === end) break;
+          start = until;
         }
-        if (speed > 0) next = Math.min(until, time + least / speed);
       }
-      if (time === end) return;
-      if (!(next > time)) {
-        tell(
-          new EnvironmentFault(
-            ["body", "stops"],
-            `${body.id} and ${other.id} move too fast at ${time} s for a second to be followed.`,
-            undefined,
-            undefined,
-            speed,
-          ),
-        );
-        return;
-      }
-      time = next;
-    }
-  }
+  for (const [entry, fault] of open)
+    if (best === null || best.unresolved || (compareEntries(entry, best) ?? 0) <= 0) tell(fault);
+  return value;
 }
 
-/** Metres of a planned contact at rest, by which two solids count as touching where nobody states it. */
+/** Default planned contact distance in metres, as for a body at rest. */
 const MARGIN: number = 0.001;

@@ -21,6 +21,7 @@ import { isPoint } from "./isPoint";
 import { isSoft } from "./isSoft";
 import { listAnswering } from "./listAnswering";
 import { measureInert } from "./measureInert";
+import { prepareLayers } from "./prepareLayers";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
 import { readRunOut } from "./readRunOut";
@@ -277,6 +278,9 @@ export function writeMeets(
     const sunkSpots: readonly ILooseSpot[] = rule.layers.length === 0
       ? kept.filter(({ sunk }) => sunk > 0)
       : [];
+    const preparedLayers: ReturnType<typeof prepareLayers> | undefined = rule.layers.length > 0
+      ? (rule.preparedLayers ?? prepareLayers(rule.layers))
+      : undefined;
     const borne: IBorne[] = [];
     for (const contact of contacts) {
       if (contact.depth <= 0) continue;
@@ -334,7 +338,7 @@ export function writeMeets(
       // A corner that is cut off to nothing bears nothing.
       const pressed = rule.layers.length > 0 && !(contact.area > 0)
         ? { force: 0, give: Infinity, first: depth / 2 }
-        : pressMatter(rule, from.give, contact, depth);
+        : pressMatter(rule, from.give, contact, depth, preparedLayers);
       borne.push({ contact, foot, old, depth, pressed });
     }
     const blow: IBlow | null = isSoft(rule) ? readBlow(meet, borne) : null;

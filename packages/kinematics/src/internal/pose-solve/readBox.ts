@@ -21,8 +21,11 @@ import { departPose } from "./departPose";
 /** Part of a border beyond which the line through the present direction is asked too. */
 const TOWARD_BORDER: number = 0.05;
 
-/** The four directions, degrees, along which an elliptic border is always asked. */
-const CORNERS: readonly number[] = [45, 135, 225, 315];
+/** Cosine and sine of the four diagonals along which an elliptic border is always asked. */
+const CORNERS: readonly (readonly [cos: number, sin: number])[] = [45, 135, 225, 315].map((degree) => {
+  const angle: number = AutoMovieGeometryMath.radians(degree);
+  return [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
+});
 
 /**
  * Read the room that the ranges, the borders of balls, the latches and the reachable speeds
@@ -102,12 +105,7 @@ export function readBox(
       y: number,
       named: IAutoMovieStagingOpponentLimit,
     ): void => {
-      for (const degree of CORNERS) {
-        const angle: number = AutoMovieGeometryMath.radians(degree);
-        const [c, s] = [
-          AutoMovieGeometryMath.cos(angle),
-          AutoMovieGeometryMath.sin(angle),
-        ];
+      for (const [c, s] of CORNERS) {
         const [across, along] = [
           c >= 0 ? first.most : -first.least,
           s >= 0 ? second.most : -second.least,
@@ -200,7 +198,9 @@ export function readBox(
         const below = (bound.least - at) / scale;
         const above = (bound.most - at) / scale;
         if (below <= most[unknown]! && above >= least[unknown]!)
-          narrow(unknown, below, above, () => limit(name, "speed", bound.speed, unit === "deg" ? "deg/s" : "m/s"));
+          narrow(unknown, below, above, (greatest) => bound.faster?.[greatest ? "most" : "least"]
+            ? limit(name, "acceleration", bound.faster.acceleration, unit === "deg" ? "deg/s2" : "m/s2")
+            : limit(name, "speed", bound.speed, unit === "deg" ? "deg/s" : "m/s"));
       } else if (speed !== undefined) {
         const way: number = (speed * reach!.over) / scale;
         // Where nothing is left of the range and the speed together, the range counts.

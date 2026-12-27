@@ -96,6 +96,23 @@ test("reads a measure of the body beside the compact ones", (): void => {
   assert.equal(value.measures.highHipCircumference, 1100);
 });
 
+test("abdominal layers remain independent observations through conversion at the same waist", (): void => {
+  const base = createMeasurements();
+  const original = convert(base);
+  for (const key of ["rectusAbdominisThickness", "abdominalSubcutaneousFatThickness"] as const) {
+    assert.equal(original.measures[key], undefined);
+    const thickness = key === "rectusAbdominisThickness" ? 12 : 23;
+    const changed = convert({ ...base, [key]: thickness });
+    assert.deepEqual(changed.estimate.observed, { ...original.estimate.observed, [key]: thickness });
+    assert.deepEqual(changed.estimate.inferred, original.estimate.inferred);
+    assert.deepEqual(changed.measures, { ...original.measures, [key]: thickness });
+    assert.equal(changed.parameters.body.anatomy[key], thickness);
+    for (const invalid of [0, -1])
+      assert.deepEqual(paths({ ...base, [key]: invalid }, PRIOR, createHumanParameterExample().head),
+        [`$.body.anatomy.${key}`]);
+  }
+});
+
 test("keeps every measure a front and side photo can set", (): void => {
   // Male ANSUR means (IAutoMovieHumanBodyAnatomy) where published; calf height
   // and midpatella height lie between the ankle and the knee.

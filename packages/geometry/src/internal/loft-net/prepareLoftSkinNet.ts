@@ -8,18 +8,22 @@ import type { ILoftStand } from "./ILoftStand";
 import { THIN_FACE } from "./THIN_FACE";
 import { chainLoftRims } from "./chainLoftRims";
 import { compileLoftWalks } from "./compileLoftWalks";
+import { faceLoftRim } from "./faceLoftRim";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStands } from "./listLoftStands";
 import { loftHoldAt } from "./loftHoldAt";
 import { loftNeighbourReach } from "./loftNeighbourReach";
 import { measureLoftJoins } from "./measureLoftJoins";
+import { measureLoftRim } from "./measureLoftRim";
 import { meetLoftStands } from "./meetLoftStands";
+import { orderLoftRim } from "./orderLoftRim";
 import { placeOnStand } from "./placeOnStand";
 import { prepareLoftGraph } from "./prepareLoftGraph";
 import { prepareLoftSlide } from "./prepareLoftSlide";
 import { prepareStandSearch } from "./prepareStandSearch";
 import { rateLoftFace } from "./rateLoftFace";
 import { rescaleLoftStation } from "./rescaleLoftStation";
+import { slopeLoftRim } from "./slopeLoftRim";
 import { tellLoftLift } from "./tellLoftLift";
 import { tellLoftSides } from "./tellLoftSides";
 import { walkOnStand } from "./walkOnStand";
@@ -114,6 +118,7 @@ export function prepareLoftSkinNet(
   const crossings: ILoftSkinNet.ICrossing[] = [];
   /** Where each crossing stands. */
   const stood: (readonly [number, number, number])[] = [];
+  const feet: (readonly ILoftPlace[])[] = [];
   const winds: Int32Array = windLoftOwners(indices, owners, charts);
   const sides: readonly (readonly (1 | -1)[])[] = tellLoftSides(tree);
   const slides = stands.map(prepareLoftSlide);
@@ -173,6 +178,7 @@ export function prepareLoftSkinNet(
           ? place
           : walkOnStand(stands[on[i]!]!, place.cell, ...closest[0]!.at)));
     stood.push(meets ? met!.at : from);
+    feet.push(found);
     crossings.push({
       vertices, meets, comes, lift: meets ? tellLoftLift(found, comes) : 0,
       ...(meets && on.some((part) => stands[part]!.part.holds)
@@ -192,16 +198,54 @@ export function prepareLoftSkinNet(
     });
   }
   const rims: readonly ILoftSkinNet.IRim[] = chainLoftRims(indices, owners, crossings).map(
-    ({ order, closed }) => {
-      const ways: number[] = [0];
-      for (const [i, one] of (closed ? order : order.slice(0, -1)).entries()) {
-        const [[a, b, c], [x, y, z]] = [
-          stood[one]!,
-          stood[order[(i + 1) % order.length]!]!,
-        ];
-        ways.push(ways[i]! + hypotBinary64(a - x, b - y, c - z));
-      }
-      return { order, closed, ways };
+    ({ order: chain, closed }) => {
+      // The crossing still belongs to its original mesh edge. Only
+      // the path that carries offsets needs the measured arc order.
+      const line = (i: number) => {
+        const crossing = crossings[i]!;
+        return crossing.on[crossing.comes!.which]!;
+      };
+      const order = closed && !stands[line(chain[0]!).part]!.part.solid.period
+        ? orderLoftRim(chain, (i) => line(i).turn, stood, LANDED * unit, (i) => {
+            const { part, station } = line(i);
+            return -slides[part]!.range(station)[0];
+          })
+        : chain;
+      const { on, comes } = crossings[order.find((i) => crossings[i]!.comes)!]!;
+      const { which, ahead, side } = comes!;
+      const [part, other]: [number, number] = [on[which]!.part, on[1 - which]!.part];
+      const { looked, reached, marks } = measureLoftRim({
+        closed,
+        far: unit,
+        lines: order.map((i) => {
+          const crossing = crossings[i]!;
+          const [here, there] = [part, other].map((one) =>
+            crossing.on.findIndex((place) => place.part === one)) as [number, number];
+          const { station, turn } = crossing.on[here]!;
+          const places = [feet[i]![here]!, feet[i]![there]!] as const;
+          return {
+            along: station, turn, cell: places[1].cell, met: { at: stood[i]!, places },
+            holds: crossing.holds && [crossing.holds[here]!, crossing.holds[there]!] as const,
+          };
+        }),
+        leave: (station, turn, cell, holds) => leaveLoftStand({
+          slide: slides[part]!, own: stands[part]!, other: stands[other]!,
+          from: { along: station, turn, length: 0, share: 0 },
+          cell, holds, coming: { ahead, side }, near: LANDED * unit,
+        }),
+      })!;
+      const samples: readonly ILoftSkinNet.IRimSample[] = looked.map(({ met: { places } }, i) => {
+        const footOn = (one: number, j: 0 | 1): ILoftSkinNet.IRimFoot => ({
+          station: along(one, places[j].station), turn: places[j].turn,
+          slope: slopeLoftRim(slides[one]!, j, places),
+        });
+        return { way: reached[i]!, on: [footOn(part, 0), footOn(other, 1)] };
+      });
+      return {
+        order, closed, samples,
+        ways: marks.map((i) => reached[i]!),
+        facing: faceLoftRim(looked.map(({ met }) => met), samples, [slides[part]!, slides[other]!]),
+      };
     },
   );
   const forms: readonly number[] = Array.from(

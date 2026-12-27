@@ -41,9 +41,11 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // The tape finds the calf where it is greatest, so on both sides of it the girth is less, and more so towards the knee, whose girth draws the line up.
     // Surveyed calves are 119 by 106 (women) and 121 by 120 (men) broad and deep. With its muscles the section comes to 0.95 between the two.
     // Its middle lies as far outside the bones as the outer line runs from the knee over the calf without a hollow.
-    { place: 1.261, girth: { calfCircumference: 0.983 }, usual: 0.2122, ratio: 1, square: 0.009, side: -0.13, front: -0.31 },
-    { place: 1.311, girth: { calfCircumference: 1 }, usual: 0.2159, ratio: 0.99, square: 0.011, side: -0.14, front: -0.339 },
-    { place: 1.361, girth: { calfCircumference: 0.987 }, usual: 0.2131, ratio: 1.005, square: 0.013, side: -0.15, front: -0.35 },
+    // ESTIMATE (all builds, sexes, ages): moderated calf side (-0.095..-0.105) and intermediate lower-calf station (1.62) smooth the soleus-to-Achilles taper while preserving knee, calf and ankle measures.
+    { place: 1.261, girth: { calfCircumference: 0.983 }, usual: 0.2122, ratio: 1, square: 0.009, side: -0.095, front: -0.31 },
+    { place: 1.311, girth: { calfCircumference: 1 }, usual: 0.2159, ratio: 0.99, square: 0.011, side: -0.1, front: -0.339 },
+    { place: 1.361, girth: { calfCircumference: 0.987 }, usual: 0.2131, ratio: 1.005, square: 0.013, side: -0.105, front: -0.35 },
+    { place: 1.62, girth: { calfCircumference: 0.48, ankleCircumference: 0.52 }, usual: 0.168, ratio: 1.18, square: 0.025, side: -0.1, front: -0.25 },
     // The back still goes in to the heel here while the front does not turn to the foot yet, so the leg is least a little below.
     { place: 1.876, girth: { ankleCircumference: 1 }, least: 0.06, ratio: 1.419, square: 0.045, side: -0.1, front: -0.135 },
     // The joint has the height of the outer ankle bone, and the calliper is laid there.
@@ -75,7 +77,8 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // that line (The Knee 2018, S0968-0160(18)30109-1). At 1.084 the front came down from the kneecap within 25 mm and ended in a crease.
     tibialTuberosity: { place: 1.128, direction: 102, tissue: "bone", bone: "kneeBreadth", height: 0.072, above: 0.055, below: 0.107, width: 32 },
     bicepsTendon: { place: 0.975, direction: 202, tissue: "muscle", height: 0.198, above: 0.132, below: 0.096, width: 28.8 },
-    gastrocnemiusMedial: { place: 1.28, direction: 328, tissue: "muscle", height: 0.352, above: 0.204, below: 0.28, width: 57.6 },
+    // ESTIMATE (all builds, sexes, ages): moderated from 0.352 to 0.25 so the medial calf tapers smoothly into the lower shin.
+    gastrocnemiusMedial: { place: 1.28, direction: 328, tissue: "muscle", height: 0.25, above: 0.204, below: 0.28, width: 57.6 },
     gastrocnemiusLateral: { place: 1.213, direction: 245.5, tissue: "muscle", height: 0.202, above: 0.113, below: 0.172, width: 50.5 },
     soleus: { place: 1.41, direction: 250, tissue: "muscle", height: 0.201, above: 0.137, below: 0.142, width: 61.1 },
     peroneal: { place: 1.395, direction: 183.3, tissue: "muscle", height: 0.17, above: 0.487, below: 0.199, width: 41.3 },

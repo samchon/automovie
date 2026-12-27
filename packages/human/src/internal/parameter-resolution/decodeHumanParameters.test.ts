@@ -7,6 +7,33 @@ import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHuma
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { HUMAN_AVERAGE_PARAMETERS } from "./HUMAN_AVERAGE_PARAMETERS";
 
+test("an authored abdominal layer survives replay without inventing the other one", (): void => {
+  const input = createHumanParameterExample();
+  const legacy = AutoMovieHumanParameters.admit(input);
+  assert.ok(legacy.success);
+  const oldIdentity = JSON.stringify({ schema: 2, parameters: legacy.value.parameters });
+  assert.equal(legacy.value.identity, oldIdentity);
+  const replay = AutoMovieHumanParameters.restore(oldIdentity);
+  assert.ok(replay.success);
+  assert.equal(replay.value.identity, oldIdentity);
+  input.body.anatomy.rectusAbdominisThickness = 14;
+  const saved = AutoMovieHumanParameters.decode(JSON.stringify(input));
+  assert.ok(saved.success);
+  const restored = AutoMovieHumanParameters.restore(saved.value.identity);
+  assert.ok(restored.success);
+  assert.equal(restored.value.parameters.body.anatomy.rectusAbdominisThickness, 14);
+  assert.equal(Object.hasOwn(restored.value.parameters.body.anatomy, "abdominalSubcutaneousFatThickness"), false);
+  input.body.anatomy.abdominalSubcutaneousFatThickness = 28;
+  const both = AutoMovieHumanParameters.admit(input);
+  assert.ok(both.success);
+  assert.notEqual(both.value.identity, saved.value.identity);
+  const overflow = AutoMovieHumanParameters.decode(JSON.stringify(input)
+    .replace('"abdominalSubcutaneousFatThickness":28', '"abdominalSubcutaneousFatThickness":1e309'));
+  assert.ok(!overflow.success && overflow.value);
+  assert.deepEqual(overflow.errors.map(({ path }) => path), ["$.body.anatomy.abdominalSubcutaneousFatThickness"]);
+  assert.equal(overflow.value.identity, saved.value.identity);
+});
+
 test("keeps the measured folds and bowl on their own side across a neutral save", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   Object.assign(input.head.earPair.left, {

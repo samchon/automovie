@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -69,4 +70,28 @@ test("two consecutive cubics share one inverse at their common end", (): void =>
   }, law);
   assert.equal(visits, 3);
   assert.deepEqual(result, { success: true, value: law });
+});
+
+test("placeAtLength reuses the low, high and last actual residuals at identical arguments", (): void => {
+  const squares = Float64Array.of(1);
+  let visits: number = 0;
+  const track: ITimingTrack = {
+    ...straight(1),
+    cubics: Float64Array.of(0, 0.5, 0, 0),
+    get squares() {
+      ++visits;
+      return squares;
+    },
+  };
+  const table = lengthTable(track, 0, 1);
+  visits = 0;
+  const target: number = 0.6;
+  const [place, piece] = placeAtLength(track, table, target);
+  assert.equal(piece, 0);
+  // Exact inverse of 0.5*(u*sqrt(1+u*u) + ln(u + sqrt(1+u*u))) = 0.6.
+  const root: number = Math.sqrt(1 + place * place);
+  const actual: number = 0.5 * (place * root + AutoMovieGeometryMath.log(place + root));
+  assert.ok(Math.abs(actual - target) < 1e-12);
+  // Reusing low, high and last actual residual saves 12 slope reads vs 41 without reuse.
+  assert.ok(visits <= 29, `expected <= 29 slope reads, got ${visits}`);
 });

@@ -48,7 +48,7 @@ export function measureClearance(
     ? []
     : laterStretches(timed, step);
   if (
-    last !== null &&
+    last?.staging === staging &&
     last.schedule === schedule &&
     last.pieces === pieces &&
     isSame(last.moving, moving) &&
@@ -64,11 +64,12 @@ export function measureClearance(
     later,
     // A finding belongs to the whole look. A different look must establish
     // its own answer before using any part of an incomplete measurement.
-    last: last?.findings ? null : last,
+    last: last?.staging === staging && !last.findings ? last : null,
   });
   const findings = findingsOf(measured);
   return answerWith(
     {
+      staging,
       schedule,
       pieces,
       moving,
@@ -90,6 +91,7 @@ function isSame(
     index,
   ) => {
     const other: AutoMovieKinematicsClearanceMeasuring.ISpan = now[index]!;
-    return body === other.body && interval.start === other.interval.start && interval.end === other.interval.end;
+    return body === other.body && Object.is(interval.start, other.interval.start) &&
+      Object.is(interval.end, other.interval.end);
   });
 }

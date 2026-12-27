@@ -40,12 +40,8 @@ export function findLoadOver(
 
   // Precompute the non-fixed body sets of both frames once outside the scan & bisection loops.
   const [aBodies, bBodies]: readonly [readonly number[], readonly number[]] = [
-    frameBodies(resolved.frames[0]!).filter(
-      (body) => !staging.bodies[body]!.fixed,
-    ),
-    frameBodies(resolved.frames[1]!).filter(
-      (body) => !staging.bodies[body]!.fixed,
-    ),
+    frameBodies(resolved.frames[0]!).filter((body) => !staging.bodies[body]!.fixed),
+    frameBodies(resolved.frames[1]!).filter((body) => !staging.bodies[body]!.fixed),
   ];
   const distance: number = staging.staging.tolerance.distance;
   const measure = prepareBearingMeasure(context);
@@ -53,10 +49,7 @@ export function findLoadOver(
     [bBodies, aBodies],
     [aBodies, bBodies],
   ];
-  const sizeAt = (
-    second: number,
-    side: AutoMovieCompilerSide,
-  ): number | string => {
+  const sizeAt = (second: number, side: AutoMovieCompilerSide): number | string => {
     let missing: string | null = null;
     for (const [own, other] of sides) {
       if (own.length === 0) continue;
@@ -79,22 +72,17 @@ export function findLoadOver(
       }
       if (!found.loads)
         return `contacts that can bear what relation ${nameStatement(resolved.address)} holds`;
-      return AutoMovieGeometryVector3.length(found.loads[contactIndex]!.force);
+      return AutoMovieGeometryVector3.length(
+        found.loads[contactIndex]!.force,
+      );
     }
     return missing ?? `force of relation ${nameStatement(resolved.address)}`;
   };
   const cuts: ReadonlySet<number> = new Set(
-    cutBodies(motion, [relation.a, relation.b].flatMap(frameBodies), {
-      start,
-      end,
-    }),
+    cutBodies(motion, [relation.a, relation.b].flatMap(frameBodies), { start, end }, context.influences),
   );
-  const fixed: number | string | null = hasStandingLoads(context, {
-    start,
-    end,
-  })
-    ? sizeAt(start, "right")
-    : null;
+  const fixed: number | string | null = hasStandingLoads(context, { start, end })
+    ? sizeAt(start, "right") : null;
   let below: number = start;
   const check = (
     second: number,
@@ -111,8 +99,7 @@ export function findLoadOver(
       const middle: number = below + (above - below) / 2;
       if (!(below < middle && middle < above)) break;
       const between: number | string = sizeAt(middle, "right");
-      if (typeof between === "string")
-        return { second: null, missing: between };
+      if (typeof between === "string") return { second: null, missing: between };
       if (between > most) above = middle;
       else below = middle;
     }

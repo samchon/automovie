@@ -11,12 +11,14 @@ import { test } from "vitest";
 
 import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import { standCurve } from "../curve-writing/standCurve";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { acceptStaged } from "../test/acceptStaged";
 import { partedLoad } from "../test/partedLoad";
 import { playStated } from "../test/playStated";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { meetAt } from "../test/trial/meetAt";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import type { IFindings } from "./IFindings";
@@ -26,7 +28,11 @@ import { partsWithin } from "./partsWithin";
 import { prepareHeldReads } from "./prepareHeldReads";
 import { readSupports } from "./readSupports";
 
-function checkInput(count: number, statements: readonly IAutoMovieStagingStatement[]): Checking.IProps {
+function checkInput(
+  count: number,
+  statements: readonly IAutoMovieStagingStatement[],
+  carried = false,
+): Checking.IProps {
   const rigs: readonly IAutoMovieResolvedBody[] = partedLoad().staging.bodies;
   const crate: IAutoMovieRig = rigs[1]!.rig.rig;
   const { staging, schedule, motion }: playStated.IPlayed = playStated({
@@ -34,7 +40,11 @@ function checkInput(count: number, statements: readonly IAutoMovieStagingStateme
     instants: { land: 1, release: 2 },
     bodies: [
       { id: "floor", rig: rigs[0]!.rig.rig, fixed: true },
-      ...Array.from({ length: count }, (_: unknown, i: number): playStated.IBody => ({ id: "load" + i, rig: crate })),
+      ...Array.from({ length: count }, (_: unknown, i: number): playStated.IBody => ({
+        id: "load" + i,
+        rig: crate,
+        ...(carried && i === 1 && { by: { body: "load2", relation: "carries" } }),
+      })),
     ],
     statements,
   });
@@ -90,6 +100,111 @@ test("support answers distinguish an unknown force from a known zero in either e
       if (input === previous) assert.equal(next.answers.supports[1], checked.answers.supports[1]);
       else assert.notEqual(next.answers.supports[1], checked.answers.supports[1]);
     }
+});
+
+test.each(["held", "delayed"] as const)("support follows the source of a %s contact and its carrier", (clock) => {
+  const frame = onBody("load1");
+  const contact: IAutoMovieStagingRelation = {
+    ...meetAt("touch", seat.during, clock === "held"
+      ? { type: "held", frame, at: atMoment("land") }
+      : { type: "delayed", frame, seconds: 0.5 }, onBody("load0", "face")),
+    friction: 0.6,
+  };
+  const carries: IAutoMovieStagingRelation = {
+    type: "relation", id: "carries", meet: "frames", during: spanOf(atMoment("start")),
+    a: onBody("load2"), b: frame, lead: 1,
+  };
+  for (const change of ["frame", "carrier", "payload"] as const) {
+    const carried = change !== "frame";
+    const mass = { type: "mass" as const, bodies: ["load2"] };
+    const supportFrame: IAutoMovieStagingRelation = change !== "payload" ? contact : {
+      ...contact,
+      a: clock === "held"
+        ? { type: "held", frame: mass, at: atMoment("land") }
+        : { type: "delayed", frame: mass, seconds: 0.5 },
+    };
+    const input = carried ? checkInput(3, [supportFrame, carries], true) : checkInput(2, [supportFrame]);
+    const source = change === "carrier" ? 3 : 2;
+    if (carried) assert.ok(input.pieces.some(({ body, holder }) => body === 2 && holder >= 0));
+    const support = (checked: Checking.IChecked): IFindings => {
+      const answer = checked.answers.supports.find(({ asked }) => asked?.name === "1/1");
+      assert.ok(answer);
+      assert.deepEqual(answer.asked?.interval, { start: 1, end: 2 });
+      assert.deepEqual(answer.untested, []);
+      return answer;
+    };
+    // The held contact reads 1 s, the delayed contact reads [0.5, 1.5].
+    // A later move inside the checked phase cannot move either contact.
+    let last: Checking.ILast | null = null;
+    for (const [x, later, reuse] of [
+      [0, 0, false], [0, 2, true], [2, 2, false], [2, 0, true], [0, 0, false],
+    ] as const) {
+      // A held frame at a cut uses its incoming value. The delayed
+      // contact sees one stationary piece for the full source interval.
+      const times = clock === "held" ? Float64Array.of(0, 1, 1.75, 4) : Float64Array.of(0, 1.75, 4);
+      const coefficients = new Float64Array(12 * (times.length - 1));
+      // The payload contributes half the mass of the carrying pair.
+      const scale = change === "payload" ? 2 : 1;
+      coefficients[0] = x * scale;
+      coefficients[coefficients.length - 12] = later * scale;
+      const pieces = input.pieces.map((one) => one.body !== source ? one : {
+        ...one,
+        place: {
+          ...standCurve("place", [x, 0, 0], one.interval),
+          times,
+          coefficients,
+        },
+      });
+      const cold = acceptStaged(Checking.check({ ...input, pieces }));
+      const checked: Checking.IChecked = acceptStaged(Checking.check({ ...input, pieces, last }));
+      const answer = support(checked);
+      assert.deepEqual(answer, support(cold));
+      assert.equal(stands(answer), x === 0);
+      if (x !== 0) assert.ok(answer.violations.some(({ remains }) => remains.value < -1));
+      if (last) assert.equal(answer === support(last.checked), reuse);
+      last = { ...input, pieces, checked };
+    }
+  }
+});
+
+test("moving an applied load off the patch invalidates balance with unchanged bodies and force", (): void => {
+  const weight = { x: 0, y: -100, z: 0 };
+  const input = checkInput(1, [seat, {
+    type: "influence", id: "press", when: spanOf(atMoment("land"), atMoment("release")),
+    law: { type: "force", at: onBody("load0"), in: TRIAL_WORLD, force: weight },
+  }]);
+  const phase: number = 1;
+  const { interval } = input.schedule.phases[phase]!;
+  const statement = input.staging.statements.findIndex((one) => one.statement.type === "influence");
+  const force = standCurve("place", [weight.x, weight.y, weight.z], interval);
+  const at = (x: number): Checking.IProps => ({
+    ...input,
+    forces: [{
+      phase, bodies: Int32Array.of(1),
+      applied: [{ statement, force, moment: null, at: standCurve("place", [x, 0, 0], interval) }],
+    }],
+  });
+  let last: Checking.ILast | null = null;
+  for (const x of [0, 2, 2, 0, 0]) {
+    const props = at(x);
+    const fresh: Checking.IChecked = acceptStaged(Checking.check(props));
+    const next: Checking.IChecked = acceptStaged(Checking.check({ ...props, last }));
+    const support = next.answers.supports[phase]!;
+    assert.deepEqual(next, fresh);
+    assert.deepEqual(support.untested, []);
+    assert.equal(stands(support), x === 0);
+    if (x === 2) {
+      // 100 N at x = 2 m alone supplies more moment than the two
+      // downward loads together can place within the half-metre patch.
+      assert.deepEqual(support.violations.map((one) => one.interval), [interval]);
+      assert.ok(support.violations[0]!.remains.value < 0);
+    }
+    if (last !== null) {
+      const previous: IFindings = last.checked.answers.supports[phase]!;
+      assert.equal(support === previous, stands(previous) === stands(support));
+    }
+    last = { ...props, checked: next };
+  }
 });
 
 test("a second look reads each contact once for all bodies that stand", (): void => {

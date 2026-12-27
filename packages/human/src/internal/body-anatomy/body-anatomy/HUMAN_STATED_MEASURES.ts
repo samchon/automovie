@@ -1,10 +1,12 @@
 /**
- * Body measures that no survey took and that nothing else needs. They are there where the
- * person states them; else the form of the trunk or of the arm has the measure.
+ * Measurements outside the survey remain absent until supplied. Any
+ * estimate made to draw the trunk or arm belongs to that drawing.
  */
 export const HUMAN_STATED_MEASURES = [
   "highHipCircumference",
   "acrossBackShoulderWidth",
   "forearmBreadth",
   "forearmDepth",
+  "rectusAbdominisThickness",
+  "abdominalSubcutaneousFatThickness",
 ] as const;

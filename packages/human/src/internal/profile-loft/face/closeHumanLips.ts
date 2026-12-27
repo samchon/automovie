@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanMouth,
@@ -8,9 +8,9 @@ import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 import { archHumanLip } from "./archHumanLip";
 
-/** Courses of both borders: (1 - side ^ power) ^ fullness of the height at the midline. */
-const UPPER = { power: 2.447, fullness: 0.6 } as const;
-const LOWER = { power: 2.487, fullness: 0.6 } as const;
+/** Courses of both borders: (1 - side ^ power) ^ fullness of the height at the midline. Finite slope at the corners avoids an elliptical lozenge. */
+const UPPER = { power: 1.95, fullness: 1 } as const;
+const LOWER = { power: 2, fullness: 1 } as const;
 /**
  * Cupid's bow: where its two peaks lie and how wide each is, as shares of half
  * the mouth, and how far the border rises to them as a share of its height where
@@ -23,12 +23,9 @@ const BOW = { rise: 0.23, side: 0.2, wide: 0.13 } as const;
  * Farkas 1994).
  */
 const FALL: number = 0.018;
-/**
- * The lips meet this share of their height behind their borders, and only the
- * second share of that in the corners. The rest fades with this power of the side.
- */
-const DEPTH: number = 0.25;
-const SHALLOW: number = 0.099;
+/** ESTIMATE: the corner dimple is 0.25 × 0.099 of the combined red height.
+ * The measured central offset gives way to it with this power of the side. */
+const DIMPLE: number = 0.25 * 0.099;
 const NARROW: number = 3.563;
 /** The tubercle of the upper lip pushes the line down at the midline: a share of the mouth's width where the person states no height, and its width as a share of half the mouth. */
 const TUBERCLE = { low: 0.012, wide: 0.237 } as const;
@@ -59,9 +56,16 @@ export function closeHumanLips(
   { face: { mouth } }: IAutoMovieHumanHeadIdentity,
 ): IHumanMouth {
   const half: number = mouth.width / 2;
-  const { stomion } = head;
-  const above: number = head.landmarks.labraleSuperius[1] - stomion;
-  const below: number = head.landmarks.labraleInferius[1] - stomion;
+  const { stomion, landmarks } = head;
+  const { labraleSuperius, labraleInferius } = landmarks;
+  const above: number = labraleSuperius[1] - stomion;
+  const below: number = labraleInferius[1] - stomion;
+  // Both vermilion chords meet at the same measured point. Carry its
+  // displacement from the dental arch to the sides, leaving the dimple
+  // at the commissure independent of that displacement.
+  const depth: number = (labraleSuperius[2] + labraleInferius[2]) / 2
+    - landmarks.stomion[2];
+  const dimple: number = DIMPLE * (above - below);
   const { commissureDrop = FALL *
     mouth.width, tubercleHeight = TUBERCLE.low *
     mouth.width }: IAutoMovieHumanMouth = mouth;
@@ -79,23 +83,27 @@ export function closeHumanLips(
       Math.max(0, 1 - AutoMovieGeometryMath.pow(Math.min(1, side), power)),
       fullness,
     );
-  const bowBase: number = BOW.side / BOW.wide;
-  const bowAtZero: number = AutoMovieGeometryMath.exp(-(bowBase * bowBase));
-  const peak = (side: number): number => {
-    const bowShift: number = (side - BOW.side) / BOW.wide;
-    return AutoMovieGeometryMath.exp(-(bowShift * bowShift)) - bowAtZero;
-  };
-  // The line between the lips and the course of the border fall towards the peak, so the bow makes up for both.
-  const bend: number = mouth.cupidsBowHeight === undefined
-    ? BOW.rise
-    : ((above + mouth.cupidsBowHeight + stomion - middle(BOW.side)) / (above * course(BOW.side, UPPER)) - 1) / peak(BOW.side);
+  const bow: number = mouth.cupidsBowHeight ?? BOW.rise * above;
+  const corner: number = middle(1);
   const borderHeight = (side: number, lip: "upper" | "lower"): number => {
-    const up: number = lip === "upper"
-      ? above * (1 + bend * peak(side)) * course(side, UPPER)
-      : below * course(side, LOWER);
-    return middle(side) + up;
+    if (lip === "lower") return middle(side) + below * course(side, LOWER);
+    // The tubercle moves the contact, not the measured peaks. Leave
+    // the midline and each peak horizontally, then return to the
+    // course of the upper border exactly at the commissure.
+    if (side <= BOW.side)
+      return labraleSuperius[1] + bow * U.smoothstep(side / BOW.side);
+    const base: number = corner + (labraleSuperius[1] - corner) * course(side, UPPER);
+    const shift: number = side - BOW.side;
+    const past: number = shift / (1 - BOW.side);
+    const away: number = shift / BOW.wide;
+    const weight: number = (1 - past * past) * AutoMovieGeometryMath.exp(-away * away);
+    return base + (labraleSuperius[1] + bow - base) * weight;
   };
   const border: IHumanMouth["border"] = (side, lip) => {
+    if (side === 0) {
+      const [, up, ahead] = lip === "upper" ? labraleSuperius : labraleInferius;
+      return [up, ahead];
+    }
     const height: number = borderHeight(side, lip);
     return [height, head.front(side * half, height)];
   };
@@ -140,8 +148,10 @@ export function closeHumanLips(
       return least;
     },
     contact: (side) => {
+      if (side === 0) return [stomion, landmarks.stomion[2]];
       const [upper, lower]: [number, number] = [archHumanLip((at) => border(at, "upper")[1], side), border(side, "lower")[1]];
-      const deep: number = DEPTH * (above - below) * (1 - (1 - SHALLOW) * AutoMovieGeometryMath.pow(Math.min(1, side), NARROW));
+      const deep: number = depth + (dimple - depth) *
+        AutoMovieGeometryMath.pow(Math.min(1, side), NARROW);
       return [middle(side), (upper + lower) / 2 - deep];
     },
   };

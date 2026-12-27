@@ -3,7 +3,7 @@ import type { AutoMovieCompilerSide, IAutoMovieStagedCurve, IAutoMovieStagingCou
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import type { ISampled } from "../least-work/ISampled";
@@ -126,13 +126,13 @@ describe("A coupling that a staging states", (): void => {
     const tied = followTie(linear.movement, linear.number)!;
     assert.deepEqual(tied(0.01, "right"), held);
     const nominal = tieFaults(linear.movement, linear.number, tied, { start: 0, end: 0.02 });
-    assert.ok(nominal.faults.some(({ worst }) => worst > 0.005 && worst <= 0.02));
+    assert.ok(nominal.faults.some(({ worst }) => worst !== null && worst > 0.005 && worst <= 0.02));
     assert.equal(nominal.faults[0]!.worst, 0.02);
     const faults = tieFaults(linear.movement, linear.number, tied, { start: 0, end: 0.03 });
     // The drive leaves the range at 0.02 s and turns through the angular tolerance of 0.1 degrees in 0.0025 s.
     assert.equal(faults.faults.length, 1);
     const { worst } = faults.faults[0]!;
-    assert.ok(worst > 0.02 && worst <= 0.02 + 0.1 / 40, `${worst}`);
+    assert.ok(worst !== null && worst > 0.02 && worst <= 0.02 + 0.1 / 40, `${worst}`);
     const curved = given([0.5, 100, -5000]);
     assert.equal(follow(curved, 0.01).state.engaged, false);
     const again = follow(curved, 0.019);
@@ -202,6 +202,40 @@ describe("A coupling that a staging states", (): void => {
       },
     }, linear.number, undefined, 0.01)!;
     assert.equal(typeof nowhere(0.01, "right"), "string");
+  });
+
+  test("a remembered tie rereads its beginning on an earlier edit and undo", (): void => {
+    const { movement, number } = play({
+      bodies: [{ id: "drive", rig: wheel, fixed: true }, { id: "driven", rig: wheel, fixed: true }],
+      statements: [couple({
+        ...difference(1), at: "engaged",
+        while: [{ coordinate: turnOf("drive"), range: { least: 10, most: 30 } }],
+      })],
+    }, 3);
+    let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
+    // Both paths are at 20 degrees and at rest for the entire question.
+    // One engaged earlier at 15 degrees and has since moved five degrees.
+    for (const entry of [20, 15, 15, 20]) {
+      const curve: IAutoMovieStagedCurve = {
+        kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2, 3),
+        coefficients: Float64Array.of(0, 0, 0, 0, entry, 0, 0, 0, 20, 0, 0, 0),
+      };
+      const props: AutoMovieKinematicsBaseChecking.IProps = {
+        ...movement, interval: { start: 2.5, end: 2.5 },
+        pieces: movement.pieces.map((one) => one.body === 0 ? { ...one, coordinates: [curve] } : one),
+      };
+      const remembered = remember({ movement: props, number }, 2.5, "right");
+      assert.ok(remembered.state.engaged);
+      assert.equal(remembered.state.at, entry);
+      const fresh = AutoMovieKinematicsBaseChecking.check(props);
+      const next = AutoMovieKinematicsBaseChecking.check({ ...props, last });
+      assert.deepEqual(next, fresh);
+      const checked: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(next);
+      const missed = checked.violations.filter((one) => one.statement === number);
+      assert.equal(missed.length, entry === 20 ? 0 : 1);
+      if (entry === 15) assert.ok(Math.abs(Math.abs(missed[0]!.remains.value) - 5) < 1e-9);
+      last = { ...props, checked };
+    }
   });
 
   test("a prepared tie and a fresh query remember the same side across frame seeks", (): void => {

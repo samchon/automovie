@@ -22,6 +22,8 @@ export function createStorageArchetype(
   return dressModel(
     declareStorage(params, form, count, drawStorage(params, form, count, seed)),
     detail,
-    STORAGE_DRESS[form.matter],
+    form.matter === "steel" && form.front === "doors" && form.hinges === "left"
+      ? STORAGE_DRESS.steelLeft
+      : STORAGE_DRESS[form.matter],
   );
 }

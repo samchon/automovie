@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieQuantity,
+  IAutoMovieStagingOutcomeUndecided,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
@@ -10,8 +11,11 @@ export interface IFault {
   /** Seconds. */
   readonly interval: IAutoMovieMotionInterval;
 
-  /** The second at which most is missing among those that were read. */
-  readonly worst: number;
+  /** A measured motion second, or null when no second represents the local violation. */
+  readonly worst: number | null;
+
+  /** The local evidence that must not be used as a correction time. */
+  readonly local?: IAutoMovieStagingOutcomeUndecided.ILocal;
 
   /** What is missing there, above a greatest value and negative below a least one. */
   readonly remains: IAutoMovieQuantity;

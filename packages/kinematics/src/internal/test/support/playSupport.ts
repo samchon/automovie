@@ -1,6 +1,7 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieFrameReference,
+  IAutoMovieResolvedPose,
   IAutoMovieStagedMotion,
   IAutoMovieStagingBody,
   IAutoMovieStagingBodyStart,
@@ -20,6 +21,7 @@ import { scoreMovement } from "../../leg-solving/scoreMovement";
 import { bindOrder } from "../../solve-order/bindOrder";
 import { isTooNear } from "../../span-correcting/isTooNear";
 import { isUnborne } from "../../span-correcting/isUnborne";
+import { nameSecond } from "../../staging-opening/nameSecond";
 import { acceptStaged } from "../acceptStaged";
 import { atMoment } from "../trial/atMoment";
 import { momentAt } from "../trial/momentAt";
@@ -40,6 +42,7 @@ export function playSupport(
       "solve-context" | "solved-context" | "rate-links" | "checked-context" | "rounds",
     value: unknown,
   ) => void,
+  observe?: (...args: Parameters<IPasses["solvePose"]>) => void,
 ): playSupport.IResult {
   const { start = 2, end = 6, rig = {}, extra = [], statements, entry } = props;
   const times = new Set([start, end, ...props.times]);
@@ -59,6 +62,12 @@ export function playSupport(
   });
   const findings: IPasses.IFinding[] = [];
   const solves: playSupport.ISolve[] = [];
+  // Constant holds have only ordered seconds in the pose solve. The unit
+  // still names the actual staging moment, even in a one-sided rate solve.
+  const named = props.observeJoints
+    ? new Map([...times].map((at) => [`${timed.staging.staging.id}/${nameSecond(timed, at)}/`, at] as const))
+    : undefined;
+  const joins: playSupport.IJoin[] = [];
   const failed: string[] = [];
   const attempts: playSupport.IAttempt[] = [];
   const calls = {
@@ -69,6 +78,7 @@ export function playSupport(
     ...timed.passes,
     tell: (finding) => { findings.push(finding); },
     solvePose: (unit, asked) => {
+      observe?.(unit, asked);
       attempts.push({ unit, second: asked.second, side: asked.side });
       ++calls.solvePose;
       if (trace) {
@@ -98,7 +108,14 @@ export function playSupport(
           unit, second, side, freeRates: value?.freeRates ?? null, rateTies: value?.rateTies ?? null,
         });
       }
-      if (solved.value !== null) solves.push({ unit, solved: solved.value });
+      if (solved.value !== null) solves.push({
+        unit, solved: solved.value, second: asked.second, side: asked.side,
+        ...(named && {
+          near: asked.near,
+          at: [...named].find(([prefix]) => unit.startsWith(prefix))?.[1] ?? null,
+          active: Array.from(asked.part.statements, (i) => asked.staging.statements[i]!.address.path.join("/")),
+        }),
+      });
       if (!solved.success || solved.value === null) failed.push(unit);
       return solved;
     },
@@ -106,7 +123,10 @@ export function playSupport(
       ++calls.checkBase;
       if (trace) {
         const { interval, pieces, masses, wanted } = request;
-        trace("check-in", { unit, interval, pieces, masses, wanted });
+        trace("check-in", {
+          unit, interval, pieces, masses, wanted, moves: calls.moveMass,
+          roots: pieces.map(({ body, interval, place, attitude }) => ({ body, interval, place, attitude })),
+        });
       }
       const result = timed.passes.checkBase(unit, request);
       if (trace) {
@@ -114,6 +134,7 @@ export function playSupport(
         trace("check-out", {
           unit, success: result.success, errors: result.success ? [] : result.errors,
           violations: value?.violations ?? null, spans: value?.spans ?? null,
+          checked: value,
           score: value && scoreMovement(request.staging, value),
           momentum: value && scoreMovement(request.staging, value, isUnborne),
           clearance: value && scoreMovement(request.staging, value, (miss) => isTooNear(request.staging, miss)),
@@ -127,7 +148,14 @@ export function playSupport(
     sweepTree: (...args) => { ++calls.sweepTree; return timed.passes.sweepTree(...args); },
     placeFrames: (...args) => { ++calls.placeFrames; return timed.passes.placeFrames(...args); },
     readContacts: (...args) => { ++calls.readContacts; return timed.passes.readContacts(...args); },
-    joinPoses: (...args) => { ++calls.joinPoses; return timed.passes.joinPoses(...args); },
+    joinPoses: (request) => {
+      ++calls.joinPoses;
+      if (props.observeJoints)
+        for (const { body, coordinates } of request.unknowns)
+          if (body === 0 && coordinates.length)
+            joins.push({ coordinates, knots: request.knots });
+      return timed.passes.joinPoses(request);
+    },
     orderSolve: (...args) => { ++calls.orderSolve; return timed.passes.orderSolve(...args); },
     bindOrder: () => {
       const order = (timed.passes.bindOrder ?? bindOrder)();
@@ -174,7 +202,7 @@ export function playSupport(
   };
   const full = read(end);
   return {
-    ...full, read, calls, work: () => calls.solvePose + calls.moveMass + calls.layBase, findings, solves, failed, attempts,
+    ...full, read, calls, work: () => calls.solvePose + calls.moveMass + calls.layBase, findings, solves, joins, failed, attempts,
     checked: played.checked, held: played.held,
     report: () => acceptStaged(Reporting.report({
       staging: played.timed.staging, schedule: played.timed.schedule, motion: full.motion,
@@ -222,6 +250,8 @@ export namespace playSupport {
     readonly rig?: supportRig.IProps;
     readonly entry?: Partial<IAutoMovieStagingBodyStart>;
     readonly extra?: readonly IAutoMovieStagingBody[];
+    /** Retain the entering poses and the knots handed to joint interpolation. */
+    readonly observeJoints?: boolean;
   }
 
   /** Named frames of one sample. */
@@ -236,8 +266,18 @@ export namespace playSupport {
   /** One solved pose with the name of its call. */
   export interface ISolve {
     readonly unit: string;
+    readonly second: number;
+    readonly side: AutoMovieCompilerSide;
+    readonly near?: IAutoMovieResolvedPose;
+    readonly at?: number | null;
+    readonly active?: readonly string[];
     readonly solved: PoseSolve.ISolved;
   }
+
+  /** The actual joint inputs after resolving the two sides of a contact. */
+  export type IJoin = Pick<Parameters<IPasses["joinPoses"]>[0], "knots"> & {
+    readonly coordinates: Int32Array;
+  };
 
   /** Every request before dispatch, including ones with no returned pose. */
   export interface IAttempt {
@@ -256,6 +296,7 @@ export namespace playSupport {
     readonly findings: readonly IPasses.IFinding[];
     /** Every pose that was solved, in the order of the calls. */
     readonly solves: readonly ISolve[];
+    readonly joins: readonly IJoin[];
     /** Unsuccessful calls, including those that still returned a partial pose. */
     readonly failed: readonly string[];
     readonly attempts: readonly IAttempt[];

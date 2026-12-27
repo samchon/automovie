@@ -15,13 +15,15 @@ import { multiplyTurns } from "./multiplyTurns";
  * @param near Share of the state at the begin of the step.
  * @param far Share of the one before it.
  * @param reach Seconds that turn what is left into a rate.
+ * @param length Actual elapsed seconds before weighting the two steps.
  */
 export function writeRigidSpeeds(
   states: Float64Array,
-  { rigids, rigidsBefore }: ILooseState,
+  { rigids, rigidsBefore, step }: ILooseState,
   near: number,
   far: number,
   reach: number,
+  length: number,
   trapezoidal: boolean = false,
 ): void {
   if (trapezoidal) {
@@ -64,9 +66,17 @@ export function writeRigidSpeeds(
     }
     return;
   }
+  // Variable-step BDF2 is the last secant plus h/(h+k) times
+  // its change from the preceding secant. A uniform translation
+  // then has zero correction even when the step ratio is rounded.
+  const share = far === 0 ? 0 : length / (length + step);
   for (let at: number = 0; at < states.length; at += STATE) {
-    for (let axis: number = 0; axis < 3; ++axis)
-      states[at + 7 + axis] = rateAt(at + axis, 1);
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const index = at + axis;
+      const speed = (states[index]! - rigids[index]!) / length;
+      const previous = share === 0 ? speed : (rigids[index]! - rigidsBefore[index]!) / step;
+      states[at + 7 + axis] = speed === previous ? speed : speed + share * (speed - previous);
+    }
     // Both signs of a quaternion are one attitude.
     const dot: number =
       rigids[at + 3]! * rigidsBefore[at + 3]! +

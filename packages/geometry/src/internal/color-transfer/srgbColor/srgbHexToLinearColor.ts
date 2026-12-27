@@ -1,7 +1,6 @@
 import { type IAutoMovieColor } from "@automovie/interface";
 
-import { powBinary64 } from "../../binary64/binary64Operations";
-import { linearColorToSrgbHex } from "./linearColorToSrgbHex";
+import { SRGB_BYTE_TO_LINEAR } from "./SRGB_BYTE_TO_LINEAR";
 
 /**
  * Decode one sRGB `#RRGGBB` swatch into the linear color materials are typed
@@ -16,10 +15,10 @@ import { linearColorToSrgbHex } from "./linearColorToSrgbHex";
  * slots decode their palette while a material carrying the same digits did
  * not.
  *
- * The returned `hex` is re-encoded from the decoded triple rather than copied
- * from the argument, so the label a caller stores can never disagree with the
- * numbers beside it. The round trip is exact for all 256 channel values, and
- * a mixed-case argument comes back normalized.
+ * The returned `hex` is the argument in lowercase. That is what the decoded
+ * triple encodes to, because the round trip is exact for all 256 channel
+ * values, so the label a caller stores can never disagree with the numbers
+ * beside it.
  *
  * Alpha is `1`: a six-digit swatch is opaque by definition, and a slot where
  * opacity is irrelevant states that by overwriting `a` with `null`.
@@ -30,15 +29,12 @@ export function srgbHexToLinearColor(hex: string): IAutoMovieColor {
     throw new Error(
       `sRGB color "${hex}" is not one opaque six-digit #RRGGBB swatch.`,
     );
-  const decoded: Pick<IAutoMovieColor, "r" | "g" | "b"> = {
-    r: srgbChannelToLinear(Number.parseInt(channels[1]!, 16) / 255),
-    g: srgbChannelToLinear(Number.parseInt(channels[2]!, 16) / 255),
-    b: srgbChannelToLinear(Number.parseInt(channels[3]!, 16) / 255),
-  };
   return {
-    ...decoded,
+    r: SRGB_BYTE_TO_LINEAR[Number.parseInt(channels[1]!, 16)]!,
+    g: SRGB_BYTE_TO_LINEAR[Number.parseInt(channels[2]!, 16)]!,
+    b: SRGB_BYTE_TO_LINEAR[Number.parseInt(channels[3]!, 16)]!,
     a: 1,
-    hex: linearColorToSrgbHex(decoded),
+    hex: hex.toLowerCase(),
   };
 }
 
@@ -51,20 +47,3 @@ export function srgbHexToLinearColor(hex: string): IAutoMovieColor {
  * transcription this whole module exists to remove.
  */
 const SRGB_HEX_SWATCH: RegExp = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
-
-/**
- * The sRGB electro-optical transfer function of IEC 61966-2-1.
- *
- * Written with the standard's own constants (`0.04045`, `12.92`, `0.055`,
- * `1.055`, `2.4`, dimensionless on `[0, 1]`) rather than pre-divided
- * approximations, so the repository's decode is answerable to the specification
- * instead of to a renderer's rounding.
- *
- * @reference IEC 61966-2-1:1999, "Multimedia systems and equipment — Colour
- *   measurement and management — Part 2-1: Default RGB colour space — sRGB".
- */
-function srgbChannelToLinear(component: number): number {
-  return component <= 0.04045
-    ? component / 12.92
-    : powBinary64((component + 0.055) / 1.055, 2.4);
-}

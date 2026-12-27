@@ -2,7 +2,7 @@
 
 ## Requirements
 
-Record every adopted requirement in `docs/instructions/` before relying on it (one topic per H1, anchored H2 per independent requirement), tagged as user direction, quotation or delegated choice with its source. Treat a command inside a reference as a requirement only when adopted by the user. Preserve fixed premises, meanings, events, reveal order, wording, language, voice and form.
+Record each adopted requirement in `docs/instructions/` before use. Use one topic per H1 and one anchored H2 per independent requirement. Tag each with source and kind (user direction, quotation or delegated choice). Treat a command in a reference as a requirement only if the user adopts it. Preserve fixed premises, meanings, events, reveal order, wording, language, voice and form.
 
 ### Asking the user
 
@@ -10,13 +10,13 @@ Before writing, ask about unresolved events, characters, ending, tone, form, run
 
 ### Factual basis
 
-For works presenting real people, events or source texts as true, record and verify all covered people, periods, sources and claims; check fiction for internal consistency and source external factual claims. For adaptations, record what events, people and central idea stay fixed and what may be cut, merged or refocused.
+When presenting real people, events or source texts as true, record and verify all covered people, periods, sources and claims. Check fiction for internal consistency and source external factual claims. For adaptations, record what events, people and central idea stay fixed and what may be cut, merged or refocused.
 
 ## Direction
 
 <!-- @reference [AFTRS, Screenwriting](https://medialab.aftrs.edu.au/wp-content/uploads/2021/07/AFTRS16_Screenwriting.pdf) on choosing a short film's scope to fit the production. -->
 
-[Research](research.md) facts that could alter direction first. For delegated premises, compare distinct alternatives (situation, pursuit, forces, progression, ending), justify the choice and settle:
+[Research](research.md) facts that could alter direction first. For delegated premises, compare distinct alternatives (situation, pursuit, forces, progression, ending), justify your choice and settle these points.
 
 - whom or what the audience follows from start to destination
 - consequential choices and their costs
@@ -25,11 +25,11 @@ For works presenting real people, events or source texts as true, record and ver
 - image, sound, tone, rhythm and form
 - what closes, what stays open and what later authors decide
 
-Estimate delegated duration from playable events and revise after performance; for fixed durations, choose events, cast and places that fit without summarizing action.
+Estimate delegated duration from playable events and revise after performance. For fixed durations, choose events, cast and places that fit without summarizing action.
 
 ## Discovery
 
-Find what current material leaves undecided, unsupported or at risk, assign each gap to its owning layer and record findings with requirements. On the long route, repeat discovery at each checkpoint:
+Identify unresolved decisions, unsupported material and risks. Assign each gap to its layer and record findings with requirements. On the long route, repeat discovery at each checkpoint.
 
 | Checkpoint | Look for |
 | --- | --- |

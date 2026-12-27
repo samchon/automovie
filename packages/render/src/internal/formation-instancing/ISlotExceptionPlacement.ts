@@ -1,25 +1,26 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
-
 /** The sampled slot state a written matrix encodes, and its culling reach. */
 export interface ISlotExceptionPlacement {
   /** Authored offset x the matrix encodes. */
-  x: number;
+  readonly x: number;
 
   /** Authored offset y the matrix encodes. */
-  y: number;
+  readonly y: number;
 
   /** Authored offset z the matrix encodes. */
-  z: number;
+  readonly z: number;
 
   /** Authored facing offset the matrix encodes, in degrees. */
-  facingOffsetDeg: number;
+  readonly facingOffsetDeg: number;
 
-  /** Authored tilt the matrix encodes. */
-  tilt: IAutoMovieQuaternion | undefined;
+  /** Snapshot the sampled rotation, including the absence of a tilt. */
+  readonly tiltX: number | undefined;
+  readonly tiltY: number | undefined;
+  readonly tiltZ: number | undefined;
+  readonly tiltW: number | undefined;
 
   /** Whether the matrix is written at unit or zero scale. */
-  present: boolean;
+  readonly present: boolean;
 
   /** Distance from the chunk center, or zero when absent. */
-  radius: number;
+  readonly radius: number;
 }

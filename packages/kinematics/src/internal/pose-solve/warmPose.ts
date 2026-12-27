@@ -55,6 +55,7 @@ export function warmPose(
   const standing = (): IMeasuringScene => (swept ??=
     sweepScene(ground, pose, []));
   const rootShifts: Map<number, Vector> = new Map();
+  const holders: Map<number, Set<number>> = new Map();
   /** Bodies whose root an addition moves, so that its place is stated and the chains have to follow. */
   const added: Set<number> = new Set();
   const targetsByBody: Map<number, IChainTarget[]> = new Map();
@@ -80,7 +81,22 @@ export function warmPose(
     return false;
   };
 
-  // Gather position targets whose reference frame is stationary relative to the unknowns.
+  // A declared bend can approach another branch on the same body.
+  // Its two moving links must not carry the reference site. Common
+  // ancestors carry both sides, so this start need not turn them.
+  const bendsApart = (tip: IAutoMovieResolvedFrameFixed, other: IAutoMovieResolvedFrameFixed): boolean => {
+    const index = bodyByStaging.get(tip.body);
+    if (index === undefined || other.body !== tip.body) return false;
+    const { rig, root } = bodies[index]!;
+    if (root) return false;
+    const end = rig.ends.find(({ site }) => site === tip.site)
+      ?? rig.ends.find(({ site }) => rig.sites[site]!.link === tip.link);
+    if (!end || end.bend < 0) return false;
+    const upper = rig.links[end.bend]!.parent;
+    return upper > 0 && (other.link < upper || other.link > rig.links[upper]!.last);
+  };
+
+  // Gather position targets whose reference is stationary during the fold.
   for (const number of [...wishes, ...joints.map((one) => one.number)]) {
     const asks = ground.asks.get(number);
     if (!asks) continue;
@@ -106,9 +122,31 @@ export function warmPose(
       } else if (ask.type === "hold") {
         const aMoves: boolean = ask.a.type === "fixed" && frameMoves(ask.a);
         const bMoves: boolean = ask.b.type === "fixed" && frameMoves(ask.b);
-        if (aMoves === bMoves) continue;
-        const moving = bMoves ? ask.b : ask.a;
-        const target = holdTarget(standing(), ask, bMoves ? "b" : "a");
+        if (!aMoves && !bMoves) continue;
+        let foldB = bMoves;
+        if (aMoves && bMoves) {
+          if (ask.a.type !== "fixed" || ask.b.type !== "fixed" || ask.surfaces !== null) continue;
+          // Two moving chains need the same reference during a transfer.
+          // Remember only positional holds on a rigid load, never a turn alone.
+          if (ask.a.body !== ask.b.body && (ask.a.link === 0) !== (ask.b.link === 0) &&
+              ask.directions[0] && ask.directions[1] && ask.directions[2]) {
+            const load = ask.a.link === 0 ? ask.a : ask.b;
+            const hand = load === ask.a ? ask.b : ask.a;
+            const index = bodyByStaging.get(load.body)!;
+            const own = bodies[index]!;
+            if (own.root && own.rig.coordinates.length === 0 &&
+                !bodies[bodyByStaging.get(hand.body)!]!.root) {
+              const set = holders.get(index) ?? new Set<number>();
+              set.add(hand.body);
+              holders.set(index, set);
+            }
+          }
+          const foldA = bendsApart(ask.a, ask.b);
+          foldB = bendsApart(ask.b, ask.a);
+          if (foldA === foldB) continue;
+        }
+        const moving = foldB ? ask.b : ask.a;
+        const target = holdTarget(standing(), ask, foldB ? "b" : "a");
         if (moving.type !== "fixed" || target === null) continue;
         frame = moving;
         ({ position: targetWorld, rotation: attitude } = target);
@@ -158,6 +196,19 @@ export function warmPose(
       }
     }
   }
+  // A rigid load has no chain of its own. Try its requested translation
+  // before the two chains compete for it. The ordinary search remeasures
+  // both holds and restores stronger ranks before accepting this pose.
+  for (const [index, hands] of holders) {
+    const shift = rootShifts.get(index);
+    if (hands.size < 2 || !shift || added.has(index) ||
+        problem.speeds.length > 0 || problem.masses.length > 0) continue;
+    const distance = V.length(shift);
+    if (!Number.isFinite(distance) || distance === 0) continue;
+    const { first } = bodies[index]!;
+    if (freedoms[first]!.habit && freedoms[first + 1]!.habit && freedoms[first + 2]!.habit)
+      targetsByBody.set(index, []);
+  }
   if (targetsByBody.size === 0) return null;
 
   const scene: IMeasuringScene = standing();
@@ -189,6 +240,7 @@ export function warmPose(
         step[own.first + 2],
       ] = [requested.x, requested.y, requested.z];
       moved = true;
+      if (targets.length === 0) changed = true;
       continue;
     }
     if (!rootShiftHabit) continue;
@@ -496,9 +548,9 @@ function solveTwoLinkChain(
   let appliedHingeRad: number;
   if (rigid) {
     appliedHingeRad =
-      hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, targetDist, least, most, tolerance);
+      hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, targetDist, least, most, tolerance, isBent);
     // A chain that begins at a stated posture is folded only where its range or its own bend leaves it one side.
-    const straight: number = posed
+    const straight: number = posed && !isBent
       ? hingeTurn(
           upperVec,
           lowerVec,
@@ -512,13 +564,7 @@ function solveTwoLinkChain(
         )
       : 0;
     const other: number = 2 * straight - appliedHingeRad;
-    const isOther: boolean = isBent &&
-      (appliedHingeRad -
-      straight) * straight > 0;
-    if (isOther) appliedHingeRad = other;
-    if (
-      isOther ? other < least || other > most : posed && !isBent && other >= least && other <= most
-    )
+    if (posed && !isBent && other >= least && other <= most)
       return false;
   } else {
     // Start a compound chain with its local change in interior angle. A turn

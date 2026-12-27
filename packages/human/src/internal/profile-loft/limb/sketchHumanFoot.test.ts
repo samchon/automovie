@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -8,6 +9,7 @@ import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
+import { seatHumanInstep } from "./seatHumanInstep";
 import { sketchHumanFoot } from "./sketchHumanFoot";
 
 /**
@@ -19,6 +21,76 @@ const SEEN: number = 0.2;
 
 /** Way in millimetres that a finger does not feel. */
 const FELT: number = 0.5;
+
+test("the foot turns under both ankle bones without moving the pad or losing its inverse", () => {
+  const points: AutoMovieVector3Tuple[] = [[45, 70, 15], [-46, 70, -10], [46, 25, 0], [-49, 70, 80]];
+  const fixture: IHumanLimbTube = {
+    reach: { from: 0, to: 3, root: 0, depth: 0 },
+    girdle: 40,
+    at: (place: number) => points[place]!,
+    frame: (i) => ({ origin: [0, points[i]![1], points[i]![2]], side: [1, 0, 0], front: [0, 1, 0], along: [0, 0, 1] }),
+    placeOf: ([, y, z]) => points.findIndex((p) => p[1] === y && p[2] === z),
+    bearing: ([x]) => ({ direction: x < 0 ? 180 : 0, out: [Math.sign(x), 0, 0] }),
+    over: ([x], place, contact) => {
+      contact?.(points[place]!);
+      return Math.abs(x) - Math.abs(points[place]![0]);
+    },
+  };
+  const foot = seatHumanInstep(fixture, [0, 70, 0], 40);
+  points.forEach((point, i) => {
+    const drawn = foot.at(i, 0);
+    if (i < 2) {
+      assert.ok(Math.abs(drawn[0]) < 40);
+      const sign = Math.sign(point[0]);
+      const out = foot.bearing(drawn, i).out;
+      assert.ok(Math.abs(out[0] - sign) < 1e-12 && out[1] === 0 && out[2] === 0);
+      for (const step of [-0.01, 0.01]) {
+        const offset: AutoMovieVector3Tuple = [drawn[0] + sign * step, drawn[1], drawn[2]];
+        assert.ok(Math.abs(foot.over(offset, i) - step) < 1e-9);
+      }
+    } else assert.deepEqual(drawn, point);
+    assert.ok(Math.abs(foot.over(drawn, i)) < 1e-9);
+  });
+});
+
+test("an oblique ray at the instep counts millimetres from the carried surface", () => {
+  const radius = M.hypot(45, 20);
+  const fixture: IHumanLimbTube = {
+    reach: { from: 0, to: 1, root: 0, depth: 0 },
+    girdle: radius,
+    at: (z, turn) => [radius * M.cos(turn * Math.PI / 180), 70 + radius * M.sin(turn * Math.PI / 180), z],
+    frame: (z) => ({ origin: [0, 70, z], side: [1, 0, 0], front: [0, 1, 0], along: [0, 0, 1] }),
+    placeOf: ([, , z]) => z,
+    bearing: ([x, y]) => {
+      const size = M.hypot(x, y - 70);
+      return { direction: M.atan2(y - 70, x) * 180 / Math.PI, out: [x / size, (y - 70) / size, 0] };
+    },
+    over: ([x, y], z, contact) => {
+      const size = M.hypot(x, y - 70);
+      const scale = radius / (size || 1);
+      contact?.([x * scale, 70 + (y - 70) * scale, z], [0, 70, z]);
+      return size - radius;
+    },
+  };
+  const foot = seatHumanInstep(fixture, [0, 70, 0], 40);
+  for (const sign of [-1, 1]) {
+    const distance = M.hypot(36, 20);
+    const point: AutoMovieVector3Tuple = [sign * 36, 90, 0];
+    const { out } = foot.bearing(point, 0);
+    assert.ok(Math.abs(out[0] - sign * 36 / distance) < 1e-12);
+    assert.ok(Math.abs(out[1] - 20 / distance) < 1e-12);
+    for (const step of [-1, -0.01, 0.01, 1]) {
+      const sample: AutoMovieVector3Tuple = [point[0] + step * out[0], point[1] + step * out[1], 0];
+      let contacts = 0;
+      const gap = foot.over(sample, 0, (hit) => {
+        ++contacts;
+      assert.ok(M.hypot(hit[0] - point[0], hit[1] - point[1]) < 1e-8);
+      });
+      assert.equal(contacts, 1);
+      assert.ok(Math.abs(gap - step) < 1e-8);
+    }
+  }
+});
 
 /** A missing projection gives no evidence that the endpoint is buried. */
 function outsideFoot(

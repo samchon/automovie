@@ -1,7 +1,9 @@
-import { digest } from "./digest.ts";
-import type { sessionTrace } from "./sessionTrace.ts";
+import { createHash } from "node:crypto";
 
-/** Capture both limits at each of the three reader samples before another call can change a view. */
+import type { sessionTrace } from "./sessionTrace.ts";
+import { stringifyObservation } from "./stringifyObservation.ts";
+
+/** Capture both limits at every requested time before another call can change a view. */
 export function sampleSession(
   start: number,
   end: number,
@@ -10,13 +12,21 @@ export function sampleSession(
   ) => unknown,
   capture?: ReturnType<typeof sessionTrace>,
   kind = "reader",
+  extra: readonly number[] = [],
+  stage?: (first: boolean, elapsedMs: number) => void,
 ): string {
-  const values: unknown[] = [];
-  for (const second of [end, start, (end + start) / 2])
+  const hash = createHash("sha256").update("[");
+  let first = true;
+  for (const second of [end, start, (end + start) / 2, ...extra])
     for (const side of ["left", "right"] as const) {
+      const before = performance.now();
       const value = read({ second, side, rates: true });
-      capture?.record(kind, { second, side, value });
-      values.push(value);
+      stage?.(first, performance.now() - before);
+      const encoded = stringifyObservation(value);
+      if (!first) hash.update(",");
+      hash.update(encoded);
+      capture?.recordRead(kind, second, side, encoded);
+      first = false;
     }
-  return digest(values);
+  return hash.update("]").digest("hex");
 }

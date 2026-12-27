@@ -124,7 +124,11 @@ test("work across support corrections leaves independent frame answers alone", (
 
 test("a carriage that sets off inside a corrected time is met at that second and leaves nothing to tell", () => {
   /** Drive an arm whose tip stays in the world, and count its solves with or without the bends of its way. */
-  const drive = (keys: readonly (readonly [string, number])[], isBent: boolean) => {
+  const drive = (
+    keys: readonly (readonly [string, number])[],
+    isBent: boolean,
+    joints: readonly (readonly [string, number, number])[] = [],
+  ) => {
     const during = spanOf(atMoment("start"), atMoment("end"));
     const timed = timeStaging({
       ...TRIAL_SETTING, id: "carriage", end: atMoment("end"), tolerance: { ...TRIAL_SETTING.tolerance, distance: 0.0005 },
@@ -136,9 +140,18 @@ test("a carriage that sets off inside a corrected time is met at that second and
       })],
       statements: [
         momentAt("start", 0), momentAt("off", 1.25), momentAt("end", 2),
-        baseOf("drives", "carriage", during, [], {
-          root: { in: TRIAL_WORLD, keys: keys.map(([at, x]) => ({ at: atMoment(at), place: { ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } } })) },
-        }),
+        baseOf(
+          "drives",
+          "carriage",
+          during,
+          joints.map(([at, h0, h1]) => ({
+            at: atMoment(at),
+            values: [{ of: "h0", axis: "turn", value: h0 }, { of: "h1", axis: "turn", value: h1 }],
+          })),
+          {
+            root: { in: TRIAL_WORLD, keys: keys.map(([at, x]) => ({ at: atMoment(at), place: { ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } } })) },
+          },
+        ),
         {
           type: "goal", id: "stays", when: during,
           aim: {
@@ -185,8 +198,18 @@ test("a carriage that sets off inside a corrected time is met at that second and
   assert.ok(plain.missed.length > 0, detail);
   // Only the time with the bend is divided once more.
   assert.ok(bent.solved.length <= plain.solved.length + 1, detail);
-  // One cubic from the first to the last second has no bend, and nothing changes there.
-  assert.deepEqual(drive([["start", 0], ["end", 0.3]], true), drive([["start", 0], ["end", 0.3]], false));
+  // An eased approach between two keys still has jerk bends that save solves and pieces.
+  const smooth = [["start", 0], ["end", 0.3]] as const;
+  const easedBent = drive(smooth, true);
+  const easedPlain = drive(smooth, false);
+  assert.deepEqual(easedBent.missed, []);
+  assert.deepEqual(easedPlain.missed, []);
+  assert.ok(easedBent.solved.length < easedPlain.solved.length);
+  // One cubic from the first to the last second for both root and joints has no bend, and nothing changes there.
+  const endH1: number = 2 * AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.acos(AutoMovieGeometryMath.hypot(0.3, 0.7)));
+  const endH0: number = AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(-0.3, 0.7)) - endH1 / 2;
+  const keyed = [["start", -45.573, 91.146], ["end", endH0, endH1]] as const;
+  assert.deepEqual(drive(smooth, true, keyed), drive(smooth, false, keyed));
 });
 
 test("a step finds behind a look at another clock, load, partition or detached link what a first look finds", () => {

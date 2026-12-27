@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { isTooNear } from "../span-correcting/isTooNear";
+import { isUnborne } from "../span-correcting/isUnborne";
 import type { IMovementScore } from "./IMovementScore";
 import { compareScores } from "./compareScores";
 import { scoreMovement } from "./scoreMovement";
@@ -13,11 +15,12 @@ import { scoreMovement } from "./scoreMovement";
 type IMiss = AutoMovieKinematicsBaseChecking.IMiss;
 type IAnswer = AutoMovieKinematicsBaseChecking.IAnswer;
 
-/** A relation, a goal and an addition. */
+/** A relation, a goal, an addition and a clearance meeting. */
 const STATEMENTS = [
-  { rank: 100, statement: { type: "relation" } },
-  { rank: 1000, statement: { type: "goal" } },
-  { rank: null, statement: { type: "addition" } },
+  { rank: 100, address: { path: ["relations", "0"], passes: [] }, statement: { type: "relation" } },
+  { rank: 1000, address: { path: ["goals", "0"], passes: [] }, statement: { type: "goal" } },
+  { rank: null, address: { path: ["additions", "0"], passes: [] }, statement: { type: "addition" } },
+  { rank: 150, address: { path: ["meetings", "0"], passes: [] }, statement: { type: "meeting" } },
 ] as unknown as readonly IAutoMovieResolvedStatement[];
 
 const answerWith = (...violations: readonly IMiss[]): IAnswer => ({ violations, untested: [] });
@@ -82,6 +85,32 @@ describe("What a movement misses, as whole numbers", (): void => {
       { answers: { requirements: [], supports: [answerWith(limit("support", 3))], clearances: [answerWith(limit("clearance", 5))] } },
     );
     assert.deepEqual(found, [{ rank: 200, misses: [5] }, { rank: 300, misses: [3] }]);
+  });
+
+  test("a distance that was not read is never better than one that was too small", (): void => {
+    const opponents: readonly IAutoMovieStagingOpponent[] = [
+      { type: "statement", statement: { path: ["meetings", "0"], passes: [] } },
+      { type: "limit", body: "a", part: "hinge", field: "clearance", limit: { value: 1, unit: "m" } },
+    ];
+    const read = (answer: IAnswer, isCounted?: Parameters<typeof scoreMovement>[2]): IMovementScore =>
+      scoreMovement({ statements: STATEMENTS }, { answers: { requirements: [], supports: [], clearances: [answer] } }, isCounted);
+    const open = (...of: readonly IAutoMovieStagingOpponent[]): IAnswer => ({
+      violations: [],
+      untested: of.map((one) => ({ of: one, interval: { start: 1, end: 1.05 }, missing: "The distance was not read." })),
+    });
+    for (const [index, of] of opponents.entries()) {
+      const below = read(answerWith(index === 0 ? miss(3, 2) : limit("clearance", 2)));
+      const unread = read(open(of));
+      const rank = index === 0 ? 150 : 200;
+      assert.deepEqual([below, unread], [[{ rank, misses: [2] }], [{ rank, misses: [Infinity, Infinity, Infinity] }]]);
+      assert.ok(compareScores(below, unread) < 0);
+      assert.ok(compareScores([], unread) < 0);
+      // Two pairs of one opponent stay two, and a repair of one of them is seen.
+      assert.ok(compareScores(unread, read(open(of, of))) < 0);
+      // The kind that a repair is made for sees it as well, and no other kind does.
+      assert.deepEqual(read(open(of), (one) => isTooNear({ statements: STATEMENTS }, one)), unread);
+      assert.deepEqual(read(open(of), isUnborne), []);
+    }
   });
 
   test("an addition counts nothing", (): void => {

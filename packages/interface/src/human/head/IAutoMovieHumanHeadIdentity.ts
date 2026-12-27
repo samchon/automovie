@@ -136,7 +136,9 @@ export interface IAutoMovieHumanHeadIdentity {
   /**
    * Submental inclination: the line from the menton tangent to the submental
    * contour, degrees below the Frankfort plane, backward from the menton
-   * (Ellenbogen and Karlin's submental tangent). Absent: 20 degrees (declared).
+   * (Celebi et al. 2013; Powell and Humphreys' mentocervical angle, where
+   * Ellenbogen and Karlin's 105–120 degree cervicomental angle includes
+   * anterior neck lean). Absent: 5 degrees (declared).
    *
    * @minimum -90
    * @maximum 90

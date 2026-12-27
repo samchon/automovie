@@ -87,17 +87,17 @@ export function preparePairGround(
     meetings,
     cuts,
     touchesOf: prepareTouches(context),
-    during: (second, touches) => {
+    during: (second, touches, until = second) => {
       const near: readonly ITouch[] = touches.filter(({ interval }) =>
-        holds(interval, second),
+        holds(interval, second, until),
       );
-      const { known, meetings: active, present, units }: IStage = stageAt(
-        second,
-      );
-      const key: string = near.map((touch) => `${numberOf(touch)}${placeOf(touch, second)}`).join();
+      const { known, meetings: active, present, units }: IStage = until > second
+        ? stand(second, until)
+        : stageAt(second);
+      const key: string = near.map((touch) => `${numberOf(touch)}${placeOf(touch, second, until)}`).join();
       let found: IPairTable.IDuring | undefined = known.get(key);
       if (found === undefined) {
-        found = prepare({ staging, rigs, drawn, second, touches: near, meetings: active }, present, units);
+        found = prepare({ staging, rigs, drawn, second, until, touches: near, meetings: active }, present, units);
         known.set(key, found);
       }
       return found;
@@ -155,11 +155,11 @@ export function preparePairGround(
     return stage;
   }
 
-  function stand(second: number): IStage {
+  function stand(second: number, until: number = second): IStage {
     const present: readonly number[] = [...motion.bodies.keys()].filter(
-      (body) => motion.bodies[body]!.exists.some((one) => holds(one, second)),
+      (body) => motion.bodies[body]!.exists.some((one) => holds(one, second, until)),
     );
-    const active: IPairRules["meetings"] = meetings.filter(({ interval }) => holds(interval, second)).map(
+    const active: IPairRules["meetings"] = meetings.filter(({ interval }) => holds(interval, second, until)).map(
       (one) => ({
         ...one,
         bodiesA: groupBodies(context, one.a, second, "right"),
@@ -246,16 +246,17 @@ interface IStage
 }
 
 /** Whether a second lies before, in or behind the touch itself. Its law reads nothing else of the time. */
-function placeOf({ core }: ITouch, second: number): string {
+function placeOf({ core }: ITouch, second: number, until: number): string {
   if (second < core.start) return "b";
-  return second > core.end ? "a" : "c";
+  return until > core.end ? "a" : "c";
 }
 
 function holds(
   { start, end }: IAutoMovieMotionInterval,
   second: number,
+  until: number,
 ): boolean {
-  return start <= second && second <= end;
+  return start <= second && until <= end;
 }
 
 function endsOf({ start, end }: IAutoMovieMotionInterval): readonly number[] {

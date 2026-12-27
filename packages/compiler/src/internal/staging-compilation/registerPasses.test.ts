@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsApproachLaying,
+  AutoMovieKinematicsBaseChecking as Checking,
   AutoMovieKinematicsBaseLaying,
   AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsPoseSolve,
@@ -16,12 +17,15 @@ import {
   AutoMovieKinematicsStagingOpening,
   AutoMovieKinematicsSurfacePreparing,
 } from "@automovie/kinematics";
+import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
+import { readStaging } from "../staging/readStaging";
 import { read } from "../test/read";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { borrowSurfaces } from "./borrowSurfaces";
 import { registerPasses } from "./registerPasses";
 import { registerSurfaces } from "./registerSurfaces";
@@ -397,6 +401,99 @@ describe("The recorded passes of a compilation", (): void => {
     }
   });
 
+  test("independent wanted edit keeps a prepared check behind the compiler surface binding for one request", () => {
+    const session = open();
+    try {
+      const { staging, reads } = openStaging(session, 30);
+      const schedule = session.ask((passes) =>
+        passes.cutPhases({ staging, seconds: Float64Array.of(0, 2, 0, 2), missed: [] }).value);
+      const base = Checking.prepare({ staging, reads, schedule });
+      const visits: number[] = [];
+      const prepared: Checking.IPrepared = {
+        ...base,
+        parts: (props, rig, statement) => base.parts(props,
+          (body) => { visits.push(-1 - body); return rig(body); },
+          (number) => { visits.push(number); return statement(number); }),
+      };
+      const movement = session.ask((passes) => passes.layBase("arm", { staging, schedule, carried: [] }));
+      assert.ok(movement.success && movement.value.length > 0);
+      for (const pieces of [[], movement.value]) {
+        const input: Checking.IProps = {
+          staging, reads, schedule, masses: [], pieces, wanted: [], clearances: [],
+          interval: { start: 0, end: 2 }, last: null,
+        };
+        const cold = Checking.check(input);
+        assert.ok(cold.success);
+        let last: Checking.ILast | null = null;
+        for (let request = 0; request < 2; ++request)
+          session.ask((passes) => {
+            for (let round = 0; round < 3; ++round) {
+              const result: ReturnType<typeof passes.checkBase> = passes.checkBase("arm", { ...input, prepared, last });
+              assert.ok(result.success);
+              assert.deepEqual(result.value, cold.value);
+              assert.deepEqual(visits.splice(0), round === 0 ? [-1, 0, 1, 2] : []);
+              const checked: Checking.IChecked = round === 1
+                ? { ...result.value, violations: result.value.violations.slice() }
+                : result.value;
+              last = { ...input, checked };
+            }
+          });
+      }
+      assert.equal(session.count("service", "check"), 12);
+    } finally {
+      session.close();
+    }
+  });
+
+  test("independent wanted edit records ordered declaration slots across insertion, reordering and undo", () => {
+    const db = createDatabase();
+    const original = hingedStaging(30);
+    let calls = 0;
+    const readOrder = db.register<string, string[], never>({
+      name: "staging.order",
+      execute(context, { input }) {
+        ++calls;
+        const data = readStaging(context.member("staging", input)!);
+        return {
+          success: true,
+          value: [...data.bodies, ...data.statements].map((one) => "id" in one ? one.id ?? "" : ""),
+        };
+      },
+    });
+    const at = (staging: IAutoMovieStaging, order: readonly string[], expected: number): void => {
+      const published = db.submit("", [staging]);
+      assert.ok(published.success, JSON.stringify(published.success ? [] : published.errors));
+      assert.deepEqual(read(db, (context) => readOrder(context, { input: original.id })).value, order);
+      assert.equal(calls, expected);
+      const record = [...db.store.records.values()].find(({ query }) => query.name === "staging.order")!;
+      const paths = record.edges.flatMap((edge) => edge.type === "input" && edge.mode === "value" &&
+        (edge.path[0] === "statements" || edge.path[0] === "bodies") ? [edge.path] : []);
+      assert.deepEqual(paths, [
+        ["bodies", "length"], ...staging.bodies.map((_, index) => ["bodies", index]),
+        ["statements", "length"],
+        ...staging.statements.map((_, index) => ["statements", index]),
+      ]);
+    };
+    const [start, stop, lift] = original.statements;
+    const added: IAutoMovieStaging = {
+      ...original, statements: [start!, stop!, { type: "instant", id: "middle", at: { type: "second", second: 1 } }, lift!],
+    };
+    try {
+      at(original, ["arm", "start", "stop", "lift"], 1);
+      at(added, ["arm", "start", "stop", "middle", "lift"], 2);
+      at({ ...added, statements: [stop!, start!, ...added.statements.slice(2)] }, ["arm", "stop", "start", "middle", "lift"], 3);
+      at(original, ["arm", "start", "stop", "lift"], 4);
+      at({ ...original, location: { file: "new.ts", line: 3, column: 1 } }, ["arm", "start", "stop", "lift"], 4);
+      const arm = original.bodies[0]!;
+      const second = { ...arm, id: "other", rig: { ...HINGED, id: "other-arm" } };
+      at({ ...original, bodies: [arm, second] }, ["arm", "other", "start", "stop", "lift"], 5);
+      at({ ...original, bodies: [second, arm] }, ["other", "arm", "start", "stop", "lift"], 6);
+      at(original, ["arm", "start", "stop", "lift"], 7);
+    } finally {
+      db.close();
+    }
+  });
+
   test("a check and a look at the clearances are kept nowhere, and an observer counts each", (): void => {
     const session = open();
     try {
@@ -415,6 +512,123 @@ describe("The recorded passes of a compilation", (): void => {
         assert.deepEqual([session.count("service", pass), session.count("execute", pass), session.count("reuse", pass)], [2, 0, 0], pass);
     } finally {
       session.close();
+    }
+  });
+
+  test("only a new shape reaches physics when a clearance assembly changes", () => {
+    const block = (x: number): IAutoMovieResolvedRig => {
+      const admitted = AutoMovieKinematicsRigAdmission.admit({
+        rig: createBlockRig({ id: "bar", half: { x, y: 0.125, z: 0.125 }, mass: 1, sites: [] }),
+      });
+      assert.ok(admitted.success);
+      return admitted.value;
+    };
+    const small = block(0.125);
+    const wide = block(0.5);
+    for (const count of [4, 8]) {
+      let assemblies = 0;
+      const db = createDatabase({
+        observe({ type, name }) {
+          if (type === "execute" && name === "stagingCompilation.clearanceAssembly") ++assemblies;
+        },
+      });
+      const restore: (() => void)[] = [];
+      try {
+        const shapes = vi.spyOn(AutoMoviePhysicsClearancePreparing, "prepare");
+        restore.push(() => shapes.mockRestore());
+        const joins = vi.spyOn(AutoMoviePhysicsClearancePreparing, "join");
+        restore.push(() => joins.mockRestore());
+        const prepare = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+        const prove = (bodies: AutoMoviePhysicsClearancePreparing.IPrepared) => {
+          let placements = 0;
+          const proof = AutoMoviePhysicsClearanceProof.prove({
+            bodies,
+            pairs: [
+              { type: "apart", a: 0, b: count - 1, gap: 0.01 },
+              { type: "apart", a: 0, b: 1, gap: 0.01 },
+            ],
+            domain: [{ from: 0, to: 0 }], resolution: Float64Array.of(0.5),
+            slack: 0.001, until: "whole", most: 16,
+            place(_, out) {
+              ++placements;
+              for (let i = 0; i < count; ++i) {
+                const x = i === 0 ? 0 : i === 1 ? -0.5 : i === count - 1 ? 0.5 : 3 + i;
+                out.set([x, 0, 0, 0, 0, 0, 1], 7 * i);
+              }
+            },
+            vary() {
+              throw new Error("A single pose has no motion to bound.");
+            },
+          });
+          assert.equal(placements, 1);
+          assert.ok(proof.success);
+          return proof;
+        };
+        const check = (edited: number, builds: number, assembled: number) => {
+          const rigs = Array.from({ length: count }, (_, i) => structuredClone(i === edited ? wide : small));
+          const fresh = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs });
+          assert.ok(fresh.success);
+          const expected = prove(fresh.value.bodies);
+          assert.equal(expected.value[0]!.type, edited === count - 1 ? "below" : "clear");
+          assert.equal(expected.value[1]!.type, edited === 1 ? "below" : "clear");
+          shapes.mockClear();
+          joins.mockClear();
+          assemblies = 0;
+          const answer = read(db, (context) => prepare(context).prepareClearance("assembly", { rigs }));
+          assert.deepEqual(answer, fresh);
+          assert.deepEqual(prove(answer.value.bodies), expected);
+          assert.equal(shapes.mock.calls.length, builds);
+          const solids = (edited === -1 ? small : wide).rig.links[0]!.solids;
+          assert.deepEqual(
+            shapes.mock.calls.flatMap(([{ links }]) => links.map((link) => link.solids)),
+            builds ? [solids] : [],
+          );
+          // Each new rig first joins just its own links. The assembly joins all rigs.
+          assert.deepEqual(joins.mock.calls.map(([{ parts }]) => parts.length), [
+            ...(builds ? [1] : []),
+            ...(assembled ? [count] : []),
+          ]);
+          for (const [call, [{ parts }]] of joins.mock.calls.entries()) {
+            const joined = joins.mock.results[call]!;
+            assert.equal(joined.type, "return");
+            for (const [index, part] of parts.entries()) {
+              assert.ok(part.cores[0]![0]);
+              assert.equal(joined.value.cores[index]![0], part.cores[0]![0]);
+            }
+          }
+          // Reusing the right reference alone would miss a discarded rebuild.
+          // An assembly of roots needs no access to any shape description.
+          if (assembled) {
+            const [{ parts }] = joins.mock.calls.at(-1)!;
+            let reads = 0;
+            const guarded = AutoMoviePhysicsClearancePreparing.join({
+              parts: parts.map((part) => ({
+                ...part,
+                links: part.links.map((link) => ({
+                  ...link,
+                  get solids() {
+                    ++reads;
+                    return link.solids;
+                  },
+                })),
+              })),
+            });
+            assert.equal(reads, 0);
+            assert.deepEqual(guarded, fresh.value.bodies);
+          }
+          assert.equal(assemblies, assembled);
+          return answer.value.bodies;
+        };
+        const original = check(-1, 1, 1);
+        check(-1, 0, 0);
+        check(count - 1, 1, 1);
+        check(1, 0, 1);
+        check(-1, 0, 0);
+        assert.equal(prove(original).value[0]!.type, "clear");
+      } finally {
+        for (const release of restore) release();
+        db.close();
+      }
     }
   });
 

@@ -56,6 +56,27 @@ export function readMotionState(
     );
     return out;
   };
+  // The values stay as they were played until the next moment is.
+  const values: Float64Array = playback.scratch.values[0]!;
+  /** Copy a curve from the values that were played, or read one that no computed body uses. */
+  const take = (number: number): Float64Array => {
+    const first: number = playback.curves[number]!;
+    if (first < 0) return read(number);
+    const curve = motion.curves[number]!;
+    const out: Float64Array = values.slice(first, first + curve.width);
+    // An evaluated curve matches readStagedCurve bit for bit, including -0.
+    // Only a constant shortcut into still bypasses adding the rise of 0.
+    let evaluated: boolean | undefined;
+    for (let i: number = 0; i < out.length; ++i) {
+      if (!Object.is(out[i], -0)) continue;
+      evaluated ??= playback.groups.some((group) => group.slots[0] === first);
+      if (evaluated) break;
+      if (curve.repeats !== undefined && Object.is(curve.repeats.rise[i], -0))
+        return read(number);
+      out[i] = 0;
+    }
+    return out;
+  };
   const samples = sampleBodies(playback, played);
   // A held placement names the relation of the motion. A continuation
   // numbers only the relations that hold on this side of the cut.
@@ -87,10 +108,11 @@ export function readMotionState(
         );
         return { id, rig, sample: samples[number]!, held: null };
       }
-      const raw: Float64Array = read(placement.attitude);
-      const length: number = Math.sqrt(
-        raw.reduce((sum, one) => sum + one * one, 0),
-      );
+      const attitude: Float64Array = take(placement.attitude);
+      const [x, y, z, w] = attitude;
+      const length: number = Math.sqrt(x! * x! + y! * y! + z! * z! + w! * w!);
+      // Dividing rounds once. A product with the inverse length rounds twice.
+      for (let i: number = 0; i < 4; ++i) attitude[i] = attitude[i]! / length;
       return {
         id,
         rig,
@@ -99,8 +121,8 @@ export function readMotionState(
           relation,
           body: placement.body,
           link: placement.link,
-          place: read(placement.place),
-          attitude: raw.map((one) => one / length),
+          place: take(placement.place),
+          attitude,
         },
       };
     }),

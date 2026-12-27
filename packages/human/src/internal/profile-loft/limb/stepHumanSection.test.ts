@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { roundHumanSection } from "./roundHumanSection";
+import { roundHumanTrunkSection } from "./roundHumanTrunkSection";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { stepHumanSection } from "./stepHumanSection";
 import { tapeHumanSkin } from "./tapeHumanSkin";
@@ -24,6 +25,21 @@ const near = (actual: number, expected: number, tolerance: number): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
 
 describe("one step of a section", (): void => {
+  test("a full trunk quadrant keeps both callipers while the tape still fits within its box", () => {
+    const start = { radius: 110, ratio: 0.75, square: 0.35, held: false };
+    const goal = draw({ ...start, square: 0.375 }, 0, null);
+    const size = [spanHumanSkin(goal, 0), spanHumanSkin(goal, 90)] as const;
+    let state: Section = start;
+    for (let i = 0; i < 10; ++i) {
+      const skin = draw(state, 0, null);
+      state = stepHumanSection(state, null, skin, size, tapeHumanSkin(goal) - tapeHumanSkin(skin), true, roundHumanTrunkSection);
+    }
+    assert.equal(state.held, false);
+    const fitted = draw(state, 0, null);
+    near(tapeHumanSkin(fitted), tapeHumanSkin(goal), 0.01);
+    near(spanHumanSkin(fitted, 0), size[0], 0.01);
+    near(spanHumanSkin(fitted, 90), size[1], 0.01);
+  });
   test.each([
     [0, null], [0, 143], [16, null], [16, 143],
   ] as const)("leads to the breadth, the depth and the tape at once, with muscles of %s and a back at %s", (muscle, behind): void => {
@@ -60,5 +76,66 @@ describe("one step of a section", (): void => {
     // The tape then sizes the whole section.
     near(step(0.35, true).radius, 130 + 200 / (2 * Math.PI), 1e-9);
     near(step(0.35, true).ratio, 0.8, 1e-9);
+  });
+
+  test("skips outline probes when held and reuses precomputed spans and tape with exact Object.is parity", (): void => {
+    const section: Section = { radius: 130, ratio: 0.8, square: 0.15, held: false };
+    const radii: number[] = draw(section, 12, 95);
+    const drawn = tapeHumanSkin(radii);
+    const breadth = spanHumanSkin(radii, 0);
+    const depth = spanHumanSkin(radii, 90);
+    const counted = (raw: readonly number[]) => {
+      let reads = 0;
+      const proxy = new Proxy(raw, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      return { proxy, reads: () => reads };
+    };
+    let outlines = 0;
+    const trackedOutline: typeof roundHumanSection = (sq) => {
+      ++outlines;
+      return roundHumanSection(sq);
+    };
+    // Held section: zero outline calls and zero radii reads when spans are known.
+    const heldSection: Section = { ...section, held: true };
+    const heldRef = stepHumanSection(heldSection, [95, 2], radii, [280, 239], 45, true, roundHumanSection);
+    const heldRadii = counted(radii);
+    outlines = 0;
+    const heldOpt = stepHumanSection(
+      heldSection,
+      [95, 2],
+      heldRadii.proxy,
+      [280, 239],
+      45,
+      true,
+      trackedOutline,
+      { drawn, breadth, depth },
+    );
+    assert.equal(outlines, 0);
+    assert.equal(heldRadii.reads(), 0);
+    for (const key of ["radius", "ratio", "square", "held"] as const)
+      assert.ok(Object.is(heldOpt[key], heldRef[key]), key);
+
+    // Free section with known spans and tape: exactly 360 radii reads (one trial pass) and Object.is parity.
+    const freeRef = stepHumanSection(section, [95, 2], radii, [280, 239], 45, false, roundHumanSection);
+    const freeRadii = counted(radii);
+    outlines = 0;
+    const freeOpt = stepHumanSection(
+      section,
+      [95, 2],
+      freeRadii.proxy,
+      [280, 239],
+      45,
+      false,
+      trackedOutline,
+      { drawn, breadth, depth },
+    );
+    assert.equal(outlines, 2);
+    assert.equal(freeRadii.reads(), 360);
+    for (const key of ["radius", "ratio", "square", "held"] as const)
+      assert.ok(Object.is(freeOpt[key], freeRef[key]), key);
   });
 });

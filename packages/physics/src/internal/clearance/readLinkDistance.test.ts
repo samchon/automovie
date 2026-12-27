@@ -11,6 +11,7 @@ import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { cylinderSides } from "./cylinderSides";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { prepareClearancePart } from "./prepareClearancePart";
+import { prepareClearanceReader } from "./prepareClearanceReader";
 import { readLinkDistance } from "./readLinkDistance";
 
 test("the least even prism is found on both sides of a spread boundary", () => {
@@ -48,6 +49,31 @@ test("the least even prism is found on both sides of a spread boundary", () => {
 const box = (half: number, x: number): IAutoMovieRigSolid => ({
   kind: "box", id: `box-${x}`, material: "stone", halfExtents: { x: half, y: half, z: half },
   transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+});
+
+test("a positive allowance below the spacing of the gap still admits the boundary", () => {
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [0, 1].map((i) => ({
+      parent: -1, line: null, solids: [{
+        kind: "sphere" as const, id: String(i), material: "stone", radius: 0.5,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      }],
+    })),
+  });
+  assert.ok(prepared.success);
+  const { readPair } = prepareClearanceReader(prepared.value);
+  for (const gap of [-0.5, 1]) {
+    const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1 + gap, 0, 0, 0, 0, 0, 1);
+    for (const i of [0, 1]) {
+      const read = (near?: number) => readPair("apart", i, 1 - i, gap, places, near);
+      const full = read();
+      assert.equal(full.distance, gap);
+      assert.ok(full.exact);
+      assert.deepEqual(read(Number.EPSILON / 16), full);
+      assert.equal(read(0).exact, false);
+      assert.deepEqual(read(Infinity), full);
+    }
+  }
 });
 
 test("a containment row stops as soon as a wall reaches the cutoff or ties the winner", (): void => {

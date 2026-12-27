@@ -158,6 +158,7 @@ export function leadTargets(
     );
     if (!laid.success) return laid;
     ({ movement, beyond } = laid.value);
+    if (laid.value.plans) plans = laid.value.plans;
     ({ release } = held);
     return { success: true, value: null };
   };

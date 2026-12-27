@@ -142,10 +142,52 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
     const longer: IHumanSkeletonLaw.IHead = place({ length: head.length + more });
     assert.deepEqual(longer.neck, joints.neck);
     assert.deepEqual(longer.tragion, joints.tragion);
-    near(longer.chin[0] - joints.chin[0], more * chin / meanLength, "chin");
+    // Changing length alone also changes the inferred depth and breadth.
+    // A fixed mean tragion-to-menton share would ignore the other chords.
+    for (const [identity, frame] of [[head, joints], [{ ...head, length: head.length + more }, longer]] as const) {
+      const face = humanHeadLandmarksOf(measures, identity, frame);
+      near(frame.chin[0], face.menton[0], "menton ahead");
+      near(frame.chin[1], face.menton[1], "menton height");
+      const [depth, width] = measures.sex === "female"
+        ? [118.9 / 187.3, 139 / 145.8] as const
+        : [126.7 / 198.3, 147.9 / 152.3] as const;
+      const half = (identity.bitragionBreadth ?? width * identity.length * identity.cephalicIndex / 100) / 2;
+      const chord = identity.tragionNasionDepth ?? depth * identity.length;
+      const rise = face.nasion[1] - frame.tragion[1];
+      const projected = Math.sqrt(chord * chord - half * half - rise * rise);
+      near(frame.chin[0] - frame.tragion[0], projected + face.menton[0] - face.nasion[0], "sagittal reach");
+    }
     const wider: IHumanSkeletonLaw.IHead =
       place({ face: { ...head.face, intercanthalWidth: head.face.intercanthalWidth + 4 } });
     near(wider.eyes.left.centre[2] - joints.eyes.left.centre[2], 2, "eye");
     assert.deepEqual(wider.skull, joints.skull);
+  });
+
+  test("scales the measured jaw with the head and preserves fixed chords when only length changes", () => {
+    // Reconstruct a head with Gordon's mean horizontal reach. N lies
+    // 20 mm ahead of Me and T is 95 mm above Me in this profile.
+    const height = Math.sqrt(120 * 120 - 20 * 20);
+    const reach = chin * head.length / meanLength;
+    const depth = AutoMovieGeometryMath.hypot(70, height - 95, reach + 20);
+    const draw = (scale: number, length: number) => {
+      const change = {
+        length, height: 220 * scale, faceHeight: 120 * scale, tragionTopOfHead: 125 * scale,
+        glabellaAheadOfNasion: 2 * scale, subnasaleAheadOfGlabella: 3 * scale,
+        pogonionAheadOfGlabella: -7 * scale, pogonionAboveMenton: 15 * scale,
+        bitragionBreadth: 140 * scale, tragionNasionDepth: depth * scale,
+        face: { ...head.face, nose: { ...head.face.nose, height: 55 * scale } },
+      };
+      const frame = place(change);
+      const [x, y] = frame.tragion;
+      const end: AutoMovieVector3Tuple = [x + reach * scale, y - 95 * scale, 0];
+      near(frame.chin[0], end[0], "measured reach");
+      near(frame.chin[1], end[1], "measured drop");
+      near(line(frame.jaw, frame.chin)[1], line(frame.jaw, end)[1], "jaw direction");
+      return frame.chin[0] - x;
+    };
+    const more = 0.02 * head.length;
+    const base = draw(1, head.length);
+    near(draw(1, head.length + more), base, "fixed measurements");
+    near(draw(1 + more / head.length, head.length + more) - base, more * chin / meanLength, "scaled measurements");
   });
 });
