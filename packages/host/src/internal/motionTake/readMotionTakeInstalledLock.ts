@@ -6,6 +6,10 @@ import { readErrorCode } from "../file/readErrorCode";
 
 /**
  * Measure the lockfile at the nearest pnpm workspace boundary, if present.
+ *
+ * It measures again the one lock that takes saved before package digests
+ * recorded, `install:pnpm-lock`. No take names the lock of another package
+ * manager, so none is read.
  */
 export async function readMotionTakeInstalledLock(
   root: string,
