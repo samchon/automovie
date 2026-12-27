@@ -18,7 +18,7 @@ import { deliverySpans } from "./deliverySpans";
  * value of the source is read.
  */
 export function matchDelivery(
-  { generation, request, bindings, resources }: IAutoMovieFilmDeliveryGeneration,
+  { generation, request, bindings }: Pick<IAutoMovieFilmDeliveryGeneration, "generation" | "request" | "bindings">,
   clock: IAutoMovieFilmFrameClock,
 ): IAutoMovieResult<IDeliveryMatch[], IAutoMovieCompilerLocated<IAutoMovieExportError>, null> {
   const { limits } = request;
@@ -44,14 +44,6 @@ export function matchDelivery(
   );
   if (!spans)
     return deliveryFailure("Missing or ambiguous source occurrence, interval or clip.", ["evaluation"], "interval");
-  const ids: Set<string> = new Set(
-    spans.map((item: IDeliverySpan): string => item.entryId),
-  );
-  for (const [i, resource] of resources.entries())
-    // Destination records and streams belong to the writer's output budget.
-    // The generation has already charged the detached source at acquisition.
-    if (!ids.has(resource.path[0]!) || !resource.property)
-      return deliveryFailure("An unqualified resource is outside the selected occurrence.", ["resources", i]);
   let used: number = 0;
   const matches: IDeliveryMatch[] = spans.map((span): IDeliveryMatch => ({
     span,

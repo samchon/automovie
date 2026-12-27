@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryAnimationChannelsOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieQuaternion,
@@ -6,8 +9,8 @@ import type {
 
 import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { deliveryTrackError } from "./deliveryTrackError";
-import { prepareDeliveryArc } from "./prepareDeliveryArc";
-import { trackResidual } from "./trackResidual";
+
+const { measureChannelDifference } = AutoMovieGeometryAnimationChannelsOperations;
 
 /**
  * Refine a continuous sampled channel in source seconds. Check the quarter
@@ -43,7 +46,7 @@ export function refineDeliveryTrack(
   const points: number[] = [];
   const ratios: number[] = [];
   const rows: number[][] = [];
-  let activeSlerp: ReturnType<typeof prepareDeliveryArc> | null = null;
+  let activeSlerp: ReturnType<typeof AutoMovieGeometryQuaternion.prepareArc> | null = null;
   function error(ratio: number, value: number[]): number {
     if (activeSlerp !== null) {
       const q: IAutoMovieQuaternion = activeSlerp(ratio);
@@ -55,7 +58,7 @@ export function refineDeliveryTrack(
       for (let i: number = 0; i < width; ++i)
         estimate[i] = a32[i]! + ratio * d32[i]!;
     }
-    return trackResidual(track.measure, estimate, value);
+    return measureChannelDifference(track.measure, estimate, value);
   }
   if (borrowed) {
     // The parent passed its own probes but failed a sibling's observation.
@@ -103,7 +106,7 @@ export function refineDeliveryTrack(
       continue;
     }
     activeSlerp = isRotation
-      ? prepareDeliveryArc(quaternion(a), quaternion(b))
+      ? AutoMovieGeometryQuaternion.prepareArc(quaternion(a), quaternion(b))
       : null;
     if (activeSlerp === null) {
       for (let i: number = 0; i < width; ++i) {
@@ -177,7 +180,7 @@ export function refineDeliveryTrack(
           const key: number[] = track.keys.get(cut)!;
           for (let i: number = 0; i < track.width; ++i)
             estimate[i] = Math.fround(key[i]!);
-          const distance: number = trackResidual(
+          const distance: number = measureChannelDifference(
             track.measure,
             estimate,
             reference,

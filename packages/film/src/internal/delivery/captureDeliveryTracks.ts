@@ -1,3 +1,4 @@
+import { AutoMovieGeometryAnimationChannelsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOptions,
@@ -12,7 +13,8 @@ import type { IDeliverySpan } from "./IDeliverySpan";
 import type { IDeliveryTarget } from "./IDeliveryTarget";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { refineDelivery } from "./refineDelivery";
-import { trackResidual } from "./trackResidual";
+
+const { measureChannelDifference } = AutoMovieGeometryAnimationChannelsOperations;
 
 /**
  * Capture the given channels of one span and let the writer pack them. The
@@ -151,7 +153,7 @@ export function captureDeliveryTracks(
         const reference: readonly Float64Array[] = side === "before" && channel.interpolation === "STEP"
           ? previous!
           : actual;
-        if (trackResidual(measure, limit[i]!, reference[i]!) !== 0)
+        if (measureChannelDifference(measure, limit[i]!, reference[i]!) !== 0)
           source.tell("One-sided limits contradict the channel law. The declared law is written.", path, "interval", t);
       }
     }
@@ -162,7 +164,7 @@ export function captureDeliveryTracks(
         active[i]!.keys.set(t, Array.from(tuple));
       else if (
         channel.interpolation === "STEP" &&
-        trackResidual(measure, tuple, previous![i]!) !== 0
+        measureChannelDifference(measure, tuple, previous![i]!) !== 0
       )
         source.tell("An undeclared step was observed. The declared steps are written.", path, "binding", t);
     }

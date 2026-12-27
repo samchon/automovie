@@ -11,8 +11,6 @@ export interface IDeliveryTrack {
   readonly measure: IAutoMovieFilmDeliveryCapture.Measure;
   readonly keys: Map<number, number[]>;
   tolerance?: number;
-  observations?: Float64Array;
-  observed?: number;
   residual?: number;
   witness?: number;
 }

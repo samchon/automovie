@@ -9,16 +9,14 @@ import type {
 
 import type { IDeliverySpan } from "../../delivery/IDeliverySpan";
 import { captureDeliverySpan } from "../../delivery/captureDeliverySpan";
-import { packDeliveryTrack } from "../../delivery/packDeliveryTrack";
-import { prepareDeliveryTrack } from "../../delivery/prepareDeliveryTrack";
+import { PLAIN_WRITER } from "./PLAIN_WRITER";
 
-/** Capture one span for a glTF file, with all its written channels in one list. */
+/** Capture one span with a writer that changes no value, with all its written channels in one list. */
 export function captureWritten(
   span: IDeliverySpan,
   bindings: readonly (IAutoMovieFilmDeliveryPlan.IBinding | undefined)[],
   remaining: number,
   options: Omit<IAutoMovieExportOptions, "revision">,
-  spatial: boolean = false,
 ): IAutoMovieResult<
   IAutoMovieFilmDeliveryCapture.ITake & {
     readonly samples: number;
@@ -28,8 +26,7 @@ export function captureWritten(
   null
 > {
   const captured: ReturnType<typeof captureDeliverySpan> = captureDeliverySpan({
-    span, bindings, remaining, options, spatial,
-    writer: { prepareTrack: prepareDeliveryTrack, packTrack: packDeliveryTrack },
+    span, bindings, remaining, options, writer: PLAIN_WRITER,
   });
   if (!captured.success) return captured;
   const { take, samples } = captured.value;

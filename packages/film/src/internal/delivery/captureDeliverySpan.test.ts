@@ -2,6 +2,7 @@ import type { IAutoMovieExportError, IAutoMovieExportOptions, IAutoMovieFilmDeli
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { PLAIN_WRITER } from "../test/delivery/PLAIN_WRITER";
 import { captureWritten } from "../test/delivery/captureWritten";
 import { captureDeliverySpan } from "./captureDeliverySpan";
 import { deliveryTrackError } from "./deliveryTrackError";
@@ -34,7 +35,7 @@ test("a channel without a value at one instant is left out, and the others are w
       id: "flag", duration: 1, channels: [channel("rotation"), channel("translation"), channel("translation")],
       sample: (t: number, side: "before" | "at" | "after") => {
         reads.push(`${t}${side}`);
-        return [[0, 0, 0, 1 - t], [t, 0, 0], [5, 5, 5]];
+        return [t < 1 ? [0, 0, 0, 1] : [], [t, 0, 0], [5, 5, 5]];
       },
     },
   }, [binding("rotation"), binding("translation"), binding("translation")], 4, {
@@ -48,15 +49,50 @@ test("a channel without a value at one instant is left out, and the others are w
   assert.equal(result.value.samples, 4);
 });
 
+test("a writer reads the rate of a key from each side once, and each reading is one of the samples", (): void => {
+  const reads: string[] = [];
+  const read = (remaining: number) => captureDeliverySpan({
+    span: {
+      entryId: "flag", localStart: 0, localEnd: 1, origin: 0, output: [0, 1], source: null,
+      clip: {
+        id: "flag", duration: 1, breaks: [], sample: (t) => [[t, 0, 0]],
+        channels: [{ source: ["model", "flag"], path: "translation", interpolation: "CUBICSPLINE", times: [0, 1],
+          derivative: (t, side) => {
+            reads.push(`${t}${side}`);
+            return [t ? 3 : 1, 0, 0];
+          } }],
+      },
+    },
+    bindings: [{ type: "node", node: 0, property: "translation", entryId: "flag", path: ["flag", "model", "flag", "translation"] }],
+    options: { budgets: [], limits: { samples: remaining, captureBytes: 1, outputBytes: 1 } } as unknown as Omit<IAutoMovieExportOptions, "revision">,
+    remaining,
+    writer: {
+      ...PLAIN_WRITER,
+      packTrack: ({ binding, keys, rate }) => {
+        const rows: number[][] = [];
+        for (const [time, side] of [[0, "after"], [1, "before"], [0, "after"]] as const) {
+          const value = rate(time, side);
+          if ("domain" in value) return { type: "unread", finding: value };
+          rows.push(Array.from(value));
+        }
+        return { type: "packed", keys, channels: [{ ...binding, interpolation: "CUBICSPLINE", times: [...keys], values: rows }] };
+      },
+    },
+  });
+  const captured = read(4);
+  assert.ok(captured.success && !captured.warnings);
+  assert.deepEqual(captured.value.take.tracks[0]?.channels[0]?.values, [[1, 0, 0], [3, 0, 0], [1, 0, 0]]);
+  assert.deepEqual([reads, captured.value.samples], [["0after", "1before"], 4]);
+  const short = read(3);
+  assert.ok(!short.success);
+  assert.deepEqual(short.errors.map(({ kind, value }) => [kind, value]), [["capacity", 4]]);
+});
+
 /** Capture a slide and a stretch, where a writer of its own answers for the slide. */
 function captureWith(packing: (props: IAutoMovieFilmDeliveryCapture.IPackProps) => IAutoMovieFilmDeliveryCapture.Packing) {
   const channel = (path: "translation" | "scale") => ({ source: ["model", "flag"], path, interpolation: "LINEAR" as const, times: [0, 1] });
   const binding = (property: "translation" | "scale") =>
     ({ type: "node" as const, node: 0, property, entryId: "flag", path: ["flag", "model", "flag", property] });
-  const written = ({ binding: to, keys, read }: IAutoMovieFilmDeliveryCapture.IPackProps): IAutoMovieFilmDeliveryCapture.Packing => ({
-    type: "packed", keys,
-    channels: [{ ...to, interpolation: "LINEAR", times: [...keys], values: keys.map((key) => [...read(key)]) }],
-  });
   return captureDeliverySpan({
     span: {
       entryId: "flag", localStart: 0, localEnd: 1, origin: 0, output: [0, 1], source: null,
@@ -66,8 +102,8 @@ function captureWith(packing: (props: IAutoMovieFilmDeliveryCapture.IPackProps) 
     options: { budgets: [], limits: { samples: 9, captureBytes: 1, outputBytes: 1 } } as unknown as Omit<IAutoMovieExportOptions, "revision">,
     remaining: 9,
     writer: {
-      prepareTrack: () => (value) => Float64Array.from(value),
-      packTrack: (props) => (props.channel.path === "translation" ? packing(props) : written(props)),
+      ...PLAIN_WRITER,
+      packTrack: (props) => (props.channel.path === "translation" ? packing(props) : PLAIN_WRITER.packTrack(props)),
     },
   });
 }

@@ -1,12 +1,15 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryAnimationChannelsOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import type { IDeliveryTrack } from "./IDeliveryTrack";
-import { prepareDeliveryArc } from "./prepareDeliveryArc";
-import { trackResidual } from "./trackResidual";
+
+const { measureChannelDifference } = AutoMovieGeometryAnimationChannelsOperations;
 
 /**
  * A sibling's finer grid can reveal an error between a track's probes.
@@ -64,8 +67,8 @@ export function shareDeliveryRefinement(
       const b: number[] = track.keys.get(right)!;
       const lo: number = Math.fround(left - start);
       const hi: number = Math.fround(right - start);
-      const turn: ReturnType<typeof prepareDeliveryArc> | null = isRotation
-        ? prepareDeliveryArc(rotation(a), rotation(b))
+      const turn: ReturnType<typeof AutoMovieGeometryQuaternion.prepareArc> | null = isRotation
+        ? AutoMovieGeometryQuaternion.prepareArc(rotation(a), rotation(b))
         : null;
       if (!isRotation) {
         for (let k: number = 0; k < width; ++k) {
@@ -92,7 +95,7 @@ export function shareDeliveryRefinement(
             estimate[k] = aFround![k]! + u * dFround![k]!;
         }
         if (
-          trackResidual(measure, estimate, gridRows[cursor]![slot]!) <=
+          measureChannelDifference(measure, estimate, gridRows[cursor]![slot]!) <=
           tolerance
         ) {
           previous = false;
