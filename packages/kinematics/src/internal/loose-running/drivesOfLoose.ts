@@ -69,7 +69,8 @@ export function drivesOfLoose(
         const source = pieces.find((one) => one.body === body &&
           one.interval.start <= release && release < one.interval.end);
         const initial = source === undefined ? wanted : source.coordinates[coordinate];
-        if (initial == null) value[0] = source!.still[coordinate]!;
+        if (initial === null || initial === undefined)
+          value[0] = source!.still[coordinate]!;
         else AutoMovieGeometryCubicPieceOperations.readStagedCurve(
           initial,
           Math.max(release, initial.times[0]!),
