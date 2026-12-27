@@ -56,8 +56,8 @@ export function prepareBodyPlacing(
     body: number,
     root: IAutoMovieRigidTransform,
     values: Float64Array,
-    velocity: Speed,
-    rates: Float64Array,
+    velocity: Speed | null,
+    rates: Float64Array | null,
     own?: IAutoMovieResolvedPieces,
   ): IAutoMovieStagingResult<Sweep> {
     const { id, rig } = staging.bodies[body]!;
@@ -68,8 +68,8 @@ export function prepareBodyPlacing(
       body,
       root,
       values,
-      velocity: speeds ? velocity : null,
-      rates: speeds ? rates : null,
+      velocity,
+      rates,
       ...(parted.length > 0 && { parted }),
     };
     return AutoMovieKinematicsTreeSweep.sweep({
@@ -109,8 +109,8 @@ export function prepareBodyPlacing(
       body,
       Rigid.prepareCompose(placed.value[0]!.at)(start.place),
       start.values,
-      { linear: ZERO, angular: ZERO },
-      new Float64Array(start.values.length),
+      speeds ? { linear: ZERO, angular: ZERO } : null,
+      speeds ? new Float64Array(start.values.length) : null,
     );
   }
 
@@ -125,7 +125,7 @@ export function prepareBodyPlacing(
       return fixed && !own ? begun(body) : refuseMass(producer, "missing", null, `A movement of ${id}`, `No curves of the root of ${id} hold at ${second} s, so its place is not known.`, `Give the movement of ${id} over the phase.`);
 
     const values: Float64Array = own.still.slice();
-    const rates: Float64Array = new Float64Array(rig.coordinates.length);
+    const rates: Float64Array | null = speeds ? new Float64Array(rig.coordinates.length) : null;
     own.coordinates.forEach(
       (curve: IAutoMovieStagedCurve | null, index: number): void => {
         if (curve)
@@ -133,7 +133,7 @@ export function prepareBodyPlacing(
       },
     );
     const at: Float64Array = new Float64Array(7);
-    const change: Float64Array = new Float64Array(7);
+    const change: Float64Array | null = speeds ? new Float64Array(7) : null;
     Cubic.readStagedCurve(own.place, second, side, at, change, 0);
     Cubic.readStagedCurve(own.attitude, second, side, at, change, 3);
     const { position, rotation }: IAutoMovieRigidTransform = readLinkFrame(
@@ -152,16 +152,7 @@ export function prepareBodyPlacing(
         w: rotation.w / size,
       },
     };
-    // The turning speed is twice the vector part of the rate times the opposite turn.
-    const turn: Vector = { x: change[3]!, y: change[4]!, z: change[5]! };
-    const twice: Vector = V.subtract(
-      V.addScaled(V.scale(turn, rotation.w), rotation, -change[6]!),
-      V.cross(turn, rotation),
-    );
-    const speed: Speed = {
-      linear: { x: change[0]!, y: change[1]!, z: change[2]! },
-      angular: V.scale(twice, (2 * Rotation.RAD2DEG) / (size * size)),
-    };
+    const speed: Speed | null = change && readSpeed(change, rotation, size);
     if (own.holder < 0) return sweep(body, place, values, speed, rates, own);
 
     let ruled: boolean = false;
@@ -182,6 +173,8 @@ export function prepareBodyPlacing(
         holder.value.frames,
         held.value.link,
       );
+      const root: IAutoMovieRigidTransform = Rigid.prepareCompose(link)(place);
+      if (!speed) return sweep(body, root, values, null, null, own);
       const lead: Speed = readLinkSpeed(
         holder.value.velocities,
         held.value.link,
@@ -190,7 +183,7 @@ export function prepareBodyPlacing(
       const arm: Vector = direct(place.position);
       return sweep(
         body,
-        Rigid.prepareCompose(link)(place),
+        root,
         values,
         {
           linear: V.add(
@@ -243,5 +236,18 @@ function readLinkSpeed(velocities: Float64Array | null, link: number): Speed {
       y: velocities[at + 4]!,
       z: velocities[at + 5]!,
     },
+  };
+}
+
+/** Turning speed is twice the vector part of the quaternion rate times the inverse turn. */
+function readSpeed(change: Float64Array, rotation: IAutoMovieRigidTransform["rotation"], size: number): Speed {
+  const turn: Vector = { x: change[3]!, y: change[4]!, z: change[5]! };
+  const twice: Vector = V.subtract(
+    V.addScaled(V.scale(turn, rotation.w), rotation, -change[6]!),
+    V.cross(turn, rotation),
+  );
+  return {
+    linear: { x: change[0]!, y: change[1]!, z: change[2]! },
+    angular: V.scale(twice, (2 * Rotation.RAD2DEG) / (size * size)),
   };
 }

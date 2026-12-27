@@ -482,7 +482,7 @@ describe("The support of a movement at single seconds", (): void => {
   });
 
   test("a sled stands on its friction in motion alone, and its reserve goes ahead with the slowing", (): void => {
-    const glide = (slowing: number, moved?: boolean, weightless: boolean = false): number => {
+    const sled = (slowing: number, moved?: boolean, weightless: boolean = false): IAsked => {
       const still: IAsked = stand(chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.2), [], 1, plate(100, 0.2));
       const place: IAutoMovieStagedCurve = curve("place", [[0, 2, -slowing / 2], [0], [0]], 1);
       const staging: IAsked["staging"] = {
@@ -491,8 +491,9 @@ describe("The support of a movement at single seconds", (): void => {
         // It slides ahead, so what bears it leaves that direction open.
         statements: still.staging.statements.map((one) => ({ ...one, statement: { ...one.statement, hold: { x: { type: "open" } } } as typeof one.statement })),
       };
-      return leastOf({ ...still, staging, pieces: still.pieces.map((one) => (one.body === 1 ? { ...one, place } : one)), ...(moved && { moved }) });
+      return { ...still, staging, pieces: still.pieces.map((one) => (one.body === 1 ? { ...one, place } : one)), ...(moved && { moved }) };
     };
+    const glide = (...args: Parameters<typeof sled>): number => leastOf(sled(...args));
     // The load presses ahead of the centre by its height times the friction.
     assert.ok(Math.abs(glide(0.2 * 9.81) - 0.2) < 8e-3, `${glide(0.2 * 9.81)} m`);
     // Nothing slides on at the same speed, and no friction of 0.2 stops it sooner.
@@ -500,6 +501,26 @@ describe("The support of a movement at single seconds", (): void => {
     // Whoever pushes it gives what its way asks, and its weight lies 0.3 m inside its rim.
     for (const slowing of [0, 0.2 * 9.81, 0.3 * 9.81])
       assert.ok(Math.abs(glide(slowing, true) - 0.3) < 1e-3, `${glide(slowing, true)} m at ${slowing}`);
+    // Only the place of its centre counts then, so each of the seconds takes one walk along its links.
+    const walksOf = (moved?: boolean): number => {
+      const props: IAsked = sled(0.2 * 9.81, moved);
+      let walks: number = 0;
+      const pieces = props.pieces.map((one) => one.body !== 1 ? one : {
+        ...one,
+        get still(): Float64Array {
+          ++walks;
+          return one.still;
+        },
+      });
+      const { read } = prepare({ ...props, pieces });
+      walks = 0;
+      for (const second of seenSeconds({ start: 0, end: 1 }, []))
+        acceptStaged(read(second, second === 1 ? "left" : "right"));
+      return walks;
+    };
+    const [pushed, free] = [walksOf(true), walksOf()];
+    assert.equal(pushed, 31);
+    assert.ok(free > 1.5 * pushed, `${pushed} walks instead of ${free}`);
     // Without a weight nothing is left to bear, and no friction holds what has to stop itself.
     assert.equal(glide(0.2 * 9.81, true, true), Infinity);
     assert.ok(glide(0.2 * 9.81, false, true) < 0);
