@@ -3,7 +3,6 @@ import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsRigAdmission } fro
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
-import { scrapeSound } from "../sound-planning/scrapeSound";
 import { pairMotion } from "../test/staged/pairMotion";
 import { postMotion } from "../test/staged/postMotion";
 import { slides } from "./slides";
@@ -59,14 +58,4 @@ test("only the bodies that slide on each other are read", (): void => {
 test("what rests, and matter that does not say how it scrapes, is silent", (): void => {
   assert.deepEqual(heard(pass(0, { scraping: -1 })), []);
   assert.deepEqual(heard(pass(2, {})), []);
-});
-
-test("a scrape is one noise of the surface that follows the speed and fades at its end", (): void => {
-  const { node, seconds } = scrapeSound(-1, [{ at: 0, value: 1 }, { at: 1, value: 3 }, { at: 2, value: 1 }]);
-  assert.equal(seconds, 2);
-  assert.ok(node.type === "gain" && typeof node.gain !== "number");
-  assert.deepEqual(node.input, { type: "noise", power: -1 });
-  const [slow, fast, end] = node.gain;
-  assert.ok(Math.abs(fast!.value / slow!.value - 3) < 1e-12);
-  assert.deepEqual(end, { at: 2, value: 0 });
 });

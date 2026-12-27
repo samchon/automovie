@@ -10,15 +10,17 @@ import { renderEventSignal } from "./renderEventSignal";
 const RATE = 48_000 as const;
 
 /**
- * The left channel of a three-second mix holding one centred contact struck at
- * sample 0 with the given participants and speed.
+ * The left channel of one centred contact struck at sample 0. The last
+ * energy window ends at half a second. Only the checks of every sample
+ * need the full three seconds.
  */
 function contact(
   participants: IAutoMovieProductionSoundEvent.IContactParticipant[],
   impactSpeed: number,
   strike?: IAutoMovieEventSound.IStrike,
+  seconds: number = 0.5,
 ): Float32Array {
-  const pcm: Float32Array = new Float32Array(3 * RATE * 2);
+  const pcm: Float32Array = new Float32Array(seconds * RATE * 2);
   mixEvent(pcm, RATE, {
     id: "0:shot:hit",
     shot: "shot",
@@ -81,14 +83,16 @@ function tailEnergy(samples: Float32Array): number {
   return total;
 }
 
-test("a contact rings linearly in its impact speed, an octave higher at half the size, and longer for metal than wood", (): void => {
-  const slow: Float32Array = contact([participant("glass", 0.1), participant("wood", 1.2)], 1);
-  const fast: Float32Array = contact([participant("glass", 0.1), participant("wood", 1.2)], 2);
+test("a contact rings linearly in its impact speed", (): void => {
+  const slow: Float32Array = contact([participant("glass", 0.1), participant("wood", 1.2)], 1, undefined, 3);
+  const fast: Float32Array = contact([participant("glass", 0.1), participant("wood", 1.2)], 2, undefined, 3);
   assert.ok(slow.some((value: number): boolean => value !== 0) &&
       slow.every((value: number, index: number): boolean =>
         nclose(fast[index]!, 2 * value, 1e-6),
       ), "amplitude is linear in impact speed");
+});
 
+test("a glass bar rings an octave higher at half the size", (): void => {
   const whole: Float32Array = contact([participant("glass", 0.1)], 1);
   const half: Float32Array = contact([participant("glass", 0.05)], 1);
   const low: number = glassFundamental(0.1);
@@ -96,7 +100,9 @@ test("a contact rings linearly in its impact speed, an octave higher at half the
   assert.ok(nclose(high, 2 * low, 1e-9) &&
       magnitude(whole, low) > magnitude(whole, high) &&
       magnitude(half, high) > magnitude(half, low), "half the size rings an octave higher");
+});
 
+test("a metal bar rings longer than a wooden one", (): void => {
   const metal: Float32Array = contact([participant("metal", 0.3)], 1);
   const wood: Float32Array = contact([participant("wood", 0.3)], 1);
   assert.ok(tailEnergy(metal) > 100 * tailEnergy(wood), "metal rings on after wood of the same size has died away");
@@ -119,7 +125,7 @@ test("a longer contact rings a mode by the spectrum of its pulse", (): void => {
 });
 
 test("a contact of which no body is known is silent, however hard it is", (): void => {
-  assert.ok(contact([], 5).every((value: number): boolean => value === 0));
+  assert.ok(contact([], 5, undefined, 3).every((value: number): boolean => value === 0));
   assert.equal(renderEventSignal({ ...event, kind: "contact" }, RATE, 100).length, 0);
 });
 
