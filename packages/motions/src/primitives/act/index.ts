@@ -1,3 +1,4 @@
+export * from "./AUTO_MOVIE_MOTION_UNSTATED";
 export * from "./AutoMovieMotionWhen";
 export * from "./IAutoMovieMotionBase";
 export * from "./IAutoMovieMotionBearing";

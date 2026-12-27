@@ -58,6 +58,29 @@ describe("Faces and blinks", (): void => {
     assert.deepEqual(["arrival", "end"].map((name) => bounds(way, `eyes/${name}`)?.at(-1)?.after), [at("@Expression/shown"), at("@Expression/leaves")]);
   });
 
+  test("stated postures come in order on the channels and joints of the rig, and nothing is added to them", (): void => {
+    const robot = { id: "r", names: { head: "dome" } };
+    const smile = { type: "sum", terms: [{ value: 0.8, factor: 0.5 }] } as const;
+    const run = AutoMovieMotionExpression.play({
+      ...START, body: robot, id: "nods", pace: { type: "keyed" },
+      keys: [
+        { when: 0, shows: { mouthSmileLeft: 0, "head.flexion": 0 } },
+        { when: 0.4, shows: { "head.flexion": 12 } },
+        { when: at("turns/end"), shows: { mouthSmileLeft: smile, "head.flexion": 0 } },
+      ],
+    });
+    const { body, keys } = findStatement(run, "way/plays", "keys");
+    assert.equal(body, "r");
+    assert.deepEqual(keys.map(({ values }) => values), [
+      [{ of: "mouthSmileLeft", value: 0 }, { of: "dome", axis: "flexion", value: 0 }],
+      // The mouth is joined across the second posture, which does not name it.
+      [{ of: "dome", axis: "flexion", value: 12 }],
+      [{ of: "mouthSmileLeft", value: smile }, { of: "dome", axis: "flexion", value: 0 }],
+    ]);
+    assert.equal(bounds(run, "key1")?.[0]?.prefers, 0.4);
+    assert.deepEqual(bounds(run, "key2")?.at(-1)?.after, at("turns/end"));
+  });
+
   test("both lids close, stay shut and open once in a pass, whose rest is the gap to the next blink", (): void => {
     const blinks = AutoMovieMotionExpression.blink({ ...START, id: "blinks", blinks: { count: 2, gap: 0.2, close: 0.08, dwell: 0.04, open: 0.1 } });
     const cycle = findStatement(blinks, "way/pass", "cycle");

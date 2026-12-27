@@ -1,5 +1,6 @@
 export * from "./AutoMovieMotionExchange";
 export * from "./AutoMovieMotionFingerActs";
+export * from "./AutoMovieMotionGrip";
 export * from "./AutoMovieMotionHandling";
 export * from "./AutoMovieMotionHeldTool";
 export * from "./AutoMovieMotionPropActs";

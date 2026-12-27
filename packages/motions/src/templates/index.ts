@@ -1,3 +1,4 @@
+export * from "./AutoMovieMotionFrame";
 export * from "./IAutoMovieMotionBody";
 export * from "./PERSON_PARTS";
 export * from "./activity";

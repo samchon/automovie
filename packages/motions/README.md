@@ -2,7 +2,7 @@
 
 Compose actions as statements for a staging. A statement can name a target, a contact, a path or a time relative to another action. The [compiler](https://github.com/samchon/automovie/blob/master/packages/compiler/README.md) resolves those statements for the bodies in the scene.
 
-The package root exports [primitives](src/primitives/index.ts) for individual requirements and [templates](src/templates/index.ts) for actions such as walking or directing attention. A template can combine primitives and other templates by referring to their named moments. Keep calculations out of both kinds of declaration and their helpers. An action can depend on particular sites and joints. `IAutoMovieMotionBody` lets you map those names to the parts of another rig.
+The package root exports [primitives](src/primitives/index.ts) for individual requirements and [templates](src/templates/index.ts) for actions such as walking or directing attention. A template can combine primitives and other templates by referring to their named moments. Keep calculations out of both kinds of declaration and their helpers. An action can depend on particular sites and joints. `IAutoMovieMotionBody` lets you map those names to the parts of another rig. `AutoMovieMotionFrame` writes references to sites, places beside them and moments.
 
 ## Time an action to a footfall
 

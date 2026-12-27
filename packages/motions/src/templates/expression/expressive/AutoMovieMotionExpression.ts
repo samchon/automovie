@@ -2,6 +2,7 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingValue,
 } from "@automovie/interface";
 
 import type { IExpression as Expression } from "../../../internal/expression/IExpression";
@@ -130,6 +131,47 @@ export namespace AutoMovieMotionExpression {
         };
       },
     );
+  }
+
+  /** A run of postures of the face and the joints, by the names of channels and joints. */
+  export interface IPlay extends Omit<AutoMovieMotionPosture.IPlay, "body" | "keys"> {
+    readonly body: IAutoMovieMotionBody;
+
+    /**
+     * The postures in order.
+     *
+     * @minItems 1
+     */
+    readonly keys: readonly [IPlay.IKey, ...IPlay.IKey[]];
+  }
+  export namespace IPlay {
+    /** One posture. */
+    export interface IKey {
+      /** When, counted from the one before, the first one from the begin. */
+      readonly when: AutoMovieMotionWhen;
+
+      /**
+       * What shows then: weights of channels from 0 to 1 by their ids, and degrees of joints by
+       * `joint.axis`. Name at least one.
+       *
+       * One that is not named here is joined across this posture, so state what goes back to rest
+       * as 0.
+       */
+      readonly shows: Readonly<Record<string, IAutoMovieStagingValue["value"]>>;
+    }
+  }
+
+  /**
+   * Go through stated postures of a face and of joints, such as a smile that comes while the head
+   * turns.
+   *
+   * @returns The act of `AutoMovieMotionPosture.play`, with the moments `begin` and `end`, and `key0`
+   *   and so on for each posture.
+   */
+  export function play({ body, keys, ...start }: IPlay): IAutoMovieStagingGroup {
+    const keyOf = ({ when, shows }: IPlay.IKey): AutoMovieMotionPosture.IPlay.IKey => ({ when, values: valuesOf(body, shows) });
+    const [first, ...others] = keys;
+    return AutoMovieMotionPosture.play({ ...start, body: bodyOf.id(body), keys: [keyOf(first), ...others.map(keyOf)] });
   }
 
   /** Lids that blink. */
