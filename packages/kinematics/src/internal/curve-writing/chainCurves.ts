@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /**
@@ -17,31 +18,29 @@ export function chainCurves(
   const pieces: number = curves.reduce((sum: number, { times }): number => sum + times.length - 1, 0);
   const times: Float64Array = new Float64Array(pieces + 1);
   const coefficients: Float64Array = new Float64Array(4 * width * pieces);
-  times[0] = first.times[0]!;
   let piece: number = 0;
-  let end: readonly number[] | null = null;
+  let duration = 0;
   for (const curve of curves) {
-    const at: number = 4 * width * piece;
-    times.set(curve.times.subarray(1), piece + 1);
+    const at = 4 * width * piece;
+    const seam = times[piece];
+    times.set(curve.times, piece);
+    // The end that is already written owns the common second, including its sign at zero.
+    if (piece > 0) times[piece] = seam!;
     coefficients.set(curve.coefficients, at);
-    piece += curve.times.length - 1;
-    if (kind !== "attitude") continue;
-    const turned: boolean = end !== null &&
-      end.reduce((sum: number, value: number, index: number): number => sum + curve.coefficients[4 * index]! * value, 0) < 0;
-    if (turned)
-      for (let index: number = at; index < 4 * width * piece; ++index) coefficients[index] = -coefficients[index]!;
-    end = turned ? endOf(curve).map((value) => -value) : endOf(curve);
+    const next = piece + curve.times.length - 1;
+    if (kind === "attitude" && piece > 0) {
+      // Evaluate the preceding piece as written, after its own choice of sign.
+      let dot = 0;
+      for (let axis = 0; axis < width; ++axis) {
+        const end = Cubic.cubicValue(coefficients, at - 4 * (width - axis), duration);
+        dot += coefficients[at + 4 * axis]! * end;
+      }
+      if (dot < 0)
+        for (let index = at; index < 4 * width * next; ++index)
+          coefficients[index] = -coefficients[index]!;
+    }
+    piece = next;
+    if (kind === "attitude") duration = curve.times.at(-1)! - curve.times.at(-2)!;
   }
   return { kind, width, times, coefficients };
-}
-
-function endOf(
-  { times, width, coefficients }: IAutoMovieStagedCurve,
-): readonly number[] {
-  const piece: number = times.length - 2;
-  const u: number = times[piece + 1]! - times[piece]!;
-  return Array.from({ length: width }, (_, component): number => {
-    const at: number = 4 * (width * piece + component);
-    return coefficients[at]! + u * (coefficients[at + 1]! + u * (coefficients[at + 2]! + u * coefficients[at + 3]!));
-  });
 }

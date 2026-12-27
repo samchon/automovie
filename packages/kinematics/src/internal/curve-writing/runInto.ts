@@ -23,9 +23,11 @@ export function runInto(curve: IAutoMovieStagedCurve, from: number, stop: number
     writeCubicPiece(last, 4 * component, stop - start, begins[component]!, leaves[component]!, ends[component]!, comes[component]!);
   if (start === curve.times[0]!) return { kind, width, times: Float64Array.of(start, stop), coefficients: last };
   const first: IAutoMovieStagedCurve = cutCurve(curve, curve.times[0]!, start);
-  return {
-    kind, width,
-    times: Float64Array.of(...first.times, stop),
-    coefficients: Float64Array.of(...first.coefficients, ...last),
-  };
+  const times = new Float64Array(first.times.length + 1);
+  times.set(first.times);
+  times[first.times.length] = stop;
+  const coefficients = new Float64Array(first.coefficients.length + last.length);
+  coefficients.set(first.coefficients);
+  coefficients.set(last, first.coefficients.length);
+  return { kind, width, times, coefficients };
 }

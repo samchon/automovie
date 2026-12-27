@@ -14,6 +14,23 @@ import { seenSeconds } from "./seenSeconds";
 import { traceSource } from "./traceSource";
 
 describe("seenSeconds", (): void => {
+  test("each source measures both signs of zero once per side and forgets them when replaced", () => {
+    let calls = 0;
+    for (const revision of [0, 1]) {
+      const source = sampleSeen((second, side) => {
+        ++calls;
+        return instantRange(4 * revision + (side === "left" ? 2 : 0) + Number(Object.is(second, -0)));
+      });
+      for (const side of ["left", "right"] as const)
+        for (const second of [0, -0, 0, -0]) {
+          const value = source.read(second, side);
+          assert.ok(value.type === "range");
+          assert.equal(value.first, 4 * revision + (side === "left" ? 2 : 0) + Number(Object.is(second, -0)));
+        }
+      assert.equal(calls, 4 * (revision + 1));
+    }
+  });
+
   test("reports one sampled answer per cut without losing refined peaks, margins or end states", (): void => {
     const cut: number = 1 / 64;
     // A parabola on each side of a jump. Halving once puts the peak at a child midpoint.

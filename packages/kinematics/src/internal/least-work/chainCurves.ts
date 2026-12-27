@@ -9,17 +9,23 @@ import { coverTime } from "../curve-writing/coverTime";
 export function chainCurves(
   curves: readonly IAutoMovieStagedCurve[],
 ): IAutoMovieStagedCurve {
-  const parts: IAutoMovieStagedCurve[] = curves.map(
-    (curve: IAutoMovieStagedCurve, index: number): IAutoMovieStagedCurve => {
-      const next: IAutoMovieStagedCurve | undefined = curves[index + 1];
-      return coverTime(curve, {
-        start: curve.times[0]!,
-        end: next ? next.times[0]! : curve.times.at(-1)!,
-      });
-    },
-  );
+  // Corrections already cover adjacent intervals. Only gaps, overlaps or
+  // repeated pieces need a new list with their spans laid out.
+  let changed: IAutoMovieStagedCurve[] | undefined;
+  let pieces = 0;
+  for (let index = 0; index < curves.length; ++index) {
+    const curve = curves[index]!;
+    const last = curve.times.at(-1)!;
+    const end = curves[index + 1]?.times[0] ?? last;
+    let part = curve;
+    if (curve.repeats !== undefined || end !== last) {
+      changed ??= curves.slice();
+      part = changed[index] = coverTime(curve, { start: curve.times[0]!, end });
+    }
+    pieces += part.times.length - 1;
+  }
+  const parts = changed ?? curves;
   if (parts.length === 1) return parts[0]!;
-  const pieces: number = parts.reduce((sum: number, { times }): number => sum + times.length - 1, 0);
   const times: Float64Array = new Float64Array(pieces + 1);
   const coefficients: Float64Array = new Float64Array(4 * parts[0]!.width * pieces);
   let piece: number = 0;

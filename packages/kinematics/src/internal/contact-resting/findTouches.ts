@@ -118,7 +118,8 @@ export function findTouches(timed: ITimed, props: {
     (touch, index) => touch !== touches[index],
   );
   // Behind a pair that parts just now nothing is known yet, so whatever else is met waits for that movement.
-  const until: number = Math.min(...parted.map((touch) => touch.until!));
+  let until: number = Infinity;
+  for (const touch of parted) until = Math.min(until, touch.until!);
   const read: ReturnType<typeof prepareGapReader> = prepareGapReader(
     timed,
     pieces,
@@ -412,7 +413,9 @@ export function findTouches(timed: ITimed, props: {
       // The crossing decides whether the links come together. A nearby cut can
       // carry their contact frames even when the links were still at that cut.
       const [hit] = at(second, isOpen ? initial : zero.distance === 0 && second === zeroAt ? zero : open);
-      if (!hit || (law.type !== "stick" && !(hit.speed > 0))) return [];
+      if (!hit) return [];
+      const comesTogether = law.type === "stick" || hit.speed > 0;
+      if (!comesTogether) return [];
       if (isOpen) return [hit];
       const when: number = beside(a, b, second, true);
       if (when !== second && when >= opens && when <= from) {
