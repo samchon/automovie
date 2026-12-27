@@ -147,6 +147,32 @@ describe("Order of kept values", (): void => {
     assert.ok(names.includes("high") && names.includes("holds") && names.includes("crate-rests") === false);
   });
 
+  test("opposite nested holds on separate branches keep their own readings", () => {
+    const held = (frame: IAutoMovieFrameReference, name: string): IAutoMovieFrameReference =>
+      ({ type: "held", frame, at: atMoment(name) });
+    for (const reverse of [false, true]) {
+      const read = (nested: boolean) => {
+        const a = held(onBody("walker", "tip-0"), "begin");
+        const b = held(onBody("walker", "tip-1"), "middle");
+        const frames = nested ? [held(a, "middle"), held(b, "begin")] : [a, b];
+        if (reverse) frames.reverse();
+        return acceptStaged(order(stageSixLegged([
+          momentAt("begin", 0), momentAt("middle", 1), momentAt("end", 2),
+          {
+            type: "goal", id: "target", when: { type: "moment", at: atMoment("end") },
+            aim: {
+              type: "frame", frame: onBody("walker", "tip-2"), hold: {},
+              in: { type: "between", members: frames.map((frame) => ({ frame, weight: 1 })) },
+            },
+          },
+        ])));
+      };
+      const direct = read(false);
+      assert.equal(direct.length, 2);
+      assert.deepEqual(read(true), direct);
+    }
+  });
+
   test("a frame that stays where another kept value puts it comes behind that value", (): void => {
     const held = (id: string, moment: string, when: string): IAutoMovieStagingStatement => ({
       type: "goal", id, when: { type: "moment", at: { type: "instant", id: when } },
