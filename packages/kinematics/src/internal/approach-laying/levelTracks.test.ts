@@ -23,7 +23,7 @@ test.each([Infinity, 40])("every way passes its target at its speed where the ac
     assert.deepEqual(findings, []);
     assert.ok(curve);
     // The curve begins at rest, and it passes the target from the left as it was asked.
-    const read = (second: number, order: number): number => evaluateStagedCurve(curve, second, order)[0]!;
+    const read = (second: number, order: 0 | 1): number => evaluateStagedCurve(curve, second, order)[0]!;
     const near = 1 - 1e-9;
     const told: string = `way ${index}: ${read(0, 0)}, ${read(near, 0)} at ${read(near, 1)}`;
     assert.ok(Math.abs(read(0, 0)) <= 1e-9 && Math.abs(read(near, 0) - 1) <= 1e-6 && Math.abs(read(near, 1) - 1) <= 1e-6, told);

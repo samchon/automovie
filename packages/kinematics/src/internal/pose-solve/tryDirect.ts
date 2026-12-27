@@ -117,7 +117,7 @@ export function tryDirect(
   const giveWay = (): boolean => {
     if (spared !== undefined) return false;
     const held: number = yields > 0 ? yields : heldRanks(best);
-    const weakest: number = best.misses.slice(0, yields > 0 ? giving : held).findLastIndex(({ most }) => most > MET);
+    const weakest: number = best.misses.slice(0, yields > 0 ? giving : held).map(({ most }) => most > MET).lastIndexOf(true);
     if (weakest < 0) return false;
     [yields, giving, now] = [held, weakest, best];
     pressed.fill(0);

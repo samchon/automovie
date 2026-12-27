@@ -55,7 +55,7 @@ test("a bar that is a hair too short for a weak wish keeps its stronger contact 
     bodies: [
       { rig: drawChain("bar", [{ length: 0.07 }]) },
       {
-        rig: drawChain("key", [{ length: 0, direction: { x: 0, y: 0, z: 1 }, freedom: { motion: "slide", range: { least: -0.1, most: 0.1 } } }]), fixed: true,
+        rig: drawChain("key", [{ length: 0, motion: { type: "axes", axes: [{ id: "turn", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: { least: -0.1, most: 0.1 }, rest: 0 }] } }]), fixed: true,
         place: { position: { x: 0, y: 0.07, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, values: [{ of: "joint-1", value: 0.01 }],
       },
     ],
