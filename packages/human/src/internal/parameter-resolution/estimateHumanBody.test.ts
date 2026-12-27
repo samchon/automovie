@@ -227,3 +227,40 @@ test("omits non-positive linear extrapolations as conflicts instead of emitting 
     { key: "calfHeight", reason: "conflict" },
   );
 });
+
+
+test("hip calipers and the tape meet at buttock height, independently of the thighs", (): void => {
+  const prior = { type: "mass", ageYears: 30, massKg: 68 } as const;
+  for (const axis of ["hipBreadth", "buttockDepth"] as const) {
+    const result = AutoMovieHumanParameters.estimateBody({ [axis]: 330, hipCircumference: 660 }, prior);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path, expected }) => [path, expected]), [
+      ["$.body.anatomy.hipCircumference", "a girth above 660 mm"],
+    ]);
+    assert.deepEqual(result.value.observed, { hipCircumference: 660 });
+  }
+  const valid = AutoMovieHumanParameters.estimateBody({
+    hipBreadth: 250, buttockDepth: 250, hipCircumference: 250 * Math.PI,
+    thighCircumference: 330 * Math.PI,
+  }, prior);
+  assert.ok(valid.success);
+  assert.equal(valid.value.observed.hipBreadth, 250);
+  assert.equal(valid.value.observed.thighCircumference, 330 * Math.PI);
+  for (const hipCircumference of [699, 1001]) {
+    const failed = AutoMovieHumanParameters.estimateBody({ hipBreadth: 300, buttockDepth: 200, hipCircumference }, prior);
+    assert.ok(!failed.success);
+    assert.deepEqual(failed.errors.map(({ path }) => path), ["$.body.anatomy.hipCircumference"]);
+  }
+});
+
+test("a repeated height relation is named once and independent errors keep their order", (): void => {
+  const prior = { type: "mass", massKg: 68, ageYears: 0 } as const;
+  const estimate = AutoMovieHumanParameters.estimateBody({
+    stature: 1700, waistHeight: 1701, buttockHeight: 1702, inseam: 1703,
+  }, prior);
+  assert.ok(!estimate.success);
+  assert.deepEqual(estimate.errors.map(({ path }) => path), [
+    "$.body.anatomy.waistHeight", "$.body.anatomy.buttockHeight", "$.body.anatomy.inseam",
+  ]);
+  assert.deepEqual(estimate.warnings?.map(({ path }) => path), ["$.prior.ageYears"]);
+});

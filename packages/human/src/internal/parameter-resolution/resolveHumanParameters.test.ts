@@ -206,3 +206,50 @@ test("independent invalid sites are reported together in order and leave a perso
     "$.head.nasalBridgeLength",
   ]);
 });
+
+
+test("choosing defaults and admitting a person read each author observation once", (): void => {
+  for (const count of [1, 2]) {
+    const reads: number[] = [0, 0, 0];
+    for (let i: number = 0; i < count; ++i) {
+      const input = createHumanParameterExample();
+      const body = input.body;
+      const anatomy = body.anatomy;
+      Object.defineProperty(input, "body", { get() { ++reads[0]!; return body; } });
+      Object.defineProperty(body, "anatomy", { get() { ++reads[1]!; return anatomy; } });
+      Object.defineProperty(anatomy, "sex", { get() { ++reads[2]!; return "male"; } });
+      const value = resolve(input);
+      assert.equal(value.author.parameters.body.anatomy.sex, "male");
+    }
+    assert.deepEqual(reads, [count, count, count]);
+  }
+});
+
+test("resolution and replay keep independent age, stature and shoulder warnings with their sources", (): void => {
+  const prior = { ...PRIOR, ageYears: 0 };
+  const input = createHumanParameterExample();
+  input.body.anatomy = {
+    sex: "female", stature: 2200, cervicaleHeight: 1500, acromialHeight: 1350,
+    acrossBackShoulderWidth: 250, waistBreadth: 0,
+  };
+  const failed = AutoMovieHumanParameters.resolve(input, prior);
+  assert.ok(!failed.success && failed.value);
+  assert.deepEqual(failed.errors.map(({ path }) => path), ["$.body.anatomy.waistBreadth"]);
+  delete input.body.anatomy.waistBreadth;
+  const resolved = AutoMovieHumanParameters.resolve(input, prior);
+  assert.ok(resolved.success);
+  assert.deepEqual(failed.value, resolved.value);
+  assert.deepEqual(failed.warnings, resolved.warnings);
+  const { author, estimate } = resolved.value;
+  const saved = AutoMovieHumanParameters.restoreBodyEstimate(estimate.identity);
+  assert.ok(saved.success);
+  const replay = AutoMovieHumanParameters.replay(author.identity, estimate.identity);
+  assert.ok(replay.success);
+  assert.deepEqual(replay.value, resolved.value);
+  assert.deepEqual(replay.warnings, saved.warnings);
+  assert.deepEqual(replay.warnings?.map(({ path }) => path),
+    resolved.warnings?.map(({ path }) => path.replace("$.body.anatomy", "$.observed")));
+  const paths = replay.warnings!.map(({ path }) => path);
+  assert.ok(paths.includes("$.observed.stature"));
+  assert.deepEqual(paths.slice(-2), ["$.prior.ageYears", "$.observed.acrossBackShoulderWidth"]);
+});

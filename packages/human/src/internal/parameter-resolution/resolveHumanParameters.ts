@@ -58,11 +58,12 @@ export function resolveHumanParameters(
     findings,
     factories,
   );
-  if (errors.length !== 0) return { success: false, value, errors: [...errors, ...findings] };
   const warnings: IAutoMovieHumanError[] = [
     ...noteUnusualHumanMeasures(neutral.body.anatomy, covariates),
     ...inferenceWarnings,
-    ...findings.map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
   ];
+  if (errors.length)
+    return { success: false, value, errors: [...errors, ...findings], ...(warnings.length && { warnings }) };
+  for (const finding of findings) warnings.push({ ...finding, severity: "warning" });
   return { success: true, value, ...(warnings.length ? { warnings } : {}) };
 }
