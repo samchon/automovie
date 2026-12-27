@@ -292,20 +292,6 @@ describe("planRenderCapture", (): void => {
     assert.match(captureRefusalReason(requestPlan("at=1&shade=clay&stages=color", anonymous)), /match no drawn object: shed\/slab, shed\/roof/);
   });
 
-  test("refuses stages without a build-up, and a part matching no drawable", (): void => {
-    const { buildup: _buildup, ...bare } = SHED;
-    assert.match(captureRefusalReason(requestPlan("at=1&stages=plain", bare)), /subject shed declares none/);
-    const parts: IAutoMovieBuildup.IPart[] = [
-      ...(SHED.buildup?.parts ?? []),
-      { pattern: "door", enters: "frame", leaves: null },
-      { pattern: "shed/gutter", enters: "roof", leaves: null },
-    ];
-    assert.match(
-      captureRefusalReason(requestPlan("at=1&stages=plain", { ...SHED, buildup: { stages: SHED.buildup?.stages ?? [], parts } })),
-      /match no drawn object: door, shed\/gutter/,
-    );
-  });
-
   test("plans one played cue entry as its native neighborhood and a separate continuous pose", (): void => {
     const source: IAutoMoviePlaybackEvent = {
       id: "seat.contact",

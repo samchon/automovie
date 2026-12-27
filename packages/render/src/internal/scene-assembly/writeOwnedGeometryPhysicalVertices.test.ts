@@ -16,14 +16,25 @@ function segment(): THREE.BufferGeometry {
 describe("writeOwnedGeometryPhysicalVertices", (): void => {
   test("stores a copy, so later edits of the input never reach the geometry", (): void => {
     const geometry: THREE.BufferGeometry = segment();
-    const input: Physical = { sources: [{ domain: "edge", id: 7 }], vertices: [0, null] };
+    const input: Physical = {
+      sources: [{ domain: "edge", id: 0 }, { domain: "skin", id: 7, count: 2 }],
+      vertices: [1, null],
+    };
     writeOwnedGeometryPhysicalVertices(geometry, input);
     input.vertices[0] = null;
-    input.sources.length = 0;
+    input.sources[1]!.id = 9;
+    input.sources.length = 1;
     assert.deepEqual(geometry.userData.automovieMeshPhysicalVertices, {
-      sources: [{ domain: "edge", id: 7 }],
-      vertices: [0, null],
+      sources: [{ domain: "edge", id: 0 }, { domain: "skin", id: 7, count: 2 }],
+      vertices: [1, null],
     });
+  });
+
+  test("refuses a negative source identity", (): void => {
+    assert.throws(
+      (): void => writeOwnedGeometryPhysicalVertices(segment(), { sources: [{ domain: "edge", id: -1 }], vertices: [0, null] }),
+      /^Error: Physical sources need nonnegative IDs\.$/,
+    );
   });
 
   test("removes the key for undefined", (): void => {

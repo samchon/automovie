@@ -17,6 +17,21 @@ describe("prepareHumanPolygonFront", (): void => {
     geometry.dispose();
   });
 
+  test("takes the front of two layers in either order of their triangles", (): void => {
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+    // One triangle at z = 1 and one, wound the other way, at z = 3.
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute([0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 3, 1, 0, 3, 0, 1, 3], 3),
+    );
+    const bounds: THREE.Box3 = new THREE.Box3(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 1, 3));
+    for (const index of [[0, 1, 2, 5, 4, 3], [5, 4, 3, 0, 1, 2]]) {
+      geometry.setIndex(index);
+      assert.equal(prepareHumanPolygonFront(geometry, bounds)(0.25, 0.25), 3, `${index}`);
+    }
+    geometry.dispose();
+  });
+
   test("reads geometry attributes only during preparation across repeated, reversed and shuffled queries", (): void => {
     const geometry: THREE.BufferGeometry = new THREE.BoxGeometry(2, 2, 2).translate(0, 0, 0.5);
     geometry.computeBoundingBox();
