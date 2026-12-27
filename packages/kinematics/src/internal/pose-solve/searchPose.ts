@@ -40,8 +40,8 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   if (freedoms.length === 0 || limit <= 0)
     return { state: begun, rounds: 0, stopped: "settled", eased: true };
 
-  // The first rank that nothing has met yet. A start that was led to the contacts, or a former answer, stands in them already.
-  const least: number = props.former === undefined ? begun.misses.findIndex(({ most }) => most > MET) : 0;
+  // A start that was led to the contacts, or a former answer, stands in them already.
+  const from: IPoseState["misses"] | null = props.former === undefined ? begun.misses : null;
   // A guess can itself be fully extended. Only a missed wish justifies a new start.
   let restored: number = 0;
   const open: number = begun.misses.findIndex(({ most }, rank: number): boolean =>
@@ -84,9 +84,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const beyond: NonNullable<IPoseProblem["beyond"]> = findBeyond(problem, begun);
   if (beyond.size > 0) return searchBeyond({ ...problem, beyond }, begun, restored);
 
-  const { rounds, state, nearest, fixed, contradicts } = tryDirect(
-    problem, begun, limit - restored, undefined, limit - restored, least < 0 ? ranks.length : least,
-  );
+  const { rounds, state, nearest, fixed, contradicts } = tryDirect(problem, begun, limit - restored, undefined, limit - restored, from);
   const spent: number = restored + rounds;
   if (state !== null)
     return { state, rounds: spent, stopped: "settled", eased: true };

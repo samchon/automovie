@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 
+import type { IPoseMiss } from "./IPoseMiss";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -44,7 +45,7 @@ import { rowError } from "./rowError";
  *
  * @param limit Greatest number of rounds.
  * @param share Rounds after which each further one has to halve the greatest miss. Absent, all of them.
- * @param open The strongest rank that the search missed where it began. Absent, that of the start.
+ * @param from What the search missed where it began, or `null` where that stood in the contacts already. Absent, that of the start.
  * @reference [HomotopyContinuation.jl](https://github.com/JuliaHomotopyContinuation/HomotopyContinuation.jl/blob/main/src/tracking/state_and_options.jl): `newton_tol` ends the steps at each point of the way, and only the last point gets the further ones of `final_newton`.
  * @reference [Pfeiffer, Escande, Gergondet and Kheddar 2023](https://arxiv.org/abs/2303.04428): equation 15, the loads of the rows times their second derivatives beside the cost of the step.
  * @reference [Simbody](https://github.com/simbody/simbody): `projectQ` with `ForceProjection`, one step also where the error is allowed already, and the speeds projected at the place it gives.
@@ -55,7 +56,7 @@ export function tryDirect(
   limit: number,
   spared?: ReadonlyMap<number, readonly number[]>,
   share: number = limit,
-  open: number = unmetOf(start),
+  from: readonly IPoseMiss[] | null = start.misses,
 ): IDirectTry {
   const { freedoms, bodies } = problem;
   const count: number = freedoms.length;
@@ -339,7 +340,8 @@ export function tryDirect(
       if (!wrong) {
         if (holds(next)) return { state: centre(next), rounds: round };
         if (yields > 0 && heldRanks(next) === next.misses.length) return { state: next, rounds: round };
-        if (yields > 0 ? heldRanks(next) < yields : unmetOf(next) <= open) return { state: null, rounds: round };
+        const isBetter: boolean = from === null ? unmetOf(next) > 0 : compareMisses(next.misses.map(lackOf), from.map(lackOf), 0) > 0;
+        if (yields > 0 ? heldRanks(next) < yields : !isBetter) return { state: null, rounds: round };
         return { state: null, nearest: next, rounds: round, ...(isFixed(next) ? { fixed: true } : {}) };
       }
       series(null);
@@ -378,6 +380,11 @@ function heldRanks({ misses }: IPoseState): number {
 /** The greatest miss of the first ranks of a pose. */
 function worstOf({ misses }: IPoseState, count: number): number {
   return misses.slice(0, count).reduce((most: number, one): number => Math.max(most, one.most), 0);
+}
+
+/** What a rank lacks, which is nothing where it is met. */
+function lackOf(miss: IPoseMiss): IPoseMiss {
+  return miss.most <= MET ? { most: 0, sum: 0 } : miss;
 }
 
 /** The first rank that a pose misses. */
@@ -459,8 +466,8 @@ interface IDirectTry {
   readonly state: IPoseState | null;
 
   /**
-   * Without an answer, the pose on which the steps have settled, when it meets the strongest wish that was
-   * missed at first. A row that contradicts stronger ones is left out, so what such a pose still misses is
+   * Without an answer, the pose on which the steps have settled, when it misses less than the search did at first
+   * by the order of the ranks. A row that contradicts stronger ones is left out, so what such a pose still misses is
    * for the ranks to share out. A pose on the way there is none, as it only shows how far the steps came.
    */
   readonly nearest?: IPoseState;
