@@ -1,4 +1,5 @@
 import { AT_BOUND } from "./AT_BOUND";
+import { AT_LIMIT } from "./AT_LIMIT";
 import type { IPoseHold } from "./IPoseHold";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
@@ -20,7 +21,7 @@ export function holdPose(
   { rows, ease, box }: Pick<IPoseState, "rows" | "ease" | "box">,
 ): IPoseHold {
   const count: number = freedoms.length;
-  const { bends, weights, offsets } = ease;
+  const { weights, offsets } = ease;
   const slope: Float64Array = new Float64Array(count);
   for (let u: number = 0; u < count; ++u) slope[u] = weights[u]! * offsets[u]!;
   const own: readonly Omit<IPoseHold.IHeldRow, "presses" | "load">[] = rows.flat().flatMap(
@@ -48,6 +49,17 @@ export function holdPose(
   const held = [...own, ...joined];
   const { atLeast, atMost } = boundFlags(freedoms, box);
 
+  // At zero slope only equations press. A nonzero slope can have a square that rounds to zero.
+  if (slope.every((pull) => pull === 0))
+    return {
+      rows: held.map((one): IPoseHold.IHeldRow => ({
+        ...one, presses: one.side === 0, load: 0,
+      })),
+      pressed: new Int8Array(count),
+      atLeast,
+      atMost,
+    };
+  const { bends } = ease;
   let sizeSq: number = 0;
   for (let u: number = 0; u < count; ++u) {
     const pull: number = slope[u]!;
@@ -352,9 +364,6 @@ function rankOneCholeskyUpdate(
     }
   }
 }
-
-/** Part of the width of an unknown, and of a line, within which it stands at its bound. */
-const AT_LIMIT: number = 1e-6;
 
 /** Part of the whole pull below which nothing presses. */
 const PRESSES: number = 1e-6;

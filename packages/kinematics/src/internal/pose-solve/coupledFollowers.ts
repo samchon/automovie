@@ -24,13 +24,17 @@ export function coupledFollowers(
       .filter((follower: number): boolean => [follower, ...Room.leadersOf(coupling, follower)].some((
         one: number,
       ): boolean => columns[one]! >= 0))
-      .map((follower: number): IFollower => ({
-        follower,
-        value: Room.followerOf(rig, coupling, follower, values)!.value,
-        part: rig.rig.couplings![index]!.id,
-        slopes: (step) => Room.followerOf(rig, coupling, follower, values, step)!.slopes.map((
-          { leader, falling, growing },
-        ): IFollower.ISlope =>
-          ({ leader, slope: step !== null && step[leader]! > 0 ? growing : falling })),
-      })));
+      .map((follower: number): IFollower => {
+        const at = Room.followerOf(rig, coupling, follower, values)!;
+        return {
+          follower,
+          value: at.value,
+          part: rig.rig.couplings![index]!.id,
+          slopes: (step) => {
+            const { slopes } = step === null ? at : Room.followerOf(rig, coupling, follower, values, step)!;
+            return slopes.map(({ leader, falling, growing }): IFollower.ISlope =>
+              ({ leader, slope: step !== null && step[leader]! > 0 ? growing : falling }));
+          },
+        };
+      }));
 }

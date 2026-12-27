@@ -36,7 +36,10 @@ export function answerSpeeds(
       (row) => row.speed === speed,
     );
     const lacks: number = lengthOf(
-      wish.map((row: IRateRow): number => Math.max(row.least - valueOf(row), valueOf(row) - row.most, 0)),
+      wish.map((row: IRateRow): number => {
+        const value: number = valueOf(row);
+        return Math.max(row.least - value, value - row.most, 0);
+      }),
     );
     const remains: IAutoMovieQuantity = {
       value: lacks * speed.tolerance,
@@ -52,11 +55,10 @@ export function answerSpeeds(
       });
       continue;
     }
-    const keep = (row: IRateRow): IRateRow => ({
-      ...row,
-      least: Math.min(row.least, valueOf(row)),
-      most: Math.max(row.most, valueOf(row)),
-    });
+    const keep = (row: IRateRow): IRateRow => {
+      const value: number = valueOf(row);
+      return { ...row, least: Math.min(row.least, value), most: Math.max(row.most, value) };
+    };
     const stronger: readonly (readonly IRateRow[])[] = [...asked.slice(0, rank), asked[rank]!.filter((
       row,
     ) => row.speed !== speed)].map(

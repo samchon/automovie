@@ -7,6 +7,40 @@ import type { IPoseState } from "./IPoseState";
 import { holdPose } from "./holdPose";
 
 describe("Incremental Cholesky active-set holdPose", (): void => {
+  test("zero slope keeps equations and both bound flags without reading the cost of a step", (): void => {
+    const freedoms: readonly IPoseProblem.IFreedom[] = [0, 1, 2].map((coordinate) => ({
+      body: 0, kind: "slide", axis: -1, coordinate, scale: 1, width: 1, step: 0.5, cost: 1, comfort: null, habit: true,
+    }));
+    const equation: IPoseRow = {
+      statement: 0, part: null, pair: -1, value: 0, lower: 0, upper: 0, tolerance: 1, unit: "m",
+      rate: 0, drift: 0, weight: 1, change: Float64Array.of(1, 0, 0), along: null, limit: null,
+    };
+    const limit = { type: "limit", body: "cart", part: "rail", field: "range", limit: { value: 0, unit: "m" } } as const;
+    let reads = 0;
+    const hold = (offset: number) => holdPose({ freedoms }, {
+      rows: [[equation, equation, { ...equation, lower: -1 }, { ...equation, upper: 1 }]],
+      ease: {
+        cost: offset * offset, weights: Float64Array.of(1, 1, 1), offsets: Float64Array.of(offset, 0, -0),
+        get bends() { ++reads; return Float64Array.of(1, 1, 1); },
+      },
+      box: {
+        least: Float64Array.of(-1, 0, 0), most: Float64Array.of(1, 1, 0), limits: Array(6).fill(null), dents: [],
+        lines: [{ terms: [[0, 2], [1, -3]], room: 0, limit }],
+      },
+    });
+    const held = hold(0);
+    assert.equal(reads, 0);
+    assert.deepEqual(held.atLeast, Uint8Array.of(0, 1, 1));
+    assert.deepEqual(held.atMost, Uint8Array.of(0, 0, 1));
+    assert.deepEqual(held.pressed, Int8Array.of(0, 0, 0));
+    assert.deepEqual(held.rows.map(({ side, presses, load }) => [side, presses, load]), [
+      [0, true, 0], [0, true, 0], [1, false, 0], [-1, false, 0], [1, false, 0],
+    ]);
+    assert.deepEqual(held.rows.at(-1), { row: null, limit, change: Float64Array.of(2, -3, 0), side: 1, presses: false, load: 0 });
+    assert.equal(hold(1e-200).rows[0]!.load, 1e-200);
+    assert.equal(reads, 1);
+  });
+
   test("restores rank when releasing a clamped unknown makes an untouched dependent row independent", (): void => {
     const freedoms: readonly IPoseProblem.IFreedom[] = [
       {

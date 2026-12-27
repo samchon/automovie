@@ -35,21 +35,20 @@ export function rankRates(
     ranks: asked.map(
       (own: readonly IRateRow[]): AutoMovieKinematicsRankedProgram.IRank => {
         const matrix: Float64Array = new Float64Array(size * own.length);
-        own.forEach((_: IRateRow, index: number): void =>
-          matrix.set(wide[first + index]!, size * index),
-        );
+        const lower = new Float64Array(own.length);
+        const upper = new Float64Array(own.length);
+        own.forEach(({ change, least, most }, index: number): void => {
+          matrix.set(wide[first + index]!, size * index);
+          const value: number = about(change);
+          lower[index] = least - value;
+          upper[index] = most - value;
+        });
         first += own.length;
         return {
           matrix,
           weights: Float64Array.from(own, ({ weight }): number => weight),
-          lower: Float64Array.from(
-            own,
-            ({ change, least }): number => least - about(change),
-          ),
-          upper: Float64Array.from(
-            own,
-            ({ change, most }): number => most - about(change),
-          ),
+          lower,
+          upper,
         };
       },
     ),

@@ -62,9 +62,9 @@ export function rigRows(
       { value, lower, upper, limit }: Pick<IPoseRow, "value" | "lower" | "upper"> & { readonly limit: number },
       termsOf: (step: ArrayLike<number> | null) => readonly IFollower.ISlope[],
     ): void => {
-      const changeOf = (step: ArrayLike<number> | null): Float64Array => {
+      const changeOf = (terms: readonly IFollower.ISlope[]): Float64Array => {
         const row: Float64Array = new Float64Array(freedoms.length);
-        for (const { leader, slope } of termsOf(step)) {
+        for (const { leader, slope } of terms) {
           const unknown: number = columns[leader]!;
           if (unknown >= 0)
             row[unknown] = row[unknown]! + (slope *
@@ -72,10 +72,12 @@ export function rigRows(
         }
         return row;
       };
-      const change: Float64Array = changeOf(null);
-      const known: readonly IFollower.ISlope[] = rates === undefined
-        ? []
-        : termsOf(rates).filter(({ leader }): boolean => columns[leader]! < 0);
+      const terms = termsOf(null);
+      const change: Float64Array = changeOf(terms);
+      const drift: number | null = terms.every(({ leader }) => columns[leader]! >= 0)
+        ? 0
+        : rates && termsOf(rates).reduce((sum: number, { leader, slope }): number =>
+          columns[leader]! < 0 ? sum + (slope * rates[leader]!) / own(unit) : sum, 0);
       rows.push({
         ...plain,
         tolerance: own(unit),
@@ -91,18 +93,14 @@ export function rigRows(
               ? 0
               : step[unknown]! * freedoms[unknown]!.scale),
           );
-          const other: Float64Array = changeOf(wanted);
+          const other: Float64Array = changeOf(termsOf(wanted));
           return other.every(
             (one: number, unknown: number): boolean => one === change[unknown],
           )
             ? null
             : other;
         },
-        drift: termsOf(null).every(
-          ({ leader }): boolean => columns[leader]! >= 0,
-        )
-          ? 0
-          : rates && known.reduce((sum: number, { leader, slope }): number => sum + (slope * rates[leader]!) / own(unit), 0),
+        drift,
         limit: {
           type: "limit",
           body: id,
