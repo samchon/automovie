@@ -16,9 +16,11 @@ import { prepareStatementNumbers } from "./prepareStatementNumbers";
 export function viewPieces(
   staging: IAutoMovieResolvedStaging,
   motion: IAutoMovieStagedMotion,
+  statementAt = prepareStatementNumbers(staging),
 ): readonly IAutoMovieResolvedPieces[] {
-  const statementAt: ReturnType<typeof prepareStatementNumbers> = prepareStatementNumbers(staging);
-  const holders: readonly number[] = motion.relations.map(({ statement }) => statementAt(statement));
+  const holders: number[] = [];
+  const holder = (relation: number): number =>
+    (holders[relation] ??= statementAt(motion.relations[relation]!.statement));
   return motion.bodies.flatMap((body, number) => {
     const coordinates = Array.from(body.coordinates, (curve) => (curve < 0
       ? null
@@ -28,7 +30,7 @@ export function viewPieces(
       return {
         body: number,
         interval: placement.interval,
-        holder: placement.type === "held" ? holders[placement.relation]! : -1,
+        holder: placement.type === "held" ? holder(placement.relation) : -1,
         place: motion.curves[placement.place]!,
         attitude: motion.curves[placement.attitude]!,
         coordinates,
