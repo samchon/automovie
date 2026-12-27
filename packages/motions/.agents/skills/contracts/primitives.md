@@ -10,4 +10,4 @@ Its entire call path passes the [hidden calculation test](../action-design/princ
 
 ## Feature promise test
 
-Test through the public SDK its observable outcome, the effect of each input and option, every body and prop it accepts, and the finding that names an impossible request beside the nearest motion. Derive expectations independently from the intended behavior.
+Test through the public SDK its observable outcome, the effect of each input and option, every body and prop it accepts, and the finding that names an impossible request beside the nearest motion. Under a manner, verify that one seed repeats, another seed differs, required events still hold and statements outside `of` do not change. Derive expectations independently from the intended behavior.

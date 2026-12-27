@@ -8,7 +8,7 @@ A template may combine [primitives](primitives.md), other templates or both into
 4. State what supports the body and when the support passes, or the path that carries it.
 5. State the decisive event and the permitted cuts, with the contacts and held props that continue.
 
-Vary only freedoms the action leaves open, through declared draws. Never make a required event depend on a draw or on the displayed level of detail.
+Vary only freedoms the action leaves open, through [declared variation](principle.md#variation). Never make a required event depend on a draw or on the displayed level of detail.
 
 ## Combine movements
 
