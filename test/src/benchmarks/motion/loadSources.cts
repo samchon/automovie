@@ -8,7 +8,7 @@ const { execFile }: typeof import("node:child_process") = require(
 );
 const { availableParallelism }: typeof import("node:os") = require("node:os");
 const fs: typeof import("node:fs") = require("node:fs");
-const { Module, SourceMap, createRequire }: typeof import("node:module") = require(
+const { Module, createRequire }: typeof import("node:module") = require(
   "node:module",
 );
 const path: typeof import("node:path") = require("node:path");
@@ -48,6 +48,11 @@ interface ISources {
   readonly tree?: string;
   /** Sources taken from disk over those of `tree`, by their path from `root`. */
   readonly overlay?: readonly string[];
+  readonly sessions?: boolean;
+  readonly plan?: boolean;
+  readonly loose?: boolean;
+  /** Only counted runs insert probes in the source, before bundling. */
+  readonly instrument?: (file: string, contents: string) => string;
 }
 
 /** The modules of one version, and where the functions of its bundles stand. */
@@ -82,18 +87,49 @@ const SHARED: readonly string[] = [
  * manifests and the installed modules are those on disk.
  */
 async function loadSources(
-  { root, benchmarkRoot, target, tree, overlay = [] }: ISources,
+  { root, benchmarkRoot, target, tree, overlay = [], sessions = false, plan = false, loose = false, instrument }: ISources,
 ): Promise<ILoaded> {
   assert(tree !== undefined || overlay.length === 0, "Sources lie over those of a tree only");
+  assert([sessions, plan, loose].filter(Boolean).length <= 1, "Load only the requested fixtures");
+  const trials = sessions || plan || loose;
+  assert(!trials || root === benchmarkRoot, "Internal fixtures require a tree or the benchmark checkout");
+  const entries = reachedEntries(root, trials
+    ? PACKAGES.filter((name) => name !== "@automovie/render")
+    : PACKAGES);
   const stored: Map<string, string> | undefined = tree === undefined
     ? undefined
-    : await readTree(root, tree);
+    : await readTree(root, tree, entries);
   for (const file of overlay) {
+    if (file.includes(":")) {
+      const { overlayRevision } = await import("./internal/overlayRevision.ts");
+      await overlayRevision(stored!, root, file, (source, name) => readTree(root, source, [], [name]));
+      continue;
+    }
     const place: string = path.join(root, file);
+    if (file.endsWith("/")) {
+      assert(isWithin(path.join(root, "packages"), place), "A source overlay must be in packages");
+      const { overlayFolder } = await import("./internal/overlayFolder.ts");
+      overlayFolder(
+        stored!, place, fs.readdirSync(place, { recursive: true, encoding: "utf8" }),
+        (source) => fs.readFileSync(source, "utf8"),
+      );
+      continue;
+    }
     // A file that is gone from disk is gone from this version as well.
     if (fs.existsSync(place)) stored!.set(place, fs.readFileSync(place, "utf8"));
     else assert(stored!.delete(place), `Neither the disk nor ${tree} holds ${file}`);
   }
+  if (stored && loose) {
+    const fixture = "packages/physics/src/internal/test/looseTrials.ts";
+    stored.set(path.join(root, fixture), fs.readFileSync(path.join(benchmarkRoot, fixture), "utf8"));
+  } else if (stored && trials)
+    for (const member of plan ? ["kinematics"] : ["compiler", "kinematics"]) {
+      const folder = path.join("packages", member, "src/internal/test");
+      for (const file of fs.readdirSync(path.join(benchmarkRoot, folder), { recursive: true, encoding: "utf8" })) {
+        if (!file.endsWith(".ts") || file.endsWith(".test.ts")) continue;
+        stored.set(path.join(root, folder, file), fs.readFileSync(path.join(benchmarkRoot, folder, file), "utf8"));
+      }
+    }
   const fromRunner: NodeJS.Require = createRequire(
     path.join(benchmarkRoot, "test/package.json"),
   );
@@ -114,7 +150,7 @@ async function loadSources(
     },
   ).code;
   const bundles: ReadonlyMap<string, Bundle> = new Map(await Promise.all(
-    reachedEntries(root).map(async (entry: string): Promise<[string, Bundle]> => [entry, await bundle(entry)]),
+    entries.map(async (entry: string): Promise<[string, Bundle]> => [entry, await bundle(entry)]),
   ));
 
   /** Compile a package without what it imports from others, which Node then loads once for all. */
@@ -135,7 +171,7 @@ async function loadSources(
         sourcemap: "external",
         sourcesContent: false,
         logLevel: "silent",
-        plugins: stored === undefined ? [] : [{ name: "automovie:stored-sources", setup: serveStored }],
+        plugins: stored === undefined && !trials && !instrument ? [] : [{ name: "automovie:stored-sources", setup: serveStored }],
       });
       const [map, code] = [".map", ".cjs"].map((ending: string): string =>
         outputFiles.find((output): boolean => output.path.endsWith(ending))!.text);
@@ -147,14 +183,31 @@ async function loadSources(
 
   /** Give esbuild the sources of the tree, whatever lies on disk. */
   function serveStored(asked: IBuild): void {
-    asked.onResolve({ filter: /^\./ }, ({ path: request, importer }): { path: string } => {
+    if (stored) asked.onResolve({ filter: /^\./ }, ({ path: request, importer }): { path: string } => {
       const file: string | undefined = storedFile(request, importer);
       assert(file, `${tree} holds no ${request} for ${importer}`);
       return { path: file };
     });
     asked.onLoad({ filter: /\.tsx?$/ }, ({ path: file }) => {
-      const contents: string | undefined = stored!.get(file);
+      let contents = stored ? stored.get(file) : fs.readFileSync(file, "utf8");
+      // Keep the benchmark fixtures identical while resolving their services
+      // in the bundle that is being measured. No package publishes a test API.
+      if (trials) {
+        const relative = path.relative(root, file).split(path.sep).join("/");
+        if (sessions && relative === "packages/compiler/src/index.ts")
+          contents += '\nexport { sessionStage } from "./internal/test/sessionStage";\n';
+        if (loose && relative === "packages/physics/src/index.ts")
+          contents += '\nexport { looseTrials } from "./internal/test/looseTrials";\n';
+        if (!loose && relative === "packages/kinematics/src/index.ts")
+          contents += plan
+            ? '\nexport { planTrials } from "./internal/test/planTrials";\n'
+            : '\nexport { sessionTrials } from "./internal/test/sessionTrials";\n';
+      }
       assert(contents !== undefined, `${tree} holds no ${file}`);
+      if (instrument) {
+        const name = path.relative(root, file).split(path.sep).join("/");
+        if (name.startsWith("packages/")) contents = instrument(name, contents);
+      }
       return { contents, loader: loaderOf(file) };
     });
   }
@@ -233,7 +286,7 @@ async function loadSources(
     };
   }
 
-  const maps: Map<string, InstanceType<typeof SourceMap>> = new Map();
+  const { locateSource } = await import("./internal/locateSource.ts");
   return {
     read(specifier: string): unknown {
       if (specifier.startsWith(".")) {
@@ -255,16 +308,7 @@ async function loadSources(
       const entry: string | undefined = packageEntry(root, specifier);
       return entry === undefined ? fromRunner(specifier) : fromRoot(entry);
     },
-    locate(url: string, line: number, column: number): { url: string; line: number } {
-      const built: Bundle | undefined = bundles.get(url);
-      if (built === undefined || "error" in built) return { url, line };
-      const map: InstanceType<typeof SourceMap> = maps.get(url) ?? new SourceMap(JSON.parse(built.map));
-      maps.set(url, map);
-      const entry = map.findEntry(line, column);
-      return "originalSource" in entry
-        ? { url: path.resolve(path.dirname(url), entry.originalSource), line: entry.originalLine }
-        : { url, line };
-    },
+    locate: locateSource(bundles),
   };
 }
 
@@ -273,8 +317,8 @@ function loaderOf(file: string): "ts" | "tsx" {
 }
 
 /** The entries of the packages that a workload can read and of those that they need when they run. */
-function reachedEntries(root: string): readonly string[] {
-  const reached: Set<string> = new Set(PACKAGES);
+function reachedEntries(root: string, packages: readonly string[]): readonly string[] {
+  const reached: Set<string> = new Set(packages);
   for (const name of reached) {
     const entry: string | undefined = packageEntry(root, name);
     // An older checkout may lack a package.
@@ -309,7 +353,7 @@ function packageEntry(root: string, specifier: string): string | undefined {
  *
  * Git keeps a new object in a file of its own and opens one after the other, so many processes read at once.
  */
-async function readTree(root: string, tree: string): Promise<Map<string, string>> {
+async function readTree(root: string, tree: string, entries: readonly string[], selected?: readonly string[]): Promise<Map<string, string>> {
   const git = (args: readonly string[], input: string): Promise<Buffer> => new Promise((resolve, reject): void => {
     const child = execFile(
       "git",
@@ -320,11 +364,12 @@ async function readTree(root: string, tree: string): Promise<Map<string, string>
     child.stdin!.end(input);
   });
   const listed: Buffer = await git(
-    ["ls-tree", "-r", "-z", "--full-tree", "--format=%(objectname) %(path)", tree, "packages"],
+    ["ls-tree", "-r", "-z", "--full-tree", "--format=%(objectname) %(path)", tree, "--", ...selected ?? entries.map((file) => path.relative(root, path.dirname(file)).split(path.sep).join("/"))],
     "",
   );
   const files: readonly (readonly [object: string, file: string])[] = listed.toString("utf8").split("\0")
-    .filter((line: string): boolean => /(?<!\.test)\.tsx?$/u.test(line))
+    .filter((line: string): boolean => /(?<!\.test)\.tsx?$/u.test(line) ||
+      (/\.test\.tsx?$/u.test(line) && selected?.includes(line.slice(line.indexOf(" ") + 1)) === true))
     .map((line: string): readonly [string, string] => [
       line.slice(0, line.indexOf(" ")),
       line.slice(line.indexOf(" ") + 1),
