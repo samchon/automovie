@@ -109,6 +109,7 @@ test("lists what passed, failed and never ran after a worker died, and what fill
       javascriptHeap: { usedMemory: 90 * MIB, heapSpaces: { new_space: { used: 0 }, code_space: { used: 10 * MIB }, old_space: { used: 80 * MIB } } },
     }));
     await ledger.onTestRunEnd?.(modules, [], "failed");
+    assert.match(log.shift()!, /^Processor: .+, \d+ cores, \d+\.\d\d ms for the fixed calculation\.$/u);
     assert.deepEqual(log, [
       "Test files: 0 passed, 1 failed, 0 not finished, 0 skipped, 2 not run.",
       "Tests: 2 passed, 1 failed, 0 not finished, 0 skipped, 2 not run. A file that never loaded has no test names.",
@@ -181,7 +182,7 @@ test("recovers missing results by file and ID without replacing a streamed verdi
       ...Array.from({ length: 15 }, (_, index: number): string[] => [String(index + 2), "not run"]),
     ]);
     assert.equal(tests.find((row: IUnitRow): boolean => row.file === stop.file && row.id === "1")?.reason, "miss");
-    assert.deepEqual(log.slice(0, 5), [
+    assert.deepEqual(log.slice(1, 6), [
       "Test files: 0 passed, 0 failed, 1 not finished, 0 skipped, 2 not run.",
       "Tests: 2 passed, 2 failed, 0 not finished, 1 skipped, 15 not run. A file that never loaded has no test names.",
       "not finished: src/first.test.ts, 1 of 17 tests passed, heap unknown",

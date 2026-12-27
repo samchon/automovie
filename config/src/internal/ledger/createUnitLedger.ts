@@ -13,6 +13,7 @@ import { appendJsonLine } from "./appendJsonLine.ts";
 import { createModuleRow } from "./createModuleRow.ts";
 import { createTestRow } from "./createTestRow.ts";
 import { describeFatalReport } from "./describeFatalReport.ts";
+import { describeMachine } from "./describeMachine.ts";
 import { describeUnits } from "./describeUnits.ts";
 import { readFatalReports } from "./readFatalReports.ts";
 import { readJsonLines } from "./readJsonLines.ts";
@@ -25,7 +26,8 @@ import { relativeFile } from "./relativeFile.ts";
  * Each verdict is appended to `units.jsonl` as it comes, after one line for
  * each selected file, so the record also survives the end of the whole run.
  * The verdict of a file stopped at its limit comes from the pool, so the
- * summary counts the lines of `units.jsonl`. The run's log closes with it and
+ * summary counts the lines of `units.jsonl`. The run's log opens with the
+ * processor, by whose speed two runs compare. It closes with the summary and
  * with the diagnostic reports that dead workers left in the folder.
  *
  * @param folder The run's own output folder.
@@ -40,6 +42,7 @@ export function createUnitLedger(folder: string): Reporter {
     onInit(vitest: Vitest): void {
       log = (line: string): void => vitest.logger.log(line);
       fs.mkdirSync(folder, { recursive: true });
+      log(describeMachine());
     },
     onTestRunStart(specifications: readonly TestSpecification[]): void {
       for (const { moduleId, project } of specifications)
