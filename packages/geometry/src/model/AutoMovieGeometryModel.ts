@@ -8,6 +8,8 @@ import { installModel } from "../internal/model-runtime/installModel";
 import { modelReshape } from "../internal/model-runtime/modelReshape";
 import { assemblePartModel } from "../internal/part-model/assemblePartModel";
 import { preparePartReader } from "../internal/part-model/preparePartReader";
+import { realizePartAppearance as realizePartAppearanceInternal } from "../internal/part-model/realizePartAppearance";
+import type { IAutoMovieGeometryPartAppearanceOptions } from "./IAutoMovieGeometryPartAppearanceOptions";
 import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput";
 
@@ -35,6 +37,18 @@ export namespace AutoMovieGeometryModel {
     request: IAutoMoviePartPoseRequest,
   ): ReturnType<typeof preparePartReader> {
     return preparePartReader(compiled, request);
+  }
+
+  /**
+   * Realize the display model of a compiled part-model honoring per-occurrence
+   * detail intent and optional planar G0/G1 visual seams without altering physical
+   * layout, mass, sites or collision solids.
+   */
+  export function realizePartAppearance(
+    compiled: IAutoMovieGeometryPartCompiled,
+    options?: IAutoMovieGeometryPartAppearanceOptions,
+  ): ReturnType<typeof realizePartAppearanceInternal> {
+    return realizePartAppearanceInternal(compiled, options);
   }
 
   /**
