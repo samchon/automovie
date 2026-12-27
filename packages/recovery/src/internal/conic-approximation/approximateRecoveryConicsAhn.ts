@@ -142,8 +142,8 @@ export function approximateRecoveryConicsAhn(
       1,
       "left",
     );
-    const firstNorm: number = Math.hypot(first[0], first[1]);
-    const lastNorm: number = Math.hypot(last[0], last[1]);
+    const firstNorm: number = AutoMovieGeometryMath.hypot(first[0], first[1]);
+    const lastNorm: number = AutoMovieGeometryMath.hypot(last[0], last[1]);
     if (firstNorm === 0 || lastNorm === 0) return undefined;
     let curvatureSign: number = 0;
     let inflected: boolean = false;
@@ -170,10 +170,10 @@ export function approximateRecoveryConicsAhn(
         const allowance: number = endpoint
           ? 128 *
             Number.EPSILON *
-            Math.hypot(d1[0], d1[1]) *
-            (Math.hypot(d2[0], d2[1]) +
+            AutoMovieGeometryMath.hypot(d1[0], d1[1]) *
+            (AutoMovieGeometryMath.hypot(d2[0], d2[1]) +
               Math.max(Math.abs(t), curve.domain.end - curve.domain.start) *
-                Math.hypot(jerk![0], jerk![1]))
+                AutoMovieGeometryMath.hypot(jerk![0], jerk![1]))
           : 64 *
             Number.EPSILON *
             (Math.abs(d1[0] * d2[1]) + Math.abs(d1[1] * d2[0]));
@@ -188,7 +188,7 @@ export function approximateRecoveryConicsAhn(
     const p2: Readonly<AutoMovieVector2Tuple> = points[32]!;
     const chord: Readonly<AutoMovieVector2Tuple> = minus(p2, p0);
     const chordSquared: number = chord[0] * chord[0] + chord[1] * chord[1];
-    const length: number = Math.hypot(chord[0], chord[1]);
+    const length: number = AutoMovieGeometryMath.hypot(chord[0], chord[1]);
     if (length === 0) return undefined;
     const determinant: number = crossRecoveryConicDirections(first, last);
     const relativeRoundoff: number = 64 * Number.EPSILON;

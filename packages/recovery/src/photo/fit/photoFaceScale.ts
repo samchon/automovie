@@ -5,7 +5,7 @@ import type { IPhotoFaceMarks } from "./IPhotoFaceMarks";
 
 /**
  * Read millimetres per pixel in one photo of a level camera. An absent
- * reference permits relative fitting. An invalid explicit reference returns NaN
+ * reference permits relative fitting. An invalid explicit reference returns null
  * so callers cannot silently substitute another scale.
  *
  * @param known The length of the subject's first scale measure, such as a
@@ -15,7 +15,7 @@ export function photoFaceScale(
   marks: IPhotoFaceMarks,
   known?: number,
   subject: Pick<IAutoMovieRecoveryPhotoSubject, "distances" | "scales"> = HUMAN_PHOTO_SUBJECT,
-): number | undefined {
+): number | null | undefined {
   const { length, pixels, levels } = marks;
   const reference: boolean = length !== undefined || pixels !== undefined;
   const link: IAutoMovieRecoveryPhotoSubject.IDistance | undefined = subject.distances.find(
@@ -38,8 +38,8 @@ export function photoFaceScale(
     millimetres <= 0 ||
     span <= 0
   )
-    return NaN;
+    return null;
   const scale: number = millimetres / span;
   // Detects arithmetic overflow in the millimetres-per-pixel quotient.
-  return scale > 0 && scale < Infinity ? scale : NaN;
+  return scale > 0 && scale < Infinity ? scale : null;
 }

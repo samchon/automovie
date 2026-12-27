@@ -46,7 +46,7 @@ export function createPhotoFace(fixture: IPhotoFaceFixture = {}): IPhotoFace {
     sites.set(id, [(i - 4) / 2, -4, 5.2]);
     sites.set(lower[i]!, [(i - 4) / 2, -4 - gap, 5.2]);
   }
-  for (const [id, site] of Object.entries(fixture.sites ?? {})) sites.set(Number(id), site ?? [NaN, NaN, NaN]);
+  for (const [id, site] of Object.entries(fixture.sites ?? {})) if (site) sites.set(Number(id), site);
 
   const scale: number = fixture.pixelsPerCentimetre ?? 30;
   const origin: IPhotoFacePoint = fixture.origin ?? { x: 500, y: 500 };
@@ -57,5 +57,6 @@ export function createPhotoFace(fixture: IPhotoFaceFixture = {}): IPhotoFace {
   }
   const points: IPhotoFacePoint[] = Array.from({ length: 468 },
     (_: unknown, id: number): IPhotoFacePoint => project(sites.get(id) ?? [0, 0, 0]));
+  for (const [id, site] of Object.entries(fixture.sites ?? {})) if (site === null) Reflect.deleteProperty(points, id);
   return { region: { left: 0, top: 0, width: 1000, height: 1000 }, scaleX: 1, scaleY: 1, points };
 }

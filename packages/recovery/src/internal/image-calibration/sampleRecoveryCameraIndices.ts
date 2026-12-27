@@ -29,10 +29,10 @@ export function sampleRecoveryCameraIndices(
     throw new Error(
       "camera-sampling: admitted finite sample identity required",
     );
-  const indices: number[] = Array.from(
-    { length: population },
-    (_: unknown, at: number): number => at,
-  );
+  // Only the suffix positions disturbed by previous draws differ
+  // from their own indices. The emitted prefix no longer participates.
+  const displaced = new Map<number, number>();
+  const indices: number[] = [];
   for (let at: number = 0; at < sampleSize; at++) {
     const selected: number =
       at +
@@ -40,9 +40,9 @@ export function sampleRecoveryCameraIndices(
         AutoMovieGeometryMath.seededValue(seed, domain, trial, at) *
           (population - at),
       );
-    const previous: number = indices[at]!;
-    indices[at] = indices[selected]!;
-    indices[selected] = previous;
+    indices.push(displaced.get(selected) ?? selected);
+    if (selected !== at) displaced.set(selected, displaced.get(at) ?? at);
+    displaced.delete(at);
   }
-  return indices.slice(0, sampleSize);
+  return indices;
 }

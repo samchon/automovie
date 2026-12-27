@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IRecoveryDesignDirection } from "./IRecoveryDesignDirection";
 import type { IRecoveryLeastSquaresStep } from "./IRecoveryLeastSquaresStep";
 
@@ -24,7 +25,7 @@ export function solveRecoveryDampedStep(
   for (const { vector, singular, pull } of directions) {
     if (singular === 0) continue;
     const coefficient: number = pull * (singular / (singular * singular + damping));
-    length = Math.hypot(length, coefficient);
+    length = AutoMovieGeometryMath.hypot(length, coefficient);
     // The model decreases by bᵀAz − ‖Az‖² / 2, one term for each direction.
     const change: number = singular * coefficient;
     predicted += change * (pull - change / 2);

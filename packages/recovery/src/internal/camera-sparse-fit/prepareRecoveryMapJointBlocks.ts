@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapElimination,
@@ -45,12 +46,12 @@ export function prepareRecoveryMapJointBlocks(
       )
         throw new Error("camera-map: point/camera Jacobian blocks required");
       for (let column: number = 0; column < 3; column++)
-        scales[column] = Math.hypot(
+        scales[column] = AutoMovieGeometryMath.hypot(
           scales[column]!,
           block.pointRows[row]![column]!,
         );
       for (let column: number = 0; column < cameraWidth; column++)
-        cameraScales[column] = Math.hypot(
+        cameraScales[column] = AutoMovieGeometryMath.hypot(
           cameraScales[column]!,
           block.cameraRows[row]![column]!,
         );
@@ -160,7 +161,7 @@ export function prepareRecoveryMapJointBlocks(
           const b: number = curRow[column]!;
           if (b === 0) continue;
           const a: number = pivotRow[column]!;
-          const norm: number = Math.hypot(a, b),
+          const norm: number = AutoMovieGeometryMath.hypot(a, b),
             cosine: number = a / norm,
             sine: number = b / norm;
           for (let index: number = column; index < 3; index++) {

@@ -27,6 +27,43 @@ describe("planRecoveryChartRefinement", (): void => {
     assert.deepEqual(one.requests, [{ leaf: "right", touched: ["right", "right.0", "right.1"] }]);
   });
 
+  test("restores both axes of a refused division before halving a thinner neighbour", (): void => {
+    const input: Leaf[] = [
+      leaf("wide", [Number.MIN_VALUE, 1, 0, 1]),
+      leaf("thin", [0, Number.MIN_VALUE, 0, 1]),
+    ];
+    const trial = planRecoveryChartRefinement({
+      leaves: input, maximumMm: [3, 2], toleranceMm: 1, maxPatches: 4, resting: new Set(),
+    });
+    assert.deepEqual(trial.splits, [{ leaf: "thin", axis: 1, parameter: 1 / 2 }]);
+    assert.deepEqual(trial.requests, [{ leaf: "thin", touched: ["thin"] }]);
+    assert.deepEqual([...trial.reasons], [["wide", "patches"]]);
+    assert.equal(trial.refusals.length, 1);
+    assert.equal(trial.refusals[0]!.path, "$input.maxLeaves");
+    assert.deepEqual(input.map(({ id }) => id), ["wide", "thin"]);
+  });
+
+  test("admits each of 400 rectangles once for 100 requested quarterings", (): void => {
+    let roots = 0;
+    const grid = Array.from({ length: 400 }, (_, index): Leaf => {
+      const x = index % 20, y = Math.floor(index / 20);
+      return {
+        id: String(index), level: 0,
+        get root(): string { roots++; return String(index); },
+        bounds: [x / 20, (x + 1) / 20, y / 20, (y + 1) / 20],
+      };
+    });
+    const trial = planRecoveryChartRefinement({
+      leaves: grid, maximumMm: grid.map((_, i) => i < 100 ? 2 : 0),
+      toleranceMm: 1, maxPatches: 700, resting: new Set(),
+    });
+    assert.deepEqual(trial.refusals, []);
+    assert.equal(trial.requests.length, 100);
+    assert.equal(trial.splits.length, 300);
+    // One validation and one snapshot read per original rectangle.
+    assert.equal(roots, 800);
+  });
+
   test("says why a cell above the tolerance is not divided", (): void => {
     const rested = plan([2, 3], 8, ["right"]);
     assert.deepEqual(rested.requests.map((request) => request.leaf), ["left"]);

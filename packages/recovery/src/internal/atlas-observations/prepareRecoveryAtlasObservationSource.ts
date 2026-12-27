@@ -8,6 +8,7 @@ import type {
   IAutoMovieRecoveryScalarIntervalsSelection,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import {
@@ -37,7 +38,7 @@ export function prepareRecoveryAtlasObservationSource(
     );
   const selection: IAutoMovieRecoveryScalarIntervalsSelection.IResult =
     selectRecoveryScalarIntervals(input.levelsMm, order, input.scalarWindowMm);
-  const norm: number = Math.hypot(...input.axis);
+  const norm: number = recoveryNorm(input.axis);
   if (norm <= 0) throw new Error("A sweep direction is required");
   const heights: number[] = input.verticesMm.map(
     (point: Readonly<AutoMovieVector3Tuple>): number =>

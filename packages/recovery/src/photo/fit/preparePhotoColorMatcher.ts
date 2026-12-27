@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieResult,
@@ -66,7 +67,7 @@ export function preparePhotoColorMatcher<Name extends string>(
     let distance: number = Infinity;
     for (const candidate of palette) {
       const [l, u, v] = candidate.lab;
-      const d: number = Math.hypot(lightness - l, a - u, b - v);
+      const d: number = AutoMovieGeometryMath.hypot(lightness - l, a - u, b - v);
       if (d < distance) {
         nearest = candidate;
         distance = d;

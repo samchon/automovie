@@ -18,6 +18,13 @@ function mask(width: number, height: number, probabilities: number[]): IPhotoEng
 }
 
 describe("readPhotoSegmentation", () => {
+  it("keeps the first class at a rounded probability tie on the image grid", () => {
+    const first = mask(4, 2, new Array(8).fill(0.5));
+    const second = mask(4, 2, [0.5 + 1 / 536870912, 0.51, 0.49, 0.5, 0, 1, 0.5, 1]);
+    const result = readPhotoSegmentation(IMAGE, ["background", "hair"], [first, second]);
+    assert.deepEqual([...result.labels], [0, 1, 0, 0, 0, 1, 0, 1]);
+  });
+
   it("labels three classes, gives ties to the first and measures each", () => {
     const read: IPhotoSegmentation = readPhotoSegmentation(IMAGE, ["background", "skin", "hair"], [
       mask(4, 2, [0.5, 0.2, 0.2, 0.4, 1, 1, 1, 1]),

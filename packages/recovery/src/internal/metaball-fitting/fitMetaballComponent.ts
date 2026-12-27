@@ -14,6 +14,7 @@ import type { IMetaballSphere } from "./IMetaballSphere";
 import type { IMetaballSurface } from "./IMetaballSurface";
 import { METABALL_START_HARDNESS } from "./METABALL_START_HARDNESS";
 import { createMetaball } from "./createMetaball";
+
 import { inscribeMetaball } from "./inscribeMetaball";
 import { measureMetaballCoverage } from "./measureMetaballCoverage";
 import { measureMetaballField } from "./measureMetaballField";
@@ -51,6 +52,7 @@ export function fitMetaballComponent(
   surface: IMetaballSurface,
   policy: Artifact.IPolicy,
   cancelled: () => boolean,
+
 ): Artifact.IPart {
   type Balls = readonly IAutoMovieMetaball.IBall[];
   type Fit = IRecoveryLeastSquaresFit<Balls, IMetaballEvaluation, true>;
@@ -174,6 +176,7 @@ export function fitMetaballComponent(
   }
   let termination: Artifact.Termination = "stagnation";
   let interrupted: boolean = fit.interruption !== null;
+  let kept: Balls | null = null;
   while (!interrupted && !quality.complete) {
     if (iterations >= policy.maxIterations) return finish("iteration-limit");
     if (fit.state.length >= policy.maxElements) {
@@ -199,13 +202,29 @@ export function fitMetaballComponent(
       fit.state.length < policy.maxElements &&
       iterations < policy.maxIterations
     ) {
+      let from: Balls = fit.state;
+      let at: IMetaballEvaluation = measureMetaballField(from, objective)!;
+      // Keep the geometry-only growth test unchanged. At the next joint
+      // fit, compare the last free-hardness refinement plus the new
+      // ball with the fresh start under the same free objective.
+      if (kept !== null) {
+        const warm: Balls = [...kept, fit.state.at(-1)!];
+        const other: IMetaballEvaluation | null = measureMetaballField(warm, objective);
+        if (other !== null && other.cost < at.cost) {
+          from = warm;
+          at = other;
+        }
+      }
+
       const joint: Fit = refine(
-        fit.state,
-        fit.evaluation,
-        [...fit.state.keys()],
+        from,
+        at,
+        [...from.keys()],
         worthless,
         objective,
       );
+      kept = joint.state;
+
       if (joint.interruption !== null) {
         interrupted = true;
         break;

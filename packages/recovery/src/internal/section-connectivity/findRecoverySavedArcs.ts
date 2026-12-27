@@ -5,6 +5,7 @@ import type {
   IAutoMovieMeshPlaneIntersection,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 /**
  * Find the saved curve of every open contour of a cut.
  *
@@ -84,7 +85,7 @@ function distance(
           ),
         );
     nearest =
-      Math.min(nearest, Math.hypot(...to.map((
+      Math.min(nearest, recoveryNorm(to.map((
       x: number,
       axis: number,
     ): number => x - t * along[axis]!)));

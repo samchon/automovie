@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryFeasibleMapLinearization,
@@ -51,12 +52,12 @@ export function linearizeRecoveryFeasibleMap(
         throw new RecoverySolverRefusal("seed", "camera-feasible: nonpositive model depth");
       const r0: number = projection.pixel[0] - observation.pixel[0];
       const r1: number = projection.pixel[1] - observation.pixel[1];
-      const norm: number = Math.hypot(r0, r1);
+      const norm: number = AutoMovieGeometryMath.hypot(r0, r1);
       const normRatio: number = norm / policy.maximumReprojectionErrorPx;
       const offset: number = 1 - normRatio * normRatio;
       if (offset < 0)
         throw new Error("camera-feasible: feasible pixel disk required");
-      const hypotenuse: number = Math.hypot(1, norm / policy.lossScalePx);
+      const hypotenuse: number = AutoMovieGeometryMath.hypot(1, norm / policy.lossScalePx);
       const weight: number = 1 / Math.sqrt(hypotenuse);
       const { offset: start, size: cameraCount }: IRecoveryMapCameraBlock = layout[view]!;
       const indLen: number = cameraCount + 3;

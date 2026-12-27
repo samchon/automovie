@@ -77,9 +77,9 @@ describe("runPhotoDetector", () => {
     const absent = await run(spec("face", { chin: 3 }), [{ score: null, points: [], mask: null }], region, image(4, 4));
     assert.ok(!absent.success && absent.reason === "detector");
     assert.match(absent.message, /face detector gave no point 3 for chin/);
-    const broken = await run(spec("face"), [{ score: null, points: [{ x: NaN, y: 0, confidence: null }], mask: null }],
-      region, image(4, 4));
-    assert.ok(!broken.success);
+    const broken = await run(spec("face"), [{ score: null, points: [{ x: Number.MAX_VALUE, y: 0, confidence: null }], mask: null }],
+      region, image(2, 4));
+    assert.ok(!broken.success && broken.reason === "detector");
     const thrown = await runPhotoDetector(spec("face"), {
       async detect() { throw new Error("private pixels"); }, close(): void {},
     }, region, image(4, 4));

@@ -42,7 +42,7 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
     // Across the radius the ray scales by the factor, along it by the derivative.
     const across: number = (angle * polynomial(squared, [1, ...c])) / radius;
     const along: number = polynomial(squared, slopes(c)) / (1 + radius * radius);
-    const powers: number[] = c.map((_: number, k: number): number => angle ** (2 * k + 3));
+    const powers: number[] = c.map((_: number, k: number): number => AutoMovieGeometryMath.pow(angle, 2 * k + 3));
     return {
       ray: [
         across + (along - across) * nx * nx,
@@ -65,8 +65,9 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
    */
   slope(radius: number, c: readonly number[]): number {
     if (!(radius >= 0) || radius === Infinity) return 0;
-    const end: number = AutoMovieGeometryMath.atan2(radius, 1) ** 2;
-    const terms: number[] = slopes(c).map((value: number, k: number): number => value * end ** k);
+    const edgeAngle = AutoMovieGeometryMath.atan2(radius, 1);
+    const end = edgeAngle * edgeAngle;
+    const terms: number[] = slopes(c).map((value: number, k: number): number => value * AutoMovieGeometryMath.pow(end, k));
     // Power to Bernstein coefficients on [0, 1].
     const start: number[] = terms.map((_: number, j: number): number =>
       terms.slice(0, j + 1).reduce((
@@ -115,7 +116,8 @@ function polynomial(at: number, c: readonly number[]): number {
 }
 
 function shrink(squaredAngle: number): number {
-  return AutoMovieGeometryMath.cos(Math.sqrt(squaredAngle)) ** 2;
+  const cosine = AutoMovieGeometryMath.cos(Math.sqrt(squaredAngle));
+  return cosine * cosine;
 }
 
 function choose(n: number, k: number): number {

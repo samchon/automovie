@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
@@ -93,7 +94,7 @@ export function measurePhotoOutline(
     const ay: number = py[from]!;
     const bx: number = px[to]!;
     const by: number = py[to]!;
-    const length: number = Math.hypot(bx - ax, by - ay);
+    const length: number = AutoMovieGeometryMath.hypot(bx - ax, by - ay);
     if (!(length > 0)) continue;
     const dx: number = (bx - ax) / length;
     const dy: number = (by - ay) / length;

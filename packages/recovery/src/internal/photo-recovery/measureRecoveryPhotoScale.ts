@@ -4,6 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 
@@ -40,8 +41,8 @@ export function measureRecoveryPhotoScale(
     const [i, { between, distanceM, uncertaintyM, source, revision }] of
     distances.entries()
   ) {
-    const span: number = Math.hypot(
-      ...between[1].map((value: number, k: number): number => value - between[0][k]!),
+    const span: number = recoveryNorm(
+      between[1].map((value: number, k: number): number => value - between[0][k]!),
     );
     spans.push(span);
     // Detects overflow of this code's own arithmetic.

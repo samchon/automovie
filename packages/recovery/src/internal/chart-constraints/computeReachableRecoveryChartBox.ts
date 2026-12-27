@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryError,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 
@@ -62,7 +63,7 @@ export function computeReachableRecoveryChartBox(
     const remainder: boolean =
       shift < 0 && magnitude !== units << BigInt(-shift);
     if (remainder && (negative ? direction < 0 : direction > 0)) units++;
-    return (negative ? -1 : 1) * Number(units) * 2 ** quantum;
+    return (negative ? -1 : 1) * Number(units) * AutoMovieGeometryMath.pow(2, quantum);
   }
   const combined: Map<number, number> = new Map();
   for (const term of input.terms) {
@@ -103,7 +104,7 @@ export function computeReachableRecoveryChartBox(
     gaps.push(outward(gap, -1));
   }
   const tolerance: Dyadic = exact(input.toleranceMm),
-    minimumDistanceMm: number = Math.hypot(...gaps);
+    minimumDistanceMm: number = recoveryNorm(gaps);
   return noteRecoverySettings({
     lowerMm: [
       outward(lows[0]!, -1),

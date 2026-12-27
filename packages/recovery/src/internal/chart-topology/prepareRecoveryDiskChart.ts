@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
@@ -153,7 +154,7 @@ export function prepareRecoveryDiskChart(
         scaled(numerator),
       den: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
         scaled(denominator);
-    return (num.mantissa / den.mantissa) * 2 ** (num.shift - den.shift);
+    return (num.mantissa / den.mantissa) * AutoMovieGeometryMath.pow(2, num.shift - den.shift);
   }
   // Arc lengths are counted in quarters of the exact unit, so that a side can be
   // halved twice.

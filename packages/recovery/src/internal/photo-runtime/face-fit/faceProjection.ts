@@ -15,19 +15,20 @@ export function faceProjection(
   sites: Readonly<Record<string, IPoint>>,
   spatial: boolean = false,
 ): IProjection | null {
-  function distance([from, to]: readonly [string, string]): number {
+  function distance([from, to]: readonly [string, string]): number | null {
     const a: IPoint | undefined = sites[from];
     const b: IPoint | undefined = sites[to];
-    if (!a || !b) return NaN;
+    if (!a || !b) return null;
     return AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y, spatial ? a.depth - b.depth : 0);
   }
-  const unit: number = distance(table.unit);
+  const unit = distance(table.unit);
+  if (unit === null || unit <= 0) return null;
   const spans: Record<string, number> = {};
   for (const [name, ends] of Object.entries(table.spans)) {
-    const span: number = distance(ends);
+    const span = distance(ends);
     // Plain positive acceptance rejects a missing site and an overflowed ratio.
-    if (!(span > 0 && span / unit < Infinity)) return null;
+    if (span === null || span <= 0 || span / unit === Infinity) return null;
     spans[name] = span;
   }
-  return unit > 0 ? { unit, spans } : null;
+  return { unit, spans };
 }

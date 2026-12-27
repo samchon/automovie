@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBernsteinSubdivision64 } from "@automovie/geometry";
+import { AutoMovieGeometryBernsteinSubdivision64, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePolylineFit,
@@ -25,6 +25,7 @@ import { createRecoveryChartLeafControls } from "./createRecoveryChartLeafContro
 import { planRecoveryChartRefinement } from "./planRecoveryChartRefinement";
 import { prepareRecoveryChartCollar } from "./prepareRecoveryChartCollar";
 import { prepareRecoveryChartFitSystem } from "./prepareRecoveryChartFitSystem";
+import { prepareRecoveryChartWindows } from "./prepareRecoveryChartWindows";
 
 /** One leaf of the collar carries one patch of the caller's budget. */
 const LEAF_PLACES: Readonly<Record<string, string>> = {
@@ -227,18 +228,13 @@ function fit(
     let initialControlsMm: Readonly<AutoMovieVector3Tuple>[] | undefined,
       prolongationDifferenceMm: number = 0;
     if (previous) {
+      const ancestors = prepareRecoveryChartWindows(previous.leafLayout.leaves.map(({ bounds }) => bounds));
       const values: (Readonly<AutoMovieVector3Tuple> | null)[] = new Array(
         registry.controls,
       ).fill(null);
       for (let index: number = 0; index < layout.leaves.length; index++) {
         const bounds: readonly number[] = layout.leaves[index]!.bounds;
-        const old: number = previous.leafLayout.leaves.findIndex(
-          (leaf: (typeof layout.leaves)[number]): boolean =>
-            bounds[0]! >= leaf.bounds[0] &&
-            bounds[1]! <= leaf.bounds[1] &&
-            bounds[2]! >= leaf.bounds[2] &&
-            bounds[3]! <= leaf.bounds[3],
-        );
+        const old: number = ancestors.containing(...layout.leaves[index]!.bounds);
         if (old < 0)
           throw new Error(
             "A refinement leaf is not contained in its retained predecessor",
@@ -287,7 +283,7 @@ function fit(
               point: Readonly<AutoMovieVector3Tuple> = column[j]!,
               prior: Readonly<AutoMovieVector3Tuple> | null = values[id]!;
             if (prior) {
-              const diff: number = Math.hypot(
+              const diff: number = AutoMovieGeometryMath.hypot(
                 point[0] - prior[0],
                 point[1] - prior[1],
                 point[2] - prior[2],
@@ -312,18 +308,10 @@ function fit(
       );
     }
     const leaves = layout.leaves;
-    const leafCount: number = leaves.length;
+    const windows = prepareRecoveryChartWindows(leaves.map(({ bounds }) => bounds));
     function locate(uCoord: number, vCoord: number): number {
-      for (let i: number = 0; i < leafCount; i++) {
-        const b = leaves[i]!.bounds;
-        if (
-          uCoord >= b[0] &&
-          uCoord <= b[1] &&
-          vCoord >= b[2] &&
-          vCoord <= b[3]
-        )
-          return i;
-      }
+      const patch: number = windows.containing(uCoord, uCoord, vCoord, vCoord);
+      if (patch >= 0) return patch;
       throw new Error(
         "A private correspondence lies outside the covering collar",
       );
@@ -379,7 +367,7 @@ function fit(
       const y1: number = c[1] - a[1];
       const y2: number = c[2] - a[2];
       const area: number =
-        Math.hypot(
+        AutoMovieGeometryMath.hypot(
           x1 * y2 - x2 * y1,
           x2 * y0 - x0 * y2,
           x0 * y1 - x1 * y0,

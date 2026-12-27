@@ -84,16 +84,18 @@ describe("sweeping closed solids", (): void => {
     const lying: solids.ISolid = solids.torus(40, 24, 40, 12);
     const standing: solids.ISolid = { ...lying, vertices: lying.vertices.map(([x, y, z]: Point): Point => [z, x, y]) };
     for (const solid of [lying, standing]) {
-      const built = rebuild(sweep(solid));
+      const sections = sweep(solid);
+      if (solid === standing) {
+        // One start, one end and two forks, each fork with two cuts.
+        assert.deepEqual(sections.loft.events.map(({ kind }) => kind), ["minimum", "maximum"]);
+        assert.equal(sections.levels?.length, 2);
+      }
+      const built = rebuild(sections);
       assert.equal(solids.eulerNumber(built.triangles), 0);
       const share: number = volume(built.vertices, built.triangles) / volume(solid.vertices, solid.triangles);
       // Straight walls between cuts 5 mm apart lie inside the tube of radius 12 mm.
       assert.ok(share > 0.94 && share < 1);
     }
-    // One start, one end and two forks, each fork with two cuts.
-    const sections: IAutoMovieRecoveryMeshSections = sweep(standing);
-    assert.deepEqual(sections.loft.events.map(({ kind }) => kind), ["minimum", "maximum"]);
-    assert.equal(sections.levels?.length, 2);
   });
 
   test("divides one curve into five branches at one vertex", (): void => {

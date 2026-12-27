@@ -17,6 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { createRecoveryPoseModel } from "../camera-calibration/createRecoveryPoseModel";
 import { countRecoveryTurnedPairs } from "../camera-pose-estimation/countRecoveryTurnedPairs";
 import { excelsRecoveryResiduals } from "../camera-pose-estimation/excelsRecoveryResiduals";
@@ -476,10 +477,10 @@ function sharesMotion(one: IReading, other: IReading): boolean {
     b: IRecoveryCameraMotionMeasurement["pose"] = other.measured?.pose ?? null;
   if (a === null || b === null) return false;
   return (
-    Math.hypot(
+    recoveryNorm([
       ...a.rotation.map((value: number, at: number): number => value - b.rotation[at]!),
       ...a.translation.map((value: number, at: number): number => value - b.translation[at]!),
-    ) <= Math.sqrt(RECOVERY_LEAST_SQUARES_RULES.step)
+    ]) <= Math.sqrt(RECOVERY_LEAST_SQUARES_RULES.step)
   );
 }
 

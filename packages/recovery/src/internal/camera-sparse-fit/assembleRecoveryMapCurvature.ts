@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryMapCurvatureBlocks,
@@ -95,7 +96,7 @@ export function assembleRecoveryMapCurvature(
       const start: number = layout[view]!.offset;
       const r0: number = local.pixel[0] - observation.pixel[0];
       const r1: number = local.pixel[1] - observation.pixel[1];
-      const h: number = Math.hypot(1, Math.hypot(r0, r1) / policy.lossScalePx);
+      const h: number = AutoMovieGeometryMath.hypot(1, AutoMovieGeometryMath.hypot(r0, r1) / policy.lossScalePx);
       const inverse: number = 1 / h;
       const disk: number =
         (2 * lambda) /

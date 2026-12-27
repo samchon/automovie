@@ -1,4 +1,4 @@
-import {
+import { AutoMovieGeometryMath,
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
 } from "@automovie/geometry";
@@ -31,7 +31,7 @@ export function decideRecoveryPolynomialError(
     residual: number,
   ): IPolynomialErrorCell {
     const lengths: number[] = x.map((value: number, i: number): number =>
-      Math.hypot(value, y[i]!),
+      AutoMovieGeometryMath.hypot(value, y[i]!),
     );
     return {
       start,

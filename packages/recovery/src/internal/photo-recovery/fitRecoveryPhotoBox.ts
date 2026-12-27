@@ -44,7 +44,7 @@ export function fitRecoveryPhotoBox(
   let unbounded: boolean = false;
   function certify(vector: readonly number[]): number {
     let norm: number = 0;
-    for (const value of vector) norm = Math.hypot(norm, value);
+    for (const value of vector) norm = AutoMovieGeometryMath.hypot(norm, value);
     if (AutoMovieGeometryMath.overflowsBinary64(norm))
       throw new RecoverySolverRefusal("nonfinite", "photo-face: residual norm overflow");
     if (norm > 0) {
@@ -52,7 +52,7 @@ export function fitRecoveryPhotoBox(
         AutoMovieGeometryMath.log(norm) / Math.LN2,
       );
       const direction: number[] = vector.map((value: number): number =>
-        exponent > 0 ? value * 2 ** -exponent : value / 2 ** exponent,
+        exponent > 0 ? value * AutoMovieGeometryMath.pow(2, -exponent) : value / AutoMovieGeometryMath.pow(2, exponent),
       );
       const floor: number | null = boundRecoveryPhotoSignal(
         rows,

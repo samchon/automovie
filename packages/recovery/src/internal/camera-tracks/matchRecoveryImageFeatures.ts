@@ -29,6 +29,8 @@ export function matchRecoveryImageFeatures(
     one.points.length,
     other.points.length,
   ),
+  /** Where the caller also needs the opposite direction, in the second picture's order. */
+  opposite?: IAutoMovieRecoveryImageFeaturesMatching.IResult,
 ): IAutoMovieResult<
   IAutoMovieRecoveryImageFeaturesMatching.IResult,
   IAutoMovieRecoveryError.IUndecided | IAutoMovieRecoveryError.IAdmission,
@@ -127,6 +129,20 @@ export function matchRecoveryImageFeatures(
         second: [second[j]!.point[0], second[j]!.point[1]],
         squaredDescriptorDistance: forward[i]!,
         descriptorDistanceRatio: Math.sqrt(forward[i]! / forwardSecond[i]!),
+      });
+    }
+  }
+  if (opposite && first.length >= 2) {
+    for (let j: number = 0; j < second.length; ++j) {
+      const i: number = reverseIndex[j]!;
+      if (i < 0 || forwardIndex[i] !== j || !(forward[i]! < forwardSecond[i]!) ||
+        !(reverse[j]! < ratio * ratio * reverseSecond[j]!)) continue;
+      opposite.push({
+        firstIndex: j, secondIndex: i,
+        first: [second[j]!.point[0], second[j]!.point[1]],
+        second: [first[i]!.point[0], first[i]!.point[1]],
+        squaredDescriptorDistance: reverse[j]!,
+        descriptorDistanceRatio: Math.sqrt(reverse[j]! / reverseSecond[j]!),
       });
     }
   }

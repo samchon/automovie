@@ -62,7 +62,7 @@ export function carveRecoveryHull(
     errors,
     {
       spacingMm: { above: 0, below: Infinity, assumed: Math.max(...extent) / 64 },
-      maxSamples: { least: 1, assumed: 2 ** 21 },
+      maxSamples: { least: 1, assumed: AutoMovieGeometryMath.pow(2, 21) },
     },
   );
   const input: IAutoMovieRecoveryHullInput = settleRecoverySettings(
@@ -206,12 +206,12 @@ export function carveRecoveryHull(
     for (let j: number = 0; j < ny! - 1; ++j)
       for (let i: number = 0; i < nx! - 1; ++i) {
         const at: number = i + nx! * (j + ny! * k);
-        const inside: boolean[] = [];
+        let mask: number = 0;
         for (let bits: number = 0; bits < 8; ++bits)
-          inside.push(
-            filled[at + (bits & 1) + nx! * (((bits >> 1) & 1) + ny! * (bits >> 2))] === 1,
-          );
-        if (inside.every((value: boolean): boolean => value === inside[0])) continue;
+          if (filled[at + (bits & 1) + nx! * (((bits >> 1) & 1) + ny! * (bits >> 2))] === 1)
+            mask |= 1 << bits;
+        if (mask === 0 || mask === 255) continue;
+        const inside: boolean[] = Array.from({ length: 8 }, (_, bit) => (mask & (1 << bit)) !== 0);
         cutRecoveryCell(inside, (a, b, c): void => {
           triangles.push([vertex(i, j, k, a), vertex(i, j, k, b), vertex(i, j, k, c)]);
         });

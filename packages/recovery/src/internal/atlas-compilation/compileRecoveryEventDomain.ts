@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBernsteinAlgebra64 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryBernsteinAlgebra64 } from "@automovie/geometry";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -191,7 +191,7 @@ export function compileRecoveryEventDomain(
           const owner: IAutoMovieRecoveryChartEndpoint = endpoints.get(name)!;
           maximumConstructedSharedEndpointDifferenceMm = Math.max(
             maximumConstructedSharedEndpointDifferenceMm,
-            Math.hypot(
+            AutoMovieGeometryMath.hypot(
               owner.position[0] - point[0],
               owner.position[1] - point[1],
               owner.position[2] - point[2],

@@ -16,20 +16,26 @@ export function scoreRecoveryCameraResiduals(
       values.push(Math.abs(residual));
     }
   }
-  values.sort((a: number, b: number): number => a - b);
   if (values.length === 0) return { indices, medianPx: null, p90Px: null };
-  const medianAt: number = (values.length - 1) / 2,
-    p90At: number = 0.9 * (values.length - 1);
-  const medianLower: number = Math.floor(medianAt),
-    p90Lower: number = Math.floor(p90At);
+  // Most hypotheses lose by support alone. Only ties and published results
+  // need order statistics. The magnitudes above are an owned snapshot.
+  let median: number | undefined;
+  let p90: number | undefined;
+  function quantile(share: number): number {
+    const at: number = share * (values.length - 1);
+    const lower: number = Math.floor(at);
+    return values[lower]! + (values[Math.ceil(at)]! - values[lower]!) * (at - lower);
+  }
+  function rank(): void {
+    if (median !== undefined) return;
+    values.sort((a: number, b: number): number => a - b);
+    median = quantile(0.5);
+    p90 = quantile(0.9);
+    values.length = 0;
+  }
   return {
     indices,
-    medianPx:
-      values[medianLower]! +
-      (values[Math.ceil(medianAt)]! - values[medianLower]!) *
-        (medianAt - medianLower),
-    p90Px:
-      values[p90Lower]! +
-      (values[Math.ceil(p90At)]! - values[p90Lower]!) * (p90At - p90Lower),
+    get medianPx(): number { rank(); return median!; },
+    get p90Px(): number { rank(); return p90!; },
   };
 }

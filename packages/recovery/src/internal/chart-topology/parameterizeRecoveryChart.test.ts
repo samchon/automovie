@@ -49,6 +49,29 @@ test("solves a harmonic coordinate pair in original vertex order", (): void => {
   );
 });
 
+test("stops each harmonic axis independently on a shared chart", (): void => {
+  // The constant coordinate has either a zero right side or one eigenmode.
+  // The other still needs both modes. The resulting collapsed chart is reported.
+  for (const coord of ["u", "v"] as const)
+    for (const value of [0, 0.5]) {
+      const result = parameterizeRecoveryChart({
+        ...square,
+        fixed: square.fixed.map((item) => ({ ...item, [coord]: value })),
+      });
+      assert.ok(!result.success && result.value !== null);
+      const axis: number = coord === "u" ? 0 : 1;
+      assert.equal(result.value.iterations[axis], value === 0 ? 0 : 1);
+      assert.equal(result.value.iterations[1 - axis], 2);
+      assert.deepEqual(result.value.failedTriangles, [0, 1, 2, 3, 4, 5]);
+      assert.ok(result.value.residual <= square.tolerance);
+      for (const [i, target] of [0.4, 0.6].entries()) {
+        const point = result.value.parameters[i + 4]!;
+        assert.equal(point[axis], value);
+        assert.ok(nclose(point[1 - axis]!, target, 1e-12));
+      }
+    }
+});
+
 test("records a truncated solve and original reversed-triangle addresses", (): void => {
   const limited = parameterizeRecoveryChart({ ...square, maxIterations: 1 });
   assert.ok(!limited.success && limited.value !== null);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBernsteinSubdivision64 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryBernsteinSubdivision64 } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieRegisteredPlanarCurvePieceConic,
@@ -67,7 +67,7 @@ export function decideRecoveryConicError(
     if (t === piece.domain[0] || t === piece.domain[1]) return u;
     let last: number = Infinity;
     for (;;) {
-      const w0: number = (1 - u) ** 2,
+      const w0: number = (1 - u) * (1 - u),
         w1: number = 2 * piece.weight * u * (1 - u),
         w2: number = u * u,
         whole: number = w0 + w1 + w2;
@@ -238,7 +238,7 @@ function separate(
   a: Readonly<AutoMovieVector2Tuple>,
   b: Readonly<AutoMovieVector2Tuple>,
 ): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
 /** The largest distance of control points from the segment between the ends. */
@@ -263,7 +263,7 @@ function measureRecoveryChordDepth(
             ),
           );
     depth =
-      Math.max(depth, Math.hypot(point[0] - a[0] - along * x, point[1] - a[1] - along * y));
+      Math.max(depth, AutoMovieGeometryMath.hypot(point[0] - a[0] - along * x, point[1] - a[1] - along * y));
   }
   return depth;
 }

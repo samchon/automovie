@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryError,
@@ -47,7 +47,7 @@ export function preparePhotoFamilies(
     value: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple | null {
     const [x, y, z] = value;
-    const length: number = Math.hypot(x, y, z);
+    const length: number = AutoMovieGeometryMath.hypot(x, y, z);
     if (Math.abs(length - 1) <= PHOTO_ROTATION_ERROR) return [x, y, z];
     refuse(path, value, "a unit vector", "Divide the direction by its length.");
     return length > 0 && length < Infinity

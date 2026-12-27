@@ -58,6 +58,14 @@ describe("approximateRecoveryConicsGhosh", (): void => {
       fit.value.arcs.every((arc: IAutoMovieRegisteredConicArc): boolean => !(arc.domain[0] < 0.3 && arc.domain[1] > 0.3)),
       "no arc spans the break",
     );
+    let start = exponential.domain.start;
+    for (const arc of fit.value.arcs) {
+      assert.equal(arc.domain[0], start);
+      assert.ok(arc.domain[1] > start);
+      assert.ok(arc.maximumSampleErrorMm <= options.toleranceMm);
+      start = arc.domain[1];
+    }
+    assert.equal(start, exponential.domain.end);
     assert.deepEqual(exponential.breaks, [0.3], "break list unchanged");
     const unbudgeted: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsGhosh(exponential, { ...options, maximumArcs: 0 });
     assert.ok(unbudgeted.success, "a budget without a meaning limits nothing here");

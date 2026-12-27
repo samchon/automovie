@@ -53,7 +53,7 @@ test("an edge toward the camera is open, and a hidden corner leaves the turn kno
   assert.deepEqual(side.omissions, [{ field: "width", reason: "view" }]);
   assert.ok(nclose(side.estimates[1]!.value, 120, 1e-9));
   const points: IPhotoFacePoint[] = photo(25, 10, 7, PLAIN);
-  points[7] = { x: NaN, y: NaN };
+  points.length = 7;
   const hidden: IPhotoPartFit<never> = measurePart(CRATE, sites(PLAIN), points, { mmPerPixel: 1 / 3 });
   assert.ok(nclose(hidden.estimates[0]!.value, 200, 1e-9));
   points.length = 3;

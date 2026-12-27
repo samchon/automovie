@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { ITfliteModel } from "./ITfliteModel";
 import type { ITfliteOperator } from "./ITfliteOperator";
 import type { ITfliteOptions } from "./ITfliteOptions";
@@ -144,7 +145,7 @@ function halfValue(bits: number): number {
   const sign: number = bits & 0x8000 ? -1 : 1;
   const exponent: number = (bits >> 10) & 0x1f;
   const fraction: number = bits & 0x3ff;
-  if (exponent === 0) return sign * fraction * 2 ** -24;
+  if (exponent === 0) return sign * fraction * AutoMovieGeometryMath.pow(2, -24);
   if (exponent === 0x1f) return fraction === 0 ? sign * Infinity : NaN;
-  return sign * (1 + fraction / 1024) * 2 ** (exponent - 15);
+  return sign * (1 + fraction / 1024) * AutoMovieGeometryMath.pow(2, exponent - 15);
 }

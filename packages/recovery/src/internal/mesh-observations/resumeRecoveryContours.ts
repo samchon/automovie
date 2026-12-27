@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryCurveFormat,
@@ -94,9 +95,9 @@ export function resumeRecoveryContours<
     if (!registered.success) return interruptedRecovery(operator, registered);
     const frame: IAutoMoviePlaneFrame = registered.value;
     if (
-      Math.hypot(frame.n[0], frame.n[1], frame.n[2]) <= 0 ||
-      Math.hypot(frame.u[0], frame.u[1], frame.u[2]) <= 0 ||
-      Math.hypot(frame.v[0], frame.v[1], frame.v[2]) <= 0
+      AutoMovieGeometryMath.hypot(frame.n[0], frame.n[1], frame.n[2]) <= 0 ||
+      AutoMovieGeometryMath.hypot(frame.u[0], frame.u[1], frame.u[2]) <= 0 ||
+      AutoMovieGeometryMath.hypot(frame.v[0], frame.v[1], frame.v[2]) <= 0
     )
       return terminateRecovery(operator, "refused", ["Contour resume frame is unresolved"]);
     const physicalFrame: IAutoMovieRecoveryContourResume["frame"] = {

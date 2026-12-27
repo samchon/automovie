@@ -18,6 +18,7 @@ import type { IPhotoFaceOptions } from "./IPhotoFaceOptions";
  *
  * Without `mmPerPixel`, the baseline `faceWidth` stands in for the width of the
  * cheeks, `scale.type` is `"assumed"`, and the photo sets proportions only.
+ * Pass null for an invalid reference to prevent that substitution.
  *
  * A field keeps its baseline value, and `omissions` names its first failed
  * check, in the order of `measurePart`. Parted or unmeasured lips count as
@@ -31,7 +32,7 @@ import type { IPhotoFaceOptions } from "./IPhotoFaceOptions";
  * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function fitPhotoFace(
-  head: IAutoMovieHumanHeadIdentity, face: IPhotoFace, mmPerPixel?: number, model?: IFaceModel,
+  head: IAutoMovieHumanHeadIdentity, face: IPhotoFace, mmPerPixel?: number | null, model?: IFaceModel,
   options: IPhotoFaceOptions = {},
 ): IPhotoFaceFit {
   const { part = HUMAN_PHOTO_FACE, sites = MEDIAPIPE_FACE_SITES, limits, tiltDegrees } = options;

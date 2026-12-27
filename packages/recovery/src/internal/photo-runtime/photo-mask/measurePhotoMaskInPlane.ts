@@ -5,6 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../../least-squares/recoveryNorm";
 import type { IPhotoSubjectView } from "../../../photo/IPhotoSubjectView";
 import { recoveryAdmissionFinding } from "../../operation-results/recoveryAdmissionFinding";
 import type { IPhotoMaskExtent } from "./IPhotoMaskExtent";
@@ -83,7 +84,7 @@ function measure(
   // Below the rounding of the triple product, the plane is edge-on.
   if (
     !(Math.abs(determinant) >
-    16 * Number.EPSILON * Math.hypot(...a!) * Math.hypot(...b!) * Math.hypot(...c!))
+    16 * Number.EPSILON * recoveryNorm(a!) * recoveryNorm(b!) * recoveryNorm(c!))
   )
     return null;
   const low: [number, number] = [Infinity, Infinity];
@@ -161,6 +162,6 @@ function cross(
 }
 
 function unit(vector: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
-  const length: number = Math.hypot(...vector);
+  const length: number = recoveryNorm(vector);
   return [vector[0] / length, vector[1] / length, vector[2] / length];
 }

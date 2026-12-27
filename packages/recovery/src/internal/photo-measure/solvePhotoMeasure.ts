@@ -1,8 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryPhotoSource,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import type { IPhotoRow } from "./IPhotoRow";
 import type { IPhotoSolution } from "./IPhotoSolution";
@@ -57,13 +59,13 @@ export function solvePhotoMeasure(
   const design: number[][] = rows.map(({ row }: IScaledRow): number[] =>
     row.coefficients.map((share: number): number => (power === 1
       ? share
-      : share ** power)),
+      : AutoMovieGeometryMath.pow(share, power))),
   );
   let solved: ILeast = least(
     design,
     lengths.map((length: number): number => (power === 1
       ? length
-      : length ** power)),
+      : AutoMovieGeometryMath.pow(length, power))),
   );
   if (!separates(solved, axis)) return "undetermined";
   let powers: number[] = solved.solution;
@@ -80,12 +82,12 @@ export function solvePhotoMeasure(
       return "contradicting";
     solved = least(
       design.map((row: number[], i: number): number[] => {
-        const slope: number = predicted[i]! ** (1 / power - 1) / power;
+        const slope: number = AutoMovieGeometryMath.pow(predicted[i]!, 1 / power - 1) / power;
         return row.map((value: number): number => value * slope);
       }),
-      lengths.map((length: number, i: number): number => length - predicted[i]! ** (1 / power)),
+      lengths.map((length: number, i: number): number => length - AutoMovieGeometryMath.pow(predicted[i]!, 1 / power)),
     );
-    const step: number = Math.hypot(...solved.solution);
+    const step: number = recoveryNorm(solved.solution);
     if (step >= last) break;
     powers =
       powers.map((value: number, k: number): number => value + solved.solution[k]!);
@@ -98,13 +100,13 @@ export function solvePhotoMeasure(
     return "contradicting";
   const value: number = power === 1
     ? powers[axis]!
-    : powers[axis]! ** (1 / power);
+    : AutoMovieGeometryMath.pow(powers[axis]!, 1 / power);
   const slope: number = power === 1
     ? 1
-    : powers[axis]! ** (1 / power - 1) / power;
+    : AutoMovieGeometryMath.pow(powers[axis]!, 1 / power - 1) / power;
   return {
     value: value * size,
-    amplification: slope * Math.hypot(...solved.basis.map((
+    amplification: slope * recoveryNorm(solved.basis.map((
       { vector, singular },
     ): number => vector[axis]! / singular)),
     readings: shown.map(
@@ -112,10 +114,10 @@ export function solvePhotoMeasure(
         const index: number = rows.indexOf(item);
         const predicted: number = power === 1
           ? predict(design[index]!)
-          : predict(design[index]!) ** (1 / power);
+          : AutoMovieGeometryMath.pow(predict(design[index]!), 1 / power);
         const share: number = power === 1
           ? design[index]![axis]!
-          : design[index]![axis]! * (value / predicted) ** (power - 1);
+          : design[index]![axis]! * AutoMovieGeometryMath.pow(value / predicted, power - 1);
         return read(
           item,
           (value + (lengths[index]! - predicted) / share) * size,

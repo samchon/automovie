@@ -7,6 +7,7 @@ import type {
   IAutoMovieRecoveryPoseResidualsLinearize,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { createRecoveryPoseModel } from "../camera-calibration/createRecoveryPoseModel";
 import { stepRecoveryRelativePose } from "../camera-calibration/stepRecoveryRelativePose";
 import {
@@ -17,6 +18,7 @@ import {
 } from "../image-calibration/measureRecoveryEpipolarErrors";
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
+import type { IRecoveryLeastSquaresRules } from "../least-squares/IRecoveryLeastSquaresRules";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
 import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
@@ -39,6 +41,7 @@ export function refineRecoveryCameraPose(
   first: IAutoMovieRecoveryCameraChartCreation.IResult,
   second: IAutoMovieRecoveryCameraChartCreation.IResult,
   given: IAutoMovieRecoveryCameraPoseRefinement.IPolicy,
+  rules: IRecoveryLeastSquaresRules = RECOVERY_LEAST_SQUARES_RULES,
 ): IAutoMovieRecoveryCameraPoseRefinement.IResult {
   if (firstPoints.length !== secondPoints.length)
     throw new Error("camera-refinement: fixed paired subset required");
@@ -68,7 +71,7 @@ export function refineRecoveryCameraPose(
     return { model, cost };
   }
   // Two views fix the direction of the translation alone, so its length is one.
-  const length: number = Math.hypot(...initial.translation);
+  const length: number = recoveryNorm(initial.translation);
   const pose: IPose = {
     rotation: initial.rotation.slice(),
     translation: [
@@ -115,7 +118,7 @@ export function refineRecoveryCameraPose(
         stepRecoveryRelativePose(state, createRecoveryPoseModel(state, first, second).tangent, step),
     },
     policy.maxIterations,
-    RECOVERY_LEAST_SQUARES_RULES,
+    rules,
   );
   const { termination } = fit;
   if (

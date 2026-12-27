@@ -13,6 +13,7 @@ import type {
   IAutoMovieRecoveryScalarIntervalsSelection,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
 import { assembleRecoveryChart } from "../chart-fitting/assembleRecoveryChart";
 import { assembleRecoveryChartBatch } from "../chart-fitting/assembleRecoveryChartBatch";
@@ -292,7 +293,7 @@ export function publishRecoveryAtlasObservation(
   const assemblyQualified: boolean =
     assembled !== undefined && assembled.unmatchedBoundarySpans === 0;
   const sourceAreaMm2: number = sourceNormals.reduce(
-    (sum: number, normal: number[]): number => sum + Math.hypot(...normal) / 2,
+    (sum: number, normal: number[]): number => sum + recoveryNorm(normal) / 2,
     0,
   );
   return {

@@ -6,6 +6,28 @@ import { matchRecoveryImageFeatures } from "./matchRecoveryImageFeatures";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("matchRecoveryImageFeatures", (): void => {
+  test("reads each descriptor pair once and decides the two ratio tests independently", () => {
+    const a = feature([0], 3);
+    const b = feature([1.5], 4);
+    let reads = 0;
+    for (const point of [a, b])
+      point.descriptor = new Proxy(point.descriptor, {
+        get(target, name) {
+          if (name === "0") ++reads;
+          return Reflect.get(target, name);
+        },
+      });
+    const reverse: IAutoMovieRecoveryImageFeaturesMatching.IResult = [];
+    const forward = requireRecoveryValue(matchRecoveryImageFeatures(
+      of([a, b]), of([feature([1], 7), feature([5], 8)]), 0.5, 4, undefined, undefined, reverse,
+    ));
+    // The closest pair is (1.5, 1). Its two ratios are 1/7 and
+    // exactly 1/2. Equality is not a pass in the opposite direction.
+    assert.equal(reads, 4);
+    assert.deepEqual(forward.map(({ first, second }) => [first, second]), [[[4, 0], [7, 0]]]);
+    assert.deepEqual(reverse, []);
+  });
+
   test("skips the descriptor tail once neither runner-up can improve", (): void => {
     const last: IAutoMovieRecoveryImageFeaturesExtraction.IResultPoint = located(4, 4, 0);
     let tails: number = 0;

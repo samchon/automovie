@@ -29,6 +29,15 @@ test("near-black and near-white samples choose the ends of the hair palette", ()
   assert.equal(matchHair(new Uint8ClampedArray([255, 254, 253, 255]))?.color, "white");
 });
 
+test("equal Oklab distances keep the first named swatch in either order", () => {
+  const pixel = new Uint8ClampedArray([0x30, 0x62, 0x90, 255]);
+  const first = prepare({ water: "#306290", paint: "#306290" });
+  const other = prepare({ paint: "#306290", water: "#306290" });
+  assert.equal(first(pixel)?.color, "water");
+  assert.equal(other(pixel)?.color, "paint");
+  assert.equal(first(pixel)?.distance, 0);
+});
+
 test("missing or partly transparent pixels have no unambiguous display color", () => {
   for (const pixel of [[], [42, 42, 42], [42, 42, 42, 0], [42, 42, 42, 254]])
     assert.equal(matchHair(new Uint8ClampedArray(pixel)), null);

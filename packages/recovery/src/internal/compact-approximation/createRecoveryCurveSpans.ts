@@ -1,4 +1,4 @@
-import {
+import { AutoMovieGeometryMath,
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
 } from "@automovie/geometry";
@@ -101,7 +101,7 @@ export function createRecoveryCurveSpans(
         );
         span.residual = Math.max(
           span.residual,
-          Math.hypot(
+          AutoMovieGeometryMath.hypot(
             p[0] - AutoMovieGeometryBernsteinAlgebra64.scalar(span.x, part),
             p[1] - AutoMovieGeometryBernsteinAlgebra64.scalar(span.y, part),
           ),

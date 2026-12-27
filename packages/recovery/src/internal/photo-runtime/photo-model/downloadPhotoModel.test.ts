@@ -119,6 +119,8 @@ describe("downloadPhotoModel on a clock and a host of the test", (): void => {
   test.each([
     ["seconds", "2", 2000],
     ["no wait", "0", 0],
+    ["fractional seconds", "1.5", 40],
+    ["an unreadable date", "Mon, tomorrow", 40],
     ["more seconds than the idle limit", "60", 5000],
     ["a date", new Date(BEGIN + 3000).toUTCString(), 3000],
     ["a date behind the idle limit", new Date(BEGIN + 60_000).toUTCString(), 5000],

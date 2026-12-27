@@ -181,7 +181,7 @@ test("a local portrait record preserves scale and omissions and expires on edit"
 
 test("unusable scales, missing landmarks and out-of-range chords keep the baseline without clipping", () => {
   const head: IAutoMovieHumanHeadIdentity = baseline();
-  for (const scale of [0, -1]) {
+  for (const scale of [null, 0, -1]) {
     const fit: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace(), scale);
     assert.equal(fit.scale, null);
     assert.deepEqual(fit.head, head);
@@ -205,7 +205,7 @@ test("unusable scales, missing landmarks and out-of-range chords keep the baseli
   // One hidden landmark leaves the pose known. A few points span no volume.
   near(fitPhotoFace(head, createPhotoFace({ yaw: 4, sites: { 4: null } })).pose?.yaw, 4);
   const poseless: IPhotoFace = createPhotoFace();
-  for (const [id, point] of poseless.points.entries()) if (id !== 133 && id !== 362) point.x = NaN;
+  for (const id of poseless.points.keys()) if (id !== 133 && id !== 362) Reflect.deleteProperty(poseless.points, id);
   const unseen: IPhotoFaceFit = fitPhotoFace(head, poseless, 1 / 3);
   assert.equal(unseen.pose, null);
   assert.equal(reasons(unseen)["face.intercanthalWidth"], "view");

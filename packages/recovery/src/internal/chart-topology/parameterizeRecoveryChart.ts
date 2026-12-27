@@ -117,84 +117,106 @@ function parameterize(
     { length: input.vertices },
     (_: unknown, i: number): [number, number] => fixed.get(i) ?? [0, 0],
   );
-  function multiply(x: Float64Array): Float64Array {
-    return Float64Array.from(free, (vertex: number, i: number): number => {
-      let value: number = adjacency[vertex]!.size * x[i]!;
-      for (const neighbor of adjacency[vertex]!)
-        if (slots[neighbor]! >= 0) value -= x[slots[neighbor]!]!;
-      return value;
-    });
+  // Both coordinates use the same rows, in the insertion order of each
+  // adjacency set. Only their residuals, search directions and stops differ.
+  const degree: Float64Array = new Float64Array(free.length);
+  const offsets: number[] = [0];
+  const columns: number[] = [];
+  interface Axis {
+    residual: Float64Array;
+    direction: Float64Array;
+    applied: Float64Array;
+    product: number;
+    open: boolean;
+    failed: boolean;
   }
-  function dot(a: Float64Array, b: Float64Array): number {
-    return a.reduce(
-      (sum: number, value: number, i: number): number => sum + value * b[i]!,
-      0,
-    );
+  function axis(): Axis {
+    return {
+      residual: new Float64Array(free.length),
+      direction: new Float64Array(free.length),
+      applied: new Float64Array(free.length),
+      product: 0,
+      open: false,
+      failed: false,
+    };
+  }
+  const u: Axis = axis(), v: Axis = axis();
+  const axes: Axis[] = [u, v];
+  for (const [i, vertex] of free.entries()) {
+    degree[i] = adjacency[vertex]!.size;
+    for (const neighbor of adjacency[vertex]!) {
+      const slot: number = slots[neighbor]!;
+      if (slot >= 0) columns.push(slot);
+      else {
+        const anchor: [number, number] = fixed.get(neighbor)!;
+        u.residual[i] += anchor[0];
+        v.residual[i] += anchor[1];
+      }
+    }
+    offsets.push(columns.length);
+    for (const state of axes) {
+      const rhs: number = state.residual[i]!;
+      state.direction[i] = rhs / degree[i]!;
+      state.product += rhs * state.direction[i]!;
+      state.open ||= Math.abs(rhs) > input.tolerance;
+    }
   }
   const iterations: [number, number] = [0, 0],
     diagnostics: string[] = [];
-  for (let coordinate: number = 0; coordinate < 2; coordinate++) {
-    const rhs: Float64Array = Float64Array.from(
-      free,
-      (vertex: number): number => {
-        let value: number = 0;
-        for (const neighbor of adjacency[vertex]!)
-          value += fixed.get(neighbor)?.[coordinate] ?? 0;
-        return value;
-      },
-    );
-    const x: Float64Array = new Float64Array(free.length),
-      residual: Float64Array = rhs.slice();
-    let z: Float64Array = Float64Array.from(
-        residual,
-        (value: number, i: number): number =>
-          value / adjacency[free[i]!]!.size,
-      ),
-      direction: Float64Array = z.slice(),
-      product: number = dot(residual, z);
-    for (
-      let round: number = 0;
-      round < input.maxIterations &&
-      residual.some(
-        (value: number): boolean => Math.abs(value) > input.tolerance,
-      );
-      round++
-    ) {
-      const applied: Float64Array = multiply(direction),
-        denominator: number = dot(direction, applied);
-      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-      if (
-        denominator <= 0 ||
-        denominator === Infinity ||
-        Math.abs(product) === Infinity
-      ) {
-        diagnostics.push(
-          `Unresolved harmonic arithmetic in coordinate ${coordinate}`,
-        );
-        break;
-      }
-      const alpha: number = product / denominator;
-      for (let i: number = 0; i < x.length; i++) {
-        x[i] += alpha * direction[i]!;
-        residual[i] -= alpha * applied[i]!;
-      }
-      z = Float64Array.from(
-        residual,
-        (value: number, i: number): number =>
-          value / adjacency[free[i]!]!.size,
-      );
-      const next: number = dot(residual, z),
-        beta: number = next / product;
-      direction = Float64Array.from(
-        z,
-        (value: number, i: number): number => value + beta * direction[i]!,
-      );
-      product = next;
-      iterations[coordinate]++;
-    }
+  function step(state: Axis, coordinate: 0 | 1): void {
+    if (!state.open) return;
+    let denominator: number = 0;
     for (let i: number = 0; i < free.length; i++)
-      parameters[free[i]!]![coordinate] = x[i]!;
+      denominator += state.direction[i]! * state.applied[i]!;
+    state.open = false;
+    if (
+      denominator <= 0 ||
+      denominator === Infinity ||
+      Math.abs(state.product) === Infinity
+    ) {
+      state.failed = true;
+      return;
+    }
+    const alpha: number = state.product / denominator;
+    let next: number = 0;
+    for (let i: number = 0; i < free.length; i++) {
+      parameters[free[i]!]![coordinate] += alpha * state.direction[i]!;
+      state.residual[i] -= alpha * state.applied[i]!;
+      const rest: number = state.residual[i]!;
+      state.open ||= Math.abs(rest) > input.tolerance;
+      // The matrix product is dead after this row. Use its slot for M⁻¹r.
+      state.applied[i] = rest / degree[i]!;
+      next += rest * state.applied[i]!;
+    }
+    const beta: number = next / state.product;
+    if (state.open)
+      for (let i: number = 0; i < free.length; i++)
+        state.direction[i] = state.applied[i]! + beta * state.direction[i]!;
+    state.product = next;
+    iterations[coordinate]++;
   }
+  for (
+    let round: number = 0;
+    round < input.maxIterations && (u.open || v.open);
+    round++
+  ) {
+    for (let i: number = 0; i < free.length; i++) {
+      let a: number = u.open ? degree[i]! * u.direction[i]! : 0;
+      let b: number = v.open ? degree[i]! * v.direction[i]! : 0;
+      for (let j: number = offsets[i]!; j < offsets[i + 1]!; j++) {
+        const index: number = columns[j]!;
+        if (u.open) a -= u.direction[index]!;
+        if (v.open) b -= v.direction[index]!;
+      }
+      if (u.open) u.applied[i] = a;
+      if (v.open) v.applied[i] = b;
+    }
+    step(u, 0);
+    step(v, 1);
+  }
+  for (const [coordinate, state] of axes.entries())
+    if (state.failed)
+      diagnostics.push(`Unresolved harmonic arithmetic in coordinate ${coordinate}`);
   let residual: number = 0;
   for (const vertex of free)
     for (let k: number = 0; k < 2; k++) {

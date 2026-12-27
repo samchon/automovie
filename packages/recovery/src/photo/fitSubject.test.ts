@@ -207,8 +207,8 @@ test("what cannot be compared is named by its place and the rest is fitted", ():
   }, views);
   check("$input.views[0].landmarks[0].name", chair(start),
     [{ ...first, landmarks: [{ name: "arm", pixel: [0, 0], deviationPx: 1 }, ...first.landmarks!] }, second]);
-  check("$input.views[0].landmarks[0].pixel", chair(start),
-    [{ ...first, landmarks: [{ name: "back1", pixel: [0, NaN], deviationPx: 1 }, ...first.landmarks!] }, second]);
+  check("$input.views[0].landmarks[0].deviationPx", chair(start),
+    [{ ...first, landmarks: [{ name: "back1", pixel: [0, 0], deviationPx: 0 }, ...first.landmarks!] }, second]);
   check("$input.options.lengths[0].length", chair(start), views, { lengths: [{ from: "foot-11", to: "foot11", length: -1, deviation: 1 }] });
   // The third camera looks away from the chair and keeps its place.
   const away: IPhotoSubjectView = { ...first, camera: { ...camera(30), pose: { ...camera(30).pose, translation: [0, 0, -3] } } };

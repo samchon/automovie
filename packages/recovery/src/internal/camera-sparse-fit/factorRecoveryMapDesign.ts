@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieQrDesignReduction,
   IAutoMovieRecoveryCameraMapBudget,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import type { IRecoveryDesignBlocks } from "../least-squares/IRecoveryDesignBlocks";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { reduceRecoveryDesign } from "../least-squares/reduceRecoveryDesign";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
@@ -18,16 +20,23 @@ export function factorRecoveryMapDesign(
   right: readonly number[],
   minimumRatio: number,
   budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
+  blocks?: IRecoveryDesignBlocks,
 ): IAutoMovieRecoveryMapDesignFactor {
-  const width: number = design[0]?.length ?? 0;
+  const stored: number = design[0]?.length ?? 0;
+  const width: number = blocks?.width ?? stored;
+  const shared: number = blocks?.shared ?? stored;
   if (width < 1 || design.length !== right.length)
     throw new Error("camera-map: inadmissible local design dimensions");
   const scales: number[] = new Array<number>(width).fill(0);
-  for (const row of design) {
-    if (row.length !== width)
+  for (let r = 0; r < design.length; r++) {
+    const row = design[r]!;
+    if (row.length !== stored)
       throw new Error("camera-map: rectangular local design required");
-    for (let column: number = 0; column < width; column++)
-      scales[column] = Math.hypot(scales[column]!, row[column]!);
+    const shift = blocks ? blocks.offsets[r]! - shared : 0;
+    for (let k = 0; k < stored; k++) {
+      const column = k < shared ? k : k + shift;
+      scales[column] = AutoMovieGeometryMath.hypot(scales[column]!, row[k]!);
+    }
   }
   for (let column: number = 0; column < width; column++)
     if (scales[column]! <= 0)
@@ -36,9 +45,14 @@ export function factorRecoveryMapDesign(
   const rows: number[][] = new Array<number[]>(rowCount);
   for (let r: number = 0; r < rowCount; r++) {
     const src: readonly number[] = design[r]!;
+    // Expand once for full rank qualification, in the original column order.
     const dst: number[] = new Array<number>(width);
-    for (let column: number = 0; column < width; column++)
-      dst[column] = src[column]! / scales[column]!;
+    if (blocks) dst.fill(0);
+    const shift = blocks ? blocks.offsets[r]! - shared : 0;
+    for (let k = 0; k < stored; k++) {
+      const column = k < shared ? k : k + shift;
+      dst[column] = src[k]! / scales[column]!;
+    }
     rows[r] = dst;
   }
   const compressed: IAutoMovieQrDesignReduction | null =

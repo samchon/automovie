@@ -1,4 +1,4 @@
-import {
+import { AutoMovieGeometryMath,
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
 } from "@automovie/geometry";
@@ -110,7 +110,7 @@ export function fitRecoveryTangentPiece(
       solution[j] = solution[j]! + share * right[j]!;
   }
   // Detects overflow of this code's own arithmetic.
-  if (solution.some((value: number): boolean => !Number.isFinite(value)))
+  if (solution.some((value: number): boolean => AutoMovieGeometryMath.overflowsBinary64(value)))
     return null;
   if (solution[0]! <= 0 || solution[1]! <= 0) return null;
   const controls: Readonly<AutoMovieVector2Tuple>[] = [

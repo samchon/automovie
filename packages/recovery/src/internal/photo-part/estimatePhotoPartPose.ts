@@ -96,7 +96,7 @@ export function estimatePhotoPartPose(
     x[0] * y[1] - x[1] * y[0],
   ];
   // Detects arithmetic overflow in the polar rotation rows.
-  if (![...x, ...y, ...z].every(Number.isFinite)) return null;
+  if ([...x, ...y, ...z].some(AutoMovieGeometryMath.overflowsBinary64)) return null;
   const degrees: number = 180 / Math.PI;
   function tilt(axis: number): number {
     return AutoMovieGeometryMath.asin(Math.min(1, Math.abs(axis))) * degrees;

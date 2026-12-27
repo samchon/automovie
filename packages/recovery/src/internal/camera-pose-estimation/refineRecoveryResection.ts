@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
@@ -10,6 +11,7 @@ import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMa
 import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
+import type { IRecoveryLeastSquaresRules } from "../least-squares/IRecoveryLeastSquaresRules";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
 import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
@@ -32,6 +34,7 @@ export function refineRecoveryResection(
   policy: IAutoMovieRecoveryCameraMapPolicy,
   budget: IAutoMovieRecoveryCameraMapBudget,
   checkpoint: () => void,
+  rules: IRecoveryLeastSquaresRules = RECOVERY_LEAST_SQUARES_RULES,
 ): IAutoMovieRecoveryResectionRefinement.IResult {
   if (points.length !== pixels.length)
     throw new Error("camera-resection: paired points required");
@@ -49,7 +52,7 @@ export function refineRecoveryResection(
       if (value === null) return null;
       const pixel: readonly [number, number] = pixels[at]!;
       cost += measureRecoverySoftLoss(
-        Math.hypot(value.pixel[0] - pixel[0], value.pixel[1] - pixel[1]),
+        AutoMovieGeometryMath.hypot(value.pixel[0] - pixel[0], value.pixel[1] - pixel[1]),
         policy.lossScalePx,
       ).cost;
       projections.push(value);
@@ -78,7 +81,7 @@ export function refineRecoveryResection(
         for (let at: number = 0; at < projections.length; at++) {
           const { pixel, cameraJacobian }: IAutoMovieRecoveryMapProjection = projections[at]!;
           const residual: number[] = [pixel[0] - pixels[at]![0], pixel[1] - pixels[at]![1]];
-          const { weight } = measureRecoverySoftLoss(Math.hypot(residual[0]!, residual[1]!), policy.lossScalePx);
+          const { weight } = measureRecoverySoftLoss(AutoMovieGeometryMath.hypot(residual[0]!, residual[1]!), policy.lossScalePx);
           for (let axis: number = 0; axis < 2; axis++) {
             rows.push(cameraJacobian[axis]!.map((value: number): number => value * weight));
             right.push(-residual[axis]! * weight);
@@ -95,7 +98,7 @@ export function refineRecoveryResection(
       },
     },
     budget.maxRefinementIterations,
-    RECOVERY_LEAST_SQUARES_RULES,
+    rules,
   );
   const { termination } = fit;
   if (

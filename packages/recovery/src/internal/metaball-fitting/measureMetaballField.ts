@@ -42,15 +42,16 @@ export function measureMetaballField(
         centroid,
         bound,
       );
-      sum += weight * (distance.value / tolerance) ** 2;
+      const residual = distance.value / tolerance;
+      sum += weight * (residual * residual);
       return distance;
     },
   );
   let cost: number = (probes.length * sum) / 2;
   if (hardness === null)
-    for (const { strength } of balls)
-      cost +=
-        (METABALL_HARDNESS_PRIOR_WEIGHT * shiftMetaballHardness(strength) ** 2) /
-        2;
+    for (const { strength } of balls) {
+      const shift = shiftMetaballHardness(strength);
+      cost += (METABALL_HARDNESS_PRIOR_WEIGHT * (shift * shift)) / 2;
+    }
   return cost < Infinity ? { cost, distances } : null;
 }

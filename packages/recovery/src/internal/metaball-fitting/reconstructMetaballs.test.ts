@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
 import {
   AutoMovieRecoveryObservation as Observation,
@@ -33,7 +33,11 @@ function read(json: string, spacing: number): Artifact.IReplay {
   assert.ok(replay.success);
   for (const part of replay.value.parts) {
     assert.ok(part.mesh?.indices?.length);
-    assert.ok(Number.isFinite(part.extractionResidual));
+    // Density runs from zero to at most the sum of the strengths. The surface is at one.
+    const balls = replay.value.artifact.parts.find(({ id }) => id === part.id)!.field!.balls;
+    const peak = balls.reduce((sum, ball) => sum + ball.strength, 0);
+    assert.ok(part.extractionResidual !== null && part.extractionResidual >= 0);
+    assert.ok(part.extractionResidual <= Math.max(1, peak - 1));
   }
   return replay.value;
 }
@@ -44,8 +48,14 @@ function bounds(mesh: IAutoMovieMesh): [number, number] {
 }
 
 describe("reconstructMetaballs", () => {
+  // The saved document is the input to replay. Each edit starts from its own copy.
+  let saved: string;
+  beforeAll(() => {
+    saved = JSON.stringify(fit(pair()));
+  });
+
   test("replays the JSON alone at two spacings and changes only the edited part", () => {
-    const json: string = JSON.stringify(fit(pair()));
+    const json = saved;
     const coarse: Artifact.IReplay = read(json, 0.014);
     const fine: Artifact.IReplay = read(json, 0.01);
     for (const [spacing, replay] of [[0.014, coarse], [0.01, fine]] as const) {
@@ -76,7 +86,7 @@ describe("reconstructMetaballs", () => {
   });
 
   test("reads a document whose registration names millimetres by a word", () => {
-    const artifact: Artifact = fit(pair());
+    const artifact: Artifact = JSON.parse(saved);
     function named(units: string): string {
       return JSON.stringify({
         ...artifact, registration: { ...artifact.registration, metresPerUnit: undefined, units },
@@ -93,7 +103,7 @@ describe("reconstructMetaballs", () => {
     const source: Artifact.ISource = pair();
     // Exact copies isolate the saved IDs from extraction and sampling errors.
     const replay: Artifact.IReplay = {
-      artifact: fit(source),
+      artifact: JSON.parse(saved),
       parts: source.components.map((component: Artifact.IComponent): Artifact.ISurface => ({
         id: component.id,
         mesh: {
@@ -144,7 +154,7 @@ describe("reconstructMetaballs", () => {
 
   test("reports missing parts and added sheets even where another surface is close", () => {
     const source: Artifact.ISource = pair();
-    const replay: Artifact.IReplay = read(JSON.stringify(fit(source)), 0.014);
+    const replay: Artifact.IReplay = read(saved, 0.014);
     const extra: IAutoMovieMesh = replay.parts.pop()!.mesh!;
     const body: IAutoMovieMesh = replay.parts[0]!.mesh!;
     const offset: number = body.positions.length / 3;
@@ -160,7 +170,7 @@ describe("reconstructMetaballs", () => {
   });
 
   test("draws every readable field of a document with malformed parts", () => {
-    const artifact: Artifact = fit(pair());
+    const artifact: Artifact = JSON.parse(saved);
     const [first, second] = artifact.parts;
     const field = first!.field!;
     const ball = field.balls[0]!;
@@ -207,7 +217,7 @@ describe("reconstructMetaballs", () => {
   });
 
   test("distinguishes exhausted work, cancellation and an unreadable document", () => {
-    const json: string = JSON.stringify(fit(pair()));
+    const json = saved;
     const limited = Reconstruction.reconstructMetaballs(json, { spacing: 0.01, maxCells: 1 });
     assert.ok(limited.success && limited.type === "partial");
     assert.ok(limited.value.parts.every(p => p.mesh === null && p.extraction[0]!.includes("budget")));
@@ -257,7 +267,7 @@ describe("reconstructMetaballs", () => {
   });
 
   test("recomputes millimetre sections after a concave blend and reports missing stations", () => {
-    const artifact: Artifact = fit(pair());
+    const artifact: Artifact = JSON.parse(saved);
     const first: Artifact.IReplay = read(JSON.stringify(artifact), 0.016);
     const balls = artifact.parts[0]!.field!.balls;
     const prototype = balls[0]!;

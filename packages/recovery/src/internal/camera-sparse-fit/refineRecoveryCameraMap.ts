@@ -400,7 +400,7 @@ export function refineRecoveryCameraMap(
       from,
       within(ceilingPx, holds),
       // A cost of a hundred-millionth of one error at the limit moves no point.
-      RECOVERY_LEAST_SQUARES_RULES.cost * policy.maximumReprojectionErrorPx ** 2,
+      RECOVERY_LEAST_SQUARES_RULES.cost * (policy.maximumReprojectionErrorPx * policy.maximumReprojectionErrorPx),
       maxIterations,
       RECOVERY_LEAST_SQUARES_RULES,
     );

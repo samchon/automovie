@@ -95,6 +95,7 @@ export function findRecoveryScaleExtrema(
       const cys: number = xy * xs - xx * ys;
       const curvature: number = xx * yy - xy * xy;
       const determinant: number = xx * cxx + xy * cxy + xs * cxs;
+      if (determinant === 0) return;
       const dx: number = -(cxx * gx + cxy * gy + cxs * gs) / determinant;
       const dy: number = -(cxy * gx +
         (xx * ss -
@@ -102,7 +103,6 @@ export function findRecoveryScaleExtrema(
         cys * gs) /
         determinant;
       const ds: number = -(cxs * gx + cys * gy + curvature * gs) / determinant;
-      if (!Number.isFinite(dx + dy + ds)) return;
       const column: number = at % width,
         row: number = (at - column) / width;
       const reach: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(ds));
@@ -130,12 +130,12 @@ export function findRecoveryScaleExtrema(
         value + (gx * dx + gy * dy + gs * ds) / 2,
       );
       const place: number = layer * pixelCount + at;
+      const trace = xx + yy;
+      const edge = maximumEdgeRatio + 1;
       if (
         contrast < minimumContrast ||
         curvature <= 0 ||
-        (xx +
-          yy) ** 2 * maximumEdgeRatio >= (maximumEdgeRatio +
-          1) ** 2 * curvature ||
+        trace * trace * maximumEdgeRatio >= edge * edge * curvature ||
         // Two samples can lead to one place.
         reached.has(place)
       )

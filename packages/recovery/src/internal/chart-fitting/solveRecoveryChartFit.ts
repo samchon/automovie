@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryChartBoxSolve,
@@ -93,7 +94,7 @@ export function solveRecoveryChartFit(
         ry += w * tp[1];
         rz += w * tp[2];
       }
-      const difference: number = Math.hypot(
+      const difference: number = AutoMovieGeometryMath.hypot(
         rx - point[0],
         ry - point[1],
         rz - point[2],

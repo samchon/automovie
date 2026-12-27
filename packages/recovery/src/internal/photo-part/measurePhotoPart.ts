@@ -47,7 +47,7 @@ export function measurePhotoPart<Condition extends string>(
   const visible: boolean = front || !part.frontOnly;
   let scale: IPhotoPartScale | null = null;
   if (mmPerPixel !== undefined) {
-    if (mmPerPixel > 0) scale = { type: "measured", mmPerPixel };
+    if (mmPerPixel !== null && mmPerPixel > 0) scale = { type: "measured", mmPerPixel };
   } else {
     const field: string = part.scale;
     const span: IPhotoPart.ISpan<Condition> | undefined = part.spans.find(
@@ -56,11 +56,11 @@ export function measurePhotoPart<Condition extends string>(
     const length: number | undefined = known?.[field];
     if (span && length !== undefined) {
       const seen: IPhotoPartSpan = project(span);
-      const implied: number = seen.pixels !== null && visible && seen.tilt <= tilt && (span.conditions ?? []).every(met)
+      const implied = seen.pixels !== null && seen.pixels > 0 && visible && seen.tilt !== null && seen.tilt <= tilt && (span.conditions ?? []).every(met)
         ? length / seen.pixels
-        : NaN;
+        : null;
       // Plain positive acceptance rejects an unseen span and arithmetic overflow.
-      if (implied > 0 && implied < Infinity)
+      if (implied !== null && implied > 0 && implied < Infinity)
         scale = { type: "assumed", field, length, mmPerPixel: implied };
     }
   }
@@ -102,10 +102,11 @@ export function measurePhotoPart<Condition extends string>(
     const failed: Condition | undefined = span.conditions?.find(
       (name: Condition): boolean => !met(name),
     );
+    const inView = visible && seen.tilt !== null && seen.tilt <= tilt;
     const reason: IPhotoPartOmission<Condition>["reason"] | null =
-      seen.lean > tilt && !(visible && seen.tilt <= tilt)
+      seen.lean > tilt && !inView
         ? "depth"
-        : !visible || !(seen.tilt <= tilt) || (span.corrected && !front)
+        : !inView || (span.corrected && !front)
           ? "view"
           : (failed ?? (scale === null ? "scale" : null));
     if (reason !== null) {

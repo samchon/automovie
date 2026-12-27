@@ -15,19 +15,22 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { projectRecoveryMapPixel } from "../camera-calibration/projectRecoveryMapPixel";
+
 import {
   requiredRecoveryCameraTrials,
 } from "../image-calibration/requiredRecoveryCameraTrials";
 import {
   sampleRecoveryCameraIndices,
 } from "../image-calibration/sampleRecoveryCameraIndices";
+import type { IRecoveryLeastSquaresRules } from "../least-squares/IRecoveryLeastSquaresRules";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { createRecoveryPixelRay } from "./createRecoveryPixelRay";
 import { fitRecoveryResectionDesign } from "./fitRecoveryResectionDesign";
 import { refineRecoveryResection } from "./refineRecoveryResection";
+import { ruleRecoveryHypothesis } from "./ruleRecoveryHypothesis";
+import { scoreRecoveryResection } from "./scoreRecoveryResection";
 import { solveRecoveryThreePointPose } from "./solveRecoveryThreePointPose";
 
 /**
@@ -53,6 +56,7 @@ export function fitRecoveryResectionConsensus(
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
   onProposal: AutoMovieRecoveryBudgetCallback.Checkpoint = (): undefined => undefined,
   onTrace?: ((event: IAutoMovieRecoveryResectionTrace) => void) | undefined,
+  trialRules: typeof ruleRecoveryHypothesis = ruleRecoveryHypothesis,
 ): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.ICancelled> {
   if (points.length !== pixels.length)
     throw new Error("camera-map: paired resection population required");
@@ -78,25 +82,9 @@ export function fitRecoveryResectionConsensus(
   function score(
     pose: IAutoMovieRecoveryMapPose,
   ): IAutoMovieRecoveryResectionScore {
-    const indices: number[] = [];
-    let cost: number = 0;
-    const limitPx: number = policy.maximumReprojectionErrorPx;
-    const limitSq: number = limitPx * limitPx;
-    for (let at: number = 0; at < points.length; at++) {
-      if (!projectRecoveryMapPixel(pose, points[at]!, intrinsic, projectedPixel)) {
-        cost += limitSq;
-        continue;
-      }
-      const target: readonly [number, number] = pixels[at]!;
-      const error: number = AutoMovieGeometryMath.hypot(
-        projectedPixel[0] - target[0],
-        projectedPixel[1] - target[1],
-      );
-      if (error <= limitPx) indices.push(at);
-      const clamped: number = Math.min(error, limitPx);
-      cost += clamped * clamped;
-    }
-    return { indices, cost };
+    return scoreRecoveryResection(
+      pose, points, pixels, intrinsic, policy.maximumReprojectionErrorPx, projectedPixel,
+    );
   }
   /** The sentence of a stopped solve. Every other error stays thrown. */
   function explain(error: unknown): string {
@@ -110,6 +98,7 @@ export function fitRecoveryResectionConsensus(
   function refine(
     pose: IAutoMovieRecoveryMapPose,
     indices: readonly number[],
+    rules: IRecoveryLeastSquaresRules,
   ): { fit: IAutoMovieRecoveryResectionRefinement.IResult | null; error: string | null } {
     // Checkpoints stay outside speculative numerical catches.
     try {
@@ -123,6 +112,7 @@ export function fitRecoveryResectionConsensus(
         policy,
         budget,
         (): void => {},
+        rules,
       );
       return { fit, error: null };
     } catch (error: unknown) {
@@ -174,7 +164,7 @@ export function fitRecoveryResectionConsensus(
       if (starting?.success === false) return starting;
       finalRefits++;
       const before: ICandidate = at;
-      const { fit, error } = refine(before.pose, before.score.indices);
+      const { fit, error } = refine(before.pose, before.score.indices, RECOVERY_LEAST_SQUARES_RULES);
       if (fit !== null) {
         const completed: ReturnType<typeof checkpoint> = checkpoint();
         if (completed?.success === false) return completed;
@@ -256,14 +246,24 @@ export function fitRecoveryResectionConsensus(
       (best === null || excels(drawn.score, best.score));
     if (refinementAttempted) {
       localRefinements++;
-      local = refine(drawn.pose, drawn.score.indices);
+      const hypothesis: IRecoveryLeastSquaresRules = trialRules(
+        policy.maximumReprojectionErrorPx, drawn.score.indices.length, points.length,
+        best?.score.indices.length,
+      );
+      local = refine(drawn.pose, drawn.score.indices, hypothesis);
+      let measured = local.fit?.converged ? score(local.fit.pose) : null;
+      if (
+        hypothesis !== RECOVERY_LEAST_SQUARES_RULES &&
+        local.fit?.termination === "step" &&
+        measured !== null && measured.indices.length <= drawn.score.indices.length
+      ) {
+        local = refine(drawn.pose, drawn.score.indices, RECOVERY_LEAST_SQUARES_RULES);
+        measured = local.fit?.converged ? score(local.fit.pose) : null;
+      }
       const checked: ReturnType<typeof checkpoint> = checkpoint();
       if (checked?.success === false) return refuse(checked);
-      if (local.fit?.converged) {
-        const fitted: IAutoMovieRecoveryResectionScore = score(local.fit.pose);
-        if (excels(fitted, drawn.score))
-          candidate = { pose: local.fit.pose, score: fitted };
-      }
+      if (local.fit !== null && measured !== null && excels(measured, drawn.score))
+        candidate = { pose: local.fit.pose, score: measured };
     }
     emit?.({
       phase: "proposal",

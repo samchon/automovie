@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieEllipticLoft,
   IAutoMovieRecoveryError,
@@ -137,7 +138,7 @@ export function fitRecoveryImageLoft(
       let largest: number = 0;
       for (let view: number = 0; view < dirCount; view++) {
         const direction: (typeof directions)[number] = directions[view]!;
-        const half: number = Math.hypot(direction.c * rx, direction.s * rz);
+        const half: number = AutoMovieGeometryMath.hypot(direction.c * rx, direction.s * rz);
         const midpoint: number = direction.c * centreX + direction.s * centreZ;
         const measured: (typeof supports)[number][number] = supports[view]![row]!;
         const pitch: number = observation.views[view]!.camera.pixelPitchMm;
@@ -160,7 +161,10 @@ export function fitRecoveryImageLoft(
       );
       const [rx2, rz2]: [number, number] = radiiSolver.solve(
         measured.map(
-          ({ lowerMm, upperMm }): number => ((upperMm - lowerMm) / 2) ** 2,
+          ({ lowerMm, upperMm }): number => {
+            const halfSpan = (upperMm - lowerMm) / 2;
+            return halfSpan * halfSpan;
+          },
         ),
       );
       if (rx2 <= 0 || rz2 <= 0) {

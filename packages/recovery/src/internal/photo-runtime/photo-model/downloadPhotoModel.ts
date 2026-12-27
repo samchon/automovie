@@ -92,15 +92,13 @@ function retryAfterMs(
   const header: string | null = response.headers.get("retry-after");
   if (header !== null) {
     const trimmed: string = header.trim();
-    if (trimmed !== "") {
-      const seconds: number = Number(trimmed);
-      if (Number.isFinite(seconds)) {
-        if (seconds >= 0) return Math.min(idle, seconds * 1000);
-      } else {
-        const targetMs: number = Date.parse(trimmed);
-        if (Number.isFinite(targetMs))
-          return Math.min(idle, Math.max(0, targetMs - Date.now()));
-      }
+    // Retry-After is a decimal count of seconds or an HTTP date (RFC 9110, section 10.2.3).
+    if (/^\d+$/.test(trimmed)) return Math.min(idle, Number(trimmed) * 1000);
+    // A weekday distinguishes a date from a signed or fractional count.
+    if (/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*[, ]/i.test(trimmed)) {
+      const delay = Date.parse(trimmed) - Date.now();
+      if (delay <= 0) return 0;
+      if (delay > 0) return Math.min(idle, delay);
     }
   }
   return Math.min(idle, backoffMs * AutoMovieGeometryMath.pow(2, attempt));

@@ -70,8 +70,10 @@ export function seedRecoveryPhotoFocal(
         anchors.map((_: IRecoveryPhotoCorner, k: number): number => k),
       )?.errors;
       if (errors === undefined) return Infinity;
-      for (const error of errors)
-        sum += log1pRecovery((error / policy.supportPx) ** 2);
+      for (const error of errors) {
+        const residual = error / policy.supportPx;
+        sum += log1pRecovery(residual * residual);
+      }
     }
     return sum;
   }

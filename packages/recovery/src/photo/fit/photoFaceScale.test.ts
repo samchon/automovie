@@ -9,10 +9,10 @@ test("a portrait uses its own scale and never substitutes a standing height for 
   assert.equal(photoFaceScale({ levels }, 1600), 1);
   assert.equal(photoFaceScale({ levels, length: 30, pixels: 120 }, 1600), 0.25);
   for (const reference of [
-    { length: 30 }, { pixels: 120 }, { length: 0, pixels: 120 }, { length: 30, pixels: NaN },
-    { length: 30, pixels: Infinity }, { length: Infinity, pixels: 120 },
+    { length: 30 }, { pixels: 120 }, { length: 0, pixels: 120 }, { length: 30, pixels: 0 },
+    { length: 30, pixels: -1 }, { length: -1, pixels: 120 },
     { length: Number.MAX_VALUE, pixels: 0.5 }, { length: Number.MIN_VALUE, pixels: 2 },
   ])
-    assert.ok(Number.isNaN(photoFaceScale({ levels, ...reference }, 1600)));
-  assert.ok(Number.isNaN(photoFaceScale({ levels: { stature: 100, floor: 100 } }, 1600)));
+    assert.equal(photoFaceScale({ levels, ...reference }, 1600), null);
+  assert.equal(photoFaceScale({ levels: { stature: 100, floor: 100 } }, 1600), null);
 });

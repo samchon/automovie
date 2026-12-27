@@ -10,6 +10,19 @@ describe("scoreRecoveryCameraResiduals", (): void => {
     assert.ok(Math.abs(score.p90Px! - 3.6) <= 1e-14);
   });
 
+  test("snapshots both sides of a pixel boundary before reporting either quantile", (): void => {
+    const inside = 1 - Number.EPSILON;
+    const residuals = [inside, -(1 + Number.EPSILON), 1, 0, -0];
+    const score = scoreRecoveryCameraResiduals(residuals, 1);
+    residuals.fill(5);
+    assert.deepEqual(score.indices, [0, 2, 3, 4]);
+    assert.equal(score.p90Px, inside + (1 - inside) * (0.9 * 3 - 2));
+    assert.equal(score.medianPx, inside / 2);
+    assert.deepEqual(structuredClone(score), {
+      indices: [0, 2, 3, 4], medianPx: inside / 2, p90Px: score.p90Px,
+    });
+  });
+
   test("selects inliers and reports their absolute quantiles", (): void => {
     const score = scoreRecoveryCameraResiduals([0.5, -3, null, 1, -2, 4], 3);
     assert.deepEqual(score.indices, [0, 1, 3, 4]);

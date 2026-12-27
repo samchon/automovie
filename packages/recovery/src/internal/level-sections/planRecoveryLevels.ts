@@ -54,6 +54,7 @@ export function planRecoveryLevels(input: {
   const distinct: number[] = [...new Set(heights)].sort(
     (a: number, b: number): number => a - b,
   );
+  const rank = new Map(distinct.map((height, index) => [height, index]));
   const low: number = distinct[0]!,
     high: number = distinct[distinct.length - 1]!;
   const flat: Map<number, number[]> = new Map();
@@ -201,7 +202,7 @@ export function planRecoveryLevels(input: {
   if (sloped.length === 0) for (const level of steps) cut(level);
   const guards: Set<number> = new Set();
   for (const { level } of unresolved) {
-    const at: number = distinct.indexOf(level);
+    const at: number = rank.get(level) ?? -1;
     for (const next of [distinct[at - 1], distinct[at + 1]]) {
       const middle: number = next === undefined
         ? level
@@ -216,7 +217,7 @@ export function planRecoveryLevels(input: {
       cut(level);
     }
   for (const ridge of [...ridges]) {
-    const at: number = distinct.indexOf(ridge.heightMm);
+    const at: number = rank.get(ridge.heightMm) ?? -1;
     const next: number = distinct[ridge.side === "below" ? at - 1 : at + 1]!;
     const away: number = Math.min(
       input.toleranceMm,

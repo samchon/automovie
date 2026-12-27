@@ -30,11 +30,19 @@ export function* createRecoveryImageOctaves(
     AutoMovieGeometryMath.log(Math.min(columns, rows)) / Math.LN2 - 2,
   );
   if (octaves < 1) return;
+  // Each octave has the same blur increments in its own pixel units.
+  const increments: number[] = [];
+  for (let layer: number = 1, sigma: number = firstSigma; layer < intervals + 3; layer++) {
+    const target: number = firstSigma * AutoMovieGeometryMath.pow(2, layer / intervals);
+    increments.push(Math.sqrt(target * target - sigma * sigma));
+    sigma = target;
+  }
+  const doubled: number = 2 * pictureSigma;
   let current: Float64Array = filterRecoveryImageGaussian(
     doubleSampling(grey, width, height),
     columns,
     rows,
-    Math.sqrt(firstSigma ** 2 - (2 * pictureSigma) ** 2),
+    Math.sqrt(firstSigma * firstSigma - doubled * doubled),
   );
   for (
     let octave: number = 0, spacing: number = 0.5;
@@ -43,17 +51,10 @@ export function* createRecoveryImageOctaves(
   ) {
     const layers: Float32Array[] = [Float32Array.from(current)];
     let next: Float64Array = current;
-    for (
-      let layer: number = 1, sigma: number = firstSigma;
-      layer < intervals + 3;
-      layer++
-    ) {
-      const target: number = firstSigma * 2 ** (layer / intervals);
-      current =
-        filterRecoveryImageGaussian(current, columns, rows, Math.sqrt(target ** 2 - sigma ** 2));
+    for (let layer: number = 1; layer <= increments.length; layer++) {
+      current = filterRecoveryImageGaussian(current, columns, rows, increments[layer - 1]!);
       layers.push(Float32Array.from(current));
       if (layer === intervals) next = current;
-      sigma = target;
     }
     yield { width: columns, height: rows, spacing, layers };
     const coarseColumns: number = Math.ceil(columns / 2),

@@ -32,7 +32,8 @@ export function measureRecoveryPixelLoss(
   const ratio: number = norm / limit;
   const k: number = 2 / (limit * limit * (1 - ratio) * (1 + ratio));
   const across: number = soft.weight * soft.weight + bend * k;
-  const along: number = across + bend * (k * norm) ** 2;
+  const radial = k * norm;
+  const along: number = across + bend * (radial * radial);
   const slope: number = soft.weight * soft.weight + weight * k;
   const a: number = Math.sqrt(across);
   const b: number = Math.sqrt(along);

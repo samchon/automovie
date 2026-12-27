@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieCubicBezierControls3,
   IAutoMovieCubicBezierCurve64,
@@ -64,7 +65,7 @@ function boundPhase({ spans }: IAutoMovieCubicBezierCurve64): number {
     length: number = 0;
   for (const span of spans) {
     const [from, , , to]: AutoMovieCubicBezierControls3 = span;
-    length += Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    length += AutoMovieGeometryMath.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
     for (const point of span)
       far = point.reduce(
         (most: number, x: number): number => Math.max(most, Math.abs(x)),

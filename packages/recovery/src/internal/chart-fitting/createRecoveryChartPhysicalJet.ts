@@ -4,6 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
@@ -46,8 +47,8 @@ export function createRecoveryChartPhysicalJet(
   const ub: number = input.parameters[2][0] - input.parameters[0][0],
     vb: number = input.parameters[2][1] - input.parameters[0][1];
   const determinantUv: number = ua * vb - va * ub;
-  const r11: number = Math.hypot(...a),
-    bLength: number = Math.hypot(...b);
+  const r11: number = recoveryNorm(a),
+    bLength: number = recoveryNorm(b);
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
     determinantUv <= 0 ||
@@ -75,7 +76,7 @@ export function createRecoveryChartPhysicalJet(
   );
   r12 += correction;
   for (let k: number = 0; k < 3; k++) remainder[k] -= correction * q1[k]!;
-  const r22: number = Math.hypot(...remainder);
+  const r22: number = recoveryNorm(remainder);
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
     r22 <= Number.EPSILON * bLength ||
@@ -90,9 +91,9 @@ export function createRecoveryChartPhysicalJet(
   const sourceAreaMm2: number = r11 >= r22 ? (r11 / 2) * r22 : r11 * (r22 / 2);
   const tangentScaleRatio: number = Math.min(r11, r22) / Math.max(r11, r22);
   const reconstructionErrorMm: number = Math.max(
-    Math.hypot(...a.map((x: number, k: number): number => x - q1[k]! * r11)),
-    Math.hypot(
-      ...b.map(
+    recoveryNorm(a.map((x: number, k: number): number => x - q1[k]! * r11)),
+    recoveryNorm(
+      b.map(
         (x: number, k: number): number => x - q1[k]! * r12 - q2[k]! * r22,
       ),
     ),

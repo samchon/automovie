@@ -16,6 +16,24 @@ describe("createRecoveryEventRegionSource", (): void => {
     incidence: "raw",
   };
 
+  test("keeps the first occurrence on a crowded edge, in either winding", () => {
+    for (const count of [32, 64]) {
+      const input: IAutoMovieRecoveryEventRegion.ISource = {
+        ...source,
+        verticesMm: [[0, 0, 0], [0, 1, 0], ...Array.from({ length: count },
+          (_, i): [number, number, number] => [1, 0, i])],
+        triangles: [...Array.from({ length: count }, (_, i): [number, number, number] => [0, 1, i + 2]),
+          [2, 1, 0], [count + 1, 0, 1], [1, 2, 0]],
+        canon: Int32Array.from({ length: count + 2 }, (_, i) => i),
+        heights: [0, 1, ...new Array<number>(count).fill(0)],
+      };
+      const result = createRecoveryEventRegionSource(input);
+      assert.deepEqual([...result.duplicate], [0, count, count - 1, count + 1, count + 2]);
+      assert.equal(result.sourceEdges.get(keyRecoveryMeshEdge(0, 1)), count + 3);
+      assert.ok(result.ranks.every((rank) => rank === 2));
+    }
+  });
+
   test("ranks full-rank faces and counts the hinge as the only shared source edge", (): void => {
     const prepared = createRecoveryEventRegionSource(source);
     assert.equal(prepared.size, 4);

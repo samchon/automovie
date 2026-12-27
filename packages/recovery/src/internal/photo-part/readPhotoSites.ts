@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IPhotoFacePoint } from "../../photo/runtime/structures/IPhotoFacePoint";
 import type { IFaceSiteTable } from "../photo-runtime/face-fit/IFaceSiteTable";
 
@@ -7,15 +8,19 @@ export function readPhotoSites(
   points: readonly IPhotoFacePoint[],
 ): ReadonlyMap<string, IPhotoFacePoint> {
   const places: Map<string, IPhotoFacePoint> = new Map();
-  for (const [name, indices] of Object.entries(sites)) {
+  site: for (const [name, indices] of Object.entries(sites)) {
     let x: number = 0;
     let y: number = 0;
     for (const index of indices) {
       const point: IPhotoFacePoint | undefined = points[index];
-      x += (point?.x ?? NaN) / indices.length;
-      y += (point?.y ?? NaN) / indices.length;
+      if (!point) continue site;
+      x += point.x / indices.length;
+      y += point.y / indices.length;
+      // Detect overflow of the running mean before adding the next term.
+      if (AutoMovieGeometryMath.overflowsBinary64(x) || AutoMovieGeometryMath.overflowsBinary64(y))
+        continue site;
     }
-    if (indices.length > 0 && Number.isFinite(x) && Number.isFinite(y))
+    if (indices.length > 0)
       places.set(name, { x, y });
   }
   return places;

@@ -61,7 +61,7 @@ export function fitPhotoObservations(
     const index: number = indices[i]!;
     const { face, marks } = views[index]!;
     if (!face) continue;
-    const scale: number | undefined = photoFaceScale(
+    const scale = photoFaceScale(
       marks,
       measurement.anatomy.stature,
     );

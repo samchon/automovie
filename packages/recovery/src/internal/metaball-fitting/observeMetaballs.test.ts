@@ -99,7 +99,10 @@ describe("observeMetaballs", () => {
     assert.ok(result.success);
     const part: Artifact.IPart = result.value.parts[0]!;
     assert.ok(part.field && part.field.balls.length > 1);
-    assert.ok(Number.isFinite(part.residual));
+    // A weighted RMS cannot exceed the largest error from the unit surface.
+    const peak = part.field.balls.reduce((sum, ball) => sum + ball.strength, 0);
+    assert.ok(part.residual !== null && part.residual >= 0);
+    assert.ok(part.residual <= Math.max(1, peak - 1));
     assert.ok(part.iterations <= policy.maxIterations);
     const replay = Reconstruction.reconstructMetaballs(JSON.stringify(single.value), { spacing: 0.009 });
     assert.equal(replay.type, "partial");

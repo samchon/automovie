@@ -9,6 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { isReversedRecoveryWord } from "./isReversedRecoveryWord";
 
@@ -184,8 +185,8 @@ export function bindRecoveryChartBoundaryNetwork(
     if (isReversedRecoveryWord(word)) word.reverse();
     let length: number = 0;
     for (let i: number = 0; i + 1 < word.length; i++) {
-      const part: number = Math.hypot(
-        ...points
+      const part: number = recoveryNorm(
+        points
           .get(word[i + 1]!)!
           .map((v: number, k: number): number => v - points.get(word[i]!)![k]!),
       );

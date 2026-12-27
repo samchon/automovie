@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapElimination,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieRecoveryMapJointStep,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
@@ -47,7 +49,7 @@ export function factorRecoveryMapJointStep(
       qualified === null
         ? []
         : (damping > 0 ? factorRecoveryDesignStep(eliminated, 0, budget) : qualified).solve(0).step;
-    let length: number = Math.hypot(...cameras);
+    let length: number = recoveryNorm(cameras);
     let predicted: number = 0;
     const cameraStep: number[] = cameras.map(
       (value: number, at: number): number => value / cameraScales[at]!,
@@ -63,7 +65,7 @@ export function factorRecoveryMapJointStep(
           for (let column: number = axis + 1; column < 3; column++)
             right -= row[column]! * point[column]!;
           point[axis] = right / row[axis]!;
-          length = Math.hypot(length, point[axis]!);
+          length = AutoMovieGeometryMath.hypot(length, point[axis]!);
         }
         const scales: readonly number[] = pointScales[at]!;
         const step: [number, number, number] = [point[0] / scales[0]!, point[1] / scales[1]!, point[2] / scales[2]!];

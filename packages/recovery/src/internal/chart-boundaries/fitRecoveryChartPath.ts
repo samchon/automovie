@@ -65,9 +65,7 @@ export function fitRecoveryChartPath(
   const knots: number[] = [0];
   for (const width of widths) knots.push(knots.at(-1)! + width / total);
   knots[knots.length - 1] = 1;
-  const parameters: number[] = new Array<number>(input.pointsMm.length).fill(
-    NaN,
-  );
+  const parameters: number[] = new Array<number>(input.pointsMm.length).fill(0);
   for (const row of accepted)
     for (let i: number = row.first; i <= row.last; i++)
       parameters[i] =
@@ -79,7 +77,7 @@ export function fitRecoveryChartPath(
   parameters[0] = 0;
   parameters[parameters.length - 1] = 1;
   if (
-    parameters.some((x: number, i: number): boolean => i > 0 && x <= parameters[i - 1]!)
+    !parameters.every((x: number, i: number): boolean => i === 0 || x > parameters[i - 1]!)
   )
     return refuseRecoveryAdmission(
       "$input.pointsMm",

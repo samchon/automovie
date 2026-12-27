@@ -33,7 +33,9 @@ export function readPhotoSegmentation(
     for (let x: number = 0; x < width; ++x) {
       let best: number = -Infinity;
       for (const [index, mask] of masks.entries()) {
-        const probability: number = samplePhotoGrid(
+        const probability: number = mask.width === width && mask.height === height
+          ? mask.probabilities[y * width + x]!
+          : samplePhotoGrid(
           mask.probabilities,
           mask.width,
           mask.height,

@@ -58,7 +58,7 @@ export function describeRecoveryImageFeature(
       // The Gaussian's deviation is half the width of the window.
       const magnitude: number =
         AutoMovieGeometryMath.hypot(gx, gy) *
-        AutoMovieGeometryMath.exp((-2 * (u * u + v * v)) / cells ** 2);
+        AutoMovieGeometryMath.exp((-2 * (u * u + v * v)) / (cells * cells));
       const turn: number =
         ((AutoMovieGeometryMath.atan2(gy, gx) - angle) * directions) /
         (2 * Math.PI);

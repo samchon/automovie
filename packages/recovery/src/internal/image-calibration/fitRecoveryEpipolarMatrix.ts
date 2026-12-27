@@ -10,6 +10,7 @@ import type {
 import {
   normalizeRecoveryImagePoints,
 } from "../camera-calibration/normalizeRecoveryImagePoints";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
@@ -93,7 +94,7 @@ export function fitRecoveryEpipolarMatrix(
     AutoMovieGeometryMatrix3.transpose(b.transform),
     AutoMovieGeometryMatrix3.multiply(rankTwo, a.transform),
   );
-  const norm: number = Math.hypot(...matrix);
+  const norm: number = recoveryNorm(matrix);
   if (norm <= 0 || norm === Infinity)
     return refuse(norm, "camera-design: nonrepresentable fundamental matrix");
   let anchor: number = 0;

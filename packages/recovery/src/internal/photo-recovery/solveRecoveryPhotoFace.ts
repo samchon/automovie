@@ -44,7 +44,7 @@ export function solveRecoveryPhotoFace(
   let nonzero: number = 0;
   for (const [index, k] of free.entries()) {
     let scale: number = 0;
-    for (const row of normalized) scale = Math.hypot(scale, row[index]!);
+    for (const row of normalized) scale = AutoMovieGeometryMath.hypot(scale, row[index]!);
     if (AutoMovieGeometryMath.overflowsBinary64(scale))
       throw new RecoverySolverRefusal("nonfinite", "photo-face: column norm overflow");
     candidate[k] = 0;

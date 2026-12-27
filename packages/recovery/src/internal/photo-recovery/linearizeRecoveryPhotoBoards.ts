@@ -24,6 +24,7 @@ export function linearizeRecoveryPhotoBoards(
   const width: number = shared + 6 * trial.rays.length;
   const rows: number[][] = [];
   const right: number[] = [];
+  const offsets: number[] = [];
   let at: number = 0;
   const rayGroups = trial.rays;
   for (let index: number = 0; index < rayGroups.length; index++) {
@@ -38,19 +39,20 @@ export function linearizeRecoveryPhotoBoards(
       if (p === null) return null;
       const weight: number = 1 / Math.sqrt(1 + trial.residuals[at + 2]!);
       for (let axis: number = 0; axis < 2; axis++) {
-        const row: number[] = new Array<number>(width).fill(0);
+        const row: number[] = new Array<number>(shared + 6).fill(0);
         const lensAxis = axis === 0 ? p.lens[0] : p.lens[1];
         for (let k: number = 0; k < shared; k++)
           for (const parameter of columns[k]!)
             row[k] = row[k]! + lensAxis[parameter]! * weight;
         const poseAxis = axis === 0 ? p.pose[0] : p.pose[1];
         for (let k: number = 0; k < 6; k++)
-          row[poseOffset + k] = poseAxis[k]! * weight;
+          row[shared + k] = poseAxis[k]! * weight;
+        offsets.push(poseOffset);
         rows.push(row);
         right.push(trial.residuals[at + axis]! * weight);
       }
       at += 3;
     }
   }
-  return { rows, right };
+  return { rows, right, blocks: { shared, width, offsets } };
 }

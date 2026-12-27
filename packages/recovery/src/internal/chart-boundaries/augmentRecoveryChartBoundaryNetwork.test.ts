@@ -36,6 +36,28 @@ describe("augmentRecoveryChartBoundaryNetwork", (): void => {
     assert.deepEqual(context.charts.map((chart): number => chart.verticesMm.length), [4, 4]);
   });
 
+  test("inserts out-of-order cuts along opposite banks and retains every child face", (): void => {
+    const input = network([{
+      ...left,
+      insertions: [3, 1, 2].map((y) => ({
+        key: `p${y}`, edgeKeys: ["c", "b"], fractionFromFirst: 1 - y / 4, pointMm: [4, y, 0],
+      })),
+    }, { ...right, sides: [[2, 3], [3, 0], [1, 0], [2, 1]] }]);
+    const context = requireRecoveryValue(createRecoveryChartBoundaryNetworkRegistry(input));
+    let reads = 0;
+    const normal = context.normal;
+    const result = augmentRecoveryChartBoundaryNetwork(input, {
+      ...context, normal: (a, b, c) => { reads++; return normal(a, b, c); },
+    });
+    assert.equal(requireRecoveryValue(result), 0);
+    const [a, b] = context.charts;
+    assert.deepEqual(a!.sides[1].map((i) => a!.physicalKeys[i]), ["b", "p1", "p2", "p3", "c"]);
+    assert.deepEqual(b!.sides[1].map((i) => b!.physicalKeys[i]), ["c", "p3", "p2", "p1", "b"]);
+    assert.deepEqual(context.charts.map((chart) => chart.triangles.length), [5, 5]);
+    assert.equal(reads, 4 + 2 * 6);
+    assert.deepEqual(left.sides[1], [1, 2]);
+  });
+
   test("refuses a private triangle with a repeated vertex and a collapsed source triangle", (): void => {
     const repeated = network([{ ...left, triangles: [[0, 1, 1], [0, 2, 3]] }]);
     const flat = network([{ ...left, verticesMm: [[0, 0, 0], [4, 0, 0], [8, 0, 0], [0, 4, 0]] }]);

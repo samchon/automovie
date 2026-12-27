@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryAnnularChartPreparation,
@@ -50,7 +51,7 @@ export function prepareRecoveryAnnularChart(
           key: number = keyRecoveryMeshEdge(a, b),
           p: Readonly<AutoMovieVector3Tuple> = input.verticesMm[a]!,
           q: Readonly<AutoMovieVector3Tuple> = input.verticesMm[b]!;
-      const distance: number = Math.hypot(
+      const distance: number = AutoMovieGeometryMath.hypot(
         p[0] - q[0],
         p[1] - q[1],
         p[2] - q[2],

@@ -89,7 +89,7 @@ export function prepareRecoveryPhotoCorrection(
     let from: AutoMovieVector2Tuple = [x, y];
     let move: AutoMovieVector2Tuple = [0, 0];
     for (let i: number = 0; i < maxIterations; i++) {
-      const norm: number = Math.hypot(x, y);
+      const norm: number = AutoMovieGeometryMath.hypot(x, y);
       // Detects arithmetic overflow in the iterated normalized ray radius.
       if (norm === Infinity) return null;
       if (norm > radius) {
@@ -103,14 +103,14 @@ export function prepareRecoveryPhotoCorrection(
       previousY = py;
       y = (py - k[5]!) / k[4]!;
       x = (px - k[2]! - k[1]! * y) / k[0]!;
-      const encodedRadius: number = Math.hypot(x, y);
+      const encodedRadius: number = AutoMovieGeometryMath.hypot(x, y);
       if (encodedRadius > radius) {
         // Detects arithmetic overflow in the round-tripped normalized radius.
         if (encodedRadius === Infinity) return null;
         continue;
       }
       sampleRecoveryPhotoLens(x, y, lens, scratch);
-      const error: number = Math.hypot(
+      const error: number = AutoMovieGeometryMath.hypot(
         scratch.pixel[0] - pixel[0],
         scratch.pixel[1] - pixel[1],
       );

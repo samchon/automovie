@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryOpenArcIncidence,
@@ -100,7 +100,7 @@ export function prepareRecoveryOpenSlabGraph(
     const v: number[] = source.vertices[triangle[2]!]!.map(
       (x: number, k: number): number => x - a[k]!,
     );
-    const area: number = Math.hypot(
+    const area: number = AutoMovieGeometryMath.hypot(
       u[1]! * v[2]! - u[2]! * v[1]!,
       u[2]! * v[0]! - u[0]! * v[2]!,
       u[0]! * v[1]! - u[1]! * v[0]!,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoverySqpTightening,
   IAutoMovieSimplexAtom,
@@ -32,7 +33,7 @@ export function chooseRecoverySqpTightening(
     throw new Error(
       "camera-sqp: admitted correction rows, dual and directions required",
     );
-  const original: number = mixedNorm ** MARGIN_POWER;
+  const original: number = AutoMovieGeometryMath.pow(mixedNorm, MARGIN_POWER);
   const result: IAutoMovieRecoverySqpTightening = {
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     ceiling: original !== Infinity ? original : null,
@@ -79,7 +80,7 @@ export function chooseRecoverySqpTightening(
         coefficient: number = row.values[entry]!;
       if (axis < 0 || axis >= mixed.length)
         throw new Error("camera-sqp: physical correction row required");
-      norm = Math.hypot(norm, coefficient);
+      norm = AutoMovieGeometryMath.hypot(norm, coefficient);
     }
     const product: number = multiplier * norm;
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.

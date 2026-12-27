@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMapPose,
@@ -32,7 +33,7 @@ import { seedRecoveryPhotoFocal } from "./seedRecoveryPhotoFocal";
 import { seedRecoveryPhotoLens } from "./seedRecoveryPhotoLens";
 
 /** The loss is measured on squares, so the square of its scale stays among the numbers too. */
-const LOSS: IRecoverySettingRule = { least: 2 ** -537, below: 2 ** 512, assumed: 1 };
+const LOSS: IRecoverySettingRule = { least: AutoMovieGeometryMath.pow(2, -537), below: AutoMovieGeometryMath.pow(2, 512), assumed: 1 };
 
 /**
  * Fit one shared lens from a compact, independently split board sequence.
@@ -279,7 +280,7 @@ export function calibrateRecoveryPhotoBoards(
       const u: number = x / z;
       const v: number = y / z;
       const [px, py] = sampleRecoveryPhotoLens(u, v, fitted.lens).pixel;
-      const error: number = Math.hypot(
+      const error: number = AutoMovieGeometryMath.hypot(
         px - corner.pixel[0],
         py - corner.pixel[1],
       );
@@ -288,7 +289,7 @@ export function calibrateRecoveryPhotoBoards(
         tell(path, "A validation corner is unrepresentable.");
         continue;
       }
-      radius = Math.max(radius, Math.hypot(u, v));
+      radius = Math.max(radius, AutoMovieGeometryMath.hypot(u, v));
       worst = Math.max(worst, error);
       heldOutErrorPx = Math.max(heldOutErrorPx ?? 0, error);
     }

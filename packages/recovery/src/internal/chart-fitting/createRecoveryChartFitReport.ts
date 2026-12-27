@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryChartControlRelations,
@@ -118,7 +119,7 @@ export function createRecoveryChartFitReport(
         p2 += w * (p[2] - origin2);
       }
     }
-    const distance: number = Math.hypot(
+    const distance: number = AutoMovieGeometryMath.hypot(
       p0 + origin0 - sample.pointMm[0],
       p1 + origin1 - sample.pointMm[1],
       p2 + origin2 - sample.pointMm[2],

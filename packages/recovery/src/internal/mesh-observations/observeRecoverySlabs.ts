@@ -12,6 +12,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
@@ -98,7 +99,7 @@ export function observeRecoverySlabs(
     const frame: IAutoMoviePlaneFrame = registered.value;
     if (
       ![frame.n, frame.u, frame.v].every(
-        (axis: [number, number, number]): boolean => Math.hypot(...axis) > 0,
+        (axis: [number, number, number]): boolean => recoveryNorm(axis) > 0,
       )
     )
       return terminateRecovery(operator, "refused", ["Source slab frame is unresolved"]);
