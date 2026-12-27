@@ -57,11 +57,20 @@ test.each(["averageWoman", "averageMan", "heavyMan", "smallWoman", "child"] as c
     const lower: AutoMovieVector3Tuple = V.unit(V.sub(wrist!, elbow!))!;
     const upper: AutoMovieVector3Tuple = V.sub(elbow!, shoulder!);
     const behind: AutoMovieVector3Tuple = V.unit(V.sub(upper, V.scale(lower, V.dot(upper, lower))))!;
-    const back: { readonly way: number; readonly off: number }[] = sketches.arm!.rows.map((row) => {
+    const course: { readonly way: number; readonly off: number }[] = sketches.arm!.rows.map((row) => {
       const offs: AutoMovieVector3Tuple[] = row.map((point) => V.sub(point, elbow!));
       const last: AutoMovieVector3Tuple = offs.reduce((far, off) => (V.dot(off, behind) > V.dot(far, behind) ? off : far));
       return { way: V.dot(last, lower) / V.distance(elbow!, wrist!), off: V.dot(last, behind) };
-    }).filter(({ way }) => way >= 0.1 && way <= 0.9);
+    }).filter(({ way }) => way >= 0.04 && way <= 0.9);
+    // Under the tip of the olecranon the line bends no more than a round of 100 mm, or the light draws a band there. Own: a figure showed
+    // turns of 10 to 14 degrees in 10 mm as one.
+    const leans: { readonly way: number; readonly lean: number }[] = course.slice(1).map(({ way, off }, i) => {
+      const step: number = (way - course[i]!.way) * V.distance(elbow!, wrist!);
+      return { way: way * V.distance(elbow!, wrist!) - step / 2, lean: Math.atan((off - course[i]!.off) / step) };
+    });
+    assert.ok(leans.slice(1).every(({ way, lean }, i) => Math.abs(lean - leans[i]!.lean) <= Math.max(10, way - leans[i]!.way) / 100),
+      leans.map(({ way, lean }) => `${way.toFixed(0)}: ${(lean * 180 / Math.PI).toFixed(1)}`).join(", "));
+    const back: typeof course = course.filter(({ way }) => way >= 0.1);
     const [start, end] = [back[0]!, back.at(-1)!];
     const bow: number[] = back.map(({ way, off }) => off - start.off - (end.off - start.off) * (way - start.way) / (end.way - start.way));
     // Own: 5 mm on an adult forearm of 270 mm. A bow of 9.5 mm showed as a line round the arm.
