@@ -251,6 +251,32 @@ describe("prepareMeshRegionContact", (): void => {
     assert.ok(Math.abs(pair!.depth! - 0.06) < 1e-12, String(pair!.depth));
   });
 
+  it("keeps face ordinals in a witness even when its regions are reversed", (): void => {
+    const z: number = MARGIN / 2;
+    const positions: number[] = [
+      0, 0, 0, 1, 0, 0, 0, 1, 0,
+      0, 0, z, 0, 1, z, 1, 0, z,
+    ];
+    for (const corners of [
+      [1, 1, 1, 0, 0, 0],
+      [0, 1, 1, 1, 0, 0],
+      [1, 0, 2, 0, 2, 1],
+    ]) {
+      const query: IMeshRegionContact = prepareMeshRegionContact({
+        positions,
+        indices: [0, 1, 2, 3, 4, 5],
+        regions: ["a", "b", "c"],
+        vertexRegions: Int32Array.from(corners),
+      }, MARGIN);
+      assert.deepEqual(Array.from(query.triangleRegions), [1, 0]);
+      const { pairs } = query.measure(positions);
+      assert.equal(pairs.length, 1);
+      assert.deepEqual(pairs[0]!.regions, ["a", "b"]);
+      assert.deepEqual(pairs[0]!.witness, { triangle: 0, other: 1, kind: "facing" });
+      assert.equal(pairs[0]!.crossings, 0);
+    }
+  });
+
   it("counts sheets facing within a millimetre as contact without crossing", (): void => {
     const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
