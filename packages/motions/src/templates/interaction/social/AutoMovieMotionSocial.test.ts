@@ -1,8 +1,6 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
-import type { IAutoMovieDirections, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieKinematicsStepPlaying } from "@automovie/kinematics";
+import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -47,113 +45,9 @@ const box = (id: string, at: IAutoMovieVector3) => placeBox({ id, half: { x: 0.0
 const member = placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } });
 const bend = (value: number) => [{ coordinate: { body: "member", of: "bend" }, value }] as const;
 
-/** Retain the original cubic on each side, including the pass that supplied it. */
-function landingSide(curve: IAutoMovieStagedCurve, second: number, side: "left" | "right") {
-  const { times, repeats, width, coefficients } = curve;
-  const at = Cubic.locateCurvePiece(times, second, side, repeats?.count ?? 1);
-  const value = new Float64Array(width);
-  const rate = new Float64Array(width);
-  Cubic.readStagedCurve(curve, second, side, value, rate);
-  const start = Cubic.curveKnotSecond(times, at.piece, at.pass);
-  const end = Cubic.curveKnotSecond(times, at.piece + 1, at.pass);
-  const base = 4 * at.piece * width;
-  return {
-    start, end, pass: at.pass, outside: at.outside,
-    value: Array.from(value), rate: Array.from(rate),
-    acceleration: Array.from(value, (_, i) => at.outside ? 0 :
-      Cubic.cubicAcceleration(coefficients, base + 4 * i, at.seconds)),
-    coefficients: Array.from(coefficients.subarray(base, base + 4 * width)),
-  };
-}
-
-/** Keep the actual correction history beside the first landing, before joining the delivered curves. */
-function drawWalk(props: Parameters<typeof drawActs>[0]) {
-  const play = AutoMovieKinematicsStepPlaying.play;
-  const corrections: unknown[] = [];
-  let base: (() => unknown) | undefined;
-  const steps = vi.spyOn(AutoMovieKinematicsStepPlaying, "play").mockImplementation((...args) => {
-    const result = play(...args);
-    for (const work of args[0].replay?.now.spans ?? []) {
-      if (!work) continue;
-      const { staging, schedule } = work.ground;
-      const { span, between, knots } = work.value;
-      const body = staging.bodies.findIndex(({ id }) => id === "walker");
-      if (body < 0) continue;
-      const knee = staging.bodies[body]!.rig.coordinates.findIndex(({ of }) => of === "knee0");
-      if (!span.unknowns.some((item) => item.body === body && item.coordinates.includes(knee))) continue;
-      const approach = knots.filter(({ second }) => second >= 0.4 && second <= 0.5).slice(-3);
-      if (!approach.length) continue;
-      // The first replay entry holds the movement below this correction.
-      // A bend may belong to a different joint read by the same statement.
-      base ??= () => {
-        const bends = span.bends?.filter(({ second }) => second > 0.4 && second < 0.5) ?? [];
-        const points = new Set([...bends.map(({ second }) => second), 0.5]);
-        const sources: unknown[] = [];
-        for (const piece of work.pieces) {
-          const owner = staging.bodies[piece.body]!;
-          const trace = (name: string, curve: IAutoMovieStagedCurve | null) => {
-            if (curve === null) return;
-            for (const second of points) {
-              if (piece.body !== body && second === 0.5) continue;
-              if (second < piece.interval.start || second > piece.interval.end) continue;
-              const left = second > piece.interval.start ? landingSide(curve, second, "left") : undefined;
-              const right = second < piece.interval.end ? landingSide(curve, second, "right") : undefined;
-              if (left?.end === second || right?.start === second || (piece.body === body && name === "knee0"))
-                sources.push({ body: owner.id, name, second, left, right });
-            }
-          };
-          if (piece.body === body) trace("knee0", piece.coordinates[knee] ?? null);
-          trace("place", piece.place);
-          trace("attitude", piece.attitude);
-          for (const [i, curve] of piece.coordinates.entries()) {
-            if ((piece.body === body && i === knee) || curve === null) continue;
-            const { of, axis } = owner.rig.coordinates[i]!;
-            trace(axis ? of + "." + axis : of, curve);
-          }
-        }
-        return { bends, sources };
-      };
-      corrections.push({
-        interval: span.interval, violated: span.violated, worst: span.worst,
-        meetings: Array.from(span.statements).filter((n) => staging.statements[n]?.statement.type === "meeting"),
-        knees: span.unknowns.flatMap((one) => one.body !== body ? [] :
-          Array.from(one.coordinates, (n) => staging.bodies[body]!.rig.coordinates[n]!.of).filter((id) => id.startsWith("knee"))),
-        unreachable: work.value.unreachable,
-        knots: approach.map(({ second, pose, before, asked, parts }) => {
-          const now = pose.bodies.find((one) => one.body === body);
-          const left = before?.bodies.find((one) => one.body === body);
-          return {
-            second, scheduled: schedule.seconds.includes(second), requested: span.seconds.includes(second),
-            split: between.includes(second), bend: span.bends?.some((one) => one.second === second),
-            value: now?.values[knee], rate: now?.rates?.[knee], incoming: left?.rates?.[knee],
-            solves: asked.flatMap(({ unknowns, statements }, i) => {
-              if (!unknowns.some((one) => one.body === body && one.coordinates.includes(knee))) return [];
-              const { pose: solved, stopped, rounds, answers } = parts[i]!;
-              const joint = solved.bodies.find((one) => one.body === body);
-              return [{
-                active: Array.from(statements, (n) => staging.statements[n]?.address.path.join("/") ?? n),
-                stopped, rounds, value: joint?.values[knee], rate: joint?.rates?.[knee],
-                outcomes: answers.map(({ outcome }) => outcome.type),
-              }];
-            }),
-          };
-        }),
-      });
-    }
-    return result;
-  });
-  try {
-    const drawn = drawActs(props);
-    return { ...drawn, corrections, base };
-  } finally {
-    steps.mockRestore();
-  }
-}
-
 /** Read every landing from both sides, including the steps after the cycle. */
 function checkLanding(
-  { played, errors, corrections, base }: Pick<ReturnType<typeof drawActs>, "played" | "errors"> &
-    Partial<Pick<ReturnType<typeof drawWalk>, "corrections" | "base">>,
+  { played, errors }: Pick<ReturnType<typeof drawActs>, "played" | "errors">,
   passes: number,
 ): void {
   const index = played.motion.bodies.findIndex(({ id }) => id === "walker");
@@ -208,8 +102,7 @@ function checkLanding(
     }).reverse();
   };
   const evidence = () => JSON.stringify({
-    base: base?.(), corrections, incoming: incoming(),
-    landings, excessive, trace: errors.length ? traceActFailure(played) : undefined,
+    incoming: incoming(), landings, excessive, trace: errors.length ? traceActFailure(played) : undefined,
     first: traceContact(played, [...excessive].sort((a, b) => a.start - b.start).slice(0, 1)
       .flatMap(({ start, end }) => [start, end]), { walker: order.map((leg) => "foot" + leg) }),
     rounds: played.report.rounds,
@@ -413,7 +306,7 @@ describe("What bodies do with each other in company", (): void => {
 
   test("a body walks through while a joint makes it narrow and an end moves something aside", (): void => {
     const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, speed: 0.24, passes: 1 });
-    const drawn = drawWalk({
+    const drawn = drawActs({
       seconds: last,
       bodies: [
         placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }), placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0.24 }), member,
@@ -683,7 +576,7 @@ describe("What bodies do with each other in company", (): void => {
 
   test.each([false, true])("an additional post changes no landing with a distant gap requested %s", (clear): void => {
     const { steps, seconds } = walkerSteps({ legs: 4, height: 0.52, speed: 0.24, passes: 1 });
-    const drawn = drawWalk({
+    const drawn = drawActs({
       seconds,
       bodies: [
         placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
@@ -701,7 +594,7 @@ describe("What bodies do with each other in company", (): void => {
 
   test("crowdNavigate asserts gap clearance and plays without shows or parts", (): void => {
     const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, speed: 0.24, passes: 1 });
-    const drawn = drawWalk({
+    const drawn = drawActs({
       seconds: last,
       bodies: [
         placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),

@@ -22,7 +22,7 @@ export const MATRIX_ACTS: Readonly<Record<string, IMatrixAct>> = {
     by: PEOPLE,
     act: () => AutoMovieMotionWalk.walk({
       ...START, steps: [{ side: "left", z: 0.3 }, { side: "right", z: 0.6 }, { side: "left", z: 0.6 }],
-      by: "leg", seconds: 0.6, loads: 0.3, shared: 0.2, on: AutoMovieMotionWalk.ROLLS, lifts: 0.05, arms: { swings: 0.1, out: 0.2 }, trunk: AutoMovieMotionWalk.TRUNK,
+      by: "leg", seconds: 0.6, still: 0.3, loads: 0.3, shared: 0.2, on: AutoMovieMotionWalk.ROLLS, lifts: 0.05, arms: { swings: 0.1, out: 0.2, ahead: 0.07, back: 0.8 }, trunk: AutoMovieMotionWalk.TRUNK,
     }),
   },
   sit: { by: PEOPLE, act: () => AutoMovieMotionSeat.sit({ ...START, on: onPart("stool", "top"), seconds: { lowers: 0.77, sits: 0.63 } }) },

@@ -7,6 +7,7 @@ import { AutoMovieMotionExercise } from "../../../templates/activity/exercise/Au
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
+import { graspOf } from "./graspOf";
 
 /**
  * The person `a` does one exercise of `AutoMovieMotionExercise` on the ground of the scene: the act
@@ -19,7 +20,7 @@ export function exerciseCase(name: string, { side = "right", loads, ...exercise 
     persons: [{ id: "a", moves: true }], ...(beside === undefined ? {} : { things: beside }),
     does: () => [AutoMovieMotionExercise.exercise({
       ...exercise, side, still: 0.3,
-      ...(loads === undefined ? {} : { loads: { hands: loads, arrives: 0.1, closes: 0.2 } }),
+      ...(loads === undefined ? {} : { loads: { hands: loads, arrives: 0.1, closes: 0.2, ...graspOf.TOUCH } }),
       id: "set", location: here(), from: STAGE_START, body: "a", ground: GROUND_TOP,
     } as AutoMovieMotionExercise.IOnGround | AutoMovieMotionExercise.IOnThing), ...also],
   });

@@ -130,8 +130,8 @@ export namespace AutoMovieMotionWalk {
     readonly seconds: number;
 
     /**
-     * Seconds of standing before (0.3 when absent; 0 omits `still`), and seconds in which weight
-     * leaves the first foot.
+     * Seconds of standing before, until the moment `still` (none when absent, and then no such
+     * moment), and seconds in which weight leaves the first foot.
      */
     readonly still?: number;
     readonly loads: number;
@@ -169,7 +169,7 @@ export namespace AutoMovieMotionWalk {
     /** Legs by which the hips are higher on the way, negative when lower. The feet alone decide when absent. */
     readonly lowers?: number;
 
-    /** Legs by which hips whose height is stated are higher in the middle of a step than at a landing. 0.02 when absent. */
+    /** Legs by which hips whose height is stated are higher in the middle of a step than at a landing. 0 when absent. */
     readonly bobs?: number;
 
     /** How much lower the hips are besides, in what the footfalls are counted in, as over treads that are one below the other. 0 when absent. */
@@ -178,8 +178,8 @@ export namespace AutoMovieMotionWalk {
     /** Legs by which the chest is ahead of the hips. */
     readonly leans?: number;
 
-    /** Arms by which the hands swing ahead and back, and to the side of the hips. `null`, another act says what they do. */
-    readonly arms: { readonly swings: number; readonly out: number } | null;
+    /** How the hands swing beside the hips. `null`, another act says what they do. */
+    readonly arms: ISwing | null;
 
     /**
      * How far the trunk turns against the legs. At a landing the pelvis is ahead on the side of the
@@ -191,6 +191,21 @@ export namespace AutoMovieMotionWalk {
 
     /** Bodies that the person carries. */
     readonly carries?: readonly string[];
+  }
+
+  /** Where the hands are at each landing, in lengths of the arm from the hips. */
+  export interface ISwing {
+    /** By which the hand of the other side is ahead of the middle of its swing as a foot lands. */
+    readonly swings: number;
+
+    /** To the side of the hips. */
+    readonly out: number;
+
+    /** By which the middle of the swing is ahead of the hips. 0 when absent. */
+    readonly ahead?: number;
+
+    /** Share of `swings` by which the hand on the side of the foot is behind that middle. 1 when absent. */
+    readonly back?: number;
   }
 
   /** The moment that places are counted from. */
@@ -221,14 +236,10 @@ export namespace AutoMovieMotionWalk {
     });
   }
 
-  /**
-   * Steps that are all alike, straight ahead or back. When absent, both feet bear for 0.22 of a step,
-   * the weight takes 0.35 seconds to leave the first foot and the soles bear as {@link ROLLS} says.
-   */
+  /** Steps that are all alike, straight ahead or back. */
   export interface IEven
     extends
-      Pick<IWalk, "body" | "by" | "seconds" | "hold">,
-      Partial<Pick<IWalk, "shared" | "on" | "loads">> {
+      Pick<IWalk, "body" | "by" | "seconds" | "hold" | "shared" | "on" | "loads"> {
     /** How far ahead of the other foot each one lands, negative for a way back. */
     readonly step: number;
 
@@ -240,11 +251,11 @@ export namespace AutoMovieMotionWalk {
      */
     readonly passes: number;
 
-    /** The foot that goes first. The right one when absent. */
-    readonly first?: AutoMovieBodySide;
+    /** The foot that goes first. */
+    readonly first: AutoMovieBodySide;
 
-    /** Legs by which the hips are higher on the way, negative when lower. -0.035 when absent. */
-    readonly lowers?: number;
+    /** Legs by which the hips are higher on the way, negative when lower. */
+    readonly lowers: number;
 
     /** Metres by which a foot goes straight up before it swings and comes straight down. */
     readonly lifts: number;
@@ -261,8 +272,8 @@ export namespace AutoMovieMotionWalk {
     /** At the landing and until the foot leaves. */
     readonly stance: number;
 
-    /** Seconds over which it takes over from the pose before. Half a step when absent. */
-    readonly ramp?: number;
+    /** Seconds over which it takes over from the pose before. */
+    readonly ramp: number;
   }
 
   /** Even steps for an act that takes the steps of whoever carries, pushes or leads something. */

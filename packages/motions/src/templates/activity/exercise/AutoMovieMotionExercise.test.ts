@@ -156,13 +156,18 @@ describe("Exercises by their names", (): void => {
 
   test("the digits close on a load, whose weight counts for the balance", (): void => {
     const ground = onPart("ground", "top");
-    const loads = { hands: { right: "weight" }, arrives: 0.1, closes: 0.2 } as const;
+    const loads = { hands: { right: "weight" }, arrives: 0.1, closes: 0.2, depth: 0.001, spread: 0.01 } as const;
     const way = findStatement(AutoMovieMotionExercise.exercise({ ...START, kind: "curl", ground, loads }), "way", "group");
     assert.deepEqual(way.statements.map(({ id }) => id), ["goes", "goesArms", "reps", "closes", "closesArms", "rightGrips"]);
     const balanced = findStatement(way, "goes/way", "group").statements.flatMap((one) =>
       one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support" ? [one.aim.measure] : []);
     assert.equal(balanced.length, 1);
     assert.deepEqual(balanced[0]!.bodies, ["a", "weight"]);
+    // The grip is as near and as deep as the author says.
+    const closing = findStatement(way, "rightGrips/way", "group").statements;
+    assert.deepEqual(closing.flatMap((one) => one.type === "meeting" && one.law?.type === "solid" ? [one.law.depth] : []), [0.001]);
+    const near = closing.flatMap((one) => one.type === "goal" && one.id.startsWith("closes") && one.aim.type === "measure" ? [one.aim.tolerance] : []);
+    assert.deepEqual(near, Array.from({ length: 10 }, () => 0.01));
   });
 
   test("a plank bears on both palms and toes, and a seat at a wall on the lower back while it is held", (): void => {

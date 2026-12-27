@@ -44,19 +44,13 @@ export namespace runHelpers {
       to: string | null,
     ) => readonly AutoMovieMotionPassage.ICourse.IContact[];
 
-    /** The foot behind closes up to the last one: `slows`, `closes` and `stands`, for a run whose last steps are slow. */
-    readonly halt: Pick<AutoMovieMotionPassage.ICourse, "beats" | "contacts" | "balanced">;
+    /** The foot behind closes up to the last one: the beats `slows`, `closes` and `stands`, for a run whose last steps are slow. */
+    readonly halted: (halt: AutoMovieMotionRun.IHalt) => Pick<AutoMovieMotionPassage.ICourse, "beats" | "contacts" | "balanced">;
   }
-
-  /**
-   * Seconds until the first foot leaves where a run states none. The hips go a tenth of a leg ahead
-   * and stop there, and in less time the two feet do not bear them from rest to rest.
-   */
-  export const LEANS: number = 0.6;
 
   /** The beats and the contacts of a run. */
   export function parts(
-    { body: person, stood, steps, by, first = "right", leans = LEANS, lifts = 0.32, swings = SIDES, trunk = null, heels = true }: AutoMovieMotionRun.IRun & AutoMovieMotionWalk.IStood,
+    { body: person, stood, steps, by, first, leans, hips, lifts, passes: passed, arms: { ahead, back }, swings = SIDES, trunk = null, heels = true }: AutoMovieMotionRun.IRun & AutoMovieMotionWalk.IStood,
   ): IParts {
     const limbs = limbsOf(person);
     const spreads = spreadsOf(person);
@@ -122,11 +116,11 @@ export namespace runHelpers {
       in: firstMoves
         ? {
             type: "aligned",
-            place: shifted(firstCourse, limbs.legs({ x: 0, y: -0.05, z: 0.1 })),
+            place: shifted(firstCourse, limbs.legs({ x: 0, y: hips.leans.up, z: hips.leans.ahead })),
             attitude: startRoot,
           }
         : startRoot,
-      place: firstMoves ? ORIGIN : { x: 0, y: limbs.leg(-0.05), z: 0 },
+      place: firstMoves ? ORIGIN : { x: 0, y: limbs.leg(hips.leans.up), z: 0 },
       facing: 0,
       spread: spreads.going,
     };
@@ -155,7 +149,7 @@ export namespace runHelpers {
       return SIDES.filter((side) => arms.includes(side)).flatMap((side) =>
         armBends(
           { body: person, side },
-          side === footed(step - 1) ? [40, 90, 5] : [-35, 85, 5],
+          side === footed(step - 1) ? ahead : back,
         ),
       );
     };
@@ -165,7 +159,7 @@ export namespace runHelpers {
       return {
         frame: sole,
         in: wayFrom(level(sole), { x, z }),
-        place: limbs.legs({ x: 0, y: lifts, z: -0.16 }),
+        place: limbs.legs({ x: 0, y: lifts, z: passed }),
         spread: spreads.swinging,
       };
     };
@@ -264,7 +258,7 @@ export namespace runHelpers {
               named: [index, index - 1].map((step) => raised(`${footed(step)}ToePads`, lifts)),
             })] : []),
             beat(`land${index}`, air ?? flies, { root: hipsTurn(index, sign, pelvis), named: [trails(index), ...bearing(index)] }),
-            ...(index === each.length ? [] : [beat(`mid${index}`, sum({ value: steps[index]!.stands, factor: 0.5 }), { root: hipsOver(index, -0.06), named: [passes(index), ...bearing(index)] })]),
+            ...(index === each.length ? [] : [beat(`mid${index}`, sum({ value: steps[index]!.stands, factor: 0.5 }), { root: hipsOver(index, hips.stands), named: [passes(index), ...bearing(index)] })]),
           ];
         }),
       ],
@@ -273,18 +267,16 @@ export namespace runHelpers {
         ...each.slice(0, -1).flatMap((index) => on(index, footed(index), `land${index}`, `leaves${index + 1}`, `mid${index}`)),
       ],
       last: footed(steps.length), on: (to) => on(steps.length, footed(steps.length), `land${steps.length}`, to, to),
-      halt: {
+      halted: ({ slows, closes, stands, up }) => ({
         beats: [
-          beat("slows", HALTS.slows, { root: hipsOver(steps.length, -0.06), named: [passes(steps.length)] }), beat("closes", HALTS.closes, { root: hipsOver(steps.length, -0.02) }),
-          beat("stands", HALTS.stands, { root: hipsOver(steps.length, 0), named: chest(steps.length, 1, 0, anyChest), bends: SIDES.flatMap((
+          beat("slows", slows, { root: hipsOver(steps.length, hips.stands), named: [passes(steps.length)] }), beat("closes", closes, { root: hipsOver(steps.length, up) }),
+          beat("stands", stands, { root: hipsOver(steps.length, 0), named: chest(steps.length, 1, 0, anyChest), bends: SIDES.flatMap((
             side,
           ) => armBends({ body: person, side }, HANGING)) }),
         ],
         contacts: [...on(steps.length, footed(steps.length), `land${steps.length}`, null, null), ...on(steps.length, footed(steps.length + 1), "closes", null, null)],
         balanced: [{ bodies: [bodyOf.id(person)], from: "stands", to: null }],
-      },
+      }),
     };
   }
 }
-
-const HALTS = { slows: 0.2, closes: 0.25, stands: 0.55 } as const;

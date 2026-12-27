@@ -24,8 +24,8 @@ export namespace walkWay {
     readonly arms?: { readonly swings: number; readonly out?: number } | null;
   }
 
-  function resolved({ loads = walkHelpers.LOAD, shared = walkHelpers.SHARED, lifts = 0.055, on = AutoMovieMotionWalk.ROLLS, arms = { swings: 0.28, out: 0.41 }, ...walk }: Omit<IWalk, "person">): Omit<AutoMovieMotionWalk.IWalk, "body"> {
-    return { ...walk, loads, shared, lifts, on, arms: arms === null ? null : { swings: arms.swings, out: arms.out ?? 0.41 } };
+  function resolved({ still = walkSteps.STILL, loads = walkSteps.LOAD, shared = walkSteps.SHARED, lifts = 0.055, bobs = 0.02, on = AutoMovieMotionWalk.ROLLS, arms = { swings: 0.28 }, ...walk }: Omit<IWalk, "person">): Omit<AutoMovieMotionWalk.IWalk, "body"> {
+    return { ...walk, still, loads, shared, lifts, bobs, on, arms: arms === null ? null : { swings: arms.swings, out: arms.out ?? 0.41, ahead: 0.07, back: 0.8 } };
   }
 
   export function parts({ person = "a", ...walk }: IWalk): IParts {

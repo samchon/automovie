@@ -26,6 +26,6 @@ test("along and turns follow the stated step counts and divide large turn angles
 
 test("a walk lasts as long as its beats, with the stated share", (): void => {
   const walk = { steps: walkSteps.along({ legs: [{ z: 2, steps: 3 }] }), seconds: 0.6, shared: 0.4 };
-  const { beats } = walkHelpers.parts({ ...walk, body: "a", stood: STAGE_START, by: "leg", loads: 0.35, lifts: 0.055, on: "Sole", arms: null });
+  const { beats } = walkHelpers.parts({ ...walk, body: "a", stood: STAGE_START, by: "leg", still: 0.3, loads: 0.35, lifts: 0.055, on: "Sole", arms: null });
   assertNear(walkSteps.lasts(walk), beats.reduce((sum, { arrives }) => sum + numberOf(arrives), 0), "the last landing");
 });

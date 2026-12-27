@@ -3,6 +3,7 @@ import type {
   IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import type { AutoMovieMotionShooting } from "../../templates/archery/AutoMovieMotionShooting";
 import { facing } from "../statement/facing";
@@ -16,7 +17,7 @@ import { tilted } from "../whole-body/tilted";
  * weapon states a surface there.
  */
 export function triggerDrawn(
-  { thing, travel, body, side, meets = 0.1, releases = 0.15 }: triggerDrawn.ITrigger,
+  { thing, travel, body, side, meets, releases }: triggerDrawn.ITrigger,
 ): AutoMovieMotionShooting.IShoot.ITrigger {
   return {
     by: {
@@ -43,10 +44,8 @@ export namespace triggerDrawn {
     readonly body: IAutoMovieMotionBody;
     readonly side: AutoMovieBodySide;
 
-    /** Seconds until the finger is there. A tenth of a second when absent. */
-    readonly meets?: number;
-
-    /** Seconds in which the trigger returns. 0.15 when absent. */
-    readonly releases?: number;
+    /** Until the finger is there, and in which the trigger returns. */
+    readonly meets: AutoMovieMotionWhen;
+    readonly releases: AutoMovieMotionWhen;
   }
 }

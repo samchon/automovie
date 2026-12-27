@@ -53,12 +53,9 @@ export namespace walkHelpers {
     readonly balanced: AutoMovieMotionPassage.ICourse["balanced"];
   }
 
-  export const LOAD: number = 0.35;
-  export const SHARED: number = 0.22;
-
   /** The beats and the contacts of a walk. */
   export function parts(
-    { body: person, stood: stoodAt, steps, by, seconds, still = 0.3, settles, on, hold: holds, toes = 0, lifts, passes = 0, loads, shared, lowers, bobs = 0.02, sinks = 0, leans = 0, arms, trunk = null, carries = [] }: AutoMovieMotionWalk.IWalk & AutoMovieMotionWalk.IStood,
+    { body: person, stood: stoodAt, steps, by, seconds, still = 0, settles, on, hold: holds, toes = 0, lifts, passes = 0, loads, shared, lowers, bobs = 0, sinks = 0, leans = 0, arms, trunk = null, carries = [] }: AutoMovieMotionWalk.IWalk & AutoMovieMotionWalk.IStood,
   ): IParts {
     const limbs = limbsOf(person);
     const spreads = spreadsOf(person);
@@ -212,8 +209,8 @@ export namespace walkHelpers {
     ): readonly IAutoMovieMotionPlacing[] => (arms === null || last ? [] : SIDES.map((
       side,
     ) => {
-      const { swings, out } = arms;
-      const z: IAutoMovieNumberSum = sum(0.07, { value: swings, factor: side === landed ? -0.8 : 1 });
+      const { swings, out, ahead = 0, back = 1 } = arms;
+      const z: IAutoMovieNumberSum = sum(ahead, { value: swings, factor: side === landed ? [back, -1] : 1 });
       // The arm hangs as low as it likes.
       return { frame: onPart(person, `${side}Palm`), in: onPart(person), place: limbs.arms({ x: sum({ value: out, factor: outOf(side) }), z }), spread: spreads.hand };
     }));
@@ -404,7 +401,7 @@ export namespace walkHelpers {
    * what it moves.
    */
   export function cycle(
-    { body, stood, by, step, passes, seconds, begins, stops, first = "right", shared = SHARED, loads = LOAD, on = ROLLS, hold: holds, lowers = -0.035, lifts, limb }: AutoMovieMotionWalk.IEvenSteps,
+    { body, stood, by, step, passes, seconds, begins, stops, first, shared, loads, on, hold: holds, lowers, lifts, limb }: AutoMovieMotionWalk.IEvenSteps,
   ): Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {
     const limbs = limbsOf(body);
     const spreads = spreadsOf(body);
@@ -454,7 +451,7 @@ export namespace walkHelpers {
       return {
         body: bodyOf.id(body),
         pace: { type: "eased" },
-        ramp: limb.ramp ?? sum({ value: seconds, factor: 0.5 }),
+        ramp: limb.ramp,
         keys: [
           atKnee(0, limb.stance),
           atKnee(passing, limb.swing),
@@ -532,7 +529,7 @@ export namespace walkHelpers {
    * landing it comes to rest there.
    */
   export function goes(
-    { body, by, step, passes, begins, stops, shared = SHARED, loads = LOAD }: Pick<AutoMovieMotionWalk.IEvenSteps, "body" | "by" | "step" | "passes" | "begins" | "stops" | "shared" | "loads">,
+    { body, by, step, passes, begins, stops, shared, loads }: Pick<AutoMovieMotionWalk.IEvenSteps, "body" | "by" | "step" | "passes" | "begins" | "stops" | "shared" | "loads">,
   ): readonly IAutoMovieStagingCoursePoints.IPoint[] {
     const limbs = limbsOf(body);
     return [
@@ -580,8 +577,3 @@ function halfway(a: ISpot, b: ISpot): ISpot {
 function total(parts: readonly ITerm[]): sized.IShare {
   return parts.length === 0 ? 0 : sum(...parts);
 }
-
-const ROLLS: readonly [AutoMovieMotionWalk.ITread, ...AutoMovieMotionWalk.ITread[]] = [
-  { part: "Heel", bears: "first" },
-  { part: "ToePads", bears: "last" },
-];

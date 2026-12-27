@@ -1,7 +1,6 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 import type { AutoMovieMotionWalk } from "../../templates/locomotion/walking/AutoMovieMotionWalk";
-import { walkHelpers } from "../locomotion/walkHelpers";
 
 /** Footfalls of a walk over a floor as an author of a case lays them out. */
 export namespace walkSteps {
@@ -42,8 +41,13 @@ export namespace walkSteps {
     readonly closes?: boolean;
   }
 
+  /** Seconds in which the weight leaves the first foot, share of a step for which both feet bear and seconds of standing before, of a case that states none. Chosen, not measured. */
+  export const LOAD: number = 0.35;
+  export const SHARED: number = 0.22;
+  export const STILL: number = 0.3;
+
   /** Seconds from the begin to the last landing. */
-  export function lasts({ steps, seconds, still = 0.3, loads = walkHelpers.LOAD, shared = walkHelpers.SHARED }: Pick<AutoMovieMotionWalk.IWalk, "steps" | "seconds" | "still"> & Partial<Pick<AutoMovieMotionWalk.IWalk, "loads" | "shared">>): number {
+  export function lasts({ steps, seconds, still = STILL, loads = LOAD, shared = SHARED }: Pick<AutoMovieMotionWalk.IWalk, "steps" | "seconds" | "still"> & Partial<Pick<AutoMovieMotionWalk.IWalk, "loads" | "shared">>): number {
     return steps.reduce((sum, { seconds: own = seconds, waits = 0 }, index) => sum + waits + (index === 0 ? loads + (1 - shared) * own : own), still);
   }
 

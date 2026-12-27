@@ -26,7 +26,7 @@ export const approach = AutoMovieMotionWalk.walk({
   shared: 0.22,
   lifts: 0.055,
   on: AutoMovieMotionWalk.ROLLS,
-  arms: { swings: 0.25, out: 0.41 },
+  arms: { swings: 0.25, out: 0.41, ahead: 0.07, back: 0.8 },
 });
 
 export const notice = AutoMovieMotionAttention.attend({

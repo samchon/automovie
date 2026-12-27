@@ -20,7 +20,7 @@ import { playRows } from "./playRows";
  * Every number of a style is chosen by its author.
  */
 export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
-  const { step, steps = 5, first = "left", way = "ahead", wide = 0, balls = false, strays = [], wears = {}, hands, meets, also = [], shared = 0.22, trunk = null, ...walk } = style;
+  const { step, steps = 5, first = "left", way = "ahead", wide = 0, balls = false, strays = [], wears = {}, hands, meets, also = [], shared = 0.22, bobs = 0.02, trunk = null, ...walk } = style;
   const { seconds } = walk;
   const along: IAutoMovieVector3 = AXES[way];
   const last: number = walkCase.landsAt(style, steps) + SETTLE;
@@ -40,7 +40,7 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
     back: null,
     // Both feet bear before the first step for as long as before each other one.
     stands: () => [AutoMovieMotionWalk.walk({
-      ...walk, id: "walk", location: here(), from: STAGE_START, body: "a", by: "scene", steps: footfalls, shared,
+      ...walk, id: "walk", location: here(), from: STAGE_START, body: "a", by: "scene", steps: footfalls, shared, bobs,
       lifts: walk.lifts ?? 0.055, still: walkCase.BEGIN, loads: LOAD + shared * seconds, settles: SETTLE, arms: null, trunk,
       on: balls ? BALLS : AutoMovieMotionWalk.ROLLS,
     })],

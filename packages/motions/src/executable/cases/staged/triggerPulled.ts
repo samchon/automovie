@@ -7,13 +7,13 @@ import type { AutoMovieMotionShooting } from "../../../templates/archery/AutoMov
 
 const { grippedWide: WIDE } = FINGERS;
 
-/** `triggerDrawn` for the right index finger of the person `a` where nobody and no side is named. */
-export function triggerPulled({ person = "a", side = "right", ...trigger }: triggerPulled.ITrigger): AutoMovieMotionShooting.IShoot.ITrigger {
-  return triggerDrawn({ ...trigger, body: person, side });
+/** `triggerDrawn` for the right index finger of the person `a` where nobody and no side is named, in seconds that are chosen and not measured where none are stated. */
+export function triggerPulled({ person = "a", side = "right", meets = 0.1, releases = 0.15, ...trigger }: triggerPulled.ITrigger): AutoMovieMotionShooting.IShoot.ITrigger {
+  return triggerDrawn({ ...trigger, body: person, side, meets, releases });
 }
 export namespace triggerPulled {
   /** Which trigger, and whose finger. */
-  export interface ITrigger extends Omit<triggerDrawn.ITrigger, "body" | "side"> {
+  export interface ITrigger extends Omit<triggerDrawn.ITrigger, "body" | "side" | "meets" | "releases">, Partial<Pick<triggerDrawn.ITrigger, "meets" | "releases">> {
     readonly person?: string;
     readonly side?: AutoMovieBodySide;
   }

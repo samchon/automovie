@@ -143,7 +143,7 @@ export namespace AutoMovieMotionExercise {
             parts: [{ id: "body", phase: 0, positions: cycle.positions, contacts: cycle.contacts, balanced: cycle.balanced, joints: [] }],
           })]),
           ...(leaves === undefined ? [] : [AutoMovieMotionPassage.course({ id: "closes", location, from: at("reps/end"), beats: [leaves, ...follow], ...spans(closes ?? {}) }), ...armsAt("closes", "begin", out, arms.slice(done))]),
-          ...(loads === undefined ? [] : SIDES.flatMap((hand) => (hands[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...grip.closes({ body, side: hand, on: hands[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: loads.arrives, closes: loads.closes, lasts: null })]))),
+          ...(loads === undefined ? [] : SIDES.flatMap((hand) => (hands[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...grip.closes({ body, side: hand, on: hands[hand], depth: loads.depth, spread: loads.spread, parts: null }), id: `${hand}Grips`, location, from: at("begin"), arrives: loads.arrives, closes: loads.closes, lasts: null })]))),
         ],
       };
     });
@@ -180,12 +180,15 @@ export namespace AutoMovieMotionExercise {
     /**
      * Ids of what each hand holds (the same one twice for a bar in both) together with the
      * authored grip arrival and closing durations. The digits close on it until they touch it, and
-     * its weight counts for the balance.
+     * its weight counts for the balance. They may press `depth` metres into it and count as closed
+     * within `spread` metres of it.
      */
     readonly loads?: {
       readonly hands: Readonly<Partial<Record<AutoMovieBodySide, string>>>;
       readonly arrives: AutoMovieMotionWhen;
       readonly closes: AutoMovieMotionWhen;
+      readonly depth: number;
+      readonly spread: number;
     };
 
     /** Seconds from the position before, instead of those of the exercise, by the name of a position: `effort` for every repetition, `effort1` for the first one alone where each is written out, and `folds` on the way down to the ground. */
