@@ -19,6 +19,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { turnBy } from "../test/trial/turnBy";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IStartOf } from "./IStartOf";
 import { poseTarget } from "./poseTarget";
@@ -142,6 +143,25 @@ test("a pass from a different source cannot hide an earlier exact answer", () =>
   };
   const middle: IPosedTarget = { ...first, second: 1.5, starts: () => "given", knot: { ...first.knot, second: 1.5 } };
   const request = { pieces: [], part, second: 2, near, starts: () => "rest" as const, solids: null };
+  for (const degrees of [-0.25, 0.25]) {
+    const root = { ...TRIAL_ORIGIN, rotation: turnBy("y", degrees) };
+    const rotated = { bodies: [{ ...near.bodies[0]!, root }] };
+    const tip = prepareCompose(root)(placed(0.15, 0, 0.8598076211353316));
+    assert.ok(Math.abs(tip.position.x - 0.15) > 0.0037);
+    const nearest: AutoMovieKinematicsPoseSolve.ISolved = {
+      ...answer, answers: [{
+        ...answer.answers[0]!, outcome: { type: "nearest", remains: { value: 0.004, unit: "m" }, against: [] },
+      }],
+    };
+    const stricter = stage({ ...REACHES, tolerance: { distance: 0.0005, angle: 0.5 } });
+    for (const trial of [timed, stricter]) for (const previous of [answer, nearest]) {
+      const prior = { ...first, knot: { ...first.knot, parts: [previous] } };
+      assert.equal(repeatAnswer(trial, { ...request, near: rotated }, [prior]), null);
+      const reused = repeatAnswer(trial, request, [prior]);
+      assert.equal(reused?.answers, previous.answers);
+      assert.equal(reused?.rounds, 0);
+    }
+  }
   assert.equal(repeatAnswer(timed, request, [middle]), null);
   for (const order of [[first, middle], [middle, first]])
     assert.deepEqual(repeatAnswer(timed, request, order), { ...answer, rounds: 0 });

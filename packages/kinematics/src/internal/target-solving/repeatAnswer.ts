@@ -16,7 +16,6 @@ import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import { sameContent } from "../frame-reading/sameContent";
 import { isCoupled } from "../joint-keeping/isCoupled";
 import type { ITimed } from "../leg-solving/ITimed";
-import { isSamePose } from "../piece-joining/isSamePose";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { hasCurve } from "../staging-opening/hasCurve";
 import type { IPoseSolids } from "./IPoseSolids";
@@ -158,7 +157,14 @@ export function repeatAnswer(
   function isStill(now: IAutoMovieResolvedPose, stood: IAutoMovieResolvedPose): boolean {
     const read: ReadonlySet<number> = new Set(Array.from(part.statements).flatMap((index) =>
       reads.statements[index]!.unknowns.map((one) => one.body)));
-    return isSamePose(staging, { bodies: now.bodies.filter((one) => read.has(one.body)) }, stood);
+    // A small rotation at a root can move a distant target by much more
+    // than its own tolerance. Only identical inputs prove the same answer.
+    for (const body of read) {
+      const first = bodyIn(now, body);
+      const other = bodyIn(stood, body);
+      if (!first || !other || !sameContent(first.root, other.root) || !sameContent(first.values, other.values)) return false;
+    }
+    return true;
   }
 
   /** Whether each solid of the distances stands to the link that bears the joints as it stood. */
