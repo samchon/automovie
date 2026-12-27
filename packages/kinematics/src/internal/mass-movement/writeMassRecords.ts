@@ -36,13 +36,18 @@ export function writeMassRecords(
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => IWrench,
   at: (second: number, side: AutoMovieCompilerSide) => number = (second) => second,
 ): readonly IAutoMovieResolvedMass[] {
+  // Stretches and knots both come in time order. Adjacent stretches still read their
+  // shared endpoint on opposite sides, even if no inner knot survives.
+  let next: number = 0;
   return stretches.map(({ begin, end, law, source }): IAutoMovieResolvedMass => {
     const { phase, mass, applied, inner } = source;
-    const times: Float64Array = Float64Array.of(
-      begin,
-      ...seconds.filter((second) => second > begin + near && second < end - near),
-      end,
-    );
+    while (next < seconds.length && seconds[next]! <= begin + near) ++next;
+    const firstKnot: number = next;
+    while (next < seconds.length && seconds[next]! < end - near) ++next;
+    const times: Float64Array = new Float64Array(next - firstKnot + 2);
+    times[0] = begin;
+    for (let i: number = firstKnot; i < next; ++i) times[i - firstKnot + 1] = seconds[i]!;
+    times[times.length - 1] = end;
     const count: number = times.length - 1;
     const write = (): IAutoMovieStagedCurve => ({
       kind: "place",

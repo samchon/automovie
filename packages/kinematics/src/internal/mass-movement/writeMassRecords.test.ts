@@ -45,6 +45,38 @@ test("a free mass record allocates only the time and centre buffers", (): void =
   }
 });
 
+test.each([[16, 8], [32, 8], [1, 131072]] as const)(
+  "ordered mass stretches visit their knots linearly and keep both rates at a cut (%i by %i)",
+  (count, parts): void => {
+    const zero = { x: 0, y: 0, z: 0 };
+    let visits: number = 0;
+    const seconds: number[] = Array.from({ length: count * parts + 1 }, (_, i) => i / parts);
+    if (count > 1)
+      for (let i: number = 0; i < seconds.length; ++i)
+        Object.defineProperty(seconds, i, { get: () => { ++visits; return i / parts; } });
+    const stretches: IMassStretch[] = Array.from({ length: count }, (_, phase) => ({
+      begin: phase, end: phase + 1, joins: [], pushes: [], holders: [], law: "free",
+      source: { phase, interval: { start: phase, end: phase + 1 }, mass: 1, contacts: [], applied: [], inner: null },
+    }));
+    const records = writeMassRecords(Int32Array.of(0), stretches, {
+      seconds,
+      read: (second, side) => ({
+        place: { ...zero, x: Math.abs(second - 1) },
+        rate: { ...zero, x: second < 1 || (second === 1 && side === "left") ? -1 : 1 },
+      }),
+    }, {
+      frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }), gravity: zero, tolerance: 1e-6, near: 1e-10,
+    }, () => ({ force: zero, moment: zero }));
+    for (const [index, { centre }] of records.entries()) {
+      assert.equal(centre.times.length, parts + 1);
+      assert.ok(centre.times.every((second, part) => second === index + part / parts));
+      for (const second of [index, index + 1])
+        assert.equal(evaluateStagedCurve(centre, second, 1)[0], index === 0 ? -1 : 1);
+    }
+    assert.ok(visits <= 2 * seconds.length + 2 * count, String(visits));
+  },
+);
+
 test("a short mass record keeps constant velocity without inventing a horizontal force", (): void => {
   const begin = 1;
   const end = begin + 4 * Number.EPSILON;
