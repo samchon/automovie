@@ -67,7 +67,8 @@ export function fitHeldRates(
       const size = row.reduce((sum, entry, j) =>
         sum + Math.abs(entry) * (Math.abs(rate[j]!) + Math.abs(rates[i]![j]!)), 0);
       const error = Math.abs(dot(row, delta));
-      if (!(error <= 1e-9 && error <= (width + 2) * Number.EPSILON * size)) return null;
+      if (error <= 1e-9 && error <= (width + 2) * Number.EPSILON * size) continue;
+      return null;
     }
     result[i] = rate;
   }
