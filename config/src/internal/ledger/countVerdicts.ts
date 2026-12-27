@@ -2,7 +2,9 @@ import type { IUnitRow } from "./IUnitRow";
 
 /** Write how many lines hold each verdict. */
 export function countVerdicts(rows: readonly IUnitRow[]): string {
-  return (["passed", "failed", "not finished", "skipped", "not run"] as const)
-    .map((state: IUnitRow["state"]): string => `${rows.filter((row: IUnitRow): boolean => row.state === state).length} ${state}`)
+  const counts: Record<IUnitRow["state"], number> = { passed: 0, failed: 0, "not finished": 0, skipped: 0, "not run": 0 };
+  for (const { state } of rows) ++counts[state];
+  return Object.entries(counts)
+    .map(([state, count]) => `${count} ${state}`)
     .join(", ");
 }

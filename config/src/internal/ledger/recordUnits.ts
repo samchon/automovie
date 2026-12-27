@@ -13,7 +13,7 @@ import { appendJsonLine } from "./appendJsonLine.ts";
 import { createLimitedWorker } from "./createLimitedWorker.ts";
 import { createUnitLedger } from "./createUnitLedger.ts";
 import { fatalReportFlags } from "./fatalReportFlags.ts";
-import { readJsonLines } from "./readJsonLines.ts";
+import { readLastStep } from "./readLastStep.ts";
 import { relativeFile } from "./relativeFile.ts";
 
 /**
@@ -34,9 +34,7 @@ export function recordUnits(folder: string): NonNullable<ViteUserConfig["test"]>
           create: (own: PoolOptions): PoolWorker => new ForksPoolWorker(own),
           readStep(name: string): IUnitStep | undefined {
             const file: string = relativeFile(options.project.config.root, name);
-            return readJsonLines<IUnitStep>(path.join(folder, "steps.jsonl"))
-              .filter((step: IUnitStep): boolean => step.file === file)
-              .at(-1);
+            return readLastStep(path.join(folder, "steps.jsonl"), file);
           },
           onStop(name: string, step: IUnitStep | undefined, replayed: boolean): void {
             const file: string = relativeFile(options.project.config.root, name);
