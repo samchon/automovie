@@ -20,7 +20,7 @@ export function holdSlip(
   const size: number = Math.sqrt(
     way[0] * way[0] + way[1] * way[1] + way[2] * way[2],
   );
-  if (!(size > 0)) return { force: [0, 0, 0], slips: false };
+  if (size === 0) return { force: [0, 0, 0], slips: false };
   const along: readonly number[] = way.map((value) => value / size);
   const light: number = weighLever(sweep, lever, along);
   if (light === 0) return { force: [0, 0, 0], slips: false };

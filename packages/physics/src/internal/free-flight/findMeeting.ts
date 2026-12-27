@@ -113,7 +113,7 @@ export function findMeeting(
     let inside: number = next.second;
     for (
       let count: number = 0;
-      count < HALVINGS && !(room(last) <= distance && (leaves || closes(last)));
+      count < HALVINGS && (room(last) > distance || (!leaves && !closes(last)));
       ++count
     ) {
       const now: IFlightTouch = sample((last.second + inside) / 2);

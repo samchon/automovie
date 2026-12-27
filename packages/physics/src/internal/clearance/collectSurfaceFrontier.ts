@@ -97,7 +97,7 @@ export function collectSurfaceFrontier(
           error,
         );
         lower.push(gap);
-        if (!(gap > limit)) mask |= 1 << i;
+        if (gap <= limit) mask |= 1 << i;
       }
       if (mask === 0) {
         lower.length = offset;

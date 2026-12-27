@@ -18,8 +18,8 @@ export function readStartBases(
   for (const change of one.props.changes) {
     if (
       change.type !== "shape" ||
-      !(second > change.during.start &&
-      second < change.during.end)
+      second <= change.during.start ||
+      second >= change.during.end
     )
       continue;
     const share: number = (second -

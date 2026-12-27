@@ -60,7 +60,7 @@ export function createCloseCollector(
     }
     const gap: number = Math.sqrt(x * x + y * y + z * z);
     // Where both cross already no side is known, and they go through each other until they are apart.
-    if (!(gap > 0) || gap > need + 2 * way) return;
+    if (gap === 0 || gap > need + 2 * way) return;
     const a: number = owners[points[0]!]!;
     const b: number = owners[points[own]!]!;
     if (a === b && components[points[0]!] === components[points[own]!]) {
@@ -118,7 +118,7 @@ export function createCloseCollector(
       const b: number = facets[3 * facet + 1]!;
       const c: number = facets[3 * facet + 2]!;
       const reach: number = radii[point]! + Math.max(radii[a]!, radii[b]!, radii[c]!) + 2 * way;
-      if (!(distSq <= reach * reach)) return;
+      if (distSq > reach * reach) return;
       if (
         stuck !== null &&
         stuck.has(`${point}/${[a, b, c].sort((p, q) => p - q).join()}`)
@@ -137,7 +137,7 @@ export function createCloseCollector(
       const c: number = lines[2 * other]!;
       const d: number = lines[2 * other + 1]!;
       const reach: number = Math.max(radii[a]!, radii[b]!) + Math.max(radii[c]!, radii[d]!) + 2 * way;
-      if (!(distSq <= reach * reach)) return;
+      if (distSq > reach * reach) return;
       const first: number = weights[0]!;
       const second: number = weights[1]!;
       add([a, b, c, d], [1 - first, first, second - 1, -second], 2);

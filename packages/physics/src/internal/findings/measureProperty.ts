@@ -12,8 +12,7 @@ export function measureProperty(
 ): IAutoMovieStagingResult<number> {
   const errors: IFinding[] = [];
   for (const [name, value, unit, minimum] of inputs) {
-    if ((minimum === "positive" ? value > 0 : value >= 0) && value < Infinity)
-      continue;
+    if (minimum === "positive" ? value > 0 : value >= 0) continue;
     errors.push(
       createFinding(
         producer,
@@ -27,7 +26,7 @@ export function measureProperty(
   }
   if (errors.length > 0) return { success: false, value: null, errors };
   const value: number = calculate();
-  // A positive product can round to zero even when both measurements fit.
+  // A positive product can round to zero or overflow even when both measurements fit.
   if (
     (minimumResult === "positive" ? value > 0 : value >= 0) &&
     value < Infinity

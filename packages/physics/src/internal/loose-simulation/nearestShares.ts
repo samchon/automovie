@@ -7,7 +7,8 @@
  * @param begin That at the begin of the second piece.
  * @param end That at its end.
  * @param shares Receives the shares of both pieces at which the two places lie.
- * @returns The square of the distance. It is no number where a piece has no length.
+ * @returns The square of the distance, or `Infinity` where a piece has no length. The shares still tell the nearest
+ *   places there, and the ends of such a piece count as points.
  * @reference Ericson, Real-Time Collision Detection, 2005, section 5.1.9: closest points of
  *   two segments.
  */
@@ -39,6 +40,11 @@ export function nearestShares(
   const slant: number = px * qx + py * qy + pz * qz;
   const first: number = px * rx + py * ry + pz * rz;
   const second: number = qx * rx + qy * ry + qz * rz;
+  if (long === 0 || wide === 0) {
+    shares[0] = long === 0 ? 0 : Math.min(1, Math.max(0, -first / long));
+    shares[1] = wide === 0 ? 0 : Math.min(1, Math.max(0, second / wide));
+    return Infinity;
+  }
   const flat: number = long * wide - slant * slant;
   let s: number = flat > 0
     ? Math.min(1, Math.max(0, (slant * second - first * wide) / flat))

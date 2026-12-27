@@ -90,13 +90,13 @@ export function pressSolids(
         kept.marks.set(slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
       continue;
     }
-    if (middle && !(depth > 0)) continue;
+    if (middle && depth <= 0) continue;
     const lies: number = depth;
     const free: number = Math.max(0, Math.min(had?.sunk ?? 0, depth));
     if (free > 0)
       kept.marks.set(slot, { mark: 0, anchor: [0, 0, 0], sunk: free });
     depth -= free;
-    if (!(depth > 0)) {
+    if (depth <= 0) {
       if (lies > 0) left.set(slot, lies);
       continue;
     }

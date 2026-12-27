@@ -6,7 +6,7 @@
 export function shareBelow(heights: readonly number[]): number {
   const [low, high]: readonly (readonly number[])[] = [
     heights.filter((height) => height < 0),
-    heights.filter((height) => !(height < 0)),
+    heights.filter((height) => height >= 0),
   ];
   if (low.length === 0) return 0;
   if (high.length === 0) return 1;

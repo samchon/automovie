@@ -534,7 +534,7 @@ export function sweepMeshes(
     for (let point: number = strung; point < masses.length; ++point) {
       if (lightness[point] === 0) continue;
       const dist: number = wayOf(before.places, places, point, 0, 0, 0);
-      if (!(dist > stepLimit)) continue;
+      if (dist <= stepLimit) continue;
       const share: number = stepLimit / dist;
       const at: number = 3 * point;
       places[at] =

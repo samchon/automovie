@@ -584,7 +584,7 @@ export function solveSheetRest(
         const { distance: gap, normal: { x, y, z } } = readings[k]!;
         const { item, solid, rule: { friction } } = near[k]!;
         const node: number = nodes[item]!;
-        if (!(gap < roam)) continue;
+        if (gap >= roam) continue;
         const at: number = 3 * item;
         const need: number = x * now[at]! + y * now[at +
           1]! + z * now[at +

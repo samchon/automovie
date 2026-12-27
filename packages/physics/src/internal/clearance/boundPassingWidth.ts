@@ -52,14 +52,14 @@ export function boundPassingWidth(
     z;
   const square: number = dx * dx + dy * dy + dz * dz;
   const along: number = -(x * dx + y * dy + z * dz);
-  if (!(0 < along && along < square)) return -Infinity;
+  if (along <= 0 || along >= square) return -Infinity;
   const t: number = along / square;
   const nx: number = x +
     t * dx, ny: number = y +
     t * dy, nz: number = z +
     t * dz;
   const length: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
-  if (!(length > 0)) return -Infinity;
+  if (length === 0) return -Infinity;
   direction[0] = nx / length;
   direction[1] = ny / length;
   direction[2] = nz / length;

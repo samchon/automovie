@@ -86,7 +86,7 @@ export function measureInfluence(
     const known: number | undefined = counted.get(body);
     if (known !== undefined) return known;
     let mass: number = weigh(body).reduce((sum, own) => sum + own, 0);
-    if (!(mass > 0)) {
+    if (mass <= 0) {
       mass = assumeMass(bodies[body].links.flatMap(({ solids }) => solids));
       told.push(
         createFinding(

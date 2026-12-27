@@ -67,7 +67,7 @@ export function yieldMeshes(
     if (yields === undefined) continue;
     const own: Float64Array = wear.subarray(from, from + 9 * sizes.length);
     for (let cell: number = 0; cell < sizes.length; ++cell) {
-      if (!(sizes[cell] > 0)) continue;
+      if (sizes[cell] <= 0) continue;
       const change: Float64Array = deformCell(
         places,
         gradients[number]!(cell),
@@ -91,7 +91,7 @@ export function yieldMeshes(
       if (off < 1 && 2 * off < 3 * (1 - off) * yields) continue;
       const { values, axes } = readPrincipal(square);
       // A flat tetrahedron has no stretch that could be shared out.
-      if (values.some((value) => !(value > 0))) continue;
+      if (values.some((value) => value <= 0)) continue;
       const logs: readonly number[] = values.map(
         (value) => Math3.log(value) / 2,
       );

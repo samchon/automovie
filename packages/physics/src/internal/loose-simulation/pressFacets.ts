@@ -235,7 +235,7 @@ export function pressFacets(run: ILooseRun): void {
       const ny: number = uz * vx - ux * vz;
       const nz: number = ux * vy - uy * vx;
       const area: number = Math.sqrt(nx * nx + ny * ny + nz * nz) / 2;
-      if (!(area > 0)) continue;
+      if (area === 0) continue;
       // It is read as far as it may serve for the next steps too. When a triangle on a
       // static solid already rested within `radius`, tightening `within` to the push threshold
       // `radius - deepest` preserves exact pushes while pruning grazing surface triangles.
@@ -313,7 +313,7 @@ export function pressFacets(run: ILooseRun): void {
       const leans: boolean = run.leans !== undefined &&
         rigid < 0 &&
         depth > -beyond;
-      if (!(depth > 0) && !leans) continue;
+      if (depth <= 0 && !leans) continue;
       closestPointOnTriangle(
         pointA.x,
         pointA.y,
@@ -368,7 +368,7 @@ export function pressFacets(run: ILooseRun): void {
           });
         }
       }
-      if (!(depth > 0)) continue;
+      if (depth <= 0) continue;
       const lever: ILooseLever = {
         points: [facets[start], facets[start + 1], facets[start + 2]],
         shares: [...weights],

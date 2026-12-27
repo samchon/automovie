@@ -59,6 +59,11 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
       law.flexuralRigidity(huge),
       law.bendingLength({ ...light, bending: binary(924) }),
       law.bendingLength({ ...light, bending: AutoMovieGeometryMath.adjacentFloat64(binary(924), false) }),
+      // An unbounded measurement gives the limit of the law, never a number made of its bits.
+      law.flexuralRigidity({ ...light, bendingLength: Infinity }),
+      law.flexuralRigidity({ ...tiny, density: Infinity }),
+      law.bendingLength({ density: 1, gravity: 1, bending: Infinity }),
+      law.bendingLength({ density: 1, gravity: Infinity, bending: 1 }),
     ]) {
       assert.equal(result.success, false);
       assert.equal(result.value, null);

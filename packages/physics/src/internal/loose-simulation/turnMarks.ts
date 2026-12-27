@@ -71,10 +71,7 @@ export function turnMarks(
   /** The deepest overlap that is told of each two parts. */
   const deep: Map<string, { readonly depth: number; readonly lies: ILies }> = new Map();
   function overlap(depth: number, lies: ILies, names: string): void {
-    if (!(depth <=
-      (deep.get(names)?.depth ??
-      0)))
-      deep.set(names, { depth, lies });
+    if (depth > (deep.get(names)?.depth ?? 0)) deep.set(names, { depth, lies });
   }
   /** Metres by which a pair may overlap at the begin. */
   function bears({ layers }: ILooseRule): number {

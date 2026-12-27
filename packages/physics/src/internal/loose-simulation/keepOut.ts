@@ -45,14 +45,14 @@ export function keepOut(
   for (const [index, { item, slot }] of pairs.entries()) {
     const { distance, normal: { x, y, z } } = readings[index];
     const depth: number = -distance;
-    if (!(depth > 0)) continue;
+    if (depth <= 0) continue;
     const sunk: number = known
       ? Math.min(known.get(slot)?.sunk ?? 0, depth)
       : depth;
     if (sunk > 0)
       marks.set(slot, { mark: 0, anchor: [0, 0, 0], ...marks.get(slot), sunk });
     const out: number = depth - sunk - wentOut(index);
-    if (!(out > 0)) continue;
+    if (out <= 0) continue;
     places[3 * item] += out * x;
     places[3 * item + 1] += out * y;
     places[3 * item + 2] += out * z;

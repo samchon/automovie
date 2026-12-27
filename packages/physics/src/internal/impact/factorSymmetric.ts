@@ -17,7 +17,7 @@ export function factorSymmetric(
   const scale: Float64Array = new Float64Array(size);
   for (let row: number = 0; row < size; ++row) {
     const own: number = matrix[row * size + row];
-    if (!(own > 0)) return { size, lower, scale, broken: row };
+    if (own <= 0) return { size, lower, scale, broken: row };
     scale[row] = Math.sqrt(own);
   }
   for (let row: number = 0; row < size; ++row) {
@@ -37,9 +37,8 @@ export function factorSymmetric(
       lower[row * size + column] = share;
       pivot -= share * rest;
     }
-    if (!(pivot >
-      size * Number.EPSILON))
-      return { size, lower, scale, broken: row };
+    const firm: boolean = pivot > size * Number.EPSILON;
+    if (!firm) return { size, lower, scale, broken: row };
     lower[row * size + row] = pivot;
   }
   return { size, lower, scale, broken: -1 };

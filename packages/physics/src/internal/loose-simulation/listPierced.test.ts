@@ -85,7 +85,8 @@ describe("Where two loose parts lie in each other", (): void => {
         );
         const pierced = listPierced(given(false), crosses, places.map((v) => scale * v));
         const hit = pierced.find(({ points }) => points[0] === 3 && points[1] === 4);
-        if (!hit || !(Math.abs(hit.shares[0]! / small - 1) <= 1e-12)) {
+        const exact: boolean = hit !== undefined && Math.abs(hit.shares[0]! / small - 1) <= 1e-12;
+        if (!hit || !exact) {
           lost.push([scale, z, hit?.shares[0] ?? -1]);
           continue;
         }

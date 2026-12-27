@@ -99,8 +99,9 @@ export function prepareSheetFall(
         // Until the last place of the part has passed the solid.
         const lasts: number = (rises + Math.sqrt(rises * rises + 2 * pull * (lowest + far))) / pull;
         const beside: number = longOf(x! - below * dx!, y! - below * dy!, z! - below * dz!) - longOf(wide!, high!, deep!);
-        // A solid without an end has no middle, and may lie anywhere.
-        if (!(beside > far + aside * lasts)) return false;
+        // A solid without an end has no middle, so nothing proves that the part passes beside it.
+        const passes: boolean = beside > far + aside * lasts;
+        if (!passes) return false;
       }
       return true;
     });

@@ -151,7 +151,9 @@ export function pullThread(
       (lightness[pointOf(edge)]! +
       lightness[pointOf(edge + 1)]!)) / (restLen *
       restLen);
-    if (!(pivot > LEAST * alone)) continue;
+    // Dividing by the square of a short length can overflow, and such a pivot solves nothing.
+    const firm: boolean = pivot > LEAST * alone;
+    if (!firm) continue;
     pivots[edge] = pivot;
     if (edge + 1 < main) {
       const share: number = beside[edge]! / pivot;

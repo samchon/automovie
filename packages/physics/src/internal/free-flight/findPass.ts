@@ -47,7 +47,7 @@ export function findPass(
   let nearest: IPassing = before;
   let first: IPassing | null = null;
   let [away, open]: [boolean, boolean] = [before.distance > near, true];
-  if (!(to > from)) return { first, nearest };
+  if (to <= from) return { first, nearest };
 
   const marks: number[] = [];
   for (let i: number = 1; i <= INITIAL_PARTS; ++i)

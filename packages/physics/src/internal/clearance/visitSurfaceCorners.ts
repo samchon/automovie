@@ -24,7 +24,7 @@ export function visitSurfaceCorners(
     const dx: number = Math.max(tree[from]! - x, 0, x - tree[from + 3]!);
     const dy: number = Math.max(tree[from + 1]! - y, 0, y - tree[from + 4]!);
     const dz: number = Math.max(tree[from + 2]! - z, 0, z - tree[from + 5]!);
-    if (!(dx * dx + dy * dy + dz * dz <= radius * radius)) return;
+    if (dx * dx + dy * dy + dz * dz > radius * radius) return;
     const count: number = tree[from + 7]!;
     const first: number = tree[from + 6]!;
     if (count > 0)

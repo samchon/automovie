@@ -77,7 +77,9 @@ function measureCut(
       ]),
     ];
     for (const [along, depth] of shares) {
-      if (!(along >= 0 && along <= 1 && depth >= 0 && depth <= 1)) continue;
+      // Where both run along each other there is no nearest place inside, and the sides alone count.
+      const inside: boolean = along >= 0 && along <= 1 && depth >= 0 && depth <= 1;
+      if (!inside) continue;
       const rest: readonly number[] = off.map(
         (value, axis) => value - along * way[axis] - depth * deep[axis],
       );

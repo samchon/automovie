@@ -29,7 +29,7 @@ export function pressesWithin(
   near: number,
 ): boolean {
   const square: number = Vector.dot(force, force);
-  if (!(square > 0) || twist * twist > near * near * square) return false;
+  if (square === 0 || twist * twist > near * near * square) return false;
   for (const { normal, friction } of contacts) {
     const presses: number = Vector.dot(force, normal);
     if (presses <= 0 || square > (1 +

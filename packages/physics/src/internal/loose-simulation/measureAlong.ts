@@ -26,7 +26,7 @@ export function measureAlong(
     const way: number = distances[a] + Math.sqrt(
       squared(rest[3 * a] - rest[3 * b]) + squared(rest[3 * a + 1] - rest[3 * b + 1]) + squared(rest[3 * a + 2] - rest[3 * b + 2]),
     );
-    if (!(way < distances[b])) return false;
+    if (way >= distances[b]) return false;
     distances[b] = way;
     nexts[b] = a;
     ends[b] = ends[a];

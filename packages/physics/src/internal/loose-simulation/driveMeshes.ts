@@ -63,8 +63,8 @@ export function driveMeshes(
     const { law, matters: reached } = pull;
     if (
       law.type !== "field" ||
-      !(end > law.during.start &&
-      end <= law.during.end)
+      end <= law.during.start ||
+      end > law.during.end
     )
       continue;
     const frame: Float64Array = readLawFrame(one, pull, places, rigids, end);

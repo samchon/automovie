@@ -336,7 +336,7 @@ export function writeMeets(
       }
       const depth: number = contact.depth - (old?.sunk ?? 0);
       // A corner that is cut off to nothing bears nothing.
-      const pressed = rule.layers.length > 0 && !(contact.area > 0)
+      const pressed = rule.layers.length > 0 && contact.area <= 0
         ? { force: 0, give: Infinity, first: depth / 2 }
         : pressMatter(rule, from.give, contact, depth, preparedLayers);
       borne.push({ contact, foot, old, depth, pressed });
@@ -392,7 +392,7 @@ export function writeMeets(
     const size: number = Math.sqrt(
       normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2],
     );
-    if (!(whole > 0) || !(size > 0)) return { mass: 0, stiffness: 0 };
+    if (whole <= 0 || size === 0) return { mass: 0, stiffness: 0 };
     return {
       stiffness,
       mass: measureInert(

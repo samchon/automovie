@@ -93,7 +93,7 @@ export function shapeMeshes(
       volume.volume,
     );
     for (let cell: number = 0; cell < sizes.length; ++cell)
-      if (!(sizes[cell] > 0)) {
+      if (sizes[cell] <= 0) {
         sizes[cell] = volume.sizes[cell];
         slopes.set(
           volume.slopes.subarray(12 * cell, 12 * cell + 12),

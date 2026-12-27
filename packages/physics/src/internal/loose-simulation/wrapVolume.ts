@@ -19,7 +19,7 @@ export function wrapVolume(
 ): readonly (readonly number[])[] {
   const sides: Map<number, readonly number[] | null> = new Map();
   for (let cell: number = 0; cell < parents.length; ++cell) {
-    if (!(sizes[cell] > 0)) continue;
+    if (sizes[cell] <= 0) continue;
     const corners: readonly number[] = [
       ...cells.subarray(4 * cell, 4 * cell + 4),
     ];

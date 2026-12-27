@@ -135,7 +135,7 @@ export function prepareHolds(
       length.times[0],
       length.times[length.times.length - 1],
     );
-    if ("stretch" in tie && !(shortest > 0)) {
+    if ("stretch" in tie && shortest <= 0) {
       report.tell(
         "range",
         [statement, shortest],

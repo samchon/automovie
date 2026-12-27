@@ -30,7 +30,7 @@ export function pressVolume(
   const open: number = 1 - 2 * contraction;
   const forces: Float64Array = new Float64Array(sizes.length);
   for (const cell of cells) {
-    if (!(sizes[cell] > 0)) continue;
+    if (sizes[cell] <= 0) continue;
     const points: readonly number[] = [0, 1, 2, 3].map(
       (corner) => first + corners[4 * cell + corner],
     );

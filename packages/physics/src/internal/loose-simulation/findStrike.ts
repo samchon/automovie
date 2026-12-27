@@ -74,7 +74,7 @@ export function findStrike(
   let trialShare: number = share < 1 ? Math.max(LEAST, share) : 0.5;
   for (let attempt: number = 0; attempt < MAX_REFINE; ++attempt) {
     const stop: number = second + trialShare * duration;
-    if (!(stop > second && stop < end)) break;
+    if (stop <= second || stop >= end) break;
     const read: ILooseStep | null = stepLoose(
       one,
       span,

@@ -16,7 +16,7 @@ export function solveSmall(matrix: Float64Array, right: Float64Array): void {
     k] * LEAST;
   for (let k: number = 0; k < size; ++k) {
     const pivot: number = matrix[(size + 1) * k];
-    if (!(pivot > pivots[k])) {
+    if (pivot <= pivots[k]) {
       pivots[k] = 0;
       continue;
     }

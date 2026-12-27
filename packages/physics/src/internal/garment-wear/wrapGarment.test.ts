@@ -309,7 +309,8 @@ describe("wrapGarment", () => {
         ) / scale;
         const end: number = columns.reduce((most, i) =>
           Math.max(most, apart(at("a", ys.length - 1, i), at("b", ys.length - 1, 8 - i)) / scale), 0);
-        if (!(gap <= 0.002)) opened.push([scale, columns[0] ?? 0, gap, end]);
+        const closed: boolean = gap <= 0.002;
+        if (!closed) opened.push([scale, columns[0] ?? 0, gap, end]);
       }
     }
     assert.deepEqual(opened, []);

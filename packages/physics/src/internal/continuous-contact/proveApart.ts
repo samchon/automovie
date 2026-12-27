@@ -69,7 +69,7 @@ export function proveApart(
     const u: number = (uHi - uLo) / tolerance.u;
     const v: number = (vHi - vLo) / tolerance.v;
     const widest: number = Math.max(time, u, v);
-    if (isWithin || !(widest > 1) || ++count >= boxes) return false;
+    if (isWithin || widest <= 1 || ++count >= boxes) return false;
 
     if (time === widest) {
       const mid: number = (tLo + tHi) / 2;

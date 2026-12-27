@@ -43,6 +43,8 @@ export function clothFlexuralRigidity(
         Math.max(density, gravity, bendingLength) <= DIRECT_LIMIT
       )
         return density * gravity * bendingLength * bendingLength * bendingLength;
+      // An unbounded factor has no significand. The law gives its limit, which lies outside the range.
+      if (Math.max(density, gravity, bendingLength) === Infinity) return Infinity;
 
       // A weight that would round to zero can still give a normal rigidity.
       // Combine the binary exponents before rounding the five-factor product.

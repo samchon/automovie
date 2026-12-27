@@ -43,7 +43,7 @@ export function faceInto(
       u[0] * v[1] - u[1] * v[0],
     ];
     const size: number = Math.sqrt(dot(normal, normal));
-    if (!(size > 0)) continue;
+    if (size === 0) continue;
     // Beside the triangle its nearest corner or side stands for it.
     const weights: readonly number[] = weighCell(rest, corners, middle).map(
       (weight) => Math.max(0, weight),

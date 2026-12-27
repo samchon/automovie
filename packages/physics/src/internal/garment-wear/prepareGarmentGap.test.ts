@@ -190,9 +190,9 @@ test("a crossed layer retains its depth and witness when both surfaces change un
       const { distance, at } = measureGarmentGap({ inner, outer, solid: false });
       const depth: number = distance / scale;
       const height: number = sign * at.z / scale;
-      if (!(Math.abs(depth + 0.25) < 1e-12 && Math.abs(height + 0.25) < 1e-12 &&
-        Math.abs(at.x / scale) < 1e-12 && Math.abs(at.y / scale) < 1e-12))
-        missed.push([scale, sign, depth, height, at.x / scale, at.y / scale]);
+      const exact: boolean = Math.abs(depth + 0.25) < 1e-12 && Math.abs(height + 0.25) < 1e-12 &&
+        Math.abs(at.x / scale) < 1e-12 && Math.abs(at.y / scale) < 1e-12;
+      if (!exact) missed.push([scale, sign, depth, height, at.x / scale, at.y / scale]);
     }
   assert.deepEqual(missed, []);
 });

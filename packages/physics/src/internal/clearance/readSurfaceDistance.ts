@@ -331,7 +331,7 @@ export function readSurfaceDistance(
         const dx: number = qx - sx;
         const dy: number = qy - sy;
         const dz: number = qz - sz;
-        if (!(dx * dx + dy * dy + dz * dz > stepTolSq)) return "stop";
+        if (dx * dx + dy * dy + dz * dz <= stepTolSq) return "stop";
         turnDirection(
           places,
           atB,
@@ -592,7 +592,7 @@ export function readSurfaceDistance(
         out.near = Math.min(depth, Math.max(out.near, free - shift));
         return;
       }
-      if (!(shift <= last)) {
+      if (shift > last) {
         if (depth - out.near > edge) out.exhausted = true;
         return;
       }

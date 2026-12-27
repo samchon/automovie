@@ -24,24 +24,31 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
   test("distinguishes an undamped hinge from invalid section, elastic and damping inputs", (): void => {
     const law = AutoMoviePhysicsBeamMechanics;
     assert.equal(accepted(law.criticalDamping({ stiffness: 1, inertia: 2, damping: 0 })), 0);
-    for (const bad of [-1, Infinity]) {
-      for (const [result, fields] of [
-        [law.circularSecondMoment(bad), ["radius"]],
-        [law.hingeStiffness({ length: bad, radius: bad, tip: bad, stiffness: bad }),
-          ["length", "radius", "tip", "stiffness"]],
-        [law.criticalDamping({ stiffness: bad, inertia: bad, damping: bad }),
-          ["stiffness", "inertia", "damping"]],
-      ] as const) {
-        assert.equal(result.success, false);
-        assert.equal(result.value, null);
-        assert.deepEqual(result.errors.map(({ kind }) => kind), fields.map(() => "range"));
-        result.errors.forEach(({ reason }, index) => assert.ok(reason.startsWith(fields[index]!)));
-      }
+    for (const [result, fields] of [
+      [law.circularSecondMoment(-1), ["radius"]],
+      [law.hingeStiffness({ length: -1, radius: -1, tip: -1, stiffness: -1 }),
+        ["length", "radius", "tip", "stiffness"]],
+      [law.criticalDamping({ stiffness: -1, inertia: -1, damping: -1 }),
+        ["stiffness", "inertia", "damping"]],
+    ] as const) {
+      assert.equal(result.success, false);
+      assert.equal(result.value, null);
+      assert.deepEqual(result.errors.map(({ kind }) => kind), fields.map(() => "range"));
+      result.errors.forEach(({ reason }, index) => assert.ok(reason.startsWith(fields[index]!)));
     }
-    const overflow = law.circularSecondMoment(1e100);
-    assert.equal(overflow.success, false);
-    assert.equal(overflow.value, null);
-    assert.deepEqual(overflow.errors.map(({ kind }) => kind), ["range"]);
+    // A limit value is a stated input. Only what the law makes of it can lie outside the range.
+    for (const overflow of [
+      law.circularSecondMoment(1e100),
+      law.circularSecondMoment(Infinity),
+      law.hingeStiffness({ ...beam, stiffness: Infinity }),
+      law.criticalDamping({ stiffness: Infinity, inertia: 2, damping: 0.5 }),
+    ]) {
+      assert.equal(overflow.success, false);
+      assert.equal(overflow.value, null);
+      assert.deepEqual(overflow.errors.map(({ kind, value }) => [kind, value]), [["range", null]]);
+    }
+    // An unboundedly long beam has no stiffness left at its hinge.
+    assert.equal(accepted(law.hingeStiffness({ ...beam, length: Infinity })), 0);
   });
 
   test("reports missing and invalid carried masses together and scales inertia with mass and squared length", (): void => {

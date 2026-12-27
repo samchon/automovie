@@ -57,7 +57,7 @@ export function aimBounce(
 ): { readonly state: Float64Array; readonly several: boolean } | null {
   const { report, body, ball, gravity, outside, solids, meets, distance } = given;
   const statements: readonly number[] = [statement, target.statement];
-  if (!(time > 0)) return null;
+  if (time <= 0) return null;
   if (!meets.includes(solid)) {
     report.tell(
       "missed",
@@ -177,7 +177,7 @@ export function aimBounce(
       "Give the pair a rebound, or leave out the place.",
       [target.statement],
     );
-    if (!(seconds > 0)) return null;
+    if (seconds <= 0) return null;
     return {
       state: arrive(
         seconds,
@@ -222,7 +222,7 @@ export function aimBounce(
       -below,
     ]).flatMap((part) => {
       const second: number = time * part;
-      if (!(part > 0 && part < 1 - 1 / 1_048_576)) return [];
+      if (part <= 0 || part >= 1 - 1 / 1_048_576) return [];
       return [{
         second,
         speed: Vector.addScaled(level, normal, (pull * second) / 2 - above / second - Vector.dot(level, normal)),

@@ -34,7 +34,7 @@ export function measureBeam(
     ["tip", tip, "m"],
     ["stiffness", stiffness, "Pa"],
   ] as const)
-    if (!(value > 0)) {
+    if (value <= 0) {
       bends = false;
       tell(name, value, unit, "a value above zero", "It stands still.");
     }
@@ -43,7 +43,7 @@ export function measureBeam(
     ["density", density, "kg/m³"],
     ["damping", damping, "1"],
   ] as const)
-    if (!(value > 0)) {
+    if (value <= 0) {
       swings = false;
       tell(
         name,
@@ -54,11 +54,11 @@ export function measureBeam(
       );
     }
   let { area, drag: coefficient = DRAG } = beam;
-  if (!(area >= 0)) {
+  if (area < 0) {
     tell("area", area, "m²", "an area of zero or more", "It carries no plate.");
     area = 0;
   }
-  if (!(coefficient >= 0)) {
+  if (coefficient < 0) {
     tell(
       "drag",
       coefficient,

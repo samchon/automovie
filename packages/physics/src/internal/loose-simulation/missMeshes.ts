@@ -238,7 +238,7 @@ export function missMeshes(
     ];
     const cellMisses: Float64Array = new Float64Array(sizes.length);
     for (let cell: number = 0; cell < sizes.length; ++cell) {
-      if (!(sizes[cell]! > 0)) continue;
+      if (sizes[cell]! <= 0) continue;
       const c4: number = 4 * cell;
       const p0: number = first + cells[c4]!;
       const p1: number = first + cells[c4 + 1]!;
@@ -284,7 +284,7 @@ export function missMeshes(
     const far: Float64Array = new Float64Array(count);
     for (const { cell, point, parent } of orders[matter]!.branches) {
       far[point] = far[parent]!;
-      if (!(sizes[cell]! > 0)) continue;
+      if (sizes[cell]! <= 0) continue;
       const a: number = 3 * (first + point);
       const b: number = 3 * (first + parent);
       const dx: number = places[a]! - places[b]!;

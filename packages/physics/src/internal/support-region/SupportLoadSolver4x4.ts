@@ -36,7 +36,9 @@ export const SupportLoadSolver4x4 = {
         taken += Math.abs(lu[leadOff + prior]! * lu[prior * 4 + col]!);
       const reach: number = Math.abs(lu[leadOff + col]!);
       const gate: number = PIVOT_ROUNDING * (taken * carried);
-      if (!(reach > gate && reach < Infinity)) return false;
+      // Eliminating with far places can overflow a pivot, which then resolves nothing.
+      const resolves: boolean = reach > gate && reach < Infinity;
+      if (!resolves) return false;
       carried = Math.max(carried, taken / reach);
       if (best !== col) {
         const colOff: number = col * 4;

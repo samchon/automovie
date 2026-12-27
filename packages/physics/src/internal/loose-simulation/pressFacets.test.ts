@@ -10,6 +10,7 @@ import { describe, test } from "vitest";
 import { createFindingReport } from "../findings/createFindingReport";
 import type { ILooseRun } from "./ILooseRun";
 import { createState } from "./createState";
+import { createUpright } from "./createUpright";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
@@ -201,7 +202,7 @@ describe("pressFacets bridging and grazing closed-surface triangles", (): void =
         const span = prepareSpan(one, 0, 1, state);
         const before: Float64Array = state.places.slice();
         const places: Float64Array = state.places.slice();
-        const stillFrame: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+        const stillFrame: Float64Array = createUpright();
         const lightness: Float64Array = Float64Array.from(one.masses, (m) =>
           m > 0 ? 1 / m : 0,
         );
@@ -347,7 +348,7 @@ describe("pressFacets bridging and grazing closed-surface triangles", (): void =
     const span = prepareSpan(one, 0, 1, state);
     const before: Float64Array = state.places.slice();
     const places: Float64Array = state.places.slice();
-    const stillFrame: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+    const stillFrame: Float64Array = createUpright();
     const lightness: Float64Array = Float64Array.from(one.masses, (m) => (m > 0 ? 1 / m : 0));
     const gaps: Float64Array = new Float64Array(3 * one.solids.length);
     gaps.fill(-Infinity);

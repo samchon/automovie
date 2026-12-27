@@ -86,10 +86,9 @@ export function followEdges(
           ...cells.subarray(3 * cell, 3 * cell + 3),
         ];
         const { weights, share } = pierceCell(all, corners, line);
-        if (!(share >= 0 &&
-          share <= 1 &&
-          Math.min(...weights) >= 0))
-          return null;
+        // Along the plane of the triangle the shares overflow, and the edge goes through nothing.
+        const pierces: boolean = share >= 0 && share <= 1 && Math.min(...weights) >= 0;
+        if (!pierces) return null;
         return [0, 1, 2].map((axis) =>
           corners.reduce(
             (sum, corner, k) => sum + weights[k] * rest[3 * corner + axis],

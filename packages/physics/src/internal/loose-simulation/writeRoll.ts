@@ -73,7 +73,7 @@ export function writeRoll(
   const size: number = Math.sqrt(
     normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2],
   );
-  if (!(push > 0) || !(size > 0)) return null;
+  if (push <= 0 || size === 0) return null;
   const n: readonly number[] = normal.map((value) => value / size);
   const [first, second]: readonly (readonly [number, number, number])[] = [a, b].map(
     (solid) => {

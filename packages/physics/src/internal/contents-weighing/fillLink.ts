@@ -109,7 +109,7 @@ function addMass(
 /** Read a mass back about its own centre. */
 function massOf(load: Float64Array, whole: number): IAutoMovieRigMass {
   const [mass, mx, my, mz, xx, yy, zz, yz, zx, xy] = load as unknown as Row;
-  if (!(mass > ROUNDING * whole)) {
+  if (mass <= ROUNDING * whole) {
     const none = { x: 0, y: 0, z: 0 };
     return { mass: 0, centre: none, moments: none, products: none };
   }

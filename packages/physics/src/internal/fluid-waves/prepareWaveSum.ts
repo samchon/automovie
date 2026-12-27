@@ -150,11 +150,8 @@ export function prepareWaveSum(
     if (displaced.length === 0) return offset;
     let state: IFluidWavesHorizontal = horizontal(offset, phases);
     let residual: number = AutoMovieGeometryMath.hypot(state.x, state.z);
-    // Guard own Newton iterates against binary64 overflow or NaN from 0/0.
-    search: while (
-      residual >= 0 &&
-      !AutoMovieGeometryMath.overflowsBinary64(residual)
-    ) {
+    // The Newton iterates can overflow, and an overflowed residual ends the search.
+    search: while (residual < Infinity) {
       if (residual <= target) return offset;
       const determinant: number = state.xx * state.zz - state.xz * state.xz;
       if (determinant > 0) {
@@ -163,12 +160,7 @@ export function prepareWaveSum(
         const stepZ: number =
           (state.xx * state.z - state.xz * state.x) / determinant;
         // A near-singular Jacobian overflows the Newton step.
-        if (
-          (stepX >= 0 || stepX < 0) &&
-          !AutoMovieGeometryMath.overflowsBinary64(stepX) &&
-          (stepZ >= 0 || stepZ < 0) &&
-          !AutoMovieGeometryMath.overflowsBinary64(stepZ)
-        ) {
+        if (Math.abs(stepX) < Infinity && Math.abs(stepZ) < Infinity) {
           for (let scale: number = 1; scale > 0; scale /= 2) {
             const next: IFluidWavesPlanPoint = {
               x: offset.x - scale * stepX,
@@ -381,7 +373,9 @@ export function prepareWaveSum(
             const nz: number = xz * scaledHx - xx * scaledHz;
             const norm: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
             const up: number = ny / norm;
-            if (!(asHeld(normal, up) > 0))
+            // A steep slope can underflow the upward part, also where the values are held in fewer digits.
+            const upright: boolean = asHeld(normal, up) > 0;
+            if (!upright)
               throw new RangeError(
                 "The upward fluid surface normal is unrepresentable.",
               );

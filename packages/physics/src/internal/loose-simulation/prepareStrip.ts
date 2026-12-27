@@ -23,7 +23,7 @@ export function prepareStrip(
 ): ILooseStrip | null {
   const way: readonly number[] = [into.x, into.y, into.z];
   const deep: number = Math.sqrt(dot(way, way));
-  if (!(deep > 0)) return null;
+  if (deep === 0) return null;
   const { x: right, y: up }: IPlane = squareTo(
     way.map((value) => value / deep),
   );
@@ -143,7 +143,8 @@ export function prepareStrip(
         const share: number = (x * own.y - y * own.x) / turn;
         const along: number = (x * v - y * u) / turn;
         if (
-          !(share > 0 && share < 1) ||
+          share <= 0 ||
+          share >= 1 ||
           along < own.least - NONE ||
           along > own.most + NONE
         )

@@ -11,7 +11,7 @@ export function cylinderSides(out: (sides: number) => number, spread: number) {
     const next = sides * 2;
     const nextExcess = out(next);
     // Stop when doubling no longer reduces the rounded overhang (e.g. spread below binary64 ULP).
-    if (!(nextExcess < excess)) break;
+    if (nextExcess >= excess) break;
     low = sides;
     sides = next;
     excess = nextExcess;

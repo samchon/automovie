@@ -7,6 +7,7 @@ import type { ILooseWatch } from "./ILooseWatch";
 import { nearestOnFacet } from "./nearestOnFacet";
 import { nearestShares } from "./nearestShares";
 import { searchMeshes } from "./searchMeshes";
+import { separatePieces } from "./separatePieces";
 import { shareNearest } from "./shareNearest";
 
 describe("What is near among loose matter", (): void => {
@@ -96,6 +97,25 @@ describe("What is near among loose matter", (): void => {
     assert.deepEqual(read([-1, 0, 0, 1, 0, 0, 0, -1, 2, 0, 3, 2]), [0.5, 0.25, 4]);
     assert.deepEqual(read([0, 0, 0, 1, 0, 0, 3, 0, 0, 4, 1, 0]), [1, 0, 4]);
     assert.equal(read([0, 0, 0, 1, 0, 0, 0, 0, 3, 1, 0, 3])[2], 9);
-    assert.ok(Number.isNaN(nearestShares(Float64Array.of(0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1), 0, 1, 2, 3, shares)));
+  });
+
+  test("a piece without a length has no distance, in either order, but still a nearest place", (): void => {
+    const shares: Float64Array = new Float64Array(2);
+    const line: readonly number[] = [0, 0, 0, 4, 0, 0];
+    // Beside the line, before its begin and behind its end.
+    for (const [x, share] of [[1, 0.25], [-3, 0], [9, 1]] as const) {
+      const point: readonly number[] = [x, 0, 1, x, 0, 1];
+      assert.equal(nearestShares(Float64Array.of(...line, ...point), 0, 1, 2, 3, shares), Infinity);
+      assert.deepEqual([...shares], [share, 0]);
+      assert.equal(nearestShares(Float64Array.of(...point, ...line), 0, 1, 2, 3, shares), Infinity);
+      assert.deepEqual([...shares], [0, share]);
+      // Two cords of which one piece is folded keep the distance of the place where it is folded.
+      const [a, b, c, d] = [line.slice(0, 3), line.slice(3), point.slice(0, 3), point.slice(3)] as unknown as Parameters<typeof separatePieces>;
+      const apart: number = Math.sqrt(1 + (x - 4 * share) * (x - 4 * share));
+      assert.equal(separatePieces(a, b, c, d), apart);
+      assert.equal(separatePieces(c, d, a, b), apart);
+    }
+    assert.equal(nearestShares(Float64Array.of(1, 1, 1, 1, 1, 1, 2, 1, 1, 2, 1, 1), 0, 1, 2, 3, shares), Infinity);
+    assert.deepEqual([...shares], [0, 0]);
   });
 });

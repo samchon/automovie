@@ -84,7 +84,7 @@ export function searchSurfaces(
 
   let least: number = Infinity;
   // The header of a tree has the ball of its root behind the number of its nodes.
-  if (!(between(a, 1, b, 1) < within)) return least;
+  if (between(a, 1, b, 1) >= within) return least;
   const ballsA: Float64Array = readSurfaceBalls(work, a);
   const ballsB: Float64Array = readSurfaceBalls(work, b);
   descend(0, 0);
