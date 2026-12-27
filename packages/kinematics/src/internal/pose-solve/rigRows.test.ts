@@ -30,7 +30,10 @@ test("one table reading gives the value and default slope while each direction s
   const row = rows[0]!;
   const scale = problem.freedoms[0]!.scale;
   const change = (slope: number) => Float64Array.of((-slope * scale) / row.tolerance, scale / row.tolerance);
-  assert.deepEqual({ ...row, along: null }, {
+  assert.ok(row.corner);
+  assert.deepEqual(row.corner.columns, [1, 0]);
+  assert.deepEqual({ ...row, corner: undefined, along: null }, {
+    corner: undefined,
     statement: -1, pair: -1, part: null, weight: 1, along: null, rate: 0, drift: 0,
     unit: "deg", tolerance: row.tolerance, value: 0, lower: 0, upper: 0, change: change(0.5),
     limit: { type: "limit", body: "arm", part: "tendon", field: "rows", limit: { value: 0, unit: "deg" } },

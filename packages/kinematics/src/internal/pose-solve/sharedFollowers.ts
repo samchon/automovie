@@ -44,6 +44,7 @@ export function sharedFollowers(
         follower: coordinates[members[place]!]!,
         value: Math.min(Math.max(wanted, least), most),
         part: rig.rig.shares![index]!.id,
+        corner: falling !== growing,
         slopes: (step) => [
           {
             leader,

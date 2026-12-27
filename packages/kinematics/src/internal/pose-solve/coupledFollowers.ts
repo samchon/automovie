@@ -30,6 +30,7 @@ export function coupledFollowers(
           follower,
           value: at.value,
           part: rig.rig.couplings![index]!.id,
+          corner: coupling.type === "swing" || at.slopes.some(({ falling, growing }) => falling !== growing),
           slopes: (step) => {
             const { slopes } = step === null ? at : Room.followerOf(rig, coupling, follower, values, step)!;
             return slopes.map(({ leader, falling, growing }): IFollower.ISlope =>

@@ -62,6 +62,16 @@ export interface IPoseRow {
    */
   readonly along: ((step: Float64Array) => Float64Array | null) | null;
 
+  /** The two tangents of a rig law at a corner, including the motion of known leaders. */
+  readonly corner?: {
+    readonly body: number;
+    readonly columns: readonly number[];
+    readonly tangent: (rates: Float64Array, left: boolean) => {
+      readonly change: Float64Array;
+      readonly drift: number;
+    };
+  };
+
   /** Change of the asked value per second, in tolerances. */
   readonly rate: number;
 
