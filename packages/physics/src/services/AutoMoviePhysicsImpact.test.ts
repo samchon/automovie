@@ -258,6 +258,51 @@ describe("Speeds after an impact", (): void => {
     }
   });
 
+  test("the normal and tangential impulses of a rod include sticking and reversed slip", (): void => {
+    const modes = new Set<string>();
+    for (const degrees of [5, 25, 45, 70, 85])
+      for (const friction of [0, 0.2, 0.6, 1.5])
+        for (const slide of [-3, 0, 0.5, 2]) {
+          const x = Math3.cos(Math3.radians(degrees));
+          const y = Math3.sin(Math3.radians(degrees));
+          const link = {
+            ...block(2, zero, V.create(x, y), V.create(slide, -1)),
+            inertia: Float64Array.of(1, 1, 2 / 3, 0, 0, 0),
+          };
+          const body: Body = { body: 0, root: "answers", freedoms: [], links: [link] };
+          const { bodies, touches, lost } = resolve({
+            bodies: [body], touches: [touch(side(-1), side(0), zero, answer(0.5, friction, false))],
+          });
+          // At maximum compression the normal speed is zero. Solve the
+          // two momentum equations for sticking first, then on the cone
+          // boundary when the required tangential impulse is unavailable.
+          const nn = 0.5 + 1.5 * x * x;
+          const tt = 0.5 + 1.5 * y * y;
+          const nt = -1.5 * x * y;
+          const determinant = nn * tt - nt * nt;
+          const stopped = (tt + nt * slide) / determinant;
+          const needed = -(nn * slide + nt) / determinant;
+          const compression = Math.abs(needed) <= friction * stopped
+            ? stopped
+            : 1 / (nn + Math.sign(needed) * friction * nt);
+          const push = 1.5 * compression;
+          const limit = friction * push;
+          const rub = Math.max(-limit, Math.min(limit, -(slide + nt * push) / tt));
+          const slip = slide + nt * push + tt * rub;
+          const mode = Math.abs(slip) < 1e-12 ? "sticks" : "slides";
+          modes.add(slide * slip < -1e-12 ? "reverses" : mode);
+          assert.equal(touches[0]!.kind, mode);
+          same(touches[0]!.impulse, V.create(rub, push), 1e-10);
+          same(touches[0]!.slip, V.create(slip), 1e-10);
+          same(bodies[0]!.linear, V.create(slide + rub / 2, -1 + push / 2), 1e-10);
+          const spin = 1.5 * (y * rub - x * push);
+          const energy = (slide + rub / 2) ** 2 + (-1 + push / 2) ** 2 + spin ** 2 / 3;
+          near(lost, slide ** 2 + 1 - energy, 1e-10);
+          assert.ok(lost >= -1e-12);
+        }
+    assert.deepEqual(modes, new Set(["sticks", "slides", "reverses"]));
+  });
+
   test("a slanted rod parts as its push grows step by step", (): void => {
     let compared: number = 0;
     for (const degrees of [5, 25, 45, 70, 85])
