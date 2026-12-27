@@ -178,7 +178,10 @@ function hop(twice: boolean, lift = false): playSupport.IResult {
     statements: [
       ...both(2, 3.25),
       // Straight legs over level soles reach their height only with the pelvis over the ankles.
-      ...(twice ? [...both(3.75, 4.25), ...both(4.75, 5)] : [...both(3.75, 6, 0.25, 0.125), goalOnPlace("stands", when(3.25), pair(), xyz(0, 1, 0))]),
+      ...(twice ? [...both(3.75, 4.25), ...both(4.75, 5)] : [
+        ...both(3.75, 6, 0.25, 0.125),
+        goalOnPlace("stands", when(3.25), pair(), xyz(0, 1, 0)), goalOnPlace("lands", when(3.75), pair(), xyz(0, 1.125, 0.25)),
+      ]),
       legKeys(
         down(3), posture(3.25), ...(lift ? [posture(3.5, 0, 90, 90)] : []), posture(3.75), down(4),
         ...(twice ? [posture(4.25), posture(4.75), down(5)] : [posture(6)]),
@@ -489,27 +492,25 @@ test("a seated rise and both scoots keep each foot over its original place", () 
     const entry = { place: place(seated), values: posture(2, 90, 90).values };
     const stood = report.play({
       times: [3, 4], entry,
-      statements: [...both(2, 6, z), seat(2, 3), legKeys(posture(4), posture(6))],
+      // Straight legs over level soles reach their height only with the pelvis over the ankles.
+      statements: [...both(2, 6, z), seat(2, 3), legKeys(posture(4), posture(6)), goalOnPlace("stands", when(4), pair(), xyz(0, 1, z))],
     });
     const before = stood.at(3, "left");
     report.point(stood.at(4)("pelvis").at.position, xyz(0, 1, z), "stood", allowed + 0.875 * allowedTurn);
     report.point(stood.at(3)("pelvis").at.position, before("pelvis").at.position, "released");
     report.check(stood.motion.relations.some(({ statement, interval }) =>
       statement.path.at(-1)?.startsWith("seat") && interval.end === 3), "seat still holds");
-    if (z > 0) {
-      const front = centre(before).z;
-      report.check(front >= z - 0.125 - allowed && front <= z + 0.2 + allowed, "mass over seat at release " + front);
-    } else {
-      // With the feet below the hips the best place of the mass is still 48 mm behind the heels, and no push is stated.
-      report.check(stood.checked.violations.some(({ of }) => of.type === "limit" && of.field === "support"), "an untold fall at the release");
-    }
+    // Three sevenths of the mass lean 0.25 m ahead of the seat at most, which is still 48 mm behind the nearer heels, and no push is stated.
+    report.check(stood.checked.violations.some(({ of }) => of.type === "limit" && of.field === "support"), "an untold fall at the release");
     for (const second of [2, 2.5, 3, 3.5, 4, 6])
       report.level(stood.at(second, second === 2 ? "right" : "left"), "left", xyz(0.125, 0, z), "in the rise at " + second);
+    // Nothing but the soles bears the body while the seat is clear, so they stand below the hips.
+    const tucked = z - 0.3;
     for (const offset of [0.05, -0.05]) {
       const moved = report.play({
-        times: [3, 3.5, 4], entry,
+        times: [3, 3.5, 4], entry: { place: place(seated), values: posture(2, 70, 112, 42).values },
         statements: [
-          ...both(2, 6, z), seat(2, 3), seat(4, 6, offset),
+          ...both(2, 6, tucked), seat(2, 3), seat(4, 6, offset),
           goalOnPlace("clear", when(3.5), pair("seat"), xyz(offset / 2, 0.55, -0.28)),
         ],
       });
@@ -522,7 +523,7 @@ test("a seated rise and both scoots keep each foot over its original place", () 
         if (second === 3.5) {
           report.point(seatPoint, xyz(offset / 2, 0.55, -0.28), "scoot midpoint", allowed);
         } else report.point(seatPoint, xyz(second <= 3 ? 0 : offset, 0.5, -0.28), "scoot " + second, allowed);
-        report.level(sample, "left", xyz(0.125, 0, z), "in the scoot at " + second);
+        report.level(sample, "left", xyz(0.125, 0, tucked), "in the scoot at " + second);
       }
     }
   }
