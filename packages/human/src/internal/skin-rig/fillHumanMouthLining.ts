@@ -1,9 +1,6 @@
 import { AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
-import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
-import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
-import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 
 /**
  * Fill the mouth's free lining with the harmonic field of its bounds.
@@ -27,36 +24,16 @@ export function fillHumanMouthLining(input: {
   /** Vertex positions, metres. */
   positions: readonly number[];
   indices: readonly number[];
-  /** `[owner, station, phase]` per vertex. */
-  coordinates: readonly number[];
-  owners: readonly string[];
-  /** The mouth, millimetres. */
-  mouth: IAutoMovieHumanOralAnatomy;
+  /** Free nodes identified while splitting the lining between the jaws. */
+  free: Uint8Array | null;
   boneIndices: number[];
   weights: number[];
 }): IHumanMouthLiningField | null {
-  const { positions, indices, coordinates, owners, mouth }: typeof input = input;
+  const { positions, indices, free }: typeof input = input;
+  if (free === null) return null;
   const { boneIndices, weights }: typeof input = input;
   const vertexCount: number = positions.length / 3;
   const stride: number = vertexCount > 0 ? boneIndices.length / vertexCount : 4;
-  const lining: Uint8Array = new Uint8Array(owners.length);
-  owners.forEach((name: string, oi: number): void => {
-    if (HUMAN_MOUTH_LINING_OWNERS.has(name)) lining[oi] = 1;
-  });
-
-  const binding: ReturnType<typeof prepareHumanMouthLiningBinding> =
-    prepareHumanMouthLiningBinding(mouth);
-  const free: Uint8Array = new Uint8Array(vertexCount);
-  for (let v: number = 0; v < vertexCount; ++v)
-    if (
-      lining[coordinates[3 * v]!] === 1 &&
-      !binding([
-        positions[3 * v]! * 1000,
-        positions[3 * v + 1]! * 1000,
-        positions[3 * v + 2]! * 1000,
-      ]).bound
-    )
-      free[v] = 1;
 
   const field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =
     AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({

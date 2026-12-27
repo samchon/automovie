@@ -6,6 +6,7 @@ import type { IHumanMouthConstruction } from "../head/IHumanMouthConstruction";
 import { humanMouthCreate } from "../head/mouth/humanMouthCreate";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
+import { splitHumanMouthLining } from "./splitHumanMouthLining";
 
 /** A generic adult head's mouth inputs, millimetres, the stomion at height 0 and the face's front near x = 90. */
 const INPUTS: IHumanMouthConstruction.IInputs = {
@@ -64,15 +65,18 @@ describe("fillHumanMouthLining", (): void => {
       boneIndices[4 * v] = v < columns ? JAW : HEAD;
       weights[4 * v] = 1;
     }
-    fillHumanMouthLining({
+    const { free } = splitHumanMouthLining({
       positions,
-      indices,
       coordinates,
       owners: ["trunk", "mouth.sac"],
       mouth,
+      head: HEAD,
+      jaw: JAW,
       boneIndices,
       weights,
     });
+    assert.deepEqual(free, new Uint8Array(count).fill(1, columns, count - columns));
+    fillHumanMouthLining({ positions, indices, free, boneIndices, weights });
     for (let v: number = 0; v < count; ++v) {
       let sum: number = 0;
       let jaw: number = 0;

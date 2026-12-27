@@ -22,6 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../result/humanResultFailure";
+import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
 import { nameHumanSkinMiss } from "./nameHumanSkinMiss";
 import { prepareAdmitHumanSkinPose } from "./prepareAdmitHumanSkinPose";
 
@@ -44,6 +45,7 @@ export function createHumanSkinInstance(
   prepared: IAutoMovieHumanPreparedSkin,
   body: (() => AutoMovieGeometryImplicitSkinning.IMeshPlacement) | undefined,
   strained?: ReadonlyMap<string, () => AutoMovieGeometryImplicitSkinning.IMeshPlacement>,
+  solveBody: () => IAutoMovieMesh = () => identifyHumanBodyRows(prepared.bodyMesh),
 ): IAutoMovieHumanSkinInstance {
   const { bodyMesh, restBones } = prepared;
   const poser: RigPose.IPreparedRigPoser = RigPose.prepareRigPoser(prepared.model.rig!);
@@ -178,7 +180,7 @@ export function createHumanSkinInstance(
       contact ??= body();
       bodyMiss = contact.project(cachedBones, positionBuffer, driven, all);
     } else {
-      skinInto ??= AutoMovieGeometrySkinning.prepareSkinMeshInto(bodyMesh, restBones);
+      skinInto ??= AutoMovieGeometrySkinning.prepareSkinMeshInto(solveBody(), restBones);
       skinInto(cachedBones, positionBuffer, all);
     }
     bodyRevision = poseRevision;

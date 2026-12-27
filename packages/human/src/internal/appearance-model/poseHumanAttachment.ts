@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { identifyHumanBodyRows } from "../skin-rig/identifyHumanBodyRows";
 import type { IHumanAttachment } from "./IHumanAttachment";
 import type { IHumanAttachmentKeys } from "./IHumanAttachmentKeys";
 import type { IHumanAttachmentPose } from "./IHumanAttachmentPose";
@@ -45,7 +46,10 @@ export function poseHumanAttachment(
     // keep the full fold and its neighbours for the original fairing.
     const folded: boolean = body.skin!.correctives?.moved.some((vertex: number): boolean => read.has(vertex)) ?? false;
     const poseBody: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
-      AutoMovieGeometrySkinning.prepareSkinMeshInto(folded ? body : pickRows(body, rows), skin.restBones);
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(
+        folded ? identifyHumanBodyRows(body) : pickRows(body, rows),
+        skin.restBones,
+      );
     const poseProbe: typeof poseBody = AutoMovieGeometrySkinning.prepareSkinMeshInto(probe, skin.restBones);
     const placed: Float64Array = new Float64Array(body.positions.length);
     const picked: Float64Array = new Float64Array(folded ? 0 : 3 * rows.length);

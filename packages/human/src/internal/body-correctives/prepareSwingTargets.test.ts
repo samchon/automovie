@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { identifyHumanBodyRows } from "../skin-rig/identifyHumanBodyRows";
 import { listSwingVertices } from "./listSwingVertices";
 import { prepareSwingTargets } from "./prepareSwingTargets";
 
@@ -156,6 +157,39 @@ function asymmetricSwing() {
   const rig: IAutoMovieSkinRig = rigOf(motion);
   return { base, mesh, rig, moved, fold };
 }
+
+test("a separate rigid triangle at a folded point cannot pin the swing", () => {
+  const { mesh, rig } = asymmetricSwing();
+  const v = AROUND * ALONG / 2 + AROUND / 2;
+  const n = mesh.positions.length / 3;
+  const extra: IAutoMovieMesh = {
+    ...mesh,
+    positions: [
+      ...mesh.positions, mesh.positions[3 * v]!, 1, mesh.positions[3 * v + 2]!,
+      -0.4, 1, 0, -0.4, 1.1, 0,
+    ],
+    normals: [...mesh.normals!, 0, 0, -1, 0, 0, -1, 0, 0, -1],
+    indices: [...mesh.indices!, n, n + 1, n + 2],
+    skin: {
+      ...mesh.skin!,
+      boneIndices: [...mesh.skin!.boneIndices, 0, 1, 0, 1, 0, 1],
+      weights: [...mesh.skin!.weights, 1, 0, 1, 0, 1, 0],
+    },
+  };
+  const high = (source: IAutoMovieMesh) => {
+    const target = prepareSwingTargets(source, rig, LINES, 1e-4)[5]!;
+    const row = Array.from(target.indices!).indexOf(v);
+    assert.ok(row >= 0);
+    return Array.from(target.positions).slice(3 * row, 3 * row + 3);
+  };
+  const separated = identifyHumanBodyRows(extra);
+  const independent = high(mesh);
+  assert.deepEqual(high(separated), independent);
+  separated.physicalVertices!.vertices[n] = v;
+  const shared = high(separated);
+  assert.deepEqual(shared, high(extra));
+  assert.notDeepEqual(shared, independent);
+});
 
 test("a folded swing reads the same full influence rows once for its positions and derivatives", (): void => {
   const { base, mesh, rig } = asymmetricSwing();

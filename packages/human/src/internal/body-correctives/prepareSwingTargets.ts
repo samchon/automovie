@@ -73,8 +73,7 @@ export function prepareSwingTargets(
   const folds: readonly IAutoMovieMeshSkinCorrectives.IFold[] = skin.correctives.folds;
   const movedAll: ArrayLike<number> = skin.correctives.moved;
   const hasFolds: boolean = folds.length > 0 && movedAll.length > 0;
-  const plain: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets> | undefined =
-    hasFolds ? AutoMovieGeometrySkinning.prepareSkinOffsets(mesh, rest) : undefined;
+  const plain = hasFolds ? AutoMovieGeometrySkinning.prepareFoldOffsets(mesh, rest) : undefined;
   const smoothFolds: readonly IAutoMovieMeshSkinCorrectives.IFold[] = folds.map((fold) => ({
     ...fold,
     passes: Math.round(fold.passes * WIDER),
@@ -94,7 +93,7 @@ export function prepareSwingTargets(
     shift: Float64Array,
     wideOut: Float64Array,
   ) => void) | undefined = hasFolds
-    ? prepareHoistedFoldPatch(positions, meshIndices, smoothFolds, movedAll, rest, blend)
+    ? prepareHoistedFoldPatch(positions, meshIndices, plain!.groups, smoothFolds, movedAll, rest, blend)
     : undefined;
   const wideScratch: Float64Array = hasFolds ? new Float64Array(positions.length) : new Float64Array(0);
 
@@ -176,7 +175,7 @@ export function prepareSwingTargets(
       wideScratch[o + 2] = 0;
     }
     hoistedWideFolds(bones, shift, wideScratch);
-    const usual: Float64Array = plain!(bones);
+    const usual: Float64Array = plain!.offsets(bones);
     for (let i: number = 0; i < movedAll.length; ++i) {
       const o: number = 3 * movedAll[i]!;
       shift[o] = shift[o]! + wideScratch[o]! - usual[o]!;
@@ -210,6 +209,7 @@ interface IIndexedFoldSwing {
 function prepareHoistedFoldPatch(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
+  groups: Int32Array,
   folds: readonly IAutoMovieMeshSkinCorrectives.IFold[],
   movedAll: ArrayLike<number>,
   rest: readonly IAutoMovieResolvedBone[],
@@ -256,42 +256,18 @@ function prepareHoistedFoldPatch(
     near[c] = 1;
   }
 
-  // Weld rest vertices at identical positions across the fold neighborhood.
-  const spots: number[] = [];
-  const last: Map<number, number> = new Map();
-  const before: number[] = [];
-  const findSpot = (v: number): number => {
-    const px: number = positions[3 * v]!;
-    const py: number = positions[3 * v + 1]!;
-    const pz: number = positions[3 * v + 2]!;
-    const sum: number = px + Math.E * py + Math.PI * pz;
-    for (
-      let at: number | undefined = last.get(sum);
-      at !== undefined && at !== -1;
-      at = before[at]
-    ) {
-      const one: number = spots[at]!;
-      if (
-        positions[3 * one] === px &&
-        positions[3 * one + 1] === py &&
-        positions[3 * one + 2] === pz
-      )
-        return at;
-    }
-    return -1;
-  };
+  // Compact the plain fold's physical groups in patch order. Include every
+  // copy of each point, even copies outside the incident faces.
+  const index: Int32Array = new Int32Array(vertexCount).fill(-1);
+  let groupCount = 0;
   for (let v: number = 0; v < vertexCount; ++v) {
-    if (!near[v] || findSpot(v) >= 0) continue;
-    const sum: number =
-      positions[3 * v]! + Math.E * positions[3 * v + 1]! + Math.PI * positions[3 * v + 2]!;
-    before.push(last.get(sum) ?? -1);
-    last.set(sum, spots.push(v) - 1);
+    const id = groups[v]!;
+    if (near[v] && index[id] === -1) index[id] = groupCount++;
   }
-  const groupCount: number = spots.length;
   const groupOf: Int32Array = new Int32Array(vertexCount).fill(-1);
   const groupCounts: Int32Array = new Int32Array(groupCount);
   for (let v: number = 0; v < vertexCount; ++v) {
-    const g: number = findSpot(v);
+    const g: number = index[groups[v]!]!;
     if (g >= 0) {
       groupOf[v] = g;
       groupCounts[g] = groupCounts[g]! + 1;
@@ -310,7 +286,7 @@ function prepareHoistedFoldPatch(
     groupVertices[write] = v;
   }
 
-  // Candidate fold groups: every copy at the welded rest position belongs to `movedAll`.
+  // Candidate fold groups: every copy of the physical point belongs to `movedAll`.
   const allMovedGroup: Uint8Array = new Uint8Array(groupCount);
   const candidateGroups: number[] = [];
   for (let g: number = 0; g < groupCount; ++g) {

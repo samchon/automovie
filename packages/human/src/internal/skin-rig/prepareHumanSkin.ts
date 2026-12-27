@@ -74,7 +74,7 @@ import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import { prepareHumanTargetShape } from "./prepareHumanTargetShape";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { smoothSkinNormals } from "./smoothSkinNormals";
-import { splitHumanMouthLining } from "./splitHumanMouthLining";
+import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
 import { stateHumanSkinChains } from "./stateHumanSkinChains";
 import { trimHumanSkin } from "./trimHumanSkin";
 
@@ -326,16 +326,6 @@ export function prepareHumanSkin(
     positions, joints: palette.length, boneIndices: bodySlots, weights: bodyWeights,
     owners: mesh.owners, coordinates: mesh.coordinates,
   });
-  splitHumanMouthLining({
-    positions,
-    coordinates: mesh.coordinates,
-    owners: mesh.owners,
-    mouth,
-    head: paletteIndex.get("head")!,
-    jaw: paletteIndex.get("jaw")!,
-    boneIndices: bodySlots,
-    weights: bodyWeights,
-  });
   lap("bodyCorrectives");
 
   // A globe is hung as every part. The lids and the model read it about the joint of its eye.
@@ -391,7 +381,7 @@ export function prepareHumanSkin(
       chains: chainRigs.map(({ expressionJoints, floor, motions }) => ({ expressionJoints, floor, motions })),
     },
   );
-  const boundMesh: IAutoMovieMesh = {
+  const boundMesh: IAutoMovieMesh = identifyHumanBodyRows({
     positions,
     normals,
     uvs: null,
@@ -406,7 +396,7 @@ export function prepareHumanSkin(
       influences: 8,
       correctives,
     },
-  };
+  });
 
   // The projector bakes pure flexion without morph weights. It needs the
   // final jaw binding, but neither the expression targets nor mouth meshes.

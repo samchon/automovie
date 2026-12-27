@@ -39,6 +39,8 @@ import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
 import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { deriveHumanJawSlides } from "./deriveHumanJawSlides";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
+import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
+import { splitHumanMouthLining } from "./splitHumanMouthLining";
 import { leastHumanShift } from "./leastHumanShift";
 import { matchHumanShapes } from "./matchHumanShapes";
 import { pairHumanSides } from "./pairHumanSides";
@@ -84,8 +86,16 @@ export function prepareHumanFaceSkin(
       ],
     ),
   );
-  const boneIndices: number[] = input.boneIndices.slice();
-  const weights: number[] = input.weights.slice();
+  const { boneIndices, weights, free } = splitHumanMouthLining({
+    positions,
+    coordinates: mesh.coordinates,
+    owners: mesh.owners,
+    mouth,
+    head: paletteIndex.get("head")!,
+    jaw: paletteIndex.get("jaw")!,
+    boneIndices: input.boneIndices,
+    weights: input.weights,
+  });
   const stride = 8 as const;
 
   // The skin of the head, and what of it the jaw moves.
@@ -213,9 +223,7 @@ export function prepareHumanFaceSkin(
   const liningField: IHumanMouthLiningField | null = fillHumanMouthLining({
     positions: mesh.positions,
     indices: mesh.indices,
-    coordinates: mesh.coordinates,
-    owners: mesh.owners,
-    mouth,
+    free,
     boneIndices,
     weights,
   });
@@ -408,7 +416,7 @@ export function prepareHumanFaceSkin(
       if (boneIndices[base + k] === jawPalette) jawWeight += weights[base + k]!;
     return jawWeight;
   };
-  const boundMesh: IAutoMovieMesh = {
+  const boundMesh: IAutoMovieMesh = identifyHumanBodyRows({
     positions,
     normals,
     uvs: null,
@@ -421,7 +429,7 @@ export function prepareHumanFaceSkin(
       influences: stride,
       ...(correctives === undefined ? {} : { correctives }),
     },
-  };
+  });
 
   const { face, articulation }: IHumanJawTargets =
     prepareHumanJawTargets({
