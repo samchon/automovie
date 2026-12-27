@@ -1,5 +1,6 @@
 import type { IAutoMovieModelOutput } from "../model/IAutoMovieModelOutput";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
+import type { IAutoMovieModelPhysics } from "../model/declaration/IAutoMovieModelPhysics";
 import type { IAutoMovieModelRig } from "../model/declaration/IAutoMovieModelRig";
 import type { IAutoMoviePartAxis } from "./IAutoMoviePartAxis";
 import type { IAutoMoviePartBand } from "./IAutoMoviePartBand";
@@ -62,6 +63,23 @@ export interface IAutoMoviePartAssembly {
    */
   readonly totalKg?: IAutoMovieModelDeclaration.IExpression<string>;
 
+  /**
+   * A measured point of balance. It divides what `totalKg` leaves to the `allocated` parts
+   * between two groups of uses, by the law of the lever. Absent, their shares and volumes
+   * alone divide it.
+   */
+  readonly balance?: IAutoMoviePartAssembly.IBalance;
+
+  /**
+   * How the thing flies, rebounds and ends a flight, measured as a whole. It counts for the
+   * part that is the root of a model. A part that another one uses does not fly alone, and
+   * its statement is not read there. Absent, each is unknown.
+   */
+  readonly flight?: IAutoMovieModelDeclaration.IBind<
+    Pick<IAutoMovieModelPhysics, "drag" | "restitution" | "outcome">,
+    string
+  >;
+
   /** Pairs of ports that the joints must keep together. Absent, none is checked. */
   readonly guides?: readonly IAutoMoviePartGuide[];
 
@@ -79,6 +97,26 @@ export interface IAutoMoviePartAssembly {
 }
 
 export namespace IAutoMoviePartAssembly {
+  /**
+   * A measured plane that the centre of mass of the whole assembly lies in, with its joints
+   * at rest. Within a group the mass goes by `share` or by volume. Where no split brings the
+   * centre there, the nearest one is taken, with a finding.
+   */
+  export interface IBalance {
+    /** A port of a child. The plane stands square to its `+Y`. */
+    readonly at: IAutoMoviePartRef;
+
+    /** How far from the port the plane lies toward that `+Y`, metres. Absent, at the port. */
+    readonly offset?: IAutoMovieModelDeclaration.IExpression<string>;
+
+    /**
+     * Keys in `uses` of one group. All others form the second.
+     *
+     * @minItems 1
+     */
+    readonly against: readonly string[];
+  }
+
   /** Local joint exported as a public control. */
   export interface IJointControl {
     readonly joint: string;

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelDrawing } from "../model/declaration/IAutoMovieModelDrawing";
 import type { IAutoMovieModelElement } from "../model/declaration/IAutoMovieModelElement";
+import type { IAutoMovieModelPhysics } from "../model/declaration/IAutoMovieModelPhysics";
 import type { IAutoMoviePartBoundary } from "./IAutoMoviePartBoundary";
 import type { IAutoMoviePartPort } from "./IAutoMoviePartPort";
 import type { IAutoMoviePartSurface } from "./IAutoMoviePartSurface";
@@ -29,6 +30,16 @@ export interface IAutoMoviePartLeaf {
 
   /** Optional exportable visual boundaries on this leaf's support loft. Absent exposes no boundaries. */
   readonly boundaries?: Readonly<Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartBoundary, string>>>;
+
+  /**
+   * How the thing flies, rebounds and ends a flight, measured as a whole. It counts for the
+   * part that is the root of a model. A part that another one uses does not fly alone, and
+   * its statement is not read there. Absent, each is unknown.
+   */
+  readonly flight?: IAutoMovieModelDeclaration.IBind<
+    Pick<IAutoMovieModelPhysics, "drag" | "restitution" | "outcome">,
+    string
+  >;
 }
 
 export namespace IAutoMoviePartLeaf {

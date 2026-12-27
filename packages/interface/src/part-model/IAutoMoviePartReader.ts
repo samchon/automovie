@@ -16,9 +16,14 @@ export interface IAutoMoviePartReader {
    *
    * Omitted controls take their rest pose or stated follower law. Returns a stale
    * error after `close()`.
+   *
+   * @param from Control values from which the model moves here. A latch that is shut both there
+   *   and here keeps its coordinate where it is there, and another value is told as a finding.
+   *   Absent, the pose stands alone and every latch holds what it finds.
    */
   pose(
     values: Readonly<Record<string, number>>,
+    from?: Readonly<Record<string, number>>,
   ): IAutoMovieResult<IAutoMoviePartPose, IAutoMovieError, IAutoMoviePartPose | null>;
 
   /** Release this reader's pinned snapshot and any retained resources. */
