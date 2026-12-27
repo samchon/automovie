@@ -47,6 +47,7 @@ import {
 } from "@automovie/physics";
 
 import { equalValues } from "../records/equalValues";
+import { borrowSurfaces } from "./borrowSurfaces";
 import { registerSurfaces } from "./registerSurfaces";
 
 /**
@@ -212,12 +213,10 @@ export function registerPasses(
       readonly owned: IAutoMovieResolvedStaging;
       readonly prepared: IAutoMovieResolvedStaging;
     } | undefined;
-    let active: IAutoMovieCompilerQueryContext | undefined;
+    const loans = borrowSurfaces();
+    let active = false;
     let solve: typeof AutoMovieKinematicsPoseSolve.solve | undefined;
-    const prepare = surfaces(() => {
-      if (!active) throw new Error("Expired pose context");
-      return active;
-    });
+    const prepare = surfaces(loans.read);
     return (unit, props) => {
       const { boundReach, ...input } = props;
       if (boundReach !== undefined && boundReach !== AutoMovieKinematicsReach.bound)
@@ -228,7 +227,7 @@ export function registerPasses(
           // Any nested execution starts independently, even if it has to
           // revalidate a record without going through the passes again.
           solving = cold;
-          active = current;
+          active = true;
           const last = previous;
           previous = undefined;
           try {
@@ -236,11 +235,13 @@ export function registerPasses(
                 equalValues(last.owned, owned.staging)
               ? last.prepared
               : current.service("stagingCompilation.poseSurfaces", prepare, owned.staging);
-            const answer = (solve ??= AutoMovieKinematicsPoseSolve.bind({ kept: true }))({ ...owned, staging: prepared });
+            const answer = loans.during(current, () =>
+              (solve ??= AutoMovieKinematicsPoseSolve.bind({ kept: true }))({ ...owned, staging: prepared }),
+            );
             if (answer.success) previous = { original: props.staging, owned: owned.staging, prepared };
             return answer;
           } finally {
-            active = undefined;
+            active = false;
           }
         };
         return solvePose(context, { unit, props: input });

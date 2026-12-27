@@ -22,6 +22,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
 import { read } from "../test/read";
+import { borrowSurfaces } from "./borrowSurfaces";
 import { registerPasses } from "./registerPasses";
 import { registerSurfaces } from "./registerSurfaces";
 
@@ -472,11 +473,8 @@ describe("The recorded passes of a compilation", (): void => {
     });
     try {
       const records = AutoMovieCompilerRecording.create({ registry: db });
-      let active: IAutoMovieCompilerQueryContext | undefined;
-      const prepare = registerSurfaces(records)(() => {
-        assert.ok(active, "outside a pose");
-        return active;
-      });
+      const loans = borrowSurfaces();
+      const prepare = registerSurfaces(records)(loans.read);
       const { staging } = openStaging(session, 30);
       const body = prepare(staging).bodies[0]! as unknown as Required<AutoMovieKinematicsSurfacePreparing.ISurfaces>;
       const lines = AutoMovieKinematicsSurfacePreparing.lines(staging.bodies[0]!.rig);
@@ -484,18 +482,15 @@ describe("The recorded passes of a compilation", (): void => {
       const solve = records.record<string, number, never, never>({
         name: "test.surfaces",
         compute(current) {
-          active = current;
-          try {
+          return loans.during(current, () => {
             const shapes = body.lines();
             const distances = body.gaps();
             assert.deepEqual(shapes.map(({ link }) => link), lines.map(({ link }) => link));
             assert.deepEqual(distances, gaps);
             assert.equal(body.lines(), shapes);
             assert.equal(body.gaps(), distances);
-            return { success: true, value: shapes.length };
-          } finally {
-            active = undefined;
-          }
+            return { success: true as const, value: shapes.length };
+          });
         },
       });
       assert.deepEqual(calls, []);
@@ -511,6 +506,47 @@ describe("The recorded passes of a compilation", (): void => {
     } finally {
       db.close();
       session.close();
+    }
+  });
+
+  test("an inner pose returns the outer loans even when it throws", () => {
+    const db = createDatabase();
+    try {
+      const loans = borrowSurfaces();
+      const calls: IAutoMovieCompilerQueryContext[] = [];
+      const ask = (context: IAutoMovieCompilerQueryContext) => {
+        calls.push(context);
+        return { context };
+      };
+      const nested = db.register<boolean, number, never>({
+        name: "test.nested",
+        execute(context, { input }) {
+          return loans.during(context, () => {
+            const first = loans.read(ask);
+            assert.equal(first.context, context);
+            assert.equal(loans.read(ask), first);
+            if (input) throw new Error("interrupted");
+            return { success: true as const, value: 1 };
+          });
+        },
+      });
+      read(db, (outer) => {
+        loans.during(outer, () => {
+          const first = loans.read(ask);
+          assert.equal(first.context, outer);
+          assert.equal(nested(outer, { input: false }).value, 1);
+          assert.equal(loans.read(ask), first);
+          assert.throws(() => nested(outer, { input: true }), /interrupted/);
+          assert.equal(loans.read(ask), first);
+          assert.equal(calls.length, 3);
+          assert.equal(new Set(calls).size, 3);
+        });
+        assert.throws(() => loans.read(ask), /outside a pose/);
+        loans.during(outer, () => assert.equal(loans.read(ask).context, outer));
+        assert.equal(calls.length, 4);
+      });
+    } finally {
+      db.close();
     }
   });
 

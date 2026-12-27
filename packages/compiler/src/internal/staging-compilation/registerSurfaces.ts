@@ -9,6 +9,10 @@ import {
   AutoMovieKinematicsSurfacePreparing,
 } from "@automovie/kinematics";
 
+import type { borrowSurfaces } from "./borrowSurfaces";
+
+type Source = IAutoMovieCompilerQueryContext | ReturnType<typeof borrowSurfaces>["read"];
+
 /** Canonical prepared lines with link ids for O(links) remapping across staging `keep` masks. */
 interface ICanonicalLines {
   readonly lines: readonly AutoMovieKinematicsSurfacePreparing.ILine[];
@@ -24,7 +28,7 @@ interface ICanonicalLines {
  */
 export function registerSurfaces(
   records: IAutoMovieCompilerRecords,
-): (context: IAutoMovieCompilerQueryContext | (() => IAutoMovieCompilerQueryContext)) => AutoMovieKinematicsStepPlaying.IPasses["prepareSurfaces"] {
+): (context: Source) => AutoMovieKinematicsStepPlaying.IPasses["prepareSurfaces"] {
   const canonicalKey = (rig: IAutoMovieResolvedRig): unknown =>
     (rig.whole?.digest || rig.digest) || rig;
   const canonicalLines = records.record<
@@ -108,24 +112,10 @@ export function registerSurfaces(
  * must borrow the surfaces it uses, even when the solver keeps that body.
  */
 function askOnce<Value extends object>(
-  context: IAutoMovieCompilerQueryContext | (() => IAutoMovieCompilerQueryContext),
+  context: Source,
   ask: (current: IAutoMovieCompilerQueryContext) => Value,
 ): () => Value {
-  if (typeof context !== "function") {
-    let answer: Value | undefined;
-    return () => {
-      answer ??= ask(context);
-      return answer;
-    };
-  }
-  // A completed query and its frame must be releasable before the play ends.
-  let answers: WeakMap<IAutoMovieCompilerQueryContext, Value> | undefined;
-  return () => {
-    const current = context();
-    const known = answers?.get(current);
-    if (known) return known;
-    const value = ask(current);
-    (answers ??= new WeakMap()).set(current, value);
-    return value;
-  };
+  if (typeof context === "function") return () => context(ask);
+  let answer: Value | undefined;
+  return () => answer ??= ask(context);
 }
