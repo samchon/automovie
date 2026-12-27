@@ -1,4 +1,3 @@
-import { AutoMovieFilmRenderNode } from "@automovie/film";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,6 +7,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/material/IAutoMovieRenderPrepareSurfaceGraphicsProps";
+import { surfaceGraphicNodeName } from "../semantic-mask/surfaceGraphicNodeName";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/material/IAutoMovieRenderSurfaceGraphicsObject";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { bindFormationClip } from "../formation-instancing/bindFormationClip";
@@ -91,7 +91,7 @@ describe("prepare", (): void => {
     assert.ok(root !== undefined);
     assert.deepEqual(
       [root.name, root.userData[SURFACE_GRAPHIC_KEY], root.position.toArray()],
-      [AutoMovieFilmRenderNode.autoMovieSurfaceGraphicNodeName("booth", "screen"), true, [0, 1, 0]],
+      [surfaceGraphicNodeName("booth", "screen"), true, [0, 1, 0]],
     );
     assert.deepEqual(keyGroups(prop).map((group: THREE.Object3D): boolean => group.visible), [false, false]);
   });

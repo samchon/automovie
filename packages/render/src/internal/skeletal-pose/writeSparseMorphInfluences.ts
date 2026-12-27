@@ -1,6 +1,6 @@
-import { AutoMovieFilmMorphLayoutOperations } from "@automovie/film";
 import * as THREE from "three";
 
+import { morphTextureSize } from "../morph-layout/morphTextureSize";
 import { createTableTexture } from "../scene-assembly/createTableTexture";
 import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
 import { SPARSE_MORPH_SENTINEL_TEXTURES } from "./SPARSE_MORPH_SENTINEL_TEXTURES";
@@ -38,7 +38,7 @@ export function writeSparseMorphInfluences(
   ) {
     releaseSparseMorphInfluences(uniforms);
     const [width, height, layers]: readonly [number, number, number] =
-      AutoMovieFilmMorphLayoutOperations.size(targetCount);
+      morphTextureSize(targetCount);
     table = createTableTexture(
       new Float32Array(width * height * layers),
       [width, height, layers],

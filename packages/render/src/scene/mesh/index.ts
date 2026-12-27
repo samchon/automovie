@@ -4,6 +4,7 @@ export * from "./AutoMovieRenderImportedModel";
 export * from "./AutoMovieRenderLeaves";
 export * from "./AutoMovieRenderPreparedModel";
 export * from "./AutoMovieRenderStrands";
+export * from "./AutoMovieRenderSurfaceDetail";
 export type * from "./IAutoMovieRenderBody";
 export type * from "./IAutoMovieRenderBodyBinding";
 export type * from "./IAutoMovieRenderBodyMotion";

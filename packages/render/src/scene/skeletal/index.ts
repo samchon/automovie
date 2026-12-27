@@ -1,6 +1,7 @@
 export * from "./AutoMovieRenderDualQuaternionSkinning";
 export * from "./AutoMovieRenderHumanCartoon";
 export * from "./AutoMovieRenderHumanPolygon";
+export * from "./AutoMovieRenderMorphLayout";
 export * from "./AutoMovieRenderSkinReadback";
 export * from "./AutoMovieRenderSkinnedMesh";
 export * from "./IAutoMovieRenderExpressionTarget";

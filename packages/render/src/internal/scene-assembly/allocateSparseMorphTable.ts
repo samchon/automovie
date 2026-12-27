@@ -1,5 +1,4 @@
-import { AutoMovieFilmMorphLayoutOperations } from "@automovie/film";
-
+import { morphTextureSize } from "../morph-layout/morphTextureSize";
 import type { ISparseMorphTable } from "./ISparseMorphTable";
 
 /**
@@ -16,7 +15,7 @@ export function allocateSparseMorphTable<
   allocate: (length: number) => Entries,
 ): ISparseMorphTable<Entries> {
   const [offsetWidth, offsetHeight, offsetLayers] =
-    AutoMovieFilmMorphLayoutOperations.size(counts.length + 1);
+    morphTextureSize(counts.length + 1);
   const offsets: Uint32Array = new Uint32Array(
     offsetWidth * offsetHeight * offsetLayers,
   );
@@ -27,7 +26,7 @@ export function allocateSparseMorphTable<
   }
   offsets[counts.length] = entryCount;
   const [width, height, layers] =
-    AutoMovieFilmMorphLayoutOperations.size(entryCount);
+    morphTextureSize(entryCount);
   return {
     offsets,
     offsetSize: [offsetWidth, offsetHeight, offsetLayers],

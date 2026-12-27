@@ -1,8 +1,4 @@
 import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
-import {
-  AutoMovieFilmParticleProfile,
-  AutoMovieFilmRenderNode,
-} from "@automovie/film";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEffect,
@@ -18,11 +14,15 @@ import type { IAutoMovieRenderEffectViewerObject } from "../../scene/viewer/IAut
 import type { IAutoMovieRenderEffectViewerStats } from "../../scene/viewer/IAutoMovieRenderEffectViewerStats";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { PARTICLE_PROFILE } from "../particle-profile/PARTICLE_PROFILE";
+import { findParticleProfileFault } from "../particle-profile/findParticleProfileFault";
+import { prepareParticlePlacement } from "../particle-profile/prepareParticlePlacement";
 import { createParticleCoverage } from "../particle-shape/createParticleCoverage";
 import { createParticleMaterial } from "../particle-shape/createParticleMaterial";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import { buildGeometry } from "../scene-assembly/buildGeometry";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import { effectNodeName } from "../semantic-mask/effectNodeName";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 
 /**
@@ -48,16 +48,13 @@ export function buildInstancedEffect(
   const reader = prepared.value;
   const capacity: number = reader?.capacity ?? 0;
   const { shape, turn } = effect.recipe.particle;
-  const stated = effect.recipe.particle.profile ??
-    AutoMovieFilmParticleProfile.DEFAULT;
-  const fault: string | null = shape
-    ? null
-    : AutoMovieFilmParticleProfile.fault(stated);
+  const stated = effect.recipe.particle.profile ?? PARTICLE_PROFILE;
+  const fault: string | null = shape ? null : findParticleProfileFault(stated);
   const profile = shape
     ? null
     : fault === null
       ? stated
-      : AutoMovieFilmParticleProfile.DEFAULT;
+      : PARTICLE_PROFILE;
   const geometry: THREE.BufferGeometry = shape
     ? buildShape(shape)
     : new THREE.PlaneGeometry(1, 1);
@@ -77,8 +74,7 @@ export function buildInstancedEffect(
   // Particles of a material are matter, and those of plain colour take no light.
   mesh.castShadow = effect.recipe.particle.material !== undefined;
   mesh.receiveShadow = mesh.castShadow;
-  mesh.name =
-    AutoMovieFilmRenderNode.autoMovieEffectNodeName(effect.zone, effect.id);
+  mesh.name = effectNodeName(effect.zone, effect.id);
   bindVertexDeformations(mesh, [createParticleCoverage(profile)]);
   mesh.count = 0;
   report(prepared, "prepare");
@@ -134,8 +130,8 @@ export function buildInstancedEffect(
       const matrixArray: Float32Array = mesh.instanceMatrix
         .array as Float32Array;
       const opacityArray: Float32Array = opacity.array as Float32Array;
-      const place: ReturnType<typeof AutoMovieFilmParticleProfile.preparePlacement> =
-        AutoMovieFilmParticleProfile.preparePlacement(
+      const place: ReturnType<typeof prepareParticlePlacement> =
+        prepareParticlePlacement(
           { position: cameraPosition, rotation: cameraQuaternion },
           turn,
         );

@@ -2,7 +2,7 @@ import type { IAutoMovieEffectRecipe } from "@automovie/interface";
 
 /**
  * GLSL function `automovieParticleCover(radius)` of one profile, equal to the
- * `cover` of `AutoMovieFilmParticleProfile`. Without a profile, as of a shape
+ * `cover` of `AutoMovieRenderParticleProfile`. Without a profile, as of a shape
  * with an outline of its own, everything is covered.
  */
 export function writeParticleCover(

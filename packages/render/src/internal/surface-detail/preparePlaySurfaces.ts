@@ -1,4 +1,3 @@
-import { AutoMovieFilmSurfaceDetailOperations } from "@automovie/film";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieProductionReader,
@@ -12,6 +11,7 @@ import type { IAutoMovieRenderSurfaces } from "../../film/IAutoMovieRenderSurfac
 import type { IDrawFault } from "../draw-faults/IDrawFault";
 import type { IFilmSurfacesProps } from "./IFilmSurfacesProps";
 import type { ISurfaceFrames } from "./ISurfaceFrames";
+import { planSurfaceDetail } from "./planSurfaceDetail";
 import { readDetailCamera } from "./readDetailCamera";
 
 /**
@@ -102,7 +102,7 @@ export function preparePlaySurfaces(
       const box: IAutoMovieSubjectBox | null = bounds(second, tell);
       if (box !== null) items.push({ id, levels, sphere: enclose(box, drift) });
     }
-    const { state }: IAutoMovieSurfaceDetail.IPlan = AutoMovieFilmSurfaceDetailOperations.plan(
+    const { state }: IAutoMovieSurfaceDetail.IPlan = planSurfaceDetail(
       surfaces.detail,
       {
         camera: readDetailCamera(placed.value, crop, height),

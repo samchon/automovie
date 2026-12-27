@@ -1,4 +1,3 @@
-import { AutoMovieFilmRenderNode } from "@automovie/film";
 import {
   AutoMovieGeometryAffordanceArticulation,
   AutoMovieGeometryRenderTexture,
@@ -23,6 +22,7 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/material/IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/material/IAutoMovieRenderSurfaceGraphicsObject";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { surfaceGraphicNodeName } from "../semantic-mask/surfaceGraphicNodeName";
 import type { IDrawFault } from "../draw-faults/IDrawFault";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
@@ -181,11 +181,7 @@ export async function prepare(
           fix,
         });
       }
-      const label: string =
-        AutoMovieFilmRenderNode.autoMovieSurfaceGraphicNodeName(
-          track.node,
-          track.surface,
-        );
+      const label: string = surfaceGraphicNodeName(track.node, track.surface);
       const model: IAutoMovieModel | undefined = models.get(
         modelOfNode.get(track.node) ?? "",
       );

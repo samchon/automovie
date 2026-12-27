@@ -1,7 +1,7 @@
-import { AutoMovieFilmRenderNode } from "@automovie/film";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderSurfaceGraphicLegibility } from "../../scene/material/IAutoMovieRenderSurfaceGraphicLegibility";
+import { surfaceGraphicNodeName } from "../semantic-mask/surfaceGraphicNodeName";
 
 /**
  * Read how a mounted graphic shows through a delivery camera at the current
@@ -28,7 +28,7 @@ export function measureSurfaceGraphicLegibility(
   viewport: IAutoMovieRenderSurfaceGraphicLegibility.IViewport,
 ): IAutoMovieRenderSurfaceGraphicLegibility {
   const root: THREE.Object3D | undefined = scene.getObjectByName(
-    AutoMovieFilmRenderNode.autoMovieSurfaceGraphicNodeName(node, surface),
+    surfaceGraphicNodeName(node, surface),
   );
   if (root === undefined)
     return {

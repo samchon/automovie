@@ -1,5 +1,6 @@
 export * from "./AutoMovieRenderFormationClip";
 export * from "./AutoMovieRenderFormationClipSamples";
+export * from "./AutoMovieRenderParticleProfile";
 export * from "./AutoMovieRenderPopulation";
 export type * from "./IAutoMovieRenderBakeFormationClipProps";
 export type * from "./IAutoMovieRenderBuildPopulationProps";
