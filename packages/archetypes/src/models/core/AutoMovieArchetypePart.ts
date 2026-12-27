@@ -24,8 +24,8 @@ export namespace AutoMovieArchetypePart {
     input: Omit<IAutoMoviePartLeaf, "type">,
   ): IAutoMoviePartLeaf {
     return {
-      type: "leaf",
       ...input,
+      type: "leaf",
     };
   }
 
@@ -44,8 +44,8 @@ export namespace AutoMovieArchetypePart {
     input: Omit<IAutoMoviePartImport, "type">,
   ): IAutoMoviePartImport {
     return {
-      type: "import",
       ...input,
+      type: "import",
     };
   }
 
@@ -120,8 +120,8 @@ export namespace AutoMovieArchetypePart {
     input: Omit<IAutoMoviePartAssembly, "type">,
   ): IAutoMoviePartAssembly {
     return {
-      type: "assembly",
       ...input,
+      type: "assembly",
     };
   }
 

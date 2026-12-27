@@ -16,14 +16,11 @@ import type {
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { afterAll, test } from "vitest";
+import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBand } from "./AutoMovieArchetypeBand";
 import { AutoMovieArchetypePart as A } from "./AutoMovieArchetypePart";
-
-const compiler = new AutoMovieCompiler();
-afterAll(() => compiler.close());
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
 const SOURCE: IAutoMovieModelSource = {
@@ -44,11 +41,12 @@ function port(
 }
 
 function compileDrawBox(
+  session: AutoMovieCompiler,
   id: string,
   draw: IAutoMovieModelDraw,
   { element }: IAutoMoviePartLeaf,
 ) {
-  return compiler.model.compile({
+  return session.model.compile({
     type: "model",
     id,
     name: id,
@@ -66,6 +64,8 @@ function compileDrawBox(
 }
 
 test("declares physical weights and independent frame ports", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
   // 1. Each weight rule of one block is a declaration of its own.
   const weighed = (weight: IAutoMoviePartLeaf["element"]["weight"]): IAutoMoviePartLeaf =>
     A.leaf({
@@ -295,7 +295,7 @@ test("declares physical weights and independent frame ports", () => {
     },
     ports: { base: port(0, 0, 0, "base") },
   });
-  const compiledCustom = compileDrawBox("custom-outside-band", customDraw, customPart);
+  const compiledCustom = compileDrawBox(compiler, "custom-outside-band", customDraw, customPart);
   assert.equal(compiledCustom.success, true);
   assert.equal(compiledCustom.value.model.dimensions.width, 0.4);
   assert.ok((compiledCustom.warnings ?? []).length > 0);
@@ -319,20 +319,25 @@ test("declares physical weights and independent frame ports", () => {
     },
     ports: { base: port(0, 0, 0, "base") },
   });
-  const compiledConflict = compileDrawBox("unit-conflict", conflictDraw, conflictPart);
+  const compiledConflict = compileDrawBox(compiler, "unit-conflict", conflictDraw, conflictPart);
   assert.equal(compiledConflict.success, false);
   assert.ok(compiledConflict.errors.some(({ segments }) => segments.includes("width")));
   // The unit is the only fault, since the same sum of two lengths stands.
   const agreed = compileDrawBox(
+    compiler,
     "unit-agreed",
     { ...conflictDraw, units: { width: "m", mass: "m" } },
     conflictPart,
   );
   assert.equal(agreed.success, true);
+  } finally {
+    compiler.close();
+  }
 });
 
-// Open until the compiler weighs a part model.
+// Open until the compiler weighs a part model and refuses missing geometry on rig-only drawings.
 test.todo("weighs a block of 0.1 by 0.2 by 0.3 metres and 500 kg/m^3 as 3 kg");
+test.todo("reports missing geometry only when requesting a drawing from a rig without geometry");
 
 /** A block of 500 kg/m^3. */
 function block(
@@ -375,15 +380,24 @@ function indicator(face: IAutoMoviePart): IAutoMoviePartAssembly {
 }
 
 /** A tyre on a flange that turns in a base and is guided by a second bearing. */
-function axle(upper: number): IAutoMoviePartAssembly {
+function axle(upper: number, secondHinge = false): IAutoMoviePartAssembly {
   const hub: IAutoMoviePartAssembly = A.assemble({
     base: "base",
     uses: {
       base: A.use(block(0.4, 0.02, 0.4, { bearing: port(0, 0.01, 0), guide: port(0, -0.01, 0) })),
       flange: A.use(block(0.1, 0.02, 0.1, { pivot: port(0, -0.01, 0), tail: port(0, -0.03, 0), face: port(0, 0.01, 0) })),
     },
-    joins: { spin: A.hinge(A.ref("base", "bearing"), A.ref("flange", "pivot"), "endless") },
-    guides: [{ a: A.ref("base", "guide"), b: A.ref("flange", "tail"), gap: 0.001 }],
+    joins: secondHinge
+      ? {
+          spin: A.hinge(A.ref("base", "bearing"), A.ref("flange", "pivot"), "endless"),
+          extraSpin: A.hinge(A.ref("base", "guide"), A.ref("flange", "tail"), "endless"),
+        }
+      : {
+          spin: A.hinge(A.ref("base", "bearing"), A.ref("flange", "pivot"), "endless"),
+        },
+    ...(secondHinge
+      ? {}
+      : { guides: [{ a: A.ref("base", "guide"), b: A.ref("flange", "tail"), gap: 0.001 }] }),
     ports: { mount: A.ref("flange", "face"), base: A.ref("base", "guide") },
     controls: { spin: { joint: "spin" } },
   });
@@ -432,8 +446,37 @@ test("preserves nested controls and keyed uses in declarations", () => {
         r: A.fixed(A.ref("panel", "right"), A.ref("right", "base")),
       },
       controls: { lhs: A.ref(driven, "turn"), rhs: A.ref("right", "turn") },
-      ports: { base: A.ref("panel", "foot") },
+      ports: {
+        base: A.ref("panel", "foot"),
+        leftMark: A.ref("left", "mark"),
+        rightMark: A.ref("right", "mark"),
+      },
     });
+  // Insert the complete panel twice into a parent rack through its forwarded base port.
+  const twinConsole = (left: IAutoMoviePartUse, right: IAutoMoviePartUse): IAutoMoviePartAssembly => {
+    const unit = panel(left, right);
+    return A.assemble({
+      base: "rack",
+      uses: {
+        rack: A.use(block(1.4, 0.04, 0.3, {
+          westBay: port(-0.35, 0.02, 0, "support"),
+          eastBay: port(0.35, 0.02, 0, "support"),
+        })),
+        west: A.use(unit),
+        east: A.use(unit),
+      },
+      joins: {
+        mountWest: A.fixed(A.ref("rack", "westBay"), A.ref("west", "base")),
+        mountEast: A.fixed(A.ref("rack", "eastBay"), A.ref("east", "base")),
+      },
+      controls: {
+        westLhs: A.ref("west", "lhs"),
+        westRhs: A.ref("west", "rhs"),
+        eastLhs: A.ref("east", "lhs"),
+        eastRhs: A.ref("east", "rhs"),
+      },
+    });
+  };
   const row = (key: string, copies: readonly IAutoMoviePartCopy[], name = "row"): IAutoMoviePartUse =>
     A.use(A.assemble({
       base: "rail",
@@ -444,10 +487,77 @@ test("preserves nested controls and keyed uses in declarations", () => {
       joins: {},
       controls: { turn: A.ref(name, "turn", key) },
     }));
+  // Coupled leader/follower pair plus channel output on an assembly.
+  const coupledPair = (followerDrive: "follower" | "independent"): IAutoMoviePartAssembly =>
+    A.assemble({
+      base: "plate",
+      uses: {
+        plate: A.use(block(0.3, 0.02, 0.1, {
+          leftPivot: port(-0.08, 0.01, 0, "support"),
+          rightPivot: port(0.08, 0.01, 0, "support"),
+        })),
+        leaderArm: A.use(block(0.1, 0.01, 0.02, { hub: port(0, -0.005, 0, "base") })),
+        followerArm: A.use(block(0.1, 0.01, 0.02, { hub: port(0, -0.005, 0, "base") })),
+      },
+      joins: {
+        lead: A.hinge(A.ref("plate", "leftPivot"), A.ref("leaderArm", "hub"), [-90, 90], { drive: "independent" }),
+        follow: A.hinge(A.ref("plate", "rightPivot"), A.ref("followerArm", "hub"), [-90, 90], { drive: followerDrive }),
+      },
+      controls: {
+        lead: { joint: "lead" },
+        follow: { joint: "follow" },
+        lamp: { channel: "lamp" },
+      },
+      rig: {
+        channels: [{ id: "lamp", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+        couplings: [
+          {
+            type: "sum",
+            id: "mirror",
+            terms: [
+              { coordinate: { of: "follow" }, factor: 1 },
+              { coordinate: { of: "lead" }, factor: 1 },
+            ],
+            range: { least: 0, most: 0 },
+          },
+        ],
+      },
+      outputs: [
+        {
+          channel: "lamp",
+          factor: 1,
+          rest: 0,
+          to: { type: "light", light: "status", property: "emission" },
+        },
+      ],
+    });
+  // Incoming mounting port declared on a moving jaw rather than the fixed base.
+  const movingJawMount = (): IAutoMoviePartAssembly =>
+    A.assemble({
+      base: "body",
+      uses: {
+        body: A.use(block(0.2, 0.04, 0.2, { hinge: port(0, 0.02, 0, "support"), foot: port(0, -0.02, 0, "base") })),
+        jaw: A.use(block(0.15, 0.02, 0.08, { pin: port(0, -0.01, 0, "base"), gripBase: port(0, 0.01, 0, "base") })),
+      },
+      joins: { clamp: A.hinge(A.ref("body", "hinge"), A.ref("jaw", "pin"), [0, 45]) },
+      ports: { base: A.ref("jaw", "gripBase") },
+      controls: { clamp: { joint: "clamp" } },
+    });
   const west: IAutoMoviePartCopy = { key: "west", frame: { xyz: [-1, 0, 0], xyzw: [0, 0, 0, 1] } };
   const east: IAutoMoviePartCopy = { key: "east", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] } };
+  const dialRef: IAutoMovieCompilerReference<"part-model"> = {
+    type: "reference",
+    target: "part-model",
+    id: "shared-dial",
+  };
+  const selfRef: IAutoMovieCompilerReference<"part-model"> = {
+    type: "reference",
+    target: "part-model",
+    id: "instrument",
+  };
   try {
     const shared: IAutoMoviePartUse = A.use(dial());
+    requireArchetypeFixture(session.add(A.model("shared-dial", shared)));
     requireArchetypeFixture(session.add(A.model("instrument", A.use(panel(shared, shared)))));
 
     // One shared definition and two equal ones declare the same instrument, before and after a repeat of it.
@@ -459,16 +569,56 @@ test("preserves nested controls and keyed uses in declarations", () => {
     for (const next of [
       () => A.use(panel(shared, shared, "right")),
       () => A.use(panel(shared, A.use(dial(), { seed: 2 }))),
-      () => A.use(A.assemble({ base: "a", uses: { a: A.use(panel(shared, shared)) }, joins: {}, controls: { turn: A.ref("a", "lhs") } })),
+      () => A.use(twinConsole(shared, shared)),
+      // Nested occurrence `a` containing `b` vs literal occurrence name `a/b` wrapping the same dial.
+      () =>
+        A.use(
+          A.assemble({
+            base: "a",
+            uses: {
+              a: A.use(
+                A.assemble({
+                  base: "b",
+                  uses: { b: A.use(dial()) },
+                  joins: {},
+                  controls: { turn: A.ref("b", "turn") },
+                }),
+              ),
+            },
+            joins: {},
+            controls: { turn: A.ref("a", "turn") },
+          }),
+        ),
       () => A.use(A.assemble({ base: "a/b", uses: { "a/b": A.use(dial()) }, joins: {}, controls: { turn: A.ref("a/b", "turn") } })),
+      // Keyed copies, copy overrides, reordering, empty copies and duplicate copy keys.
       () => row("west", [west, east]),
       () => row("east", [west, east]),
-      () => row("east", [west, { ...east, seed: 5 }]),
-      () => row("east", [west, { ...east, seed: 5 }], "line"),
+      () => row("east", [east, west]),
+      () => row("east", [west, { ...east, seed: 5, values: { angle: 15 } }]),
+      () => row("east", [west, { ...east, seed: 5, values: { angle: 15 } }], "line"),
+      () => row("east", [west, { ...west, seed: 3 }]),
       () => row("east", []),
-      () => A.use(axle(0.18)),
-      () => A.use(axle(0.17)),
-      () => A.use(A.assemble({ base: "cart", uses: { cart: A.use(axle(0.17)) }, joins: {}, bands: { road: A.ref("cart", "road") } })),
+      // Absent variant gated by `when`, shared part-model references, and recursive ancestor fixture.
+      () => A.use(panel(shared, A.use(dial(), { when: { axis: "option", option: "dual" } }))),
+      () => A.use(panel(A.use(dialRef), A.use(dialRef))),
+      () =>
+        A.use(
+          A.assemble({
+            base: "self",
+            uses: { self: A.use(selfRef) },
+            joins: {},
+          }),
+        ),
+      // Follower drive vs independent drive with coupling and output.
+      () => A.use(coupledPair("follower")),
+      () => A.use(coupledPair("independent")),
+      // Incoming mounting port on a moving jaw.
+      () => A.use(movingJawMount()),
+      // Guided bearing vs second hinge, rolling bands, forwarded bands and assembly mass budget.
+      () => A.use(axle(0.18, false)),
+      () => A.use(axle(0.18, true)),
+      () => A.use(axle(0.17, false)),
+      () => A.use(A.assemble({ base: "cart", uses: { cart: A.use(axle(0.17, false)) }, joins: {}, bands: { road: A.ref("cart", "road") } })),
     ]) {
       assert.equal(changes(next()), true);
       assert.equal(changes(next()), false);
@@ -477,3 +627,6 @@ test("preserves nested controls and keyed uses in declarations", () => {
     session.close();
   }
 });
+
+// Open until AC21/AC22 bind part graphs, solve poses and diagnose structural rejections.
+test.todo("resolves nested poses, rejects duplicate copy keys, cyclic references and incoming mounts on a moving jaw");
