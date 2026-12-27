@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedStatement,
-  IAutoMovieStagingBaseCorrection,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { IMovementPlan } from "../movement-plan/IMovementPlan";
 import type { IFinding } from "./IFinding";
 import type { IOpenSet } from "./IOpenSet";
 import type { IPlacedUnknown } from "./IPlacedUnknown";
@@ -28,20 +28,15 @@ import { statementInterval } from "./statementInterval";
  */
 export function correctionTime(
   { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
-  roots: Int32Array,
-  placed: readonly IPlacedUnknown[],
+  plan: IMovementPlan,
+  placed: ReadonlyMap<number, readonly IPlacedUnknown[]>,
   violated: IAutoMovieMotionInterval,
   findings: readonly IFinding[],
   open: IOpenSet,
   targetsOf: (statement: number) => readonly number[],
 ): IAutoMovieMotionInterval {
   /** The bodies of which something may move. */
-  const moved: ReadonlySet<number> = new Set(
-    Array.from(staging.bodies.keys()).filter((body: number): boolean => {
-      for (let one: number = roots[body]!; one < roots[body + 1]!; ++one) if (open.unknowns.has(one)) return true;
-      return false;
-    }),
-  );
+  const moved: ReadonlySet<number> = new Set(Array.from(open.unknowns, (unknown) => plan.owners[unknown]!));
   const first: readonly IFinding[] = findings.filter(
     ({ interval }): boolean => interval.start === violated.start,
   );
@@ -49,7 +44,7 @@ export function correctionTime(
     ({ interval }): boolean => interval.end === violated.end,
   );
   const [before, after]: readonly [number, number] = statedFade();
-  const full: number = crossingSeconds(staging, roots, open);
+  const full: number = crossingSeconds(staging, plan, open);
   let start: number = violated.start -
     (edgeOver(first, "begin") ??
     (before >= 0 ? before : full));
@@ -69,15 +64,13 @@ export function correctionTime(
         cut(second);
   const blockedAtStart: Set<number> = new Set();
   const blockedAtEnd: Set<number> = new Set();
-  for (const { unknown, interval } of placed) {
-    if (!open.unknowns.has(unknown)) continue;
+  for (const unknown of open.unknowns) for (const { interval } of placed.get(unknown) ?? []) {
     if (interval.end === violated.start) blockedAtStart.add(unknown);
     if (interval.start === violated.end) blockedAtEnd.add(unknown);
   }
   const allBlockedAtStart: boolean = blockedAtStart.size >= open.unknowns.size;
   const allBlockedAtEnd: boolean = blockedAtEnd.size >= open.unknowns.size;
-  for (const { unknown, interval } of placed) {
-    if (!open.unknowns.has(unknown)) continue;
+  for (const unknown of open.unknowns) for (const { interval } of placed.get(unknown) ?? []) {
     // Do not collapse growth room to zero when another open unknown (e.g. a bearer) is still free before/after the violation.
     if (interval.end <= violated.start && (interval.end < violated.start || allBlockedAtStart))
       start = Math.max(start, interval.end);
@@ -86,8 +79,8 @@ export function correctionTime(
   }
   start = Math.max(start, schedule.seconds[0]!);
   end = Math.min(end, schedule.seconds[1]!);
-  for (const [body, { from, to }] of staging.bodies.entries()) {
-    if (!moved.has(body)) continue;
+  for (const body of moved) {
+    const { from, to } = staging.bodies[body]!;
     start = Math.max(start, schedule.seconds[from]!);
     end = Math.min(end, schedule.seconds[to]!);
   }
@@ -123,15 +116,8 @@ export function correctionTime(
   /** The longest growth and fading that a base of a moved body states, or -1. */
   function statedFade(): readonly [number, number] {
     let longest: readonly [number, number] = [-1, -1];
-    for (const one of staging.statements) {
-      if (one.statement.type !== "base") continue;
-      const fade: IAutoMovieStagingBaseCorrection.IFade | undefined = one.statement.correction?.fade;
-      if (fade === undefined || !moved.has(one.bodies[0]!)) continue;
-      const interval: IAutoMovieMotionInterval | null = statementInterval(
-        one,
-        schedule,
-      );
-      if (interval === null || !meetsTime(interval, violated)) continue;
+    for (const body of moved) for (const fade of plan.fades.get(body) ?? []) {
+      if (!meetsTime(fade.interval, violated)) continue;
       longest =
         [Math.max(longest[0], fade.before), Math.max(longest[1], fade.after)];
     }

@@ -16,6 +16,7 @@ import type { IPreparedCheck } from "./IPreparedCheck";
 import type { ISpanDraft } from "./ISpanDraft";
 import { correctionTime } from "./correctionTime";
 import { growOpenSet } from "./growOpenSet";
+import { linkDrafts } from "./linkDrafts";
 import { listBends } from "./listBends";
 import { meetsTime } from "./meetsTime";
 import { prepareGraph } from "./prepareGraph";
@@ -38,8 +39,9 @@ export function chooseSpans(
   if (missed.length === 0) return { success: true, value: [] };
   const findings: readonly IFinding[] = missed.map(reachEdge(props));
   const { staging } = props;
-  const { roots, index: graph, placed: declared, holders: heldByAll }: IPreparedCheck.IGraph =
+  const plan: IPreparedCheck.IGraph =
     props.prepared?.graph() ?? prepareGraph(props);
+  const { roots, index: graph, placed: declared, holders: heldByAll } = plan;
   if (!declared.success) return declared;
   // The movement of a common mass decides the roots of its bodies, unless it only shares their weight.
   const placed: readonly IPlacedUnknown[] = [
@@ -48,6 +50,12 @@ export function chooseSpans(
       leads === false ? [] : Array.from(bodies, (body: number): IPlacedUnknown => ({ unknown: roots[body]!, interval }))),
   ];
 
+  const byUnknown: Map<number, IPlacedUnknown[]> = new Map();
+  for (const row of placed) {
+    const previous = byUnknown.get(row.unknown);
+    if (previous === undefined) byUnknown.set(row.unknown, [row]);
+    else previous.push(row);
+  }
   const targetsOf: ReturnType<typeof prepareTargets> = prepareTargets(props);
   const grow: ReturnType<typeof growOpenSet> = growOpenSet(props, graph, heldByAll);
 
@@ -57,12 +65,7 @@ export function chooseSpans(
   // A joined span may reach others that none of its parts had reached, so it is looked at again until none touch.
   for (let apart: ReadonlySet<ISpanDraft> = new Set(); ;) {
     const count: number = drafts.length;
-    const edges: [number, number][] = [];
-    for (let one: number = 0; one < count; ++one)
-      for (let other: number = one + 1; other < count; ++other)
-        // Two that the last look has left apart did not touch then.
-        if (!(apart.has(drafts[one]!) && apart.has(drafts[other]!)) && touches(drafts[one]!, drafts[other]!))
-          edges.push([one, other]);
+    const edges = linkDrafts(drafts, apart);
     if (edges.length === 0) break;
     apart = new Set(drafts);
     const groups: Map<number, ISpanDraft[]> = new Map();
@@ -121,8 +124,7 @@ export function chooseSpans(
             for (const u of unknownNumbers(roots, one)) addUnknown(u);
       for (const number of statements) {
         const read = props.reads.statements[number]!;
-        for (const one of read.unknowns)
-          for (const u of unknownNumbers(roots, one)) addUnknown(u);
+        for (const u of read.reads) addUnknown(u);
         for (const body of read.masses) addBodyAll(body);
         for (const body of read.carried) addUnknown(roots[body]!);
       }
@@ -144,19 +146,16 @@ export function chooseSpans(
             for (let i: number = 0; i < holders.length; ++i) {
               const { relation, interval: holdSpan } = holders[i]!;
               if (!meetsTime(holdSpan, violated)) continue;
-              for (const one of props.reads.statements[relation]!.unknowns)
-                for (const member of unknownNumbers(roots, one))
-                  addUnknown(member);
+              for (const member of props.reads.statements[relation]!.reads) addUnknown(member);
             }
           }
         }
       }
-      const placedDuringViolated: ReadonlySet<number> = new Set(
-        placed
-          .filter((one: IPlacedUnknown): boolean => meetsTime(one.interval, violated))
-          .map((one: IPlacedUnknown): number => one.unknown),
-      );
-      for (let number: number = 0; number < staging.statements.length; ++number) {
+      const candidates: Set<number> = new Set();
+      for (const unknown of affectedUnknowns)
+        for (const slot of graph.statementsByUnknown.get(unknown) ?? [])
+          candidates.add(graph.statements[slot]!.number);
+      for (const number of candidates) {
         if (open.statements.has(number)) continue;
         const one = staging.statements[number]!;
         const { statement } = one;
@@ -181,7 +180,7 @@ export function chooseSpans(
             return (
               coordinates.length === 0 ||
               explicitRoots ||
-              !placedDuringViolated.has(rootId)
+              !byUnknown.get(rootId)?.some((row) => meetsTime(row.interval, violated))
             );
           },
         );
@@ -211,25 +210,20 @@ export function chooseSpans(
     const own: readonly IFinding[] = indexes.map(
       (index: number): IFinding => findings[index]!,
     );
-    const violated: IAutoMovieMotionInterval = {
-      start: Math.min(...own.map((one: IFinding): number => one.interval.start)),
-      end: Math.max(...own.map((one: IFinding): number => one.interval.end)),
+    const violated = { start: Infinity, end: -Infinity };
+    for (const { interval } of own) {
+      violated.start = Math.min(violated.start, interval.start);
+      violated.end = Math.max(violated.end, interval.end);
+    }
+    const decided = {
+      has: (unknown: number): boolean =>
+        byUnknown.get(unknown)?.some((one) => one.holder === undefined && meetsTime(one.interval, violated)) === true ||
+        plan.carried(unknown, violated),
     };
-    const decided: Set<number> = new Set(
-      placed
-        .filter((one: IPlacedUnknown): boolean => one.holder === undefined && meetsTime(one.interval, violated))
-        .map((one: IPlacedUnknown): number => one.unknown),
-    );
-    // A common mass can decide a carried root while the joints of its holder still move it.
-    // Keep the relation traversable even where the root itself cannot open.
-    for (const [unknown, list] of heldByAll)
-      if (!decided.has(unknown) && isHeldAcross(list, violated, bodyLifeOf(unknown)))
-        decided.add(unknown);
     const seeds: readonly number[] = own.flatMap(
-      ({ statement, reads }: IFinding): number[] =>
-        (statement < 0 ? reads : props.reads.statements[statement]!.may).flatMap(
-          (unknown) => unknownNumbers(roots, unknown),
-        ),
+      ({ statement, reads }: IFinding) => statement < 0
+        ? reads.flatMap((unknown) => unknownNumbers(roots, unknown))
+        : Array.from(props.reads.statements[statement]!.moves),
     );
     const initialStatements: Set<number> = new Set(
       own.map((one: IFinding): number => one.statement).filter(
@@ -258,63 +252,15 @@ export function chooseSpans(
     for (let size: number = -1; size < open.unknowns.size + open.statements.size;) {
       size = open.unknowns.size + open.statements.size;
       const before: IAutoMovieMotionInterval = interval;
-      interval = correctionTime(props, roots, placed, violated, own, open, targetsOf);
+      interval = correctionTime(props, plan, byUnknown, violated, own, open, targetsOf);
       if (interval.start === before.start && interval.end === before.end) break;
       open = grow(decided, interval, open);
     }
     return { findings: indexes, violated, interval, open };
   }
 
-  function bodyLifeOf(unknown: number): IAutoMovieMotionInterval {
-    for (let body: number = 0; body < staging.bodies.length; ++body) {
-      if (roots[body] === unknown) {
-        const { from, to } = staging.bodies[body]!;
-        return {
-          start: props.schedule.seconds[from]!,
-          end: props.schedule.seconds[to]!,
-        };
-      }
-    }
-    return { start: props.schedule.seconds[0]!, end: props.schedule.seconds[1]! };
-  }
-}
-
-/**
- * Whether holding intervals cover `violated` without bordering an unheld phase at its edges.
- * At a handoff boundary adjacent to an unheld rest section, the root must remain open so
- * both sides move together without a seam jump.
- */
-function isHeldAcross(
-  holders: readonly { readonly interval: IAutoMovieMotionInterval }[],
-  violated: IAutoMovieMotionInterval,
-  life: IAutoMovieMotionInterval,
-): boolean {
-  const sorted: readonly IAutoMovieMotionInterval[] = holders
-    .map(({ interval }) => interval)
-    .filter(({ start, end }) => start < end)
-    .sort((a, b) => a.start - b.start || a.end - b.end);
-  if (sorted.length === 0) return false;
-  const merged: { start: number; end: number }[] = [];
-  for (const one of sorted) {
-    const last = merged.at(-1);
-    if (last !== undefined && one.start <= last.end)
-      last.end = Math.max(last.end, one.end);
-    else merged.push({ start: one.start, end: one.end });
-  }
-  return merged.some(
-    ({ start, end }) =>
-      (start < violated.start || (start === violated.start && violated.start === life.start)) &&
-      (violated.end < end || (violated.end === end && violated.end === life.end)),
-  );
 }
 
 function rising(a: number, b: number): number {
   return a - b;
-}
-
-/** Whether two corrections would move one thing at one time. */
-function touches(one: ISpanDraft, other: ISpanDraft): boolean {
-  if (!meetsTime(one.interval, other.interval)) return false;
-  for (const number of one.open.unknowns) if (other.open.unknowns.has(number)) return true;
-  return false;
 }

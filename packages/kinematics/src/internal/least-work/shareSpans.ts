@@ -11,7 +11,6 @@ import type {
 
 import type { AutoMovieKinematicsWorkSharing } from "../../services/AutoMovieKinematicsWorkSharing";
 import { unknownNumbers } from "../solve-order/unknownNumbers";
-import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import type { IProblemImage } from "./IProblemImage";
 import type { IProblemNames } from "./IProblemNames";
 import type { ISpanProblem } from "./ISpanProblem";
@@ -41,7 +40,7 @@ export function shareSpans(
   const { staging, spans } = props;
   // One span alone has nothing to share.
   if (spans.length < 2) return spans.map((): ISource => ({ type: "own" }));
-  const roots: Int32Array = numberUnknowns(staging);
+  const { roots } = props.reads;
   const opened: readonly (readonly number[])[] = spans.map(
     ({ unknowns }): readonly number[] =>
       unknowns.flatMap((unknown) => unknownNumbers(roots, unknown)),
@@ -55,11 +54,18 @@ export function shareSpans(
   const forms: readonly (string | null)[] = problems.map((problem) =>
     (problem === null ? null : formOf(staging, problem)),
   );
+  const last: Map<string, number> = new Map();
+  const repeated: Set<string> = new Set();
+  forms.forEach((form, index) => {
+    if (form === null) return;
+    if (last.has(form)) repeated.add(form);
+    last.set(form, index);
+  });
   const imageOf: typeof imageBody = prepareImages();
   const known: Map<string, IKnown> = new Map();
   return problems.map((problem, number): ISource => {
     const form: string | null = forms[number]!;
-    if (problem === null || forms.indexOf(form) === forms.lastIndexOf(form))
+    if (problem === null || form === null || !repeated.has(form))
       return { type: "own" };
     const frame: IAutoMovieRigidTransform | null = chooseProblemFrame(
       props,
@@ -74,7 +80,7 @@ export function shareSpans(
 
     known.set(written.text, { span: number, written });
     // The images are for those that come later.
-    if (forms.lastIndexOf(form) === number) return { type: "own" };
+    if (last.get(form) === number) return { type: "own" };
     const { body } = problem.bodies.find(({ free, open }): boolean => free || open.length > 0)!;
     for (const symmetry of staging.bodies[body]!.rig.symmetries.keys()) {
       const image: IProblemImage | null = imageProblem(staging, problem, symmetry, imageOf);
