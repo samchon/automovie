@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedPieces } from "@automovie/interface";
 
+import { statementInterval } from "../least-work/statementInterval";
 import type { ITimed } from "../leg-solving/ITimed";
 
 /**
@@ -18,16 +19,21 @@ export function nextReadingOf(
   second: number,
   begins: readonly number[],
 ): number {
-  const moments: readonly number[] = Array.from(
-    reads.bodies[body]!.coordinates[coordinate]!,
-  ).flatMap((statement) => {
-    const { from, to, moments: named } = staging.statements[statement]!;
-    return [from, to, ...named]
-      .filter((moment) => moment >= 0)
-      .map((moment) => seconds[moment]!);
-  });
-  return Math.min(
-    interval.end,
-    ...[...moments, ...begins].filter((one) => one > second),
-  );
+  let next = interval.end;
+  const consider = (at: number): void => {
+    if (second < at && at < next) next = at;
+  };
+  for (const at of begins) consider(at);
+  for (const statement of reads.bodies[body]!.coordinates[coordinate]!) {
+    const own = staging.statements[statement]!;
+    const span = statementInterval(own, { seconds });
+    if (span === null) continue;
+    consider(span.start);
+    consider(span.end);
+    for (const moment of own.moments) {
+      const at = seconds[moment]!;
+      if (at < span.end) consider(at);
+    }
+  }
+  return next;
 }

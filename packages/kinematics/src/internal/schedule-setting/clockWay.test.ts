@@ -11,6 +11,7 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { boundPieces } from "./boundPieces";
 import { clockWay } from "./clockWay";
 
 test("a clock over one statement knows which moments its bounds put before, on and behind it", (): void => {
@@ -34,4 +35,31 @@ test("a clock over one statement knows which moments its bounds put before, on a
     ["begin", "early", "from", "also", "to", "loose", "end"].map(on),
     [-1, -1, 0, 0, 1, 2, 2],
   );
+  const { from, to } = staging.statements[way]!;
+  for (const share of [0, 0.5, 1]) {
+    const reversed = clockWay({
+      ...staging,
+      moments: [...staging.moments, { ...staging.moments[from]!, second: null, between: { from: to, to: from, share } }],
+    }, way);
+    assert.deepEqual(reversed.seconds.slice(0, -1), seconds);
+    assert.equal(reversed.seconds.at(-1), share === 0 ? 1 : share === 1 ? 0 : 2);
+  }
+});
+
+test("an exact key wins over a later key at the edge of the time tolerance", () => {
+  for (const begin of [0, 1]) {
+    const result = boundPieces({
+      statement: 17,
+      curve: {
+        kind: "scalar", width: 1, times: Float64Array.of(0, 0.001, 0.01),
+        coefficients: Float64Array.of(0, 0, 6e7, -4e10, 20, 0, 0, 0),
+      },
+      begin, moments: Int32Array.of(0, 1, 2, 3),
+      seconds: Float64Array.of(begin, begin + 0.001, begin + 0.001, begin + 0.01),
+      tolerance: 0.001,
+      limit: { type: "limit", body: "arm", part: "flex", field: "speed", limit: { value: 100, unit: "deg/s" } },
+    });
+    assert.deepEqual(result.map(({ bound }) => [bound.from, bound.to]), [[0, 2]]);
+    assert.ok(Math.abs(result[0]!.bound.least - 0.3) < 1e-12);
+  }
 });

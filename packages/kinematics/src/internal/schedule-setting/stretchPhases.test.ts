@@ -24,6 +24,7 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
+import { nextReadingOf } from "./nextReadingOf";
 import { setTimes } from "./setTimes";
 import { stretchPhases } from "./stretchPhases";
 
@@ -266,6 +267,45 @@ describe("stretchPhases indexing and disjoint phase pruning", (): void => {
         remains: { value: 16, unit: "deg/s" }, certain: 16,
       }], 0.001).map(({ bound }) => bound.least));
     };
+
+    test("a called-off base stops reading its coordinate and a namesake cannot hide a speed limit", () => {
+      withTimed({
+        ...TRIAL_SETTING, id: "reading", end: atMoment("end"),
+        bodies: [placeBody("a", rig, {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("cut", 0.4), momentAt("later", 0.8), momentAt("end", 1.5),
+          {
+            type: "base", id: "holds", body: "a", during: spanOf(atMoment("begin"), atMoment("end")),
+            pace: { type: "keyed" }, ramp: 0.4,
+            keys: ["begin", "later"].map((id) => ({ at: atMoment(id), values: [{ ...moves, value: 9 }] })),
+          },
+        ],
+      }, (timed) => {
+        const { staging } = timed;
+        const body = staging.bodies[0]!;
+        const axis = staging.statements.at(-1)!.coordinates[0]!.coordinates[0]!;
+        const pieces = { body: 0, interval: { start: 0, end: 1.5 } };
+        const cut = momentOf(timed, "cut");
+        const statements = staging.statements.map((one) => one.statement.id === "holds"
+          ? { ...one, cuts: Int32Array.of(cut) }
+          : one);
+        const clipped = { ...timed, staging: { ...staging, statements } };
+        assert.equal(nextReadingOf(timed, pieces, axis, 0.4, []), 0.8);
+        assert.equal(nextReadingOf(clipped, pieces, axis, 0, []), 0.4);
+        assert.equal(nextReadingOf(clipped, pieces, axis, 0.4, []), 1.5);
+
+        const { coordinates } = body.rig;
+        const otherAxis = { ...coordinates[axis]!, of: moved, axis: null };
+        const duplicate = { ...body, rig: { ...body.rig, coordinates: [...coordinates, otherAxis] } };
+        const miss = {
+          ...speedViolation(Int32Array.of(0), 0, 0.4, 2),
+          of: { type: "limit", body: "a", part: moved, field: "speed", limit: { value: 10, unit: "deg/s" } },
+        } as const;
+        assert.deepEqual(stretchPhases(timed, [miss], 0.001), []);
+        const shared = { ...timed, staging: { ...staging, bodies: [duplicate] } };
+        assert.ok(stretchPhases(shared, [miss], 0.001).length > 0);
+      });
+    });
 
     test("its ramp asks for no time, because it lasts as long in a longer phase", (): void => {
       for (const isLast of [false, true]) assert.deepEqual(asked({ isLast }), []);

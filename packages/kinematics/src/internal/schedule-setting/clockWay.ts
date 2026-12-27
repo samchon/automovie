@@ -61,13 +61,9 @@ function orderMoments(
   };
   const stated: (readonly [moment: number, second: number])[] = [];
   // Moment 0 begins the staging and moment 1 ends it.
-  moments.forEach(({ second, between }, moment): void => {
+  moments.forEach(({ second }, moment): void => {
     order(0, moment);
     order(moment, 1);
-    if (between !== null) {
-      order(between.from, moment);
-      order(moment, between.to);
-    }
     if (second !== null) stated.push([moment, second]);
   });
   stated.sort(([, one], [, other]) => one - other);
@@ -80,6 +76,27 @@ function orderMoments(
   for (const { from, to, least, most } of durations) {
     if (least >= 0) order(from, to);
     if (most <= 0) order(to, from);
+  }
+  // A share is a position between two times, not a declaration of
+  // their order. A nested share can establish the order of another.
+  let pending = moments.flatMap(({ between }, moment) => between ? [{ ...between, moment }] : []);
+  while (pending.length) {
+    const before = pending.length;
+    pending = pending.filter(({ moment, from, to, share }) => {
+      if (share === 0 || share === 1) {
+        const same = share === 0 ? from : to;
+        order(same, moment);
+        order(moment, same);
+      } else if (reach(earlier!, from).has(to)) {
+        order(from, moment);
+        order(moment, to);
+      } else if (reach(earlier!, to).has(from)) {
+        order(to, moment);
+        order(moment, from);
+      } else return true;
+      return false;
+    });
+    if (pending.length === before) break;
   }
   return { earlier: earlier!, later: later! };
 }
