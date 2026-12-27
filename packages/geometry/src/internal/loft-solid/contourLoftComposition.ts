@@ -330,10 +330,10 @@ export function contourLoftComposition(
           ny,
           nz,
           finest,
-          // A round is the skin of no part.
-          reading.parts.length === 1 ? placeOf(reading.parts[0]!.part) : -1,
+          // The parts that shape the surface there.
+          ...reading.parts.filter(({ weight }) => Math.abs(weight) > LIGHT).map(({ part }) => placeOf(part)),
         ];
-      } else result = [px, py, pz, 0, 0, 0, Infinity, -1];
+      } else result = [px, py, pz, 0, 0, 0, Infinity];
     }
     table.set(key, result);
     return result;
@@ -487,8 +487,19 @@ export function contourLoftComposition(
   const faces: number[][] = [];
   // Whether the surface has a crease within a vertex's cell.
   const creased: boolean[] = [];
-  /** Parts on whose skins the surface crosses the edges of a vertex's cell. */
-  const skinsOf: (readonly number[])[] = [];
+  /** Skins that cross in the cell of a vertex on a crease, and the widest round between them. */
+  const skinsOf: Map<number, { readonly skins: readonly ILoftComposition[]; readonly round: number }> = new Map();
+  /**
+   * Skins of a composition in a cell. What a round as wide as the cell joins is one skin there, and
+   * only a narrower round, or none, leaves a crease between two.
+   */
+  const partSkins = (node: ILoftComposition, size: number): { readonly skins: ILoftComposition[]; readonly round: number } => {
+    if (node.type === "part" || node.radius >= size) return { skins: [node], round: 0 };
+    const within = node.children.map((child) => partSkins(child, size));
+    return { skins: within.flatMap(({ skins }) => skins), round: Math.max(node.radius, ...within.map(({ round }) => round)) };
+  };
+  const placesOf = (node: ILoftComposition): number[] =>
+    node.type === "part" ? [placeOf(node)] : node.children.flatMap(placesOf);
   /** Read the composition at a vertex. */
   const look = (id: number): ILoftComposition.IReading => {
     const o: number = 3 * id;
@@ -732,8 +743,16 @@ export function contourLoftComposition(
         ),
       ),
     );
-    skinsOf.push([...new Set(met.map((mark) => mark[7]!))].filter((skin) => skin >= 0));
-    if (creased[id]) land(id, 1);
+    if (!creased[id]) continue;
+    const { skins, round } = partSkins(near, size * unit);
+    skinsOf.set(id, {
+      round,
+      skins: skins.filter((skin) => {
+        const places: number[] = placesOf(skin);
+        return met.some((mark) => mark.length > 7 && mark.slice(7).every((place) => places.includes(place)));
+      }),
+    });
+    land(id, 1);
   }
   thinLoftCreases({ faces, creased });
   // Release octree and dual-edge tables once every vertex has its home cell.
@@ -802,25 +821,25 @@ export function contourLoftComposition(
     }
   }
   /**
-   * Step of a vertex to where the skins of the parts in its cell cross, three of them in a corner. Null where
-   * one part or a round makes the crease, and where the crossing lies outside of the bounds or off the
-   * surface, as inside of another part.
+   * Step of a vertex to where the skins in its cell cross, three of them in a corner. Null where one skin
+   * alone makes the crease, and where the crossing lies outside of the bounds or off the surface, as inside
+   * of another part.
    */
   const crossStep = (id: number, here: number[], low: readonly number[], high: readonly number[]): number[] | null => {
-    const skins: readonly number[] = skinsOf[id]!;
+    const { skins, round } = skinsOf.get(id)!;
     if (skins.length < 2) return null;
-    const planeOf = (skin: number, [x, y, z]: readonly number[]): { readonly far: number; readonly plane: number[] } | null => {
-      const reading: ILoftComposition.IReading | null = readLoftComposition(placed[skin]!, x!, y!, z!, reaches[id]!);
+    const planeOf = (skin: ILoftComposition, [x, y, z]: readonly number[]): { readonly far: number; readonly plane: number[] } | null => {
+      const reading: ILoftComposition.IReading | null = readLoftComposition(skin, x!, y!, z!, reaches[id]!);
       if (!reading) return null;
-      const { distance, parts: [{ reading: { normal } }] } = reading as ILoftComposition.IReading & {
-        parts: [ILoftComposition.IReading["parts"][number]];
-      };
+      const { distance } = reading;
+      slopeInto(reading, slopeScratch);
+      const normal: number[] = [...slopeScratch];
       return {
         far: Math.abs(distance),
         plane: [x! - distance * normal[0]!, y! - distance * normal[1]!, z! - distance * normal[2]!, ...normal],
       };
     };
-    const found: { readonly skin: number; readonly far: number; readonly plane: number[] }[] = skins.flatMap((skin) => {
+    const found: { readonly skin: ILoftComposition; readonly far: number; readonly plane: number[] }[] = skins.flatMap((skin) => {
       const plane = planeOf(skin, here);
       return plane ? [{ skin, ...plane }] : [];
     });
@@ -831,11 +850,13 @@ export function contourLoftComposition(
       let at: readonly number[] = here;
       let planes: readonly { readonly far: number; readonly plane: number[] }[] = met;
       let apart: number = Infinity;
-      for (let step: number = 0; step < STEPS && planes.length === met.length && apart > MET * reaches[id]! / 2; ++step) {
+      for (let step: number = 0; step < STEPS && apart > MET * reaches[id]! / 2; ++step) {
         const way: number[] = meet(planes.map(({ plane }) => plane), at, HELD * met.length);
         const next: readonly number[] = at.map((v, a) => v + way[a]!);
         at = next;
         planes = met.flatMap(({ skin }) => planeOf(skin, next) ?? []);
+        // The step may lead out of reach of a skin that ends there.
+        if (planes.length < met.length) break;
         // Where skins cross flatly, a place close to both is still far from their crossing.
         apart = Math.max(...planes.map(({ far }) => far)) / spread(planes.map(({ plane }) => plane));
       }
@@ -843,7 +864,11 @@ export function contourLoftComposition(
       const step: number[] = at.map((v, a) => v - here[a]!);
       if (step.some((v, a) => v < low[a]! || v > high[a]!)) continue;
       const [x, y, z] = at as [number, number, number];
-      if (Math.abs(readLoftComposition(homes[id]![3], x, y, z, reaches[id]!)?.distance ?? Infinity) <= LANDED * reaches[id]!)
+      // Where two skins cross at the angle a, a round between them lowers the surface by sin a squared times a
+      // sixth of its radius, and a third skin does it once more. The next landing follows it down.
+      const sine: number = spread(planes.map(({ plane }) => plane));
+      const drop: number = round / 6 * (met.length > 2 ? 2 : sine * sine);
+      if (Math.abs(readLoftComposition(homes[id]![3], x, y, z, reaches[id]!)?.distance ?? Infinity) <= LANDED * reaches[id]! + drop)
         return step;
     }
     return null;

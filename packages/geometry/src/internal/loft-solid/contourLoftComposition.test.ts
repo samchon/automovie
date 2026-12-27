@@ -395,6 +395,44 @@ test("no face lies turned over along a thin rim, alone or where a third body is 
   }), []);
 });
 
+/** An upright body of elliptic sections, half as high as `high` tells. */
+const bulb = (detail: number, high: number, wide: number, deep: number): ILoftSolid => prepareLoftSolid({
+  detail, start: [0, -high, 0], end: [0, high, 0],
+  rows: [1, 2, 3, 4, 5, 6, 7].map((i) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+    const [level, turn]: [number, number] = [i * Math.PI / 8, j * Math.PI / 8];
+    return [wide * sinBinary64(level) * cosBinary64(turn), -high * cosBinary64(level), deep * sinBinary64(level) * sinBinary64(turn)];
+  })),
+});
+const ROD: ILoftSolid = bulb(0.8, 12, 6, 6);
+const PLATE: ILoftSolid = bulb(0.4, 4, 3, 1.2);
+const GRAIN: ILoftSolid = bulb(0.36, 1, 1, 1);
+const standAt = (x: number, y: number, z: number): ILoftFrame => ({ axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [x, y, z] });
+/**
+ * Turned faces of a body on eight grids. A far grain is the finest and ends the box, so it alone sets the
+ * grid: a step moves that by an eighth of a cell.
+ */
+const turnedOnGrids = (body: ILoftComposition): { readonly k: number; readonly count: number }[] =>
+  Array.from({ length: 8 }, (_, k) => {
+    const far: number = 14 + k * 0.36 / 4;
+    const { turned } = contourLoftComposition({ type: "union", radius: 0, children: [body, part("grain", GRAIN, standAt(far, far, far))] });
+    return { k, ...turned };
+  }).filter(({ count }) => count > 0);
+
+test("a round narrower than the cells leaves no face turned over where a plate leaves a rod", () => {
+  assert.deepEqual(turnedOnGrids({
+    type: "union", radius: 0.2, children: [part("rod", ROD), part("plate", PLATE, standAt(0, 0, 5.4))],
+  }), []);
+});
+
+test("an edge that is cut through the join of two rods turns no face over", () => {
+  assert.deepEqual(turnedOnGrids({
+    type: "difference", radius: 0, children: [
+      { type: "union", radius: 2, children: [part("rod", ROD), part("beside", ROD, standAt(8, 0, 0))] },
+      part("plate", PLATE, standAt(4, 0, 4.5)),
+    ],
+  }), []);
+});
+
 test("an edge that fades out in the middle of one skin turns no face over and stays sharp until then", () => {
   // An upright post, round but for one corner that stands out by 5 at its foot and by nothing at its head.
   const rows: AutoMovieVector3Tuple[][] = Array.from({ length: 9 }, (_, i) =>
