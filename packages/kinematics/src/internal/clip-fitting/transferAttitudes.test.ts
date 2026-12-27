@@ -107,6 +107,39 @@ test("a mapped slide reports only the component its axes cannot reproduce", () =
   assert.deepEqual(fit.report.omitted, [{ node: "hand", path: "translation", reason: "slide", most: 0.25 }]);
 });
 
+test("a slide controlled by a later joint leaves only the unfilled distance to the free axis", () => {
+  const motion = (count: number): IAutoMovieRigJointMotion => ({
+    type: "axes",
+    axes: Array.from({ length: count }, (_, i) => ({
+      id: "x" + i, motion: "slide", direction: x, range: { least: -1, most: 1 }, rest: 0,
+    })),
+  });
+  const props = request(motion(2), {
+    channel: { kind: "node", node: "hand", path: "translation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0],
+  });
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+    rig: {
+      ...createChain([1, 1], (index) => motion(2 - index)),
+      couplings: [{
+        type: "table", id: "carry", leader: { of: "part-1" }, follower: { of: "part-0", axis: "x0" },
+        rows: [{ leader: -1, follower: -1 }, { leader: 1, follower: 1 }],
+      }],
+    },
+  }));
+  const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+    ...props, rig,
+    map: { ...props.map, slides: [...props.map.slides, { from: "hand", to: "part-1", scale: 0.25 }] },
+  }));
+  const base = fit.statements.find((statement) => statement.type === "base");
+  assert.ok(base?.type === "base");
+  const last = base.keys.at(-1)!.values;
+  assert.equal(last.length, 2);
+  assert.equal(last.find(({ of }) => of === "part-1")!.value, 0.25);
+  assert.equal(last.find(({ of, axis }) => of === "part-0" && axis === "x1")!.value, 0.75);
+  assert.deepEqual(fit.report.omitted, []);
+});
+
 test("chains and stars retain parent order with one parent read per declaration", () => {
   for (const size of [32, 64])
     for (const chain of [true, false]) {

@@ -3,6 +3,12 @@ import { test } from "vitest";
 
 import { fitSlides } from "./fitSlides";
 
+test("a single slide projects along its actual direction after rotation", () => {
+  const axis = { x: 1 - Number.EPSILON, y: 0, z: 0 };
+  const fit = fitSlides([axis], axis, [{ least: 0, most: 1 }]);
+  assert.deepEqual(fit, { values: [1], cut: [0] });
+});
+
 test("parallel and opposite slides take the travel left by a stopped neighbour", () => {
   const x = { x: 1, y: 0, z: 0 };
   for (const sign of [-1, 1]) {

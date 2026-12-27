@@ -15,7 +15,9 @@ export function fitSlides(
 ): { readonly values: readonly number[]; readonly cut: readonly number[] } {
   if (axes.length === 1) {
     const { least, most } = bounds[0]!;
-    const goal = V.dot(axes[0]!, wanted);
+    const axis = axes[0]!;
+    const squared = V.dot(axis, axis);
+    const goal = squared === 0 ? 0 : V.dot(axis, wanted) / squared;
     const value = Math.max(least, Math.min(most, goal));
     return { values: [value], cut: [Math.abs(value - goal)] };
   }
