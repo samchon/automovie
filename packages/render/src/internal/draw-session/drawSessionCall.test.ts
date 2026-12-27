@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterEach, describe, test, vi } from "vitest";
 import type {
   IAutoMovieDrawCall,
   IAutoMovieDrawResult,
@@ -13,6 +13,8 @@ import { drawSessionCall } from "./drawSessionCall";
 import type { IDrawSession } from "./IDrawSession";
 
 describe("drawSessionCall", (): void => {
+  afterEach((): void => void vi.useRealTimers());
+
   const call: IAutoMovieDrawCall = {
     seconds: 0.5,
     view: "film",
@@ -149,20 +151,22 @@ describe("drawSessionCall", (): void => {
     assert.equal(store.size, 0);
   });
 
-  // Node fires timers in due order, so each case below holds however late a
-  // loaded machine fires them.
   test("starts a call's timeout once the call before it has answered", async (): Promise<void> => {
     // Both are asked at once: the first answers at 60 ms and the second at
     // 120 ms, inside the 100 ms it has from the first one's answer.
+    vi.useFakeTimers();
     const timed: IDrawSession = { ...session(undefined), timeout: 100 };
     const drawn: IAutoMovieDrawnPicture[] = await withDraw(
       (received: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
         later(received.seconds === 0 ? 60 : 120, result(PIXELS)),
-      (): Promise<IAutoMovieDrawnPicture[]> =>
-        Promise.all([
+      async (): Promise<IAutoMovieDrawnPicture[]> => {
+        const both: Promise<IAutoMovieDrawnPicture[]> = Promise.all([
           drawSessionCall(timed, { ...call, seconds: 0, frame: [0] }, "Frame at 0 s"),
           drawSessionCall(timed, call, "Frame at 0.5 s"),
-        ]),
+        ]);
+        await vi.advanceTimersByTimeAsync(120);
+        return both;
+      },
     );
     assert.deepEqual(
       drawn.map((picture: IAutoMovieDrawnPicture): number[] => [...picture.picture.pixels]),
@@ -173,15 +177,19 @@ describe("drawSessionCall", (): void => {
   test("starts the next call's timeout when a call runs out of its own", async (): Promise<void> => {
     // The first never answers and fails at 100 ms; the second answers at
     // 150 ms, inside the 100 ms it has from that failure.
+    vi.useFakeTimers();
     const timed: IDrawSession = { ...session(undefined), timeout: 100 };
     const settled: PromiseSettledResult<IAutoMovieDrawnPicture>[] = await withDraw(
       (received: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
         received.seconds === 0 ? new Promise<never>((): void => {}) : later(150, result(PIXELS)),
-      (): Promise<PromiseSettledResult<IAutoMovieDrawnPicture>[]> =>
-        Promise.allSettled([
+      async (): Promise<PromiseSettledResult<IAutoMovieDrawnPicture>[]> => {
+        const both: Promise<PromiseSettledResult<IAutoMovieDrawnPicture>[]> = Promise.allSettled([
           drawSessionCall(timed, { ...call, seconds: 0, frame: [0] }, "Frame at 0 s"),
           drawSessionCall(timed, call, "Frame at 0.5 s"),
-        ]),
+        ]);
+        await vi.advanceTimersByTimeAsync(150);
+        return both;
+      },
     );
     assert.deepEqual(
       settled.map((outcome: PromiseSettledResult<IAutoMovieDrawnPicture>): string =>

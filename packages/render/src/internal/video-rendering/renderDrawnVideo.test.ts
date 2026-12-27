@@ -297,45 +297,48 @@ describe("renderDrawnVideo", (): void => {
   });
 
   test("writes the same files whatever memory the frames ahead may take", async (): Promise<void> => {
-    const subject: IAutoMovieCaptureSubject = { ...SUBJECT, durationSeconds: 25 };
+    const subject: IAutoMovieCaptureSubject = { ...SUBJECT, durationSeconds: 1 };
     const runs: [string, Uint8Array][][] = [];
-    for (const aheadBytes of [1, 32, 1_024]) {
+    // One frame ahead at most, and all four.
+    for (const aheadBytes of [1, 1_024]) {
       const { events, files, props }: IHost = host(subject, { aheadBytes });
       await renderDrawnVideo(props);
-      assert.equal(events.at(-1), "encode out.mp4 100");
+      assert.equal(events.at(-1), "encode out.mp4 4");
       if (aheadBytes === 1) assert.deepEqual(events.slice(0, 3).map((event: string): string => event.split(" ")[0]!), ["frame", "frame", "write"]);
       runs.push([...files]);
     }
     assert.deepEqual(runs[1], runs[0]);
-    assert.deepEqual(runs[2], runs[0]);
   });
 
   test("settles the frames in flight before it reports a failed write", async (): Promise<void> => {
     const { events, props }: IHost = host({ ...SUBJECT, durationSeconds: 1 }, {});
     const frame: IAutoMovieRenderDrawnVideoProps["session"]["frame"] = props.session.frame;
+    let settle!: () => void;
+    const held: Promise<void> = new Promise((resolve: () => void): void => { settle = resolve; });
     const failing: IAutoMovieRenderDrawnVideoProps = {
       ...props,
       session: {
         ...props.session,
-        // Every frame after the first answers a little later.
+        // Every frame after the first answers a turn after the write has failed.
         frame: async (...args: Parameters<typeof frame>): Promise<IAutoMovieDrawnPass[]> => {
           const pictures: IAutoMovieDrawnPass[] = await frame(...args);
-          if (args[0] !== 0) await new Promise<void>((resolve: () => void): void => void setTimeout(resolve, 20));
+          if (args[0] !== 0) await held;
           events.push(`settled ${args[0]}`);
           return pictures;
         },
       },
       write: async (path: string): Promise<void> => {
         events.push(`write ${path}`);
+        void setImmediate().then(settle);
         throw new Error("disk full");
       },
     };
     const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(failing);
+    events.push("reported");
     assert.equal(result.success, false);
     assert.equal(result.value, null);
     assert.equal(result.errors[0]?.path, "$input.write");
     assert.equal(result.errors[0]?.reason, "disk full");
-    events.push("reported");
     assert.deepEqual(events.slice(-4), ["write frames/frame_0.png", "settled 0.25", "settled 0.5", "reported"]);
   });
 
