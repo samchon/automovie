@@ -5,6 +5,7 @@ import { takeStaged } from "../staged-answers/takeStaged";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import { approachOf } from "../target-solving/approachOf";
 import type { IPoseProblem } from "./IPoseProblem";
+import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
 import { MET } from "./MET";
@@ -18,6 +19,7 @@ import { movePose } from "./movePose";
 import { placeOfAsk } from "./placeOfAsk";
 import { proveMisses } from "./proveMisses";
 import { readState } from "./readState";
+import { rowError } from "./rowError";
 import { solveSteps } from "./solveSteps";
 import { stepRanks } from "./stepRanks";
 import { tryDirect } from "./tryDirect";
@@ -35,8 +37,14 @@ import { warmPose } from "./warmPose";
  */
 export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const start: IPoseState = readState(problem, beginPose(problem), undefined, true);
-  if (problem.freedoms.length === 0 || problem.props.rounds <= 0)
+  if (problem.freedoms.length === 0)
     return { state: start, rounds: 0, stopped: "settled", eased: true };
+  if (problem.props.rounds <= 0) {
+    // A rate reading may start at an already solved pose. An untried
+    // movable pose that misses a wish has no claim to be the nearest.
+    const met = start.misses.every(({ most }) => most <= 1);
+    return { state: start, rounds: 0, stopped: met ? "settled" : "rounds", eased: met };
+  }
 
   const found: ISolvedSteps = searchFrom(problem, start);
   // A gathered step may give up a stronger wish while seeking a pose that meets them all.
@@ -184,15 +192,23 @@ function searchOn(problem: IPoseProblem, begun: IPoseState, found: ISolvedSteps,
   const { props, freedoms, ranks } = problem;
   const { rounds: limit, solids } = props;
   let first: ISolvedSteps = found;
+  // A proof belongs to its rows at this pose. They still count in every
+  // comparison, but cannot rule out a better pose for another wish.
+  let proven: ReadonlySet<IPoseRow> | undefined;
   const misses = (by: number = 1): boolean => first.state.misses.some(
-    ({ most }, rank: number): boolean => most > by && (ranks[rank]!.phase === 1 || ranks[rank]!.phase === 2),
+    ({ most }, rank) => most > by && (ranks[rank]!.phase === 1 || ranks[rank]!.phase === 2) &&
+      (!proven || first.state.rows[rank]!.some((row) =>
+        !row.implied && !proven!.has(row) && Math.abs(rowError(row)) > by)),
   );
   if (!misses(MET) || first.rounds >= limit) return first;
-  if (misses() && proveMisses(problem, first.state).length > 0) return first;
+  if (misses()) {
+    proven = provenRows(problem, first.state);
+    if (!misses()) return first;
+  }
   // Steps follow slopes, so where these end a curve can still lead on. That holds within the tolerance
   // too. A knee opens with the root of the way, so one that waits until the tolerance is used up jumps.
-  while (first.stopped === "settled" && misses(MET)) {
-    const left = leaveSaddle(problem, first.state, limit - first.rounds);
+  while (first.stopped === "settled" && first.rounds < limit && misses(MET)) {
+    const left = leaveSaddle(problem, first.state, limit - first.rounds, false, proven);
     const rounds: number = first.rounds + left.rounds;
     if (left.state === null) {
       first = { ...first, rounds, stopped: left.promised ? "stalled" : "settled" };
@@ -200,10 +216,11 @@ function searchOn(problem: IPoseProblem, begun: IPoseState, found: ISolvedSteps,
     }
     const next: ISolvedSteps = solveSteps(problem, left.state, limit - rounds);
     first = { ...next, rounds: rounds + next.rounds };
+    if (proven) proven = provenRows(problem, next.state);
   }
   if (stated || !misses() || first.rounds >= limit) return first;
   if (solids !== null && props.kept.length > 0) {
-    const projected = projectContacts(problem, begun, first);
+    const projected = projectContacts(problem, begun, first, proven !== undefined);
     if (projected.state !== first.state || projected.rounds >= limit)
       return projected;
     first = projected;
@@ -219,7 +236,7 @@ function searchOn(problem: IPoseProblem, begun: IPoseState, found: ISolvedSteps,
     const low: number = box.least[index]!;
     const high: number = box.most[index]!;
     if (low === -Infinity || high === Infinity) return 0;
-    if (low === -high && kind === "turn") return Math.min(high, step) / 2;
+    if (low === -high) return Math.min(high, step) / 2;
     return (low + high) / 2;
   });
   if (middle.every((change: number): boolean => change === 0)) return first;
@@ -245,6 +262,20 @@ function searchOn(problem: IPoseProblem, begun: IPoseState, found: ISolvedSteps,
   return { ...best, rounds: first.rounds + second.rounds };
 }
 
+function provenRows(problem: IPoseProblem, state: IPoseState): ReadonlySet<IPoseRow> | undefined {
+  const proofs = proveMisses(problem, state);
+  return proofs.length === 0 ? undefined : new Set(proofs.flatMap(({ rows }) => rows));
+}
+
+/** A contact projection must restore every row that still has a solution. */
+function restored(problem: IPoseProblem, state: IPoseState, hadProof: boolean): boolean {
+  if (state.misses.every(({ most }) => most <= MET)) return true;
+  if (!hadProof) return false;
+  const proven = provenRows(problem, state);
+  return proven !== undefined && state.rows.every((rows) => rows.every((row) =>
+    row.implied || proven.has(row) || Math.abs(rowError(row)) <= MET));
+}
+
 /**
  * A shared joint can stop against one contact with another still out of reach.
  * Try the opposite fold before spending the rest of the budget at that stop.
@@ -256,6 +287,7 @@ function projectContacts(
   problem: IPoseProblem,
   begun: IPoseState,
   first: ISolvedSteps,
+  hadProof: boolean,
 ): ISolvedSteps {
   const { props, freedoms, bodyIndex } = problem;
   const contacts = first.state.rows.flat().filter(({ directUpper }) => directUpper !== undefined);
@@ -303,7 +335,7 @@ function projectContacts(
     const correction = takeStaged(stepRanks(problem, state, 1, () => false), problem.findings);
     if (correction === null) break;
     const next = readState(problem, movePose(problem, state.pose, correction.step), undefined, true);
-    if (next.misses.every(({ most }) => most <= MET)) {
+    if (restored(problem, next, hadProof)) {
       const from = movePose(problem, begun.pose, departPose(problem, opening, begun.pose));
       if (comparePoses(next, first.state, 0) && clearSweep(problem, from, next.pose))
         return { state: next, rounds, stopped: "settled", eased: false };

@@ -45,6 +45,7 @@ import { visitRows } from "./visitRows";
  * @param limit Greatest number of steps back to the rows that hold.
  * @param mirrored Whether directions that nothing tells apart go to the negative side, for whoever has found no
  *   pose behind the positive one.
+ * @param proven Unattainable rows at this pose. Keep their achieved values while seeking another wish.
  * @reference [SciPy](https://github.com/scipy/scipy/blob/main/scipy/optimize/_trustregion_exact.py): where the slope vanishes, a step along the direction of least curvature.
  */
 export function leaveSaddle(
@@ -52,17 +53,21 @@ export function leaveSaddle(
   state: IPoseState,
   limit: number,
   mirrored: boolean = false,
+  proven?: ReadonlySet<IPoseRow>,
 ): ILeftSaddle {
   const { freedoms, ranks, findings } = problem;
   const { box, misses } = state;
   const stays: ILeftSaddle = { state: null, rounds: 0, promised: false };
+  const pending = (row: IPoseRow, by: number): boolean =>
+    !row.implied && !proven?.has(row) && Math.abs(rowError(row)) > by;
   const missed = (by: number): number => misses.findIndex(
-    ({ most }, place: number): boolean => most > by && (ranks[place]!.phase === 1 || ranks[place]!.phase === 2),
+    ({ most }, place) => most > by && (ranks[place]!.phase === 1 || ranks[place]!.phase === 2) &&
+      (!proven || state.rows[place]!.some((row) => pending(row, by))),
   );
   const unmet: number = missed(1);
   const rank: number = unmet < 0 ? missed(MET) : unmet;
   if (rank < 0) return stays;
-  const wish: readonly IPoseRow[] = state.rows[rank]!.filter((row) => row.implied !== true && Math.abs(rowError(row)) > MET);
+  const wish: readonly IPoseRow[] = state.rows[rank]!.filter((row) => pending(row, MET));
   const pressed = takeStaged(pressWish(problem, state, rank, wish), findings);
   if (pressed === null) return stays;
 
@@ -219,7 +224,7 @@ export function leaveSaddle(
 /** Part of the greatest one below which a pull, a share or a row's own length counts as rounding. */
 const FREE: number = 1e-6;
 
-/** Radians of the turn over which a slope is compared. The third derivative is off by as large a part. */
+/** Radians or metres over which a slope is compared. The third derivative is off by as large a part. */
 const APART: number = 1e-5;
 
 /** What was found beyond a saddle. */
@@ -295,9 +300,8 @@ function shareOut(held: readonly IHeld[], slope: Float64Array): readonly number[
  * Compare the slope of all pulling rows beside the pose with that at it.
  *
  * A fall is sought only along the ways that no row holds. Each reading beside the pose tells the curve along one
- * way, so there is one for each of these ways, or one for each turn where fewer turns are open. Shifts and slides
- * move everything along straight lines, so they curve only together with a turn, and the slopes beside that turn
- * tell it.
+ * way. A slide moves its tip in a straight line but the distance to another tip can curve even
+ * without a turn. Read all free directions when the fixed-frame formula does not apply.
  *
  * @param shares Factor of each row that pulls, by its name.
  * @param held Rows that keep their value, with each unknown counted in its longest step.
@@ -333,7 +337,6 @@ function readBends(
   if (here === null) return null;
 
   const { least, most } = state.box;
-  const turns = (unknown: number): boolean => freedoms[unknown]!.kind === "turn" || freedoms[unknown]!.kind === "spin";
   const [fixed, open]: [number[], number[]] = [[], []];
   for (let unknown: number = 0; unknown < size; ++unknown)
     if (most[unknown]! >= 2 * APART || least[unknown]! <= -2 * APART) open.push(unknown);
@@ -374,9 +377,8 @@ function readBends(
     return beside.map((slope, unknown) => ((slope - from[unknown]!) / ((side || 1) * far)) * steps[unknown]!);
   };
 
-  const turning: readonly number[] = open.filter(turns);
   const free = listFree([...held, ...fixed.map(unitOf)], size, FREE);
-  if (free.length < turning.length) {
+  if (free.length < open.length) {
     const bends: Float64Array[] = [];
     for (const way of free) {
       const bend: Float64Array | null = bendAlong(way);
@@ -387,21 +389,29 @@ function readBends(
     const between = (one: number, other: number): number => bends[one]!.reduce(
       (sum: number, bend: number, unknown: number): number =>
         sum + (bend * free[other]![unknown]! + bends[other]![unknown]! * free[one]![unknown]!) / 2, 0);
-    for (let one: number = 0; one < free.length; ++one)
-      for (let other: number = 0; other < free.length; ++other) {
-        const bend: number = between(one, other);
-        matrix.forEach((row, unknown): void => row.forEach((own, column): void => {
-          row[column] = own + bend * free[one]![unknown]! * free[other]![column]!;
-        }));
+    // Project one row at a time. Expanding an outer product for every
+    // pair of free directions would take fourth powers of the rig size.
+    const projected = new Float64Array(size);
+    for (let one = 0; one < free.length; ++one) {
+      projected.fill(0);
+      for (let other = 0; other < free.length; ++other) {
+        const bend = between(one, other);
+        free[other]!.forEach((part, column) => { projected[column]! += bend * part; });
       }
+      free[one]!.forEach((part, unknown) => {
+        if (part === 0) return;
+        const row = matrix[unknown]!;
+        projected.forEach((value, column) => { row[column]! += part * value; });
+      });
+    }
     return { matrix, fixed };
   }
-  for (const unknown of turning) {
+  for (const unknown of open) {
     const bend: Float64Array | null = bendAlong(unitOf(unknown));
     if (bend === null) return null;
-    for (let other: number = 0; other < size; ++other) {
-      // Here two turns are told twice.
-      const part: number = turns(other) ? bend[other]! / 2 : bend[other]!;
+    for (const other of open) {
+      // Both open directions contribute to the same symmetric entry.
+      const part: number = bend[other]! / 2;
       matrix[unknown]![other] = matrix[unknown]![other]! + part;
       matrix[other]![unknown] = matrix[other]![unknown]! + part;
     }

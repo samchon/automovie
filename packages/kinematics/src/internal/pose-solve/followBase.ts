@@ -97,6 +97,14 @@ export function followBase(
         progress + stepSize >= 1 - 0.5 * minStep ? 1 : progress + stepSize;
       if (nextProgress >= 1) break;
       const remain: number = 1 - nextProgress;
+      // The number of parts can overflow, or two fractions can leave
+      // exactly the same remainder. A solve at the old target can cost
+      // zero rounds forever. Keep the full miss if no part was possible.
+      if (remain >= 1 - progress) {
+        if (progress === 0)
+          return { state: start, rounds, stopped: "stalled", eased: false };
+        break;
+      }
       const spared: ReadonlyMap<number, readonly number[]> = new Map(
         Array.from(
           lacks,
