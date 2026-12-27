@@ -41,7 +41,7 @@ import { searchMeshes } from "./searchMeshes";
  * what was promised, and shorter where it did not.
  *
  * Its inertia carries what hangs free down as a whole, which no force between neighbours does. A place that goes against
- * what pulls it stops at once and for itself, so nothing swings and no sleeve decides for a hem.
+ * what pulls it stops at once and for itself, so nothing swings and no region decides for another.
  *
  * It rests when no place goes farther than the stated way in a step that lasts as long as a rest is watched. It never will
  * once nothing lies below it, and the search ends there.

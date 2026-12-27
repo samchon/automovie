@@ -3,15 +3,25 @@ import { test } from "vitest";
 
 import { areaOfContact } from "./areaOfContact";
 
-/** Independent high-accuracy midpoint quadrature of cylinder segment area / depth. */
+/** Independent high-accuracy composite Simpson quadrature of cylinder segment area / depth via y = r * u^2. */
 function referenceCylinderArea(radius: number, depth: number): number {
-  const steps: number = 4096;
-  let sum: number = 0;
-  for (let i: number = 0; i < steps; ++i) {
-    const y: number = (depth * (i + 0.5)) / steps;
-    sum += y < radius ? 2 * Math.sqrt(y * (2 * radius - y)) : 2 * radius;
+  const capDepth: number = Math.min(depth, radius);
+  const uMax: number = Math.sqrt(capDepth / radius);
+  const panels: number = 512;
+  const h: number = uMax / panels;
+  const integrand = (u: number): number => {
+    const u2: number = u * u;
+    return 4 * radius * radius * u2 * Math.sqrt(2 - u2);
+  };
+  let capIntegral: number = 0;
+  for (let i: number = 0; i < panels; ++i) {
+    const a: number = i * h;
+    const b: number = (i + 1) * h;
+    capIntegral += ((b - a) / 6) * (integrand(a) + 4 * integrand(0.5 * (a + b)) + integrand(b));
   }
-  return sum / steps;
+  const fullIntegral: number =
+    depth > radius ? capIntegral + 2 * radius * (depth - radius) : capIntegral;
+  return fullIntegral / depth;
 }
 
 test("cylinder and ball contact area and growth remain accurate and positive down to sub-picometre depths without cancellation", (): void => {
@@ -55,7 +65,7 @@ test("cylinder and ball contact area and growth remain accurate and positive dow
     if (ratio >= 1e-6) {
       const refArea: number = (edge / 2) * referenceCylinderArea(radius, depth);
       assert.ok(
-        Math.abs(cyl.area - refArea) <= 1e-6 * refArea,
+        Math.abs(cyl.area - refArea) <= 1e-9 * refArea,
         `ratio=${ratio}: area ${cyl.area} vs quadrature ${refArea}`,
       );
     }

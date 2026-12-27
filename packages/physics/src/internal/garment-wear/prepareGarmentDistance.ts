@@ -9,8 +9,8 @@ import { garmentProbe } from "./garmentProbe";
 /**
  * Prepare one surface for repeated queries of its nearest place.
  *
- * The normal at the nearest place tells a point's side. A fold of a cloth, or skin
- * that overlaps itself as in the groin, can turn that normal inward, so a point
+ * The normal at the nearest place tells a point's side. A fold of a sheet, or a
+ * surface that overlaps itself in a narrow crease, can turn that normal inward, so a point
  * counts as inside only where the surface goes round it as well.
  *
  * @param open Whether the surface has edges, as a cloth does and the body does not.

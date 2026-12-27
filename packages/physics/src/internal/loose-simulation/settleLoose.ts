@@ -220,13 +220,13 @@ function restLayers(one: ILooseCase, span: ILooseSpan): readonly ILooseSpan[] {
 /** Seconds that cords and bodies get to settle, however small they are, once all holds are shut and before the rest is watched. */
 const LEAST: number = 1;
 
-/** Seconds that sheets and volumes get where none are stated, 480 small steps. A guess: a hem falls by more than a metre in it. */
+/** Seconds that sheets and volumes get where none are stated, 480 small steps. A free hanging edge falls by more than a metre in it. */
 const HANGS: number = 1 / 2;
 
 /** Seconds over which a sheet or a volume must have stayed. A guess. */
 const STAYS: number = 1 / 8;
 
-/** Share of the size of the largest part that a point of a sheet or a volume may go in that time, a millimetre of a garment. A guess. */
+/** Share of the size of the largest part that a point of a sheet or a volume may go in that time. */
 const CREEPS: number = 1 / 1_000;
 
 /** How often the largest part may fall by its own size before nothing has settled. One metre does so in about three seconds. */

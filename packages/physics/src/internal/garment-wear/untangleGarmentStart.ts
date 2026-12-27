@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryTriangleGeometryOperations,
+  AutoMovieGeometryVectorsOperations as Vec,
 } from "@automovie/geometry";
 
 import type { IBoxTree } from "../loose-simulation/IBoxTree";
@@ -192,25 +193,30 @@ export function untangleGarmentStart(props: {
       found.push([a, b, ...face]);
       for (const i of [a, b, ...face]) torn[i] = true;
       const { point: hit, shares: weights } = piercing;
-      const normal: number[] | null = unit(cross(minus(y, x), minus(z, x)));
-      const along: number[] | null = unit(minus(p, q));
+      const normal: number[] | null = unit(
+        Vec.cross(Vec.subtract(y, x), Vec.subtract(z, x)),
+      );
+      const along: number[] | null = unit(Vec.subtract(p, q));
       if (!normal || !along) return;
-      const slope: number = dot(along, normal);
+      const slope: number = Vec.dot(along, normal);
       if (!slope) return;
       const way: number[] = [0, 0, 0];
       for (const wing of wings) {
-        const off: number[] = minus(read(wing), hit);
-        const own: number[] | null = unit(
-          cross(minus(q, p), minus(read(wing), p)),
+        const off: readonly [number, number, number] = Vec.subtract(
+          read(wing),
+          hit,
         );
-        let line: number[] | null = own && unit(cross(normal, own));
+        const own: number[] | null = unit(
+          Vec.cross(Vec.subtract(q, p), Vec.subtract(read(wing), p)),
+        );
+        let line: number[] | null = own && unit(Vec.cross(normal, own));
         if (!line) continue;
         // The crossing runs from the edge into the face that hangs on it.
-        if (dot(cross(along, line), cross(along, off)) < 0)
+        if (Vec.dot(Vec.cross(along, line), Vec.cross(along, off)) < 0)
           line = line.map((
           v,
         ) => -v);
-        const turn: number = 2 * dot(along, line) / slope;
+        const turn: number = (2 * Vec.dot(along, line)) / slope;
         for (let k: number = 0; k < 3; ++k)
           way[k]! += line[k]! - turn * normal[k]!;
       }
@@ -345,24 +351,11 @@ interface IEdge {
   readonly wings: number[];
 }
 
-function minus(a: readonly number[], b: readonly number[]): number[] {
-  return a.map((v, k) => v - b[k]!);
-}
-function dot(a: readonly number[], b: readonly number[]): number {
-  return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-}
-function cross(a: readonly number[], b: readonly number[]): number[] {
-  return [
-    a[1]! * b[2]! - a[2]! * b[1]!,
-    a[2]! * b[0]! - a[0]! * b[2]!,
-    a[0]! * b[1]! - a[1]! * b[0]!,
-  ];
-}
 /**
  * The direction of a vector, or null for one too short to have any: at coordinates of metres a
  * difference below 1e-12 holds hardly more than their rounding.
  */
-function unit(a: readonly number[]): number[] | null {
+function unit(a: ArrayLike<number>): number[] | null {
   const length: number = AutoMovieGeometryMath.hypot(a[0]!, a[1]!, a[2]!);
-  return length < 1e-12 ? null : a.map((v) => v / length);
+  return length < 1e-12 ? null : [a[0]! / length, a[1]! / length, a[2]! / length];
 }

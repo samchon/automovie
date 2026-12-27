@@ -16,8 +16,8 @@ import { readGarmentNear } from "./readGarmentNear";
 /**
  * Ask the simulation of loose parts for a cloth on surfaces that stand still, itself included.
  *
- * Without weight nothing rubs, so a pull spreads evenly over what it is worn on, as its wearer shifts a cloth until it
- * lies well. What hangs by its weight rubs. Else an open cloth with one heavier side would run over a shoulder like a
+ * Without weight nothing rubs, so a pull spreads evenly over the supporting surface until the sheet
+ * lies well. What hangs by its weight rubs. Else an open sheet with one heavier side would slide over a curved support like a
  * chain over a peg.
  *
  * @param sheet The cloth, whose rest shape is where it begins.

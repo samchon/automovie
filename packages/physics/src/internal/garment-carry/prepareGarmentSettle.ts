@@ -196,7 +196,7 @@ export function prepareGarmentSettle(props: {
       if (room !== Infinity) face = place[7]!;
       const reach = target(i);
       if (solid && room > 0 && room < Math.max(reach, reach + place[6]! + RISE)) {
-        // A neighbouring limb may be nearer at the middle of a face even
+        // An adjacent surface may be nearer at the middle of a face even
         // outside the clearance. Find the inner support throughout the same
         // distance that the contact plane below can hold the cloth off.
         normals ??=

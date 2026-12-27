@@ -9,7 +9,7 @@ import { followLoose } from "../internal/loose-simulation/followLoose";
 import type { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
-/** Let hair, tails and hems follow what carries them, a little late and without a simulation. */
+/** Let unsimulated loose strands and panels follow their carriers with pendulum lag. */
 export namespace AutoMoviePhysicsLooseFollowing {
   /** What is asked. */
   export interface IProps extends Pick<
