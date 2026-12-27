@@ -387,6 +387,26 @@ describe("pressFacets bridging and grazing closed-surface triangles", (): void =
     return run;
   }
 
+  test("a sweep past a distant sheet reads its indices without per-facet views", (): void => {
+    for (const count of [32, 64]) {
+      const run: ILooseRun = parallel(1, 0, 1);
+      let views: number = 0;
+      class Facets extends Uint32Array {
+        public override subarray(begin?: number, end?: number) {
+          ++views;
+          return super.subarray(begin, end);
+        }
+      }
+      const facets = new Facets(3 * count);
+      for (let i: number = 0; i < facets.length; ++i) facets[i] = i % 3;
+      const one = { ...run.one, meshes: { ...run.one.meshes!, facets } };
+      pressFacets({ ...run, one });
+      assert.deepEqual(run.sweep.places, run.sweep.before);
+      assert.equal(run.touches.size, 0);
+      assert.equal(views, 0, `${views} views for ${count} facets`);
+    }
+  });
+
   test("applies no false push to a parallel triangle at z = 2^-31 in the touch band above a closed unit box", (): void => {
     // Zero facet radius tests that witnessed = +2^-31 > 0 yields depth <= 0 (no fabricated push).
     const run: ILooseRun = parallel(1 / 2_147_483_648, 0, 1);

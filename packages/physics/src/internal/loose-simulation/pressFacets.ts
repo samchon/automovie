@@ -155,16 +155,16 @@ export function pressFacets(run: ILooseRun): void {
   };
   let packedFacet: number = -1;
   for (let facet: number = 0; 3 * facet < facets.length; ++facet) {
-    const points: Uint32Array = facets.subarray(3 * facet, 3 * facet + 3);
+    const start: number = 3 * facet;
     const full: number = Math.max(
-      radii[points[0]],
-      radii[points[1]],
-      radii[points[2]],
+      radii[facets[start]],
+      radii[facets[start + 1]],
+      radii[facets[start + 2]],
     );
-    boundCorners(places, points, full + beyond, box);
+    boundCorners(places, facets, start, full + beyond, box);
     for (const solid of findBoxes(tree, around, box, 0)) {
       const whole: ILooseWall | undefined = walls.get(
-        owners[points[0]] * solids.length + solid,
+        owners[facets[start]] * solids.length + solid,
       );
       const shape: IClearanceSolid | null = shapes[solid];
       if (!whole || whole.rule.kind === "passes" || !shape) continue;
@@ -175,7 +175,7 @@ export function pressFacets(run: ILooseRun): void {
       let [deepest, way]: [number, number] = [0, 0];
       let free: boolean = true;
       for (let corner: number = 0; corner < 3; ++corner) {
-        const point: number = points[corner];
+        const point: number = facets[start + corner];
         const slot: number = point * solids.length + solid;
         free &&= (stuck === null || !stuck.has(slot)) && from.marks.get(slot)?.mark !== 2;
         // What is known is told of the ball around the point.
@@ -293,12 +293,12 @@ export function pressFacets(run: ILooseRun): void {
       const wall: ILooseWall = wallOf(
         one,
         whole,
-        points[weights.indexOf(Math.max(...weights))],
+        facets[start + weights.indexOf(Math.max(...weights))],
       );
       const { rule } = wall;
       if (leans) {
         run.leans!.list.push({
-          pair: own, points: [...points], shares: [...weights], up,
+          pair: own, points: [facets[start], facets[start + 1], facets[start + 2]], shares: [...weights], up,
           need: up[0] * at[0] + up[1] * at[1] + up[2] * at[2] + radius, gap: -depth, friction: rule.friction,
         });
         for (const lean of run.leans!.kept?.get(own) ?? []) {
@@ -316,7 +316,7 @@ export function pressFacets(run: ILooseRun): void {
       }
       if (!(depth > 0)) continue;
       const lever: ILooseLever = {
-        points: [...points],
+        points: [facets[start], facets[start + 1], facets[start + 2]],
         shares: [...weights],
         rigid,
         arm: armOf(sweep, rigid, at),
@@ -351,7 +351,7 @@ export function pressFacets(run: ILooseRun): void {
       );
       const stood: readonly number[] = readPoint(first, 0, { x, y, z });
       const slip: readonly number[] = [0, 1, 2].map(
-        (axis) => [...points].reduce((sum, point, k) => sum + weights[k] * (places[3 * point + axis] - before[3 * point + axis]), 0) - at[axis] + stood[axis] - carryPlace(sweep, rigid, at)[axis],
+        (axis) => [facets[start], facets[start + 1], facets[start + 2]].reduce((sum, point, k) => sum + weights[k] * (places[3 * point + axis] - before[3 * point + axis]), 0) - at[axis] + stood[axis] - carryPlace(sweep, rigid, at)[axis],
       );
       const slipRate: readonly number[] = slip.map((value) => value / length);
       const rise: number = slip[0] * up[0] + slip[1] * up[1] + slip[2] * up[2];
@@ -385,14 +385,15 @@ function goesOn(moved: Float64Array, rigid: number): boolean {
 /** Enclose three points in a box that is wider by some metres on every side. */
 function boundCorners(
   places: Float64Array,
-  points: Uint32Array,
+  facets: Uint32Array,
+  start: number,
   wide: number,
   box: Float64Array,
 ): void {
   for (let axis: number = 0; axis < 3; ++axis) {
-    const a: number = places[3 * points[0] + axis];
-    const b: number = places[3 * points[1] + axis];
-    const c: number = places[3 * points[2] + axis];
+    const a: number = places[3 * facets[start] + axis];
+    const b: number = places[3 * facets[start + 1] + axis];
+    const c: number = places[3 * facets[start + 2] + axis];
     box[axis] = Math.min(a, b, c) - wide;
     box[3 + axis] = Math.max(a, b, c) + wide;
   }
