@@ -61,14 +61,18 @@ test("other seconds ask nothing of the rigs again, and another form of the stagi
   };
   const reads: IProps["reads"] = readsOf(plain);
   const order = bindStretches();
+  // The cut into phases reads the rigs as well, so every question is written before the reads are counted.
+  const asked: IProps = askAt(declared, reads, 1);
+  const others: readonly number[] = [1.5, 2, 1];
+  const later: readonly IProps[] = others.map((passes) => askAt(declared, reads, passes));
   count = 0;
-  const first = acceptStaged(order(askAt(declared, reads, 1)));
+  const first = acceptStaged(order(asked));
   assert.ok(count > 0);
   count = 0;
-  for (const passes of [1.5, 2, 1])
-    assert.deepEqual(acceptStaged(order(askAt(declared, reads, passes))), acceptStaged(AutoMovieKinematicsStretchOrder.order(askAt(plain, reads, passes))));
+  const kept = later.map((props) => acceptStaged(order(props)));
   assert.equal(count, 0);
-  assert.deepEqual(acceptStaged(order(askAt(declared, reads, 1))), first);
+  assert.deepEqual(kept, others.map((passes) => acceptStaged(AutoMovieKinematicsStretchOrder.order(askAt(plain, reads, passes)))));
+  assert.deepEqual(kept.at(-1), first);
 
   // Without the one that takes it, the load waits for the giver alone.
   const bends: number = plain.statements.findIndex(({ address }) => address.path.at(-1) === "bends");
@@ -78,7 +82,7 @@ test("other seconds ask nothing of the rigs again, and another form of the stagi
   assert.notDeepEqual(alone, first);
   // The first form is still at hand.
   count = 0;
-  assert.deepEqual(acceptStaged(order(askAt(declared, reads, 1))), first);
+  assert.deepEqual(acceptStaged(order(asked)), first);
   assert.equal(count, 0);
 });
 
