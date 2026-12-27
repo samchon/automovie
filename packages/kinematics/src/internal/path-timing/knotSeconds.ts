@@ -6,40 +6,54 @@ import {
 import type { ILengthTable } from "./ILengthTable";
 
 /**
- * The seconds at which a movement over a length passes from one piece of the way to the
- * next, between its begin and its end.
+ * Index the changes of piece once for all cells of a length law. A cell crosses
+ * only changes strictly inside its length range. Keep table order even if the
+ * lengths fall, since a later cut cannot precede a cut already written.
  *
- * @param law Four coefficients of the length over the seconds, which never falls.
+ * @returns The seconds of the cuts in a cubic cell, including its ends.
  */
 export function knotSeconds(
   { lengths, pieces }: ILengthTable,
-  law: Float64Array,
-  duration: number,
-): readonly number[] {
+): (law: Float64Array, duration: number) => readonly number[] {
   const { cubicValue }: typeof AutoMovieGeometryCubicPieceOperations = AutoMovieGeometryCubicPieceOperations;
-  const seconds: number[] = [0];
-  const end: number = cubicValue(law, 0, duration);
+  const changes: number[] = [];
+  let ordered: boolean = true;
+  let previous = pieces[0];
   for (let part: number = 1; part < pieces.length; ++part) {
-    if (
-      pieces[part] === pieces[part -
-      1] ||
-      lengths[part] <= law[0] ||
-      lengths[part] >= end
-    )
-      continue;
-    const second: number = AutoMovieGeometryMath.bracketedBisection(
-      (at: number): boolean => cubicValue(law, 0, at) < lengths[part],
-      0,
-      duration,
-      duration * SECOND_TOLERANCE,
-    );
-    const near: number = duration * SECOND_TOLERANCE;
-    if (second > seconds[seconds.length -
-      1] + near && second < duration - near)
-      seconds.push(second);
+    const current = pieces[part];
+    if (current === previous) continue;
+    previous = current;
+    const length: number = lengths[part]!;
+    if (!(length >= (changes[changes.length - 1] ?? -Infinity))) ordered = false;
+    changes.push(length);
   }
-  seconds.push(duration);
-  return seconds;
+  return (law, duration) => {
+    const seconds: number[] = [0];
+    const end: number = cubicValue(law, 0, duration);
+    const near: number = duration * SECOND_TOLERANCE;
+    let first: number = 0;
+    let high: number = changes.length;
+    while (ordered && first < high) {
+      const middle: number = Math.floor((first + high) / 2);
+      if (changes[middle]! <= law[0]!) first = middle + 1;
+      else high = middle;
+    }
+    for (let part: number = first; part < changes.length; ++part) {
+      const length: number = changes[part]!;
+      if (ordered && length >= end) break;
+      if (length <= law[0]! || length >= end) continue;
+      const second: number = AutoMovieGeometryMath.bracketedBisection(
+        (at: number): boolean => cubicValue(law, 0, at) < length,
+        0,
+        duration,
+        near,
+      );
+      if (second > seconds[seconds.length - 1]! + near && second < duration - near)
+        seconds.push(second);
+    }
+    seconds.push(duration);
+    return seconds;
+  };
 }
 
 /** Width to which a second is found, a share of the time. */

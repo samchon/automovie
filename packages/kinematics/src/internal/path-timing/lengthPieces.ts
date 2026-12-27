@@ -59,12 +59,13 @@ export function lengthPieces(
   const times: number[] = [0];
   const coefficients: number[] = [];
   const cubic: Float64Array = new Float64Array(4);
+  const cutsOf = knotSeconds(table);
   // A shared end has one inverse, even when the next cubic gives it another rate.
   let previous: { readonly length: number; readonly at: ReturnType<typeof placeAtLength> } | undefined;
   for (const [cell, wanted] of cubics.entries()) {
     const begin: number = law.times[cell];
     type End = readonly [place: number, rate: number];
-    const open: [number, number, number, End?, End?][] = knotSeconds(table, wanted, law.times[cell + 1] - begin)
+    const open: [number, number, number, End?, End?][] = cutsOf(wanted, law.times[cell + 1] - begin)
       .map((
         second: number,
         at: number,
