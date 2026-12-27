@@ -78,6 +78,16 @@ describe("repeated meshes of a beauty picture", (): void => {
     }
   });
 
+  test("draw a row of separate static scene nodes together and leave each node available for picking", () => {
+    const { scene, posts } = row(6);
+    const nodes = posts.map((post) => new THREE.Group().add(post));
+    scene.add(...nodes);
+    const listed = draw(scene);
+    assert.equal(listed.length, 1);
+    assert.deepEqual(places(listed[0]).map((place) => place[12]), [0, 1, 2, 3, 4, 5]);
+    for (const [i, node] of nodes.entries()) assert.equal(node.children[0], posts[i]);
+  });
+
   test("keep their own draw where an instance would not give their picture", (): void => {
     const changes: readonly ((mesh: THREE.Mesh) => void)[] = [
       (mesh): void => { (mesh.material as THREE.Material).transparent = true; },
