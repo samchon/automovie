@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { readTerm } from "../approach-laying/readTerm";
 import { placeFinding } from "../finding-placing/placeFinding";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -146,6 +147,7 @@ export function leadTargets(
   const until = found.at(-1)!.second;
   const last = ranks.reduce((most, rank) => Math.max(most, rank), 0);
   const { replay } = timed;
+  const handedBack = new Set<number>();
   const answers = replay?.poses
     ? trackAnswers(targets, replay.before?.targets, replay.now.targets.length)
     : undefined;
@@ -195,11 +197,23 @@ export function leadTargets(
     }
     targets = posed.sort((a, b) => a.second - b.second);
     plans = planApproaches(timed, step, targets);
+    if (pass === last && start.added.statements.length === 0 && staging.staging.clearance === null)
+      for (const plan of plans) {
+        const meet = plan.meets.at(-1);
+        if (!meet || !meet.isBeginStated || meet.beside.length || plan.stands || plan.paced) continue;
+        const target = posed[meet.target]!;
+        const given = handBack(timed, start, plan, target);
+        if (given) {
+          posed[meet.target] = given;
+          handedBack.add(meet.target);
+        }
+      }
     madeOr(lay(), null);
   }
 
   const fitted: IPosedTarget[] = [...targets];
   for (const index of targets.keys()) {
+    if (handedBack.has(index)) continue;
     const one = madeOr(fitRates(timed, movement, targets, plans, index, start.pieces), {
       target: targets[index]!,
       plans,
@@ -232,6 +246,43 @@ export function leadTargets(
     plans,
     assumed: [...assumed, ...beyond],
   };
+}
+
+/**
+ * An isolated slide passing an instantaneous place has one outgoing
+ * rate, that of its continuing base. Take it before the first laying.
+ * A hold, a prescribed speed or another unknown needs the full rate solve.
+ */
+function handBack(
+  { staging, schedule: { seconds } }: ITimed,
+  start: IMovement,
+  { body, freedom, until }: IApproachPlan,
+  target: IPosedTarget,
+): IPosedTarget | null {
+  const { second, knot, statements, laid } = target;
+  if (freedom === "root" || until !== second || statements.length !== 1 || laid.length !== 1 ||
+    laid[0]!.root || laid[0]!.coordinates.length !== 1 || knot.before || knot.carried?.length ||
+    knot.asked.length !== 1 || knot.asked[0]!.statements.length !== 1 || knot.asked[0]!.statements[0] !== statements[0]) return null;
+  const unknowns = knot.asked[0]!.unknowns;
+  if (unknowns.length !== 1 || unknowns[0]!.body !== body || unknowns[0]!.root ||
+    unknowns[0]!.coordinates.length !== 1 || unknowns[0]!.coordinates[0] !== freedom) return null;
+  const { fixed, rig, to } = staging.bodies[body]!;
+  const axis = rig.coordinates[freedom]!;
+  if (!fixed || second >= seconds[to]! || rig.couplings.length || axis.motion !== "slide" || axis.by !== null) return null;
+  const { statement, from, to: end, frames } = staging.statements[statements[0]!]!;
+  if (statement.type !== "goal" || statement.aim.type !== "frame" || statement.aim.velocity !== undefined ||
+    seconds[from] !== seconds[end] || !frames.every((frame) => frame.type === "fixed" && (frame.body === body || frame.body < 0)))
+    return null;
+  const curve = start.pieces.find((one) =>
+    one.body === body && one.interval.start <= second && second < one.interval.end)?.coordinates[freedom];
+  if (!curve || curve.repeats) return null;
+  const rate = readTerm(curve, second, "right")[1];
+  const one = knot.pose.bodies.find((entry) => entry.body === body);
+  if (!one || rate === 0 || one.values[freedom]! <= axis.least || one.values[freedom]! >= axis.most) return null;
+  const rates = one.rates?.slice() ?? new Float64Array(one.values.length);
+  rates[freedom] = rate;
+  const pose = { bodies: knot.pose.bodies.map((item) => item === one ? { ...item, rates } : item) };
+  return { ...target, knot: { ...knot, pose } };
 }
 
 /**
