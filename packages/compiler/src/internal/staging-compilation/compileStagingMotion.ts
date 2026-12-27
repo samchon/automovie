@@ -30,7 +30,7 @@ import type { IPlayedStaging } from "./IPlayedStaging";
 import { continueStaging } from "./continueStaging";
 import { playStagingMotion } from "./playStagingMotion";
 import { resolveDemand } from "./resolveDemand";
-import { drawnBodies } from "./stagingNeedsDrawn";
+import { drawnBodies } from "./drawnBodies";
 
 /**
  * Compile one staging into its playable motion and deferred report basis,

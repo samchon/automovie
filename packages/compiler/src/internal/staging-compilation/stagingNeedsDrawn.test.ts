@@ -5,7 +5,8 @@ import { test } from "vitest";
 import { createBarrierStaging } from "../test/createBarrierStaging";
 import { atMoment } from "../test/trial/atMoment";
 import { spanOf } from "../test/trial/spanOf";
-import { drawnBodies, stagingNeedsDrawn } from "./stagingNeedsDrawn";
+import { drawnBodies } from "./drawnBodies";
+import { stagingNeedsDrawn } from "./stagingNeedsDrawn";
 
 test("the drawn surface is read where a distance is kept to it, however deep the statement stands", (): void => {
   const plain: IAutoMovieStaging = createBarrierStaging();

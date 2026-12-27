@@ -18,6 +18,7 @@ import { meetAt } from "./internal/test/trial/meetAt";
 import { momentAt } from "./internal/test/trial/momentAt";
 import { onBody } from "./internal/test/trial/onBody";
 import { spanOf } from "./internal/test/trial/spanOf";
+import { TRIAL_ORIGIN } from "./internal/test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./internal/test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "./internal/test/trial/TRIAL_WORLD";
 

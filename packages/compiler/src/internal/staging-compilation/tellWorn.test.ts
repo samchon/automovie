@@ -15,7 +15,8 @@ import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { prepareDeparture, tellWorn } from "./tellWorn";
+import { prepareDeparture } from "./prepareDeparture";
+import { tellWorn } from "./tellWorn";
 
 const FIGURE: IAutoMovieRig = createBlockRig({ id: "figure", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
 const SLEEVE: IAutoMovieRig = {

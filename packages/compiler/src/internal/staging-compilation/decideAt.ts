@@ -69,10 +69,13 @@ export function decideAt(props: {
     { address, when }: IAutoMovieResolvedChoice,
   ): readonly number[] {
     let place: readonly (string | number)[] | undefined;
-    const segments = () => place ??= AutoMovieKinematicsFindingPlacing.locateStatement(
-      staging.staging.statements,
-      address,
-    );
+    const segments = () => {
+      place ??= AutoMovieKinematicsFindingPlacing.locateStatement(
+        staging.staging.statements,
+        address,
+      );
+      return place;
+    };
     const name: string = address.path.join("/");
     const taken: number[] = [];
     let isOpen: boolean = false;

@@ -113,7 +113,10 @@ function askOnce<Value extends object>(
 ): () => Value {
   if (typeof context !== "function") {
     let answer: Value | undefined;
-    return () => answer ??= ask(context);
+    return () => {
+      answer ??= ask(context);
+      return answer;
+    };
   }
   // A completed query and its frame must be releasable before the play ends.
   let answers: WeakMap<IAutoMovieCompilerQueryContext, Value> | undefined;

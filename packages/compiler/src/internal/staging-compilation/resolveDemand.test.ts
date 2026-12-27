@@ -57,7 +57,7 @@ describe("What a consumer asks of a staging", (): void => {
         links: rig.links.map((link) => ({ ...link, get id() { ++reads; return link.id; } })),
       } };
       const outputs = Array.from({ length: count }, () => ({ body: "barrier", links: ["bar", "post", "missing"] }));
-      const staging = { ...opened.staging, bodies: [opened.staging.bodies[SLEDGE]!, body] };
+      const staging = { ...opened.staging, bodies: opened.staging.bodies.map((one, i) => i === BARRIER ? body : one) };
       const got = resolveDemand({ outputs }).trace(staging, opened.reads);
       assert.deepEqual(got, trace(outputs));
       assert.equal(reads, rig.links.length);
