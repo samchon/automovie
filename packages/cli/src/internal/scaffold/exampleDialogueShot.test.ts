@@ -8,7 +8,10 @@ import { stage } from "../../../scaffold/production/src/examples/stage";
 import { compileShippedExample } from "../test/scaffold/compileShippedExample";
 
 /** The film of the example over an empty floor that lasts for two seconds. */
-function emptyFilm(end: IAutoMovieShotBound): dialogueShot.IDialogue {
+function emptyFilm(
+  end: IAutoMovieShotBound,
+  timing?: { start?: IAutoMovieShotBound; event?: IAutoMovieShotBound; constrainCut?: boolean },
+): dialogueShot.IDialogue {
   const { sequence }: dialogueShot.IDialogue = dialogueShot.dialogueShot();
   const [entry] = sequence.entries;
   assert.ok(entry !== undefined && entry.type === "play" && entry.shot.type === "shot" && entry.shot.scene.type === "scene");
@@ -16,7 +19,19 @@ function emptyFilm(end: IAutoMovieShotBound): dialogueShot.IDialogue {
     id: "emptyStaging",
     people: [],
     things: [],
-    statements: [{ type: "instant", id: "cut", at: { type: "second", second: 2 } }],
+    statements: [
+      ...(timing === undefined ? [] : [{
+        type: "instant" as const,
+        id: "reply",
+        bounds: [{ after: moment("start"), least: 1, most: 1 }],
+      }]),
+      {
+        type: "instant",
+        id: "cut",
+        at: { type: "second", second: 2 },
+        ...(timing?.constrainCut ? { bounds: [{ after: moment("reply"), least: 1 }] } : {}),
+      },
+    ],
     end: moment("cut"),
   });
   return {
@@ -30,7 +45,10 @@ function emptyFilm(end: IAutoMovieShotBound): dialogueShot.IDialogue {
             ...entry.shot,
             scene: { ...entry.shot.scene, staging },
             subjects: [],
-            source: { ...entry.shot.source, end },
+            source: { start: timing?.start ?? entry.shot.source.start, end },
+            ...(timing?.event === undefined ? {} : {
+              events: [{ id: "arrival", at: timing.event, kind: "arrival", subjects: ["floor"] }],
+            }),
           },
         },
       ],
@@ -38,8 +56,12 @@ function emptyFilm(end: IAutoMovieShotBound): dialogueShot.IDialogue {
   };
 }
 
-function compile(end: IAutoMovieShotBound): void {
-  compileShippedExample("dialogueShot", { dialogueShot: (): dialogueShot.IDialogue => emptyFilm(end) });
+function compile(...args: Parameters<typeof emptyFilm>): void {
+  compileShippedExample("dialogueShot", { dialogueShot: (): dialogueShot.IDialogue => emptyFilm(...args) });
+}
+
+function reply(offset: number): IAutoMovieShotBound {
+  return { type: "moment", path: ["reply"], passes: [], side: "at", offset };
 }
 
 describe("the examples of a new production", (): void => {
@@ -57,5 +79,18 @@ describe("the examples of a new production", (): void => {
       (): void => compile({ type: "moment", path: ["missing"], passes: [], side: "at", offset: 0 }),
       /no moment with this name/u,
     );
+  });
+
+  test("both shot bounds keep the moment one second after the start and its offset", (): void => {
+    compile(reply(0.5), {});
+    compile({ type: "second", seconds: 2 }, { start: reply(-0.5) });
+    assert.throws((): void => compile(reply(2), {}), /offset leads to 3 s/u);
+  });
+
+  test("the cut keeps its lower bound and the event must precede the cut", (): void => {
+    const end: IAutoMovieShotBound = { type: "second", seconds: 2 };
+    compile(end, { constrainCut: true });
+    compile(end, { event: reply(0) });
+    assert.throws((): void => compile(end, { event: reply(1) }), /Event outside the half-open source/u);
   });
 });
