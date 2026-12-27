@@ -13,6 +13,7 @@ import { placeEndSite } from "./placeEndSite";
 import { readMade } from "./readMade";
 import { readSeat } from "./readSeat";
 import { spotEnd } from "./spotEnd";
+import { squared } from "./squared";
 
 /**
  * Read where one end of a hold is at a second, and its frame when it has one.
@@ -83,7 +84,7 @@ export function readEnd(
     let far: number = 0;
     for (let at: number = 0; at < own.length; at += 3)
       far =
-        Math.max(far, (own[at] - place[0]) ** 2 + (own[at + 1] - place[1]) ** 2 + (own[at + 2] - place[2]) ** 2);
+        Math.max(far, squared(own[at] - place[0]) + squared(own[at + 1] - place[1]) + squared(own[at + 2] - place[2]));
     return { ...whole, reach: Math.sqrt(far) };
   }
   const along: [number, number, number] = [0, 0, 0];
@@ -96,7 +97,7 @@ export function readEnd(
     along[axis] += share * own[3 * k +
     axis];
   const reach: number = Math.sqrt(
-    along[0] ** 2 + along[1] ** 2 + along[2] ** 2,
+    along[0] * along[0] + along[1] * along[1] + along[2] * along[2],
   );
   return {
     ...whole,

@@ -178,7 +178,7 @@ export function writeHolds(
     // Of such a turn only what they can follow gives way.
     if (soft && lever < Infinity)
       depth =
-        Math.max(depth, (from.give / lever) * Math.sqrt(moment[0] ** 2 + moment[1] ** 2 + moment[2] ** 2));
+        Math.max(depth, (from.give / lever) * Math.sqrt(moment[0] * moment[0] + moment[1] * moment[1] + moment[2] * moment[2]));
     for (const { node: own, share, arm } of grips)
       if (arm)
       stiffenArm(system, own, arm, force.map((

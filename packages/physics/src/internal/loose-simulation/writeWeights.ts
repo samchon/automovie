@@ -89,7 +89,7 @@ export function writeWeights(
     const way: readonly number[] = [0, 1, 2].map(
       (axis) => old[3 * ends[1] + axis] - old[3 * ends[0] + axis],
     );
-    const long: number = Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
+    const long: number = Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
     const across: readonly number[] = crossPart(
       way[0] / long,
       way[1] / long,
@@ -112,7 +112,7 @@ export function writeWeights(
       2 *
       radius *
       wet *
-      Math.sqrt(side[0] ** 2 + side[1] ** 2 + side[2] ** 2);
+      Math.sqrt(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]);
     for (const point of ends) {
       addForce(
         forces,

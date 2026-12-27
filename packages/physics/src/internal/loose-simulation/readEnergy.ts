@@ -13,12 +13,9 @@ export function readEnergy(
   for (const [point, mass] of masses.entries())
     sum +=
       (mass *
-      (speeds[3 *
-      point] ** 2 +
-      speeds[3 * point +
-      1] ** 2 +
-      speeds[3 * point +
-      2] ** 2)) / 2;
+      (speeds[3 * point] * speeds[3 * point] +
+      speeds[3 * point + 1] * speeds[3 * point + 1] +
+      speeds[3 * point + 2] * speeds[3 * point + 2])) / 2;
   for (const [number, body] of bodies.entries()) {
     const state: Float64Array = rigids.subarray(
       STATE * number,
@@ -26,9 +23,9 @@ export function readEnergy(
     );
     const { values } = readMomentum(body, state, second);
     sum +=
-      (body.mass * (state[7] ** 2 +
-      state[8] ** 2 +
-      state[9] ** 2) +
+      (body.mass * (state[7] * state[7] +
+      state[8] * state[8] +
+      state[9] * state[9]) +
       values[0] * state[10] +
       values[1] * state[11] +
       values[2] * state[12]) / 2;

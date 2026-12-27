@@ -13,6 +13,7 @@ import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseSample } from "./ILooseSample";
 import { SAME } from "./SAME";
 import { fitRows } from "./fitRows";
+import { squared } from "./squared";
 
 /** Share of the tolerance by which the stored cubics may miss the states between them. */
 const SHARE: number = 1 / 10;
@@ -127,13 +128,13 @@ export function storeRigids(
     }
     const { times, pieces } = fitRows(timesOf, rows, (found, row) => {
       if (
-        Math.sqrt((found[0] - row[0]) ** 2 + (found[1] - row[1]) ** 2 + (found[2] - row[2]) ** 2) > SHARE * distance
+        Math.sqrt(squared(found[0] - row[0]) + squared(found[1] - row[1]) + squared(found[2] - row[2])) > SHARE * distance
       )
         return false;
-      const size: number = Math.sqrt(found[3] ** 2 + found[4] ** 2 + found[5] ** 2 + found[6] ** 2);
+      const size: number = Math.sqrt(found[3] * found[3] + found[4] * found[4] + found[5] * found[5] + found[6] * found[6]);
       let square: number = 0;
       for (let k: number = 3; k < 7; ++k)
-        square += (found[k] / size - row[k]) ** 2;
+        square += squared(found[k] / size - row[k]);
       // The distance of two unit quaternions is half of the small angle between them.
       return 2 * Math.sqrt(square) <= SHARE * angle;
     });

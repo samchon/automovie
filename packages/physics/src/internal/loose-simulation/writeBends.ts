@@ -32,8 +32,8 @@ export function writeBends(
       (axis) => places[3 * c + axis] - places[3 * b + axis],
     );
     const [long, wide]: [number, number] = [
-      Math.sqrt(first[0] ** 2 + first[1] ** 2 + first[2] ** 2),
-      Math.sqrt(second[0] ** 2 + second[1] ** 2 + second[2] ** 2),
+      Math.sqrt(first[0] * first[0] + first[1] * first[1] + first[2] * first[2]),
+      Math.sqrt(second[0] * second[0] + second[1] * second[1] + second[2] * second[2]),
     ];
     const d: readonly number[] = first.map((one) => one / long);
     const e: readonly number[] = second.map((one) => one / wide);

@@ -48,7 +48,7 @@ export function readFoot(
       (z -
       from[2]) * lines[2];
     feet =
-      [0, Math.min(1, Math.max(0, along / (lines[0] ** 2 + lines[1] ** 2 + lines[2] ** 2)))];
+      [0, Math.min(1, Math.max(0, along / (lines[0] * lines[0] + lines[1] * lines[1] + lines[2] * lines[2])))];
   }
   const points: readonly number[] = [...own, c, d];
   const shares: readonly number[] = [
@@ -88,7 +88,7 @@ export function readFoot(
       u * lines[1] - v * lines[0],
     ];
     const size: number = Math.sqrt(
-      across[0] ** 2 + across[1] ** 2 + across[2] ** 2,
+      across[0] * across[0] + across[1] * across[1] + across[2] * across[2],
     );
     up =
       size > 0 ? [across[0] / size, across[1] / size, across[2] / size] : [0, 1, 0];

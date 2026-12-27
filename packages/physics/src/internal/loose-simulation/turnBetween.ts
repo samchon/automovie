@@ -19,7 +19,7 @@ export function turnBetween(
       ? [from[2], 0, -from[0]]
       : [-from[1], from[0], 0];
   const wide: number = Math.sqrt(
-    across[0] ** 2 + across[1] ** 2 + across[2] ** 2,
+    across[0] * across[0] + across[1] * across[1] + across[2] * across[2],
   );
   return [across[0] / wide, across[1] / wide, across[2] / wide, 0];
 }

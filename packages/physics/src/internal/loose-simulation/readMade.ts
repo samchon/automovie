@@ -9,6 +9,7 @@ import type { ILooseEndParts } from "./ILooseEndParts";
 import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILooseReader } from "./ILooseReader";
 import { readEnd } from "./readEnd";
+import { squared } from "./squared";
 import { tellDoubt } from "./tellDoubt";
 
 /** The velocity of what carries a frame, for itself. */
@@ -66,7 +67,7 @@ export function readMade(
   );
   /** How far the others lie from it that tell where it points. */
   const far: number = rule.axes === "first"
-    ? Math.max(...inner.map(({ place: seat }) => Math.sqrt(seat.reduce((sum, value, axis) => sum + (value - place[axis]) ** 2, 0))))
+    ? Math.max(...inner.map(({ place: seat }) => Math.sqrt(seat.reduce((sum, value, axis) => sum + squared(value - place[axis]), 0))))
     : 0;
   const { position: origin } = value.at;
   const frame: Float64Array = new Float64Array(FRAME);

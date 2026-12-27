@@ -146,7 +146,7 @@ export function stickMeshes(
         u[2] * v[0] - u[0] * v[2],
         u[0] * v[1] - u[1] * v[0],
       ];
-      const size: number = Math.sqrt(out[0] ** 2 + out[1] ** 2 + out[2] ** 2) ||
+      const size: number = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]) ||
         1;
       target =
         out.map((value, axis) => weights[0] * a[axis] + weights[1] * b[axis] + weights[2] * c[axis] + (anchor[2] * value) / size);
@@ -164,7 +164,7 @@ export function stickMeshes(
     const miss: readonly number[] = here.map(
       (value, axis) => value - target[axis],
     );
-    const size: number = Math.sqrt(miss[0] ** 2 + miss[1] ** 2 + miss[2] ** 2);
+    const size: number = Math.sqrt(miss[0] * miss[0] + miss[1] * miss[1] + miss[2] * miss[2]);
     const light: number = size > 0
       ? weighLever(
           sweep,

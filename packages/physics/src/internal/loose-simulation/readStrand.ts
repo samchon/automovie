@@ -5,6 +5,7 @@ import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILooseHold } from "./ILooseHold";
 import { readEnd } from "./readEnd";
+import { squared } from "./squared";
 
 /**
  * Read how long the way of a hold through several places is.
@@ -25,7 +26,7 @@ export function readStrand(
   const legs = seats.slice(1).map(
     ({ place: [x, y, z] }, k): IStrandReading["legs"][number] => {
       const [u, v, w] = seats[k].place;
-      const long: number = Math.sqrt((x - u) ** 2 + (y - v) ** 2 + (z - w) ** 2);
+      const long: number = Math.sqrt(squared(x - u) + squared(y - v) + squared(z - w));
       return {
         long,
         along: long > 0

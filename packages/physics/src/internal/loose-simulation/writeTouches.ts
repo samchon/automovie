@@ -26,6 +26,7 @@ import { pushSpring } from "./pushSpring";
 import { readDampingRatio } from "./readDampingRatio";
 import { readRunOut } from "./readRunOut";
 import { readSpeed } from "./readSpeed";
+import { squared } from "./squared";
 import { staysSliding } from "./staysSliding";
 import { yieldOfRigid } from "./yieldOfRigid";
 
@@ -86,7 +87,7 @@ export function writeTouches(
   second: number = Infinity,
 ): readonly ILooseTouch[] {
   const weight: number = Math.sqrt(
-    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const depths: Map<number, number> = new Map();
   /** Place of each point with a solid in the list of pairs. */
@@ -163,7 +164,7 @@ export function writeTouches(
     const v: readonly number[] = readSpeed(before, at);
     const slip: readonly [number, number, number] = [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
     const meets: number = weight * length + (sticks
-      ? Math.sqrt(slip[0] ** 2 + slip[1] ** 2 + slip[2] ** 2)
+      ? Math.sqrt(slip[0] * slip[0] + slip[1] * slip[1] + slip[2] * slip[2])
       : up[0] * (v[0] - u[0]) + up[1] * (v[1] - u[1]) + up[2] * (v[2] - u[2]));
     const strikes: boolean = mark === 0 &&
       !middle &&
@@ -210,7 +211,7 @@ export function writeTouches(
         force[axis] = spring.force[axis];
       for (let k: number = 0; k < 9; ++k) stiffness[k] = spring.stiffness[k];
       depth =
-        Math.sqrt((spot[0] - x) ** 2 + (spot[1] - y) ** 2 + (spot[2] - z) ** 2);
+        Math.sqrt(squared(spot[0] - x) + squared(spot[1] - y) + squared(spot[2] - z));
       anchor = kept;
     } else {
       // A cord lies on the solid as a cylinder does, a point for half of both pieces beside it.

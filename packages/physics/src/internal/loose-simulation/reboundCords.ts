@@ -57,7 +57,7 @@ export function reboundCords(
 ): IRebound | null {
   const { props: { gravity }, masses, pieces, gives, cords, solids, owners, carriers, movers, rigids, holds, ties, distance } = one;
   const weight: number = Math.sqrt(
-    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const { places, speeds, rigids: states } = state;
   /** The speed with which a touch parts, or `null` when it does not rebound. */
@@ -278,7 +278,7 @@ export function reboundCords(
       const way: readonly number[] = [0, 1, 2].map(
         (axis) => places[3 * b + axis] - places[3 * a + axis],
       );
-      const long: number = Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
+      const long: number = Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
       addMoves(
         system,
         [
@@ -410,7 +410,7 @@ export function reboundCords(
       (axis) => places[3 * b + axis] - places[3 * a + axis],
     );
     const pull: number = system.right[starts[node]] /
-      Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
+      Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
     for (const [point, sign] of [
       [a, 1],
       [b, -1],

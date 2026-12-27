@@ -26,6 +26,7 @@ import { pushSpring } from "./pushSpring";
 import { readRunOut } from "./readRunOut";
 import { readSlip } from "./readSlip";
 import { readSpeed } from "./readSpeed";
+import { squared } from "./squared";
 import { staysSliding } from "./staysSliding";
 import { writeRoll } from "./writeRoll";
 
@@ -103,7 +104,7 @@ export function writeMeets(
 ): { readonly hits: readonly ILooseHit[]; readonly lying: readonly ILooseSpot[]; readonly rolls: readonly ILooseRoll[] } {
   const { props: { gravity }, solids, rigids, distance } = one;
   const weight: number = Math.sqrt(
-    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const hits: ILooseHit[] = [];
   const lying: ILooseSpot[] = [];
@@ -250,7 +251,7 @@ export function writeMeets(
         const contact = contacts.find(({ id }) => id === spot.id);
         const normal: readonly [number, number, number] = contact?.normal ??
           [0, 0, 0];
-        const meets: number = Math.sqrt(approach[0] ** 2 + approach[1] ** 2 + approach[2] ** 2) +
+        const meets: number = Math.sqrt(approach[0] * approach[0] + approach[1] * approach[1] + approach[2] * approach[2]) +
           weight * length;
         const strikes: boolean = kept.length === 0 &&
           meets * meets > 2 * weight * RISES * distance;
@@ -274,7 +275,7 @@ export function writeMeets(
         const spring = pushSpring(way, give, Infinity);
         addGrips(system, gripsAt(meet, place), spring.force, spring.stiffness);
         const apart: number = Math.sqrt(
-          way[0] ** 2 + way[1] ** 2 + way[2] ** 2,
+          way[0] * way[0] + way[1] * way[1] + way[2] * way[2],
         );
         hits.push({
           meet,
@@ -405,7 +406,7 @@ export function writeMeets(
       }
     }
     const size: number = Math.sqrt(
-      normal[0] ** 2 + normal[1] ** 2 + normal[2] ** 2,
+      normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2],
     );
     if (!(whole > 0) || !(size > 0)) return { mass: 0, stiffness: 0 };
     return {
@@ -570,12 +571,9 @@ function nearestOf(
   place: readonly number[],
 ): ILooseSpot {
   function apart({ foot }: ILooseSpot): number {
-    return (place[0] -
-      foot[0]) ** 2 +
-      (place[1] -
-      foot[1]) ** 2 +
-      (place[2] -
-      foot[2]) ** 2;
+    return squared(place[0] - foot[0]) +
+      squared(place[1] - foot[1]) +
+      squared(place[2] - foot[2]);
   }
   return spots.reduce((nearest, spot) => (apart(spot) < apart(nearest)
     ? spot

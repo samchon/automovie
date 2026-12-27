@@ -1,3 +1,5 @@
+import { squared } from "./squared";
+
 /**
  * Set points of a line that lie in one place a little apart, so that each piece has a direction.
  *
@@ -17,7 +19,7 @@ export function spreadPoints(
   const count: number = rest.length / 3;
   function apart(a: number, b: number): number {
     return Math.sqrt(
-      (rest[3 * b] - rest[3 * a]) ** 2 + (rest[3 * b + 1] - rest[3 * a + 1]) ** 2 + (rest[3 * b + 2] - rest[3 * a + 2]) ** 2,
+      squared(rest[3 * b] - rest[3 * a]) + squared(rest[3 * b + 1] - rest[3 * a + 1]) + squared(rest[3 * b + 2] - rest[3 * a + 2]),
     );
   }
   let out: Float64Array = rest;

@@ -7,6 +7,7 @@ import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseTrack } from "./ILooseTrack";
 import { SETTLED } from "./SETTLED";
 import { findStoreMover } from "./findStoreMover";
+import { squared } from "./squared";
 import { trackMatter } from "./trackMatter";
 
 /** Share of the tolerance by which the stored cubics may miss the states between them. */
@@ -154,7 +155,7 @@ function measureMost(places: Float64Array, stands: Float64Array): number {
   let most: number = 0;
   for (let at: number = 0; at < places.length; at += 3)
     most =
-      Math.max(most, Math.sqrt((places[at] - stands[at]) ** 2 + (places[at + 1] - stands[at + 1]) ** 2 + (places[at + 2] - stands[at + 2]) ** 2));
+      Math.max(most, Math.sqrt(squared(places[at] - stands[at]) + squared(places[at + 1] - stands[at + 1]) + squared(places[at + 2] - stands[at + 2])));
   return most;
 }
 
@@ -307,8 +308,7 @@ function measureMiss(
       for (let at: number = 0; at < places.length; at += 3) {
         let square: number = 0;
         for (let k: number = at; k < at + 3; ++k)
-          square += (readCubic(knots[piece], knots[piece + 1], k, length, u)[0] -
-          places[k]) ** 2;
+          square += squared(readCubic(knots[piece], knots[piece + 1], k, length, u)[0] - places[k]);
         most = Math.max(most, Math.sqrt(square));
       }
       if (most > allowed) return null;

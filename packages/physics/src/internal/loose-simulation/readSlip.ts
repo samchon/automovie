@@ -1,4 +1,5 @@
 import type { ILooseSpot } from "./ILooseSpot";
+import { squared } from "./squared";
 
 /**
  * Read how far a layer has slid at a place, from what its points kept.
@@ -19,12 +20,9 @@ export function readSlip(
   const sum: [number, number, number] = [0, 0, 0];
   let whole: number = 0;
   for (const { slip, foot } of spots) {
-    const square: number = (place[0] -
-      foot[0]) ** 2 +
-      (place[1] -
-      foot[1]) ** 2 +
-      (place[2] -
-      foot[2]) ** 2;
+    const square: number = squared(place[0] - foot[0]) +
+      squared(place[1] - foot[1]) +
+      squared(place[2] - foot[2]);
     if (square === 0) return slip;
     whole += 1 / square;
     for (let axis: number = 0; axis < 3; ++axis)

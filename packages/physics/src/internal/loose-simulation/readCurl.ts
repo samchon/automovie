@@ -29,7 +29,7 @@ export function readCurl(
     first.unit[1] + second.unit[1],
     first.unit[2] + second.unit[2],
   ];
-  const size: number = Math.sqrt(line[0] ** 2 + line[1] ** 2 + line[2] ** 2);
+  const size: number = Math.sqrt(line[0] * line[0] + line[1] * line[1] + line[2] * line[2]);
   // Folded flat back it has no line, and only the bend counts.
   for (let axis: number = 0; axis < 3; ++axis)
     line[axis] = size > 0 ? line[axis] / size : 0;
@@ -59,7 +59,7 @@ export function readCurl(
       (value, axis) => value - along * line[axis],
     );
     const wide: number = Math.sqrt(
-      across[0] ** 2 + across[1] ** 2 + across[2] ** 2,
+      across[0] * across[0] + across[1] * across[1] + across[2] * across[2],
     );
     if (wide > 0) out = across.map((value) => value / wide);
   }

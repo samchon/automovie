@@ -17,6 +17,7 @@ import { pairFacets } from "./pairFacets";
 import { prepareVolume } from "./prepareVolume";
 import { readFoldOpening } from "./readFoldOpening";
 import { slopeFacets } from "./slopeFacets";
+import { squared } from "./squared";
 
 /**
  * Read the sheets and volumes at the rest shape that they have at a second.
@@ -171,7 +172,7 @@ function shapeSheet(
           3 * thread.points[(edge + 1) % thread.points.length],
         ];
         const wanted: number = Math.sqrt(
-          (now[b] - now[a]) ** 2 + (now[b + 1] - now[a + 1]) ** 2 + (now[b + 2] - now[a + 2]) ** 2,
+          squared(now[b] - now[a]) + squared(now[b + 1] - now[a + 1]) + squared(now[b + 2] - now[a + 2]),
         );
         return wanted > 0 ? length + pieces * (wanted - length) : length;
       }),
@@ -207,7 +208,7 @@ function layBetween(
       const [first, second]: readonly number[] = [from, to].map(({ corners }) =>
         Math.sqrt(
           [0, 1, 2].reduce(
-            (sum, axis) => sum + (corners[b][axis] - corners[a][axis]) ** 2,
+            (sum, axis) => sum + squared(corners[b][axis] - corners[a][axis]),
             0,
           ),
         ),

@@ -1,5 +1,6 @@
 import { turnDirection } from "../clearance/turnDirection";
 import type { ILooseRoom } from "./ILooseRoom";
+import { squared } from "./squared";
 
 /**
  * Tell how far a point is from a solid at least, without reading the distance.
@@ -38,8 +39,8 @@ export function readRoom(
     return known[0]! - Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
   return gaps[slot]! - Math.sqrt(
-    (here[0]! - spots[3 * slot]!) ** 2 +
-      (here[1]! - spots[3 * slot + 1]!) ** 2 +
-      (here[2]! - spots[3 * slot + 2]!) ** 2,
+    squared(here[0]! - spots[3 * slot]!) +
+      squared(here[1]! - spots[3 * slot + 1]!) +
+      squared(here[2]! - spots[3 * slot + 2]!),
   );
 }
