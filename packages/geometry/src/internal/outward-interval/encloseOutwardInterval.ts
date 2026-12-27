@@ -5,7 +5,8 @@ export function encloseOutwardInterval(
   low: number,
   high: number,
 ): IOutwardInterval {
-  if (!Number.isFinite(low) || !Number.isFinite(high) || low > high)
+  // An outward step can overflow at either end of the enclosure.
+  if (low === -Infinity || high === Infinity || low > high)
     throw new Error("ordered enclosure is not representable");
   return [low, high];
 }

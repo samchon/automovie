@@ -198,7 +198,8 @@ export function cubicHullBounds(
 }
 
 function stepOut(value: number, upper: boolean): number {
-  if (!Number.isFinite(value)) return value;
+  // Keep an open bound when curve evaluation overflows.
+  if (Math.abs(value) === Infinity) return value;
   if (upper && value === Number.MAX_VALUE) return Infinity;
   if (!upper && value === -Number.MAX_VALUE) return -Infinity;
   return adjacentFloat64(value, upper);
