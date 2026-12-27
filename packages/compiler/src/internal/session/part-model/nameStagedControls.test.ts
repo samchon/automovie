@@ -85,6 +85,20 @@ describe("The public controls that a staging names", (): void => {
     assert.deepEqual(name({ values: [{ of: "swing", value: 3 }] }, "door")[0], { values: [{ of: target, value: 3 }] });
   });
 
+  test("are the joints that a release names", (): void => {
+    const release = (joints: readonly string[], body = "door") => ({ type: "release", body, joints });
+    assert.deepEqual(name([release(["swing", "bolt"]), release(["swing"], "elsewhere")]), [
+      [release([target, compiled.controls.bolt!.target]), release(["swing"], "elsewhere")],
+      [],
+    ]);
+    const [named, errors] = name([release(["pin"])]);
+    assert.deepEqual(named, [release(["pin"])]);
+    assert.deepEqual(
+      errors.map(({ kind, segments, value }) => [kind, segments, value]),
+      [["reference", ["statements", 0, "joints", 0], "pin"]],
+    );
+  });
+
   test("leave the same object where none is named", (): void => {
     const value = [{ type: "instant", id: "swing", at: { type: "second", second: 1 } }, { body: "elsewhere", of: "swing" }];
     const [named, errors] = name(value);

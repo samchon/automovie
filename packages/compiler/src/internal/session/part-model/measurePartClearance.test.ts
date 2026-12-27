@@ -1,6 +1,11 @@
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieEnvironmentGroundGeometry,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartModel,
   IAutoMoviePartPlay,
+  IAutoMoviePartPort,
   IAutoMoviePartScene,
   IAutoMovieStagingBody,
   IAutoMovieStagingGroup,
@@ -11,6 +16,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
+import { createBlockRig } from "../../test/trial/createBlockRig";
 
 const FIRST: readonly [string, ...string[]] = ["r0", ...SALOON];
 const SECOND: readonly [string, ...string[]] = ["r1", ...SALOON];
@@ -123,11 +129,13 @@ function play(compiler: AutoMovieCompiler, input: IAutoMoviePartScene): IAutoMov
   return played.value;
 }
 
-function session(options?: ConstructorParameters<typeof AutoMovieCompiler>[0]): AutoMovieCompiler {
+function session(
+  options?: ConstructorParameters<typeof AutoMovieCompiler>[0],
+  more: readonly IAutoMoviePartModel[] = [],
+): AutoMovieCompiler {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler(options);
-  assert.ok(
-    compiler.parts.replace([saloonModel(), cubeModel("crate", 0.2), cubeModel("cup", 0.05)]).success,
-  );
+  const models = [saloonModel(), cubeModel("crate", 0.2), cubeModel("cup", 0.05), ...more];
+  assert.ok(compiler.parts.replace(models).success);
   return compiler;
 }
 
@@ -381,6 +389,333 @@ describe("parts.scene AC26 openings and clearance", () => {
       assert.deepEqual(kinds({ from: 1, to: 1 }), ["range"]);
       assert.deepEqual(kinds({ to: 3 }), ["range"]);
       assert.deepEqual(kinds({ gap: -1 }), ["range"]);
+      played.close();
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a leaf that is let go returns by its spring, and the other one rests", () => {
+    // 0.45 by 1.2 by 0.04 m of 600 kg/m^3 is 12.96 kg, which turns about its edge.
+    const inertia: number = 12.96 * ((0.45 * 0.45 + 0.04 * 0.04) / 12 + 0.225 * 0.225);
+    // At 4 rad/s and critically damped it is 60 degrees * (1 + 4 t) * exp(-4 t) after t seconds.
+    const [stiffness, damping] = [16 * inertia, 8 * inertia];
+    const { id, type, root } = saloonModel();
+    const part = root.part as IAutoMoviePartAssembly;
+    const compiler: AutoMovieCompiler = session();
+    try {
+      const sprung = { coordinate: { of: "leftSwing" }, stiffness, damping, friction: 0 };
+      assert.ok(
+        compiler.parts.update({ id, type, root: { ...root, part: { ...part, rig: { coordinates: [sprung] } } } }).success,
+      );
+      const at = (moment: string) => ({ type: "instant", id: moment }) as const;
+      const leave: IAutoMovieStagingGroup = {
+        type: "group",
+        id: "leave",
+        statements: [
+          ...[["begin", 0], ["open", 0.5], ["last", 2]].map(([moment, second]) => ({
+            type: "instant" as const,
+            id: moment as string,
+            at: { type: "second" as const, second: second as number },
+          })),
+          {
+            type: "keys",
+            id: "turn",
+            body: "door",
+            pace: { type: "keyed" },
+            keys: [["begin", 0], ["open", 60]].map(([moment, value]) => ({
+              at: at(moment as string),
+              values: [{ of: "left", value: value as number, rate: 0 }],
+            })),
+          },
+          {
+            type: "release",
+            id: "free",
+            body: "door",
+            joints: ["left"],
+            during: { type: "interval", from: at("open"), to: at("last") },
+          },
+        ],
+      };
+      // Nothing goes through the door, because what is let go also gives way to a push.
+      const played = play(compiler, scene({ statements: [leave] }));
+      for (const [second, degrees] of [[0.5, 60], [0.75, 60 * 2 * 0.36787944], [1, 60 * 3 * 0.13533528], [1.5, 60 * 5 * 0.01831564]] as const) {
+        const read = played.sample(second);
+        assert.ok(read.success);
+        const { left, right } = read.value.values;
+        assert.ok(nclose(left!, degrees, 0.3), `${left} against ${degrees} at ${second} s`);
+        assert.ok(nclose(right!, 0, 1e-3), `${right} at ${second} s`);
+      }
+      played.close();
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a wheel that comes off spinning flies on by itself and is no longer part of its carrier", () => {
+    const wheel: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "wheel",
+      root: {
+        part: {
+          type: "leaf",
+          element: { shape: { type: "box", width: 0.2, height: 0.05, depth: 0.2 }, weight: { type: "measured", kg: 1 } },
+          ports: { hub: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+        },
+      },
+    };
+    // The axle turns about its +Y, which points along the +Z of the cart.
+    const half: number = Math.sqrt(0.5);
+    const axle: IAutoMoviePartPort = { frame: { xyz: [0, 0, 0.2], xyzw: [half, 0, 0, half] }, accepts: "both" };
+    const hub: IAutoMoviePartPort = { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" };
+    const cube = cubeModel("body", 0.2).root;
+    const cart: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "cart",
+      root: {
+        part: {
+          type: "assembly",
+          base: "body",
+          uses: {
+            body: { part: { ...(cube.part as IAutoMoviePartLeaf), ports: { axle } } },
+            axle: { part: { type: "frame", ports: { bearing: hub, seat: hub } } },
+          },
+          joins: { spin: { type: "hinge", from: { use: "body", name: "axle" }, to: { use: "axle", name: "bearing" }, range: "endless" } },
+          ports: { seat: { use: "axle", name: "seat" } },
+          controls: { spin: { joint: "spin" } },
+        },
+      },
+    };
+    const compiler: AutoMovieCompiler = session(undefined, [wheel, cart]);
+    try {
+      const at = (moment: string) => ({ type: "instant", id: moment }) as const;
+      const { bodies } = scene();
+      const played = play(
+        compiler,
+        scene({
+          bodies: [
+            bodies[0]!,
+            { ...bodies[2]!, id: "cart", rig: { type: "reference", target: "part-model", id: "cart" } },
+            { id: "wheel", rig: { type: "reference", target: "part-model", id: "wheel" }, fixed: false },
+          ],
+          attachments: [
+            {
+              during: { type: "interval", from: at("drive/begin"), to: at("drive/loose") },
+              support: { body: "cart", port: "seat" },
+              base: { body: "wheel", port: "hub" },
+            },
+          ],
+          statements: [
+            {
+              type: "group",
+              id: "drive",
+              statements: [
+                ...[["begin", 0], ["loose", 0.5], ["finish", 1]].map(([moment, second]) => ({
+                  type: "instant" as const,
+                  id: moment as string,
+                  at: { type: "second" as const, second: second as number },
+                })),
+                {
+                  type: "path",
+                  id: "way",
+                  during: { type: "interval", from: at("begin"), to: at("finish") },
+                  pace: { type: "keyed" },
+                  course: {
+                    type: "points",
+                    in: { type: "world" },
+                    frame: { type: "body", body: "cart" },
+                    attitude: { type: "keyed", keys: ["begin", "finish"].map((moment) => ({ at: at(moment), rotation: { x: 0, y: 0, z: 0, w: 1 } })) },
+                    // 2 m/s up to the release, and then it stops 0.8 m before the wall.
+                    points: [["begin", 14, 2], ["loose", 15, 2], ["finish", 15, 0]].map(([moment, x, speed]) => ({
+                      at: at(moment as string),
+                      place: { x: x as number, y: 1.5, z: 3 },
+                      velocity: { x: speed as number, y: 0, z: 0 },
+                    })),
+                  },
+                },
+                {
+                  type: "keys",
+                  id: "turn",
+                  body: "cart",
+                  pace: { type: "keyed" },
+                  // Half a turn each second is pi rad/s.
+                  keys: [["begin", 0], ["loose", 90], ["finish", 180]].map(([moment, value]) => ({
+                    at: at(moment as string),
+                    values: [{ of: "spin", value: value as number, rate: 180 }],
+                  })),
+                },
+              ],
+            },
+          ],
+          seconds: 1,
+        }),
+      );
+      const near = (actual: readonly number[], expected: readonly number[], tolerance: number): void => {
+        for (const [i, one] of expected.entries())
+          assert.ok(nclose(actual[i]!, one, tolerance), JSON.stringify({ actual, expected }));
+      };
+      // The momentum of the release: 2 m/s ahead, pi rad/s about +Z, and then a fall of g t^2 / 2.
+      for (const [second, side, support, drop] of [
+        [0.5, "left", "cart", 0],
+        [0.5, "right", undefined, 0],
+        [0.9, "right", undefined, 0.4],
+      ] as const) {
+        const read = played.world("wheel", second, side);
+        assert.ok(read.success);
+        assert.equal(read.value.support, support);
+        near(read.value.frame.xyz, [14 + 2 * second, 1.5 - (9.81 * drop * drop) / 2, 3.2], 2e-3);
+        near(read.value.metresPerSecond, [2, -9.81 * drop, 0], 1e-2);
+        near(read.value.radiansPerSecond, [0, 0, Math.PI], 1e-2);
+      }
+
+      // The wheel goes on into the wall and the cart does not.
+      const input = { path: SECOND, from: 0, to: 1, gap: 0.3 } as const;
+      const alone = played.clearance({ ...input, bodies: ["cart"] });
+      assert.ok(alone.success && alone.value.type === "clear", JSON.stringify(alone));
+      for (const bodies of [["wheel"], ["cart", "wheel"], ["wheel", "cart"]]) {
+        const both = played.clearance({ ...input, bodies });
+        assert.ok(both.success && both.value.type === "blocked", JSON.stringify(both));
+        assert.deepEqual(both.value.pair, ["wheel", SECOND.join("/")]);
+      }
+      played.close();
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("says why a gap stays undecided: the poses, how a solid is read, or a pair without a distance", () => {
+    // A ball of 0.1 m, 0.1 m beside an axis along +X, goes round in front of the wall. It keeps the
+    // distance to the wall exactly, and a proof of so short a rest needs ever shorter spans.
+    const half: number = Math.sqrt(0.5);
+    const axis = (y: number) => ({ frame: { xyz: [0, y, 0], xyzw: [0, 0, -half, half] }, accepts: "both" }) as const;
+    const ball: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: { shape: { type: "sphere", radius: 0.1 }, weight: { type: "measured", kg: 1 } },
+      ports: { pivot: axis(-0.1) },
+    };
+    const round: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "round",
+      root: {
+        part: {
+          type: "assembly",
+          base: "post",
+          uses: { post: { part: { type: "frame", ports: { pivot: axis(0) } } }, ball: { part: ball } },
+          joins: { turn: { type: "hinge", from: { use: "post", name: "pivot" }, to: { use: "ball", name: "pivot" }, range: "endless" } },
+          controls: { turn: { joint: "turn" } },
+        },
+      },
+    };
+    const compiler: AutoMovieCompiler = session(undefined, [round]);
+    try {
+      const at = (moment: string) => ({ type: "instant", id: moment }) as const;
+      // Two flat grounds far below the rooms, one of which stands for the second door.
+      const ground = (
+        id: string,
+        change: Partial<IAutoMovieEnvironmentGroundGeometry> = {},
+      ): IAutoMovieStagingBody => ({
+        id,
+        fixed: true,
+        rig: {
+          ...createBlockRig({ id, half: { x: 1, y: 1, z: 1 }, mass: null, sites: [] }),
+          links: [
+            {
+              id: `${id}Body`,
+              mass: null,
+              solids: [
+                {
+                  kind: "terrain",
+                  id: `${id}Face`,
+                  material: "surface",
+                  ground: {
+                    kind: "ground",
+                    spaceId: id,
+                    surfaceId: id,
+                    key: id,
+                    rule: { kind: "constant", value: -9 },
+                    boundary: [{ x: -50, z: -50 }, { x: 50, z: -50 }, { x: 50, z: 50 }, { x: -50, z: 50 }],
+                    holes: [],
+                    ...change,
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      });
+      const played = play(
+        compiler,
+        scene({
+          body: "round",
+          request: { ports: [], controls: ["turn"] },
+          bodies: [
+            {
+              id: "round",
+              rig: { type: "reference", target: "part-model", id: "round" },
+              fixed: true,
+              start: { in: { type: "world" }, place: { position: { x: 3.5, y: 1, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+            },
+            {
+              ...ground("yard"),
+              start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+            },
+            { ...ground("lawn"), replaces: { path: SECOND, iterations: [] } },
+            {
+              ...ground("saddle", {
+                // One cell of 100 m, whose rim lies 12 m deep under the wall. Inside, the triangles
+                // leave the rule by up to a quarter of 28 - 20 m.
+                rule: {
+                  kind: "heightfield", originX: -46, originZ: -1, spacingX: 100, spacingZ: 100,
+                  columns: 2, rows: 2, samples: [-14, -10, -10, -14],
+                },
+                boundary: [{ x: -45, z: -0.5 }, { x: 53, z: -0.5 }, { x: 53, z: 98 }, { x: -45, z: 98 }],
+              }),
+              start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+            },
+          ],
+          statements: [
+            {
+              type: "group",
+              id: "go",
+              statements: [
+                { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+                { type: "instant", id: "last", at: { type: "second", second: 2 } },
+                {
+                  type: "keys",
+                  id: "turn",
+                  body: "round",
+                  pace: { type: "keyed" },
+                  keys: [["begin", 0], ["last", 3600]].map(([moment, value]) => ({
+                    at: at(moment as string),
+                    values: [{ of: "turn", value: value as number, rate: 1800 }],
+                  })),
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      // The wall begins at 3.9 m and the ball ends at 3.6 m. The last proof asks for 20 micrometres
+      // more than the gap and may fall short by 10, so a nanometre is left to it.
+      const input = { path: FIRST, from: 0, to: 0.2 } as const;
+      const spent = played.clearance({ ...input, bodies: ["round"], gap: 0.3 - 1e-5 - 1e-9 });
+      assert.ok(!spent.success && spent.value !== null, JSON.stringify(spent));
+      assert.deepEqual([spent.value.type, spent.value.reason], ["undecided", "budget"]);
+      const wide = played.clearance({ ...input, bodies: ["round"], gap: 0.29 });
+      assert.ok(wide.success && wide.value.type === "clear", JSON.stringify(wide));
+
+      // The saddle lies still 12 m under the wall, and its triangles are known to 2 m. So no number of
+      // poses decides a gap within that.
+      const vague = played.clearance({ ...input, bodies: ["saddle"], gap: 12 });
+      assert.ok(!vague.success && vague.value !== null, JSON.stringify(vague));
+      assert.deepEqual([vague.value.type, vague.value.reason], ["undecided", "unresolved"]);
+      const below = played.clearance({ ...input, bodies: ["saddle"], gap: 9 });
+      assert.ok(below.success && below.value.type === "clear", JSON.stringify(below));
+
+      const lost = played.clearance({ ...input, path: SECOND, bodies: ["yard"], gap: 0 });
+      assert.ok(!lost.success && lost.value !== null, JSON.stringify(lost));
+      assert.deepEqual([lost.value.type, lost.value.reason, lost.value.bracket], ["undecided", "unsupported", [0, 0.2]]);
+      assert.deepEqual(lost.errors.map(({ kind }) => kind), ["unsupported"]);
       played.close();
     } finally {
       compiler.close();

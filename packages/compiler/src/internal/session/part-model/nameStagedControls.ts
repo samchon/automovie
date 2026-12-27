@@ -11,7 +11,8 @@ import { finding } from "../../diagnostics/finding";
  *
  * Every reference to a coordinate has the text `of` and, unless a record around it names the body,
  * the text `body`. No other record of a staging has the text `of`, so the walk needs no list of
- * statements, measures or numbers. A body without a part model keeps its names.
+ * statements, measures or numbers. A list `joints`, as of a release, names controls too. A body
+ * without a part model keeps its names.
  *
  * A name that the body does not have, and a command to a control that follows another one, are told.
  * What holds no such name comes back as the same object.
@@ -47,16 +48,34 @@ export function nameStagedControls<Value>(
         : [record.location as IAutoMovieCompilerLocation],
     };
     let changed: Record<string, unknown> | undefined;
+    const compiled = inside.body === undefined
+      ? undefined
+      : compiledByBody.get(inside.body);
     for (const [name, part] of Object.entries(record)) {
       if (name === "location") continue;
-      const own: unknown = walk(part, [...path, name], inside);
+      const own: unknown = name === "joints" && compiled !== undefined && Array.isArray(part)
+        ? part.map((joint: unknown, i: number) =>
+            typeof joint === "string"
+              ? (controlOf(compiled, joint, [...path, name, i], inside)?.target ?? joint)
+              : walk(joint, [...path, name, i], inside),
+          )
+        : walk(part, [...path, name], inside);
       if (own !== part) (changed ??= { ...record })[name] = own;
     }
-    const compiled = typeof record.of === "string" && inside.body !== undefined
-      ? compiledByBody.get(inside.body)
-      : undefined;
-    if (compiled === undefined) return changed ?? item;
-    const control = controlOf(compiled, record, path, inside);
+    if (compiled === undefined || typeof record.of !== "string") return changed ?? item;
+    const control = controlOf(compiled, record.of, [...path, "of"], inside);
+    if (control !== undefined && "value" in record && !control.writable)
+      errors.push(
+        finding(
+          "unsupported",
+          [...path, "of"],
+          inside.sources,
+          record.of,
+          "A control that its body can be told",
+          `The control "${record.of}" of "${inside.body}" is ${control.drive} and takes no value of its own.`,
+          "Give the value to the control that it follows.",
+        ),
+      );
     return control === undefined
       ? (changed ?? item)
       : {
@@ -70,39 +89,23 @@ export function nameStagedControls<Value>(
 
   function controlOf(
     compiled: IAutoMovieGeometryPartCompiled,
-    record: Fields,
+    name: string,
     path: readonly (string | number)[],
     { body: owner, sources }: IAround,
   ): IAutoMovieGeometryPartCompiled.IControl | undefined {
-    const name = record.of as string;
-    if (!Object.hasOwn(compiled.controls, name)) {
-      errors.push(
-        finding(
-          "reference",
-          [...path, "of"],
-          sources,
-          name,
-          "A public control of the body",
-          `The body "${owner}" has no public control "${name}".`,
-          "Name a control that its part model exports.",
-        ),
-      );
-      return undefined;
-    }
-    const control = compiled.controls[name]!;
-    if ("value" in record && !control.writable)
-      errors.push(
-        finding(
-          "unsupported",
-          [...path, "of"],
-          sources,
-          name,
-          "A control that its body can be told",
-          `The control "${name}" of "${owner}" is ${control.drive} and takes no value of its own.`,
-          "Give the value to the control that it follows.",
-        ),
-      );
-    return control;
+    if (Object.hasOwn(compiled.controls, name)) return compiled.controls[name]!;
+    errors.push(
+      finding(
+        "reference",
+        path,
+        sources,
+        name,
+        "A public control of the body",
+        `The body "${owner}" has no public control "${name}".`,
+        "Name a control that its part model exports.",
+      ),
+    );
+    return undefined;
   }
 }
 

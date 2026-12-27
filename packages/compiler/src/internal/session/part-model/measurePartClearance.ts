@@ -65,8 +65,8 @@ export function measurePartClearance(
     const steady = parts(held.start, held.end, whole.jumps);
     for (const interval of steady) {
       const movement = steady.length === 1 ? whole : travel(interval);
-      if (movement === null) return { success: false, value: null, errors };
-      prove(movement, interval);
+      if (movement === null || !prove(movement, interval))
+        return { success: false, value: null, errors };
     }
   }
   const basis = { interval: [from, to], shape: "proxy" } as const;
@@ -164,18 +164,22 @@ export function measurePartClearance(
       interval,
     });
     if (made.success) return made.value;
-    errors.push(
-      ...made.errors.map((one) =>
-        finding(one.kind, ["bodies"], [], one.value, one.expected, one.reason, one.fix),
-      ),
-    );
+    tell(made.errors);
     return null;
   }
 
+  function tell(
+    found: readonly Pick<IAutoMovieError, "kind" | "value" | "expected" | "reason" | "fix">[],
+  ): void {
+    for (const { kind, value, expected, reason, fix } of found)
+      errors.push(finding(kind, ["bodies"], [], value, expected, reason, fix));
+  }
+
+  /** Prove every pair over an interval. Returns whether the solids could be read. */
   function prove(
     { links, first, place, vary, bend }: AutoMovieKinematicsLinkTravel.ITravel,
     { start, end }: IAutoMovieMotionInterval,
-  ): void {
+  ): boolean {
     // Each thing that rests is one more link, which never moves.
     const still: number = links.length;
     const prepared = prepareSolids({
@@ -184,6 +188,10 @@ export function measurePartClearance(
         ...rests.map(({ solids }) => ({ parent: -1, line: null, solids })),
       ],
     });
+    if (!prepared.success) {
+      tell(prepared.errors);
+      return false;
+    }
     const ask = prepareProof(prepared.value);
     const own = (number: number): readonly number[] =>
       motion.bodies[number]!.rig.links.flatMap((_, i) =>
@@ -201,12 +209,15 @@ export function measurePartClearance(
       ),
     );
     for (const slack of SLACKS) {
-      if (pending.length === 0) return;
+      if (pending.length === 0) break;
+      const most: number = 4 * Math.ceil((end - start) / RESOLUTION) + 1024;
+      let placed: number = 0;
       const answers = ask({
         // A proof may fall short by the slack. The second one keeps rounding out of the answer.
         pairs: pending.map(({ a, b }) => ({ type: "apart", a, b, gap: gap + 2 * slack })),
         domain: [{ from: start, to: end }],
         place: (at, out) => {
+          ++placed;
           place(at, out);
           out.fill(0, 7 * still);
           for (const i of rests.keys()) out[7 * (still + i) + 6] = 1;
@@ -222,12 +233,13 @@ export function measurePartClearance(
         slack,
         resolution: Float64Array.of(RESOLUTION),
         until: "whole",
-        most: 4 * Math.ceil((end - start) / RESOLUTION) + 1024,
+        most,
       }).value;
       pending = pending.filter(
-        (pair, i) => !settle(pair, answers[i]!, slack, start, end),
+        (pair, i) => !settle(pair, answers[i]!, slack, { start, end, spent: placed >= most }),
       );
     }
+    return true;
   }
 
   /** Enter the answer of one pair, unless a finer proof may still settle it. */
@@ -235,8 +247,7 @@ export function measurePartClearance(
     { id, other }: IPair,
     { type, least: known, spans }: AutoMoviePhysicsClearanceProof.IAnswer,
     slack: number,
-    start: number,
-    end: number,
+    { start, end, spent }: IAutoMovieMotionInterval & { readonly spent: boolean },
   ): boolean {
     if (type === "clear" && known >= gap) {
       least = Math.min(least, known);
@@ -266,7 +277,8 @@ export function measurePartClearance(
         : [spans[0]!.from[0]!, spans[0]!.to[0]!],
       reason: type === "untested"
         ? "unsupported"
-        : type === "undecided"
+        // Solids whose distance is not known well enough end undecided with poses left.
+        : type === "undecided" && spent
           ? "budget"
           : "unresolved",
     };
@@ -325,6 +337,6 @@ const RESOLUTION: number = 1e-3;
 
 const REASONS: Readonly<Record<IAutoMoviePartUndecided["reason"], string>> = {
   budget: "the poses that a proof may place are used up.",
-  unsupported: "one of the solids has no distance that could be bounded.",
-  unresolved: "the bodies come to the gap itself, closer than the proof can tell apart.",
+  unsupported: "one of the solids has no distance, or its motion no bound.",
+  unresolved: "the distance is not known more finely than it differs from the gap.",
 };
