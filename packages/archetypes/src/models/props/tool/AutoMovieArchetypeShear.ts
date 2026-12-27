@@ -2,166 +2,179 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartPort,
   IAutoMoviePartSurface,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { declareRingHandlePart } from "../../../internal/part-templates/declareRingHandlePart";
-import { declareShearBladePart } from "../../../internal/part-templates/declareShearBladePart";
-import { declareShearPart } from "../../../internal/part-templates/declareShearPart";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
+import { declareRingHandlePart } from "../../../internal/tool-parts/declareRingHandlePart";
+import { declareShearBladePart } from "../../../internal/tool-parts/declareShearBladePart";
+import { declareShearPart } from "../../../internal/tool-parts/declareShearPart";
 
-/**
- * Pure part templates for reusable blade, open ring handle and two-blade shear assemblies.
- */
+/** Blades, open finger rings and the shears that join two of each on one pivot. */
 export namespace AutoMovieArchetypeShear {
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** Bound weight specification for a blade or handle leaf. */
-  export type Weight = IAutoMovieModelDeclaration.IBind<
-    IAutoMoviePartLeaf.Weight,
-    string
-  >;
+  /** What a blade or a handle is made of, which gives its density and its contact. */
+  export type Matter = IObjectPart.Matter;
 
-  /** Parameters declaring an open ring handle leaf. */
+  /** An open ring for a finger. */
   export interface IRingHandleParams {
-    /** Inner bore diameter of the finger or thumb opening in metres. */
+    /** Diameter of the opening, metres. */
     readonly ringBore: Measure;
 
-    /** Radial width of the ring rim in metres. */
+    /** Width of the rim round it, metres. */
     readonly rimWidth: Measure;
 
-    /** Axial height of the ring rim in metres; defaults to `rimWidth`. */
+    /** Height of the rim, metres; as high as it is wide when absent. */
     readonly rimHeight?: Measure;
 
-    /** Measured mass of this handle in kilograms when `weight` is omitted. */
-    readonly kg: Measure;
+    /** Mass, kilograms; that of its matter when absent. */
+    readonly kg?: Measure;
 
-    /** Named material of the ring solid; defaults to `"steel"`. */
-    readonly material?: string;
+    /** What it is made of; steel when absent. */
+    readonly matter?: Matter;
 
-    /** Explicit weight rule overriding measured `kg`. */
-    readonly weight?: Weight;
-
-    /** Optional radial mating fit on the incoming `mount` port. */
-    readonly fit?: IAutoMoviePartPort["fit"];
-
-    /** Optional grip holding metadata editable independently of handle geometry. */
+    /** How the finger may hold it, on its own site `grip`. */
     readonly holds?: IAutoMoviePartSurface["holds"];
 
-    /** Optional surface material override on the `grip` site. */
-    readonly gripMaterial?: string;
-
-    /** Optional high-detail replacement form in the handle's local frame. */
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+    /** What the finger touches; `matter` when absent. */
+    readonly gripMatter?: Matter;
   }
 
-  /** Parameters declaring one rigid shear blade leaf. */
+  /** One blade with the shank that crosses the pivot to its handle. */
   export interface IBladeParams {
-    /** Blade length from pivot to tip in metres. */
+    /** From the pivot to the tip, metres. */
     readonly bladeLength: Measure;
 
-    /** Blade width at the pivot in metres. */
+    /** Width at the pivot, metres. */
     readonly bladeWidth: Measure;
 
-    /** Steel thickness of one blade in metres. */
+    /** Thickness of the sheet, metres. */
     readonly thickness: Measure;
 
-    /** Shank distance from blade centre toward the handle mount in metres. */
+    /** How far behind the pivot the shank ends, metres. */
     readonly shankLength: Measure;
 
-    /** Measured mass of this blade in kilograms when `weight` is omitted. */
-    readonly kg: Measure;
+    /** How far beside the pivot the shank ends, metres. */
+    readonly handleOffset: Measure;
 
-    /** Which face carries the pivot mate: `"top"` for the fixed lower half, `"bottom"` for the moving upper half. */
+    /** How far the shut edges pass each other, metres; a third of `bladeWidth` when absent. */
+    readonly overlap?: Measure;
+
+    /** Mass, kilograms; that of its matter when absent. */
+    readonly kg?: Measure;
+
+    /** What it is made of; steel when absent. */
+    readonly matter?: Matter;
+
+    /** Its side at the pivot: `top` for the lower blade, which stands still, and `bottom` for the upper one. */
     readonly pivotSide: "top" | "bottom";
 
-    /** Named material; defaults to `"steel"`. */
-    readonly material?: string;
-
-    /** Explicit weight rule overriding measured `kg`. */
-    readonly weight?: Weight;
-
-    /** Optional radial mating fit on the `pivot` port. */
-    readonly pivotFit?: IAutoMoviePartPort["fit"];
-
-    /** Optional radial mating fit on the `handleMount` port. */
-    readonly handleFit?: IAutoMoviePartPort["fit"];
-
-    /** Optional high-detail replacement form in the blade's local frame. */
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+    /** The hand it is made for; the right one when absent. */
+    readonly handedness?: "right" | "left";
   }
 
-  /** Parameters declaring a reusable two-blade shear assembly. */
+  /** Two blades and two handles on one screw. */
   export interface IParams {
-    /** Blade length from pivot to tip in metres. */
+    /** From the pivot to the tip, metres. */
     readonly bladeLength: Measure;
 
-    /** Blade width at the pivot in metres. */
+    /** Width of a blade at the pivot, metres. */
     readonly bladeWidth: Measure;
 
-    /** Thickness of one blade in metres. */
+    /** Thickness of one blade, metres. */
     readonly thickness: Measure;
 
-    /** Shank offset from blade centre to each handle mount in metres. */
+    /** How far behind the pivot the shanks end, metres. */
     readonly shankLength: Measure;
 
-    /** Default mass per blade in kilograms when custom blades are omitted. */
-    readonly bladeKg: Measure;
+    /** How far beside the pivot the shanks end, metres; where the two rings touch when absent. */
+    readonly handleOffset?: Measure;
 
-    /** Default inner finger bore diameter in metres when custom handles are omitted. */
+    /** How far the shut edges pass each other, metres; a third of `bladeWidth` when absent. */
+    readonly overlap?: Measure;
+
+    /** Diameter of the screw, metres; half of `bladeWidth` when absent. */
+    readonly screw?: Measure;
+
+    /** Diameter of a ring's opening, metres. */
     readonly ringBore: Measure;
 
-    /** Default ring rim width in metres when custom handles are omitted. */
+    /** Width of a ring's rim, metres. */
     readonly rimWidth: Measure;
 
-    /** Default ring rim height in metres; defaults to `rimWidth`. */
+    /** Height of a ring's rim, metres; as high as it is wide when absent. */
     readonly rimHeight?: Measure;
 
-    /** Default mass per handle in kilograms when custom handles are omitted. */
-    readonly handleKg: Measure;
-
-    /** Maximum blade opening angle in degrees. */
+    /** The widest opening, degrees. */
     readonly opening: Measure;
 
-    /** Hinge opening direction; `"right"` opens `[0, opening]`, `"left"` opens `[-opening, 0]`. */
+    /** The hand they are made for; the right one when absent. */
     readonly handedness?: "right" | "left";
 
-    /** Default blade material; defaults to `"steel"`. */
-    readonly bladeMaterial?: string;
+    /** What the blades and the screw are made of; steel when absent. */
+    readonly bladeMatter?: Matter;
 
-    /** Default handle material; defaults to `"steel"`. */
-    readonly handleMaterial?: string;
+    /** What the rings are made of; steel when absent. */
+    readonly handleMatter?: Matter;
 
-    /** Optional replacement fixed lower blade exposing `pivot`, `handleMount`, `cutEdge` and `tip`. */
+    /**
+     * A lower blade in place of its own. Its port `base` is the pivot, and it has the sites
+     * `cutEdge` and `tip`, as {@link blade} gives them.
+     */
     readonly lowerBlade?: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Optional replacement moving upper blade exposing `pivot` and `handleMount`. */
+    /** An upper blade in place of its own. Its port `base` is the pivot. */
     readonly upperBlade?: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Optional replacement handle fixed to the lower blade exposing `mount` and `grip`. */
+    /**
+     * What the fingers hold, in place of a ring. Its port `base` meets the end of the lower
+     * shank from behind, and it has the site `grip`, as {@link ringHandle} gives them.
+     */
     readonly fingerHandle?: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Optional replacement handle fixed to the upper blade exposing `mount` and `grip`. */
+    /** What the thumb holds, mounted the same way on the upper shank. */
     readonly thumbHandle?: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Optional assembly total mass budget in kilograms for allocated children. */
-    readonly totalKg?: number;
+    /** Mass of the whole shears, kilograms; that of their matter when absent. */
+    readonly kg?: number;
   }
 
-  /** Declare an open ring handle leaf exposing `mount` and `grip`. */
-  export function ringHandle(params: IRingHandleParams): IAutoMoviePartLeaf {
+  /**
+   * Declare a level ring behind the origin, open for a finger along `Y`.
+   *
+   * Its port `base` is the front of its rim, and its site `grip` lies at its centre.
+   *
+   * @param params Sizes, matter and hold.
+   */
+  export function ringHandle(params: IRingHandleParams): IAutoMoviePartAssembly {
     return declareRingHandlePart(params);
   }
 
-  /** Declare one shear blade leaf exposing `pivot`, `handleMount`, `cutEdge` and `tip`. */
-  export function blade(params: IBladeParams): IAutoMoviePartLeaf {
+  /**
+   * Declare one flat blade toward `+Z` with its shank toward `-Z`.
+   *
+   * Its port `base` is the pivot and `handleMount` the end of the shank. It has the sites
+   * `cutEdge` and `tip`.
+   *
+   * @param params Sizes, matter, side and hand.
+   */
+  export function blade(params: IBladeParams): IAutoMoviePartAssembly {
     return declareShearBladePart(params);
   }
 
-  /** Declare a two-blade shear assembly keeping the fixed blade and both open rings separate. */
+  /**
+   * Declare shears lying flat and shut with the pivot at the origin.
+   *
+   * Their port `base` is at the pivot. The lower blade and the finger's handle stand still
+   * with the sites `cutEdge`, `tip` and `fingerRing`. The control `pivot` opens the upper
+   * blade and the thumb's handle with the site `thumbRing`, from 0 to `opening` for either
+   * hand.
+   *
+   * @param params Sizes, matter and the parts supplied in place of its own.
+   */
   export function create(params: IParams): IAutoMoviePartAssembly {
     return declareShearPart(params);
   }

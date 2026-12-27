@@ -1,6 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -10,6 +13,7 @@ import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { SHOVEL_COLORS } from "../../../internal/hand-tool-geometry/SHOVEL_COLORS";
 import { createShovelArchetype } from "../../../internal/hand-tool-geometry/createShovelArchetype";
+import { declareShovelPart } from "../../../internal/tool-parts/declareShovelPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a shovel with a D grip. */
@@ -110,4 +114,45 @@ export namespace AutoMovieArchetypeShovel {
     shaftDiameter: 0.035,
     mass: 2.3,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, handle and mass of a shovel. Absent sizes are those of {@link REFERENCE} or estimates. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<
+            Dimension,
+            "mass" | "forkHeight" | "armThickness" | "armDepth" | "barDiameter"
+          >,
+          PartMeasure
+        >
+      >
+    > {
+    /**
+     * A handle in place of the shaft and its D grip. Its port `base` meets the top of the
+     * blade with `+Y` up the shaft, and it has the sites `grip` and `supportGrip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole shovel, kilograms. When absent, the reference shovel has the mass of
+     * {@link REFERENCE} and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a shovel standing on the edge of its blade with the shaft up `+Y`.
+   *
+   * Its port `base` is at the origin. It has the sites `face`, `step`, `grip` and
+   * `supportGrip`, as {@link Affordance} describes them.
+   *
+   * @param params What differs from the reference shovel.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareShovelPart(params, REFERENCE);
+  }
 }

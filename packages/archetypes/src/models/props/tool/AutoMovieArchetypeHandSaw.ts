@@ -1,6 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -10,6 +13,7 @@ import { HAND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/HAND_TOO
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { createHandSawArchetype } from "../../../internal/hand-tool-geometry/createHandSawArchetype";
+import { declareHandSawPart } from "../../../internal/tool-parts/declareHandSawPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a hand saw with a heel grip and a full-length edge of teeth. */
@@ -89,4 +93,38 @@ export namespace AutoMovieArchetypeHandSaw {
     gripDiameter: 0.035,
     mass: 0.425,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, teeth, handle and mass of a hand saw. Absent sizes are those of {@link REFERENCE} or estimates. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** How many teeth the drawn edge has; an estimated number when absent. */
+    readonly teeth?: number;
+
+    /**
+     * A handle in place of its own. Its port `base` meets the root of the blade with `+Y`
+     * back from it, and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole saw, kilograms. When absent, the reference saw has the mass of
+     * {@link REFERENCE} and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a hand saw with its blade up `+Y` from the heel and its teeth toward `+Z`.
+   *
+   * Its port `base` is at the origin. It has the sites `face` and `grip`, as
+   * {@link Affordance} describes them.
+   *
+   * @param params What differs from the reference saw.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHandSawPart(params, REFERENCE);
+  }
 }

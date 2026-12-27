@@ -3,10 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareWoodworkingToolPart } from "../../../internal/tool-parts/declareWoodworkingToolPart";
 import { WOODWORKING_TOOLS_BANDS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_BANDS";
 import { WOODWORKING_TOOLS_BUILDS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_BUILDS";
 import { WOODWORKING_TOOLS_COLORS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_COLORS";
@@ -294,4 +298,74 @@ export namespace AutoMovieArchetypeWoodworkingTool {
       chisel: true,
     }),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What the part of every kind takes. */
+  interface ISharedPartParams {
+    /**
+     * Mass of the whole tool, kilograms. When absent, one at the sizes of {@link REFERENCE}
+     * has the mass there and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /** Sizes and mass of a sanding block. Absent sizes are those of {@link REFERENCE}. */
+  export interface ISandingBlockPartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<Record<Exclude<SandingBlockDimension, "mass" | "cornerCut">, PartMeasure>>
+      > {
+    /** Selects the sanding block. */
+    readonly kind: "sandingBlock";
+  }
+
+  /** Sizes, leaves and mass of a measuring tape. Absent sizes are those of {@link REFERENCE}. */
+  export interface IMeasuringTapePartParams
+    extends
+      ISharedPartParams,
+      Readonly<Partial<Record<Exclude<MeasuringTapeDimension, "mass">, PartMeasure>>> {
+    /** Selects the measuring tape. */
+    readonly kind: "measuringTape";
+
+    /** How many leaves the blade is drawn as; that of {@link REFERENCE} when absent. */
+    readonly leaves?: number;
+  }
+
+  /** Sizes, handle and mass of a chisel. Absent sizes are those of {@link REFERENCE}. */
+  export interface IChiselPartParams
+    extends
+      ISharedPartParams,
+      Readonly<Partial<Record<Exclude<ChiselDimension, "mass">, PartMeasure>>> {
+    /** Selects the chisel, as an absent kind does. */
+    readonly kind?: "chisel";
+
+    /**
+     * A handle in place of its own. Its port `base` meets the ferrule with `+Y` down to the
+     * butt, and it has the sites `grip` and `strikeButt`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+  }
+
+  /** Kind, sizes and mass of a woodworking tool. */
+  export type IPartParams =
+    | ISandingBlockPartParams
+    | IMeasuringTapePartParams
+    | IChiselPartParams;
+
+  /**
+   * Declare a woodworking tool of a kind, laid out as {@link create} lays it out.
+   *
+   * Its port `base` is at the origin. A sanding block has the sites `grip` and `gritFace`; a
+   * chisel has `grip`, `strikeButt` and `bladeEdge`; a measuring tape has `caseGrip`,
+   * `bladeLockPush` and `hookTip` and the controls `bladeExtension` and `bladeLock`.
+   * {@link Affordance} describes them.
+   *
+   * @param params What differs from the reference tool of its kind.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareWoodworkingToolPart(params, REFERENCE, BUILDS);
+  }
 }

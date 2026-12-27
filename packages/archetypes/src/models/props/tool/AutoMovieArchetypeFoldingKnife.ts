@@ -1,6 +1,9 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -9,6 +12,7 @@ import { FOLDING_KNIFE_DRESS } from "../../../internal/hand-tool-geometry/FOLDIN
 import { FOLDING_KNIFE_SHAPE } from "../../../internal/hand-tool-geometry/FOLDING_KNIFE_SHAPE";
 import { createFoldingKnifeArchetype } from "../../../internal/hand-tool-geometry/createFoldingKnifeArchetype";
 import { detailFoldingKnife } from "../../../internal/hand-tool-geometry/detailFoldingKnife";
+import { declareFoldingKnifePart } from "../../../internal/tool-parts/declareFoldingKnifePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a folding knife whose blade locks open. */
@@ -177,5 +181,46 @@ export namespace AutoMovieArchetypeFoldingKnife {
 
     /** How far the stud stands out of the handle's side; 0.15 of its thickness. */
     studStand: number;
+  }
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /**
+   * Sizes, outline, scales and mass of a folding knife. A size left out is that of an
+   * estimated three-inch pocket knife or the share that {@link IDetail} names. The size
+   * `handle` is the handle's length.
+   */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs of the blade's outline from {@link SHAPE}. */
+    readonly shape?: Readonly<Partial<IShape>>;
+
+    /**
+     * Scales with their spacer, in place of its own. Their port `base` meets the pivot's axis
+     * with `+Y` back to the butt, and they have the site `grip`.
+     */
+    readonly scales?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole knife, kilograms. When absent, the estimated knife has an estimated
+     * mass and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a folding knife along `+Z` from its butt, the shut blade in the slot that opens
+   * up `+Y`.
+   *
+   * Its port `base` is at the origin. It has the sites `grip` and `tip` and the control
+   * `blade`, as {@link Affordance} describes them. The control `stud` presses the thumb stud
+   * down, with the site `studPush` on its top. The control `lockRelease` above 0 frees the
+   * open blade.
+   *
+   * @param params What differs from the estimated knife.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFoldingKnifePart(params, SHAPE);
   }
 }

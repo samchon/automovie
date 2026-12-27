@@ -1,6 +1,9 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -8,6 +11,7 @@ import { GROOMING_TOOL_DRESSES } from "../../../internal/handheld-accessories/GR
 import { SCISSORS_COLORS } from "../../../internal/handheld-accessories/SCISSORS_COLORS";
 import { createScissorsArchetype } from "../../../internal/handheld-accessories/createScissorsArchetype";
 import { detailScissors } from "../../../internal/handheld-accessories/detailScissors";
+import { declareScissorsPart } from "../../../internal/tool-parts/declareScissorsPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pair of scissors on one pivot. */
@@ -118,5 +122,44 @@ export namespace AutoMovieArchetypeScissors {
 
     /** The scissors' mass, kilograms. */
     mass: number;
+  }
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, hand, handles and mass of scissors. Absent sizes are those of household scissors, an estimate. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The hand they are made for; the right one when absent. */
+    readonly handedness?: "right" | "left";
+
+    /**
+     * What the fingers hold, in place of a ring. Its port `base` meets the end of the lower
+     * shank from behind, and it has the site `grip`.
+     */
+    readonly fingerHandle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** What the thumb holds, mounted the same way on the upper shank. */
+    readonly thumbHandle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole scissors, kilograms. When absent, the household scissors have an
+     * estimated mass and any other ones weigh by their steel.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare scissors lying flat and shut with the pivot at the origin and the blades toward
+   * `+Z`.
+   *
+   * Their port `base` is at the pivot. They have the sites `fingerRing`, `thumbRing`,
+   * `cutEdge` and `tip` and the control `pivot`, as {@link Affordance} describes them.
+   * Left-handed scissors are the mirror image, and `pivot` opens them from 0 as well.
+   *
+   * @param params What differs from the household scissors.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareScissorsPart(params);
   }
 }

@@ -2,6 +2,9 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -14,6 +17,7 @@ import type { GroomingPropDrawFigures } from "../../../internal/handheld-accesso
 import { SHAVING_RAZOR_BUILD } from "../../../internal/handheld-accessories/SHAVING_RAZOR_BUILD";
 import { SHAVING_RAZOR_COLORS } from "../../../internal/handheld-accessories/SHAVING_RAZOR_COLORS";
 import { createShavingRazorArchetype } from "../../../internal/handheld-accessories/createShavingRazorArchetype";
+import { declareShavingRazorPart } from "../../../internal/tool-parts/declareShavingRazorPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs either Mach3-format razor with a handle grip and upward cartridge. */
@@ -147,4 +151,51 @@ export namespace AutoMovieArchetypeShavingRazor {
     headHeight: 0.0224,
     headLength: 0.015,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /**
+   * Model, sizes, blades, handle and mass of a razor. Absent sizes are those of the model and
+   * {@link REFERENCE}; `pivot` is an estimated 40 degrees and `bladeRise` 0.3 mm.
+   */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The read razor that gives length and mass; `gilletteMach3` when absent. */
+    readonly model?: keyof typeof GROOMING_PROP_DRAW_MODELS.razor;
+
+    /** How many blades; three when absent. */
+    readonly blades?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /**
+     * A handle in place of its own. Its port `base` meets the cartridge with `+Y` back to the
+     * butt, and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole razor, kilograms. When absent, a read razor has its mass of
+     * {@link MODELS} and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a razor along `+Z` from its butt with the cartridge face up.
+   *
+   * Its port `base` is at the origin. It has the sites `face` and `grip` and the control
+   * `pivot`, as {@link Affordance} describes them.
+   *
+   * @param params What differs from the read razor.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareShavingRazorPart(params, {
+      models: MODELS,
+      reference: REFERENCE,
+      build: BUILD,
+    });
+  }
 }

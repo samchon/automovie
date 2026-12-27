@@ -1,6 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -10,6 +13,7 @@ import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geome
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { createBroomArchetype } from "../../../internal/hand-tool-geometry/createBroomArchetype";
+import { declareBroomPart } from "../../../internal/tool-parts/declareBroomPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a broom for two hands. */
@@ -106,4 +110,41 @@ export namespace AutoMovieArchetypeBroom {
     lowerGripHeight: 0.86,
     mass: 0.7,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, shaft and mass of a broom. Absent sizes are those of {@link REFERENCE} or estimates. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass" | "tuft" | "tuftPitch">, PartMeasure>>
+    > {
+    /** How far the bristles lean about their roots to either side, degrees; stiff when absent. */
+    readonly lean?: PartMeasure;
+
+    /**
+     * A shaft in place of its own. Its port `base` meets the top of the head with `+Y` up the
+     * shaft, and it has the sites `grip`, `upperGrip` and `lowerGrip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole broom, kilograms. When absent, the reference broom has the mass of
+     * {@link REFERENCE} and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a broom standing on its bristles with the shaft up `+Y`.
+   *
+   * Its port `base` is at the origin. It has the sites `face`, `grip`, `upperGrip` and
+   * `lowerGrip` and, where `lean` is stated, the control `lean`, as {@link Affordance}
+   * describes them.
+   *
+   * @param params What differs from the reference broom.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBroomPart(params, REFERENCE);
+  }
 }

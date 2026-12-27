@@ -1,6 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -10,6 +13,7 @@ import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { MOP_COLORS } from "../../../internal/hand-tool-geometry/MOP_COLORS";
 import { createMopArchetype } from "../../../internal/hand-tool-geometry/createMopArchetype";
+import { declareMopPart } from "../../../internal/tool-parts/declareMopPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a flat mop whose pad turns on its shaft. */
@@ -121,4 +125,45 @@ export namespace AutoMovieArchetypeMop {
     lowerGripHeight: 0.75,
     mass: 0.7,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, shaft and mass of a flat mop. Absent sizes are those of {@link REFERENCE} or estimates. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<
+            Dimension,
+            "mass" | "crossSize" | "crossHeight" | "footWidth" | "footHeight"
+          >,
+          PartMeasure
+        >
+      >
+    > {
+    /**
+     * A shaft in place of its own. Its port `base` meets the pad's joint with `+Y` up the
+     * shaft, and it has the sites `grip`, `upperGrip` and `lowerGrip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole mop, kilograms. When absent, the reference mop has the mass of
+     * {@link REFERENCE} and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a flat mop standing on its pad with the shaft up `+Y`.
+   *
+   * Its port `base` is at the origin. It has the sites `face`, `grip`, `upperGrip` and
+   * `lowerGrip` and the controls `tilt` and `roll`, as {@link Affordance} describes them.
+   *
+   * @param params What differs from the reference mop.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareMopPart(params, REFERENCE);
+  }
 }

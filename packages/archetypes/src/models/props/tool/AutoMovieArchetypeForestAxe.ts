@@ -3,6 +3,9 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -13,6 +16,7 @@ import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { createForestAxeArchetype } from "../../../internal/hand-tool-geometry/createForestAxeArchetype";
 import { detailForestAxe } from "../../../internal/hand-tool-geometry/detailForestAxe";
+import { declareForestAxePart } from "../../../internal/tool-parts/declareForestAxePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a forest axe. */
@@ -121,4 +125,49 @@ export namespace AutoMovieArchetypeForestAxe {
   export const REFERENCE: Readonly<Record<"pollInset", number>> = {
     pollInset: 0.02,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /**
+   * Sizes, handle and masses of a forest axe. Absent sizes are the metric ones that the maker
+   * and the retailer of {@link BANDS} print, or estimates.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass" | "bow" | "headMass">, PartMeasure>>
+    > {
+    /** Diameter of the handle, metres; 0.03 when absent. */
+    readonly handleDiameter?: PartMeasure;
+
+    /**
+     * Mass of the head by itself, kilograms. When absent, the printed head has 0.9 and any
+     * other one weighs by its steel.
+     */
+    readonly headMass?: number;
+
+    /**
+     * A handle in place of its own. Its port `base` meets the top of the head with `+Y` up
+     * the handle, and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole axe, kilograms. When absent, the printed axe has 1.2 and any other
+     * one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a forest axe standing on its head with the handle up `+Y`.
+   *
+   * Its port `base` is at the origin. It has the sites `edge` and `grip`, as
+   * {@link Affordance} describes them.
+   *
+   * @param params What differs from the printed axe.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareForestAxePart(params, REFERENCE);
+  }
 }

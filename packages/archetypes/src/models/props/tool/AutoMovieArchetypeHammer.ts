@@ -1,6 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { HAMMER_COLORS } from "../../../internal/hand-tool-geometry/HAMMER_COLORS";
@@ -8,6 +11,7 @@ import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { createHammerArchetype } from "../../../internal/hand-tool-geometry/createHammerArchetype";
+import { declareHammerPart } from "../../../internal/tool-parts/declareHammerPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an upright hammer with a butt grip and transverse face. */
@@ -86,4 +90,46 @@ export namespace AutoMovieArchetypeHammer {
     mass: 0.675,
     headMass: 0.448,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Peen, sizes, handle and masses of a hammer. Absent sizes are those of {@link REFERENCE} or estimates. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass" | "headMass">, PartMeasure>>
+    > {
+    /** What lies behind the striking block; a split claw when absent. */
+    readonly peen?: "claw" | "ball" | "plain";
+
+    /**
+     * Mass of the head by itself, kilograms. When absent, the reference head has that of
+     * {@link REFERENCE} and any other one weighs by its steel.
+     */
+    readonly headMass?: number;
+
+    /**
+     * A handle in place of its own. Its port `base` meets the underside of the head with
+     * `+Y` down to the butt, and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole hammer, kilograms. When absent, the reference hammer has that of
+     * {@link REFERENCE} and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a hammer standing on its butt with the striking face toward `+Z`.
+   *
+   * Its port `base` is at the origin. It has the sites `face` and `grip`, as
+   * {@link Affordance} describes them.
+   *
+   * @param params What differs from the reference hammer.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHammerPart(params, REFERENCE);
+  }
 }

@@ -3,6 +3,9 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -15,6 +18,7 @@ import { GARDEN_TOOLS_UNITS } from "../../../internal/garden-tools/GARDEN_TOOLS_
 import { GARDEN_TOOL_DRESS } from "../../../internal/garden-tools/GARDEN_TOOL_DRESS";
 import { createGardenToolArchetype } from "../../../internal/garden-tools/createGardenToolArchetype";
 import { detailGardenTool } from "../../../internal/garden-tools/detailGardenTool";
+import { declareGardenToolPart } from "../../../internal/tool-parts/declareGardenToolPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -445,4 +449,90 @@ export namespace AutoMovieArchetypeGardenTool {
       nurseryPot: true,
     }),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What the part of every kind takes. */
+  interface ISharedPartParams {
+    /**
+     * Mass of the whole object, kilograms. When absent, one at the sizes of
+     * {@link REFERENCE} has the mass there and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /** Sizes, handle and mass of a hand trowel. Absent sizes are those of {@link REFERENCE}. */
+  export interface IHandTrowelPartParams
+    extends
+      ISharedPartParams,
+      Readonly<Partial<Record<Exclude<HandTrowelDimension, "mass">, PartMeasure>>> {
+    /** Selects the hand trowel, as an absent kind does. */
+    readonly kind?: "handTrowel";
+
+    /**
+     * A handle in place of its own. Its port `base` meets the neck with `+Y` back to the
+     * butt, and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+  }
+
+  /** Sizes and mass of pruning shears. Absent sizes are those of {@link REFERENCE}. */
+  export interface IPruningShearsPartParams
+    extends
+      ISharedPartParams,
+      Readonly<Partial<Record<Exclude<PruningShearsDimension, "mass">, PartMeasure>>> {
+    /** Selects the pruning shears. */
+    readonly kind: "pruningShears";
+  }
+
+  /** Sizes and mass of a potted seedling. Absent sizes are those of {@link REFERENCE}. */
+  export interface ISeedlingPartParams
+    extends
+      ISharedPartParams,
+      Readonly<Partial<Record<Exclude<SeedlingDimension, "mass">, PartMeasure>>> {
+    /** Selects the seedling in its pot. */
+    readonly kind: "seedling";
+  }
+
+  /** Sizes and mass of a seedling out of its pot. Absent sizes are those of {@link REFERENCE}. */
+  export interface ISeedlingPlugPartParams
+    extends
+      ISharedPartParams,
+      Readonly<Partial<Record<Exclude<SeedlingPlugDimension, "mass">, PartMeasure>>> {
+    /** Selects the seedling on its bare root ball. */
+    readonly kind: "seedlingPlug";
+  }
+
+  /** Sizes and mass of an empty nursery pot. Absent sizes are those of {@link REFERENCE}. */
+  export interface INurseryPotPartParams
+    extends
+      ISharedPartParams,
+      Readonly<Partial<Record<Exclude<NurseryPotDimension, "mass">, PartMeasure>>> {
+    /** Selects the empty pot. */
+    readonly kind: "nurseryPot";
+  }
+
+  /** Kind, sizes and mass of a garden tool. */
+  export type IPartParams =
+    | IHandTrowelPartParams
+    | IPruningShearsPartParams
+    | ISeedlingPartParams
+    | ISeedlingPlugPartParams
+    | INurseryPotPartParams;
+
+  /**
+   * Declare a garden tool of a kind, laid out as {@link create} lays it out.
+   *
+   * Its port `base` is at the origin. A trowel has the sites `grip` and `scoopBlade`;
+   * pruning shears have `lowerGrip`, `upperGrip`, `blade` and `cutEdge` and the control
+   * `pivot`; an empty pot has `pot` and `potInside`, a potted seedling `pot`, `stem` and
+   * `rootball`, and a bare one `rootGrip`, `stem` and `rootball`. {@link Affordance}
+   * describes them.
+   *
+   * @param params What differs from the reference object of its kind.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareGardenToolPart(params, REFERENCE, FORMS);
+  }
 }
