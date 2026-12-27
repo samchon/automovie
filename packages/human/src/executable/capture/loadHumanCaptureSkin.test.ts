@@ -1,7 +1,10 @@
+import { AutoMovieGeometryArrayArchiveOperations } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin, IAutoMoviePreparationHost } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { inflateRawSync } from "node:zlib";
 import { describe, test } from "vitest";
 
+import { skinArchiveMetadata } from "../../internal/skin-rig/archive/skinArchiveMetadata";
 import { createHumanTubeConstruction } from "../../internal/test/skin-rig/createHumanTubeConstruction";
 import { createHumanParameterExample } from "../../internal/test/people/createHumanParameterExample";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
@@ -15,24 +18,29 @@ describe("loadHumanCaptureSkin", (): void => {
     accuracy: 1,
   };
   const identity: string = Skin.specIdentity(spec);
-  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
-    revision: spec.revision,
-    diagnostics: [
-      {
-        node: "tube.body",
-        contract: "synthetic",
-        detail: "diagnostic retained across cache loads",
+  let saved: { prepared: IAutoMovieHumanPreparedSkin; archive: Uint8Array<ArrayBuffer> } | undefined;
+  function sample(): NonNullable<typeof saved> {
+    if (saved) return saved;
+    const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
+      revision: spec.revision,
+      diagnostics: [
+        {
+          node: "tube.body",
+          contract: "synthetic",
+          detail: "diagnostic retained across cache loads",
+        },
+      ],
+      pieceDiagnostics: {
+        "mouth.tongue": ["piece diagnostic retained across cache loads"],
       },
-    ],
-    pieceDiagnostics: {
-      "mouth.tongue": ["piece diagnostic retained across cache loads"],
-    },
-  }));
-  const archive: Uint8Array<ArrayBuffer> = Skin.encode(
-    prepared,
-    identity,
-    64 * 1024 * 1024,
-  );
+    }));
+    const archive: Uint8Array<ArrayBuffer> = Skin.encode(
+      prepared,
+      identity,
+      64 * 1024 * 1024,
+    );
+    return saved = { prepared, archive };
+  }
 
   /** Serve one browser transport without changing other capture sessions. */
   async function withHost(
@@ -53,6 +61,7 @@ describe("loadHumanCaptureSkin", (): void => {
   }
 
   test("returns a warm archive hit with zero realization or preparation and exact mouth provenance", async (): Promise<void> => {
+    const { prepared, archive } = sample();
     await withHost(
       async (url: string): Promise<Response> => {
         assert.equal(
@@ -87,6 +96,7 @@ describe("loadHumanCaptureSkin", (): void => {
   });
 
   test("uses host preparation on miss without realizing in the page", async (): Promise<void> => {
+    const { prepared, archive } = sample();
     let stored: Uint8Array<ArrayBuffer> | null = null;
     await withHost(
       async (url: string, init?: RequestInit): Promise<Response> => {
@@ -125,6 +135,7 @@ describe("loadHumanCaptureSkin", (): void => {
   });
 
   test("reports only the pending preparation's completed stages before its archive arrives", async (): Promise<void> => {
+    const { prepared, archive } = sample();
     let requested: boolean = false;
     const invocation: string = "first";
     const type: string = "application/json-seq";
@@ -249,18 +260,32 @@ describe("loadHumanCaptureSkin", (): void => {
     );
   });
 
-  const damaged: Uint8Array<ArrayBuffer> = archive.slice();
-  damaged[damaged.length - 1] = damaged[damaged.length - 1]! ^ 1;
-  const reduced: Skin.IPrepareSpec = { ...spec, accuracy: 2 };
-  const other: string = Skin.specIdentity(reduced);
-  const coarse: Uint8Array<ArrayBuffer> = Skin.encode(prepared, other, 64 * 1024 * 1024);
+  const other: string = Skin.specIdentity({ ...spec, accuracy: 2 });
   test.each([
-    ["damaged payload", damaged],
-    ["valid archive keyed to a coarser chord", coarse],
-  ])("replaces a %s before drawing", async (_name: string, invalid: Uint8Array<ArrayBuffer>): Promise<void> => {
+    "damaged payload",
+    "valid archive keyed to a coarser chord",
+    "skin saved before original station spans were recorded",
+  ])("replaces a %s before drawing", async (problem): Promise<void> => {
+    const { prepared, archive } = sample();
     assert.notEqual(other, identity);
-    let current: Uint8Array<ArrayBuffer> = invalid;
-    let sawReplace: boolean = false;
+    const maximumBytes: number = 64 * 1024 * 1024;
+    let current: Uint8Array<ArrayBuffer>;
+    if (problem === "damaged payload") {
+      current = archive.slice();
+      current[current.length - 1] = current[current.length - 1]! ^ 1;
+    } else if (problem === "valid archive keyed to a coarser chord")
+      current = Skin.encode(prepared, other, maximumBytes);
+    else {
+      const metadata = skinArchiveMetadata(identity);
+      const { stationSpans, ...document } = AutoMovieGeometryArrayArchiveOperations.readArrayArchive({
+        bytes: archive, metadata, maximumArrayBytes: maximumBytes,
+        inflate: (array) => inflateRawSync(array),
+      }).document as Record<string, unknown>;
+      assert.ok(stationSpans instanceof Float64Array);
+      current = AutoMovieGeometryArrayArchiveOperations.writeArrayArchive({ document, metadata, maximumBytes });
+      assert.throws(() => Skin.decode(current, identity, maximumBytes), /station spans/u);
+    }
+    let replacements: number = 0;
     await withHost(
       async (url: string, init?: RequestInit): Promise<Response> => {
         if (url === "/__automovie/archive/skin/prepare" && init?.method === "POST") {
@@ -269,7 +294,8 @@ describe("loadHumanCaptureSkin", (): void => {
           ) as Record<string, unknown>;
           assert.equal(parsed.identity, identity);
           assert.deepEqual(parsed.spec, JSON.parse(JSON.stringify(spec)));
-          sawReplace = parsed.replace === true;
+          assert.equal(parsed.replace, true);
+          ++replacements;
           current = archive;
           return new Response(
             JSON.stringify({
@@ -292,7 +318,7 @@ describe("loadHumanCaptureSkin", (): void => {
         await loadHumanCaptureSkin(spec, {
           entry: "src/internal/test/skin-rig/archiveHumanTube.ts",
         }, host);
-        assert.equal(sawReplace, true);
+        assert.equal(replacements, 1);
         assert.deepEqual(stages, ["hash", "lookup", "decode", "prepare-host", "decode", "prepared: host"]);
       },
     );

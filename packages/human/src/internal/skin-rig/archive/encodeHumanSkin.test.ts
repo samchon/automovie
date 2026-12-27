@@ -13,7 +13,7 @@ import { deflateSync } from "fflate/browser";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { inflateRawSync } from "node:zlib";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { verifyHumanArchive } from "../../model/verifyHumanArchive";
@@ -30,7 +30,7 @@ function open(bytes: Uint8Array, identity: string): IHumanStoredSkin {
   return AutoMovieGeometryArrayArchiveOperations.readArrayArchive({
     bytes,
     metadata: skinArchiveMetadata(identity),
-    maximumArrayBytes: 2 ** 30,
+    maximumArrayBytes: 1_073_741_824,
     inflate: (array) => inflateRawSync(array),
   }).document as IHumanStoredSkin;
 }
@@ -89,11 +89,15 @@ describe("prepared skin archive", (): void => {
       "mouth.tongue": ["tip radius under the floor clearance"],
     },
   };
-  const maximumBytes: number = 64 * 1024 ** 2;
+  const maximumBytes: number = 64 * 1024 * 1024;
   const construction: Skin.IConstruction = createHumanTubeConstruction(1, options);
   const identity: string = Skin.identity(construction);
-  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
-  const bytes: Uint8Array = Skin.encode(prepared, identity, maximumBytes);
+  let prepared: IAutoMovieHumanPreparedSkin;
+  let bytes: Uint8Array<ArrayBuffer>;
+  beforeAll((): void => {
+    prepared = Skin.prepare(construction);
+    bytes = Skin.encode(prepared, identity, maximumBytes);
+  });
 
   test("the storage verifier rejects stale identities and damaged envelopes", (): void => {
     assert.ok(verifyHumanArchive({ identity }, bytes));
@@ -150,6 +154,8 @@ describe("prepared skin archive", (): void => {
     ));
     assert.deepEqual(copy.model, prepared.model);
     assert.deepEqual(copy.coordinates, prepared.coordinates);
+    assert.deepEqual(copy.stationSpans, prepared.stationSpans);
+    assert.notEqual(copy.stationSpans, prepared.stationSpans);
     assert.deepEqual(copy.restBones, prepared.restBones);
     assert.deepEqual(copy.jaw, prepared.jaw);
     assert.deepEqual(copy.tongueMotions, prepared.tongueMotions);
@@ -226,7 +232,7 @@ describe("prepared skin archive", (): void => {
     const frequency: number = (2 * Math.PI) / wavelength;
     for (const radius of radii) {
       assert.ok(radius > 0);
-      const response: number = 1 / (1 + (frequency * radius) ** 2);
+      const response: number = 1 / (1 + (frequency * radius) * (frequency * radius));
       assert.ok(Math.abs(response - 0.5) <= Number.EPSILON, String(response));
     }
   });
@@ -236,9 +242,10 @@ describe("prepared skin archive", (): void => {
     const onSubStage = (entry: Skin.ISubStageProfile): void => { seen.push(entry); };
     const watched: IAutoMovieHumanPreparedSkin = Skin.prepare({ ...construction, options: { ...options, onSubStage } });
     assert.deepEqual(Skin.encode(watched, identity, maximumBytes, { onSubStage }), bytes);
-    assert.ok(seen.length > 0);
-    for (const { stage, subStage, milliseconds } of seen)
-      assert.ok(Number.isFinite(milliseconds) && milliseconds >= 0, `${stage}.${subStage}`);
+    assert.deepEqual(seen.filter(({ stage }) => stage === "encode").map(({ subStage, counts }) => [subStage, counts]), [
+      ["store", { meshes: 1 + watched.eyeMeshes.length + watched.mouthMeshes.length }],
+      ["write", { bytes: bytes.length }],
+    ]);
   });
 
   test("keys the skeleton, the bind, the mesh, the frames and the options by content", (): void => {
@@ -340,6 +347,7 @@ describe("prepared skin archive", (): void => {
       drawOnlyBytes.byteLength,
     );
     assert.equal(drawOnly.coordinates.length, 0);
+    assert.deepEqual(drawOnly.stationSpans, prepared.stationSpans);
     assert.throws(() => prepareHumanSelfContact(drawOnly), /material coordinates/u);
     assert.deepEqual(drawOnly.model, prepared.model);
     const fullInstance: IAutoMovieHumanSkinInstance = prepared.instantiate();

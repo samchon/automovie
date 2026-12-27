@@ -5,7 +5,7 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
@@ -61,12 +61,12 @@ describe("decodeHumanSkin", (): void => {
   });
   const maximumBytes: number = 64 * 1024 * 1024;
   const identity: string = Skin.identity(construction);
-  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
-  const bytes: Uint8Array<ArrayBuffer> = Skin.encode(
-    prepared,
-    identity,
-    maximumBytes,
-  );
+  let prepared: IAutoMovieHumanPreparedSkin;
+  let bytes: Uint8Array<ArrayBuffer>;
+  beforeAll((): void => {
+    prepared = Skin.prepare(construction);
+    bytes = Skin.encode(prepared, identity, maximumBytes);
+  });
 
   test("decodes every stream into a typed array that the skin owns", (): void => {
     const unaligned: Uint8Array = new Uint8Array(bytes.length + 3);
@@ -200,7 +200,7 @@ describe("decodeHumanSkin", (): void => {
   });
 
   test("evaluates a decoded skin as the prepared one, and writes the arrays of neither", (): void => {
-    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
+    const cold: IAutoMovieHumanPreparedSkin = prepared;
     const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
       bytes,
       identity,
