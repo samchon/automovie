@@ -185,14 +185,14 @@ describe("The three-step limb walk", (): void => {
             };
           }));
       const distance = kick.staging.tolerance.distance;
-      const index = right.findIndex(({ miss }) => !(miss <= distance));
+      const index = right.findIndex(({ miss }) => miss > distance);
       const data = JSON.stringify({
         gap, ankle, findings: kick.findings, support: kick.spans("rightIn"),
         first: right[index], previous: right[index - 1], landing: right.filter(({ second }) => second === 0.5),
       });
       assert.ok(kick.findings.length === 0 && gap <= distance, data);
       assert.deepEqual(kick.spans("rightIn"), [{ start: 0, end: 0.6 }], data);
-      assert.equal(index, -1, data);
+      assert.ok(right.every(({ miss }) => miss <= distance), data);
     });
   }
 
