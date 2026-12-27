@@ -18,7 +18,7 @@ export function hurriedRows(
   return Int32Array.from(
     rows
       .filter(({ from, to, layer, least }: IMomentRow): boolean =>
-        layer === 2 && least > 0 && !spoken.has(`${from}:${to}`) &&
+        layer === 3 && least > 0 && !spoken.has(`${from}:${to}`) &&
         seconds[to] - seconds[from] <= least + tolerance)
       .map(({ duration }: IMomentRow): number => duration),
   );

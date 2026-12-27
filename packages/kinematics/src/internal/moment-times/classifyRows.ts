@@ -35,11 +35,11 @@ export function classifyRows(
       const layer: number = stated !== null
         ? 1
         : limit !== null && least > -Infinity
-          ? 2
+          ? 3
           : own && most <= 0
-            ? 3
+            ? 4
             : 0;
-      const wish: number = stated !== null ? stated : layer === 3 ? most : least;
+      const wish: number = stated !== null ? stated : layer === 4 ? most : least;
       const target: number = Math.min(most, Math.max(least, wish));
       rows.push({
         duration: index,

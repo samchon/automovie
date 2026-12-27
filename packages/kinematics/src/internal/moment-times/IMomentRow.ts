@@ -19,8 +19,10 @@ export interface IMomentRow {
   readonly own: boolean;
 
   /**
-   * When its wish is met: 1 first, then 2, then 3. 0 when it has none, and -1 for a bound that
-   * was left out, which is missed by as little as can be before any wish counts.
+   * When its wish is met: 1 for author preferences, 2 for yielded rig-limit or round-found bounds,
+   * 3 for unyielded limit-only shortest durations, 4 for backward-counted moments. 0 when it has
+   * none, and -1 for a declared bound that was left out, which is missed by as little as can be
+   * before any author wish counts.
    */
   readonly layer: number;
 

@@ -71,7 +71,7 @@ export function stretchPhases(
     const phase: IAutoMovieResolvedPhase = phases[i]!;
     const { start, end } = phase.interval;
     if (end > lastPhaseEnd) lastPhaseEnd = end;
-    if (!(end > start)) continue;
+    if (end <= start) continue;
     if (start < prevEnd) orderedDisjoint = false;
     prevEnd = end;
     activePhases.push(phase);
@@ -123,6 +123,27 @@ export function stretchPhases(
         run.interval.start,
         run.interval.end,
         true,
+      );
+      if (entry !== null) fixedRates.push(entry);
+    }
+  }
+  for (const body of neededBodies) {
+    const resolvedBody = staging.bodies[body]!;
+    const { start, from } = resolvedBody;
+    if (start === null) continue;
+    const birth: number | undefined = seconds[from];
+    if (birth === undefined || birth === Infinity) continue;
+    const { rates } = start;
+    for (let c: number = 0; c < rates.length; ++c) {
+      if (rates[c]! === 0) continue;
+      const entry: IFixedRate | null = fixedRateEntry(
+        staging,
+        names,
+        body,
+        c,
+        birth,
+        birth,
+        false,
       );
       if (entry !== null) fixedRates.push(entry);
     }
@@ -212,7 +233,7 @@ export function stretchPhases(
     limit: IAutoMovieStagingOpponentLimit,
     certain: number,
   ): void => {
-    if (!(end > start)) return;
+    if (end <= start) return;
     if (touchesGravityFlight(bodies, start, end)) return;
     if (hasFixedRate(miss, limit, start, end)) return;
     const length: number = end - start;
@@ -281,7 +302,7 @@ export function stretchPhases(
     for (let k: number = firstIdx; k <= hi; ++k) {
       const from: number = k === lo ? first : owned[k - 1]!.moment;
       const start: number = k === lo ? phaseStart : owned[k - 1]!.second;
-      if (!(start < interval.end)) break;
+      if (start >= interval.end) break;
       const to: number = k === hi ? last : owned[k]!.moment;
       const end: number = k === hi ? phaseEnd : owned[k]!.second;
       if (interval.start < end)
@@ -329,7 +350,7 @@ export function stretchPhases(
         const idx: number = firstPhaseEndingAfter(activePhases, interval.start);
         for (let p: number = idx; p < activePhases.length; ++p) {
           const phase: IAutoMovieResolvedPhase = activePhases[p]!;
-          if (!(phase.interval.start < interval.end)) break;
+          if (phase.interval.start >= interval.end) break;
           visitPhase(bodies, miss, phase, owned, interval, of, certain);
         }
       }

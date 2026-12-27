@@ -138,7 +138,7 @@ export function boundApproaches(
       const length: number = endSecond - startSecond;
       if (
         from === to ||
-        !(length > 0) ||
+        length <= 0 ||
         overlapsGravityFlight(body, startSecond, endSecond)
       )
         continue;

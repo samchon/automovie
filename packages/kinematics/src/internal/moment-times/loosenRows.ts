@@ -8,8 +8,9 @@ import type { IMomentRow } from "./IMomentRow";
  *
  * A declared bound that gives way becomes a wish in layer `-1`, met before author preferences so
  * times miss it by no more than what excludes it asks for. A rig limit or a round-found bound
- * that gives way enters layer `2` (after author preferences in layer `1`), so it still uses any
- * remaining free slack without crushing stated beats.
+ * that gives way enters dedicated layer `2` (after author preferences in layer `1` and before
+ * unyielded shortest-duration wishes in layer `3`), so it takes all remaining free slack without
+ * crushing stated beats or competing against unyielded limits.
  */
 export function loosenRows(
   rows: readonly IMomentRow[],
@@ -33,19 +34,18 @@ export function loosenRows(
     const least: number = isLeft("least") ? -Infinity : row.least;
     const most: number = isLeft("most") ? Infinity : row.most;
     const target: number = Math.min(most, Math.max(least, row.wish));
-    const relaxed: IMomentRow = {
-      ...row,
-      least,
-      most,
-      target,
-      weight: Math.max(Math.abs(target), tolerance),
-    };
     const bound: IAutoMovieResolvedDuration | undefined =
       durations[row.duration];
     const isLimitOrFound: boolean =
       row.duration >= declared || (bound !== undefined && bound.limit !== null);
-    if (isLimitOrFound && row.layer === 2 && target === wish)
-      return [relaxed];
+    const relaxed: IMomentRow = {
+      ...row,
+      least,
+      most,
+      layer: isLimitOrFound && row.layer === 3 && isLeft("least") ? 0 : row.layer,
+      target,
+      weight: Math.max(Math.abs(target), tolerance),
+    };
     return [
       relaxed,
       {

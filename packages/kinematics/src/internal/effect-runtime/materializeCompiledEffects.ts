@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFinding } from "../motion/motionFinding";
-import { ASSUMED_TOLERANCE } from "../staged-answers/ASSUMED_TOLERANCE";
+import { DEFAULT_EFFECT_STEP } from "./DEFAULT_EFFECT_STEP";
 import { admitEffectTransport } from "./admitEffectTransport";
 
 /** Bind each cue on its own, so that one without a stream leaves the others theirs. */
@@ -45,13 +45,13 @@ export function materializeCompiledEffects(
   const { fixedStepSeconds } = props;
   const stepSeconds: number = fixedStepSeconds > 0
     ? fixedStepSeconds
-    : ASSUMED_TOLERANCE.time;
+    : DEFAULT_EFFECT_STEP;
   if (stepSeconds !== fixedStepSeconds)
     tell(
       ["fixedStepSeconds"],
       fixedStepSeconds,
       "a finite step above zero",
-      `Fixed step ${fixedStepSeconds} is out of range; using ${ASSUMED_TOLERANCE.time} s.`,
+      `Fixed step ${fixedStepSeconds} is out of range; using ${DEFAULT_EFFECT_STEP} s.`,
     );
   const zones = index(props.world.effectZones);
   const recipes = index(props.world.effectRecipes);

@@ -153,4 +153,25 @@ describe("Effect compiled streams", (): void => {
     assert.equal(film.fixedStepDuration, 0.125);
     assert.equal(film.digest, nodeCanonicalDigest({ ...film, digest: undefined }));
   });
+
+  test("an invalid fixed step falls back to the inspection step rather than staging time tolerance", (): void => {
+    const world: IAutoMovieWorldDesign = filmEffectWorld();
+    const cue: IAutoMovieShotEffectCue = {
+      id: "a",
+      zone: "yard",
+      start: 0,
+      end: 1,
+      intensity: { from: 1, to: 1 },
+    };
+    const invalid = materializeCompiledEffects({
+      type: "shot",
+      world,
+      shot: "shot-1",
+      fixedStepSeconds: 0,
+      cues: [cue],
+    });
+    assert.equal(invalid.success, false);
+    assert.equal(invalid.value.length, 1);
+    assert.equal(invalid.value[0]!.fixedStepDuration, 1 / 30);
+  });
 });
