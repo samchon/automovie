@@ -29,7 +29,10 @@ export function fitSlides(
   // same face through roundoff at a degenerate corner.
   const visited = new Set<string>();
   for (;;) {
-    const face = [...fixed].map((i) => i + (values[i] === bounds[i]!.least ? "-" : "+")).sort().join();
+    const face = [...fixed]
+      .map((i) => i + (values[i] === bounds[i]!.least ? "-" : "+"))
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      .join();
     if (visited.has(face)) break;
     visited.add(face);
     const free: number[] = [];

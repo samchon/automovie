@@ -37,7 +37,7 @@ export function prepareTipFinder(
   ];
   const point = (end: string, { link, at }: IAutoMovieClipPoint) => {
     const { site } = rig.ends[findRigEnd(rig, end)]!;
-    const source: number = sources.get(link)!;
+    const source: number = link === null ? -1 : sources.get(link) ?? -1;
     return {
       source,
       target: fixRigSite(rig, site).link,
