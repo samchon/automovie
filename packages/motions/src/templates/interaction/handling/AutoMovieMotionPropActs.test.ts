@@ -89,6 +89,8 @@ describe("Things that are let go and loads that are worked against", (): void =>
         },
       })],
     });
+    // Who is there already takes no time to come, not even a millisecond.
+    assertNear(played.second("pushes/contact"), 0, "contact", 1e-9);
     assertNear(played.second("pushes/release"), last, "release");
     for (const second of [0, 0.6, 1.2, 1.9]) {
       assertNear(played.frame("cart", null, second).position.z, 0.6 + speed * second, `load at ${second}`, 0.003);

@@ -5,7 +5,6 @@ import type {
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { act } from "../../../internal/statement/act";
-import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
@@ -95,7 +94,7 @@ export namespace AutoMovieMotionGesture {
             index: number,
           ): readonly StatementDraft[] => [
             comes(`stroke${index}`, before(index), arrives),
-            lasts === 0 ? after(`left${index}`, at(`stroke${index}`), 0) : comes(`left${index}`, at(`stroke${index}`), lasts),
+            comes(`left${index}`, at(`stroke${index}`), lasts),
           ]),
           back.end,
         ],

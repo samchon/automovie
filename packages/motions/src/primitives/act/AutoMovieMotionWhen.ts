@@ -7,7 +7,8 @@ import type {
  * When something of an act comes: seconds after the moment before it, a time that grows
  * with the distance, or a moment that something else gives, such as a beat.
  *
- * Seconds are wanted and give way to the limits of the bodies.
+ * Seconds are wanted and give way to the limits of the bodies. Only 0 holds exactly, for what
+ * is so already.
  *
  * Seconds that are drawn by chance make a drawn length, so every later moment moves with
  * them. To let one moment alone spread around its plan, declare the planned moment and a

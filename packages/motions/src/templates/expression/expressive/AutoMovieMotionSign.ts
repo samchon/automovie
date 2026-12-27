@@ -254,7 +254,7 @@ function shown(props: IShow): IAutoMovieStagingGroup {
       moments: [
         ...said.flatMap((one, index): readonly StatementDraft[] => [
           comes(names.shown(index), from(index), one.times.arrives),
-          one.times.lasts === 0 ? after(names.leaves(index), rode(one, index), 0) : comes(names.leaves(index), rode(one, index), one.times.lasts),
+          comes(names.leaves(index), rode(one, index), one.times.lasts),
         ]),
         back === null ? after("end", left(said.length - 1), 0) : comes("end", left(said.length - 1), back),
       ],
