@@ -11,11 +11,10 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
-import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { relateBodies } from "../test/relateBodies";
 import { atMoment } from "../test/trial/atMoment";
 import { preparePhaseContacts } from "./preparePhaseContacts";
@@ -249,6 +248,7 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
           : stmt,
       );
       let materialNames: number = 0;
+      let widths = 0;
       const bodies = staging.bodies.map((one) => {
         const { rig } = one;
         const face = rig.rig.materials![0]!;
@@ -259,7 +259,17 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
             return i === count - 1 ? face.id : "other" + i;
           },
         }));
-        return { ...one, rig: { ...rig, rig: { ...rig.rig, materials } } };
+        return {
+          ...one,
+          rig: {
+            ...rig,
+            rig: { ...rig.rig, materials },
+            get coordinates() {
+              ++widths;
+              return rig.coordinates;
+            },
+          },
+        };
       });
       const resolvedStaging = { ...staging, bodies, statements: updatedStatements };
 
@@ -311,44 +321,40 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
         ),
       ];
 
-      let sweepCalls: number = 0;
-      const origSweep = AutoMovieKinematicsTreeSweep.sweep.bind(
-        AutoMovieKinematicsTreeSweep,
-      );
-      const spy = vi
-        .spyOn(AutoMovieKinematicsTreeSweep, "sweep")
-        .mockImplementation((args) => {
-          ++sweepCalls;
-          return origSweep(args);
-        });
-
-      try {
-        const reader = preparePhaseContacts({
-          staging: resolvedStaging,
-          schedule,
-          pieces,
-          bodies: Int32Array.of(1),
-          phase: 0,
-        });
-        // Both contacts use the last material of each rig.
-        assert.equal(materialNames, 2 * count);
-        // Query all `count + 1` outer knot times in instant mode.
-        for (let i: number = 0; i <= count; ++i) {
-          const res = reader.readInstant(knots[i]!);
-          assert.equal(res.success, true);
-          assert.equal(res.value.length, 2);
-        }
-      } finally {
-        spy.mockRestore();
+      let poseReads: number = 0;
+      // Each moving body takes one copy of its starting values for a fresh pose.
+      const counted = pieces.map((piece) => ({
+        ...piece,
+        get still(): Float64Array {
+          ++poseReads;
+          return piece.still;
+        },
+      }));
+      const reader = preparePhaseContacts({
+        staging: resolvedStaging,
+        schedule,
+        pieces: counted,
+        bodies: Int32Array.of(1),
+        phase: 0,
+      });
+      // Both contacts use the last material of each rig.
+      assert.equal(materialNames, 2 * count);
+      // Query all `count + 1` outer knot times in instant mode.
+      for (let i: number = 0; i <= count; ++i) {
+        const res = reader.readInstant(knots[i]!);
+        assert.equal(res.success, true);
+        assert.equal(res.value.length, 2);
       }
 
       // On the common knot grid with 2 bodies, each inner stretch probes 3 coarse (0, 0.5, 1)
       // plus at most 9 fine points if moving; total distinct (body, t, side) across the ENTIRE
       // phase is <= 2 bodies * (count * 12 + 2). Crucially, it is O(count), NOT O(count^2)!
       const maxExpectedSweeps: number = 2 * (count * 12 + 4);
+      // These single-link rigs read their width to allocate rates and again to sweep the frame.
+      assert.equal(widths - poseReads, poseReads, "one frame sweep per fresh pose");
       assert.ok(
-        sweepCalls <= maxExpectedSweeps,
-        `count=${count}: expected <= ${maxExpectedSweeps} sweeps across ${count + 1} outer samples x 2 contacts, got ${sweepCalls}`,
+        2 * (count + 1) <= poseReads && poseReads <= maxExpectedSweeps,
+        `count=${count}: expected <= ${maxExpectedSweeps} pose reads across ${count + 1} outer samples x 2 contacts, got ${poseReads}`,
       );
     }
   });
