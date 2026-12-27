@@ -66,28 +66,33 @@ describe("What is corrected when a leg ends at a known cut", (): void => {
           },
         ],
       });
-      const solved: number[] = [];
+      // A hold asks the same at each second, so its solves have one name and one second. Only their order tells them apart.
+      const works: ("look" | "solve")[] = [];
       const played = playSteps({
         ...timed,
         cut: isCut ? timed.schedule.seconds.indexOf(0.5) : null,
         passes: {
           ...timed.passes,
           solvePose: (unit, asked) => {
-            solved.push(asked.second);
+            works.push("solve");
             return timed.passes.solvePose(unit, asked);
+          },
+          checkBase: (unit, props) => {
+            works.push("look");
+            return timed.passes.checkBase(unit, props);
           },
         },
       }, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
       assert.ok(played.type === "played");
       const [piece] = played.movement.pieces;
       return {
-        held: solved.filter((second) => 3 < second && second < 5),
+        works, corrections: works.slice(works.indexOf("look")).filter((work) => work === "solve").length,
         way: [0, 0.1, 0.2, 0.3, 0.4, 0.5].map((second) => piece!.coordinates.map((one) => one && evaluateStagedCurve(one, second))),
       };
     };
     const [whole, cut] = [drive(false), drive(true)];
-    assert.ok(whole.held.length > 0, "without a cut the hold is corrected");
-    assert.deepEqual(cut.held, []);
+    assert.ok(whole.corrections > 0, `without a cut the hold is corrected: ${whole.works}`);
+    assert.equal(cut.corrections, 0, `${cut.works}`);
     assert.deepEqual(cut.way, whole.way);
   });
 });
