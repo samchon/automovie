@@ -18,6 +18,7 @@ import type { IHumanFaceRegion } from "./IHumanFaceRegion";
 import type { IHumanFaceSideStations } from "./IHumanFaceSideStations";
 import type { IHumanFaceStations } from "./IHumanFaceStations";
 import { centreHumanLip } from "./centreHumanLip";
+import { prepareHumanFaceSystems } from "./prepareHumanFaceSystems";
 import { sideHumanFaceStations } from "./sideHumanFaceStations";
 
 /**
@@ -32,7 +33,7 @@ import { sideHumanFaceStations } from "./sideHumanFaceStations";
  * fourth coordinate parts them: it grows from the corners of the mouth to its middle, one way for the
  * upper lip and the other way for the lower one, and dies out towards the nose and the chin.
  *
- * Calculated: one small system of equations for each motion, a row for each stated place. Nothing is
+ * Calculated: one small system of equations for each ordered set of places, a row for each place. Nothing is
  * iterated.
  *
  * @reference H. Wendland, "Piecewise polynomial, positive definite and compactly supported radial
@@ -94,6 +95,7 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     ) / reach;
     return d >= 1 ? 0 : AutoMovieGeometryMath.pow(1 - d, 5) * (5 * d + 1);
   }
+  const system = prepareHumanFaceSystems(near);
   function column(centre: ICentre): IColumn {
     const found: IColumn | undefined = columns.get(centre);
     if (found) return found;
@@ -163,17 +165,14 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
         detail: `${met.map(({ place }): string => place).join(" and ")} are one place on this face, which moves by the mean of their shifts.`,
       });
     const centres: ICentre[] = groups.map(({ centre }): ICentre => centre);
-    const solve: ((right: readonly number[]) => number[]) | null = AutoMovieGeometryMath.prepareLinearSystem(
-      centres.map((a: ICentre): number[] => centres.map((b: ICentre): number => near(a, 0, b))),
-    );
+    const solve = system(centres);
     // The system of places that lie apart always has a solution.
     const pulls: number[][] = [0, 1, 2].map((k: number): number[] =>
-      solve!(groups.map(({ stated: met }): number =>
+      solve(groups.map(({ stated: met }): number =>
         unit * met.reduce((sum: number, { shift }): number => sum + shift[k]!, 0) / met.length)),
     );
     const moved: number[] = [];
     const shifts: number[] = [];
-    field.fill(0);
     centres.forEach((centre: ICentre, n: number): void => {
       const { rows, shares }: IColumn = column(centre);
       for (let i: number = 0; i < rows.length; ++i) {
@@ -189,6 +188,8 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
       const x: number = field[3 * row]! * scale;
       const y: number = field[3 * row + 1]! * scale;
       const z: number = field[3 * row + 2]! * scale;
+      // Only active rows can have been written, including subthreshold ones.
+      field[3 * row] = field[3 * row + 1] = field[3 * row + 2] = 0;
       if (AutoMovieGeometryMath.hypot(x, y, z) < leastShift) continue;
       moved.push(vertices[row]!);
       shifts.push(x, y, z);

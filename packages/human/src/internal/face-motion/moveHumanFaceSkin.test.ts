@@ -12,6 +12,29 @@ import { HUMAN_FACE_STAND_INS } from "../face-channels/HUMAN_FACE_STAND_INS";
 import { createHumanFaceSheet } from "../test/skin-rig/createHumanFaceSheet";
 import { HUMAN_FACE_MOTIONS } from "./HUMAN_FACE_MOTIONS";
 import { moveHumanFaceSkin } from "./moveHumanFaceSkin";
+import { prepareHumanFaceSystems } from "./prepareHumanFaceSystems";
+
+test("two motions with the same ordered centres share one factorization and keep independent shifts", () => {
+  const a = [0, 0, 0, 0.1] as const;
+  const b = [0, 0, 0, -0.1] as const;
+  let entries = 0;
+  const system = prepareHumanFaceSystems((left, _, right) => {
+    ++entries;
+    return left === right ? 1 : 0.5;
+  });
+  const first = system([a, b]);
+  const shift = first([1, 0.5]);
+  const second = system([a, b]);
+  assert.equal(second, first);
+  near(second([0.5, 1]), [0, 1]);
+  near(shift, [1, 0]);
+  assert.equal(entries, 4);
+  assert.notEqual(system([b, a]), first);
+  assert.equal(entries, 8);
+  const c = [0, 0, 0, -0.2] as const;
+  assert.notEqual(system([a, c]), first);
+  assert.equal(entries, 12);
+});
 
 /** The distance between the eyes of the sheet's stations, metres. */
 const EYES: number = 0.064;
@@ -60,6 +83,24 @@ describe("moveHumanFaceSkin", (): void => {
     assert.deepEqual(repeated, [...targets.values()]);
     // Membership once and one scale per channel, independent of the number of places.
     assert.equal(reads, 1 + targets.size);
+  });
+
+  test("an asymmetric sheet keeps ascending vertices and leaves distant rows out of later motions", (): void => {
+    const positions = sheet.positions.slice();
+    for (let v = 0; v < count; ++v)
+      if (positions[3 * v + 2]! < 0) positions[3 * v]! -= 0.003;
+    const told: IAutoMovieConstructionDiagnostic[] = [];
+    const actions = byName(moveHumanFaceSkin({ ...sheet, positions, mobility: whole }, told));
+    assert.deepEqual(told, []);
+    assert.deepEqual([...actions.keys()], [...targets.keys()]);
+    for (const { indices } of actions.values())
+      for (let i = 1; i < indices!.length; ++i) assert.ok(indices![i]! > indices![i - 1]!);
+    const brow = sheet.find(1600, 16);
+    const lip = sheet.find(1508, 0, 1);
+    assert.ok(actions.get("browInnerUp")!.indices!.includes(brow));
+    assert.ok(!actions.get("browInnerUp")!.indices!.includes(lip));
+    assert.ok(actions.get("mouthFunnel")!.indices!.includes(lip));
+    assert.ok(!actions.get("mouthFunnel")!.indices!.includes(brow));
   });
 
   test("moves the skin at a stated place by the stated shift", (): void => {
