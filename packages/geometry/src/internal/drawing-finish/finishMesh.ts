@@ -16,6 +16,7 @@ import { finishBlock } from "./finishBlock";
 import { finishCoil } from "./finishCoil";
 import { finishDrawn } from "./finishDrawn";
 import { finishEdge } from "./finishEdge";
+import { finishRecessed } from "./finishRecessed";
 import { finishRuler } from "./finishRuler";
 import { finishSwept } from "./finishSwept";
 import { finishTurned } from "./finishTurned";
@@ -86,6 +87,8 @@ function draw(form: IAutoMovieModelDrawingFinish.IForm, cell: IFinishCell, metre
       return finishBlock(form, ruler);
     case "coil":
       return finishCoil(form, ruler);
+    case "recessed":
+      return finishRecessed(form, ruler);
     case "edge":
       return finishEdge(form, ruler, cell);
     default:

@@ -399,6 +399,42 @@ test("a round corner that points into the part keeps its circle outside", (): vo
   near(volume, 3 - 4 * (1 - Math.PI / 4) * 0.01, 2 * Math.PI * 0.1 * DRAWN_DEVIATION);
 });
 
+test("a recessed ellipsoid joins all six faces and keeps an inset on the chosen tile", (): void => {
+  const form: IAutoMovieModelDrawingFinish.IRecessed = {
+    type: "recessed", divisions: 2,
+    places: [{ face: "-y", column: 0, row: 1 }],
+    profile: [[0.8, 0], [0.6, 0.1], [0, 0.25]],
+  };
+  const mesh = finishMesh(one(form), cell(0.1, 0.2, 0.3));
+  const { volume, min, max } = read(mesh);
+  assert.ok(volume > 0);
+  assert.deepEqual(min, { x: -0.1, y: -0.2, z: -0.3 });
+  assert.deepEqual(max, { x: 0.1, y: 0.2, z: 0.3 });
+  const bottom = new Set<string>();
+  for (let i = 0; i < mesh.positions.length; i += 3) {
+    const x = mesh.positions[i]! / 0.1;
+    const y = mesh.positions[i + 1]! / 0.2;
+    const z = mesh.positions[i + 2]! / 0.3;
+    if (Math.abs(Math.hypot(x, y, z) - 0.75) < 1e-12) {
+      assert.ok(x > 0 && y < 0 && z > 0);
+      bottom.add(`${x},${y},${z}`);
+    }
+  }
+  assert.equal(bottom.size, 1);
+});
+
+test("rejects duplicate, misplaced, reversed and over-budget recesses before meshing", (): void => {
+  const place = { face: "x", column: 0, row: 0 } as const;
+  const draw = (change: Partial<IAutoMovieModelDrawingFinish.IRecessed>) => finishMesh(one({
+    type: "recessed", divisions: 2, profile: [[0.8, 0], [0, 0.1]], ...change,
+  }), cell(1, 1, 1));
+  assert.throws(() => draw({ places: [place, place] }), /own place/u);
+  assert.throws(() => draw({ places: [{ ...place, row: 2 }] }), /own place/u);
+  assert.throws(() => draw({ profile: [[0.5, 0], [0.6, 0.2], [0, 0.3]] }), /narrow/u);
+  assert.throws(() => draw({ profile: [[0.5, 0], [0, 1]] }), /centre/u);
+  assert.throws(() => draw({ divisions: 100000 }), /budget/u);
+});
+
 test("statements that give no surface are told", (): void => {
   const fail = (form: Form, reason: RegExp): void =>
     void assert.throws(() => finishMesh(one(form), cell(1, 1, 1)), (error) => error instanceof RangeError && reason.test(error.message));

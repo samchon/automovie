@@ -42,6 +42,10 @@ const form: ModelField.IUnion<IAutoMovieModelDrawingFinish.IForm> = {
     },
     block: { type: fixed, unit: fixed, edge: own, cut: fixed, corner: own, axis: fixed },
     coil: { type: fixed, unit: fixed, axis: fixed, turns: ratio, wire: own },
+    recessed: {
+      type: fixed, unit: fixed, divisions: ratio, profile: { list: { list: ratio } },
+      places: { list: { fields: { face: fixed, column: ratio, row: ratio } } },
+    },
     edge: { type: fixed, unit: fixed, stations: { list: { list: measure } }, round: own },
     get finish(): ModelField.Fields<IAutoMovieModelDrawingFinish> {
       return MODEL_FINISH_FIELD;

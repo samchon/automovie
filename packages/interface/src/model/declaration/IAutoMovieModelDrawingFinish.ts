@@ -99,7 +99,54 @@ export namespace IAutoMovieModelDrawingFinish {
   }
 
   /** A finish within a finish takes the cell of its body for its own. */
-  export type IForm = ITurned | IDrawn | ISwept | IBlock | ICoil | IEdge | IAutoMovieModelDrawingFinish;
+  export type IForm = ITurned | IDrawn | ISwept | IBlock | ICoil | IEdge | IRecessed | IAutoMovieModelDrawingFinish;
+
+  /**
+   * A sphere with round indentations, stretched to the cell's three axes.
+   * Each face of a cube about the sphere carries a square grid. Radial
+   * projection puts the centres and boundaries of its tiles on the sphere.
+   */
+  export interface IRecessed extends IBase {
+    readonly type: "recessed";
+
+    /**
+     * Tiles along each side of a face, equally spaced in angle about the centre.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    readonly divisions: number;
+
+    /**
+     * A profile from the lip to the middle. Width is a share of the radius
+     * of the largest tangent disc inside the tile, projected onto the sphere.
+     * Depth is measured radially in sphere radii. Width decreases from below
+     * one to zero. Depth starts at zero and increases to less than one.
+     *
+     * @minItems 2
+     */
+    readonly profile: readonly (readonly [width: number, depth: number])[];
+
+    /**
+     * Tiles to indent. Absent for every tile. On the positive face the
+     * column and row follow the next two axes cyclically. On the negative
+     * face the column goes the other way. Both count from zero.
+     *
+     * @minItems 1
+     */
+    readonly places?: readonly IRecessPlace[];
+  }
+
+  /** One tile of a recessed sphere. */
+  export interface IRecessPlace {
+    readonly face: Axis | "-x" | "-y" | "-z";
+
+    /** @type uint32 */
+    readonly column: number;
+
+    /** @type uint32 */
+    readonly row: number;
+  }
 
   /** What every single form states. */
   export interface IBase {
