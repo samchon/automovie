@@ -86,6 +86,24 @@ describe("inline Human wearer surface and moving-skin reduction share one lifecy
     assert.equal(coldExecutions.filter((name) => name === "human.skinWearer").length, 1, work);
   });
 
+  test("a dressed person is drawn as a model that moves, with the skin and the rig of the person", () => {
+    const compiler = new AutoMovieCompiler({ shared });
+    try {
+      const scene = compiler.model.product({
+        type: "dressing", id: "fit", layers: [],
+        wearer: { type: "human", id: "body", parameters: HUMAN_TEST_PEOPLE.averageMan.params },
+      } satisfies IAutoMovieDressing, { type: "scene" });
+      if (!scene.success) assert.fail(JSON.stringify(scene.errors));
+      assert.equal(scene.value.id, "fit");
+      const links = new Set(scene.value.rig?.rig.links.map(({ id }) => id));
+      const body = scene.value.parts.find(({ id }) => id === "body")?.geometry;
+      assert.ok(body?.type === "mesh" && body.mesh.skin);
+      assert.deepEqual(body.mesh.skin.joints.filter((joint) => !links.has(joint)), []);
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("the skin that bears cloth on a moving person leaves the drawn one as far as the dressing states", () => {
     // Reuses `human.skinSurface` and `human.skinWearer` cached by the suite's shared store above.
     const compiler = new AutoMovieCompiler({ shared });
