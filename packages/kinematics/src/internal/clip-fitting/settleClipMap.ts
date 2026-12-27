@@ -117,6 +117,8 @@ export function settleClipMap(
       return add("reference", [...segments, "to"], to[0], "A first link that carries the last one", `${to[0]} does not carry ${to[1]}. The entry is left out.`, "Name the chain from its carrier outward.");
     return take([...segments, "to"], chain, from[0]);
   });
+  const sliding: Set<string> = new Set();
+  const driven: Set<string> = new Set();
   const slides: readonly number[] = keep(map.slides, (
     { from, to, scale },
     index,
@@ -128,8 +130,11 @@ export function settleClipMap(
       return false;
     if (!rig.coordinates.some((one) => one.of === to && one.motion === "slide"))
       return add("reference", [...segments, "to"], to, "A joint of the rig with a sliding axis", `The rig has no joint ${to} that slides. The entry is left out.`, "Name such a joint.");
-    return map.slides.findIndex((one) => one.to === to) === index
-      || add("duplicate", [...segments, "to"], to, "One entry for each joint", `Two entries slide ${to}. The first one counts.`, "Take one of them out.");
+    if (!sliding.has(to)) {
+      sliding.add(to);
+      return true;
+    }
+    return add("duplicate", [...segments, "to"], to, "One entry for each joint", `Two entries slide ${to}. The first one counts.`, "Take one of them out.");
   });
   const channels: readonly number[] = keep(map.channels, (
     { node, path, component, to },
@@ -146,8 +151,11 @@ export function settleClipMap(
       !rig.coordinates.some((one) => one.of === to && one.motion === "channel")
     )
       return add("reference", [...segments, "to"], to, "A channel of the rig", `The rig has no channel ${to}. The entry is left out.`, "Name one of its channels.");
-    return map.channels.findIndex((one) => one.to === to) === index
-      || add("duplicate", [...segments, "to"], to, "One entry for each channel", `Two entries set ${to}. The first one counts.`, "Take one of them out.");
+    if (!driven.has(to)) {
+      driven.add(to);
+      return true;
+    }
+    return add("duplicate", [...segments, "to"], to, "One entry for each channel", `Two entries set ${to}. The first one counts.`, "Take one of them out.");
   });
 
   /** Whether the end of a chain is on the rig, and the recorded one goes from its carrier to a link. */

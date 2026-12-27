@@ -31,11 +31,19 @@ export function prepareClipLinks(
     [carrier, point.link, support.link]
   )
     use(id);
+  const byNode: Map<string, Map<string, IAutoMovieTrack>> = new Map();
+  for (const track of clip.tracks) {
+    const { channel } = track;
+    if (channel.kind !== "node") continue;
+    const paths = byNode.get(channel.node) ?? new Map<string, IAutoMovieTrack>();
+    if (!paths.has(channel.path)) paths.set(channel.path, track);
+    byNode.set(channel.node, paths);
+  }
   return links.map(({ id, parent, rest, compare }, index) => {
     const track = (
       path: "translation" | "rotation" | "scale",
     ): IAutoMovieTrack | null =>
-      clip.tracks.find(({ channel }) => channel.kind === "node" && channel.node === id && channel.path === path) ?? null;
+      byNode.get(id)?.get(path) ?? null;
     return {
       id, rest,
       parent: parent === null ? -1 : numbers.get(parent)!,

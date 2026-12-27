@@ -1,0 +1,121 @@
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryQuaternion as Q,
+} from "@automovie/geometry";
+import type { IAutoMovieTrack } from "@automovie/interface";
+
+/**
+ * Greatest missing change from rest, or from the first value for scalar channels.
+ * For a rotation the normalized chord traverses the same arc as shortest-path
+ * slerp. For cubic keys evaluate the Hermite polynomial with time-scaled slopes.
+ *
+ * @reference [glTF 2.0, Appendix C](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#interpolation)
+ */
+export function measureOmittedTrack(
+  { times, values, interpolation }: IAutoMovieTrack,
+  used: ReadonlySet<number>,
+  rest?: readonly number[],
+): number {
+  const cubic: boolean = interpolation === "cubicspline";
+  const stride: number = values.length / times.length;
+  const width: number = cubic ? stride / 3 : stride;
+  const first: number = cubic ? width : 0;
+  if (used.size === width) return 0;
+  const rotation: boolean = rest?.length === 4;
+  let most: number = 0;
+  // Independently mapped numbers lose only their own unrepresented components.
+  if (!rest) {
+    for (let i: number = 0; i < width; ++i) {
+      if (used.has(i)) continue;
+      const base: number = values[first + i]!;
+      let previous: number = 0;
+      for (let k: number = 1; k < times.length; ++k) {
+        const at: number = first + k * stride + i;
+        const value: number = values[at]! - base;
+        most = Math.max(most, Math.abs(value));
+        if (cubic) {
+          const curve = segment(at, k, previous, value);
+          for (const t of M.polynomialUnitRoots(derivative(curve)))
+            most = Math.max(most, Math.abs(evaluate(curve, t)));
+        }
+        previous = value;
+      }
+    }
+    return most;
+  }
+  const fixed = rotation
+    ? Q.normalize({ x: rest[0]!, y: rest[1]!, z: rest[2]!, w: rest[3]! })
+    : null;
+  const basis = fixed && [fixed.x, fixed.y, fixed.z, fixed.w];
+  function measure(row: readonly number[]): number {
+    if (!fixed) return M.hypot(row[0]!, row[1]!, row[2]!);
+    const [x, y, z, w] = row;
+    return M.degrees(Q.angle(Q.normalize({ x: x!, y: y!, z: z!, w: w! }), fixed));
+  }
+
+  let previous: number[] = [];
+  for (let k: number = 0; k < times.length; ++k) {
+    const at: number = first + k * stride;
+    const row: number[] = rest.map((base, i) => {
+      const value: number = used.has(i) ? base : values[at + i]!;
+      return rotation ? value : value - base;
+    });
+    most = Math.max(most, measure(row));
+    if (k && (cubic || (rotation && interpolation === "linear"))) {
+      const flip: boolean = !cubic && dot(previous, row) < 0;
+      const curves = row.map((value, i) => {
+        if (used.has(i)) return [value];
+        const a: number = previous[i]!;
+        return cubic ? segment(at + i, k, a, value) : [a, (flip ? -value : value) - a];
+      });
+      const square: number[] = [];
+      for (const curve of curves) accumulate(square, curve, curve, 1);
+      let candidates: number[];
+      if (basis) {
+        // The absolute cosine of half the angle is |q.rest| / sqrt(q.q).
+        // Its minima occur at zeros of the numerator or stationary points.
+        const along: number[] = [];
+        for (const [i, curve] of curves.entries()) accumulate(along, curve, [basis[i]!], 1);
+        const stationary: number[] = [];
+        accumulate(stationary, derivative(along), square, 2);
+        accumulate(stationary, along, derivative(square), -1);
+        candidates = [...M.polynomialUnitRoots(along), ...M.polynomialUnitRoots(stationary)];
+      } else candidates = M.polynomialUnitRoots(derivative(square));
+      for (const t of candidates) {
+        if (t <= 0 || t >= 1) continue;
+        const point = curves.map((curve) => evaluate(curve, t));
+        if (rotation && point.every((value) => value === 0)) continue;
+        most = Math.max(most, measure(point));
+      }
+    }
+    previous = row;
+  }
+  return most;
+
+  function segment(at: number, k: number, a: number, b: number): number[] {
+    const span: number = times[k]! - times[k - 1]!;
+    const out: number = span * values[at - stride + width]!;
+    const incoming: number = span * values[at - width]!;
+    return [a, out, 3 * (b - a) - 2 * out - incoming, 2 * (a - b) + out + incoming];
+  }
+}
+
+function dot(a: readonly number[], b: readonly number[]): number {
+  return a.reduce((sum, x, i) => sum + x * b[i]!, 0);
+}
+
+function derivative(curve: readonly number[]): number[] {
+  return curve.slice(1).map((v, i) => (i + 1) * v);
+}
+
+function accumulate(result: number[], a: readonly number[], b: readonly number[], scale: number): void {
+  for (let i: number = 0; i < a.length; ++i)
+    for (let j: number = 0; j < b.length; ++j)
+      result[i + j] = (result[i + j] ?? 0) + scale * a[i]! * b[j]!;
+}
+
+function evaluate(curve: readonly number[], t: number): number {
+  let value: number = 0;
+  for (let i: number = curve.length - 1; i >= 0; --i) value = value * t + curve[i]!;
+  return value;
+}
