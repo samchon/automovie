@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -153,21 +154,24 @@ export function createMakeupBrush(
     ],
     connections: [
       {
-        // The butt and the widest bristles lie on the table, so the axis runs
-        // from the one's radius to the other's.
+        // The lower edge of the butt lies on the table, and the axis rises toward
+        // the widest bristles by as much as they are wider.
         parent: {
           part: null,
-          offset: { y: buttRadius },
           facing: {
             out: { x: 0, y: 1, z: 0 },
             along: {
-              to: { part: null, offset: { y: bristleRadius, z: restSpan } },
+              to: {
+                part: null,
+                offset: { y: difference(bristleRadius, buttRadius), z: restSpan },
+              },
             },
           },
         },
         child: {
           part: "handle",
           align: { y: "min" },
+          offset: { z: scaled(-1, buttRadius) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
       },

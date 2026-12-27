@@ -185,21 +185,24 @@ export function createMascaraWand(
     ],
     connections: [
       {
-        // The rim and the widest bristles lie on the table, so the axis runs from
-        // the one's radius to the other's.
+        // The lower edge of the rim lies on the table, and the axis sinks toward
+        // the widest bristles by as much as they are thinner.
         parent: {
           part: null,
-          offset: { y: capRadius },
           facing: {
             out: { x: 0, y: 1, z: 0 },
             along: {
-              to: { part: null, offset: { y: brushRadius, z: restSpan } },
+              to: {
+                part: null,
+                offset: { y: difference(brushRadius, capRadius), z: restSpan },
+              },
             },
           },
         },
         child: {
           part: "capSkirt",
           align: { y: "max" },
+          offset: { z: scaled(-1, capRadius) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
       },
