@@ -85,6 +85,26 @@ test("a bare skeleton serves anatomical requests without surface work", () => {
   }
 });
 
+test("bone readings distinguish direction, length and endpoint arithmetic in metres", () => {
+  const rows = chain();
+  const root = rows[0]!;
+  for (const [edit, field, reason] of [
+    [{ length: -1 }, "length", "Invalid bone length."],
+    [{ direction: { x: 0, y: 0, z: 0 } }, "direction", "Missing or degenerate bone direction."],
+    [{
+      offset: { x: 0, y: Number.MAX_VALUE, z: 0 }, length: Number.MAX_VALUE,
+    }, "length", "The endpoint overflows or coincides with its origin."],
+    [{
+      offset: { x: 0, y: 1, z: 0 }, length: Number.MIN_VALUE,
+    }, "length", "The endpoint overflows or coincides with its origin."],
+  ] as const) {
+    const result = humanBoneObservations([{ ...root, ...edit }, ...rows.slice(1)], "T");
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors[0]!.segments, ["bones", "T", 0, field]);
+    assert.equal(result.errors[0]!.reason, reason);
+  }
+});
+
 test("directed paths reject ambiguous, degenerate and incomplete input", () => {
   const T = chain();
   for (const rows of [

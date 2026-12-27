@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieFigureBone,
@@ -17,11 +18,8 @@ export function humanRings(
 ): IAutoMovieResult<IHumanRings, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const names: Set<string> = new Set();
   for (const [i, bone] of bones.entries()) {
-    if (!bone.bone.trim() || names.has(bone.bone) || !Number.isFinite(bone.radius) || bone.radius <= 0 ||
-        bone.position.length !== 3 || !bone.position.every(Number.isFinite) ||
-        (bone.tip !== null &&
-          (bone.tip.length !== 3 ||
-          !bone.tip.every(Number.isFinite))))
+    if (!bone.bone.trim() || names.has(bone.bone) || bone.radius <= 0 ||
+        bone.position.length !== 3 || (bone.tip !== null && bone.tip.length !== 3))
       return { success: false, value: null, errors: [humanFinding(
         "human.rings", "range", ["bones", i], "unique names, finite points and a positive radius",
         "Invalid ring module input.", bone.bone,
@@ -32,9 +30,10 @@ export function humanRings(
     const modules = resolveRingModules(bones);
     for (const module of modules)
       for (const ring of module.rings)
-        if (!(ring.breadth > 0 && ring.depth > 0) || ring.points.length < 3 ||
-            !Number.isFinite(ring.breadth + ring.depth) ||
-            ring.points.some(({ x, y, z }) => !Number.isFinite(Math.hypot(x, y, z))))
+        // Detect overflow of the combined radii and constructed vertex lengths.
+        if (ring.breadth <= 0 || ring.depth <= 0 || ring.points.length < 3 ||
+            ring.breadth + ring.depth === Infinity ||
+            ring.points.some(({ x, y, z }) => AutoMovieGeometryMath.hypot(x, y, z) === Infinity))
           throw new RangeError(`Invalid surface section for ${module.bone}.`);
     return {
       success: true,

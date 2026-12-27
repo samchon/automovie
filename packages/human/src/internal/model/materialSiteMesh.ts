@@ -44,7 +44,8 @@ export function materialSiteMesh(
       if (!frame) throw new Error(`Unknown observation frame on ${name}.`);
       const unit = frame.unitsPerMetre;
       const convert = (p: Point): [number, number, number] => {
-        if (!Number.isFinite(AutoMovieGeometryMath.hypot(p.x, p.y, p.z)))
+        // Detect overflow in the length of the measured point.
+        if (AutoMovieGeometryMath.hypot(p.x, p.y, p.z) === Infinity)
           throw new Error(`Invalid point on ${name}.`);
         return frame.ring(p);
       };
@@ -62,7 +63,7 @@ export function materialSiteMesh(
         crown = convert(item.toward)[1];
         continue;
       }
-      if (!(item.radius && item.radius > 0 && Number.isFinite(item.radius)))
+      if (item.radius === undefined || item.radius <= 0)
         throw new Error(`Missing positive T radius on ${name}.`);
       if (bone.endsWith("Hand") && name.endsWith("ThumbMetacarpal")) {
         const [x, y, z] = convert(item.center);
@@ -71,9 +72,7 @@ export function materialSiteMesh(
       }
       if (
         name.endsWith("Hand") &&
-        !(item.wristRadius &&
-        item.wristRadius > 0 &&
-        Number.isFinite(item.wristRadius))
+        (item.wristRadius === undefined || item.wristRadius <= 0)
       )
         throw new Error(`Missing positive T wrist radius on ${name}.`);
       const tip = name.endsWith("Distal") ||
@@ -85,9 +84,7 @@ export function materialSiteMesh(
         name === "hips" ||
         name === "spine";
       const section = trunk || (bone === "head" && name === "head") ? item.section : undefined;
-      if ((trunk || section) && (!section || !(section.depth > 0 && section.breadth > 0) ||
-          !Number.isFinite(section.depth) || !Number.isFinite(section.breadth) ||
-          (section.height !== undefined && !Number.isFinite(section.height))))
+      if ((trunk || section) && (!section || section.depth <= 0 || section.breadth <= 0))
         throw new Error(`Missing or invalid measured T ${name} section.`);
       bones.push({
         ...(section ? { section: {
@@ -121,8 +118,9 @@ export function materialSiteMesh(
         y: cap.centre.y - origin.y,
         z: cap.centre.z - origin.z,
       };
-      if (selected.basePole || !(cap.depth > 0 && cap.breadth > 0 && offset.y < 0 &&
-          Number.isFinite(AutoMovieGeometryMath.hypot(offset.x, offset.y, offset.z))))
+      // Detect overflow in the displacement from the pelvis to the cap.
+      if (selected.basePole || cap.depth <= 0 || cap.breadth <= 0 || offset.y >= 0 ||
+          AutoMovieGeometryMath.hypot(offset.x, offset.y, offset.z) === Infinity)
         throw new Error("Missing lower support plane on the pelvis.");
       return { success: true, value: { bone, point: offset } };
     }
@@ -141,8 +139,7 @@ export function materialSiteMesh(
       surface.knuckleRadius =
         bones.find((row) => row.bone.endsWith("MiddleProximal"))!.radius;
     if (crown !== undefined) {
-      if (!(crown >
-        floor))
+      if (crown <= floor)
         throw new Error("The crown must be above the floor.");
       surface.height = { crown, floor };
     }

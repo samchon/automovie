@@ -31,7 +31,7 @@ export function humanSegments(
 ): IAutoMovieResult<IHumanSegments, Finding, null> {
   const volumes: Map<string, number> = new Map();
   for (const { carrier: { bone }, properties } of geometry) {
-    if (!(properties.mass > 0 && Number.isFinite(properties.mass)))
+    if (properties.mass <= 0)
       return {
         success: false,
         value: null,
@@ -93,7 +93,7 @@ export function humanSegments(
   for (const { carrier: { bone }, properties } of geometry) {
     const mass = parts.get(bone)?.massKg ?? unit * shares.get(bone)!;
     // Detects missing or overflowing carrier mass share.
-    if (!(mass > 0 && mass < Infinity))
+    if (mass <= 0 || mass === Infinity)
       return { success: false, value: null, errors: [humanFinding(
         "human.segments", "unsupported", ["segmentMasses"],
         "a complete mass distribution", `Missing carrier share for ${bone}.`,

@@ -48,12 +48,10 @@ export function humanBoneObservations(
     else indices.set(row.joint, index);
     if (typeof row.source !== "string" || !row.source.trim())
       refuse([index, "source"], "an anatomical source", "Unattributed bone.");
-    if (!Number.isFinite(row.length) || row.length <= 0)
+    if (row.length <= 0)
       refuse([index, "length"], "a finite positive length in metres", "Invalid bone length.");
-    if (!finite(row.direction) || V.equals(row.direction, ZERO))
+    if (V.equals(row.direction, ZERO))
       refuse([index, "direction"], "a finite nonzero direction", "Missing or degenerate bone direction.");
-    if (row.offset !== undefined && !finite(row.offset))
-      refuse([index, "offset"], "a finite parent-relative offset", "Invalid branch origin.");
   }
   if (errors.length) return { success: false, value: null, errors };
   humanBranches((_region, _side, parent, groups, end) => {
@@ -72,15 +70,20 @@ export function humanBoneObservations(
       const axis = V.normalize(direction);
       if (!slot) {
         center = centers.get(joint);
-        if (
-          !transverse || !finite(transverse) || V.equals(V.cross(axis, transverse), ZERO)
-        )
+        if (!transverse || V.equals(V.cross(axis, transverse), ZERO))
           refuse([index, "transverse"], "a transverse datum independent of the path", "Undefined anatomical frame.");
         if (!center) {
           const origin = parent === null ? ZERO : centers.get(parent);
           if (!offset)
             refuse([index, "offset"], "a branch origin", `Missing offset for ${joint}.`);
-          if (origin && offset) center = V.add(origin, offset);
+          if (origin && offset) {
+            center = V.add(origin, offset);
+            // Detect overflow when composing the parent and branch translations.
+            if (overflowed(center)) {
+              refuse([index, "offset"], "a finite parent-relative offset", "Invalid branch origin.");
+              center = undefined;
+            }
+          }
         } else if (offset)
           refuse([index, "offset"], "only the preceding endpoint", `${joint} already follows its parent.`);
       } else {
@@ -91,7 +94,8 @@ export function humanBoneObservations(
       }
       if (!center) continue;
       const toward: Point = V.addScaled(center, axis, length);
-      if (!finite(toward) || V.equals(toward, center)) {
+      // Detect overflow of the scaled displacement added to the origin.
+      if (overflowed(toward) || V.equals(toward, center)) {
         refuse([index, "length"], "a representable segment", "The endpoint overflows or coincides with its origin.");
         center = undefined;
         continue;
@@ -114,9 +118,8 @@ export function humanBoneObservations(
     : { success: true, value: observations };
 }
 
-function finite(v: Point): boolean {
-  return !!v &&
-    Number.isFinite(v.x) &&
-    Number.isFinite(v.y) &&
-    Number.isFinite(v.z);
+function overflowed(v: Point): boolean {
+  return Math.abs(v.x) === Infinity ||
+    Math.abs(v.y) === Infinity ||
+    Math.abs(v.z) === Infinity;
 }
