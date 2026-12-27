@@ -19,7 +19,7 @@ import type { prepareStatementsAt } from "./prepareStatementsAt";
  * was before. That end of which the statement itself speaks is no question.
  */
 export function assumedBearing(
-  context: IMeasureContext,
+  context: Pick<IMeasureContext, "schedule" | "staging">,
   number: number,
   reads: IAutoMovieResolvedReads,
   time: ReturnType<typeof askedTime>,
@@ -47,7 +47,7 @@ export function assumedBearing(
         one.frames.flatMap(frameParts).some(
           (part) => part.type !== "derived" && part.body === body && part.site === site,
         );
-      return !names(resolved) && !holding.some((one) => one.resolved.statement.type === "relation" && names(one.resolved) && !isKept(one, seconds));
+      return !names(resolved) && !holding.some((one) => one.resolved.statement.type === "relation" && names(one.resolved) && !isKept(one, seconds, time.interval.start));
     };
     const ends: readonly string[] = bearing.filter(isOpen).map(
       (end) => rig.rig.ends![end]!.id,
@@ -59,14 +59,14 @@ export function assumedBearing(
   });
 }
 
-/** Whether a relation only keeps, in some direction, what was there before it began. */
+/** Whether a relation only keeps, in some direction, a position read before the question. */
 function isKept(
-  { interval, resolved }: IStatementTime,
+  { resolved }: IStatementTime,
   seconds: Float64Array,
+  at: number,
 ): boolean {
-  return keptSeconds(resolved, seconds, interval.start).some(
-    (second) => second < interval.start,
-  );
+  // A rested direction is chosen by the solve. Count it as present, never as an earlier reading.
+  return keptSeconds(resolved, seconds, at).some((second) => second < at);
 }
 
 /** Whether a statement places the root of a body. */
