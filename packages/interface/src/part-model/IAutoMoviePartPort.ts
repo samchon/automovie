@@ -1,0 +1,36 @@
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
+import type { IAutoMoviePartFrame } from "./IAutoMoviePartFrame";
+
+/**
+ * Authored mounting frame on one kinematic link with optional radial mating bounds.
+ *
+ * Port `+Y` is the joint or mating axis and `+X` is the zero-angle tangent.
+ */
+export interface IAutoMoviePartPort {
+  /** Local frame of the port on its owning link, with numeric fields bindable to draw quantities. */
+  readonly frame: IAutoMovieModelDeclaration.IBind<IAutoMoviePartFrame, string>;
+
+  /** Accepted connection direction: incoming (`"base"`), outgoing (`"support"`), or `"both"`. */
+  readonly accepts: "base" | "support" | "both";
+
+  /** Optional radial mating specification and clearance interval in metres. Absent omits radial fit checks. */
+  readonly fit?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartPort.IFit, string>;
+}
+
+export namespace IAutoMoviePartPort {
+  /** Radial mating specification evaluated across a joined port pair. */
+  export interface IFit {
+    /** Specification identifier that both mated ports must match. */
+    readonly spec: string;
+
+    /**
+     * Pilot or bore radius in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly radius: number;
+
+    /** Closed `[minimum, maximum]` clearance interval in metres for target bore minus source pilot radius. */
+    readonly clearance: readonly [number, number];
+  }
+}

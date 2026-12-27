@@ -260,7 +260,7 @@ export namespace IAutoMovieModelDeclaration {
     /** Named dimension, resolved in the declared model's draw. */
     readonly dimension: Dimension;
     /** Omission refers to the local draw. */
-    readonly model?: IAutoMovieCompilerReference<"model" | "supplied-model">;
+    readonly model?: IAutoMovieCompilerReference<"model" | "supplied-model" | "part-model">;
     /** Inherit the occurrence location if no more specific use was authored. */
     readonly location?: IAutoMovieCompilerLocation;
   }

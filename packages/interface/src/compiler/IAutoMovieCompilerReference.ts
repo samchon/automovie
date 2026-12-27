@@ -7,7 +7,7 @@ export interface IAutoMovieCompilerReference<
   Target extends IAutoMovieDeclaration["type"],
 > extends IAutoMovieCompilerNode {
   readonly type: "reference";
-  /** Distinguish, for example, a Human and a model with the same id. */
+  /** Distinguish declarations sharing an id across families, such as `"model"`, `"part-model"` and `"human"`. */
   readonly target: Target;
 
   /** Explicit owner ids from the root. Omission searches outward from the use. */

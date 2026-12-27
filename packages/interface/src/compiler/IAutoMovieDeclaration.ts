@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieSuppliedModel,
 } from "../model";
+import type { IAutoMoviePartModel } from "../part-model";
 import type { IAutoMovieRig } from "../rig";
 import type { IAutoMovieScene } from "../scene";
 import type { IAutoMovieStaging } from "../staging";
@@ -22,6 +23,7 @@ import type { IAutoMovieGeneratorInputs } from "./IAutoMovieGeneratorInputs";
 export type IAutoMovieDeclaration =
   | IAutoMovieModelDeclaration
   | IAutoMovieSuppliedModel
+  | IAutoMoviePartModel
   | IAutoMovieGeneratorInputs[keyof IAutoMovieGeneratorInputs]
   | IAutoMovieEnvironmentDeclaration
   | IAutoMovieRig

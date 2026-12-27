@@ -1,0 +1,37 @@
+import type { IAutoMovieCompilerLocation } from "../compiler/IAutoMovieCompilerLocation";
+import type { IAutoMovieCompilerReference } from "../compiler/IAutoMovieCompilerReference";
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
+import type { IAutoMovieModelDraw } from "../model/declaration/IAutoMovieModelDraw";
+import type { IAutoMoviePart } from "./IAutoMoviePart";
+
+/**
+ * One instantiation of an inline part or registered part-model reference.
+ *
+ * Carries occurrence-scoped detail intent, draw specification, quantity bindings,
+ * seed and explicit value overrides without mutating the referenced part definition.
+ */
+export interface IAutoMoviePartUse {
+  /** Inline part declaration or reference to a registered `"part-model"` root. */
+  readonly part: IAutoMoviePart | IAutoMovieCompilerReference<"part-model">;
+
+  /** Authored source location carried for diagnostics. */
+  readonly location?: IAutoMovieCompilerLocation;
+
+  /** Draw choice conditions gating whether this occurrence is active. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
+
+  /** Visual detail intent for appearance generation; defaults to `"low"` when absent. */
+  readonly detail?: "low" | "high";
+
+  /** Explicit deterministic seed overriding the enclosing stream for this occurrence. */
+  readonly seed?: number;
+
+  /** Explicit named quantity overrides in their declared units. */
+  readonly values?: Readonly<Record<string, number>>;
+
+  /** Unit-bearing dimensional draw and constraints owned by this instantiation. */
+  readonly draw?: IAutoMovieModelDraw;
+
+  /** Typed expressions binding local named quantities from the enclosing draw. */
+  readonly bindings?: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>>;
+}
