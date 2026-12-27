@@ -6,6 +6,7 @@ Share a primitive across families when it describes the same part or relation. K
 
 Declare its [dimensions](#dimensions), parts, connections, joints with their limits and couplings, and [contact sites](#contact-sites). Give the total mass and each part's share only where a use reads them, as when the thing is carried, struck, falls, keeps its balance or presses on something that yields. Give friction, restitution, damping and stiffness, with a source, only to a material that slides, bounces or bends in use. Leave unknown what no source states.
 
+- For parts, joints or sites repeated along a course, declare one copy and the course in `repeats`. Give the count, spacing or places the course requires. Keep each occurrence identifiable in connections and couplings.
 - Declare each connection once, by part occurrence, authored edge and oriented span, in the frame of the part that carries it. A turn written in the frame of the model is wrong once the part is turned.
 - When a variant lacks an optional part, remove or redeclare its mass, constraints and usable sites together.
 - State a facet count only where the thing has that many sides or pieces. Leave the facets of a round shape to the compiler.

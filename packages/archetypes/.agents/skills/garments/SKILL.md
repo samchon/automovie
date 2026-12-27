@@ -28,8 +28,8 @@ For a cut fitted to the body, reference wearer measurements without copying or e
 ## Draft the cut
 
 - Relate each stitch line to the arcs and ease with darts and folds closed, and declare seam and hem allowances separately. Mark the outer face and grain on each piece.
-- When an arc falls short at a measured level, widen only its quarter, to the least width that meets every level.
-- When the front and back runs from the reference level differ, move both faces by half the difference so that the side seams are equal, and leave no quarter without width.
+- Declare the width of each short quarter as the least that satisfies its arc and ease at every measured level. Leave the other quarters unchanged.
+- Require equal side seams and positive width in every quarter. When the front and back runs from the reference level differ, declare opposite adjustments of half the difference to the two faces. Leave the fit to the compiler.
 - Redraft when proportions change. Grade by uniform scaling only if widths, rises and seam runs share one scale factor.
 - Declare each seam's runs in sewing order, with corresponding notches on both stitch lines.
 - Where a hem band, cuff or trim is cut from another cloth, such as ribbing, make it its own piece and declare its `fabric` and `plies` on that piece rather than altering the whole garment's cloth.
