@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters, IAutoMovieVector3,
 } from "@automovie/interface";
@@ -14,7 +14,11 @@ import { prepareHumanSkinContours } from "../../garment-wearer/prepareHumanSkinC
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { prepareHumanNeckPart } from "../../test/skin-rig/prepareHumanNeckPart";
+import { prepareHumanNeckSkin } from "../../test/skin-rig/prepareHumanNeckSkin";
 import { readHumanNeckBaseGirth } from "../../test/skin-rig/readHumanNeckBaseGirth";
+import { readHumanNeckRay } from "../../test/skin-rig/readHumanNeckRay";
+import { triangulateHumanSketches } from "../../test/skin-rig/triangulateHumanSketches";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../IHumanSkinNode";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
@@ -64,7 +68,8 @@ interface INeck {
   readonly chin: number;
   readonly notes: readonly IAutoMovieConstructionDiagnostic[];
   /** The skin of the trunk and the head, joined as in the assembly of the whole skin. */
-  readonly skin: { readonly positions: Float64Array; readonly normals: Float64Array; readonly indices: Uint32Array };
+  readonly skin: ReturnType<typeof prepareHumanNeckSkin>;
+  readonly describeFace: (index: number) => string;
   readonly cut: (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[];
 }
 
@@ -82,25 +87,29 @@ function draw(params: IAutoMovieHumanParameters): INeck {
   draw.back(trunk, notes);
   // The rows round the neck alone, closed far enough off to leave the neck as it is.
   const [low, high]: readonly [number, number] = [body.suprasternaleHeight, joints.atlas![1]];
-  const near = ({ rows, detail, half, turns = [] }: IHumanSkinSketch): IHumanSkinSketch => {
-    const middles: AutoMovieVector3Tuple[] = rows.map((row) => row.reduce<AutoMovieVector3Tuple>(
-      ([x, y, z], one) => [x + one[0] / row.length, y + one[1] / row.length, z + one[2] / row.length], [0, 0, 0]));
-    const kept: number[] = middles.flatMap(([, y], i) => (y > low - 40 && y < high + 20 ? [i] : []));
-    return {
-      detail, half, rows: kept.map((i) => rows[i]!), start: middles[kept[0]!]!, end: middles[kept.at(-1)!]!,
-      turns: turns.flatMap(({ row, points }) => (kept.includes(row) ? [{ row: kept.indexOf(row), points }] : [])),
-    };
+  const parts: Readonly<Record<string, ReturnType<typeof prepareHumanNeckPart>>> = {
+    trunk: prepareHumanNeckPart(trunk, low, high), head: prepareHumanNeckPart(head, low, high),
   };
   const join: IHumanSkinNode.IBlend | null = joinOf(HUMAN_SKIN_ASSEMBLY);
   assert.ok(join);
-  const surface: IHumanSurface = buildHumanSurface({ ...join, children: ["trunk", "head"] }, { trunk: near(trunk), head: near(head) });
-  // Metres forward, up and right become millimetres left, up and forward.
-  const turn = (source: ArrayLike<number>, scale: number): Float64Array =>
-    Float64Array.from(source, (_, i) => scale * (i % 3 === 0 ? -source[i + 2]! : i % 3 === 1 ? source[i]! : source[i - 2]!));
-  const skin: INeck["skin"] = {
-    positions: turn(surface.positions, 1000), normals: turn(surface.normals, 1), indices: Uint32Array.from(surface.indices),
+  const surface: IHumanSurface = buildHumanSurface({ ...join, children: ["trunk", "head"] },
+    { trunk: parts.trunk!.sketch, head: parts.head!.sketch });
+  const skin = prepareHumanNeckSkin(surface);
+  const describeFace = (index: number): string => {
+    const { ids, points, sign } = skin.face(index);
+    const corners = ids.map((id, i) => {
+      const name = surface.parts[surface.owners[id]!]!;
+      const row = surface.charts[2 * id]!;
+      const turn = surface.charts[2 * id + 1]!;
+      const source = parts[name]!.locate(row, turn);
+      return `${id} (${points[i]!.join(",")}) ${name} chart(${row},${turn}) rows ${source.rows} columns ${source.columns}`;
+    });
+    return `face ${index} S=${sign}: ${corners.join(" | ")}`;
   };
-  return { joints, body, trunk, head, notes, skin, cervical: face.landmarks.cervical[1], chin: face.landmarks.menton[1], cut: prepareHumanSkinContours(skin) };
+  return {
+    joints, body, trunk, head, notes, skin, describeFace, cervical: face.landmarks.cervical[1],
+    chin: face.landmarks.menton[1], cut: prepareHumanSkinContours(skin),
+  };
 }
 
 /** The join of the product's assembly at which the trunk meets the head. */
@@ -143,18 +152,26 @@ function around({ cut }: INeck, level: number): IExtent {
   };
 }
 
-/** How far the joined skin lies from the middle between the back and the front of a level, in a direction in degrees from the left side towards the front. */
-function outOf(neck: INeck, level: number, turn: number): number {
-  const { joints: { neck: root, atlas }, cut } = neck;
-  const middle: number = root![2] + (atlas![2] - root![2]) * (level - root![1]) / (atlas![1] - root![1]);
-  const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(turn * Math.PI / 180), AutoMovieGeometryMath.sin(turn * Math.PI / 180)];
-  return Math.max(...cut({ x: 0, y: level, z: 0 }, { x: 0, y: 1, z: 0 }).flatMap(({ points, chords }) => chords.flatMap(([i, k]) => {
-    const [a, b]: [IAutoMovieVector3, IAutoMovieVector3] = [points[i]!, points[k]!];
-    const [p, q]: [number, number] = [(a.z - middle) * cos - a.x * sin, (b.z - middle) * cos - b.x * sin];
-    if (p * q > 0 || p === q) return [];
-    const t: number = p / (p - q);
-    return [(a.x + (b.x - a.x) * t) * cos + (a.z + (b.z - a.z) * t - middle) * sin];
-  })));
+/** Read the identical horizontal ray on the assembled surface and on each separate part. */
+function ray(neck: INeck, level: number, turn: number, cut: INeck["cut"]) {
+  const { neck: root, atlas } = neck.joints;
+  const middle = root![2] + (atlas![2] - root![2]) * (level - root![1]) / (atlas![1] - root![1]);
+  return readHumanNeckRay(cut({ x: 0, y: level, z: 0 }, { x: 0, y: 1, z: 0 }), middle, turn);
+}
+
+/** Both straight diagonals are comparisons only. The gate reads the joined loft. */
+function separate(neck: INeck): (level: number, turn: number) => string {
+  const cuts = (["trunk", "head"] as const).flatMap((owner) => [false, true].map((flip) => {
+    const { positions, indices } = triangulateHumanSketches([{ owner, sketch: neck[owner] }], flip);
+    const drawing = Float64Array.from(positions, (_, i) =>
+      1000 * (i % 3 === 0 ? -positions[i + 2]! : i % 3 === 1 ? positions[i]! : positions[i - 2]!));
+    const cut = prepareHumanSkinContours({ positions: drawing, indices });
+    return (level: number, turn: number) => {
+      const hit = ray(neck, level, turn, cut);
+      return `${owner} flip=${flip} ${hit ? `${hit.radius} face ${hit.face}` : "none"}`;
+    };
+  }));
+  return (level, turn) => cuts.map((cut) => cut(level, turn)).join(", ");
 }
 
 /** Shortest way from a point to the skin of a part, whose faces are read at quarters of their sides. */
@@ -172,14 +189,17 @@ function wayTo(point: AutoMovieVector3Tuple, rows: IHumanSkinSketch["rows"]): nu
 }
 
 /** Where a course over the levels turns by more than the skin's accuracy hides. */
-function turnsOf(levels: readonly number[], read: (level: number) => number): string[] {
+function turnsOf(levels: readonly number[], read: (level: number, index: number) => number, extrema?: number[]): string[] {
   const course: number[] = levels.map(read);
   const turns: string[] = [];
   let [way, extreme, at]: [number, number, number] = [0, course[0]!, 0];
   course.forEach((value, i) => {
     if (way * (value - extreme) > 0) [extreme, at] = [value, i];
     else if (Math.abs(value - extreme) > HIDDEN) {
-      if (way) turns.push(`${extreme.toFixed(1)} at ${levels[at]!.toFixed(1)}`);
+      if (way) {
+        turns.push(`${extreme.toFixed(1)} at ${levels[at]!.toFixed(1)}`);
+        extrema?.push(at);
+      }
       [way, extreme, at] = [Math.sign(value - extreme), value, i];
     }
   });
@@ -256,12 +276,26 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
   test("carries no roll before or behind its sides", (): void => {
     const neck: INeck = drawOnce();
     const { joints: { atlas }, body, cervical } = neck;
+    let before: ReturnType<typeof separate> | undefined;
     const rolls: string[] = OBLIQUE.flatMap((turn) => {
       // Before the sides the floor under the chin ends the neck.
       const high: number = turn > 0 ? Math.min(atlas![1], cervical) : atlas![1];
       const low: number = body.sideNeckPointHeight;
-      const turns: string[] = turnsOf(levelsOf(low, high, Math.max(1, Math.ceil((high - low) / ROLL))), (level) => outOf(neck, level, turn));
-      return turns.length > 1 ? [`${turn} degrees: ${turns.join(", ")}`] : [];
+      const levels = levelsOf(low, high, Math.max(1, Math.ceil((high - low) / ROLL)));
+      const hits = levels.map((level) => ray(neck, level, turn, neck.cut));
+      const extrema: number[] = [];
+      const turns = turnsOf(levels, (level, index) => {
+        const hit = hits[index];
+        assert.ok(hit && hit.radius > 0, `No neck at ${level} mm in direction ${turn}`);
+        return hit.radius;
+      }, extrema);
+      if (turns.length <= 1) return [];
+      const comparison = before ??= separate(neck);
+      const details = extrema.map((i) => {
+        const hit = hits[i]!;
+        return `${hit.radius} at ${levels[i]}: ${neck.describeFace(hit.face)}\n${comparison(levels[i]!, turn)}`;
+      });
+      return [`${turn} degrees: ${turns.join(", ")}\n${details.join("\n")}`];
     });
     assert.deepEqual(rolls, [], tell(neck));
   });
@@ -299,20 +333,14 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
   });
 
   test("turns no face over where the head joins the trunk", (): void => {
-    const { joints: { neck: root, atlas }, body, skin: { positions, normals, indices } } = drawOnce();
-    const read = (from: Float64Array, id: number): AutoMovieVector3Tuple => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
-    const turned: AutoMovieVector3Tuple[] = [];
-    for (let i: number = 0; i < indices.length; i += 3) {
-      const ids: number[] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
-      const [a, b, c]: AutoMovieVector3Tuple[] = ids.map((id) => read(positions, id));
-      if ([a!, b!, c!].some(([, y]) => y < body.suprasternaleHeight || y > atlas![1])) continue;
-      const outward: AutoMovieVector3Tuple = V.combine(ids.map((id) => [1, read(normals, id)]));
-      if (V.dot(V.cross(V.sub(b!, a!), V.sub(c!, a!)), outward) <= 0) turned.push(a!);
+    const { joints: { neck: root, atlas }, body, skin, describeFace } = drawOnce();
+    const turned: string[] = [];
+    for (let i = 0; i < skin.indices.length / 3; ++i) {
+      const { points, sign } = skin.face(i);
+      if (points.some(([, y]) => y < body.suprasternaleHeight || y > atlas![1])) continue;
+      if (!(sign > 0)) turned.push(`${points[0]![1] >= root![1] ? "over" : "under"} the root: ${describeFace(i)}`);
     }
-    // The shoulders end at the root of the neck, over which the trunk runs into the head.
-    const parts: string[] = [turned.filter(([, y]) => y >= root![1]), turned.filter(([, y]) => y < root![1])].map((part, i) =>
-      `${part.length} ${i ? "under" : "over"} the root: ${part.slice(0, 8).map((at) => at.map((one) => one.toFixed(1)).join(", ")).join(" | ")}`);
-    assert.equal(turned.length, 0, `faces turned over, ${parts.join("; ")}`);
+    assert.equal(turned.length, 0, `faces turned over, ${turned.join("\n")}`);
   });
 
   test("has the stated girth of its base", (): void => {
