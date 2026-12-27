@@ -11,6 +11,7 @@ export function durabilityOf(type: string): 0 | 1 | 2 {
   switch (type) {
     case "model":
     case "supplied-model":
+    case "part-model":
     case "rig":
     case "human":
     case "skin":
