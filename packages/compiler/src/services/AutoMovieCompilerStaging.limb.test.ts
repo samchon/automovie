@@ -186,13 +186,38 @@ describe("The three-step limb walk", (): void => {
           }));
       const distance = kick.staging.tolerance.distance;
       const index = right.findIndex(({ miss }) => miss > distance);
+      const declared = stageLimbWalk(layout, "plain");
+      const plain = createTrialReader({ ...declared, statements: declared.statements.map((one) =>
+        one.type === "instant" && one.id === "last" ? momentAt("last", 2.5) : one) });
+      // The same walk and horizon without the two later goals isolate their first effect on stance.
+      const times = (reader: ITrialReader) => {
+        const { curves, bodies } = reader.compiled.motion;
+        const body = bodies.find(({ id }) => id === "a")!;
+        return Array.from(new Set([...body.coordinates, ...body.placements.map(({ place }) => place)].flatMap((curve) => curve < 0 ? [] :
+          Array.from(curves[curve]!.times).filter((second) => second >= 0.4 && second <= 0.6)))).sort((a, b) => a - b);
+      };
+      const knots = { plain: times(plain), kick: times(kick) };
+      const support = [...new Set([...knots.plain, ...knots.kick, 0.5])].sort((a, b) => a - b)
+        .flatMap((second) => (["left", "right"] as const).filter((side) => second < 0.6 || side === "left").map((side) => {
+          const read = (reader: ITrialReader) => ({
+            sole: reader.frame("a", "rightSole", second, side).position,
+            root: reader.frame("a", null, second, side).position,
+            knee: reader.frame("a", "rightLowerLeg", second, side).position,
+          });
+          return { second, side, plain: read(plain), kick: read(kick) };
+        }));
+      const different = support.find(({ plain, kick }) => Vector.distance(plain.sole, kick.sole) > distance ||
+        Vector.distance(plain.root, kick.root) > distance);
+      const off = support.find(({ kick: { sole } }) => Vector.distance(sole, { x: 1.9, y: 0, z: 0 }) > distance);
       const data = JSON.stringify({
-        gap, ankle, findings: kick.findings, support: kick.spans("rightIn"),
+        gap, ankle, knots, different, off, plain: plain.findings, findings: kick.findings, support: kick.spans("rightIn"),
         first: right[index], previous: right[index - 1], landing: right.filter(({ second }) => second === 0.5),
       });
       assert.ok(kick.findings.length === 0 && gap <= distance, data);
       assert.deepEqual(kick.spans("rightIn"), [{ start: 0, end: 0.6 }], data);
       assert.ok(right.every(({ miss }) => miss <= distance), data);
+      assert.ok(support.length > 0 && !off, data);
+      assert.deepEqual(plain.findings, [], data);
     });
   }
 

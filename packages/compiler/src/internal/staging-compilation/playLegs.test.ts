@@ -172,7 +172,7 @@ describe("A loose run across a cancellation", (): void => {
               kind: "undecided", segments: [], value: 1, expected: "One answer", reason, fix: "Resolve it.",
             });
             return {
-              success: false, value: played.value, errors: [error, { ...error, value: 2 }],
+              success: false, value: played.value, errors: [error, { ...error, value: 2 }, { ...error }],
               warnings: [{ ...error, kind: "missing", severity: "warning" }],
             };
           },
@@ -201,10 +201,11 @@ describe("A loose run across a cancellation", (): void => {
       );
       assert.deepEqual(
         findings.filter(({ kind }) => kind !== "reference")
-          .map(({ kind, segments, reason, value }) => [kind, segments, reason, value]),
+          .map(({ kind, severity, segments, reason, value }) => [kind, severity, segments, reason, value]),
         [
-          ["missing", ["bodies", 0, "start"], 'Nothing places "absent".', "absent"],
-          ...["undecided", "missing"].flatMap((kind) => calls.slice(1).map((reason) => [kind, ["bodies", 1], reason, 1])),
+          ["missing", "error", ["bodies", 0, "start"], 'Nothing places "absent".', "absent"],
+          ...calls.slice(1).flatMap((reason) => [1, 2].map((value) => ["undecided", "error", ["bodies", 1], reason, value])),
+          ...calls.slice(1).map((reason) => ["missing", "warning", ["bodies", 1], reason, 1]),
         ],
       );
       assert.equal(report.motion, motion.digest);
@@ -335,6 +336,43 @@ describe("A staging that is played from one decision to the next", (): void => {
     // Nothing follows on them, so nobody begins anew.
     assert.deepEqual(played.legs.slice(1).map(({ bodies }) => bodies), names.map(() => []));
     assert.deepEqual(played.played.movement.pieces, plain.played.movement.pieces);
+  });
+
+  test("a choice reads the original rig again when a later body repeats its name", (): void => {
+    const drive = stage([{
+      type: "choice", id: "chooses", at: atMoment("half"),
+      groups: [{ id: "far", when: beyond(1), statements: [goes("reaches", "box", atMoment("half", 1), 2)] }],
+    }]);
+    const [cart, box, other] = drive.bodies;
+    const duplicate = { ...other!, id: "cart" };
+    const staging = { ...drive, bodies: [cart!, duplicate, box!, other!] };
+    const db = createDatabase();
+    try {
+      const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+      const readings: string[][] = [];
+      const compiled = read(db, (context) => {
+        const original = register(context);
+        return compileStagingMotion({
+          staging, continues: null, rig: () => assert.fail("All rigs are inline."),
+          passes: {
+            ...original,
+            readStaging(unit, props) {
+              const result = original.readStaging(unit, props);
+              assert.ok(result.value);
+              readings.push(result.value.bodies.map(({ rig }) => rig.rig.id));
+              return result;
+            },
+          },
+        });
+      });
+      assert.ok(!compiled.success && compiled.value !== null);
+      assert.deepEqual(readings, [["cart", "box", "other"], ["cart", "box", "other"]]);
+      assert.deepEqual(compiled.errors.filter(({ kind }) => kind === "duplicate").map(({ segments }) => segments),
+        [["bodies", 1, "id"]]);
+      assert.deepEqual(compiled.value.motion.bodies.map(({ id }) => id), ["cart", "box", "other"]);
+    } finally {
+      db.close();
+    }
   });
 
   test("a choice takes its group when its moment comes, and nothing of it happens before", (): void => {
