@@ -245,16 +245,24 @@ describe("What a strike has to give", (): void => {
         velocity: { linear: { x: 0, y: speed, z: 0 } }, speedTolerance: 0.05,
       },
     });
-    const more: readonly IAutoMovieStagingGoal[] = [wished("arrives", "hand", 3), wished("leaves", "block", 1)];
-    playBlow({ law: { type: "solid", rebound: 1 }, more }, (timed: ITimed, pieces: readonly IAutoMovieResolvedPieces[]): void => {
+    const arrives = wished("arrives", "hand", 3);
+    const leaves = wished("leaves", "block", 1);
+    for (const more of [[arrives, leaves], [leaves, arrives]]) {
+      playBlow({ law: { type: "solid", rebound: 1 }, more }, check);
+    }
+    function check(timed: ITimed, pieces: readonly IAutoMovieResolvedPieces[]): void {
       const answer: ReturnType<typeof impactsAt> = impactsAt(timed, pieces, strikesAt(timed).get(1)!);
       assert.deepEqual(answer.value.met.map(({ speed }) => speed), [3]);
       // It leaves as stated, although a full rebound of equal masses would give it the 3 m/s of the hand.
       assert.equal(answer.value.gains.find(({ body }: IStop): boolean => body === 1)?.impulse.y, 2);
       const told: readonly IPasses.IFinding[] = findingsOf(answer);
-      assert.deepEqual(told.map(({ kind, severity, segments }) => [kind, severity, segments]), [["missed", "warning", ["statements", 3]]]);
+      const index: number = timed.staging.staging.statements.findIndex(({ id }) => id === "leaves");
+      assert.ok(index >= 0);
+      assert.deepEqual(told.map(({ kind, severity, segments }) => [kind, severity, segments]), [["missed", "warning", ["statements", index]]]);
+      assert.match(told[0]!.expected, / for leaves$/);
+      assert.deepEqual(eventsOfImpacts(timed, pieces, 3).map(({ statement }) => statement.path), [["hits"]]);
       near(told[0]!.value as number, 2, 1e-9, "metres per second between the push and the wish");
-    });
+    }
   });
 
   test("a stated turning that the strike does not give is told, within the error that the turning allows", (): void => {
@@ -302,7 +310,14 @@ describe("What a strike has to give", (): void => {
           const own = { rotation: TRIAL_ORIGIN.rotation, angular: TRIAL_ORIGIN.position };
           near(turns.value.read(1, "left", own).angular.z, 0, 1e-9, "before the blow");
           near(turns.value.read(1, "right", own).angular.z, short ? 0 : 20, 1e-9, "after the blow");
-          assert.deepEqual(events.map(({ second, impulse }) => [second, impulse?.y]), short ? [] : [[1, 6]]);
+          assert.deepEqual(events.map(({ second }) => second), short ? [] : [1]);
+          if (!short) {
+            // A central elastic collision transfers 2 kg * 3 m/s. Spacing in [4, 8) is 4ε.
+            const impulse = events[0]!.impulse;
+            assert.ok(impulse);
+            near(impulse.y, 6, 4 * Number.EPSILON, "elastic impulse in N s");
+            assert.equal(impulse.y, answer.value.met[0]!.impulse?.y);
+          }
           const gain = answer.value.gains.find(({ body }) => body === 1);
           assert.equal(gain?.impulse.y ?? 0, short || speed === 0 ? 0 : 6);
           assert.deepEqual(findingsOf(answer).map(({ kind, severity, value }) => [kind, severity, value]),
