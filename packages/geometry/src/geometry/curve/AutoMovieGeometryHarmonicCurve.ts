@@ -15,9 +15,8 @@ import { projectHarmonicCurve } from "../../internal/harmonic-curves/projectHarm
  *
  * The constant terms are the section's mean over uniform phase, which need not
  * be its polygon-area centroid; their sequence defines the chain's central
- * axis. The phase `t` is the chain's correspondence parameter, chosen by its
- * {@link AutoMovieGeometryLoftParameter} rule; it is not an arclength or a polar angle
- * unless that rule makes it one.
+ * axis. The phase `t` is the chain's correspondence parameter. It is no arclength
+ * and no polar angle unless the chain chooses it so.
  *
  * Unlike a polar radius function, separate coordinate series can represent
  * non-star sections such as the shoulder girdle or a pinched figure-eight. A

@@ -38,14 +38,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "requireBuiltSpace",
   ],
   AutoMovieGeometryConicOperations: [
-    "AD",
-    "CHAIN_RAY_HIT",
     "ellipsePerimeterRamanujan1",
-    "evaluate",
-    "locateCompiledArc",
-    "of",
-    "radiusValue",
-    "solveCompiledArcRay",
   ],
   AutoMovieGeometryConvexHullOperations: [
     "buildPhysicalHullFaces",
@@ -141,78 +134,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "preparePlaybackTime",
     "prepareSampleClip",
     "prepareSampleClipSequence",
-  ],
-  AutoMovieGeometryLoftCapSourceOperations: [
-    "at",
-    "check",
-    "retain",
-  ],
-  AutoMovieGeometryLoftChainOperations: [
-    "closed",
-  ],
-  AutoMovieGeometryLoftChainSamplingOperations: [
-    "admitLayerStation",
-    "locateLayerBracket",
-    "readLoftChainCoefficients",
-    "readLoftChainDerivative",
-    "readLoftChainFrame",
-    "readLoftChainLayerBracket",
-    "readLoftChainLift",
-    "readLoftChainSection",
-  ],
-  AutoMovieGeometryLoftCoefficientSourceOperations: [
-    "controls",
-    "weights",
-  ],
-  AutoMovieGeometryLoftOperations: [
-    "readLoftChainLayerBracket",
-  ],
-  AutoMovieGeometryLoftReliefComposeOperations: [
-    "admitPole",
-    "jet",
-    "phase",
-    "point",
-    "prepareReliefPointStation",
-  ],
-  AutoMovieGeometryLoftReliefOperations: [
-    "basis",
-    "bearing",
-    "direction",
-    "height",
-    "jet",
-    "second",
-    "width",
-  ],
-  AutoMovieGeometryLoftSectionBoundaryOperations: [
-    "admit",
-    "create",
-    "read",
-    "transform",
-  ],
-  AutoMovieGeometryLoftSectionConnectOperations: [
-    "active",
-    "bounds",
-  ],
-  AutoMovieGeometryLoftSectionNativeOperations: [
-    "cartesian",
-    "controls0",
-    "declares",
-    "lists",
-    "point",
-    "prepare",
-  ],
-  AutoMovieGeometryLoftSectionSourceOperations: [
-    "bind",
-    "endpoint",
-    "regular",
-    "validate",
-  ],
-  AutoMovieGeometryLoftViewReadOperations: [
-    "jets",
-    "values",
-  ],
-  AutoMovieGeometryLoftViewSourceOperations: [
-    "create",
   ],
   AutoMovieGeometryLooseSiteOperations: [
     "followLooseSite",
@@ -486,9 +407,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometrySceneGraphOperations: [
     "prepareEvaluateDrivenCurve",
   ],
-  AutoMovieGeometrySeamStationOperations: [
-    "continueSeamStations",
-  ],
   AutoMovieGeometrySegmentGeometryOperations: [
     "closestPackedSegments",
     "closestPreparedSegmentPoints",
@@ -529,19 +447,8 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometrySpectralFieldOperations: [
     "drawSpectralWaves",
   ],
-  AutoMovieGeometryStationHermiteOperations: [
-    "flattenSectionFrame",
-  ],
   AutoMovieGeometrySupportSectionOperations: [
     "createSupportSectionQuery",
-  ],
-  AutoMovieGeometrySurfaceFrameOperations: [
-    "actual",
-    "local",
-    "normal",
-    "place",
-    "retain",
-    "validate",
   ],
   AutoMovieGeometrySurfaceGapOperations: [
     "createSurfaceGap",
@@ -588,18 +495,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   ],
   AutoMovieGeometryVectorsOperations: [
     "UP",
-  ],
-  AutoMovieGeometryViewHermiteOperations: [
-    "create",
-    "derivative",
-  ],
-  AutoMovieGeometryViewLoftInputsOperations: [
-    "loftWorldJet",
-    "loftWorldJet1",
-    "rollViewAxis",
-  ],
-  AutoMovieGeometryViewOutlineOperations: [
-    "create",
   ],
   AutoMovieGeometryWorldSurfaceHeightOperations: [
     "boundWorldPoints",

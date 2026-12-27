@@ -1,18 +1,12 @@
 export * from "./AutoMovieGeometryContourSlit64";
 export * from "./AutoMovieGeometryMetaball";
-export * from "./AutoMovieGeometryNativeCoordinate";
-export * from "./AutoMovieGeometrySeamStation";
 export * from "./AutoMovieGeometryViewAxis";
 export * from "./AutoMovieGeometryViewAxisJet";
-export * from "./AutoMovieGeometryViewChain";
 export * from "./AutoMovieGeometryViewJointedPath";
 export * from "./AutoMovieGeometryViewOutline";
 export * from "./AutoMovieGeometryViewOutlineRead";
 export * from "./AutoMovieGeometryViewParallelAxis";
 export * from "./AutoMovieGeometryViewParameter";
-export * from "./AutoMovieGeometryViewSection";
-export * from "./AutoMovieGeometryViewSectionField";
-export * from "./AutoMovieGeometryViewSectionReading";
 export type * from "./IAutoMovieBicubicAtlasPlan64";
 export type * from "./IAutoMovieBicubicAtlasRegistry64";
 export type * from "./IAutoMovieBicubicAtlasVertex64";
