@@ -180,6 +180,23 @@ test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
   }
 });
 
+test("deterministicPow restricts numeric ** including squaring while allowing bigint literals", (): void => {
+  const rules: NonNullable<ReturnType<typeof createLintConfig>["rules"]> =
+    createLintConfig(CONFIG, { deterministicPow: true }).rules!;
+  const [, ...entries]: [string, ...ISyntaxRestriction[]] =
+    rules["no-restricted-syntax"] as [string, ...ISyntaxRestriction[]];
+  const binary: ISyntaxRestriction | undefined = entries.find(
+    (entry: ISyntaxRestriction): boolean =>
+      entry.selector.startsWith('BinaryExpression[operator="**"]'),
+  );
+  assert.ok(binary !== undefined);
+  assert.equal(
+    binary.selector,
+    'BinaryExpression[operator="**"]:not([right.type="BigIntLiteral"]):not([left.type="BigIntLiteral"])',
+  );
+  assert.match(binary.message, /AutoMovieGeometryMath\.pow/u);
+});
+
 /** Whether the config's import patterns refuse a specifier. */
 function restrictions(
   config: ReturnType<typeof createLintConfig>,
