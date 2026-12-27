@@ -76,6 +76,59 @@ test("a detached turn moves its descendants and leaves its old parent still", ()
   assert.deepEqual([0, 1, 2].map((link) => movesLink(moved, 0, link)), [false, true, true]);
 });
 
+test("pair reporting reads motion only where two bodies or two solid units can meet", () => {
+  for (const solid of [false, true]) {
+    const rig = solid
+      ? { ...arm, links: arm.links.map((link, i) => i === 1 ? { ...link, solids: [sphere] } : link) }
+      : arm;
+    const { staging, schedule, motion } = playStated({
+      end: 1, statements: [],
+      bodies: [
+        { id: "arm", rig, fixed: true, values: { h0: [0, 15] } },
+        { id: "wall", rig: { ...wall, links: wall.links.map((link) => ({ ...link, solids: [] })) }, fixed: true },
+      ],
+    });
+    const index = motion.bodies[0]!.coordinates[0]!;
+    for (const start of [0.5, 0.25]) {
+      let reads = 0;
+      const curves = motion.curves.map((curve, i) => i !== index ? curve : {
+        ...curve,
+        get coefficients() {
+          ++reads;
+          return curve.coefficients;
+        },
+      });
+      const bodies = motion.bodies.map((body, i) => ({
+        ...body, exists: [i === 0 ? { start: 0, end: 0.5 } : { start, end: 1 }],
+      }));
+      const context = createContext({ staging, schedule, motion: { ...motion, bodies, curves } }, null);
+      const { findings, passages, lawProbes } = collectPairFindings(context, false, []);
+      assert.equal(reads, start === 0.5 ? 0 : 1);
+      assert.equal(lawProbes, 0);
+      assert.deepEqual(passages, []);
+      assert.deepEqual(findings.map(({ a, b, interval, outcome }) => [a, b, interval, outcome]),
+        start === 0.5 ? [] : [[0, 1, { start, end: 0.5 }, {
+          type: "untested", missing: solid ? "solids of wall" : "solids of arm",
+        }]]);
+    }
+  }
+});
+
+test("pair reporting checks a lone moving arm against its own clearance rule", () => {
+  const rig: IAutoMovieRig = {
+    ...arm,
+    links: arm.links.map((link, i) => i === 1 ? link : { ...link, solids: [{ ...sphere, id: "ball" + i }] }),
+    relations: [{ type: "apart", id: "ends", a: ["root"], b: ["h1Link"], gap: 0.05, tolerance: 0.001 }],
+  };
+  const context = createContext(playStated({
+    end: 1, statements: [], bodies: [{ id: "arm", rig, fixed: true, values: { h0: [0, 15] } }],
+  }), null);
+  const { findings, lawProbes } = collectPairFindings(context, false, []);
+  // The end turns one metre from the root. Its sphere stays 0.8 m from the other.
+  assert.equal(lawProbes, 1);
+  assert.deepEqual(findings, []);
+});
+
 test("identical local curves on a different holder can change world position", () => {
   const { motion } = fixture();
   const body = motion.bodies[1]!;

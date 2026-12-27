@@ -46,10 +46,8 @@ export function collectPairFindings(
   const rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[] =
     staging.bodies.map(({ rig }) => findRigRules(rig));
   const drawn: ReturnType<typeof drawnLinks> = drawnLinks(staging.bodies);
-  const { all, meetings, moves, shapes, times, touches }: IPairTable = preparePairTable(
-    context,
-    rigs,
-  );
+  const table: IPairTable = preparePairTable(context, rigs);
+  const { all, meetings, shapes, times, touches } = table;
 
   const unitsByBody: ISolidUnit[][] = Array.from(
     { length: bodyCount },
@@ -110,6 +108,10 @@ export function collectPairFindings(
       const own: readonly ISolidUnit[] = unitsByBody[body]!;
       for (let u: number = 0; u < own.length; ++u) units.push(own[u]!);
     }
+    // Two bodies can need a missing-solids finding even with no units.
+    // A lone body needs two units before its movement can affect any pair.
+    if (present.length < 2 && units.length < 2) continue;
+    const { moves } = table;
 
     const untested = (
       a: number,

@@ -30,6 +30,7 @@ export function couplingLimits(
 ): readonly IAskedLimit[] {
   const { staging } = context;
   const { rig } = staging.bodies[number]!;
+  if (rig.couplings.length === 0) return [];
   const stretches: readonly ITieStretch[] = tieStretches(context, number);
   const near = (coordinate: number): number => coordinateTolerance(
     rig,
