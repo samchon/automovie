@@ -137,6 +137,32 @@ describe("createInspectorSound", (): void => {
     assert.equal(tries, 2);
   });
 
+  test("drops a mix that arrives after disposal before copying or decoding it", async () => {
+    const gate = Promise.withResolvers<void>();
+    let copies = 0;
+    let decodes = 0;
+    const { device, sound, states } = mount(async () => {
+      await gate.promise;
+      const wav = new Uint8Array(10);
+      Object.defineProperty(wav, "slice", { value: () => {
+        ++copies;
+        return new Uint8Array(10);
+      } });
+      return { wav, sha256: "sha256:one", notice: null };
+    });
+    device.decodeAudioData = async () => {
+      ++decodes;
+      return AudioRecording.buffer(10);
+    };
+    sound.turn(true);
+    sound.dispose();
+    const before = states.slice();
+    gate.resolve();
+    await settle();
+    assert.deepEqual(states, before);
+    assert.deepEqual([copies, decodes, device.sources.length, device.closed], [0, 0, 0, 1]);
+  });
+
   test("silences and closes the device once when it ends", async (): Promise<void> => {
     const { device, playhead, sound } = mount();
     sound.turn(true);

@@ -30,6 +30,7 @@ export function createAudioSource(
   let origin: number = 0;
   let started: boolean = false;
   let stop: AutoMovieViewerAudio.Stop | null = null;
+  let pending: ICachedLoop<Promise<AudioBuffer>> | null = null;
   let cachedLoop: ICachedLoop | null = null;
   let disposed: boolean = false;
 
@@ -46,6 +47,7 @@ export function createAudioSource(
     try {
       pause();
     } finally {
+      pending = null;
       cachedLoop = null;
     }
   }
@@ -125,38 +127,44 @@ export function createAudioSource(
         );
         return;
       }
-      let buffer: AudioBuffer;
-      if (
-        cachedLoop !== null &&
-        Object.is(cachedLoop.start, loop.start) &&
-        Object.is(cachedLoop.end, loop.end) &&
-        Object.is(cachedLoop.rate, rate)
-      ) {
-        buffer = cachedLoop.buffer;
-        if (cachedLoop.findings.length > 0)
-          request.report?.(cachedLoop.findings);
-        if (own !== generation || disposed) return;
-      } else {
-        const findings: AutoMovieViewerAudio.IFinding[] = [];
-        buffer = await renderAudioLoop({
-          ...{ decoded, cues, rate, loop, clock: request.clock },
-          sampleRate: context.sampleRate,
-          report: (items: readonly AutoMovieViewerAudio.IFinding[]): void =>
-            void findings.push(...items),
-        });
-        if (own !== generation || disposed) return;
-        cachedLoop = {
-          start: loop.start,
-          end: loop.end,
-          rate,
-          buffer,
-          findings,
-        };
-        if (findings.length > 0) request.report?.(findings);
-        if (own !== generation || disposed) return;
+      const matches = (item: AutoMovieViewerTransport.IRange & { readonly rate: number }): boolean =>
+        Object.is(item.start, loop.start) &&
+        Object.is(item.end, loop.end) &&
+        Object.is(item.rate, rate);
+      let reading: ICachedLoop;
+      if (cachedLoop && matches(cachedLoop)) reading = cachedLoop;
+      else {
+        let work = pending;
+        if (!work || !matches(work)) {
+          const findings: AutoMovieViewerAudio.IFinding[] = [];
+          work = {
+            start: loop.start,
+            end: loop.end,
+            rate,
+            findings,
+            buffer: renderAudioLoop({
+              ...{ decoded, cues, rate, loop, clock: request.clock },
+              sampleRate: context.sampleRate,
+              report: (items: readonly AutoMovieViewerAudio.IFinding[]): void => {
+                for (const item of items) findings.push(item);
+              },
+            }),
+          };
+          pending = work;
+        }
+        try {
+          const buffer = await work.buffer;
+          if (own !== generation || disposed) return;
+          reading = { ...work, buffer };
+          cachedLoop = reading;
+        } finally {
+          if (pending === work) pending = null;
+        }
       }
+      if (reading.findings.length > 0) request.report?.(reading.findings);
+      if (own !== generation || disposed) return;
       startLoopSource(
-        buffer,
+        reading.buffer,
         0,
         (loop.end - loop.start) / rate,
         (seconds - loop.start) / rate,
@@ -208,11 +216,11 @@ export function createAudioSource(
   };
 }
 
-interface ICachedLoop {
+interface ICachedLoop<BufferType = AudioBuffer> {
   readonly start: number;
   readonly end: number;
   readonly rate: number;
-  readonly buffer: AudioBuffer;
+  readonly buffer: BufferType;
   readonly findings: readonly AutoMovieViewerAudio.IFinding[];
 }
 

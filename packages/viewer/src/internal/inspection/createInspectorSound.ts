@@ -50,6 +50,7 @@ export function createInspectorSound(
     try {
       context ??= props.open();
       const mixed: IInspectorSoundtrack = await props.mix();
+      if (disposed) return;
       const buffer: AudioBuffer = await context.decodeAudioData(
         mixed.wav.slice().buffer,
       );

@@ -210,6 +210,37 @@ describe("createAudioSource", (): void => {
     }
   });
 
+  for (const count of [8, 16])
+    test(`renders one pending loop for ${count} seeks and starts only the last`, async () => {
+      const gate = Promise.withResolvers<void>();
+      let renders = 0;
+      vi.stubGlobal(
+        "OfflineAudioContext",
+        class extends AudioRecording.Context {
+          public override async startRendering(): Promise<AudioBuffer> {
+            ++renders;
+            await gate.promise;
+            return super.startRendering();
+          }
+        },
+      );
+      const device = new AudioRecording.Context();
+      const reports: number[] = [];
+      const audio = open(device, [cue, { ...cue, id: "bad", offset: -1 }],
+        (items) => { reports.push(items.length); });
+      const seeks: Promise<void>[] = [];
+      for (let i = 1; i <= count; ++i) {
+        seeks.push(audio.play(0.5 + i / count, 2, { start: 0.5, end: 3.5 }));
+        await Promise.resolve();
+      }
+      gate.resolve();
+      await Promise.all(seeks);
+      assert.equal(renders, 1);
+      assert.deepEqual(reports, [1]);
+      assert.deepEqual(device.sources.map((source) => source.start), [[0, 0.5]]);
+      audio.dispose();
+    });
+
   test("does not cache or report a superseded loop render that finishes late", async (): Promise<void> => {
     let releaseFirst!: () => void;
     const firstBlocked: Promise<void> = new Promise<void>((resolve): void => {
