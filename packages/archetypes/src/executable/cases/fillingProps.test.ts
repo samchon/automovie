@@ -48,6 +48,25 @@ const weighed = (declaration: IAutoMovieModelDeclaration): number | undefined =>
 const near = (value: number, expected: number): void =>
   assert.ok(Math.abs(value - expected) < 1e-9, `${value} is not ${expected}`);
 
+/** Check the dry vessel and the table used to load it throughout the filling channel. */
+function checkLoad(
+  declaration: IAutoMovieModelDeclaration,
+  dry: number,
+  kilograms: number,
+  share: number,
+): void {
+  const built = requireArchetypeFixture(compiler.model.compile(declaration));
+  near(built.model.properties!.mass, dry);
+  const rooms = requireArchetypeFixture(compiler.model.product(built, { type: "fills" }));
+  assert.equal(rooms.length, 1);
+  const room = rooms[0]!;
+  near(room.share, share);
+  assert.deepEqual(room.channels, [{ id: "filling", factor: 1 }]);
+  assert.equal(room.rows[0]!.share, 0);
+  assert.equal(room.rows.at(-1)!.share, 1);
+  for (const row of room.rows) near(row.mass.mass, kilograms * row.share / share);
+}
+
 describe("what vessels hold", () => {
   test("a straight glass is as full as its level stands high", () => {
     const glass = (fill: number) =>
@@ -78,20 +97,22 @@ describe("what vessels hold", () => {
       });
     const part = pail({ mass: 12, depth: 0.17 });
     near(full(part), 0.17 / 0.359);
-    near(dense(part)! * Math.PI * 0.1495 * 0.1495 * 0.17, 12);
-    near(full(pail({ mass: 25 })), 1);
+    near(weighed(part)!, 12);
+    checkLoad(part, 1.5, 12, 0.17 / 0.359);
+    const whole = pail({ mass: 25 });
+    near(full(whole), 1);
+    checkLoad(whole, 1.5, 25, 1);
+    checkLoad(pail({ mass: 0, depth: 0.17 }), 1.5, 0, 0.17 / 0.359);
   });
 
   test("milk, food and mascara fill the share their author states", () => {
-    near(
-      full(
-        AutoMovieArchetypeFeedingBottle.create({
-          height: 0.24, diameter: 0.07, teatLength: 0.04, teatDiameter: 0.03, mass: 0.2,
-          teatMass: 0.015, milk: { mass: 0.12, level: 0.5 },
-        }),
-      ),
-      0.5,
-    );
+    const bottle = AutoMovieArchetypeFeedingBottle.create({
+      height: 0.24, diameter: 0.07, teatLength: 0.04, teatDiameter: 0.03, mass: 0.2,
+      teatMass: 0.015, milk: { mass: 0.12, level: 0.5 },
+    });
+    near(full(bottle), 0.5);
+    near(weighed(bottle)!, 0.12);
+    checkLoad(bottle, 0.08, 0.12, 0.5);
     const bag = AutoMovieArchetypePetBowl.REFERENCE.foodBag;
     near(
       full(AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...bag })),

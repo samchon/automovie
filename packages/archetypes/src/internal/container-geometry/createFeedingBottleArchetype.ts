@@ -9,7 +9,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { columnDensity } from "../vessel-contents/columnDensity";
 import { contentsOf } from "../vessel-contents/contentsOf";
 import { FEEDING_BOTTLE_BUILD } from "./FEEDING_BOTTLE_BUILD";
 import { FEEDING_BOTTLE_COLORS } from "./FEEDING_BOTTLE_COLORS";
@@ -52,11 +51,7 @@ export function createFeedingBottleArchetype(
           color: colors.milk,
           on: { part: "barrel", align: { y: "min" }, offset: { y: 2 * wall } },
           share: milk.level,
-          density: columnDensity<Dimension>(
-            quantity<Dimension>("milkMass"),
-            inner,
-            scaled<Dimension>(milk.level, hollow),
-          ),
+          mass: quantity<Dimension>("milkMass"),
         });
   const span = authoredLimit<Dimension>(
     "m",

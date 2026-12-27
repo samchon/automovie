@@ -7,12 +7,9 @@ import type {
 import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { difference } from "../authored-measures/difference";
 import { figureOptions } from "../authored-measures/figureOptions";
-import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
-import { columnDensity } from "../vessel-contents/columnDensity";
 import { contentsOf } from "../vessel-contents/contentsOf";
 import { BARREL_BANDS } from "./BARREL_BANDS";
 import { BARREL_DRUMS } from "./BARREL_DRUMS";
@@ -43,13 +40,6 @@ export function createBarrelArchetype(
   } as const;
   const inner = difference<AutoMovieArchetypeBarrel.Dimension>(radius, wall);
   const hollow = difference<AutoMovieArchetypeBarrel.Dimension>(height, 2 * wall);
-  const depth =
-    contents?.depth === undefined
-      ? hollow
-      : sum<AutoMovieArchetypeBarrel.Dimension>(
-          contents.depth,
-          scaled(0, height),
-        );
   const held =
     contents === undefined
       ? null
@@ -58,12 +48,8 @@ export function createBarrelArchetype(
           shape: { type: "cylinder", radius: inner, height: hollow },
           color: contents.color ?? color ?? looks.color,
           on: { part: null, offset: { y: wall } },
-          share: { operator: "/", left: depth, right: hollow },
-          density: columnDensity<AutoMovieArchetypeBarrel.Dimension>(
-            { dimension: "load" },
-            inner,
-            depth,
-          ),
+          ...(contents.depth === undefined ? { share: 1 } : { depth: contents.depth }),
+          mass: { dimension: "load" },
         });
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeBarrel.Dimension> = {
     family: "barrel",

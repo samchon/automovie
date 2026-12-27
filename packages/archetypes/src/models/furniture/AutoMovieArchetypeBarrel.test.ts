@@ -21,7 +21,7 @@ describe("AutoMovieArchetypeBarrel", (): void => {
     const shell = 18 * 0.29 * 0.29 * (side + heads / 2) / (side + heads);
     const empty = drum();
     assert.ok(Math.abs(empty.inertia.yy - shell) <= 0.02 * shell, `${empty.inertia.yy} ${shell}`);
-    // What it holds is weighed by its density, apart from the barrel.
+    // The filling channel carries the contents separately from the shell.
     assert.deepEqual(drum({ mass: 200 }), empty);
   });
 
