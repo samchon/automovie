@@ -11,6 +11,8 @@ import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import type { IComfortPart } from "../motion-measuring/IComfortPart";
 import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import { nameCoordinate } from "../motion-measuring/nameCoordinate";
+import { measureCover } from "../rig-asking/measureCover";
+import { walkBetweenLinks } from "../rig-asking/walkBetweenLinks";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { askStatement } from "../statement-measuring/askStatement";
 import { measureStatement } from "../statement-measuring/measureStatement";
@@ -53,10 +55,11 @@ export function settleJoint(
       // the world and this body may supply frames before the loads are placed.
       const value = start.values[coordinate]!;
       const margin = AT_LIMIT * (room.most - room.least);
+      const interior = value - room.least > margin && room.most - value > margin;
+      const resists = props.costs[0]! > 0;
       if (!staging.bodies[body]!.fixed || rig.coordinates[coordinate]!.motion !== "slide" ||
         rank === null || statement.aim.velocity !== undefined || props.habits.length ||
-        !(props.costs[0]! > 0 && Number.isFinite(props.costs[0])) ||
-        !(value - room.least > margin && room.most - value > margin) ||
+        !resists || !interior ||
         !frames.every((frame) => frame.type === "fixed" && (frame.body === body || frame.body < 0)) ||
         !statedBy(staging, bases)(body, coordinate)) return null;
       const measured = measureStatement({
@@ -67,8 +70,8 @@ export function settleJoint(
       // A tolerance is enough to pass a check, but even a smaller departure
       // might still change the best pose. Leave all active bounds to the solve.
       const { rows } = measured.value;
-      if (!rows.every((row) => row.unit === "m" && row.least === row.value && row.most === row.value &&
-        Number.isFinite(row.value) && row.tolerance > 0)) return null;
+      if (!rows.every((row) => row.unit === "m" && row.least - row.value === 0 &&
+        row.most - row.value === 0 && row.tolerance > 0)) return null;
       return {
         pose: { bodies: [{ ...start, velocity: null, rates: null }] },
         answers: rows.map(({ part, pair, unit }) => ({
@@ -128,6 +131,17 @@ function isTied(rig: IAutoMovieResolvedRig, coordinate: number): boolean {
   // A law elsewhere in the rig cannot couple this value. A moving bound in either direction
   // or a shared swing changes the feasible set, even if only one direction is requested.
   const { motion, by } = rig.coordinates[coordinate]!;
+  // Both sites can move together. Only a joint between them changes cover.
+  // A missing surface still needs the finding from the full solver.
+  for (const relation of rig.rig.relations ?? []) {
+    if (relation.type !== "covered") continue;
+    const cover = measureCover(rig, relation);
+    if (typeof cover === "string") return true;
+    for (const link of walkBetweenLinks(rig, cover.a, cover.b)) {
+      const { first, count } = rig.links[link]!;
+      if (coordinate >= first && coordinate < first + count) return true;
+    }
+  }
   return by !== null || motion === "swing-x" || motion === "swing-y" ||
     rig.coordinates.some((one) => one.by?.coordinate === coordinate) ||
     rig.couplings.some((law) => couplingCoordinates(rig, law).includes(coordinate));

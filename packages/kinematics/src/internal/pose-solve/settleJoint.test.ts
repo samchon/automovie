@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigComfort, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigComfort, IAutoMovieRigSite, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -126,6 +126,28 @@ describe("A joint of which nothing but its own value is asked", (): void => {
       assert.ok(Math.abs(solved.pose.bodies[0]!.values[0]! - 27) < 1e-3);
       assert.equal(solved.pose.bodies[0]!.values[1], 25);
     }
+  });
+
+  test("cover couples a hinge only when the two sites turn relative to each other", (): void => {
+    const plate = (id: string, link: string, half: number): IAutoMovieRigSite => ({
+      id, on: { type: "link", id: link, frame: TRIAL_ORIGIN }, material: "steel",
+      surface: { type: "patch", outline: [
+        { x: -half, z: -half }, { x: half, z: -half }, { x: half, z: half }, { x: -half, z: half },
+      ] },
+    });
+    const question = (link: string) => {
+      const rig = drawChain("hand", [{ length: 0.1 }, { length: 0.1 }], {
+        sites: [plate("bed", link, 0.1), plate("lid", "link-2", 0.05)],
+        relations: [{ id: "rests", type: "covered", of: "lid", on: "bed", tolerance: 0.001 }],
+      });
+      const base = askPose(stateBodies({ bodies: [{ rig, fixed: true }], statements: [wish(30, 3)] }));
+      return {
+        ...base, costs: Float64Array.of(1), habits: new Int32Array(),
+        part: { ...base.part, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }] },
+      };
+    };
+    assert.equal(settleJoint(question("link-1"))?.rounds, 0);
+    assert.equal(settleJoint(question("base")), null);
   });
 
   test("a loop below the hinge leaves it independent but crossing the hinge or multiplying by it ties it", (): void => {
