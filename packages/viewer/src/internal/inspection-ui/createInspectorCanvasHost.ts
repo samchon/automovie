@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 import { createInspectorDrawingPage } from "./createInspectorDrawingPage";
+import { ownOpeningTextures } from "./ownOpeningTextures";
 
 /**
  * Give the scene mount a canvas of a page: pictures are drawn on a canvas beside
@@ -33,10 +34,19 @@ export function createInspectorCanvasHost(
         allocations = AutoMovieRenderBudgetPreflight.recordAllocations(context);
         drawn.addEventListener("webglcontextlost", allocations.clear);
       }
-      const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
-        canvas: drawn,
-        antialias: false,
-      });
+      const opening = allocations && ownOpeningTextures(drawn.getContext("webgl2")!, allocations);
+      let renderer: THREE.WebGLRenderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: drawn, antialias: false });
+      } catch (error) {
+        if (!opening) throw error;
+        return AutoMovieRenderSceneRenderMode.restoreState([opening.finish()], { error });
+      }
+      if (opening) {
+        const release = opening.finish();
+        const dispose = renderer.dispose.bind(renderer);
+        renderer.dispose = (): void => AutoMovieRenderSceneRenderMode.restoreState([dispose, release]);
+      }
       try {
         AutoMovieRenderSceneOrder.sortByDepth(renderer);
         return { renderer, compositor: renderer, page, ...(measure && allocations && { allocations }) };

@@ -161,7 +161,7 @@ export function installDraw<Props = unknown>(
         const attributes = { antialias: false, alpha: true, preserveDrawingBuffer: false };
         let allocations: IAutoMovieRenderAllocations | undefined;
         if (scene.costLimits !== undefined) {
-          const context = canvas.getContext("webgl2", attributes);
+          const context = canvas.getContext("webgl2", attributes) as WebGL2RenderingContext | null;
           if (!context) throw new Error("Unable to create the WebGL2 context");
           allocations = recordGraphicsAllocations(context);
           canvas.addEventListener("webglcontextlost", allocations.clear);
