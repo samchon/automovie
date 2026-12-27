@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
@@ -22,7 +23,7 @@ export function readHumanCaptureView(name: string): IHumanCaptureBodyView {
     for (const axis of [0, 1, 2] as const) direction[axis] += way[axis];
   }
   const [x, y, z] = direction;
-  const length: number = Math.hypot(x, y, z);
+  const length: number = AutoMovieGeometryMath.hypot(x, y, z);
   if (length === 0) throw new Error(`The view ${name} looks from nowhere.`);
   return {
     name,

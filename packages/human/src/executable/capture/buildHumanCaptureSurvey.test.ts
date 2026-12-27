@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -305,12 +306,12 @@ test("an expression leaves the portrait where it is", async (): Promise<void> =>
     await seek("neutral | face | front");
     const closed: THREE.Quaternion = jaw.clone();
     await seek("open-jaw | face | front");
-    assert.ok(closed.angleTo(jaw) > 0.01);
+    assert.ok(angleBetween(closed, jaw) > 0.01);
     const [place, lens]: [THREE.Matrix4, THREE.Matrix4] = [camera.matrixWorld.clone(), camera.projectionMatrix.clone()];
     await seek("sprint | body | front");
     assert.ok(!camera.projectionMatrix.equals(lens));
     await seek("right-wink-brow | face | front");
-    assert.ok(closed.angleTo(jaw) < 1e-6);
+    assert.ok(angleBetween(closed, jaw) < 1e-6);
     assert.ok(camera.matrixWorld.equals(place) && camera.projectionMatrix.equals(lens));
   } finally {
     matrix.dispose();
@@ -332,7 +333,7 @@ test("each picture stands by itself, whatever was drawn before", async (): Promi
     // The gaze, the lids and the smile hold together, and leave together.
     for (const active of [true, false]) {
       await seek(active ? "happy lookDown blink | face | right" : "neutral | body | front");
-      assert.equal(eye.angleTo(ahead) > 1e-6, active);
+      assert.equal(angleBetween(eye, ahead) > 1e-6, active);
       for (const name of ["eyeBlinkLeft", "mouthSmileRight"])
         for (const weight of weightsOf(figure, name)) assert.ok(Math.abs(weight - Number(active)) < 1e-6, name);
     }
@@ -342,11 +343,11 @@ test("each picture stands by itself, whatever was drawn before", async (): Promi
       for (const weight of weightsOf(figure, "happy")) assert.ok(Math.abs(weight - share) < 1e-6);
     }
     await seek("jawOpen 1 | face | front");
-    const full: number = closed.angleTo(jaw);
+    const full: number = angleBetween(closed, jaw);
     await seek("jawOpen 0.5 | body | front");
-    assert.ok(full > 0 && Math.abs(2 * closed.angleTo(jaw) - full) < 1e-6);
+    assert.ok(full > 0 && Math.abs(2 * angleBetween(closed, jaw) - full) < 1e-6);
     await seek("neutral | body | front");
-    assert.ok(closed.angleTo(jaw) < 1e-6);
+    assert.ok(angleBetween(closed, jaw) < 1e-6);
   } finally {
     matrix.dispose();
   }
@@ -362,7 +363,7 @@ test("the jaw reaches what it is asked, and the lips close apart from it", async
       if (asked?.opening === undefined || region !== "mouth" || view.name !== "front") continue;
       await matrix.seek(index);
       const radius: THREE.Vector3 = new THREE.Vector3(figure.prepared.jaw.reach, 0, 0);
-      const moved: THREE.Vector3 = radius.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), rest.angleTo(jaw));
+      const moved: THREE.Vector3 = radius.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), angleBetween(rest, jaw));
       assert.ok(Math.abs(radius.distanceTo(moved) - asked.opening) < 0.001, name);
     }
     const openings: number[] = [];
@@ -370,7 +371,7 @@ test("the jaw reaches what it is asked, and the lips close apart from it", async
       ["jawOpen 0.5 mouthClose 0.5", 0.5], ["jawOpen 1 mouthClose 0.5", 0.5], ["jawOpen 1 mouthClose 1", 1], ["opening 0 mm", 0],
     ] as const) {
       await seek(`${label} | mouth | front`);
-      openings.push(rest.angleTo(jaw));
+      openings.push(angleBetween(rest, jaw));
       for (const weight of weightsOf(figure, "mouthClose")) assert.ok(Math.abs(weight - closure) < 1e-6, label);
     }
     assert.ok(openings[0]! > 0);
@@ -396,13 +397,13 @@ test("both reaches speak the same line at 24 pictures per second without a cut",
         await matrix.seek(seconds);
         const jaw: THREE.Quaternion = model.bones.get("jaw")!.quaternion;
         if (reach === "arm-across-chest") spoken.push(jaw.clone());
-        else assert.ok(spoken[frame]!.angleTo(jaw) < 1e-6);
+        else assert.ok(angleBetween(spoken[frame]!, jaw) < 1e-6);
       }
       assert.equal(place("rightHand").y > place("head").y, reach === "arm-overhead-abduction");
       // The right side lies at -X, so a hand on the other side of the chest has passed its middle.
       if (reach === "arm-across-chest") assert.ok(place("rightIndexDistal").x > place("chest").x);
     }
-    assert.ok(spoken.some((jaw) => jaw.angleTo(spoken[0]!) > 1e-6));
+    assert.ok(spoken.some((jaw) => angleBetween(jaw, spoken[0]!) > 1e-6));
   } finally {
     matrix.dispose();
   }
@@ -423,11 +424,17 @@ test("each step of the sweep turns its bone by the angle in its name", async ():
     for (const [index, { name, values }] of steps.entries()) {
       await matrix.seek(index + 1);
       const bone: string = values[0]!.coordinate.of;
-      const angle: number = Math.hypot(...values.map(({ value }) => value));
+      const angle: number = Math.sqrt(values.reduce((sum, { value }) => sum + value * value, 0));
       const now: THREE.Quaternion = figure.instance.model.bones.get(bone)!.quaternion;
-      assert.ok(Math.abs(rest.get(bone)!.angleTo(now) - angle * Math.PI / 180) < 1e-6, name);
+      assert.ok(Math.abs(angleBetween(rest.get(bone)!, now) - angle * Math.PI / 180) < 1e-6, name);
     }
   } finally {
     matrix.dispose();
   }
 });
+
+
+/** Unsigned rotation between the two orientations of a bone, in radians. */
+function angleBetween(a: THREE.Quaternion, b: THREE.Quaternion): number {
+  return 2 * AutoMovieGeometryMath.acos(Math.min(1, Math.abs(a.dot(b))));
+}

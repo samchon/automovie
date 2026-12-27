@@ -19,6 +19,7 @@ import { AutoMovieHumanoidBoneParents } from "../../kinematics/skeleton/AutoMovi
 import { takeHumanProduct } from "../takeHumanProduct";
 import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
 import { nameHumanRigValues } from "./nameHumanRigValues";
+import { prepareHumanTouchLinks } from "./prepareHumanTouchLinks";
 
 /**
  * Prepare the poses in which one place of a person's body lies on another one.
@@ -37,6 +38,7 @@ export function prepareHumanCaptureTouch(
   parameters: IAutoMovieHumanParameters,
 ): (touch: IHumanCaptureTouch) => readonly IAutoMovieRigPose.IValue[] {
   let figure: IAutoMovieModelProducts["rig"] | undefined;
+  let links: ReturnType<typeof prepareHumanTouchLinks> | undefined;
   return (touch): readonly IAutoMovieRigPose.IValue[] => {
     const rig: IAutoMovieModelProducts["rig"] = (figure ??= figureOf(parameters));
     const motion: IAutoMovieStagedMotion = compile(rig, touch);
@@ -48,9 +50,7 @@ export function prepareHumanCaptureTouch(
     if (sample.type !== "present") throw new Error("The person of a touch is always there.");
     const { frames } = sample;
     const valuesOf: ReturnType<typeof RigPose.prepareJointValues> = RigPose.prepareJointValues(numbered);
-    const given: ReadonlySet<string> = new Set([
-      ...linksBetween(rig, touch), ...touch.from.map(({ of }) => of),
-    ]);
+    const given: ReadonlySet<string> = (links ??= prepareHumanTouchLinks(rig))(touch);
     return numbered.links.flatMap(({ id }, link) =>
       given.has(id) && id in AutoMovieHumanoidBoneParents
         ? nameHumanRigValues(numbered, valuesOf(link, frames))
@@ -100,22 +100,6 @@ function compile(
   } finally {
     compiler.close();
   }
-}
-
-/** The links whose joints lie on the way from one site to the other. */
-function linksBetween(
-  { sites = [], joints = [] }: IAutoMovieModelProducts["rig"],
-  { on, by }: Pick<IHumanCaptureTouch, "on" | "by">,
-): readonly string[] {
-  const above: ReadonlyMap<string, string> = new Map(joints.map(({ child, parent }): [string, string] => [child, parent]));
-  const chain = (id: string): readonly string[] => {
-    const site = sites.find((one) => one.id === id);
-    const links: string[] = [];
-    for (let link = site?.on.type === "link" ? site.on.id : undefined; link !== undefined; link = above.get(link)) links.push(link);
-    return links;
-  };
-  const [one, other] = [chain(on), chain(by)];
-  return [...one.filter((link) => !other.includes(link)), ...other.filter((link) => !one.includes(link))];
 }
 
 const PERSON: string = "person";

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
@@ -37,8 +38,8 @@ export function prepareHumanCaptureCamera(
     let range: number = distance;
     if (overview !== undefined && overview > distance) {
       range = overview;
-      tangent ??= Math.tan(base * Math.PI / 360);
-      field = Math.atan(tangent * distance / range) * 360 / Math.PI;
+      tangent ??= AutoMovieGeometryMath.tan(base * Math.PI / 360);
+      field = AutoMovieGeometryMath.atan2(tangent * distance / range, 1) * 360 / Math.PI;
     }
     if (camera.fov !== field) {
       camera.fov = field;

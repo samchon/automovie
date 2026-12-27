@@ -15,6 +15,7 @@ import { test } from "vitest";
 import { HUMAN_TEST_PEOPLE } from "../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
 import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
+import { prepareHumanTouchLinks } from "./prepareHumanTouchLinks";
 
 /** Metres within which the touch is asked. */
 const NEAR: number = 0.0005;
@@ -26,7 +27,7 @@ const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 const rig = compiler.model.product(person, { type: "rig" });
 compiler.close();
 assert.ok(rig.success);
-const { sites } = rig.value;
+const { sites, joints } = rig.value;
 const poser: RigPose.IRigPoser = RigPose.prepareRigPoser({
   rig: rig.value, root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
 });
@@ -45,13 +46,16 @@ function siteOf(values: readonly IAutoMovieRigPose.IValue[], id: string): { read
 }
 
 test("a palm lies on the cheek and on the chest of its own body, face to face", (): void => {
+  const missed: string[] = [];
   for (const shown of [HUMAN_CAPTURE_TOUCHES["hand-on-cheek"], HUMAN_CAPTURE_TOUCHES["arm-across-chest"]]) {
     const values = touch(shown);
     const [on, by] = [siteOf(values, shown.on), siteOf(values, shown.by)];
     const gap: number = V.distance(on.point, by.point);
-    assert.ok(gap <= NEAR, `${shown.by} is ${gap} m from ${shown.on}`);
-    assert.ok(V.dot(on.normal, by.normal) < 0, shown.on);
+    const facing: number = V.dot(on.normal, by.normal);
+    if (!(gap <= NEAR)) missed.push(`${shown.by} is ${gap} m from ${shown.on}`);
+    if (!(facing < 0)) missed.push(`${shown.on} and ${shown.by} face alike (normal product ${facing})`);
   }
+  assert.deepEqual(missed, []);
 });
 
 test("seated thighs meet at their inner sides and keep the bend of the seat", (): void => {
@@ -68,5 +72,29 @@ test("seated thighs meet at their inner sides and keep the bend of the seat", ()
 test("a place that no pose of the arm reaches still gives a pose", (): void => {
   const values = touch({ on: "rightForearm", by: "rightPalm", from: [], hold: {} });
   assert.deepEqual([...new Set(values.map(({ coordinate }) => coordinate.of))], ["rightHand"]);
-  assert.ok(values.every(({ value }) => Number.isFinite(value)));
+  // A rotation of the wrist stays within one turn.
+  assert.ok(values.every(({ value }) => Math.abs(value) <= 360));
+  const forearm = siteOf(values, "rightForearm");
+  const palm = siteOf(values, "rightPalm");
+  assert.ok(V.distance(forearm.point, palm.point) > NEAR);
+  assert.ok(Math.abs(V.dot(palm.normal, palm.normal) - 1) < 1e-9);
+});
+
+test("touches share the sites and parents of a person and keep only the two branches and explicit bends", (): void => {
+  assert.ok(sites && joints);
+  let siteReads: number = 0;
+  let jointReads: number = 0;
+  const links = prepareHumanTouchLinks({
+    sites: sites.map((site) => ({ ...site, get id() { ++siteReads; return site.id; } })),
+    joints: joints.map((joint) => ({ ...joint, get child() { ++jointReads; return joint.child; } })),
+  });
+  const palm = { on: "rightForearm", by: "rightPalm", from: [] };
+  assert.deepEqual([...links(palm)], ["rightHand"]);
+  assert.deepEqual([...links({ ...palm, by: palm.on })], []);
+  const thighs = HUMAN_CAPTURE_TOUCHES["seated-thighs-together"];
+  assert.deepEqual([...links(thighs)].sort(), thighs.from.map(({ of }) => of).sort());
+  assert.deepEqual([...links({ ...palm, by: palm.on, from: thighs.from })], thighs.from.map(({ of }) => of));
+  assert.deepEqual([...links(palm)], ["rightHand"]);
+  assert.equal(siteReads, sites.length);
+  assert.equal(jointReads, joints.length);
 });
