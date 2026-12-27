@@ -15,6 +15,8 @@ const block = (pin: number): IAutoMoviePartLeaf => ({
   element: {
     shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
     weight: { type: "measured", kg: 1 },
+    color: "#808080",
+    roughness: 0.5,
   },
   ports: { pin: { frame: { xyz: [pin, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
   sites: { knob: { frame: { xyz: [-pin, 0, 0.1], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },

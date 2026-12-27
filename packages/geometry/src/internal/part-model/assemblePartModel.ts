@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompiledModel,
   IAutoMovieCompilerRegistry,
+  IAutoMovieImage,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelDrawing,
@@ -43,7 +44,9 @@ import { invertFrame } from "../model-runtime/invertFrame";
 import { joinStatedRigs } from "../model-runtime/joinStatedRigs";
 import { modelResult } from "../model-runtime/modelResult";
 import { nestStatedRig } from "../model-runtime/nestStatedRig";
+import { nestedMaterials } from "../model-runtime/nestedMaterials";
 import { suppliedModel } from "../model-runtime/suppliedModel";
+import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
 import { namedSubstances } from "../physical-material/namedSubstances";
 import { digestPlainContent } from "../plain-content/digestPlainContent";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
@@ -61,6 +64,8 @@ import { bindPartPayload } from "./bindPartPayload";
 import { checkPartFit } from "./checkPartFit";
 import { evaluatePartExpression } from "./evaluatePartExpression";
 import { partFrameToTransform } from "./partFrameToTransform";
+import { partLook } from "./partLook";
+import { partMatter } from "./partMatter";
 import { partSurface } from "./partSurface";
 import { resolvePartCouplings } from "./resolvePartCouplings";
 import { stateAssemblyCoupling } from "./stateAssemblyCoupling";
@@ -87,6 +92,7 @@ export function assemblePartModel(
 > {
   const result = modelResult("model.assembly", (issues: ModelIssues): IAutoMovieGeometryPartCompiled => {
     const activeRefs: Set<string> = new Set();
+    const unstatedLooks: Map<"color" | "roughness", IUnstatedLook> = new Map();
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
     const baseUnits: Readonly<Record<string, string>> = input.units ?? {};
     const rootDetail: "low" | "high" = input.detail ?? "low";
@@ -171,7 +177,7 @@ export function assemblePartModel(
       const linkList: string[] | undefined = partsByLink.get(item.link);
       if (linkList) linkList.push(item.id);
       else partsByLink.set(item.link, [item.id]);
-      if (item.material !== null) surfaces[item.id] = item.material;
+      if (item.surface !== null) surfaces[item.id] = item.surface;
       if (!item.drawnOnly && item.cell !== null) cells.set(item.id, item.cell);
       if (!item.drawnOnly && item.solids.length > 0) {
         const mount = prepareCompose({
@@ -421,7 +427,19 @@ export function assemblePartModel(
         },
       );
 
-    const materials: IAutoMovieMaterial[] = collectMaterials(rootTree.materials, parts);
+    // One id means one look and one image, whichever part or model brought it.
+    const materials: IAutoMovieMaterial[] = firstOfEach(rootTree.materials);
+    const images: IAutoMovieImage[] = firstOfEach(rootTree.images);
+    for (const [field, { path, names }] of unstatedLooks)
+      issues.warn(
+        "model.material",
+        "unsupported",
+        path,
+        `Neither the material nor the part states the ${field} of ${[...new Set(names)].join(", ")}. ` +
+          `Drawn with ${UNSTATED_LOOK[field]}, which is no measurement.`,
+        names[0]!,
+        `State the ${field} on the part.`,
+      );
     const channelsRecord: Record<string, IAutoMovieGeometryPartCompiled.IChannel> =
       Object.fromEntries(rootTree.channels);
     const stated: IAutoMovieModelProducts.IStatedRig = publishStatedRig(
@@ -456,7 +474,7 @@ export function assemblePartModel(
       archetype: "part-model",
       parts,
       materials,
-      images: [],
+      images,
       affordances,
       cells,
       masses,
@@ -489,7 +507,7 @@ export function assemblePartModel(
       origin: "generated",
       parts,
       materials,
-      images: [],
+      images,
       body: properties
         ? {
             mass: properties.mass,
@@ -793,9 +811,22 @@ export function assemblePartModel(
       const partIds: string[] = [];
       let deforming: boolean = false;
       const drawnOnly: boolean = boundElement?.weight.type === "drawing";
-      const material: string | null = boundElement?.material ?? null;
+      const surface: string | null = boundElement?.material ?? null;
+      let material: string | null = null;
 
       if (boundElement) {
+        const elementPath: readonly (string | number)[] = [...sourcePath, "element"];
+        const partName: string = occPath.at(-1) ?? "leaf";
+        const look: ReturnType<typeof partLook> = partLook(boundElement, issues, elementPath);
+        if (look.material !== null) {
+          material = look.material.id;
+          tree.materials.push(look.material);
+        }
+        for (const field of look.unstated) {
+          const row: IUnstatedLook | undefined = unstatedLooks.get(field);
+          if (row) row.names.push(partName);
+          else unstatedLooks.set(field, { path: [...elementPath, field], names: [partName] });
+        }
         const formsResult = (input.formsOf ?? modelForms)({
           shape: boundElement.shape,
           physical: !drawnOnly,
@@ -808,9 +839,25 @@ export function assemblePartModel(
               issues.take(formsResult, [...sourcePath, "element", "shape"]),
           ) ?? [];
 
+        const { hollow } = boundElement;
+        if (drawnOnly && hollow !== undefined)
+          issues.warn(
+            "model.mass",
+            "unsupported",
+            [...elementPath, "hollow"],
+            `"${partName}" is only drawn, so its wall weighs nothing.`,
+            hollow === true ? null : hollow,
+            "Give the part a weight, or leave out `hollow`.",
+          );
+        // A part whose wall cannot be made is weighed as the solid it encloses.
+        const matters: ReturnType<typeof partMatter> = (drawnOnly ? undefined : issues.attempt(
+          "model.mass",
+          [...elementPath, "hollow"],
+          () => partMatter(forms, hollow, partName),
+        )) ?? forms;
         const cellEntries: {
           readonly partId: string;
-          readonly form: IModelForm;
+          readonly unit: IAutoMovieVector3;
           readonly volume: number;
           readonly localCom: IAutoMovieVector3;
           readonly localInertiaRotation: IAutoMovieTransform["rotation"];
@@ -819,9 +866,7 @@ export function assemblePartModel(
 
         for (const [index, form] of forms.entries()) {
           const partId: string =
-            forms.length === 1
-              ? occPath.at(-1) ?? "leaf"
-              : JSON.stringify([occPath.at(-1) ?? "leaf", index]);
+            forms.length === 1 ? partName : JSON.stringify([partName, index]);
           partIds.push(partId);
           if (
             form.geometry.type === "mesh" &&
@@ -836,7 +881,7 @@ export function assemblePartModel(
                   {
                     ...form.solid,
                     id: partId,
-                    material: material ?? "",
+                    material: surface ?? "",
                     transform: {
                       position: form.frame.translation,
                       rotation: form.frame.rotation,
@@ -846,11 +891,12 @@ export function assemblePartModel(
               : [];
           tree.parts.push({
             id: partId,
-            name: occPath.at(-1) ?? "leaf",
+            name: partName,
             link: tree.rootLink,
             frameInLink: form.frame,
             geometry: form.geometry,
             material,
+            surface,
             cell: !drawnOnly ? (form.cell ?? null) : null,
             solids: solidList,
             drawnOnly,
@@ -858,24 +904,33 @@ export function assemblePartModel(
             featureIndex: index,
             sourcePath,
           });
-          if (!drawnOnly && form.volume > 0) {
-            totalVolume += form.volume;
+          const matter = matters[index]!;
+          if (!drawnOnly && matter.volume > 0) {
+            totalVolume += matter.volume;
             const localCom: IAutoMovieVector3 = preparePoint({
               position: form.frame.translation,
               rotation: form.frame.rotation,
-            })(form.centroid);
+            })(matter.centroid);
             cellEntries.push({
               partId,
-              form,
-              volume: form.volume,
+              unit: matter.unit,
+              volume: matter.volume,
               localCom,
               localInertiaRotation: multiply(
                 form.frame.rotation,
-                form.inertiaRotation,
+                matter.inertiaRotation,
               ),
             });
           }
         }
+        if (!drawnOnly && forms.length > 0 && totalVolume === 0)
+          issues.tell(
+            "model.mass",
+            "unsupported",
+            [...elementPath, "weight"],
+            `The shape of "${partName}" encloses no volume over which its mass could lie, so it weighs nothing.`,
+            partName,
+          );
 
         const weight = boundElement.weight;
         if (weight.type === "measured") {
@@ -888,7 +943,7 @@ export function assemblePartModel(
                   link: tree.rootLink,
                   mass: cellMass,
                   localCom: cell.localCom,
-                  inertia: scale(cell.form.unit, cellMass),
+                  inertia: scale(cell.unit, cellMass),
                   localInertiaRotation: cell.localInertiaRotation,
                   path: [...sourcePath, "element", "weight", "kg"],
                 });
@@ -904,7 +959,15 @@ export function assemblePartModel(
             );
           }
         } else if (weight.type === "density") {
-          if (weight.kgPerM3 > 0 && weight.kgPerM3 !== Infinity) {
+          if (hollow === true)
+            issues.tell(
+              "model.mass",
+              "unsupported",
+              [...elementPath, "hollow"],
+              `The wall of "${partName}" is too thin to have a volume, so a density gives it no mass.`,
+              partName,
+            );
+          else if (weight.kgPerM3 > 0 && weight.kgPerM3 !== Infinity) {
             for (const cell of cellEntries) {
               const cellMass: number = weight.kgPerM3 * cell.volume;
               // Density * volume can overflow binary64 on huge shapes.
@@ -914,7 +977,7 @@ export function assemblePartModel(
                   link: tree.rootLink,
                   mass: cellMass,
                   localCom: cell.localCom,
-                  inertia: scale(cell.form.unit, cellMass),
+                  inertia: scale(cell.unit, cellMass),
                   localInertiaRotation: cell.localInertiaRotation,
                   path: [...sourcePath, "element", "weight", "kgPerM3"],
                 });
@@ -938,17 +1001,27 @@ export function assemblePartModel(
             );
           }
         } else if (weight.type === "allocated") {
-          if (weight.share > 0 && weight.share !== Infinity) {
+          const share: number | null = weight.share ?? null;
+          if (share === null && hollow === true)
+            issues.tell(
+              "model.mass",
+              "unsupported",
+              [...elementPath, "hollow"],
+              `The wall of "${partName}" is too thin to have a volume, so its part of the total needs a \`share\`.`,
+              partName,
+            );
+          else if (share === null || (share > 0 && share !== Infinity)) {
             if (totalVolume > 0) {
               tree.pendingAllocated.push({
-                share: weight.share,
-                path: [...sourcePath, "element", "weight", "share"],
+                share,
+                volume: totalVolume,
+                path: [...elementPath, "weight", ...(share === null ? [] : ["share"])],
                 cells: cellEntries.map((cell) => ({
                   partId: cell.partId,
                   link: tree.rootLink,
                   volumeFraction: cell.volume / totalVolume,
                   localCom: cell.localCom,
-                  unitInertia: cell.form.unit,
+                  unitInertia: cell.unit,
                   localInertiaRotation: cell.localInertiaRotation,
                 })),
               });
@@ -958,8 +1031,8 @@ export function assemblePartModel(
               "model.mass",
               "range",
               [...sourcePath, "element", "weight", "share"],
-              `Expected positive allocation share; received ${weight.share}.`,
-              weight.share,
+              `Expected positive allocation share; received ${share}.`,
+              share,
             );
           }
         }
@@ -1195,7 +1268,13 @@ export function assemblePartModel(
 
       const partIds: string[] = [];
       let deforming: boolean = false;
-      for (const part of record.model.parts) {
+      // Two sources may use one name for different materials or images, so theirs carry the source.
+      const drawnAs: ReturnType<typeof nestedMaterials> = nestedMaterials(
+        imported.source.id,
+        record,
+        { images: tree.images, materials: tree.materials, imageIds: new Set(), materialIds: new Set() },
+      );
+      for (const [index, part] of record.model.parts.entries()) {
         const mappedLink: string =
           Object.hasOwn(record.links, part.id)
             ? (linkMap.get(record.links[part.id]!) ?? tree.rootLink)
@@ -1226,7 +1305,12 @@ export function assemblePartModel(
           link: mappedLink,
           frameInLink,
           geometry: part.geometry,
-          material: part.material,
+          material: issues.attempt(
+            "model.supplied",
+            [...sourcePath, "source", "source", "model", "parts", index, "material"],
+            () => drawnAs(part.material),
+          ) ?? null,
+          surface: null,
           cell: record.model.cells.get(part.id) ?? null,
           solids: solidList.map((s) => ({ ...s, transform: toLink(s.transform) })),
           drawnOnly: false,
@@ -1393,7 +1477,6 @@ export function assemblePartModel(
         });
       }
 
-      tree.materials.push(...record.model.materials);
       tree.occurrences.push({
         path: occPath,
         link: tree.rootLink,
@@ -2106,7 +2189,8 @@ export function assemblePartModel(
           });
         }
 
-        tree.materials.push(...sub.materials);
+        for (const one of sub.materials) tree.materials.push(one);
+        for (const one of sub.images) tree.images.push(one);
       }
 
       // Apply assembly totalKg mass budget to eligible unallocated descendants (own mass excludes double claims).
@@ -2126,10 +2210,13 @@ export function assemblePartModel(
           const tol: number = SAME_MASS * totalKg;
           if (tree.pendingAllocated.length > 0) {
             if (residual > tol) {
-              let shareSum: number = 0;
-              for (const p of tree.pendingAllocated) shareSum += p.share;
+              // The parts without a share have one density and count as one share together.
+              let open: number = 0;
+              for (const p of tree.pendingAllocated) if (p.share === null) open += p.volume;
+              let shareSum: number = open > 0 ? 1 : 0;
+              for (const p of tree.pendingAllocated) shareSum += p.share ?? 0;
               for (const p of tree.pendingAllocated) {
-                const leafMass: number = residual * (p.share / shareSum);
+                const leafMass: number = residual * ((p.share ?? p.volume / open) / shareSum);
                 for (const cell of p.cells) {
                   const cellMass: number = leafMass * cell.volumeFraction;
                   tree.massItems.push({
@@ -2792,13 +2879,22 @@ interface ILinkNode {
   readonly joint?: IPartJointInfo;
 }
 
+/** A look that some parts leave open, at the first of them. */
+interface IUnstatedLook {
+  readonly path: readonly (string | number)[];
+  readonly names: string[];
+}
+
 interface ISubtreePart {
   readonly id: string;
   readonly name: string;
   readonly link: string;
   readonly frameInLink: IAutoMovieTransform;
   readonly geometry: IAutoMovieModelPart["geometry"];
+  /** How it is drawn, by the id of one of the model's materials. */
   readonly material: string | null;
+  /** The matter that it touches with. */
+  readonly surface: string | null;
   readonly cell: IAutoMovieCompiledModel.ICell | null;
   readonly solids: readonly IAutoMoviePhysicalShape[];
   readonly drawnOnly: boolean;
@@ -2818,7 +2914,9 @@ interface ISubtreeMassItem {
 }
 
 interface IPendingAllocated {
-  readonly share: number;
+  /** Its stated share of the mass, or null where its volume decides. */
+  readonly share: number | null;
+  readonly volume: number;
   readonly path: readonly (string | number)[];
   readonly cells: readonly {
     readonly partId: string;
@@ -2923,6 +3021,7 @@ interface ISubtree {
   }[];
   readonly outputs: IAutoMovieModelOutput[];
   readonly materials: IAutoMovieMaterial[];
+  readonly images: IAutoMovieImage[];
   /** What it states for its rig beside channels, couplings and materials. */
   readonly stated: IAutoMovieModelProducts.IStatedRig[];
   /** The sites that `stated` names, by their names among the links. */
@@ -2997,6 +3096,7 @@ function emptySubtree(): ISubtree {
     couplings: [],
     outputs: [],
     materials: [],
+    images: [],
     stated: [],
     keyedSites: new Map(),
     rigMaterials: new Map(),
@@ -3156,6 +3256,9 @@ function subtreeFromCompiled(
       frameInLink,
       geometry: part.geometry,
       material: part.material,
+      surface: Object.hasOwn(compiled.model.surfaces, part.id)
+        ? compiled.model.surfaces[part.id]!
+        : null,
       cell: compiled.model.cells.get(part.id) ?? null,
       solids: partSolids,
       drawnOnly: !Object.hasOwn(compiled.masses, part.id) && partSolids.length === 0,
@@ -3295,6 +3398,7 @@ function subtreeFromCompiled(
     tree.couplings.push({ row, path: sourcePath });
   tree.outputs.push(...(compiled.scene.outputs ?? []));
   tree.materials.push(...compiled.model.materials);
+  tree.images.push(...compiled.model.images);
   return { ...tree, rootLink };
 }
 
@@ -3459,28 +3563,12 @@ function finalizeBoundary(
   };
 }
 
-function collectMaterials(
-  existing: readonly IAutoMovieMaterial[],
-  parts: readonly IAutoMovieModelPart[],
-): IAutoMovieMaterial[] {
-  const byId: Map<string, IAutoMovieMaterial> = new Map();
-  for (const mat of existing) {
-    if (!byId.has(mat.id)) byId.set(mat.id, mat);
-  }
-  for (const part of parts) {
-    if (part.material !== null && !byId.has(part.material)) {
-      byId.set(part.material, {
-        id: part.material,
-        name: part.material,
-        baseColor: { r: 0.5, g: 0.5, b: 0.5, a: 1, hex: null },
-        metallic: 0,
-        roughness: 0.5,
-        emissive: null,
-        opacity: 1,
-        baseColorTexture: null,
-      });
-    }
-  }
+/** The rows of a list with the first one alone of each id. */
+function firstOfEach<Row extends Readonly<Record<"id", string>>>(
+  rows: readonly Row[],
+): Row[] {
+  const byId: Map<string, Row> = new Map();
+  for (const row of rows) if (!byId.has(row.id)) byId.set(row.id, row);
   return [...byId.values()];
 }
 

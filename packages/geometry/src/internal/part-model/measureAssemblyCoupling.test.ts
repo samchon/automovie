@@ -21,7 +21,12 @@ const block = (
   tip?: IAutoMoviePartFrame,
 ): IAutoMoviePartLeaf => ({
   type: "leaf",
-  element: { shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 }, weight: { type: "measured", kg: 1 } },
+  element: {
+    shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
+    weight: { type: "measured", kg: 1 },
+    color: "#808080",
+    roughness: 0.5,
+  },
   ports: Object.fromEntries(Object.entries(ports).map(([name, frame]) => [name, { frame, accepts: "both" }])),
   ...(tip && { sites: { tip: { frame: tip, surface: { type: "point" } } } }),
 });

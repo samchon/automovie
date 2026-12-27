@@ -22,6 +22,8 @@ const block = (
   element: {
     shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
     weight: { type: "measured", kg: 1 },
+    color: "#808080",
+    roughness: 0.5,
   },
   ports,
 });
@@ -411,7 +413,7 @@ test("shares out a drawn total and meets the exact mass of a round part with it"
         joins: shared
           ? { foot: { type: "fixed", from: { use: "post", name: "under" }, to: { use: "foot", name: "top" } } }
           : {},
-        totalKg: { dimension: "load" } as unknown as number,
+        totalKg: { dimension: "load" },
       } },
     });
   const split = weigh({ load: 20 }, "kg", true);
