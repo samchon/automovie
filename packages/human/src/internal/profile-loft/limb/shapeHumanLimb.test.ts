@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_MEDIAN_CORNER } from "./HUMAN_MEDIAN_CORNER";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import { shapeHumanLimb } from "./shapeHumanLimb";
@@ -58,21 +59,23 @@ test("it changes nothing before the bones, beside them or at the other stations"
   for (const place of [0, 2]) assert.ok(Math.abs(back(plain, place) - back(flat, place)) < 1e-9);
 });
 
-test.each([["front", 90, 1], ["behind", 270, -1]] as const)("a corner %s bends the median alone and is round beside it", (corner, median, way): void => {
+test.each([["front", 90, 1], ["behind", 270, -1]] as const)("a corner %s bends the median within a finger's breadth and is rounder beside it", (corner, median, way): void => {
   const stations: IHumanLimbForm.IStation[] = [0.5, 0.3, 0.1, 0.1, 0.1].map((front, place) => ({
     place, girth: {}, ratio: 1.2, square: 0, side: 0, front: way * front, median: { middle: 0 }, ...(place === 2 && { corner }),
   }));
   const skin: IHumanLimbSkin = shapeHumanLimb({ stations, swellings: {}, reach: { from: 0, root: 0, to: 4, depth: 0 } }, stations.map(() => RADIUS), {});
-  const STEP: number = 1e-3;
   const height = (place: number, direction: number): number =>
     skin.middle(place)[1] + skin.radius(place, direction) * Math.sin(direction * Math.PI / 180);
-  /** How much the slope of the skin changes at the corner, in millimetres a bone. */
-  const bend = (direction: number): number =>
-    Math.abs(height(2 + STEP, direction) - 2 * height(2, direction) + height(2 - STEP, direction)) / STEP;
+  /** How much the slope of the skin changes from one side of the corner to the other, in millimetres a bone. */
+  const bend = (direction: number, step: number): number =>
+    Math.abs(height(2 + step, direction) - 2 * height(2, direction) + height(2 - step, direction)) / step;
   // The front has fallen by a fifth of the radius in each bone and stays there.
-  assert.ok(bend(median) > 0.1 * RADIUS, `${bend(median)}`);
+  assert.ok(bend(median, HUMAN_MEDIAN_CORNER.least) > 0.1 * RADIUS / 2, `${bend(median, HUMAN_MEDIAN_CORNER.least)}`);
+  // Skin has no edge. Near the corner the turn is as small as the way over which it is read.
+  for (const direction of [median, median - 20, median + 45])
+    assert.ok(bend(direction, 1e-3) < 0.02 * 0.2 * RADIUS, `${bend(direction, 1e-3)} at ${direction}`);
   for (const aside of [45, 60]) for (const direction of [median - aside, median + aside])
-    assert.ok(bend(direction) < 0.02 * bend(median), `${bend(direction)} at ${direction}`);
+    assert.ok(bend(direction, 1e-3) < bend(median, 1e-3) / 2, `${bend(direction, 1e-3)} at ${direction}`);
 });
 
 test("a limb that is even at its first station is greatest there and runs alike on both sides", (): void => {

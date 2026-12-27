@@ -20,6 +20,8 @@ const EASE: number = 0.06;
 const SPANS: number = 4;
 /** Way over which the slopes beside a corner are read, in bones. */
 const SLOPE: number = 1e-4;
+/** A line without a corner has nothing over it. */
+const FLAT: readonly [median: number, beside: number] = [0, 0];
 
 /**
  * Skin of a limb: a section round the bones, an ellipse or squarer, that carries the
@@ -81,17 +83,20 @@ export function shapeHumanLimb(
   const behind: (place: number) => number = line((station, radius) =>
     (station.alone === "side" || station.median?.behind === null ? null : (station.behind ?? 2 * station.ratio / (1 + station.ratio) - station.front) * radius), "behind");
   const front = (place: number): number => ahead(place) - depth(place);
-  /** What lies over the corner of a line beside the median, where a parabola leads from one slope to the other. */
-  const over = (corner: NonNullable<IHumanLimbForm.IStation["corner"]>, read: (place: number) => number): (place: number) => number => {
+  /** What lies over the corner of a line on the median and beside it, where a parabola leads from one slope to the other. */
+  const over = (
+    corner: NonNullable<IHumanLimbForm.IStation["corner"]>, read: (place: number) => number,
+  ): (place: number) => readonly [median: number, beside: number] => {
     const at: number | undefined = stations.find((station) => station.corner === corner)?.place;
-    if (at === undefined) return () => 0;
+    if (at === undefined) return () => FLAT;
     const turn: number = (read(at + SLOPE) - 2 * read(at) + read(at - SLOPE)) / SLOPE;
-    return (place) => {
-      const left: number = Math.max(0, HUMAN_MEDIAN_CORNER.way - Math.abs(place - at));
-      return turn * left * left / (4 * HUMAN_MEDIAN_CORNER.way);
+    const fill = (place: number, way: number): number => {
+      const left: number = Math.max(0, way - Math.abs(place - at));
+      return turn * left * left / (4 * way);
     };
+    return (place) => [fill(place, HUMAN_MEDIAN_CORNER.least), fill(place, HUMAN_MEDIAN_CORNER.way)];
   };
-  const [overFront, overBehind]: ((place: number) => number)[] = [over("front", ahead), over("behind", behind)];
+  const [overFront, overBehind]: ReturnType<typeof over>[] = [over("front", ahead), over("behind", behind)];
   const lifts: [Pick<IHumanLimbForm.ISwelling, "place" | "direction" | "above" | "below" | "width">, number][] = [];
   for (const [name, swelling] of Object.entries(swellings)) {
     lifts.push([swelling, heights[name]!]);
@@ -101,8 +106,8 @@ export function shapeHumanLimb(
   let cachedBreadth: number = 0;
   let cachedDepth: number = 0;
   let cachedBehind: number = 0;
-  let cachedOverFront: number = 0;
-  let cachedOverBehind: number = 0;
+  let cachedOverFront: readonly [median: number, beside: number] = FLAT;
+  let cachedOverBehind: readonly [median: number, beside: number] = FLAT;
   let cachedRound: ReturnType<typeof roundHumanSection> = roundHumanSection(0);
   let cachedRoundAhead: ReturnType<typeof roundHumanSection> = cachedRound;
   let cachedClose: number = 1;
@@ -155,10 +160,10 @@ export function shapeHumanLimb(
     const sinTurn: number = grid?.sin ?? AutoMovieGeometryMath.sin(turn);
     const cosTurn: number = grid?.cos ?? AutoMovieGeometryMath.cos(turn);
     let deep: number = sinTurn < 0 ? cachedBehind : cachedDepth;
-    const filled: number = sinTurn < 0 ? cachedOverBehind : cachedOverFront;
-    if (filled !== 0) {
+    const [median, beside]: readonly [number, number] = sinTurn < 0 ? cachedOverBehind : cachedOverFront;
+    if (beside !== 0) {
       const aside: number = AutoMovieGeometryMath.shortestDegrees(direction - (sinTurn < 0 ? 270 : 90)) / HUMAN_MEDIAN_CORNER.width;
-      deep += filled * (1 - AutoMovieGeometryMath.exp(-aside * aside));
+      deep += beside + (median - beside) * AutoMovieGeometryMath.exp(-aside * aside);
     }
     let radius: number = (sinTurn < 0 ? cachedRound : cachedRoundAhead)(cosTurn / cachedBreadth, sinTurn / deep);
     for (let i: number = 0; i < activeCount; ++i) {
