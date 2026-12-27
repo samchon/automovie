@@ -3,9 +3,10 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
+import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
 import { WORLD } from "../frame-moving/WORLD";
 import type { IPasses } from "../leg-solving/IPasses";
+import { chainBounds } from "../reach/chainBounds";
 
 /**
  * How far from the origin of one link of a body others can have a solid in any pose, metres.
@@ -24,25 +25,29 @@ export function reachOf(
 ): number {
   // Whoever asks distances of a broken solid tells it. What can be read of it counts here.
   const { balls } = prepareClearance("reach", { rigs: [rig] }).value!.bodies;
-  const values: Float64Array = Float64Array.from(rig.coordinates, ({ rest }) => rest);
+  const bounds = boundReach === AutoMovieKinematicsReach.bound ? chainBounds(rig, from) : null;
+  const values = bounds === null ? Float64Array.from(rig.coordinates, ({ rest }) => rest) : null;
   let greatest: number = 0;
   for (const link of links) {
-    const bound: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = boundReach(
-      {
+    let most: number;
+    if (bounds !== null) most = bounds[link]!;
+    else {
+      const bound: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = boundReach({
         rig,
         from: { link: from, transform: WORLD.at },
         to: { link, transform: WORLD.at },
         free: null,
-        values,
-      },
-    );
-    if (!bound.success) return Infinity;
+        values: values!,
+      });
+      if (!bound.success) return Infinity;
+      most = bound.value.most;
+    }
     const [x, y, z, radius] = balls.subarray(
       4 * link,
       4 * link + 4,
     ) as unknown as readonly [number, number, number, number];
     greatest =
-      Math.max(greatest, bound.value.most + Math.sqrt(x * x + y * y + z * z) + radius);
+      Math.max(greatest, most + Math.sqrt(x * x + y * y + z * z) + radius);
   }
   return greatest;
 }
