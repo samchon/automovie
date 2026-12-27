@@ -33,6 +33,6 @@ export interface ICollisionTopology {
   /** How the triangles were read, which the next pose of the geometry takes over. Absent for triangles of no geometry. */
   readonly reading?: ITriangleReading;
 
-  /** Lazily populated local-space BVH, component, edge and directed-cycle cache. */
+  /** Lazily populated local-space BVH, component, directed-cycle and physics-shape cache. */
   rigidCache?: IRigidTopologyCache;
 }

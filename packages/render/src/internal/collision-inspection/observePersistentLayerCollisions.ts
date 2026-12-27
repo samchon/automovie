@@ -12,12 +12,11 @@ import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import type { IAtOutcome } from "../inspection-identity/IAtOutcome";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
 import { samePlainValue } from "../scene-assembly/samePlainValue";
-import type { CollisionSolidResult } from "./CollisionSolidResult";
+import { COLLISION_TOLERANCE } from "./COLLISION_TOLERANCE";
 import { DRAWN_ROUNDOFF } from "./DRAWN_ROUNDOFF";
 import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { IContactScope } from "./IContactScope";
-import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
@@ -31,7 +30,6 @@ import { inspectPlacement } from "./inspectPlacement";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
 import { measureAffineDisplacement } from "./measureAffineDisplacement";
 import { observeSweptCollision } from "./observeSweptCollision";
-import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
 import { readCollisionAllowance } from "./readCollisionAllowance";
 import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
 import { reportCollisionCoverage } from "./reportCollisionCoverage";
@@ -120,16 +118,6 @@ function readPersistentLayerCollisions(
     bodies: world.bodies,
   };
 
-  let readSolid: IFindCollisionWitnessProps["solidOf"] | undefined;
-  function solidOf(id: string): CollisionSolidResult {
-    if (readSolid === undefined) {
-      const byId: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
-      for (const part of parts) byId.set(part.id, part);
-      readSolid = prepareCollisionSolidLookup(byId, surfaces);
-    }
-    return readSolid(id);
-  }
-
   const budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
     ...props.limits,
   };
@@ -182,11 +170,11 @@ function readPersistentLayerCollisions(
     pair.hit = {
       ...hit, allowance, seconds: layer.localSeconds,
       status: inspection.classify(
-        hit.basis, -hit.separation!, pair.first.margin + pair.second.margin, allowance,
+        hit.basis, -hit.separation!, COLLISION_TOLERANCE, allowance,
       ),
     };
     pair.outcome = resolveCollisionHit({
-      hit: pair.hit, surfaces, solidOf, allowances, seconds: layer.localSeconds,
+      hit: pair.hit, surfaces, allowances, seconds: layer.localSeconds,
       give: readCollisionAllowance(collected, hit.first, hit.second), budget,
     });
   }
@@ -220,14 +208,13 @@ function readPersistentLayerCollisions(
     if (firstGeom?.kind === "shape" && secondGeom?.kind === "shape") {
       pair.relElements = null;
       pair.certifiedGap = 0;
-      const margin: number = first.margin + second.margin;
       let contact: IAutoMovieContactReceipt | null;
       try {
         contact = props.geometry.contact(
           firstGeom.collider,
           secondGeom.collider,
           layer.localSeconds,
-          margin,
+          COLLISION_TOLERANCE,
         );
       } catch (_error) {
         pair.hit = null;
@@ -235,7 +222,7 @@ function readPersistentLayerCollisions(
         pair.unavailable = true;
         continue;
       }
-      if (contact === null || contact.separation > margin) {
+      if (contact === null || contact.separation > COLLISION_TOLERANCE) {
         pair.hit = null;
         pair.outcome = null;
         continue;
@@ -252,7 +239,7 @@ function readPersistentLayerCollisions(
         status: inspection.classify(
           basis,
           -contact.separation,
-          margin,
+          COLLISION_TOLERANCE,
           allowance,
         ),
         separation: contact.separation,
@@ -263,7 +250,6 @@ function readPersistentLayerCollisions(
       pair.outcome = resolveCollisionHit({
         hit,
         surfaces,
-        solidOf,
         allowances,
         seconds: layer.localSeconds,
         give,
@@ -294,9 +280,6 @@ function readPersistentLayerCollisions(
       surfB !== undefined && surfB.owns === undefined
         ? surfB.rigidSnapshot
         : undefined;
-    // The margin both rigid proofs below failed at, so the witness search
-    // does not run them again.
-    let rejected: number | undefined;
 
     if (
       snapA !== undefined &&
@@ -377,7 +360,6 @@ function readPersistentLayerCollisions(
         );
         continue;
       }
-      rejected = worldMargin;
     }
 
     pair.relElements = null;
@@ -385,12 +367,10 @@ function readPersistentLayerCollisions(
     pair.outcome = resolveCollisionHit({
       hit,
       surfaces,
-      solidOf,
       allowances,
       seconds: layer.localSeconds,
       give,
       budget,
-      ...(rejected === undefined ? {} : { rejected }),
     });
   }
 
@@ -487,7 +467,6 @@ function readPersistentLayerCollisions(
       layerId: layer.id,
       localSeconds: layer.localSeconds,
       collected,
-      solidOf,
       allowances,
       settledOutcomes,
     },

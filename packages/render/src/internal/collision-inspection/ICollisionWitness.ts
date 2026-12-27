@@ -6,6 +6,6 @@ export interface ICollisionWitness {
   readonly point: IAutoMovieVector3;
   readonly separation: number;
 
-  /** Metres of line along which the surfaces cross, when one of them is open. */
+  /** Metres of line along which the surfaces cross, 0 where one lies in the other whole. */
   readonly cut?: number;
 }

@@ -5,7 +5,6 @@ import type {
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
-import type { IFindCollisionWitnessProps } from "../collision-inspection/IFindCollisionWitnessProps";
 import type { IAtOutcome } from "./IAtOutcome";
 
 /**
@@ -19,7 +18,6 @@ export interface ILayerState {
   readonly collected: AutoMovieRenderInspectionGeometry.IResult;
   readonly parts: ReadonlyMap<string, IAutoMovieSceneCollision.IPart>;
   readonly motion: ReadonlyMap<string, ICollisionMotionPose>;
-  readonly solidOf: IFindCollisionWitnessProps["solidOf"];
   /** Parts whose live surface was read while the scene stood at this instant. */
   readonly posed: Set<string>;
   readonly geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">;

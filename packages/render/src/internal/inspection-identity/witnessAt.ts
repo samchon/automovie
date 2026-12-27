@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION_BOUND_BUDGET_REASON";
+import { COLLISION_TOLERANCE } from "../collision-inspection/COLLISION_TOLERANCE";
 import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
 import { collisionPairKey } from "../collision-inspection/collisionPairKey";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
@@ -82,6 +83,7 @@ export function witnessAt(
       parts: [first, second],
       seconds: state.localSeconds,
       allowances: state.allowances,
+      tolerance: COLLISION_TOLERANCE,
       maxComparisons: Math.min(budget.comparisons ?? 16, 16),
     });
   spendCollisionWork(
@@ -113,7 +115,6 @@ export function witnessAt(
     const outcome: CollisionHitResolution = resolveCollisionHit({
       hit,
       surfaces: state.collected.surfaces,
-      solidOf: state.solidOf,
       allowances: state.allowances ?? [],
       seconds: state.localSeconds,
       give: readCollisionAllowance(state.collected, a, b),

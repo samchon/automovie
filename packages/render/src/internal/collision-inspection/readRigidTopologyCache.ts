@@ -2,16 +2,14 @@ import * as THREE from "three";
 
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
-import type { IDrawnEdges } from "./IDrawnEdges";
 import type { IHierarchy } from "./IHierarchy";
 import type { IRigidTopologyCache } from "./IRigidTopologyCache";
-import { buildDrawnEdges } from "./buildDrawnEdges";
 import { buildSurfaceComponents } from "./buildSurfaceComponents";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { hasDirectedCycle } from "./hasDirectedCycle";
 
 /**
- * Return the lazy local-space topology cache (BVH structure, components, edges
+ * Return the lazy local-space topology cache (BVH structure, components
  * and exact rest-space directed-cycle proof) for a rigid `ICollisionTopology`.
  */
 export function readRigidTopologyCache(
@@ -21,7 +19,6 @@ export function readRigidTopologyCache(
   readonly hierarchy: () => IHierarchy;
   readonly components: () => Uint32Array;
   readonly representatives: () => Float64Array;
-  readonly edges: () => IDrawnEdges;
   readonly directedCycle: () => boolean;
 } {
   const entry: IRigidTopologyCache = (topology.rigidCache ??= {});
@@ -55,8 +52,6 @@ export function readRigidTopologyCache(
         point.fromBufferAttribute(topology.positions, components[i]!).toArray(points, 3 * i);
       return (entry.localRepresentatives = points);
     },
-    edges: (): IDrawnEdges =>
-      (entry.localEdges ??= buildDrawnEdges(topology.triangles)),
     directedCycle: (): boolean =>
       (entry.localDirectedCycle ??= hasDirectedCycle(readLocalSurface())),
   };

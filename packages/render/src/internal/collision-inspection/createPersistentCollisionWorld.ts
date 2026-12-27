@@ -115,7 +115,6 @@ export function createPersistentCollisionWorld(
       padMaxX: 0,
       padMaxY: 0,
       padMaxZ: 0,
-      margin: 0,
       bounded: false,
       leaf: null,
       stage: 0,

@@ -1,5 +1,6 @@
+import type { AutoMoviePhysicsSurfaceCrossing } from "@automovie/physics";
+
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
-import type { IDrawnEdges } from "./IDrawnEdges";
 import type { IHierarchy } from "./IHierarchy";
 
 /**
@@ -19,6 +20,8 @@ export interface IRigidTopologyCache {
 
   /** `XYZ` of one vertex of each component. */
   localRepresentatives?: Float64Array;
-  localEdges?: IDrawnEdges;
   localDirectedCycle?: boolean;
+
+  /** The triangles as physics takes them. */
+  crossing?: AutoMoviePhysicsSurfaceCrossing.IShape;
 }

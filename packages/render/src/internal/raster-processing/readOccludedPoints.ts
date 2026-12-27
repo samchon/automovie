@@ -1,9 +1,9 @@
+import { AutoMovieGeometrySingleRounding } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderSceneMotion } from "../../scene/animation/AutoMovieRenderSceneMotion";
 import { dominantJoints } from "../collision-inspection/dominantJoints";
-import { tolerance as roundingAt } from "../collision-inspection/tolerance";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import { SIGHT_HIDING_SHARE } from "./SIGHT_HIDING_SHARE";
@@ -91,7 +91,9 @@ export function readOccludedPoints(
       ? direction.dot(forward)
       : direction.length();
     const before: number =
-      distance - (tolerance ?? roundingAt(0, point, eye));
+      distance -
+      (tolerance ??
+        AutoMovieGeometrySingleRounding.reach(point.x, point.y, point.z, eye.x, eye.y, eye.z));
     if (before <= 0) return false;
     if (parallel) {
       direction.copy(forward);

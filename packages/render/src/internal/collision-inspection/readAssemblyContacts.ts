@@ -1,23 +1,24 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieSceneCollision,
-  IAutoMovieSubjectBox,
-} from "@automovie/interface";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometrySingleRounding,
+} from "@automovie/geometry";
+import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
-import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
+import type { CollisionHitResolution } from "./CollisionHitResolution";
+import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { IAssemblyOverlap } from "./IAssemblyOverlap";
+import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
-import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
-import { findCollisionWitness } from "./findCollisionWitness";
-import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
-import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
+import type { IPosedSurface } from "./IPosedSurface";
+import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
+import { areSurfacesSeparated } from "./areSurfacesSeparated";
+import { judgeDrawnPair } from "./judgeDrawnPair";
+import { prepareRigidCollisionSurface } from "./prepareRigidCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
-import { tolerance } from "./tolerance";
 
 /**
  * The pairs of a built rigid assembly's parts that touch in the built pose, by
@@ -32,9 +33,9 @@ import { tolerance } from "./tolerance";
  * placement relative to the root, so the reading does not depend on where the
  * model stands or what it has done since. Two parts touch when their gap is
  * below what the coordinates can tell from none, or within the `fit` the
- * author of the assembly states. Parts whose built bounds come that near are
- * searched both ways for a drawn vertex or edge that near to the other's solid
- * or inside it (`findCollisionWitness`). The assembly binding prepares
+ * author of the assembly states. Of parts whose built bounds come that near, the
+ * drawn triangles are compared, and physics tells whether one lies in the other
+ * whole. The assembly binding prepares
  * these pairs from the built geometry for later checks between rigid groups.
  *
  * @param built The parts and their built placements.
@@ -53,9 +54,7 @@ export function readAssemblyContacts(
   const budget: ICollisionSurfaceBudget = {
     posedVertices: null,
   };
-  const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
-  const surfaces: Map<string, AutoMovieRenderInspectionGeometry.IPartSurface> =
-    new Map();
+  const surfaces: Map<string, ICollisionPartSurface> = new Map();
   const boxes: { id: string; box: IAutoMovieSubjectBox }[] = [];
   for (const { part, built: placement } of built.parts) {
     if (!(part instanceof THREE.Mesh) || part.constructor !== THREE.Mesh)
@@ -67,30 +66,17 @@ export function readAssemblyContacts(
       topology.bounds,
       placement,
     );
-    parts.set(part.uuid, {
-      id: part.uuid,
-      geometry: { kind: "envelope", bounds: box },
-    });
-    surfaces.set(part.uuid, {
-      read: prepareLazyCollisionSurface(
-        budget,
-        topology,
-        (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
-          target
-            .fromBufferAttribute(topology.positions, vertex)
-            .applyMatrix4(placement),
-      ),
-      snapshot: true,
-    });
+    surfaces.set(
+      part.uuid,
+      prepareRigidCollisionSurface(budget, topology, placement),
+    );
     boxes.push({ id: part.uuid, box });
   }
-  const solidOf: IFindCollisionWitnessProps["solidOf"] =
-    prepareCollisionSolidLookup(parts, surfaces);
   const found: Set<string> = new Set();
-  // The search takes off its own tolerance: one share for each surface and
-  // one for the point. Twice that leaves a gap of rounding alone found.
+  // Three stored places decide a gap: one on each surface and the one between.
   const roundings: readonly number[] = boxes.map(
-    ({ box }): number => 3 * tolerance(0, box.min, box.max),
+    ({ box: { min, max } }): number =>
+      3 * AutoMovieGeometrySingleRounding.reach(min.x, min.y, min.z, max.x, max.y, max.z),
   );
   const fit: number = built.fit ?? 0;
   for (const [i, j] of listNearPairs(
@@ -123,27 +109,47 @@ export function readAssemblyContacts(
     const a: string = boxes[i]!.id;
     const b: string = boxes[j]!.id;
     if (asked?.(a, b) === false) continue;
-    const search = (allowed: number): CollisionWitnessOutcome =>
-      findCollisionWitness({
-        pair: { first: a, second: b },
-        surfaces,
-        solidOf,
-        allowance: (): number => allowed,
-        budget: {
-          comparisons: null,
-          surfaceTriangles: null,
-        },
+    const judge = (give: number): CollisionHitResolution =>
+      judgeDrawnPair({
+        first: surfaces.get(a),
+        second: surfaces.get(b),
+        give,
+        scopes: [],
+        budget: { comparisons: null, surfaceTriangles: null },
       });
-    const near: CollisionWitnessOutcome = search(-gap);
-    if (!near.success || near.type !== "witness") continue;
+    if (!comeWithin(surfaces.get(a)!, surfaces.get(b)!, gap)) {
+      // A part that lies in the other whole is as far from its surface as it is deep.
+      const inside: CollisionHitResolution = judge(0);
+      if (!inside.success || inside.type === "clear") continue;
+    }
     found.add(a < b ? `${a}|${b}` : `${b}|${a}`);
     const allowed: number = stated?.(a, b) ?? Infinity;
     if (allowed === Infinity) continue;
-    const deep: CollisionWitnessOutcome = search(allowed + 2 * rounding);
+    const deep: CollisionHitResolution = judge(allowed);
     if (deep.success && deep.type === "witness")
       overlaps.push({ first: a, second: b, depth: -deep.separation });
   }
   return found;
+}
+
+/** Whether a drawn triangle of one part comes as near as a gap to one of the other. */
+function comeWithin(
+  first: ICollisionPartSurface,
+  second: ICollisionPartSurface,
+  gap: number,
+): boolean {
+  const [a, b]: readonly CollisionSurfaceRead[] = [first.read(), second.read()];
+  if (!a!.success || !b!.success) return false;
+  const one: IPosedSurface = a.surface;
+  const other: IPosedSurface = b.surface;
+  if (one.triangles.length === 0 || other.triangles.length === 0) return false;
+  return !areSurfacesSeparated(
+    one,
+    one[POSED_TRIANGLES]!(),
+    other,
+    other[POSED_TRIANGLES]!(),
+    gap,
+  );
 }
 
 /**

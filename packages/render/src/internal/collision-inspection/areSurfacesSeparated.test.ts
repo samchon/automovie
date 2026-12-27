@@ -5,7 +5,6 @@ import { describe, test } from "vitest";
 
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
 import { areSurfacesSeparated } from "./areSurfacesSeparated";
-import { closedDistance } from "./closedDistance";
 import { extract } from "./extract";
 import { poseSurface } from "./poseSurface";
 import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
@@ -56,7 +55,7 @@ describe("BVH surface separation, distance and OBB culling", (): void => {
     }
   });
 
-  test("areSurfacesSeparated and closedDistance agree on separated, touching and nested shells", (): void => {
+  test("areSurfacesSeparated tells separated, touching and nested shells", (): void => {
     const sphereGeo: THREE.IcosahedronGeometry = new THREE.IcosahedronGeometry(0.5, 2);
     const smallGeo: THREE.IcosahedronGeometry = new THREE.IcosahedronGeometry(0.1, 1);
     try {
@@ -65,13 +64,12 @@ describe("BVH surface separation, distance and OBB culling", (): void => {
       const poseAt = (
         topo: typeof outerTopo,
         offsetX: number,
-        error: number = 0,
       ) =>
         poseSurface(
           topo,
           (v: number, target: THREE.Vector3): THREE.Vector3 =>
             target.fromBufferAttribute(topo.positions, v).setX(target.x + offsetX),
-          error,
+          0,
           undefined,
           true,
         );
@@ -89,21 +87,12 @@ describe("BVH surface separation, distance and OBB culling", (): void => {
         areSurfacesSeparated(touching, touching[POSED_TRIANGLES]!(), outer, outer[POSED_TRIANGLES]!(), 0.01),
         false,
       );
-      // Nested sphere does not cross outer boundary; closedDistance catches interior containment.
+      // A nested sphere crosses no triangle of the outer one, so its surface is separated
+      // although it lies inside. `judgeDrawnPair` tells that it does.
       assert.equal(
         areSurfacesSeparated(nested, nested[POSED_TRIANGLES]!(), outer, outer[POSED_TRIANGLES]!(), 0.01),
         true,
       );
-      const insideDepth = closedDistance(outer, new THREE.Vector3(0, 0, 0), true);
-      assert.ok(insideDepth.separation < -0.45);
-      const outsideExact = closedDistance(outer, new THREE.Vector3(0.8, 0, 0), false);
-      const outsideCut = closedDistance(outer, new THREE.Vector3(0.8, 0, 0), true);
-      assert.ok(outsideExact.separation > 0.25 && outsideExact.separation < 0.35);
-      assert.ok(outsideCut.separation > 0);
-      const vertex: THREE.Vector3 = new THREE.Vector3().fromBufferAttribute(outerTopo.positions, 0);
-      const near: THREE.Vector3 = vertex.clone().addScaledVector(vertex.clone().normalize(), 0.01);
-      const boundedDepth: ReturnType<typeof closedDistance> = closedDistance(poseAt(outerTopo, 0, 0.02), near, true);
-      assert.ok(nclose(boundedDepth.separation, 0.01, 1e-8));
     } finally {
       sphereGeo.dispose();
       smallGeo.dispose();

@@ -9,7 +9,6 @@ import type { ICollectCollisionPartsBudget } from "../collision-inspection/IColl
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { contactAllowancesAtLayer } from "../collision-inspection/contactAllowancesAtLayer";
-import { prepareCollisionSolidLookup } from "../collision-inspection/prepareCollisionSolidLookup";
 import { readCollisionMotion } from "../collision-inspection/readCollisionMotion";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
@@ -73,10 +72,6 @@ export function readInstant(
       collected,
       parts,
       motion,
-      solidOf:
-        reuse !== undefined
-          ? reuse.solidOf
-          : prepareCollisionSolidLookup(parts, collected.surfaces),
       ...(reuse?.settledOutcomes === undefined
         ? {}
         : { settledOutcomes: reuse.settledOutcomes }),

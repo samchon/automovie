@@ -52,7 +52,6 @@ export interface IPersistentBodyProxy {
   padMaxX: number;
   padMaxY: number;
   padMaxZ: number;
-  margin: number;
   bounded: boolean;
   leaf: IDynamicAabbNode | null;
   /** `0` or `1` while in `DYNAMIC_SET`; `2` (`STAGE_FIXED`) once promoted to `FIXED_SET`. */

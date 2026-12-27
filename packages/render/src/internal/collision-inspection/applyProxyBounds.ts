@@ -27,7 +27,6 @@ export function applyProxyBounds(
     bounds.max.y,
     bounds.max.z,
   );
-  proxy.margin = margin;
   proxy.padMinX = bounds.min.x - margin;
   proxy.padMinY = bounds.min.y - margin;
   proxy.padMinZ = bounds.min.z - margin;

@@ -2,23 +2,17 @@ import {
   AutoMovieGeometryMeshQueryHierarchyOperations,
   AutoMovieGeometrySingleRounding,
 } from "@automovie/geometry";
+import { AutoMoviePhysicsSurfaceCrossing } from "@automovie/physics";
 import * as THREE from "three";
 
 import type { ICollisionTopology } from "./ICollisionTopology";
-import type { IDrawnEdges } from "./IDrawnEdges";
 import type { IHierarchy } from "./IHierarchy";
 import type { IPosedSurface } from "./IPosedSurface";
-import { POSED_COMPONENTS } from "./POSED_COMPONENTS";
-import { POSED_EDGES } from "./POSED_EDGES";
+import { POSED_CROSSING } from "./POSED_CROSSING";
 import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
-import { POSED_WINDING } from "./POSED_WINDING";
-import { buildDrawnEdges } from "./buildDrawnEdges";
-import { buildSurfaceComponents } from "./buildSurfaceComponents";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
-import { countCrossings } from "./countCrossings";
-import { prepareCollisionWindingRay } from "./prepareCollisionWindingRay";
+import { readCrossingShape } from "./readCrossingShape";
 import { readRigidTopologyCache } from "./readRigidTopologyCache";
-import { safeCoordinates } from "./safeCoordinates";
 import { triangleEntry } from "./triangleEntry";
 
 /**
@@ -66,57 +60,33 @@ export function poseSurface(
   const positioned = { values, triangles: posedTriangles };
   const reuseLocal: boolean =
     rigid && posedTriangles.length === topology.triangles.length;
-  const localCache = reuseLocal ? readRigidTopologyCache(topology) : undefined;
-  let edges: IDrawnEdges | undefined;
   let hierarchy: IHierarchy | undefined;
-  let winding: ReturnType<typeof prepareCollisionWindingRay> | null;
-  let components: Uint32Array | undefined;
-  const readTriangles = (): IHierarchy => {
-    if (hierarchy !== undefined) return hierarchy;
-    if (localCache !== undefined)
-      return (hierarchy = AutoMovieGeometryMeshQueryHierarchyOperations.refitMeshQueryHierarchy(
-        localCache.hierarchy(),
-        (entry) => triangleEntry(positioned, entry.ordinal),
-      ));
-    return (hierarchy = buildTriangleHierarchy(positioned));
-  };
+  let crossing: AutoMoviePhysicsSurfaceCrossing.ISurface | undefined;
   return {
     ...positioned,
     drawn: new Uint32Array(drawn),
     error: slack,
     closed: topology.closed,
     bounds,
-    [POSED_EDGES]: (): IDrawnEdges =>
-      (edges ??=
-        localCache !== undefined
-          ? localCache.edges()
-          : buildDrawnEdges(posedTriangles)),
-    [POSED_TRIANGLES]: readTriangles,
-    [POSED_WINDING]: () => {
-      if (hierarchy === undefined) return undefined;
-      if (winding === undefined) {
-        if (
-          localCache !== undefined &&
-          !bounds.isEmpty() &&
-          safeCoordinates(bounds.min) &&
-          safeCoordinates(bounds.max) &&
-          localCache.directedCycle()
-        ) {
-          const tree: IHierarchy = hierarchy;
-          winding = (point): number | undefined =>
-            safeCoordinates(point)
-              ? countCrossings(positioned, tree, point)
-              : undefined;
-        } else
-          winding = prepareCollisionWindingRay(positioned, hierarchy) ?? null;
-      }
-      return winding ?? undefined;
-    },
-    [POSED_COMPONENTS]: (): Uint32Array =>
-      (components ??=
-        localCache !== undefined
-          ? localCache.components()
-          : buildSurfaceComponents(posedTriangles, values.length)),
+    [POSED_TRIANGLES]: (): IHierarchy =>
+      (hierarchy ??= reuseLocal
+        ? AutoMovieGeometryMeshQueryHierarchyOperations.refitMeshQueryHierarchy(
+            readRigidTopologyCache(topology).hierarchy(),
+            (entry) => triangleEntry(positioned, entry.ordinal),
+          )
+        : buildTriangleHierarchy(positioned)),
+    [POSED_CROSSING]: (): AutoMoviePhysicsSurfaceCrossing.ISurface =>
+      (crossing ??= AutoMoviePhysicsSurfaceCrossing.place({
+        shape: readCrossingShape(topology),
+        frame: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+        positions: flatten(values),
+      })),
     ...(labels === undefined ? {} : { label: labels }),
   };
+}
+
+function flatten(values: readonly THREE.Vector3[]): Float64Array {
+  const positions: Float64Array = new Float64Array(3 * values.length);
+  for (const [vertex, value] of values.entries()) value.toArray(positions, 3 * vertex);
+  return positions;
 }
