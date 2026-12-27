@@ -4,10 +4,10 @@ import type { IMotionWorkload } from "../IMotionWorkload.ts";
 /**
  * Judge one case of a workload over both versions.
  *
- * The newer version has to measure every case and find it as declared. The older one may have refused
- * the same input, or have no function for it: the case is then gained. Two
- * measured rows need equal hashes, whatever their size, and whatever the
- * workload itself compares.
+ * The newer version has to measure every case and may find nothing that the older one does not find
+ * as well. The older one may have refused the same input, or have no function for it: the case is
+ * then gained, and the newer one has to find it as declared. Two measured rows need equal hashes,
+ * whatever their size, and whatever the workload itself compares.
  *
  * @param read Loads the modules of the newer version for a workload that compares with them.
  */
@@ -20,11 +20,12 @@ export function compareRows(
   const faults: string[] = [];
   if (head.length === 0) faults.push("the newer version reports nothing");
   if (base.length === 0) faults.push("the older version reports nothing");
+  const known: ReadonlySet<string> = new Set(base.flatMap(findingsOf));
   for (const row of head)
     if (row.outcome !== "measured")
       faults.push(`the newer version: ${row.outcome}`);
-    else if (Array.isArray(row.findings))
-      faults.push(`the newer version finds ${row.findings.length} things that are not as declared`);
+  for (const finding of new Set(head.flatMap(findingsOf)))
+    if (!known.has(finding)) faults.push(`only the newer version finds ${finding}`);
   const measured: IMotionRow[] = [...base, ...head].filter(
     (row: IMotionRow): boolean => row.outcome === "measured",
   );
@@ -81,6 +82,16 @@ export declare namespace compareRows {
     /** Each fault once, in words. */
     readonly faults: readonly string[];
   }
+}
+
+/** Name what a measured row finds by its place and what is asked there, since the amount may differ. */
+function findingsOf(row: IMotionRow): readonly string[] {
+  if (row.outcome !== "measured" || !Array.isArray(row.findings)) return [];
+  return row.findings.map((finding: unknown): string => {
+    if (typeof finding !== "object" || finding === null) return String(finding);
+    const { path, expected } = finding as { path?: unknown; expected?: unknown };
+    return path === undefined ? JSON.stringify(finding) : `${String(path)}: ${String(expected)}`;
+  });
 }
 
 /** A field with a value, whose times are times. */
