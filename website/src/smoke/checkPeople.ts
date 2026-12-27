@@ -1,5 +1,7 @@
 import type { Page } from "playwright-core";
 
+import { checkStageSize } from "./checkStageSize";
+
 import { FIGURE_RANGES } from "../people/FIGURE_RANGES";
 
 const CANVAS = "[data-person] canvas";
@@ -45,7 +47,9 @@ export async function checkPeople(page: Page, problems: string[]): Promise<void>
   await page.setViewportSize({ width: 390, height: original.height });
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
     problems.push("The people are wider than a phone.");
+  await checkStageSize(page, CANVAS);
   await page.setViewportSize(original);
+  await checkStageSize(page, CANVAS);
 }
 
 /** What the person's canvas shows, as text. */

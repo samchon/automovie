@@ -1,5 +1,7 @@
 import type { Page } from "playwright-core";
 
+import { checkStageSize } from "./checkStageSize";
+
 import { MOTIONS } from "../showcase/catalog/MOTIONS";
 
 /** Every card loads its example as it comes near, plays when focused and stands again. */
@@ -51,7 +53,9 @@ export async function checkOpenedMotion(page: Page, problems: string[]): Promise
   await page.setViewportSize({ width: 390, height: original.height });
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
     problems.push("The opened motion is wider than a phone.");
+  await checkStageSize(page, canvas);
   await page.setViewportSize(original);
+  await checkStageSize(page, canvas);
 
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.waitForSelector("[data-motion]", { state: "detached" });
