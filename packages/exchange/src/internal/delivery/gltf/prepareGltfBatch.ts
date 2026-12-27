@@ -420,7 +420,7 @@ export function prepareGltfBatch(
         return stop(exportError("capacity", "limits.outputBytes", request.limits.outputBytes,
           "Room for the static files", "The static streams exceed output capacity.", "Reduce the selection."));
     }
-    const result: ReturnType<NonNullable<typeof film.captureDelivery>> = film.captureDelivery!({
+    const result: ReturnType<typeof film.captureDelivery> = film.captureDelivery({
       type: "generation",
       request: request.type === "production" && request.evaluation.type === "range"
         ? {
@@ -454,7 +454,6 @@ export function prepareGltfBatch(
       bindings: evaluation.targets.flatMap(({ tracks }) =>
         tracks.map(({ binding }) => binding),
       ),
-      resources: [],
     }, { prepareTrack, packTrack });
     errors.push(...(result.warnings ?? []));
     const stopped = interruption();
