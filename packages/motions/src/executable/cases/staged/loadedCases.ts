@@ -81,8 +81,8 @@ function slam(name: string, rises: 0 | 1): IStagedCase {
       ...way.contacts,
       // The heels come up as the ball is over the head.
       ...SIDES.flatMap((side) => [
-        stanceWay.stays(`${side}ToePads`, { from: side === "right" ? "set0" : "stance", to: null, sets: null }),
-        ...counts.map((n) => stanceWay.stays(`${side}Heel`, { from: n === 1 ? (side === "right" ? "set0" : "stance") : `thrown${n - 1}`, to: n === 1 ? "rest1" : `held${n - 1}`, sets: null })), stanceWay.stays(`${side}Heel`, { from: `thrown${counts.length}`, to: null, sets: null }),
+        stanceWay.stays(`${side}ToePads`, { from: side === "right" ? "set0" : "set1", to: null, sets: null }),
+        ...counts.map((n) => stanceWay.stays(`${side}Heel`, { from: n === 1 ? (side === "right" ? "set0" : "set1") : `thrown${n - 1}`, to: n === 1 ? "rest1" : `held${n - 1}`, sets: null })), stanceWay.stays(`${side}Heel`, { from: `thrown${counts.length}`, to: null, sets: null }),
       ]),
       ...holds("bends", "thrown1", "stance"), ...(rises === 1 ? [...holds("top1", "thrown2", "follows1"), ...holds("top2", null, "follows2")] : []),
     ],

@@ -39,26 +39,31 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
       bears: { [`${side}Sole`]: 1 },
       hips: null,
     });
-    const arrival = (index: number): string => (index === moving.length - 1
-      ? "stance"
-      : `set${index}`);
+    const landing = (index: number): string => `set${index}`;
+    /** The moment at which the weight is off a foot. */
     const leaving = (index: number): string => (index === 0
       ? "loads"
-      : arrival(index - 1));
+      : `loads${index}`);
     return {
       positions: moving.length === 0 ? [{ ...pose, name: "stance", arrives: 0.8 }] : [
-        { name: "loads", arrives: 0.35, ...over(otherOf(moving[0]!)), ...kept },
         ...moving.flatMap((side, index) => {
           const { x = 0, z = 0 } = stance[side]!;
+          const stands = { ...over(otherOf(side)), ...kept };
           return [
-            { name: `lift${index}`, arrives: 0.3, ...over(otherOf(side)), ...kept, feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.054), z: sized.times(z, 0.5) })] },
-            index === moving.length - 1 ? { ...pose, name: "stance", arrives: 0.3 } : { name: arrival(index), arrives: 0.3, ...over(side), ...kept },
+            { name: leaving(index), arrives: index === 0 ? LOADS : CROSSES, ...stands },
+            { name: `lift${index}`, arrives: 0.3, ...stands, feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.054), z: sized.times(z, 0.5) })] },
+            // A foot comes down while the weight is on its way, and bears its share only after that.
+            { name: landing(index), arrives: 0.3, hips: null, ...kept },
           ];
         }),
+        { ...pose, name: "stance", arrives: LOADS },
       ],
-      contacts: moving.flatMap((side, index) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: leaving(index), sets: null }))),
+      contacts: moving.flatMap((side, index) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, {
+        // The heel that stayed comes up as the weight goes over the foot that has landed.
+        from: "begin", to: index > 0 && part === "Heel" ? landing(index - 1) : leaving(index), sets: null,
+      }))),
       on: (to, sides = SIDES) => sides.flatMap((side) => moving.includes(side)
-        ? [placed(side, stance[side]!, { from: arrival(moving.indexOf(side)), to, sets: null })]
+        ? [placed(side, stance[side]!, { from: landing(moving.indexOf(side)), to, sets: null })]
         : FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to, sets: null }))),
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: moving.length === 0 ? "stance" : "loads" }],
     };
@@ -163,6 +168,13 @@ export namespace stanceWays {
     readonly share?: number;
   }
 }
+/**
+ * Seconds in which the weight goes between a place over one foot and one between both, and in which
+ * it goes from one foot over to the other one while both bear. Chosen, not measured.
+ */
+const LOADS: number = 0.35;
+const CROSSES: number = 0.7;
+
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
 type ISpan = Pick<IContact, "from" | "to" | "sets">;

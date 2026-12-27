@@ -48,7 +48,7 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
         }),
       ],
     });
-    const order = ["still", "loads", "lift0", "set0", "lift1", "stance", "end"] as const;
+    const order = ["still", "loads", "lift0", "set0", "loads1", "lift1", "set1", "stance", "end"] as const;
     for (let i = 1; i < order.length; i++) {
       assert.ok(played.second(`stance/${order[i]}`) >= played.second(`stance/${order[i - 1]}`), `${order[i]} follows ${order[i - 1]}`);
     }

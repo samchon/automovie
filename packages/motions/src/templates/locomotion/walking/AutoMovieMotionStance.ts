@@ -93,8 +93,9 @@ export namespace AutoMovieMotionStance {
   /**
    * Step into a stance, one foot after the other, and stay in it.
    *
-   * @returns The act with the moments `begin`, `still`, `loads`, `lift0` and `set0` for a first of two
-   *   feet, `stance` and `end`.
+   * @returns The act with the moments `begin`, `still`, `loads`, at which the first foot leaves, `lift0`
+   *   and `set0`, at which it lands, for a second foot also `loads1`, `lift1` and `set1`, then
+   *   `stance`, where the weight has come between both feet, and `end`.
    */
   export function into(
     { body, still: waits, left, right, first, hips = {}, chest, stood, ...start }: IInto,

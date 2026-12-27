@@ -26,11 +26,14 @@ test("who stands still keeps both feet, and the weight only where nothing else b
 
 test("each foot of a stance leaves and lands in turn, and one that goes nowhere stays", (): void => {
   const both = readSupports(AutoMovieMotionStance.into({ ...START, id: "stance", still: 0.3, first: "left", left: { x: 0.1, z: 0.2 }, right: { x: -0.1, z: -0.15 } }), "a");
-  assert.deepEqual(both.beats, ["begin", "still", "loads", "lift0", "set0", "lift1", "stance", "end"]);
-  assert.deepEqual(both.beats.map(both.sites), [FEET, FEET, RIGHT, RIGHT, ["leftSole"], ["leftSole"], ["leftSole", "rightSole"], ["leftSole", "rightSole"]]);
+  // The weight goes over to the first foot between `set0` and `loads1`, while the heel behind comes up.
+  assert.deepEqual(both.beats, ["begin", "still", "loads", "lift0", "set0", "loads1", "lift1", "set1", "stance", "end"]);
+  const soles = ["leftSole", "rightSole"];
+  assert.deepEqual(both.beats.map(both.sites), [FEET, FEET, RIGHT, RIGHT, ["leftSole", "rightToePads"], ["leftSole"], ["leftSole"], soles, soles, soles]);
   const one = readSupports(AutoMovieMotionStance.into({ ...START, id: "stance", still: 0.3, left: { z: 0.2 } }), "a");
-  assert.deepEqual(one.beats, ["begin", "still", "loads", "lift0", "stance", "end"]);
-  assert.deepEqual(one.beats.map(one.sites), [FEET, FEET, RIGHT, RIGHT, ["leftSole", ...RIGHT], ["leftSole", ...RIGHT]]);
+  assert.deepEqual(one.beats, ["begin", "still", "loads", "lift0", "set0", "stance", "end"]);
+  const landed = ["leftSole", ...RIGHT];
+  assert.deepEqual(one.beats.map(one.sites), [FEET, FEET, RIGHT, RIGHT, landed, landed, landed]);
 });
 
 test("a step stands on the other foot until it plants, and then lets the heel behind come up", (): void => {
