@@ -13,11 +13,9 @@ import { drawHumanHairStroke } from "../../../internal/scalp-hair/drawHumanHairS
 import {
   prepareHumanHairSurface,
   prepareHumanHeadHair,
-  readHumanHairDetail,
   widenHumanHair,
   type IHumanHairAtlas,
   type IHumanHairCover,
-  type IHumanHairDetail,
   type IHumanHairPreparedSurface,
   type IHumanHairlineSkin,
   type IHumanScalpHair,
@@ -29,15 +27,15 @@ import type { IHumanHairCut } from "./IHumanHairCut";
 import type { IHumanHairDraw } from "./IHumanHairDraw";
 import type { IHumanHairLayer } from "./IHumanHairLayer";
 import type { IHumanHairMount } from "./IHumanHairMount";
-import { detailHumanHair } from "./detailHumanHair";
+import { applyHumanHairDetail } from "./applyHumanHairDetail";
 
 /**
  * Register authored cuts on an immutable generated rest head.
  *
  * The registration takes figure metres into the head joint's rest frame,
  * so rigid motion follows the rendered head whatever its pose at mounting.
- * Each new cut indexes the cranial wall, grows its hairs and releases the
- * temporary ray index, so retained memory stays at the hairs and their ribbons.
+ * The first cut fits the head and shoulders. Later cuts share the clearance
+ * tables. Each keeps its own hairs and ribbons.
  * At most the shown cut and one staged cut stay resident, each with one buffer
  * shared across even colours. Hairs that differ in colour have a buffer of their own.
  *
@@ -126,23 +124,8 @@ export function prepareHumanHairMount(
 
   /** Draw the shown buffer at the current distance. A cut with locks keeps all of its hairs. */
   function refine(): void {
-    if (mesh === undefined || shown === null || shown.layers.length > 0) return;
-    const geometry: THREE.BufferGeometry = mesh.geometry;
-    const { density, width }: IHumanHairDetail =
-      camera === null ? { density: 1, width: 1 } : readHumanHairDetail(camera);
-    if (geometry.morphAttributes.position === undefined) {
-      if (density === 1) return;
-      detailHumanHair(geometry);
-      shown.bytes += geometry.morphAttributes.position![0]!.array.byteLength;
-    }
-    const { guides }: IHumanScalpHair = shown.crop;
-    geometry.setDrawRange(
-      0,
-      Math.max(1, Math.floor(density * guides)) * geometry.index!.count / guides,
-    );
-    mesh.updateMorphTargets();
-    mesh.morphTargetInfluences![0] = width - 1;
-    strands!.width = width;
+    if (mesh === undefined || shown === null || strands === undefined) return;
+    shown.bytes += applyHumanHairDetail(mesh, strands, shown.crop.guides, shown.layers.length > 0, camera);
   }
 
   return {
@@ -167,9 +150,10 @@ export function prepareHumanHairMount(
         );
         const { layers, bytes }: ReturnType<typeof layer> = layer(cover);
         ++cuts;
-        release(staged);
+        const old = staged;
         cut = { key, crop, geometry, layers, bytes: weigh(geometry) + bytes };
         staged = cut;
+        release(old);
       }
       return {
         crop: cut.crop,
@@ -218,13 +202,13 @@ export function prepareHumanHairMount(
         head.add(part);
         part.updateMatrixWorld(true);
       }
+      const old = shown;
       if (cut !== shown) {
-        // Swap first, so the released buffer is no longer drawn.
-        release(shown);
         shown = cut;
         staged = null;
       }
       refine();
+      if (old !== cut) release(old);
     },
     detail(distance: number | null): void {
       if (disposed) throw new Error("The scalp mount has been disposed.");
@@ -236,7 +220,7 @@ export function prepareHumanHairMount(
       get cuts(): number { return cuts; },
       get bytes(): number { return (shown?.bytes ?? 0) + (staged?.bytes ?? 0); },
       get guides(): number { return mesh?.parent === head ? shown!.crop.guides : 0; },
-      get materials(): number { return materials.materialCount; },
+      get materials(): number { return materials.materialCount + worn.length; },
     },
     dispose(): void {
       if (disposed) return;
