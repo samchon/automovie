@@ -16,6 +16,7 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import { RIG_SHARE } from "./RIG_SHARE";
 import { coupledFollowers } from "./coupledFollowers";
+import { coverRow } from "./coverRow";
 import { nearestEdge } from "./nearestEdge";
 import { poseRow } from "./poseRow";
 import { sharedFollowers } from "./sharedFollowers";
@@ -142,7 +143,7 @@ export function rigRows(
     }
   }
 
-  for (const { number, body, part, ask, outline } of joints) {
+  for (const { number, body, part, ask, outline, cover } of joints) {
     const { id } = staging.bodies[bodies[body]!.body]!;
     const add = (row: IComparedRow, field: string): void => {
       const bound: number = row.value - row.asked.least <= row.asked.most - row.value
@@ -162,6 +163,11 @@ export function rigRows(
         }),
       );
     };
+    if (cover) {
+      const row = coverRow(scene, ask, cover, findings);
+      if (row) add(row, "on");
+      continue;
+    }
     measureHold(scene, ask, number, findings).forEach((row) =>
       add(row, outline === null ? "hold" : "on"),
     );
