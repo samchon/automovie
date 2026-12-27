@@ -100,15 +100,17 @@ describe("solveSheetRest", (): void => {
     });
     const request = requestGarment(cloth, thickness, raiseObstacles([bar(radius, 48, 0.2, thickness)], thickness), [], [], DOWN);
     const [slides, stays] = [0.05, 0.7].map((friction) => {
-      const { rests, value } = settleLooseRest({
+      const { rests, value, ...told } = settleLooseRest({
         ...request, contacts: request.contacts.map((one) => ({ ...one, response: { type: "meets", friction, restitution: 0 } })),
       });
       // How far both corners of the row went that lay on the crest.
-      return { rests, went: Math.abs((value[6 * crest + 2]! + value[6 * crest + 5]!) / 2) };
+      return { rests, told: told.success ? [] : told.errors.map(({ kind, value }) => ({ kind, value })), went: Math.abs((value[6 * crest + 2]! + value[6 * crest + 5]!) / 2) };
     });
     // A rope that goes round half a bar holds while its pulls are to each other as e to the friction times pi at most. So
     // 3 needs a friction of 0.35. With less it runs off the bar and falls on, so it has no rest at all.
     assert.equal(slides!.rests, false, JSON.stringify(slides));
+    // That it still goes is told with how fast it does.
+    assert.ok(slides!.told.some(({ kind, value }) => kind === "undecided" && Number(value) > 0), JSON.stringify(slides));
     // In its first step nothing is known to bear yet, so nothing rubs. What hangs down more is a third of it, and draws it by
     // a third of its weight for a sixtieth of a second, a little less than a millimetre. The threads give a little too.
     assert.ok(stays!.rests && stays!.went < 0.002, JSON.stringify(stays));

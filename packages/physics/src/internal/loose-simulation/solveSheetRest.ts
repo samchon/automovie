@@ -44,7 +44,8 @@ import { searchMeshes } from "./searchMeshes";
  *
  * It rests when no place goes farther than the stated way in a step that lasts as long as a rest is watched.
  *
- * @returns The places, or `null` where the rest was not found or something acts that the potential does not tell.
+ * @returns The last places, out of all contacts, or `null` where something acts that the potential does not tell. Steps of time
+ *   know that, but no more about a rest than this search.
  * @reference D. Baraff and A. Witkin, Large steps in cloth simulation, SIGGRAPH 1998
  * @reference C. T. Kelley and D. E. Keyes, Convergence analysis of pseudo-transient continuation, SIAM J. Numerical
  *   Analysis 35, 1998: one Newton step for each step of time, which grows as the rest comes near
@@ -62,7 +63,7 @@ export function solveSheetRest(
   state: ILooseState,
   { longest, way: limit, lasts }: ILooseSettling,
   budget: { left: number },
-): Float64Array | null {
+): ISheetRest | null {
   const { props, meshes, masses, solids, distance, holds, rigids, movers, carriers } = one;
   const { gravity, interval: { start } } = props;
   if (!span || !meshes || !state.swept || one.matters.length !== 1 || meshes.sheets.length !== 1 ||
@@ -180,6 +181,8 @@ export function solveSheetRest(
   let [keeps, solved]: [boolean, boolean] = [false, false];
   /** Seconds that a step lasts at least whose way tells a rest. Without weight nothing says where the slack of a sheet lies. */
   const watched: number = weighs ? lasts : STEP;
+  /** Metres per second with which the fastest place went in the last step. */
+  let fastest: number = 0;
   for (let look: number = 0; look < LOOKS && budget.left >= 0; ++look) {
     went.set(places);
     // What gets faster goes by the square of the time. A step that was held back tells nothing about the way of the next one.
@@ -192,7 +195,7 @@ export function solveSheetRest(
     looked.set(places);
     spread();
     // A shorter step goes a short way without any rest, and so does one in which the ties hardly gain on what holds them open.
-    if (solved && took >= watched && way <= limit && shut()) return now;
+    if (solved && took >= watched && way <= limit && shut()) return { places: now, moves: null };
     // What of the sheet is near itself and the solids. Each goes on with the push that it had.
     const beside: readonly ILooseRun.ILean[] = keepLeans(kept, leans);
     const selves: readonly ISheetRelaxing.IGap[] = close.map((one) => gapOf(one, pushOf(one)));
@@ -207,7 +210,7 @@ export function solveSheetRest(
     let share: number = 1;
     let begun: number = 0;
     for (; ; ++begun) {
-      if (budget.left < 0) return null;
+      if (budget.left < 0) return leave();
       relaxing.look(now, places, speeds, seconds);
       const found: ISheetRelaxing.IDescent = relaxing.descend(places, { levels, gaps: [...bearing, ...listTies(), ...listPairs()] });
       budget.left -= found.turns * meshSweepCost(corners, 0, points, 0);
@@ -222,6 +225,7 @@ export function solveSheetRest(
     // A share of a way that gains does so too where the potential has one least, as near to a rest.
     if (share < 1) for (let k: number = 0; k < places.length; ++k) places[k] = looked[k]! + share * (places[k]! - looked[k]!);
     took = share * seconds;
+    fastest = goneFrom(looked) / took;
     keeps = gain >= POOR;
     solved = keeps && share === 1;
     if (solved) {
@@ -234,7 +238,7 @@ export function solveSheetRest(
     if (!keeps) seconds = took / 2;
     else if (share < 1) seconds = took;
     else if (gain >= GOOD && begun === 0) seconds = Math.min(weighs ? LONGEST : STEP, 2 * seconds);
-    if (seconds < falls / LEAST) return null;
+    if (seconds < falls / LEAST) return leave();
     pushes.clear();
     for (const [k, { push }] of selves.entries()) {
       if (push === 0) continue;
@@ -244,7 +248,14 @@ export function solveSheetRest(
     }
     for (const [k, { push }] of leaning.entries()) beside[k]!.push = push;
   }
-  return null;
+  return leave();
+
+  /** Give up, and take out of its contacts what the last step brought into them. */
+  function leave(): ISheetRest {
+    meet();
+    spread();
+    return { places: now, moves: fastest };
+  }
 
   /** Metres that a place went at most. */
   function goneFrom(others: Float64Array): number {
@@ -440,6 +451,15 @@ export function solveSheetRest(
     for (let point: number = 0; point < points; ++point)
       for (let axis: number = 0; axis < 3; ++axis) places[3 * nodes[point]! + axis]! += all[3 * point + axis]! / sizes[nodes[point]!]!;
   }
+}
+
+/** Where the search for a rest ended. */
+interface ISheetRest {
+  /** Three numbers for each point. */
+  readonly places: Float64Array;
+
+  /** `null` at rest, else the greatest speed of the last step in metres per second. */
+  readonly moves: number | null;
 }
 
 /** Seconds of a step at most without weight, one picture. A pull goes through a whole cloth in it, and what is slack hardly drifts. */

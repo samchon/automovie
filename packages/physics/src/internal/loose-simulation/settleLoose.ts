@@ -98,26 +98,24 @@ export function settleLoose(
   let rests: boolean = !one.meshes;
   for (const layer of restLayers(one, span)) {
     // Within a stated time it moves, and nobody asks for its rest.
-    if (finalOnly && layer === span && props.settling === undefined) {
-      const places: Float64Array | null = solveSheetRest(
-        // Where it finds none, the steps of time still have all of their operations.
-        { ...moving, report: silent.report }, layer, state, bound, { left: budget.left },
-      );
-      if (places) {
-        state = { ...state, places };
-        rests = true;
-        continue;
-      }
+    const sought = finalOnly && layer === span && props.settling === undefined
+      ? solveSheetRest({ ...moving, report: silent.report }, layer, state, bound, budget)
+      : null;
+    let [found, moves]: [ILooseState, number | null] = [state, null];
+    if (sought) {
+      // It tells the rest or that none was found, and steps of time would tell no more.
+      [found, moves] = [{ ...state, places: sought.places }, sought.moves];
+      rests = moves === null;
+    } else {
+      const { frames, since, ...rest } = comeToRest(one, layer, state, start, bound, budget);
+      [found, moves] = [rest.state, rest.moves];
+      rests &&= moves === null;
+      // Without a rest all of them count.
+      tellFaults(one, frames, moves === null ? since : -Infinity);
     }
-    const { state: found, moves, since, frames } = comeToRest(
-      one, layer, state, start, bound, budget,
-    );
-    rests &&= moves === null;
-    // Without a rest all of them count.
-    tellFaults(one, frames, moves === null ? since : -Infinity);
     const gone: boolean = moves !== null && measureApart(one, found, layer === span ? laid : state) > size;
     if (moves !== null)
-      report.tell("undecided", moves, `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin ${gone ? "where they were laid" : "as they stand then"}.`, "Give the state at the begin, or something on which they can rest.");
+      report.tell("undecided", moves, sought ? "a cloth that comes to rest" : `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin ${gone ? "where they were laid" : "as they stand then"}.`, "Give the state at the begin, or something on which they can rest.");
     if (!gone) state = layer === span ? found : stopState(one, found, start);
     if (budget.left < 0) break;
   }

@@ -21,8 +21,9 @@ import { writeGarmentSheet } from "./writeGarmentSheet";
  * What is stitched is drawn together and what is held stays at its level, both only as far as the cloth and
  * what lies below admit.
  *
- * Its mass decides how it falls, and not how it lies at rest. So where its rest is not found at once it first falls with
- * its true mass, and then goes on with the mass by which the steps tell its places, see `weighGarment`.
+ * Where no time is stated its rest is sought once. Its mass decides how it falls, and not how it lies at rest. So in a stated
+ * time it first falls with its true mass, and then goes on with the mass by which the steps tell its places, see
+ * `weighGarment`.
  *
  * @param topology The cloth. Its particles are the points of the sheet.
  * @param start World `XYZ` triples per particle.
@@ -55,14 +56,18 @@ export function settleGarment(
     [],
     measured,
   );
-  const { falls, times } = weighGarment(
-    sheet, extension, GARMENT_STEP, seconds ?? HANGS, readGarmentNear(fabric.thickness),
-    Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z),
-  );
-  // A rest is sought in steps that its mass holds back, so the light one is there sooner, with weight and without.
-  const first = falls > 0 || seconds === undefined ? move(sheet.rest, 1, seconds && falls) : null;
-  const answer = first && (first.rests || (seconds === undefined && times === 1)) ? first : move(first?.value.length ? first.value : sheet.rest, times, seconds && seconds - falls);
+  const answer = seconds === undefined ? move(sheet.rest, 1, undefined) : moveFor(seconds);
   return { ...answer, value: answer.value.length > 0 ? answer.value : start };
+
+  /** Let it move for a time, first with its true mass and then with the one by which the steps tell its places. */
+  function moveFor(seconds: number): ReturnType<typeof settleLooseRest> {
+    const { falls, times } = weighGarment(
+      sheet, extension, GARMENT_STEP, seconds, readGarmentNear(fabric.thickness),
+      Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z),
+    );
+    const first = falls > 0 ? move(sheet.rest, 1, falls) : null;
+    return move(first?.value.length ? first.value : sheet.rest, times, seconds - falls);
+  }
 
   /** Move it on with so many times its mass and the same weight. */
   function move(rest: Float64Array, times: number, lasts: number | undefined): ReturnType<typeof settleLooseRest> {
@@ -78,6 +83,3 @@ export function settleGarment(
     );
   }
 }
-
-/** Seconds for which its mass is told where none are stated, those that a sheet gets by default where its rest is not found. */
-const HANGS: number = 1 / 2;
