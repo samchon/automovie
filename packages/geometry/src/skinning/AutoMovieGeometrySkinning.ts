@@ -248,6 +248,7 @@ export namespace AutoMovieGeometrySkinning {
    * @param joints The joints with the thickness of what turns at each. The skin around a
    *   joint blends no wider than that.
    * @param rayCaster Optional prebuilt mesh ray caster for `mesh`, avoiding a redundant BVH build.
+   * @param holdMore Derive additional holds from the first solution. Original holds prevail.
    */
   export function weighBones(
     mesh: Parameters<typeof meshBoneHeatOwner>[0],
@@ -255,8 +256,9 @@ export namespace AutoMovieGeometrySkinning {
     held?: internalIBoneHeatInput["held"],
     joints?: internalIBoneHeatInput["joints"],
     rayCaster?: Parameters<typeof meshBoneHeatOwner>[4],
+    holdMore?: internalIBoneHeatInput["holdMore"],
   ): internalIBoneHeat {
-    return meshBoneHeatOwner(mesh, bones, held, joints, rayCaster);
+    return meshBoneHeatOwner(mesh, bones, held, joints, rayCaster, holdMore);
   }
 
   /**

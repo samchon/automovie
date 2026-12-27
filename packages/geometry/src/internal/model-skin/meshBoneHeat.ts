@@ -31,6 +31,7 @@ export function meshBoneHeat(
   held?: IBoneHeatInput["held"],
   joints?: IBoneHeatInput["joints"],
   rayCaster?: Pick<IAutoMovieDetailedMeshRayCaster, "blocked">,
+  holdMore?: IBoneHeatInput["holdMore"],
 ): IBoneHeat {
   const vertexCount: number = positions.length / 3;
   const vertices: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(vertexCount);
@@ -120,6 +121,7 @@ export function meshBoneHeat(
     bones,
     tolerance,
     ...(held && { held }),
+    ...(holdMore && { holdMore }),
     ...(joints && { joints }),
     sees: (i, point) => {
       const p: number = 3 * i;

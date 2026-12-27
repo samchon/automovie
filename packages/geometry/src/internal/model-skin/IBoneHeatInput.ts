@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IBoneHeat } from "./IBoneHeat";
+
 /** A surface and the bones that give heat to it. */
 export interface IBoneHeatInput {
   /** The points of the surface. */
@@ -28,6 +30,12 @@ export interface IBoneHeatInput {
 
   /** Shares of the bones at the vertices where they are known, each adding up to one. */
   readonly held?: ReadonlyMap<number, ReadonlyMap<number, number>>;
+
+  /**
+   * Additional fixed shares that depend on the first solution. Existing holds
+   * take precedence. Both solutions use the same surface and visibility.
+   */
+  readonly holdMore?: (open: IBoneHeat) => ReadonlyMap<number, ReadonlyMap<number, number>>;
 
   /**
    * The joints, each with the way from the axis of the segment that turns there to its skin,
