@@ -38,8 +38,11 @@ test("the arcs of one place take equally many edges, as many as the largest of t
 });
 
 test("a drawn sweep of a round outline with an oval opening is closed and has the volume of its outlines", () => {
+  // With stated edges the outlines do not depend on how closely a sweep follows an arc.
+  const outer = board(0.1).map((item) => "x" in item ? item : { ...item, segments: 12 });
+  const opening: IAutoMovieModelEllipticArc = { ...hole, segments: 16 };
   const stations: IAutoMovieSweep.IStation[] = [0, 1].map((at) => ({
-    at, section: { type: "polygon", points: board(0.1) }, holes: [{ type: "polygon", points: [hole] }],
+    at, section: { type: "polygon", points: outer }, holes: [{ type: "polygon", points: [opening] }],
   }));
   const topology = inspectMeshTopology(modelDrawingMesh({ type: "sweep", sweep: {
     spine: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0.5 }], normal: { x: 1, y: 0, z: 0 } }, stations,
@@ -49,6 +52,6 @@ test("a drawn sweep of a round outline with an oval opening is closed and has th
     const next = points[(i + 1) % points.length]!;
     return sum + (x * next.y - y * next.x) / 2;
   }, 0);
-  const expected: number = 0.5 * (area(outlinePoints(board(0.1))) - area(outlinePoints([hole])));
+  const expected: number = 0.5 * (area(outlinePoints(outer)) - area(outlinePoints([opening])));
   assert.ok(Math.abs(topology.volume - expected) <= 1e-12, `${topology.volume} against ${expected}`);
 });
