@@ -15,12 +15,12 @@ import type { INumberedTarget } from "./INumberedTarget";
 import type { ITrack } from "./ITrack";
 import type { ITrackLimits } from "./ITrackLimits";
 import type { IUnitStep } from "./IUnitStep";
+import { countPassed } from "./countPassed";
 import { findBeyond } from "./findBeyond";
 import { joinRunning } from "./joinRunning";
 import { keepTargets } from "./keepTargets";
-import { keepsLimits } from "./keepsLimits";
 import { layTrack } from "./layTrack";
-import { levelTrack } from "./levelTrack";
+import { levelTracks } from "./levelTracks";
 import { listOverTerms } from "./listOverTerms";
 import { listTracks } from "./listTracks";
 import { prepareUnitStep } from "./prepareUnitStep";
@@ -119,14 +119,20 @@ export function layApproach(
       let { curve, furthest, told } = layWhole(track);
       let coordinate: number | "place" | "attitude";
       if (track.kind === "scalar") {
-        const limits: ITrackLimits = { speed: unknown.speeds?.[index] ?? Infinity, acceleration: unknown.accelerations?.[index] ?? Infinity };
+        const limits: ITrackLimits = {
+          speed: unknown.speeds?.[index] ?? Infinity, acceleration: unknown.accelerations?.[index] ?? Infinity,
+          least: unknown.leasts?.[index] ?? -Infinity, most: unknown.mosts?.[index] ?? Infinity,
+        };
         coordinate = unknown.coordinates[index++]!;
-        if (curve !== null && !keepsLimits(curve, limits)) {
-          const level: ITrack | null = levelTrack(track, limits);
-          const other: IWhole | null = level && layWhole(level);
+        let passed: number = curve === null ? 0 : countPassed(curve, limits, track.tolerance);
+        for (const level of passed > 0 ? levelTracks(track, limits) : []) {
+          if (passed === 0) break;
+          const other: IWhole = layWhole(level);
+          const left: number = countPassed(other.curve!, limits, track.tolerance);
           // It takes the place of the eased way only where it costs nothing else.
-          if (other !== null && other.told.length <= told.length && other.furthest.length <= furthest.length && keepsLimits(other.curve!, limits))
-            ({ curve, furthest, told } = other);
+          if (left >= passed || other.told.length > told.length || other.furthest.length > furthest.length) continue;
+          ({ curve, furthest, told } = other);
+          passed = left;
         }
       } else coordinate = track.kind;
       findings.push(...told);

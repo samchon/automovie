@@ -21,6 +21,9 @@ export interface ITrack {
   /** Its rate at the begin beyond that of the curves which still run. */
   readonly rate: Float64Array;
 
+  /** How far this rate may carry it before it has come back. Absent, the rate runs out on a way that it keeps. */
+  readonly room?: number;
+
   /** Curves that still run below. */
   readonly over: readonly ICurveTerm[];
 

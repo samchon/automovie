@@ -508,6 +508,8 @@ function layOnce(
               ),
               speeds: Float64Array.from(limits, ({ speed }) => speed?.limit.value ?? Infinity),
               accelerations: Float64Array.from(limits, ({ acceleration }) => acceleration?.limit.value ?? Infinity),
+              leasts: Float64Array.from(coordinates, (coordinate) => rig.coordinates[coordinate]!.least),
+              mosts: Float64Array.from(coordinates, (coordinate) => rig.coordinates[coordinate]!.most),
             },
           ],
           tolerance,

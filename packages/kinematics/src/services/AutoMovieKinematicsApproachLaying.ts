@@ -56,6 +56,12 @@ export namespace AutoMovieKinematicsApproachLaying {
 
     /** The greatest rate of these speeds, in the same way. */
     readonly accelerations?: Float64Array;
+
+    /** The least value of each of `coordinates`, in the same way. A way that would pass it brakes sooner. */
+    readonly leasts?: Float64Array;
+
+    /** The greatest values, in the same way. */
+    readonly mosts?: Float64Array;
   }
 
   /** One pose that is met. */

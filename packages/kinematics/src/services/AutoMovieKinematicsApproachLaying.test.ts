@@ -164,6 +164,30 @@ describe("The way to a target", (): void => {
     assert.ok(Math.abs(most(1) - greatest!) <= 1e-6 * greatest!, `${most(1)} is not ${greatest}`);
     assert.ok(Math.abs(read(limited, 1 + seconds, 0) - from - way) <= 1e-9 && Math.abs(read(limited, 1 + seconds, 1)) <= 1e-9);
   });
+
+  // Braking evenly from the speed v needs a way of v^2 / 2 a: 31 degrees for the knee, 0.03 m for the slide.
+  test.each([
+    { name: "a knee that a leave opened", from: 56.39, rate: -817, to: 59.85, seconds: 0.4, least: 2, most: 140, speed: 1080, acceleration: 10800 },
+    { name: "the same hinge the other way round", from: 85.61, rate: 817, to: 82.15, seconds: 0.4, least: 2, most: 140, speed: 1080, acceleration: 10800 },
+    { name: "a slide with little room, which has to be back sooner", from: 0.1, rate: -2, to: 0.15, seconds: 0.5, least: 0, most: 1, speed: 3, acceleration: 66 },
+  ])("$name brakes within its range and its limits", ({ from, rate, to, seconds, least, most, speed, acceleration }): void => {
+    const laid = (limits: Partial<AutoMovieKinematicsApproachLaying.IUnknown>): AutoMovieKinematicsApproachLaying.ILaid => acceptStaged(AutoMovieKinematicsApproachLaying.lay({
+      from: pose(from, rate), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 },
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0), tolerances: Float64Array.of(1e-3), ...limits }],
+      targets: [{ second: 1 + seconds, pose: pose(to, null), through: [], own: [], beside: [], time: { begin: 1, peak: 0.5, share: 1, stop: null } }],
+    }));
+    const all = (one: AutoMovieKinematicsApproachLaying.ILaid, order: 0 | 1 | 2): readonly number[] =>
+      Array.from({ length: 401 }, (_, index) => read(one, 1 + (seconds * (index + 0.5)) / 401, order));
+    const [free, wide] = [laid({}), laid({ leasts: Float64Array.of(least - 1000), mosts: Float64Array.of(most + 1000) })];
+    assert.deepEqual(wide, free);
+    assert.ok(Math.min(...all(free, 0)) < least || Math.max(...all(free, 0)) > most);
+
+    const kept = laid({ leasts: Float64Array.of(least), mosts: Float64Array.of(most), speeds: Float64Array.of(speed), accelerations: Float64Array.of(acceleration) });
+    assert.ok(Math.min(...all(kept, 0)) >= least && Math.max(...all(kept, 0)) <= most, `from ${Math.min(...all(kept, 0))} to ${Math.max(...all(kept, 0))}`);
+    assert.ok(Math.max(...all(kept, 1).map(Math.abs)) <= speed && Math.max(...all(kept, 2).map(Math.abs)) <= acceleration);
+    assert.ok(Math.abs(read(kept, 1, 1) / rate - 1) <= 1e-9 && Math.abs(read(kept, 1, 0) - from) <= 1e-9);
+    assert.ok(Math.abs(read(kept, 1 + seconds, 0) - to) <= 1e-9 && Math.abs(read(kept, 1 + seconds, 1)) <= 1e-9);
+  });
 });
 
 describe("Ways through many targets", (): void => {

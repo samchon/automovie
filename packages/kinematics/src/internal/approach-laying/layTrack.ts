@@ -10,6 +10,7 @@ import { meetTurn } from "./meetTurn";
 import { passThrough } from "./passThrough";
 import { placeEarlyStep } from "./placeEarlyStep";
 import { placeRate } from "./placeRate";
+import { placeReturn } from "./placeReturn";
 import { placeRunOut } from "./placeRunOut";
 import { placeStep } from "./placeStep";
 import { shareForWay } from "./shareForWay";
@@ -66,8 +67,10 @@ export function layTrack(
     ...track.over,
     ...targets.flatMap((target) => target.beside),
   ];
-  if (track.rate.some((rate) => rate !== 0))
-    known.push(placeRunOut(start, targets[0]!.second - start, track.rate));
+  if (track.rate.some((rate) => rate !== 0)) {
+    const seconds: number = targets[0]!.second - start;
+    known.push(track.room === undefined ? placeRunOut(start, seconds, track.rate) : placeReturn(start, seconds, track.rate, track.room));
+  }
   const met = targets.map((target) =>
     sumTerms(known, width, target.second, "left"),
   );
