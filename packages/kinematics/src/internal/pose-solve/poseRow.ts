@@ -8,7 +8,7 @@ import type { IPoseRow } from "./IPoseRow";
 /** Bring one compared number to tolerances and to radians and metres. */
 export function poseRow(
   freedoms: readonly IPoseProblem.IFreedom[],
-  { part, pair, value, unit, asked, tolerance, change, along, drifts }: IComparedRow,
+  { part, pair, value, unit, asked, tolerance, change, along, drifts, active, key }: IComparedRow,
   { statement, ask, weight = 1, limit, spared = 0 }: IRowSource,
 ): IPoseRow {
   const least: number = asked.least + spared;
@@ -16,6 +16,11 @@ export function poseRow(
   const count: number = freedoms.length;
   const scaled = (of: Float64Array): Float64Array => {
     const out: Float64Array = new Float64Array(count);
+    if (active !== undefined && of === change) {
+      for (const unknown of active)
+        if (unknown < count) out[unknown] = (of[unknown]! * freedoms[unknown]!.scale) / tolerance;
+      return out;
+    }
     for (let unknown: number = 0; unknown < count; ++unknown)
       out[unknown] = (of[unknown]! * freedoms[unknown]!.scale) / tolerance;
     return out;
@@ -26,6 +31,7 @@ export function poseRow(
     part,
     limit: limit ?? null,
     ...(ask && { ask }),
+    ...(key === undefined ? {} : { key }),
     value,
     unit,
     tolerance,

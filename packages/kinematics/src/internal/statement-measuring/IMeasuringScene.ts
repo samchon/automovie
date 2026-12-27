@@ -2,6 +2,8 @@ import type { IAutoMovieResolvedPose } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IFrameScene } from "../frame-reading/IFrameScene";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { StatementAsk } from "./StatementAsk";
 import type { prepareSolidReader } from "./prepareSolidReader";
 
 /**
@@ -31,6 +33,12 @@ export interface IMeasuringScene {
 
   /** Poses at other moments, by the number of the moment. They have no columns. */
   readonly kept: ReadonlyMap<number, IMeasuringScene>;
+
+  /** Shared only by the successive sweeps of one pose problem. */
+  readonly heldValues?: Map<StatementAsk, Map<IMeasuringScene, {
+    readonly value: Float64Array | null;
+    readonly findings: readonly StagedFinding[];
+  }>>;
 
   /** The solids that keep a distance, or `null`. */
   readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids | null;
@@ -65,5 +73,17 @@ export namespace IMeasuringScene {
 
     /** Optional dense membership mask (`1` for each freedom in `freedoms`), avoiding per-call `Set` allocation. */
     readonly freeMask?: Uint8Array;
+
+    /** Scene columns on each attached link's chain, filled on the first read. */
+    readonly chains?: Map<number, IChain>;
+  }
+
+  /** Only joint ancestry and the choice of unknowns determine these lists. */
+  export interface IChain {
+    /** Unknown columns in scene order. */
+    readonly active: readonly number[];
+
+    /** Remaining freedoms in body order, including stationary ones. */
+    readonly prescribed: readonly number[];
   }
 }

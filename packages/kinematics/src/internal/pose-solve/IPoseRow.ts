@@ -25,6 +25,9 @@ export interface IPoseRow {
   /** What the statement, the rig or the addition asks for with it. Absent for a value that is no part of an ask. */
   readonly ask?: StatementAsk;
 
+  /** Which entry of a request for several key values made this row. */
+  readonly key?: Extract<StatementAsk, { type: "values" }>["values"][number];
+
   /** Set where other rows of its rank imply it, so that it only leads the steps and is no answer. */
   readonly implied?: true;
 
