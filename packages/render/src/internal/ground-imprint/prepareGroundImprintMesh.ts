@@ -103,10 +103,11 @@ export function prepareGroundImprintMesh(
       let x0: number = 0, x1: number = columns - 1;
       let z0: number = 0, z1: number = rows - 1;
       const partial: boolean = shown >= 0 && extents !== undefined;
-      if (partial) {
+      if (partial && extents !== undefined) {
         x0 = columns;
         z0 = rows;
-        x1 = z1 = -1;
+        x1 = -1;
+        z1 = -1;
         // Seeking backwards undoes the same prints. Include a column on each
         // side for bilinear reads when a product rounds off the lattice.
         for (let i: number = Math.min(shown, count); i < Math.max(shown, count); ++i) {
