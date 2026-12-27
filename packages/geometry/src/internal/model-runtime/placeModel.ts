@@ -22,6 +22,7 @@ import { modelClearance } from "../model-clearance/modelClearance";
 import { mountClearance } from "../model-clearance/mountClearance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { extrusionRings } from "../model-form/extrusionRings";
+import { mirrorOutline } from "../model-form/mirrorOutline";
 import { sizingWeight } from "../model-form/sizingWeight";
 import { weighedExtrusion } from "../model-form/weighedExtrusion";
 import { torusPlan } from "../model-form/torusPlan";
@@ -780,8 +781,8 @@ export function placeModel(
     });
     const ring = (
       items: readonly IAutoMovieModelOutlinePoint[],
-    ): IAutoMovieModelOutlinePoint[] =>
-      items.map((p) => "part" in p ? point(p) : p);
+    ): readonly IAutoMovieModelOutlinePoint[] =>
+      mirrorOutline(items.map((p) => "part" in p ? point(p) : p));
     const section = (
       row: IAutoMovieModelShapeLoft.Section,
     ): IAutoMovieModelShapeLoft.Section => "radius" in row ? row : row.map(point);
