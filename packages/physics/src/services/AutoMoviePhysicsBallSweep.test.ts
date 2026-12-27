@@ -155,9 +155,11 @@ test("swept ball detects cord, sheet, and volume loose parts, ignores endpoint s
     radius: 0.02,
     closed: false,
     rest: Float64Array.of(0, 0, 0, 0, 1, 0),
+    fixed: [],
     density: 1,
     stretch: 1e4,
     bend: 1,
+    twist: 1,
   };
   const sheetDecl: IAutoMovieRigLoose = {
     type: "sheet",
@@ -165,6 +167,7 @@ test("swept ball detects cord, sheet, and volume loose parts, ignores endpoint s
     material: "cloth",
     thickness: 0.02,
     rest: Float64Array.of(0, 0, 0, 0, 1, 0, 0, 0, 1),
+    fixed: [],
     triangles: Uint32Array.of(0, 1, 2),
     density: 1,
     stretch: 1e4,
@@ -176,10 +179,11 @@ test("swept ball detects cord, sheet, and volume loose parts, ignores endpoint s
     id: "pad",
     material: "foam",
     rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+    fixed: [],
     tetrahedra: Uint32Array.of(0, 1, 2, 3),
     density: 1,
-    stretch: 1e4,
-    shear: 1e3,
+    stiffness: 1e4,
+    contraction: 0.3,
   };
   const cordCells = AutoMoviePhysicsBallSweep.readLooseCells(cordDecl);
   const sheetCells = AutoMoviePhysicsBallSweep.readLooseCells(sheetDecl);
