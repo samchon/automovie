@@ -76,7 +76,7 @@ describe("preparePopulationRepresentation", (): void => {
       assert.ok(twin.success);
       assert.equal(twin.value.get("full")!.geometry, first.geometry);
       assert.notEqual(twin.value.get("full")!.materials[0], first.materials[0]);
-      for (const edit of ["indices", "color", "opacity", "mirror", "getter", "label"] as const) {
+      for (const edit of ["indices", "color", "opacity", "mirror", "getter", "label", "outputs", "lights"] as const) {
         const control: ReturnType<typeof prepare> = prepare(vertexColourModel([vertexColourMesh()]));
         assert.ok(control.success);
         const mesh: ReturnType<typeof vertexColourMesh> = vertexColourMesh();
@@ -88,6 +88,8 @@ describe("preparePopulationRepresentation", (): void => {
         let reads: number = 0;
         if (edit === "label")
           Object.defineProperty(next, "name", { get: () => { ++reads; return "twin"; } });
+        if (edit === "outputs" || edit === "lights")
+          Object.defineProperty(next, edit, { get: () => { ++reads; return []; } });
         if (edit === "getter") {
           const positions: number[] | Float32Array = mesh.positions;
           Object.defineProperty(mesh, "positions", { get: () => positions });
@@ -95,7 +97,7 @@ describe("preparePopulationRepresentation", (): void => {
         const changed: ReturnType<typeof prepare> = prepare(next);
         assert.ok(changed.success);
         assert.notEqual(changed.value.get("full")!.geometry, control.value.get("full")!.geometry, edit);
-        if (edit === "label") assert.ok(reads > 0);
+        if (edit === "label" || edit === "outputs" || edit === "lights") assert.ok(reads > 0, edit);
         const restored: ReturnType<typeof prepare> = prepare(vertexColourModel([vertexColourMesh()]));
         assert.ok(restored.success);
         assert.notEqual(restored.value.get("full")!.geometry, changed.value.get("full")!.geometry, edit);

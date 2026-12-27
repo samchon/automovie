@@ -11,19 +11,21 @@ import { readBoundFormationClip } from "./readBoundFormationClip";
  * as collision inspection, in mesh coordinates. Keep the all-phase
  * geometry bounds intact for culling, picking and other members.
  */
-export function updateFormationSortCenter(mesh: THREE.InstancedMesh, batch: IPopulationBatch): void {
+export function updateFormationSortCenter(
+  mesh: THREE.InstancedMesh,
+  batch: Pick<IPopulationBatch, "sorted">,
+): void {
   const cycle = readBoundFormationClip(mesh);
   if (cycle === null) return;
   const { active: take, uniforms } = cycle;
-  const advance: number = take.once
-    ? Math.min(1, Math.max(0, uniforms.automovieCycleAdvance.value))
-    : uniforms.automovieCycleAdvance.value;
+  const raw: number = uniforms.automovieCycleAdvance.value;
+  const advance: number = take.once && raw < 0 ? 0 : take.once && raw > 1 ? 1 : raw;
   const turn: number = take.once ? 0 : uniforms.automovieCycleTurn.value;
   // Placement and arrangement writes invalidate the sphere on every
   // tier. A camera move alone leaves the same local centre in force.
   const previous = batch.sorted;
   if (previous && previous.sphere === mesh.boundingSphere &&
-      previous.take === take && previous.advance === advance && previous.turn === turn) return;
+      previous.take === take && Object.is(previous.advance, advance) && Object.is(previous.turn, turn)) return;
   const instance: THREE.Matrix4 = new THREE.Matrix4();
   mesh.getMatrixAt(0, instance);
   const positions = mesh.geometry.getAttribute("position");

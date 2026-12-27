@@ -27,6 +27,7 @@ import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
+import { INSTANCE_PRECISION } from "./INSTANCE_PRECISION";
 import type { IPopulationBatch } from "./IPopulationBatch";
 import type { IPopulationChunk } from "./IPopulationChunk";
 import type { IPopulationMember } from "./IPopulationMember";
@@ -150,8 +151,13 @@ export function buildPopulation(
       };
       let offset: ReturnType<typeof spaced> = spaced(spacing);
       const restPoint: THREE.Vector3 = new THREE.Vector3();
-      const largest: number =
+      const scaleLimit: number =
         AutoMovieGeometryPopulationRuntime.maximumInstanceScale(population);
+      // Narrowing the three rotated axes to Float32 adds at most the
+      // Frobenius norm of the rounding errors. Each column has length
+      // at most scaleLimit, with half a subnormal step per component.
+      const largest: number = scaleLimit + Math.sqrt(3) * scaleLimit * INSTANCE_PRECISION.relative +
+        1.5 * INSTANCE_PRECISION.subnormal;
       // The bounds hold the places alone, so a model reaches past them.
       const restPadding: number = population.projectionRadius * largest;
 
@@ -353,11 +359,11 @@ export function buildPopulation(
 
           const { lateral, depth } = motion.spacingScale;
           const rearranged: boolean =
-            lateral !== spacing.lateral ||
-            depth !== spacing.depth ||
+            !Object.is(lateral, spacing.lateral) ||
+            !Object.is(depth, spacing.depth) ||
             motion.reform?.layout !== reform?.layout ||
             motion.reform?.fromLayout !== reform?.fromLayout ||
-            motion.reform?.progress !== reform?.progress;
+            !Object.is(motion.reform?.progress, reform?.progress);
           if (rearranged) {
             spacing = { lateral, depth };
             reform = motion.reform;

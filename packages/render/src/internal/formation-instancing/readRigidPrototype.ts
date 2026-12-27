@@ -14,7 +14,7 @@ export function readRigidPrototype(
 ): readonly unknown[] | undefined {
   if (Object.getOwnPropertyDescriptor(model, "origin")?.value !== "generated" ||
     Object.getOwnPropertyDescriptor(model, "asset")?.value !== null ||
-    "rig" in model)
+    "rig" in model || "outputs" in model || "lights" in model)
     return undefined;
   // Labels are observed by scene assembly even though they do not alter
   // the merged vertices. Never elide a live label getter on a matching model.

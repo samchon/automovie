@@ -7,6 +7,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderBuildPopulationProps } from "../../scene/formation/IAutoMovieRenderBuildPopulationProps";
 import { objectTransform } from "../scene-assembly/objectTransform";
+import { populationStretch } from "./populationStretch";
 
 /**
  * Prepare the heroes of a population that have an object of the host. Each moves
@@ -54,9 +55,7 @@ export function preparePopulationHeroes({
       object.scale.copy(scale);
       object.updateMatrixWorld(true);
       visual.getWorldPosition(sphere.center);
-      sphere.radius =
-        projectionRadius *
-        Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
+      sphere.radius = projectionRadius * populationStretch(visual.matrixWorld.elements);
       object.visible = frustum.intersectsSphere(sphere);
       if (object.visible) ++shown;
     }

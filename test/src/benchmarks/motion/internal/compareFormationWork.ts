@@ -56,6 +56,16 @@ export function compareFormationWork(base: IMotionRow, head: IMotionRow): string
     ]) timing(stage, true);
     expect(side + ".fps", row.fps, 60);
     expect(side + ".duration", row.duration, 3);
+    // Agreement between two empty lifecycles does not establish delivery.
+    // Each population has a visible, materialized batch and an edited tier.
+    for (const key of ["matrixBuffers", "batches", "materials", "editedTiers", "drawCalls", "images"]) {
+      const value = row[key];
+      const minimum = key === "images" ? 0 : 1;
+      if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum)
+        faults.push(side + "." + key + " missing or invalid");
+    }
+    if (row.work !== undefined && (row.work === null || typeof row.work !== "object"))
+      faults.push(side + ".work missing or invalid");
     expect(side + ".initialBytes", row.initialBytes, slots * stride);
     expect(side + ".initialCalls", row.initialCalls, row.matrixBuffers);
     if (typeof row.expectedDeliveryHash !== "string" || !row.expectedDeliveryHash.length)

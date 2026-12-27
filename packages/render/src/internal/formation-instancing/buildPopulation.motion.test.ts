@@ -30,8 +30,85 @@ import type { IAutoMovieRenderPopulationObject } from "../../scene/formation/IAu
 
 import { buildPopulation } from "./buildPopulation";
 import { readBoundFormationClip } from "./readBoundFormationClip";
+import { updateFormationSortCenter } from "./updateFormationSortCenter";
 
 describe("cues of a population", (): void => {
+  test("shared population edit culls around the translation that reaches the instance buffer", (): void => {
+    const model = createModel(null);
+    model.parts[0]!.geometry = {
+      type: "primitive", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
+    };
+    const x = (1 << 24) + 1;
+    const population = AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
+      projectionRadii: new Map([[model.id, 0.1]]),
+      population: {
+        id: "far-origin", model: model.id, count: 1, facingDeg: 0, seed: 7,
+        anchor: { x: 0, y: 0, z: 0 },
+        layout: { kind: "explicit", transforms: [{
+          id: "one", translation: { x, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+        }] },
+      },
+    });
+    const built = AutoMovieRenderPopulation.preparePopulation({
+      population, models: new Map([[population.lod[0]!.runtimeModel, model]]),
+    });
+    const camera = new THREE.OrthographicCamera(-0.08, 0.08, 1, -1, 0.1, 100);
+    try {
+      assert.ok(built.success);
+      const mesh = built.value.object.children[0]!;
+      assert.ok(mesh instanceof THREE.InstancedMesh);
+      const stored: number = mesh.instanceMatrix.array[12]!;
+      assert.equal(stored, x - 1);
+      for (const offset of [0, 4, 0]) {
+        camera.position.set(stored + offset, 0, 10);
+        built.value.update(camera, 720, 0);
+        assert.equal(mesh.visible, offset === 0);
+        assert.equal(built.value.stats.culled, offset === 0 ? 0 : 1);
+      }
+    } finally {
+      built.value.dispose();
+    }
+  });
+
+  test("shared population edit follows a hero's visual under a changing nonuniform parent", (): void => {
+    const input = createFormationShadowInputs(1, false);
+    input.population = AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
+      projectionRadii: new Map([["box", 0.1]]),
+      population: {
+        id: "scaled-hero", model: "box", count: 1, facingDeg: 0, seed: 7,
+        anchor: { x: 0, y: 0, z: 0 },
+        layout: { kind: "grid", columns: 1, rows: 1, spacing: { x: 1, z: 1 } },
+        heroes: [{ slot: 0, actor: "one" }],
+      },
+    });
+    const parent = new THREE.Group();
+    const hero = new THREE.Group();
+    const visual = new THREE.Group();
+    parent.add(hero);
+    hero.add(visual);
+    visual.rotation.y = Math.PI / 4;
+    input.heroObjects = new Map([["one", hero]]);
+    input.heroVisualObjects = new Map([["one", visual]]);
+    const runtime = AutoMovieRenderPopulation.buildPopulation(input);
+    const camera = new THREE.OrthographicCamera(-0.02, 0.02, 1, -1, 0.1, 100);
+    try {
+      camera.position.set(0.35, 0, 10);
+      for (const scale of [4, 1, 4]) {
+        parent.scale.x = scale;
+        runtime.update(camera, 720, 0);
+        assert.equal(hero.visible, scale === 4);
+        assert.equal(runtime.stats.visibleHeroes, scale === 4 ? 1 : 0);
+      }
+      camera.position.x = 0.45;
+      runtime.update(camera, 720, 0);
+      assert.equal(hero.visible, false);
+      assert.equal(runtime.stats.visibleHeroes, 0);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
   test("shared population edit keeps the edge and detail of a rotated member under a nonuniform parent", (): void => {
     const model = createModel(null);
     model.parts[0]!.geometry = {
@@ -158,6 +235,31 @@ describe("cues of a population", (): void => {
         assert.equal(visits, positions.count);
         built.value.update(camera, 720, 3);
         assert.equal(visits, positions.count);
+        const take = cycle.active;
+        const { automovieCycleAdvance: advance, automovieCycleTurn: turn } = cycle.uniforms;
+        const savedAdvance = advance.value;
+        const savedTurn = turn.value;
+        try {
+          const batch = {};
+          cycle.active = { ...take, once: false };
+          advance.value = 0;
+          turn.value = 0;
+          updateFormationSortCenter(mesh, batch);
+          visits = 0;
+          advance.value = -0;
+          updateFormationSortCenter(mesh, batch);
+          assert.equal(visits, positions.count);
+          turn.value = -0;
+          updateFormationSortCenter(mesh, batch);
+          updateFormationSortCenter(mesh, batch);
+          assert.equal(visits, positions.count * 2);
+        } finally {
+          cycle.active = take;
+          advance.value = savedAdvance;
+          turn.value = savedTurn;
+          mesh.boundingSphere = null;
+          built.value.update(camera, 720, 3);
+        }
       } finally {
         positions.getX = getX;
       }
@@ -797,7 +899,7 @@ describe("cues of a population", (): void => {
   });
 
   test("scales 100 and 300 slots across advance, progressing reform, held reform and sparse exceptions with identical tiers", (): void => {
-    for (const total of [100, 300]) {
+    for (const total of [100, 200, 300]) {
       const input: IAutoMovieRenderBuildPopulationProps = createFormationShadowInputs(
         total,
         false,
@@ -906,9 +1008,46 @@ describe("cues of a population", (): void => {
           beforeAdvance,
         );
 
+        const batch = nearMeshes.find((mesh) => readBoundCollisionInstances(mesh)?.slots.includes(5));
+        assert.ok(batch);
+        const index = readBoundCollisionInstances(batch)!.slots.indexOf(5);
+        const matrices = batch.instanceMatrix;
+        const original = matrices.array;
+        const writes: number[] = [];
+        try {
+          matrices.array = new Proxy(original, {
+            get: (array, key) => Reflect.get(array, key, array),
+            set(array, key, value): boolean {
+              writes.push(Number(key));
+              return Reflect.set(array, key, value);
+            },
+          });
+          runtime.update(camera, 720, 1);
+          assert.deepEqual(writes, Array.from({ length: 16 }, (_, i) => 16 * index + i));
+          assert.deepEqual(matrices.updateRanges, [{ start: 16 * index, count: 16 }]);
+          assert.deepEqual(readSlot(batch, 5), [5 - (total - 1) / 2 + 1.5, 0, 0, 1]);
+          assert.equal(runtime.object.position.z, 5);
+          writes.length = 0;
+          const version = matrices.version;
+          runtime.update(camera, 720, 1);
+          assert.deepEqual(writes, []);
+          assert.equal(matrices.version, version);
+        } finally {
+          matrices.array = original;
+        }
+
+        // Slot four has no exception. It moves to column zero, row four.
+        const checkReform = (progress: number): void => {
+          const start = 4 - (total - 1) / 2;
+          assert.deepEqual(readSlot(batch, 4), [
+            start + progress * (-6.75 - start), 0, progress * 6, 1,
+          ]);
+          assert.equal(runtime.object.position.z, 10);
+        };
         // 2. Progressing re-form (t = 2.5, 3.0, 3.5): both tiers stay bit-exact identical.
         for (const t of [2.5, 3.0, 3.5]) {
           runtime.update(camera, 720, t);
+          checkReform((t - 2) / 2);
           for (let c: number = 0; c < nearMeshes.length; ++c)
             assert.deepEqual(
               nearMeshes[c]!.instanceMatrix.array,
@@ -918,12 +1057,14 @@ describe("cues of a population", (): void => {
 
         // 3. Held re-form (t = 4.0 -> 5.0): 0 further buffer version bumps across repeated frames.
         runtime.update(camera, 720, 4.0);
+        checkReform(1);
         const heldVersions: number[] = meshes.map((m) => m.instanceMatrix.version);
         for (const t of [4.25, 4.5, 4.75, 5.0, 4.25]) runtime.update(camera, 720, t);
         assert.deepEqual(
           meshes.map((m) => m.instanceMatrix.version),
           heldVersions,
         );
+        checkReform(1);
       } finally {
         runtime.dispose();
       }

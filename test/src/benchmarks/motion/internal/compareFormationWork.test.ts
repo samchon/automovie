@@ -94,6 +94,27 @@ test("the counted frame guard rejects the same missing measurement on both revis
   }
 });
 
+test("the counted frame guard requires both buffer lifecycles even on matching revisions", () => {
+  for (const phase of ["placementMatrixCopies", "hostMatrixCopies"])
+    for (const field of ["allocated", "freed", "buffers", "retained", "peak"]) {
+      const missing = { ...row, [phase]: { ...row[phase] as object, [field]: undefined } };
+      const faults = compareFormationWork(missing, missing);
+      for (const side of ["base", "head"])
+        assert.ok(faults.some((fault) => fault.includes([side, phase, field].join("."))));
+    }
+  for (const key of ["matrixBuffers", "batches", "materials", "editedTiers", "drawCalls", "images", "work"]) {
+    const missing = { ...row, [key]: null };
+    const faults = compareFormationWork(missing, missing);
+    for (const side of ["base", "head"])
+      assert.ok(faults.some((fault) => fault.includes(side + "." + key)));
+  }
+  const empty = { allocated: 0, freed: 0, buffers: 0, retained: 0, peak: 768 };
+  const impossible = {
+    ...row, matrixBuffers: 0, initialCalls: 0, placementMatrixCopies: empty, hostMatrixCopies: empty,
+  };
+  assert.ok(compareFormationWork(impossible, impossible).some((fault) => fault.includes("matrixBuffers")));
+});
+
 test("formation counters refuse missing, repeated or already marked matrix writes", () => {
   const file = "packages/render/src/internal/formation-instancing/buildPopulationBatch.ts";
   const site = "mesh.setMatrixAt(index, props.matrix(slot));";

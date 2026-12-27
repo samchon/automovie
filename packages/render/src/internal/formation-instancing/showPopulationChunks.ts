@@ -3,7 +3,9 @@ import type { IAutoMovieCompiledFormationLod } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderPopulationStats } from "../../scene/formation/IAutoMovieRenderPopulationStats";
+import { INSTANCE_PRECISION } from "./INSTANCE_PRECISION";
 import type { IPopulationChunk } from "./IPopulationChunk";
+import { populationStretch } from "./populationStretch";
 import type { preparePopulationView } from "./preparePopulationView";
 import { updateFormationSortCenter } from "./updateFormationSortCenter";
 
@@ -19,9 +21,15 @@ export function showPopulationChunks(
   stats: IAutoMovieRenderPopulationStats,
 ): void {
   const sphere: THREE.Sphere = new THREE.Sphere();
-  const scale: number = stretch(root.matrixWorld.elements);
+  const scale: number = populationStretch(root.matrixWorld.elements);
   for (const { center, radius, exceptionRadius, padding, batches } of chunks) {
-    const spread: number = Math.max(radius, exceptionRadius);
+    // Culling follows the Float32 translations in the instance matrices.
+    // Every origin is within reach of the double-precision centre. Its
+    // distance from zero bounds relative error, with one subnormal step
+    // covering the three half-step errors near zero.
+    const reach: number = Math.max(radius, exceptionRadius);
+    const spread: number = reach + (center.manhattanLength() + reach) * INSTANCE_PRECISION.relative +
+      INSTANCE_PRECISION.subnormal;
     sphere.center.copy(center).applyMatrix4(root.matrixWorld);
     sphere.radius = (spread + padding) * scale;
     const shown: boolean = frustum.intersectsSphere(sphere);
@@ -48,39 +56,4 @@ export function showPopulationChunks(
       stats.visible[selected]! += drawn;
     }
   }
-}
-
-/**
- * The largest stretch squared is the largest eigenvalue of either Gram
- * matrix. Bound it by the smaller maximum absolute row sum. This stays
- * tight for an axis scale before or after a rotation, including a rotated
- * formation beneath a nonuniformly scaled parent.
- */
-function stretch(e: readonly number[]): number {
-  if (e[1] === 0 && e[2] === 0 && e[4] === 0 && e[6] === 0 && e[8] === 0 && e[9] === 0)
-    return Math.max(Math.abs(e[0]!), Math.abs(e[5]!), Math.abs(e[10]!));
-  const size: number = Math.max(
-    Math.abs(e[0]!), Math.abs(e[1]!), Math.abs(e[2]!),
-    Math.abs(e[4]!), Math.abs(e[5]!), Math.abs(e[6]!),
-    Math.abs(e[8]!), Math.abs(e[9]!), Math.abs(e[10]!),
-  );
-  if (size === 0) return 0;
-  function bound(step: number, stride: number): number {
-    function dot(i: number, j: number): number {
-      return Math.abs(
-        (e[i]! / size) * (e[j]! / size) +
-        (e[i + step]! / size) * (e[j + step]! / size) +
-        (e[i + 2 * step]! / size) * (e[j + 2 * step]! / size),
-      );
-    }
-    const xy: number = dot(0, stride);
-    const xz: number = dot(0, 2 * stride);
-    const yz: number = dot(stride, 2 * stride);
-    return Math.max(
-      dot(0, 0) + xy + xz,
-      dot(stride, stride) + xy + yz,
-      dot(2 * stride, 2 * stride) + xz + yz,
-    );
-  }
-  return size * Math.sqrt(Math.min(bound(1, 4), bound(4, 1)));
 }
