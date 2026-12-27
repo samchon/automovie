@@ -1,10 +1,11 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { HUMAN_MEASURE_RANGES } from "../../measure-landmarks/HUMAN_MEASURE_RANGES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -122,6 +123,36 @@ test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan",
     const { rows, end } = sketches.leg!;
     assert.ok(end, "The lower leg must end at a measured point.");
     assert.deepEqual(outsideFoot([...rows.flat(), end], joints.leftFoot![1] / 2, sole), []);
+  },
+);
+
+/** Points in which the edges of a skin cross a level. */
+function crossLevel(rows: readonly (readonly AutoMovieVector3Tuple[])[], level: number): AutoMovieVector3Tuple[] {
+  const cross = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple[] =>
+    a[1] < level === b[1] < level ? [] : [V.add(a, V.scale(V.sub(b, a), (level - a[1]) / (b[1] - a[1])))];
+  return rows.flatMap((row, i) => row.flatMap((point, j) =>
+    [...cross(point, row[(j + 1) % row.length]!), ...(i ? cross(point, rows[i - 1]![j]!) : [])]));
+}
+
+test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan", "heavyMan"] as const)(
+  "the heel of %s has its stated breadth where it is broadest behind the ankle", (name): void => {
+    const { params } = HUMAN_TEST_PEOPLE[name];
+    const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
+    const { rows } = sketchHumanFoot(joints, body, { girdle: body.ankleCircumference / (2 * Math.PI) }, []).parts.foot!;
+    const ankle: AutoMovieVector3Tuple = joints.leftFoot!;
+    const heads: AutoMovieVector3Tuple = V.scale(V.add(joints.leftHalluxProximal!, joints.leftToe5Proximal!), 0.5);
+    // Square to the long axis of the foot, which a heavy man's second toe leaves by 6 degrees.
+    const ahead: AutoMovieVector3Tuple = V.unit([heads[0] - ankle[0], 0, heads[2] - ankle[2]])!;
+    const across: AutoMovieVector3Tuple = V.cross([0, 1, 0], ahead);
+    const { between: [low, high] } = HUMAN_MEASURE_RANGES.heelBreadth({ joints });
+    const breadth: number = Math.max(...Array.from({ length: 49 }, (_, i) => {
+      const level: number = low.point[1] + (high.point[1] - low.point[1]) * i / 48;
+      const ways: number[] = crossLevel(rows, level).map((point) => V.sub(point, ankle))
+        .filter((off) => V.dot(off, ahead) <= 0).map((off) => V.dot(off, across));
+      return Math.max(...ways) - Math.min(...ways);
+    }));
+    // The bound of the whole survey.
+    assert.ok(Math.abs(breadth - body.heelBreadth) <= Math.max(2, 0.005 * body.heelBreadth), `${breadth.toFixed(1)} for ${body.heelBreadth.toFixed(1)}`);
   },
 );
 

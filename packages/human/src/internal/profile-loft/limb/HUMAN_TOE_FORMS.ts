@@ -51,7 +51,9 @@ export const HUMAN_TOE_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         tipPad: { place: 2.522, direction: 270, height: 0.052, above: 0.473, below: 0.383, width: 75.8 },
       },
       // ESTIMATE (all builds, sexes, ages): depth 0.22 buries the proximal hallux root cleanly inside the forefoot beyond the loft blend radius.
-      reach: { from: 0.62, root: 0.9, to: 3, depth: 0.22, band: { from: 0.64, to: 1.08 }, round: [{ from: 0.74, to: 0.62, power: 2 }, { from: 2.55, to: 3, power: 2.3 }] },
+      // A share of the ball's girth alone cannot meet the back of the foot on everybody, so the back goes on from it as those of the small toes
+      // do. ESTIMATE: it has its own height from the interphalangeal joint on, where the tendon that lifts the toe ends.
+      reach: { from: 0.62, root: 0.9, to: 3, depth: 0.22, band: { from: 0.64, to: 1.08 }, crest: { from: 0.9, to: 2 }, round: [{ from: 0.74, to: 0.62, power: 2 }, { from: 2.55, to: 3, power: 2.3 }] },
     },
   },
   indextoe: toe("Toe2", { roll: -2.6, girth: 1.05, ratio: 0.9, front: 0.08, tip: { along: 1.356, side: 0, front: -0.05 } }),

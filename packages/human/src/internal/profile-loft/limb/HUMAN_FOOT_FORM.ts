@@ -24,7 +24,9 @@ export const HUMAN_FOOT_FORM: IHumanLimbForm = {
     // The survey tapes and spans the ball over the first and the fifth head. Derived: their line passes 0.031 of the foot's
     // length behind the joint of the second toe, which is 0.06 of this bone.
     { place: 0.94, girth: { ballOfFootCircumference: 1 }, ratio: 0.455, square: 0.143, side: -0.14, front: 0.066, calipers: ["ballBreadth"] },
-    { place: 1.1, girth: { ballOfFootCircumference: 0.8 }, ratio: 0.5, square: 0.143, side: -0.15, front: -0.25 },
+    // Own: under the webs of the toes the closing end lies midway between the back of the foot and its sole. Lower, it came out between
+    // the toes at the sole. ESTIMATE for adults of both sexes, read on the average woman and man.
+    { place: 1.1, girth: { ballOfFootCircumference: 0.8 }, ratio: 0.44, square: 0.143, side: -0.15, front: -0.08 },
   ],
   swellings: {
     instep: { place: 0.183, direction: 81.4, height: 0.902, above: 0.245, below: 0.367, width: 43.8 },

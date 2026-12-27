@@ -24,13 +24,14 @@ test("the digit reads each crest candidate once and keeps the first on a tie", (
   const plain: IHumanLimbTube = raiseHumanDigit({ ...base, reach }, base);
   assert.deepEqual(plain.at(14, 90), base.at(14, 90));
   assert.equal(reads, 0);
-  for (const top of [2, 3]) {
+  // A back that stands out of the base comes down to it by the same law.
+  for (const top of [2, 3, -2, -3]) {
     reads = 0;
     const raised: IHumanLimbTube = raiseHumanDigit(
       { ...base, reach: { ...reach, crest: { from: 0, to: 28 } } },
       { ...base, over: ([, , z]) => z - top },
     );
-    // At the midpoint from 14 to 28 exactly half of the lift remains.
+    // At the midpoint from 14 to 28 exactly half of the way remains.
     assert.ok(nclose(raised.at(21, 90)[2], top / 2, 1e-12));
     assert.deepEqual(raised.at(28, 90), base.at(28, 90));
     assert.equal(reads, 29);

@@ -22,6 +22,7 @@ import { layHumanDigit } from "./layHumanDigit";
 import { partHumanToes } from "./partHumanToes";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { raiseHumanDigit } from "./raiseHumanDigit";
+import { readHumanHeel } from "./readHumanHeel";
 import { seatHumanInstep } from "./seatHumanInstep";
 import { standHumanTube } from "./standHumanTube";
 
@@ -58,21 +59,35 @@ export function sketchHumanFoot(
   const footForm = forms?.foot ?? HUMAN_FOOT_FORM;
   const across: AutoMovieVector3Tuple = V.sub(big!, little!);
   const heel0: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
-  const standing: IHumanLimbTube = standHumanTube(
-    prepareHumanLimbTube(
-      footForm,
+  const lay = (heelBreadth: number | undefined, told: IAutoMovieConstructionDiagnostic[]): IHumanLimbTube => {
+    const standing: IHumanLimbTube = standHumanTube(
+      prepareHumanLimbTube(
+        footForm,
+        [heel0, ball!],
+        UP,
+        { ...body, heelBreadth, ballBreadth: V.norm(across) / HEADS },
+        noteHumanGirths(told, "foot"),
+        across,
+      ),
       [heel0, ball!],
-      UP,
-      { ...body, ballBreadth: V.norm(across) / HEADS },
-      noteHumanGirths(notes, "foot"),
-      across,
-    ),
-    [heel0, ball!],
-    "both",
-  );
-  const foot = body.bimalleolarBreadth
-    ? seatHumanInstep(standing, joint!, body.bimalleolarBreadth / 2)
-    : standing;
+      "both",
+    );
+    return body.bimalleolarBreadth
+      ? seatHumanInstep(standing, joint!, body.bimalleolarBreadth / 2)
+      : standing;
+  };
+  // The section takes the breadth square to its bone, and the survey square to the foot. What the survey reads too much on the laid skin is
+  // asked of the section too little. Both change nearly alike, so one correction is enough.
+  const told: IAutoMovieConstructionDiagnostic[] = [];
+  let foot: IHumanLimbTube = lay(body.heelBreadth, told);
+  const taken: boolean = body.heelBreadth !== undefined && footForm.stations.some(({ calipers }) => calipers?.[0] === "heelBreadth") &&
+    !told.some(({ detail }) => detail.startsWith("heelBreadth"));
+  const heelBreadth: number | null = taken ? readHumanHeel(foot, joints) : null;
+  if (heelBreadth !== null) {
+    told.length = 0;
+    foot = lay(2 * body.heelBreadth! - heelBreadth, told);
+  }
+  notes.push(...told);
   const heel: AutoMovieVector3Tuple = foot.frame(0).origin;
   const turns: number[] = Array.from(
     { length: POINTS },
@@ -91,28 +106,27 @@ export function sketchHumanFoot(
   );
   const bones = { ...joints, leftCalcaneus: heel };
   const toes: readonly IHumanLimbTube[] = partHumanToes(
-    formsList.map(([name, form]) =>
-      prepareHumanLimbTube(
+    formsList.map(([name, form]) => {
+      const raw: IHumanLimbTube = prepareHumanLimbTube(
         form.skin,
         ...layHumanDigit(form, bones, UP),
         body,
         noteHumanGirths(notes, name),
-      ),
-    ),
+      );
+      // Grounding moves every toe up or down by a slope of its own. The gap between two toes is therefore
+      // set on the grounded skins, and the root is buried in the foot last.
+      return standHumanTube(
+        raw,
+        [raw.frame(1).origin, raw.frame(raw.reach.to).origin],
+        "end",
+      );
+    }),
     toeDetail,
   );
   for (const [i, [name, form]] of formsList.entries()) {
-    const raw: IHumanLimbTube = toes[i]!;
-    // Ground each toe on the floor before burying its root and blending its dorsal crest onto the forefoot,
-    // so grounding never rotates a pre-buried root out of alignment with the foot's skin.
-    const grounded: IHumanLimbTube = standHumanTube(
-      raw,
-      [raw.frame(1).origin, raw.frame(raw.reach.to).origin],
-      "end",
-    );
     const { skin, nail } = drawHumanDigit(
       form,
-      raiseHumanDigit(grounded, foot),
+      raiseHumanDigit(toes[i]!, foot),
       toeDetail,
     );
     parts[name] = skin;
