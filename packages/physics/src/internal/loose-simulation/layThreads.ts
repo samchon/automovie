@@ -37,26 +37,22 @@ export function layThreads(
         : null;
     },
   );
-  const queue: number[] = facets.flatMap(
-    (_, facet) => (found[facet] && facets[facet].area > 0 ? [facet] : []),
-  );
+  if (found.every((thread) => thread !== null)) return found;
+  const queue: number[] = [];
+  for (let facet: number = 0; facet < facets.length; ++facet)
+    if (found[facet] && facets[facet].area > 0) queue.push(facet);
   function spread(): void {
-    for (
-      let next: number | undefined = queue.shift();
-      next !== undefined;
-      next = queue.shift()
-    ) {
+    for (let head: number = 0; head < queue.length; ++head) {
+      const next: number = queue[head];
       const thread: AutoMovieVector3Tuple = found[next]!;
       for (let corner: number = 0; corner < 3; ++corner) {
+        const beside: readonly ILooseMate[] = mates[3 * next + corner];
+        if (!beside.some(({ facet }) => !found[facet])) continue;
         const { way, inward } = readSide(facets[next], corner);
         const [along, aside]: readonly number[] = [way, inward].map(
           (axis) => axis[0] * thread[0] + axis[1] * thread[1] + axis[2] * thread[2],
         );
-        for (
-          const { facet, corner: start, against } of
-          mates[3 * next +
-          corner]
-        ) {
+        for (const { facet, corner: start, against } of beside) {
           if (found[facet]) continue;
           const beyond = readSide(facets[facet], start);
           // Into the one is out of the other, and both go along the side in opposite directions as a rule.
@@ -69,25 +65,37 @@ export function layThreads(
         }
       }
     }
+    queue.length = 0;
   }
   spread();
-  while (found.includes(null)) {
-    let best: { readonly facet: number; readonly corner: number; readonly cosine: number } | null = null;
-    for (const [facet, one] of facets.entries()) {
-      if (found[facet]) continue;
+  // No thread can pass between separate pieces. Choose each piece's first side in one walk,
+  // breaking equal angles by the order of the triangles, then that of their corners.
+  const seen = new Uint8Array(facets.length);
+  for (let first: number = 0; first < facets.length; ++first) {
+    if (found[first]) continue;
+    queue.push(first);
+    seen[first] = 1;
+    let best: { readonly facet: number; readonly way: AutoMovieVector3Tuple; readonly cosine: number } | null = null;
+    for (let head: number = 0; head < queue.length; ++head) {
+      const facet: number = queue[head];
+      const ways = [0, 1, 2].map((corner) => readSide(facets[facet], corner).way);
       for (let corner: number = 0; corner < 3; ++corner) {
-        const [here, before] = [
-          readSide(one, corner),
-          readSide(one, (corner + 2) % 3),
-        ];
+        const here = ways[corner], before = ways[(corner + 2) % 3];
         const cosine: number = Math.abs(
-          here.way[0] * before.way[0] + here.way[1] * before.way[1] + here.way[2] * before.way[2],
+          here[0] * before[0] + here[1] * before[1] + here[2] * before[2],
         );
-        if (!best || cosine < best.cosine) best = { facet, corner, cosine };
+        if (!best || cosine < best.cosine || (cosine === best.cosine && facet < best.facet))
+          best = { facet, way: here, cosine };
+        for (const { facet: other } of mates[3 * facet + corner]) {
+          if (seen[other] || found[other]) continue;
+          seen[other] = 1;
+          queue.push(other);
+        }
       }
     }
-    const { facet, corner } = best!;
-    found[facet] = readSide(facets[facet], corner).way;
+    const { facet, way } = best!;
+    found[facet] = way;
+    queue.length = 0;
     queue.push(facet);
     spread();
   }
