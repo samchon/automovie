@@ -1,6 +1,4 @@
-import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { VEHICLE_LENS_LIGHT } from "../vehicle-structures/VEHICLE_LENS_LIGHT";
-import { shellDensity } from "../vehicle-structures/shellDensity";
 import type { ICarBuild } from "./ICarBuild";
 
 /**
@@ -170,12 +168,15 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     rear: { apart: 0.15, ahead: 0.06, above: 0.01, sunk: 0.03 },
   },
   density: {
-    // 5 mm of glass in a pane of 10.
-    glass: shellDensity(MATERIAL_DENSITIES.glass, 0.5),
-    cloth: shellDensity(MATERIAL_DENSITIES.foamRubber),
-    metal: shellDensity(MATERIAL_DENSITIES.aluminium),
-    // A tyre holds air round its rim, and an engine has bores and passages.
-    tyre: shellDensity(MATERIAL_DENSITIES.rubber, 0.25),
-    engine: shellDensity(MATERIAL_DENSITIES.aluminium, 0.3),
+    // Estimated beside a body drawn 40 mm thick, whose two steel skins of 0.8 mm make some
+    // 314 kg/m³ of it. The glass is 5 mm in a pane of 10.
+    glass: 4.14,
+    // Foam rubber.
+    cloth: 0.494,
+    // Solid aluminium.
+    metal: 8.64,
+    // Rubber that fills a quarter of the wheel, and an aluminium engine three tenths full.
+    tyre: 0.876,
+    engine: 2.59,
   },
 };

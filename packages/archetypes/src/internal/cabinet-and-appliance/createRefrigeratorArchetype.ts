@@ -12,7 +12,6 @@ import type { ApplianceDimension } from "./ApplianceDimension";
 import { REFRIGERATOR_BUILD } from "./REFRIGERATOR_BUILD";
 import { REFRIGERATOR_COLORS } from "./REFRIGERATOR_COLORS";
 import { drawAppliance } from "./drawAppliance";
-import { insulatedDensity } from "./insulatedDensity";
 import { ofDensity } from "./ofDensity";
 
 /** A bar's two ends and the way from each toward the bar's middle. */
@@ -44,6 +43,7 @@ export function createRefrigeratorArchetype(
     wall,
     door,
     glass,
+    density,
     glassDensity,
     handleDensity,
     handle,
@@ -51,7 +51,6 @@ export function createRefrigeratorArchetype(
     ...REFRIGERATOR_BUILD,
     ...params.build,
   };
-  const density = params.build?.density ?? insulatedDensity(wall);
   const colors = { ...REFRIGERATOR_COLORS, ...params.colors };
   const { radius: bar, length: grip, reach, mount } = handle;
   const carcass = { operator: "-", left: depth, right: door + reach } as const;

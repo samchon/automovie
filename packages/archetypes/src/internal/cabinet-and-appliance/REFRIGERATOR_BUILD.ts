@@ -1,9 +1,5 @@
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { insulatedDensity } from "./insulatedDensity";
-
-/** The estimated thickness of a wall, metres. */
-const WALL: number = 0.04;
 
 /**
  * The build of a fridge-freezer. Walls, glass, doors and handles are estimates.
@@ -19,10 +15,11 @@ export const REFRIGERATOR_BUILD: AutoMovieArchetypeRefrigerator.IBuild = {
   freezer: 87 / 302,
   shelves: 4,
   swing: 90,
-  wall: WALL,
+  wall: 0.04,
   door: 0.05,
   glass: 0.006,
-  density: insulatedDensity(WALL),
+  // Foam between a steel skin of 0.6 mm and a polystyrene liner of 1 mm in this wall.
+  density: 173.5,
   glassDensity: MATERIAL_DENSITIES.glass,
   handleDensity: MATERIAL_DENSITIES.aluminium,
   handle: { radius: 0.0125, length: 0.3, reach: 0.04, mount: 0.008 },

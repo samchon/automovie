@@ -1,7 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
-import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { shellDensity } from "../vehicle-structures/shellDensity";
 import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
 
 const { FOOT, INCH, POUND } = AutoMovieArchetypeUnits;
@@ -83,6 +81,7 @@ export const RAIL_CARRIAGE_BUILD: Readonly<AutoMovieArchetypeRailCarriage.IBuild
   },
   coupler: { length: 0.35, width: 0.36, height: 0.18, shank: 0.6 },
   mass: 65_000 * POUND,
-  // 8 mm of glass in a wall of 40.
-  glassDensity: shellDensity(MATERIAL_DENSITIES.glass, 0.008 / 0.04),
+  // Estimated for 8 mm of glass in a wall of 40, beside a body whose sheet walls weigh some
+  // 314 kg/m³ as they are drawn.
+  glassDensity: 1.66,
 };
