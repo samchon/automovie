@@ -21,12 +21,6 @@ import type { IExerciseCourse } from "./IExerciseCourse";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
-/** Which side works in successive repetitions, beginning on the chosen side. */
-interface ISides {
-  readonly length: number;
-  readonly alternate: boolean;
-}
-
 /** Whoever does an exercise, with the lengths of that body and the side that works, in which every exercise is stated. */
 export function exerciseBody({ side, count, alternates, seconds, on, ...who }: exerciseBody.IWho) {
   const { body, stood, ground } = who;
@@ -50,8 +44,8 @@ export function exerciseBody({ side, count, alternates, seconds, on, ...who }: e
   const armed = (own: IArm, fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased): NonNullable<IExerciseCourse.IPosition["hands"]> => ({ left: { arm: own, fingers }, right: { arm: own, fingers } });
 
   /** Both sides in turn. */
-  const alternating = (usual: number): ISides => ({ length: count ?? usual, alternate: true });
-  const same = (usual: number): ISides => ({ length: count ?? usual, alternate: false });
+  const alternating = (usual: number): exerciseBody.ISides => ({ length: count ?? usual, alternate: true });
+  const same = (usual: number): exerciseBody.ISides => ({ length: count ?? usual, alternate: false });
 
   return {
     /** The side that works or begins, and the other one. */
@@ -62,7 +56,7 @@ export function exerciseBody({ side, count, alternates, seconds, on, ...who }: e
     same, alternating, turns: alternates ? alternating : same,
 
     /** Repetitions whose sides are given. Those that come again with the same sides are the passes of one cycle. */
-    set: ({ length, alternate }: ISides, write: (side: AutoMovieBodySide) => IExerciseCourse.IRepetition): IExerciseCourse.ISet => {
+    set: ({ length, alternate }: exerciseBody.ISides, write: (side: AutoMovieBodySide) => IExerciseCourse.IRepetition): IExerciseCourse.ISet => {
       const pattern = alternate && length > 1 ? [write(side), write(other)] : [write(side)];
       // A numbered beat can interrupt a pass only if this exercise has it on that turn.
       const individual = seconds.some((beat) => {
@@ -117,6 +111,15 @@ export function exerciseBody({ side, count, alternates, seconds, on, ...who }: e
   };
 }
 export namespace exerciseBody {
+  /** Which side works in successive repetitions, beginning on the chosen side. */
+  export interface ISides {
+    /** Total repetitions, counting both sides. */
+    readonly length: number;
+
+    /** Whether to change sides after each repetition. */
+    readonly alternate: boolean;
+  }
+
   /** Who exercises, on what, with which side and how often. */
   export interface IWho extends Omit<floorWays.IWho, "lay" | "first"> {
     readonly side: AutoMovieBodySide;

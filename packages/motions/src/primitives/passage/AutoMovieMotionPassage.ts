@@ -784,7 +784,8 @@ export namespace AutoMovieMotionPassage {
     return JSON.stringify(value, (_, part: unknown) => {
       if (!part || typeof part !== "object" || Array.isArray(part)) return part;
       const fields = part as Record<string, unknown>;
-      return Object.fromEntries(Object.keys(fields).sort().map((key) => [key, fields[key]]));
+      const keys = Object.keys(fields).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+      return Object.fromEntries(keys.map((key) => [key, fields[key]]));
     });
   }
 
