@@ -30,11 +30,12 @@ import { finishedSeconds } from "./finishedSeconds";
  * is played again with the touches that it has shown, one round for each. A touch that its round has
  * moved is told and not chased.
  *
- * @param seen The last look at another play of the leg. What of it still stands is not tested again.
+ * @param seen The looks of each play of the leg in another edition. What both see alike at one place is not tested
+ *   again.
  */
 export function playLeg(
   asked: AutoMovieKinematicsStepPlaying.ILegAsked,
-  seen: AutoMovieKinematicsStepPlaying.ILooked | null = null,
+  seen: readonly AutoMovieKinematicsStepPlaying.ILooks[] = [],
 ): IAutoMovieStagingResult<ILegPlayed> {
   const { leg } = asked;
   let told: ILegPlayed.IRemark[] = [];
@@ -154,7 +155,8 @@ export function playLeg(
   if (!first.success) return first;
   let timed: AutoMovieKinematicsStepPlaying.ITimed = first.value;
   // What a play has seen before it was given up. The next one tests again only what is otherwise there.
-  let looked: AutoMovieKinematicsStepPlaying.ILooked | null = seen;
+  let looked: AutoMovieKinematicsStepPlaying.ILooked | null = null;
+  const looks: AutoMovieKinematicsStepPlaying.ILooks[] = [];
   for (;;) {
     told = [];
     const one: ReturnType<typeof AutoMovieKinematicsStepPlaying.play> = AutoMovieKinematicsStepPlaying.play(
@@ -163,7 +165,9 @@ export function playLeg(
       solve,
       asked,
       looked,
+      seen[looks.length],
     );
+    looks.push(one.looks ?? new Map());
     if (one.type !== "played") {
       const next: AutoMovieKinematicsStepPlaying.IPassState = one.state;
       looked = one.looked ?? null;
@@ -184,7 +188,7 @@ export function playLeg(
       }
       continue;
     }
-    const { distances, looked: last, ...played } = one;
+    const { distances, looked: last, looks: _looks, ...played } = one;
     looked = last;
     const runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = played.loose.flatMap(
       (course) => course.runs,
@@ -251,7 +255,7 @@ export function playLeg(
           ? played
           : { ...played, rounds: [...played.rounds, ...open] },
         measured: distances.measured,
-        looked,
+        looks,
         loose: played.loose,
         done: played.done,
         told: [

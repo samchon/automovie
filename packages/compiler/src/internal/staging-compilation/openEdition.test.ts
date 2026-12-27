@@ -4,8 +4,9 @@ import type {
   IAutoMovieStagingBody,
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
+import { AutoMovieKinematicsStatementMeasuring } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
@@ -152,6 +153,34 @@ describe("Another edition of a staging of two that walk side by side", (): void 
         fresh!.close();
       }
     });
+
+  test("tests no statement of the other walk again when one swing changes, and fewer of its own", (): void => {
+    const { measure } = AutoMovieKinematicsStatementMeasuring;
+    const session: ISession = openSession();
+    let tested: string[] = [];
+    const spy = vi.spyOn(AutoMovieKinematicsStatementMeasuring, "measure").mockImplementation((props) => {
+      tested.push(props.staging.statements[props.statement]!.address.path[0]!);
+      return measure(props);
+    });
+    /** How many tests of each walk a compilation takes. */
+    const count = (staging: IAutoMovieStaging): readonly number[] => {
+      tested = [];
+      session.compile(staging);
+      return ["walk", "other"].map((name) => tested.filter((one) => one.startsWith(name)).length);
+    };
+    try {
+      const [own, others] = count(before);
+      assert.ok(own! > 0 && others! > 0);
+      for (const height of [0.16, 0.15]) {
+        const [again, beside] = count(stagePair(height));
+        assert.equal(beside, 0);
+        assert.ok(again! > 0 && again! < own! / 2, `${again} of ${own}`);
+      }
+    } finally {
+      spy.mockRestore();
+      session.close();
+    }
+  });
 
   test("gives what a new session gives after a row of edits of both", (): void => {
     const [session, fresh]: readonly ISession[] = [openSession(), openSession()];

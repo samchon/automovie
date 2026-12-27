@@ -64,7 +64,7 @@ import { readBegunTies } from "./readBegunTies";
  * changing when it follows itself. The rounds of touches are counted. So the legs end.
  *
  * @param props.read Reads the staging with what is decided, without what is not calculated.
- * @param props.play Plays one leg. `seen` is the last look at the same leg in another edition, or `null`.
+ * @param props.play Plays one leg. `seen` holds the looks of each play of the same leg in another edition.
  * @param props.edition The legs of another edition of this staging, none without one. What both have in common is
  *   taken from them, and the answer is the same as without them.
  * @param props.write Writes the movement that is given out, whose runs of loose things are laid in it.
@@ -78,7 +78,7 @@ export function playLegs(props: {
   ) => IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ILegRead, AutoMovieKinematicsStepPlaying.ILegRead | null>;
   readonly play: (
     asked: AutoMovieKinematicsStepPlaying.ILegAsked,
-    seen: AutoMovieKinematicsStepPlaying.ILooked | null,
+    seen: readonly AutoMovieKinematicsStepPlaying.ILooks[],
   ) => IAutoMovieStagingResult<ILegPlayed>;
   readonly edition: readonly IEditionLeg[];
   readonly write: (
@@ -246,7 +246,7 @@ export function playLegs(props: {
         lastFound = { answer, pieces: movement.pieces, runs: loose.flatMap((one) => one.runs), done: done.size };
         return Math.min(planned.second, answer.value?.second ?? Infinity);
       },
-    }, known !== null && isNumberedAlike(known.timed.staging, staging) ? known.looked : null);
+    }, known !== null && isNumberedAlike(known.timed.staging, staging) ? known.looks : []);
     if (!answer.success) return { ...answer, value: reading };
     const { played, loose, done, told, met } = answer.value;
     const plain: IBegunLeg = opened!;
@@ -358,7 +358,7 @@ export function playLegs(props: {
             ...loose.flatMap(({ runs: all }) => all.flatMap(({ loads }) => loads.map(({ body }) => body))),
           ].map((body) => staging.bodies[body]!).filter(({ fixed, rig }) => !fixed || rig.coordinates.length > 0).map(({ id }) => id),
         ]),
-        looked: answer.value.looked,
+        looks: answer.value.looks,
       });
     settled.push(
       ...place(AutoMovieKinematicsFindingPlacing.read(found).map((finding) => ({ finding, second: null }))).map((

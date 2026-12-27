@@ -25,6 +25,6 @@ export interface IEditionLeg {
   /** Ids of the bodies that another edition moves anew in any case. */
   readonly open: ReadonlySet<string>;
 
-  /** The last look at it, or `null` when nobody has looked. */
-  readonly looked: AutoMovieKinematicsStepPlaying.ILooked | null;
+  /** The looks of each play of it, in their order. */
+  readonly looks: readonly AutoMovieKinematicsStepPlaying.ILooks[];
 }
