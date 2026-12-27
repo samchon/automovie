@@ -73,6 +73,7 @@ export function ballRequirements(
 
     const samples = motion.twistBySwing ?? [];
     if (samples.length === 0) return list;
+    const compare = twistFaults(samples);
     const twist: number = first + 2;
     const { least, most, unit } = rig.coordinates[twist]!;
     const tolerance: number = past(twist);
@@ -81,7 +82,7 @@ export function ballRequirements(
       [["least", least, 0, Infinity], ["most", most, -Infinity, 0]] as const
     )
       add(coordinateName(rig, twist), `twistBySwing.${side}`, limit, unit, [first, first + 1, twist], (one) =>
-        twistFaults(one, samples, side, { least: low, most: high, tolerance, scale: tolerance, unit }));
+        compare(one, side, { least: low, most: high, tolerance, scale: tolerance, unit }));
     return list;
   });
 }

@@ -20,7 +20,8 @@ export function twistBorders(
     borders.set(`${border.weights[0]} ${border.weights[1]} ${border.value}`, border);
   };
   for (const [index, a] of samples.entries())
-    for (const b of samples.slice(index + 1)) {
+    for (let second = index + 1; second < samples.length; ++second) {
+      const b = samples[second]!;
       const [dx, dy] = [b.x - a.x, b.y - a.y];
       if (dx === 0 && dy === 0) continue;
       add(-dy, dx, dx * a.y - dy * a.x);
