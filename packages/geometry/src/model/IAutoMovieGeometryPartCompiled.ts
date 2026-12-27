@@ -116,6 +116,12 @@ export interface IAutoMovieGeometryPartCompiled {
 
   /** Stated rig data forwarded to downstream kinematics and physics consumers. */
   readonly statedRig: IAutoMovieModelProducts.IStatedRig | null;
+
+  /**
+   * Record of each material that the parts, the sites and the bands name, by its identifier.
+   * A name that no common material has is without an entry.
+   */
+  readonly substances: IAutoMovieModelProducts["substances"];
 }
 
 export namespace IAutoMovieGeometryPartCompiled {

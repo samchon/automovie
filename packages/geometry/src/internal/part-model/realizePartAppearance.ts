@@ -18,6 +18,7 @@ import { invertFrame } from "../model-runtime/invertFrame";
 import { modelResult } from "../model-runtime/modelResult";
 import { modelSurface } from "../model-runtime/modelSurface";
 import { compose } from "../rigid-transforms/transform/compose";
+import { drawPartForm } from "./drawPartForm";
 import { realizePartSeam } from "./realizePartSeam";
 
 /**
@@ -163,9 +164,10 @@ export function realizePartAppearance(
         continue;
       }
 
+      const drawingPath: readonly (string | number)[] = [...occ.sourcePath, "drawing"];
       const mesh: IAutoMovieMesh | undefined = issues.attempt(
         "model.drawing",
-        [...occ.sourcePath, "drawing"],
+        drawingPath,
         (): IAutoMovieMesh => {
           if (drawingForm.type === "finish") {
             const invRest = invertFrame(occ.restFrame);
@@ -182,7 +184,10 @@ export function realizePartAppearance(
             const cell: IFinishCell = measureFinishCell(pieces);
             return modelSurface({ form: drawingForm, cell });
           }
-          return modelDrawingMesh(drawingForm);
+          return issues.take(
+            (options?.drawingOf ?? drawPartForm)(drawingForm),
+            drawingPath,
+          );
         },
       );
       if (!mesh) continue;

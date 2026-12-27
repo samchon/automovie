@@ -11,11 +11,13 @@ import type {
 
 import { holdsChoice as holdsChoiceInternal } from "../internal/family/holdsChoice";
 import { drawModel } from "../internal/model-draw/drawModel";
+import { modelForms } from "../internal/model-form/modelForms";
 import { installModel } from "../internal/model-runtime/installModel";
 import { modelReshape } from "../internal/model-runtime/modelReshape";
 import { modelResult } from "../internal/model-runtime/modelResult";
 import { restExtent as restExtentInternal } from "../internal/model-runtime/restExtent";
 import { assemblePartModel } from "../internal/part-model/assemblePartModel";
+import { drawPartForm } from "../internal/part-model/drawPartForm";
 import { evaluatePartExpression as evaluatePartExpressionInternal } from "../internal/part-model/evaluatePartExpression";
 import { evaluatePartOpeningPassage as evaluatePartOpeningPassageInternal } from "../internal/part-model/evaluatePartOpeningPassage";
 import { preparePartReader } from "../internal/part-model/preparePartReader";
@@ -40,6 +42,23 @@ export namespace AutoMovieGeometryModel {
     input: IAutoMovieGeometryPartInput,
   ): ReturnType<typeof assemblePartModel> {
     return assemblePartModel(input);
+  }
+
+  /**
+   * Build the forms of one bound shape in its own frame, with their volume, centre and
+   * moments, beside what of its statement could not be followed.
+   */
+  export function buildForms(
+    ...input: Parameters<typeof modelForms>
+  ): ReturnType<typeof modelForms> {
+    return modelForms(...input);
+  }
+
+  /** Draw one bound form of a leaf that reads no part under it, in its own frame. */
+  export function drawForm(
+    ...input: Parameters<typeof drawPartForm>
+  ): ReturnType<typeof drawPartForm> {
+    return drawPartForm(...input);
   }
 
   /**

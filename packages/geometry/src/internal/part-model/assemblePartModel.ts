@@ -44,6 +44,7 @@ import { joinStatedRigs } from "../model-runtime/joinStatedRigs";
 import { modelResult } from "../model-runtime/modelResult";
 import { nestStatedRig } from "../model-runtime/nestStatedRig";
 import { suppliedModel } from "../model-runtime/suppliedModel";
+import { namedSubstances } from "../physical-material/namedSubstances";
 import { digestPlainContent } from "../plain-content/digestPlainContent";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -531,6 +532,14 @@ export function assemblePartModel(
       laws,
       latches,
       statedRig,
+      substances: namedSubstances([
+        ...Object.values(surfaces),
+        ...Object.values(solids).flatMap((shapes) =>
+          shapes.map(({ material }) => material),
+        ),
+        ...[...rootTree.sites.values()].flatMap(({ material }) => material ?? []),
+        ...[...rootTree.bands.values()].map(({ material }) => material),
+      ]),
     };
 
     function buildUse(
@@ -787,7 +796,7 @@ export function assemblePartModel(
       const material: string | null = boundElement?.material ?? null;
 
       if (boundElement) {
-        const formsResult = modelForms({
+        const formsResult = (input.formsOf ?? modelForms)({
           shape: boundElement.shape,
           physical: !drawnOnly,
         });

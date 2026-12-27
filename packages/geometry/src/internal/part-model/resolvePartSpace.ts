@@ -221,13 +221,14 @@ function resolve(
     path: readonly string[],
     at: Path,
   ): IAutoMovieGeometryPartCompiled | null {
-    const { resolve, resolveCompiled, resolveCopy, bindings, units, detail } = input;
+    const { resolve, resolveCompiled, resolveCopy, formsOf, bindings, units, detail } = input;
     const result = assemblePartModel({
       id: path.join("/"),
       root,
       resolve,
       resolveCompiled,
       resolveCopy,
+      formsOf,
       bindings,
       units,
       detail,

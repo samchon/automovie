@@ -1,5 +1,6 @@
 import type { IAutoMoviePartUse } from "@automovie/interface";
 
+import type { modelForms } from "../internal/model-form/modelForms";
 import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
 
 /**
@@ -41,6 +42,15 @@ export interface IAutoMovieGeometryPartInput {
   readonly resolveCopy?: (
     occurrencePath: readonly string[],
   ) => IAutoMoviePartUse | null;
+
+  /**
+   * Supply the forms of one bound shape, for a caller that keeps them. It answers as
+   * `AutoMovieGeometryModel.buildForms` does, and its answer is only read. Absent, the
+   * forms are built here.
+   */
+  readonly formsOf?: (
+    input: Parameters<typeof modelForms>[0],
+  ) => ReturnType<typeof modelForms>;
 
   /** Optional enclosing visual detail intent; defaults to `"low"` when absent. */
   readonly detail?: "low" | "high";

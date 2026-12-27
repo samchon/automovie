@@ -24,6 +24,9 @@ export interface IAutoMovieGeometryPartSpaceInput {
   /** Optional supplier of the bound use of one keyed copy, as an assembled part takes it. */
   readonly resolveCopy?: IAutoMovieGeometryPartInput["resolveCopy"];
 
+  /** Optional supplier of the forms of one bound shape, as an assembled part takes it. */
+  readonly formsOf?: IAutoMovieGeometryPartInput["formsOf"];
+
   /** Optional root quantity bindings inherited by nested part uses. */
   readonly bindings?: Readonly<Record<string, number>>;
 

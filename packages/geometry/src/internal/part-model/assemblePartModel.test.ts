@@ -272,6 +272,33 @@ test("publishes the stated surface, hold and material of a public site", (): voi
   assert.deepEqual(rig.symmetries![0]!.parts[1], { from: "leftKnob", to: "rightKnob" });
 });
 
+test("gives the record of each material that a part, a site and a compiled part name", (): void => {
+  const plain: IAutoMoviePartLeaf = block({});
+  const slab: IAutoMoviePartLeaf = {
+    ...plain,
+    element: { ...plain.element, material: "steel" },
+    sites: Object.fromEntries((["wood", "velvet"] as const).map((material) =>
+      [material, { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" }, material }])),
+  };
+  const inner = AutoMovieGeometryModel.assemblePart({ id: "slab", root: { part: slab } });
+  assert.ok(inner.success);
+  // A site that the assembly keeps to itself touches nothing, so it needs no record.
+  const outer = AutoMovieGeometryModel.assemblePart({
+    id: "outer",
+    root: { part: {
+      type: "assembly", base: "slab", joins: {},
+      uses: { slab: { part: { type: "reference", target: "part-model", id: "slab" } } },
+      sites: { top: { use: "slab", name: "wood" } },
+    } },
+    resolveCompiled: () => inner.value,
+  });
+  assert.ok(outer.success);
+  for (const { substances } of [inner.value, outer.value]) {
+    assert.deepEqual(Object.keys(substances).sort(), ["steel", "wood"]);
+    assert.ok(substances["steel"]!.friction!.some(({ against }) => against === "steel"));
+  }
+});
+
 test("tells each name that a rig cannot find and keeps the rest", (): void => {
   const made = AutoMovieGeometryModel.assemblePart({ id: "doors", root: { part: knobbed({
     ...paired,
