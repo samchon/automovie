@@ -1,0 +1,78 @@
+import type { IAutoMovieResolvedPose } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { standCurve } from "../curve-writing/standCurve";
+import { acceptStaged } from "../test/acceptStaged";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createReachRig } from "../test/trial/createReachRig";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { offsetFrom } from "../test/trial/offsetFrom";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { timeStaging } from "../test/trial/timeStaging";
+import type { ISolvedKnot } from "./ISolvedKnot";
+import { bendStretched } from "./bendStretched";
+
+const OPEN = { type: "open" } as const;
+const MIDDLE = 0.5;
+
+/** Degrees by which the first hinge of a limb leans at the known second beside the middle. The second one bends back by twice that. */
+const LEAN = 10;
+
+describe("bendStretched", (): void => {
+  // The limb is straight in the middle. One second beside it lies in the hold and tells how it bends, the other lies outside.
+  for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
+    for (const [way, from, to, inside, outside] of [["behind", 0.2, 1, 1, 0.1], ["ahead of", 0, 0.8, 0, 0.9]] as const) {
+      const solve = (begin: number, end: number): ISolvedKnot => {
+        const timed = timeStaging({
+          ...TRIAL_SETTING, id: "bends", end: atMoment("end"),
+          bodies: [placeBody("limb", createReachRig("limb", ["x", "x"], length, 0), {}, true)],
+          statements: [momentAt("begin", 0), momentAt("from", begin), momentAt("to", end), momentAt("end", 1), {
+            type: "relation", id: "plant", meet: "frames", during: spanOf(atMoment("from"), atMoment("to")),
+            a: offsetFrom({ type: "world" }, { x: 0, y: 0, z: 2 * length }), b: onBody("limb", "tip"),
+            hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+          }],
+        });
+        const plant: number = timed.staging.statements.findIndex((one) => one.statement.id === "plant");
+        const life = { start: 0, end: 1 };
+        const poseOf = (values: readonly number[], rates: readonly number[]): IAutoMovieResolvedPose => ({
+          bodies: [{
+            body: 0, root: TRIAL_ORIGIN, values: Float64Array.from(values), rates: Float64Array.from(rates),
+            velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+          }],
+        });
+        const knotOf = (second: number, pose: IAutoMovieResolvedPose): ISolvedKnot => ({ second, pose, asked: [], parts: [] });
+        const knots: readonly ISolvedKnot[] = [
+          { ...knotOf(MIDDLE, poseOf([0, 0], [0, 0])), yields: Int32Array.of(plant) },
+          knotOf(inside, poseOf([-LEAN, 2 * LEAN], [0, 0])),
+          knotOf(outside, poseOf([0, 0], [0, 0])),
+        ].sort((a, b) => a.second - b.second);
+        const pieces = [{
+          body: 0, interval: life, holder: -1, place: standCurve("place", [0, 0, 0], life), attitude: standCurve("attitude", [0, 0, 0, 1], life),
+          coordinates: [null, null], still: new Float64Array(2),
+        }];
+        const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
+        return acceptStaged(bendStretched(timed, { pieces }, { interval: life, unknowns }, knots)).find(({ second }) => second === MIDDLE)!;
+      };
+      // The parabola that comes to rest there leaves the middle with twice the mean rate.
+      const mean: number = LEAN / (inside - MIDDLE);
+
+      test(`${name} that is straight inside of its hold has one rate where only the second ${way} it is held too`, (): void => {
+        const { before, pose } = solve(from, to);
+        assert.equal(before, undefined);
+        [-2 * mean, 4 * mean].forEach((rate, k) => near(pose.bodies[0]!.rates![k]!, rate, 0.02 * Math.abs(mean), `The rate of hinge ${k}`));
+      });
+
+      test(`${name} that is straight where its hold ${way === "behind" ? "begins" : "ends"} has a rate for each side`, (): void => {
+        const { before, pose } = way === "behind" ? solve(MIDDLE, 1) : solve(0, MIDDLE);
+        const [held, free] = way === "behind" ? [pose, before!] : [before!, pose];
+        near(held.bodies[0]!.rates![1]!, 4 * mean, 0.02 * Math.abs(mean), "The held side");
+        near(free.bodies[0]!.rates![1]!, 0, 1e-9, "The free side");
+      });
+    }
+});

@@ -26,8 +26,9 @@ import type { ISolvedKnot } from "./ISolvedKnot";
  *
  * Inside a hold that goes on nothing happens that could change a rate at once, so one rate serves both sides.
  * It is that of a monotone cubic through the three values, which is 0 where the chain only touches its full
- * length. At the first and the last second of a hold, and where the rates of both sides were found apart, each
- * side takes that of the parabola through both values that has the rate of the other second there. Where that
+ * length. Where only one of the seconds beside it lies in the hold, and for each side by itself at the first and
+ * the last second of a hold and where the rates of both sides were found apart, it is that of the parabola
+ * through both values that has the rate of the other second there. Where that
  * would first bend to the other side, or both seconds have the same stretched pose, it has no rate. A rate that
  * moves no value by more than a joint may pass its range stays.
  *
@@ -49,24 +50,37 @@ export function bendStretched(
   for (const [index, knot] of knots.entries()) {
     const others = { left: knots[index - 1] ?? begins.value, right: knots[index + 1] ?? ends.value };
     const [left, right] = (["left", "right"] as const).map((side) => heldToward(knot, others[side], side)) as [IHeld, IHeld];
-    const isOne = (body: number, coordinate: number): boolean =>
-      knot.before === undefined && left.get(body)?.has(coordinate) === true && right.get(body)?.has(coordinate) === true;
-    if ([...right].every(([body, own]) => [...own.keys()].every((one) => isOne(body, one))) &&
-      [...left].every(([body, own]) => [...own.keys()].every((one) => isOne(body, one)))) {
-      const both: IAutoMovieStagingResult<IAutoMovieResolvedPose | null> = rate(knot, knot.pose, "both", rowsOf(right, left));
+    const [towardLeft, towardRight] = [rowsOf(left, null), rowsOf(right, null)];
+    const isKnown = (rows: readonly IBend[], { body, coordinate }: IBend): boolean =>
+      rows.some((one) => one.body === body && one.coordinate === coordinate);
+    const isOne = (row: IBend): boolean => knot.before === undefined &&
+      ((isKnown(towardLeft, row) && isKnown(towardRight, row)) || goesOn(knot, row.body, row.coordinate));
+    const shared: readonly IBend[] = [
+      ...rowsOf(right, left).filter(isOne), ...towardLeft.filter((row) => isOne(row) && !isKnown(towardRight, row)),
+    ];
+    const [ownLeft, ownRight] = [towardLeft, towardRight].map((rows) => rows.filter((row) => !isOne(row))) as [IBend[], IBend[]];
+    if (ownLeft.length === 0 && ownRight.length === 0) {
+      const both: IAutoMovieStagingResult<IAutoMovieResolvedPose | null> = rate(knot, knot.pose, "both", shared);
       if (!both.success) return both;
       bent.push(both.value === null ? knot : { ...knot, pose: both.value });
       continue;
     }
-    const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose | null> = rate(knot, knot.pose, "right", rowsOf(right, null));
+    const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose | null> = rate(knot, knot.pose, "right", [...shared, ...ownRight]);
     if (!goes.success) return goes;
-    const comes: IAutoMovieStagingResult<IAutoMovieResolvedPose | null> = rate(knot, knot.before ?? knot.pose, "left", rowsOf(left, null));
+    const comes: IAutoMovieStagingResult<IAutoMovieResolvedPose | null> = rate(knot, knot.before ?? knot.pose, "left", [...shared, ...ownLeft]);
     if (!comes.success) return comes;
     bent.push(goes.value === null && comes.value === null
       ? knot
       : { ...knot, pose: goes.value ?? knot.pose, before: comes.value ?? knot.before ?? knot.pose });
   }
   return { success: true, value: bent };
+
+  /** Whether a place that was let go holds a coordinate just before a second and just behind it. */
+  function goesOn({ second, yields = new Int32Array(0) }: ISolvedKnot, body: number, coordinate: number): boolean {
+    return yields.some((statement) =>
+      countsOnSide(timed, statement, second, "left") && countsOnSide(timed, statement, second, "right") &&
+      reads.statements[statement]!.may.some((one) => one.body === body && one.coordinates.includes(coordinate)));
+  }
 
   /** The movement below at a border of the span, where nothing is solved. */
   function knownAt(second: number, side: AutoMovieCompilerSide, solved: number): IAutoMovieStagingResult<IKnown | undefined> {
