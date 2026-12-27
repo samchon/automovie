@@ -54,9 +54,10 @@ export function markSessions() {
     if (file === clearance + "sweptApart.ts" ||
         (file.startsWith(clearance) && contents.includes('from "./sweptApart"')))
       expected.set(clearance + "sweptApart.ts", 4);
-    if (file === compiler + "shareLists.ts" ||
-        (file.startsWith(compiler) && contents.includes('from "./shareLists"')))
-      expected.set(compiler + "shareLists.ts", 9);
+    if ((file === compiler + "shareLists.ts" ||
+        (file.startsWith(compiler) && contents.includes('from "./shareLists"'))) &&
+        !expected.has(compiler + "shareLists.ts"))
+      expected.set(compiler + "shareLists.ts", 8);
     if (file.startsWith(geometry) && contents.includes('/encloseCubicLevel"'))
       expected.set(geometry + "exact-polynomials/encloseCubicLevel.ts", 2);
     if (file === movement + "motion-measuring/readCubicEvidence.ts" ||
@@ -150,7 +151,11 @@ export function markSessions() {
           count("store.writeAttempts") + ";\nstore.shared[SHARED_STORE].write(");
         break;
       case compiler + "shareLists.ts": {
-        for (const args of ["item, 0", "next, key", "parent, key", "before, i", "after, i"]) {
+        const descriptors = source.includes("Object.getOwnPropertyDescriptor(before, i)")
+          ? ["item, 0", "next, key", "parent, key", "before, i", "after, i"]
+          : ["item, 0", "next, key", "parent, key", "after, i"];
+        expected.set(file, descriptors.length + 4);
+        for (const args of descriptors) {
           const call = "Object.getOwnPropertyDescriptor(" + args + ")";
           replace(call, "(" + count("ownership.descriptors") + ", " + call + ")");
         }
@@ -182,7 +187,8 @@ export function markSessions() {
       case compiler + "measureValue.ts":
         if (source.includes("options?.lists?.get(item)")) {
           expected.set(file, 6);
-          expected.set(compiler + "shareLists.ts", 9);
+          if (!expected.has(compiler + "shareLists.ts"))
+            expected.set(compiler + "shareLists.ts", 8);
           if (source.includes("function copyPrefix(") || source.includes("Reflect.ownKeys(item)")) {
             expected.set(file, 9);
             tally("const result = new Array<unknown>(item.length);", "ownership.prefixSlots", "end");
