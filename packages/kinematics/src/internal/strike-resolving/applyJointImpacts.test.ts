@@ -88,6 +88,26 @@ describe("The rates that an impact gives to joints", (): void => {
     });
   });
 
+  test.each([-1, 1])("run out behind the last key without a way back to where it stood, sign %d", (sign): void => {
+    // The last key stands at 1 s, and the base holds its 20 degrees until the end at 3 s.
+    const [base] = STAGING.statements.filter((one) => one.type === "base");
+    const held: IAutoMovieStaging = {
+      ...STAGING, statements: [
+        momentAt("begin", 0), momentAt("next", 1), momentAt("end", 3),
+        { ...base!, keys: ([["begin", 0], ["next", 20]] as const).map(([moment, value]) => ({
+          at: atMoment(moment), values: [{ of: "low", axis: "turn", value, rate: 0 }],
+        })) },
+      ],
+    };
+    const [low] = strike(HIT, new Map([[0, 8 * sign]]), held);
+    const lasts: number = 3 - HIT;
+    for (const share of [0, 0.25, 0.5, 1]) {
+      const left: number = 1 - share;
+      // The rate falls as the square of the time that is left, so its integral is a third of a steady one.
+      reads(low, HIT + share * lasts, 20 + 8 * sign * lasts * (1 - left * left * left) / 3, 8 * sign * left * left, "low");
+    }
+  });
+
   test("take the time that the acceleration of the joint asks for", (): void => {
     // To be back at the key after 0.5 s takes 4 x 10 / 0.5 = 80 degrees per square second. With 40 it takes 1 s.
     const limited: IAutoMovieStaging = { ...STAGING, bodies: [placeBody("row", createRowRig("row", ["low", "high"], { acceleration: 40 }), {}, true)] };

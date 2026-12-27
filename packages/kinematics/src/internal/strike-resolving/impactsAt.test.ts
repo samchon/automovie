@@ -413,6 +413,18 @@ describe("An impact between two bodies that are led", (): void => {
     });
   });
 
+  test.each([[1, 1], [2, 1.5]])("a hand never goes on faster than the block that leaves before it at a stated %d m/s", (stated, left): void => {
+    // Without a rebound 2 kg at 3 m/s and 2 kg at rest go on at 1.5 m/s. Only a slower block stops the hand further.
+    const y: number = stated - 9.80665 / 2;
+    const lands: IAutoMovieStagingGoal = goalOnPlace("there", atMoment("lands"), onBody("block"), { x: 0, y, z: 0 });
+    playBlow({ law: { type: "solid", rebound: 0 }, leaves: [0, y, 0], more: [lands] }, (timed, pieces) => {
+      const { gains } = impactsAt(timed, pieces, strikesAt(timed).get(1)!).value;
+      const gained = (body: number): number => gains.find((one) => one.body === body)!.impulse.y;
+      near(gained(1), 2 * stated, 1e-3, "2 kg from rest to the stated speed");
+      near(gained(0), 2 * (left - 3), 1e-3, "2 kg from 3 m/s to what is left");
+    });
+  });
+
   test("an end that does not get there meets nothing", (): void => {
     const { met, gains } = gainsOf(ELASTIC, 0.1);
     assert.deepEqual([met, gains.size], [0, 0]);
