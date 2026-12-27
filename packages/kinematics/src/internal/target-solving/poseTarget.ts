@@ -46,6 +46,7 @@ import { wishesAt } from "./wishesAt";
  * Such a root begins at what is wished of it, because the mass has only come near its place and knows no turn.
  * What no wish names stays as it is, and the root goes on from there only as far as the joints alone cannot
  * meet everything. So a body that crouches bends its hips and does not lie back to spare them.
+ * Joints that miss a statement have folded for nothing, so the open root then begins where they began.
  *
  * What is added to a freedom that the solve began at its rest or at a wished value is not in the
  * answer. So the answer is solved once more with it on top, and without a pull to the rest. The rows
@@ -69,7 +70,7 @@ import { wishesAt } from "./wishesAt";
  */
 export function poseTarget(
   timed: ITimed,
-  { pieces, added }: Pick<IMovement, "pieces" | "added">,
+  { pieces, added, led = [], placed: present = pieces }: ITargetMovement,
   target: ITarget,
   posed: readonly IPosedTarget[],
   solved: readonly ISolvedKnot[],
@@ -89,7 +90,7 @@ export function poseTarget(
   const written: IStated = statedUntil(timed, second);
   const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(staging, schedule.seconds, second);
   const preferred: ReadonlyMap<number, ReadonlyMap<number, IBegin>> = heldPosture(
-    timed, { pieces, added }, target, written, wishes, answered, solved, [...earlier, ...solved],
+    timed, { pieces, added, led, placed: present }, target, written, wishes, answered, solved, [...earlier, ...solved],
   );
   const starts: IStartOf = (body, freedom) => (written(body, freedom)
     ? "given"
@@ -164,6 +165,7 @@ export function poseTarget(
       stated,
       known,
       solved,
+      present,
     );
     if (!near.success) return near;
     // nearTarget owns a fresh vector for each body. Leave joints already laid by other targets alone.
@@ -248,7 +250,7 @@ export function poseTarget(
   if (!answer.success) return answer;
   if (isStanding) {
     const { near }: ICounted = answer.value;
-    answer = solveOn(free, `${unit}/root`, answer.value.knot.pose);
+    answer = isMissed(answer.value.knot, statements) ? solve(free, null) : solveOn(free, `${unit}/root`, answer.value.knot.pose);
     if (!answer.success) return answer;
     answer = { success: true, value: { ...answer.value, near } };
   }
@@ -304,17 +306,20 @@ export function poseTarget(
       return [];
     const { may } = timed.reads.statements[number]!;
     const from: IAutoMovieResolvedPose = { bodies: last.near.bodies.filter(({ body }) => may.some((one) => one.body === body)) };
-    // A solve can move a joint by less than any tolerance where the base has met the wish already.
-    const isMoved: boolean = resolved.statement.type === "relation" || !isSamePose(staging, from, last.knot.pose);
+    // A small turn at a long link can still correct a miss at its tip. Keep
+    // the base in that case only if it met the wish before the solve.
+    let changed: boolean | undefined;
+    const needsChange = (): boolean => changed ??= resolved.statement.type === "relation" ||
+      !isSamePose(staging, from, last.knot.pose) || !isGoalMet(timed, pieces, number, last.near, second);
     return may.map((one) => {
       const before = from.bodies.find(({ body }) => body === one.body);
       const after = last.knot.pose.bodies.find(({ body }) => body === one.body);
       return {
         ...one,
         coordinates: one.coordinates.filter((coordinate) =>
-          (isMoved && before?.values[coordinate] !== after?.values[coordinate]) ||
           (after?.rates?.[coordinate] ?? 0) !== 0 ||
-          approach.own.some((own) => own.body === one.body && own.coordinates.includes(coordinate)),
+          approach.own.some((own) => own.body === one.body && own.coordinates.includes(coordinate)) ||
+          (before?.values[coordinate] !== after?.values[coordinate] && stated(one.body, coordinate) && needsChange()),
         ),
       };
     });
@@ -337,6 +342,11 @@ export function poseTarget(
     value: laid.length === 0 ? null : { ...target, ...last, laid },
   };
 }
+
+/** The movement and, for the target second alone, the roots that earlier targets placed. */
+type ITargetMovement = Pick<IMovement, "pieces" | "added"> & Partial<Pick<IMovement, "led">> & {
+  readonly placed?: IMovement["pieces"];
+};
 
 /** A solved pose with what its departure was counted from. */
 type ICounted = Pick<IPosedTarget, "knot" | "near" | "starts">;
@@ -367,7 +377,7 @@ interface IBegin {
  */
 function heldPosture(
   timed: ITimed,
-  { pieces, added }: Pick<IMovement, "pieces" | "added">,
+  { pieces, added, led = [], placed: present = pieces }: ITargetMovement,
   target: ITarget,
   written: IStated,
   here: readonly IAutoMovieResolvedStatement[],
@@ -412,6 +422,7 @@ function heldPosture(
       let conflict: boolean = false;
       let prior: { readonly knot: ISolvedKnot; readonly part: IAutoMovieResolvedPart } | undefined;
       let entering: boolean = false;
+      let continuing: boolean = false;
       const { rest } = rig.coordinates[coordinate]!;
       // A body stands at its declared start in its first second, whatever is asked of it there.
       if (initial && seconds[from] === second && initial.values[coordinate] !== rest) {
@@ -428,6 +439,10 @@ function heldPosture(
         // Only an actual solve of this chain in this hold can carry its posture forward.
         // An unrelated knot can contain the same body at its unsolved rest.
         if (start === second) entering = true;
+        // A leading root may already have bent its chain to hold this contact. An
+        // authored opening by itself is no preference throughout the hold.
+        else if (!continuing && led.some((one) => one.body === body &&
+          one.interval.start <= second && second <= one.interval.end)) continuing = true;
         for (const knot of known) {
           if (knot.second < start || knot.second >= second || (prior && knot.second <= prior.knot.second)) continue;
           const part: IAutoMovieResolvedPart | undefined = knot.asked.find((one: IAutoMovieResolvedPart): boolean =>
@@ -456,11 +471,15 @@ function heldPosture(
         const value: number | undefined = prior.knot.pose.bodies.find((one: IAutoMovieResolvedPose.IBody): boolean => one.body === body)?.values[coordinate];
         if (value !== undefined) hint = value - addedAt(body, coordinate, prior.knot.second);
       }
-      if (hint === null && entering && initial && initial.values[coordinate] !== rest &&
-        !known.some((knot: ISolvedKnot): boolean => knot.second < second && knot.asked.some((part: IAutoMovieResolvedPart): boolean =>
-          part.unknowns.some((one: IAutoMovieResolvedPart.IUnknown): boolean => one.body === body && one.coordinates.includes(coordinate)))))
+      // Before the first solve of a hold the movement itself can already be folded.
+      // Starting a straight chain at rest would lose which side of the joint it came from.
+      // A fold decided by a different, finished hold must never stand in for this one.
+      const first: boolean = hint === null && prior === undefined && (entering || continuing) &&
+        !known.some((knot) => knot.second < second && knot.asked.some((part) =>
+          part.unknowns.some((one) => one.body === body && one.coordinates.includes(coordinate))));
+      if (first && entering && initial && initial.values[coordinate] !== rest)
         hint = initial.values[coordinate]!;
-      const stands: number | null = hint === null ? standing(body, coordinate, rest) : null;
+      const stands: number | null = hint === null ? standing(body, coordinate, rest, first && continuing) : null;
       if (hint !== null) prefer(body, coordinate, { value: hint, from: "given" });
       else if (stands !== null) prefer(body, coordinate, { value: stands, from: "movement" });
     }
@@ -478,15 +497,16 @@ function heldPosture(
   }
 
   /**
-   * The value that the movement gives a coordinate there, when everything that is wished of it holds with
+   * The value that the movement gives a coordinate in an ongoing hold or when every wish holds with
    * that already, and `null` otherwise. Going to its rest for such a wish would be a way that nothing asks for.
    */
-  function standing(body: number, coordinate: number, rest: number): number | null {
+  function standing(body: number, coordinate: number, rest: number, continuing: boolean): number | null {
     // With nothing open it is the pose that the movement and the targets before this one have led to.
-    there ??= nearTarget(timed, pieces, { ...target, open: [], roots: [] }, written, written, solved);
+    there ??= nearTarget(timed, pieces, { ...target, open: [], roots: [] }, written, written, solved, present);
     if (!there.success) return null;
     const value: number | undefined = there.value.bodies.find((one) => one.body === body)?.values[coordinate];
     if (value === undefined || value === rest) return null;
+    if (continuing) return value;
     asking ??= Array.from(activeAt(staging, seconds, second));
     const own: readonly number[] = asking.filter((index) =>
       reads.statements[index]!.may.some((one) => one.body === body && one.coordinates.includes(coordinate)));

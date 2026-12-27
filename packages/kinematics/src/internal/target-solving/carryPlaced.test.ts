@@ -2,6 +2,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { lineCurve } from "../curve-writing/lineCurve";
 import { readPose } from "../frame-moving/readPose";
 import type { IMovement } from "../leg-solving/IMovement";
 import { layBase } from "../root-carrying/layBase";
@@ -23,6 +24,7 @@ import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import { carryPlaced } from "./carryPlaced";
 import { leadTargets } from "./leadTargets";
+import { poseTarget } from "./poseTarget";
 
 const OPEN = { x: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } as const;
 
@@ -39,6 +41,58 @@ test("a turn that was wished is kept where the mass knows only the place, and fa
   near(position.x, 0, 1e-9, "its place");
   // 1 s of the 2.5 s from the wish to the change is left.
   near(rotation.x, turnBy("x", 16).x, 1e-9, "its turn");
+});
+
+test.each([-0.05, 0.05])("a held turn of %i degrees still places the end of a two metre link", (angle) => {
+  const wanted = turnBy("y", angle);
+  const { rotation } = carryThing(1, { ...TRIAL_ORIGIN, rotation: wanted }, new Map());
+  near(4 * rotation.y * rotation.w, 4 * wanted.y * wanted.w, 1e-9, "tip x");
+  const released = carryThing(1.5, { ...TRIAL_ORIGIN, rotation: wanted }, new Map());
+  near(released.rotation.y, 0, 1e-9, "a free root begins anew");
+});
+
+test("a delayed target reads the previous movement while the held root starts at its new place", () => {
+  const block = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  withTimed({
+    ...TRIAL_SETTING, gravity: { x: 0, y: 0, z: 0 }, id: "lag", end: atMoment("end"),
+    bodies: [placeBody("post", block, {}, true), placeBody("thing", block), placeBody("follower", block)],
+    statements: [
+      momentAt("begin", 0), momentAt("held", 1), momentAt("now", 3), momentAt("end", 4),
+      meetAt("support", spanOf(atMoment("begin")), onBody("post"), onBody("thing"), { hold: OPEN }),
+      {
+        type: "goal", id: "behind", when: { type: "moment", at: atMoment("now") },
+        roots: ["follower"],
+        aim: {
+          type: "measure",
+          measure: {
+            type: "distance", from: { type: "delayed", frame: onBody("thing"), seconds: 1 },
+            to: onBody("follower"), along: { x: 1, y: 0, z: 0 },
+          },
+          within: { least: 0, most: 0 },
+        },
+      },
+    ],
+  }, (timed) => {
+    const base = acceptStaged(layBase(timed));
+    const pieces = base.pieces.map((one) => one.body !== 1 ? one : {
+      ...one, place: lineCurve("place", 0, 4, [0, 0, 0], [4, 0, 0]),
+    });
+    const root = { ...TRIAL_ORIGIN, position: { x: 1.3, y: 0, z: 0 } };
+    const bodies = [{ body: 1, root, values: new Float64Array(), velocity: null, rates: null }];
+    const knot = { second: 1, pose: { bodies }, parts: [], asked: [] };
+    const laid = [{ body: 1, root: true, coordinates: new Int32Array() }];
+    const placed = acceptStaged(carryPlaced(timed, pieces, { second: 3 }, [{ second: 1, knot, laid }], new Map()));
+    const statement = timed.staging.statements.findIndex(({ statement }) => statement.id === "behind");
+    const open = [{ body: 2, root: true, coordinates: new Int32Array() }];
+    const target = acceptStaged(poseTarget(
+      timed, { ...base, pieces, placed }, { second: 3, statements: [statement], open, roots: [2] }, [], [knot], [],
+    ));
+    assert.ok(target);
+    near(target.near.bodies.find(({ body }) => body === 1)!.root.position.x, 3.3, 1e-9, "current root");
+    near(target.knot.pose.bodies.find(({ body }) => body === 2)!.root.position.x, 2, TRIAL_SETTING.tolerance.distance, "past root");
+    assert.ok(target.knot.parts.some(({ answers }) =>
+      answers.some((one) => one.statement === statement && one.outcome.type === "met")));
+  });
 });
 
 /** Read at 2 s the root of a thing that two holds bear one after the other and that a target placed at 0.5 s. */

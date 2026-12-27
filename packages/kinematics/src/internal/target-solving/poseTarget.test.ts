@@ -1,9 +1,11 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieResolvedPart, IAutoMovieResolvedStatement, IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieStagingGoal, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { standCurve } from "../curve-writing/standCurve";
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
@@ -27,8 +29,10 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { turnBy } from "../test/trial/turnBy";
 import type { IPosedTarget } from "./IPosedTarget";
 import { poseTarget } from "./poseTarget";
+import { solveSecond } from "./solveSecond";
 
 const OPEN = { type: "open" } as const;
 
@@ -140,15 +144,15 @@ test.each([
   ));
   assert.ok(answer);
   const { root, values } = answer.knot.pose.bodies[0]!;
-  near(Math.hypot(root.position.x, root.position.y, root.position.z), 0, 0.001 * length, "place of the root");
+  near(AutoMovieGeometryMath.hypot(root.position.x, root.position.y, root.position.z), 0, 0.001 * length, "place of the root");
   // Two bars that end within two tolerances of their whole reach are bent by no more than this.
-  const most: number = (2 * Math.acos(1 - 0.001) * 180) / Math.PI;
+  const most: number = (2 * AutoMovieGeometryMath.acos(1 - 0.001) * 180) / Math.PI;
   for (const value of values) near(value, 0, most, "hinge");
 });
 
 /** A trunk on two legs of two bars of 0.3 m each, whose hinges turn about X and rest where the hips are 0.52 m high. */
 function createCrouchRig(): IAutoMovieRig {
-  const rest: number = (Math.acos(0.52 / 0.6) * 180) / Math.PI;
+  const rest: number = (AutoMovieGeometryMath.acos(0.52 / 0.6) * 180) / Math.PI;
   const joint = (id: string, parent: string, position: { x: number; y: number; z: number }, value: number): IAutoMovieRigJoint => ({
     id, parent, child: `${id}Link`, frame: { ...TRIAL_ORIGIN, position },
     motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -170, most: 170 }, rest: value }] },
@@ -196,7 +200,7 @@ test("a trunk that is wished lower bends its legs and does not lean where nothin
   const { root } = answer.knot.pose.bodies[0]!;
   near(root.position.y, 0.42, TRIAL_SETTING.tolerance.distance, "height of the trunk");
   // The least sum of squares over both hips and the lean would lie back by two thirds of the bend, 10.4 degrees.
-  near((2 * Math.atan2(root.rotation.x, root.rotation.w) * 180) / Math.PI, 0, TRIAL_SETTING.tolerance.angle, "its lean");
+  near((2 * AutoMovieGeometryMath.atan2(root.rotation.x, root.rotation.w) * 180) / Math.PI, 0, TRIAL_SETTING.tolerance.angle, "its lean");
 });
 
 const FREE: IAutoMovieDirections = { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
@@ -599,3 +603,219 @@ test("a held chain keeps its stated opening and a posture at the opposite end", 
     near(inspect(0, [], "end", 15, -20), -20, TRIAL_SETTING.tolerance.angle, "held until the end");
   }
 });
+
+test("a held tip asks again after a small turn of the root", () => {
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "tip", end: atMoment("end"),
+    tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+    bodies: [placeBody("arm", createReachRig("arm", ["y"], 1, 0))],
+    statements: [
+      momentAt("begin", 0), momentAt("first", 1), momentAt("second", 2), momentAt("end", 3),
+      {
+        ...goalOnPlace("reach", atMoment("first"), onBody("arm", "tip"), { x: 0, y: 0, z: 1 }),
+        when: spanOf(atMoment("first"), atMoment("second")), by: [{ body: "arm", of: "h0" }], roots: [],
+      },
+    ],
+  });
+  const base = acceptStaged(layBase(timed));
+  const statement = timed.staging.statements.findIndex(({ statement }) => statement.id === "reach");
+  const open = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+  const ask = (second: number, turn: number, answered: readonly IPosedTarget[]) => {
+    const { x, y, z, w } = turnBy("y", turn);
+    const pieces = base.pieces.map((one) => ({
+      ...one, attitude: standCurve("attitude", [x, y, z, w], one.interval),
+    }));
+    let calls = 0;
+    const found = acceptStaged(poseTarget({
+      ...timed, passes: {
+        ...timed.passes,
+        solvePose: (unit, request) => {
+          ++calls;
+          return timed.passes.solvePose(unit, request);
+        },
+      },
+    }, { ...base, pieces }, { second, statements: [statement], open, roots: [] }, [], [], [], answered));
+    assert.ok(found);
+    const part = found.knot.parts[0]!;
+    assert.ok(part.answers.length > 0 && part.answers.every((one) => one.outcome.type === "met"));
+    const arm = found.knot.pose.bodies[0]!;
+    near(arm.root.rotation.y, y, 1e-12, "the given root");
+    const angle = (turn + arm.values[0]!) * Math.PI / 180;
+    near(AutoMovieGeometryMath.sin(angle), 0, 0.001, "tip x");
+    near(AutoMovieGeometryMath.cos(angle), 1, 0.001, "tip z");
+    return { found, calls };
+  };
+  const first = ask(1, 0, []);
+  assert.equal(first.calls, 1);
+  assert.equal(ask(1, 0, [first.found]).calls, 1);
+  assert.equal(ask(2, 0, [first.found]).calls, 0);
+  for (const turn of [-0.25, 0.25]) {
+    const next = ask(2, turn, [first.found]);
+    assert.equal(next.calls, 1);
+    assert.deepEqual(next.found.knot, ask(2, turn, []).found.knot);
+  }
+});
+
+test("a shared approach keeps a small turn that puts the tip on its mark", () => {
+  const coordinate = { body: "arm", of: "h0", axis: "turn" };
+  for (const initial of [-0.25, 0, 0.25])
+    for (const own of [false, true]) {
+      const timed = timeStaging({
+        ...TRIAL_SETTING, id: "small", end: atMoment("end"),
+        tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+        bodies: [placeBody("arm", createReachRig("arm", ["y"], 1, 0), {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("mark", 1), momentAt("end", 2),
+          baseOf("pose", "arm", spanOf(atMoment("begin")), [
+            { at: atMoment("begin"), values: [{ of: "h0", axis: "turn", value: initial }] },
+          ]),
+          {
+            ...goalOnPlace("reach", atMoment("mark"), onBody("arm", "tip"), { x: 0, y: 0, z: 1 }),
+            approach: { from: atMoment("begin"), ...(own ? { own: [{ coordinate, later: 0.25 }] } : {}) },
+            by: [coordinate], roots: [],
+          },
+        ],
+      });
+      const statement = timed.staging.statements.findIndex(({ statement }) => statement.id === "reach");
+      const open = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+      const target = acceptStaged(poseTarget(
+        timed, acceptStaged(layBase(timed)), { second: 1, statements: [statement], open, roots: [] }, [], [], [],
+      ));
+      assert.equal(target !== null, own || initial !== 0, JSON.stringify({ initial, own }));
+      if (target === null) continue;
+      assert.deepEqual(target.laid, open);
+      near(target.near.bodies[0]!.values[0]!, initial, 1e-12, "angle on the base");
+      const angle = target.knot.pose.bodies[0]!.values[0]! * Math.PI / 180;
+      near(AutoMovieGeometryMath.sin(angle), 0, 0.001, "tip x");
+      near(AutoMovieGeometryMath.cos(angle), 1, 0.001, "tip z");
+    }
+});
+
+test.each([30, 60])("a third reach at %i degrees can take only an equal earlier answer", (last) => {
+  const aims = [30, -30, last];
+  const moments = ["begin", "first", "second", "third", "end"];
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "repeats", end: atMoment("end"),
+    bodies: [placeBody("arm", createReachRig("arm", ["y"], 0.3, 0), {}, true)],
+    statements: [
+      ...moments.map((id, time) => momentAt(id, time)),
+      ...aims.map((angle, i): IAutoMovieStagingGoal => ({
+        type: "goal", id: "reach" + i, when: { type: "moment", at: atMoment(moments[i + 1]!) },
+        approach: { from: atMoment(moments[i]!) }, by: [{ body: "arm", of: "h0" }], roots: [],
+        aim: {
+          type: "frame", in: TRIAL_WORLD, frame: onBody("arm", "tip"),
+          hold: {
+            x: { type: "held", value: 0.3 * AutoMovieGeometryMath.sin(angle * Math.PI / 180) },
+            z: { type: "held", value: 0.3 * AutoMovieGeometryMath.cos(angle * Math.PI / 180) },
+            turnY: { type: "held", value: angle },
+          },
+        },
+      })),
+    ],
+  });
+  const movement = acceptStaged(layBase(timed));
+  const units: string[] = [];
+  const measured: ITimed = { ...timed, passes: {
+    ...timed.passes,
+    solvePose: (unit, request) => {
+      units.push(unit);
+      return timed.passes.solvePose(unit, request);
+    },
+  } };
+  const ask = (source: ITimed, i: number, prior: readonly IPosedTarget[]) => {
+    const statement = timed.staging.statements.findIndex(({ statement }) => statement.id === "reach" + i);
+    const open = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+    const result = acceptStaged(poseTarget(
+      source, movement, { second: i + 1, statements: [statement], open, roots: [] },
+      prior, prior.map(({ knot }) => knot), [],
+    ));
+    assert.ok(result);
+    const answers = result.knot.parts.flatMap((part) => part.answers);
+    assert.equal(answers.length, 3);
+    for (const answer of answers) {
+      assert.equal(answer.statement, statement);
+      assert.equal(answer.outcome.type, "met");
+    }
+    near(result.knot.pose.bodies[0]!.values[0]!, aims[i]!, TRIAL_SETTING.tolerance.angle, "the requested turn");
+    return result;
+  };
+  const prior: IPosedTarget[] = [];
+  for (const i of aims.keys()) {
+    const found = ask(measured, i, prior);
+    assert.equal(units.length, i === 2 && last === 30 ? 2 : i + 1, JSON.stringify(units));
+    if (i === 2) {
+      const cold = ask(timed, i, []);
+      assert.deepEqual(found.knot.pose, cold.knot.pose);
+      assert.deepEqual(found.knot.parts.map(({ answers }) => answers), cold.knot.parts.map(({ answers }) => answers));
+    }
+    prior.push(found);
+  }
+});
+
+test.each(["clear", "same side", "blocked", "failed", "warning", "missed"] as const)(
+  "the initial clearance uses the approach only on a successful retry (%s)", (mode) => {
+    // At rest the pad is 1 cm to the left of the cube's centre. The near exit is left.
+    // The right exit needs a turn of asin(0.21) degrees. Five degrees is still inside.
+    const destination = mode === "same side" ? -30 : mode === "blocked" ? 5 : 30;
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "entry", end: atMoment("end"),
+      bodies: [
+        placeBody("mover", PADDED, {}, true),
+        placeBody("stop", createBlockRig({ id: "stop", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, sites: [] }),
+          { place: { ...TRIAL_ORIGIN, position: { x: 0.01, y: 0, z: 1 } } }, true),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        { type: "goal", id: "clear", when: { type: "moment", at: atMoment("begin") },
+          by: [{ body: "mover", of: "h0" }], aim: apart({ least: 0 }) },
+        {
+          ...goalOnValue({ id: "turn", at: atMoment("end"), body: "mover", of: "h0", axis: "turn", value: destination, spread: 0 }),
+          approach: { from: atMoment("begin") },
+        },
+      ],
+    });
+    const { pieces } = acceptStaged(layBase(timed));
+    const needed = [timed.staging.statements.findIndex(({ statement }) => statement.id === "clear")];
+    const tried: string[] = [];
+    const turns: number[] = [];
+    const warnings: string[] = [];
+    const measured: ITimed = { ...timed, passes: {
+      ...timed.passes,
+      tell: (finding) => warnings.push(finding.reason),
+      solvePose: (unit, request) => {
+        tried.push(unit);
+        const solved = timed.passes.solvePose(unit, request);
+        assert.ok(solved.success);
+        turns.push(solved.value.pose.bodies[0]!.values[0]!);
+        if (!unit.endsWith("/entry")) return solved;
+        const finding = stagingFinding({
+          kind: "missing", severity: mode === "failed" ? "error" : "warning", segments: ["bodies", 0],
+          value: null, expected: "A pad", reason: "The retry has no pad.", fix: "State the pad.",
+        });
+        if (mode === "failed") return { success: false, value: null, errors: [finding] };
+        if (mode === "warning") return { ...solved, warnings: [finding] };
+        if (mode === "missed") {
+          // Read the overlapping initial pose with no rounds to move away.
+          const missed = timed.passes.solvePose(unit, {
+            ...request, near: { bodies: request.near.bodies.map((body) =>
+              body.body === 0 ? { ...body, values: Float64Array.of(0) } : body) }, rounds: 0,
+          });
+          assert.ok(missed.success && missed.value.answers.some(({ outcome }) => outcome.type !== "met"));
+          return missed;
+        }
+        return solved;
+      },
+    } };
+    const knot = acceptStaged(solveSecond(measured, {
+      unit: "start", second: 0, pieces, needed, solved: [], stated: () => false,
+      open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+    }));
+    const again = mode !== "same side" && mode !== "blocked";
+    assert.deepEqual(tried, again ? ["start/mover", "start/mover/entry"] : ["start/mover"]);
+    assert.ok(turns[0]! < 0);
+    if (again) assert.ok(turns[1]! > 0);
+    assert.equal(knot.pose.bodies[0]!.values[0], turns[mode === "clear" ? 1 : 0]);
+    assert.deepEqual(knot.parts.flatMap(({ answers }) => answers.map(({ outcome }) => outcome.type)), ["met"]);
+    assert.deepEqual(warnings, []);
+  },
+);

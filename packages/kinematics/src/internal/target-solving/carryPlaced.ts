@@ -1,10 +1,8 @@
 import {
-  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
@@ -16,7 +14,7 @@ import type {
 import { standCurve } from "../curve-writing/standCurve";
 import { readPose } from "../frame-moving/readPose";
 import type { ITimed } from "../leg-solving/ITimed";
-import { cutPieces } from "../piece-joining/cutPieces";
+import { findPieces } from "../pose-joining/findPieces";
 import { rootSections } from "../root-carrying/rootSections";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITarget } from "./ITarget";
@@ -36,6 +34,9 @@ import type { ITarget } from "./ITarget";
  * Where the mass changes its support later, its way there is known already. The difference to that
  * way ends there, so it fades evenly until then.
  *
+ * The result supplies only the starting pose at this second. Delays and
+ * earlier holds still read the unaltered movement.
+ *
  * @param pieces The movement as the target reads it.
  * @param posed The targets that have a pose.
  * @param changed The seconds at which the support of some bodies changes or they fly.
@@ -53,7 +54,7 @@ export function carryPlaced(
     for (const { body, root } of one.laid)
       if (root && one.second < second && one.second > (placed.get(body)?.second ?? -Infinity))
         placed.set(body, one);
-  let out: readonly IAutoMovieResolvedPieces[] = pieces;
+  let out: IAutoMovieResolvedPieces[] | undefined;
   for (const [body, { second: then, knot }] of placed) {
     // One hold may take over from another on the way.
     const until: number = rootSections(timed, true).reduce((reached, { body: other, by, interval: { start, end } }) =>
@@ -64,8 +65,13 @@ export function carryPlaced(
       return other === body && start < second && then < end ? [holder !== -1 || relations.length > 0] : [];
     }));
     const isHeld: boolean = second <= until && touches.size === 1;
-    const next: number = Math.min(...Array.from(changed, ([at, bodies]) => (then < at && bodies.includes(body) ? at : Infinity)));
-    if (!isHeld || next <= second) continue;
+    if (!isHeld) continue;
+    let next = Infinity;
+    for (const [at, bodies] of changed)
+      if (then < at && at < next && bodies.includes(body)) next = at;
+    if (next <= second) continue;
+    const current = findPieces(pieces, body, second, "left");
+    if (current === null) continue;
     const moved: IAutoMovieRigidTransform[] = [];
     for (const at of [then, second]) {
       const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({ passes, staging, pieces, bodies: [body], second: at, side: "left" });
@@ -74,42 +80,28 @@ export function carryPlaced(
     }
     const [before, now] = moved as [IAutoMovieRigidTransform, IAutoMovieRigidTransform];
     const { root } = knot.pose.bodies.find((one) => one.body === body)!;
-    const { distance, angle } = staging.staging.tolerance;
     const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(root.position, before.position);
-    if (AutoMovieGeometryVector3.length(way) <= distance &&
-      AutoMovieGeometryMath.degrees(AutoMovieGeometryQuaternion.angle(before.rotation, root.rotation)) <= angle) continue;
+    // Even a turn below the angular tolerance can move a distant site
+    // farther than the distance tolerance.
+    const { x, y, z, w } = root.rotation;
+    const from = before.rotation;
+    if (way.x === 0 && way.y === 0 && way.z === 0 &&
+      ((x === from.x && y === from.y && z === from.z && w === from.w) ||
+        (x === -from.x && y === -from.y && z === -from.z && w === -from.w))) continue;
     const share: number = next === Infinity ? 1 : (next - second) / (next - then);
     const turned: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
       AutoMovieGeometryQuaternion.multiply(root.rotation, AutoMovieGeometryQuaternion.inverse(before.rotation)),
       now.rotation,
     );
-    out = standFrom(out, body, then, {
-      position: AutoMovieGeometryVector3.addScaled(now.position, way, share),
-      rotation: AutoMovieGeometryQuaternion.prepareSlerp(now.rotation, turned)(share),
-    });
+    const place = AutoMovieGeometryVector3.addScaled(now.position, way, share);
+    const turn = AutoMovieGeometryQuaternion.prepareSlerp(now.rotation, turned)(share);
+    out ??= [...pieces];
+    out[pieces.indexOf(current)] = {
+      ...current,
+      holder: -1,
+      place: standCurve("place", [place.x, place.y, place.z], current.interval),
+      attitude: standCurve("attitude", [turn.x, turn.y, turn.z, turn.w], current.interval),
+    };
   }
-  return { success: true, value: out };
-}
-
-/** Let the root of a body stand at a place from a second on. Its joints keep their curves. */
-function standFrom(
-  pieces: readonly IAutoMovieResolvedPieces[],
-  body: number,
-  from: number,
-  { position, rotation }: IAutoMovieRigidTransform,
-): readonly IAutoMovieResolvedPieces[] {
-  return pieces.flatMap((one): readonly IAutoMovieResolvedPieces[] => {
-    const { start, end } = one.interval;
-    if (one.body !== body || end <= from) return [one];
-    const interval: IAutoMovieMotionInterval = { start: Math.max(start, from), end };
-    return [
-      ...(start < from ? [cutPieces(one, { start, end: from })] : []),
-      {
-        ...cutPieces(one, interval),
-        holder: -1,
-        place: standCurve("place", [position.x, position.y, position.z], interval),
-        attitude: standCurve("attitude", [rotation.x, rotation.y, rotation.z, rotation.w], interval),
-      },
-    ];
-  });
+  return { success: true, value: out ?? pieces };
 }

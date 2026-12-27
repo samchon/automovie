@@ -31,6 +31,7 @@ import { wishesAt } from "./wishesAt";
  * @param pieces The movement with everything that is finished.
  * @param stated What the bases state that hold at the second.
  * @param known What a base states there or stated before.
+ * @param placed The pieces with the starts of the roots at this second alone.
  * @param solved Every pose that is known, also those whose ways are not in `pieces` yet.
  */
 export function nearTarget(
@@ -40,6 +41,7 @@ export function nearTarget(
   stated: IStated,
   known: IStated,
   solved: readonly ISolvedKnot[],
+  placed: readonly IAutoMovieResolvedPieces[] = pieces,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
   const { passes, staging, schedule } = timed;
   const side: AutoMovieCompilerSide = second === schedule.seconds[0]
@@ -48,7 +50,7 @@ export function nearTarget(
   const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
     passes,
     staging,
-    pieces,
+    pieces: placed,
     bodies: staging.bodies.keys(),
     second,
     side,
