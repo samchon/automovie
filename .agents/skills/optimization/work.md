@@ -26,10 +26,15 @@ For the work that remains, compare [simpler arithmetic](solving.md#simplify) and
 ## Demand
 
 - Describe costly work as data before running it, so that a planner can skip or share it. Never call a callback to discover what it needs.
-- Solve demands, bodies and time spans together only where they constrain one another. Order a dependent calculation after its inputs and leave independent work unordered.
+- Solve demands, bodies and time spans together only where they constrain one another. Order a dependent calculation after its inputs and leave independent work unordered. Never propose, test or use JavaScript workers to parallelize a calculation.
 - Answer each distinct question once per request, including in recursive calls. Pass the answer and its findings directly to every consumer you can reach.
 - Give reports the proofs that hold for the published result. Never replay a motion to check what a solve already proved.
 - When uses share a value, keep the events, random draws and findings of each use. When you skip a value, only its own findings may disappear.
+
+## Pending work
+
+- Start only as much work as the consumer can accept. Reuse a buffer only after its last reader finishes. Release owned resources on success, failure and cancellation.
+- When a request is superseded, stop its exclusive work at the first safe point. Discard late results without delaying the replacement. Preserve work another consumer needs, required frames and committed effects.
 
 ## Representation
 

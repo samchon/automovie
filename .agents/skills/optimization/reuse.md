@@ -25,6 +25,7 @@
 
 - Repeat a request, and change an input that the result does not read. Require the stored result.
 - Change each input that it reads, and the code version, one at a time. Require a recomputation. Change the input back and require the original result.
+- Change a finding alone and require each consumer that reads it to see the change.
 - Make an edit that gives no result. Require the earlier result to stay readable.
 
 ## Tables

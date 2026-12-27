@@ -24,7 +24,11 @@ Derive each expectation independently of the code under test, by hand, from a cl
 
 For each optimization, test the result together with a deterministic structural bound on its work: operation, probe, read or evaluation counts, cache-hit counts, allocated byte budgets, or N-versus-2N complexity scaling. Include a change that must trigger the work and a case that must skip it, such as an output nobody requests. Count through a counting getter, typed reader or allocation measure on an existing input, never by wall-clock elapsed time. Never widen a tolerance, raise a timeout or weaken a gate to pass an optimization test.
 
-When a prepared reader is sampled over time, require no preparation, no solving and the values of a fresh read. Sample a late instant first, backward, repeatedly, shuffled and interleaved between readers, at several frame rates and on both sides of each seam.
+Exercise the path the consumer uses. Check that removing the saving would break the bound. Where cost depends on input shape, compare N and 2N across distributions the input admits, such as balanced and skewed trees or tied keys. Hold output size fixed where possible. Count extra visits, depth and temporary storage separately from the work of producing the output.
+
+For [pending work](../../optimization/work.md#pending-work), stall or fail a consumer and complete requests out of order. Check peak live bytes and handles, buffer lifetime and publication order. Where one request can supersede another, do so with and without a remaining reader. Count stages started after cancellation and require no stale publication.
+
+When a prepared reader is sampled over time, require no preparation, no solving and the values of a fresh read. Sample a late instant first, forward, backward, repeatedly, shuffled and interleaved between readers, at several frame rates and on both sides of each seam.
 
 ## Suites
 

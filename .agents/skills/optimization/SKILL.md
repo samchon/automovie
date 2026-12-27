@@ -7,8 +7,8 @@ description: Makes a calculation cheap at unchanged quality.
 
 | Task | Read |
 | --- | --- |
-| Choose a method or representation, divide work or share a calculation | [Work](work.md) |
+| Choose a method or representation, divide or share work, or limit pending work | [Work](work.md) |
 | Simplify a calculation, solve for unknowns, divide a tolerance or judge a solution | [Solving](solving.md) |
 | Share data, recompute after an edit or precompute a table | [Store a result](reuse.md) |
 | Check a limit over time or approximate a function | [Accuracy](accuracy.md) |
-| Profile a calculation, compare two versions, or decide whether to keep a change | [Measurement](measurement.md) |
+| Profile a request, consider instancing or GPU acceleration, or judge a change | [Measurement](measurement.md) |
