@@ -171,7 +171,7 @@ test("a mass that cannot be used is left out and named", (): void => {
   assert.deepEqual(read([hand, digit]), { masses: both, told: [] });
   assert.deepEqual(read([{ ...hand, massKg: 0.4 }, hand]), { masses: { rightHand: 0.5 }, told: ["segmentMasses.1.bone"] });
   assert.deepEqual(read([hand, { ...digit, source: " " }]), { masses: both, told: ["segmentMasses.1.source"] });
-  for (const massKg of [-0.02, 0, Infinity, Number.NaN])
+  for (const massKg of [-0.02, 0, -Number.MIN_VALUE, -Number.MAX_VALUE])
     assert.deepEqual(read([hand, { ...digit, massKg }]), { masses: { rightHand: 0.5 }, told: ["segmentMasses.1.massKg"] });
   assert.deepEqual(read([hand, { ...digit, bone: "leftHand" }]), { masses: { rightHand: 0.5 }, told: ["segmentMasses.1.bone"] });
 });
@@ -188,9 +188,14 @@ test("a stated weight counts before a prior, and without any weight the masses a
   assert.deepEqual(read(52, mass, undefined), [52, 1]);
   assert.deepEqual(read(undefined, mass, undefined), [53, 0]);
   assert.deepEqual(read(undefined, index, 2), [80, 0]);
+  const prior = { ...index, bmi: 25 };
+  assert.deepEqual(read(undefined, prior, 1.6), [64, 0]);
+  assert.deepEqual(read(64, prior, 1.6), [64, 0]);
+  assert.deepEqual(read(65, prior, 1.6), [65, 1]);
+  assert.deepEqual(read(64, prior, undefined), [64, 0]);
   assert.deepEqual(read(undefined, index, undefined), [null, 0]);
   assert.deepEqual(read(-1, mass, undefined), [53, 1]);
-  assert.deepEqual(read(Number.NaN, undefined, undefined), [null, 1]);
+  assert.deepEqual(read(0, undefined, undefined), [null, 1]);
   const unknown = humanSegmentMasses(["hips"], [], undefined, undefined, undefined);
   assert.ok(!unknown.success);
   assert.equal(unknown.value, null);

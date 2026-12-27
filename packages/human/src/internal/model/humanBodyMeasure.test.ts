@@ -94,3 +94,11 @@ test("a number that no field admits leaves the answer to the rest, with a warnin
   const mass = humanBodyMeasure({ type: "mass", massKg: 68, prior: undefined, stature: -1 });
   assert.ok(mass.success && mass.value === 68 && mass.warnings?.length === 1);
 });
+
+test("a body mass index uses millimetres and a stated mass still receives the prior notice", (): void => {
+  const prior = { type: "bmi", ageYears: 25, bmi: 25 } as const;
+  const fromIndex = humanBodyMeasure({ type: "mass", massKg: undefined, prior, stature: 1600 });
+  assert.ok(fromIndex.success && fromIndex.value === 64 && !fromIndex.warnings?.length);
+  const stated = humanBodyMeasure({ type: "mass", massKg: 64, prior, stature: 1600 });
+  assert.ok(stated.success && stated.value === 64 && stated.warnings?.length === 1);
+});

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieBodyMeasure,
@@ -8,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFootPlacesAnkle } from "../foot/foot-places/humanFootPlacesAnkle";
+import { humanMassFromBmi } from "../measure-estimate/humanMassFromBmi";
 import { HUMAN_PARAMETER_FIELDS } from "../parameter-resolution/HUMAN_PARAMETER_FIELDS";
 import type { IHumanParameterMeasure } from "../parameter-resolution/IHumanParameterMeasure";
 import type { IHumanParameterRange } from "../parameter-resolution/IHumanParameterRange";
@@ -48,7 +50,7 @@ export function humanBodyMeasure(
         const frame = item && humanObservationFrame(item.frame);
         const point = item?.point;
         if (rows.length !== 1 || !item?.source.trim() || !frame || !point ||
-            !Number.isFinite(Math.hypot(point.x, point.y, point.z))) {
+            !(AutoMovieGeometryMath.hypot(point.x, point.y, point.z) < Infinity)) {
           const datum: string = tip ? "endpoint" : "centre";
           errors.push(
             humanParameterError(
@@ -158,7 +160,7 @@ function standing(
     for (let i: number = 1; i < points.length; ++i) {
       const a: Point = points[i - 1]!;
       const b: Point = points[i]!;
-      length += Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      length += AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
     }
     sum += reading === "half" ? length / 2 : length;
   }
@@ -208,12 +210,9 @@ function bodyMass(
   massKg: number | undefined, prior: IAutoMovieHumanSurveyPrior | undefined,
   statureMm: number | undefined, errors: Errors,
 ): number | undefined {
-  const height: number | undefined = statureMm === undefined
-    ? undefined
-    : statureMm / 1000;
   const mass: number | undefined = massKg ?? (prior?.type === "bmi"
-    ? height === undefined ? undefined : prior.bmi * height * height : prior?.massKg);
-  if (mass === undefined || !(mass > 0 && Number.isFinite(mass)))
+    ? statureMm === undefined ? undefined : humanMassFromBmi(prior.bmi, statureMm) : prior?.massKg);
+  if (mass === undefined || !(mass > 0 && mass < Infinity))
     errors.push(humanParameterError("constraint", "$.massKg", "a positive mass in kg or a survey prior", "Missing or invalid mass."));
   return mass;
 }
@@ -254,7 +253,7 @@ function checked(
   value: number,
   errors: Errors,
 ): Result<number> {
-  if (!errors.length && !(value > 0 && Number.isFinite(value)))
+  if (!errors.length && !(value > 0 && value < Infinity))
     errors.push(humanParameterError("measurement", "$.measure." + name, "a positive finite measure", "Invalid standing dimensions.", value));
   return errors.length
     ? { success: false, value: null, errors }
