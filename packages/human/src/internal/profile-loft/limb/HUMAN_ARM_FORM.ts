@@ -29,22 +29,25 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     { place: 0.548, girth: { axillaryArmCircumference: 1.201 }, ratio: 0.99, square: -0.048, side: 0.151, front: -0.435 },
     // Before the joint the arm lies in the chest and stands out before it nowhere, or a groove would run down from the shoulder point.
     { place: 0.815, girth: { axillaryArmCircumference: 1.48 }, ratio: 0.66, square: 0.04, side: 0.26, front: -0.2 },
-    { place: 1.004, girth: { axillaryArmCircumference: 1.32 }, ratio: 0.75, square: 0.06, side: 0.12, front: -0.01 },
+    // Behind the joint lie half the head of the humerus, the tendons on it, the deltoid and the fat. ESTIMATE: at least 21, 9, 12 and 6 mm on a
+    // woman and 24, 9, 12 and 6 on a man. The section holds them, so the back runs from the blade over the joint to the deltoid without a pit.
+    { place: 1.004, girth: { axillaryArmCircumference: 1.32 }, ratio: 0.85, square: 0.06, side: 0.12, front: -0.2 },
     // Where the deltoid stands out farthest. ESTIMATE: between the joint and the armpit, whose depth it keeps.
-    { place: 1.092, girth: { axillaryArmCircumference: 1.15 }, ratio: 1.1, square: 0.02, side: -0.11, front: 0.02 },
+    { place: 1.092, girth: { axillaryArmCircumference: 1.15 }, ratio: 1.1, square: 0.02, side: -0.11, front: -0.08 },
     // At the armpit the arm is far deeper than broad, for its folds run into the chest and the back. Source: 113.6 of depth at a girth of
     // 302.4 on 46 women (Young et al. 1983, FAA-AM-83-16) and 124.9 at 319.1 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119).
     // Derived: these depths, 0.376 and 0.391 of the girth, with what both folds of the armpit still add here to the corners.
-    { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 1.735, sex: { female: 1, male: 1.176 }, square: -0.028, side: -0.32, front: -0.03 },
+    { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 1.735, sex: { female: 1, male: 1.235 }, square: -0.028, side: -0.32, front: -0.03 },
     // From the middle of the upper arm on the tapes lie square to the bone. A station between two tapes asks for none and gives way with both.
     // ESTIMATE: half way to the middle of the upper arm the section lies half way between both. Derived: the ratios are the geometric means of
     // both neighbours. A shallower section would draw a hollow in front of the arm and behind it.
-    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, ratio: 1.29, sex: { female: 1, male: 1.205 }, square: -0.012, side: -0.06, front: 0.03 },
+    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, ratio: 1.29, sex: { female: 1, male: 1.235 }, square: -0.012, side: -0.06, front: 0.03 },
     // A relaxed upper arm is deeper than broad, more so in men. Source: 92.6 of depth at a girth of 278 on 46 women (Young et al. 1983,
     // FAA-AM-83-16) and 108.3 at 301 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119). Derived: the ratios draw these
     // depths, 0.333 and 0.36 of the girth, on the average woman and man. Own: with the marks of both muscles the middle of the section lies
     // where the lines to the front, the back and both sides run on from the armpit to the elbow, each with one belly at most.
-    { place: 1.55, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.965, sex: { female: 1, male: 1.235 }, square: -0.01, side: 0.02, front: -0.04 },
+    // The survey tapes half way from the acromion to the olecranon, which is half way down the bone within what its points tell.
+    { place: 1.5, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.965, sex: { female: 1, male: 1.235 }, square: -0.01, side: 0.02, front: -0.04 },
     // An elbow is deeper than broad. `broadenHumanElbow` gives the breadth, and the tape the depth.
     { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.11, square: 0.045, side: 0.03, front: -0.22, calipers: ["elbowSkinBreadth"] },
     // The middles of the sections below the elbow lie on the straight line between both joints to within 1 mm to the sides. Source:
