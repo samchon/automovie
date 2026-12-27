@@ -107,7 +107,10 @@ export function answerPose(
       const add = (
         outcome: AutoMovieKinematicsPoseSolve.IAnswer["outcome"],
       ): void => {
-        answers.push({ statement, pair, part, outcome });
+        answers.push({
+          statement, pair, part, outcome,
+          ...(outcome.type === "impossible" && byRow.get(row)!.rows.length > 1 && { together: true as const }),
+        });
       };
       if (error <= 1) {
         add({ type: "met", remains, by: "samples" });

@@ -295,6 +295,9 @@ export namespace AutoMovieKinematicsPoseSolve {
     /** The direction or value, as the report names it, or `null` for the whole. */
     readonly part: string | null;
 
+    /** True when the lower bound applies to several directions together, never to this one alone. */
+    readonly together?: true;
+
     /** The outcome, measured again on the returned pose. */
     readonly outcome: IAutoMovieStagingOutcome;
   }

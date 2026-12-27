@@ -14,27 +14,24 @@ import { pressedLimits } from "./pressedLimits";
 /**
  * Name what held each missed answer of a statement back.
  *
- * The solve that is nearest in time within the same phase tells it. It never changes whether
- * something was reached or by how much is missing, because only the motion tells that. Where
+ * A nearby solve in the same phase can explain a miss. Only a proof for that part
+ * at its worst second supplies a lower bound. Where
  * no solve speaks, the ends of ranges at which the joints of the statement stand are named.
  *
  * @param unknowns The coordinates that move what the statement compares.
  */
 export function reportHeld(
-  { context, held }: IReportBasis,
+  { context, held }: Pick<IReportBasis, "context" | "held">,
   number: number,
   unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
   answers: readonly IAutoMovieStagingAnswer[],
 ): readonly IAutoMovieStagingAnswer[] {
-  const own: readonly IAutoMovieStagingHeld[] = held.filter(
-    ({ statement }) => statement === number,
-  );
-  const nearest = (second: number): IAutoMovieStagingHeld | null => {
+  const nearest = (second: number, part: string | null): IAutoMovieStagingHeld | null => {
     const phases = context.schedule.phases.filter(
       ({ interval }) => interval.start <= second && second <= interval.end,
     );
-    const beside: readonly IAutoMovieStagingHeld[] = own.filter((one) =>
-      phases.some(
+    const beside: readonly IAutoMovieStagingHeld[] = held.filter((one) =>
+      (one.part === undefined || one.part === part) && phases.some(
         ({ interval }) => interval.start <= one.second && one.second <= interval.end,
       ),
     );
@@ -48,7 +45,12 @@ export function reportHeld(
   return answers.map((answer): IAutoMovieStagingAnswer => {
     const { interval, outcome, worst } = answer;
     if (outcome.type !== "nearest" || worst === null) return answer;
-    const found: IAutoMovieStagingHeld | null = nearest(worst);
+    const { remains } = outcome;
+    const proof = held.find((one) =>
+      one.type === "impossible" && one.reason !== null && one.second === worst &&
+      one.part === answer.part && one.remains?.unit === remains.unit &&
+      one.remains.value > 0 && one.remains.value <= remains.value);
+    const found = proof ?? nearest(worst, answer.part);
     const side: AutoMovieCompilerSide = worst === interval.start && worst < interval.end
       ? "right"
       : "left";
@@ -59,15 +61,14 @@ export function reportHeld(
       reasons,
       findShifts(context, number, interval),
     );
-    const { remains } = outcome;
-    return found?.type === "impossible" && found.reason !== null
+    return proof !== undefined
       ? {
           ...answer,
           outcome: {
             type: "impossible",
-            remains,
+            remains: proof.remains!,
             against,
-            reason: found.reason,
+            reason: proof.reason!,
           },
         }
       : { ...answer, outcome: { type: "nearest", remains, against } };
