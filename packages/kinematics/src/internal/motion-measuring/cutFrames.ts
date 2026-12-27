@@ -40,11 +40,9 @@ export function cutFrames(
       const { first, count } = body.rig.links[link]!;
       return Array.from({ length: count }, (_, index) => first + index);
     });
-    cuts.push(
-      ...coordinateKnots(motion, body, coordinates, interval),
-      ...existenceEdges(body),
-      ...partedKnots(motion, body, interval),
-    );
+    for (const second of coordinateKnots(motion, body, coordinates, interval)) cuts.push(second);
+    for (const second of existenceEdges(body)) cuts.push(second);
+    for (const second of partedKnots(motion, body, interval)) cuts.push(second);
   };
   const follow = (number: number, link: number, chain?: readonly number[]): void => {
     const key: string = `${number}:${link}`;
@@ -57,10 +55,8 @@ export function cutFrames(
       const { start, end } = placement.interval;
       if (end < interval.start || start > interval.end) continue;
       cuts.push(start, end);
-      cuts.push(
-        ...curveKnots(motion.curves[placement.place]!, interval),
-        ...curveKnots(motion.curves[placement.attitude]!, interval),
-      );
+      for (const second of curveKnots(motion.curves[placement.place]!, interval)) cuts.push(second);
+      for (const second of curveKnots(motion.curves[placement.attitude]!, interval)) cuts.push(second);
       if (placement.type === "held") follow(placement.body, placement.link);
     }
   };
