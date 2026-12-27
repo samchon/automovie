@@ -52,9 +52,20 @@ test("the shoulder and its estimate have one factor until a site or the populati
   }, { system, notes });
   assert.deepEqual(notes.map(({ contract }) => contract), ["acrossBackShoulderWidth"]);
   assert.equal(rejected.biacromialBreadth, undefined);
-  assert.equal(factors.size, 4);
+  // Both heights fix the entire drop. Rejecting this chord needs zero
+  // factors, and the subsequent estimate still needs exactly one.
+  assert.equal(factors.size, 3);
   assert.deepEqual(estimateHumanMeasures(rejected, "female", undefined, system), estimateHumanMeasures(rejected, "female"));
+  assert.equal(factors.size, 4);
+  // With one height unknown the failed inversion and the estimate have
+  // different conditioning sets, and each needs its own factor.
+  const partial = readHumanMeasures({
+    body: { anatomy: { sex: "female", stature: 1630, cervicaleHeight: 1550, acrossBackShoulderWidth: 1 } },
+  }, { system, notes });
+  assert.equal(partial.biacromialBreadth, undefined);
   assert.equal(factors.size, 5);
+  assert.deepEqual(estimateHumanMeasures(partial, "female", undefined, system), estimateHumanMeasures(partial, "female"));
+  assert.equal(factors.size, 6);
 });
 
 test("a repeated conditioning set is read only for equality and never kept by reference", (): void => {

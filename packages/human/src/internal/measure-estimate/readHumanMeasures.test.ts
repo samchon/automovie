@@ -7,6 +7,7 @@ import { test } from "vitest";
 import { humanAcromionForward } from "../arm/shoulder-datum/humanAcromionForward";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { estimateHumanMeasures } from "./estimateHumanMeasures";
+import { prepareHumanMeasureSystem } from "./prepareHumanMeasureSystem";
 import { readHumanMeasures } from "./readHumanMeasures";
 
 test.each(["averageWoman", "largeMan"] as const)(
@@ -67,4 +68,42 @@ test("impossible acrossBackShoulderWidth records a measured finding and preserve
   assert.ok(notes[0]!.detail.includes("250.0"), notes[0]!.detail);
   const est = estimateHumanMeasures(known, "female");
   assert.ok(est.biacromialBreadth.value > 250 && est.biacromialBreadth.deviation > 0);
+});
+
+
+test.each(["female", "male"] as const)("the forward and inverse shoulder chords use the same growth law for %s", (sex): void => {
+  for (const [stature, ageYears, biacromialBreadth] of [[1000, 8, 232], [1750, 30, 390]] as const) {
+    const expected = estimateHumanMeasures({ stature, biacromialBreadth }, sex, ageYears);
+    const cervicaleHeight: number = expected.cervicaleHeight.value;
+    const acromialHeight: number = expected.acromialHeight.value;
+    const forward: number = humanAcromionForward({ cervicaleForward: 0, biacromialBreadth });
+    const up: number = cervicaleHeight - acromialHeight;
+    const acrossBackShoulderWidth: number = Math.sqrt(biacromialBreadth * biacromialBreadth + 4 * (up * up + forward * forward));
+    for (const fixed of [{}, { cervicaleHeight }, { acromialHeight }, { cervicaleHeight, acromialHeight }]) {
+      const anatomy = { sex, stature, ...fixed, acrossBackShoulderWidth };
+      const prepare = prepareHumanMeasureSystem();
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      let systems: number = 0;
+      let solves: number = 0;
+      const known = readHumanMeasures({ body: { anatomy, ageYears } }, {
+        notes,
+        system(population, sites) {
+          ++systems;
+          const solve = prepare(population, sites);
+          return (right) => {
+            ++solves;
+            return solve(right);
+          };
+        },
+      });
+      assert.deepEqual(notes, []);
+      assert.ok(nclose(known.biacromialBreadth!, biacromialBreadth, 1e-4));
+      const recovered = estimateHumanMeasures(known, sex, ageYears, prepare);
+      assert.ok(nclose(recovered.cervicaleHeight.value, cervicaleHeight, 1e-4));
+      assert.ok(nclose(recovered.acromialHeight.value, acromialHeight, 1e-4));
+      const needsEstimate: boolean = !("cervicaleHeight" in fixed && "acromialHeight" in fixed);
+      assert.equal(systems, needsEstimate ? 1 : 0);
+      assert.equal(solves, needsEstimate ? 2 : 0);
+    }
+  }
 });

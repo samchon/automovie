@@ -114,42 +114,7 @@ function solveBiacromialFromBackWidth(
   notes?: IAutoMovieConstructionDiagnostic[],
   system: ReturnType<typeof prepareHumanMeasureSystem> = prepareHumanMeasureSystem(),
 ): number | null {
-  const { rows: entries, byName } = HUMAN_MEASURE_ROWS[sex];
-  const sites: HumanMeasureName[] = [];
-  const size: number = entries[0]!.loadings.length;
-  const right0: number[] = new Array<number>(size).fill(0);
-  const right1: number[] = new Array<number>(size).fill(0);
-  for (const { name, mean, spread, loadings, own } of entries) {
-    if (name === "biacromialBreadth") {
-      sites.push(name);
-      loadings.forEach((loading, i): void => {
-        right0[i]! += (-loading * mean) / spread / own;
-        right1[i]! += loading / spread / own;
-      });
-      continue;
-    }
-    const stated: number | undefined = known[name];
-    if (stated === undefined) continue;
-    sites.push(name);
-    // The breadth and the three heights are bones, which learn of flesh only as far as the survey reaches.
-    const value: number = holdHumanMeasure(name, stated - shiftHumanMeasure(name, sex, known.stature, ageYears), sex, known.stature);
-    loadings.forEach((loading, i): void => {
-      right0[i]! += (loading * (value - mean)) / spread / own;
-    });
-  }
-  const solve: (right: readonly number[]) => number[] = system(sex, sites);
-  const traits0: readonly number[] = solve(right0);
-  const traits1: readonly number[] = solve(right1);
-  const affine = (name: HumanMeasureName): readonly [intercept: number, slope: number] => {
-    const fixed: number | undefined = known[name];
-    if (fixed !== undefined) return [fixed, 0];
-    const { mean, spread, loadings } = byName[name];
-    return [mean + shiftHumanMeasure(name, sex, known.stature, ageYears) + spread * dot(loadings, traits0), spread * dot(loadings, traits1)];
-  };
-  const [cervicale0, cervicale1] = affine("cervicaleHeight");
-  const [acromial0, acromial1] = affine("acromialHeight");
-  const dy0: number = cervicale0 - acromial0;
-  const dy1: number = cervicale1 - acromial1;
+  const [dy0, dy1] = shoulderDrop(known, sex, ageYears, system);
   // The acromia lie before cervicale by a share of the breadth, wherever cervicale is.
   const dz1: number = humanAcromionForward({ cervicaleForward: 0, biacromialBreadth: 1 });
   // Q(b) = (chord(b) / 2)^2 = aq * b^2 + bq * b + cq.
@@ -175,4 +140,54 @@ function solveBiacromialFromBackWidth(
     detail: `Requested across-back shoulder width ${askedBackWidth.toFixed(1)} mm cannot be achieved above the ${minChord.toFixed(1)} mm minimum shoulder-to-cervicale chord for the stated measures; preserving estimated biacromial breadth.`,
   });
   return null;
+}
+
+
+/** Vertical fall from cervicale to acromion in mm as an affine function of breadth. */
+function shoulderDrop(
+  known: Readonly<Partial<Record<HumanMeasureName, number>>>,
+  sex: AutoMovieHumanSex,
+  ageYears: number | undefined,
+  system: ReturnType<typeof prepareHumanMeasureSystem>,
+): readonly [intercept: number, slope: number] {
+  if (known.cervicaleHeight !== undefined && known.acromialHeight !== undefined)
+    return [known.cervicaleHeight - known.acromialHeight, 0];
+  const { rows: entries, byName } = HUMAN_MEASURE_ROWS[sex];
+  const sites: HumanMeasureName[] = [];
+  const size: number = entries[0]!.loadings.length;
+  const right0: number[] = new Array<number>(size).fill(0);
+  const right1: number[] = new Array<number>(size).fill(0);
+  for (const { name, mean, spread, loadings, own } of entries) {
+    if (name === "biacromialBreadth") {
+      sites.push(name);
+      // The forward estimate subtracts growth before centring every
+      // observation. The unknown breadth has the same intercept at zero.
+      const intercept: number = -shiftHumanMeasure(name, sex, known.stature, ageYears) - mean;
+      loadings.forEach((loading, i): void => {
+        right0[i]! += (loading * intercept) / spread / own;
+        right1[i]! += loading / spread / own;
+      });
+      continue;
+    }
+    const stated: number | undefined = known[name];
+    if (stated === undefined) continue;
+    sites.push(name);
+    // The breadth and the three heights are bones, which learn of flesh only as far as the survey reaches.
+    const value: number = holdHumanMeasure(name, stated - shiftHumanMeasure(name, sex, known.stature, ageYears), sex, known.stature);
+    loadings.forEach((loading, i): void => {
+      right0[i]! += (loading * (value - mean)) / spread / own;
+    });
+  }
+  const solve: (right: readonly number[]) => number[] = system(sex, sites);
+  const traits0: readonly number[] = solve(right0);
+  const traits1: readonly number[] = solve(right1);
+  const affine = (name: HumanMeasureName): readonly [intercept: number, slope: number] => {
+    const fixed: number | undefined = known[name];
+    if (fixed !== undefined) return [fixed, 0];
+    const { mean, spread, loadings } = byName[name];
+    return [mean + shiftHumanMeasure(name, sex, known.stature, ageYears) + spread * dot(loadings, traits0), spread * dot(loadings, traits1)];
+  };
+  const [cervicale0, cervicale1] = affine("cervicaleHeight");
+  const [acromial0, acromial1] = affine("acromialHeight");
+  return [cervicale0 - acromial0, cervicale1 - acromial1];
 }
