@@ -175,3 +175,46 @@ describe("AutoMovieRenderGroundImprint", (): void => {
     assert.throws(() => ground.apply(1), /disposed/u);
   });
 });
+
+test("separate prints skip the ground between them on both seeks", () => {
+  for (const distance of [4, 8]) {
+    const material = new THREE.MeshBasicMaterial();
+    const radius = (distance + 2) / 4;
+    const bounds = { minX: -radius, maxX: radius, minZ: -0.75, maxZ: 0.25 };
+    const calls: number[] = [];
+    const centres = [-distance, distance];
+    const imprint: AutoMovieGeometryGroundImprint.IPrepared = {
+      prints: centres.map((_, contact) => ({ contact, time: 1, depth: 0.25 })),
+      affected: { spacing: 0.25, bounds: centres.map((x) => ({ minX: x, maxX: x, minZ: -1, maxZ: -1 })) },
+      sunk: () => () => 0,
+      at: (time) => ({
+        height: (x, z) => {
+          calls.push(x);
+          return time >= 1 && centres.includes(4 * x) && z === -0.25 ? -0.25 : 0;
+        },
+      }),
+    };
+    const mesh = AutoMovieRenderGroundImprint.prepare({ imprint, material, spacing: 0.25, bounds });
+    try {
+      mesh.apply(0);
+      for (const [time, reads] of [[1, 18], [2, 0], [0, 18]] as const) {
+        calls.length = 0;
+        mesh.apply(time);
+        assert.equal(calls.length, reads);
+        assert.ok(calls.every((x) => Math.abs(4 * x) >= distance - 1));
+        const geometry = mesh.mesh.geometry;
+        const positions = geometry.getAttribute("position");
+        for (let i = 0; i < positions.count; ++i)
+          assert.equal(positions.getY(i), time >= 1 && centres.includes(4 * positions.getX(i)) &&
+            positions.getZ(i) === -0.25 ? -0.25 : 0);
+        const reference = geometry.clone();
+        reference.computeVertexNormals();
+        assert.deepEqual(geometry.getAttribute("normal").array, reference.getAttribute("normal").array);
+        reference.dispose();
+      }
+    } finally {
+      mesh.dispose();
+      material.dispose();
+    }
+  }
+});

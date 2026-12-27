@@ -100,43 +100,48 @@ export function prepareGroundImprintMesh(
       if (disposed) throw new Error("Ground imprint was disposed");
       const count: number = countStarted(starts, seconds);
       if (count === shown) return count;
-      let x0: number = 0, x1: number = columns - 1;
-      let z0: number = 0, z1: number = rows - 1;
-      const partial: boolean = shown >= 0 && extents !== undefined;
-      if (partial && extents !== undefined) {
-        x0 = columns;
-        z0 = rows;
-        x1 = -1;
-        z1 = -1;
-        // Seeking backwards undoes the same prints. Include a column on each
-        // side for bilinear reads when a product rounds off the lattice.
+      const areas: AutoMovieGeometryGroundImprint.IExtent[] = [];
+      if (shown < 0 || !extents)
+        areas.push({ minX: 0, maxX: columns - 1, minZ: 0, maxZ: rows - 1 });
+      else {
+        // A backward seek undoes the same prints. Include a column on
+        // either side where the product rounds off the lattice.
         for (let i: number = Math.min(shown, count); i < Math.max(shown, count); ++i) {
           const area = extents[i]!;
-          x0 = Math.min(x0, Math.max(0, area.minX - left - 1));
-          x1 = Math.max(x1, Math.min(columns - 1, area.maxX - left + 1));
-          z0 = Math.min(z0, Math.max(0, area.minZ - near - 1));
-          z1 = Math.max(z1, Math.min(rows - 1, area.maxZ - near + 1));
+          const minX: number = Math.max(0, area.minX - left - 1);
+          const maxX: number = Math.min(columns - 1, area.maxX - left + 1);
+          const minZ: number = Math.max(0, area.minZ - near - 1);
+          const maxZ: number = Math.min(rows - 1, area.maxZ - near + 1);
+          if (minX <= maxX && minZ <= maxZ) areas.push({ minX, maxX, minZ, maxZ });
         }
       }
-      const ground: IAutoMovieMotionGround = imprint.at(seconds);
-      let changed: boolean = geometry.attributes.normal === undefined;
-      for (let row: number = z0; row <= z1; ++row)
-        for (let col: number = x0; col <= x1; ++col) {
-          const at: number = row * columns + col;
-          const y: number = Math.fround(ground.height(plan[at * 2]!, plan[at * 2 + 1]!));
-          if (positions[at * 3 + 1] === y) continue;
-          positions[at * 3 + 1] = y;
-          changed = true;
+      if (areas.length) {
+        const ground: IAutoMovieMotionGround = imprint.at(seconds);
+        const changed: AutoMovieGeometryGroundImprint.IExtent[] = [];
+        for (const area of joinAreas(areas)) {
+          let dirty: boolean = geometry.attributes.normal === undefined;
+          for (let row: number = area.minZ; row <= area.maxZ; ++row)
+            for (let col: number = area.minX; col <= area.maxX; ++col) {
+              const at: number = row * columns + col;
+              const y: number = Math.fround(ground.height(plan[at * 2]!, plan[at * 2 + 1]!));
+              if (positions[at * 3 + 1] === y) continue;
+              positions[at * 3 + 1] = y;
+              dirty = true;
+            }
+          if (dirty) changed.push(area);
         }
+        if (changed.length) {
+          position.needsUpdate = true;
+          // All the heights must be in place before the first adjacent normal.
+          for (const { minX, maxX, minZ, maxZ } of changed)
+            if (maxX - minX + 1 === columns && maxZ - minZ + 1 === rows)
+              geometry.computeVertexNormals();
+            else updateGroundNormals(geometry, columns, rows, minX, maxX, minZ, maxZ);
+          geometry.computeBoundingBox();
+          geometry.computeBoundingSphere();
+        }
+      }
       shown = count;
-      if (changed) {
-        position.needsUpdate = true;
-        if (partial && (x1 - x0 + 1) * (z1 - z0 + 1) < columns * rows)
-          updateGroundNormals(geometry, columns, rows, x0, x1, z0, z1);
-        else geometry.computeVertexNormals();
-        geometry.computeBoundingBox();
-        geometry.computeBoundingSphere();
-      }
       return count;
     },
     dispose(): void {
@@ -158,4 +163,36 @@ function countStarted(starts: readonly number[], seconds: number): number {
     else high = middle;
   }
   return low;
+}
+
+/** Keep a gap between groups of prints on either axis out of the height reads. */
+function joinAreas(
+  areas: AutoMovieGeometryGroundImprint.IExtent[],
+): readonly AutoMovieGeometryGroundImprint.IExtent[] {
+  if (areas.length < 2) return areas;
+  const joined: AutoMovieGeometryGroundImprint.IExtent[] = [];
+  areas.sort((a, b) => a.minX - b.minX);
+  for (let first: number = 0; first < areas.length;) {
+    let end: number = first + 1;
+    let right: number = areas[first]!.maxX;
+    while (end < areas.length && areas[end]!.minX <= right + 1) {
+      right = Math.max(right, areas[end]!.maxX);
+      ++end;
+    }
+    const group = areas.slice(first, end).sort((a, b) => a.minZ - b.minZ);
+    let area = group[0]!;
+    for (let i: number = 1; i < group.length; ++i) {
+      const next = group[i]!;
+      if (next.minZ > area.maxZ + 1) {
+        joined.push(area);
+        area = next;
+      } else area = {
+        minX: Math.min(area.minX, next.minX), maxX: Math.max(area.maxX, next.maxX),
+        minZ: area.minZ, maxZ: Math.max(area.maxZ, next.maxZ),
+      };
+    }
+    joined.push(area);
+    first = end;
+  }
+  return joined;
 }
