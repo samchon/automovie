@@ -9,10 +9,29 @@ import { compareRows } from "../../../../test/src/benchmarks/motion/internal/com
 import { expandOverlay } from "../../../../test/src/benchmarks/motion/internal/expandOverlay.ts";
 import { groupCases } from "../../../../test/src/benchmarks/motion/internal/groupCases.ts";
 import { markCast } from "../../../../test/src/benchmarks/motion/internal/markCast.ts";
+import { markWorkload } from "../../../../test/src/benchmarks/motion/internal/markWorkload.ts";
 import { numbersOf } from "../../../../test/src/benchmarks/motion/internal/numbersOf.ts";
 import { planInputs } from "../../../../test/src/benchmarks/motion/internal/planInputs.ts";
 import { InputFailure, runInput } from "../../../../test/src/benchmarks/motion/internal/runInput.ts";
 import { summarizeCpuProfile } from "../../../../test/src/benchmarks/motion/internal/summarizeCpuProfile.ts";
+
+test("only counted garment fits and explicitly counted cast corrections mark their bundles", async () => {
+  for (const name of ["cast", "garment-fit", "sessions"])
+    assert.equal(await markWorkload(name, undefined, false), undefined);
+  assert.equal(await markWorkload("cast", [], false), undefined);
+  assert.equal(await markWorkload("sessions", [], false), undefined);
+  const path = "packages/kinematics/src/internal/span-correcting/correctSpans.ts";
+  const source = "const looked = checkMovement(timed);";
+  for (const counts of [[], ["stages"]]) {
+    const fit = await markWorkload("garment-fit", counts, false);
+    assert.ok(fit);
+    assert.equal(fit.instrument(path, source), source);
+    assert.throws(fit.finish);
+  }
+  const cast = await markWorkload("cast", [], true);
+  assert.ok(cast);
+  assert.match(cast.instrument(path, source), /castCheck\(checkMovement\)/u);
+});
 
 test("the loose comparison selects only its twelve paths and keeps later overrides", async () => {
   const paths = [

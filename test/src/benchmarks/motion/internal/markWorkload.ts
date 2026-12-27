@@ -1,0 +1,8 @@
+/** Select call-site counters only for a counted bundle, leaving timing and profiling untouched. */
+export async function markWorkload(name: string, counts: readonly string[] | undefined, castCounts: boolean) {
+  if (counts === undefined) return undefined;
+  if (name === "reach") return (await import("./markReach.ts")).markReach();
+  if (castCounts && name === "cast") return (await import("./markCast.ts")).markCast();
+  if (name === "garment-fit") return (await import("./markGarment.ts")).markGarment();
+  return undefined;
+}

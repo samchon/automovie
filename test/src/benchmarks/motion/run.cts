@@ -58,6 +58,9 @@ interface IRun {
 // `--count <name>` does the same and fails when that count is missing. It can be repeated.
 // `--cast-counts` counts the direct correction calls in cast and the renewed rounds,
 // across all its preparations, including the repeated and edited ones.
+// With garment-fit either count option records the stages of the fit.
+// `--workload reach --owner-counts --tree <revision>` counts corrections at target seconds
+// in the four original glass cases from the parent of b6195a79fa1.
 // Take times from a run that counts nothing.
 // `--tree <revision>` measures the packages of a commit or tree and not the files on disk, and
 // `--overlay <file>` takes a source from disk all the same. It can be repeated.
@@ -105,8 +108,11 @@ async function prepareInputs(
   const { runInput, InputFailure } = await import("./internal/runInput.ts");
   const inputs = planInputs(workload, chosen);
   const target: string = nodeTarget(path.join(benchmarkRoot, "test"));
-  const expanded = await expandOverlay(overlay);
-  const markers = castCounts ? (await import("./internal/markCast.ts")).markCast() : undefined;
+  const expanded = await expandOverlay(workload.name === "reach"
+    ? [...overlay, "b6195a79fa1^:packages/compiler/src/internal/test/trial/"]
+    : overlay);
+  const { markWorkload } = await import("./internal/markWorkload.ts");
+  const markers = await markWorkload(workload.name, counts, castCounts);
   const before: number = performance.now();
   const { read, locate }: ILoaded = await loadSources({
     root, benchmarkRoot, target, tree, overlay: expanded, instrument: markers?.instrument,
@@ -169,13 +175,17 @@ async function main(): Promise<void> {
     path.join(__dirname, "workloads"),
     ["sessions", "plan", "footing", "loose"].includes(values.workload),
   );
-  const workload: IMotionWorkload | undefined = workloads.get(values.workload);
+  const workload: IMotionWorkload | undefined = values.workload === "reach"
+    ? (await import("./internal/reach.ts")).reach
+    : workloads.get(values.workload);
   if (workload === undefined)
     throw new Error(`Unknown workload ${values.workload}. There are ${[...workloads.keys()].join(", ")}.`);
   const castCounts = values["cast-counts"];
   if (castCounts && workload.name !== "cast") throw new Error("--cast-counts needs cast");
   const counted = castCounts || values["owner-counts"] || values.count.length !== 0;
   if (values.profile && counted) throw new Error("Record counts and processor profiles separately");
+  if (workload.name === "reach" && (!counted || !values.tree))
+    throw new Error("Reach needs --owner-counts and --tree");
   const run: IRun = {
     castCounts,
     workload,
