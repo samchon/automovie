@@ -32,10 +32,9 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
     !Number.isSafeInteger(width) ||
     width < 1 ||
     atoms.length < 1 ||
-    !Number.isFinite(tolerance) ||
     tolerance <= 0 ||
     ![budget?.maxIterations, budget?.maxEntries, budget?.maxWork].every(
-      (value: number): boolean => Number.isFinite(value) && value > 0,
+      (value: number): boolean => Number.isSafeInteger(value) && value > 0,
     ) ||
     atoms.length > budget.maxWork
   )

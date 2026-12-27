@@ -30,7 +30,6 @@ export function solveBoundedDisplacement(
   IAutoMovieSolveBoundedDisplacement.IResult | null
 > {
   if (
-    !Number.isFinite(input.tolerance) ||
     input.tolerance <= 0 ||
     !Number.isSafeInteger(input.maximumRounds) ||
     input.maximumRounds <= 0
@@ -42,7 +41,7 @@ export function solveBoundedDisplacement(
     );
   if (
     input.upper.length !== input.mass.length ||
-    input.mass.some((value: number): boolean => !Number.isFinite(value) || value <= 0)
+    input.mass.some((value: number): boolean => value <= 0)
   )
     return refuseGeometry(
       "construction",
