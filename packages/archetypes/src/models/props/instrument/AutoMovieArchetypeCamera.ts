@@ -2,10 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCameraPart } from "../../../internal/device-forms/declareCameraPart";
 import { CAMERA_BUILD } from "../../../internal/handheld-electronics/CAMERA_BUILD";
 import { CAMERA_COLORS } from "../../../internal/handheld-electronics/CAMERA_COLORS";
 import { CAMERA_MODELS } from "../../../internal/handheld-electronics/CAMERA_MODELS";
@@ -44,6 +46,31 @@ export namespace AutoMovieArchetypeCamera {
       detail,
       FITTING_DETAILS.camera,
     );
+  }
+
+  /**
+   * A compact camera as a composable part: the catalogue `model`, or the author's own sizes.
+   *
+   * It stands as {@link create} stands it, and its places have the names of
+   * {@link Affordance}, the shutter key's top among them. A published mass holds for the
+   * published sizes, and any other camera weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCameraPart(params);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The camera and what differs from it. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The catalogue camera, `grIII` when absent. */
+    readonly model?: Model;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole camera, kilograms. */
+    readonly kg?: number;
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeCamera}. */

@@ -3,10 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareEarbudCasePart } from "../../../internal/device-forms/declareEarbudCasePart";
+import { declareEarbudPart } from "../../../internal/device-forms/declareEarbudPart";
 import { EARBUDS_BUILDS } from "../../../internal/earbuds/EARBUDS_BUILDS";
 import { EARBUDS_COLORS } from "../../../internal/earbuds/EARBUDS_COLORS";
 import { EARBUDS_UNITS } from "../../../internal/earbuds/EARBUDS_UNITS";
@@ -42,6 +45,56 @@ export namespace AutoMovieArchetypeEarbuds {
       PROP_DETAILS.earbuds,
     );
   }
+
+  /**
+   * One bud or the charging case as a composable part, at the sizes of {@link REFERENCE}
+   * where the author states no other.
+   *
+   * The places have the names of {@link Affordance}. A bud stands on its port `base`, and the
+   * case has the ports `leftPocket` and `rightPocket` on its floor, where a bud is fixed. A
+   * reference mass holds for the reference sizes, and any other thing weighs by its matter
+   * unless `kg` states it.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    return params.kind === "earbud"
+      ? declareEarbudPart(params, REFERENCE.earbud, {
+          ...BUILDS.earbud,
+          ...params.build,
+        })
+      : declareEarbudCasePart(params, REFERENCE.chargingCase, {
+          ...BUILDS.chargingCase,
+          ...params.build,
+        });
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** A bud and what differs from {@link REFERENCE} and {@link BUILDS}. */
+  export interface IBudPartParams
+    extends Readonly<Partial<Record<Exclude<BudDimension, "mass">, PartMeasure>>> {
+    readonly kind: "earbud";
+
+    /** The ear that wears it, `left` when absent. */
+    readonly side?: "left" | "right";
+    readonly build?: Readonly<Partial<IBudBuild>>;
+
+    /** Mass of the bud, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** A charging case and what differs from {@link REFERENCE} and {@link BUILDS}. */
+  export interface ICasePartParams
+    extends Readonly<Partial<Record<Exclude<CaseDimension, "mass">, PartMeasure>>> {
+    readonly kind: "chargingCase";
+    readonly build?: Readonly<Partial<ICaseBuild>>;
+
+    /** Mass of the empty case, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** The parameters of either kind as a part. */
+  export type IPartParams = IBudPartParams | ICasePartParams;
 
   /** One bud, or the case that holds the pair. */
   export type Kind = "earbud" | "chargingCase";

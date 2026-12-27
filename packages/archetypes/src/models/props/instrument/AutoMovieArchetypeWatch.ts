@@ -5,9 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareWatchPart } from "../../../internal/device-forms/declareWatchPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import { WATCH_COLORS } from "../../../internal/wearable-geometry/WATCH_COLORS";
 import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
@@ -46,6 +48,47 @@ export namespace AutoMovieArchetypeWatch {
       detail,
       PROP_DETAILS.watch,
     );
+  }
+
+  /**
+   * A wristwatch as a composable part, lying or worn as {@link create} lays it.
+   *
+   * With `wristDiameter` its strap closes round the wrist, `crownDiameter` adds the winding
+   * crown and `minuteLength` the two hands. The places have the names of {@link Affordance},
+   * and each hand also has a site at its tip by its own name. The strap is stiff.
+   *
+   * A case size left out is the F-91W's, and a strap size that of {@link REFERENCE}. The
+   * F-91W's mass holds for that watch, and any other one weighs by its matter unless `kg`
+   * states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareWatchPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The sizes of a watch as a part, each as {@link IParams} explains it. */
+  export type PartDimension =
+    | Exclude<keyof IBase, "location" | "id" | "colors" | "detail" | "mass">
+    | "depth"
+    | "wristDiameter"
+    | "wristDepth"
+    | "crownDiameter"
+    | "crownReach"
+    | "minuteLength"
+    | "hourLength"
+    | "handWidth"
+    | "handHeight";
+
+  /** What differs from the F-91W on the strap of {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<PartDimension, PartMeasure>>> {
+    /** The case side of the crown, `right` when absent. */
+    readonly crownSide?: "right" | "left";
+
+    /** Mass of the whole watch, kilograms. */
+    readonly kg?: number;
   }
 
   /**
