@@ -29,9 +29,7 @@ export function readRestFolds(
   }
   const angles: Map<string, number> = new Map();
   for (const { edges, degrees } of folds) {
-    const kept: number = Number.isFinite(degrees)
-      ? Math.max(-180, Math.min(180, degrees))
-      : 0;
+    const kept: number = Math.max(-180, Math.min(180, degrees));
     if (kept !== degrees)
       report.tell("range", [body, loose!, kept], "an angle from -180 to 180 degrees", `A fold of sheet "${id}" of body ${body} states ${degrees} degrees. ${kept} are taken, since cloth does not turn through itself.`, "State an angle of at most half a turn.");
     for (let at: number = 0; at + 1 < edges.length; at += 2) {

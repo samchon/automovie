@@ -80,25 +80,13 @@ export function unpackMemory(
         );
         return null;
       }
-      if (![...own.places, ...own.speeds].every(Number.isFinite)) {
-        report.tell(
-          "range",
-          name,
-          "finite places and speeds",
-          `The state of ${namePart(part)} has something that is no number. It begins as its rig lays it.`,
-          "Give a finite number for each place and speed.",
-        );
-        return null;
-      }
-      if (
-        own.rest && (own.rest.length !== (part.loose === null ? 0 : places) || !own.rest.every(Number.isFinite))
-      ) {
+      if (own.rest && own.rest.length !== (part.loose === null ? 0 : places)) {
         report.tell(
           "range",
           [...name, own.rest.length],
           part.loose === null
             ? "no rest shape for links"
-            : `${places} finite numbers`,
+            : `${places} coordinates`,
           `The state of ${namePart(part)} brings a rest shape that does not fit it. It keeps that of its rig.`,
           "Give three numbers for each point of a part, and none for links.",
         );
@@ -131,7 +119,7 @@ export function unpackMemory(
       const root: Float64Array = new Float64Array(STATE);
       root.set(own.places.subarray(7 * k, 7 * k + 7), 0);
       const size: number = Math.sqrt(
-        root[3] ** 2 + root[4] ** 2 + root[5] ** 2 + root[6] ** 2,
+        root[3] * root[3] + root[4] * root[4] + root[5] * root[5] + root[6] * root[6],
       );
       if (size > 0)
         for (let axis: number = 3; axis < 7; ++axis) root[axis] /= size;
@@ -316,7 +304,7 @@ function readMemory(
     if (!read) return null;
     const { memory } = read;
     laps.push(...read.laps);
-    if (memory.length < HEAD || !memory.every(Number.isFinite)) return null;
+    if (memory.length < HEAD) return null;
     if (
       memory[4] !== solids.length ||
       memory[5] !== holds.length ||

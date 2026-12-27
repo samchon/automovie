@@ -5,6 +5,5 @@ export function isLaidFlat(
   { flat, triangles }: IAutoMovieRigLooseSheet,
 ): boolean {
   return flat !== undefined &&
-    flat.length === 2 * triangles.length &&
-    flat.every(Number.isFinite);
+    flat.length === 2 * triangles.length;
 }

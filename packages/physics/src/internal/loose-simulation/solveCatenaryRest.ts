@@ -34,7 +34,7 @@ export function solveCatenaryRest(
       ? boundLooseLinks(one, state.places, state.rigids, interval.start)
       : null;
   const gMag: number = Math3.hypot(gravity.x, gravity.y, gravity.z);
-  if (!(gMag > 0)) return state;
+  if (gMag === 0) return state;
   const dx: number = gravity.x / gMag;
   const dy: number = gravity.y / gMag;
   const dz: number = gravity.z / gMag;
@@ -173,7 +173,7 @@ export function solveCatenaryRest(
       const spanDist: number = Math3.hypot(rx, ry, rz);
       let totalLen: number = 0;
       for (let i: number = 0; i < segLengths.length; ++i) totalLen += segLengths[i]!;
-      if (!(totalLen > spanDist + 1e-9)) continue;
+      if (totalLen <= spanDist + 1e-9) continue;
 
       // Vertical displacement along `up = -down`.
       const upX: number = -dx;
@@ -199,9 +199,12 @@ export function solveCatenaryRest(
         continue;
       }
 
-      const rad: number = Math.sqrt(Math.max(0, totalLen * totalLen - deltaY * deltaY));
+      // Squaring the cord length can overflow before the vertical part is removed.
+      const square = totalLen * totalLen;
+      if (square === Infinity) continue;
+      const rad: number = Math.sqrt(Math.max(0, square - deltaY * deltaY));
       const targetRatio: number = rad / dh;
-      if (!(targetRatio > 1 + 1e-12)) continue;
+      if (targetRatio <= 1 + 1e-12) continue;
       // Solve sinh(z) / z = targetRatio via safeguarded Newton iterations.
       let z: number =
         targetRatio < 3
@@ -220,24 +223,21 @@ export function solveCatenaryRest(
         z = cand > low && cand < high ? cand : 0.5 * (low + high);
       }
       const aParam: number = dh / (2 * z);
+      if (aParam <= 0 || Math.abs(deltaY) >= totalLen) continue;
       const tParam: number = 0.5 * Math3.log((totalLen + deltaY) / (totalLen - deltaY));
       const xm: number = 0.5 * dh - aParam * tParam;
+      // Scaling the horizontal offset can overflow near a vertical span.
+      if (Math3.overflowsBinary64(xm)) continue;
       const s0: number = aParam * sinhOf(-xm / aParam);
       const cosh0: number = coshOf(-xm / aParam);
-      if (
-        !(aParam > 0 && Number.isFinite(aParam)) ||
-        !Number.isFinite(tParam) ||
-        !Number.isFinite(xm) ||
-        !Number.isFinite(s0) ||
-        !Number.isFinite(cosh0)
-      )
-        continue;
+      // The hyperbolic functions can overflow before the heights are subtracted.
+      if (Math3.overflowsBinary64(s0) || cosh0 === Infinity) continue;
       const ux: number = hx / dh;
       const uy: number = hy / dh;
       const uz: number = hz / dh;
 
       const nextCoords: Float64Array = new Float64Array(3 * (chain.length - 2));
-      let allFinite: boolean = true;
+      let inReach: boolean = true;
       let cum: number = 0;
       for (let i: number = 1; i < chain.length - 1; ++i) {
         cum += segLengths[i - 1]!;
@@ -249,11 +249,17 @@ export function solveCatenaryRest(
             : -Math3.log(-v + Math3.hypot(v, 1));
         const xi: number = xm + aParam * asinhV;
         const yi: number = aParam * (coshOf((xi - xm) / aParam) - cosh0);
+        // The offset from a very steep catenary can overflow.
+        if (Math3.overflowsBinary64(xi) || Math3.overflowsBinary64(yi)) {
+          inReach = false;
+          break;
+        }
         const px: number = x0 + xi * ux + yi * upX;
         const py: number = y0 + xi * uy + yi * upY;
         const pz: number = z0 + xi * uz + yi * upZ;
-        if (!(Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(pz))) {
-          allFinite = false;
+        // Translation by the first endpoint can overflow the world coordinates.
+        if (Math3.overflowsBinary64(px) || Math3.overflowsBinary64(py) || Math3.overflowsBinary64(pz)) {
+          inReach = false;
           break;
         }
         const slot: number = 3 * (i - 1);
@@ -261,7 +267,7 @@ export function solveCatenaryRest(
         nextCoords[slot + 1] = py;
         nextCoords[slot + 2] = pz;
       }
-      if (!allFinite) continue;
+      if (!inReach) continue;
       for (let i: number = 1; i < chain.length - 1; ++i) {
         const pt: number = chain[i]!;
         const slot: number = 3 * (i - 1);

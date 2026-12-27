@@ -66,11 +66,17 @@ export function invertBlock(
 ): boolean {
   if (size === 1) {
     const v: number = values[at]!;
-    if (!(Math.abs(v) > 0) || !Number.isFinite(v)) return false;
+    if (v === 0) return false;
     const inv: number = 1 / v;
-    if (!Number.isFinite(inv)) return false;
-    values[at] = inv;
-    return true;
+    // A subnormal pivot can overflow its reciprocal.
+    if (Math.abs(inv) === Infinity || inv === 0) return false;
+    // At the largest pivot half a subnormal unit in the reciprocal costs
+    // two epsilons in the product, plus one for multiplication.
+    if (Math.abs(v * inv - 1) <= 3 * Number.EPSILON) {
+      values[at] = inv;
+      return true;
+    }
+    return false;
   }
   if (size === 3) {
     const a00: number = values[at]!;
@@ -93,10 +99,12 @@ export function invertBlock(
       Math.abs(a21),
       Math.abs(a22),
     );
-    if (!(maxAbs > 0) || !Number.isFinite(maxAbs)) return false;
+    if (maxAbs === 0) return false;
     // Scale entries to O(1) before computing cofactors; fall back to two-sided equilibrated
     // elimination whenever the scaled determinant is ill-conditioned.
     const scale: number = 1 / maxAbs;
+    // Reciprocal scaling can overflow when every coefficient is subnormal.
+    if (scale === Infinity || scale === 0) return false;
     const s00: number = a00 * scale;
     const s01: number = a01 * scale;
     const s02: number = a02 * scale;
@@ -110,9 +118,10 @@ export function invertBlock(
     const c01: number = s12 * s20 - s10 * s22;
     const c02: number = s10 * s21 - s11 * s20;
     const sDet: number = s00 * c00 + s01 * c01 + s02 * c02;
-    if (Math.abs(sDet) > 1e-9 && Number.isFinite(sDet)) {
+    if (Math.abs(sDet) > 1e-9) {
       const inv: number = scale / sDet;
-      if (Number.isFinite(inv)) {
+      // Scaling the cofactors can overflow the multiplier or an entry.
+      if (Math.abs(inv) !== Infinity) {
         const o0: number = c00 * inv;
         const o1: number = (s02 * s21 - s01 * s22) * inv;
         const o2: number = (s01 * s12 - s02 * s11) * inv;
@@ -123,15 +132,15 @@ export function invertBlock(
         const o7: number = (s01 * s20 - s00 * s21) * inv;
         const o8: number = (s00 * s11 - s01 * s10) * inv;
         if (
-          Number.isFinite(o0) &&
-          Number.isFinite(o1) &&
-          Number.isFinite(o2) &&
-          Number.isFinite(o3) &&
-          Number.isFinite(o4) &&
-          Number.isFinite(o5) &&
-          Number.isFinite(o6) &&
-          Number.isFinite(o7) &&
-          Number.isFinite(o8)
+          Math.abs(o0) !== Infinity &&
+          Math.abs(o1) !== Infinity &&
+          Math.abs(o2) !== Infinity &&
+          Math.abs(o3) !== Infinity &&
+          Math.abs(o4) !== Infinity &&
+          Math.abs(o5) !== Infinity &&
+          Math.abs(o6) !== Infinity &&
+          Math.abs(o7) !== Infinity &&
+          Math.abs(o8) !== Infinity
         ) {
           values[at] = o0;
           values[at + 1] = o1;
@@ -164,13 +173,13 @@ export function invertBlock(
     let rowMax: number = 0;
     for (let column: number = 0; column < size; ++column) {
       const v: number = values[src + column]!;
-      if (!Number.isFinite(v)) return false;
       const absV: number = Math.abs(v);
-      if (absV > rowMax) rowMax = absV;
+      rowMax = Math.max(rowMax, absV);
     }
-    if (!(rowMax > 0)) return false;
+    if (rowMax === 0) return false;
     const rScale: number = invPow2(rowMax);
-    if (!Number.isFinite(rScale)) return false;
+    // The power of two used for equilibration can overflow.
+    if (rScale === Infinity) return false;
     buf[rowScaleOff + row] = rScale;
     const dst: number = wide * row;
     for (let column: number = 0; column < size; ++column)
@@ -184,9 +193,10 @@ export function invertBlock(
       const absV: number = Math.abs(buf[wide * row + column]!);
       if (absV > colMax) colMax = absV;
     }
-    if (!(colMax > 0)) return false;
+    if (colMax === 0) return false;
     const cScale: number = invPow2(colMax);
-    if (!Number.isFinite(cScale)) return false;
+    // The power of two used for equilibration can overflow.
+    if (cScale === Infinity) return false;
     buf[colScaleOff + column] = cScale;
   }
   for (let row: number = 0; row < size; ++row) {
@@ -194,7 +204,8 @@ export function invertBlock(
     const oRow: number = origOff + size * row;
     for (let column: number = 0; column < size; ++column) {
       const scaled: number = buf[dst + column]! * buf[colScaleOff + column]!;
-      if (!Number.isFinite(scaled)) return false;
+      // The largest coefficient after column equilibration lies in [1, 2).
+      if (Math.abs(scaled) >= 2) return false;
       buf[dst + column] = scaled;
       buf[oRow + column] = scaled;
       buf[dst + size + column] = column === row ? 1 : 0;
@@ -214,9 +225,8 @@ export function invertBlock(
       }
     }
     const head: number = buf[wide * best + pivot]!;
-    if (!(bestAbs > minPivot) || !Number.isFinite(bestAbs)) return false;
+    if (bestAbs <= minPivot) return false;
     const invHead: number = 1 / head;
-    if (!Number.isFinite(invHead)) return false;
     const pivRow: number = wide * pivot;
     const bestRow: number = wide * best;
     if (best !== pivot) {
@@ -253,13 +263,9 @@ export function invertBlock(
         xa += buf[xRow + k]! * buf[origOff + size * k + j]!;
       }
       const target: number = i === j ? 1 : 0;
-      if (
-        !Number.isFinite(ax) ||
-        !Number.isFinite(xa) ||
-        Math.abs(ax - target) > maxResidual ||
-        Math.abs(xa - target) > maxResidual
-      )
-        return false;
+      if (Math.abs(ax - target) <= maxResidual && Math.abs(xa - target) <= maxResidual)
+        continue;
+      return false;
     }
   }
 
@@ -270,7 +276,8 @@ export function invertBlock(
     const cScale: number = buf[colScaleOff + row]!;
     for (let column: number = 0; column < size; ++column) {
       const out: number = buf[src + column]! * cScale * buf[rowScaleOff + column]!;
-      if (!Number.isFinite(out)) return false;
+      // Restoring the units can overflow the inverse.
+      if (Math.abs(out) === Infinity) return false;
       values[dst + column] = out;
     }
   }

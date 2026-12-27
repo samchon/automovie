@@ -56,16 +56,6 @@ export function listMatters(
         continue;
       }
       if (found.type === "joints") continue;
-      if (found.rest.some((value) => !Number.isFinite(value))) {
-        report.tell(
-          "range",
-          [body, part],
-          "finite rest places",
-          `A rest place of loose part "${found.id}" of body ${body} is no number. The part is left out.`,
-          "State three numbers for each point.",
-        );
-        continue;
-      }
       const dense: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = fillDensity(
         report,
         body,
@@ -110,10 +100,9 @@ export function listMatters(
           ? prepareSheet(report, matter, declared)
           : prepareVolume(report, matter, declared);
         const weights: Float64Array = weighMatter(own);
-        const heavy: boolean = weights.some((weight) => weight > 0) &&
-          weights.every((
-          weight,
-        ) => weight >= 0 && weight < Infinity);
+        // Products of density and cell volume can overflow.
+        const heavy = weights.some((weight) => weight > 0) &&
+          weights.every((weight) => weight >= 0 && weight !== Infinity);
         if (!heavy)
           report.tell("range", [body, part], "cells with an extent", `Loose part "${declared.id}" of body ${body} has no extent that could move. It keeps its rest shape, goes with the root of its body and touches nothing.`, "Keep the points of its cells apart.");
         (heavy ? moved : carried).push(own);
@@ -122,7 +111,8 @@ export function listMatters(
       const flat: number = mesh.parents.length === 0
         ? 0
         : weighMatter(matter).findIndex(
-            (weight) => !(weight > 0 && weight < Infinity),
+            // Products of linear density and length can overflow.
+            (weight) => weight <= 0 || weight === Infinity,
           );
       if (flat >= 0) {
         report.tell(

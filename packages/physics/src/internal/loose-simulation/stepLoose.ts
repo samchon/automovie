@@ -45,6 +45,7 @@ import { readRigidFrame } from "./readRigidFrame";
 import { readTies } from "./readTies";
 import { readWetting } from "./readWetting";
 import { shareLoad } from "./shareLoad";
+import { squared } from "./squared";
 import { turnPieces } from "./turnPieces";
 import { twistCords } from "./twistCords";
 import { writeBends } from "./writeBends";
@@ -378,6 +379,7 @@ export function stepLoose(
     if (share < 1)
       for (let k: number = 0; k < system.right.length; ++k)
         system.right[k]! *= share;
+    // Elimination can overflow an increment before it is added to a state.
     let next: number = 0;
     for (let point: number = 0; point < points.length; ++point) {
       const node: number = points[point]!;
@@ -386,7 +388,7 @@ export function stepLoose(
       const dst: number = 3 * point;
       for (let axis: number = 0; axis < 3; ++axis) {
         const more: number = system.right[src + axis]!;
-        if (!Number.isFinite(more)) return null;
+        if (Math3.overflowsBinary64(more)) return null;
         places[dst + axis]! += more;
         const absMore: number = Math.abs(more);
         if (absMore > next) next = absMore;
@@ -396,7 +398,7 @@ export function stepLoose(
       const src: number = starts[system.rigids[number]!]!;
       for (let k: number = 0; k < 6; ++k) {
         const more: number = system.right[src + k]!;
-        if (!Number.isFinite(more)) return null;
+        if (Math3.overflowsBinary64(more)) return null;
         moveScratch[k] = more;
         const scaled: number = Math.abs(more) * (k < 3 ? 1 : turnScale);
         if (scaled > next) next = scaled;
@@ -407,7 +409,7 @@ export function stepLoose(
       const node: number = system.twists[piece]!;
       if (node < 0) continue;
       const more: number = system.right[starts[node]!]!;
-      if (!Number.isFinite(more)) return null;
+      if (Math3.overflowsBinary64(more)) return null;
       twisted[piece]! += more;
       const scaled: number = Math.abs(more) * turnScale;
       if (scaled > next) next = scaled;
@@ -416,7 +418,7 @@ export function stepLoose(
       const node: number = system.pulls[piece]!;
       if (node < 0) continue;
       const more: number = system.right[starts[node]!]!;
-      if (!Number.isFinite(more)) return null;
+      if (Math3.overflowsBinary64(more)) return null;
       pull(piece, more);
     }
     const holdCount: number = system.holds.length;
@@ -428,7 +430,7 @@ export function stepLoose(
       const sz: number = sizes[node]!;
       for (let row: number = 0; row < sz; ++row) {
         const more: number = system.right[src + row]!;
-        if (!Number.isFinite(more)) return null;
+        if (Math3.overflowsBinary64(more)) return null;
         pull(dst + row, more);
       }
     }
@@ -440,18 +442,18 @@ export function stepLoose(
       const sz: number = sizes[node]!;
       for (let row: number = 0; row < sz; ++row) {
         const more: number = system.right[src + row]!;
-        if (!Number.isFinite(more)) return null;
+        if (Math3.overflowsBinary64(more)) return null;
         pull(dst + row, more);
       }
     }
     const relBase: number = gives.length + HELD * (holds.length + one.joints.length);
     for (let relation: number = 0; relation < system.relations.length; ++relation) {
       const more: number = system.right[starts[system.relations[relation]!]!]!;
-      if (!Number.isFinite(more)) return null;
+      if (Math3.overflowsBinary64(more)) return null;
       pull(relBase + relation, more);
     }
-    // A number that is none is no smaller than anything and ends the rounds here.
-    if (!Number.isFinite(next)) return null;
+    // Converting a turn to a distance can overflow.
+    if (next === Infinity) return null;
     if (next > change && 2 * round > rounds) share /= 2;
     change = next;
     follow();
@@ -517,7 +519,7 @@ export function stepLoose(
     // Its directions are square to each other, so the sum of the squares is that of the force.
     let [force, moment]: [number, number] = [0, 0];
     for (let row: number = 0; row < first + rows.length; ++row) {
-      const square: number = (lasting * pulls[gives.length + HELD * hold + row]) ** 2;
+      const square: number = squared(lasting * pulls[gives.length + HELD * hold + row]);
       if (row < ways || (row >= first && rows[row - first].axis < 3))
         force += square;
       else moment += square;

@@ -117,7 +117,7 @@ function chooseStepCount(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const vBound: number = maxSpeed + gMag * dt;
-  const charLen: number = Number.isFinite(minReach) ? minReach : distance;
+  const charLen: number = minReach === Infinity ? distance : minReach;
   const cflSteps: number = charLen > 0 ? Math.ceil((vBound * dt) / (0.25 * charLen)) : 1;
   const maxSteps: number = Math.max(1, Math.ceil(maxRate * dt - SAME));
   return Math.min(maxSteps, Math.max(1, cflSteps));

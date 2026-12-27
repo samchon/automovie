@@ -14,20 +14,22 @@ export function pressMaterials(
   { materials, force, area }: AutoMoviePhysicsPressing.IProps,
 ): IAutoMovieStagingResult<AutoMoviePhysicsPressing.IPressed, AutoMoviePhysicsPressing.IPressed> {
   const told: IFinding[] = [];
-  const validForce: boolean = Number.isFinite(force) && force >= 0;
-  if (!validForce)
+  // Dividing the load by the contact area can overflow.
+  const measured = force > 0 && area > 0 ? force / area : 0;
+  const exceeded = measured === Infinity;
+  const load = force >= 0 && !exceeded ? force : 0;
+  if (force < 0 || exceeded)
     told.push(createFinding(
       PRODUCER,
       "range",
-      Number.isFinite(force) ? force : null,
-      "a finite load of at least 0 newtons",
-      `The touch load is ${force} newtons, which is negative or not finite. Zero load is taken.`,
-      "Give a finite non-negative force.",
+      exceeded ? null : force,
+      "a non-negative load with a representable pressure",
+      `The touch load of ${force} newtons is negative or overflows the pressure calculation. Zero load is taken.`,
+      "Give a non-negative force and a matching area.",
     ));
-  const load: number = validForce ? force : 0;
-  if (load > 0 && !(area > 0))
-    told.push(createFinding(PRODUCER, "range", Number.isFinite(area) ? [force, area] : [force], "an area above 0 square metres", `A load of ${force} newtons lies on ${area} square metres. Matter with measured rows gives way under it as far as it can.`, "Give the area of the touch."));
-  const pressure: number = load === 0 ? 0 : area > 0 ? load / area : Infinity;
+  if (load > 0 && area <= 0)
+    told.push(createFinding(PRODUCER, "range", [load, area], "an area above 0 square metres", `A load of ${load} newtons lies on ${area} square metres. Matter with measured rows gives way under it as far as it can.`, "Give the area of the touch."));
+  const pressure = load === 0 ? 0 : area > 0 ? measured : Infinity;
   function sink(material: IAutoMovieRigMaterial | null): number {
     if (!material?.pressed)
       return Math.min((material?.compliance ?? 0) * load, material?.maximumCompression ?? Infinity);

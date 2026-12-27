@@ -17,13 +17,11 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
   const order: Int32Array = Int32Array.from({ length: count }, (_, box) => box);
   const [nexts, firsts, counts, lasts]: [number[], number[], number[], number[]] = [[], [], [], []];
   function middleOf(box: number, axis: number): number {
-    const middle: number = (boxes[6 * box +
-      axis] +
-      boxes[6 * box +
-      3 +
-      axis]) /
-      2;
-    return Number.isFinite(middle) ? middle : 0;
+    const low = boxes[6 * box + axis];
+    const high = boxes[6 * box + 3 + axis];
+    if (low === -Infinity || high === Infinity) return 0;
+    // Halve before addition when like signs could overflow.
+    return low < 0 && high > 0 ? (low + high) / 2 : low + (high - low) / 2;
   }
   function split(from: number, to: number): void {
     const node: number = nexts.length;

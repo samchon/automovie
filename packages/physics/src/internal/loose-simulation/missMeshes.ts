@@ -70,12 +70,11 @@ export function missMeshes(
       far = scratch.far;
       lags.fill(0, 0, triple);
       misses.fill(0, 0, triple);
-      wanted.fill(NaN, 0, triple);
       far.fill(0, 0, count);
     } else {
       lags = new Float64Array(triple);
       misses = new Float64Array(triple);
-      wanted = new Float64Array(triple).fill(NaN);
+      wanted = new Float64Array(triple);
       far = new Float64Array(count);
     }
     if (!settles) {
@@ -92,6 +91,7 @@ export function missMeshes(
       singleMask === undefined && own.single[0]!.length > 0 ? new Set(own.single[0]!) : null;
     const single1: ReadonlySet<number> | null =
       singleMask === undefined && own.single[1]!.length > 0 ? new Set(own.single[1]!) : null;
+    // Until each residual is read, its slot records whether the row acts.
     const cellStrains: Float64Array = strains[number]!.cells;
     for (let cell: number = 0; cell < cellCount; ++cell) {
       const area: number = areas[cell]!;
@@ -103,24 +103,31 @@ export function missMeshes(
       const w: number = cellStrains[at + 2]!;
       if (contraction !== null) {
         const give: number = stretch === null ? 0 : 1 / (stretch * area);
+        misses[at] = misses[at + 1] = misses[at + 2] = 1;
         wanted[at] = give * (u - contraction * v);
         wanted[at + 1] = give * (v - contraction * u);
         wanted[at + 2] = shear === null ? 0 : w / (shear * area);
       } else {
-        if (shear !== 0)
+        if (shear !== 0) {
+          misses[at + 2] = 1;
           wanted[at + 2] = shear === null ? 0 : w / (shear * area);
+        }
         if (
           singleMask !== undefined
             ? (singleMask[cell]! & 1) !== 0
             : single0 !== null && single0.has(cell)
-        )
+        ) {
+          misses[at] = 1;
           wanted[at] = stretch === null ? 0 : u / (stretch * area);
+        }
         if (
           singleMask !== undefined
             ? (singleMask[cell]! & 2) !== 0
             : single1 !== null && single1.has(cell)
-        )
+        ) {
+          misses[at + 1] = 1;
           wanted[at + 1] = across === null ? 0 : v / (across * area);
+        }
       }
     }
     const sheetMatters = allThreadMatters?.[number];
@@ -144,6 +151,7 @@ export function missMeshes(
           const cell: number = beside[b]!;
           if (sheet.fabrics[cell]!.contraction !== null) continue;
           const row: number = 3 * cell + axisOffset;
+          misses[row] = 1;
           wanted[row] = wVal;
           lags[row] = lagVal;
         }
@@ -165,13 +173,13 @@ export function missMeshes(
           ? strainFacet(before, slopes, stays, cell, points, past, "values").values
           : now;
       const w0: number = wanted[at]!;
-      const m0: number = !Number.isNaN(w0) ? now[0]! - (w0 + l0 * old[0]!) / (1 + l0) : 0;
+      const m0: number = misses[at] ? now[0]! - (w0 + l0 * old[0]!) / (1 + l0) : 0;
       misses[at] = m0;
       const w1: number = wanted[at + 1]!;
-      const m1: number = !Number.isNaN(w1) ? now[1]! - (w1 + l1 * old[1]!) / (1 + l1) : 0;
+      const m1: number = misses[at + 1] ? now[1]! - (w1 + l1 * old[1]!) / (1 + l1) : 0;
       misses[at + 1] = m1;
       const w2: number = wanted[at + 2]!;
-      const m2: number = !Number.isNaN(w2) ? now[2]! - (w2 + l2 * old[2]!) / (1 + l2) : 0;
+      const m2: number = misses[at + 2] ? now[2]! - (w2 + l2 * old[2]!) / (1 + l2) : 0;
       misses[at + 2] = m2;
       // Local worst-direction strain residual across the cell, catching all-held cells and shear orthogonal to branches.
       const cellStrain: number =

@@ -22,6 +22,7 @@ import { readMomenta } from "./readMomenta";
 import { restoreLengths } from "./restoreLengths";
 import { solveCatenaryRest } from "./solveCatenaryRest";
 import { solveSheetRest } from "./solveSheetRest";
+import { squared } from "./squared";
 import { standStill } from "./standStill";
 import { stopState } from "./stopState";
 import { tellFaults } from "./tellFaults";
@@ -225,7 +226,7 @@ function boundRest(
   const shuts: number = holds.reduce((most, { closes }) => Math.max(most, closes ?? 0), 0);
   if (meshes) return { shuts, longest: shuts + (settling ?? HANGS), way: CREEPS * size, lasts: STAYS };
   const pull: number = Math.sqrt(
-    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const settles: number = pull === 0 ? LEAST : Math.max(LEAST, FALLS * Math.sqrt((2 * size) / pull));
   return { shuts, longest: shuts + settles + WATCHED, way: MOVES * distance, lasts: WATCHED };
@@ -245,7 +246,7 @@ function readSize(
       Cubic.readStagedCurve(law.length, props.interval.start, "right", value);
       own = value[0]!;
     }
-    if (own > 0 && Number.isFinite(own)) tied += own;
+    if (own > 0 && own !== Infinity) tied += own;
   }
   return Math.max(
     ...cords.map(({ start, pieces }) => lengths.subarray(start, start + pieces).reduce((
@@ -257,7 +258,7 @@ function readSize(
         _,
         point,
       ) => first + point)], [0]);
-      return Math.sqrt((box[3] - box[0]) ** 2 + (box[4] - box[1]) ** 2 + (box[5] - box[2]) ** 2);
+      return Math.sqrt(squared(box[3] - box[0]) + squared(box[4] - box[1]) + squared(box[5] - box[2]));
     }),
     // Bodies on joints or ties may hang below each other.
     rigids.reduce((sum, { reach }) => sum + 2 * reach, 0) + tied,
