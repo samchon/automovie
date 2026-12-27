@@ -40,6 +40,44 @@ function raised({ positions, lower }: Sheets, height: number): number[] {
 }
 
 describe("prepareHumanLipSeal", (): void => {
+  test.each([8, 16])("reads both rims once for a crossing at a lower-only station among %i intervals", (intervals) => {
+    const positions = [0, 0, -0.01, 0, 0, 0.01];
+    for (let n = 0; n <= intervals; ++n)
+      positions.push(0, n === intervals / 2 ? 0.001 : -0.001, 0.02 * n / intervals - 0.01);
+    const seal = prepareHumanLipSeal({
+      positions, indices: [0, 1, 2, 1, 2, 3], upper: LIP, lower: LIP,
+      rimSides: new Int8Array(intervals + 3).fill(-1).fill(1, 0, 2),
+      lining: new Uint8Array(intervals + 3).fill(2, 0, 1),
+    });
+    assert.ok(seal);
+    assert.ok(!seal.vertices.includes(0));
+    let reads = 0;
+    const posed = new Proxy(positions, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    assert.equal(seal.crossing(posed), 0.001);
+    assert.equal(reads, positions.length);
+    const mirror = positions.map((value, i) => i % 3 === 2 ? -value : value);
+    assert.equal(seal.crossing(mirror), 0.001);
+    assert.equal(seal.separation(mirror), 0.001);
+    const folded = [...positions];
+    // The lower edge doubles back over the middle. Three segments there
+    // stand at -1, +0.5 and -1 mm. The closest one decides contact.
+    for (let i = 0; i <= intervals; ++i) {
+      const offset = 3 * (i + 2);
+      folded[offset + 1] = i === 2 || i === 3 ? 0.0005 : -0.001;
+      folded[offset + 2] = [-0.01, 0.008, 0.007, -0.007, -0.008][i] ?? 0.01;
+    }
+    assert.equal(seal.crossing(folded), 0.0005);
+    const vertical = [...positions];
+    vertical[5] = vertical[2]!;
+    assert.equal(seal.crossing(vertical), 0);
+    assert.equal(seal.crossing(positions), 0.001);
+  });
+
   test("lays the edges on each other from corner to corner", (): void => {
     const sheets: Sheets = createHumanLipSheets();
     const { skin, up } = moved(sealOf(sheets), sheets.positions, "close");

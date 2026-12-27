@@ -129,7 +129,7 @@ export function prepareHumanLipSeal(input: {
     fixed: number | undefined,
     { red, reach }: IHumanLipReach,
   ): number {
-    if (!(own < reach)) return 0;
+    if (!(own < reach) || fixed === 0) return 0;
     const t: number = fixed === undefined
       ? Math.min(1, (reach - own) / (reach - red))
       : Math.min(
@@ -160,15 +160,11 @@ export function prepareHumanLipSeal(input: {
     out: Float64Array,
     whole: boolean,
   ): void {
-    const [from, to]: [number, number] = range(posed);
+    const { from, to, readPair, ordered } = prepare(posed);
     // Between two vertices of the edges the way runs straight. Deduplicate
     // coincident lateral stations so linear slopes never divide by zero.
-    const rawStations: number[] = [from, ...[...upper, ...lower]
-      .map((v: number): number => posed[3 * v + 2]!)
-      .filter((z: number): boolean => z > from && z < to)
-      .sort((a: number, b: number): number => a - b), to];
     const stations: number[] = [];
-    for (const z of rawStations) {
+    for (const z of ordered) {
       const prev: number | undefined = stations[stations.length - 1];
       if (prev === undefined || z - prev > 1e-9) stations.push(z);
     }
@@ -183,7 +179,7 @@ export function prepareHumanLipSeal(input: {
     const ly: number[] = new Array<number>(stationCount).fill(0);
     const valid: Uint8Array = new Uint8Array(stationCount);
     for (let k: number = 0; k < stationCount; ++k) {
-      if (!readPair(posed, stations[k]!, pair)) continue;
+      if (!readPair(stations[k]!, pair)) continue;
       valid[k] = 1;
       ux[k] = pair[0]!;
       uy[k] = pair[1]!;
@@ -251,40 +247,48 @@ export function prepareHumanLipSeal(input: {
     });
   }
 
-  /** The lateral range that both edges span in a pose. */
-  function range(posed: ArrayLike<number>): [number, number] {
-    const ends = (list: readonly number[]): [number, number] => {
-      let min: number = Infinity;
-      let max: number = -Infinity;
-      for (const v of list) {
-        min = Math.min(min, posed[3 * v + 2]!);
-        max = Math.max(max, posed[3 * v + 2]!);
+  /** Each extremum of a linear gap lies at a station of one of the two lips. */
+  function prepare(posed: ArrayLike<number>) {
+    const top = prepareEdge(posed, upperLine);
+    const bottom = prepareEdge(posed, lowerLine);
+    const from: number = Math.max(top.low, bottom.low);
+    const to: number = Math.min(top.high, bottom.high);
+    const ordered: number[] = [...new Set([...top.stations, ...bottom.stations])]
+      .filter((z) => z >= from && z <= to).sort((a, b) => a - b);
+    function readPair(z: number, out: number[]): boolean {
+      const upperHits = top.at(z);
+      const lowerHits = bottom.at(z);
+      // On a heavily folded edge only the predecessor and successor in
+      // height can win. Keep the first segment at equal heights.
+      const byHeight = lowerHits.length > 2 ? [...lowerHits.keys()].sort(
+        (a, b) => lowerHits[a]![1] - lowerHits[b]![1],
+      ).filter((at, i, all) => !i || lowerHits[at]![1] !== lowerHits[all[i - 1]!]![1]) : undefined;
+      let best: number = Infinity;
+      for (const [x, y] of upperHits) {
+        let near = lowerHits;
+        if (byHeight) {
+          let low: number = 0;
+          let high: number = byHeight.length;
+          while (low < high) {
+            const mid: number = (low + high) >> 1;
+            if (lowerHits[byHeight[mid]!]![1] < y) low = mid + 1;
+            else high = mid;
+          }
+          near = byHeight.slice(Math.max(0, low - 1), low + 1).sort((a, b) => a - b).map((i) => lowerHits[i]!);
+        }
+        for (const [otherX, otherY] of near) {
+          const distance: number = Math.abs(y - otherY);
+          if (distance >= best) continue;
+          best = distance;
+          out[0] = x;
+          out[1] = y;
+          out[2] = otherX;
+          out[3] = otherY;
+        }
       }
-      return [min, max];
-    };
-    const [a, b]: [number, number] = ends(upperLine);
-    const [c, d]: [number, number] = ends(lowerLine);
-    return [Math.max(a, c), Math.min(b, d)];
-  }
-
-  /**
-   * Both edges' places `[upperX, upperY, lowerX, lowerY]` at a lateral position.
-   * An edge that folds back passes a position more than once, and its nearest
-   * parts count.
-   */
-  function readPair(posed: ArrayLike<number>, z: number, out: number[]): boolean {
-    let best: number = Infinity;
-    pass(posed, upperLine, z, (x: number, y: number): void => {
-      pass(posed, lowerLine, z, (otherX: number, otherY: number): void => {
-        if (Math.abs(y - otherY) >= best) return;
-        best = Math.abs(y - otherY);
-        out[0] = x;
-        out[1] = y;
-        out[2] = otherX;
-        out[3] = otherY;
-      });
-    });
-    return best < Infinity;
+      return best < Infinity;
+    }
+    return { from, to, ordered, readPair };
   }
 
   /** The two free edges from the person's left to their right. */
@@ -300,30 +304,20 @@ export function prepareHumanLipSeal(input: {
     vertices,
     edges: [...upper, ...lower],
     crossing: (posed: ArrayLike<number>): number => {
-      const [from, to]: [number, number] = range(posed);
+      const { ordered, readPair } = prepare(posed);
       let worst: number = 0;
-      for (const v of upper) {
-        const z: number = posed[3 * v + 2]!;
-        if (z >= from && z <= to && readPair(posed, z, pair))
+      for (const z of ordered) {
+        if (readPair(z, pair))
           worst = Math.max(worst, pair[3]! - pair[1]!);
       }
       return worst;
     },
     separation: (posed: ArrayLike<number>): number => {
-      const [from, to]: [number, number] = range(posed);
+      const { ordered, readPair } = prepare(posed);
       let worst: number = 0;
-      for (const list of [upper, lower] as const) {
-        for (const v of list) {
-          const z: number = posed[3 * v + 2]!;
-          if (z >= from && z <= to && readPair(posed, z, pair)) {
-            const d: number = AutoMovieGeometryMath.hypot(
-              pair[0]! - pair[2]!,
-              pair[1]! - pair[3]!,
-            );
-            if (d > worst) worst = d;
-          }
-        }
-      }
+      for (const z of ordered)
+        if (readPair(z, pair)) worst = Math.max(worst,
+          AutoMovieGeometryMath.hypot(pair[0]! - pair[2]!, pair[1]! - pair[3]!));
       return worst;
     },
     part: (posed: ArrayLike<number>, out: Float64Array): void =>
@@ -466,23 +460,36 @@ function accumulate(
   );
 }
 
-/** Visit each place where an edge passes a lateral position. */
-function pass(
-  posed: ArrayLike<number>,
-  edge: readonly number[],
-  z: number,
-  visit: (x: number, y: number) => void,
-): void {
-  for (let k: number = 1; k < edge.length; ++k) {
-    const a: number = 3 * edge[k - 1]!;
-    const b: number = 3 * edge[k]!;
-    const denom: number = posed[b + 2]! - posed[a + 2]!;
-    if (denom === 0) continue;
-    const share: number = (z - posed[a + 2]!) / denom;
-    if (!(share >= 0 && share <= 1)) continue;
-    visit(
-      posed[a]! + share * (posed[b]! - posed[a]!),
-      posed[a + 1]! + share * (posed[b + 1]! - posed[a + 1]!),
-    );
+/** Walk the posed edge once for ascending lateral queries. A folded
+ * edge keeps all its crossings in the original order for ties. */
+function prepareEdge(posed: ArrayLike<number>, edge: readonly number[]) {
+  const points = edge.map((v) => [posed[3 * v]!, posed[3 * v + 1]!, posed[3 * v + 2]!] as const);
+  const stations = points.map((point) => point[2]);
+  const backwards: boolean = stations[0]! > stations[stations.length - 1]!;
+  if (backwards) {
+    stations.reverse();
+    points.reverse();
   }
+  const rising: boolean = stations.every((z, i) => !i || z >= stations[i - 1]!);
+  const hits: [number, number][] = [];
+  let start: number = 1;
+  function at(z: number): readonly [number, number][] {
+    hits.length = 0;
+    if (rising) while (start < points.length && stations[start]! < z) ++start;
+    for (let k: number = start; k < points.length; ++k) {
+      if (rising && z < stations[k - 1]!) break;
+      const [x, y, a] = points[backwards ? k : k - 1]!;
+      const [u, v, b] = points[backwards ? k - 1 : k]!;
+      if (z < Math.min(a, b) || z > Math.max(a, b)) continue;
+      if (a === b) {
+        if (backwards) hits.push([u, v], [x, y]);
+        else hits.push([x, y], [u, v]);
+        continue;
+      }
+      const t: number = (z - a) / (b - a);
+      hits.push([x + t * (u - x), y + t * (v - y)]);
+    }
+    return backwards ? hits.reverse() : hits;
+  }
+  return { stations, low: Math.min(...stations), high: Math.max(...stations), at };
 }
