@@ -796,6 +796,27 @@ describe("A number that changes at a stated speed", (): void => {
     close(at(curve, 5, 1), 90);
   });
 
+  test("an initial value and an even rate give the stated channel through full and clipped ramps", () => {
+    const interval = { start: 0, end: 4 };
+    const rate = { ...even(8), times: Float64Array.of(0, 4) };
+    for (const [ramp, tolerance, knots] of [[0, 0, 2], [1, 0, 4], [1, Number.MIN_VALUE, 4], [1, 0.01, 8]] as const) {
+      const curve = integrate({ interval, rate, ramp, tolerance, value: 7 });
+      assert.equal(curve.times.length, knots);
+      assert.deepEqual(curve.findings.map(({ kind, value }) => [kind, value]),
+        ramp === 0 || tolerance === 0.01 ? [] : [[tolerance === 0 ? "missing" : "missed", tolerance]]);
+      for (const [second, value] of [7, 11, 19, 27, 31].entries()) {
+        assert.equal(at(curve, second), ramp === 0 ? 7 + 8 * second : value);
+        const speed = ramp && (second === 0 || second === 4) ? 0 : 8;
+        close(at(curve, second, 1), speed, ramp ? 8 * Number.EPSILON : 0);
+      }
+    }
+    const short = integrate({ interval, rate, ramp: 3, tolerance: 0, value: 7 });
+    assert.deepEqual(short.findings.map(({ kind, value }) => [kind, value]), [["missed", 3], ["missing", 0]]);
+    assert.deepEqual(short.times, Float64Array.of(0, 2, 4));
+    assert.equal(at(short, 4), 23);
+    assert.equal(at(short, 4, 1), 0);
+  });
+
   test("zero allowance keeps exact integrals and reports only quartic errors", (): void => {
     const straight = integrate({ rate: even(8), value: 7, tolerance: 0 });
     assert.deepEqual(straight.findings, []);
