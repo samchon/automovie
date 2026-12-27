@@ -1,6 +1,7 @@
 import type { IStore } from "./IStore";
 import { LONG_LIST } from "./LONG_LIST";
 import { equalBinaries } from "./equalBinaries";
+import { readView } from "./inputs/readView";
 
 /**
  * Find independently charged lists and buffers that can replace fresh data at the same path.
@@ -49,9 +50,13 @@ export function shareLists(
   // The same holds for a buffer. One that several views show would also
   // be held twice when only one of them moves to the old storage.
   for (const [next, old] of matches)
-    if (isBinary(next) && isBinary(old) &&
-        (shown.get(bufferOf(next)) !== next || (next !== old && shown.has(bufferOf(old)))))
-      matches.delete(next);
+    if (isBinary(next) && isBinary(old)) {
+      const nextInfo: IBinary | null = describeBinary(next);
+      const oldInfo: IBinary | null = describeBinary(old);
+      if (nextInfo === null || oldInfo === null ||
+          shown.get(nextInfo.buffer) !== next || (next !== old && shown.has(oldInfo.buffer)))
+        matches.delete(next);
+    }
   return matches.size === 0 ? undefined : { matches, immutable };
 
   function visit(old: unknown, next: unknown): boolean {
@@ -94,15 +99,19 @@ export function shareLists(
   }
 
   function visitBinary(old: unknown, next: ArrayBuffer | ArrayBufferView): boolean {
-    const fresh: ArrayBufferLike = bufferOf(next);
+    const nextInfo: IBinary | null = describeBinary(next);
+    if (nextInfo === null) return true;
+    const fresh: ArrayBufferLike = nextInfo.buffer;
     shown.set(fresh, shown.has(fresh) ? null : next);
     if (!isBinary(old)) return true;
-    const buffer: ArrayBufferLike = bufferOf(old);
+    const oldInfo: IBinary | null = describeBinary(old);
+    if (oldInfo === null) return true;
+    const buffer: ArrayBufferLike = oldInfo.buffer;
     if (!candidates!.has(buffer) || claimed.has(buffer)) return true;
     // Another answer already holds the bytes of a fresh view that are charged.
     if (old !== next && store.charges.has(fresh)) return true;
     // The lengths come first, because a view of a buffer that was given away cannot be asked.
-    if (fresh.byteLength === buffer.byteLength && isWhole(old) && isWhole(next) &&
+    if (fresh.byteLength === buffer.byteLength && oldInfo.whole && nextInfo.whole &&
         (old === next || equalBinaries(old, next))) {
       matches.set(next, old);
       claimed.add(buffer);
@@ -132,14 +141,24 @@ function isBinary(value: unknown): value is ArrayBuffer | ArrayBufferView {
   return ArrayBuffer.isView(value) || value instanceof ArrayBuffer;
 }
 
-function bufferOf(value: ArrayBuffer | ArrayBufferView): ArrayBufferLike {
-  return ArrayBuffer.isView(value) ? value.buffer : value;
+/** Read the intrinsic buffer and whole-view status of a binary, ignoring shadowed properties. */
+function describeBinary(value: ArrayBuffer | ArrayBufferView): IBinary | null {
+  if (!ArrayBuffer.isView(value))
+    return { buffer: value, whole: true };
+  try {
+    const view = readView(value);
+    return {
+      buffer: view.buffer,
+      whole: view.buffer instanceof ArrayBuffer && view.byteLength === view.buffer.byteLength,
+    };
+  } catch {
+    return null;
+  }
 }
 
-/** Whether it shows all of a buffer that no other thread can write. */
-function isWhole(value: ArrayBuffer | ArrayBufferView): boolean {
-  return !ArrayBuffer.isView(value) ||
-    (value.buffer instanceof ArrayBuffer && value.byteLength === value.buffer.byteLength);
+interface IBinary {
+  readonly buffer: ArrayBufferLike;
+  readonly whole: boolean;
 }
 
 interface ISharing {

@@ -1,5 +1,7 @@
 import { readView } from "./inputs/readView";
 
+const EMPTY: ArrayBuffer = new ArrayBuffer(0);
+
 /**
  * Whether two buffers or views of one type show the same, compared four bytes at a time.
  *
@@ -13,10 +15,12 @@ export function equalBinaries(
   if (before.constructor !== after.constructor) return false;
   const left: IRange = rangeOf(before);
   const right: IRange = rangeOf(after);
+  if (left.brand !== right.brand) return false;
   const length: number = left.byteLength;
   if (length !== right.byteLength) return false;
   // A buffer that was given away shows nothing, and no view can be laid on it.
   if (length === 0) return true;
+  const stride: number = floatStride(left.brand);
   const lead: number = -left.byteOffset & 3;
   // Words can be read only where both sides reach a multiple of four together.
   const head: number = lead === (-right.byteOffset & 3) ? Math.min(lead, length) : length;
@@ -27,7 +31,7 @@ export function equalBinaries(
     const one: Uint32Array = new Uint32Array(left.buffer, left.byteOffset + head, words);
     const two: Uint32Array = new Uint32Array(right.buffer, right.byteOffset + head, words);
     for (let i: number = 0; i < words; ++i)
-      if (one[i] !== two[i] && !equalElements(before, after, head + 4 * i, 4)) return false;
+      if (one[i] !== two[i] && (stride === 0 || !equalFloats(before, after, stride, head + 4 * i, 4))) return false;
   }
   return equalBytes(tail, length);
 
@@ -36,40 +40,53 @@ export function equalBinaries(
     const one: Uint8Array = new Uint8Array(left.buffer, left.byteOffset, length);
     const two: Uint8Array = new Uint8Array(right.buffer, right.byteOffset, length);
     for (let i: number = from; i < to; ++i)
-      if (one[i] !== two[i] && !equalElements(before, after, i, 1)) return false;
+      if (one[i] !== two[i] && (stride === 0 || !equalFloats(before, after, stride, i, 1))) return false;
     return true;
   }
 }
 
-/** Whether the elements that hold some differing bytes have one value all the same. */
-function equalElements(
+/** Whether the floating-point elements covering differing bytes still match by value (e.g. distinct NaN payloads). */
+function equalFloats(
   before: ArrayBuffer | ArrayBufferView,
   after: ArrayBuffer | ArrayBufferView,
+  stride: number,
   from: number,
   size: number,
 ): boolean {
-  // Neither a buffer nor a `DataView` has elements.
-  if (!("BYTES_PER_ELEMENT" in before)) return false;
-  const left = before as unknown as IElements;
-  const right = after as unknown as IElements;
-  const last: number = Math.floor((from + size - 1) / left.BYTES_PER_ELEMENT);
-  for (let i: number = Math.floor(from / left.BYTES_PER_ELEMENT); i <= last; ++i)
+  const left = before as unknown as ArrayLike<number>;
+  const right = after as unknown as ArrayLike<number>;
+  const last: number = Math.floor((from + size - 1) / stride);
+  for (let i: number = Math.floor(from / stride); i <= last; ++i)
     if (!Object.is(left[i], right[i])) return false;
   return true;
 }
 
+function floatStride(brand: string): number {
+  switch (brand) {
+    case "Float64Array":
+      return 8;
+    case "Float32Array":
+      return 4;
+    case "Float16Array":
+      return 2;
+    default:
+      return 0;
+  }
+}
+
 function rangeOf(value: ArrayBuffer | ArrayBufferView): IRange {
-  return ArrayBuffer.isView(value)
-    ? readView(value)
-    : { buffer: value, byteOffset: 0, byteLength: value.byteLength };
+  if (!ArrayBuffer.isView(value))
+    return { brand: "ArrayBuffer", buffer: value, byteOffset: 0, byteLength: value.byteLength };
+  try {
+    return readView(value);
+  } catch {
+    return { brand: "DataView", buffer: EMPTY, byteOffset: 0, byteLength: 0 };
+  }
 }
 
 interface IRange {
+  readonly brand: string;
   readonly buffer: ArrayBufferLike;
   readonly byteOffset: number;
   readonly byteLength: number;
-}
-
-interface IElements extends ArrayLike<unknown> {
-  readonly BYTES_PER_ELEMENT: number;
 }

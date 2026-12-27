@@ -65,8 +65,16 @@ test("type and length count, and an empty buffer or one that was given away show
   assert.ok(!equalBinaries(Uint8Array.of(1), Uint8Array.of(1, 0)));
   const given: ArrayBuffer = new ArrayBuffer(8);
   const view: Float64Array = new Float64Array(given);
+  const dataView: DataView = new DataView(given);
   structuredClone(given, { transfer: [given] });
   assert.ok(equalBinaries(view, new Float64Array(0)));
+  assert.ok(equalBinaries(dataView, new DataView(new ArrayBuffer(0))));
+  assert.ok(!equalBinaries(dataView, new DataView(new ArrayBuffer(1))));
   assert.ok(equalBinaries(given, new ArrayBuffer(0)));
   assert.ok(!equalBinaries(view, new Float64Array(1)));
+  // Shadowed BYTES_PER_ELEMENT must never mask differing bytes on integer views.
+  const a: Uint8Array = Uint8Array.of(1, 2, 3, 4);
+  const b: Uint8Array = Uint8Array.of(1, 9, 3, 4);
+  Object.defineProperty(a, "BYTES_PER_ELEMENT", { value: 0 });
+  assert.ok(!equalBinaries(a, b));
 });

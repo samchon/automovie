@@ -1225,14 +1225,14 @@ test("partial answer that is a view keeps its charge and its content key when on
     const { store } = db;
     const call = db.register<number, Float64Array, "note">({
       name: "bare", frozen: true, identity: () => "unit", ...(projected && { key: (edit: number) => edit }),
-      execute(_context, { input: edit }, before) {
-        const data = new Float64Array(1024).fill(2);
+      execute(_context, { input: edit }) {
+        const data = new Float64Array(1024).fill(edit === 2 ? 3 : 2);
         return {
           success: true, value: data,
           warnings: [{
             domain: "compiler", kind: "note", producer: "bare", severity: "warning",
             path: "", segments: [], sources: [], iterations: [], expected: "", fix: "",
-            reason: `${edit}`, value: edit === 2 ? before! : data,
+            reason: `${edit}`, value: edit,
           }],
         };
       },
@@ -1245,17 +1245,17 @@ test("partial answer that is a view keeps its charge and its content key when on
     };
     const [first, next] = [ask(0), ask(1)];
     assert.equal(next.held, first.held);
-    assert.equal(next.data, next.noted);
+    assert.deepEqual([first.noted, next.noted], [0, 1]);
     assert.deepEqual(buffersOf(db), [{ bytes: 8192, references: 2 }]);
     // The value does not hold what only its warnings hold.
     assert.deepEqual([...store.kept.get(next.held)!.owners.values()].sort((a, b) => a - b), [8, 8192]);
     releaseRecord(store, first.record);
     assert.ok(store.kept.has(next.held));
     assert.deepEqual(buffersOf(db), [{ bytes: 8192, references: 1 }]);
-    const split = ask(2);
-    assert.notEqual(split.held, next.held);
-    assert.notEqual(split.data, split.noted);
-    assert.deepEqual(split.data, split.noted);
+    const changed = ask(2);
+    assert.notEqual(changed.held, next.held);
+    assert.equal(changed.data[0], 3);
+    assert.equal(changed.noted, 2);
     for (const record of [...store.records.values()]) releaseRecord(store, record);
     assert.deepEqual([store.bytes, store.charges.size, store.kept.size], [0, 0, 0]);
     db.close();
