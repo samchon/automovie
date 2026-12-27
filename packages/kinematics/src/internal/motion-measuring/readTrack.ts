@@ -69,11 +69,10 @@ export function readTrack(
     const speed: Float64Array = turning
       ? turningOf(end).map((one) => one * RAD2DEG)
       : end.placeRate;
-    return instantRange(
-      Math.sqrt(
-        (speed[0]! - x) ** 2 + (speed[1]! - y) ** 2 + (speed[2]! - z) ** 2,
-      ),
-    );
+    const dx: number = speed[0]! - x;
+    const dy: number = speed[1]! - y;
+    const dz: number = speed[2]! - z;
+    return instantRange(Math.sqrt(dx * dx + dy * dy + dz * dz));
   }
   if (reader.type === "angle") {
     const { axisA, axisB, about } = reader;

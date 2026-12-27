@@ -24,26 +24,31 @@ export function readTurnComponent(
   asked: readonly [number, number] | null,
   factor: number,
 ): IMeasureRange | IMeasureOpen {
-  const vector: Float64Array = before === null
-    ? firstVector(axes, axis, asked)
-    : readTurnVector(axes, before);
-  const jump: number = before === null
-    ? 0
-    : Math.sqrt(
-        vector.reduce((sum, one, index) => sum + (one - before[index]!) ** 2, 0),
-      );
+  const short: Float64Array = readTurnVector(axes);
+  const read = (vector: Float64Array): IMeasureRange =>
+    scaleRange(instantRange(vector[axis]!, vector), factor);
+  if (before === null) return read(firstVector(short, axis, asked));
+  const long: Float64Array = turnOtherWay(short);
+  const [x, y, z] = [before[0]!, before[1]!, before[2]!];
+  const squared = (one: Float64Array): number => {
+    const dx: number = one[0]! - x;
+    const dy: number = one[1]! - y;
+    const dz: number = one[2]! - z;
+    return dx * dx + dy * dy + dz * dz;
+  };
+  const near: number = squared(short);
+  const far: number = squared(long);
   // Behind a whole turn both vectors begin anew, and none of them goes on from the one before.
-  return jump > Math.PI
+  return Math.sqrt(Math.min(near, far)) > Math.PI
     ? { type: "open", missing: "a turn below a whole one", halve: true }
-    : scaleRange(instantRange(vector[axis]!, vector), factor);
+    : read(near <= far ? short : long);
 }
 
 function firstVector(
-  axes: Float64Array,
+  short: Float64Array,
   axis: 0 | 1 | 2,
   asked: readonly [number, number] | null,
 ): Float64Array {
-  const short: Float64Array = readTurnVector(axes, null);
   if (asked === null) return short;
   const long: Float64Array = turnOtherWay(short);
   const miss = (one: Float64Array): number => Math.max(
