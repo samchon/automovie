@@ -14,6 +14,7 @@ import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinemat
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { piecesFromStart } from "../frame-moving/piecesFromStart";
 import { delayedSecond } from "../frame-reading/delayedSecond";
+import { massGroup } from "../frame-reading/massGroup";
 import { firstLaid } from "../least-work/firstLaid";
 import { weighFilled } from "../tree-sweep/weighFilled";
 import type { IMovementSource } from "./IMovementSource";
@@ -28,7 +29,7 @@ import { refuseMass } from "./refuseMass";
  * have one.
  *
  * A frame that stays from another moment is placed at that moment first, and one with a delay
- * that long before. One on a common mass reads every body that the named ones carry in the phase.
+ * that long before. One on a common mass reads the named bodies and all that they carry in the phase, and no other.
  *
  * @param place The links of a body at that second.
  * @param second That second.
@@ -42,8 +43,16 @@ export function placeRelationSide(
 ): IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> {
   const { staging, schedule, pieces } = source;
   const parts: readonly IAutoMovieResolvedFrame[] = listParts(frame);
-  const weighs: boolean = parts.some(
-    (part) => part.type === "derived" && part.rule.type === "mass",
+  const groups: readonly Int32Array[] = parts.flatMap(
+    (part) => (part.type === "derived" && part.rule.type === "mass"
+      ? [part.bodies]
+      : []),
+  );
+  const relations: readonly AutoMovieKinematicsFrameReading.IRelation[] = groups.length > 0
+    ? (source.carriers?.() ?? listCarriers(source))
+    : [];
+  const weighed: ReadonlySet<number> = new Set(
+    groups.flatMap((bodies) => massGroup(relations, bodies)),
   );
   const read: ReadonlySet<number> = new Set(
     parts.flatMap((part) => (part.type === "fixed" && part.body >= 0
@@ -53,13 +62,13 @@ export function placeRelationSide(
 
   const links: (Sweep | null)[] = [];
   for (const [body, { rig }] of staging.bodies.entries()) {
-    const swept: IAutoMovieStagingResult<Sweep> | null = weighs || read.has(body)
+    const swept: IAutoMovieStagingResult<Sweep> | null = weighed.has(body) || read.has(body)
       ? place(body)
       : null;
     if (swept && !swept.success && read.has(body)) return swept;
     links.push(
       swept?.success
-        ? weighs
+        ? weighed.has(body)
           ? { ...swept.value, mass: findCentre(swept.value, weighFilled(rig, readBodyValues(staging, pieces, body, { start: second, end: second }, second))) }
           : swept.value
         : null,
@@ -101,7 +110,7 @@ export function placeRelationSide(
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = AutoMovieKinematicsFrameReading.place(
     {
       bodies: staging.bodies,
-      relations: weighs ? (source.carriers?.() ?? listCarriers(source)) : [],
+      relations,
       loose: [],
       frames: [frame],
       links,
