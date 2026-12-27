@@ -38,7 +38,7 @@ const FLAT: readonly [median: number, beside: number] = [0, 0];
 export function shapeHumanLimb(
   { stations, swellings, reach: { round = [], even, wall } }: IHumanLimbForm, radii: readonly number[],
   heights: Readonly<Record<string, number>>, mound?: IHumanMound,
-): IHumanLimbSkin {
+): shapeHumanLimb.ISkin {
   /** Runs through the stations that have a value of their own. */
   const line = (
     value: (station: IHumanLimbForm.IStation, radius: number) => number | null, on?: IHumanLimbForm.IStation["corner"], leans?: boolean,
@@ -102,7 +102,7 @@ export function shapeHumanLimb(
     lifts.push([swelling, heights[name]!]);
     if (swelling.paired) lifts.push([{ ...swelling, direction: 180 - swelling.direction }, heights[name]!]);
   }
-  let cachedPlace: number = Number.NaN;
+  let cachedPlace: number | undefined;
   let cachedBreadth: number = 0;
   let cachedDepth: number = 0;
   let cachedBehind: number = 0;
@@ -153,7 +153,7 @@ export function shapeHumanLimb(
   };
 
   /** Skin at the prepared place before a free end closes it, cut at the wall or whole. */
-  const radiusAt = (direction: number, walled: boolean): number => {
+  const radiusAt = (direction: number, walled: boolean, terms?: shapeHumanLimb.ITerms, collect?: number[]): number => {
     const turn: number = direction * Math.PI / 180;
     const grid = Number.isInteger(direction) && direction >= 0 && direction < HUMAN_TAPE_DIRECTIONS.length && !Object.is(direction, -0)
       ? HUMAN_TAPE_DIRECTIONS[direction] : undefined;
@@ -166,10 +166,14 @@ export function shapeHumanLimb(
       deep += beside + (median - beside) * AutoMovieGeometryMath.exp(-aside * aside);
     }
     let radius: number = (sinTurn < 0 ? cachedRound : cachedRoundAhead)(cosTurn / cachedBreadth, sinTurn / deep);
-    for (let i: number = 0; i < activeCount; ++i) {
+    if (terms) {
+      for (let i: number = terms.starts[direction]!; i < terms.starts[direction + 1]!; ++i) radius += terms.values[i]!;
+    } else for (let i: number = 0; i < activeCount; ++i) {
       const roundOff: number = AutoMovieGeometryMath.shortestDegrees(direction - activeDir[i]!) / activeWidth[i]!;
       if (roundOff > SPANS || roundOff < -SPANS) continue;
-      radius += activeHeight[i]! * AutoMovieGeometryMath.exp(-activeAlong2[i]! - roundOff * roundOff);
+      const value: number = activeHeight[i]! * AutoMovieGeometryMath.exp(-activeAlong2[i]! - roundOff * roundOff);
+      collect?.push(value);
+      radius += value;
     }
     if (mound) radius = raiseHumanBust(radius, mound, direction, cachedMoundOff);
     if (!walled || cosTurn <= 0) return radius;
@@ -178,11 +182,40 @@ export function shapeHumanLimb(
 
   return {
     middle: (place) => [side(place), front(place)],
+    sample: (place, terms) => {
+      if (!Object.is(place, cachedPlace)) preparePlace(place);
+      const radii: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
+      if (terms || !activeCount) {
+        for (let i: number = 0; i < radii.length; ++i) radii[i] = radiusAt(i, wall !== undefined, terms) * cachedClose;
+      } else {
+        const starts: Uint32Array = new Uint32Array(radii.length + 1);
+        const values: number[] = [];
+        for (let i: number = 0; i < radii.length; ++i) {
+          radii[i] = radiusAt(i, wall !== undefined, undefined, values) * cachedClose;
+          starts[i + 1] = values.length;
+        }
+        return { radii, terms: { starts, values: Float64Array.from(values) } };
+      }
+      return { radii, terms };
+    },
     radius: (place, direction) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
       return radiusAt(direction, wall !== undefined) * cachedClose;
     },
   };
+}
+
+export namespace shapeHumanLimb {
+  /** Individual lifts in drawing order. Adding a subtotal would round a different sum. */
+  export interface ITerms {
+    readonly starts: Uint32Array;
+    readonly values: Float64Array;
+  }
+
+  export interface ISkin extends IHumanLimbSkin {
+    /** A tape's radii at whole degrees. Only trials with the same place, marks and heights may share the lifts. */
+    sample(place: number, terms?: ITerms): { readonly radii: Float64Array; readonly terms: ITerms | undefined };
+  }
 }
 
 /** Way from the bones to the wall at a place, straight from joint to joint and on beyond the ends. */

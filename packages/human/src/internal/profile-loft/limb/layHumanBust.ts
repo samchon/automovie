@@ -88,12 +88,13 @@ export function layHumanBust(
     return z + (on - z) * (height - y) / (up - y);
   };
   const top: number = at(low, 90)[1];
+  const original: readonly number[] = skin.map(([, y]) => backAt(y));
   /** Length of the tape with the bust farther up by a rise. */
   const tape = (rise: number): number => {
-    const points: AutoMovieVector3Tuple[] = skin.map(([x, y, z]) => {
+    const points: AutoMovieVector3Tuple[] = skin.map(([x, y, z], i) => {
       // Nothing moves above the notch.
       const height: number = y < top ? y + rise * (top - y) / (top - apex[1]) : y;
-      return V.sub([x, height, z + backAt(height) - backAt(y)], neck);
+      return V.sub([x, height, z + (height === y ? original[i]! : backAt(height)) - original[i]!], neck);
     });
     const [side, deep, fore]: AutoMovieVector3Tuple = points[0]!;
     const out: number = Math.sqrt(side * side + fore * fore);

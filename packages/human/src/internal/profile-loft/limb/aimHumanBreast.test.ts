@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -12,15 +13,18 @@ const HEIGHT: number = 40;
 /** Round ribs, from which every breast falls away to the side. */
 const RIBS: IHumanLimbSkin = { middle: () => [0, 0], radius: () => 130 };
 
-const pointOf = (direction: number): number => {
+const sectionOf = (direction: number): number[] => {
   const mound: IHumanMound = { ...BASE, direction, height: HEIGHT };
-  return pointHumanBust(Array.from({ length: 360 }, (_, degree) => raiseHumanBust(130, mound, degree, 0)));
+  return Array.from({ length: 360 }, (_, degree) => raiseHumanBust(130, mound, degree, 0));
 };
 
 test.each([90, 110, 130])("the foremost points of both breasts stand %s apart", (width): void => {
-  const { direction, slant } = aimHumanBreast(RIBS, BASE, width, HEIGHT);
+  const { direction, ahead, slant } = aimHumanBreast(RIBS, BASE, width, HEIGHT);
   assert.ok(Math.abs(slant) < 1e-6, `${slant}`);
-  assert.ok(Math.abs(2 * pointOf(direction) - width) < 0.2, `${2 * pointOf(direction)} for ${width}`);
+  const section: readonly number[] = sectionOf(direction);
+  assert.ok(Math.abs(2 * pointHumanBust(section) - width) < 0.2, `${2 * pointHumanBust(section)} for ${width}`);
+  const foremost: number = Math.max(...section.slice(0, 91).map((radius, degree) => radius * AutoMovieGeometryMath.sin(degree * Math.PI / 180)));
+  assert.ok(Math.abs(ahead - foremost) < 0.1, `${ahead} and ${foremost}`);
 });
 
 test("tells how far the skin still comes forward where the ribs fall back too fast", (): void => {

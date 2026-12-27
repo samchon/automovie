@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -90,7 +91,7 @@ describe("the skin of a trunk", (): void => {
     // How far the corner stands out of the ellipse with the same breadth and depth.
     const [chest, middle]: number[] = [2, 2.5].map((place) => {
       const [across, ahead]: number[] = [0, 90].map((way) => round!.radius(place, way));
-      return round!.radius(place, 45) * Math.hypot(1 / across!, 1 / ahead!) / Math.SQRT2;
+      return round!.radius(place, 45) * AutoMovieGeometryMath.hypot(1 / across!, 1 / ahead!) / Math.SQRT2;
     });
     assert.ok(chest! > middle! && middle! > 1, `${chest} and ${middle}`);
   });
@@ -141,7 +142,7 @@ describe("the skin of a trunk", (): void => {
       near(ahead + skin.radius(1, 90), front, 0.1);
       near(tapeHumanSkin(at(skin, 1)), 640, 0.01);
       // Round to the wall: a chord across 20 degrees stands as far inside as that of a circle and not flat against it.
-      assert.ok(beside - side - skin.radius(1, 20) * Math.cos(20 * Math.PI / 180) > 3, `${skin.radius(1, 20)}`);
+      assert.ok(beside - side - skin.radius(1, 20) * AutoMovieGeometryMath.cos(20 * Math.PI / 180) > 3, `${skin.radius(1, 20)}`);
     }
   });
 
@@ -153,7 +154,7 @@ describe("the skin of a trunk", (): void => {
     const { skin, told } = fit({ girths: [500, 640, 500], swellings: { muscle: 12 }, sections: undefined, breast: undefined }, form);
     assert.deepEqual(told, []);
     const [side]: readonly [number, number] = skin.middle(1);
-    const inside: number[] = Array.from({ length: 91 }, (_, i) => side + skin.radius(1, (315 + i) % 360) * Math.cos((i - 45) * Math.PI / 180));
+    const inside: number[] = Array.from({ length: 91 }, (_, i) => side + skin.radius(1, (315 + i) % 360) * AutoMovieGeometryMath.cos((i - 45) * Math.PI / 180));
     near(Math.max(...inside), 90, 0.15);
     assert.ok(inside[45]! < 89, `${inside[45]}`);
   });
@@ -210,9 +211,9 @@ describe("the skin of a trunk", (): void => {
     for (const width of [130, 150, 170]) {
       const { skin, told } = fit({ breast: { width, girth: 840 } });
       assert.deepEqual(told, []);
-      const ahead = (direction: number): number => skin.radius(2, direction) * Math.sin(direction * Math.PI / 180);
+      const ahead = (direction: number): number => skin.radius(2, direction) * AutoMovieGeometryMath.sin(direction * Math.PI / 180);
       const point: number = Array.from({ length: 900 }, (_, i) => i / 10).reduce((best, direction) => (ahead(direction) > ahead(best) ? direction : best), 0);
-      near(2 * skin.radius(2, point) * Math.cos(point * Math.PI / 180), width, 0.6);
+      near(2 * skin.radius(2, point) * AutoMovieGeometryMath.cos(point * Math.PI / 180), width, 0.6);
     }
   });
 
@@ -249,10 +250,11 @@ describe("the skin of a trunk", (): void => {
     if (behind) near(-skin.radius(2, 270), behind, 0.1);
   });
 
-  test("tells of a chest that is too large for the tape over the bust, and keeps the ribs of the form", (): void => {
+  test("tells of a chest that is too large for the tape over the bust, and keeps that tape", (): void => {
     const { skin, told } = fit({ chest: [320, 260] });
     assert.deepEqual(told.map(([measure]) => measure), ["chestBreadth", "chestDepth"]);
     near(spanHumanSkin(at(skin, 2), 90) / spanHumanSkin(at(skin, 2), 0), 260 / 320, 1e-4);
+    for (const [, , asked, drawn] of told) assert.ok(drawn < asked && drawn > 0.85 * asked, `${drawn} for ${asked}`);
     near(tapeHumanSkin(at(skin, 2)), 840, 0.01);
   });
 

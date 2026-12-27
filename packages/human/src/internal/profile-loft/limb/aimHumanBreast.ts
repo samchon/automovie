@@ -26,11 +26,12 @@ const DEGREE: number = Math.PI / 180;
  *
  * @param ribs Skin of the chest without its breasts.
  * @param height How far the middle of the breast stands out of that skin.
- * @returns With the direction, by how many millimetres on a degree the skin still comes forward towards the median at the point.
+ * @returns With the direction, how far the point stands before the middle of the chest, and by how many millimetres on a degree the skin
+ * still comes forward towards the median there.
  */
 export function aimHumanBreast(
   ribs: IHumanLimbSkin, { place, half, fold, upper }: IHumanBreastBase & { readonly place: number }, width: number, height: number,
-): { readonly direction: number; readonly slant: number } {
+): { readonly direction: number; readonly ahead: number; readonly slant: number } {
   const base: IHumanBreastBase = { half, fold, upper };
   const lift = (off: number): number => height * moundHumanBreast(base, off, 0);
   const steep = (read: (at: number) => number, at: number): number => (read(at + NEAR) - read(at - NEAR)) / (2 * NEAR);
@@ -47,6 +48,6 @@ export function aimHumanBreast(
   };
   const point: number = AutoMovieGeometryIllinois.root(
     (direction) => stand(direction).radius * AutoMovieGeometryMath.cos(direction * DEGREE) - width / 2, SIDE, 90, EXACT, ROUNDS) ?? SIDE;
-  const { off, slant } = stand(point);
-  return { direction: point - off, slant };
+  const { radius, off, slant } = stand(point);
+  return { direction: point - off, ahead: radius * AutoMovieGeometryMath.sin(point * DEGREE), slant };
 }

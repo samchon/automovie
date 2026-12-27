@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -6,8 +7,8 @@ import { pointHumanBust } from "./pointHumanBust";
 /** A circle seen from a point beside and behind its middle, so its foremost point stands as far aside as the middle does. */
 const circle = (aside: number, behind: number, radius: number): number[] => Array.from({ length: 360 }, (_, degree) => {
   const turn: number = degree * Math.PI / 180;
-  const along: number = aside * Math.cos(turn) + behind * Math.sin(turn);
-  const off: number = behind * Math.cos(turn) - aside * Math.sin(turn);
+  const along: number = aside * AutoMovieGeometryMath.cos(turn) + behind * AutoMovieGeometryMath.sin(turn);
+  const off: number = behind * AutoMovieGeometryMath.cos(turn) - aside * AutoMovieGeometryMath.sin(turn);
   return along + Math.sqrt(radius * radius - off * off);
 });
 
