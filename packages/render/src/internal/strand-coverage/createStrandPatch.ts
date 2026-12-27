@@ -65,7 +65,7 @@ varying float vAutomovieStrandCoverage;`;
 const COVERAGE: string = `vec4 strandSide = vec4(${STRAND_OFFSET} * automovieStrandWidth, 0.0);
 #ifdef USE_SKINNING
 #ifdef AUTOMOVIE_DUAL_QUATERNION
-  strandSide.xyz = automovieRotate(automovieSkinRotation, strandSide.xyz);
+  strandSide.xyz = automovieTurnDirection(automovieSkinRotation, strandSide.xyz);
 #else
   strandSide = bindMatrix * strandSide;
   strandSide = bindMatrixInverse * (

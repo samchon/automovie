@@ -10,7 +10,8 @@
  * For dual quaternions with the vertex as origin the way is `2 vec(d conj(r))` of
  * the blended `r` and `d` over the square of the length of `r`, whose change with
  * a weight is written out below. Another origin at `v` from the first adds
- * `cross(r, v)` to every dual part.
+ * `cross(r, v)` to every dual part. The ways are summed in the frame of the
+ * skeleton and brought to that of the mesh together.
  *
  * Tangents turn by the blend alone, which keeps the seams of a normal map.
  *
@@ -26,34 +27,33 @@ export const SKIN_NORMAL_GLSL: string = /* glsl */ `
 	#ifdef AUTOMOVIE_DUAL_QUATERNION
 
 		mat3 automovieBlend = mat3(
-			automovieRotate( automovieSkinRotation, vec3( 1.0, 0.0, 0.0 ) ),
-			automovieRotate( automovieSkinRotation, vec3( 0.0, 1.0, 0.0 ) ),
-			automovieRotate( automovieSkinRotation, vec3( 0.0, 0.0, 1.0 ) )
+			automovieTurnDirection( automovieSkinRotation, vec3( 1.0, 0.0, 0.0 ) ),
+			automovieTurnDirection( automovieSkinRotation, vec3( 0.0, 1.0, 0.0 ) ),
+			automovieTurnDirection( automovieSkinRotation, vec3( 0.0, 0.0, 1.0 ) )
 		);
 		mat3 automovieSurface = automovieBlend;
 		if ( automovieSlopes > 0 ) {
-			vec3 origin = skinHome - position;
-			vec4 blendDual = automovieSkinDual + vec4( cross( automovieSkinRotation.xyz, origin ), 0.0 );
+			vec3 home = ( bindMatrix * vec4( skinHome, 1.0 ) ).xyz;
+			vec4 blendDual = automovieSkinDual + vec4( cross( automovieSkinRotation.xyz, home - automovieSkinOrigin ), 0.0 );
 			vec3 way = 2.0 * automovieDualShift( automovieSkinRotation, blendDual );
-			vec4 left = automovieRigidTurn( bindMatrixInverse );
-			vec4 right = automovieRigidTurn( bindMatrix );
 			mat3x4 rotations = mat3x4( 0.0 );
 			mat3x4 duals = mat3x4( 0.0 );
 			for ( int k = 0; k < automovieSlopes; ++ k ) {
 				vec4 slope = automovieSkinSlope( k );
 				vec4 rotation;
 				vec4 dual;
-				automovieJointDualQuaternion( getBoneMatrix( slope.w ), left, right, rotation, dual );
-				dual.xyz += cross( rotation.xyz, origin );
+				automovieJoint( slope.w, rotation, dual );
 				rotations += outerProduct( rotation, slope.xyz );
 				duals += outerProduct( dual, slope.xyz );
 			}
-			for ( int k = 0; k < 3; ++ k )
-				automovieSurface[ k ] += ( 2.0 / automovieSkinLength ) * (
-					automovieDualShift( automovieSkinRotation, duals[ k ] )
+			mat3 ways;
+			for ( int k = 0; k < 3; ++ k ) {
+				vec4 dual = duals[ k ] + vec4( cross( rotations[ k ].xyz, home ), 0.0 );
+				ways[ k ] = automovieDualShift( automovieSkinRotation, dual )
 					+ automovieDualShift( rotations[ k ], blendDual )
-					- dot( automovieSkinRotation, rotations[ k ] ) * way
-				);
+					- dot( automovieSkinRotation, rotations[ k ] ) * way;
+			}
+			automovieSurface += ( 2.0 * automovieJointScale / automovieSkinLength ) * ( mat3( bindMatrixInverse ) * ways );
 		}
 
 	#else

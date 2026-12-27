@@ -105,7 +105,7 @@ describe("prepareSkinReadback", (): void => {
             assert.ok(fs.includes("uniform float sentinel"));
             if (method === "dual-quaternion") {
               assert.ok(vs.includes("automovieBlendDualQuaternion("));
-              assert.ok(vs.includes("automovieRotate( automovieSkinRotation, objectNormal )"));
+              assert.ok(vs.includes("automovieTurnDirection( automovieSkinRotation, objectNormal )"));
             }
             assert.equal(vs.includes("#define AUTOMOVIE_SKIN_REST"), influences === 8);
             assert.ok(readSparseMorphUniforms(piece.points.material) !== undefined);

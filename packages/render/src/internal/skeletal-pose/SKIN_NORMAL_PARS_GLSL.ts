@@ -24,9 +24,5 @@ export const SKIN_NORMAL_PARS_GLSL: string = /* glsl */ `
 		return v / max( length( v ), 1e-20 );
 	}
 
-	vec3 automovieDualShift( const in vec4 rotation, const in vec4 dual ) {
-		return rotation.w * dual.xyz - dual.w * rotation.xyz + cross( rotation.xyz, dual.xyz );
-	}
-
 #endif
 `;
