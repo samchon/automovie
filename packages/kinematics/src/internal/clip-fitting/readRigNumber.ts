@@ -1,13 +1,14 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieFrameBody,
+  IAutoMovieNumberSum,
   IAutoMovieResolvedRig,
   IAutoMovieStagingNumber,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { vectorAt } from "../frame-reading/vectorAt";
-import { readSum } from "../staging-reading/readSum";
+import { evaluateSum } from "../staging-reading/evaluateSum";
 import { findRigCoordinates } from "./findRigCoordinates";
 import { placeRigSite } from "./placeRigSite";
 import { sweepClipPose } from "./sweepClipPose";
@@ -27,12 +28,21 @@ export function readRigNumber(
   if (typeof value === "number") return value;
   switch (value.type) {
     case "sum":
-      return readSum(value);
+      return evaluateSum(
+        value as IAutoMovieNumberSum<IAutoMovieStagingNumber>,
+        (operand) => readRigNumber(rig, body, operand),
+      );
     case "range": {
       const found: ReturnType<typeof findRigCoordinates> = value.coordinate.body === body
         ? findRigCoordinates(rig, value.coordinate)
         : null;
       if (!found) return null;
+      const share: number | null = readRigNumber(
+        rig,
+        body,
+        value.share as IAutoMovieStagingNumber,
+      );
+      if (share === null) return null;
       const least: number = found.coordinates.reduce(
         (sum, one) => sum + rig.coordinates[one]!.least,
         0,
@@ -42,7 +52,7 @@ export function readRigNumber(
         0,
       );
       return least > -Infinity && most < Infinity
-        ? least + value.share * (most - least)
+        ? least + share * (most - least)
         : null;
     }
     case "length": {
@@ -53,7 +63,13 @@ export function readRigNumber(
       const [from, to] = [value.from, value.to].map(
         (frame) => (frame.body === body ? placeAtRest(rig, frames, frame) : null),
       );
-      return from && to ? readSum(value.share) * V.distance(from, to) : null;
+      if (!from || !to) return null;
+      const share: number | null = readRigNumber(
+        rig,
+        body,
+        value.share as IAutoMovieStagingNumber,
+      );
+      return share === null ? null : share * V.distance(from, to);
     }
     case "drawn":
       return value.seed === undefined ? value.mean : null;
