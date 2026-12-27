@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { closeSession } from "../../../../test/src/benchmarks/motion/internal/closeSession.ts";
+import { closeSession } from "./closeSession.ts";
 
 test("closing a failed request keeps both failures in order and closes exactly once", () => {
   const request = new Error("read");

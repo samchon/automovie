@@ -3,18 +3,18 @@ import type { Profiler } from "node:inspector/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "vitest";
 
-import type { IMotionRow } from "../../../../test/src/benchmarks/motion/IMotionRow.ts";
-import type { IMotionWorkload } from "../../../../test/src/benchmarks/motion/IMotionWorkload.ts";
-import { InputFailure } from "../../../../test/src/benchmarks/motion/internal/InputFailure.ts";
-import { compareRows } from "../../../../test/src/benchmarks/motion/internal/compareRows.ts";
-import { expandOverlay } from "../../../../test/src/benchmarks/motion/internal/expandOverlay.ts";
-import { groupCases } from "../../../../test/src/benchmarks/motion/internal/groupCases.ts";
-import { markCast } from "../../../../test/src/benchmarks/motion/internal/markCast.ts";
-import { markWorkload } from "../../../../test/src/benchmarks/motion/internal/markWorkload.ts";
-import { numbersOf } from "../../../../test/src/benchmarks/motion/internal/numbersOf.ts";
-import { planInputs } from "../../../../test/src/benchmarks/motion/internal/planInputs.ts";
-import { runInput } from "../../../../test/src/benchmarks/motion/internal/runInput.ts";
-import { summarizeCpuProfile } from "../../../../test/src/benchmarks/motion/internal/summarizeCpuProfile.ts";
+import type { IMotionRow } from "../IMotionRow.ts";
+import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import { InputFailure } from "./InputFailure.ts";
+import { compareRows } from "./compareRows.ts";
+import { expandOverlay } from "./expandOverlay.ts";
+import { groupCases } from "./groupCases.ts";
+import { markCast } from "./markCast.ts";
+import { markWorkload } from "./markWorkload.ts";
+import { numbersOf } from "./numbersOf.ts";
+import { planInputs } from "./planInputs.ts";
+import { runInput } from "./runInput.ts";
+import { summarizeCpuProfile } from "./summarizeCpuProfile.ts";
 
 test("only counted garment fits and explicitly counted cast corrections mark their bundles", async () => {
   for (const name of ["cast", "garment-fit", "sessions"])
@@ -55,7 +55,7 @@ test("the loose comparison selects only its twelve paths and keeps later overrid
 });
 
 test("a pose sample counts once through recursion and only below the solver", () => {
-  const root = new URL("../../../../", pathToFileURL(__filename));
+  const root = new URL("../../../../../", pathToFileURL(__filename));
   const node = (id: number, file: string, functionName: string, ...children: number[]): Profiler.ProfileNode => ({
     id, children,
     callFrame: {
@@ -126,7 +126,7 @@ test("only direct cast corrections get counters and only a renewed course skips 
 });
 
 test("correction samples distinguish the leg check and count a clearance under it in both paths", () => {
-  const root = new URL("../../../../", pathToFileURL(__filename));
+  const root = new URL("../../../../../", pathToFileURL(__filename));
   const node = (id: number, folder: string, name: string, ...children: number[]): Profiler.ProfileNode => ({
     id, children,
     callFrame: {

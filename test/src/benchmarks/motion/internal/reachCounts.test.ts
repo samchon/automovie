@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { countReach } from "../../../../test/src/benchmarks/motion/internal/countReach.ts";
-import { markReach } from "../../../../test/src/benchmarks/motion/internal/markReach.ts";
-import { markWorkload } from "../../../../test/src/benchmarks/motion/internal/markWorkload.ts";
-import { reach } from "../../../../test/src/benchmarks/motion/internal/reach.ts";
+import { countReach } from "./countReach.ts";
+import { markReach } from "./markReach.ts";
+import { markWorkload } from "./markWorkload.ts";
+import { reach } from "./reach.ts";
 
 test("only actual span solves at a known target count, including retries but excluding rate fits", () => {
   const { record, read } = countReach();

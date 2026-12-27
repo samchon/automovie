@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { test } from "vitest";
 
-import { overlayFolder } from "../../../../test/src/benchmarks/motion/internal/overlayFolder.ts";
+import { overlayFolder } from "./overlayFolder.ts";
 
-import { overlayRevision } from "../../../../test/src/benchmarks/motion/internal/overlayRevision.ts";
+import { overlayRevision } from "./overlayRevision.ts";
 
 test("a folder overlay replaces deleted and edited modules without reading tests or matching siblings", () => {
   const folder = path.resolve("packages", "one", "src");

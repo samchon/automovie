@@ -17,6 +17,7 @@
   },
   "include": [
     "src",
+    "vitest.config.ts",
     "../packages/*/src/index.ts",
     "../packages/recovery/src/photo/index.ts",
     "../packages/*/src/commandLine/run.ts",

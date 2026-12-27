@@ -1228,6 +1228,9 @@ importers:
       typescript:
         specifier: catalog:typescript
         version: 7.1.2
+      vitest:
+        specifier: catalog:vite
+        version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
 
   website:
     dependencies:

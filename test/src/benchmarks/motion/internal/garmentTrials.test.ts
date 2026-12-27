@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { channel } from "node:diagnostics_channel";
 import { test } from "vitest";
 
-import { markGarment } from "../../../../test/src/benchmarks/motion/internal/markGarment.ts";
-import { traceGarment } from "../../../../test/src/benchmarks/motion/internal/traceGarment.ts";
+import { markGarment } from "./markGarment.ts";
+import { traceGarment } from "./traceGarment.ts";
 
 test("a moved or duplicated sweep site cannot masquerade as a solver with no sweeps", () => {
   const { instrument, finish } = markGarment();

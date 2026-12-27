@@ -59,6 +59,7 @@ jobs:
           path: |
             config/node_modules/.vite/vitest/*/results.json
             packages/*/node_modules/.vite/vitest/*/results.json
+            test/node_modules/.vite/vitest/*/results.json
           key: unit-times-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: unit-times-${{ matrix.suite }}-
       - name: Run the unit suites of each package
@@ -73,7 +74,7 @@ jobs:
               --filter=@automovie/physics --filter=@automovie/compiler `
               -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test
           } elseif ('${{ matrix.suite }}' -eq 'rest') {
-            pnpm --filter=./config --filter=./packages/** `
+            pnpm --filter=./config --filter=./packages/** --filter=./test `
               '--filter=!@automovie/human' '--filter=!@automovie/motions' '--filter=!@automovie/archetypes' `
               '--filter=!@automovie/geometry' '--filter=!@automovie/kinematics' '--filter=!@automovie/physics' '--filter=!@automovie/compiler' `
               -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test
@@ -90,6 +91,7 @@ jobs:
           path: |
             config/node_modules/.vite/vitest/*/results.json
             packages/*/node_modules/.vite/vitest/*/results.json
+            test/node_modules/.vite/vitest/*/results.json
           key: ${{ steps.unit-times.outputs.cache-primary-key }}
       - name: Save every unit verdict and worker death
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}

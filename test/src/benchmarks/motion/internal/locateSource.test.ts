@@ -3,7 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "vitest";
 
-import { locateSource } from "../../../../test/src/benchmarks/motion/internal/locateSource.ts";
+import { locateSource } from "./locateSource.ts";
 
 test("a sampled bundle and its encoded file URL share one source map", () => {
   const file = path.resolve("staging #1", "src", "index.ts");
