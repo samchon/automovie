@@ -151,10 +151,41 @@ describe("A coupling that a staging states", (): void => {
           piece.body === 0 ? { ...piece, coordinates: [jump] } : piece),
       },
     };
+    // The first stretch reverses before the query. Its whole cubic decides both crossings.
+    const early = followTie(curved.movement, curved.number, undefined, 0.019)!;
+    assert.deepEqual(early(0.019, "right"), again);
+    let reads: number = 0;
+    const coefficients = new Float64Array(4 * 64);
+    const many: IAutoMovieStagedCurve = {
+      ...jump,
+      times: Float64Array.from({ length: 65 }, (_, i) => i * 0.04 / 64),
+      get coefficients() { ++reads; return coefficients; },
+    };
+    const longer = {
+      ...linear.movement,
+      pieces: linear.movement.pieces.map((piece) =>
+        piece.body === 0 ? { ...piece, coordinates: [many] } : piece),
+    };
+    const short = followTie(longer, linear.number, undefined, 0.0005)!;
+    const before = reads;
+    const single = {
+      ...longer,
+      pieces: linear.movement.pieces.map((piece) =>
+        piece.body === 0 ? { ...piece, coordinates: [{ ...jump, times: Float64Array.of(0, 0.04),
+          get coefficients() { ++reads; return coefficients.subarray(0, 4); },
+        }] } : piece),
+    };
+    followTie(single, linear.number, undefined, 0.0005);
+    const one = reads - before;
+    const whole = followTie(longer, linear.number)!;
+
+    assert.deepEqual(short(0.0005, "right"), whole(0.0005, "right"));
+    assert.equal(before, one, JSON.stringify({ before, one }));
     const once = followTie(stepped.movement, stepped.number)!;
     for (const at of [0.015, 0.01, 0.019, 0.02, 0.021, 0.005]) {
       const answer = follow(stepped, at);
       assert.deepEqual(once(at, "right"), answer);
+      assert.deepEqual(followTie(stepped.movement, stepped.number, undefined, at)!(at, "right"), answer);
       assert.equal(answer.state.engaged, at > 0.01 && at < 0.02);
       if (answer.state.engaged) assert.equal(answer.state.at, 0.49);
     }

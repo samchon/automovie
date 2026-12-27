@@ -106,6 +106,31 @@ describe("The nearest allowed place in a plane", (): void => {
     assert.equal(reads, sides.length);
   });
 
+  test("two equally near exits keep the first shape, even where a projection is blocked", (): void => {
+    const hole: IPlaceShape = { type: "outside", x: 0, z: 0, size: 1, by: named("hole") };
+    const wall: IPlaceShape = { type: "edge", x: 1, z: 0, size: 0, by: named("wall") };
+    const exit = nearestPlace({ x: 0, z: 0 }, [hole, wall], aside);
+    assert.ok(exit && exit.x === 0 && Math.abs(exit.z) === 1 && exit.by === hole.by);
+    const other = { ...wall, by: named("other") };
+    for (const pair of [[wall, other], [other, wall]])
+      assert.equal(nearestPlace({ x: 1, z: 0 }, pair, aside)?.by, pair[0]!.by);
+  });
+
+  test("a blocked projection reads each opponent once across all its meetings", (): void => {
+    let reads: number = 0;
+    const edges: IPlaceShape[] = Array.from({ length: 16 }, (_, i) => {
+      const angle = AutoMovieGeometryMath.radians(22.5 * i);
+      const by = named(String(i));
+      return {
+        type: "edge", x: AutoMovieGeometryMath.cos(angle), z: AutoMovieGeometryMath.sin(angle), size: 1,
+        get by() { ++reads; return by; },
+      };
+    });
+    const found = nearestPlace({ x: 2, z: 2 }, edges, aside);
+    assert.ok(found && Math.abs(found.moved - (2 * Math.SQRT2 - 1)) < 1e-12);
+    assert.equal(reads, edges.length);
+  });
+
   test("a place at the centre of a hole goes to the stated side", (): void => {
     const hole: IPlaceShape = { type: "outside", x: 3, z: 4, size: 0.5, by: named("hole") };
     const found: INearestPlace | null = nearestPlace({ x: 3, z: 4 }, [hole], { x: 0, z: 1 });

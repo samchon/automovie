@@ -121,7 +121,7 @@ export function followTie(
 
   const end: number = seconds[resolved.to]!;
   const limit: number = Math.min(end, until ?? end);
-  const { cuts, knots } = tieCuts(props.pieces, tie, conditions, { start, end });
+  const { cuts, knots } = tieCuts(props.pieces, tie, conditions, { start, end }, until);
   const steps: Set<number> = new Set(cuts.filter((second) => second < limit));
   if (tie.members.some((member) => member.type === "direction") ||
       rig.couplings.some((one) => "oneWay" in one && one.oneWay !== undefined))
