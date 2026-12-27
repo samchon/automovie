@@ -7,17 +7,25 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { prepareHumanFeatures } from "../../profile-loft/face/prepareHumanFeatures";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { humanHeadAnatomyResolve } from "../head-anatomy/humanHeadAnatomyResolve";
 import { sketchHumanMouthSac } from "../mouth-construction/sketchHumanMouthSac";
+import { humanMouthContactAt } from "./humanMouthContactAt";
 import { humanMouthCreate } from "./humanMouthCreate";
 
 function mouth(
   dentition?: IAutoMovieHumanDentition, gonion: number = 0, notes?: IAutoMovieConstructionDiagnostic[],
+  contact: (share: number) => number = () => 1508,
+  features?: ReturnType<typeof prepareHumanFeatures>,
 ): IAutoMovieHumanOralAnatomy {
   return humanMouthCreate({
     stomion: 1508, width: 25, upper: 8, lower: 10, subnasale: 1528, menton: [85, 1453], cervical: [55, 1453],
-    sex: 1, accuracy: 1e-4, gonion, jaw: [10, 1528], contact: () => 1508, front: (y) => (y === 1508 ? 100 : 101),
+    sex: 1, accuracy: 1e-4, gonion, jaw: [10, 1528], contact, front: (y) => (y === 1508 ? 100 : 101),
     ...(dentition && { dentition }),
-  }, notes).mouth;
+  }, notes, features).mouth;
 }
 function tooth({ teeth }: IAutoMovieHumanOralAnatomy, name: string): IAutoMovieHumanToothPlacement {
   const found: IAutoMovieHumanToothPlacement | undefined = teeth.find((entry) => entry.name === name);
@@ -110,4 +118,54 @@ test("a stated upper lip thickness sets the upper incisors that far behind the l
     tooth(thin, "upper.right.centralIncisor").neck[0] -
     tooth(thick, "upper.right.centralIncisor").neck[0];
   assert.ok(Math.abs(shift - 8) < 0.05, String(shift));
+});
+
+
+test("a curved lip seam reads every share once and reports a remaining midpoint error", (): void => {
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const reads = new Set<number>();
+  function sample(share: number): number {
+    assert.ok(!reads.has(share));
+    reads.add(share);
+    return 100 - 4 * share * share;
+  }
+  const measured = mouth(undefined, 0, notes, sample);
+  assert.equal(reads.size, 17);
+  assert.equal(measured.contact.length, 9);
+  for (const side of [-1, 1]) {
+    assert.equal(humanMouthContactAt(measured, side * 12.5), 99);
+    assert.equal(humanMouthContactAt(measured, side * 25), 96);
+  }
+  assert.deepEqual(notes, []);
+  reads.clear();
+  const broken = mouth(undefined, 0, notes, (share) => {
+    sample(share);
+    return share === 0 ? 1508 : 1507;
+  });
+  assert.equal(reads.size, 513);
+  assert.equal(broken.contact.length, 257);
+  assert.deepEqual(notes.map(({ node }) => node), ["mouth.contact"]);
+  assert.match(notes[0]!.detail, /0\.5 mm/);
+});
+
+test("the tongue keeps its measured widths when a replacement leaves no room for mucosa", (): void => {
+  const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+  const body = humanBodyAnatomyResolve(params);
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const features = prepareHumanFeatures([{ region: "tongue", factory: "narrow", revision: "one" }], {
+    features: { narrow: {
+      region: "tongue", revision: "one",
+      prepare({ anatomical }) {
+        const own = anatomical();
+        const margin = structuredClone(own.margin);
+        margin[1]![1] = 1;
+        return { ...own, margin };
+      },
+    } },
+  }, humanCanonicalJointsOf(params), body, humanHeadAnatomyResolve(params, body), 0.1, notes);
+  const measured = mouth();
+  const restored = mouth(undefined, 0, notes, undefined, features);
+  assert.deepEqual(restored.tongue, measured.tongue);
+  assert.deepEqual(notes.map(({ node }) => node), ["tongue"]);
+  assert.deepEqual(mouth().tongue, measured.tongue);
 });

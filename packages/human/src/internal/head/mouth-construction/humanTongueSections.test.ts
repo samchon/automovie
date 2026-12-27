@@ -158,3 +158,17 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the tongue of a %s face", (_nam
     }
   });
 });
+
+
+test("a margin cannot leave a section with zero or negative half width", (): void => {
+  const rest = { back: 0, tip: 50, floor: 0, tipTop: 16, dorsum: 20, molars: 32.5 };
+  for (const half of [1, 2])
+    assert.throws(() => humanTongueSections({
+      ...rest, margin: [[0, 17], [25, half], [50, 8]],
+    }), /mucosa/);
+  const rows = humanTongueSections({ ...rest, margin: [[0, 17], [25, 3], [50, 8]] });
+  assert.equal(rows[0]!.half, 0);
+  assert.equal(rows.at(-1)!.half, 0);
+  for (const row of rows.slice(1, -1)) assert.ok(row.half > 0);
+  assert.ok(Math.abs(rows.find(({ share }) => share === 0.5)!.half - 1) < 1e-9);
+});

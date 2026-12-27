@@ -39,7 +39,13 @@ export function humanMouthCreate(
   features?: ReturnType<typeof prepareHumanFeatures>,
 ): IHumanMouthConstruction.IOutput {
   const accuracy: number = humanMouthAccuracy(inputs.accuracy);
-  const contact: number[] = sampleHumanMouthContact(inputs.contact, accuracy);
+  const contact: number[] = sampleHumanMouthContact(inputs.contact, accuracy, (distance) => {
+    notes.push({
+      node: "mouth.contact",
+      contract: "the lip contact line within the skin's accuracy",
+      detail: `The greatest remaining midpoint error is ${distance} mm, above ${accuracy} mm.`,
+    });
+  });
   const front: number = inputs.front(inputs.stomion, 0);
   const labrale: number = inputs.front(inputs.stomion + inputs.upper, 0);
 
@@ -132,7 +138,7 @@ export function humanMouthCreate(
   // central incisors' lingual faces (`humanMouthLingualCurve`) and a mucosa
   // under their edges, its height follows its length, and each section's half
   // width is bounded by the crowns beside it (`humanMouthCrownLingualBounds`).
-  const lingualCurve: [number, number][] = humanMouthLingualCurve(teeth);
+  const lingualCurve: [number, number][] = humanMouthLingualCurve(lowerRow);
   const lowerEdge: number = lowerIncisor.neck[1] +
     lowerIncisor.axis[1] * humanCrownReach(lowerIncisor.crown);
   const tongueTipTop: number = lowerEdge - HUMAN_MOUTH_PRIOR_MUCOSA;
@@ -167,12 +173,13 @@ export function humanMouthCreate(
     teeth,
     supportQueries,
   );
+  // The tongue stations arrive from the root to the tip.
+  let k = 0;
   const lingualAt = (x: number): number => {
     const first: [number, number] = lingualCurve[0]!;
     const last: [number, number] = lingualCurve.at(-1)!;
     if (x <= first[0]) return first[1];
     if (x >= last[0]) return last[1];
-    let k: number = 0;
     while (k + 2 < lingualCurve.length && lingualCurve[k + 1]![0] < x) ++k;
     const [x0, z0]: [number, number] = lingualCurve[k]!;
     const [x1, z1]: [number, number] = lingualCurve[k + 1]!;
@@ -212,7 +219,7 @@ export function humanMouthCreate(
   const tongue: typeof measured = features?.draw("tongue", undefined, { teeth }, (): typeof measured => measured, (part: typeof measured): boolean =>
     part.tip === measured.tip && part.back === measured.back && part.molars === measured.molars &&
     part.dorsum > part.floor && part.tipTop > part.floor && part.margin.length === measured.margin.length &&
-    part.margin.every(([x, half]: typeof measured.margin[number], i: number): boolean => x === measured.margin[i]![0] && half > 0 && half <= measured.margin[i]![1]),
+    part.margin.every(([x, half]: typeof measured.margin[number], i: number): boolean => x === measured.margin[i]![0] && half > HUMAN_MOUTH_PRIOR_MUCOSA && half <= measured.margin[i]![1]),
   ) ?? measured;
   const lining: () => ReturnType<typeof humanOralCavity> = (): ReturnType<typeof humanOralCavity> =>
     humanOralCavity(upperRow, tongue, dentition.palatalIndex);

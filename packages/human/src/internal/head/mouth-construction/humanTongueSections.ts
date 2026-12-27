@@ -50,9 +50,10 @@ export function humanTongueSections(
 
   // The room beside the tongue at station `x`: the lingual support margin,
   // linear between its points, less the mucosa. `Infinity` outside its span.
+  let k = 0;
   function roomAt(x: number): number {
     if (x < margin[0]![0] || x > margin.at(-1)![0]) return Infinity;
-    let k: number = 0;
+    while (k > 0 && margin[k]![0] >= x) --k;
     while (k + 2 < margin.length && margin[k + 1]![0] < x) ++k;
     const [x0, z0]: [number, number] = margin[k]!;
     const [x1, z1]: [number, number] = margin[k + 1]!;
@@ -66,6 +67,7 @@ export function humanTongueSections(
   let square: number = 0;
   rooms.forEach((room: number, i: number): void => {
     if (room === Infinity) return;
+    if (room <= 0) throw new Error("a tongue section needs room inside the mucosa");
     along += law.width[i]! * room;
     square += law.width[i]! * law.width[i]!;
   });

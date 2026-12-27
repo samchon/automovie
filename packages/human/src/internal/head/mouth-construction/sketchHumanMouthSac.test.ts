@@ -58,3 +58,36 @@ for (const scale of [0.8, 1, 1.15])
       }
     }
   });
+
+
+test("the lining follows the roof, floor and sweep of each transverse section", (): void => {
+  const mouth = createHumanSkinTubeFace(1).mouth;
+  const root = { ...mouth.cavity.at(-1)!, y: 10, up: 3, down: 1, sweep: 1 };
+  const short = sketchHumanMouthSac({ ...mouth, cavity: [mouth.cavity[0]!, root] }, 0.1);
+  const row = short.rows[0]!;
+  assert.deepEqual(row[0]!.slice(0, 2), [root.x, 13]);
+  assert.deepEqual(row[row.length / 2]!.slice(0, 2), [root.x, 9]);
+  assert.deepEqual(row[row.length / 4], [root.x - 1, 10, -root.width]);
+  assert.deepEqual(row[3 * row.length / 4], [root.x - 1, 10, root.width]);
+  for (const [x, , z] of row) {
+    const share = z / root.width;
+    assert.equal(x, root.x - share * share);
+  }
+
+  const baseline = sketchHumanMouthSac(mouth, 0.1);
+  const cavity = structuredClone(mouth.cavity);
+  assert.equal(cavity.length, 5);
+  const changed = cavity[1]!;
+  changed.up += 1;
+  changed.down += 2;
+  const edited = sketchHumanMouthSac({ ...mouth, cavity }, 0.1);
+  assert.equal(edited.rows.length, baseline.rows.length);
+  for (const [i, points] of edited.rows.entries()) {
+    if (i !== cavity.length - 2) assert.deepEqual(points, baseline.rows[i]);
+    else {
+      assert.equal(points[0]![0], changed.x);
+      assert.equal(points[0]![1], changed.y + changed.up);
+      assert.equal(points[points.length / 2]![1], changed.y - changed.down);
+    }
+  }
+});
