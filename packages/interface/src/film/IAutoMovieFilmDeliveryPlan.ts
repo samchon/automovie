@@ -1,16 +1,11 @@
 import type { AutoMovieCompilerSide } from "../compiler";
 import type {
   IAutoMovieExportObservation,
-  IAutoMovieExportOptions,
   IAutoMovieExportOutcome,
 } from "../export";
 import type { IAutoMovieFilmDeliveryGeneration } from "./IAutoMovieFilmDeliveryGeneration";
-import type { IAutoMovieFilmDeliveryMeshes } from "./IAutoMovieFilmDeliveryMeshes";
-import type { IAutoMovieFilmDeliveryModel } from "./IAutoMovieFilmDeliveryModel";
 import type { IAutoMovieFilmDeliveryNode } from "./IAutoMovieFilmDeliveryNode";
 import type { IAutoMovieFilmDeliveryPointer } from "./IAutoMovieFilmDeliveryPointer";
-import type { IAutoMovieFilmDeliveryProduction } from "./IAutoMovieFilmDeliveryProduction";
-import type { IAutoMovieFilmDeliveryScene } from "./IAutoMovieFilmDeliveryScene";
 
 /**
  * What a file writes of one subject, and what it loses.
@@ -37,15 +32,8 @@ export interface IAutoMovieFilmDeliveryPlan {
 }
 
 export namespace IAutoMovieFilmDeliveryPlan {
-  /** Source identity comes from the retained subject, never a caller version. */
-  export type IRequest =
-    | IAutoMovieFilmDeliveryGeneration
-    | (Omit<IAutoMovieExportOptions, "revision"> & (
-        | IAutoMovieFilmDeliveryProduction
-        | IAutoMovieFilmDeliveryScene
-        | IAutoMovieFilmDeliveryMeshes
-        | IAutoMovieFilmDeliveryModel
-      ));
+  /** Source identity comes from the acquired generation, never a caller version. */
+  export type IRequest = IAutoMovieFilmDeliveryGeneration;
 
   /** The writer identifies the destination. The compiler supplies the reference curve. */
   export type IBinding =

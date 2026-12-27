@@ -17,6 +17,8 @@ import type {
   IAutoMovieExportRequest,
   IAutoMovieExportResource,
   IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryCapture,
+  IAutoMovieFilmDeliveryGeneration,
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieFilmEntryKey,
   IAutoMovieFilmEntrySelection,
@@ -256,6 +258,22 @@ export interface IAutoMovieCompilerFilm {
     IAutoMovieFilmDeliveryPlan,
     IAutoMovieCompilerLocated<IAutoMovieExportError>,
     readonly IAutoMovieExportOutcome[] | null
+  >;
+
+  /**
+   * Observe the animated channels of a generation, and let a writer pack each for its file.
+   *
+   * A channel that has no destination, no readable value or no form in the file is left
+   * out and told in the warnings. It fails where the request does not fit the generation
+   * or ends the capture. Absent, the film does not offer it.
+   */
+  captureDelivery?(
+    request: IAutoMovieFilmDeliveryGeneration,
+    writer: IAutoMovieFilmDeliveryCapture.IWriter,
+  ): IAutoMovieResult<
+    IAutoMovieFilmDeliveryCapture,
+    IAutoMovieCompilerLocated<IAutoMovieExportError>,
+    null
   >;
 
   /** Admit export request parameters, captured basis/units/revision/budget, loss grants and error budgets. */
