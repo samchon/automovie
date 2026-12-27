@@ -1,4 +1,4 @@
-import type { IAutoMovieConstructionLoft, IAutoMovieConstructionView } from "@automovie/interface";
+import type { IAutoMovieConstructionLoft } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -103,14 +103,14 @@ test("a group places each body as an anchor does and lets bodies share a face", 
 
 test("rejects excessive work before reading outlines or allocating rings", () => {
   let reads: number = 0;
-  const view: IAutoMovieConstructionView = {
-    type: "view", name: "oversized", axis: { type: "level", origin: null },
-    stations: [0, 1], order: 16, samples: 1_000_000, pole: "open",
-    get front(): never { ++reads; return assert.fail("front"); },
-    get side(): never { ++reads; return assert.fail("side"); },
-    get fullness(): never { ++reads; return assert.fail("fullness"); },
+  const knot: IAutoMovieConstructionLoft.IKnot = {
+    get point(): never { ++reads; return assert.fail("point"); },
   };
-  assert.throws(() => modelDrawingMesh(view), /budget/);
+  const outline: IAutoMovieConstructionLoft.IKnot[] = new Array<IAutoMovieConstructionLoft.IKnot>(1_000_000).fill(knot);
+  assert.throws(() => modelDrawingMesh({
+    type: "loft", name: "oversized", axis: { type: "level", origin: null },
+    loops: [{ name: "skin", sections: [0, 1].map((station) => ({ station, outline })) }],
+  }), /budget/);
   assert.throws(() => modelDrawingMesh({ type: "revolve", profile: [{ x: 1e10, y: 0 }, { x: 1e10, y: 1 }] }), /budget/);
   assert.equal(reads, 0);
 });

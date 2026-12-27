@@ -1,6 +1,5 @@
 import type {
   IAutoMovieConstructionLoft,
-  IAutoMovieConstructionView,
   IAutoMovieMesh,
   IAutoMovieModelDrawing,
   IAutoMoviePhysicalHullFaces,
@@ -20,13 +19,11 @@ import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { rotateVector, turnXYZ } from "../rotation/quaternion";
 import { meshSections } from "../section-form/meshSections";
 import { prepareLoftForm } from "../section-form/prepareLoftForm";
-import { prepareViewForm } from "../section-form/prepareViewForm";
 import { validateMesh } from "../shape-validation/validateMesh";
 import { meshSweep } from "../sweep-form/meshSweep";
 import { add } from "../vectors/vector3";
 import { FormFailure } from "./FormFailure";
 import { drawingBudget } from "./drawingBudget";
-import { roundSegments } from "./roundSegments";
 import { truncateHull } from "./truncateHull";
 import { turnMeridian } from "./turnMeridian";
 
@@ -81,29 +78,8 @@ function draw(
       // A convex polyhedron has at most 3V - 6 edges, each with two ends.
       drawingBudget(6 * hull.vertices.length);
       return truncateHull(hull, form.share);
-    case "view": {
-      const order: number = form.order ?? 8;
-      if (!Number.isSafeInteger(order) || order < 8 || order % 4 !== 0 || form.stations.length < 2)
-        throw new RangeError("A view needs two stations and order divisible by four from eight.");
-      // Eight bisections can divide each station interval into 256 rows.
-      // Check the minimum grid before even reading outlines for automatic sampling.
-      const rows: number = 1 + 256 * (form.stations.length - 1);
-      drawingBudget(order * order + rows * (form.samples ?? order));
-      let samples = form.samples;
-      if (samples === undefined) {
-        let radius: number = 0;
-        for (const pair of [form.front, form.side])
-          for (const edge of [pair.negative, pair.positive])
-            for (const knot of edge.knots) radius = Math.max(radius, Math.abs(knot.value));
-        samples = Math.max(order, roundSegments(radius, 360));
-        drawingBudget(order * order + rows * samples);
-      }
-      if (!Number.isSafeInteger(samples) || samples < 3)
-        throw new RangeError("A view needs at least three samples.");
-      return construction({ ...form, order, samples });
-    }
     case "loft":
-      return construction(form);
+      return loft(form);
     case "bevel": {
       const { width, height, depth, inset } = form;
       if (inset <= 0 || 2 * inset >= Math.min(width, height, depth))
@@ -171,29 +147,27 @@ function draw(
   }
 }
 
-function construction(form: IAutoMovieConstructionView | IAutoMovieConstructionLoft): IAutoMovieMesh {
+function loft(form: IAutoMovieConstructionLoft): IAutoMovieMesh {
   if (form.axis.type === "curved") {
     const { knots, step } = form.axis;
     if (step <= 0 || knots.length < 2) throw new RangeError("A curved axis needs a positive step and two knots.");
     drawingBudget(knots.length + Math.ceil((knots.at(-1)!.station - knots[0]!.station) / step));
   }
-  if (form.type === "loft") {
-    drawingBudget(form.loops.length);
-    let cells: number = 0;
-    for (const loop of form.loops) {
-      let rows: number = loop.sections.length;
-      drawingBudget(rows * rows);
-      for (const guide of loop.guides ?? []) rows += guide.points.length;
-      let phases: number = 0;
-      for (const section of loop.sections) phases += section.outline.length;
-      // The station interpolator also prepares one basis spline per section.
-      cells += rows * phases + loop.sections.length * loop.sections.length;
-      drawingBudget(cells);
-    }
+  drawingBudget(form.loops.length);
+  let cells: number = 0;
+  for (const loop of form.loops) {
+    let rows: number = loop.sections.length;
+    drawingBudget(rows * rows);
+    for (const guide of loop.guides ?? []) rows += guide.points.length;
+    let phases: number = 0;
+    for (const section of loop.sections) phases += section.outline.length;
+    // The station interpolator also prepares one basis spline per section.
+    cells += rows * phases + loop.sections.length * loop.sections.length;
+    drawingBudget(cells);
   }
   // The lines round the walls and the rings each take half, because what they miss adds up.
   const deviation: number = DRAWN_DEVIATION / 2;
-  const prepared = form.type === "loft" ? prepareLoftForm(form, deviation) : prepareViewForm(form);
+  const prepared = prepareLoftForm(form, deviation);
   if (!prepared.success) throw new FormFailure("model.drawing", prepared.errors);
   const result = meshSections(prepared.value, deviation);
   if (!result.success) throw new FormFailure("model.drawing", result.errors);

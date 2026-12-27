@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstructionAxis,
   IAutoMovieConstructionLoft,
-  IAutoMovieConstructionView,
   IAutoMovieGeometryError,
   IAutoMovieMeshTarget,
   IAutoMovieResult,
@@ -13,7 +12,6 @@ import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import type { ISectionForm } from "./ISectionForm";
 import { meshSections } from "./meshSections";
 import { prepareLoftForm } from "./prepareLoftForm";
-import { prepareViewForm } from "./prepareViewForm";
 
 type Outline = IAutoMovieConstructionLoft.IKnot[];
 
@@ -127,29 +125,6 @@ describe("meshSections", () => {
       }
       assert.equal(points.some((point) => [0.3, 0.5, 0.25].every((value, k) => Math.abs(value - point[k]!) <= 1e-12)), guided);
     }
-  });
-
-  test("a view fills the ellipse of its outlines between flat ends and between tips", () => {
-    const outline = (...values: [station: number, value: number][]) =>
-      ({ knots: values.map(([station, value]) => ({ site: `at ${station}`, station, value })) });
-    const share: number = Math.sqrt(2) - 1;
-    const view = (pole: "open" | "both", ...values: [number, number][]): IAutoMovieConstructionView => ({
-      type: "view", name: "body", axis: UPRIGHT, stations: values.map(([station]) => station), pole, order: 16, samples: 64,
-      front: { positive: outline(...values), negative: outline(...values.map(([s, v]): [number, number] => [s, -v])) },
-      side: {
-        positive: outline(...values.map(([s, v]): [number, number] => [s, v / 2])),
-        negative: outline(...values.map(([s, v]): [number, number] => [s, -v / 2])),
-      },
-      fullness: { type: "shoulder", shoulder: outline([values[0]![0], share], [values.at(-1)![0], share]), departures: null },
-    });
-    const tube: number = Math.PI * 0.1 * 0.05;
-    const open: number = draw(prepareViewForm(view("open", [0, 0.1], [1, 0.1]))).volume;
-    assert.ok(Math.abs(open - tube) <= 0.005 * tube, `${open} for ${tube}`);
-    const middle: number = 0.1 * Math.sqrt(3) / 2;
-    const closed: number = draw(prepareViewForm(
-      view("both", [0, 0], [0.05, middle], [0.1, 0.1], [0.15, middle], [0.2, 0]))).volume;
-    const ellipsoid: number = (4 / 3) * Math.PI * 0.1 * 0.05 * 0.1;
-    assert.ok(Math.abs(closed - ellipsoid) <= 0.03 * ellipsoid, `${closed} for ${ellipsoid}`);
   });
 
   test("tells what a loft lacks and which outlines cross", () => {

@@ -1,4 +1,4 @@
-import type { IAutoMovieConstructionLoft, IAutoMovieConstructionView } from "../../construction";
+import type { IAutoMovieConstructionLoft } from "../../construction";
 import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieSweep } from "../../geometry/sweep/IAutoMovieSweep";
 import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
@@ -35,7 +35,6 @@ export interface IAutoMovieModelDrawing {
 export namespace IAutoMovieModelDrawing {
   export type IForm =
     | IAutoMovieConstructionLoft
-    | IView
     | ISweep
     | IRevolve
     | IBevel
@@ -60,14 +59,6 @@ export namespace IAutoMovieModelDrawing {
   export interface IBody
     extends Pick<IAutoMovieModelAnchor, "offset" | "turn" | "reach"> {
     readonly form: Exclude<IForm, IAutoMovieModelDrawingTruncate>;
-  }
-
-  /** Use the construction view with optional sampling overrides. */
-  export interface IView extends Omit<IAutoMovieConstructionView, "order" | "samples"> {
-    /** Omission uses the minimum periodic order that preserves the four extrema. */
-    readonly order?: number;
-    /** Omission uses the drawn arc deviation at the greatest stated half span. */
-    readonly samples?: number;
   }
 
   /** Carry the profile along its spine and close both ends. */

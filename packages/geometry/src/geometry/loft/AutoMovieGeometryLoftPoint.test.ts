@@ -1,14 +1,10 @@
 import { AutoMovieGeometryLoftChain } from "./AutoMovieGeometryLoftChain";
 import { AutoMovieGeometryLoftPoint } from "./AutoMovieGeometryLoftPoint";
-import { AutoMovieGeometryViewLoft } from "./AutoMovieGeometryViewLoft";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { partConstructionViews } from "../../internal/solid-construction/partConstructionViews";
-import { ConstructionShapes } from "../../internal/test/engine/construction/ConstructionShapes";
 import { requireGeometryValue as admitted } from "../../internal/test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
-import type { IAutoMovieViewLoft } from "./IAutoMovieViewLoft";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 type V3 = [number, number, number];
@@ -44,25 +40,4 @@ test("out-of-range loft stations are refused before reading solid callbacks", ()
   const after: V3 = admitted(AutoMovieGeometryLoftPoint.point(solid, 2, -8));
   assert.equal(calls, 1);
   assert.ok(Object.is(after[0], 2) && Object.is(after[1], -8));
-});
-
-test("retained poles support chart samples but never fabricate a coefficient centroid", (): void => {
-  const loft: IAutoMovieViewLoft.IResult = AutoMovieGeometryViewLoft.create(admitted(partConstructionViews(
-    ConstructionShapes.ellipsoid("column", ConstructionShapes.DOWN, 0.02, 0.015, 0.05),
-  )));
-  const chain: IAutoMovieLoftChain | null = loft.chain;
-  assert.ok(chain?.pole?.source && chain.opposite?.source);
-  for (const s of [-50, 50]) {
-    const placed: ReturnType<typeof AutoMovieGeometryLoftChain.placement> = AutoMovieGeometryLoftChain.placement(chain, s);
-    assert.ok(!placed.success);
-    assert.equal(placed.errors[0]!.path, "$input.station");
-  }
-  for (const s of [-50, -49, 0, 49, 50]) {
-    const point: ReturnType<typeof AutoMovieGeometryLoftPoint.sampler> = AutoMovieGeometryLoftPoint.sampler(chain, s);
-    const phase: ReturnType<typeof AutoMovieGeometryLoftPoint.phaseSampler> = AutoMovieGeometryLoftPoint.phaseSampler(chain, s);
-    assert.ok(point.success && phase.success);
-    assert.ok(phase.value(0).success);
-    // The axis points down -Z. Plane placement allows 1e-9 mm for frame arithmetic.
-    assert.ok(Math.abs(admitted(point.value(0))[2] + s) <= 1e-9);
-  }
 });

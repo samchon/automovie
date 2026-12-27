@@ -20,21 +20,15 @@ const point = modelAxesField("m");
 const direction = modelAxesField(null);
 const plane = modelPlaneField();
 
-function outline(value: typeof metres | typeof ratio): ModelField.IRecord<IAutoMovieConstructionOutline> {
-  return {
-    fields: {
-      knots: { list: { fields: {
-        site: word, station: metres, value, jet: { fields: { first: value, second: value } },
-      } } },
-      parameter: { fields: { type: fixed, bottom: metres, top: metres, pole: metres, end: fixed } },
-      range: { fields: { minimum: value, maximum: value } },
-    },
-  };
-}
-
-const length = outline(metres);
-const share = outline(ratio);
-const pair = { fields: { positive: length, negative: length } };
+const length: ModelField.IRecord<IAutoMovieConstructionOutline> = {
+  fields: {
+    knots: { list: { fields: {
+      site: word, station: metres, value: metres, jet: { fields: { first: metres, second: metres } },
+    } } },
+    parameter: { fields: { type: fixed, bottom: metres, top: metres, pole: metres, end: fixed } },
+    range: { fields: { minimum: metres, maximum: metres } },
+  },
+};
 const axis: ModelField.IUnion<IAutoMovieConstructionAxis> = {
   types: {
     level: { type: fixed, origin: { fields: { x: length, z: length } } },
@@ -73,13 +67,6 @@ const FORM: ModelField.IUnion<IAutoMovieModelDrawing.IForm> = {
           mark: word, points: { list: { fields: { station: metres, point: { list: metres } } } },
         } } },
       } } },
-    },
-    view: {
-      type: fixed, name: word, axis, stations: { list: metres }, front: pair, side: pair,
-      fullness: { fields: {
-        type: fixed, shoulder: share, shoulders: { list: share }, girth: length, departures: { list: share },
-      } },
-      pole: fixed, order: ratio, samples: ratio,
     },
     sweep: {
       type: fixed, sweep: { fields: {
