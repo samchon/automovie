@@ -34,6 +34,7 @@ import type { IMassState } from "./IMassState";
 import { massAlong } from "./massAlong";
 import { massAt } from "./massAt";
 import { massOver } from "./massOver";
+import { placeByContacts } from "./placeByContacts";
 import { placesRoot } from "./placesRoot";
 import { supportAnchor } from "./supportAnchor";
 import { supportFlights } from "./supportFlights";
@@ -48,7 +49,8 @@ import { supportFlights } from "./supportFlights";
  * directions that it holds.
  *
  * Between supports the mass leads the pose. A reach or a turn in flight cannot change its
- * arc. Before solving those poses, the declared root goals already tell where to head.
+ * arc. Before solving those poses, the declared root goals already tell where to head, and so do
+ * the contacts with other moving bodies that no joint can meet.
  *
  * A wish that leaves axes of its frame open leaves the mass free along these, however they lie
  * in the world.
@@ -215,6 +217,23 @@ export function wishMass(
       rank: staging.statements[statement]!.rank,
       weight: 1,
     });
+  }
+  const contacts: ReturnType<typeof placeByContacts> = placeByContacts(timed, pieces, { body, phases });
+  if (!contacts.success) return contacts;
+  for (const { second, relation, centre, open } of contacts.value) {
+    // A pose that was solved for the contact has said it above.
+    if (!fliesAt(second) && targets.some((one) =>
+      one.second === second && one.laid.some((part) => part.body === body && part.root),
+    )) continue;
+    const axes: readonly IAutoMovieVector3[] = openDirections([...coveredAt(second), ...open]);
+    if (axes.length > 0)
+      wishes.push({
+        second,
+        along: axes.map((direction) => ({ direction, place: AutoMovieGeometryVector3.dot(direction, centre) })),
+        statement: relation,
+        rank: staging.statements[relation]!.rank,
+        weight: 1,
+      });
   }
   for (const [number, wish] of staging.statements.entries()) {
     if (!placesRoot(wish, body)) continue;

@@ -39,6 +39,7 @@ import { layWays } from "../way-playing/layWays";
 import { askLed } from "./askLed";
 import { findMassGroups } from "./findMassGroups";
 import { massAt } from "./massAt";
+import { supportFlights } from "./supportFlights";
 import { wishMass } from "./wishMass";
 
 const POST: number = 1;
@@ -142,6 +143,70 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
       });
     });
   }
+
+  describe("two posts whose trunks touch", (): void => {
+    const APART: number = 0.6;
+    /** Each trunk states a place 0.25 m aside, so 0.1 m is left between the posts. */
+    const touchOf = (load: number, isLeft: boolean) => {
+      const post = (id: string, x: number, weight: number) =>
+        placeBody(id, createPostRig(0, weight), { place: { position: { x, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } });
+      const stands = (id: string, x: number) => {
+        const [floor, sole] = [offsetFrom(onBody("ground", "floor"), { x, y: 0, z: 0 }), onBody(id, "sole")];
+        return id === "other" && !isLeft
+          ? [meetAt("other-stands", spanOf(atMoment("begin")), floor, sole)]
+          : [
+              meetAt(`${id}-before`, spanOf(atMoment("begin"), atMoment("off")), floor, sole),
+              meetAt(`${id}-after`, spanOf(atMoment("on")), floor, sole),
+            ];
+      };
+      const staging: IAutoMovieStaging = {
+        ...TRIAL_SETTING, id: "touch", end: atMoment("end"),
+        bodies: [placeGround(), post("post", 0, 1), post("other", APART, load)],
+        statements: [
+          momentAt("begin", 0), momentAt("off", 0.3), momentAt("touch", 0.45), momentAt("part", 0.55), momentAt("on", 0.7), momentAt("end", 1),
+          ...stands("post", 0), ...stands("other", APART),
+          {
+            type: "relation", id: "touches", meet: "frames", during: spanOf(atMoment("touch"), atMoment("part")),
+            a: offsetFrom(onBody("post"), { x: 0.25, y: 0.5, z: 0 }), b: offsetFrom(onBody("other"), { x: -0.25, y: 0.5, z: 0 }),
+            hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          },
+        ],
+      };
+      return withTimed(staging, (timed) => {
+        const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
+        assert.ok(timed.steps[step]!.stretches.some(({ body }) => body === POST + 1), "one step moves both");
+        const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+        const { groups } = valueOf(findMassGroups(timed, first.pieces, step, askLed(timed, step), first.outside));
+        return [POST, POST + 1].map((body) => {
+          const group = groups.find((one) => one.body === body)!;
+          return {
+            flights: supportFlights(timed, group).map(({ before, after }) => [before.interval.end, after.interval.start]),
+            asked: valueOf(wishMass(timed, first.pieces, group, [])).filter(({ second }) => second === 0.45 || second === 0.55).map(({ second, along }) => ({
+              second, held: along.length,
+              x: along.reduce((sum, { direction, place }) => sum + direction.x * place, 0),
+            })),
+          };
+        });
+      });
+    };
+
+    test.each([1, 3])("they share the way to their contact in the air by their masses (the other one %d times as heavy)", (load): void => {
+      const [post, other] = touchOf(load, true);
+      assert.deepEqual([post!.flights, other!.flights], [[[0.3, 0.7]], [[0.3, 0.7]]], "a push between them bears neither");
+      const way: number = 0.1 * load / (1 + load);
+      for (const [asked, x] of [[post!.asked, way], [other!.asked, APART - 0.1 + way]] as const) {
+        assert.deepEqual(asked.map(({ second, held }) => [second, held]), [[0.45, 3], [0.55, 3]], JSON.stringify(asked));
+        for (const one of asked) near(one.x, x, 1e-6, `place at ${one.second} s`);
+      }
+    });
+
+    test("one that touches a standing body does not fly on past it", (): void => {
+      const [post] = touchOf(1, false);
+      assert.deepEqual(post!.flights, []);
+      assert.equal(post!.asked.length, 2);
+      for (const { x } of post!.asked) near(x, 0.05, 1e-6, "half of the way");
+    });
+  });
 
   test("a landing height kept from the start places the mass like the stated one, and one kept from the landing does not", (): void => {
     // The sole starts 5 cm below the plane over which the landing measures its height.
@@ -297,7 +362,8 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
   });
 });
 
-function createPostRig(soleZ: number = 0): IAutoMovieRig {
+/** @param load How many times as heavy as 10 kg it is. */
+function createPostRig(soleZ: number = 0, load: number = 1): IAutoMovieRig {
   const bar = (id: string, from: number, to: number, weight: number): ReturnType<typeof createBarLink> =>
     createBarLink({
       id, from: { x: 0, y: from, z: 0 }, to: { x: 0, y: to, z: 0 }, radius: 0.05, material: "surface", mass: weight, centre: 0.5, gyration: 0.3,
@@ -305,7 +371,7 @@ function createPostRig(soleZ: number = 0): IAutoMovieRig {
   return {
     type: "rig", id: "post",
     materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
-    links: [bar("trunk", 0, 1.0, 9), bar("foot", -0.1, 0, 1)],
+    links: [bar("trunk", 0, 1.0, 9 * load), bar("foot", -0.1, 0, load)],
     joints: [{
       id: "ankle", parent: "trunk", child: "foot", frame: TRIAL_ORIGIN,
       motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -40, most: 40 }, rest: 0 }] },
