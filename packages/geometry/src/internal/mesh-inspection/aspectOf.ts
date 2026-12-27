@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
 import {
   decomposeFiniteBinary64,
@@ -94,9 +95,9 @@ export function aspectOf(
    * ab`.
    */
   const longest: number = Math.max(
-    ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2,
-    ac[0] ** 2 + ac[1] ** 2 + ac[2] ** 2,
-    (ac[0] - ab[0]) ** 2 + (ac[1] - ab[1]) ** 2 + (ac[2] - ab[2]) ** 2,
+    squareOf(ab[0]) + squareOf(ab[1]) + squareOf(ab[2]),
+    squareOf(ac[0]) + squareOf(ac[1]) + squareOf(ac[2]),
+    squareOf(ac[0] - ab[0]) + squareOf(ac[1] - ab[1]) + squareOf(ac[2] - ab[2]),
   );
 
   /*
@@ -111,7 +112,6 @@ export function aspectOf(
 }
 
 function floorLog2Positive(value: number): number {
-  if (!Number.isFinite(value)) return value > 0 ? Infinity : NaN;
   const { significand, exponent } = decomposeFiniteBinary64(value);
   return exponent + significand.toString(2).length - 1;
 }

@@ -16,5 +16,5 @@ export function supportSlackRounding(
   scale: number,
   determinant: number,
 ): number {
-  return roundingBound(177, scale) / determinant ** 2;
+  return roundingBound(177, scale) / (determinant * determinant);
 }

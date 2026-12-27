@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
 import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
@@ -53,7 +54,7 @@ export function planPieces(
         const share: number = square === 0
           ? 0
           : Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / square));
-        const away: number = (a.x + share * dx - x) ** 2 + (a.z + share * dz - z) ** 2;
+        const away: number = squareOf(a.x + share * dx - x) + squareOf(a.z + share * dz - z);
         if (away >= near) continue;
         near = away;
         y = a.y + share * (b.y - a.y);

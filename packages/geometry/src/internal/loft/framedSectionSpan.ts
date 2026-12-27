@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePlaneFrame,
@@ -54,7 +55,7 @@ export function framedSectionSpan(
     V.norm(V.cross(from.n, to.n)),
     V.dot(from.n, to.n),
   );
-  const reach: number = V.norm(way) / (3 * cosBinary64(lean / 4) ** 2);
+  const reach: number = V.norm(way) / (3 * squareOf(cosBinary64(lean / 4)));
   const axis = (key: "u" | "v"): AutoMovieVector3Tuple[] => [
     from[key],
     V.add(from[key], V.cross(spin, from[key])),

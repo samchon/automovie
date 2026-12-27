@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
 import type { IGradedGround } from "../graded-ground/IGradedGround";
@@ -132,7 +133,7 @@ function prepareGraded(ground: IGradedGround): RangeReader {
       (left + right) / 2,
       (back + front) / 2,
     ];
-    const radius: number = Math.sqrt((right - left) ** 2 + (front - back) ** 2) /
+    const radius: number = Math.sqrt(squareOf(right - left) + squareOf(front - back)) /
       2;
     const corners: readonly (readonly [number, number])[] = [
       [left, back],
@@ -184,7 +185,7 @@ function prepareGraded(ground: IGradedGround): RangeReader {
       rangeOf(climbsZ),
     ];
     const steepest: number = Math.sqrt(
-      Math.max(...rangeX.map(Math.abs)) ** 2 + Math.max(...rangeZ.map(Math.abs)) ** 2,
+      squareOf(Math.max(...rangeX.map(Math.abs))) + squareOf(Math.max(...rangeZ.map(Math.abs))),
     );
     const { value }: IGroundSlope = at(x, z);
     return {

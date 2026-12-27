@@ -308,7 +308,7 @@ function spreadOf(
 
 /** The depth in the middle of a round cap. */
 function peakOf(volume: number, radius: number): number {
-  return (2 * volume) / (Math.PI * radius ** 2);
+  return (2 * volume) / (Math.PI * (radius * radius));
 }
 
 function sumOf(values: readonly number[]): number {

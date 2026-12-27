@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
@@ -70,7 +71,7 @@ export function lineTransmission(
     const far = Math.max(length(left), length(right));
     // The second derivative of the line vector in local interval time is
     // bounded by r * (b-a)^2. The linearly translating anchor contributes no curvature.
-    const error = r * (b - a) ** 2 / 8;
+    const error = r * squareOf(b - a) / 8;
     if (near - error >= target - radius && far + error <= target + radius) {
       rows.push({ leader: hi, follower: b * (180 / Math.PI) });
       return right;
