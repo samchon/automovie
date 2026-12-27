@@ -1,0 +1,138 @@
+import type { IAutoMoviePartSpace } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { saloonSpace } from "../test/part-model/saloonSpace";
+import { resolvePartSpace } from "./resolvePartSpace";
+
+/** The spaces side by side, 12 m from each other along `+X`, as `r0`, `r1` and so on. */
+function row(spaces: readonly IAutoMoviePartSpace[]): IAutoMoviePartSpace {
+  return {
+    type: "space",
+    id: "row",
+    places: [],
+    children: spaces.map((space, i) => ({
+      name: `r${i}`,
+      frame: { xyz: [12 * i, 0, 0], xyzw: [0, 0, 0, 1] },
+      space,
+    })),
+  };
+}
+
+function near(actual: number, expected: number): void {
+  assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} against ${expected}`);
+}
+
+describe("resolvePartSpace", () => {
+  it("gives every copy of a space its walls with the installed cut, in the world", () => {
+    const plan = saloonSpace("plan", {
+      opening: { fill: { type: "void", width: 3, height: 1 } },
+    });
+    const { success, value } = resolvePartSpace({ space: row([plan, plan]) });
+    assert.ok(success);
+    assert.deepEqual(value.layouts.map(({ path }) => path), [["r0"], ["r1"]]);
+    assert.equal(new Set(value.layouts.map(({ layout }) => layout.id)).size, 2);
+    for (const [i, { layout }] of value.layouts.entries()) {
+      near(layout.frame!.position.x, 12 * i);
+      const [wing] = layout.entries;
+      assert.ok(wing?.type === "place" && wing.content.type === "building");
+      assert.deepEqual(
+        wing.content.levels[0]!.openings![0]!.outline!.map(({ x, y }) => [x, y]),
+        plan.openings![0]!.cut,
+      );
+      near(value.openings[i]!.worldFrame.translation.x, 12 * i + 4);
+      near(value.openings[i]!.worldFrame.translation.z, 2);
+    }
+  });
+
+  it("lays a declared space out once for all of its copies", () => {
+    let reads: number = 0;
+    const counted = (): IAutoMoviePartSpace => {
+      const plan = saloonSpace("plan");
+      const [wing] = plan.layout!.entries;
+      assert.ok(wing?.type === "place" && wing.content.type === "building");
+      const { levels } = wing.content;
+      Object.defineProperty(wing.content, "levels", {
+        enumerable: true,
+        get: () => (++reads, levels),
+      });
+      return plan;
+    };
+    const cost = (spaces: readonly IAutoMoviePartSpace[]): number => {
+      reads = 0;
+      const { success, value } = resolvePartSpace({ space: row(spaces) });
+      assert.ok(success);
+      assert.equal(value.openings.length, spaces.length);
+      return reads;
+    };
+    const plan = counted();
+    const once: number = cost([plan]);
+    assert.ok(once > 0);
+    assert.equal(cost([plan, plan]), once);
+    assert.equal(cost([plan, plan, plan, plan]), once);
+    // Two declarations are two layouts, so the count does see the work.
+    assert.equal(cost([counted(), counted()]), 2 * once);
+  });
+
+  it("leaves out an opening whose installation does not fit, and keeps the rest", () => {
+    const told = (space: IAutoMoviePartSpace) => {
+      const { success, value, errors } = {
+        errors: [],
+        ...resolvePartSpace({ space }),
+      };
+      assert.ok(!success && value);
+      assert.equal(value.occurrences.length, 1);
+      assert.equal(value.openings.length, 0);
+      return errors.map(({ kind, segments }) => [kind, segments.join("/")]);
+    };
+    const at = (field: string): string => `openings/0/${field}`;
+    assert.deepEqual(told(saloonSpace("a", { fills: { mount: "none" } })), [
+      ["reference", at("mount")],
+    ]);
+    assert.deepEqual(told(saloonSpace("a", { fills: { passage: "none" } })), [
+      ["reference", at("passage")],
+    ]);
+    assert.deepEqual(
+      told(saloonSpace("a", { fills: { controls: ["left", "left", "none"] } })),
+      [
+        ["duplicate", at("controls/1")],
+        ["reference", at("controls/2")],
+      ],
+    );
+    assert.deepEqual(
+      told(saloonSpace("a", { fills: { cut: [[0, 0], [1, 0], [2, 0]] } })),
+      [["range", at("cut")]],
+    );
+    const { layout, ...bare } = saloonSpace("a");
+    assert.ok(layout);
+    assert.deepEqual(told(bare), [["reference", at("path")]]);
+  });
+
+  it("tells of a second statement for one opening and of a space within itself", () => {
+    const plan = saloonSpace("plan");
+    const twice = resolvePartSpace({
+      space: { ...plan, openings: [...plan.openings!, ...plan.openings!] },
+    });
+    assert.ok(!twice.success);
+    assert.deepEqual(twice.errors.map(({ kind }) => kind), ["duplicate"]);
+    assert.equal(twice.value!.openings.length, 1);
+
+    const children: IAutoMoviePartSpace.IChild[] = [];
+    const loop: IAutoMoviePartSpace = { ...plan, children };
+    children.push({ name: "in", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, space: loop });
+    const looped = resolvePartSpace({ space: loop });
+    assert.ok(!looped.success);
+    assert.deepEqual(looped.errors.map(({ kind }) => kind), ["cycle"]);
+    assert.equal(looped.value!.occurrences.length, 1);
+  });
+
+  it("gives back only the replacements that name something of the space", () => {
+    const { success, value } = resolvePartSpace({
+      space: saloonSpace("plan"),
+      replacedPaths: [["nowhere"], ["wing", "ground", "saloon"]],
+    });
+    assert.ok(success);
+    assert.deepEqual(value.replacedPaths, [["wing", "ground", "saloon"]]);
+    assert.equal(value.staticParts.length, 1);
+  });
+});

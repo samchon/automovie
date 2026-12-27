@@ -87,12 +87,19 @@ export function openingFill(
     if (leaf) for (const part of joint.parts) members.set(part, leaf.id);
   }
   const frameParts = model.scene.parts.filter((p) => !members.has(p.id));
-  const bounds = restExtent(frameParts.length ? frameParts : model.scene.parts);
-  const width: number = bounds.max.x - bounds.min.x;
-  const height: number = bounds.max.y - bounds.min.y;
+  const boundedParts = frameParts.length ? frameParts : model.scene.parts;
+  const bounds = boundedParts.length
+    ? restExtent(boundedParts)
+    : { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };
   const aperture = fill.aperture === undefined
     ? null
     : carrierEdge(model, fill.aperture, bounds);
+  const width: number = boundedParts.length
+    ? bounds.max.x - bounds.min.x
+    : (aperture?.width ?? 0);
+  const height: number = boundedParts.length
+    ? bounds.max.y - bounds.min.y
+    : (aperture?.height ?? 0);
   if (fill.aperture !== undefined && !aperture?.height)
     tell("Missing or unmeasured aperture");
   const clear = aperture?.height

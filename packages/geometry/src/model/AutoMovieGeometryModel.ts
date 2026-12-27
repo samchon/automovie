@@ -4,17 +4,22 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieModelProducts,
   IAutoMoviePartPoseRequest,
+  IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
 import { installModel } from "../internal/model-runtime/installModel";
 import { modelReshape } from "../internal/model-runtime/modelReshape";
 import { restExtent as restExtentInternal } from "../internal/model-runtime/restExtent";
 import { assemblePartModel } from "../internal/part-model/assemblePartModel";
+import { evaluatePartOpeningPassage as evaluatePartOpeningPassageInternal } from "../internal/part-model/evaluatePartOpeningPassage";
 import { preparePartReader } from "../internal/part-model/preparePartReader";
 import { realizePartAppearance as realizePartAppearanceInternal } from "../internal/part-model/realizePartAppearance";
+import { resolvePartSpace as resolvePartSpaceInternal } from "../internal/part-model/resolvePartSpace";
 import type { IAutoMovieGeometryPartAppearanceOptions } from "./IAutoMovieGeometryPartAppearanceOptions";
 import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput";
+import type { IAutoMovieGeometryPartSpaceCompiled } from "./IAutoMovieGeometryPartSpaceCompiled";
+import type { IAutoMovieGeometryPartSpaceInput } from "./IAutoMovieGeometryPartSpaceInput";
 
 /** Model compilation and immutable pose readers for one compiler registry. */
 export namespace AutoMovieGeometryModel {
@@ -52,6 +57,28 @@ export namespace AutoMovieGeometryModel {
     options?: IAutoMovieGeometryPartAppearanceOptions,
   ): ReturnType<typeof realizePartAppearanceInternal> {
     return realizePartAppearanceInternal(compiled, options);
+  }
+
+  /**
+   * Compile and resolve a reusable `IAutoMoviePartSpace` hierarchy, including nested
+   * child spaces, wall opening installations and active staging replacement suppression.
+   */
+  export function resolvePartSpace(
+    input: IAutoMovieGeometryPartSpaceInput,
+  ): ReturnType<typeof resolvePartSpaceInternal> {
+    return resolvePartSpaceInternal(input);
+  }
+
+  /**
+   * Compute remaining passable 2D polygons in wall-plane metres (`+X` across, `+Y` up)
+   * for one resolved opening at the requested control state and optional extra blockers.
+   */
+  export function evaluatePartOpeningPassage(
+    opening: IAutoMovieGeometryPartSpaceCompiled.IOpening,
+    state: Readonly<Record<string, number>>,
+    extraBlockers?: readonly IAutoMoviePhysicalShape[],
+  ): ReturnType<typeof evaluatePartOpeningPassageInternal> {
+    return evaluatePartOpeningPassageInternal(opening, state, extraBlockers);
   }
 
   /**

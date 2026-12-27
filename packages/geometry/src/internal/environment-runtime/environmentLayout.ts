@@ -49,6 +49,9 @@ import { placedModelPath } from "./placedModelPath";
  * Lay an environment out as declared. What cannot be laid out is left out alone, and
  * what does not work out stands as stated; `tell` hears of both.
  *
+ * With `framesOnly` it ends once every entry has its anchors. It then builds no solid,
+ * light, prop or coupling and digests nothing.
+ *
  * @reference [SDFormat](https://github.com/gazebosim/sdformat): the resolution of
  * frames before their poses
  */
@@ -57,6 +60,7 @@ export function environmentLayout(
     value: unknown,
   ) => string,
   tell: (fault: EnvironmentFault) => void,
+  framesOnly: boolean = false,
 ): IEnvironmentState {
   type Frame = IAutoMovieRigidTransform;
   type Path = IAutoMovieEnvironmentAnchor["path"];
@@ -83,6 +87,7 @@ export function environmentLayout(
     instances: [],
     props: [],
     fixtures: { next: new Map() },
+    hosts: { next: new Map() },
     tracks: { next: new Map() },
     portals: [],
     links: [],
@@ -136,9 +141,11 @@ export function environmentLayout(
   for (const id of entries.keys()) resolve(id);
   for (const id of entries.keys()) {
     if (failures.has(id)) continue;
-    attempt(["entries", id, "content"], () => emitters.get(id)?.());
+    if (!framesOnly)
+      attempt(["entries", id, "content"], () => emitters.get(id)?.());
     state.anchors.push(...names.get(id)!);
   }
+  if (framesOnly) return state;
   builder.couplings.push(...detachModelData<IAutoMovieEnvironmentCoupling[]>(source.couplings ?? [])
     .map((coupling, i) => ({ coupling, segments: ["couplings", i] })));
   environmentCouplings(builder, things);

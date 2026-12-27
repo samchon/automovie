@@ -1,6 +1,6 @@
 import type {
   IAutoMovieCompiledModel,
-  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRegistry,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelCoupling,
@@ -71,7 +71,7 @@ export function assemblePartModel(
   input: IAutoMovieGeometryPartInput,
 ): IAutoMovieResult<
   IAutoMovieGeometryPartCompiled,
-  IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+  IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
   IAutoMovieGeometryPartCompiled | null
 > {
   const result = modelResult("model.assembly", (issues: ModelIssues): IAutoMovieGeometryPartCompiled => {

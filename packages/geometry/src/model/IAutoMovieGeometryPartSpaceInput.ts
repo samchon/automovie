@@ -1,0 +1,39 @@
+import type { IAutoMoviePartSpace } from "@automovie/interface";
+
+import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput";
+
+/**
+ * Input to compile and resolve a reusable `IAutoMoviePartSpace` hierarchy, including
+ * nested child spaces, wall opening installations and active staging replacements.
+ */
+export interface IAutoMovieGeometryPartSpaceInput {
+  /** Root space declaration to resolve. */
+  readonly space: IAutoMoviePartSpace;
+
+  /**
+   * Optional resolver turning a referenced `part-model` id into its `IAutoMoviePartUse`
+   * declaration when `resolveCompiled` does not already supply a compiled record.
+   */
+  readonly resolve?: IAutoMovieGeometryPartInput["resolve"];
+
+  /**
+   * Optional precompiled `part-model` reader invoked before resolving an inline tree.
+   */
+  readonly resolveCompiled?: IAutoMovieGeometryPartInput["resolveCompiled"];
+
+  /** Optional root quantity bindings inherited by nested part uses. */
+  readonly bindings?: Readonly<Record<string, number>>;
+
+  /** Optional unit declarations for `bindings`. */
+  readonly units?: Readonly<Record<string, string>>;
+
+  /** Optional root visual detail override (`"low"` by default). */
+  readonly detail?: "low" | "high";
+
+  /**
+   * Scoped occurrence paths currently replaced by active staged bodies (`IAutoMovieStagingBody.replaces.path`).
+   * Replaced occurrences retain their routing identity while suppressing duplicate static
+   * geometry, obstacles and lights in the compiled space.
+   */
+  readonly replacedPaths?: readonly (readonly string[])[];
+}

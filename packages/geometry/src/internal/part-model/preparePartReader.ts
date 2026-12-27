@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRegistry,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMoviePartFrame,
@@ -39,7 +40,7 @@ export function preparePartReader(
   request: IAutoMoviePartPoseRequest,
 ): IAutoMovieResult<
   IAutoMovieGeometryPartPoseReader,
-  IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+  IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
   null
 > {
   const issues: ModelIssues = new ModelIssues();

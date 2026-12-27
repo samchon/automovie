@@ -1,0 +1,90 @@
+import type { IAutoMoviePhysicalShape } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import type { IAutoMovieGeometryPartSpaceCompiled } from "../../model/IAutoMovieGeometryPartSpaceCompiled";
+import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import { saloonSpace } from "../test/part-model/saloonSpace";
+import { evaluatePartOpeningPassage } from "./evaluatePartOpeningPassage";
+import { resolvePartSpace } from "./resolvePartSpace";
+
+const OPEN = { left: 90, right: -90 };
+
+function install(
+  options?: Parameters<typeof saloonSpace>[1],
+): IAutoMovieGeometryPartSpaceCompiled.IOpening {
+  const { success, value } = resolvePartSpace({ space: saloonSpace("plan", options) });
+  assert.ok(success);
+  return value.openings[0]!;
+}
+
+function free(...input: Parameters<typeof evaluatePartOpeningPassage>): number {
+  const { success, value } = evaluatePartOpeningPassage(...input);
+  assert.ok(success);
+  return value.reduce(
+    (sum, ring) => sum + measurePlanarArea(ring.map(([x, y]) => ({ x, y }))),
+    0,
+  );
+}
+
+function near(actual: number, expected: number): void {
+  assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} against ${expected}`);
+}
+
+describe("evaluatePartOpeningPassage", () => {
+  it("counts a carried solid only where it reaches the wall or the leaves", () => {
+    const opening = install();
+    // The wall stands at x = 4 with the opening's middle at z = 2, and +Z of it is world +X.
+    const crate = (x: number): IAutoMoviePhysicalShape => ({
+      id: "crate",
+      kind: "box",
+      material: "wood",
+      halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+      transform: { position: { x, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const whole: number = 0.86 * 1.2;
+    near(free(opening, OPEN), whole);
+    near(free(opening, OPEN, [crate(4)]), whole - 0.04);
+    // Both leaves open to -Z, 0.45 m into the hall. On the other side only the wall's 0.1 m stand.
+    near(free(opening, OPEN, [crate(3.5)]), whole - 0.04);
+    near(free(opening, OPEN, [crate(3.4)]), whole);
+    near(free(opening, OPEN, [crate(4.15)]), whole - 0.04);
+    near(free(opening, OPEN, [crate(4.5)]), whole);
+  });
+
+  it("takes the whole cut where the installation names no passage", () => {
+    // Shut, the leaves cover 1.2 m of the 2 m, and 0.4 m stay free below and above them.
+    const { success, value } = evaluatePartOpeningPassage(
+      install({ fills: { passage: undefined } }),
+      {},
+    );
+    assert.ok(success);
+    assert.equal(value.length, 2);
+    for (const ring of value)
+      near(measurePlanarArea(ring.map(([x, y]) => ({ x, y }))), 0.9 * 0.4);
+  });
+
+  it("ends at the wall where the site of the passage is wider than the cut", () => {
+    const opening = install({
+      fills: { cut: [[-0.3, 0], [0.3, 0], [0.3, 2], [-0.3, 2]] },
+    });
+    near(
+      measurePlanarArea(opening.basePassage.map(([x, y]) => ({ x, y }))),
+      0.9 * 1.2,
+    );
+    near(free(opening, OPEN), 0.6 * 1.2);
+  });
+
+  it("gives no passage for a control or a value that the opening does not have", () => {
+    const opening = install({ fills: { controls: ["left"] } });
+    for (const [state, kind] of [
+      [{ right: 10 }, "reference"],
+      [{ left: 91 }, "range"],
+    ] as const) {
+      const result = evaluatePartOpeningPassage(opening, state);
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.deepEqual(result.errors.map((error) => error.kind), [kind]);
+    }
+  });
+});
