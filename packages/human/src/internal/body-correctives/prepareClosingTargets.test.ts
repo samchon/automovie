@@ -59,7 +59,7 @@ function thigh(): IAutoMovieMesh {
   };
 }
 
-/** The skin at some angles, millimetres aside on the line that faces the other leg and on the one that faces away. */
+/** The skin at some angles, millimetres aside on the line that faces the other leg, on the one that faces away and on one 30 degrees beside the first. */
 function asideAt(angles: Readonly<Record<string, number>>, targets: readonly IAutoMovieMeshMorphTarget[]): readonly (readonly number[])[] {
   const mesh: IAutoMovieMesh = thigh();
   const { rest, place, poser } = prepareHumanSkinPoser(RIG);
@@ -72,7 +72,7 @@ function asideAt(angles: Readonly<Record<string, number>>, targets: readonly IAu
     return all * (a.output + (b.output - a.output) * (value - a.source) / (b.source - a.source));
   }, 1));
   const skinned: ArrayLike<number> = AutoMovieGeometrySkinning.prepareSkinMesh({ ...mesh, targets: [...targets] }, rest)(bones, values);
-  return [3 * AROUND / 4, AROUND / 4].map((j) => Array.from({ length: ALONG + 1 }, (_, i) => 1000 * skinned[3 * (AROUND * i + j) + 2]!));
+  return [3 * AROUND / 4, AROUND / 4, 5 * AROUND / 6].map((j) => Array.from({ length: ALONG + 1 }, (_, i) => 1000 * skinned[3 * (AROUND * i + j) + 2]!));
 }
 
 /** The turn about the hip that brings the ankle under it. */
@@ -86,6 +86,13 @@ test("the skin that faces the other leg closes as the leg does and the outer sid
   const [open, left]: number[] = [bare!, closed!].map((line) => Math.max(...line.map((aside) => Math.abs(aside - 10))));
   assert.ok(open! > 3 && left! < 0.5, `${bare!.map((one) => one.toFixed(1)).join(" ")} and ${closed!.map((one) => one.toFixed(1)).join(" ")}`);
   side!.forEach((aside, i) => assert.ok(Math.abs(aside - outer![i]!) < 1e-6));
+});
+
+test("the corner beside the inner side closes as far as that side", (): void => {
+  const beside: readonly number[] = asideAt({ abduction: CLOSED }, prepareClosingTargets(thigh(), RIG, 1e-4))[2]!;
+  // The leg alone carries this line to 90 less 80 by the cosine of 30 degrees.
+  const left: number = Math.max(...beside.map((aside) => Math.abs(aside - (90 - 80 * Math.cos(Math.PI / 6)))));
+  assert.ok(left < 0.5, beside.map((one) => one.toFixed(1)).join(" "));
 });
 
 test("a row of limbs and two that go apart have none", (): void => {

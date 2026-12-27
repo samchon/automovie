@@ -13,8 +13,10 @@ import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
+import { listHungVertices } from "./listHungVertices";
 import { rampSkinSamples } from "./rampSkinSamples";
 import { restoreSkinShift } from "./restoreSkinShift";
+import { spreadSkinShift } from "./spreadSkinShift";
 
 /** Shapes from rest to the straight limb. Own: with three, the skin between two is straight enough. */
 const STEPS: number = 3;
@@ -67,7 +69,11 @@ export function prepareOpeningTargets(
   const least: number = leastHumanShift(accuracy);
   const posed: Float64Array = new Float64Array(positions.length);
 
-  return hinges.flatMap(({ id, child, range, above, below }): IAutoMovieMeshMorphTarget[] => {
+  const hung: ReturnType<typeof listHungVertices> = listHungVertices(skin, parentOf, hinges.map(({ child }) => child));
+  /** The reader wants the shift of every vertex. It is laid for one shape at a time and taken out again. */
+  const whole: Float64Array = new Float64Array(positions.length);
+
+  return hinges.flatMap(({ id, child, range, above, below }, hinge): IAutoMovieMeshMorphTarget[] => {
     const coordinate: IAutoMovieRigCoordinate = { of: id, axis: "flexion" };
     const valueOf = poser.valueOf(coordinate)!;
     const start: number = valueOf(poser.rest);
@@ -81,15 +87,17 @@ export function prepareOpeningTargets(
     const end: number | undefined = [range.least, range.most].filter((value) => Math.abs(value - start) > STRAIGHT)
       .find((value) => bendAt(place([{ coordinate, value }]).bones) < bent - STRAIGHT);
     if (end === undefined) return [];
-    const vertices: Int32Array = listOpened(child);
-    const kept: Float64Array = Float64Array.from(vertices, (v) => nearestOn([...above, ...below], pointOf(positions, v)).way);
+    // Skin that the joint moves by a part.
+    const vertices: Int32Array = Int32Array.from(hung[hinge]!.shared);
+    const straight: readonly IPiece[] = [...above, ...below];
+    const kept: Float64Array = Float64Array.from(vertices, (v) => nearestOn(straight, pointOf(positions, v)).way);
     const matrices: Float64Array = new Float64Array(9 * vertices.length);
     const samples = Array.from({ length: STEPS }, (_, i) => {
       const { posed: taken, bones } = place([{ coordinate, value: start + (end - start) * (i + 1) / STEPS }]);
       const move: IMove = moveOf(child, rest, bones);
       const both: readonly IPiece[] = [...above, ...below.map(({ from, to }) => ({ from: moveBy(move, from), to: moveBy(move, to) }))];
       skinInto(bones, posed, undefined, vertices, undefined, matrices);
-      const shift: Float64Array = new Float64Array(positions.length);
+      const shift: Float64Array = new Float64Array(3 * vertices.length);
       let most: number = 0;
       vertices.forEach((v, k) => {
         const point: IAutoMovieVector3 = pointOf(posed, v);
@@ -97,36 +105,20 @@ export function prepareOpeningTargets(
         if (way === 0) return;
         const back: IAutoMovieVector3 = V.scale(V.subtract(point, near), kept[k]! / way - 1);
         most = Math.max(most, V.length(back));
-        restoreSkinShift(matrices, 9 * k, back.x, back.y, back.z, shift, 3 * v);
+        restoreSkinShift(matrices, 9 * k, back.x, back.y, back.z, shift, 3 * k);
       });
       return { value: valueOf(taken), shift, most };
     });
     if (samples.every(({ most }) => most < SEEN)) return [];
     const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, samples.map(({ value }) => value));
-    return samples.map(({ shift }, i): IAutoMovieMeshMorphTarget => ({
+    const targets: IAutoMovieMeshMorphTarget[] = samples.map(({ shift }, i) => ({
       name: `${id}_opening${i + 1}`,
-      ...shape(shift, Array.from(vertices).filter((v) => V.length(pointOf(shift, v)) >= least)),
+      ...shape(spreadSkinShift(shift, vertices, whole), Array.from(vertices).filter((v) => V.length(pointOf(whole, v)) >= least)),
       weight: { factors: [{ coordinate, curve: { points: curves[i]! } }] },
     }));
+    spreadSkinShift(new Float64Array(3 * vertices.length), vertices, whole);
+    return targets;
   });
-
-  /** The points that a joint and what hangs on it move by a part. */
-  function listOpened(joint: string): Int32Array {
-    const hangs: readonly boolean[] = skin!.joints.map((name) => {
-      for (let one: string | undefined = name; one !== undefined; one = parentOf.get(one)) if (one === joint) return true;
-      return false;
-    });
-    const stride: number = skin!.influences ?? 4;
-    const vertices: number[] = [];
-    for (let v: number = 0; v < positions.length / 3; ++v) {
-      let [own, other]: [number, number] = [0, 0];
-      for (let k: number = stride * v; k < stride * (v + 1); ++k)
-        if (hangs[skin!.boneIndices[k]!]) own += skin!.weights[k]!;
-        else other += skin!.weights[k]!;
-      if (own > 0 && other > 0) vertices.push(v);
-    }
-    return Int32Array.from(vertices);
-  }
 }
 
 /** How a bone moves from its rest: a turn about its joint, which goes to another place. */

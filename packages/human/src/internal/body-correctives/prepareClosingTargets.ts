@@ -1,14 +1,19 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q, AutoMovieGeometrySkinning, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q, AutoMovieGeometrySkinning, AutoMovieGeometryUnitStepOperations as U, AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigCoordinate, IAutoMovieSkinRig, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanPlacedRig } from "../skin-rig/IHumanPlacedRig";
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
+import { listHungVertices } from "./listHungVertices";
 import { rampSkinSamples } from "./rampSkinSamples";
 import { restoreSkinShift } from "./restoreSkinShift";
+import { spreadSkinShift } from "./spreadSkinShift";
 
 /** Turns at which a shape is made, against the one that brings the end of the limb under its joint. Own: beyond twice that the limbs cross. */
 const TURNS: readonly number[] = [0.5, 1, 2];
@@ -18,6 +23,11 @@ const SEEN: number = 0.0005;
 const APART: number = 30;
 /** Cosine between the ways of two limbs over which they lie side by side at rest. Own: 30 degrees, for the legs of a person stand some 7 apart. */
 const BESIDE: number = 0.866;
+/**
+ * Skin whose normal goes to the other limb by this much comes in wholly. Own: 45 degrees. The flat inner side of a thigh ends in two
+ * corners, and at their 30 degrees the square of this cosine left a quarter of the way open.
+ */
+const FACING: number = Math.SQRT1_2;
 
 /**
  * Shape the skin between two limbs that hang side by side and close, such as the thighs of a standing person.
@@ -65,7 +75,9 @@ export function prepareClosingTargets(
   const least: number = leastHumanShift(accuracy);
   const posed: Float64Array = new Float64Array(positions.length);
 
-  return limbs.flatMap(({ id, child, other, end }): IAutoMovieMeshMorphTarget[] => {
+  const hung: ReturnType<typeof listHungVertices> = listHungVertices(skin, parentOf, limbs.map(({ child }) => child));
+
+  return limbs.flatMap(({ id, child, other, end }, limb): IAutoMovieMeshMorphTarget[] => {
     const [from, beside, tip]: IAutoMovieVector3[] = [child, other, end].map((link) => boneOf(rest, link).worldPosition);
     const middle: IAutoMovieVector3 = V.scale(V.add(from!, beside!), 1 / 2);
     const out: IAutoMovieVector3 = V.normalize(V.subtract(from!, beside!));
@@ -78,23 +90,27 @@ export function prepareClosingTargets(
     const coordinate: IAutoMovieRigCoordinate = { of: id, axis: "abduction" };
     const valueOf = poser.valueOf(coordinate)!;
     const start: number = valueOf(poser.rest);
-    const tipAt = (value: number): number => asideOf(boneOf(place([{ coordinate, value }]).bones, end).worldPosition);
-    const inwards: number = tipAt(start + lean) < tipAt(start - lean) ? lean : -lean;
-    const vertices: Int32Array = listFacing(child, out, asideOf);
+    // One of the two turns by the whole lean brings the end in. It is the pose of a shape as well.
+    const [under] = [lean, -lean].map((way) => {
+      const placed: IHumanPlacedRig = place([{ coordinate, value: start + way }]);
+      return { way, placed, aside: asideOf(boneOf(placed.bones, end).worldPosition) };
+    }).sort((a, b) => a.aside - b.aside);
+    // Skin on this side that the limb carries, if only by a part, and that faces the other limb. Skin that follows the limb alone has nothing to come in by.
+    const vertices: Int32Array = Int32Array.from(hung[limb]!.shared.filter((v) => V.dot(pointOf(normals, v), out) < 0 && asideOf(pointOf(positions, v)) > 0));
     const matrices: Float64Array = new Float64Array(9 * vertices.length);
     const samples = TURNS.map((turn) => {
-      const { posed: taken, bones } = place([{ coordinate, value: start + turn * inwards }]);
+      const { posed: taken, bones }: IHumanPlacedRig = turn === 1 ? under!.placed : place([{ coordinate, value: start + turn * under!.way }]);
       const [before, after]: IAutoMovieResolvedBone[] = [boneOf(rest, child), boneOf(bones, child)];
       const by: IAutoMovieQuaternion = Q.multiply(after!.worldRotation, Q.inverse(before!.worldRotation));
       skinInto(bones, posed, undefined, vertices, undefined, matrices);
-      const shift: Float64Array = new Float64Array(positions.length);
+      const shift: Float64Array = new Float64Array(3 * vertices.length);
       let most: number = 0;
       vertices.forEach((v, k) => {
         const carried: IAutoMovieVector3 = V.add(after!.worldPosition, Q.rotateVector(by, V.subtract(pointOf(positions, v), before!.worldPosition)));
-        const facing: number = V.dot(pointOf(normals, v), out);
-        const way: number = facing * facing * Math.min(0, Math.max(0, asideOf(carried)) - asideOf(pointOf(posed, v)));
+        const share: number = U.smoothstepBetween(0, FACING, -V.dot(pointOf(normals, v), out));
+        const way: number = share * Math.min(0, Math.max(0, asideOf(carried)) - asideOf(pointOf(posed, v)));
         most = Math.max(most, -way);
-        restoreSkinShift(matrices, 9 * k, way * out.x, way * out.y, way * out.z, shift, 3 * v);
+        restoreSkinShift(matrices, 9 * k, way * out.x, way * out.y, way * out.z, shift, 3 * k);
       });
       return { value: valueOf(taken), shift, most };
     });
@@ -102,9 +118,11 @@ export function prepareClosingTargets(
     const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, samples.map(({ value }) => value));
     const bend: IAutoMovieRigCoordinate = { of: id, axis: "flexion" };
     const upright: number = poser.valueOf(bend)!(poser.rest);
+    // The reader wants the shift of every vertex. The samples of a limb write the same ones, so they take turns in one list.
+    const whole: Float64Array = new Float64Array(positions.length);
     return samples.map(({ shift }, i): IAutoMovieMeshMorphTarget => ({
       name: `${id}_closing${i + 1}`,
-      ...shape(shift, Array.from(vertices).filter((v) => V.length(pointOf(shift, v)) >= least)),
+      ...shape(spreadSkinShift(shift, vertices, whole), Array.from(vertices).filter((v) => V.length(pointOf(whole, v)) >= least)),
       weight: {
         factors: [
           { coordinate, curve: { points: curves[i]! } },
@@ -113,22 +131,6 @@ export function prepareClosingTargets(
       },
     }));
   });
-
-  /** The points on the side of a limb that it moves by a part and that face the other limb. */
-  function listFacing(link: string, out: IAutoMovieVector3, asideOf: (point: IAutoMovieVector3) => number): Int32Array {
-    const hangs: readonly boolean[] = skin!.joints.map((name) => {
-      for (let one: string | undefined = name; one !== undefined; one = parentOf.get(one)) if (one === link) return true;
-      return false;
-    });
-    const stride: number = skin!.influences ?? 4;
-    const vertices: number[] = [];
-    for (let v: number = 0; v < positions.length / 3; ++v) {
-      let own: number = 0;
-      for (let k: number = stride * v; k < stride * (v + 1); ++k) if (hangs[skin!.boneIndices[k]!]) own += skin!.weights[k]!;
-      if (own > 0 && V.dot(pointOf(normals!, v), out) < 0 && asideOf(pointOf(positions, v)) > 0) vertices.push(v);
-    }
-    return Int32Array.from(vertices);
-  }
 }
 
 const boneOf = (bones: readonly IAutoMovieResolvedBone[], link: string): IAutoMovieResolvedBone => bones.find(({ bone }) => bone === link)!;
