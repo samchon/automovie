@@ -3,16 +3,21 @@ import assert from "node:assert/strict";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { closeSession } from "./closeSession.ts";
+import { compareSessions } from "./compareSessions.ts";
 import { createCast } from "./createCast.ts";
 import { digest } from "./digest.ts";
 import { keptBytes } from "./keptBytes.ts";
 import { loadCast } from "./loadCast.ts";
 import { measure } from "./measure.ts";
 import { sessionCounts } from "./sessionCounts.ts";
+import { sessionTrace } from "./sessionTrace.ts";
 
 interface ISource extends loadCast.ISource {
   sessionStage(input: string): IAutoMovieStaging;
-  sessionTrials(input: "squat" | "slides" | "slides-report" | "slides-play" | "slides-held"): {
+  sessionTrials(
+    input: "squat" | "slides" | "slides-report" | "slides-play" | "slides-held",
+    trace?: (kind: string, value: unknown) => void,
+  ): {
     stage: unknown;
     run(): { answer: unknown; calls: Readonly<Record<string, number>> };
   };
@@ -66,19 +71,23 @@ export const sessions: IMotionWorkload<ISource> = {
     };
   },
   required: () => ["outputHash", "timing"],
+  compare: compareSessions,
   async run(source, { input: { scene }, observe, report, workSinceLast, enter }) {
     assert(scene && SCENES.some((one) => one === scene), "Unknown session scene");
     const counted = observe !== undefined;
     if (isTrial(scene)) {
       enter?.("cold");
-      const { stage, run } = source.sessionTrials(scene);
+      const trace = counted ? sessionTrace() : undefined;
+      const { stage, run } = source.sessionTrials(scene, trace?.record);
       const inputHash = digest(stage);
       const before = keptBytes();
       workSinceLast?.();
       const { value: { value, timing }, calls } = await sessionCounts(counted, () => measure(run));
+      const outputHash = digest(value.answer);
       report({
-        case: "cold", outcome: "measured", inputHash, outputHash: digest(value.answer), timing,
+        case: "cold", outcome: "measured", inputHash, outputHash, timing,
         calls, work: workSinceLast?.(), direct: value.calls, openBytes: keptBytes() - before, rss: process.memoryUsage().rss,
+        ...(trace && { trace: trace.finish(value.answer, outputHash, value.calls) }),
       });
       return;
     }

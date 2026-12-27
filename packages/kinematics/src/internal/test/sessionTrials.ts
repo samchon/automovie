@@ -16,13 +16,16 @@ import { momentAt } from "./trial/momentAt";
 import { timeStaging } from "./trial/timeStaging";
 
 /** Keep the historical four-second squat separate from the two slides on a pad. */
-export function sessionTrials(input: "squat" | "slides" | "slides-report" | "slides-play" | "slides-held") {
+export function sessionTrials(
+  input: "squat" | "slides" | "slides-report" | "slides-play" | "slides-held",
+  trace?: Parameters<typeof playSupport>[1],
+) {
   if (input === "squat") {
     const stage = stageSquat();
     return {
       stage,
       run: () => {
-        const played = playSupport(stage);
+        const played = playSupport(stage, trace);
         return {
           answer: { motion: played.motion, findings: played.findings },
           calls: { ...played.calls, failed: played.failed.length, attempts: played.attempts.length,
