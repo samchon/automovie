@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { digest } from "./digest.ts";
-import { traceReach } from "./markReach.ts";
+import { traceReach } from "./traceReach.ts";
 
 interface ISource {
   AutoMovieCompiler: typeof Compiler.AutoMovieCompiler;

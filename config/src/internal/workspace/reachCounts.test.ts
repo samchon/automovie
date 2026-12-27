@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { countReach, markReach } from "../../../../test/src/benchmarks/motion/internal/markReach.ts";
+import { countReach } from "../../../../test/src/benchmarks/motion/internal/countReach.ts";
+import { markReach } from "../../../../test/src/benchmarks/motion/internal/markReach.ts";
 import { markWorkload } from "../../../../test/src/benchmarks/motion/internal/markWorkload.ts";
 import { reach } from "../../../../test/src/benchmarks/motion/internal/reach.ts";
 
