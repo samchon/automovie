@@ -85,9 +85,9 @@ export function buildPreparedPoseMatrix(
       appearance?.textured.model ?? prepared.model,
       appearance?.resolve,
     );
-  phase("instance");
   let instance: IAutoMovieRenderModelInstance;
   try {
+    phase("instance");
     instance = template.instantiate();
   } catch (error) {
     template.dispose();
@@ -98,8 +98,11 @@ export function buildPreparedPoseMatrix(
     try {
       finish?.dispose();
     } finally {
-      instance.dispose();
-      template.dispose();
+      try {
+        instance.dispose();
+      } finally {
+        template.dispose();
+      }
     }
   }
 

@@ -18,6 +18,54 @@ describe("loadHumanCaptureSkin", (): void => {
     accuracy: 1,
   };
   const identity: string = Skin.specIdentity(spec);
+  test("a transport or stage failure never requests an archive replacement", async () => {
+    for (const mode of ["offline", "type", "short", "long", "lookup"] as const) {
+      let requests = 0;
+      let cancelled = 0;
+      const response = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(Uint8Array.of(1, 2));
+          if (mode === "short") controller.close();
+        },
+        cancel() { ++cancelled; },
+      });
+      await assert.rejects(loadHumanCaptureSkin(spec, { entry: "synthetic" }, {
+        location: { hostname: "127.0.0.1" },
+        __automovieMotionProgress(event) {
+          if (mode === "lookup" && event.type === "stage" && event.stage === "lookup") throw new Error("lookup");
+        },
+        async fetch() {
+          ++requests;
+          if (mode === "offline") throw new Error("offline");
+          return new Response(response, { headers: {
+            "Content-Type": mode === "type" ? "text/plain" : "application/octet-stream",
+            "Content-Length": mode === "short" ? "3" : "1",
+          } });
+        },
+      }), /offline|lookup|download/);
+      assert.equal(requests, mode === "lookup" ? 0 : 1);
+      assert.equal(cancelled, mode === "type" || mode === "long" ? 1 : 0);
+    }
+  });
+
+  test("a JSON refusal or foreign identity cannot reopen an older archive", async () => {
+    for (const message of [
+      { identity, source: "prepared", success: false },
+      { identity: "other", source: "hit" },
+      { identity, source: "unknown" },
+    ]) {
+      const methods: string[] = [];
+      await withHost(async (_, init) => {
+        methods.push(init?.method ?? "GET");
+        if (init?.method !== "POST") return new Response(null, { status: 204 });
+        return Response.json(message);
+      }, async (stages, host) => {
+        await assert.rejects(loadHumanCaptureSkin(spec, { entry: "synthetic" }, host), /Invalid preparation result/);
+        assert.deepEqual(stages, ["hash", "lookup", "prepare-host"]);
+        assert.deepEqual(methods, ["GET", "POST"]);
+      });
+    }
+  });
   let saved: { prepared: IAutoMovieHumanPreparedSkin; archive: Uint8Array<ArrayBuffer> } | undefined;
   function sample(): NonNullable<typeof saved> {
     if (saved) return saved;

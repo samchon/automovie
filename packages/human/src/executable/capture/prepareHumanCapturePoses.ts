@@ -38,8 +38,8 @@ export function prepareHumanCapturePoses(
     if (action === undefined) {
       const stances: Readonly<Record<string, HumanCaptureStance>> = HUMAN_CAPTURE_STANCES;
       const touches: Readonly<Record<string, IHumanCaptureTouch>> = HUMAN_CAPTURE_TOUCHES;
-      const stance: HumanCaptureStance | undefined = stances[name];
-      const touch: IHumanCaptureTouch | undefined = touches[name];
+      const stance = Object.hasOwn(stances, name) ? stances[name] : undefined;
+      const touch = Object.hasOwn(touches, name) ? touches[name] : undefined;
       if (stance === undefined && touch === undefined)
         throw new Error(`No pose is named ${name}. Name one of ${[...Object.keys(stances), ...Object.keys(touches)].join(", ")}.`);
       action = actionOf(name, stance ? stand(stance) : touching(touch!));

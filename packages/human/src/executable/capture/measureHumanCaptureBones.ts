@@ -45,10 +45,11 @@ export function measureHumanCaptureBones(
       if (most === undefined || shares.get(name)! > shares.get(most)!) most = name;
     }
     point.set(positions[3 * vertex]!, positions[3 * vertex + 1]!, positions[3 * vertex + 2]!);
-    const nearest: IFound | undefined = most === undefined ? undefined : found.get(most);
-    nearest?.box.expandByPoint(own.copy(point).applyMatrix4(nearest.into));
+    const largest = most === undefined ? 0 : shares.get(most)!;
     for (const [name, share] of shares) {
       const bone: IFound | undefined = found.get(name);
+      if (bone && share === largest)
+        bone.box.expandByPoint(own.copy(point).applyMatrix4(bone.into));
       if (bone !== undefined && share >= SHARED && (shares.get(parents.get(name) ?? "") ?? 0) >= SHARED)
         bone.fold = Math.max(bone.fold, point.distanceTo(bone.joint));
     }
