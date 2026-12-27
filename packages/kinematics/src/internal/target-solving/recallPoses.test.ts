@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import type { IReplay } from "../span-recalling/IReplay";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
@@ -41,4 +42,60 @@ test("a question that is asked once more from elsewhere begins at the answer it 
   assert.deepEqual(formerOf("one", ask("up", 0.8, [21, 40])), first);
   assert.deepEqual(formerOf("one", ask("up", 0.8, [21, 40])), first, "the same words begin where they began, so they stay one question");
   assert.equal(formerOf("one", ask("down", 0.7, [22, 40])), undefined, "another statement is another question");
+});
+
+test("replaying repeated questions restores the last answer and rejects a changed input without partial writes", (): void => {
+  const replay: IReplay = { now: { spans: [], targets: [], folds: [] } };
+  const former: (IAutoMovieResolvedPose | undefined)[] = [];
+  const { solvePose } = recallPoses({
+    solvePose: (_unit, props) => {
+      former.push(props.former);
+      return AutoMovieKinematicsPoseSolve.solve(props);
+    },
+  }, replay);
+  const a = ask("up", 0.8, [20, 40]);
+  const b = ask("up", 0.8, [21, 40]);
+  const poses = replay.poses!;
+  poses.begin();
+  const first = solvePose("one", a).value!.pose;
+  solvePose("one", a);
+  solvePose("one", b);
+  solvePose("one", b);
+  solvePose("two", a);
+  const saved = poses.end();
+  assert.deepEqual(former, [undefined, undefined, first, first, undefined]);
+  assert.deepEqual(saved.map(({ unit, before }) => [unit, before]), [["one", undefined], ["two", undefined]]);
+  const undo = saved.map(({ unit, before, after }) => ({ unit, before: after, after: before }));
+  assert.ok(poses.restore(undo));
+  assert.ok(poses.restore(saved));
+  solvePose("one", b);
+  assert.deepEqual(former.at(-1), first);
+  assert.ok(poses.restore(undo));
+  solvePose("two", b);
+  assert.equal(poses.restore(saved), false);
+  solvePose("one", a);
+  assert.equal(former.at(-1), undefined);
+});
+
+test("an unsettled solve clears the guess and the whole recorded change can be rolled back", (): void => {
+  const replay: IReplay = { now: { spans: [], targets: [], folds: [] } };
+  const guesses: (IAutoMovieResolvedPose | undefined)[] = [];
+  const { solvePose } = recallPoses({
+    solvePose: (_, props) => {
+      guesses.push(props.former);
+      return AutoMovieKinematicsPoseSolve.solve(props);
+    },
+  }, replay);
+  const a = ask("up", 0.8, [20, 40]);
+  const b = ask("up", 0.8, [21, 40]);
+  const first = solvePose("one", a).value!;
+  assert.equal(first.stopped, "settled");
+  replay.poses!.begin();
+  const unfinished = solvePose("one", { ...ask("up", 0.37, [110, 130]), rounds: 1 });
+  assert.notEqual(unfinished.value?.stopped, "settled");
+  const changes = replay.poses!.end();
+  assert.equal(changes[0]!.after, undefined);
+  assert.ok(replay.poses!.restore(changes.map(({ unit, before, after }) => ({ unit, before: after, after: before }))));
+  solvePose("one", b);
+  assert.deepEqual(guesses.at(-1), first.pose);
 });

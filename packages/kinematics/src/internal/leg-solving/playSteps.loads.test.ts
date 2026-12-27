@@ -8,6 +8,7 @@ import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createReachRig } from "../test/trial/createReachRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
@@ -33,14 +34,14 @@ const HANGER: IAutoMovieRig = {
  * @param isLifted Whether a force as great as its weight bears the last block to where it shall be at the end, so that its
  *   mass leads it. Otherwise it stands on a way of its own.
  */
-function trace(rig: IAutoMovieRig, isLifted: boolean) {
+function trace(rig: IAutoMovieRig, isLifted: boolean, beside = false) {
   const ids = ["first", "second", "third"] as const;
   const at = (x: number) => ({ position: { x, y: 2, z: 0 }, rotation: TRIAL_ORIGIN.rotation });
   return withTimed({
     ...TRIAL_SETTING, id: "hangs", end: atMoment("end"),
-    bodies: ids.map((id, index) => ({
+    bodies: [...ids.map((id, index) => ({
       ...placeBody(id, id === "third" ? rig : BLOCK, { place: at(index) }), ...(id === "third" && rig !== BLOCK ? { simulates: ["line"] } : {}),
-    })),
+    })), ...(beside ? [placeBody("arm", createReachRig("arm", ["y", "y"], 0.5, 30), { place: at(5) }, true)] : [])],
     statements: [
       momentAt("begin", 0), momentAt("end", 1),
       ...ids.flatMap((id, index): readonly IAutoMovieStagingStatement[] => (isLifted && id === "third"
@@ -55,11 +56,27 @@ function trace(rig: IAutoMovieRig, isLifted: boolean) {
         : [baseOf(`${id}-stays`, id, spanOf(atMoment("begin"), atMoment("end")), [], {
             root: { in: TRIAL_WORLD, keys: [{ at: atMoment("begin"), place: at(index) }] },
           })])),
+      ...(beside ? [goalOnPlace("reaches", atMoment("end"), onBody("arm", "tip"), { x: 5.48, y: 2, z: 0.64 })] : []),
     ],
   }, (timed) => {
     const finished: number[] = [];
-    const played = playSteps(timed, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null, {
-      open: () => ({ moment: 0, bodies: new Set(ids.keys()), state: null, finished: null, loose: [] }),
+    const solves: number[] = [];
+    const checks: number[] = [];
+    const played = playSteps({
+      ...timed,
+      passes: {
+        ...timed.passes,
+        checkBase: (unit, props) => {
+          checks.push(finished.length);
+          return timed.passes.checkBase(unit, props);
+        },
+        solvePose: (unit, props) => {
+          if (props.staging.bodies.some(({ id }) => id === "arm")) solves.push(finished.length);
+          return timed.passes.solvePose(unit, props);
+        },
+      },
+    }, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null, {
+      open: () => ({ moment: 0, bodies: new Set(timed.staging.bodies.keys()), state: null, finished: null, loose: [] }),
       ends: ({ done }) => {
         finished.push(done.size);
         return timed.schedule.seconds[1]!;
@@ -68,7 +85,7 @@ function trace(rig: IAutoMovieRig, isLifted: boolean) {
     assert.equal(played.type, "played");
     // What runs a cord may be a step of its own, so the steps count as they were played.
     const { steps } = played.timed;
-    return { finished, played, count: steps.length, hangs: steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 2)) };
+    return { finished, played, solves, checks, count: steps.length, hangs: steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 2)) };
   });
 }
 
@@ -91,4 +108,19 @@ test("a cord brings no step again whose block goes on a way of its own", (): voi
   // The block bears the cord, and nothing of its movement was left uncounted.
   assert.ok(played.movement.outside.loads.some(({ forces }) => forces.length > 0));
   assert.ok(played.rounds.every(({ work }) => work !== "load"), JSON.stringify(played.rounds));
+});
+
+test("a requested leg replays a changed load without another solve of the later independent arm", (): void => {
+  const { finished, played, solves, checks, count, hangs } = trace(HANGER, true, true);
+  assert.deepEqual(finished, [...upTo(0, count), ...upTo(hangs, count)]);
+  const arm = played.timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 3));
+  assert.ok(arm > hangs);
+  assert.deepEqual(solves, [arm + 1]);
+  assert.ok(checks.includes(arm + 1));
+  assert.ok(!checks.includes(count + 2 + arm - hangs), "the independent step has already been checked");
+  assert.ok(checks.includes(finished.length), "the combined movement needs its own last check");
+  const control = trace(BLOCK, true, true);
+  const pieces = (result: typeof played) => result.movement.pieces.filter(({ body }) => body === 3);
+  assert.ok(pieces(played).length > 0);
+  assert.deepEqual(pieces(played), pieces(control.played));
 });

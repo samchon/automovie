@@ -4,7 +4,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IMovement } from "../leg-solving/IMovement";
@@ -35,7 +35,10 @@ import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
 import { layWays } from "../way-playing/layWays";
 import type { IMassAsked } from "./IMassAsked";
+import type { IMassFound } from "./IMassFound";
+import { askLed } from "./askLed";
 import { findLed } from "./findLed";
+import * as groups from "./findMassGroups";
 import { massDuring } from "./massDuring";
 import { moveMasses } from "./moveMasses";
 import { placeMasses } from "./placeMasses";
@@ -166,6 +169,69 @@ describe("What a solve hears of a common mass", (): void => {
       near(asked[0]!.centre[2]!, 0, 0.1, "over the sole along Z");
       assert.ok(places.some(({ edges }) => edges.length > 0));
     }
+  });
+
+  test("a changing support shares the preview groups only for the same pieces, loads and request", () => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      const find = vi.spyOn(groups, "findMassGroups");
+      const solve = vi.spyOn(timed.passes, "solvePose");
+      try {
+        const preview = valueOf(weighTargets(timed, first, step, [0.5]));
+        assert.ok(preview.get(0.5)!.some(({ centre }) => centre[0] !== null));
+        assert.equal(find.mock.calls.length, 1);
+        const asked = askLed(timed, step);
+        const { pieces, outside } = first;
+        const pushed: IMovement["outside"] = {
+          ...outside,
+          influences: {
+            ...outside.influences,
+            pushes: [{
+              body: POST, second: 0.25, statement: -1, impulse: { x: 0.05, y: 0, z: 0 },
+              at: { x: 0, y: 0.6, z: 0 },
+            }],
+          },
+        };
+        const loaded: IMovement["outside"] = {
+          ...outside,
+          influences: {
+            ...outside.influences,
+            forces: [{
+              body: POST, statement: -1, moment: null,
+              force: { kind: "place", width: 3, times: Float64Array.of(0, 1),
+                coefficients: Float64Array.of(0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
+            }],
+          },
+        };
+        const given = (acting: IMovement["outside"]): IMassFound => ({
+          pieces, outside: acting, asked,
+          ...valueOf(groups.findMassGroups(timed, pieces, step, asked, acting)),
+        });
+        const known: IMassFound = given(outside);
+        const hit: IMassFound = given(pushed);
+        assert.ok(hit.groups[0]!.phases.some(({ interval }) => interval.start === 0.25));
+        const move = (previous?: IMassFound) => {
+          find.mockClear();
+          const { movement, held } = valueOf(moveMasses(timed, first, pieces, step, [], [], "/before", undefined, previous));
+          return { masses: movement.masses, pieces: movement.pieces, held };
+        };
+        const cold = move();
+        assert.ok(cold.masses.length > 0);
+        assert.equal(find.mock.calls.length, 1);
+        assert.deepEqual(move(known), cold);
+        assert.equal(find.mock.calls.length, 0);
+        for (const previous of [
+          hit, given(loaded), { ...known, pieces: pieces.slice() }, { ...known, outside: { ...outside } },
+          { ...known, asked: asked.map((one) => ({ ...one, until: 0.5 })) },
+        ]) {
+          assert.deepEqual(move(previous), cold);
+          assert.equal(find.mock.calls.length, 1);
+        }
+        assert.equal(solve.mock.calls.length, 0);
+      } finally {
+        solve.mockRestore();
+        find.mockRestore();
+      }
+    });
   });
 
   test("where the contacts change, weighTargets reports the mass-moved preview pieces for changed bodies", (): void => {

@@ -1,5 +1,7 @@
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
-import { sameContent } from "../frame-reading/sameContent";
+import type { ITimed } from "../leg-solving/ITimed";
+import { sameValue } from "../motion-measuring/sameValue";
+import type { IPoseHistory } from "./IPoseHistory";
 import type { IPasses } from "../leg-solving/IPasses";
 
 /**
@@ -9,46 +11,52 @@ import type { IPasses } from "../leg-solving/IPasses";
  * has the same name and the same statements then, and its answer hardly moves. One that is asked again word for
  * word begins where it began before, so that a kept answer to it is found.
  */
-export function recallPoses({ solvePose }: Pick<IPasses, "solvePose">): Pick<IPasses, "solvePose"> {
-  const known: Map<string, IAnswered> = new Map();
+export function recallPoses(
+  { solvePose }: Pick<IPasses, "solvePose">,
+  replay?: ITimed["replay"],
+): Pick<IPasses, "solvePose"> {
+  const known: Map<string, IPoseHistory.IAnswer> = new Map();
+  let recording: Map<string, IPoseHistory.IAnswer | undefined> | undefined;
+  let previous: AutoMovieKinematicsPoseSolve.IProps["staging"] | undefined;
+  let statements: readonly string[] = [];
+  if (replay !== undefined) replay.poses = {
+    begin: () => { recording = new Map(); },
+    end: () => {
+      const changes = Array.from(recording!, ([unit, before]) => ({ unit, before, after: known.get(unit) }));
+      recording = undefined;
+      return changes;
+    },
+    restore: (changes) => {
+      // A failed replay must leave even the first question where it was.
+      if (!changes.every(({ unit, before }) => sameValue(known.get(unit), before))) return false;
+      for (const { unit, after } of changes) {
+        if (after === undefined) known.delete(unit);
+        else known.set(unit, after);
+      }
+      return true;
+    },
+  };
   return {
     solvePose: (unit, asked) => {
-      // Without a round nothing goes anywhere.
       if (asked.rounds === 0) return solvePose(unit, asked);
-      const last: IAnswered | undefined = known.get(unit);
-      const former: IAnswered["former"] = last === undefined || !asksAgain(last.asked, asked)
+      const last = known.get(unit);
+      if (recording !== undefined && !recording.has(unit)) recording.set(unit, last);
+      const { staging, part: { unknowns, statements: active }, near, guess, masses, kept, bases, reach, rates, moved } = asked;
+      if (previous !== staging) {
+        statements = staging.statements.map(({ statement }) => statement.id);
+        previous = staging;
+      }
+      const part = { unknowns, statements: active };
+      const question = { near, guess, masses, kept, bases, reach, rates, moved };
+      const former = last === undefined || !sameValue(last.part, part) || !sameValue(last.statements, statements)
         ? undefined
-        : isSame(last.asked, asked) ? last.former : last.pose;
+        : sameValue(last.asked, question) ? last.former : last.pose;
       const solved = solvePose(unit, former === undefined ? asked : { ...asked, former });
-      // Steps that did not settle have left their pose anywhere on their way.
-      if (solved.value?.stopped === "settled") known.set(unit, { asked, former, pose: solved.value.pose });
+      // A solve that stopped on its way supplies no starting pose.
+      if (solved.value?.stopped === "settled")
+        known.set(unit, { asked: question, part, statements, former, pose: solved.value.pose });
       else known.delete(unit);
       return solved;
     },
   };
-}
-
-type IProps = AutoMovieKinematicsPoseSolve.IProps;
-
-/** Whether two questions ask the same statements of the same freedoms. */
-function asksAgain(a: IProps, b: IProps): boolean {
-  return sameContent(a.part.unknowns, b.part.unknowns) && sameContent(a.part.statements, b.part.statements) &&
-    a.staging.statements.length === b.staging.statements.length &&
-    a.staging.statements.every(({ statement: { id } }, index) => id === b.staging.statements[index]!.statement.id);
-}
-
-/** Whether nothing that a play can change differs between two questions that ask the same. */
-function isSame(a: IProps, b: IProps): boolean {
-  return CHANGED.every((name) => sameContent(a[name], b[name]));
-}
-
-const CHANGED: readonly (keyof IProps)[] = ["near", "guess", "masses", "kept", "bases", "reach", "rates", "moved"];
-
-/** A question with its pose. */
-interface IAnswered {
-  readonly asked: IProps;
-
-  /** Where it began, or `undefined` where nothing was known. */
-  readonly former: AutoMovieKinematicsPoseSolve.ISolved["pose"] | undefined;
-  readonly pose: AutoMovieKinematicsPoseSolve.ISolved["pose"];
 }
