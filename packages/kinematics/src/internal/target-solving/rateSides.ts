@@ -64,7 +64,7 @@ export function rateSides(
     readonly solved: readonly ISolvedKnot[];
     /** Active statements and the side already solved at a replayed contact. */
     readonly replay?: { readonly active: readonly number[]; readonly rated: AutoMovieCompilerSide | null };
-  },
+  } & Pick<Parameters<typeof solveSecond>[1], "locks" | "solids" | "ties">,
   knot: ISolvedKnot,
 ): IAutoMovieStagingResult<ISolvedKnot> {
   const { passes, staging, schedule: { seconds } } = timed;
@@ -172,7 +172,7 @@ export function rateSides(
       takeRates(before, below.value, met),
       "left",
       met,
-      withoutBlows(solidsAt(timed, props.pieces, []), blows),
+      withoutBlows(props.solids ?? solidsAt(timed, props.pieces, []), blows),
     );
     if (!comes.success) return comes;
     const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(knot.pose, "right", met);

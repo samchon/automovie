@@ -128,6 +128,10 @@ export function solveSpan(
           open: span.unknowns,
           ...(replay === undefined ? {} : { replay }),
           solved: firsts ?? [...before, ...knots],
+          locks: movementLocks,
+          ties,
+          // The rates of a side hear no earlier gap.
+          ...(below.gaps?.length ? {} : { solids }),
         },
         knot,
       );
