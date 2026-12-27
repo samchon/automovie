@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
-import { act } from "../../../internal/statement/act";
-import { at } from "../../../internal/statement/at";
-import { lasts } from "../../../internal/statement/lasts";
+import { labelled } from "../../../internal/statement/labelled";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+
+const { act, at, lasts } = labelled("Trail");
 
 /**
  * Follow-through along any ordered chain of coordinates, so each link trails the one ahead of it.

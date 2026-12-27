@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
+import { PASSAGE } from "../../../internal/statement/PASSAGE";
 import { UP } from "../../../internal/statement/UP";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
@@ -84,11 +84,11 @@ export namespace AutoMovieMotionBow {
     };
     /** The line from the hips to the chest leans, wherever the hips are. */
     const leans: IAutoMovieStagingGoal = {
-      ...measured("leans", during(at(`${start.id}/low`), at(`${start.id}/left`)), {
+      ...measured("leans", during(PASSAGE.at("low"), PASSAGE.at("left")), {
         type: "angle", a: shifted(held(onPart(body), from), undefined, { ...LEVEL, turns: [{ axis: "x", degrees }] }), axisA: UP,
         b: { type: "aimed", from: onPart(body), axis: UP, toward: onPart(body, "chest") }, axisB: UP,
       }, { least: 0, most: tolerance }),
-      ...(start.location === undefined ? {} : { location: start.location }), approach: { from: at(`${start.id}/still`) },
+      ...(start.location === undefined ? {} : { location: start.location }), approach: { from: PASSAGE.at("still") },
     };
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],

@@ -1,16 +1,14 @@
 import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { during } from "../../../internal/statement/during";
 import { follows } from "../../../internal/statement/follows";
 import { gripped } from "../../../internal/statement/gripped";
 import { joined } from "../../../internal/statement/joined";
+import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -23,6 +21,9 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotionStrike";
 import type { AutoMovieMotionHandling } from "../../interaction/handling/AutoMovieMotionHandling";
+
+const own = labelled("Throwing");
+const { act, at, borne } = own;
 
 /**
  * Things that are thrown and caught.
@@ -79,7 +80,7 @@ export namespace AutoMovieMotionThrowing {
   export function throwObject(props: IThrowObject): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ goes, guides, opens, returns, ...launch }) => {
-      const back = returned(location, at("finish"), returns);
+      const back = returned(location, at("finish"), returns, own);
       return {
         moments: [
           ...(["turn", "release"] as const).map((name): StatementDraft => after(name, at(`throws/${name}`), 0)), after("finish", at("throws/end"), 0),
@@ -165,7 +166,7 @@ export namespace AutoMovieMotionThrowing {
             ...borne(stance, at("end")),
           ],
           way: [
-            ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => until }),
+            ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => until }, own),
             ...stood(during(at("begin"), at("contact")), at("contact"), stance),
             ...(gives === null ? [] : [brought("gives", location, at("contact"), gives, until)]),
           ],

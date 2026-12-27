@@ -5,11 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { held } from "../../../internal/statement/held";
+import { labelled } from "../../../internal/statement/labelled";
 import { onPart } from "../../../internal/statement/onPart";
 import { sum } from "../../../internal/statement/sum";
 import { FEET } from "../../../internal/whole-body/FEET";
@@ -28,6 +27,8 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
+
+const { act, at } = labelled("Stance");
 
 /**
  * A body stands: on the spot, in a stance that it steps into, or over a foot that it has put

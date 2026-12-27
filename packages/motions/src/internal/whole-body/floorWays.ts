@@ -8,6 +8,7 @@ import type {
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { IShown } from "../expression/IShown";
+import { PASSAGE } from "../statement/PASSAGE";
 import { ZERO } from "../statement/ZERO";
 import { at } from "../statement/at";
 import { bodyOf } from "../statement/bodyOf";
@@ -74,7 +75,7 @@ export function floorWays(
   ): Pick<IAutoMovieDirections, "x" | "y" | "z"> => {
     const there = {
       type: "kept",
-      at: lay ?? (from === "begin" ? stood : at(`${act}/${from}`)),
+      at: lay ?? (typeof from !== "string" ? from : from === "begin" ? stood : act === undefined ? PASSAGE.at(from) : at(`${act}/${from}`)),
     } as const;
     return { x: there, y: ZERO, z: there };
   };
@@ -488,8 +489,8 @@ export function floorWays(
 export namespace floorWays {
   /** Who goes down, and where. */
   export interface IWho extends standsOn.IStanding {
-    /** Id of the act, whose moments have the names of the positions. */
-    readonly act: string;
+    /** Path to the course whose beats have the names of the positions, where what is stated here also stands outside it. That course when absent. */
+    readonly act?: string;
 
     /** The level ground under the body as it stands, with `+Y` up and `+Z` ahead of it. */
     readonly ground: IAutoMovieFrameReference;

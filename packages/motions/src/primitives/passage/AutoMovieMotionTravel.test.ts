@@ -86,16 +86,16 @@ describe("Bodies that travel, follow and are towed", (): void => {
       const follow = AutoMovieMotionTravel.follow({ ...start, leader, members, lasts });
       const tow = AutoMovieMotionTravel.tow({ ...start, by: leader, at: frame, rolls, lasts });
       for (const group of [travel, follow, tow]) {
-        assert.deepEqual(findStatement(group, "way", "group").until, at("../../stop"));
+        assert.deepEqual(findStatement(group, "way", "group").until, at("stop"));
         for (const index of [0, 1]) {
           const path = `way/rolls0-${index}`;
           const relation = findStatement(group, path + "/way/rolls", "relation");
           assert.ok(relation.during.type === "interval");
           if (group !== travel && lasts === null) assert.equal(relation.during.to, null);
           else {
-            assert.deepEqual(relation.during.to, at("../end"));
+            assert.deepEqual(relation.during.to, at("@Contact/end"));
             const end = findStatement(group, path + "/end", "instant");
-            assert.deepEqual(end.bounds?.[1], { after: at("../../end"), least: 0, most: 0 });
+            assert.deepEqual(end.bounds?.[1], { after: at("@Travel/end"), least: 0, most: 0 });
           }
         }
       }

@@ -132,7 +132,7 @@ describe("Mounting and dismounting astride", (): void => {
     // The third beat of getting off and the fourth of getting on are behind the seat, with `over` beside each.
     for (const [group, name, beat] of [[up, "behind", 3], [up, "over", 4], [down, "over", 1], [down, "behind", 2]] as const) {
       const { aim, when } = findStatement(group, `way/goes/way/named0At${beat}`, "goal");
-      assert.deepEqual(when, { type: "moment", at: { type: "instant", id: `../${name}` } });
+      assert.deepEqual(when, { type: "moment", at: { type: "instant", id: `@Passage/${name}` } });
       assert.ok(aim.type === "frame");
       assert.deepEqual([aim.frame, aim.in], [onPart("a", `${other}Sole`), SEAT]);
       const legs = [aim.hold?.x, aim.hold?.y, aim.hold?.z].map((axis) => {

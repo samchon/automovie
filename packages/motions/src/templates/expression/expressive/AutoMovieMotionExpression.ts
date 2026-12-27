@@ -11,17 +11,18 @@ import { expressionHelpers } from "../../../internal/expression/expressionHelper
 import { pair } from "../../../internal/expression/pair";
 import { still } from "../../../internal/expression/still";
 import { valuesOf } from "../../../internal/expression/valuesOf";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { comes } from "../../../internal/statement/comes";
+import { labelled } from "../../../internal/statement/labelled";
 import { sum } from "../../../internal/statement/sum";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionAttention } from "../../interaction/social/AutoMovieMotionAttention";
+
+const { act, at } = labelled("Expression");
 
 /**
  * Faces that come, stay and go, by their names or as weights of the channels of a body.

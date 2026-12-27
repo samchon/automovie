@@ -16,11 +16,10 @@ import { AHEAD } from "../../internal/statement/AHEAD";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { UP } from "../../internal/statement/UP";
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { at } from "../../internal/statement/at";
 import { bounded } from "../../internal/statement/bounded";
 import { held } from "../../internal/statement/held";
+import { labelled } from "../../internal/statement/labelled";
 import { leaning } from "../../internal/statement/leaning";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
@@ -39,6 +38,8 @@ import { AutoMovieMotionPosture } from "../../primitives/pose/AutoMovieMotionPos
 import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import type { IAutoMovieMotionBody } from "../IAutoMovieMotionBody";
 import { AutoMovieMotionShooting } from "./AutoMovieMotionShooting";
+
+const { act, at } = labelled("Pistol");
 
 /**
  * A pistol in both hands of a person who stands: aimed, carried ready and fired.
@@ -311,7 +312,7 @@ export namespace AutoMovieMotionPistol {
   }
 }
 
-/** What a pistol is held and brought up by, as it reads from inside the act. */
+/** What a pistol is held and brought up by. */
 type IRaised = Omit<AutoMovieMotionPistol.IHeld, "id" | "from" | "until">;
 
 /** The pistol in the hand, the other hand at it, the sights at their place until a moment, and head and eyes on the mark when stated. */

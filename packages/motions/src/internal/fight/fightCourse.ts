@@ -8,9 +8,9 @@ import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMot
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { OPEN } from "../statement/OPEN";
+import { PASSAGE } from "../statement/PASSAGE";
 import { UP } from "../statement/UP";
 import { ZERO } from "../statement/ZERO";
-import { at } from "../statement/at";
 import { bodyOf } from "../statement/bodyOf";
 import { facing } from "../statement/facing";
 import { held } from "../statement/held";
@@ -31,8 +31,7 @@ import type { IBlow } from "./IBlow";
 
 /**
  * A body steps out of standing into a fighting stance and, where a blow is stated, strikes out of
- * it, while the blow itself says what the striking end does. It is the way of a course with the id
- * `goes`.
+ * it, while the blow itself says what the striking end does. It is the way of a course.
  *
  * Its beats are `still`, `loads`, `passes` and `guard`, where the stance is taken. A blow adds
  * `winds`, `drives`, where it lands, and `settles`. With a kick the foot leaves at `bears`, which
@@ -90,7 +89,7 @@ export function fightCourse(
     a: ground,
     b: onPart(body, `${side}ToePads`),
     hold: {
-      ...keptFrom(from === "begin" ? stood : at(`goes/${from}`)),
+      ...keptFrom(from === "begin" ? stood : PASSAGE.at(from)),
       turnX: OPEN,
       turnY: OPEN,
     },

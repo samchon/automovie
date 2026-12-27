@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
+import { EXERCISE } from "../../../internal/exercise/EXERCISE";
 import { FLOOR_EXERCISES } from "../../../internal/exercise/FLOOR_EXERCISES";
 import type { IExerciseCourse } from "../../../internal/exercise/IExerciseCourse";
 import { LEG_EXERCISES } from "../../../internal/exercise/LEG_EXERCISES";
@@ -17,9 +18,7 @@ import { exerciseSet } from "../../../internal/exercise/exerciseSet";
 import { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { grip } from "../../../internal/handling/grip";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { beat } from "../../../internal/whole-body/beat";
@@ -32,6 +31,8 @@ import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMot
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionGesture } from "../../expression/expressive/AutoMovieMotionGesture";
+
+const { act, at } = EXERCISE;
 
 /**
  * Exercises by their names, from a person who stands: squats, lunges, push-ups, crunches, holds,
@@ -85,7 +86,7 @@ export namespace AutoMovieMotionExercise {
       const hands: Readonly<Partial<Record<AutoMovieBodySide, string>>> = loads?.hands ?? {};
       const does: (p: exerciseBody.IBody) => IExerciseCourse = KINDS[kind];
       const { goes, rests = [], set, closes } = does(exerciseBody({
-        body, stood, ground, act: "goes", side, count, alternates, expanded, order, on: { site: on?.site ?? ground },
+        body, stood, ground, act: at("goes").id, side, count, alternates, expanded, order, on: { site: on?.site ?? ground },
       }));
       const who = { body, stood };
       const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => hands[hand] ?? []))];

@@ -3,7 +3,7 @@ import type {
   IAutoMovieNumberSum,
 } from "@automovie/interface";
 
-import { edge } from "./edge";
+import type { IOwnNames } from "./IOwnNames";
 
 /**
  * A moment at a share of the present pass of a cycle, counted from the phase of the
@@ -11,15 +11,16 @@ import { edge } from "./edge";
  *
  * @param passed Id of the pass end for a contact that may run into the next pass,
  *   or true to use the edges of the enclosing cycle.
- *   A calculated share uses the cycle itself. Without this option the share must
- *   stay within the present pass.
- * @param of Total of which the share is a part, such as the seconds of the pass. Absent, 1.
+ *   A calculated share uses the cycle itself. `undefined`, the share must stay within
+ *   the present pass.
+ * @param of Total of which the share is a part, such as the seconds of the pass. `undefined`, 1.
  */
 export function shareOf(
   cycle: string,
   share: number | IAutoMovieNumberSum,
-  passed?: string | true,
-  of?: number | IAutoMovieNumberSum,
+  passed: string | true | undefined,
+  of: number | IAutoMovieNumberSum | undefined,
+  { at, edge }: IOwnNames,
 ): IAutoMovieInstantReference {
   if (share === 0) return edge(cycle, "begin");
   if (share === 1 && of === undefined) return edge(cycle, "end");
@@ -33,6 +34,6 @@ export function shareOf(
       ? {}
       : passed === true || typeof share !== "number" || of !== undefined
         ? { passed: "cycle" as const }
-        : { passed: { type: "instant", id: passed } as const }),
+        : { passed: at(passed) }),
   };
 }

@@ -188,7 +188,7 @@ describe("Declared supports during changes of stance", (): void => {
     const stopped = AutoMovieMotionSeat.sit({ ...input, until: at("start", 0.6) });
     const sit = supports(full);
     const cut = supports(stopped);
-    assert.deepEqual(cut.way.until, at("../../start", 0.6));
+    assert.deepEqual(cut.way.until, at("start", 0.6));
     assert.deepEqual(cut.way.statements, sit.way.statements);
     assert.deepEqual(cut.beats, sit.beats);
     assert.ok(!full.statements.some(({ id }) => id === "footing"));
@@ -196,9 +196,9 @@ describe("Declared supports during changes of stance", (): void => {
     assert.ok(footing?.type === "group");
     const begin = footing.statements.find(({ id }) => id === "begin");
     assert.ok(begin?.type === "instant");
-    assert.deepEqual(begin.bounds, [{ after: at("../../start", 0.6), least: 0, most: 0 }]);
+    assert.deepEqual(begin.bounds, [{ after: at("start", 0.6), least: 0, most: 0 }]);
     const held = readSupports(footing, "actor");
-    assert.deepEqual(held.way.until, at("../../sits"));
+    assert.deepEqual(held.way.until, at("@Passage/sits"));
     assert.deepEqual(held.sites("contact"), FEET);
     assert.deepEqual(sit.sites("lowers"), FEET);
     assert.deepEqual(sit.sites("sits"), [...FEET, "seat"]);
@@ -213,7 +213,7 @@ describe("Declared supports during changes of stance", (): void => {
     const bends = rise.way.statements.flatMap((goal) => {
       if (goal.type !== "goal" || goal.aim.type !== "measure" || goal.aim.measure.type !== "coordinate")
         return [];
-      assert.deepEqual(goal.when, { type: "moment", at: at("../stands") });
+      assert.deepEqual(goal.when, { type: "moment", at: at("@Passage/stands") });
       assert.deepEqual(goal.aim.within, { least: 0, most: 0 });
       return [goal.aim.measure.coordinate];
     });
@@ -225,7 +225,7 @@ describe("Declared supports during changes of stance", (): void => {
     const { way, delay } = supports(AutoMovieMotionSeat.sit({ ...START, id: "sit", on: onPart("stool", "top"), seconds: { lowers: tabled, sits: 0.63 }, leans: 0.08 }));
     assert.deepEqual(delay("lowers"), tabled);
     const ahead = way.statements.flatMap((goal) =>
-      goal.type === "goal" && goal.when.type === "moment" && goal.when.at.type === "instant" && goal.when.at.id === "../sits" &&
+      goal.type === "goal" && goal.when.type === "moment" && goal.when.at.type === "instant" && goal.when.at.id === "@Passage/sits" &&
       goal.aim.type === "frame" && goal.aim.frame.type === "body" && goal.aim.frame.frame === "chest" ? [goal.aim.hold?.z] : []);
     assert.deepEqual(ahead, [{ type: "held", value: limbsOf("actor").leg(0.08) }]);
   });

@@ -76,13 +76,13 @@ describe("A pistol in both hands", (): void => {
 
   test("is fired once the sights are there, taken by the kick and brought back on the same mark", (): void => {
     const group = fire("right");
-    assert.deepEqual(findStatement(group, "shown", "instant").bounds?.[0]?.after, at("way/sights/arrival"));
-    assert.deepEqual((["break", "launch", "end"] as const).map((id) => findStatement(group, id, "instant").bounds?.[0]?.after), [at("way/fires/break"), at("way/fires/launch"), at("way/fires/end")]);
+    assert.deepEqual(findStatement(group, "shown", "instant").bounds?.[0]?.after, at("@Pistol/way/sights/arrival"));
+    assert.deepEqual((["break", "launch", "end"] as const).map((id) => findStatement(group, id, "instant").bounds?.[0]?.after), [at("@Pistol/way/fires/break"), at("@Pistol/way/fires/launch"), at("@Pistol/way/fires/end")]);
     // Nothing holds the pistol on the mark while it kicks.
     const sights = findStatement(group, "way/sights/way/arrives", "goal");
     assert.ok(sights.when.type === "interval" && sights.when.to?.type === "instant");
     assert.match(sights.when.to.id, /end$/);
-    assert.deepEqual(findStatement(group, "way/sights/end", "instant").bounds?.at(-1)?.after, at("../fires/launch"));
+    assert.deepEqual(findStatement(group, "way/sights/end", "instant").bounds?.at(-1)?.after, at("@Pistol/fires/launch"));
     const { aim } = findStatement(group, "way/stays/way/arrives", "goal");
     assert.ok(aim.type === "frame");
     assert.deepEqual([aim.frame, aim.in], [onPart("gun", "sight"), sightOf(group)]);

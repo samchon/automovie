@@ -5,8 +5,8 @@ import type {
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import { AutoMovieMotionClosing } from "../../primitives/closing/AutoMovieMotionClosing";
+import type { IOwnNames } from "./IOwnNames";
 import type { StatementDraft } from "./StatementDraft";
-import { at } from "./at";
 
 /**
  * The members that close while a thing changes hands: they touch as the new grip has it, have closed
@@ -18,6 +18,7 @@ import { at } from "./at";
  */
 export function closesBehind(
   location: IAutoMovieCompilerLocation | undefined, takes: string, from: IAutoMovieInstantReference, closes: AutoMovieMotionClosing.IGrasp | null, holds: AutoMovieMotionWhen | null,
+  { at }: IOwnNames,
 ): readonly StatementDraft[] {
   return closes === null
     ? []

@@ -1,11 +1,7 @@
-import type {
-  IAutoMovieInstantReference,
-  IAutoMovieStagingInstant,
-} from "@automovie/interface";
-
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
+import type { ILabelled } from "./ILabelled";
+import type { IOwnNames } from "./IOwnNames";
 import { after } from "./after";
-import { at } from "./at";
 import { comes } from "./comes";
 import { lasts } from "./lasts";
 
@@ -14,14 +10,15 @@ export function meets(
   name: string,
   arrives: AutoMovieMotionWhen | undefined,
   stays: AutoMovieMotionWhen | null,
-): { readonly moments: readonly Omit<IAutoMovieStagingInstant, "location">[]; readonly end: IAutoMovieInstantReference | null } {
-  const { moments, end } = lasts(name, stays);
+  own: IOwnNames,
+): ILabelled.IMoments {
+  const { moments, end } = lasts(name, stays, own);
   return {
     end,
     moments: [
       arrives === undefined
-        ? after(name, at("begin"), 0)
-        : comes(name, at("begin"), arrives),
+        ? after(name, own.at("begin"), 0)
+        : comes(name, own.at("begin"), arrives),
       ...moments,
     ],
   };

@@ -57,8 +57,8 @@ export namespace AutoMovieMotionFloor {
   export function down(
     { body, onto, ground, side: first, still, seconds, ...start }: IDown,
   ): IAutoMovieStagingGroup {
-    const { id, from: stood } = start;
-    const way: floorWays.IWay = floorWays({ body, stood, act: id, ground: ground ?? underFeet(body, stood), first })[WAYS[onto]]();
+    const { from: stood } = start;
+    const way: floorWays.IWay = floorWays({ body, stood, ground: ground ?? underFeet(body, stood), first })[WAYS[onto]]();
     return AutoMovieMotionPassage.course({
       ...start,
       balanced: way.balanced,
@@ -93,7 +93,7 @@ export namespace AutoMovieMotionFloor {
   export function up(
     { body, off, ground, stood, side: first, still, seconds, ...start }: IUp,
   ): IAutoMovieStagingGroup {
-    const way: floorWays.IUpWay = floorWays({ body, stood, act: start.id, ground: ground ?? underFeet(body, stood), lay: start.from, first })[UP_WAYS[off]]();
+    const way: floorWays.IUpWay = floorWays({ body, stood, ground: ground ?? underFeet(body, stood), lay: start.from, first })[UP_WAYS[off]]();
     return AutoMovieMotionPassage.course({
       ...start,
       beats: [

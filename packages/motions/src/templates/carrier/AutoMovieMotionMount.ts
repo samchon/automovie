@@ -6,10 +6,9 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { at } from "../../internal/statement/at";
 import { bodyOf } from "../../internal/statement/bodyOf";
+import { labelled } from "../../internal/statement/labelled";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
 import { sum } from "../../internal/statement/sum";
@@ -30,6 +29,8 @@ import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionRea
 import type { IAutoMovieMotionBody } from "../IAutoMovieMotionBody";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
+
+const { act, at } = labelled("Mount");
 
 /**
  * A person gets astride of something from beside it, and off it again.

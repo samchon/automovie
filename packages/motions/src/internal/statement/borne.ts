@@ -2,8 +2,8 @@ import type { IAutoMovieInstantReference } from "@automovie/interface";
 
 import type { IAutoMovieMotionBearing } from "../../primitives/act/IAutoMovieMotionBearing";
 import type { IAutoMovieMotionStance } from "../../primitives/act/IAutoMovieMotionStance";
+import type { IOwnNames } from "./IOwnNames";
 import type { StatementDraft } from "./StatementDraft";
-import { at } from "./at";
 import { balancing } from "./balancing";
 import { during } from "./during";
 import { facing } from "./facing";
@@ -20,6 +20,7 @@ import { keptFrom } from "./keptFrom";
 export function borne(
   { bearings, balanced }: Pick<IAutoMovieMotionStance, "bearings" | "balanced">,
   end: IAutoMovieInstantReference | null,
+  { at }: IOwnNames,
 ): readonly StatementDraft[] {
   return [
     ...bearings.flatMap((

@@ -285,7 +285,7 @@ test("a rhythm of joints is one wave from the begin of the act to its end, which
   assert.deepEqual(wave.law, { type: "wave", period: 0.25, sines: [{ amplitude: 1, phase: 0 }] });
   assert.equal(wave.ramp, 0.1);
   const bounds = (name: string) => findStatement(act, `way/swings/${name}`, "instant").bounds?.at(-1)?.after;
-  assert.deepEqual([bounds("begin"), bounds("end")], [{ type: "instant", id: "../../begin" }, { type: "instant", id: "../../end" }]);
+  assert.deepEqual([bounds("begin"), bounds("end")], [{ type: "instant", id: "@Animal/begin" }, { type: "instant", id: "@Animal/end" }]);
 });
 
 test("a spin begins and ends at rest, so its first and last turns are the smallest", (): void => {

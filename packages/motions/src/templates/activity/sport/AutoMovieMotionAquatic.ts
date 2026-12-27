@@ -7,10 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
+import { labelled } from "../../../internal/statement/labelled";
 import { settled } from "../../../internal/statement/settled";
 import { sum } from "../../../internal/statement/sum";
 import type { IAutoMovieMotionCarrier } from "../../../primitives/act/IAutoMovieMotionCarrier";
@@ -18,6 +17,8 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+
+const { act, at } = labelled("Aquatic");
 
 /**
  * Actions of a body in water.

@@ -16,30 +16,22 @@ import type {
 
 import { OPEN_PLACE } from "../../internal/statement/OPEN_PLACE";
 import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
+import { PASSAGE } from "../../internal/statement/PASSAGE";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
 import { approached } from "../../internal/statement/approached";
-import { at } from "../../internal/statement/at";
 import { balancing } from "../../internal/statement/balancing";
 import { based } from "../../internal/statement/based";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
-import { edge } from "../../internal/statement/edge";
 import { facing } from "../../internal/statement/facing";
 import { joined } from "../../internal/statement/joined";
-import { lasts } from "../../internal/statement/lasts";
-import { leading } from "../../internal/statement/leading";
 import { located } from "../../internal/statement/located";
 import { measured } from "../../internal/statement/measured";
-import { meets } from "../../internal/statement/meets";
-import { outward } from "../../internal/statement/outward";
 import { posed } from "../../internal/statement/posed";
 import { settled } from "../../internal/statement/settled";
-import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
-import { touchesOf } from "../../internal/statement/touchesOf";
 import { valued } from "../../internal/statement/valued";
 import { wished } from "../../internal/statement/wished";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
@@ -50,6 +42,9 @@ import type { IAutoMovieMotionPlacing } from "../act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionPose } from "../act/IAutoMovieMotionPose";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 import type { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
+
+const { act, at, edge, label, lasts, leading, meets, shareOf, touchesOf } =
+  PASSAGE;
 
 /**
  * A body that goes from place to place, or from one stance to the next: on ends that step, up
@@ -234,9 +229,8 @@ export namespace AutoMovieMotionPassage {
       moments: [after("end", edge("way/pass", "end"), 0)],
       way: [
         stated({
-          type: "cycle" as const, id: "pass", from: at("begin", loads), until: { type: "passes" as const, count }, period, shift: shift ?? undefined,
-          // A pass is a scope of its own, so what the author named lies one further out.
-          members: outward(ends).map((
+          type: "cycle" as const, id: "pass", label, from: at("begin", loads), until: { type: "passes" as const, count }, period, shift: shift ?? undefined,
+          members: ends.map((
             { id, phase, symmetries, contacts, limb, hangs, over }: ISteps.IEnd,
           ) => stated({
             phase, symmetries,
@@ -322,7 +316,7 @@ export namespace AutoMovieMotionPassage {
       IAutoMovieMotionPose,
       "root" | "named"
     > {
-      /** Its id, without a slash. No other position has it and no statement in reach of the act, because a pass may hide no id. */
+      /** Its id, without a slash. No other position has it. */
       readonly name: string;
 
       /**
@@ -381,9 +375,8 @@ export namespace AutoMovieMotionPassage {
       moments: [after("end", edge("way/pass", "end"), 0)],
       way: [
         {
-          type: "cycle", id: "pass", from: at("begin"), until: { type: "passes", count }, period,
-          // A pass is a scope of its own, so what the author named lies one further out.
-          members: outward(parts).map((
+          type: "cycle", id: "pass", label, from: at("begin"), until: { type: "passes", count }, period,
+          members: parts.map((
             { phase, symmetries, ...part }: IRepeat.IPart,
           ) => stated({ phase, symmetries, statements: located(location, taken(part)) })),
         },
@@ -393,7 +386,7 @@ export namespace AutoMovieMotionPassage {
           Array.from({ length: count }, (
             _: unknown,
             pass: number,
-          ): StatementDraft => after(alias(name, pass), { type: "instant", id: name, pass }, 0)))),
+          ): StatementDraft => after(alias(name, pass), { ...at(name), pass }, 0)))),
       ],
     }));
   }
@@ -505,13 +498,16 @@ export namespace AutoMovieMotionPassage {
     readonly balanced: readonly ICourse.IBalance[];
   }
   export namespace ICourse {
-    /** Between which beats something counts. */
-    export interface ISpan {
-      /** Name of the beat with which it begins, or `begin`. A moment beside the act has its path from there, such as `../reps/end`. */
-      readonly from: string;
+    /** The name of a beat of the act, or `begin`. A moment beside the act is a reference. */
+    export type IMoment = string | IAutoMovieInstantReference;
 
-      /** Name of the later beat with which it ends, or such a path. `null`, it lasts to the end of the staging. */
-      readonly to: string | null;
+    /** Between which moments something counts. */
+    export interface ISpan {
+      /** When it begins. */
+      readonly from: ICourse.IMoment;
+
+      /** When it ends. `null`, it lasts to the end of the staging. */
+      readonly to: ICourse.IMoment | null;
     }
 
     /** One moment, and how the body then is. */
@@ -581,9 +577,10 @@ export namespace AutoMovieMotionPassage {
   export function course(props: ICourse): IAutoMovieStagingGroup {
     return act(props, ({ beats, contacts, balanced }) => {
       const before = (index: number): IAutoMovieInstantReference => at(beats[index - 1]?.name ?? "begin");
+      const moment = (one: ICourse.IMoment): IAutoMovieInstantReference => (typeof one === "string" ? at(one) : one);
       const spanned = (
         { from, to }: ICourse.ISpan,
-      ): IAutoMovieStagingInterval => during(at(from), to === null ? null : at(to));
+      ): IAutoMovieStagingInterval => during(moment(from), to === null ? null : moment(to));
       return {
         moments: [...beats.map((
           { name, arrives }: ICourse.IBeat,
@@ -761,7 +758,7 @@ export namespace AutoMovieMotionPassage {
           { coordinate },
         ) => reference(coordinate))) : undefined;
         // The first pass has none before it, and then this moment is the begin of the act.
-        const sets: IAutoMovieInstantReference = before === undefined ? { type: "instant", id: left(positions.length - 1), later: -1 } : at(left(index - 1));
+        const sets: IAutoMovieInstantReference = before === undefined ? { ...at(left(positions.length - 1)), later: -1 } : at(left(index - 1));
         /** What the position before leads too passes on from there without a stop, so nothing says when it sets out. */
         const from = (
           isLed: boolean | undefined,

@@ -8,14 +8,12 @@ import type {
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { closesBehind } from "../../../internal/statement/closesBehind";
 import { comes } from "../../../internal/statement/comes";
 import { follows } from "../../../internal/statement/follows";
+import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { standing } from "../../../internal/statement/standing";
 import { stated } from "../../../internal/statement/stated";
@@ -27,6 +25,9 @@ import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMot
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+const own = labelled("Exchange");
+const { act, at, borne } = own;
 
 /**
  * What passes between partners: a thing that is offered, and ends that meet and are shaken.
@@ -118,7 +119,7 @@ export namespace AutoMovieMotionExchange {
     ) => {
       // One moment for all that ends then, so drawn seconds are drawn once.
       const stays: AutoMovieMotionWhen = dwell === 0 ? 0 : at("leaves");
-      const back = returned(location, at("leaves"), returns);
+      const back = returned(location, at("leaves"), returns, own);
       return {
         moments: [after("offered", at("way/offers/arrival"), 0), follows("leaves", at("offered"), dwell), back.end],
         lasting: borne({ bearings, balanced }, at("end")),
@@ -130,7 +131,7 @@ export namespace AutoMovieMotionExchange {
                   id: "passes", location, from: at("begin"), giver: grip, receiver: answer.grip, arrives: at("offers/arrival"), overlap: stays,
                   lasts: answer.holds, place: null, stance: standing(receives),
                 }),
-                ...closesBehind(location, "passes", at("begin"), answer.closes, answer.holds),
+                ...closesBehind(location, "passes", at("begin"), answer.closes, answer.holds, own),
                 ...(answer.opens === null ? [] : [AutoMovieMotionPosture.show({ ...answer.opens, id: "opens", location, from: at("passes/contact"), lasts: 0 })]),
               ]
             : [
@@ -240,7 +241,7 @@ export namespace AutoMovieMotionExchange {
     return act(props, (
       { offers, arrives, answer, receives, bearings, balanced, returns },
     ) => {
-      const back = returned(location, at("leaves"), returns);
+      const back = returned(location, at("leaves"), returns, own);
       const shaken = answer.type === "refuses" ? 0 : (answer.shake?.lasts ?? 0);
       const parted = answer.type === "refuses" ? [follows("leaves", at("contact"), answer.dwell)] : [
         follows("closed", at("contact"), answer.loads), follows("shaken", at("closed"), shaken), follows("leaves", at("shaken"), answer.dwell),

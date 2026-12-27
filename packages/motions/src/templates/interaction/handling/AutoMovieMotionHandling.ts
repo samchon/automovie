@@ -12,11 +12,8 @@ import type {
 import type { IActParts } from "../../../internal/statement/IActParts";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { approached } from "../../../internal/statement/approached";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { closesBehind } from "../../../internal/statement/closesBehind";
 import { comes } from "../../../internal/statement/comes";
@@ -26,7 +23,7 @@ import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
 import { joined } from "../../../internal/statement/joined";
 import { keptFrom } from "../../../internal/statement/keptFrom";
-import { lasts } from "../../../internal/statement/lasts";
+import { labelled } from "../../../internal/statement/labelled";
 import { shifted } from "../../../internal/statement/shifted";
 import { standing } from "../../../internal/statement/standing";
 import { stood } from "../../../internal/statement/stood";
@@ -38,6 +35,9 @@ import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMot
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+const own = labelled("Handling");
+const { act, at, borne, lasts } = own;
 
 /**
  * Things that are taken, moved, used and put down.
@@ -121,7 +121,7 @@ export namespace AutoMovieMotionHandling {
           id: "takes", location, from: at("begin"), giver: support === null ? null : leaving(support), receiver: grip,
           arrives, overlap: loads, lasts: holds, place: null, stance: standing(stance),
         }),
-        ...closesBehind(location, "takes", at("begin"), closes, holds),
+        ...closesBehind(location, "takes", at("begin"), closes, holds, own),
         ...(carry === null ? [] : [brought("carries", location, at("takes/parts"), carry, stays === null && holds !== null ? at("takes/end") : stays)]),
       ],
     }));
@@ -335,7 +335,7 @@ export namespace AutoMovieMotionHandling {
         ...(pushes === null ? [] : [
           inPassage("waits", during(at("begin"), at("contact")), pushes, { type: "held", value: pushes.waits }),
           inPassage("rides", during(at("contact"), at("home")), pushes, { type: "open" }),
-          followed("driven", during(at("contact"), at("home")), { relation: "rides", direction: pushes.along }, { type: "direction", relation: "guides", direction: pushes.along }, pushes.rows.map(({ tool, thing }: IRam.IDepth): IFollowed => ({ at: tool, value: thing }))),
+          followed("driven", during(at("contact"), at("home")), { relation: at("rides").id, direction: pushes.along }, { type: "direction", relation: at("guides").id, direction: pushes.along }, pushes.rows.map(({ tool, thing }: IRam.IDepth): IFollowed => ({ at: tool, value: thing }))),
         ]),
         brought("goes", location, at("contact"), { ...home, arrives: at("home") }, at("leaves")),
         brought("returns", location, at("leaves"), { ...out, arrives: at("end") }),
@@ -414,7 +414,7 @@ export namespace AutoMovieMotionHandling {
           ...Object.entries(tracks).flatMap(([direction, rows]): readonly StatementDraft[] =>
             rows === undefined
               ? []
-              : [followed(`by ${direction}`, during(at("takes"), at("home")), { relation: "rides", direction: direction as keyof IAutoMovieDirections }, by, rows)]),
+              : [followed(`by ${direction}`, during(at("takes"), at("home")), { relation: at("rides").id, direction: direction as keyof IAutoMovieDirections }, by, rows)]),
           ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { hold: keptFrom(at("home")), lead: 1 })]),
         ],
       };
@@ -648,7 +648,7 @@ export namespace AutoMovieMotionHandling {
         type: "table",
         leader: by,
         follower: { type: "direction", ...follower },
-        rows: rows.map(({ at, value }) => ({ leader: at, follower: value })),
+        rows: rows.map((row: IFollowed) => ({ leader: row.at, follower: row.value })),
       },
     };
   }

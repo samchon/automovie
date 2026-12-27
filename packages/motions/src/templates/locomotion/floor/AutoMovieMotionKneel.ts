@@ -75,12 +75,7 @@ export namespace AutoMovieMotionKneel {
   ): IAutoMovieStagingGroup {
     const stood: IAutoMovieInstantReference = start.from;
     const { positions, contacts, balanced } = write(
-      kneelWays({
-        body,
-        stood,
-        ground: ground ?? underFeet(body, stood),
-        act: start.id,
-      }),
+      kneelWays({ body, stood, ground: ground ?? underFeet(body, stood) }),
     );
     return AutoMovieMotionPassage.course({
       ...start,

@@ -5,14 +5,13 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
+import { PASSAGE } from "../../../internal/statement/PASSAGE";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { ZERO } from "../../../internal/statement/ZERO";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
-import { outward } from "../../../internal/statement/outward";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { beat } from "../../../internal/whole-body/beat";
 import { bendsOf } from "../../../internal/whole-body/bendsOf";
@@ -121,7 +120,7 @@ export namespace AutoMovieMotionSeat {
     if (start.until === undefined) return descent;
     // The cut ends every contact in the way. Keep only the standing places
     // between the interruption and the planned handover to the seat.
-    const [first, ...rest] = feet(body, at("begin")).map(({ a, b, hold }) => ({
+    const [first, ...rest] = feet(body, start.from).map(({ a, b, hold }) => ({
       a,
       b,
       hold,
@@ -129,8 +128,8 @@ export namespace AutoMovieMotionSeat {
     const footing = AutoMovieMotionContact.bear({
       id: "footing",
       location: start.location,
-      from: outward(start.until),
-      until: at("sits"),
+      from: start.until,
+      until: PASSAGE.at("sits"),
       ends: [first!, ...rest],
       lasts: null,
       balanced: [],

@@ -5,9 +5,9 @@ import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMoti
 import { AutoMovieMotionStrike } from "../../primitives/target/AutoMovieMotionStrike";
 import type { IActParts } from "./IActParts";
 import type { IDelivered } from "./IDelivered";
+import type { IOwnNames } from "./IOwnNames";
 import type { StatementDraft } from "./StatementDraft";
 import { after } from "./after";
-import { at } from "./at";
 import { brought } from "./brought";
 import { returned } from "./returned";
 
@@ -15,14 +15,16 @@ import { returned } from "./returned";
  * A blow of a whole body: its way, the blow with or without a held thing, the ends that are kept
  * up meanwhile and those that go back.
  *
- * @param given What the author gave, as it reads from inside the act.
+ * @param given What the author gave.
  * @returns The parts of an act with the moments `turn`, `contact`, `finish` and `end`.
  */
 export function delivered(
   location: IAutoMovieCompilerLocation | undefined,
   { grips: [grip, ...grips], holds, goes, raises, returns, ...blow }: Omit<IDelivered, "id" | "location">,
+  own: IOwnNames,
 ): Required<IActParts> {
-  const back = returned(location, at("finish"), returns);
+  const { at } = own;
+  const back = returned(location, at("finish"), returns, own);
   const strikes: AutoMovieMotionStrike.IStrike = {
     ...blow,
     id: "hits",

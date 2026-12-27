@@ -21,13 +21,12 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { UP } from "../../../internal/statement/UP";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
 import { comes } from "../../../internal/statement/comes";
 import { facing } from "../../../internal/statement/facing";
+import { labelled } from "../../../internal/statement/labelled";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { sum } from "../../../internal/statement/sum";
@@ -47,6 +46,8 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionAttention } from "../../interaction/social/AutoMovieMotionAttention";
 import { AutoMovieMotionGesture } from "./AutoMovieMotionGesture";
+
+const { act, at } = labelled("Sign");
 
 /**
  * The usual signs by their names, for every body with the arms and the head of a person.
@@ -471,7 +472,7 @@ function periodicHand({
     ? at(`sways${suffix}/end`)
     : hasFingers
       ? at(`fingers${suffix}/end`)
-      : at(shows.id, sum({ value: cycle, factor: passes }));
+      : { ...shows, offset: sum({ value: cycle, factor: passes }) };
   const tail: readonly StatementDraft[] = ends === "far"
     ? [
         AutoMovieMotionGesture.gesture({
@@ -713,10 +714,10 @@ function bent(
       const oscNear: IWorn = pick(nearBends, oscKeys);
       const oscFar: IWorn = pick(farBends, oscKeys);
       const oscNone: IWorn = pick(none, oscKeys);
-      const cycleEnd: IAutoMovieInstantNamed = at(
-        shows(0).id,
-        sum({ value: only.times.cycle, factor: only.times.passes }),
-      );
+      const cycleEnd: IAutoMovieInstantNamed = {
+        ...shows(0),
+        offset: sum({ value: only.times.cycle, factor: only.times.passes }),
+      };
       const key = (
         when: AutoMovieMotionPosture.IPlay.IKey["when"],
         values: IWorn,

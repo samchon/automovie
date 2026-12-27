@@ -24,7 +24,7 @@ function limited(act: IAutoMovieStagingGroup): IAutoMovieStagingGroup {
   );
   assert.ok(way?.type === "group");
   assert.equal(act.until, undefined);
-  assert.deepEqual(way.until, { type: "edge", statement: "../../way", side: "end" });
+  assert.deepEqual(way.until, { type: "edge", statement: "way", side: "end" });
   return way;
 }
 
@@ -103,8 +103,8 @@ test("a zero hold asks for a moment and an open hold starts an interval there", 
   const pulse: IAutoMovieStagingStatement = showing(0);
   const held: IAutoMovieStagingStatement = showing(null);
   assert.ok(pulse.type === "goal" && held.type === "goal");
-  assert.deepEqual(pulse.when, { type: "moment", at: { type: "instant", id: "../arrival" } });
-  assert.deepEqual(held.when, { type: "interval", from: { type: "instant", id: "../arrival" }, to: null });
+  assert.deepEqual(pulse.when, { type: "moment", at: { type: "instant", id: "@Posture/arrival" } });
+  assert.deepEqual(held.when, { type: "interval", from: { type: "instant", id: "@Posture/arrival" }, to: null });
 });
 
 test("a shown bend keeps its spread and its approach, and its wish ends with the act", (): void => {
@@ -113,8 +113,8 @@ test("a shown bend keeps its spread and its approach, and its wish ends with the
     bends: [{ coordinate: { body: "gate", of: "slide" }, value: 1, spread: 0.25 }],
   })).statements[0]!;
   assert.ok(held.type === "goal" && held.aim.type === "measure");
-  assert.deepEqual(held.when, { type: "interval", from: { type: "instant", id: "../arrival" }, to: { type: "instant", id: "../end" } });
-  assert.deepEqual(held.approach, { from: { type: "instant", id: "../begin" }, pace: { type: "eased" } });
+  assert.deepEqual(held.when, { type: "interval", from: { type: "instant", id: "@Posture/arrival" }, to: { type: "instant", id: "@Posture/end" } });
+  assert.deepEqual(held.approach, { from: { type: "instant", id: "@Posture/begin" }, pace: { type: "eased" } });
   assert.deepEqual([held.aim.within, held.aim.tolerance], [{ least: 1, most: 1 }, 0.25]);
 });
 
@@ -161,7 +161,7 @@ test("a wave over a frame keeps its ramp and the measure that scales it, and end
   const layer: IAutoMovieStagingStatement = limited(AutoMovieMotionPosture.layOver({ id: "shake", from, until, lasts: 2, ...given })).statements[0]!;
   assert.ok(layer.type === "addition");
   assert.deepEqual({ on: layer.on, law: layer.law, ramp: layer.ramp, follows: layer.follows }, given);
-  assert.deepEqual(layer.during, { type: "interval", from: { type: "instant", id: "../begin" }, to: { type: "instant", id: "../end" } });
+  assert.deepEqual(layer.during, { type: "interval", from: { type: "instant", id: "@Posture/begin" }, to: { type: "instant", id: "@Posture/end" } });
 });
 
 test("an external cue named like the previous key does not replace the local ordering constraint", (): void => {
@@ -177,12 +177,12 @@ test("an external cue named like the previous key does not replace the local ord
   );
   assert.ok(next?.type === "instant");
   assert.deepEqual(next.bounds, [
-    { after: { type: "instant", id: "key0" }, least: 0 },
-    { after: { type: "instant", id: "../key0" }, least: 0, most: 0 },
+    { after: { type: "instant", id: "@Posture/key0" }, least: 0 },
+    { after: { type: "instant", id: "key0" }, least: 0, most: 0 },
   ]);
   const keys: IAutoMovieStagingStatement = limited(act).statements[0]!;
   assert.ok(keys.type === "keys");
-  assert.deepEqual(keys.keys[1]!.at, { type: "instant", id: "../key1" });
+  assert.deepEqual(keys.keys[1]!.at, { type: "instant", id: "@Posture/key1" });
 });
 
 test("each voice uses its pass while the end of the act follows the whole cycle", (): void => {
@@ -200,8 +200,8 @@ test("each voice uses its pass while the end of the act follows the whole cycle"
   assert.ok(end?.type === "instant" && cycle.type === "cycle");
   const voice: IAutoMovieStagingStatement = cycle.members[0]!.statements[0]!;
   assert.ok(voice.type === "base");
-  assert.deepEqual(end.bounds?.[0]?.after, { type: "edge", statement: "way/pass", side: "end" });
-  assert.deepEqual(voice.during.to, { type: "edge", statement: "pass", side: "end" });
+  assert.deepEqual(end.bounds?.[0]?.after, { type: "edge", statement: "@Posture/way/pass", side: "end" });
+  assert.deepEqual(voice.during.to, { type: "edge", statement: "@Posture/pass", side: "end" });
 });
 
 test("a keyed overlay distinguishes the caller's begin from the action's begin", (): void => {
@@ -211,8 +211,8 @@ test("a keyed overlay distinguishes the caller's begin from the action's begin",
     law: { type: "keys", curve: { keys: [{ at: from, value: 1 }] } },
   })).statements[0]!;
   assert.ok(layer.type === "addition" && layer.law.type === "keys");
-  assert.deepEqual(layer.during.from, { type: "instant", id: "../begin" });
-  assert.deepEqual(layer.law.curve.keys[0]!.at, { type: "instant", id: "../../begin" });
+  assert.deepEqual(layer.during.from, { type: "instant", id: "@Posture/begin" });
+  assert.deepEqual(layer.law.curve.keys[0]!.at, { type: "instant", id: "begin" });
 });
 
 test("an unbound joint leaves the next coupling and its outer relation available to the compiler", (): void => {
@@ -231,7 +231,7 @@ test("an unbound joint leaves the next coupling and its outer relation available
     ],
   }));
   assert.deepEqual(way.statements, []);
-  assert.deepEqual(way.bindings?.members[0]!.as, { type: "direction", relation: "../../way", direction: "y" });
+  assert.deepEqual(way.bindings?.members[0]!.as, { type: "direction", relation: "way", direction: "y" });
   assert.deepEqual(way.bindings?.couplings.map((tie: IAutoMovieEnvironmentCoupling): readonly string[] => {
     assert.ok(tie.type === "sum");
     return tie.terms.map((term: typeof tie.terms[number]): string => term.coordinate.joint);

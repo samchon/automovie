@@ -5,10 +5,10 @@ import type {
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
-import { at } from "../statement/at";
 import { stanceOf } from "../whole-body/stanceOf";
 import type { standsOn } from "../whole-body/standsOn";
 import { timed } from "../whole-body/timed";
+import { EXERCISE } from "./EXERCISE";
 import type { IExerciseCourse } from "./IExerciseCourse";
 import { SET_END } from "./SET_END";
 import type { armsOf } from "./armsOf";
@@ -54,11 +54,14 @@ export function exerciseSet(
     return first;
   });
   /** Index of the position with a name in a turn, and of its last one without a name. -1 is the begin of the pass. */
-  const indexOf = (turn: number, name: string | null): number => name === "begin"
+  const indexOf = (
+    turn: number,
+    name: AutoMovieMotionPassage.ICourse.IMoment | null,
+  ): number => name === "begin"
     ? boundaries[turn]! - 1
     : name === null || name === "end"
       ? boundaries[turn + 1]! - 1
-      : (names[turn]!.get(name) ?? -1);
+      : ((typeof name === "string" ? names[turn]!.get(name) : undefined) ?? -1);
   const sums: Map<number, IAutoMovieNumberSum> = new Map([[last, period]]);
   /** Seconds of the pass up to a position, and those of a whole pass more. */
   const until = (
@@ -112,10 +115,10 @@ export function exerciseSet(
       })),
     ].filter(({ from, to, wraps: isLong }) => isLong === true || from !== to);
     // What leaves as soon as it is down lies where the first repetition lays it.
-    const lay: IAutoMovieInstantReference | undefined = !wraps && since === begins ? at(`reps/way/${all[first.to]!.id}0`) : undefined;
+    const lay: IAutoMovieInstantReference | undefined = !wraps && since === begins ? EXERCISE.at(`reps/way/${all[first.to]!.id}0`) : undefined;
     return {
       contacts: bears.map((span) => touched(on({ from: "begin", to: null, sets: null }, lay), span)),
-      beside: [on({ from: since, to: wraps ? `../reps/way/${all[first.from]!.id}0` : begins, sets }, lay), on({ from: SET_END, to: null, sets: null }, lay)],
+      beside: [on({ from: since, to: wraps ? EXERCISE.at(`reps/way/${all[first.from]!.id}0`) : begins, sets }, lay), on({ from: SET_END, to: null, sets: null }, lay)],
     };
   });
   return {

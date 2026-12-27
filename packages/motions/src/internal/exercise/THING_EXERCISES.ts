@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { OPEN_TURNS } from "../statement/OPEN_TURNS";
 import { ZERO } from "../statement/ZERO";
-import { at } from "../statement/at";
 import { bounded } from "../statement/bounded";
 import { shifted } from "../statement/shifted";
 import { sum } from "../statement/sum";
@@ -17,6 +16,7 @@ import { SIDES } from "../whole-body/SIDES";
 import { limbsBent } from "../whole-body/limbsBent";
 import { otherOf } from "../whole-body/otherOf";
 import { tilted } from "../whole-body/tilted";
+import { EXERCISE } from "./EXERCISE";
 import type { IExerciseCourse } from "./IExerciseCourse";
 import { SET_END } from "./SET_END";
 import { STANDS } from "./STANDS";
@@ -58,7 +58,7 @@ function wallSit(p: IBody): IExerciseCourse {
     bends: limbsBent({ hip: 90, knee: 90 }),
     arms: [15, 20],
   };
-  const kept = { type: "kept", at: at("goes/seated") } as const;
+  const kept = { type: "kept", at: EXERCISE.at("goes/seated") } as const;
   return { goes: {
     positions: [{ ...low, name: "seated", arrives: 1.2 }, { ...low, name: "release", arrives: 2 }, { hips: null, leans: 40, bends: limbsBent({ knee: 75 }), arms: [40, 10], name: "leaves", arrives: 0.6 }, { ...STANDS, name: "stood", arrives: 0.6 }],
     contacts: [

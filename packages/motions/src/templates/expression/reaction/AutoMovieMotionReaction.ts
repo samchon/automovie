@@ -10,11 +10,10 @@ import { still } from "../../../internal/expression/still";
 import { valuesOf } from "../../../internal/expression/valuesOf";
 import { GIVINGS } from "../../../internal/reaction/GIVINGS";
 import type { IGiving as Giving } from "../../../internal/reaction/IGiving";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { held } from "../../../internal/statement/held";
+import { labelled } from "../../../internal/statement/labelled";
 import { shifted } from "../../../internal/statement/shifted";
 import { sum } from "../../../internal/statement/sum";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
@@ -38,6 +37,8 @@ import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionSign } from "../expressive/AutoMovieMotionSign";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
+
+const { act, at } = labelled("Reaction");
 
 /**
  * A person who stands answers a fright, a push, a pull or a blow: gives way over both feet,
@@ -267,7 +268,6 @@ export namespace AutoMovieMotionReaction {
     const { footing } = standsOn(who);
     const ways = floorWays({
       ...who,
-      act: start.id,
       ground: ground ?? underFeet(body, who.stood),
     });
     const falls: Pick<floorWays.IWay, "contacts"> & { readonly positions: readonly beatsOf.IPosition[] } = props.onto === "back" ? {

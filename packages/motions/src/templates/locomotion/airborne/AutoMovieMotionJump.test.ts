@@ -45,7 +45,7 @@ test("a one-foot jump shifts mass over the bearing feet and bends the airborne l
   const way = group.statements.find((statement) => statement.type === "group" && statement.id === "way")!;
   assert.equal(way.type, "group");
   const goals = way.statements.filter((statement) => statement.type === "goal");
-  const atMoment = (name: string) => goals.filter(({ when }) => when.type === "moment" && when.at.type === "instant" && when.at.id === `../${name}`);
+  const atMoment = (name: string) => goals.filter(({ when }) => when.type === "moment" && when.at.type === "instant" && when.at.id === `@Passage/${name}`);
   // Loads and plants place the body's mass frame over the bearing contacts, not hips.
   assert.ok(atMoment("loads").some(({ aim }) => aim.type === "frame" && aim.frame.type === "mass"));
   assert.ok(atMoment("plants").some(({ aim }) => aim.type === "frame" && aim.frame.type === "mass"));
@@ -65,13 +65,13 @@ test("a two-foot jump omits step moments and airborne free-leg bends, and applie
   assert.equal(way.type, "group");
   const goals = way.statements.filter((statement) => statement.type === "goal");
   // No free-leg bends at `air` when jumping off both feet.
-  const air = goals.filter(({ when }) => when.type === "moment" && when.at.type === "instant" && when.at.id === "../air");
+  const air = goals.filter(({ when }) => when.type === "moment" && when.at.type === "instant" && when.at.id === "@Passage/air");
   assert.equal(air.length, 0);
   // Non-zero turns produce a frame goal at `land` approaching from `takeoff`.
   const turnGoal = goals.find(({ when, aim }) =>
-    when.type === "moment" && when.at.type === "instant" && when.at.id === "../land" && aim.type === "frame" && aim.turns !== undefined);
+    when.type === "moment" && when.at.type === "instant" && when.at.id === "@Passage/land" && aim.type === "frame" && aim.turns !== undefined);
   assert.notEqual(turnGoal, undefined);
-  assert.deepEqual(turnGoal?.approach?.from, { type: "instant", id: "../takeoff" });
+  assert.deepEqual(turnGoal?.approach?.from, { type: "instant", id: "@Passage/takeoff" });
   if (turnGoal?.aim.type === "frame") {
     assert.deepEqual(turnGoal.aim.turns, { axis: { x: 0, y: 1, z: 0 }, count: 1 });
   }
@@ -98,15 +98,15 @@ test("a jump off one foot gives it the weight before the other leaves, and that 
 test("a foot that kicks sets out for the ground only once the other act has done with it", (): void => {
   const approaches = (kicks?: AutoMovieBodySide) =>
     readSupports(AutoMovieMotionJump.jump({ ...BOTH, ...(kicks === undefined ? {} : { kicks }) }), "a").way.statements
-      .flatMap((one) => one.type === "relation" && JSON.stringify(one.during.from) === JSON.stringify(at("../land")) ? [one.begin?.approach?.from] : []);
-  assert.deepEqual(approaches(), [at("../takeoff"), at("../takeoff")]);
-  assert.deepEqual(approaches("right"), [at("../takeoff"), at("../air")]);
+      .flatMap((one) => one.type === "relation" && JSON.stringify(one.during.from) === JSON.stringify(at("@Passage/land")) ? [one.begin?.approach?.from] : []);
+  assert.deepEqual(approaches(), [at("@Passage/takeoff"), at("@Passage/takeoff")]);
+  assert.deepEqual(approaches("right"), [at("@Passage/takeoff"), at("@Passage/air")]);
 });
 
 test("calling off the push cuts both contacts and goals while leaving the clock available", () => {
   const jump = AutoMovieMotionJump.jump({ ...BOTH, until: { ...STAGE_START, offset: 0.6 } });
   const { way } = readSupports(jump, "a");
-  assert.deepEqual(way.until, { type: "instant", id: "../../start", offset: 0.6 });
+  assert.deepEqual(way.until, { type: "instant", id: "start", offset: 0.6 });
   const second = secondsOf(jump);
   assert.ok(second("low") < 0.6 && 0.6 < second("takeoff"));
   assertNear(second("air") - second("takeoff"), second("land") - second("air"), "apex");
@@ -115,7 +115,7 @@ test("calling off the push cuts both contacts and goals while leaving the clock 
 test.each([BOTH, ONE])("a step moves the crouch and both landing sites together ($id)", (input) => {
   const { way } = readSupports(AutoMovieMotionJump.jump(input), "a");
   const landing = way.statements.filter((entry) => entry.type === "relation")
-    .filter(({ during }) => during.from.type === "instant" && during.from.id === "../land");
+    .filter(({ during }) => during.from.type === "instant" && during.from.id === "@Passage/land");
   assert.equal(landing.length, 2);
   const ahead = input.id === "hop" ? 0.9 : 0.4;
   for (const { a } of landing) {
@@ -134,7 +134,7 @@ test.each([BOTH, ONE])("a step moves the crouch and both landing sites together 
     ["absorbed", input.id === "hop" ? -0.215 : -0.18, input.id === "hop" ? 0.75 : 0.28],
   ] as const) {
     const root = goals.find(({ when, aim }) => when.type === "moment" && when.at.type === "instant" &&
-      when.at.id === `../${beat}` && aim.type === "frame" && aim.frame.type === "body" && aim.frame.frame === undefined);
+      when.at.id === `@Passage/${beat}` && aim.type === "frame" && aim.frame.type === "body" && aim.frame.frame === undefined);
     assert.ok(root?.aim.type === "frame");
     for (const [axis, expected] of [["y", depth], ["z", reach]] as const) {
       const held = root.aim.hold?.[axis];

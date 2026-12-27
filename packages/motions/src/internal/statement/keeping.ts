@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
-import { at } from "./at";
+import type { IOwnNames } from "./IOwnNames";
 import { during } from "./during";
 
 /**
@@ -16,6 +16,7 @@ export function keeping(
   name: string,
   stays: AutoMovieMotionWhen | null,
   end: IAutoMovieInstantReference | null,
+  { at }: IOwnNames,
 ): IAutoMovieInstantReference | IAutoMovieStagingInterval {
   return stays === 0 ? at(name) : during(at(name), end);
 }

@@ -5,11 +5,9 @@ import type {
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { comesLast } from "../../../internal/statement/comesLast";
+import { labelled } from "../../../internal/statement/labelled";
 import { standing } from "../../../internal/statement/standing";
 import type { IAutoMovieMotionPose } from "../../../primitives/act/IAutoMovieMotionPose";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
@@ -17,6 +15,8 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionExchange } from "../handling/AutoMovieMotionExchange";
 import { AutoMovieMotionHandling } from "../handling/AutoMovieMotionHandling";
+
+const { act, at, borne } = labelled("Collaboration");
 
 /**
  * Work that several bodies do together.

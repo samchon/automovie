@@ -125,7 +125,7 @@ function carriedStanding(): IStagedCase {
     seconds: 3, things: umbrella(true),
     does: () => [
       ...held(), propAct.keeps("covers", STAGE_START, palm({ ...ALOFT, fingers: { x: 0.05, y: -0.16, z: 0.97 }, palm: { x: -0.91, y: 0.28, z: -0.05 } }, 0.5)),
-      seen.past(onPart("umbrella", "canopy"), "crown", AXES.up, ["covers/arrival", "covers/end"], { least: limbs.metre(0.1) }),
+      seen.past(onPart("umbrella", "canopy"), "crown", AXES.up, ["covers/arrival", null], { least: limbs.metre(0.1) }),
       seen.past(onPart("umbrella", "canopy"), onPart("umbrella", "grip"), AXES.left, "covers/arrival", { least: 0.1 }),
     ],
   });

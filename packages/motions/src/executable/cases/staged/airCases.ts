@@ -1,8 +1,10 @@
-import { AutoMovieArchetypeAircraft, AutoMovieArchetypeHelicopter, AutoMovieArchetypeSpacecraft } from "@automovie/archetypes";
+import { AutoMovieArchetypeAircraft, AutoMovieArchetypeHelicopter, AutoMovieArchetypePart, AutoMovieArchetypeSpacecraft } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMoviePart } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMotionTravel";
 import { AIRCRAFT_FORM, HELICOPTER_FORM } from "./AIRFRAMES";
@@ -90,10 +92,15 @@ const WINGED: Readonly<Record<string, Winged>> = {
 };
 
 const CRAFTS = {
-  aircraft: () => placeModel({ declaration: AutoMovieArchetypeAircraft.create({ id: "craft", ...AIRCRAFT_FORM }, 1), at: ORIGIN }),
-  helicopter: () => placeModel({ declaration: AutoMovieArchetypeHelicopter.create({ id: "craft", ...HELICOPTER_FORM }, 1), at: ORIGIN }),
-  spacecraft: () => placeModel({ declaration: AutoMovieArchetypeSpacecraft.create({ id: "craft", length: 8, width: 4, cabinHeight: 2.75, hatchWidth: 1.4, hatchHeight: 2.1, walkwayLength: 3, walkway: false }, 18), at: ORIGIN }),
+  aircraft: () => craftOf(AutoMovieArchetypeAircraft.part({ form: AIRCRAFT_FORM })),
+  helicopter: () => craftOf(AutoMovieArchetypeHelicopter.part({ form: HELICOPTER_FORM })),
+  spacecraft: () => craftOf(AutoMovieArchetypeSpacecraft.part({ length: 8, width: 4, cabinHeight: 2.75, hatchWidth: 1.4, hatchHeight: 2.1, walkwayLength: 3, walkway: false })),
 } as const;
+
+/** The one machine of a case, which stands at the origin until it moves. */
+function craftOf(part: IAutoMoviePart): IPlacedModel {
+  return placeModel({ declaration: AutoMovieArchetypePart.model("craft", AutoMovieArchetypePart.use(part)), at: ORIGIN });
+}
 
 /** Turns of a part in a minute, in degrees per second. */
 function rpm(turns: number): number {

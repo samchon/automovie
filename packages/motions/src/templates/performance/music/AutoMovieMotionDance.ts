@@ -6,13 +6,13 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
+import { PASSAGE } from "../../../internal/statement/PASSAGE";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { held } from "../../../internal/statement/held";
+import { labelled } from "../../../internal/statement/labelled";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { sum } from "../../../internal/statement/sum";
@@ -33,6 +33,8 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
+
+const { act, at } = labelled("Dance");
 
 /**
  * The feet and the hips of a dancer, with one footfall or one sway at each stated moment.
@@ -163,7 +165,7 @@ export namespace AutoMovieMotionDance {
                   place: {
                     type: "between",
                     members: [
-                      { frame: held(sole, at(`off ${name}`)), weight: 0.5 },
+                      { frame: held(sole, PASSAGE.at(`off ${name}`)), weight: 0.5 },
                       { frame: wayFrom(levelAt(held(sole, stood), { body, stood }), to), weight: 0.5 },
                     ],
                   },

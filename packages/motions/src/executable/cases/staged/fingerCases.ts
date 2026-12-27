@@ -73,7 +73,7 @@ function lays(name: string, card: boolean): IStagedCase {
   const takes = (id: string, index: number): IAutoMovieStagingGroup => AutoMovieMotionHandling.pickUp({
     id: `takes ${id}`, location: here(), from: index === 0 ? BEGIN : at(`${card ? "deals" : "counts"} ${pieces[index - 1]}/end`),
     support: { a: worldAt(lies(index)), b: facing(onPart(id)), clear: 0.03 }, grip: gripOf({ on: onPart(id, "top"), out: AXES.up, fingers: AXES.ahead }), arrives: 0.5, loads: 0.12,
-    closes: graspOf({ on: id, digits: ["Thumb", "Index", "Middle"], open: "pinched" }), holds: at(`${card ? "deals" : "counts"} ${id}/${card ? "leaves" : "way/counts0/leaves"}`), carry: null, stays: null, stance: UNSTATED,
+    closes: graspOf({ on: id, digits: ["Thumb", "Index", "Middle"], open: "pinched" }), holds: at(`${card ? "deals" : "counts"} ${id}/${card ? "leaves" : "counted0"}`), carry: null, stays: null, stance: UNSTATED,
   });
   const puts = (id: string, index: number) => ({
     grip: null, place: { a: index === 0 ? worldAt({ x: -0.15, y: 0.95, z: 0.45 }) : onPart(pieces[index - 1]!, "top"), b: facing(onPart(id, "rest")), clear: 0.02 },

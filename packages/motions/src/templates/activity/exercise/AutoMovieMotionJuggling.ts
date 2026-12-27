@@ -2,13 +2,9 @@ import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { comes } from "../../../internal/statement/comes";
-import { lasts } from "../../../internal/statement/lasts";
-import { leading } from "../../../internal/statement/leading";
+import { labelled } from "../../../internal/statement/labelled";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -16,6 +12,8 @@ import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieM
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+const { act, at, borne, lasts, leading } = labelled("Juggling");
 
 /** Things that are thrown and caught in a pattern. */
 export namespace AutoMovieMotionJuggling {

@@ -1,13 +1,13 @@
 import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
+import { labelled } from "../../../internal/statement/labelled";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+const { act, at, borne } = labelled("ToolUse");
 
 /** Repeated work with a tool that a statement of the author holds. */
 export namespace AutoMovieMotionToolUse {

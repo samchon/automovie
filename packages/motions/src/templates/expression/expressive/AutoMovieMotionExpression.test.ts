@@ -37,11 +37,11 @@ describe("Faces and blinks", (): void => {
       face: { intensity: 1, times: [0.3, 0.8, 0.3], shows: { mouthSmileLeft: 0.8 }, follow: { lag: 0.1, linger: 0.15, shows: { cheekSquintLeft: 0.6 } } },
     });
     assert.deepEqual(["shown", "leaves", "gone"].map((name) => bounds(shown, name)?.[0]?.prefers), [0.3, 0.8, 0.3]);
-    assert.deepEqual(bounds(shown, "end"), [{ after: at("gone"), least: 0.15, most: 0.15 }]);
+    assert.deepEqual(bounds(shown, "end"), [{ after: at("@Expression/gone"), least: 0.15, most: 0.15 }]);
     // A moment that something else gives stands last among the bounds of the key.
     const keyed = (envelope: string) => [1, 2, 3].map((key) => bounds(shown, `way/${envelope}/key${key}`)?.at(-1)?.after);
-    assert.deepEqual(keyed("face"), [at("../../shown"), at("../../leaves"), at("../../gone")]);
-    assert.deepEqual(keyed("trail"), [at("../../shown", 0.1), at("../../leaves"), at("../../gone", 0.15)]);
+    assert.deepEqual(keyed("face"), [at("@Expression/shown"), at("@Expression/leaves"), at("@Expression/gone")]);
+    assert.deepEqual(keyed("trail"), [at("@Expression/shown", 0.1), at("@Expression/leaves"), at("@Expression/gone", 0.15)]);
     const cheek = sum({ value: 0.6, factor: 0.5 });
     assert.deepEqual(played(shown, "way/trail/way/"), { cheekSquintLeft: [0, cheek, cheek, 0] });
   });
@@ -54,8 +54,8 @@ describe("Faces and blinks", (): void => {
     assert.deepEqual(show({}).statements.map(({ id }) => id), ["face"]);
     const way = show({ blinks: { at: 0.2, blinks: { count: 1, gap: 0.1, close: 0.08, dwell: 0.04, open: 0.1 } }, toward: target });
     assert.deepEqual(way.statements.map(({ id }) => id), ["face", "blinks", "eyes"]);
-    assert.deepEqual(bounds(way, "blinks/begin")?.map(({ after }) => after), [at("../../shown", 0.2)]);
-    assert.deepEqual(["arrival", "end"].map((name) => bounds(way, `eyes/${name}`)?.at(-1)?.after), [at("../../shown"), at("../../leaves")]);
+    assert.deepEqual(bounds(way, "blinks/begin")?.map(({ after }) => after), [at("@Expression/shown", 0.2)]);
+    assert.deepEqual(["arrival", "end"].map((name) => bounds(way, `eyes/${name}`)?.at(-1)?.after), [at("@Expression/shown"), at("@Expression/leaves")]);
   });
 
   test("both lids close, stay shut and open once in a pass, whose rest is the gap to the next blink", (): void => {

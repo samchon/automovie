@@ -15,13 +15,11 @@ import { AHEAD } from "../../internal/statement/AHEAD";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UP } from "../../internal/statement/UP";
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { at } from "../../internal/statement/at";
 import { during } from "../../internal/statement/during";
 import { held } from "../../internal/statement/held";
 import { joined } from "../../internal/statement/joined";
-import { lasts } from "../../internal/statement/lasts";
+import { labelled } from "../../internal/statement/labelled";
 import { leaning } from "../../internal/statement/leaning";
 import { shifted } from "../../internal/statement/shifted";
 import { stated } from "../../internal/statement/stated";
@@ -30,6 +28,8 @@ import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
+
+const { act, at, lasts } = labelled("Travel");
 
 /**
  * A thing or an animal goes a stated way as a whole, alone or behind another one.

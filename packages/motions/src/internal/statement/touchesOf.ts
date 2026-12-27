@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
+import type { IOwnNames } from "./IOwnNames";
 import type { StatementDraft } from "./StatementDraft";
 import { after } from "./after";
 import { approached } from "./approached";
@@ -21,12 +22,13 @@ import { shareOf } from "./shareOf";
 export function touchesOf(
   tag: string,
   touches: readonly AutoMovieMotionReach.IRepeat.ITouch[],
+  own: IOwnNames,
 ): readonly StatementDraft[] {
   // One that lies in the next pass ends with the cycle.
   const share = (
     value: number | IAutoMovieNumberSum,
     of?: number | IAutoMovieNumberSum,
-  ): IAutoMovieInstantReference => shareOf("pass", value, true, of);
+  ): IAutoMovieInstantReference => shareOf("pass", value, true, of, own);
   return touches.flatMap((
     { from, to, of, sets, comes, a, b, ...join }: AutoMovieMotionReach.IRepeat.ITouch,
     index: number,
@@ -34,7 +36,7 @@ export function touchesOf(
     const leaves: string = `${tag}Sets${index}`;
     const before: number | null = comes === undefined ? sets : null;
     // Where no pass was before, this moment is the begin of the act.
-    const out: IAutoMovieInstantReference | null = before !== null ? { type: "instant", id: leaves, later: -1 } : comes === undefined ? null : share(comes, of);
+    const out: IAutoMovieInstantReference | null = before !== null ? { ...own.at(leaves), later: -1 } : comes === undefined ? null : share(comes, of);
     return [
       ...(before === null ? [] : [after(leaves, share(before), 0)]),
       joined(`${tag}${index}`, during(share(from, of), share(to, of)), a, facing(b), out === null ? join : { ...join, begin: approached(join.begin, out) }),

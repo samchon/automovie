@@ -3,12 +3,14 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { delivered } from "../../../internal/statement/delivered";
+import { labelled } from "../../../internal/statement/labelled";
 import { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotionStrike";
 import type { AutoMovieMotionStriking } from "../striking/AutoMovieMotionStriking";
+
+const own = labelled("Sport");
+const { act, at } = own;
 
 /**
  * Things that are hit so that they fly.
@@ -45,10 +47,11 @@ export namespace AutoMovieMotionSport {
   export function implementHit(props: IImplementHit): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ struck, leaves, ...blow }) => {
-      const { moments, lasting, way } = delivered(location, {
-        ...blow,
-        speed: null,
-      });
+      const { moments, lasting, way } = delivered(
+        location,
+        { ...blow, speed: null },
+        own,
+      );
       return {
         moments: [
           ...moments,

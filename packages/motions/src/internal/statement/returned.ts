@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
+import type { IOwnNames } from "./IOwnNames";
 import type { StatementDraft } from "./StatementDraft";
-import { at } from "./at";
 import { brought } from "./brought";
 import { comesLast } from "./comesLast";
 
@@ -14,6 +14,7 @@ export function returned(
   location: IAutoMovieCompilerLocation | undefined,
   from: IAutoMovieInstantReference,
   returns: readonly AutoMovieMotionReach.IThrough.IPlace[],
+  { at }: IOwnNames,
 ): { readonly end: StatementDraft; readonly way: readonly StatementDraft[] } {
   return {
     end: comesLast("end", [

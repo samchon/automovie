@@ -16,26 +16,20 @@ import { LEVEL } from "../../internal/statement/LEVEL";
 import { OPEN_PLACE } from "../../internal/statement/OPEN_PLACE";
 import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { at } from "../../internal/statement/at";
-import { borne } from "../../internal/statement/borne";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
-import { edge } from "../../internal/statement/edge";
 import { follows } from "../../internal/statement/follows";
 import { held } from "../../internal/statement/held";
-import { idsOf } from "../../internal/statement/idsOf";
 import { joined } from "../../internal/statement/joined";
+import { labelled } from "../../internal/statement/labelled";
 import { located } from "../../internal/statement/located";
 import { measured } from "../../internal/statement/measured";
-import { outward } from "../../internal/statement/outward";
 import { placed } from "../../internal/statement/placed";
 import { posed } from "../../internal/statement/posed";
 import { shifted } from "../../internal/statement/shifted";
 import { stated } from "../../internal/statement/stated";
 import { touching } from "../../internal/statement/touching";
-import { wound } from "../../internal/statement/wound";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionImpact } from "../act/IAutoMovieMotionImpact";
 import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
@@ -43,6 +37,8 @@ import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 import type { IAutoMovieMotionWindupJoints } from "../act/IAutoMovieMotionWindupJoints";
 import type { IAutoMovieMotionWindupPlace } from "../act/IAutoMovieMotionWindupPlace";
+
+const { act, at, borne, edge, label, wound } = labelled("Strike");
 
 /**
  * Something that is met or let go with speed: a blow, a swing of a tool, a throw, how what was
@@ -308,8 +304,9 @@ export namespace AutoMovieMotionStrike {
   /**
    * Answer the first of several touches, or that none came.
    *
-   * To stop a blow at the touch, give `met` as its `until`. The statements of a case are
-   * read as if they stood where the author calls this function.
+   * To stop a blow at the touch, give `met` as its `until`. The statements of a case find each
+   * other first and then what stands where the author calls this function. A `../` leaves the case,
+   * and passes by the group of this function, whose own moments are not among the names of the author.
    *
    * @returns A group with the moments `begin`, `met` and `end`. `met` always comes, and
    *   `end` is that of the taken case.
@@ -317,19 +314,13 @@ export namespace AutoMovieMotionStrike {
   export function outcomes(
     { id, location, after: from, latest, cases, otherwise }: IOutcomes,
   ): IAutoMovieStagingGroup {
-    // An answer stands in a case of the choice of this group, so what it names outside itself lies two further out.
-    const answer = (
-      statements: readonly IAutoMovieStagingStatement[],
-    ): readonly IAutoMovieStagingStatement[] => {
-      const own: ReadonlySet<string> = idsOf(statements);
-      return outward.statements(outward.statements(statements, [own]), [own]);
-    };
     return stated({
       type: "group" as const,
       id,
       location,
+      label,
       statements: located(location, [
-        after("begin", outward(from), 0),
+        after("begin", from, 0),
         {
           type: "instant",
           id: "met",
@@ -340,7 +331,7 @@ export namespace AutoMovieMotionStrike {
               type: "any",
               of: [
                 ...cases.map(({ a, b }: IOutcomes.ICase) => touching(a, b)),
-                { type: "after", moment: outward(latest) },
+                { type: "after", moment: latest },
               ],
             },
           },
@@ -350,8 +341,8 @@ export namespace AutoMovieMotionStrike {
           id: "outcome",
           at: at("met"),
           groups: [
-            ...cases.map(({ id: name, a, b, statements }: IOutcomes.ICase) => ({ id: name, when: touching(a, b), statements: answer(statements) })),
-            { id: "otherwise", statements: answer(otherwise) },
+            ...cases.map(({ id: name, a, b, statements }: IOutcomes.ICase) => ({ id: name, when: touching(a, b), statements })),
+            { id: "otherwise", statements: otherwise },
           ],
         },
         after("end", edge("outcome", "end"), 0),

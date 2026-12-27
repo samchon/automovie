@@ -4,13 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { at } from "../../internal/statement/at";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
+import { labelled } from "../../internal/statement/labelled";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
+
+const { act, at } = labelled("Yield");
 
 /**
  * A body that gives way for a moment and comes back.

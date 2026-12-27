@@ -14,13 +14,12 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { ZERO } from "../../../internal/statement/ZERO";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { gone } from "../../../internal/statement/gone";
 import { held } from "../../../internal/statement/held";
+import { labelled } from "../../../internal/statement/labelled";
 import { leaning } from "../../../internal/statement/leaning";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
@@ -30,6 +29,8 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionLegs } from "./AutoMovieMotionLegs";
+
+const { act, at } = labelled("Animal");
 
 /**
  * What animals do on their feet, by name or by rows of the author.

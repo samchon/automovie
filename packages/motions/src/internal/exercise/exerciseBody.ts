@@ -155,8 +155,8 @@ export function exerciseBody(
     /** Both ends of a foot at a place, where it stood when none is stated. */
     stands: (
       foot: AutoMovieBodySide,
-      from: string,
-      to: string | null,
+      from: IContact["from"],
+      to: IContact["to"],
       place: sized.IShift = {},
     ): readonly IContact[] => FOOT_PARTS.map((
       end,

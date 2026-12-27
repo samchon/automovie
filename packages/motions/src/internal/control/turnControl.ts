@@ -5,8 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionControl } from "../../primitives/pose/AutoMovieMotionControl";
-import { at } from "../statement/at";
+import { labelled } from "../statement/labelled";
 import { stated } from "../statement/stated";
+
+const { at, label } = labelled("Control");
 
 /**
  * Build a scoped staging group for one linear control turn over `[begin, end)`.
@@ -47,6 +49,7 @@ export function turnControl(
     type: "group" as const,
     id,
     location,
+    label,
     statements: [begin, end, keys],
   });
 }

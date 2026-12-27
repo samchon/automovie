@@ -9,15 +9,13 @@ import type {
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
-import { act } from "../../internal/statement/act";
 import { approached } from "../../internal/statement/approached";
-import { at } from "../../internal/statement/at";
-import { borne } from "../../internal/statement/borne";
 import { brought } from "../../internal/statement/brought";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { follows } from "../../internal/statement/follows";
 import { joined } from "../../internal/statement/joined";
+import { labelled } from "../../internal/statement/labelled";
 import { presented } from "../../internal/statement/presented";
 import { returned } from "../../internal/statement/returned";
 import { stated } from "../../internal/statement/stated";
@@ -34,6 +32,9 @@ import { AutoMovieMotionPosture } from "../../primitives/pose/AutoMovieMotionPos
 import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "../../primitives/target/AutoMovieMotionStrike";
 import type { AutoMovieMotionFace } from "../everyday/tasks/AutoMovieMotionFace";
+
+const own = labelled("Shooting");
+const { act, at, borne } = own;
 
 /**
  * Weapons and engines that send something off, whether a string or a charge drives it.
@@ -272,7 +273,7 @@ export namespace AutoMovieMotionShooting {
     return act(props, (
       { keeps, trigger, breaks, lock, drives, shots, kicks, springs, recovers, stance },
     ) => {
-      const back = returned(location, at("launch"), recovers);
+      const back = returned(location, at("launch"), recovers, own);
       return {
         moments: [comes("break", at("begin"), breaks), follows("launch", at("break"), lock), back.end],
         lasting: borne(stance, at("end")),

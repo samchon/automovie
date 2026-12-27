@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import { PASSAGE } from "../statement/PASSAGE";
 import { ZERO } from "../statement/ZERO";
-import { at } from "../statement/at";
 import { bodyOf } from "../statement/bodyOf";
 import { bounded } from "../statement/bounded";
 import { facing } from "../statement/facing";
@@ -32,7 +32,7 @@ import { tilted } from "./tilted";
  * all of them chosen. A knee bends by about 140 degrees and an ankle up by little more than ten, so
  * who crouches low stands on the balls of the feet.
  */
-export function kneelWays({ body, stood, ground, act }: kneelWays.IWho) {
+export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
   const { legs } = limbsOf(body);
   const { footing, footRaised } = standsOn({ body, stood });
   const spreads = spreadsOf(body);
@@ -48,7 +48,7 @@ export function kneelWays({ body, stood, ground, act }: kneelWays.IWho) {
   });
   const kept = (from: string) => ({
     type: "kept",
-    at: at(`${act}/${from}`),
+    at: PASSAGE.at(from),
   }) as const;
   const foot = (
     side: AutoMovieBodySide,
@@ -188,9 +188,6 @@ export namespace kneelWays {
   export interface IWho extends standsOn.IStanding {
     /** The level ground under the body as it stands, with `+Y` up and `+Z` ahead of it. */
     readonly ground: IAutoMovieFrameReference;
-
-    /** Id of the act, whose moments have the names of the positions. */
-    readonly act: string;
   }
 
   /** A way down, and up again where it is asked for. */

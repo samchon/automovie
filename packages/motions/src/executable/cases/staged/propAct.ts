@@ -125,7 +125,7 @@ export namespace propAct {
     return AutoMovieMotionHandling.bring({ id, location: here(), from, brings: places, stays });
   }
 
-  /** One frame is brought to its mark and kept there to the end: `arrival` and `end`. */
+  /** One frame is brought to its mark at `arrival` and kept there to the end of the staging. */
   export function keeps(id: string, from: IAutoMovieInstantReference, place: IPlace): IAutoMovieStagingGroup {
     return AutoMovieMotionReach.bring({ ...place, id, location: here(), from, stays: null, stance: UNSTATED });
   }

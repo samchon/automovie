@@ -4,12 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
-import { act } from "../../../internal/statement/act";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
-import { leading } from "../../../internal/statement/leading";
+import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -18,6 +15,9 @@ import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieM
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+const own = labelled("Gesture");
+const { act, at, borne, leading } = own;
 
 /**
  * Signs that a body gives in the air, with any of its ends.
@@ -86,7 +86,7 @@ export namespace AutoMovieMotionGesture {
     return act(props, ({ strokes, aims, returns, stance }) => {
       const before = (index: number): IAutoMovieInstantNamed => at(index === 0 ? "begin" : `left${index - 1}`);
       const left: IAutoMovieInstantNamed = before(strokes.length);
-      const back = returned(location, left, returns);
+      const back = returned(location, left, returns, own);
       return {
         moments: [
           ...strokes.flatMap((

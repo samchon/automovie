@@ -92,7 +92,7 @@ describe("Signs by their names", (): void => {
 
   test("binds an instant reference in times.lasts to leaves", (): void => {
     const group = AutoMovieMotionSign.give({ ...START, id: "shows", sign: "thumbUp", times: timesOf("thumbUp", { lasts: at("cue") }) });
-    assert.deepEqual(findStatement(group, "leaves", "instant").bounds?.at(-1), { after: at("../cue"), least: 0, most: 0 });
+    assert.deepEqual(findStatement(group, "leaves", "instant").bounds?.at(-1), { after: at("cue"), least: 0, most: 0 });
   });
 
   test("a sign that comes back fades by one more authored share each time and is mirrored for a right hand, both as declared factors", (): void => {
@@ -146,10 +146,10 @@ describe("Signs by their names", (): void => {
     assert.ok(cycle.members[0]!.statements.some((statement) => statement.type === "goal"));
     assert.equal(cycle.members[0]!.statements.some((statement) => statement.type === "base"), false);
     // Two cycles of 0.4 s after the sign is there.
-    assert.deepEqual(findStatement(nods, "leaves", "instant").bounds?.[0]?.after, at("shown", { type: "sum", terms: [{ value: 0.4, factor: 2 }] }));
+    assert.deepEqual(findStatement(nods, "leaves", "instant").bounds?.[0]?.after, at("@Sign/shown", { type: "sum", terms: [{ value: 0.4, factor: 2 }] }));
     const { keys } = findStatement(nods, "way/shows/way/plays", "keys");
     assert.deepEqual(keys.map(({ values }) => values.map(({ of, value }) => [of, value])), [0, 0.5, 0.5, 0].map((value) => [["mouthSmileLeft", value]]));
-    assert.deepEqual(findStatement(nods, "way/shows/key2", "instant").bounds?.at(-1)?.after, at("../../leaves"));
+    assert.deepEqual(findStatement(nods, "way/shows/key2", "instant").bounds?.at(-1)?.after, at("@Sign/leaves"));
   });
 
   test("anchors holds after fingers/end on custom finger-only periodic signs without hand places", (): void => {
@@ -161,7 +161,7 @@ describe("Signs by their names", (): void => {
     const group = AutoMovieMotionSign.give({ ...START, id: "taps", sign: fingerOnly, times: timesOf(fingerOnly) });
     assert.equal(idsOf(findStatement(group, "way", "group")).includes("sways"), false);
     findStatement(group, "way/fingers/way/pass", "cycle");
-    assert.deepEqual(findStatement(group, "way/holds/begin", "instant").bounds?.map(({ after }) => after), [at("../fingers/end")]);
+    assert.deepEqual(findStatement(group, "way/holds/begin", "instant").bounds?.map(({ after }) => after), [at("@Sign/fingers/end")]);
   });
 
   test("keeps custom periodic signs on the flat strokes path when far sets fingers that near omits", (): void => {
@@ -174,7 +174,7 @@ describe("Signs by their names", (): void => {
     assert.equal(idsOf(findStatement(group, "way", "group")).some((id) => id === "sways" || id === "fingers"), false);
     // The far pose shapes the hand first, and nothing opens it again before the sign leaves.
     assert.equal(idsOf(findStatement(group, "way/strokes/way", "group")).some((id) => id.startsWith("shape")), false);
-    assert.deepEqual(findStatement(group, "way/leadShape/arrival", "instant").bounds?.at(-1)?.after, at("../strokes/stroke1"));
+    assert.deepEqual(findStatement(group, "way/leadShape/arrival", "instant").bounds?.at(-1)?.after, at("@Sign/strokes/stroke1"));
   });
 
   test("a hand that keeps its shape through three poses is told it once, and one that changes it at each pose", (): void => {
@@ -227,7 +227,7 @@ describe("Signs by their names", (): void => {
       return bound?.after.type === "instant" ? [[one.id, bound.after.id, bound.prefers]] : [];
     });
     assert.deepEqual(moments.slice(1), [
-      ["shown0", "begin", 0.4], ["leaves0", "shown0", 0.4], ["shown1", "leaves0", 0.3], ["leaves1", "shown1", 0.3], ["end", "leaves1", 0.3],
+      ["shown0", "@Sign/begin", 0.4], ["leaves0", "@Sign/shown0", 0.4], ["shown1", "@Sign/leaves0", 0.3], ["leaves1", "@Sign/shown1", 0.3], ["end", "@Sign/leaves1", 0.3],
     ]);
     assert.deepEqual(idsOf(findStatement(says, "way", "group")).filter((id) => id.startsWith("strokes")), ["strokes0"]);
   });
@@ -257,7 +257,9 @@ describe("Signs by their names", (): void => {
       const out = metresOf(target.shift.x);
       assert.ok(Math.abs(out - sign * metres / 2) <= 1e-12, `${side} palm at ${out}`);
     }
-    assert.deepEqual(findStatement(size, "left0", "instant").bounds, [{ after: at("stroke0"), least: 0, most: 0 }]);
+    // The act is the gesture itself, whose names its own statements read.
+    assert.equal(size.label, "Gesture");
+    assert.deepEqual(findStatement(size, "left0", "instant").bounds, [{ after: at("@Gesture/stroke0"), least: 0, most: 0 }]);
     assert.deepEqual(["stroke1", "left1"].map((id) => findStatement(size, id, "instant").bounds?.[0]?.prefers), [0.5, 0.4]);
   });
 });

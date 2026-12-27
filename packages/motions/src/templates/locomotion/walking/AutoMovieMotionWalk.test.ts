@@ -503,8 +503,8 @@ test("on marks a foot swings from where it stands over to its mark and stays the
   };
   const [left, right] = [facing(onPart("a", "leftSole")), facing(onPart("a", "rightSole"))];
   assert.deepEqual([0, 1, 2, 3, 4].map(touch), [
-    [left, onPart("ground", "top"), "../begin", "../off1"], [right, onPart("ground", "top"), "../begin", "../off2"],
-    [left, first, "../land1", "../off3"], [right, second, "../land2", null], [left, third, "../land3", null],
+    [left, onPart("ground", "top"), "@Passage/begin", "@Passage/off1"], [right, onPart("ground", "top"), "@Passage/begin", "@Passage/off2"],
+    [left, first, "@Passage/land1", "@Passage/off3"], [right, second, "@Passage/land2", null], [left, third, "@Passage/land3", null],
   ]);
   const swings = (index: number) => {
     const { aim } = findStatement(group, `way/named0At${3 * index + 1}`, "goal");

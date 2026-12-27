@@ -5,8 +5,10 @@ import type {
 
 import type { AutoMovieMotionSignal } from "../../primitives/pose/AutoMovieMotionSignal";
 import type { IActParts } from "./IActParts";
-import { act } from "./act";
+import { labelled } from "./labelled";
 import { stated } from "./stated";
+
+const { act } = labelled("Signal");
 
 /** Keep the planned end outside the group that cancellation cuts. */
 export function declareTracks(

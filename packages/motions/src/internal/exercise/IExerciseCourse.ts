@@ -78,7 +78,7 @@ export namespace IExerciseCourse {
     readonly part: string;
 
     /** Position of the way in, or `begin`, at which it first does, and from which it sets out. */
-    readonly since: string;
+    readonly since: AutoMovieMotionPassage.ICourse.IMoment;
     readonly sets: string | null;
 
     /** Its contact over a time. It lies where it came down at `lay`, or where it lay first when that is absent. */

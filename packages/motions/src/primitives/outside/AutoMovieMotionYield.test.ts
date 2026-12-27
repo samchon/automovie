@@ -33,16 +33,16 @@ describe("A body that gives way", (): void => {
     });
     const way = act.statements.find((s) => s.type === "group");
     assert.ok(way);
-    assert.deepEqual(way.until, at("../../stop"));
+    assert.deepEqual(way.until, at("stop"));
     assert.equal(way.statements.length, 1);
     const addition = way.statements[0];
     assert.ok(addition?.type === "addition" && addition.law.type === "keys");
     assert.deepEqual(addition.on, [frame]);
-    assert.deepEqual(addition.during, during(at("../begin", delay), at("../end", delay)));
+    assert.deepEqual(addition.during, during(at("@Yield/begin", delay), at("@Yield/end", delay)));
     assert.deepEqual(addition.law.curve.keys, [
-      { at: at("../begin", delay), value: 0 },
-      { at: at("../given", delay), value: 1 },
-      { at: at("../end", delay), value: 0 },
+      { at: at("@Yield/begin", delay), value: 0 },
+      { at: at("@Yield/given", delay), value: 1 },
+      { at: at("@Yield/end", delay), value: 0 },
     ]);
   });
 

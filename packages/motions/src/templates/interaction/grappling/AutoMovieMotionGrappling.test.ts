@@ -284,11 +284,11 @@ describe("Ends that hold each other or a thing", (): void => {
     if (bearing) {
       const relation = stay[0]!;
       assert.ok(relation.type === "relation");
-      assert.deepEqual(relation.during, { type: "interval", from: at("begin"), to: null });
+      assert.deepEqual(relation.during, { type: "interval", from: at("@Grappling/begin"), to: null });
       assert.deepEqual(relation.a, worldAt(origin));
       assert.ok(relation.b.type === "offset");
       assert.deepEqual(relation.b.from, onPart("holder"));
-      const kept = { type: "kept", at: at("begin") };
+      const kept = { type: "kept", at: at("@Grappling/begin") };
       assert.deepEqual(relation.hold, { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept });
     }
     const played = playActs({
