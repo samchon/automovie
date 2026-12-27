@@ -10,7 +10,6 @@ import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { drawActs } from "../../../internal/test/staging/drawActs";
 import { initialFrames } from "../../../internal/test/staging/initialFrames";
 import { minimumAcceleration } from "../../../internal/test/staging/minimumAcceleration";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -123,19 +122,9 @@ describe("Sitting down and rising from a seat", (): void => {
     statements: [AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { ...STAGE_START, offset: cut }, body: "a", on: onPart("stool", "top"), seconds: { lowers: 0.77, sits: 0.63 } })],
   });
 
-  // At 0.6 s the weight is 5 mm before the rear of the heels and goes back at about 0.07 m/s. Feet
-  // that stay can stop no weight whose place plus speed / sqrt(g / height) lies behind them, here by
-  // about 16 mm.
-  test("a person who is stopped as the weight leaves the feet is told to fall", (): void => {
-    const { played, errors } = drawActs(calledOff(0.6));
-    const missed = played.report.statements.flatMap(({ statement, answers }) =>
-      answers.some(({ outcome }) => outcome.type !== "met") ? [statement.path.join("/")] : []);
-    assert.ok(errors.length > 0 && missed.length > 0, JSON.stringify({ missed, errors: errors.map(({ reason }) => reason) }));
-  });
-
-  test("a person who is stopped on the way to a seat does not rest on it", (): void => {
-    // The weight is still well over the feet, so that they can stop it.
-    const cut = 0.2;
+  // At 0.2 s the weight is still well over the feet. At 0.6 s it is 5 mm before the rear of the
+  // heels and goes back, but the way there is balanced until `lowers`, so the feet still bear it.
+  test.each([0.2, 0.6])("a person who is stopped at %d s on the way to a seat does not rest on it", (cut): void => {
     const previous = poses;
     const played = playActs(calledOff(cut), ({ motion, reader }) => {
       // Keep the two sides of the cut separate from the first interval after it.

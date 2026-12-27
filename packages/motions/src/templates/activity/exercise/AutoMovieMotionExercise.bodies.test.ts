@@ -82,7 +82,7 @@ describe("Exercises of a person", (): void => {
       ],
     });
     assertNear(loaded.second("loaded/still"), 0.3, "stood and still offset");
-    assert.ok(loaded.second("loaded/effort2") > loaded.second("loaded/effort1"), "alternating repetitions ordered");
+    assert.ok(loaded.second("loaded/effort2") > loaded.second("loaded/effort1"), "the second repetition comes after the first");
   });
 
   test("a person comes down into a plank and holds it", (): void => {

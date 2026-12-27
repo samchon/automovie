@@ -334,7 +334,11 @@ describe("A hand that closes on a ball in its palm", (): void => {
             assert.ok(squared(m, a, limit, distal) < q * q,
               JSON.stringify({ scale, radius, m, a, p, limit, distal }));
             const next = gaps.get("rightThumbDistal");
-            if (next !== undefined && next >= 0 && next <= TOUCHES) stopped = solid.part;
+            // Bent any further, it would push the next pad into the ball however that pad's own
+            // joint stands. The distance is a sinusoid of that angle, without a peak between two degrees
+            // that both lie inside.
+            const farthest = Math.max(...Array.from({ length: 81 }, (_, angle) => squared(m, a, p + RANGE_END, angle)));
+            if (next !== undefined && next >= 0 && next <= TOUCHES && farthest < q * q) stopped = solid.part;
           }
         }
         return { part: solid.part, gap, met, stopped, answers: answers.length, joints, outcomes: answers.map(({ outcome }) => outcome) };

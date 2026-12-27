@@ -392,10 +392,10 @@ describe("One blow on bodies of every kind", (): void => {
           })),
           beats: [{ ...UNSTATED, name: "over", arrives: shifts, sets: "begin", turns: null, root }],
         }),
-        // It stays there as the leg is drawn up, thrown back and brought to rest.
+        // It stays there as the leg is drawn up. A leg that is thrown moves the trunk against it.
         hoofStrike(target, {
           from: { type: "instant", id: "shifts/end" },
-          free: [settled("trunk", during({ type: "instant", id: "kick/begin" }, { type: "instant", id: "kick/end" }), root)],
+          free: [settled("trunk", during({ type: "instant", id: "kick/begin" }, { type: "instant", id: "kick/turn" }), root)],
         }),
       ],
     }, (one) => traceBearings(one, "horse", stands));

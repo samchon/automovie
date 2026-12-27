@@ -834,8 +834,9 @@ describe("A body that goes from place to place", (): void => {
     assertNear(played.frame("cart", null, 2).position.z, 0.8, "cart reached destination", 0.01);
     assertNear(played.frame("rider", null, 0.5).position.y, 0.2 + 0.45, "seated pose met", 0.025);
     // Without a drive, 40 kg and 20 kg that slide with a friction of 0.6 lack 353 N.
-    const undriven = drawActs(ridden(cart));
-    assert.ok(undriven.errors.length > 0, "a way alone drives no cart");
+    const undriven = drawActs(ridden(cart)).played.report.limits.filter(({ limit, answer }) =>
+      limit.body === "cart" && limit.field === "support" && answer.outcome.type !== "met");
+    assert.ok(undriven.length > 0, "a way alone drives no cart");
 
     const missed = drawActs({
       seconds: 1.5,
