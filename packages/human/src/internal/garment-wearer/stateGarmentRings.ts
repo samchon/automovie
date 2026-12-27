@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_FINGERS } from "../model/HUMAN_FINGERS";
+import { HUMAN_SURFACE_PARTS } from "../skin-rig/HUMAN_SURFACE_PARTS";
 import type { IHumanSkinPlane } from "./IHumanSkinPlane";
 import { findHumanSkinTape } from "./findHumanSkinTape";
 import { prepareHumanSkinContours } from "./prepareHumanSkinContours";
@@ -20,12 +21,15 @@ import { prepareHumanSkinContours } from "./prepareHumanSkinContours";
  *
  * @param front Way that a joint's segment looks now. In the neutral stance all look
  *   forward.
+ * @param owner Material chart of a vertex in this wearer's row order.
  */
 export function stateGarmentRings(
   wearer: IAutoMovieGarmentWearer,
   front: (joint: string) => IAutoMovieVector3,
+  owner: (vertex: number) => string,
 ): NonNullable<IAutoMovieGarmentWearer["rings"]> {
   const { joints, positions } = wearer;
+  const scalp = (vertex: number): boolean => HUMAN_SURFACE_PARTS.head!.owners.includes(owner(vertex));
   const cut = prepareHumanSkinContours(wearer);
   const found: Record<string, NonNullable<IAutoMovieGarmentWearer["rings"]>[string]> = {};
   function state(
@@ -47,7 +51,10 @@ export function stateGarmentRings(
     if (!(V.length(across) > 0)) return;
     const left: IAutoMovieVector3 = V.normalize(across);
     const plane: IHumanSkinPlane = { up, left, front: V.cross(left, up) };
-    const tape = findHumanSkinTape(cut(middle, up), middle, plane);
+    const contours = cut(middle, up);
+    const tape = findHumanSkinTape(name === "head" ? contours.filter(({ faces }) =>
+      faces.some((face) => scalp(wearer.indices[3 * face]!) ||
+        scalp(wearer.indices[3 * face + 1]!) || scalp(wearer.indices[3 * face + 2]!))) : contours, middle, plane);
     if (!tape || tape.hull.length < 3) return;
     found[name] = {
       points: tape.hull.map(({ x, y }) =>
@@ -69,7 +76,9 @@ export function stateGarmentRings(
   if (neck && head) {
     const up: IAutoMovieVector3 = V.normalize(V.subtract(head, neck));
     let crown: number = 0;
-    for (let i: number = 0; i < positions.length; i += 3)
+    // A raised hand can stand higher than the crown along the head axis.
+    for (let i: number = 0; i < positions.length; i += 3) {
+      if (!scalp(i / 3)) continue;
       crown = Math.max(
         crown,
         V.dot(up, V.subtract(
@@ -77,7 +86,8 @@ export function stateGarmentRings(
           head,
         )),
       );
-    state("head", front("head"), [head, V.addScaled(head, up, crown)]);
+    }
+    if (crown > 0) state("head", front("head"), [head, V.addScaled(head, up, crown)]);
   }
   for (const side of ["left", "right"] as const) {
     const [wrist, index, middle, little] =

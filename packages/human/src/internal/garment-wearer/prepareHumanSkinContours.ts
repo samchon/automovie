@@ -34,7 +34,11 @@ export function prepareHumanSkinContours(
     const chords: [number, number, number][] = [];
     const lookup: Map<number, number> = new Map();
     const root = (i: number): number => {
-      while (parents[i] !== i) i = parents[i]!;
+      // Halve the path without changing the first point of a component.
+      while (parents[i] !== i) {
+        parents[i] = parents[parents[i]!]!;
+        i = parents[i]!;
+      }
       return i;
     };
     const cross = (a: number, b: number): number => {
@@ -72,7 +76,10 @@ export function prepareHumanSkinContours(
         const [a, b] = ends as [number, number];
         if (a === b) continue;
         chords.push([a, b, at / 3]);
-        parents[Math.max(root(a), root(b))] = Math.min(root(a), root(b));
+        const firstRoot: number = root(a);
+        const secondRoot: number = root(b);
+        if (firstRoot !== secondRoot)
+          parents[Math.max(firstRoot, secondRoot)] = Math.min(firstRoot, secondRoot);
       }
     const groups: Map<number, { points: IAutoMovieVector3[]; chords: [number, number][]; faces: number[] }> =
       new Map();

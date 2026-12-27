@@ -36,6 +36,7 @@ export function garmentWearer(
   )
     return refuseGarmentWearer("bodyMesh", positions.length, "Expected an indexed skin with source coordinates.");
   const allowed = garmentWearerOwners(skin.owners);
+  const owner = (vertex: number): string => skin.owners[skin.coordinates[3 * vertex]!]!;
   function joints(
     bones: readonly IAutoMovieResolvedBone[],
   ): IAutoMovieGarmentWearer["joints"] {
@@ -95,7 +96,7 @@ export function garmentWearer(
   const neutral: IAutoMovieGarmentWearer = {
     ...bare,
     ...obstacles,
-    rings: stateGarmentRings(bare, () => FRONT),
+    rings: stateGarmentRings(bare, () => FRONT, owner),
   };
   return {success: true,value: {
     neutral,
@@ -134,7 +135,15 @@ export function garmentWearer(
             )
           : FRONT;
       };
-      return { success: true, value: { ...moved, rings: stateGarmentRings(moved, front) } };
+      // Projection reports strain only after placing the corresponding mesh.
+      // Another consumer may already have posed an unrelated mouth part.
+      const warnings: readonly IAutoMovieGeometryError[] = instance.missed().filter(({ path }) =>
+        path === "$skin.body" || moved.obstacles?.some(({ id }) => path === `$skin.${id}`));
+      return {
+        success: true,
+        value: { ...moved, rings: stateGarmentRings(moved, front, owner) },
+        ...(warnings.length && { warnings }),
+      };
     },
   }};
 }

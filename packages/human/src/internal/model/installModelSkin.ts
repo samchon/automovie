@@ -268,7 +268,11 @@ export function installModelSkin(
       };
       return { success: true, value: { vertices, neutral: {
         ...neutral,
-        rings: stateGarmentRings(neutral, () => ({ x: 1, y: 0, z: 0 })),
+        rings: stateGarmentRings(
+          neutral,
+          () => ({ x: 1, y: 0, z: 0 }),
+          (i: number): string => mesh.owners[mesh.coordinates[3 * kept[i]!]!]!,
+        ),
       } } };
     },
   });

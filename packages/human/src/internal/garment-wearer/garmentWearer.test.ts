@@ -2,7 +2,7 @@ import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type { IAutoMovieGarmentWearer, IAutoMovieHumanBodyMeasures, IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { beforeAll, it, onTestFinished } from "vitest";
+import { beforeAll, describe, it, onTestFinished } from "vitest";
 
 import { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -14,81 +14,140 @@ import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStor
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { poseGarmentWearer } from "./poseGarmentWearer";
 
-useHumanTestSharedStore();
-let skin: IAutoMovieHumanPreparedSkin;
-beforeAll((): void => {
-  skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
-}, 900_000);
+describe("the finished survey skin", (): void => {
+  useHumanTestSharedStore();
+  let skin: IAutoMovieHumanPreparedSkin;
+  beforeAll((): void => {
+    skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
+  }, 900_000);
 
-/** The middle of the waist, as the wearer's own measures find it. */
-function waistOf(bound: Wearer.IBinding): Wearer.IMeasurement["waist"] {
-  const taken = bound.measure();
-  if (!taken.success) assert.fail(JSON.stringify(taken.errors));
-  return taken.value.waist;
-}
+  /** The middle of the waist, as the wearer's own measures find it. */
+  function waistOf(bound: Wearer.IBinding): Wearer.IMeasurement["waist"] {
+    const taken = bound.measure();
+    if (!taken.success) assert.fail(JSON.stringify(taken.errors));
+    return taken.value.waist;
+  }
 
-it("opens the fitting stance with one released skin instance and preserves the rest rows", () => {
-  const instances: IAutoMovieHumanSkinInstance[] = [];
-  const { instantiate } = skin;
-  skin.instantiate = () => {
-    const instance = instantiate.call(skin);
-    instances.push(instance);
-    return instance;
-  };
-  onTestFinished((): void => {
-    skin.instantiate = instantiate;
+  it("opens the fitting stance with one released skin instance and preserves the rest rows", () => {
+    const instances: IAutoMovieHumanSkinInstance[] = [];
+    const binding = Wearer.prepare(skin);
+    const counted: IAutoMovieHumanPreparedSkin = {
+      ...skin,
+      instantiate() {
+        const instance = skin.instantiate();
+        instances.push(instance);
+        return instance;
+      },
+    };
+    const neutral = poseGarmentWearer(counted, [], binding);
+    assert.ok(neutral.success);
+    assert.equal(instances.length, 0);
+    const posed = poseGarmentWearer(counted, [
+      { coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 10 },
+      { coordinate: { of: "rightUpperLeg", axis: "abduction" }, value: 10 },
+    ], binding);
+    if (!posed.success) assert.fail(JSON.stringify(posed.errors));
+    assert.equal(instances.length, 1);
+    assert.ok(instances[0]!.disposed);
+    assert.ok(posed.value.joints.leftLowerLeg!.z < neutral.value.joints.leftLowerLeg!.z);
+    assert.ok(posed.value.joints.rightLowerLeg!.z > neutral.value.joints.rightLowerLeg!.z);
+    assert.deepEqual(posed.value.indices, neutral.value.indices);
+    assert.ok(Array.from(posed.value.positions).some((x, i) => x !== neutral.value.positions[i]));
+    // A stance past a limit is worn at the limit, and that is told.
+    const past = poseGarmentWearer(counted, [
+      { coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 60 },
+    ], binding);
+    if (!past.success) assert.fail(JSON.stringify(past.errors));
+    assert.ok(past.warnings?.some(({ severity, reason }) => severity === "warning" && reason.includes("leftUpperLeg")));
+    assert.ok(past.value.joints.leftLowerLeg!.z < posed.value.joints.leftLowerLeg!.z);
+    assert.equal(instances.length, 2);
+    assert.ok(instances[1]!.disposed);
   });
-  const neutral = poseGarmentWearer(skin, []);
-  assert.ok(neutral.success);
-  assert.equal(instances.length, 0);
-  const posed = poseGarmentWearer(skin, [
-    { coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 10 },
-    { coordinate: { of: "rightUpperLeg", axis: "abduction" }, value: 10 },
-  ]);
-  if (!posed.success) assert.fail(JSON.stringify(posed.errors));
-  assert.equal(instances.length, 1);
-  assert.ok(instances[0]!.disposed);
-  assert.ok(posed.value.joints.leftLowerLeg!.z < neutral.value.joints.leftLowerLeg!.z);
-  assert.ok(posed.value.joints.rightLowerLeg!.z > neutral.value.joints.rightLowerLeg!.z);
-  assert.deepEqual(posed.value.indices, neutral.value.indices);
-  assert.ok(Array.from(posed.value.positions).some((x, i) => x !== neutral.value.positions[i]));
-  // A stance past a limit is worn at the limit, and that is told.
-  const past = poseGarmentWearer(skin, [
-    { coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 60 },
-  ]);
-  if (!past.success) assert.fail(JSON.stringify(past.errors));
-  assert.ok(past.warnings?.some(({ severity, reason }) => severity === "warning" && reason.includes("leftUpperLeg")));
-  assert.ok(past.value.joints.leftLowerLeg!.z < posed.value.joints.leftLowerLeg!.z);
-  assert.equal(instances.length, 2);
-  assert.ok(instances[1]!.disposed);
-});
 
-it.each([
-  ["at rest", []],
-  // Bent elbows turn no skin of the trunk.
-  ["with bent elbows", ["leftLowerArm", "rightLowerArm"].map((of) => ({ coordinate: { of, axis: "flexion" as const }, value: 60 }))],
-] as const)("the finished skin has the chest, the waist and the hip of its survey %s", (_, values) => {
-  const { params } = HUMAN_TEST_PEOPLE.averageWoman;
-  const stated: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
-  const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
-  onTestFinished((): void => instance.dispose());
-  const update = instance.applyPose({ root: null, values });
-  assert.ok(update.success && !update.warnings?.length, JSON.stringify(update));
-  const read = readHumanSkinMeasures({
-    positions: instance.positions(), indices: skin.bodyMesh.indices!, stated,
-    joints: humanCanonicalJointsOf(params), surface: skin,
+  it.each([
+    ["at rest", []],
+    // Bent elbows turn no skin of the trunk.
+    ["with bent elbows", ["leftLowerArm", "rightLowerArm"].map((of) => ({ coordinate: { of, axis: "flexion" as const }, value: 60 }))],
+  ] as const)("the finished skin has the chest, the waist and the hip of its survey %s", (_, values) => {
+    const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+    const stated: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
+    const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
+    onTestFinished((): void => instance.dispose());
+    const update = instance.applyPose({ root: null, values });
+    assert.ok(update.success && !update.warnings?.length, JSON.stringify(update));
+    const read = readHumanSkinMeasures({
+      positions: instance.positions(), indices: skin.bodyMesh.indices!, stated,
+      joints: humanCanonicalJointsOf(params), surface: skin,
+    });
+    const wrong: string[] = ([
+      "chestCircumference", "chestBreadth", "chestDepth", "waistCircumference", "waistBreadth", "waistDepth",
+      "hipCircumference", "hipBreadth", "buttockDepth",
+    ] as const).flatMap((key) => {
+      const [value, asked] = [Number(read[key]), stated[key]];
+      return Math.abs(value - asked) <= Math.max(2, 0.005 * asked) ? [] : [`${key}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read`];
+    });
+    assert.deepEqual(wrong, []);
   });
-  const wrong: string[] = ([
-    "chestCircumference", "chestBreadth", "chestDepth", "waistCircumference", "waistBreadth", "waistDepth",
-    "hipCircumference", "hipBreadth", "buttockDepth",
-  ] as const).flatMap((key) => {
-    const [value, asked] = [Number(read[key]), stated[key]];
-    return Math.abs(value - asked) <= Math.max(2, 0.005 * asked) ? [] : [`${key}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read`];
+
+  it("keeps a prior posed snapshot and rejects stale pose and skin generations", () => {
+    const bound = Wearer.prepare(skin);
+    assert.ok(bound.success);
+    const section = bound.value.section(waistOf(bound.value));
+    assert.ok(section.success);
+    const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
+    const first = bound.value.pose(instance,0);
+    assert.ok(first.success);
+    const x: number = first.value.positions[0]!;
+    const restRoot = skin.model.rig!.root;
+    instance.patch({
+      root: {
+        position: { x: restRoot.position.x + 1, y: restRoot.position.y, z: restRoot.position.z },
+        rotation: restRoot.rotation,
+      },
+    });
+    assert.ok(!bound.value.pose(instance,0).success);
+    const next = bound.value.pose(instance,instance.poseRevision);
+    assert.ok(next.success);
+    assert.ok(nclose(next.value.positions[0]!,x+1,1e-9));
+    assert.ok(nclose(first.value.positions[0]!,x,1e-12));
+    const other = bindHumanTube(false).skin.instantiate();
+    assert.ok(!bound.value.pose(other,0).success);
+    other.dispose();
+    instance.dispose();
+    assert.ok(!bound.value.pose(instance,instance.poseRevision).success);
   });
-  assert.deepEqual(wrong, []);
+
+  it("carries the transverse cut with the prepared skin even when the hips stack vertically", () => {
+    const bound = Wearer.prepare(skin);
+    assert.ok(bound.success);
+    const instance = skin.instantiate();
+    try {
+      // A centre shifted forward shortens the arc on the +X (front) side.
+      const waist = waistOf(bound.value);
+      const center = { ...waist, x: waist.x + 0.02 };
+      const [middle, level] = [bound.value.section(waist), bound.value.section(center)];
+      assert.ok(middle.success && level.success);
+      assert.ok(level.value.frontLeft < middle.value.frontLeft && level.value.backLeft > middle.value.backLeft);
+      const restRoot = skin.model.rig!.root;
+      const tilt = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
+      instance.patch({ root: {
+        position: Q.rotateVector(tilt, restRoot.position),
+        rotation: Q.multiply(tilt, restRoot.rotation),
+      } });
+      const pose = bound.value.pose(instance, instance.poseRevision);
+      assert.ok(pose.success);
+      const tilted = Wearer.section(pose.value, { x: center.x, y: -center.z, z: center.y });
+      if (!tilted.success) assert.fail(JSON.stringify(tilted.errors));
+      for (const side of ["frontLeft", "frontRight", "backLeft", "backRight"] as const)
+        assert.ok(nclose(tilted.value[side], level.value[side], 1e-9));
+    } finally {
+      instance.dispose();
+    }
+  });
 });
 
 it("measures the trunk and the legs, and no arm or foot", () => {
+  const { skin } = bindHumanTube(false);
   const names = ["trunk", "leg.left", "leg.right", "arm.right", "leg.left.foot", "tail"];
   const coordinates = skin.coordinates.slice();
   for (let i: number = 0; i < names.length; ++i) coordinates[i*3] = i;
@@ -190,67 +249,12 @@ it("closes a split waist only over a declared seam on both sides of the cut", ()
   assert.ok(!Wearer.section(sewn, center).success);
 });
 
-it("keeps a prior posed snapshot and rejects stale pose and skin generations", () => {
-  const bound = Wearer.prepare(skin);
-  assert.ok(bound.success);
-  const section = bound.value.section(waistOf(bound.value));
-  assert.ok(section.success);
-  const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
-  const first = bound.value.pose(instance,0);
-  assert.ok(first.success);
-  const x: number = first.value.positions[0]!;
-  const restRoot = skin.model.rig!.root;
-  instance.patch({
-    root: {
-      position: { x: restRoot.position.x + 1, y: restRoot.position.y, z: restRoot.position.z },
-      rotation: restRoot.rotation,
-    },
-  });
-  assert.ok(!bound.value.pose(instance,0).success);
-  const next = bound.value.pose(instance,instance.poseRevision);
-  assert.ok(next.success);
-  assert.ok(nclose(next.value.positions[0]!,x+1,1e-9));
-  assert.ok(nclose(first.value.positions[0]!,x,1e-12));
-  const other = bindHumanTube(false).skin.instantiate();
-  assert.ok(!bound.value.pose(other,0).success);
-  other.dispose();
-  instance.dispose();
-  assert.ok(!bound.value.pose(instance,instance.poseRevision).success);
-});
-
 it("requires the native skin hip landmarks and their anatomical handedness", () => {
+  const { skin } = bindHumanTube(false);
   const restBones = skin.restBones.filter(({ bone }) => bone !== "leftUpperLeg" && bone !== "rightUpperLeg");
   assert.ok(!Wearer.prepare({ ...skin, restBones }).success);
   const reflected = skin.restBones.map((bone) => ({
     ...bone, worldPosition: { ...bone.worldPosition, z: -bone.worldPosition.z },
   }));
   assert.ok(!Wearer.prepare({ ...skin, restBones: reflected }).success);
-});
-
-it("carries the transverse cut with the prepared skin even when the hips stack vertically", () => {
-  const bound = Wearer.prepare(skin);
-  assert.ok(bound.success);
-  const instance = skin.instantiate();
-  try {
-    // A centre shifted forward shortens the arc on the +X (front) side.
-    const waist = waistOf(bound.value);
-    const center = { ...waist, x: waist.x + 0.02 };
-    const [middle, level] = [bound.value.section(waist), bound.value.section(center)];
-    assert.ok(middle.success && level.success);
-    assert.ok(level.value.frontLeft < middle.value.frontLeft && level.value.backLeft > middle.value.backLeft);
-    const restRoot = skin.model.rig!.root;
-    const tilt = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
-    instance.patch({ root: {
-      position: Q.rotateVector(tilt, restRoot.position),
-      rotation: Q.multiply(tilt, restRoot.rotation),
-    } });
-    const pose = bound.value.pose(instance, instance.poseRevision);
-    assert.ok(pose.success);
-    const tilted = Wearer.section(pose.value, { x: center.x, y: -center.z, z: center.y });
-    if (!tilted.success) assert.fail(JSON.stringify(tilted.errors));
-    for (const side of ["frontLeft", "frontRight", "backLeft", "backRight"] as const)
-      assert.ok(nclose(tilted.value[side], level.value[side], 1e-9));
-  } finally {
-    instance.dispose();
-  }
 });

@@ -145,6 +145,34 @@ it("lays the lengths from the shoulder along a body whose chest stands forward",
   assert.ok(Math.abs(hpsToWaistBack - back) <= 0.003, `${hpsToWaistBack} for ${back}`);
 });
 
+it("a shoulder of uniform depth keeps its thirteen degree fall on both pieces of cloth", () => {
+  // An upright box. Its roof is 110 mm wide on each side, with a 200 mm drop
+  // from neck to armpit. The central ridge gives each tape a unique start.
+  const neck: number = 1.58;
+  const tip: number = neck - 0.11 * AutoMovieGeometryMath.tan(AutoMovieGeometryMath.radians(13));
+  const arm: Row[] = [[0.9, 0.015, 0.04, 0.04], [1.38, 0.015, 0.04, 0.04]];
+  const shape = build([
+    [0.09, LEG], [-0.09, LEG], [0.1875, arm], [-0.1875, arm],
+    [0, [...TRUNK.slice(0, -1), [1.38, 0.17, 0.08, 0.08]]],
+    [0, [[1.38, 0.22, 0.08, 0.08], [tip, 0.22, 0.08, 0.08], [neck, 0.11, 0.08, 0.08],
+      [1.59, 0.06, 0.06, 0.06], [1.8, 0.06, 0.06, 0.06]]],
+  ]);
+  const positions: number[] = Array.from(shape.positions);
+  for (let i: number = 0; i < positions.length; i += 3)
+    if (positions[i] !== 0 && positions[i + 1]! >= tip) positions[i + 2]! *= 0.995;
+  const joints = {
+    ...FIGURE.joints, neck: { x: 0, y: neck, z: 0 }, head: { x: 0, y: 1.7, z: 0 },
+    leftUpperArm: { x: 0, y: tip, z: -0.1875 }, rightUpperArm: { x: 0, y: tip, z: 0.1875 },
+    leftLowerArm: { x: 0, y: 1.1, z: -0.1875 }, rightLowerArm: { x: 0, y: 1.1, z: 0.1875 },
+  };
+  const result = measureGarmentWearer({ ...shape, positions, joints });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const { shoulderSlope, shoulderSlopeFront, shoulderSlopeBack } = result.value.measures;
+  assert.ok(Math.abs(shoulderSlope - 13) < 1e-9);
+  // A 2 mm level step over the 110 mm run subtends about one degree.
+  for (const slope of [shoulderSlopeFront, shoulderSlopeBack]) assert.ok(Math.abs(slope - 13) < 1, String(slope));
+});
+
 it("lets a shoulder fall in flat cloth by the lengths over it, one face at a time", () => {
   // The same ridge, on a figure whose chest and back stand out by their own depths at the armpit.
   const slopesOf = (front: number, back: number): readonly [number, number] => {
@@ -165,8 +193,14 @@ it("lets a shoulder fall in flat cloth by the lengths over it, one face at a tim
     const depth: number = 0.08 + (deep - 0.08) * (1.42 - met) / 0.04;
     const down: number = AutoMovieGeometryMath.hypot(depth, 1.47 - met) + AutoMovieGeometryMath.hypot(deep - depth, met - 1.38);
     const seam: number = AutoMovieGeometryMath.hypot(tip - half, 0.05);
-    // The tip lies less than the free part of a tape above the armpit, so its tape goes straight there.
-    const over: number = AutoMovieGeometryMath.hypot(tip - half, 0.04, deep);
+    // In projection the 40 mm drop from the tip and the 50 mm rise of the
+    // shoulder together leave 90 mm between roof and armpit. The tape meets
+    // the box when that gap reaches the free length. Its depth varies linearly.
+    const fraction: number = (1.47 - met) / 0.09;
+    const diagonal: number = AutoMovieGeometryMath.hypot(tip - half, 0.04);
+    const first: number = 0.08 + fraction * (deep - 0.08);
+    const over: number = AutoMovieGeometryMath.hypot(fraction * diagonal, first)
+      + AutoMovieGeometryMath.hypot((1 - fraction) * diagonal, deep - first);
     const slope: number = degrees * Math.PI / 180;
     const aside: number = (down - (1.47 - 1.38)) * AutoMovieGeometryMath.sin(slope);
     const upper = { x: aside, y: Math.sqrt(down * down - aside * aside) };

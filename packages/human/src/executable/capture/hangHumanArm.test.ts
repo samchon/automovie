@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -26,7 +27,7 @@ function hang({ waistBreadth, radius, aside, under }: IWaist, hipBreadth: number
 }
 
 test("the arms hang at the least angle that clears the waist and the hip", (): void => {
-  const degrees = (out: number, down: number): number => Math.atan2(out, down) * 180 / Math.PI;
+  const degrees = (out: number, down: number): number => AutoMovieGeometryMath.atan2(out, down) * 180 / Math.PI;
   for (const [read, expected] of [
     // Beside the waist: 3 degrees for her and 35 for him.
     [hang(WOMAN, 0), degrees(134 + 40 - 162, 229)],
@@ -45,6 +46,6 @@ test("the arm is as round beside the trunk as its girth there", (): void => {
     upperArmCircumference: 80 * Math.PI, elbowCircumference: 60 * Math.PI, wristCircumference: 40 * Math.PI,
   }, { height: buttockHeight + 100, aside: 0 });
   // The shoulder joint stands 100 over the hip, so the tangent tells the radius and a half breadth of 1.
-  const radii: readonly number[] = [1100, 900, 800, 600].map((height) => 100 * Math.tan(read(height) * Math.PI / 180) - 1);
+  const radii: readonly number[] = [1100, 900, 800, 600].map((height) => 100 * AutoMovieGeometryMath.tan(read(height) * Math.PI / 180) - 1);
   for (const [i, radius] of [40, 30, 25, 20].entries()) assert.ok(nclose(radii[i]!, radius, 1e-9), `${radii[i]} instead of ${radius}`);
 });

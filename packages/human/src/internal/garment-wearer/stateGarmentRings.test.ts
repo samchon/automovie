@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentWearer, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -16,7 +17,7 @@ function prisms(
     const base: number = positions.length / 3;
     for (const y of [low, high])
       for (let i: number = 0; i < 8; ++i)
-        positions.push(radius * Math.cos(i * Math.PI / 4), y, z + radius * Math.sin(i * Math.PI / 4));
+        positions.push(radius * AutoMovieGeometryMath.cos(i * Math.PI / 4), y, z + radius * AutoMovieGeometryMath.sin(i * Math.PI / 4));
     for (let i: number = 0; i < 8; ++i) {
       const next: number = (i + 1) % 8;
       indices.push(base + i, base + i + 8, base + next, base + next, base + i + 8, base + next + 8);
@@ -41,7 +42,7 @@ const body: IAutoMovieGarmentWearer = {
 };
 
 test("each part states its own tape and the line of its joints", (): void => {
-  const rings = stateGarmentRings(body, () => FRONT);
+  const rings = stateGarmentRings(body, () => FRONT, () => "trunk");
   assert.deepEqual(Object.keys(rings).sort(), ["leftArm", "leftLeg", "trunk"]);
   for (const [name, z, y, radius] of [
     ["trunk", 0, 0.95, 0.15], ["leftLeg", -0.09, 0.25, 0.07], ["leftArm", -0.25, 1.24, 0.04],
@@ -51,7 +52,7 @@ test("each part states its own tape and the line of its joints", (): void => {
     assert.deepEqual(front, FRONT);
     for (const point of points) {
       assert.ok(Math.abs(point.y - y) < 1e-12, `${name} level ${point.y}`);
-      assert.ok(Math.abs(Math.hypot(point.x, point.z - z) - radius) < 1e-9, name);
+      assert.ok(Math.abs(AutoMovieGeometryMath.hypot(point.x, point.z - z) - radius) < 1e-9, name);
     }
   }
   assert.deepEqual(rings.leftLeg!.line.map(({ y }) => y), [0.05, 0.45, 0.9]);
@@ -74,18 +75,30 @@ test("a hand and each finger with its joints state a part that looks where the p
         [`${side}MiddleProximal`]: { x: 0, y: 0.7, z: 0 },
         [`${side}LittleProximal`]: { x: -0.04, y: 0.7, z: 0.2 },
       },
-    }, () => FRONT);
+    }, () => FRONT, () => "arm.left");
     assert.deepEqual(Object.keys(rings).sort(), [`${side}Hand`, `${side}Index`]);
     const { points, line, front } = rings[`${side}Index`]!;
     assert.ok(Math.abs(front.z - inward) < 1e-12 && Math.abs(front.x) < 1e-12, JSON.stringify(front));
     for (const [i, y] of [0.7, 0.66, 0.64, 0.62].entries()) assert.ok(Math.abs(line[i]!.y - y) < 1e-12);
     for (const { x, y, z } of points) {
       assert.ok(Math.abs(y - 0.68) < 1e-12);
-      assert.ok(Math.abs(Math.hypot(x, z - 0.2) - 0.008) < 1e-9);
+      assert.ok(Math.abs(AutoMovieGeometryMath.hypot(x, z - 0.2) - 0.008) < 1e-9);
     }
   }
 });
 
+test("the tape through the head follows its skull when an arm rises higher", (): void => {
+  const joints = { neck: { x: 0, y: 1.45, z: 0 }, head: { x: 0, y: 1.6, z: 0 } };
+  const head = { z: 0, radius: 0.09, low: 1.45, high: 1.8 };
+  const arm = { z: 0.35, radius: 0.035, low: 1.4, high: 2.1 };
+  const alone = stateGarmentRings({ ...prisms([head]), joints }, () => FRONT, () => "head.mass");
+  const raised = stateGarmentRings({ ...prisms([head, arm]), joints }, () => FRONT,
+    (row: number): string => row < 16 ? "head.mass" : "arm.right");
+  assert.ok(alone.head!.points.every(({ y, z }) => Math.abs(y - 1.7) < 1e-12 && Math.abs(z) <= head.radius));
+  assert.deepEqual(raised.head, alone.head);
+  assert.equal(stateGarmentRings({ ...prisms([arm]), joints }, () => FRONT, () => "arm.right").head, undefined);
+});
+
 test("a wearer without joints has no part to name", (): void => {
-  assert.deepEqual(stateGarmentRings({ ...body, joints: {} }, () => FRONT), {});
+  assert.deepEqual(stateGarmentRings({ ...body, joints: {} }, () => FRONT, () => assert.fail()), {});
 });
