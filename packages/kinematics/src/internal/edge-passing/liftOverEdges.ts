@@ -69,15 +69,33 @@ export function liftOverEdges(
     timed,
     movement,
     step,
+    true,
   );
   const findings: IPasses.IFinding[] = [...findingsOf(lifts)];
-  const sections: readonly IRootSection[] = lifts.value.length === 0 ? [] : rootSections(timed, true);
+  // Two heights that the base meets need no correction there, but can
+  // still enclose a low. Keep them as anchors only for a gap that needs work.
+  const needed = new Set(lifts.value.filter((lift) => lift.height > 0));
+  const inside: IEdgeLift[] = [];
+  for (const pair of pairLifts(lifts.value)) {
+    if (pair[0].height === 0 && pair[1].height === 0) {
+      const found = findLowBetween(timed, pieces, pieces, pair, []);
+      if (!found.success) {
+        findings.push(...findingsOf(found));
+        continue;
+      }
+      if (found.value === null) continue;
+      inside.push(found.value.lift);
+    }
+    needed.add(pair[0]);
+    needed.add(pair[1]);
+  }
+  const sections: readonly IRootSection[] = needed.size === 0 ? [] : rootSections(timed, true);
   const departures: IAutoMovieResolvedPieces[] = [];
   /** Lifts whose missing metres are told already. */
   const told: Set<IEdgeLift> = new Set();
-  for (const { lifts: own, interval, unknowns } of groupLifts(lifts.value)) {
+  for (const { lifts: own, interval, unknowns } of groupLifts([...lifts.value.filter((one) => needed.has(one)), ...inside])) {
     if (unknowns.length === 0) {
-      own.forEach((lift) => tellLow(lift, lift.height));
+      for (const lift of own) if (lift.height > 0) tellLow(lift, lift.height);
       continue;
     }
     const { start, end } = interval;
@@ -154,11 +172,22 @@ export function liftOverEdges(
   return answerWith(departures, findings);
 
   /** Lifts of one link behind a contact and before the next one, with the time from height to height. */
-  function pairLifts(own: readonly IOpenedLift[]): readonly (readonly [IOpenedLift, IOpenedLift])[] {
-    return own.filter(({ edge, lasts }) => edge === "end" && !lasts).flatMap((one) =>
-      own.filter((other) => other.edge === "begin" && one.second < other.second &&
-        other.interval.start === one.interval.start && other.interval.end === one.interval.end &&
-        movesSame(staging, one, other)).map((other) => [one, other] as const));
+  function pairLifts<Lift extends IEdgeLift>(own: readonly Lift[]): readonly (readonly [Lift, Lift])[] {
+    const arrivals = new Map<number, Lift[]>();
+    for (const lift of own) {
+      if (lift.edge !== "begin") continue;
+      const same = arrivals.get(lift.interval.start);
+      if (same) same.push(lift);
+      else arrivals.set(lift.interval.start, [lift]);
+    }
+    const pairs: [Lift, Lift][] = [];
+    for (const one of own) {
+      if (one.edge !== "end" || one.lasts) continue;
+      for (const other of arrivals.get(one.interval.start) ?? [])
+        if (one.second < other.second && other.interval.end === one.interval.end && movesSame(staging, one, other))
+          pairs.push([one, other]);
+    }
+    return pairs;
   }
 
   /** Lifts that share an unknown while both act, with everything that any of them moves. */
@@ -248,7 +277,7 @@ export function liftOverEdges(
     if (!solved.success) return solved;
     const { value: knot }: { readonly value: ISolvedKnot } = solved;
     own.forEach((lift, index) => {
-      if (lift.second !== second) return;
+      if (lift.second !== second || lift.height === 0) return;
       const outcome: IAutoMovieStagingOutcome | undefined = knot.parts
         .flatMap(({ answers }) => answers)
         .find((answer) => answer.statement === asked[index])?.outcome;

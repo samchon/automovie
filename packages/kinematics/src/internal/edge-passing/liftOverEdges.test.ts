@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieRig,
@@ -121,6 +122,56 @@ const lift = <Value>(props: IStage, work: (lifted: ILifted) => Value, descent?: 
   });
 
 describe("The way that keeps clear of a surface just outside a contact", (): void => {
+  test.each([
+    [0.04, 0, 0.04, 2],
+    [0.04, 0, 0.04, 1.75],
+    [0.04, 0, 0.02, 2],
+    [0.02, 0, 0.04, 2],
+    [0.04, 0.04, 0.04, 2],
+  ] as const)("the base rises to %d and %d then %d m, with an inside key at %d s", (first, middle, last, at) => {
+    const clear = 0.03;
+    withTimed(stage({ clear, way: 0.3, own: 0.04 }), (timed) => {
+      const base = valueOf(layBase(timed));
+      const body = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
+      const step = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
+      const times = Float64Array.of(0, 1, 1.5, at, 2.5, 3, 4);
+      const levels = [0, 0, first, middle, last, 0, 0];
+      const coefficients = new Float64Array(4 * (times.length - 1));
+      for (let i = 1; i < times.length; ++i)
+        Cubic.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!, levels[i - 1]!, 0, levels[i]!, 0);
+      const pieces = base.pieces.map((part) => part.body !== body ? part : {
+        ...part,
+        coordinates: part.coordinates.map((curve, i) => i === 1 && curve ? { ...curve, times, coefficients } : curve),
+      });
+      const face = timed.staging.statements.find(({ statement }) => statement.type === "relation")!.frames[1]!;
+      const height = (source: IMovement["pieces"], second: number) =>
+        valueOf(frameMotion(timed, source, [face], second, "left"))[0]!.at.position.y;
+      near(height(pieces, at), middle, 1e-12, "the original inside key");
+      let solves = 0;
+      const corrections = valueOf(liftOverEdges({
+        ...timed,
+        passes: {
+          ...timed.passes,
+          solvePose: (unit, request) => {
+            ++solves;
+            return timed.passes.solvePose(unit, request);
+          },
+        },
+      }, { ...base, pieces }, step));
+      if (middle > clear) {
+        assert.deepEqual(corrections, []);
+        assert.equal(solves, 0);
+      } else assert.ok(solves > 0);
+      const lifted = valueOf(foldAll(timed, pieces, corrections));
+      for (let i = 0; i <= 64; ++i) {
+        const second = 1.5 + i / 64;
+        const y = height(lifted, second);
+        assert.ok(y >= clear - TOLERANCE, `${y} m at ${second} s`);
+      }
+      for (const second of [1, 3]) near(height(lifted, second), 0, 1e-12, "unchanged contact");
+    });
+  });
+
   test.each([false, true])("a base key inside the requested lift cannot cancel its height, lands=%s", (lands) => {
     const clear = 0.1;
     withTimed(stage({ clear, lands, way: 0.3, own: 0.01 }), (timed) => {

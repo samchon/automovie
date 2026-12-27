@@ -4,9 +4,12 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { nextCurveKnot } from "../curve-writing/nextCurveKnot";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
+import { bodiesRead } from "../frame-owners/bodiesRead";
+import { holderLink } from "../frame-owners/holderLink";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IEdgeLift } from "./IEdgeLift";
 
@@ -46,7 +49,42 @@ export function findLowBetween(
   const keep = (look: ILook): void => {
     if (look.over < -distance) lows.push(look);
   };
-  for (const second of [from, ...solved.filter((one) => from < one && one < to).sort((a, b) => a - b), to]) {
+  // A base can rise and fall several times without a solved pose. A cubic
+  // across one of its knots need not see any of those changes of direction.
+  const frames = pair.flatMap(({ frames }) => frames.slice(0, 2));
+  const bodies = new Set(frames.flatMap((frame) => bodiesRead(timed.staging, frame)));
+  const cuts = new Set([from, to, ...solved.filter((one) => from < one && one < to)]);
+  const byBody = new Map<number, IAutoMovieResolvedPieces[]>();
+  for (const part of lifted) {
+    if (part.interval.end <= from || part.interval.start >= to) continue;
+    const own = byBody.get(part.body);
+    if (own) own.push(part);
+    else byBody.set(part.body, [part]);
+  }
+  // A carried root follows its holder, including all of that link's keys.
+  for (const body of bodies)
+    for (const part of byBody.get(body) ?? []) {
+      if (part.holder >= 0) {
+        const holder = holderLink(timed.staging, body, part.holder);
+        if (holder !== null && holder.body >= 0) bodies.add(holder.body);
+      }
+      const start = Math.max(from, part.interval.start);
+      const end = Math.min(to, part.interval.end);
+      cuts.add(start);
+      cuts.add(end);
+      const links = part.parted?.flatMap((one) => [one.place, one.attitude]) ?? [];
+      for (const curve of [part.place, part.attitude, ...part.coordinates, ...links]) {
+        if (curve === null) continue;
+        let at = start;
+        for (;;) {
+          const next = nextCurveKnot(curve, at);
+          if (!(at < next && next < end)) break;
+          cuts.add(next);
+          at = next;
+        }
+      }
+    }
+  for (const second of [...cuts].sort((a, b) => a - b)) {
     const look: IAutoMovieStagingResult<ILook> = lookAt(second);
     if (!look.success) return look;
     looks.push(look.value);
@@ -54,13 +92,15 @@ export function findLowBetween(
   }
   const isFound: boolean = lows.length > 0;
   const piece: Float64Array = new Float64Array(4);
-  for (let index: number = 1; !isFound &&index < looks.length; ++index) {
+  for (let index: number = 1; !isFound && index < looks.length; ++index) {
     const [one, other]: readonly [ILook, ILook] = [looks[index - 1]!, looks[index]!];
     const lasts: number = other.second - one.second;
     Cubic.writeCubicPiece(piece, 0, lasts, one.over, one.rate, other.over, other.rate);
     const lowest: number = Cubic.cubicTurns(piece, 0, 0, lasts)
       .filter((after) => Cubic.cubicAcceleration(piece, 0, after) > 0)[0] ?? lasts / 2;
-    const look: IAutoMovieStagingResult<ILook> = lookAt(one.second + lowest);
+    const second = one.second + lowest;
+    if (!(one.second < second && second < other.second)) continue;
+    const look: IAutoMovieStagingResult<ILook> = lookAt(second);
     if (!look.success) return look;
     keep(look.value);
   }
@@ -82,7 +122,7 @@ export function findLowBetween(
     second: number,
   ): IAutoMovieStagingResult<readonly [number, number][]> {
     const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-      timed, pieces, pair.flatMap(({ frames }) => frames.slice(0, 2)), second, "left",
+      timed, pieces, frames, second, "left",
     );
     if (!read.success) return read;
     return {

@@ -49,11 +49,13 @@ import { findEdgeMover } from "./findEdgeMover";
  * later.
  *
  * @param step Number of the step whose bodies are looked at.
+ * @param keepClear Also return a zero lift where the height is met, to check the gap between two contacts.
  */
 export function findEdgeLifts(
   timed: ITimed,
   movement: Pick<IMovement, "pieces" | "runs">,
   step: number,
+  keepClear: boolean = false,
 ): IAutoMovieStagingResult<readonly IEdgeLift[], readonly IEdgeLift[]> {
   const { pieces } = movement;
   const { staging, schedule: { seconds }, steps } = timed;
@@ -156,7 +158,7 @@ export function findEdgeLifts(
       }
       const level: number = Math.max(held.value[1]!, 0) + clear;
       const height: number = level - there.value[1]!;
-      if (height <= distance) continue;
+      if (height <= distance && !keepClear) continue;
       lifts.push({
         statement: number,
         edge,
@@ -164,7 +166,7 @@ export function findEdgeLifts(
         frames: stood,
         interval: gap,
         second,
-        height,
+        height: height <= distance ? 0 : height,
         level,
         lasts: edge === "end" && gap.end === seconds[staging.bodies[body]!.to]! && !decidingSeconds(timed, [last]).some((
           one,
