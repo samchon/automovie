@@ -81,6 +81,8 @@ export function syntheticTrueTypeFont(
     ]),
   ];
   const advances: number[] = [500, 250, 600, 700, 200, 700, 600];
+  // The left side bearing of each glyph is its xMin, so the origin stays at x = 0.
+  const bearings: number[] = [0, 0, 100, 50, 0, 50, 0];
   const mapping: [number, number][] = [
     [0x20, 1],
     [0x2b, 6],
@@ -130,9 +132,9 @@ export function syntheticTrueTypeFont(
     ],
     maxp: [...u32(0x00005000), ...u16(glyphs.length)],
     cmap: options.cmapFormat === 12 ? cmap12(mapping) : cmap4(mapping),
-    hmtx: advances.flatMap((advance: number): number[] => [
+    hmtx: advances.flatMap((advance: number, glyph: number): number[] => [
       ...u16(advance),
-      ...i16(0),
+      ...i16(bearings[glyph]!),
     ]),
     loca: loca.flatMap(u32),
     glyf,
