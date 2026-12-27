@@ -118,7 +118,7 @@ test("reports observations and covariates independently and predicts nothing wit
   const result: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
     AutoMovieHumanParameters.estimateBody(
     { stature: 0, waistBreadth: 300, waistDepth: 200, waistCircumference: 700 },
-    { type: "mass", ageYears: -1, massKg: Infinity },
+    { type: "mass", ageYears: -1, massKg: -5 },
   );
   assert.equal(result.success, false);
   assert.deepEqual(result.errors.map((error: IAutoMovieHumanError): string => error.path), [
@@ -135,7 +135,7 @@ test("reports observations and covariates independently and predicts nothing wit
 test("an observation that cannot be read is predicted like a missing one", (): void => {
   const prior = { type: "mass", massKg: 68, ageYears: 30 } as const;
   const faulty: ReturnType<typeof AutoMovieHumanParameters.estimateBody> = AutoMovieHumanParameters.estimateBody(
-    { sex: "female", stature: 1628, neckCircumference: Number.NaN }, prior,
+    { sex: "female", stature: 1628, neckCircumference: -1 }, prior,
   );
   const absent: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
     AutoMovieHumanParameters.estimateBody({ sex: "female", stature: 1628 }, prior);

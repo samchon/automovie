@@ -191,7 +191,7 @@ test("a record and its survey replay detached from the input", (): void => {
 
 test("independent invalid sites are reported together in order and leave a person", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
-  input.body.anatomy = { stature: NaN, waistBreadth: 300, waistDepth: 200, waistCircumference: 700 };
+  input.body.anatomy = { stature: -1, waistBreadth: 300, waistDepth: 200, waistCircumference: 700 };
   input.head.nasalBridgeLength = 29;
   const result: ReturnType<typeof AutoMovieHumanParameters.resolve> =
     AutoMovieHumanParameters.resolve(input, { type: "bmi", bmi: 0, ageYears: 30 });

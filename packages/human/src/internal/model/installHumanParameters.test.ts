@@ -64,6 +64,7 @@ test("human.admittedParameters reuses stored admissions across unread edits and 
     const repeat = read(structuredClone(base));
     assert.ok(repeat.success);
     assert.deepEqual(repeat.value.parameters, first.value.parameters);
+    assert.deepEqual(repeat.warnings, first.warnings);
     assert.equal(count(), 1);
 
     const unread = read({
@@ -95,6 +96,7 @@ test("human.admittedParameters reuses stored admissions across unread edits and 
       const restored = read(base);
       assert.ok(restored.success);
       assert.deepEqual(restored.value.parameters, first.value.parameters);
+      assert.deepEqual(restored.warnings, first.warnings);
       assert.equal(count(), expected);
     }
 
@@ -104,6 +106,7 @@ test("human.admittedParameters reuses stored admissions across unread edits and 
     const afterFailure = read(base);
     assert.ok(afterFailure.success);
     assert.deepEqual(afterFailure.value.parameters, first.value.parameters);
+    assert.deepEqual(afterFailure.warnings, first.warnings);
     assert.equal(count(), expected);
   } finally {
     compiler.close();

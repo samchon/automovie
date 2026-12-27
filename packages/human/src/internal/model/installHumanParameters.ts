@@ -141,11 +141,12 @@ export function installHumanParameters(
     },
     admit(context, member) {
       const parameters = member.child("parameters");
-      if (!parameters?.child("body"))
+      const inputBody = parameters?.child("body");
+      if (!parameters || !inputBody)
         return { success: false, value: null, errors: [humanFinding("human.skinPreparation", "unsupported",
           ["parameters"], "body parameters", "This product needs surface measurements.")] };
       const anatomy = body(context, { input: {
-        anatomy: parameters.child("body")!.child("anatomy")!.value,
+        anatomy: inputBody.child("anatomy")!.value,
         prior: member.field("prior")?.value,
       } });
       if (!anatomy.success) return anatomy;
@@ -168,7 +169,7 @@ export function installHumanParameters(
         ...(installed?.length && { installed }),
         ...(sections?.length && { sections }),
         ...(features?.length && { features }),
-        body: parameters.child("body")!.value,
+        body: inputBody.value,
         anatomy: anatomy.value,
         head: parameters.child("head")?.value,
         extremities: parameters.child("extremities")?.value,
