@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
-import type { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import { type AutoMoviePhysicsClearanceProof, AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
 import type { IAskedPair } from "../staging-reporting/IAskedPair";
 import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
@@ -17,7 +17,7 @@ import type { IProvenPair } from "./IProvenPair";
  * @returns One entry for each pair in their order.
  */
 export function provePlaced(
-  { breaks, bend, place, prove, slots, vary }: IPlacedUnits,
+  { bodies, breaks, bend, knots, place, prove, slots, vary }: IPlacedUnits,
   pairs: readonly IAskedPair[],
   { start, end }: IAutoMovieMotionInterval,
   time: number,
@@ -33,6 +33,11 @@ export function provePlaced(
     breaches: [] as IPairBreach[],
     open: [] as IProvenPair["open"][number][],
   }));
+  const pending = new Map<number, {
+    readonly pair: AutoMoviePhysicsClearanceProof.IPair;
+    readonly breaches: IPairBreach[];
+    readonly index: number;
+  }[]>();
   // One proof has one slack for all of its pairs.
   const slacks: ReadonlySet<number> = new Set(pairs.map(({ law }) => law.slack));
   for (const slack of slacks) {
@@ -74,7 +79,42 @@ export function provePlaced(
           one.breaches.push({
             interval: during, startsBelow: missed.from !== null, endsBelow: missed.to !== null, least: distance, worst: at[0]!,
           });
+          // Distance slack can settle a whole neighbourhood of the deepest
+          // observation. Its piece may end at a still deeper turn. Compare
+          // both ends inside this breach, leaving its proven borders intact.
+          if (knots === undefined || knots.length <= 2 || distance <= least) continue;
+          let low = 0;
+          let high = knots.length;
+          while (low < high) {
+            const mid = (low + high) >>> 1;
+            if (knots[mid]! < at[0]!) low = mid + 1;
+            else high = mid;
+          }
+          const next = knots[low] === at[0] ? low + 1 : low;
+          for (const i of [low - 1, next]) {
+            const knot = knots[i];
+            if (knot === undefined || knot <= during.start || knot >= during.end) continue;
+            const group = pending.get(knot) ?? [];
+            group.push({ pair: asked[number]!, breaches: one.breaches, index: one.breaches.length - 1 });
+            pending.set(knot, group);
+          }
         }
+      }
+    }
+  }
+  // All pairs and slack groups at one knot share a single placement.
+  if (pending.size > 0) {
+    const places = new Float64Array(7 * bodies.links.length);
+    for (const [second, group] of pending) {
+      place(second, "right", places);
+      const readings = AutoMoviePhysicsClearanceReading.read({
+        bodies, places, pairs: group.map(({ pair }) => pair),
+      }).value;
+      for (const [i, { breaches, index }] of group.entries()) {
+        const reading = readings[i];
+        const before = breaches[index]!;
+        if (reading?.exact && reading.distance < before.least)
+          breaches[index] = { ...before, least: reading.distance, worst: second };
       }
     }
   }

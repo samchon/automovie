@@ -60,6 +60,28 @@ function place(
 }
 
 describe("provePlaced", (): void => {
+  test("the deepest knot is placed once across slack groups and never for a clear pair", () => {
+    const turn = 0.41;
+    for (const clear of [false, true]) {
+      const { placed, seconds } = place(
+        [ball("a"), ball("b"), ball("c")],
+        (t) => 2 * RADIUS + (clear ? 0.5 : 0.005) + 0.04 * Math.abs(t - turn),
+        0.04,
+        { knots: Float64Array.of(0, turn, 1) },
+      );
+      const found = provePlaced(placed, [pairOf(), pairOf({ slack: 0.001 }, 0, 2)], { start: 0, end: 1 }, 0.001);
+      assert.equal(seconds.filter((t) => t === turn).length, clear ? 0 : 1);
+      for (const one of found) {
+        assert.deepEqual(one.open, []);
+        assert.equal(one.breaches.length, clear ? 0 : 1);
+        if (clear) continue;
+        const breach = one.breaches[0]!;
+        assert.equal(breach.worst, turn);
+        assert.ok(Math.abs(breach.least - 0.005) < 1e-12);
+      }
+    }
+  });
+
   test.each([
     ["between two pictures", 0.004],
     ["around one picture", AutoMovieGeometryMotionSampling.FRAME_STEP],

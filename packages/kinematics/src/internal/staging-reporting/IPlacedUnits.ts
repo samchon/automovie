@@ -17,6 +17,9 @@ export interface IPlacedUnits {
   /** Seconds at which a place itself jumps, rising. Between two of them all bounds hold. */
   readonly breaks: Float64Array;
 
+  /** Ordered knots of the placed curves, when the movement is given in pieces. */
+  readonly knots?: Float64Array;
+
   /** Write the places of all links at one second, seen from one side of it. */
   readonly place: (second: number, side: AutoMovieCompilerSide, out: Float64Array) => void;
 

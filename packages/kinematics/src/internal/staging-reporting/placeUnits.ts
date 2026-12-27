@@ -68,6 +68,7 @@ export function placeUnits(
     slots: units.map((_, unit) => count + unit),
     missing: parents.map((parent) => (parent < 0 ? reason : null)),
     breaks,
+    knots: travel.value.knots,
     place: (second, side, out) => {
       placeAt(second, side, out);
       for (let unit: number = 0; unit < parents.length; ++unit) {
