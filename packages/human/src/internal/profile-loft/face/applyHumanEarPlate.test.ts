@@ -57,8 +57,19 @@ test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and 
     const span = (x: number): number => V.norm(V.sub(shaped.place([x, up + 1, 0]), shaped.place([x, up, 0])));
     assert.ok(nclose(span(end), span(back) * plate.taper, ROUND_OFF_MM));
     // The fitted head uses the same coordinates as the drawn root.
-    const join = shaped.place([back, up, shaped.head(back, up)]);
+    const out = shaped.head(back, up);
+    const join = shaped.place([back, up, out]);
     const apart = join[0] - head.side(join[1], join[2]);
+    if (Math.abs(apart) >= ROUND_OFF_MM) {
+      const samples: number[][] = [];
+      const best = ear.head(back, up, (point) => {
+        const placed = shaped.place(point);
+        samples.push([point[2], head.side(placed[1], placed[2]) - placed[0]]);
+        return placed;
+      });
+      assert.equal(best, out);
+      assert.fail(JSON.stringify({ plate, join, apart, samples }));
+    }
     assert.ok(Math.abs(apart) < ROUND_OFF_MM, `${apart}`);
     // Both the hollow and the shell stay on their own side and within one head of the ear.
     for (const { rows } of Object.values(drawHumanEar(shaped)))
@@ -81,6 +92,27 @@ test("a plate meets the inclined side of the head at the root", (): void => {
     const [x, y, z] = shaped.place([back, up, shaped.head(back, up)]);
     assert.ok(Math.abs(x - side(y, z)) < ROUND_OFF_MM, `${slope}: ${x - side(y, z)}`);
   }
+});
+
+test("the projection tests the last correction at a tangency", () => {
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const measurements = humanHeadAnatomyResolve(HUMAN_TEST_PEOPLE.smallWoman.params).earPair.left;
+  const ear = shapeHumanEar({ tragion: [65, 1500, 0], side: () => 65 }, measurements,
+    undefined, undefined, 0, (note) => notes.push(note));
+  // The first step halves the remaining distance. For a quadratic
+  // gap the next fractions are 1/3, 1/5, ... 1/89 and 1/144. Only
+  // the last one brings this gap below a billionth of a millimetre.
+  const gap = 12000 * ROUND_OFF_MM;
+  const reach = 2 * gap * measurements.breadth / ear.wide;
+  let reads = 0;
+  const out = ear.head(0, 10, ([, up, out]) => {
+    ++reads;
+    const remaining = 1 - out / reach;
+    return [65 - gap * remaining * remaining, up, out];
+  });
+  assert.equal(reads, 11);
+  assert.ok(Math.abs(reach - out) < reach / 100);
+  assert.deepEqual(notes, []);
 });
 
 test("a plate parallel to the side reports the unresolved gap in millimetres", (): void => {

@@ -234,10 +234,32 @@ function runBack(oval: IOval, neck: IHumanNeck, apex: IApex): Pick<IHumanHeadBac
   const leave: number = miss(0) >= 0 ? 0 : miss(most) <= 0 ? most : AutoMovieGeometryMath.bracketedRoot(miss, 0, most, EXACT);
   const [start, span]: [number, number] = [round(leave), fall - leave];
   const rise: number = slope(leave) * span;
+  // A measured depth is an extremum. Adding a smooth displacement
+  // alone leaves the original neck slope there. Interpolate the actual
+  // median depth from the foot of the transition to the measurement.
+  // With zero end slope the cubic is monotone for initial slopes
+  // between zero and three times the secant (factor its derivative).
+  const measured = (): ((place: number) => number) => {
+    const base = neck.at(faded, -90)[2];
+    const run = hollow - faded;
+    const depth = end - base;
+    const slope = (neck.at(faded + lean, -90)[2] - neck.at(faded - lean, -90)[2]) / (2 * lean);
+    const lead = AutoMovieGeometryMath.clamp(run * slope, Math.min(0, 3 * depth), Math.max(0, 3 * depth));
+    return (place) => {
+      const t = (place - faded) / run;
+      const rest = 1 - t;
+      return end - rest * rest * ((1 + 2 * t) * depth - t * lead);
+    };
+  };
+  const median = apex.ahead === undefined ? undefined : measured();
   /** The skin of the neck beside its back follows a measured hollow by the square of the way behind. */
   const nape: IHumanHeadBack["nape"] = (place, direction) => {
     const behind: number = Math.max(0, -AutoMovieGeometryMath.sin(direction * Math.PI / 180));
-    return V.add(neck.at(place, direction), V.scale(shift, behind * behind * U.smoothstepBetween(faded, hollow, place)));
+    const point = neck.at(place, direction);
+    const moved = V.add(point, V.scale(shift, behind * behind * U.smoothstepBetween(faded, hollow, place)));
+    if (!median || behind === 0 || place <= faded || place >= hollow) return moved;
+    const centre = direction === -90 ? point : neck.at(place, -90);
+    return [moved[0], moved[1], point[2] + behind * behind * (median(place) - centre[2])];
   };
   const between = (way: number): number => ahead - deep + start + way * rise + way * way * (wanted - start - rise);
   /** The neck from below up to the hollow at 0, and from there up to the ellipse at 1. */

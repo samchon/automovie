@@ -208,14 +208,16 @@ export function shapeHumanEar(
       let prior: number = 0;
       let best: number = 0;
       let least: number = Infinity;
-      for (let i: number = 0; i < ROUNDS; ++i) {
+      // The initial sample is not a correction. Evaluate the last
+      // secant proposal too, just as for the untransformed plate.
+      for (let i: number = 0; i <= ROUNDS; ++i) {
         const [left, height, ahead] = apply([back, up, out]);
         const gap: number = side(height, ahead) - left;
         if (Math.abs(gap) < least) {
           least = Math.abs(gap);
           best = out;
         }
-        if (Math.abs(gap) < PLATE_GAP) break;
+        if (Math.abs(gap) < PLATE_GAP || i === ROUNDS) break;
         const step: number = i && gap !== prior
           ? gap * (previous - out) / (gap - prior)
           : gap * cos;

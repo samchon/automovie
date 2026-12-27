@@ -13,6 +13,7 @@ import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../IHumanSkinNode";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { buildHumanSurface } from "../buildHumanSurface";
+import { composeHumanSkin } from "../composeHumanSkin";
 import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { prepareHumanBodyDrawing } from "../limb/prepareHumanBodyDrawing";
 import { reflectHumanPoint } from "../reflectHumanPoint";
@@ -166,7 +167,13 @@ test.each(["averageWoman", "averageMan"] as const)("the columella of %s runs int
     const magnitude = turns.map(Math.abs);
     const worst = magnitude.indexOf(Math.max(...magnitude)) + 1;
     const point = nose.place(left, (2 + worst) * step, -line[worst]!);
-    return [`${left.toFixed(1)} aside, over the underside from a tenth of the length ahead: ${line.map((over) => over.toFixed(2)).join(" ")}; turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}. ${noseOf(name).describe(point)}`];
+    const first = turns.findIndex((turn) => Math.abs(turn) >= 14 * step) + 1;
+    const neighbours = line.slice(first - 1, first + 2).map((over, i) => {
+      const at = nose.place(left, (first + i + 1) * step, -over);
+      return [body(at), noseOf(name).cut(at), noseOf(name).ridge(at)];
+    });
+    return [`${left.toFixed(1)} aside, over the underside from a tenth of the length ahead: ${line.map((over) => over.toFixed(2)).join(" ")}; turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}. ` +
+      `First break at ${first}, body/cut/ridge in mm ${JSON.stringify(neighbours)}. ${noseOf(name).describe(point)}`];
   });
   assert.deepEqual(found, []);
 });
@@ -317,7 +324,7 @@ test.each(["averageWoman", "averageMan"] as const)("a groove parts the wing of t
     const minima = line.flatMap((left, i) => i && left <= line[i - 1]! && left < line[i + 1]! ? [i] : []);
     const trace = [...new Set([from, at, to, ...minima])].map((i) =>
       noseOf(name).describe(nose.place(line[i]!, ahead * nose.long, -(0.1 + 0.05 * i) * nose.long)));
-    return [`${ahead}: ${deep.toFixed(1)} deep, from 0.1 of the length up by 0.05: ${line.map((left) => left.toFixed(1)).join(" ")} ${trace.join("; ")}`];
+    return [`${ahead}: ${deep} deep on chord ${from}/${at}/${to}, from 0.1 of the length up by 0.05: ${line.map((left) => left.toFixed(1)).join(" ")} ${trace.join("; ")}`];
   });
   assert.deepEqual(found, []);
 });
@@ -367,8 +374,14 @@ test.each(["averageWoman", "averageMan"] as const)("the bridge of the nose of %s
     // The bone of the side falls back by 32 to 38 degrees from the front, and the skin gets steeper outwards. ESTIMATE: a wall of 60 is a plate.
     // Beside the broadest base the cheek has begun, which falls back slower. At the root the inner corner of the eye follows, and that lies deep.
     const beside: number = k === 0 ? 0 : lean(0.6 * most);
-    return 2 * base > least && 2 * base < most && leans[2]! > 35 && leans[2]! < 55 && leans.every((one) => one < 60) && beside < 45 ? []
-      : [`${at}: ${(2 * base).toFixed(1)} broad, every millimetre aside ${Array.from({ length: 32 }, (_, i) => (over(0) - over(i)).toFixed(1)).join(" ")} back, leans ${leans.map((one) => one.toFixed(0)).join(" ")}, beside ${beside.toFixed(0)} ${noseOf(name).describe([0.9 * base, up, over(0.9 * base)])}`];
+    if (2 * base > least && 2 * base < most && leans[2]! > 35 && leans[2]! < 55 && leans.every((one) => one < 60) && beside < 45) return [];
+    const wall = [0.15, 0.3, 0.5, 0.7, 0.9].map((share) => [-0.5, 0.5].map((delta) => {
+      const x = share * base + delta;
+      const z = over(x);
+      return [x, z, front(x, up), ridge([x, up, z])];
+    }));
+    return [`${at}: ${(2 * base).toFixed(1)} broad, every millimetre aside ${Array.from({ length: 32 }, (_, i) => (over(0) - over(i)).toFixed(1)).join(" ")} back, leans ${leans.join(" ")}, beside ${beside.toFixed(0)} ` +
+      `left, surface, cheek and ridge distance in mm ${JSON.stringify(wall)} ${noseOf(name).describe([0.9 * base, up, over(0.9 * base)])}`];
   });
   assert.deepEqual(found, []);
 });
@@ -389,12 +402,15 @@ test.each(["averageWoman", "averageMan", "heavyMan"] as const)("the head of %s g
     }
     // Behind the side the neck narrows and widens to the skull. From the side on a full cheek stands out over the jaw, and the skin goes in once more to the ear.
     if (changes <= (turn < 0 ? 1 : 2)) return [];
+    const radii = (point: AutoMovieVector3Tuple) => AutoMovieGeometryMath.hypot(point[0],
+      point[2] - neck[2] - (atlas[2] - neck[2]) * (point[1] - neck[1]) / (atlas[1] - neck[1]));
     const mapped = Array.from({ length: 70 }, (_, i) => {
       const point = tube.at(0.2 + 0.025 * i, turn);
-      const shift = V.sub(carry(point), point);
-      return shift.map((one) => one.toFixed(2)).join();
+      const moved = carry(point);
+      const shift = V.sub(moved, point);
+      return [...shift, radii(point), radii(moved), radii(at(0.2 + 0.025 * i, turn))].map((one) => one.toFixed(2)).join();
     });
-    return [`${turn} degrees: ${line.map(({ y, out }) => `${y.toFixed(0)}:${out.toFixed(1)}`).join(" ")}; field shifts ${mapped.join(" ")}`];
+    return [`${turn} degrees: ${line.map(({ y, out }) => `${y.toFixed(0)}:${out.toFixed(1)}`).join(" ")}; shifts and form/carried/skin radii in mm ${mapped.join(" ")}`];
   });
   assert.deepEqual(found, []);
 });
@@ -472,7 +488,9 @@ test.each(["averageWoman", "averageMan"] as const)("the border of the jaw of %s 
     // and the border runs out there. A fold as round as 10 mm turns by 17 over 3 mm, and a border as round as 6 mm by 29.
     if ((direction < 35 || border > 30) && turns.every((turn) => turn > -17 && turn < 29)) return [];
     const shifts = places.map((place, i) => V.norm(V.sub(line[i]!, carry(tube.at(place, direction)))));
-    return [`${direction} degrees, border ${border.toFixed(0)}: turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}; ${line.map(([x, y, z]) => `${(x * cos + z * sin).toFixed(0)},${y.toFixed(0)}`).join(" ")}. ` +
+    const first = turns.findIndex((turn) => turn <= -17 || turn >= 29);
+    const chords = first < 0 ? [] : line.slice(first, first + 3);
+    return [`${direction} degrees, border ${border}, first bad turn ${first}, points ${JSON.stringify(chords)}: turns ${turns.map((turn) => turn.toFixed(3)).join(" ")}; ${line.map(([x, y, z]) => `${(x * cos + z * sin).toFixed(0)},${y.toFixed(0)}`).join(" ")}. ` +
       `Jaw at ${borderHumanJaw(direction).place}, station and movement from the carried skin in mm: ${places.map((p, i) => `${p.toFixed(3)}/${shifts[i]!.toFixed(3)}`).join(" ")}`];
   });
   assert.deepEqual(found, []);
@@ -560,11 +578,14 @@ test.each(["averageWoman", "averageMan", "heavyMan"] as const)("the skin of %s g
   if (turns.every((row) => row.every((turn) => turn < 15))) return;
   const head = AutoMovieGeometryLoftAssembly.prepareDistance(parts.head);
   const torso = AutoMovieGeometryLoftAssembly.prepareDistance(parts.trunk);
+  const raw = AutoMovieGeometryLoftAssembly.prepareDistance(own.head());
+  const { tree, mirror } = composeHumanSkin(join(HUMAN_SKIN_ASSEMBLY)!, parts);
+  const blend = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
   const worst = Math.max(...turns.flat());
   const i = turns.findIndex((row) => row.some((angle) => Object.is(angle, worst)));
   const k = turns[i]!.findIndex((angle) => Object.is(angle, worst));
   const samples = [net[i + 1]![k + 1]!, net[i + 1]![k]!, net[i]![k + 1]!].map(({ point, normal }) =>
-    ({ point, normal, head: head(point), trunk: torso(point) }));
+    ({ point, normal, beforeSeat: raw(point), head: head(point), trunk: torso(point), joined: blend(point) }));
   assert.fail(`Peak ${worst} degrees/mm, here, behind and above with part distances in mm: ${JSON.stringify(samples)}. ` +
     `degrees over a millimetre in base 36, from ${gonion.map((v) => v.toFixed(0))} less 14 forward and from 2 over it down by 2:\n${turns.map((row) =>
     row.map((turn) => Math.min(35, Math.round(turn)).toString(36)).join("")).join("\n")}`);

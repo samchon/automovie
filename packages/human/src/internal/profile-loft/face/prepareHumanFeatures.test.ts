@@ -185,17 +185,34 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
 
     /** The plain face, and the one with these builders. */
     beforeAll((): void => {
+      const start = performance.now();
       const neck = layHumanTestNeck(joints, measures, head);
+      const fitted = performance.now();
       calls.length = 0;
       const features: ReturnType<typeof prepare> = prepare([choose("lids", "right"), choose("socket", "right"), choose("nostril", "right"),
         choose("lips"), choose("mouth"), choose("tongue")]);
       assert.equal(prepareHumanHeadForm(features), prepareHumanHeadForm(undefined));
-      plain = layHumanFace(joints, measures, head, neck, notes);
+      let sections = 0;
+      plain = layHumanFace(joints, measures, head, {
+        at: (place, turn) => {
+          ++sections;
+          return neck.at(place, turn);
+        },
+      }, notes);
+      const laid = performance.now();
+      const beforeEdit = sections;
       const selected = layHumanOpenings(plain.head, joints, measures, head, features);
+      assert.equal(selected.head, plain.head);
       baseline = drawHumanOpenings(carrier, plain, head, []);
+      const drawn = performance.now();
       edited = drawHumanOpenings(carrier, selected, head, notes, undefined, undefined, factories, 0.00025, features);
+      const changed = performance.now();
       before = registerHumanSkinFace(plain, joints, measures.sex, 0.00025).mouth;
       after = registerHumanSkinFace(selected, joints, measures.sex, 0.00025, undefined, notes, features).mouth;
+      console.log("COUNT facial builders", name, JSON.stringify({
+        neckMs: fitted - start, layoutMs: laid - fitted, plainMs: drawn - laid, editedMs: changed - drawn,
+        registerMs: performance.now() - changed, beforeEdit, totalSections: sections, calls,
+      }));
     });
 
     test("each is asked once, in the order of the drawing, and joins what lies beside it", (): void => {

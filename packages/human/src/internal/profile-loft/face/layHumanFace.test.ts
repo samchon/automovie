@@ -82,7 +82,6 @@ test.each(["smallWoman", "largeMan"] as const)("the skin under the chin has the 
     const off: number[] = under(face).map(({ back, down }) =>
       down * AutoMovieGeometryMath.cos(submentalInclination * Math.PI / 180) - back * AutoMovieGeometryMath.sin(submentalInclination * Math.PI / 180));
     // An angle of the profile is read on a person to about a degree, which is 0.4 mm at the end of a floor of 24 mm.
-    if (off.every((far) => Math.abs(far) < 0.4)) continue;
     const measures = humanBodyAnatomyResolve(stated);
     const identity = humanHeadAnatomyResolve(stated, measures);
     const goal = floorHumanChin(humanCanonicalJointsOf(stated).leftEye!, measures, identity);
@@ -90,8 +89,16 @@ test.each(["smallWoman", "largeMan"] as const)("the skin under the chin has the 
       const { place, direction } = HUMAN_HEAD_SITES.landmarks[key];
       return { key, form: face.head.tube.at(place, direction), held: face.head.landmarks[key], skin: face.head.at(place, direction) };
     });
-    assert.fail(`${submentalInclination} degrees stated, off that line ${off.map((far) => far.toFixed(2)).join(" ")}\n${floor(face)}\n${throat(face)}\n` +
-      JSON.stringify({ goal, ends, notes }));
+    if (!off.every((far) => Math.abs(far) < 0.4)) {
+      const supports = [0, 0.7, 1].map((p) => face.head.tube.at(p, 90));
+      assert.fail(`${submentalInclination} degrees stated, off that line ${off.map((far) => far.toFixed(2)).join(" ")}\n${floor(face)}\n${throat(face)}\n` +
+        JSON.stringify({ goal, ends, supports, notes }));
+    }
+    assert.deepEqual(notes.filter(({ contract }) => contract === "a map from the form to the person"), []);
+    // A translated floor can have the right inclination. Both ends
+    // must follow the fitted landmarks to the section precision in mm.
+    assert.ok(apart(ends[0]!.held, goal.menton) < 1e-6);
+    for (const { skin, held } of ends) assert.ok(apart(skin, held) < 1e-6);
   }
 });
 
@@ -148,7 +155,18 @@ test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an unders
   const params: IAutoMovieHumanParameters = person(name);
   const face: Laid = lay(params);
   const { nose, landmarks: { alare, subnasale, pronasale } } = face.head;
-  const { body, side: aside, cut: opened, sketches, describe } = readHumanNose(face, drawHumanHead(face.head, face.lids, face.mouth));
+  const { body, side: aside, cut: opened, sketches, describe, ridge } = readHumanNose(face, drawHumanHead(face.head, face.lids, face.mouth));
+  // Successive prefixes prepare their own blend weights. Compare both
+  // sides of the crossing on the same complete tree as well, at the
+  // quarter-millimetre spacing of the lateral ray.
+  const section = (point: AutoMovieVector3Tuple): string => {
+    const wing = AutoMovieGeometryLoftAssembly.prepareDistance(sketches.noseWing!);
+    const samples = [-0.25, 0, 0.25].map((dx) => {
+      const at = V.add(point, [dx, 0, 0]);
+      return [at[0], body(at), opened(at), ridge(at), wing(at)];
+    });
+    return `left, joined, cut, ridge, wing in mm ${JSON.stringify(samples)}. ${describe(point)}`;
+  };
   const cut = sketches.nostril!;
   const passage = AutoMovieGeometryLoftAssembly.prepareDistance(cut);
   /** Whether a place left of the midline, over and before the subnasale lies in the flesh of the face or the nose. */
@@ -195,7 +213,7 @@ test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an unders
     .reduce((best, now) => now.widest > best.widest ? now : best);
   const within = Math.abs(widest - alare[0]) < 0.5;
   assert.ok(within, `the wings are widest at ${widest}, stated ${alare[0]}. ` +
-    (within ? "" : describe([widest, subnasale[1] + wide, subnasale[2] + deep])));
+    (within ? "" : section([widest, subnasale[1] + wide, subnasale[2] + deep])));
   // The wing is widest where its skin faces aside; an eighth of a turn is the least that tells a side from a front.
   const lean: number = AutoMovieGeometryMath.hypot((side(wide + 1, deep) - side(wide - 1, deep)) / 2, (side(wide, deep + 1) - side(wide, deep - 1)) / 2);
   assert.ok(lean < 1, `the skin at the wing leans ${lean.toFixed(2)} in the way aside for each millimetre`);
@@ -208,7 +226,7 @@ test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an unders
   const breakAt = turns.findIndex((turn, i) => i > 0 && turn >= turns[i - 1]! + 10);
   assert.ok(turns.every((turn, i) => i === 0 || turn < turns[i - 1]! + 10),
     `half breadths from the tip to the wing ${outline.map((left) => left.toFixed(1)).join(" ")} ` +
-    (breakAt < 0 ? "" : describe(nose.place(outline[breakAt]!, (0.6 - 0.055 * breakAt) * nose.long, -0.25 * nose.long))));
+    (breakAt < 0 ? "" : section(nose.place(outline[breakAt]!, (0.6 - 0.055 * breakAt) * nose.long, -0.25 * nose.long))));
   // The groove over the wing is a valley and no ledge, so the side never turns out by more than an eighth of a turn below it.
   const upright: number[] = Array.from({ length: 11 }, (_, i) => aside(-0.06, 0.8 - 0.05 * i));
   assert.ok(upright.every((left, i) => i === 0 || left - upright[i - 1]! <= 0.05 * nose.long), `half breadths down the side to the wing ${upright.map((left) => left.toFixed(1)).join(" ")}`);
@@ -262,18 +280,19 @@ test.each(["averageWoman", "averageMan"] as const)("the skin of %s falls back be
 
 test.each(["averageWoman", "averageMan", "smallWoman", "heavyMan"] as const)("the angle of the jaw of %s has its stated breadth, and the skin under it goes in no farther than the neck", (name: "averageWoman" | "averageMan" | "smallWoman" | "heavyMan"): void => {
   const params: IAutoMovieHumanParameters = person(name);
-  const { head, lids, mouth } = lay(params);
+  const { head, lids, mouth, neck } = lay(params);
   // Compare the inverse lookup with the actual rows at the same height
   // and depth. Only a failed observation needs this second representation.
   let distance: ((point: AutoMovieVector3Tuple) => number) | undefined;
   function compare(up: number, ahead: number, found: number, expected: number): string {
     distance ??= AutoMovieGeometryLoftAssembly.prepareDistance(drawHumanHead(head, lids, mouth));
-    return `drawn distances at y=${up}, z=${ahead}: lookup ${distance([found, up, ahead])} mm, limit ${distance([expected, up, ahead])} mm`;
+    return `drawn distances at y=${up}, z=${ahead}: lookup ${distance([found, up, ahead])} mm, ` +
+      `lower gate ${distance([expected - 1, up, ahead])} mm, limit ${distance([expected, up, ahead])} mm, ` +
+      `upper gate ${distance([expected + 1, up, ahead])} mm`;
   }
   const { gonion, cervical } = head.landmarks;
   const half: number = humanHeadAnatomyResolve(params).mandibularWidth / 2;
   const drawn: number = head.side(gonion[1], gonion[2]);
-  const neck: IHumanNeck = neckOf(params);
   // The skin of a neck that is broader than the jaw passes over the angle.
   const least: number = Math.max(half, besideHumanNeck(neck, gonion[1])(gonion[2]));
   const fits = Math.abs(drawn - least) < 1;
@@ -437,8 +456,12 @@ test.each(["averageWoman", "averageMan"] as const)("the ear of %s stands off the
     const steps = Math.max(1, Math.ceil(2 * Math.abs(left - cheek) / shell.detail));
     const across = Array.from({ length: steps + 1 }, (_, i) =>
       distance([cheek + (left - cheek) * i / steps, up, ahead]));
-    const stand = point[2] - ear.head(point[0], point[1]);
-    return `turn ${at}, plate ${point}, flat ${ear.flat(point)}, placed ${placed}, back ${x},${y},${z} gap ${x - head.side(y, z)}, ` +
+    const contact = ear.head(point[0], point[1]);
+    const stand = point[2] - contact;
+    const foot = ear.place([point[0], point[1], contact]);
+    const flat = ear.flat(point);
+    return `turn ${at}, root ${ear.rooted(at)}, plate ${point}, flat ${flat} gap ${flat[0] - head.side(flat[1], flat[2])}, ` +
+      `placed ${placed}, back ${x},${y},${z} gap ${x - head.side(y, z)}, projection ${foot} gap ${foot[0] - head.side(foot[1], foot[2])}, ` +
       `along plate normal ${stand} mm, shell distances from cheek ${cheek} to edge at fixed height and depth in mm: ${across}`;
   }));
   assert.deepEqual(plate, [], [told, ...attachment].join("\n"));
@@ -520,7 +543,7 @@ test.for(VAULTS)("the vault of %s is half an ellipse over the glabella and over 
 test.each(VAULTS)("the back of %s goes from the vault into the nape in one round and one hollow", (name: typeof VAULTS[number]): void => {
   const params: IAutoMovieHumanParameters = person(name);
   const { opisthocranion, eurion } = HUMAN_HEAD_SITES.landmarks;
-  const face: Laid = lay(params);
+  const face = lay(params);
   // Below the hollow of the nape the skin rounds once more, over the prominent vertebra.
   const back: Flat[] = over(face, eurion.place, 90, NECK, opisthocranion.direction, 2);
   // ESTIMATE: a line that bends with a radius of five times the length of the head is straight to the eye.
@@ -529,7 +552,7 @@ test.each(VAULTS)("the back of %s goes from the vault into the nape in one round
   const hollow: number = turns.findIndex(({ bend }) => bend < 0);
   const vertebra: number = turns.findIndex(({ bend }, i) => i > hollow && bend > 0);
   assert.ok(hollow >= 0 && (vertebra < 0 || turns.slice(vertebra).every(({ bend }) => bend > 0)),
-    `radii after the round ${turns.slice(Math.max(0, hollow - 6)).map(({ bend, at: [x, y] }) => `${x.toFixed(0)},${y.toFixed(0)}:${(1 / bend).toFixed(0)}`).join(" ")}\n${behind(face)}\nneck ${behindNeck(face, neckOf(params))}`);
+    `radii after the round ${turns.slice(Math.max(0, hollow - 6)).map(({ bend, at: [x, y] }) => `${x.toFixed(0)},${y.toFixed(0)}:${(1 / bend).toFixed(0)}`).join(" ")}\n${behind(face)}\nneck ${behindNeck(face, face.neck)}`);
 });
 
 test.each(["averageWoman", "heavyMan", "eli"] as const)("a glabella that stands one millimetre farther out moves the vault of %s by no more", (name: "averageWoman" | "heavyMan" | "eli"): void => {
@@ -655,26 +678,71 @@ test("the nape is deepest where it was measured to be", (): void => {
     .reduce<Flat>((best, [, y, z]) => z - tragion[2] > best[1] ? [tragion[1] - y, z - tragion[2]] : best, [0, -Infinity]);
   const [below, ahead]: Flat = deepest(lay(params));
   const stated = { cervicalArrowApexBelowTragion: below + 20, cervicalArrowApexBehindTragion: 5 - ahead };
-  const [under, before]: Flat = deepest(lay({ ...params, head: { ...params.head, ...stated } }));
+  const edited = lay({ ...params, head: { ...params.head, ...stated } });
+  const [under, before]: Flat = deepest(edited);
   // The hollow has a radius of about 90 mm, so within half a millimetre of its depth the skin runs on for 10 mm up and down.
-  assert.ok(Math.abs(before - ahead + 5) < 1 && Math.abs(under - below - 20) < 10,
-    `from ${below.toFixed(1)} under and ${(-ahead).toFixed(1)} behind the ear to ${under.toFixed(1)} and ${(-before).toFixed(1)}, stated ${JSON.stringify(stated)}`);
+  if (Math.abs(before - ahead + 5) < 1 && Math.abs(under - below - 20) < 10) return;
+  const { tube, at, tragion } = edited.head;
+  const relative = ([, y, z]: AutoMovieVector3Tuple) => [tragion[1] - y, tragion[2] - z];
+  const profile = Array.from({ length: 120 }, (_, i) => {
+    const p = 0.6 + i / 120;
+    return { p, form: relative(tube.at(p, -90)), skin: relative(at(p, -90)) };
+  });
+  const peaks = (["form", "skin"] as const).map((key) => {
+    const peak = profile.reduce((a, b) => a[key][1]! < b[key][1]! ? a : b);
+    const i = profile.indexOf(peak);
+    return { key, neighbours: profile.slice(Math.max(0, i - 1), i + 2) };
+  });
+  assert.fail(`from ${below.toFixed(1)} under and ${(-ahead).toFixed(1)} behind the ear to ${under.toFixed(1)} and ${(-before).toFixed(1)}, ` +
+    JSON.stringify({ stated, peaks }));
 });
 
 test("every stated measure of the head moves the face, the ears or the eyes", (): void => {
   const { params } = HUMAN_TEST_PEOPLE.smallWoman;
+  const start = performance.now();
   const full: IAutoMovieHumanHeadIdentity = complete(params);
   const original = inputs({ ...params, head: full });
-  const neck = layHumanTrunk(original.joints, original.measures, [], undefined, original.floor).neck;
-  const face = layHumanFace(original.joints, original.measures, original.identity, neck, []);
+  const ready = performance.now();
+  const fits: string[] = [];
+  let headMs = 0;
+  let neckMs = 0;
+  let layouts = 0;
+  const shared: string[] = [];
+  // The comparison owns one fixture per distinct set of neck inputs.
+  // Serialization selects a candidate only. The comparison includes
+  // absent keys, all joint coordinates and the sign of zero.
+  const necks = new Map<string, { trunk: typeof original.trunk; neck: IHumanNeck }>();
+  function fitted(change: typeof original, field: string): IHumanNeck {
+    const { trunk, joints, measures, floor } = change;
+    const key = JSON.stringify(trunk);
+    const known = necks.get(key);
+    if (known && isDeepStrictEqual(known.trunk, trunk)) return known.neck;
+    const since = performance.now();
+    const { neck } = layHumanTrunk(joints, measures, [], undefined, floor);
+    neckMs += performance.now() - since;
+    const keys = Object.keys(trunk) as (keyof typeof trunk)[];
+    fits.push(field + "(" + keys.filter((k) => !isDeepStrictEqual(trunk[k], original.trunk[k])).join(",") + ")");
+    necks.set(key, { trunk, neck });
+    return neck;
+  }
+  function layout(change: typeof original, neck: IHumanNeck): Laid {
+    const since = performance.now();
+    const laid = layHumanFace(change.joints, change.measures, change.identity, neck, []);
+    headMs += performance.now() - since;
+    ++layouts;
+    return laid;
+  }
+  const neck = fitted(original, "baseline");
+  const face = layout(original, neck);
   const base = parts(face, full, true);
-  function edited(head: IAutoMovieHumanHeadIdentity): Laid {
+  const skull = carrierInputs(original.identity);
+  function edited(head: IAutoMovieHumanHeadIdentity, field: string): Laid {
     const change = inputs({ ...params, head });
-    // The neck belongs to this comparison only. A changed chin floor or
-    // cervical station requires a new fit even on the same body.
-    const own = isDeepStrictEqual(change.trunk, original.trunk)
-      ? neck : layHumanTrunk(change.joints, change.measures, [], undefined, change.floor).neck;
-    return layHumanFace(change.joints, change.measures, change.identity, own, []);
+    const own = fitted(change, field);
+    if (own !== neck || !isDeepStrictEqual(change.joints, original.joints) ||
+        !isDeepStrictEqual(carrierInputs(change.identity), skull)) return layout(change, own);
+    shared.push(field);
+    return layHumanOpenings(face.head, change.joints, change.measures, change.identity);
   }
   const still: string[] = [];
   for (const path of leaves(full)) {
@@ -684,7 +752,7 @@ test("every stated measure of the head moves the face, the ears or the eyes", ()
     const twin: "subnasaleAheadOfGlabella" | "pogonionAheadOfGlabella" | undefined = TWIN[path.join(".")];
     if (twin) delete head[twin];
     const nostril: boolean = path.some((key) => /nose|nasal/iu.test(key));
-    const from = twin ? parts(edited(head), head, nostril) : base;
+    const from = twin ? parts(edited(head, "without " + twin), head, nostril) : base;
     const node = path.slice(0, -1).reduce((at, key) => at[key] as Record<string, unknown>, head as unknown as Record<string, unknown>);
     const key: string = path.at(-1)!;
     const before: number = node[key] as number;
@@ -701,7 +769,7 @@ test("every stated measure of the head moves the face, the ears or the eyes", ()
         assert.ok(ear.wide > shapeHumanEar(face.head, full.earPair.left).wide);
       continue;
     }
-    const changed = edited(head);
+    const changed = edited(head, field);
     if (path[1] === "eyeGlobe" || path[1] === "eyePair" || path[1] === "intercanthalWidth") {
       const [lid, other] = changed.lids;
       if (!moves(lidPoints(lid), base.lids)) still.push(field);
@@ -739,8 +807,26 @@ test("every stated measure of the head moves the face, the ears or the eyes", ()
       moves(drawHumanNostril(changed.head.nose).rows.flat(), from.nostril))) continue;
     still.push(field);
   }
+  console.log("COUNT head measures", JSON.stringify({
+    completeMs: ready - start, neckMs, headMs, fits, layouts, shared, totalMs: performance.now() - start,
+  }));
   assert.deepEqual(still, []);
+  // Both crease dimensions and the three local lip heights below are
+  // stated by complete(). None requires fitting the skull a second time.
+  for (const field of [
+    "face.eyePair.left.creaseDepth", "face.eyePair.left.creaseHeight",
+    "face.mouth.cupidsBowHeight", "face.mouth.commissureDrop", "face.mouth.tubercleHeight",
+  ]) assert.ok(shared.includes(field), JSON.stringify({ field, fits, layouts, shared }));
 });
+
+/** Omit only the local controls read by openHumanLids and closeHumanLips.
+ * Fissure length and vermilion heights also set measured cranial sites. */
+function carrierInputs(head: IAutoMovieHumanHeadIdentity) {
+  const { face: { mouth, eyePair, ...face }, ...rest } = head;
+  const { cupidsBowHeight, tubercleHeight, commissureDrop, ...lips } = mouth;
+  const { creaseDepth, creaseHeight, palpebralFissureHeight, canthalTilt, ...left } = eyePair.left;
+  return { ...rest, face: { ...face, mouth: lips, eyePair: { ...eyePair, left } } };
+}
 
 /** Measures that no drawing of the face at rest can show, with what reads them. */
 const UNSEEN: Readonly<Record<string, string>> = {
@@ -850,16 +936,12 @@ function person(name: keyof typeof HUMAN_TEST_PEOPLE | "eli" | "alex"): IAutoMov
   return name === "eli" || name === "alex" ? HUMAN_CAST[name]!.parameters : HUMAN_TEST_PEOPLE[name].params;
 }
 
-function lay(params: IAutoMovieHumanParameters, notes: IAutoMovieConstructionDiagnostic[] = []): Laid {
+function lay(params: IAutoMovieHumanParameters, notes: IAutoMovieConstructionDiagnostic[] = []): Laid & { readonly neck: IHumanNeck } {
   const measures = humanBodyAnatomyResolve(params);
   const joints = humanCanonicalJointsOf(params);
   const identity = humanHeadAnatomyResolve(params, measures);
-  return layHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), notes);
-}
-
-function neckOf(params: IAutoMovieHumanParameters): IHumanNeck {
-  const measures: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(params);
-  return layHumanTestNeck(humanCanonicalJointsOf(params), measures, humanHeadAnatomyResolve(params, measures));
+  const neck = layHumanTestNeck(joints, measures, identity);
+  return Object.assign(layHumanFace(joints, measures, identity, neck, notes), { neck });
 }
 
 /** A point seen along one axis of the body: across and up. */

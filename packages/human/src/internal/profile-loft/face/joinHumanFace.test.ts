@@ -15,6 +15,7 @@ import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../IHumanSkinNode";
 import { buildHumanSurface } from "../buildHumanSurface";
+import { composeHumanSkin } from "../composeHumanSkin";
 import { drawHumanFace } from "./drawHumanFace";
 import { sketchHumanOralLining } from "./sketchHumanOralLining";
 
@@ -82,6 +83,21 @@ function turnedOver(
   let first: string | undefined;
   const { positions, normals, indices, owners, parts, notes, charts } = buildHumanSurface(node, sketches);
   const before = notes.find(({ contract }) => contract === "every face of the skin looks outwards")?.detail ?? "no turns reported";
+  // Independently read the signed field on either side of the first
+  // inverted triangle. Increasing distance in the winding direction
+  // distinguishes a normal disagreement from an inward facing chord.
+  function across(centre: AutoMovieVector3Tuple, area: AutoMovieVector3Tuple): string {
+    const normal = V.unit(area);
+    if (!normal) return "degenerate";
+    const { tree, mirror, used } = composeHumanSkin(node, sketches);
+    const read = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
+    const step = Math.min(...[...used].map((name) => sketches[name]!.detail)) / 4;
+    const values = [-step, 0, step].map((offset) => {
+      const [forward, up, right] = V.add(V.scale(centre, 1000), V.scale(normal, offset));
+      return read([-right, up, forward]);
+    });
+    return `signed distances in mm at -${step}, 0, +${step} mm along winding: ${values}`;
+  }
   const distances = new Map<string, (point: AutoMovieVector3Tuple) => number>();
   function original(owner: string, [forward, up, right]: AutoMovieVector3Tuple): number {
     // The right sketch is stored as a left ear or lid even when authored
@@ -109,7 +125,7 @@ function turnedOver(
     const centre = V.scale(V.add(a, V.add(b, c)), 1 / 3);
     const names = [...new Set(ids.map((id) => parts[owners[id]!]!))].sort();
     const site: string = `${names.join("+")} ${band} ${centre.map((one) => Math.round(100 * one)).join(",")}`;
-    first ??= `before retaining the exterior: ${before}. ` +
+    first ??= `before retaining the exterior: ${before}. ${across(centre, area)}. ` +
       `face ${i / 3}, twice area ${V.norm(area) * 1e6} mm²: ` + ids.map((id, k) => {
       const normal = read(normals, id);
       const owner = parts[owners[id]!]!;

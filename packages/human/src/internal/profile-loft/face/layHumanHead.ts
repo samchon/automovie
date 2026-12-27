@@ -26,10 +26,10 @@ import { readHumanJoint } from "../readHumanJoint";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanNose } from "./IHumanNose";
 import { closeHumanHead } from "./closeHumanHead";
-import { indexHumanHeadSamples } from "./indexHumanHeadSamples";
 import { layHumanNose } from "./layHumanNose";
 import { layHumanSkull } from "./layHumanSkull";
 import { measureHumanHead } from "./measureHumanHead";
+import { prepareHumanHeadLookup } from "./prepareHumanHeadLookup";
 
 type ISites = Omit<IHumanHead["landmarks"], "pronasale" | "alare">;
 /** `along` places it on the outline of the median plane, up the front and down the back. A place beside that plane has none. */
@@ -52,7 +52,7 @@ const CHIN: { readonly place: number; readonly drop: number } = { place: 1.38, d
  * the forehead, and a ring halfway between the widest place and the vertex. The opisthocranion closes it behind.
  */
 const STAY: readonly (readonly [turn: number, places: readonly number[]])[] = [
-  [90, [0, 0.7, 2.306, 2.45, 2.6]], [69, [2.306]], [60, [0, 0.35, 0.7]], [45, [2.306, 2.6]], [30, [0, 0.5, 1, 1.2]],
+  [90, [2.306, 2.45, 2.6]], [69, [2.306]], [60, [0, 0.35, 0.7]], [45, [2.306, 2.6]], [30, [0, 0.5, 1, 1.2]],
   [0, [0, 0.5, 1, 1.2, 1.98, 2.1, 2.2, 2.26, 2.4, 2.6]],
   ...[-30, -60].map((turn) => [turn, [0, 0.5, 1, 1.3, 1.6, 1.9, 2.2]] as const), [-45, [2.6]], [-90, [0, 0.3, 0.6, 0.9, 1.2, 1.52]],
 ];
@@ -65,21 +65,6 @@ const STAY: readonly (readonly [turn: number, places: readonly number[]])[] = [
  */
 const HAIR: readonly [women: number, men: number] = [6.1, 4.4];
 
-/** Nets from which the skin before a point of the face and beside a point of the ear is looked for. */
-const NET: INet = { from: 1.1, to: 2.7, step: 0.04, turns: [0, 90], turn: 4 };
-const BESIDE: INet = { from: 1, to: 2.4, step: 0.05, turns: [-60, 44], turn: 4 };
-interface INet {
-  readonly from: number;
-  readonly to: number;
-  readonly step: number;
-  readonly turns: readonly [number, number];
-  readonly turn: number;
-}
-/** Most rounds of a look, and the way in millimetres to which it is exact, a hundredth of what the eye sees on a face. */
-const ROUNDS: number = 12;
-const CLOSE: number = 1e-3;
-/** Squared millimetres within which the last step may follow the tangent of the skin. */
-const TANGENT_SQUARED: number = 1e-3;
 /** Precision in bones of a section at a given height. */
 const SECTION: number = 1e-6;
 /** Half the way over which the slope of the face is read at the reference head height, and the steepest one that counts: the side of the nose. */
@@ -153,18 +138,32 @@ export function layHumanHead(
     return [own[name as keyof ISites], goal, along(place, direction)];
   });
   pairs.push([inside(HUMAN_HEAD_SITES.eye), eye]);
-  // A smooth map runs on with the slope between two places. The nasion and the eyes lie close under the forehead, and the jaw over the neck.
+  // The throat is already the neck up to the measured cervical point.
+  // Its extra fixed samples support the surrounding field only. Where
+  // that interval collapses, three near-identical zero shifts can make
+  // the whole fit singular. Keep the measured point unconditionally.
+  const span: number = Math.max(SPAN_BOUNDS[0], Math.min(SPAN_BOUNDS[1], SPAN_SHARE * head.height));
+  const throat = (place: number): AutoMovieVector3Tuple => median(tube.at(place, 90), 90);
+  const low: AutoMovieVector3Tuple = throat(0);
+  const high: AutoMovieVector3Tuple = throat(0.7);
+  // ESTIMATE: sample stationary skin no more closely than the span
+  // of one slope reading. Below that scale the cervical landmark alone
+  // represents the throat. Neither the section grid nor the solve's
+  // accuracy changes when the neck is short.
+  const room: number = own.cervical[1] - low[1];
+  const rise: number = Math.min(room, high[1] - low[1]);
+  if (room >= span) pairs.push([low, low, 0]);
+  if (rise >= span && room - rise >= span) pairs.push([high, high, 0.7]);
   for (const [turn, places] of STAY) for (const place of places) {
     const at: AutoMovieVector3Tuple = median(tube.at(place, turn), turn);
     pairs.push([at, at, along(place, turn)]);
   }
-  // Half a bone need not mean half the height on the throat. In a
-  // child's short neck two fixed places can then almost coincide.
-  const throat = (place: number): number => tube.at(place, 90)[1];
-  const middle: number = (throat(0) + throat(0.7)) / 2;
-  const held: number = AutoMovieGeometryMath.bracketedRoot((place) => throat(place) - middle, 0, 0.7, SECTION);
-  const point = median(tube.at(held, 90), 90);
-  pairs.push([point, point, held]);
+  if (rise >= 2 * span) {
+    const middle: number = (low[1] + Math.min(own.cervical[1], high[1])) / 2;
+    const held: number = AutoMovieGeometryMath.bracketedRoot((place) => throat(place)[1] - middle, 0, 0.7, SECTION);
+    const point: AutoMovieVector3Tuple = throat(held);
+    pairs.push([point, point, held]);
+  }
   // The chin turns from the pogonion to the menton in a quarter circle.
   const [, chinUp, chinAhead] = goals.pogonion!;
   const radius: number = chinUp - goals.menton![1];
@@ -174,8 +173,7 @@ export function layHumanHead(
   // short floor, sampling it again here makes the field nearly singular.
   const carry: IHumanHead["carry"] = prepareCarry(pairs, REACH * widestGap(pairs), notes);
   const at: IHumanHead["at"] = closed(carry);
-  const span: number = Math.max(SPAN_BOUNDS[0], Math.min(SPAN_BOUNDS[1], SPAN_SHARE * head.height));
-  const front: IHumanHead["front"] = prepareLook(at, NET, [0, 1, 2]);
+  const front: IHumanHead["front"] = prepareHumanHeadLookup(at, "front");
   // Keep the support of the form at the base of the vault. The eurion
   // itself lies on the finished side at the height used by the skull,
   // which changes with the height of the ear on this person.
@@ -189,7 +187,7 @@ export function layHumanHead(
     steep: (left, height) => Math.min(STEEPEST, AutoMovieGeometryMath.hypot(1,
       (front(left + span, height) - front(Math.max(0, left - span), height)) / (2 * span),
       (front(left, height + span) - front(left, height - span)) / (2 * span))),
-    side: prepareLook(at, BESIDE, [1, 2, 0]),
+    side: prepareHumanHeadLookup(at, "side"),
   };
 }
 
@@ -210,13 +208,16 @@ function widestGap(pairs: readonly IPair[]): number {
 function prepareCarry(pairs: readonly IPair[], reach: number, notes: IAutoMovieConstructionDiagnostic[]): IHumanHead["carry"] {
   const places: AutoMovieVector3Tuple[] = [];
   const shifts: AutoMovieVector3Tuple[] = [];
-  for (const [from, to] of pairs) for (const side of Math.abs(from[0]) < 1e-6 ? [1] : [1, -1]) {
+  for (const [from, to] of pairs) {
     const [x, y, z]: AutoMovieVector3Tuple = V.sub(to, from);
-    places.push([side * from[0], from[1], from[2]]);
-    shifts.push([side * x, y, z]);
+    for (const side of Math.abs(from[0]) < 1e-6 ? [1] : [1, -1]) {
+      places.push([side * from[0], from[1], from[2]]);
+      shifts.push([side * x, y, z]);
+    }
   }
   const prepared = AutoMovieGeometryScatteredFieldOperations.prepareScatteredField({ places, reach });
-  const solved = prepared.success ? prepared.value.solve(places.map((_, i) => i), shifts) : prepared;
+  const indices = places.map((_, i) => i);
+  const solved = prepared.success ? prepared.value.solve(indices, shifts) : prepared;
   if (solved.success) return (point) => V.add(point, solved.value.at(point));
   // Only a refused solve needs the closest pair. Record the requested
   // shifts too, since coincident sites can prescribe different motions.
@@ -226,7 +227,7 @@ function prepareCarry(pairs: readonly IPair[], reach: number, notes: IAutoMovieC
     const gap = V.norm(V.sub(places[i]!, places[j]!));
     if (gap < closest) {
       closest = gap;
-      pair = `${places[j]} and ${places[i]}, shifts ${shifts[j]} and ${shifts[i]}`;
+      pair = `#${j} ${places[j]} and #${i} ${places[i]}, shifts ${shifts[j]} and ${shifts[i]}`;
     }
   }
   notes.push(...solved.errors.map(({ reason }) => ({
@@ -234,72 +235,4 @@ function prepareCarry(pairs: readonly IPair[], reach: number, notes: IAutoMovieC
     detail: `${reason} The form is drawn without the map. Reach ${reach} mm, closest sites ${closest} mm apart: ${pair}.`,
   })));
   return (point) => point;
-}
-
-/**
- * Look for the skin along one axis from a place on the other two: Newton's
- * method on the place and the direction, from the nearest point of a net.
- *
- * Each step corrects the slopes of the skin by what it brought (Broyden 1965), so a round
- * reads the skin once. The slopes are read again only where a step came no nearer.
- */
-function prepareLook(
-  skin: IHumanHead["at"], net: INet, [a, b, along]: readonly [0 | 1 | 2, 0 | 1 | 2, 0 | 1 | 2],
-): (first: number, second: number) => number {
-  // Reading landmarks alone needs neither search net. Each direction
-  // samples its own section grid once when a surface point is requested.
-  type INode = { readonly place: number; readonly turn: number; readonly at: AutoMovieVector3Tuple };
-  type ISlopes = { readonly byPlace: AutoMovieVector3Tuple; readonly byTurn: AutoMovieVector3Tuple };
-  function sample(): (first: number, second: number) => INode {
-    const grid: INode[] = [];
-    for (let place: number = net.from; place < net.to; place += net.step)
-      for (let turn: number = net.turns[0]; turn <= net.turns[1]; turn += net.turn)
-        grid.push({ place, turn, at: skin(place, turn) });
-    const find = indexHumanHeadSamples(grid.map(({ at }) => at), a, b);
-    return (first, second) => grid[find(first, second)]!;
-  }
-  let find: ReturnType<typeof sample> | undefined;
-  return (first, second) => {
-    find ??= sample();
-    const away = (at: AutoMovieVector3Tuple): number => {
-      const [x, y]: [number, number] = [at[a] - first, at[b] - second];
-      return x * x + y * y;
-    };
-    let nearest: INode = find(first, second);
-    let nearestAway: number = away(nearest.at);
-    const slopesAt = ({ place, turn, at }: INode): ISlopes => ({
-      byPlace: V.scale(V.sub(skin(place + 1e-4, turn), at), 1e4), byTurn: V.scale(V.sub(skin(place, turn + 1e-2), at), 1e2),
-    });
-    /** Ways along the place and the direction that lead from a point to the wanted one, as far as its slopes tell. */
-    const wayFrom = ({ at }: INode, { byPlace, byTurn }: ISlopes): readonly [number, number] | undefined => {
-      const [x, y]: [number, number] = [first - at[a], second - at[b]];
-      const area: number = byPlace[a] * byTurn[b] - byPlace[b] * byTurn[a];
-      return Math.abs(area) < 1e-9 ? undefined : [(x * byTurn[b] - y * byTurn[a]) / area, (byPlace[a] * y - byPlace[b] * x) / area];
-    };
-    let slopes: ISlopes = slopesAt(nearest);
-    let fresh: boolean = true;
-    let share: number = 1;
-    let last: number = Infinity;
-    // Beyond the outline of the face no round comes nearer any more, and the nearest place stands.
-    for (let round: number = 0; round < ROUNDS && nearestAway > CLOSE * CLOSE && last > CLOSE; ++round) {
-      const way: readonly [number, number] | undefined = wayFrom(nearest, slopes);
-      if (!way) break;
-      const [up, over]: [number, number] = [share * Math.max(-net.step, Math.min(net.step, way[0])), share * Math.max(-net.turn, Math.min(net.turn, way[1]))];
-      const next: INode = { place: nearest.place + up, turn: nearest.turn + over, at: skin(nearest.place + up, nearest.turn + over) };
-      const moved: AutoMovieVector3Tuple = V.sub(next.at, nearest.at);
-      const now: number = away(next.at);
-      if (now < nearestAway) {
-        last = V.norm(moved);
-        // A step of the net is one unit along either way.
-        const [p, t]: [number, number] = [up / net.step, over / net.turn];
-        const missed: AutoMovieVector3Tuple = V.scale(V.sub(moved, V.combine([[up, slopes.byPlace], [over, slopes.byTurn]])), 1 / (p * p + t * t));
-        slopes = { byPlace: V.add(slopes.byPlace, V.scale(missed, p / net.step)), byTurn: V.add(slopes.byTurn, V.scale(missed, t / net.turn)) };
-        [nearest, nearestAway, fresh, share] = [next, now, false, 1];
-      } else if (fresh) share /= 4;
-      else [slopes, fresh] = [slopesAt(nearest), true];
-    }
-    // The short way that is left goes along the slope of the skin.
-    const rest: readonly [number, number] | undefined = nearestAway < TANGENT_SQUARED ? wayFrom(nearest, slopes) : undefined;
-    return nearest.at[along] + (rest ? rest[0] * slopes.byPlace[along] + rest[1] * slopes.byTurn[along] : 0);
-  };
 }
