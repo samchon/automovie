@@ -142,10 +142,14 @@ function move<Measures extends object>(
       const limit: number = Math.max(1, lawSpan / fieldSpan);
       for (const sign of [-1, 1]) {
         let refused: number = asked;
-        for (let share: number = FIRST_STEP; share < nearest && share <= limit; share *= GROWTH) {
-          const value: number = asked + sign * share * fieldSpan;
+        // A better move can lie between the last refusal and the current
+        // winner even when the next geometric step would overshoot both.
+        const end: number = Math.min(nearest, limit);
+        for (let share: number = FIRST_STEP; ; share *= GROWTH) {
+          const value: number = asked + sign * Math.min(share, end) * fieldSpan;
           if (!field.admits(value)) break;
           if (!accepts(write(measures, field.path, value))) {
+            if (share >= end) break;
             refused = value;
             continue;
           }

@@ -11,8 +11,8 @@ import { humanParameterError } from "./humanParameterError";
  *
  * The natural waist, the stylion wrist and the forearm, whose calipers lie at its
  * largest girth, each have a shared section. A bony
- * wrist caliper uses a different pressure and landmarks. Hip breadth and
- * buttock depth need not share a plane, so no such bound applies there. The chest
+ * wrist caliper uses a different pressure and landmarks. Hip calipers and girth share the level of greatest
+ * posterior projection, even when the thighs are wider below it. The chest
  * breadth bounds its tape alone, since a survey may take the depth at another breath.
  * A place on the body lies below every place that stands above it.
  *
@@ -29,6 +29,12 @@ export function humanBodyParameterConstraints(
     "waistBreadth",
     "waistDepth",
     "waistBreadth and waistDepth at the natural waist",
+  );
+  section(
+    "hipCircumference",
+    "hipBreadth",
+    "buttockDepth",
+    "hipBreadth and buttockDepth at buttock height",
   );
   section(
     "wristCircumference",
@@ -48,6 +54,8 @@ export function humanBodyParameterConstraints(
     stated.slice(1).forEach((below: HeightField, i: number): void => {
       const above: HeightField = stated[i]!;
       if (body[below]! < body[above]!) return;
+      // The inseam and leg chains may share consecutive stated heights.
+      if (contradictions.some(([a, b]) => a === above && b === below)) return;
       contradictions.push([above, below]);
       errors.push(
         humanParameterError(
@@ -80,9 +88,9 @@ export function humanBodyParameterConstraints(
 
   /** Total variation bounds constrain the tape in a single plane. */
   function section(
-    key: "waistCircumference" | "wristCircumference" | "forearmCircumference" | "chestCircumference",
-    across: "waistBreadth" | "wristSkinBreadth" | "forearmBreadth" | "chestBreadth",
-    through: "waistDepth" | "wristDepth" | "forearmDepth" | null,
+    key: "waistCircumference" | "hipCircumference" | "wristCircumference" | "forearmCircumference" | "chestCircumference",
+    across: "waistBreadth" | "hipBreadth" | "wristSkinBreadth" | "forearmBreadth" | "chestBreadth",
+    through: "waistDepth" | "buttockDepth" | "wristDepth" | "forearmDepth" | null,
     protocol: string,
   ): void {
     const [girth, width, depth]: (number | undefined)[] = [

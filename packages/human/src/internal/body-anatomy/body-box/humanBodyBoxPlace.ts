@@ -16,8 +16,8 @@ import { humanBodyBoxRange } from "./humanBodyBoxRange";
  * - with the girth and one of the two supplied, the other is held inside the
  *   interval that puts the girth in the box: for a supplied breadth W, the
  *   depth from `G / 2 - W` (the box's perimeter reaches G) to
- *   `sqrt(G^2 / 4 - W^2)` (the rhombus's does), an interval that is empty
- *   only when `W > G / 2`, which no depth can mend;
+ *   `sqrt(G^2 / 4 - W^2)` (the rhombus's does), an interval that is
+ *   empty for positive depth when `W >= G / 2`;
  * - with all three supplied, nothing moves, and `humanBodyBoxDiagnose` reports a
  *   contradiction.
  *
@@ -55,14 +55,14 @@ export function humanBodyBoxPlace(
 /**
  * A default side of a box held so that a girth lies in the box with the
  * other, supplied side; unchanged when no side can (the supplied side is
- * more than half the girth).
+ * at least half the girth).
  * Parameter value: The default side, mm.
  * Parameter girth: The girth, mm.
  * Parameter other: The supplied side, mm.
  */
 function within(value: number, girth: number, other: number): number {
   const half: number = girth / 2;
-  if (other > half) return value;
+  if (other >= half) return value;
   return Math.min(
     Math.sqrt(half * half - other * other),
     Math.max(half - other, value),

@@ -10,6 +10,7 @@ import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
 export const HUMAN_TAPE_LAW: IHumanMeasureLaw<Pick<IAutoMovieHumanParameters, "body">> = {
   fields: [
     "waistCircumference", "waistBreadth", "waistDepth",
+    "hipCircumference", "hipBreadth", "buttockDepth",
     "wristCircumference", "wristSkinBreadth", "wristDepth",
     "forearmCircumference", "forearmBreadth", "forearmDepth",
     "crotchLength", "posteriorCrotchLength", "chestCircumference", "chestBreadth",
