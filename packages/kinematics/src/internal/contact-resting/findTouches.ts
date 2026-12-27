@@ -316,10 +316,7 @@ export function findTouches(timed: ITimed, props: {
       // A touch that lasts already keeps one point of both outside. Only another one can come in there.
       const lasting: readonly IFoundTouch[] = known.filter((touch) => touch.outside !== undefined && isTouchPair(touch, a, b) &&
         touch.second <= from && (touch.until === null || from <= touch.until));
-      if (lasting.length > 0) {
-        const at = worst ?? from;
-        return isJoined(a, b, at) ? [] : listCorner(a, b, statement, lasting, at);
-      }
+      if (lasting.length > 0) return listCorner(a, b, statement, lasting, worst ?? from);
       const closed: AutoMoviePhysicsClearanceReading.IReading | null = from === interval.start ? entry : sample(from);
       if (closed === null || (!resting && closed.distance >= 0)) return [];
       let low: number = Math.max(opens, begin);
@@ -536,7 +533,8 @@ export function findTouches(timed: ITimed, props: {
       return isOnA ? y : -y;
     };
     const gap: number | null = gapAt(at);
-    if (gap === null || gap >= -tolerance.distance) return [];
+    const penetrates = gap !== null && gap < -tolerance.distance;
+    if (!penetrates) return [];
     const first: IFirstTouch | IOpenCrossing | null = findFirstTouch({
       gapAt, from: at, low: touch.second, gap, tolerance, cuts: cutsOf(a, b),
     });
@@ -545,8 +543,11 @@ export function findTouches(timed: ITimed, props: {
       tellCrossing(a, b, statement, first);
       return [];
     }
+    // The corner can cross before a goal starts or while a goal that
+    // has since ended still keeps the links together.
+    if (first.second < begin || isJoined(a, b, first.second)) return [];
     const near: number = beside(a, b, first.second, true);
-    const second: number = near !== first.second && near > touch.second && near <= at &&
+    const second: number = near !== first.second && near >= begin && near > touch.second && near <= at &&
       Math.abs(gapAt(near) ?? Infinity) <= tolerance.distance ? near : first.second;
     const both: readonly IMoving[] | null = placesAt([plane!, corner], second);
     if (both === null) return [];

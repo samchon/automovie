@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
+import { addressKey } from "../staging-reading/addressKey";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
@@ -14,6 +15,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import type { IFoundTouch } from "./IFoundTouch";
 import { findTouches } from "./findTouches";
 
 const closing = (from: string): IAutoMovieStagingStatement => ({
@@ -100,6 +102,74 @@ test.each<readonly [string, IAutoMovieStagingStatement, number, number | null]>(
       const { touch, remains } = found.fresh[0]!;
       assert.deepEqual([touch.a.body, touch.b.body, remains.value], [4, 5, 0.1]);
       assert.ok(Math.abs(touch.second - 0.5) <= TRIAL_SETTING.tolerance.time);
+    }
+  }
+});
+
+test("a second corner belongs to its crossing, even if a goal closes the gap before the deepest overlap", () => {
+  const interval = { start: 0, end: 1 };
+  const plate = createBlockRig({ id: "plate", half: { x: 1, y: 0.125, z: 1 }, mass: null, sites: [] });
+  const bar = createBlockRig({ id: "bar", half: { x: 0.125, y: 0.0625, z: 0.0625 }, mass: 1, sites: [] });
+  const fixed = { holder: -1, interval, coordinates: [], still: new Float64Array(0) };
+  // With q = -(t-1/4)(t-1/2), turn by 2 atan(q) about Z and raise the centre by q/4.
+  // The left edge stays at or above the plane. The right edge comes through it
+  // at 1/2 s with speed 1/8 m/s, then sinks more than 5 cm.
+  const pieces: readonly IAutoMovieResolvedPieces[] = [
+    { ...fixed, body: 0, place: standCurve("place", [0, -0.125, 0], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval) },
+    {
+      ...fixed, body: 1,
+      place: {
+        kind: "place", width: 3, times: Float64Array.of(0, interval.end),
+        coefficients: Float64Array.of(0, 0, 0, 0, 0.03125, 0.1875, -0.25, 0, 0, 0, 0, 0),
+      },
+      attitude: {
+        kind: "attitude", width: 4, times: Float64Array.of(0, interval.end),
+        coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, -0.125, 0.75, -1, 0, 1, 0, 0, 0),
+      },
+    },
+  ];
+  for (const [from, to, crosses] of [[0.51, 0.875, true], [0.49, 0.51, false], [0.49, 0.875, false]] as const) {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "edge", end: atMoment("end"),
+      bodies: [placeBody("plate", plate, {}, true), placeBody("bar", bar)],
+      statements: [
+        momentAt("begin", 0), momentAt("from", from), momentAt("to", to), momentAt("end", interval.end),
+        { type: "meeting", id: "hit", during: spanOf(atMoment("begin")), law: { type: "solid" },
+          a: { bodies: ["plate"] }, b: { bodies: ["bar"] } },
+        { type: "goal", id: "closed", when: spanOf(atMoment("from"), atMoment("to")),
+          aim: { type: "measure", measure: { type: "clearance", a: { bodies: ["plate"] }, b: { bodies: ["bar"] } }, within: { most: 0 } } },
+      ],
+    });
+    const statement = timed.staging.statements.findIndex((entry) => entry.statement.type === "meeting");
+    const point = (body: number, y: number): IFoundTouch["a"] => ({
+      type: "fixed", body, link: 0, site: -1,
+      transform: { position: { x: -0.125, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const previous: IFoundTouch = {
+      meeting: addressKey(timed.staging.statements[statement]!.address), moment: null,
+      second: 0.25, until: null, outside: "a", a: point(0, 0.125), b: point(1, -0.0625),
+    };
+    for (const reverse of [false, true]) {
+      const a = { body: reverse ? 1 : 0, link: 0 };
+      const b = { body: reverse ? 0 : 1, link: 0 };
+      const look = (begin: number, touches: readonly IFoundTouch[]) => findTouches(timed, {
+        pieces, begin, touches, counts: new Map(), write: () => null, ends: () => Float64Array.of(interval.end, interval.end),
+        measured: [{ away: false, yields: null, clearance: {
+          statement, a, b, gap: -0.0025, answer: "below", interval: { start: 0.625, end: 0.75 },
+          missing: null, least: -0.06009615384615385, worst: 0.75,
+        } }],
+      });
+      const found = look(0.25, [previous]);
+      assert.equal(found.fresh.length, crosses ? 1 : 0);
+      if (!crosses) continue;
+      const { touch, remains } = found.fresh[0]!;
+      assert.ok(Math.abs(touch.second - 0.5) <= TRIAL_SETTING.tolerance.time);
+      assert.ok(Math.abs(touch.b.transform.position.x - 0.125) <= TRIAL_SETTING.tolerance.distance);
+      // At the crossing q' = -1/4 and q'' = -2. Over one millisecond
+      // the edge's normal acceleration stays below 2 m/s squared.
+      assert.ok(Math.abs(remains.value - 0.125) <= 2 * TRIAL_SETTING.tolerance.time);
+      assert.deepEqual(look(0.55, [previous]).fresh, []);
+      assert.deepEqual(look(0.25, [previous, { ...touch, outside: "a" }]).fresh, []);
     }
   }
 });
