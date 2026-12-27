@@ -7,6 +7,7 @@ import { hashPresentFile } from "../file/hashPresentFile";
 import { hashText } from "../file/hashText";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import type { IDigestCaptureSourceProps } from "./IDigestCaptureSourceProps";
+import { hashCaptureFiles } from "./hashCaptureFiles";
 
 /**
  * The source digest of a drawn capture's resume identity: what the draw reads
@@ -51,13 +52,9 @@ export async function digestCaptureSource(
   } catch {
     return null;
   }
-  const files: [string, string | null][] = await Promise.all(
-    changed.map(
-      async (name: string): Promise<[string, string | null]> => [
-        name,
-        await hashPresentFile(path.join(root, name)),
-      ],
-    ),
+  const files: [string, string | null][] = await hashCaptureFiles(
+    changed,
+    (name) => hashPresentFile(path.join(root, name)),
   );
   return hashText(
     JSON.stringify([
