@@ -8,13 +8,19 @@ Write no test for a constant, table, preset, static switch or trivial function o
 
 Start no host process or GPU rendering in a unit test.
 
+## Regression tests
+
+For each guarantee a change adds, repairs or could break, keep a test that proves it now and detects a later regression. Use an existing case if it already does both. Choose a concrete way the guarantee could fail and assert what would distinguish that failure for the caller. Cover the relevant results, boundaries, ordered findings, state transitions and side effects. Leave other implementation choices free.
+
+For example, if a rejected update must preserve the previous value, checking the error alone would miss a write before rejection. Store one value, submit an invalid replacement, check the finding and read the original value back. For a [repair](../repair.md#verification), verify that the test catches the original defect.
+
 ## Cases
 
 Choose cases by the distinct decisions, boundaries and interactions they exercise. Omit redundant combinations of independent inputs when one case can check each guarantee separately.
 
 - Run code that reads a rig on small rigs with contrasting proportions and joint hierarchies, such as those of a person, a horse and a machine.
 - For a [ported algorithm](../foreign-source.md), cover the upstream test cases that its contract admits.
-- Check the [domain conditions](../implementation.md#inputs) at the operation that owns them, with the findings of a missed one and the operation's own overflow.
+- Check domain conditions at the operation that owns them, with the findings of a missed one and the operation's own overflow.
 - For a [reused buffer](../../optimization/reuse.md#decide), repeat a call after a larger, a smaller and a failed one, and inside a callback where one is permitted. Require the result of the call run alone.
 - For [static errors](../convention.md#static-errors), combine independent faults with a check that one of them blocks. Assert the full ordered findings and that no live operation ran.
 
@@ -24,11 +30,13 @@ Derive each expectation independently of the code under test, by hand, from a cl
 
 ## Work-count guards
 
-For each optimization, test the result together with a deterministic structural bound on its work: operation, probe, read or evaluation counts, cache-hit counts, allocated byte budgets, or N-versus-2N complexity scaling. Include a change that must trigger the work and a case that must skip it, such as an output nobody requests. Count through a counting getter, typed reader or allocation measure on an existing input, never by wall-clock elapsed time. Never widen a tolerance, raise a timeout or weaken a gate to pass an optimization test.
+For each optimization, exercise the path the consumer uses. Check the result and ordered findings together with a deterministic upper bound on work. Derive the bound from the input and the requested result. Check that restoring the unnecessary work would exceed the bound and that a cheaper algorithm could still pass.
 
-Exercise the path the consumer uses. Derive the bound from the input and the requested result. Where the operation selects inputs, check which ones it visits and how often. Check that removing the saving would break the bound.
+Count reads, probes, evaluations, cache hits or allocated bytes at an existing boundary, such as a getter or typed reader. Never replace the operation with a test implementation or judge its cost by elapsed time. Never widen a tolerance, raise a timeout or weaken a gate to pass an optimization test.
 
-Where cost depends on input shape, compare N and 2N across distributions the input admits, such as balanced and skewed trees or tied keys. Hold output size fixed where possible. Count extra visits, depth and temporary storage separately from the work of producing the output.
+Where the operation selects inputs, check which ones it visits and how often. Require zero executions of work the operation must skip and a positive count after a change that requires it. For [reuse](../../optimization/reuse.md#test), count recomputations across requests and edits.
+
+When the guarantee concerns growth or cost depends on input shape, check the bound at N and 2N. Compare shapes that affect cost, such as balanced and skewed trees or distinct and tied keys. Hold output size fixed where possible. Count extra visits, depth and temporary storage separately from the work of producing the output.
 
 For [pending work](../../optimization/work.md#pending-work), stall or fail a consumer and complete requests out of order. Check peak live bytes and handles, buffer lifetime and publication order. Where one request can supersede another, do so with and without a remaining reader. Count stages started after cancellation and require no stale publication.
 
