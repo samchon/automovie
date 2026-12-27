@@ -155,12 +155,12 @@ export function leadTargets(
     const posed: IPosedTarget[] = [...targets];
     const solved: ISolvedKnot[] = targets.map(({ knot }) => knot);
     let shared: ReturnType<typeof prepareMovement> | undefined;
+    const read: readonly IAutoMovieResolvedPieces[] = movedPieces === null
+      ? movement.pieces
+      : underMoved(movement.pieces, movedPieces, moved);
     for (const [index, original] of found.entries()) {
       if (ranks[index] !== pass) continue;
       const target: ITarget = atCatch(original, arrivals.get(original.second));
-      const read: readonly IAutoMovieResolvedPieces[] = movedPieces === null
-        ? movement.pieces
-        : underMoved(movement.pieces, movedPieces, moved, target.second);
       const pieces: readonly IAutoMovieResolvedPieces[] = madeOr(carryPlaced(timed, read, target, posed, movedChanged), read);
       const masses: ReturnType<typeof weightsAt> = weightsAt(target.second);
       const walking: ReadonlySet<number> | undefined = movedPieces === null
