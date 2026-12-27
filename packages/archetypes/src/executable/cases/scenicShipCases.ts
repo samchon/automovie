@@ -141,7 +141,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "scenic-ship-locks-sunk-into-the-deck": [
       { lock: 0.04 },
-      "lock-port-0-saddle enters",
+      "lock-port-saddle-0 enters",
     ],
   }),
   "scenic-ship-square-sail": {

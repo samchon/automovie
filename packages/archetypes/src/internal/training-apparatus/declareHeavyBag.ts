@@ -28,26 +28,20 @@ export function declareHeavyBag(
   const height = quantity<Dimension>("height");
   const diameter = quantity<Dimension>("diameter");
   const link = scaled(0.5, quantity<Dimension>("chainDiameter"));
-  const count = chain?.strands ?? STRANDS;
-  const strands = chain === undefined
-    ? []
-    : Array.from({ length: count }, (_, index): Node<IAutoMovieModelElement> => ({
-        id: `chain-${index + 1}`,
-        color: colors.chain,
-        surface: "steel",
-        shape: {
-          type: "strut",
-          radius: link,
-          // Each strand is made fast just inside the rim of the bag's top.
-          from: {
-            part: "bag",
-            align: { y: "max" },
-            turn: { y: (360 * index) / count },
-            reach: { z: difference(scaled(0.5, diameter), link) },
-          },
-          to: { part: null },
-        },
-      }));
+  const hung = quantity<Dimension>("chain");
+  // Each strand is made fast just inside the rim of the bag's top and meets the others at the hook.
+  const strand: Node<IAutoMovieModelElement> = {
+    id: "chain",
+    color: colors.chain,
+    surface: "steel",
+    shape: {
+      type: "strut",
+      radius: link,
+      from: { part: null, offset: { z: difference(scaled(0.5, diameter), link) } },
+      to: { part: null, offset: { y: hung } },
+    },
+  };
+  const strands: readonly string[] = chain === undefined ? [] : [strand.id];
   const hinges = [
     {
       id: "swing",
@@ -82,26 +76,35 @@ export function declareHeavyBag(
         shape: { type: "cylinder", radius: scaled(0.5, diameter), height },
         ...(squeeze === undefined ? {} : { yields: squeeze }),
       },
-      ...strands,
+      ...(chain === undefined ? [] : [strand]),
     ],
+    ...(chain === undefined
+      ? {}
+      : {
+          repeats: [
+            {
+              parts: strands,
+              at: { part: "bag", align: { y: "max" as const } },
+              course: { type: "circle" as const },
+              count: chain.strands ?? STRANDS,
+              first: 1,
+            },
+          ],
+        }),
     connections: [
       {
-        parent: chain === undefined
-          ? { part: null }
-          : { part: null, offset: { y: scaled(-1, quantity<Dimension>("chain")) } },
+        parent: chain === undefined ? { part: null } : { part: null, offset: { y: scaled(-1, hung) } },
         child: { part: "bag", align: { y: "max" } },
       },
     ],
-    fits: chain === undefined
-      ? []
-      : [{ parts: ["bag", ...strands.map(({ id }) => id)], depth: link }],
+    fits: chain === undefined ? [] : [{ parts: ["bag", ...strands], depth: link }],
     joints: hinges.map((
       { id, out, along, travel, rides },
     ): Node<IAutoMovieModelJoint<Affordance>> => ({
       id, kind: "hinge",
       at: { part: null, facing: { out, along } },
       travel, reverse: travel,
-      carries: id === "twist" ? ["bag", ...strands.map((strand) => strand.id)] : [],
+      carries: id === "twist" ? ["bag", ...strands] : [],
       rides,
     })),
     sites: touching([
@@ -121,7 +124,7 @@ export function declareHeavyBag(
       mass: quantity<Dimension>("mass"),
       ...(chain === undefined
         ? {}
-        : { shares: [{ parts: strands.map(({ id }) => id), mass: quantity<Dimension>("chainMass") }] }),
+        : { shares: [{ parts: strands, mass: quantity<Dimension>("chainMass") }] }),
       material: "composite", acoustic: "soft",
     },
   };

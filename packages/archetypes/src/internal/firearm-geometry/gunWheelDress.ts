@@ -36,7 +36,7 @@ export const gunWheelDress = (
 ): readonly IDetailForm.Row[] => [
   RIM,
   NAVE,
-  [/^spoke-/, piecedForm({
+  [/^spoke$/, piecedForm({
     dress: carvedForm("y", carriage.spokes % 2 === 0 ? PAIR : SPOKE),
     size: [1, 1, 1],
     // The bars lie on the plain disc's outer face, and the spokes stand in the rim's middle.

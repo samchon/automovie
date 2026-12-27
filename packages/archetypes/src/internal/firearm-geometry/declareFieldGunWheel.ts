@@ -37,8 +37,24 @@ export function declareFieldGunWheel(
     fits: [
       { parts: ["disc", "nave-in", "nave-out"], depth: 0.5 * tyre },
       {
-        parts: ["nave-out", ...Array.from({ length: paired ? spokes / 2 : spokes }, (_, k: number) => `spoke-${k}`)],
+        parts: ["nave-out", "spoke"],
         depth: spoke,
+      },
+    ],
+    repeats: [
+      {
+        parts: ["spoke"],
+        course: {
+          type: "places",
+          // On the disc's outer face, one spoke radius out.
+          places: Array.from({ length: paired ? spokes / 2 : spokes }, (_, k: number) => ({
+            part: "disc",
+            align: { y: side > 0 ? ("max" as const) : ("min" as const) },
+            axes: "model" as const,
+            offset: { x: side * spoke },
+            turn: { x: (360 * k) / spokes },
+          })),
+        },
       },
     ],
     parts: [
@@ -69,26 +85,16 @@ export function declareFieldGunWheel(
           },
         }),
       ),
-      ...Array.from({ length: paired ? spokes / 2 : spokes }, (_, k: number) => {
-        // On the disc's outer face, one spoke radius out.
-        const hub = {
-          part: "disc",
-          align: { y: side > 0 ? "max" : "min" },
-          axes: "model",
-          offset: { x: side * spoke },
-          turn: { x: (360 * k) / spokes },
-        } as const;
-        return {
-          id: `spoke-${k}`,
-          color,
-          shape: {
-            type: "strut",
-            radius: spoke,
-            from: { ...hub, reach: { y: paired ? -0.5 * wheel : 0 } },
-            to: { ...hub, reach: { y: 0.5 * wheel } },
-          },
-        } as const;
-      }),
+      {
+        id: "spoke",
+        color,
+        shape: {
+          type: "strut",
+          radius: spoke,
+          from: { part: null, offset: { y: paired ? -0.5 * wheel : 0 } },
+          to: { part: null, offset: { y: 0.5 * wheel } },
+        },
+      },
     ],
     physics: { mass: wheelMass, material: "composite", acoustic: "metal" },
   };

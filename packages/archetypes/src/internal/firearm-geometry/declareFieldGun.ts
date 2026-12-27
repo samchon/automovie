@@ -21,6 +21,7 @@ import type { IFieldGunSizes } from "./IFieldGunSizes";
 import { declareFieldGunTube } from "./declareFieldGunTube";
 import { declareFieldGunWheel } from "./declareFieldGunWheel";
 import { drawFieldGun } from "./drawFieldGun";
+import { gunWheelDress } from "./gunWheelDress";
 
 /**
  * A field gun on its carriage, the 6-pdr where the author states nothing else:
@@ -207,7 +208,11 @@ export function declareFieldGun(
           id: side.wheel,
           shape: {
             type: "assembly",
-            model: declareFieldGunWheel(location, side.side, build, sizes, wood),
+            model: dressModel(
+              declareFieldGunWheel(location, side.side, build, sizes, wood),
+              params.detail,
+              gunWheelDress(side.side, build),
+            ),
           },
         }),
       ),

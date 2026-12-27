@@ -15,12 +15,16 @@ describe("guns and engines in high detail", (): void => {
   test("draws the tube, the carriage and every spoke of a field gun", (): void => {
     const params = FIREARM_SIEGE_INPUTS.cannon.fieldGun;
     const high = AutoMovieArchetypeCannon.create({ ...params, detail: "high" });
-    assertArchetypeDetail(AutoMovieArchetypeCannon.create({ ...params }), high);
+    const { base, detailed } = assertArchetypeDetail(AutoMovieArchetypeCannon.create({ ...params }), high);
+    // The wheels are models of their own, and every spoke of theirs is drawn.
+    const spokes = detailed.filter(({ id }) => id.includes("spoke-"));
+    assert.ok(spokes.length >= 12, detailed.map(({ id }) => id).join(" "));
+    for (const { id, geometry } of spokes)
+      assert.notDeepEqual(geometry, base.find((part) => part.id === id)!.geometry, id);
     const names = high.drawings!.map(({ part }) => typeof part === "string" ? part : part.path.join("/"));
     assert.equal(new Set(names).size, names.length);
     for (const name of ["tube/breech", "tube/chase", "tube/cascabel", "stock", "trail", "axle"])
       assert.ok(names.includes(name), name);
-    assert.equal(names.filter((name) => name.endsWith("/disc")).length, 2);
   });
 
   test("steps the cheeks of a naval gun's carriage down to its rear", (): void => {

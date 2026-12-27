@@ -106,8 +106,8 @@ export function shipDress(spokes: number): readonly IDetailForm.Row[] {
     [/^bench-/, roundedBox(0.2)],
     [/^oar-/, loom],
     [/^grip-/, ROUND_DRESSES.contouredGrip],
-    [/^blade-port-/, blade(1)],
-    [/^blade-starboard-/, blade(-1)],
+    [/^blade-port$/, blade(1)],
+    [/^blade-starboard$/, blade(-1)],
     [/^lock-.*-horn-/, horn],
   ];
 }

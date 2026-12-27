@@ -1,13 +1,10 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
-import { dressModel } from "../detail-forms/dressModel";
 import { edgedForm } from "../detail-forms/edgedForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 import type { IFieldGunSizes } from "./IFieldGunSizes";
-import { declareFieldGunWheel } from "./declareFieldGunWheel";
 import { drawGunTube } from "./drawGunTube";
-import { gunWheelDress } from "./gunWheelDress";
 
 type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, AutoMovieArchetypeCannon.Dimension>;
 
@@ -20,7 +17,7 @@ const CASCABEL = turnedForm([
 /** A beam with chamfers that stop short of both of its ends. */
 const STOCK = edgedForm("z", "y", 0.02, [[0, 0], [0.06, 0], [0.08, 0.03], [0.92, 0.03], [0.94, 0], [1, 0]]);
 
-/** The tube with its rings and knob, the sloping stock and the spoked wheels of a field gun. */
+/** The tube with its rings and knob and the sloping stock of a field gun, whose wheels draw themselves. */
 export function drawFieldGun(
   build: AutoMovieArchetypeCannon.IFieldGunBuild,
   sizes: IFieldGunSizes,
@@ -41,10 +38,5 @@ export function drawFieldGun(
     })),
     within("tube", "cascabel", CASCABEL),
     { part: "stock", form: STOCK },
-    ...([1, -1] as const).flatMap((side) => {
-      const wheel = declareFieldGunWheel(undefined, side, build, sizes, "");
-      return dressModel(wheel, "high", gunWheelDress(side, build)).drawings!.map(({ part, form }) =>
-        within(wheel.id, part as string, form as Drawing["form"]));
-    }),
   ];
 }
