@@ -3,7 +3,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IPlainRange } from "./IPlainRange";
 import type { ITimingStretch } from "./ITimingStretch";
 import type { ITimingTrack } from "./ITimingTrack";
-import { slopeAt } from "./slopeAt";
+import { firstSlope } from "./firstSlope";
 import { slopeRange } from "./slopeRange";
 import { trackPiece } from "./trackPiece";
 
@@ -30,10 +30,10 @@ export function softTracks(
     const { speed, gain, braking, jerk, knots }: ITimingTrack = track;
     const most: number = jerk === Infinity
       ? Infinity
-      : Math.min(Math.sqrt(speed * jerk), AutoMovieGeometryMath.pow(jerk ** 2 * slope * (to - from), 1 / 3));
+      : Math.min(Math.sqrt(speed * jerk), AutoMovieGeometryMath.pow(jerk * jerk * slope * (to - from), 1 / 3));
     const kept: number = Math.max(
       ...([[from, start], [to, end]] as const).map(([place, rate]): number =>
-        rate * Math.abs(slopeAt(track, trackPiece(knots, place), place)[0])),
+        rate * Math.abs(firstSlope(track, trackPiece(knots, place), place))),
     );
     return {
       ...track,

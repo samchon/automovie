@@ -24,7 +24,7 @@ export function knotSeconds(
     if (current === previous) continue;
     previous = current;
     const length: number = lengths[part]!;
-    if (!(length >= (changes[changes.length - 1] ?? -Infinity))) ordered = false;
+    ordered &&= length >= (changes[changes.length - 1] ?? -Infinity);
     changes.push(length);
   }
   return (law, duration) => {

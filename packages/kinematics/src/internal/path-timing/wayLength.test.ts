@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { GAUSS_LEGENDRE_4 } from "../motion-path/geometry/GAUSS_LEGENDRE_4";
+import type { ITimingTrack } from "./ITimingTrack";
+import { findBend } from "./findBend";
+import { firstSlope } from "./firstSlope";
+import { slopeAt } from "./slopeAt";
+import { wayLength } from "./wayLength";
+
+test.each([true, false])("quadrature reads only the slope at its four nodes (length %s)", (along) => {
+  for (const cubics of [Float64Array.of(0.2, -0.3, 0.4, -0.1), new Float64Array(4), Float64Array.of(0, -0, -0, -0)]) {
+    const track: ITimingTrack = {
+      index: 0, along, knots: Float64Array.of(0.4, 1.8), cubics,
+      squares: along ? Float64Array.of(cubics[0] ? 1 : 0) : new Float64Array(0),
+      speed: 1, gain: 2, braking: 3, jerk: Infinity,
+    };
+    let reads = 0;
+    const watched = new Proxy(cubics, {
+      get(array, key) {
+        if (typeof key === "string" && /^[0-9]+$/.test(key)) ++reads;
+        return Reflect.get(array, key, array);
+      },
+    });
+    const actual = wayLength({ ...track, cubics: watched }, 0, 0.4, 1.8);
+    const half = (1.8 - 0.4) / 2;
+    let sum = 0;
+    for (const [node, weight] of GAUSS_LEGENDRE_4)
+      sum += weight * slopeAt(track, 0, 0.4 + half + half * node)[0];
+    assert.equal(actual, sum * half);
+    assert.equal(reads, 4 * (along ? 4 : 3));
+    for (const place of [0, 0.4, 1.1, 1.8, 2])
+      assert.equal(firstSlope(track, 0, place), slopeAt(track, 0, place)[0]);
+  }
+});
+
+test.each([32, 64])("finding a bend reads two end ranges per piece for %i pieces", (count) => {
+  let reads = 0;
+  const source = new Float64Array(4 * count);
+  const track: ITimingTrack = {
+    index: 0, along: true, knots: Float64Array.from({ length: count + 1 }, (_, i) => i / count),
+    squares: new Float64Array(count).fill(1),
+    cubics: new Proxy(source, {
+      get(array, key) {
+        if (typeof key === "string" && /^[0-9]+$/.test(key)) ++reads;
+        return Reflect.get(array, key, array);
+      },
+    }),
+    speed: 1, gain: 2, braking: 3, jerk: 4,
+  };
+  assert.equal(findBend(track, []), null);
+  // Each range uses the four coefficients of the change and the four of the square.
+  assert.equal(reads, 2 * 8 * count);
+  source[4 * (count - 1)] = 1;
+  assert.equal(findBend(track, []), (count - 1) / count);
+});
