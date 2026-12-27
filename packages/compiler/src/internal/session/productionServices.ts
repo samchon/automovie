@@ -4,8 +4,8 @@ import {
   AutoMovieGeometryModel,
 } from "@automovie/geometry";
 import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
-import { AutoMovieKinematicsMotion } from "@automovie/kinematics";
 
+import { installMotion } from "../placed-continuity/installMotion";
 import { installStaging } from "../staging/installStaging";
 import type { IServiceHost } from "./IServiceHost";
 import type { IServices } from "./IServices";
@@ -24,7 +24,7 @@ export const productionServices: IServices = Object.freeze({
     ]),
   parts: installParts,
   environment: AutoMovieGeometryEnvironment.install,
-  motion: AutoMovieKinematicsMotion.install,
+  motion: installMotion,
   staging: installStaging,
   film: AutoMovieFilmOperations.install,
 });
