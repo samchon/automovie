@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieQuadraticRow,
   IAutoMovieVector3 as Vector,
@@ -11,7 +8,6 @@ import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKin
 import type { IContactWrench } from "./IContactWrench";
 import { leastUnderRows } from "./leastUnderRows";
 import { prepareLevelFrame } from "./prepareLevelFrame";
-import { prepareRing } from "./prepareRing";
 
 /**
  * Find the least squared forces of the corners that give a force and a moment, where
@@ -22,8 +18,8 @@ import { prepareRing } from "./prepareRing";
  * the rows. So does one for the corners that together pull more than their contact can. A
  * contact that slides has no cone but the one direction of its friction in motion.
  *
- * Few rows hold an answer, so small linear systems find it. Where they do not settle, planes
- * all around each cone join too and the whole program decides, also whether any forces do.
+ * Few planes of each cone hold an answer, so only those join that an answer passes. Where they contradict each
+ * other already, no forces do.
  *
  * @param centre The point that the moment is about.
  * @param scale A length that measures the contacts, metres.
@@ -148,11 +144,11 @@ export function braceMassLoad(
     bind([[corner, leave({ x: 0, y: 0, z: 1 })]], 0, 0);
   }
 
-  let isPlaned: boolean = false;
   for (let round: number = 0; round < ROUNDS; ++round) {
-    const primal: readonly number[] | "undecided" | undefined =
-      (isPlaned || round >= FEW ? undefined : leastUnderRows(diagonal, rows)) ?? solveWhole();
-    if (primal === undefined || primal === "undecided") return primal;
+    const primal: ReturnType<typeof leastUnderRows> = leastUnderRows(diagonal, rows);
+    // Every plane holds the whole cone, so what contradicts some of them contradicts the cones.
+    if (primal === "none") return undefined;
+    if (primal === "undecided") return primal;
     const forces: readonly Vector[] = corners.map((_, corner) => ({
       x: primal[3 * corner]!,
       y: primal[3 * corner + 1]!,
@@ -209,34 +205,7 @@ export function braceMassLoad(
       return contacts.map((_, index) => forces.flatMap((one, corner) => (corners[corner]!.index === index ? [V.scale(one, size)] : [])));
   }
   return "undecided";
-
-  /** Solve the whole program, with planes all around each friction cone. */
-  function solveWhole(): readonly number[] | "undecided" | undefined {
-    if (!isPlaned)
-      for (
-        const [corner, { contact: { normal, friction, pull, slides } }] of
-        corners.entries()
-      ) {
-        if (!normal || slides || pull === Infinity || !friction || friction === Infinity) continue;
-        const { leave } = prepareLevelFrame(normal);
-        for (const { cos, sin } of PLANES)
-          bind([[corner, leave({ x: cos, y: -friction, z: sin })]], null, friction * (pull ?? 0) / size);
-      }
-    isPlaned = true;
-    const { status, primal } = Math3.solveQuadraticProgram({
-      diagonal,
-      linear: diagonal.map(() => 0),
-      rows,
-    });
-    return status === 1 ? primal : status === 2 ? undefined : "undecided";
-  }
 }
-
-/** Rounds by small systems, after which the whole program takes over. */
-const FEW: number = 8;
-
-/** Planes around each friction cone when the whole program begins. More are laid where they are passed. */
-const PLANES: ReturnType<typeof prepareRing> = prepareRing(32);
 
 /**
  * Share, without a unit, of the whole force by which a side force may pass its friction, and a contact its
@@ -244,5 +213,5 @@ const PLANES: ReturnType<typeof prepareRing> = prepareRing(32);
  */
 const SLIDE: number = 1e-3;
 
-/** Programs after which the search ends. Two were the most that 150 sets of contacts took. */
+/** Rounds of planes after which the search ends. */
 const ROUNDS: number = 40;
