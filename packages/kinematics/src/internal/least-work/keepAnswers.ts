@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionInterval, IAutoMovieResolvedMass, IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { prepareTrackComparison } from "../frame-reading/prepareTrackComparison";
 import { sameContent } from "../frame-reading/sameContent";
-import { prepareTrackComparison } from "../frame-reading/tracksAlike";
 import type { IBodyChanges } from "./IBodyChanges";
 import type { IFindings } from "./IFindings";
 import type { ILookLikeness } from "./ILookLikeness";
@@ -87,6 +87,7 @@ function keepFrom(
 ) => IStood | null {
   const { staging, pieces, masses } = props;
   const likeness: ILookLikeness = compareLooks(props, last);
+  const shorten = cutAnswer();
   const alike = prepareTrackComparison(last.tracks ?? [], props.tracks ?? []);
   const changes: readonly IBodyChanges[] = findChanges(
     last.pieces,
@@ -195,7 +196,7 @@ function keepFrom(
     const parts: readonly IPartFaults[] = known.parts ?? [];
     let next: number = 0;
     return {
-      whole: stands ? cutAnswer(known, looked.end, window.end) : null,
+      whole: stands ? shorten(known, looked.end, window.end) : null,
       contacts: known.contacts ?? null,
       part: (time) => {
         while (next < parts.length && parts[next]!.start < time.start) ++next;

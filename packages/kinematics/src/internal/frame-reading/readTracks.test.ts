@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { movingTrack } from "../test/movingTrack";
 import { readTracks } from "./readTracks";
 import { trackKnots } from "./trackKnots";
-import { prepareTrackComparison } from "./tracksAlike";
+import { prepareTrackComparison } from "./prepareTrackComparison";
 
 const NAME = { type: "body", body: "cart" } as const;
 const CART: IAutoMovieResolvedFrame = {

@@ -39,9 +39,17 @@ export function checkMovement(
     .sort((a: IFinding, b: IFinding): number => a.interval.start - b.interval.start || a.statement - b.statement);
   const spans = chooseSpans(props, violations);
   if (!spans.success) return spans;
-  const ranges: Set<ICubicEvidence> = new Set();
-  for (const { parts } of requirements)
-    for (const { range } of parts ?? []) if (range !== undefined) ranges.add(range);
+  // Both bounds read the same pieces, even when only one had a miss and
+  // had to read them again. Keep one position series per coordinate.
+  const ranges: ICubicEvidence[] = [];
+  let previous: ICubicEvidence | undefined;
+  for (const { parts } of requirements) {
+    const first = parts?.[0]?.range;
+    if (first === undefined) continue;
+    if (first.order === 0 && previous?.body === first.body && previous.coordinate === first.coordinate) continue;
+    if (first.order === 0) previous = first;
+    for (const { range } of parts!) if (range !== undefined) ranges.push(range);
+  }
   return {
     success: true,
     value: {
@@ -65,7 +73,7 @@ export function checkMovement(
         ): readonly AutoMovieKinematicsBaseChecking.IUntested[] => one.untested,
       ),
       spans: spans.value,
-      ranges: [...ranges],
+      ranges,
       answers: { requirements, supports: supports.value, clearances },
     },
   };

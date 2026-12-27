@@ -10,6 +10,25 @@ import { playSquat } from "../test/playSquat";
 import { coordinateLimits } from "./coordinateLimits";
 import { prepareRanges } from "./prepareRanges";
 
+test("a shorter reading shares the clipped extrema of both bounds and matches fresh rates", () => {
+  const { staging, schedule, motion, pieces } = createContext(playSquat(), null);
+  const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+  const props = {
+    staging, schedule, pieces, reads, masses: [], clearances: [], wanted: [], last: null, interval: motion.interval,
+  };
+  const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check(props));
+  for (const end of [0.25, 1.25]) {
+    const next = { ...props, interval: { start: 0, end } };
+    const kept = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...next, last: { ...props, checked } }));
+    assert.deepEqual(kept, acceptStaged(AutoMovieKinematicsBaseChecking.check(next)));
+    const cut = kept.answers.requirements.flatMap(({ parts }) =>
+      parts?.flatMap(({ range }) => range && range.start + range.seconds === end ? [range] : []) ?? []);
+    assert.equal(cut.length, 8);
+    assert.equal(new Set(cut).size, 6);
+    assert.equal(kept.ranges!.filter(({ start, seconds }) => start + seconds === end).length, 6);
+  }
+});
+
 test("two slides share four position ranges and carry twelve raw extrema into the report", (): void => {
   const context = createContext(playSquat(), null);
   const { staging, schedule, motion, pieces } = context;
