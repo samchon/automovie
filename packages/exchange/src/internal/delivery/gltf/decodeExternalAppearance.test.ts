@@ -356,7 +356,7 @@ describe("decodeExternalAppearance", (): void => {
       assertVec3Close(actual, expected, 1e-5);
     }
 
-    // Rigid child of translated/rotated carrier joint recovers exact local offset via invertMatrix4.
+    // Rigid child of translated/rotated carrier joint recovers exact local offset via AutoMovieGeometryMatrix4.invert.
     const rigidPart: IAutoMovieModelPart | undefined =
       decoded.selectedParts.find(
         (part): boolean => part.attachedBone === "root_joint",
@@ -1402,35 +1402,57 @@ describe("decodeExternalAppearance", (): void => {
     assert.equal(opaqueErrors.length, 0);
   });
 
-  test("binds external rig nodes only by declared mappings or exact link names, never by human alias fallback", (): void => {
+  test("binds external rig nodes only by format-declared or explicit caller mappings, never by node name, and reports unmapped skin joints", (): void => {
     const positions: Float32Array = new Float32Array([
       0, 0, 0,
       1, 0, 0,
       0, 1, 0,
     ]);
-    const packed = packBuffer([positions]);
+    const joints: Uint16Array = new Uint16Array([
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+    ]);
+    const weights: Float32Array = new Float32Array([
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+    ]);
+    const packed = packBuffer([positions, joints, weights]);
     const gltf: Record<string, unknown> = {
       asset: { version: "2.0" },
       scene: 0,
-      scenes: [{ nodes: [0, 2] }],
+      scenes: [{ nodes: [0, 2, 4] }],
       nodes: [
         { name: "mixamorig:Hips", children: [1] },
         { name: "alias_prop", mesh: 0 },
         { name: "hips", children: [3] },
-        { name: "exact_prop", mesh: 0 },
+        { name: "same_name_prop", mesh: 0 },
+        { name: "skinned_body", mesh: 1, skin: 0 },
       ],
+      skins: [{ joints: [2] }],
       meshes: [
         {
           name: "tri",
           primitives: [{ attributes: { POSITION: 0 } }],
         },
+        {
+          name: "skinned_tri",
+          primitives: [
+            { attributes: { POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2 } },
+          ],
+        },
       ],
       buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
       bufferViews: [
         { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[1], byteLength: joints.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[2], byteLength: weights.byteLength },
       ],
       accessors: [
         { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+        { bufferView: 1, componentType: 5123, count: 3, type: "VEC4" },
+        { bufferView: 2, componentType: 5126, count: 3, type: "VEC4" },
       ],
     };
 
@@ -1441,23 +1463,107 @@ describe("decodeExternalAppearance", (): void => {
         ["spine", "hips", 0, 0.3, 0],
       ]),
     };
-    const errors: IAutoMovieExportError[] = [];
-    const decoded = decodeExternalAppearance(
+
+    // Without declared or caller mapping, neither alias nor identical node name binds,
+    // and the unmapped skin joint is reported in findings.
+    const unmappedErrors: IAutoMovieExportError[] = [];
+    const unmapped = decodeExternalAppearance(
       model,
-      "alias-vs-exact.gltf",
+      "undeclared-names.gltf",
       readExternalAsset(toGltfBytes(gltf), (): null => null),
-      errors,
+      unmappedErrors,
       "models[0]",
     );
-    assert.ok(decoded !== null && decoded.selectedParts !== undefined);
-    const aliasPart = decoded.selectedParts.find(
+    assert.ok(unmapped !== null && unmapped.selectedParts !== undefined);
+    const aliasPart = unmapped.selectedParts.find(
       (part: IAutoMovieModelPart): boolean => part.id.startsWith("alias_prop"),
     );
-    const exactPart = decoded.selectedParts.find(
-      (part: IAutoMovieModelPart): boolean => part.id.startsWith("exact_prop"),
+    const sameNamePart = unmapped.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("same_name_prop"),
     );
-    assert.ok(aliasPart !== undefined && exactPart !== undefined);
+    assert.ok(aliasPart !== undefined && sameNamePart !== undefined);
     assert.equal(aliasPart.attachedBone, null);
-    assert.equal(exactPart.attachedBone, "hips");
+    assert.equal(sameNamePart.attachedBone, null);
+    assert.ok(
+      unmappedErrors.some(
+        (error: IAutoMovieExportError): boolean =>
+          error.path === "models[0].skins[0].joints[0]" &&
+          error.reason.includes("unmapped"),
+      ),
+      JSON.stringify(unmappedErrors),
+    );
+
+    // Format-declared VRM humanoid mapping binds to the target rig link.
+    const vrmGltf: Record<string, unknown> = {
+      ...gltf,
+      extensions: {
+        VRMC_vrm: {
+          specVersion: "1.0",
+          humanoid: { humanBones: { hips: { node: 2 } } },
+        },
+      },
+    };
+    const vrmErrors: IAutoMovieExportError[] = [];
+    const vrmDecoded = decodeExternalAppearance(
+      model,
+      "declared-vrm.gltf",
+      readExternalAsset(toGltfBytes(vrmGltf), (): null => null),
+      vrmErrors,
+      "models[0]",
+    );
+    assert.ok(vrmDecoded !== null && vrmDecoded.selectedParts !== undefined);
+    const vrmProp = vrmDecoded.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("same_name_prop"),
+    );
+    const vrmSkinned = vrmDecoded.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("skinned_body"),
+    );
+    assert.equal(vrmProp?.attachedBone, "hips");
+    assert.ok(vrmSkinned?.geometry.type === "mesh" && vrmSkinned.geometry.mesh.skin !== null);
+    assert.deepEqual(vrmSkinned.geometry.mesh.skin.joints, ["hips"]);
+
+    // Explicit caller joint mapping binds an unrelated non-human rig cleanly.
+    const craneGltf: Record<string, unknown> = {
+      ...gltf,
+      nodes: [
+        { name: "ArmNodeA", children: [1] },
+        { name: "bucket_prop", mesh: 0 },
+        { name: "ArmNodeB", children: [3] },
+        { name: "cable_prop", mesh: 0 },
+        { name: "crane_skin", mesh: 1, skin: 0 },
+      ],
+    };
+    const craneModel: IAutoMovieModel = {
+      ...createExportModel(),
+      rig: createSkinRig([
+        ["boom", null, 0, 1, 0],
+        ["stick", "boom", 0, 0.5, 0],
+      ]),
+    };
+    const craneErrors: IAutoMovieExportError[] = [];
+    const craneDecoded = decodeExternalAppearance(
+      craneModel,
+      "caller-mapped-crane.gltf",
+      readExternalAsset(toGltfBytes(craneGltf), (): null => null),
+      craneErrors,
+      "models[0]",
+      {
+        name: "crane",
+        entries: [
+          { from: "ArmNodeA", to: "boom" },
+          { from: "ArmNodeB", to: "stick" },
+        ],
+      },
+    );
+    assert.ok(craneDecoded !== null && craneDecoded.selectedParts !== undefined);
+    assert.equal(craneErrors.length, 0);
+    const bucket = craneDecoded.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("bucket_prop"),
+    );
+    const cable = craneDecoded.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("cable_prop"),
+    );
+    assert.equal(bucket?.attachedBone, "boom");
+    assert.equal(cable?.attachedBone, "stick");
   });
 });

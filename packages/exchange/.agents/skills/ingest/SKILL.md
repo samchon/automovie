@@ -6,7 +6,7 @@ description: Decodes external media, reports what it could not read and maps aud
 # Media ingest
 
 - Report an unsupported or malformed part as a finding with its location, and read the rest.
-- Keep source units, axes, time base and channel targets with the decoded facts, and leave conversion to the compiler.
+- Keep source units, axes, time base and channel targets with the decoded facts, and leave conversion to the compiler. Converting format-declared axes such as VRM 0.x facing or caller-stated BVH basis and length scale inside ingest is allowed only when reported in findings or recorded in reading options.
 - Never guess a missing unit, such as BVH length. Use the caller's stated assumption or omit and name the affected part.
 - Map a bone to a joint only by the format's declaration, the writing tool's naming convention or the caller's mapping. Otherwise omit and name the affected part.
 - Verify an adopted clip at an asymmetric pose, which exposes a repeated conversion or a reversed axis.
