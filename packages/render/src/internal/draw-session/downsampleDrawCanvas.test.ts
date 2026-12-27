@@ -105,6 +105,35 @@ describe("downsampleDrawCanvas", (): void => {
     );
   });
 
+  test("releases the fence and pack when a later probe throws", async (): Promise<void> => {
+    const events: string[] = [];
+    const pack = packContext(events);
+    const error: Error = new Error("Fence lost");
+    let polls: number = 0;
+    let freed: number = 0;
+    pack.context.clientWaitSync = (): number => {
+      if (++polls === 1) return pack.context.TIMEOUT_EXPIRED;
+      throw error;
+    };
+    pack.context.deleteSync = (): void => {
+      ++freed;
+    };
+    const state = rendererState(events, pack.context);
+    const downsampler: IDrawDownsampler = createDrawDownsampler(state.renderer);
+    try {
+      await assert.rejects(
+        readDrawTargetPixels(downsampler, pack.context, 2, 2, new Uint8Array(16)),
+        error,
+      );
+      assert.equal(polls, 2);
+      assert.equal(freed, 1);
+      assert.equal(downsampler.packs.length, 1);
+    } finally {
+      disposeDrawDownsampler(downsampler);
+    }
+    assert.equal(pack.deleted(), 1);
+  });
+
   test("lends overlapping readbacks distinct pack buffers and rejects a failed fence", async (): Promise<void> => {
     const events: string[] = [];
     const pack = packContext(events);

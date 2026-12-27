@@ -25,23 +25,27 @@ export function waitDrawFence(
   return new Promise<undefined>(
     (
       resolve: (value: undefined) => void,
-      reject: (error: Error) => void,
+      reject: (error: unknown) => void,
     ): void => {
       const started: number = performance.now();
       const probe = (): void => {
-        const status: number = context.clientWaitSync(
-          sync,
-          context.SYNC_FLUSH_COMMANDS_BIT,
-          0,
-        );
-        if (status === context.TIMEOUT_EXPIRED)
-          setTimeout(
-            probe,
-            Math.max(1, (performance.now() - started) * WAIT_OVERSHOOT),
+        try {
+          const status: number = context.clientWaitSync(
+            sync,
+            context.SYNC_FLUSH_COMMANDS_BIT,
+            0,
           );
-        else if (status === context.WAIT_FAILED)
-          reject(new Error("The GPU failed the fence of a draw readback"));
-        else resolve(undefined);
+          if (status === context.TIMEOUT_EXPIRED)
+            setTimeout(
+              probe,
+              Math.max(1, (performance.now() - started) * WAIT_OVERSHOOT),
+            );
+          else if (status === context.WAIT_FAILED)
+            reject(new Error("The GPU failed the fence of a draw readback"));
+          else resolve(undefined);
+        } catch (error) {
+          reject(error);
+        }
       };
       probe();
     },
