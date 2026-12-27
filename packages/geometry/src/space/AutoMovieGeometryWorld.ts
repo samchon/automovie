@@ -61,13 +61,10 @@ export namespace AutoMovieGeometryWorld {
     const dz: number = input.to.z - input.from.z;
     const length: number = hypotBinary64(dx, dz);
     const halfWidth: number = input.width / 2;
-    // A ramp's surface mesh needs bounded geometry, so an infinite width or NaN is refused.
+    // Opposite endpoints can overflow the ramp length.
     if (
       input.id.trim().length <= 0 ||
-      !(length > 0 && length < Infinity) ||
-      !(halfWidth > 0 && halfWidth < Infinity) ||
-      !Number.isFinite(input.baseHeight) ||
-      !Number.isFinite(input.rise)
+      length <= 0 || length === Infinity || halfWidth <= 0 || halfWidth === Infinity
     )
       throw new Error(
         `World ramp "${input.id}" requires an id, distinct endpoints a representable distance apart, and a positive bounded width.`,
@@ -101,18 +98,23 @@ export namespace AutoMovieGeometryWorld {
     const toWidth: number =
       (toRight.x - toLeft.x) * uz + (toLeft.z - toRight.z) * ux;
     const grade: number = input.rise / length;
+    // The rise divided by a short length can overflow before projection.
+    if (Math.abs(grade) === Infinity)
+      throw new Error(`World ramp "${input.id}" requires representable footprint widths and plane heights.`);
     const slopeX: number = grade * ux;
     const slopeZ: number = grade * uz;
-    const originHeight: number =
-      input.baseHeight - (slopeX * input.from.x + slopeZ * input.from.z);
+    const xRise: number = slopeX * input.from.x;
+    const zRise: number = slopeZ * input.from.z;
+    // Reject overflowing products before opposite signs can cancel.
+    if (Math.abs(xRise) === Infinity || Math.abs(zRise) === Infinity)
+      throw new Error(`World ramp "${input.id}" requires representable footprint widths and plane heights.`);
+    const originHeight: number = input.baseHeight - (xRise + zRise);
     if (
-      !(fromWidth > 0 && fromWidth < Infinity) ||
-      !(toWidth > 0 && toWidth < Infinity) ||
+      fromWidth <= 0 || fromWidth === Infinity ||
+      toWidth <= 0 || toWidth === Infinity ||
       (grade === 0 && input.rise !== 0) ||
-      !Number.isFinite(slopeX) ||
-      !Number.isFinite(slopeZ) ||
-      !Number.isFinite(originHeight) ||
-      !Number.isFinite(input.baseHeight + input.rise)
+      Math.abs(originHeight) === Infinity ||
+      Math.abs(input.baseHeight + input.rise) === Infinity
     )
       throw new Error(
         `World ramp "${input.id}" requires representable footprint widths and plane heights.`,

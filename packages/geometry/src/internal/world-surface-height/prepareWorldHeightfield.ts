@@ -21,7 +21,7 @@ export function prepareWorldHeightfield(
   const { id, columns, rows, origin, spacing }: IAutoMovieWorldHeightfield.IInput = input;
   const errors: IAutoMovieConstraintError[] = [];
   for (const axis of ["x", "z"] as const)
-    if (!(spacing[axis] > 0 && spacing[axis] < Infinity))
+    if (spacing[axis] <= 0 || spacing[axis] === Infinity)
       errors.push(worldHeightfieldFinding(
         `$input.spacing.${axis}`, spacing[axis], "Positive spacing in metres",
         `World heightfield "${id}" requires an origin and positive spacing.`,
@@ -76,7 +76,8 @@ export function prepareWorldHeightfield(
   for (let row: number = 0; row < rows; ++row)
     for (let column: number = 0; column < columns; ++column) {
       const height: number = input.height({ x: x[column]!, z: z[row]! });
-      if (!Number.isFinite(height))
+      // Detect overflow in the sampled elevation before storing it.
+      if (Math.abs(height) === Infinity)
         return {
           success: false,
           value: null,
