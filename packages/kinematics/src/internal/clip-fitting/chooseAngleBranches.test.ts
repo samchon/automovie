@@ -38,6 +38,10 @@ describe("The choice among the solutions of a joint", (): void => {
         count: 12, start: START, ranges: RANGES, winds: [false, false, false],
         solve: (second) => rows[second]!.map((angles) => ({ angles, open: [false, false, false] })),
       });
+      assert.equal(chosen.length, rows.length);
+      for (const [i, angles] of chosen.entries())
+        assert.ok(rows[i]!.some((candidate) => angles.length === candidate.length &&
+          candidate.every((angle, axis) => angle === angles[axis])));
       const own: ReturnType<typeof cost> = cost(chosen);
       for (let code: number = 0; code < 4096; ++code)
         assert.ok(!less(cost(rows.map((row, second) => row[(code >> second) & 1]!)), own));
@@ -49,6 +53,7 @@ describe("The choice among the solutions of a joint", (): void => {
       count: 40, start: [0, 7], ranges: [{ least: -Infinity, most: Infinity }, { least: -90, most: 90 }], winds: [true, true],
       solve: (second, before) => [{ angles: [((10 * second + 180) % 360) - 180, before[1]!], open: [false, true] }],
     });
+    assert.equal(chosen.length, 40);
     chosen.forEach(([wound, open], second) => {
       assert.ok(Math.abs(wound! - 10 * second) < 1e-9);
       assert.equal(open, 7);

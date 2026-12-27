@@ -1,6 +1,5 @@
-import type { IAutoMovieClipFitReport } from "@automovie/interface";
+import type { IAutoMovieClip, IAutoMovieClipFitReport, IAutoMovieClipMap } from "@automovie/interface";
 
-import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import type { IClipLink } from "./IClipLink";
 import { measureOmittedTrack } from "./measureOmittedTrack";
 
@@ -12,7 +11,10 @@ import { measureOmittedTrack } from "./measureOmittedTrack";
  * not listed.
  */
 export function listClipOmissions(
-  { clip, map }: AutoMovieKinematicsClipFitting.IProps,
+  { clip, map }: {
+    readonly clip: Pick<IAutoMovieClip, "tracks">;
+    readonly map: Pick<IAutoMovieClipMap, "channels" | "carrier" | "slides" | "contacts">;
+  },
   links: readonly IClipLink[],
 ): readonly IAutoMovieClipFitReport.IOmitted[] {
   // Links whose place is read: the carrier, what bears a touch, a slide, and what carries them.
