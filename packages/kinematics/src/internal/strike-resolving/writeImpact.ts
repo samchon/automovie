@@ -29,7 +29,7 @@ import { impactGroup } from "./impactGroup";
 /**
  * Write the impacts of one second as one request.
  *
- * A push goes on through every relation that holds through that second, up to what stands fixed. Such
+ * A push goes on through every relation that holds through that second, up to what has no moving part. Such
  * a relation keeps the speed that both sides have against each other, and so does a closed loop of a
  * rig. One that ends there holds nothing any more.
  *
@@ -69,7 +69,9 @@ export function writeImpact(
   }
 
   const joins: AutoMoviePhysicsImpact.IJoin[] = held
-    .filter(({ a, b }) => numberOf(a.body) !== -1 || numberOf(b.body) !== -1)
+    // An unvisited neighbor of a fixed support is not a second world anchor.
+    .filter(({ a, b }) => (numbers.has(a.body) || numbers.has(b.body)) &&
+      (a.body === -1 || numbers.has(a.body)) && (b.body === -1 || numbers.has(b.body)))
     .map(({ statement, a, b, names }) => joinOf(statement, a, b, names, null));
   for (const { pose: { body } } of bodies)
     for (const loop of staging.bodies[body]!.rig.couplings) {

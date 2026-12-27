@@ -2,6 +2,7 @@ import type { IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { strikeBodies } from "../strike-resolving/strikeBodies";
 import { GROUND_RIG } from "../test/GROUND_RIG";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
@@ -10,6 +11,36 @@ import { meetAt } from "../test/trial/meetAt";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { prepareJumpReasons } from "./prepareJumpReasons";
+
+test("a blow can reach through a joint on a fixed root, while a quiet contact and a force cannot", () => {
+  const whole = spanOf(atMoment("start"), atMoment("last"));
+  const part = spanOf(atMoment("hit"), atMoment("last"));
+  for (const speed of [0, 1]) {
+    const { staging, seconds } = stateBodies({
+      bodies: ["arm", "bag", "hand"].map((id) => ({
+        rig: drawChain(id, [{ length: 0.2 }]), fixed: id === "arm",
+      })),
+      statements: [
+        meetAt("held", whole, onBody("arm", "tip"), onBody("bag")),
+        meetAt("hitArm", part, onBody("hand"), onBody("arm", "tip"), { begin: { over: 0, speed } }),
+        {
+          type: "influence", id: "push", when: spanOf(atMoment("pushes"), atMoment("last")),
+          law: { type: "force", at: onBody("arm", "tip"), in: { type: "world" }, force: { x: 0, y: 0, z: 1 } },
+        },
+      ],
+      instants: { start: 0, pushes: 0.25, hit: 0.5, last: 1 },
+    });
+    const timed = { staging, schedule: { seconds, phases: [], missed: [] } };
+    const reasons = prepareJumpReasons(timed);
+    const expected = new Set(speed ? [0, 1, 2] : [0, 2]);
+    assert.deepEqual(reasons(0.5), expected);
+    assert.deepEqual(strikeBodies(timed, 0.5), expected);
+    assert.deepEqual(reasons(0.25), new Set());
+    assert.deepEqual(strikeBodies(timed, 0.25), new Set());
+    assert.deepEqual(reasons(0.25, [{ second: 0.25, bodies: [0, 2] }]), new Set([0, 1, 2]));
+    assert.deepEqual(strikeBodies(timed, 0.25, [0, 2]), new Set([0, 1, 2]));
+  }
+});
 
 test("a strike reaches what hangs on the struck body but nothing behind a fixed one, and each second is worked out once", (): void => {
   const whole = spanOf(atMoment("start"), atMoment("last"));

@@ -5,6 +5,8 @@ import { holdOf } from "../contact-resting/holdOf";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { joltedBodies } from "../staged-motion/joltedBodies";
+import { stopsBlow } from "../staged-motion/stopsBlow";
 import type { IStrike } from "./IStrike";
 
 /** Bodies that can exchange momentum at this second, and the joins in declaration order. */
@@ -30,28 +32,14 @@ export function impactGroup(
     if (a === null || b === null) return [];
     const hold: ReturnType<typeof holdOf> = holdOf(staging, statement);
     const names = Reading.DIRECTION_NAMES.filter((name) => hold[name]?.type !== "open" && hold[name]?.type !== "bounded");
-    return [{ statement, a, b, names }];
+    return names.length === 0 ? [] : [{ statement, a, b, names }];
   });
 
-  const edges = new Map<number, number[]>();
-  function connect(body: number, other: number): void {
-    if (body === -1 || other === -1 || staging.bodies[body]!.fixed) return;
-    const neighbors = edges.get(body);
-    if (neighbors) neighbors.push(other);
-    else edges.set(body, [other]);
-  }
-  for (const { a, b } of held) {
-    connect(a.body, b.body);
-    connect(b.body, a.body);
-  }
-  const reached = new Set<number>();
-  for (const { a, b } of strikes) {
-    if (a.body !== -1) reached.add(a.body);
-    if (b.body !== -1) reached.add(b.body);
-  }
-  // A fixed support takes a push without passing it to the next body.
-  for (const body of reached)
-    for (const other of edges.get(body) ?? []) reached.add(other);
+  const reached = joltedBodies(
+    strikes.flatMap(({ a, b }) => [a.body, b.body].filter((body) => body >= 0)),
+    held.map(({ a, b }) => [a.body, b.body].filter((body) => body >= 0)),
+    (body) => stopsBlow(staging.bodies[body]!),
+  );
   return { reached, held };
 }
 

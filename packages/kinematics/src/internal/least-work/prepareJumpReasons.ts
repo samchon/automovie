@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { joltedBodies } from "../staged-motion/joltedBodies";
 import { namedBodies } from "../staged-motion/namedBodies";
+import { stopsBlow } from "../staged-motion/stopsBlow";
 import { pushedBodies } from "./pushedBodies";
 import { relationEnds } from "./relationEnds";
 import { statementInterval } from "./statementInterval";
@@ -52,13 +53,13 @@ export function prepareJumpReasons(
       for (const [edge, begins] of [[time.start, true], [time.end, false]] as const)
         if (edge === second) (isBlow(one, begins) ? struck : met).push(...jumpingBodies(one, begins));
     }
-    return new Set([...met, ...joltedBodies(struck, joined, (body) => bodies[body]!.fixed)]);
+    return new Set([...met, ...joltedBodies(struck, joined, (body) => stopsBlow(bodies[body]!))]);
   }
 }
 
 /** Whether an edge of a statement gives momentum: a push, or a contact that states the speed of its touch or release. */
 function isBlow({ statement }: IAutoMovieResolvedStatement, begins: boolean): boolean {
-  if (statement.type === "influence") return true;
+  if (statement.type === "influence") return begins && statement.law.type === "impulse";
   return statement.type === "relation" && ((begins ? statement.begin : statement.end)?.speed ?? 0) > 0;
 }
 
