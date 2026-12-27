@@ -77,7 +77,7 @@ describe("measureCubicCurveLength64", () => {
         [3, 0, 0],
       ],
     ]);
-    for (const deviation of [0, NaN])
+    for (const deviation of [0, -1])
       assert.throws(() => measureCubicCurveLength64(line, deviation), /positive permitted deviation/);
   });
 });
