@@ -10,6 +10,7 @@ import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { compareHumanNetFaces } from "../../test/skin-rig/compareHumanNetFaces";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { keepHumanSkinParts } from "../../test/skin-rig/keepHumanSkinParts";
+import { readHumanJoinChange } from "../../test/skin-rig/readHumanJoinChange";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { composeHumanSkin } from "../composeHumanSkin";
@@ -75,6 +76,18 @@ const read = (from: Float64Array, id: number): AutoMovieVector3Tuple => [from[3 
 
 const place = (point: AutoMovieVector3Tuple): string => point.map((v) => v.toFixed(1)).join(", ");
 
+type Skin = Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "normals">;
+
+/** Preserve the three actual corners, even when rounding their positions gives one place. */
+function tellCorners(indices: Uint32Array, offset: number, cut: Skin, carried?: Skin): string {
+  const corners = [offset, offset + 1, offset + 2].map((i) => {
+    const id: number = indices[i]!;
+    const at = (skin: Skin) => ({ point: read(skin.positions, id), normal: read(skin.normals, id) });
+    return { id, cut: at(cut), carried: carried && at(carried) };
+  });
+  return `corners at index offset ${offset} (mm) ${JSON.stringify(corners)}`;
+}
+
 /** How many faces are turned over, on which parts or between which, how many touch a crossing, and where the first ones lie. */
 function tellTurned(
   { indices, owners, parts, crossings, count }: AutoMovieGeometryLoftAssembly.INet, positions: Float64Array, turned: readonly number[],
@@ -118,8 +131,11 @@ describe("the net of an average woman fits her and other adults", () => {
       return { net, mesh, indices, reference: judge(mesh, indices) };
     });
     test(`${join} from which the net is cut`, () => {
-      const { net, mesh, reference } = cut(WEARERS.averageWoman!);
-      assert.deepEqual(tellTurned(net, mesh.positions, reference.turned), []);
+      const { net, mesh, indices, reference } = cut(WEARERS.averageWoman!);
+      assert.deepEqual([
+        ...tellTurned(net, mesh.positions, reference.turned),
+        ...(reference.turned.length ? [tellCorners(indices, reference.turned[0]!, mesh)] : []),
+      ], []);
       assert.ok(reference.sharpest > 0, `no opening at ${place(reference.at)}`);
     });
     for (const [name, params] of Object.entries(WEARERS))
@@ -128,7 +144,7 @@ describe("the net of an average woman fits her and other adults", () => {
         const own = compose(params);
         const carried = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror);
         if (carried.incompatible !== null) assert.fail(carried.incompatible.join("; "));
-        const { positions, normals, charts, residual, lost, added } = carried;
+        const { positions, normals, charts, residual, lost, added, addedWitnesses, outsideWitnesses } = carried;
         assert.equal(net.indices.length, indices.length);
         const changed: number = indices.findIndex((id, i) => id !== net.indices[i]);
         assert.equal(changed, -1, `the first changed corner is at index ${changed}`);
@@ -150,18 +166,35 @@ describe("the net of an average woman fits her and other adults", () => {
           count: turned.length, at: turned.length ? read(positions, net.indices[turned[0]!]!) : null,
         });
         const names: readonly string[] = lost.map((on) => on.join(" and "));
-        assert.deepEqual([
+        const changes: ReturnType<typeof compareHumanNetFaces> | null =
+          turned.length ? compareHumanNetFaces(indices, mesh, carried, reference.turned, turned) : null;
+        const failures: string[] = [
           ...added.map((on) => `possible new join of ${on.join(" and ")}`),
           ...(residual.distance >= 0 && residual.distance <= 1000 * HUMAN_SKIN_ACCURACY
             ? [] : [`local residual ${residual.distance} mm at vertex ${residual.vertex}`]),
           ...[...new Set(names)].map((on) =>
             `${on} no longer meet at ${names.filter((other) => other === on).length} of ${net.crossings.length} crossings`),
           ...tellTurned(net, positions, turned),
-          ...(turned.length ? [`changes from the cut (signed projections in mm²) ${JSON.stringify(
-            compareHumanNetFaces(indices, mesh, carried, reference.turned, turned),
-          )}`] : []),
+          ...(changes ? [`changes from the cut (signed projections in mm²) ${JSON.stringify(changes)}`,
+            tellCorners(indices, changes.first?.offset ?? turned[0]!, mesh, carried)] : []),
           ...(sharpest >= reference.sharpest / 2 ? [] : [`${sharpest} instead of ${reference.sharpest} degrees at ${place(at)}`]),
-        ], []);
+        ];
+        if (addedWitnesses.length !== added.length)
+          failures.push(`${addedWitnesses.length} witnesses for ${added.length} join candidates`);
+        // An opposite edge can reach farther than either edge from this vertex.
+        // Keep that evidence separate, even when the same pair has a later hit.
+        if (failures.length) {
+          const tell = (hit: AutoMovieGeometryLoftAssembly.IAddedJoin, label: string, pair?: readonly string[]): void => {
+            const change: ReturnType<typeof readHumanJoinChange> = readHumanJoinChange(net, mesh, carried, hit);
+            if (hit.owner !== net.owners[hit.vertex] || hit.near !== change.near ||
+              (pair && (change.pair[0] !== pair[0] || change.pair[1] !== pair[1])))
+              failures.push(`${label} disagrees with the saved owner, neighbourhood or pair`);
+            failures.push(`${label} (mm) ${JSON.stringify({ hit, change })}`);
+          };
+          addedWitnesses.forEach((hit, i) => tell(hit, `first hit for candidate ${i}`, added[i]));
+          outsideWitnesses.forEach((hit) => tell(hit, "outside the vertex radius"));
+        }
+        assert.deepEqual(failures, []);
       });
   }
 });
