@@ -14,6 +14,8 @@ import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { excavatorPose } from "../../internal/test/staging/excavatorPose";
+import { handStrike } from "../../internal/test/staging/handStrike";
+import { hoofStrike } from "../../internal/test/staging/hoofStrike";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeHorse } from "../../internal/test/staging/placeHorse";
@@ -211,24 +213,9 @@ describe("One blow on bodies of every kind", (): void => {
   ): void {
     const foothold: IAutoMovieVector3 = { ...front, y: 0, z: front.z + ahead };
     const target: IAutoMovieVector3 = { x: -0.15 * h, y: 1.3 * h, z: 0.6 * h };
-    // The ground bears a whole sole. A bare place in the world has no border and bears a point of it.
-    const stands = (end: string, { x, z }: IAutoMovieVector3) => ({ type: "on", end: onPart("person", end), on: shifted(onPart("ground", "top"), { x, z }) }) as const;
     const played = playActs({
       seconds: 1.6, bodies: [ground, body, pad], declarations,
-      statements: [AutoMovieMotionStrike.strike({
-        id: "blow", from: STAGE_START, end: onPart("person", "rightPalm"), target: worldAt(target), speed: null,
-        windup: { type: "joints", joints: [
-          { coordinate: { body: "person", of: "rightUpperArm", axis: "x" }, begins: 0.3, turn: -20, at: 65, share: 0.7 },
-          { coordinate: { body: "person", of: "rightLowerArm", axis: "flexion" }, begins: 0.2, turn: 110, at: 40, share: 0.7 },
-        ] },
-        between: { a: { bodies: ["person"] }, b: { bodies: ["pad"] } }, law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.4, ...alone,
-        bearings: [
-          // The foot that steps pushes off first.
-          ...(ahead === 0 ? [] : [{ ...stands("leftSole", front), since: STAGE_START, until: { ...STAGE_START, offset: 0.3 } }]),
-          { ...stands("leftSole", foothold), since: ahead === 0 ? STAGE_START : { type: "instant", id: "blow/turn" }, until: null },
-          { ...stands("rightSole", rear), since: STAGE_START, until: null },
-        ],
-      })],
+      statements: [handStrike(front, rear, ahead, target)],
     });
     assertNear(distanceOf(played.frame("person", "leftSole", 1).position, foothold), 0, "front foot");
     assertNear(distanceOf(played.frame("person", "rightSole", 1).position, { ...rear, y: 0 }), 0, "rear foot");
@@ -295,12 +282,7 @@ describe("One blow on bodies of every kind", (): void => {
     const stands = ["leftFore", "rightFore", "rightHind"] as const;
     const played = playActs({
       seconds: 1.4, bodies: [ground, body, pad], declarations,
-      statements: [AutoMovieMotionStrike.strike({
-        id: "kick", from: STAGE_START, end: onPart("horse", "leftHind"), target: worldAt(target), speed: { along: { x: 0, y: 0, z: -1 }, value: 4, tolerance: 0.3 },
-        windup: { type: "place", turn: { x: 0, y: 0, z: 0.4 } }, between: { a: { bodies: ["horse"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
-        preparation: 0.6, delivery: 0.2, finish: 0.4, ...alone,
-        bearings: stands.map((end) => ({ type: "stays" as const, end: onPart("horse", end), on: onPart("ground", "top") })),
-      })],
+      statements: [hoofStrike(target)],
     });
     const start = played.pose("horse", 0);
     const hit = played.pose("horse", 0.8);
