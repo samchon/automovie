@@ -1,6 +1,8 @@
 import type { ILooseCharts } from "./ILooseCharts";
 import type { ILooseFacet } from "./ILooseFacet";
 
+type Facet = Pick<ILooseFacet, "points" | "corners">;
+
 /**
  * Join triangles that lie flat into the pieces that they were parted from.
  *
@@ -12,7 +14,7 @@ import type { ILooseFacet } from "./ILooseFacet";
  * @param count How many points the request has.
  */
 export function layCharts(
-  sheets: readonly { readonly first: number; readonly facets: readonly ILooseFacet[] }[],
+  sheets: readonly { readonly first: number; readonly facets: readonly Facet[] }[],
   count: number,
 ): ILooseCharts {
   const parents: number[] = [];
@@ -73,7 +75,7 @@ export function layCharts(
 }
 
 /** Tell whether two triangles hold a point of both at one place. */
-function agree(one: ILooseFacet, other: ILooseFacet, point: number): boolean {
+function agree(one: Facet, other: Facet, point: number): boolean {
   const [x, y] = one.corners[one.points.indexOf(point)]!;
   const [u, v] = other.corners[other.points.indexOf(point)]!;
   return x === u && y === v;

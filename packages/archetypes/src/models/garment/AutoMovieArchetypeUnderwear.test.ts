@@ -1141,10 +1141,59 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     ]);
   });
 
+  test("an inverted band returns along the side within a fraction of a millimetre of the bust line", (): void => {
+    // The height and width differences of the side seam on the revised measurements (986f88d4a95).
+    // The third armhole already crosses on the outline, before a side can be sewn.
+    for (const [drop, width, measures] of [
+      [0.051183, 0.000062418, {
+        waist: 0.6100841195570582, chest: 0.6104518239418016, neck: 0.31971723319182205,
+        shoulderToShoulder: 0.3996975990215461, shoulderSlopeFront: 31.279052650074405, shoulderSlopeBack: 22.207469266563546,
+        hpsToBust: 0.3657429452200777, hpsToWaistFront: 0.37509700416317887, hpsToWaistBack: 0.3632209927610827,
+        waistToArmpit: 0.20498807017638576, waistToHips: 0.09923877254179536,
+      }],
+      [0.058996, 0.000174763, {
+        waist: 0.6399156853811454, chest: 0.640945219811316, neck: 0.37713735846713503,
+        shoulderToShoulder: 0.43095150655128045, shoulderSlopeFront: 30.436815050771504, shoulderSlopeBack: 22.458393422423946,
+        hpsToBust: 0.3826140767611926, hpsToWaistFront: 0.3869533623171096, hpsToWaistBack: 0.3800137732317569,
+        waistToArmpit: 0.21234065805188895, waistToHips: 0.10689435582135642,
+      }],
+      [0, 0, {
+        waist: 1.0824053980430697, chest: 1.3469023826876045, neck: 0.44817982803475054,
+        shoulderToShoulder: 0.44130020106360424, shoulderSlopeFront: 29.691014014658897, shoulderSlopeBack: 23.94590476016482,
+        hpsToBust: 0.33732658269767035, hpsToWaistFront: 0.5241181502782206, hpsToWaistBack: 0.39965795182612235,
+        waistToArmpit: 0.19036524164349533, waistToHips: 0.11494462068427724,
+      }],
+    ] as const) {
+      const set = AutoMovieArchetypeUnderwear.draft(undefined, {
+        ...WORN, measures: { ...WORN.measures, ...measures }, spacing: 0.02,
+      }, { ...BOTH, bottom: "none" });
+      const cut = cutGarment(set.layers[0]!.garment);
+      if (drop === 0) {
+        assertGarmentFields(cut, ["$.measures.waistToArmpit"]);
+        assert.equal(cut.value, null);
+        assert.deepEqual(cut.warnings?.map(({ path, reason }) => [path, reason]), [
+          ["$.pieces[0].runs", "left.front crosses itself between edge 15 and edge 17"],
+        ]);
+        continue;
+      }
+      assertGarmentFields(cut, ["$.measures.shoulderToShoulder", "$.measures.waistToUnderbust"]);
+      assert.ok(cut.value?.topology);
+      const { edges } = cut.value.pattern.panels.find(({ id }) => id === "left.front")!;
+      const side = edges.find(({ id }) => id === "side")!.points;
+      const chest = edges.find(({ id }) => id === "side.chest")!.points;
+      const hem = side[0]!, bust = side.at(-1)!;
+      assert.ok(Math.abs(hem.y - bust.y - drop) < 1e-6);
+      assert.ok(Math.abs(bust.x - hem.x - width) < 1e-8);
+      assert.deepEqual(chest[0], bust);
+      assert.ok(chest.at(-1)!.y > hem.y);
+    }
+  });
+
   test("keeps both sewn leg openings and the body support distinct from the length under the seat", (): void => {
-    // Six measured cuts on 7fee84d120f. Waist, rise share, support height and finished leg girth.
-    // The last two lengths are rounded to micrometres. Only the fourth seat is narrower than the hips.
+    // Two sets of six cuts. Waist, rise share, support height and finished leg girth.
+    // The last two lengths are rounded to micrometres. In each set only the fourth seat is narrower than the hips.
     for (const [waist, rise, height, girth, measures] of [
+      // 7fee84d120f
       [1.0832635202208005, 0.1, 1.000949, 0.494291, {
         hips: 0.72795844873656, seat: 0.8725640799073239, upperLeg: 0.5095779247484148,
         waistToHips: 0.09923877254179536, waistToUpperLeg: 0.2684775450835907, crossSeam: 0.6855199737592297,
@@ -1168,6 +1217,31 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       [1.0118685909405838, 0.2, 0.928568, 0.559525, {
         hips: 0.9587554955242353, seat: 0.9969308697372083, upperLeg: 0.576829675811589,
         waistToHips: 0.11762517937991723, waistToUpperLeg: 0.2892503587598344, crossSeam: 0.8025861951617481,
+      }],
+      // 986f88d4a95
+      [1.0832635202208005, 0.1, 1.000749, 0.497473, {
+        hips: 0.7279709973050554, seat: 0.8725705892506028, upperLeg: 0.5128586563942064,
+        waistToHips: 0.09923877254179536, waistToUpperLeg: 0.2664775450835907, crossSeam: 0.6836555482305308,
+      }],
+      [1.051610900284009, 0.2, 0.974913, 0.622051, {
+        hips: 0.883080555038498, seat: 0.9924669817417578, upperLeg: 0.6412900992611732,
+        waistToHips: 0.10837276234834692, waistToUpperLeg: 0.2667455246966939, crossSeam: 0.741624970333766,
+      }],
+      [1.0742903579667669, 0.1, 0.97764, 0.798046, {
+        hips: 1.2067275398465915, seat: 1.319019123074977, upperLeg: 0.8227279910700724,
+        waistToHips: 0.11494462068427724, waistToUpperLeg: 0.29788924136855466, crossSeam: 0.9256165327579572,
+      }],
+      [0.9403874801502177, 0.2, 0.973983, 0.727232, {
+        hips: 1.2100714569292932, seat: 1.2094760170716201, upperLeg: 0.7497237365924716,
+        waistToHips: 0.001005861967669941, waistToUpperLeg: 0.17401172393534003, crossSeam: 0.6198846905843356,
+      }],
+      [1.1850430972091504, 0.1, 1.096438, 0.511387, {
+        hips: 0.7544169228346066, seat: 0.9075865660868925, upperLeg: 0.5272034667162183,
+        waistToHips: 0.10689435582135642, waistToUpperLeg: 0.289788711642713, crossSeam: 0.7258056647279991,
+      }],
+      [1.0098685909405838, 0.2, 0.927368, 0.562335, {
+        hips: 0.959179107394468, seat: 0.9968588828549731, upperLeg: 0.5797271084575102,
+        waistToHips: 0.11662517937991712, waistToUpperLeg: 0.2872503587598344, crossSeam: 0.8036205771991982,
       }],
     ] as const) {
       const set = AutoMovieArchetypeUnderwear.draft(undefined, {

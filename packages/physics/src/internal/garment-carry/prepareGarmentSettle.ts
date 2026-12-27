@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieGarmentSolver, IAutoMovieMeshCrossing, IAutoMovieVector2 } from "@automovie/interface";
 
+import { prepareGarmentCharts } from "../garment-wear/prepareGarmentCharts";
 import { untangleGarmentStart } from "../garment-wear/untangleGarmentStart";
 import type { IGarmentFaceLimit } from "./IGarmentFaceLimit";
 import type { IGarmentTouch } from "./IGarmentTouch";
@@ -71,6 +72,7 @@ export function prepareGarmentSettle(props: {
 } {
   const { chart, indices } = props;
   const count: number = chart.length / 3;
+  const charts = prepareGarmentCharts(indices, count, (corner) => props.flat[corner]!);
   const { edges, folds, hinges, row } = pairParticles(indices, count);
   const seams: number = edges.length / 2;
   const sides: Uint32Array = Uint32Array.from([...edges, ...props.ties.flat()]);
@@ -299,6 +301,7 @@ export function prepareGarmentSettle(props: {
       untangleGarmentStart({
         points: positions,
         faces: around,
+        charts,
         thickness: props.thickness?.base ?? 0,
         // A nearby point may belong to another patch. Its incident
         // faces and support planes must follow its displacement too.

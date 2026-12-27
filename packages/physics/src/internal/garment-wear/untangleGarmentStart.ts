@@ -5,9 +5,11 @@ import {
 } from "@automovie/geometry";
 
 import type { IBoxTree } from "../loose-simulation/IBoxTree";
+import type { ILooseCharts } from "../loose-simulation/ILooseCharts";
 import { boundPoints } from "../loose-simulation/boundPoints";
 import { buildBoxTree } from "../loose-simulation/buildBoxTree";
 import { findBoxes } from "../loose-simulation/findBoxes";
+import { measureOnChart } from "../loose-simulation/measureOnChart";
 import { refitBoxTree } from "../loose-simulation/refitBoxTree";
 import { shareNearest } from "../loose-simulation/shareNearest";
 
@@ -24,6 +26,7 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
  *
  * @param points `XYZ` triples per particle, moved in place.
  * @param faces Particle triples.
+ * @param charts Flat pieces before sewing, for the same material distances as in the subsequent contact solve.
  * @param thickness Metres that the cloth keeps from itself.
  * @param clear Move the particles that a round moved back out of the body.
  * @param begins Receives the number of edge piercings before the first separating move.
@@ -34,6 +37,7 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 export function untangleGarmentStart(props: {
   points: Float64Array;
   faces: readonly number[];
+  charts?: () => ILooseCharts;
   thickness: number;
   clear: (moved: ReadonlySet<number>) => void;
   begins?: (crossings: number) => void;
@@ -258,13 +262,19 @@ export function untangleGarmentStart(props: {
       );
       const gap: number = AutoMovieGeometryMath.hypot(apart[0]!, apart[1]!, apart[2]!);
       if (!gap || gap >= wide) return;
+      // Across a narrow triangle the unstrained distance can be less than
+      // the cloth's thickness. Only a fold or compression then brings the
+      // two places closer. A different piece still keeps the full reach.
+      const flat = props.charts ? measureOnChart(props.charts(), corners, shares) : null;
+      const reach = flat === null ? wide : Math.min(wide, flat);
+      if (gap >= reach) return;
       // Half of the reach is left over, so that the cloth starts with a weak contact.
       if (gap < (thickness + wide) / 2) found = true;
       const square: number = shares.reduce((sum, share) => sum + share * share, 0);
       const out: number[] = apart.map((value) => value / gap);
       for (const [corner, i] of corners.entries())
         if (shares[corner] && !torn[i])
-          move(i, stiffness, (shares[corner]! * (wide - gap)) / square, out);
+          move(i, stiffness, (shares[corner]! * (reach - gap)) / square, out);
     }
   }
   function read(i: number): number[] {

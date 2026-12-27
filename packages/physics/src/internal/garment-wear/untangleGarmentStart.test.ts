@@ -3,9 +3,11 @@ import { test } from "vitest";
 
 import { buildGarmentStartIncident } from "./buildGarmentStartIncident";
 import { clearGarmentStart } from "./clearGarmentStart";
+import { freeGarmentStart } from "./freeGarmentStart";
 import type { GarmentPoint } from "./GarmentPoint";
 import { garmentProbe } from "./garmentProbe";
 import { prepareGarmentClearance } from "./prepareGarmentClearance";
+import { prepareGarmentCharts } from "./prepareGarmentCharts";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { untangleGarmentStart } from "./untangleGarmentStart";
 
@@ -47,6 +49,7 @@ test("reads a free triangle once for its boxes and never searches for stationary
   const first: number[] = [];
   const result = untangleGarmentStart({
     points, faces: [0, 1, 2], thickness: 0.001,
+    charts: prepareGarmentCharts([0, 1, 2], 3, () => assert.fail("No contact needs a chart.")),
     clear: () => assert.fail("No point is near a separate feature."),
     begins: (count) => first.push(count),
   });
@@ -56,6 +59,60 @@ test("reads a free triangle once for its boxes and never searches for stationary
   assert.equal(reads, 3 * (3 + 3 * 2 + 3 + 3 * 2));
 });
 
+test("a narrow flat piece keeps its width across a diagonal but separates at a fold or seam", () => {
+  // A 1 by 10 mm rectangle. The altitude to its diagonal is 10 / sqrt(101) mm.
+  const flat = [{ x: 0, y: 0 }, { x: 0.001, y: 0 }, { x: 0, y: 0.01 }, { x: 0.001, y: 0.01 }];
+  const rest = Float64Array.from(flat.flatMap(({ x, y }) => [x, y, 0]));
+  const faces = [0, 1, 2, 2, 1, 3];
+  const clear = (points: Float64Array, seam: boolean): void => {
+    const initial: number[] = [];
+    const result = freeGarmentStart({
+      indices: faces.map((_, i) => i), particles: faces, masses: [1, 2, 2, 1],
+      flat: faces.map((i) => flat[i]!), panels: faces.map((_, i) => seam && i >= 3 ? "back" : "front"),
+    }, points, [], 0.001, 0.0013, (n) => initial.push(n));
+    assert.deepEqual(initial, [0]);
+    assert.deepEqual(result, []);
+  };
+  const still = rest.slice();
+  clear(still, false);
+  for (const [i, v] of still.entries()) assert.ok(Math.abs(v - rest[i]!) < 1e-12);
+  const sewn = rest.slice();
+  clear(sewn, true);
+  assert.ok(sewn[3]! - sewn[0]! > 0.001);
+  const squeezed = rest.map((v, i) => i % 3 === 0 ? v / 4 : v);
+  clear(squeezed, false);
+  assert.ok(squeezed[3]! - squeezed[0]! > 0.00025);
+  assert.ok(squeezed[3]! - squeezed[0]! < 0.002);
+
+  // Turn the far corner about the diagonal, cos = -4/5, sin = 3/5.
+  const bent = rest.slice();
+  bent[9]! -= 0.001 * 180 / 101;
+  bent[10]! -= 0.001 * 18 / 101;
+  bent[11] = 0.006 / Math.sqrt(101);
+  const before = bent[11]!;
+  clear(bent, false);
+  assert.ok(bent[11]! - bent[2]! > before);
+});
+
+test("a carried patch reuses its flat places across compression and recovery", () => {
+  const points = Float64Array.of(0, 0, 0, 0.001, 0, 0, 0, 0.01, 0, 0.001, 0.01, 0);
+  const faces = [0, 1, 2, 2, 1, 3];
+  let reads = 0;
+  const charts = prepareGarmentCharts(faces, 4, (i) => {
+    ++reads;
+    const row = 3 * faces[i]!;
+    return { x: points[row]!, y: points[row + 1]! };
+  });
+  for (const scale of [1, 0.25, 1]) {
+    const posed = points.map((v, i) => i % 3 === 0 ? scale * v : v);
+    untangleGarmentStart({ points: posed, faces, charts, thickness: 0.001, clear: () => {} });
+    if (scale === 1) {
+      for (const [i, v] of posed.entries()) assert.ok(Math.abs(v - points[i]!) < 1e-12);
+    } else assert.ok(posed[3]! - posed[0]! > 0.00025);
+    assert.equal(reads, 6);
+  }
+});
+
 test("a corner of a cloth that passes through another sheet comes back out, and the cloth ends apart", () => {
   // The upper sheet leans, so that its first corner lies below the lower one.
   const lower = sheet((x, y) => [x, 0, y]);
@@ -63,6 +120,7 @@ test("a corner of a cloth that passes through another sheet comes back out, and 
   const thickness: number = 0.001;
   const points: Float64Array = Float64Array.from([...lower.points, ...upper.points].flat());
   const faces: number[] = [...lower.faces, ...upper.faces];
+  const original = points.slice();
   const side = (): number[] => {
     const nearest = prepareGarmentDistance({ positions: points.slice(0, 3 * lower.points.length), indices: lower.faces }, true);
     return upper.points.map((_, i) => {
@@ -77,6 +135,18 @@ test("a corner of a cloth that passes through another sheet comes back out, and 
   assert.equal(first.length, 1);
   assert.ok(first[0]! > 0);
   assert.equal(new Set(side()).size, 1);
+  // Both disconnected pieces carry the very same flat square. The flat
+  // distance must not curtail the contour move or the subsequent separation.
+  const flat = lower.points.map(([x, , y]) => ({ x, y }));
+  const initial: number[] = [];
+  assert.deepEqual(freeGarmentStart({
+    indices: faces, flat: [...flat, ...flat],
+    particles: Array.from({ length: 2 * flat.length }, (_, i) => i),
+    masses: new Array<number>(2 * flat.length).fill(1),
+    panels: new Array<string>(2 * flat.length).fill("sheet"),
+  }, original, [], thickness, 0.0013, (n) => initial.push(n)), []);
+  assert.deepEqual(initial, first);
+  assert.deepEqual(original, points);
 });
 
 test("a belly that hangs far through another sheet is not held there by the distance the two keep", (): void => {

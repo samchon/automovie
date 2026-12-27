@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { prepareGarmentCarrying } from "./prepareGarmentCarrying";
+import { prepareGarmentFollow } from "./prepareGarmentFollow";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
 import { prepareGarmentSheet } from "./prepareGarmentSheet";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
@@ -498,6 +499,7 @@ describe("garment carrying", () => {
     it(title, (): void => {
       const skinOf = (bent: boolean) => closed ? finger(bent) : tube(0.0085, 0, 30, bent);
       const sleeve = tube(0.01, 2, 28, false);
+      const carried: Float64Array[] = [];
       const worn = [false, true].map((beside): Float64Array => {
         const at = (bent: boolean): Float64Array => {
           const own: Float64Array = skinOf(bent).positions;
@@ -505,40 +507,127 @@ describe("garment carrying", () => {
           return beside ? Float64Array.of(...own, ...other) : own;
         };
         const { indices, positions } = skinOf(false);
-        const carrier = prepareGarmentCarrying({
+        const body = {
           positions: at(false),
           indices: beside ? [...indices, ...indices.map((row) => row + positions.length / 3)] : indices,
-        });
+        };
+        const carrier = prepareGarmentCarrying(body);
         assert.ok(carrier.success);
         const bound = carrier.value.bind({ ...wear(sleeve), flat: sleeve.flat });
         assert.ok(bound.success);
-        carrier.value.pose(at(true));
+        const posed = at(true);
+        // Read the same binding before the stretch and contact rounds.
+        const sheet = prepareGarmentSheet(body.indices, body.positions.length / 3);
+        const anchors = new Uint32Array(sleeve.positions.length / 3);
+        prepareGarmentSettle({
+          ...wear(sleeve), chart: sleeve.positions, anchors, flat: sleeve.flat,
+          under: [{ touch: prepareGarmentTouch(sheet, body.positions), gap: 0.001, solid: true }],
+        });
+        const follow = prepareGarmentFollow(body, sheet);
+        assert.ok(follow.success);
+        const move = follow.value(sleeve.positions, anchors);
+        assert.ok(move.success);
+        const points = new Float64Array(sleeve.positions.length);
+        move.value(posed, points);
+        carried.push(points);
+        carrier.value.pose(posed);
         return bound.value([]);
       });
       const [alone, near]: Float64Array[] = worn;
-      // The other tube only changes when the rounds end, so both agree far within the clearance. A place that followed it
-      // would be off by centimetres.
-      for (const [i, value] of near!.entries()) assert.ok(Math.abs(value - alone![i]!) < 1e-4, `${i}: ${value - alone![i]!}`);
-
       const bent = skinOf(true);
       const touch = prepareGarmentTouch(prepareGarmentSheet(bent.indices, bent.positions.length / 3), bent.positions);
+      const straight = skinOf(false);
+      const neighbour = prepareGarmentTouch(
+        prepareGarmentSheet(straight.indices, straight.positions.length / 3), straight.positions,
+      );
       const place: Float64Array = new Float64Array(8);
-      for (const points of worn) {
+      const measure = (points: Float64Array) => {
         const gaps: number[] = [];
-        for (let i = 0; i < points.length; i += 3)
+        let other = Infinity;
+        for (let i = 0; i < points.length; i += 3) {
           gaps.push(touch.any(points[i]!, points[i + 1]!, points[i + 2]!, 0.01, place));
-        assert.ok(Math.min(...gaps) >= 0.001 - 1e-6 && Math.max(...gaps) <= 0.003, `${Math.min(...gaps)} to ${Math.max(...gaps)}`);
+          other = Math.min(other, neighbour.any(points[i]!, points[i + 1]!, points[i + 2]! - apart, 0.01, place));
+        }
         // The last segment has turned by both bends.
         const middle = (ring: number, axis: number): number =>
           Array.from({ length: SIDES }, (_, side) => points[3 * (ring * SIDES + side) + axis]! / SIDES).reduce((a, b) => a + b);
         const [x, y] = [middle(26, 0) - middle(23, 0), middle(26, 1) - middle(23, 1)];
         const turn = 130 * Math.PI / 180;
         const along = (x * AutoMovieGeometryMath.cos(turn) + y * AutoMovieGeometryMath.sin(turn)) / AutoMovieGeometryMath.hypot(x, y);
-        assert.ok(along > AutoMovieGeometryMath.cos(5 * Math.PI / 180), `${along}`);
+        return { minimum: Math.min(...gaps), maximum: Math.max(...gaps), other, along };
+      };
+      const compare = (poses: Float64Array[]) => {
+        const errors = poses[1]!.map((v, i) => Math.abs(v - poses[0]![i]!));
+        const peak = Math.max(...errors);
+        return { peak, coordinate: errors.indexOf(peak), poses: poses.map(measure) };
+      };
+      const after = compare(worn);
+      const before = compare(carried);
+      const detail = JSON.stringify({ apart, before, after }, (_, v) =>
+        typeof v === "number" && !Number.isFinite(v) ? String(v) : v);
+      for (const [i, value] of near!.entries())
+        assert.ok(Math.abs(value - alone![i]!) < 1e-4, `${i}: ${value - alone![i]!} ${detail}`);
+      for (const { minimum, maximum, along } of after.poses) {
+        assert.ok(minimum >= 0.001 - 1e-6 && maximum <= 0.003, detail);
+        assert.ok(along > AutoMovieGeometryMath.cos(5 * Math.PI / 180), detail);
       }
+      assert.ok(before.peak < 1e-4, detail);
     });
 
   it("tells a skin without a face", () => {
     assert.equal(prepareGarmentCarrying({ positions: skin.positions, indices: [] }).success, false);
+  });
+
+  it("projects both histories only when the sleeve moves into the neighbouring finger's clearance", () => {
+    const skin = finger(false);
+    const count = skin.positions.length / 3;
+    const sleeve = tube(0.01, 10, 11, false);
+    const apex = 3 * (SIDES / 4) + 2;
+    for (const apart of [null, 0.021, 0.019]) {
+      const indices = apart === null ? skin.indices : [...skin.indices, ...skin.indices.map((v) => v + count)];
+      const positions = apart === null ? skin.positions :
+        Float64Array.of(...skin.positions, ...skin.positions.map((v, k) => k % 3 === 2 ? v + apart : v));
+      const touch = prepareGarmentTouch(prepareGarmentSheet(indices, positions.length / 3), positions);
+      const { settle } = prepareGarmentSettle({
+        ...wear(sleeve), chart: sleeve.positions, flat: sleeve.flat,
+        under: [{ touch, gap: 0.001, solid: true }],
+      });
+      const run = (offset: number) => {
+        // The first copy is the carried pose. Watch the first write to the
+        // crest in each history, before subsequent iterations can overwrite it.
+        const first = new Map<number, number[]>();
+        let copies = 0;
+        class Places extends Float64Array {
+          public override slice(start?: number, end?: number) {
+            const copy = super.slice(start, end);
+            const index = ++copies;
+            if (index === 1) return copy;
+            return new Proxy(copy, {
+              get: (target, key) => key === "set" ? target.set.bind(target) : Reflect.get(target, key, target),
+              set(target, key, value: number) {
+                if (key === String(apex) && !first.has(index))
+                  first.set(index, [target[apex]!, value, points[apex]!]);
+                return Reflect.set(target, key, value, target);
+              },
+            });
+          }
+        }
+        const points: Float64Array = new Places(sleeve.positions.map((v, k) => k % 3 === 2 ? v + offset : v));
+        settle(points);
+        // At 19 mm only 0.5 mm remains beyond the neutral crest. At
+        // 21 mm a 0.4 mm shift leaves 2.1 mm to the stationary finger.
+        const height = 0.01 + (apart === 0.019 ? 0 : offset);
+        for (const index of [2, 3]) {
+          const [from, to, current] = first.get(index)!;
+          assert.ok(Math.abs(from! - (0.01 + offset)) < 1e-12);
+          assert.ok(Math.abs(to! - height) < 1e-12, JSON.stringify({ apart, offset, index, from, to, current }));
+          assert.ok(Math.abs(current! - height) < 1e-12);
+        }
+        return Float64Array.from(points);
+      };
+      const displaced = run(0.0004);
+      run(0);
+      assert.deepEqual(run(0.0004), displaced);
+    }
   });
 });

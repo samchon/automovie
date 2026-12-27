@@ -4,6 +4,7 @@ import type { GarmentPoint } from "./GarmentPoint";
 import type { IGarmentStartIncident } from "./IGarmentStartIncident";
 import { buildGarmentStartIncident } from "./buildGarmentStartIncident";
 import { clearGarmentStart } from "./clearGarmentStart";
+import { prepareGarmentCharts } from "./prepareGarmentCharts";
 import type { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { untangleGarmentStart } from "./untangleGarmentStart";
 
@@ -19,7 +20,7 @@ import { untangleGarmentStart } from "./untangleGarmentStart";
  * @returns Where the cloth still crosses itself, as `untangleGarmentStart` gives it.
  */
 export function freeGarmentStart(
-  topology: IAutoMovieGarmentTopology,
+  topology: Pick<IAutoMovieGarmentTopology, "indices" | "particles" | "masses" | "flat" | "panels">,
   points: Float64Array,
   surfaces: readonly ReturnType<typeof prepareGarmentDistance>[],
   thickness: number,
@@ -34,6 +35,9 @@ export function freeGarmentStart(
   return untangleGarmentStart({
     points,
     faces,
+    charts: prepareGarmentCharts(faces, spots.length,
+      (corner) => topology.flat[topology.indices[corner]!]!,
+      (corner) => topology.panels[topology.indices[corner]!]!),
     thickness,
     begins,
     clear: (moved): void => {
