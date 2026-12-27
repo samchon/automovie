@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ICurveKnot } from "../least-work/ICurveKnot";
 import { addCurves } from "../least-work/addCurves";
+import { correctCurve } from "../least-work/correctCurve";
 import { easedWay } from "../least-work/easedWay";
 import { knotCurve } from "../least-work/knotCurve";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
@@ -36,17 +37,35 @@ for (const share of [0.5, 0.1, 0])
     const changed = reach(share, target);
     const before = prepareBearingMeasure(first);
     const stale = prepareBearingMeasure(changed);
-    const after = prepareBearingMeasure(placeAgain(changed));
-    let miss = 0;
+    const moved = placeAgain(changed);
+    const carried = prepareBearingMeasure(moved);
+    const after = prepareBearingMeasure(placeAgain(followRoot(changed, moved)));
+    const bend = (7 - Math.sqrt(17)) / 16;
+    const width = 1 - bend;
+    const middle = 1 - 2 * bend;
+    const quarter = STEP * (5 / 32 - (0.5 - 3 / (8 * width) + 1 / (32 * width * middle)));
+    assert.ok(quarter > 0.002);
+    let greatest = 0;
     // The arm was led by one cubic. Its actual aim eases in and out with zero acceleration.
     for (const second of new Set([...target.times, END / 4, 3 * END / 4])) {
       const u = evaluateStagedCurve(cubic, second)[0]!;
       const e = evaluateStagedCurve(target, second)[0]!;
-      miss = Math.max(miss, Math.abs(e - u));
+      const miss = Math.abs(e - u);
+      greatest = Math.max(greatest, miss);
+      if (second === END / 4 || second === 3 * END / 4)
+        near(miss, quarter, 1e-12, "the quarters lie farther apart than the bends");
+      if (second === target.times[1] || second === target.times.at(-2)) {
+        const first = bend * bend / width;
+        near(miss, STEP * (bend * bend * (3 - 2 * bend) - first), 1e-12, "difference at either bend");
+        assert.ok(miss > 0.001 && miss < 0.002);
+      }
       for (const side of ["right", "left"] as const) {
         if ((second === 0 && side === "left") || (second === END && side === "right")) continue;
-        checkHeld(before, second, side, u, 0);
-        checkHeld(after, second, side, e, -share * (e - u));
+        checkPlacement(before, second, side, u, 0);
+        const shift = -share * (e - u);
+        const slips = share === 0.5 && (second === END / 4 || second === 3 * END / 4);
+        checkPlacement(carried, second, side, e, shift, slips);
+        checkPlacement(after, second, side, e, share * shift);
         const arm = stale.at(second, side).read(1).links[1]!;
         near(arm.position.x, e, 1e-12, "corrected reach before carrying the mass");
         if (second !== 0 && second !== END) continue;
@@ -54,11 +73,11 @@ for (const share of [0.5, 0.1, 0])
         // the pressure by 136 mm for half a kilogram, 27 mm even for a tenth.
         const reserve = stale.reserve([1], second, side, 0.001, true);
         assert.ok(typeof reserve === "number");
-        const shift = share * 6 * STEP / (END * END * GRAVITY);
-        near(reserve, 0.02 - shift, 1e-9, "distance to the edge of the patch");
+        const pressure = share * 6 * STEP / (END * END * GRAVITY);
+        near(reserve, 0.02 - pressure, 1e-9, "distance to the edge of the patch");
       }
     }
-    assert.ok(miss > 0.001 && miss < 0.002);
+    near(greatest, quarter, 1e-12, "maximum over all the sampled instants");
   });
 
 test("one planted foot alone bears the same weight after a correction", (): void => {
@@ -82,23 +101,40 @@ test("recovering the force alone can leave both feet 10.4 mm off their marks", (
   checkLoad(after, END, "left");
 });
 
-function checkHeld(
+function checkPlacement(
   measure: ReturnType<typeof prepareBearingMeasure>,
   second: number,
   side: AutoMovieCompilerSide,
   target: number,
   shift: number,
+  slips = false,
 ): void {
   const { links } = measure.at(second, side).read(1);
   assert.equal(links.length, 4);
   near(links[1]!.position.x, target + shift, 1e-12, "reach in the world");
-  assert.ok(Math.abs(links[1]!.position.x - target) <= 0.001);
+  assert.equal(Math.abs(links[1]!.position.x - target) <= 0.001, !slips, "reach within one millimetre");
   for (const { position } of links.slice(2)) {
     near(position.x, shift, 1e-12, "foot follows the root");
     near(position.y, 0, 1e-12, "height of the pad");
-    assert.ok(Math.abs(position.x) <= 0.001);
+    assert.equal(Math.abs(position.x) <= 0.001, !slips, "pad within one millimetre");
   }
   checkLoad(measure, second, side);
+}
+
+/** Both pads and the arm oppose the actual displacement of their common root. */
+function followRoot(initial: IMeasureContext, moved: IMeasureContext): IMeasureContext {
+  const across = ({ motion }: IMeasureContext): IAutoMovieStagedCurve => {
+    const { place } = motion.bodies[1]!.placements[0]!;
+    const { times, coefficients } = motion.curves[place]!;
+    return { kind: "scalar", width: 1, times, coefficients: coefficients.filter((_, i) => i % 12 < 4) };
+  };
+  const placed = across(moved);
+  const correction = addCurves(across(initial), { ...placed, coefficients: placed.coefficients.map((x) => -x) });
+  const { motion } = moved;
+  const slides = motion.bodies[1]!.coordinates;
+  const curves = motion.curves.map((curve, i) =>
+    slides.includes(i) ? correctCurve(curve, correction, { start: 0, end: END }) : curve);
+  return createContext({ ...moved, motion: { ...motion, curves } }, null);
 }
 
 function checkLoad(measure: ReturnType<typeof prepareBearingMeasure>, second: number, side: AutoMovieCompilerSide): void {

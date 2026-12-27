@@ -27,12 +27,25 @@ export function joinInstants<Value>(
   if (instants.length < 2 || instants.length === seconds.length) return { seconds, read };
   const kept: readonly number[] = instants.map((instant, index) =>
     (index === instants.length - 1 ? instant.at(-1)! : instant[0]!));
-  const joined: ReadonlyMap<number, readonly number[]> = new Map(kept.map((second, index) => [second, instants[index]!]));
+  // A subdivision can land inside an instant even when its two neighbours
+  // are distinct. Never sample the discarded side of a jump there.
+  const joined = instants.filter((instant) => instant.length > 1);
+  const last = instants.at(-1)!;
   return {
     seconds: kept,
     read: (second, side) => {
-      const instant: readonly number[] | undefined = joined.get(second);
-      return read(instant ? instant.at(side === "left" ? 0 : -1)! : second, side);
+      let low = 0;
+      let high = joined.length;
+      while (low < high) {
+        const middle = Math.floor((low + high) / 2);
+        if (joined[middle]!.at(-1)! < second) low = middle + 1;
+        else high = middle;
+      }
+      const instant = joined[low];
+      if (!instant || second < instant[0]!) return read(second, side);
+      const edge = instant === last ? instant.at(-1)! : instant[0]!;
+      const before = second < edge || (second === edge && side === "left");
+      return before ? read(instant[0]!, "left") : read(instant.at(-1)!, "right");
     },
   };
 }

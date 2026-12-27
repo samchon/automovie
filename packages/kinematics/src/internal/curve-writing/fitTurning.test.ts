@@ -29,6 +29,35 @@ describe("The angular momentum of bodies whose pose was solved at two neighbouri
     assert.ok(Math.abs(readX(curve, second, "right").value - (GROWTH * 0.4 + 2)) <= 1e-9);
   });
 
+  test("a neighbouring bend never samples the discarded side of a blow", (): void => {
+    const at = 6;
+    const step = 1 / (1 << 30);
+    const zero = { x: 0, y: 0, z: 0 };
+    for (const end of [false, true]) {
+      // One step is indistinguishable at 6 s, two are distinct. The
+      // final cluster is represented by its last second, all others by their first.
+      const jump = end ? at : at + step;
+      const seconds = end ? [at - 2 * step, at, at + step] : [0, at, at + step, at + 2 * step, 7];
+      const fitted = fitTurning(seconds, (second, side) => {
+        const after = second > jump || (second === jump && side === "right");
+        return {
+          success: true,
+          value: { mass: 1, centre: zero, velocity: zero, turning: { ...zero, x: after ? 1 : 0 } },
+        };
+      }, 9.81, 0.001, ({ reason }) => assert.fail(reason), 0.001);
+      assert.ok(fitted.success);
+      assert.deepEqual([...fitted.value.times], end ? [at - 2 * step, at + step] : [0, at, at + 2 * step, 7]);
+      for (const time of fitted.value.times) {
+        for (const side of ["left", "right"] as const) {
+          if (side === "left" ? time === seconds[0] : time === seconds.at(-1)) continue;
+          const { value, rate } = readX(fitted.value, time, side);
+          assert.equal(value, !end && (time > at || (time === at && side === "right")) ? 1 : 0);
+          assert.equal(rate, 0);
+        }
+      }
+    }
+  });
+
   test("the same change within a millisecond is a moment", (): void => {
     const curve: IAutoMovieStagedCurve = fitStep(0.4, 0.401);
     assert.ok(Math.abs(readX(curve, 0.4005, "right").rate - (GROWTH + 1)) <= 1e-6);
