@@ -65,7 +65,7 @@ test("stops each harmonic axis independently on a shared chart", (): void => {
       assert.deepEqual(result.value.failedTriangles, [0, 1, 2, 3, 4, 5]);
       assert.ok(result.value.residual <= square.tolerance);
       for (const [i, target] of [0.4, 0.6].entries()) {
-        const point = result.value.parameters[i + 4]!;
+        const point: readonly [number, number] = result.value.parameters[i + 4]!;
         assert.equal(point[axis], value);
         assert.ok(nclose(point[1 - axis]!, target, 1e-12));
       }

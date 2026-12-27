@@ -83,6 +83,7 @@ test("HM08 labels include depth while the projection sees only the front plane",
   assert.ok(Math.abs(sample.lengths[LEFT]! - 5) < 1e-12);
   assert.ok(Math.abs(sample.lengths[LIP]! - 2) < 1e-12);
   assert.throws(() => sampleFace(new Float64Array(0), HM08_FACE_SITES), /Degenerate/);
+  assert.throws(() => sampleFace(vertices.subarray(0, -1), HM08_FACE_SITES), /Degenerate/);
 });
 
 // One varying feature predicts a 1/8 or 1/4 loss. The other axes have

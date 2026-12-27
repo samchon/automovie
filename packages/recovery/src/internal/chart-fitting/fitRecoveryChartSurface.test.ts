@@ -36,8 +36,8 @@ test("registers the four sides and recovers a planar square in physical millimet
   assert.ok(result.joint.maximumMm <= square.toleranceMm);
 });
 
-test("divides the cells above the tolerance until none is left, at any scale", (): void => {
-  // One wave of 2 mm on a plate of 2 m, observed on a grid of 24 by 24 squares.
+// One wave of 2 mm on a plate of 2 m, observed on a grid of 24 by 24 squares.
+function checkPlate(folded: boolean): void {
   const count: number = 24;
   function plate(scale: number): Input {
     const id = (i: number, j: number): number => j * (count + 1) + i;
@@ -48,6 +48,16 @@ test("divides the cells above the tolerance until none is left, at any scale", (
       verticesMm: line.flatMap((j) => line.map((i): [number, number, number] => {
         const x: number = (2000 * i) / count,
           y: number = (2000 * j) / count;
+        if (folded) {
+          // Flat sides give the initial four patches. Along the middle row
+          // the first half has heights 0, 1, 2, 1, 0 at equal intervals.
+          // Their fourth difference is 4 mm, greater than 16 * 0.05 mm
+          // allowed about a cubic. A split puts both peaks on patch edges.
+          const u: number = i / count;
+          const rise: number = 1 - Math.abs(4 * u - (u < 0.5 ? 1 : 3));
+          const z: number = (u < 0.5 ? 2 : -2) * rise * (1 - Math.abs(2 * j / count - 1));
+          return [scale * x, scale * y, scale * z];
+        }
         return [scale * x, scale * y, scale * 2 * Math.sin((Math.PI * x) / 1000) * Math.cos((Math.PI * y) / 1000)];
       })),
       triangles: line.slice(1).flatMap((j) => line.slice(1).flatMap((i): [number, number, number][] => [
@@ -64,22 +74,44 @@ test("divides the cells above the tolerance until none is left, at any scale", (
   }
   const fitted = requireRecoveryValue(fitRecoveryChartSurface(plate(1)));
   assert.ok(fitted.qualified, fitted.joint.diagnostics.join("\n"));
-  assert.ok(fitted.refinement.rounds > 0);
-  assert.ok(fitted.refinement.residualsMm[0]! > 0.05 && fitted.joint.maximumMm <= 0.05);
+  assert.ok(fitted.joint.maximumMm <= 0.05);
   assert.deepEqual(fitted.refinement.unresolved, []);
   // A scale by a power of two changes no rounding, so the cells are the same.
   for (const scale of [1024, 1 / 1024]) {
     const scaled = requireRecoveryValue(fitRecoveryChartSurface(plate(scale)));
     assert.ok(scaled.qualified);
+    assert.ok(scaled.joint.maximumMm <= scale * 0.05);
+    assert.equal(scaled.refinement.rounds, fitted.refinement.rounds);
     assert.deepEqual(scaled.leafLayout.leaves, fitted.leafLayout.leaves);
   }
   const limited = requireRecoveryValue(fitRecoveryChartSurface({ ...plate(1), maxRefinements: 0 }));
+  assert.equal(limited.refinement.rounds, 0);
+  assert.equal(fitted.refinement.residualsMm[0], limited.joint.maximumMm);
+  // The sine wave's curved sides can already subdivide the collar enough.
+  if (!folded && limited.joint.maximumMm <= 0.05) {
+    assert.ok(limited.qualified);
+    assert.equal(fitted.refinement.rounds, 0);
+    assert.deepEqual(limited.refinement.unresolved, []);
+    assert.deepEqual(limited.leafLayout.leaves, fitted.leafLayout.leaves);
+    assert.deepEqual(limited.controlsMm, fitted.controlsMm);
+    return;
+  }
+  assert.ok(fitted.refinement.rounds > 0);
+  assert.ok(fitted.refinement.residualsMm[0]! > 0.05);
   assert.equal(limited.qualified, false);
   assert.ok(limited.refinement.unresolved.length > 0);
   for (const cell of limited.refinement.unresolved) {
     assert.equal(cell.reason, "rounds");
     assert.ok(cell.maximumMm > 0.05);
   }
+}
+
+test("preserves the fitted wave and splits only above tolerance at any scale", (): void => {
+  checkPlate(false);
+});
+
+test("divides the cells above the tolerance until none is left, at any scale", (): void => {
+  checkPlate(true);
 });
 
 test("fits under an assumed limit, or none, where the given one has no meaning", (): void => {

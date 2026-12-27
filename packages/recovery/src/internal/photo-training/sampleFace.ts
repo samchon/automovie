@@ -20,11 +20,12 @@ export function sampleFace(
 ): IFaceSample {
   const sites: Record<string, IPoint> = readFaceSites(
     table,
-    (i: number): IPoint => ({
-      x: vertices[3 * i]!,
-      y: vertices[3 * i + 2]!,
-      depth: vertices[3 * i + 1]!,
-    }),
+    (i: number): IPoint => {
+      const offset: number = 3 * i;
+      if (!Number.isSafeInteger(i) || i < 0 || offset + 2 >= vertices.length)
+        throw new Error("Degenerate face landmarks.");
+      return { x: vertices[offset]!, y: vertices[offset + 2]!, depth: vertices[offset + 1]! };
+    },
   );
   const projection: IProjection | null = faceProjection(FACE_SPANS, sites);
   const spatial: IProjection | null = faceProjection(FACE_SPANS, sites, true);
