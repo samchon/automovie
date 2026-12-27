@@ -43,16 +43,14 @@ export function coverHumanBrow(
   let right: number = -Infinity;
   let low: number = Infinity;
   let high: number = -Infinity;
-  let back: number = Infinity;
   for (let i: number = 0; i < rest.length; i += 3) {
     left = Math.min(left, sign * rest[i + 2]!);
     right = Math.max(right, sign * rest[i + 2]!);
     low = Math.min(low, rest[i + 1]!);
     high = Math.max(high, rest[i + 1]!);
-    back = Math.min(back, rest[i]!);
   }
-  const texel: number = (right - left) / (WIDTH - 2 * GAP);
-  const shelf: number = Math.ceil((high - low) / texel) + 2 * GAP;
+  const texel: number = Math.max(right - left, high - low) / (WIDTH - 2 * GAP) || 1;
+  const shelf: number = (hairs ? Math.ceil((high - low) / texel) : 0) + 2 * GAP;
 
   // Hairs from the skin outward, and the card of each.
   const stands: Float64Array = new Float64Array(hairs);
@@ -94,13 +92,12 @@ export function coverHumanBrow(
   // Foremost triangles in front view that may show a hair.
   const near: number[] = [];
   const middles: number[] = [];
-  const ranges = surface.ranges?.(low, high) ?? [[0, indices.length] as const];
+  const ranges = !hairs ? [] : surface.ranges?.(low, high) ?? [[0, indices.length] as const];
   for (const [start, stop] of ranges)
     for (let offset: number = start; offset < stop; offset += 3) {
       const [a, b, c]: number[] = [0, 1, 2].map(
         (k: number): number => 3 * indices[offset + k]!,
       );
-      const depths: number[] = [positions[a!]!, positions[b!]!, positions[c!]!];
       const laterals: number[] = [a!, b!, c!].map(
         (at: number): number => sign * positions[at + 2]!,
       );
@@ -108,7 +105,7 @@ export function coverHumanBrow(
         (at: number): number => positions[at + 1]!,
       );
       if (
-        Math.max(...depths) < back || Math.max(...laterals) < left || Math.min(...laterals) > right ||
+        Math.max(...laterals) < left || Math.min(...laterals) > right ||
         Math.max(...heights) < low || Math.min(...heights) > high
       ) continue;
       near.push(offset);
@@ -123,6 +120,7 @@ export function coverHumanBrow(
     Float64Array.from(middles),
     sign,
     front,
+    right - left,
   );
   const faces: number[] = near.filter((offset: number, i: number): boolean =>
     [0, 1, 2].every(
@@ -135,6 +133,7 @@ export function coverHumanBrow(
   const uvs: number[] = [];
   const triangles: number[] = [];
   layers.forEach((members: readonly number[], layer: number): void => {
+    if (members.length === 0) return;
     const lift: number = members.reduce((sum: number, hair: number): number => sum + stands[hair]!, 0) / members.length;
     const known: Map<number, number> = new Map();
     for (const offset of faces) {

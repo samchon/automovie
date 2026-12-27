@@ -14,6 +14,7 @@ import type { IHumanBrowSurface } from "./IHumanBrowSurface";
  * @param places Distance from the midline, height and stand of each vertex.
  * @param sign Side of the midline, 1 for the wearer's right.
  * @param front Depth of the eye's centre, metres.
+ * @param breadth Width of the whole brow when the samples cover only part of it.
  * @returns The support. A vertex that no skin backs takes that of the nearest one.
  */
 export function bindHumanBrowHairs(
@@ -21,9 +22,13 @@ export function bindHumanBrowHairs(
   places: Float64Array,
   sign: number,
   front: number,
+  breadth?: number,
 ): IHumanBrowSupport {
   const { positions, indices }: typeof surface = surface;
   const count: number = places.length / 3;
+  if (!count) return {
+    corners: new Uint32Array(), weights: new Float64Array(), offsets: new Float64Array(), missing: 0,
+  };
   let left: number = Infinity;
   let right: number = -Infinity;
   let low: number = Infinity;
@@ -34,9 +39,9 @@ export function bindHumanBrowHairs(
     low = Math.min(low, places[i + 1]!);
     high = Math.max(high, places[i + 1]!);
   }
-  const width: number = right - left;
+  const width: number = breadth ?? (right - left);
   // Every cell of the brow's box lists the triangles that cross it.
-  const cell: number = width / CELLS;
+  const cell: number = Math.max(right - left, high - low) / CELLS || 1;
   const levels: number = Math.floor((high - low) / cell) + 1;
   const cells: number[][] = Array.from(
     { length: (CELLS + 1) * levels },
@@ -48,7 +53,6 @@ export function bindHumanBrowHairs(
       const a: number = 3 * indices[offset]!;
       const b: number = 3 * indices[offset + 1]!;
       const c: number = 3 * indices[offset + 2]!;
-      if (Math.abs(positions[a]! - front) >= 1.15 * width) continue;
       const az: number = sign * positions[a + 2]!;
       const bz: number = sign * positions[b + 2]!;
       const cz: number = sign * positions[c + 2]!;
@@ -110,7 +114,7 @@ export function bindHumanBrowHairs(
         s) * positions[a]! +
         r * positions[b]! +
         s * positions[c]!;
-      if (depth <= foremost) continue;
+      if (depth <= foremost || (width > 0 && Math.abs(depth - front) >= 1.15 * width)) continue;
       foremost = depth;
       const first: number = Math.max(0, 1 - r - s);
       const total: number = first + Math.max(0, r) + Math.max(0, s);
