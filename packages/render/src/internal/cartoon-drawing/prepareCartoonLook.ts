@@ -283,15 +283,20 @@ function follow(copy: THREE.Material, source: THREE.Material): void {
   if (source.defines !== undefined) copy.defines = { ...source.defines };
 }
 
-/** Write the bounds a mass is shaded by. A flat one keeps a millimetre. */
+/**
+ * Write the bounds a mass is shaded by. The shader divides by them, so a flat one
+ * keeps a thousandth of its largest side, whatever its size.
+ */
 function measureMass(
   geometry: THREE.BufferGeometry,
   cells: ICartoonCells,
 ): void {
   if (geometry.boundingBox === null) geometry.computeBoundingBox();
   geometry.boundingBox!.getCenter(cells.automovieCartoonCentre.value);
-  geometry
+  const half: THREE.Vector3 = geometry
     .boundingBox!.getSize(cells.automovieCartoonHalf.value)
-    .multiplyScalar(0.5)
-    .max(new THREE.Vector3(1e-3, 1e-3, 1e-3));
+    .multiplyScalar(0.5);
+  // A shape without any size draws nothing, and only must not divide by zero.
+  const least: number = Math.max(half.x, half.y, half.z) / 1000 || 1;
+  half.max(new THREE.Vector3(least, least, least));
 }

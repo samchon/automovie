@@ -307,6 +307,13 @@ describe("drawCartoonScene", (): void => {
     near(bounds(), [0, 0, 0, 2, 1, 1]);
     set.crown.geometry.translate(0, 3, 0);
     near(bounds(), [0, 3, 0, 2, 1, 1]);
+    // A tuft of moss is shaded by its own bounds as a tree is.
+    set.crown.geometry.translate(0, -3, 0).scale(1e-4, 1e-4, 1e-4);
+    near(bounds(), [0, 0, 0, 2e-4, 1e-4, 1e-4]);
+    // A shape without a depth still has one to divide by, thin beside its breadth.
+    set.crown.geometry.scale(1, 1, 0);
+    const flat: number = bounds()[5]!;
+    assert.ok(flat > 0 && flat < 2e-6, String(flat));
     set.untouched();
   });
 
