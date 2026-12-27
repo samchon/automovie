@@ -76,6 +76,11 @@ export function placeContact(
     ({ type }) => type === "rested",
   );
   const middle: number = (span.from + span.to) / 2;
+  const reference = directions.map(({ moment }, index) => {
+    if (!rested[index] || moment === -1) return null;
+    const stated = schedule.seconds[moment];
+    return stated === undefined || stated === Infinity ? null : stated;
+  });
   const tell = (
     finding: Parameters<typeof refuseWay>[1],
     severity: StagedFinding["severity"] = "error",
@@ -96,7 +101,7 @@ export function placeContact(
       values: Float64Array.from(values, (value, index) => (rested[index]
         ? value
         : Number.NaN)),
-      at: middle,
+      at: reference.find((at) => at !== null) ?? middle,
       moved: place.moved,
       by: place.by,
     },
@@ -125,21 +130,23 @@ export function placeContact(
     ];
   };
   const present = (): ISettledContact => {
-    const [a, b] = [0, 1].map((side) =>
-      takeStaged(placeSide(props, frames[side]!, middle), findings),
-    );
     const nothing = { moved: 0, by: null };
-    if (!a || !b) return answer([0, 0, 0, 0, 0, 0], nothing);
-    return answer(
-      read(
-        relateContact(
-          AutoMovieGeometryRigidTransform.prepareRelative(a)(b),
-          faces,
-          false,
-        ),
-      ),
-      nothing,
-    );
+    const values = new Map<number, readonly number[]>();
+    return answer(reference.map((at, index) => {
+      if (!rested[index]) return 0;
+      const second = at ?? middle;
+      let placed = values.get(second);
+      if (!placed) {
+        const [a, b] = [0, 1].map((side) =>
+          takeStaged(placeSide(props, frames[side]!, second), findings),
+        );
+        placed = a && b
+          ? read(relateContact(AutoMovieGeometryRigidTransform.prepareRelative(a)(b), faces, false))
+          : [0, 0, 0, 0, 0, 0];
+        values.set(second, placed);
+      }
+      return placed[index]!;
+    }), nothing);
   };
 
   const found = findContactSides(staging, span.statement);
@@ -187,7 +194,7 @@ export function placeContact(
   const pose: IAutoMovieRigidTransform = {
     position: {
       x: (rested[0] ? want(0) : null)?.tip.position.x ?? wanted.tip.position.x,
-      y: wanted.tip.position.y,
+      y: (rested[1] ? want(1) : null)?.tip.position.y ?? wanted.tip.position.y,
       z: (rested[2] ? want(2) : null)?.tip.position.z ?? wanted.tip.position.z,
     },
     rotation: (turned === -1 ? null : want(turned))?.tip.rotation ?? wanted.tip.rotation,

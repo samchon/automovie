@@ -22,6 +22,7 @@ export function startContact(
     return null;
   const relation = staging.statements[statement]!.statement as RelationStatement;
   const directions = listDirections(relation);
+  if (directions.some((one) => one.type === "rested" && one.at !== undefined)) return null;
   const stood = standAtStart(
     props,
     found.value,

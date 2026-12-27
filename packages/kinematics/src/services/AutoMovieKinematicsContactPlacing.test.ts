@@ -148,6 +148,20 @@ describe("Places of a body with six equal chains", (): void => {
   const stand: number = 0.6 * Math.sin(radians(50)) - 0.5 * Math.sin(radians(20));
   const out: number = 0.4 + 0.5 * Math.cos(radians(20)) + 0.6 * Math.cos(radians(50));
 
+  test("each stated rest instant places its own axis even without a chain", () => {
+    const hub: IAutoMovieResolvedFrameFixed = { type: "fixed", body: 0, link: 0, site: -1, transform: STILL };
+    const at = (id: string) => ({ type: "rested" as const, at: { type: "instant" as const, id } });
+    const result = ask({
+      relations: [{ id: "two", a: WORLD, b: hub, from: 0, to: 2, leadSeconds: [0.25, 1.75] }],
+      end: 2, root: (second) => ({ ...STILL, position: { x: second, y: 0, z: -second } }),
+      hold: { x: at("first"), z: at("last") },
+    });
+    const place = only(result);
+    assert.equal(place.at, 0.25);
+    near(place.values[0], 0.25, 1e-9);
+    near(place.values[2], -1.75, 1e-9);
+  });
+
   test("a body that begins on its ground stays where it stands, also under the next statement", (): void => {
     const contact = { a: ground, b: tip(0) };
     const places = acceptStaged(ask({

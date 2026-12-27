@@ -6,6 +6,7 @@ import { SIX_LEGGED_RIG } from "../test/SIX_LEGGED_RIG";
 import { acceptStaged } from "../test/acceptStaged";
 import { relateBodies } from "../test/relateBodies";
 import { placeLinks } from "./placeLinks";
+import { placeSide } from "./placeSide";
 
 test("a link is placed by the curves from the root to it, and no other joint is read", (): void => {
   const { staging, schedule } = relateBodies({ bodies: [{ rig: SIX_LEGGED_RIG }], relations: [], end: 1 });
@@ -26,6 +27,14 @@ test("a link is placed by the curves from the root to it, and no other joint is 
 
   assert.deepEqual(placed(0).links[0]!.position, { x: 0, y: 2, z: 0 });
   assert.equal(read.size, 0);
+  const transform = { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const props = { staging, schedule, pieces: [pieces] };
+  const frame = { type: "fixed" as const, body: 0, link: 0, site: -1, transform };
+  assert.deepEqual(acceptStaged(placeSide(props, frame, 0.5)).position, { x: 1, y: 2, z: 0 });
+  assert.deepEqual(acceptStaged(placeSide(props, { ...frame, body: -1 }, 0.5)), transform);
+  const cycle = placeSide(props, frame, 0.5, [0]);
+  assert.ok(!cycle.success);
+  assert.equal(cycle.errors[0]!.kind, "conflict");
   const lower: number = rig.links.findIndex(({ id }) => id === "lower-2");
   const [knee, hip] = [rig.links[lower]!, rig.links[rig.links[lower]!.parent]!].map(({ first }) => first);
   const { values, links } = placed(lower);

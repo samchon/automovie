@@ -17,7 +17,7 @@ import { refuseWay } from "../path-laying/refuseWay";
 import { findPieces } from "../pose-joining/findPieces";
 import { findPoseHolder } from "../pose-joining/findPoseHolder";
 import type { IPlacedLinks } from "./IPlacedLinks";
-import { placeSide } from "./placeSide";
+import { readContactSide } from "./readContactSide";
 
 const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
 const WORLD: IAutoMovieRigidTransform = {
@@ -94,7 +94,7 @@ export function placeLinks(
         reason: `Neither a curve nor a start tells where ${id} is at ${second} s.`,
         fix: "State its start, or a path of its root.",
       }, ["bodies", body]);
-    const under = placeSide(props, start.in, schedule.seconds[from]!, [
+    const under = readContactSide(props, start.in, schedule.seconds[from]!, placeLinks, [
       ...within,
       body,
     ]);

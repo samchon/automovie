@@ -9,6 +9,7 @@ import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
 import { standCurve } from "../curve-writing/standCurve";
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import { WORLD } from "../frame-moving/WORLD";
 import { directionsBetween } from "../frame-moving/directionsBetween";
 import { frameFromDirections } from "../frame-moving/frameFromDirections";
@@ -80,21 +81,25 @@ export function holdsOfLoose(props: {
     if (![a, b].some((frame) => movesFrame(staging, frame, moves))) continue;
     const key: string = addressKey(address);
 
-    const asked: readonly IAskedDirection[] = askDirections(
-      staging,
-      seconds,
-      statement,
-      () => {
-        const known: Float64Array | undefined = kept.find((one) => one.key === key)?.six;
-        if (known !== undefined) return known;
+    let six: Float64Array | undefined;
+    if (Object.values(relation.hold ?? {}).some((one) => one.type === "kept" || one.type === "rested")) {
+      six = kept.find((one) => one.key === key)?.six;
+      if (six === undefined) {
         const [from, to] = [place(a), place(b)];
-        const six: Float64Array = from === null || to === null
-          ? new Float64Array(6)
-          : directionsBetween(from, to);
+        if (from === null || to === null) {
+          timed.passes.tell(stagingFinding({
+            kind: "missing", segments: ["statements", statement, "hold"], value: interval.start,
+            expected: "Both frames at the start of the hold",
+            reason: "The starting separation is unknown, so this hold cannot be placed.",
+            fix: "Place both ends when the hold begins or state their separation.",
+          }));
+          continue;
+        }
+        six = directionsBetween(from, to);
         kept.push({ key, six });
-        return six;
-      },
-    );
+      }
+    }
+    const asked: readonly IAskedDirection[] = askDirections(staging, seconds, statement, () => six!);
     if (asked.length === 0) continue;
     /** Where the second frame stands in the first one, by the numbers that never change. */
     const stood: number[] = [0, 0, 0];
