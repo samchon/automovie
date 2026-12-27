@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
+import { closeAfterCaptureFailure } from "./closeAfterCaptureFailure";
 import { planCaptureChromiumLaunch } from "./planCaptureChromiumLaunch";
 
 /**
@@ -41,7 +42,11 @@ export async function launchCaptureChromium(
       { cause: error },
     );
   }
-  return { browser, backend: `${plan.name}; Chromium ${browser.version()}` };
+  try {
+    return { browser, backend: `${plan.name}; Chromium ${browser.version()}` };
+  } catch (error) {
+    return closeAfterCaptureFailure(error, browser);
+  }
 }
 
 /**

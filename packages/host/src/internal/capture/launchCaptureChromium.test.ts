@@ -7,6 +7,32 @@ import type { IAutoMovieHostChromiumLaunchOptions } from "../../capture/IAutoMov
 import { launchCaptureChromium } from "./launchCaptureChromium";
 
 describe("launchCaptureChromium", () => {
+  test("releases a launched browser if its version cannot be read", async () => {
+    const fault = new Error("version");
+    const cleanup = new Error("close");
+    let closes = 0;
+    await assert.rejects(launchCaptureChromium({
+      backend: "software",
+      env: {},
+      chromium: {
+        launch: async () => ({
+          version(): never { throw fault; },
+          newPage: (): never => assert.fail("unexpected page"),
+          close: async (): Promise<never> => {
+            ++closes;
+            throw cleanup;
+          },
+        }),
+      },
+    }), (error: unknown) => {
+      assert.ok(error instanceof AggregateError);
+      assert.equal(error.cause, fault);
+      assert.deepEqual(error.errors, [fault, cleanup]);
+      return true;
+    });
+    assert.equal(closes, 1);
+  });
+
   test("launches headless on the requested backend and reports the browser version", async () => {
     const browser: IAutoMovieHostChromium.IBrowser = {
       version: (): string => "151.0.7922.34",

@@ -13,6 +13,43 @@ import { openCaptureSession } from "./openCaptureSession";
 type Page = IAutoMovieRenderDrawPage & IAutoMovieHostChromium.IPageDiagnostics;
 
 describe("openCaptureSession", () => {
+  test("closes a page when diagnostic registration fails before mounting", async () => {
+    for (const at of ["crash", "pageerror", "console"]) {
+      const fault = new Error(at);
+      const fixture = createFixture((): never => assert.fail("unexpected mount"));
+      fixture.page.on = (event: string): void => {
+        if (event === at) throw fault;
+      };
+      await assert.rejects(
+        openCaptureSession(fixture.host, { subject: null, props: null }),
+        (error: unknown) => error === fault,
+      );
+      assert.equal(fixture.closed(), 1);
+      assert.equal(fixture.opened.length, 0);
+    }
+  });
+
+  test("reports the admission failure before a failed page close", async () => {
+    const fault = new Error("admission");
+    const cleanup = new Error("close");
+    const fixture = createFixture(async (): Promise<never> => { throw fault; });
+    let closes = 0;
+    fixture.page.close = async (): Promise<never> => {
+      ++closes;
+      throw cleanup;
+    };
+    await assert.rejects(
+      openCaptureSession(fixture.host, { subject: null, props: null }),
+      (error: unknown) => {
+        assert.ok(error instanceof AggregateError);
+        assert.equal(error.cause, fault);
+        assert.deepEqual(error.errors, [fault, cleanup]);
+        return true;
+      },
+    );
+    assert.equal(closes, 1);
+  });
+
   test("exposes progress before mounting and forwards native beauty sampling", async (): Promise<void> => {
     const events: string[] = [];
     const fixture: IFixture = createFixture(

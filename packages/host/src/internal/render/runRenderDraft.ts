@@ -75,7 +75,14 @@ export async function runRenderDraft(
         : { supersample: options.supersample }),
     }, slot);
   let stage: string | undefined;
+  let opened: AutoMovieRenderDrawSession | undefined;
   return finishRender(() => draft(sampling), [
+    {
+      path: "$input.session.close",
+      release: async (): Promise<void> => {
+        await opened?.close();
+      },
+    },
     {
       path: "$input.stage",
       release: async (): Promise<void> => {
@@ -105,6 +112,7 @@ export async function runRenderDraft(
         props: props.data,
       },
     );
+    opened = session;
     const folder: string = path.resolve(
       root,
       options.out ??
