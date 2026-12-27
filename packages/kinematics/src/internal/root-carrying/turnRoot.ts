@@ -25,12 +25,16 @@ import type { IMassGroup } from "../mass-leading/IMassGroup";
 import { isSameList } from "../piece-joining/isSameList";
 import { partAt } from "../piece-joining/partAt";
 import { struckTurnings } from "../strike-resolving/struckTurnings";
+import type { ITurn } from "./ITurn";
+import type { ITurnPart } from "./ITurnPart";
+import { findWindups } from "./findWindups";
+import { windRoot } from "./windRoot";
 
 /**
  * Tell how the root of a body turns while its mass is moved.
  *
- * Over contacts it turns as in the movement so far, because the contacts can turn it. In the
- * air nothing can: it turns evenly, whatever its parts do. So it
+ * Over contacts it turns as in the movement so far, because the contacts can turn it, and winds up the
+ * turning of a flight before it and behind it. In the air nothing can: it turns evenly, whatever its parts do. So it
  * leaves in the way that brings it to where it is turned when the next contact begins, with as
  * many whole turns as a goal in the air states, or else as the movement so far makes on the way there. When it is let go, its
  * momentum is given, and it goes on from the attitude at which it arrives. A flight that misses
@@ -80,14 +84,17 @@ export function turnRoot(
     pieces,
     body,
   );
-  const parts: IPart[] = [];
+  const parts: ITurnPart[] = [];
   let by: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
   let flying: IAutoMovieVector3 | null = null;
   for (let index: number = 0; index < phases.length; ++index) {
     const first: IMassGroup.IPhase = phases[index]!;
-    if (first.interval.start >= until) break;
+    // The contacts before a flight that begins there still have to give it its turning. The step that finishes it tells what it misses.
+    const isLater: boolean = first.interval.start >= until;
+    if (isLater && (index === 0 || first.interval.start > until || !isFree(first) || isFree(phases[index - 1]!))) break;
+    const tell: typeof passes.tell = isLater ? () => undefined : passes.tell;
     if (!isFree(first)) {
-      parts.push({ interval: first.interval, by });
+      parts.push({ interval: first.interval, by, phase: first });
       flying = null;
       continue;
     }
@@ -146,7 +153,7 @@ export function turnRoot(
       interval,
     );
     findingsOf(asked).forEach((finding) =>
-      passes.tell({
+      tell({
         ...finding,
         segments: ["bodies", body, ...finding.segments],
       }),
@@ -183,7 +190,7 @@ export function turnRoot(
       },
     );
     findingsOf(flown).forEach((finding) =>
-      passes.tell({
+      tell({
         ...finding,
         segments: ["bodies", body, ...finding.segments],
       }),
@@ -191,11 +198,11 @@ export function turnRoot(
     const attitude: IAutoMovieStagedCurve | null = flown.value?.pieces.attitude ??
       null;
     if (attitude === null) {
-      parts.push({ interval, by });
+      parts.push({ interval, by, phase: null });
       flying = null;
       continue;
     }
-    parts.push({ interval, by: attitude });
+    parts.push({ interval, by: attitude, phase: null });
     const arrived: ITurn = readTurn(attitude, interval.end, "left");
     flying = arrived.angular;
     // One that misses its landing arrives elsewhere too, and what follows must not jump.
@@ -204,38 +211,37 @@ export function turnRoot(
         AutoMovieGeometryQuaternion.multiply(arrived.rotation, AutoMovieGeometryQuaternion.inverse(lands.value.rotation));
   }
 
+  const plainly = ({ by: rule }: ITurnPart, second: number, side: AutoMovieCompilerSide, own: () => ITurn | null): ITurn | null => {
+    if ("kind" in rule) return readTurn(rule, second, side);
+    const now: ITurn | null = own();
+    return now && {
+      rotation: AutoMovieGeometryQuaternion.multiply(rule, now.rotation),
+      angular: AutoMovieGeometryQuaternion.rotateVector(rule, now.angular),
+    };
+  };
+  const windups: ReturnType<typeof findWindups> = findWindups(timed, body, parts, {
+    until, isHeld,
+    isStruck: (second) => struck.has(second),
+    angularOf: (part, second, side) => plainly(part, second, side, () => {
+      const own: IAutoMovieStagingResult<ITurn> = readOwn(second, side);
+      return own.success ? own.value : null;
+    })?.angular ?? null,
+  });
+
   return {
     success: true,
     value: {
-      bends: parts.flatMap((part) => ("kind" in part.by
-        ? [...part.by.times]
-        : [])),
+      bends: [
+        ...parts.flatMap((part) => ("kind" in part.by ? [...part.by.times] : [])),
+        ...windups.map(({ edge, sign, length }) => edge + sign * length),
+      ],
       read: (second, side, own) => {
-        const part: IPart = partAt(parts, second, side)!;
-        if ("kind" in part.by) return readTurn(part.by, second, side);
-        return {
-          rotation: AutoMovieGeometryQuaternion.multiply(part.by, own.rotation),
-          angular: AutoMovieGeometryQuaternion.rotateVector(part.by, own.angular),
-        };
+        const part: ITurnPart = partAt(parts, second, side)!;
+        const turn: ITurn = plainly(part, second, side, () => own)!;
+        return part.phase === null ? turn : windRoot(windups, second, turn);
       },
     },
   };
-}
-
-/** How a root is turned at one second. */
-interface ITurn {
-  readonly rotation: IAutoMovieQuaternion;
-
-  /** Degrees per second in the world. */
-  readonly angular: IAutoMovieVector3;
-}
-
-/** A time in which the root turns by one rule. */
-interface IPart {
-  readonly interval: IAutoMovieMotionInterval;
-
-  /** The turn that lies on the movement so far, or a flight that replaces it. */
-  readonly by: IAutoMovieQuaternion | IAutoMovieStagedCurve;
 }
 
 /** The turning of a root over the time of its group. */
