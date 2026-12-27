@@ -305,16 +305,22 @@ describe("the polygon man as a model of its own", () => {
     assert.ok(drawn.fits!.some(({ parts, depth }) => depth !== undefined && parts.includes("face.nose") && parts.includes("leftHand")));
   });
 
-  test("a body whose contacts are unknown is drawn without fits", () => {
-    const { value } = humanPolygonModel({
-      bones: model.rig!.rig.links.slice(0, 1).map(({ id }) => ({
-        bone: id, parent: null,
+  test("a body whose contacts are unknown states no fit but that of a drawn face", () => {
+    const head = modules.find(({ bone }) => bone === "head")!;
+    const draw = (look: IAutoMovieHumanPolygonLook | undefined): IAutoMovieModel => humanPolygonModel({
+      bones: [{
+        bone: head.carrier, parent: null,
         rest: { translation: { x: 0, y: 1, z: 0 }, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } },
-      })),
-      modules: [], attachments: [], figure: { pressed: "chest", head: "head" }, depth: 0.2, contacts: null,
-      eyeTurn: undefined, look: undefined,
-    });
-    assert.deepEqual([value.fits, value.outputs, value.rig!.rig.channels], [undefined, undefined, undefined]);
-    assert.equal(value.rig!.root.position.y, 1);
+      }],
+      modules: [head], attachments: [], figure: { pressed: "chest", head: "head" }, depth: 0.2, contacts: null,
+      eyeTurn: undefined, look,
+    }).value;
+    const bare = draw(undefined);
+    assert.deepEqual([bare.fits, bare.outputs, bare.rig!.rig.channels], [undefined, undefined, undefined]);
+    assert.equal(bare.rig!.root.position.y, 1);
+    const faced = draw({ face: true });
+    assert.deepEqual(faced.fits, [{ parts: faced.parts.map(({ id }) => id) }]);
+    // Without a joint for an eye, the weights of the face turn it.
+    assert.ok(faced.rig!.rig.channels!.some(({ id }) => id.startsWith("eyeLook")));
   });
 });

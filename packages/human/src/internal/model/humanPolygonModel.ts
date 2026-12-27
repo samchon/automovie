@@ -154,9 +154,11 @@ export function humanPolygonModel(
           to: { type: "scale" as const, part: figure.pressed, axis: "z" as const },
         }],
       }),
-      ...(contacts && {
-        fits: [...fitsOf(contacts, parts.map(({ id }) => id), free), ...face?.fits ?? []],
-      }),
+      // The marks lie in the head, whatever is known of the contacts.
+      ...((contacts || face) && { fits: [
+        ...(contacts ? fitsOf(contacts, parts.map(({ id }) => id), free) : []),
+        ...face?.fits ?? [],
+      ] }),
       body: null,
       asset: null,
     },
