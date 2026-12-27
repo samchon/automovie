@@ -159,6 +159,17 @@ test("the web between two rods that stand closer than the cells follows them to 
   carry(tree(1.2), tree(1.5));
 });
 
+test("a tip that leans aside crowds its faces, and they are opened", () => {
+  const leaning = (aside: number): ILoftComposition => part("body", prepareLoftSolid({
+    detail: DETAIL, start: [aside, -9, 0], end: [0, 8, 0],
+    rows: [1, 2, 3, 4, 5].map((i) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+      const wide: number = 8 * sin(Math.PI * i / 6);
+      return [wide * cos(Math.PI * j / 8), -8 * cos(Math.PI * i / 6), wide * sin(Math.PI * j / 8)];
+    })),
+  }));
+  carry(leaning(0), leaning(3.5));
+});
+
 test("crossings are told as lost where a tube no longer enters its ball", () => {
   const before: ILoftComposition = speared(3, 0);
   const net: ILoftSkinNet = prepareLoftSkinNet(contourLoftComposition(before), before);

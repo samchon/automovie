@@ -4,6 +4,7 @@ import type { ILoftMesh } from "../loft-solid/ILoftMesh";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
+import { THIN_FACE } from "./THIN_FACE";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStands } from "./listLoftStands";
 import { measureLoftJoins } from "./measureLoftJoins";
@@ -11,6 +12,7 @@ import { meetLoftStands } from "./meetLoftStands";
 import { placeOnStand } from "./placeOnStand";
 import { prepareLoftSlide } from "./prepareLoftSlide";
 import { prepareStandSearch } from "./prepareStandSearch";
+import { rateLoftFace } from "./rateLoftFace";
 import { rescaleLoftStation } from "./rescaleLoftStation";
 import { tellLoftSides } from "./tellLoftSides";
 import { walkOnStand } from "./walkOnStand";
@@ -31,7 +33,7 @@ const LANDED: number = 0.01;
  * @param symmetric The mesh is one half and its reflection across x = 0, and only the half gets places.
  */
 export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symmetric: boolean = false): ILoftSkinNet {
-  const { positions, indices, owners, charts, parts } = mesh;
+  const { positions, normals, indices, owners, charts, parts } = mesh;
   const count: number = owners.length / (symmetric ? 2 : 1);
   const stands: readonly ILoftStand[] = listLoftStands(tree);
   const widths: readonly (readonly number[])[] = measureLoftJoins(tree);
@@ -114,8 +116,11 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
       if (one < other && one < count && owners[one] !== owners[other]) cross([one, other]);
     });
   }
+  const forms: readonly number[] = Array.from({ length: indices.length / 3 }, (_, face) => rateLoftFace(indices, positions, normals, 3 * face));
+  const thin: readonly number[] = Array.from(forms.keys()).filter((face) => forms[face]! < THIN_FACE);
   return {
     indices, parts, count, owners, heights, starts, crossings,
     near: Int32Array.from(near), places: Float64Array.from(places),
+    thin: { faces: Uint32Array.from(thin), forms: Float64Array.from(thin, (face) => forms[face]!) },
   };
 }

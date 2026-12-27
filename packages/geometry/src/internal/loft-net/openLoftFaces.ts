@@ -1,9 +1,7 @@
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { THIN_FACE } from "./THIN_FACE";
+import { rateLoftFace } from "./rateLoftFace";
 
 type Vector = readonly [number, number, number];
-
-/** Mean ratio of a face below which it is opened, one for an even face and zero for a line. ESTIMATE: a smallest angle of about ten degrees. */
-const THIN: number = 0.2;
 
 /** Most rounds. Each opens faces that the one before has made room for. */
 const ROUNDS: number = 8;
@@ -18,28 +16,38 @@ const TRIES: readonly number[] = [1, 0.5, 0.25];
  * face round it gets better, which is the smart Laplacian smoothing of meshes.
  *
  * @param count Vertices that can move. Any others are their reflections across x = 0, in the same order.
- * @param moves Whether a vertex has left the place that the net knows. A thin face round one that has not is the net's own, and stays.
+ * @param thin Faces that are thin in the net already, and how much. They stay while they keep half of their form.
  * @param land Bring a vertex from a place onto the skin, and tell the place and the normal there.
  */
-export function openLoftFaces({ indices, positions, normals, count, moves, land }: {
+export function openLoftFaces({ indices, positions, normals, count, thin, land }: {
   readonly indices: Uint32Array;
   readonly positions: Float64Array;
   readonly normals: Float64Array;
   readonly count: number;
-  readonly moves: (id: number) => boolean;
+  readonly thin: { readonly faces: Uint32Array; readonly forms: Float64Array };
   readonly land: (id: number, point: Vector) => { readonly point: Vector; readonly normal: Vector };
 }): void {
   const total: number = positions.length / 3;
+  const own: ReadonlyMap<number, number> = new Map(Array.from(thin.faces, (face, i) => [3 * face, thin.forms[i]!]));
+  /** Mean ratio of a face. One that is as thin in the net itself counts as open. */
+  const formOf = (face: number): number => {
+    const form: number = rateLoftFace(indices, positions, normals, face);
+    return form > 0 && form >= (own.get(face) ?? Infinity) / 2 ? 1 : form;
+  };
   /** Faces round each vertex, only where one is looked at. */
   const rounds: Map<number, number[]> = new Map();
-  for (let i: number = 0; i < indices.length; ++i) {
-    const id: number = indices[i]!;
-    if (id >= count || !moves(id)) continue;
-    const known: number[] | undefined = rounds.get(id);
-    const face: number = i - i % 3;
-    if (known) known.push(face);
-    else rounds.set(id, [face]);
+  for (let face: number = 0; face < indices.length; face += 3) {
+    if (formOf(face) >= THIN_FACE) continue;
+    for (let i: number = face; i < face + 3; ++i) if (indices[i]! < count) rounds.set(indices[i]!, []);
   }
+  if (!rounds.size) return;
+  // The neighbours can become thin by the opening, so they are looked at as well.
+  const beside: Set<number> = new Set();
+  for (let i: number = 0; i < indices.length; ++i)
+    if (rounds.has(indices[i]!)) for (let j: number = i - i % 3; j < i - i % 3 + 3; ++j) if (indices[j]! < count) beside.add(indices[j]!);
+  for (const id of beside) if (!rounds.has(id)) rounds.set(id, []);
+  for (let i: number = 0; i < indices.length; ++i) rounds.get(indices[i]!)?.push(i - i % 3);
+
   const read = (from: Float64Array, id: number): Vector => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
   const put = (id: number, point: Vector, normal: Vector): void => {
     positions.set(point, 3 * id);
@@ -48,24 +56,12 @@ export function openLoftFaces({ indices, positions, normals, count, moves, land 
     positions.set([-point[0], point[1], point[2]], 3 * (id + count));
     normals.set([-normal[0], normal[1], normal[2]], 3 * (id + count));
   };
-  /** Mean ratio of a face, negative where it lies turned over. */
-  const qualityOf = (face: number): number => {
-    const ids: readonly number[] = [indices[face]!, indices[face + 1]!, indices[face + 2]!];
-    const [a, b, c] = ids.map((id) => read(positions, id)) as [Vector, Vector, Vector];
-    const [ux, uy, uz, vx, vy, vz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const across: Vector = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-    const facing: number = ids.reduce((sum, id) =>
-      sum + across[0] * normals[3 * id]! + across[1] * normals[3 * id + 1]! + across[2] * normals[3 * id + 2]!, 0);
-    const [wx, wy, wz] = [vx - ux, vy - uy, vz - uz];
-    const edges: number = ux * ux + uy * uy + uz * uz + vx * vx + vy * vy + vz * vz + wx * wx + wy * wy + wz * wz;
-    return Math.sign(facing) * 2 * Math.sqrt(3) * hypotBinary64(...across) / (edges || 1);
-  };
-  const worstOf = (faces: readonly number[]): number => faces.reduce((least, face) => Math.min(least, qualityOf(face)), 1);
+  const worstOf = (faces: readonly number[]): number => faces.reduce((least, face) => Math.min(least, formOf(face)), 1);
   for (let round: number = 0; round < ROUNDS; ++round) {
     let opened: boolean = false;
     for (const [id, faces] of rounds) {
       let worst: number = worstOf(faces);
-      if (worst >= THIN) continue;
+      if (worst >= THIN_FACE) continue;
       const [point, normal]: [Vector, Vector] = [read(positions, id), read(normals, id)];
       // Every neighbour lies on two faces of a closed mesh, so it counts evenly.
       const others: number[] = faces.flatMap((face) => [indices[face]!, indices[face + 1]!, indices[face + 2]!]).filter((other) => other !== id);

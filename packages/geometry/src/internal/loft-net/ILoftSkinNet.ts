@@ -20,6 +20,8 @@ export interface ILoftSkinNet {
    * its skin keeps in a join there, and one over the widest round that its folds allow.
    */
   readonly places: Float64Array;
+  /** Faces that are thin in the mesh itself, by their numbers, and the mean ratio of each there. */
+  readonly thin: { readonly faces: Uint32Array; readonly forms: Float64Array };
   readonly crossings: readonly ILoftSkinNet.ICrossing[];
 }
 export namespace ILoftSkinNet {

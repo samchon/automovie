@@ -66,7 +66,7 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
   readonly normals: Float64Array;
   readonly lost: readonly ILoftSkinNet.ICrossing[];
 } {
-  const { indices, count, owners, heights, starts, near, places, crossings } = net;
+  const { indices, count, owners, heights, starts, near, places, thin, crossings } = net;
   const total: number = owners.length;
   const stands: readonly ILoftStand[] = listLoftStands(tree);
   const unit: number = Math.min(...stands.map(({ part }) => part.solid.detail));
@@ -189,9 +189,6 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
   const { shifts: met, left: lost } = settle(meeting, settle(meeting.filter(({ on }) => on.length === 3), null).shifts);
   const shifts: Float64Array = meeting.length === crossings.length ? met : pass(crossings, met).shifts;
 
-  /** Vertices that leave the place that the net knows, by a shift or because the join beside them has become another. */
-  const moved: Uint8Array = Uint8Array.from({ length: count }, (_, id) => (shifts[2 * id] || shifts[2 * id + 1] ? 1 : 0));
-
   /** Bring a vertex from a place near its foot onto the joined skin. */
   const land = (id: number, from: Readonly<Vector>): { readonly point: Vector; readonly normal: Vector } => {
     let point: Vector = [...from];
@@ -231,17 +228,17 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
   };
   for (let id: number = 0; id < count; ++id) {
     const k: number = 4 * starts[id]!;
-    if (moved[id]) feet[id] = slides[owners[id]!]!.slide(places[k]!, places[k + 1]!, shifts[2 * id]!, shifts[2 * id + 1]! / girths[id]!);
+    const [length, round]: [number, number] = [shifts[2 * id]!, shifts[2 * id + 1]!];
+    if (length || round) feet[id] = slides[owners[id]!]!.slide(places[k]!, places[k + 1]!, length, round / girths[id]!);
     const { at, normal: out } = feet[id]!;
     const height: number = heights[id]!;
     const from: Vector = [at[0] + height * out[0], at[1] + height * out[1], at[2] + height * out[2]];
     const { point, normal } = land(id, from);
-    if (hypotBinary64(point[0] - from[0], point[1] - from[1], point[2] - from[2]) > 2 * LANDED * unit) moved[id] = 1;
     positions.set(point, 3 * id);
     normals.set(normal, 3 * id);
   }
   reflect();
-  // Beside a sharp rim a few vertices of one face come to lie in a line.
-  openLoftFaces({ indices, positions, normals, count, moves: (id) => moved[id] === 1, land });
+  // Beside a sharp rim, and at a tip of another form, a few vertices of one face come to lie in a line.
+  openLoftFaces({ indices, positions, normals, count, thin, land });
   return { positions, normals, lost };
 }
