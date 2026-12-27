@@ -167,6 +167,8 @@ export function prepareHumanLidExterior(
   const outerDelta: Float64Array = new Float64Array(4 * outerCount);
   // The three parts of the turn and the distance of each row in turn.
   const load: Float64Array = new Float64Array(4 * nUnknowns);
+  // One edge often stays where it was from one key to the next, and at rest both ask for the same.
+  const last: Record<"inner" | "outer", IAnswer | null> = { inner: null, outer: null };
 
   /** Turn and distance that a vertex gained since rest. */
   function writeDelta(
@@ -195,7 +197,17 @@ export function prepareHumanLidExterior(
       const w: number = inEdgeWeight[e]!;
       for (let k: number = 0; k < 4; ++k) load[4 * row + k]! += w * innerDelta[4 * slot + k]!;
     }
-    return field.solve(load, 4);
+    return answerOf("inner");
+  }
+
+  /** Answer to the load, solved only if neither edge asked for the same one last. */
+  function answerOf(edge: "inner" | "outer"): Float64Array {
+    const same = (one: IAnswer | null): boolean => one !== null && one.load.every((sum, k) => Object.is(sum, load[k]));
+    const found: IAnswer | null = same(last.inner) ? last.inner : same(last.outer) ? last.outer : null;
+    // The field may give each answer in the same buffer.
+    const answer: IAnswer = found ?? { load: load.slice(), motion: field.solve(load, 4).slice() };
+    last[edge] = answer;
+    return answer.motion;
   }
 
   function solveOuter(): Float64Array {
@@ -207,7 +219,7 @@ export function prepareHumanLidExterior(
       const w: number = outEdgeWeight[e]!;
       for (let k: number = 0; k < 4; ++k) load[4 * row + k]! += w * outerDelta[4 * slot + k]!;
     }
-    return field.solve(load, 4);
+    return answerOf("outer");
   }
 
   function project(
@@ -300,4 +312,10 @@ export function prepareHumanLidExterior(
   }
 
   return { project, extend };
+}
+
+/** What an edge asked of the field, and the motion that it got. */
+interface IAnswer {
+  readonly load: Float64Array;
+  readonly motion: Float64Array;
 }
