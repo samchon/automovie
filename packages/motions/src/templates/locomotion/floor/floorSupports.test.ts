@@ -75,11 +75,22 @@ describe("Declared supports during changes of stance", (): void => {
   test("keeps the seat through gathering and the feet through standing, with the cut scoped to the way", (): void => {
     const on = onPart("stool", "top");
     const input = { ...START, id: "sit", on, seconds: 1.4 };
-    const sit = supports(AutoMovieMotionSeat.sit(input));
-    const cut = supports(AutoMovieMotionSeat.sit({ ...input, until: at("start", 0.6) }));
+    const full = AutoMovieMotionSeat.sit(input);
+    const stopped = AutoMovieMotionSeat.sit({ ...input, until: at("start", 0.6) });
+    const sit = supports(full);
+    const cut = supports(stopped);
     assert.deepEqual(cut.way.until, at("../../start", 0.6));
     assert.deepEqual(cut.way.statements, sit.way.statements);
     assert.deepEqual(cut.beats, sit.beats);
+    assert.ok(!full.statements.some(({ id }) => id === "footing"));
+    const footing = stopped.statements.find(({ id }) => id === "footing");
+    assert.ok(footing?.type === "group");
+    const begin = footing.statements.find(({ id }) => id === "begin");
+    assert.ok(begin?.type === "instant");
+    assert.deepEqual(begin.bounds, [{ after: at("../../start", 0.6), least: 0, most: 0 }]);
+    const held = readSupports(footing, "actor");
+    assert.deepEqual(held.way.until, at("../../sits"));
+    assert.deepEqual(held.sites("contact"), FEET);
     assert.deepEqual(sit.sites("lowers"), FEET);
     assert.deepEqual(sit.sites("sits"), [...FEET, "seat"]);
     const rise = supports(AutoMovieMotionSeat.rise({

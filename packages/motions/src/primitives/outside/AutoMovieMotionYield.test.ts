@@ -3,7 +3,10 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
+import { at } from "../../internal/statement/at";
+import { during } from "../../internal/statement/during";
 import { onPart } from "../../internal/statement/onPart";
+import { sum } from "../../internal/statement/sum";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -21,6 +24,28 @@ useStageCompiler();
 const from = { ...STAGE_START, offset: 0.5 };
 
 describe("A body that gives way", (): void => {
+  test("a delayed frame carries its full interval and keys once, inside the cut", (): void => {
+    const delay = sum(0.1, 0.2);
+    const frame = { type: "frame", frame: onPart("arm", "tip"), in: { type: "world" }, move: { x: 0, y: 0, z: -0.04 } } as const;
+    const act = AutoMovieMotionYield.give({
+      id: "gives", from, until: at("stop"), on: [{ ...frame, delay }],
+      rises: 0.1, holds: null, returns: 0.4,
+    });
+    const way = act.statements.find((s) => s.type === "group");
+    assert.ok(way);
+    assert.deepEqual(way.until, at("../../stop"));
+    assert.equal(way.statements.length, 1);
+    const addition = way.statements[0];
+    assert.ok(addition?.type === "addition" && addition.law.type === "keys");
+    assert.deepEqual(addition.on, [frame]);
+    assert.deepEqual(addition.during, during(at("../begin", delay), at("../end", delay)));
+    assert.deepEqual(addition.law.curve.keys, [
+      { at: at("../begin", delay), value: 0 },
+      { at: at("../given", delay), value: 1 },
+      { at: at("../end", delay), value: 0 },
+    ]);
+  });
+
   test("a joint goes by the stated size, stays there and comes back to where it was held", (): void => {
     const played = playActs({
       seconds: 2.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
@@ -62,6 +87,13 @@ describe("A body that gives way", (): void => {
     assertNear(delayed.value("arm", "turn", 0.6), 10, "lead target peaks at given", 0.1);
     assertNear(delayed.value("arm", "lift", 0.6), 40, "delayed follower has not peaked yet", 0.1);
     assertNear(delayed.value("arm", "lift", 0.8), 48, "delayed follower peaks after delay", 0.1);
+    const end = delayed.second("gives/end");
+    assertNear(end, 1.2, "lead return");
+    for (const side of ["left", "right"] as const) {
+      assertNear(delayed.value("arm", "turn", end, null, side), 0, `lead back on the ${side}`, 0.1);
+      assertNear(delayed.value("arm", "lift", end, null, side), 44, `follower halfway back on the ${side}`, 0.1);
+      assertNear(delayed.value("arm", "lift", end + 0.2, null, side), 40, `follower back on the ${side}`, 0.1);
+    }
 
     const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
     const held = playActs({

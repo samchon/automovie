@@ -1,10 +1,13 @@
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { ZERO } from "../../../internal/statement/ZERO";
+import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
+import { outward } from "../../../internal/statement/outward";
 import { sum } from "../../../internal/statement/sum";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
@@ -17,6 +20,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { underFeet } from "../../../internal/whole-body/underFeet";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 
@@ -44,6 +48,7 @@ export namespace AutoMovieMotionSeat {
 
   /**
    * Bend over the feet, and come down on the seat. The body stays on it to the end of the staging.
+   * If the descent is called off, the feet still bear the body until the planned arrival.
    *
    * @returns The act with the moments `begin`, `lowers`, `sits` and `end`.
    */
@@ -51,7 +56,7 @@ export namespace AutoMovieMotionSeat {
     const { chestAt } = standsOn({ body, stood: start.from });
     const { leg, legs } = limbsOf(body);
     const spreads = spreadsOf(body);
-    return AutoMovieMotionPassage.course({
+    const descent = AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "lowers" }],
       beats: [
         beat("lowers", sum({ value: seconds, factor: 0.55 }), { root: { frame: onPart(body), in: on, facing: 0, spread: spreads.hips }, named: [halfWay(body, on, start.from), chestAt(legs({ z: 0.13 }))], sets: "begin" }),
@@ -59,6 +64,15 @@ export namespace AutoMovieMotionSeat {
       ],
       contacts: [{ a: on, b: onPart(body, "seat"), hold: SEATED, from: "sits", to: null, sets: "lowers" }, ...feet(body, start.from)],
     });
+    if (start.until === undefined) return descent;
+    // The cut ends every contact in the way. Keep only the standing places
+    // between the interruption and the planned handover to the seat.
+    const [first, ...rest] = feet(body, at("begin")).map(({ a, b, hold }) => ({ a, b, hold }));
+    const footing = AutoMovieMotionContact.bear({
+      id: "footing", location: start.location, from: outward(start.until), until: at("sits"),
+      ends: [first!, ...rest], lasts: null, balanced: [], pose: UNSTATED,
+    });
+    return { ...descent, statements: [...descent.statements, footing] };
   }
 
   /**

@@ -54,6 +54,15 @@ describe("Sitting down and rising from a seat", (): void => {
     assert.ok(before.speeds.some((v) => Math.abs(v) > 1e-8), "sitting down had already begun");
     before.root.forEach((value, i) => assertNear(after.root[i]!, value, `root position ${i} at cancellation`, 1e-8));
     before.speeds.forEach((value, i) => assertNear(after.speeds[i]!, value, `speed ${i} at cancellation`, 1e-8));
-    assert.ok(played.frame("a", "seat", 1.4).position.y > 0.44 + 0.05, "cancelled sit stops before resting on stool");
+    const height = played.frame("a", "seat", 1.4).position.y;
+    assert.ok(height > 0.44 + 0.05, `cancelled sit stops before resting on stool, seat at ${height} m`);
+    for (const site of ["leftHeel", "leftToePads", "rightHeel", "rightToePads"]) {
+      const initial = played.frame("a", site, 0).position;
+      for (const [second, side] of [[0.6, "left"], [0.6, "right"], [1, "right"], [1.4, "left"]] as const) {
+        const held = played.frame("a", site, second, side).position;
+        for (const axis of ["x", "y", "z"] as const)
+          assertNear(held[axis], initial[axis], `${site} ${axis} at ${second} s from the ${side}`, 0.001);
+      }
+    }
   });
 });
