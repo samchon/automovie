@@ -1,25 +1,32 @@
 import {
   AutoMovieGeometryModel,
   type IAutoMovieGeometryPartCompiled,
+  type IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieModel,
   IAutoMovieModelReader,
   IAutoMoviePartUse,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IBoundPartSpace } from "./IBoundPartSpace";
+import type { IBoundPartTree } from "./IBoundPartTree";
 import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import type { IPartSpaceKey } from "./IPartSpaceKey";
+import { bindPartSpace } from "./bindPartSpace";
 import { bindPartTree } from "./bindPartTree";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 
 /**
- * Register the incremental `"part-model"` compilation and appearance queries once per session.
+ * Register the queries of part models and of the spaces that place them, once for a session.
  *
- * Referenced child `"part-model"` definitions without per-occurrence value, seed, binding or
- * draw overrides are resolved via recursive memoized `compile` queries so shared definitions
- * (such as wheels shared across two carts or repeated copies) build once per distinct definition.
+ * A model that others refer to is compiled once, however often it stands, unless an occurrence
+ * has values, a seed, bindings or a draw of its own.
  */
 export function registerPartModelQueries(
   registry: IAutoMovieCompilerRegistry,
@@ -88,70 +95,120 @@ export function registerPartModelQueries(
         };
       }
 
-      const resolveRaw = (refId: string): IAutoMoviePartUse | null => {
-        const target = context.member("part-model", refId, input.scope);
-        const field = target?.field("root");
-        return field === undefined ? null : (field.value as unknown as IAutoMoviePartUse);
-      };
-
-      const bound = bindPartTree(
-        input.id,
-        rootField.value as unknown as IAutoMoviePartUse,
-        resolveRaw,
+      const { resolve, resolveCompiled, told } = openModels(
+        context,
+        input.scope,
+        [input.id],
+        (occurrence) => bound.overriddenPaths.has(JSON.stringify(occurrence)),
       );
-
-      const childFindings: Relative[] = [];
-      const childWarnings: Relative[] = [];
-      const activeCompiled: Set<string> = new Set([input.id]);
-
-      const assembled = AutoMovieGeometryModel.assemblePart({
-        id: input.id,
-        root: bound.root,
-        resolve: resolveRaw,
-        resolveCompiled: (refId, occPath) => {
-          if (activeCompiled.has(refId)) return null;
-          if (bound.overriddenPaths.has(JSON.stringify(occPath))) return null;
-          const target = context.member("part-model", refId, input.scope);
-          if (target === undefined) return null;
-          activeCompiled.add(refId);
-          try {
-            const sub = compileQuery(context, {
-              input: {
-                id: refId,
-                ...(input.scope === undefined ? {} : { scope: input.scope }),
-              },
-            });
-            if (!sub.success) childFindings.push(...sub.errors);
-            if (sub.warnings) childWarnings.push(...sub.warnings);
-            return sub.value;
-          } finally {
-            activeCompiled.delete(refId);
-          }
-        },
-      });
-
-      const errors: Relative[] = [
-        ...bound.errors,
-        ...childFindings,
-        ...(assembled.success ? [] : assembled.errors.map(toRelativePartFinding)),
-      ];
-      const warnings: Relative[] = [
-        ...bound.warnings,
-        ...childWarnings,
-        ...(assembled.warnings ? assembled.warnings.map(toRelativePartFinding) : []),
-      ];
-      const beside = warnings.length === 0 ? {} : { warnings };
-
-      if (errors.length === 0 && assembled.value !== null)
-        return { success: true, value: assembled.value, ...beside };
-      return {
-        success: false,
-        value: assembled.value,
-        errors,
-        ...beside,
-      };
+      const bound: IBoundPartTree = bindPartTree(
+        input.id,
+        // The store hands out a view that nobody may write, and binding only reads it.
+        rootField.value as IAutoMoviePartUse,
+        resolve,
+      );
+      return joined(
+        AutoMovieGeometryModel.assemblePart({
+          id: input.id,
+          root: bound.root,
+          resolve,
+          resolveCompiled,
+        }),
+        [bound, told],
+      );
     },
   });
+
+  const spaceQuery = registry.register<
+    IPartSpaceKey,
+    IAutoMovieGeometryPartSpaceCompiled,
+    Finding,
+    IAutoMovieGeometryPartSpaceCompiled | null
+  >({
+    name: "partModel.space",
+    execute(context, { input: { space, replaced } }) {
+      const { resolve, resolveCompiled, told } = openModels(
+        context,
+        undefined,
+        [],
+        (occurrence) => bound.isOverridden(occurrence),
+      );
+      const bound: IBoundPartSpace = bindPartSpace(space, resolve);
+      return joined(
+        AutoMovieGeometryModel.resolvePartSpace({
+          space: bound.space,
+          resolve,
+          resolveCompiled,
+          replacedPaths: replaced,
+        }),
+        [bound, told],
+      );
+    },
+  });
+
+  /**
+   * Read the models that a tree or a space refers to: as they are declared, or compiled where an
+   * occurrence adds nothing of its own. What is wrong with a compiled one is told once.
+   */
+  function openModels(
+    context: IAutoMovieCompilerQueryContext,
+    scope: IPartModelKey["scope"],
+    active: readonly string[],
+    isOverridden: (occurrence: readonly string[]) => boolean,
+  ): {
+    readonly resolve: (id: string) => IAutoMoviePartUse | null;
+    readonly resolveCompiled: (
+      id: string,
+      occurrence: readonly string[],
+    ) => IAutoMovieGeometryPartCompiled | null;
+    readonly told: ITold;
+  } {
+    const errors: Relative[] = [];
+    const warnings: Relative[] = [];
+    const known: Set<string> = new Set();
+    return {
+      told: { errors, warnings },
+      resolve: (id) =>
+        (context.member("part-model", id, scope)?.field("root")?.value ??
+          null) as IAutoMoviePartUse | null,
+      resolveCompiled: (id, occurrence) => {
+        if (active.includes(id) || isOverridden(occurrence)) return null;
+        if (context.member("part-model", id, scope) === undefined) return null;
+        const made = compileQuery(context, {
+          input: { id, ...(scope === undefined ? {} : { scope }) },
+        });
+        if (!known.has(id)) {
+          known.add(id);
+          if (!made.success) errors.push(...made.errors);
+          if (made.warnings) warnings.push(...made.warnings);
+        }
+        return made.value;
+      },
+    };
+  }
+
+  /** Give an answer of geometry together with what was told before it. */
+  function joined<Value>(
+    made: IAutoMovieResult<
+      Value,
+      IAutoMovieCompilerFinding<Finding>,
+      Value | null
+    >,
+    before: readonly ITold[],
+  ): IAutoMovieResult<Value, Relative, Value | null> {
+    const errors: Relative[] = [
+      ...before.flatMap((one) => one.errors),
+      ...(made.success ? [] : made.errors.map(toRelativePartFinding)),
+    ];
+    const warnings: Relative[] = [
+      ...before.flatMap((one) => one.warnings),
+      ...(made.warnings ?? []).map(toRelativePartFinding),
+    ];
+    const beside = warnings.length === 0 ? {} : { warnings };
+    return errors.length === 0 && made.value !== null
+      ? { success: true, value: made.value, ...beside }
+      : { success: false, value: made.value, errors, ...beside };
+  }
 
   const appearanceQuery = registry.register<
     IPartModelKey,
@@ -196,5 +253,12 @@ export function registerPartModelQueries(
   return {
     compile: (context, key) => compileQuery(context, { input: key }),
     appearance: (context, key) => appearanceQuery(context, { input: key }),
+    space: (context, key) => spaceQuery(context, { input: key }),
   };
+}
+
+/** Findings that go along with an answer. */
+interface ITold {
+  readonly errors: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[];
+  readonly warnings: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[];
 }

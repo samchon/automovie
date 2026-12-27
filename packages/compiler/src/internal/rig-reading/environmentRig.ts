@@ -4,16 +4,15 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentAnchor,
-  IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieModelSubstance,
   IAutoMovieRigLink,
   IAutoMovieRigSite,
-  IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IMadeRig } from "./IMadeRig";
+import { anchoredSolid } from "./anchoredSolid";
 import { modelMaterials } from "./modelMaterials";
 
 /**
@@ -47,7 +46,11 @@ export function environmentRig(
     ),
   );
   const links: readonly IAutoMovieRigLink[] = [
-    { id: GROUND, mass: null, solids: world.anchored.map(solidOf) },
+    {
+      id: GROUND,
+      mass: null,
+      solids: world.anchored.map((shape) => anchoredSolid(shape, UNKNOWN)),
+    },
   ];
   const sites: readonly IAutoMovieRigSite[] = [
       ...world.anchored.flatMap((
@@ -94,17 +97,3 @@ const GROUND: string = "ground";
 
 /** The material of all things that state none. */
 const UNKNOWN: string = "unknown";
-
-function solidOf(
-  { id, material, frame, geometry }: IAutoMovieEnvironmentCollisionShape,
-): IAutoMovieRigSolid {
-  const named: Pick<IAutoMovieRigSolid, "id" | "material"> = {
-    id,
-    material: material?.id ?? UNKNOWN,
-  };
-  if (geometry.kind === "ground")
-    return { ...named, kind: "terrain", ground: geometry };
-  if (geometry.kind === "hull")
-    return { ...named, kind: "hull", points: [...geometry.points], transform: frame };
-  return { ...geometry, ...named, transform: frame };
-}

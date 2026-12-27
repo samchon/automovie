@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryPartCompiled } from "@automovie/geometry";
+import type {
+  IAutoMovieGeometryPartCompiled,
+  IAutoMovieGeometryPartSpaceCompiled,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -8,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPartModelKey } from "./IPartModelKey";
+import type { IPartSpaceKey } from "./IPartSpaceKey";
 
 /** Registered incremental queries shared by `compiler.parts`, `model`, `environment` and `staging`. */
 export interface IPartModelQueries {
@@ -26,5 +30,15 @@ export interface IPartModelQueries {
     IAutoMovieModel,
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
     IAutoMovieModel | null
+  >;
+
+  /** Place the parts of a space and install its openings. */
+  readonly space: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartSpaceKey,
+  ) => IAutoMovieResult<
+    IAutoMovieGeometryPartSpaceCompiled,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMovieGeometryPartSpaceCompiled | null
   >;
 }

@@ -24,6 +24,7 @@ import type { IForest } from "../../records/inputs/IForest";
 import { collectionKey } from "../../records/inputs/collectionKey";
 import type { IServiceHost } from "../IServiceHost";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import { passPartOpening } from "./passPartOpening";
 import { stagePartPerformance } from "./stagePartPerformance";
 import { stagePartScene } from "./stagePartScene";
 import { toRelativePartFinding } from "./toRelativePartFinding";
@@ -356,27 +357,8 @@ export function installParts(
         return stagePartScene(request, database, queries, input);
       },
 
-      passage() {
-        return request.run({}, () => ({
-          success: false,
-          value: null,
-          errors: [
-            {
-              domain: "compiler",
-              producer: "partModel.passage",
-              kind: "unsupported",
-              severity: "error",
-              path: "",
-              segments: [],
-              sources: [],
-              iterations: [],
-              value: null,
-              expected: "AC26 opening passage evaluation",
-              reason: "Part-model opening passage evaluation is scheduled for Batch 1 (AC26).",
-              fix: "Await AC26 space opening passage implementation.",
-            },
-          ],
-        }));
+      passage(space, path, state) {
+        return passPartOpening(request, queries, space, path, state);
       },
     };
   };

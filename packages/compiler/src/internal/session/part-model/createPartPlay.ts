@@ -93,7 +93,7 @@ export function createPartPlay(
     readonly motionReader: typeof motionReader;
     readonly motion: IAutoMovieStagedMotion;
     readonly targetCompiled: IAutoMovieGeometryPartCompiled;
-    readonly checkClearance?: ICreatePartPlayProps["checkClearance"];
+    readonly checkClearance: ICreatePartPlayProps["checkClearance"];
   }
 
   let active: IActiveState | null = {
@@ -383,24 +383,7 @@ export function createPartPlay(
           ],
         };
       }
-      if (active.checkClearance !== undefined) {
-        return active.checkClearance(input);
-      }
-      return {
-        success: false,
-        value: null,
-        errors: [
-          finding(
-            "reference",
-            ["path"],
-            [],
-            input.path.join("/"),
-            "An opening declared in a staged space",
-            "No space openings are present in this fixed-root playback handle.",
-            "Use compiler.parts.scene() with a composed space containing openings to query moving clearance.",
-          ),
-        ],
-      };
+      return active.checkClearance(input);
     },
 
     close(): void {

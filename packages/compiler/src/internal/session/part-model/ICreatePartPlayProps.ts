@@ -21,7 +21,9 @@ export interface ICreatePartPlayProps {
     string,
     { readonly support: string; readonly base: string }
   >;
-  readonly checkClearance?: (
+
+  /** Prove how near bodies of the motion come to an opening. */
+  readonly checkClearance: (
     input: IAutoMoviePartPlay.IClearanceInput,
   ) => IAutoMovieResult<
     IAutoMoviePartClearance,
