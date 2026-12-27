@@ -215,8 +215,9 @@ test("propagates a warning finding when acrossBackShoulderWidth cannot be met", 
 });
 
 test("omits non-positive linear extrapolations as conflicts instead of emitting negative predictions", (): void => {
+  // The calf follows the lines of growth, 0.247 of the stature less 70 mm, and those end above the floor down to a stature of 283.
   const fit = AutoMovieHumanParameters.estimateBody(
-    { sex: "male", stature: 350 },
+    { sex: "male", stature: 150 },
     { type: "mass", massKg: 78, ageYears: 30 },
   );
   assert.ok(fit.success);
