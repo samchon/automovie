@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { modelSource } from "../test/modelSource";
-import { layDrawn } from "./layDrawn";
 import { modelDrawn } from "./modelDrawn";
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
@@ -49,7 +48,6 @@ describe("How far a link is drawn outside its solids", (): void => {
     const far = modelDrawn(source, [link("root"), link("arm", ball("skin", 0))], drawing);
     assert.ok(nclose(far.arm!, 2, 0.001));
     assert.equal(far.root, 0);
-    assert.deepEqual(layDrawn([link("root"), link("arm")], { arm: 2 }).map((one) => one.drawn), [undefined, 2]);
   });
 
   test("is unknown without a solid, for a part of no link and for an unknown attached bone", (): void => {

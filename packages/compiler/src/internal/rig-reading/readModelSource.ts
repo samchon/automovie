@@ -4,9 +4,9 @@ import type {
   IAutoMovieResult,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import type { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "./IDeclarationKey";
-import type { IModelSource } from "./IModelSource";
 import { queryFindings } from "./queryFindings";
 import { rigAnswer } from "./rigAnswer";
 
@@ -22,7 +22,10 @@ import { rigAnswer } from "./rigAnswer";
 export function readModelSource(
   request: IAutoMovieCompilerRequest,
   key: IDeclarationKey<"model" | "supplied-model">,
-): IAutoMovieStagingResult<IModelSource, IModelSource | null> {
+): IAutoMovieStagingResult<
+  AutoMovieKinematicsRigMaking.ISource,
+  AutoMovieKinematicsRigMaking.ISource | null
+> {
   const { model } = request;
   const asked: IAutoMovieResult<unknown, IAutoMovieCompilerFinding, unknown>[] = [];
   const joints = ask(model.product(key, { type: "joints" })).value;
@@ -51,7 +54,7 @@ export function readModelSource(
   const substances = take(model.product(key, { type: "substances" }), {});
   const frictions = take(model.product(key, { type: "frictions" }), {});
   const statedRig = take(model.product(key, { type: "statedRig" }), null);
-  const source: IModelSource = {
+  const source: AutoMovieKinematicsRigMaking.ISource = {
     id: key.id,
     joints,
     solids,

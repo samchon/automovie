@@ -1,12 +1,13 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometrySheetMeshOperations } from "@automovie/geometry";
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieGarmentTopology } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
-import { garmentRig } from "./garmentRig";
 
+const garmentRig = AutoMovieKinematicsRigMaking.garment;
 const layPieces = AutoMovieGeometrySheetMeshOperations.layPieces;
 
 /** A bag 0.3 m wide and 0.2 m deep, open at one side, sewn from two alike panels. */

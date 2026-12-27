@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartModel,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
-import { partModelRig } from "./partModelRig";
 
 /** A block of one matter, stated as a part. */
 const block = (material: string): IAutoMoviePartModel => ({
@@ -30,7 +30,7 @@ const block = (material: string): IAutoMoviePartModel => ({
 test("the matter of a part rubs, sounds and scrapes as the same matter of a declared model does", (): void => {
   const made = AutoMovieGeometryModel.assemblePart({ id: "block", root: block("steel").root });
   assert.ok(made.success, JSON.stringify(made));
-  const rig = partModelRig(made.value);
+  const rig = AutoMovieKinematicsRigMaking.partModel(made.value);
   assert.ok(rig.success, JSON.stringify(rig));
   const steel = rig.value.materials?.find(({ id }) => id === "steel");
   assert.ok(steel);
@@ -62,6 +62,6 @@ test("the matter of a part rubs, sounds and scrapes as the same matter of a decl
 test("a matter that nobody measured has its name and no invented friction", (): void => {
   const made = AutoMovieGeometryModel.assemblePart({ id: "block", root: block("moonrock").root });
   assert.ok(made.value !== null, JSON.stringify(made));
-  const rock = partModelRig(made.value).value.materials?.find(({ id }) => id === "moonrock");
+  const rock = AutoMovieKinematicsRigMaking.partModel(made.value).value.materials?.find(({ id }) => id === "moonrock");
   assert.deepEqual(rock, { id: "moonrock" });
 });

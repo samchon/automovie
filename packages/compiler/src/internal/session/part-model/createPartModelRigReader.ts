@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "../../rig-reading/IDeclarationKey";
 import type { IMadeRig } from "../../rig-reading/IMadeRig";
@@ -10,12 +11,10 @@ import { errorsOf } from "../../rig-reading/errorsOf";
 import { queryFindings } from "../../rig-reading/queryFindings";
 import { rigAnswer } from "../../rig-reading/rigAnswer";
 import type { IPartModelQueries } from "./IPartModelQueries";
-import { partModelRig } from "./partModelRig";
 
 /**
  * Create a rig reader for `"part-model"` declarations backed by the session's shared
- * `partModel.compile` query so declared rolling bands, link inertia and sites flow into
- * `modelRig` without duplicating compilation.
+ * `partModel.compile` query, so that the rig is made of the model that is compiled anyway.
  */
 export function createPartModelRigReader(
   openQueries: () => IPartModelQueries,
@@ -33,7 +32,7 @@ export function createPartModelRigReader(
     const { errors, warnings } = queryFindings([compiled]);
     if (compiled.value === null)
       return { success: false, value: null, errors, warnings };
-    const rig = partModelRig(compiled.value);
+    const rig = AutoMovieKinematicsRigMaking.partModel(compiled.value);
     return rigAnswer(
       rig.value,
       [...errors, ...errorsOf(rig)],

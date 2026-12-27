@@ -3,12 +3,12 @@ import type {
   IAutoMovieDeclaration,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
 import type { IRigReader } from "./IRigReader";
-import { admitMade } from "./admitMade";
 import { errorsOf } from "./errorsOf";
 import { isKeyOf } from "./isKeyOf";
 import { readDeclaredRig } from "./readDeclaredRig";
@@ -29,7 +29,7 @@ export function readRig(
     readonly admit?: (
       context: IAutoMovieCompilerQueryContext,
       rig: IMadeRig,
-    ) => ReturnType<typeof admitMade>;
+    ) => ReturnType<typeof AutoMovieKinematicsRigAdmission.admit>;
     readonly readers: {
       readonly [Target in IAutoMovieDeclaration["type"]]?: IRigReader<Target>;
     };
@@ -57,7 +57,7 @@ export function readRig(
   const made: IAutoMovieStagingResult<IMadeRig, IMadeRig | null> = make();
   if (made.value === null) return made;
   const admitted = options.admit?.(context, made.value) ??
-    admitMade(made.value);
+    AutoMovieKinematicsRigAdmission.admit({ rig: made.value });
   return rigAnswer(
     made.value,
     [...errorsOf(made), ...errorsOf(admitted)],

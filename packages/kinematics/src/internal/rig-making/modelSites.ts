@@ -15,7 +15,6 @@ import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { contactLink } from "./contactLink";
 import { rigFinding } from "./rigFinding";
-import { rigidFrame } from "./rigidFrame";
 import { siteId } from "./siteId";
 import { siteSurface } from "./siteSurface";
 import { siteTurns } from "./siteTurns";
@@ -92,7 +91,7 @@ export function modelSites(
 function frameOf(
   { frame, surface }: IAutoMovieModelPlace,
 ): IAutoMovieRigidTransform {
-  const own: IAutoMovieRigidTransform = rigidFrame(frame);
+  const own: IAutoMovieRigidTransform = { position: frame.translation, rotation: frame.rotation };
   return surface?.frame === undefined
     ? own
     : AutoMovieGeometryRigidTransform.prepareCompose(own)(surface.frame);

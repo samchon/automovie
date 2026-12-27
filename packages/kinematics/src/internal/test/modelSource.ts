@@ -1,4 +1,4 @@
-import type { IModelSource } from "../rig-reading/IModelSource";
+import type { IModelSource } from "../rig-making/IModelSource";
 
 /** The products of a model that has only what is given. */
 export function modelSource(given: Partial<IModelSource>): IModelSource {

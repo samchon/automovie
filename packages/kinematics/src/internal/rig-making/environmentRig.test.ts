@@ -8,7 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { admitMade } from "./admitMade";
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { environmentRig } from "./environmentRig";
 
 const still = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
@@ -49,7 +49,7 @@ describe("The rig of an environment", (): void => {
       { id: "grass", pairs: [{ with: "sole", friction: 0.5, sliding: 0.4 }] },
       { id: "unknown" },
     ]);
-    const admitted = admitMade(rig);
+    const admitted = AutoMovieKinematicsRigAdmission.admit({ rig });
     if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
   });
 

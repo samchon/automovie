@@ -11,12 +11,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IMadeRig } from "./IMadeRig";
 import type { IOpenRig } from "./IOpenRig";
 import type { IRigFinding } from "./IRigFinding";
-import { admitMade } from "./admitMade";
 import { rigAnswer } from "./rigAnswer";
 import { rigFinding } from "./rigFinding";
 
@@ -145,19 +145,21 @@ function sweepRest(
   rig: IOpenRig,
 ): IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> {
   // The admission gives a rig wherever there is a link, and a made one has its root.
-  const admitted: IAutoMovieResolvedRig = admitMade({
-    ...rig,
-    links: rig.links.map((link) => ({ ...link, solids: [] })),
-    sites: [],
-    ends: [],
-    carriers: [],
-    symmetries: [],
-    habits: [],
-    relations: [],
-    loose: [],
-    materials: [],
-    landmarks: [],
-    sounds: [],
+  const admitted: IAutoMovieResolvedRig = AutoMovieKinematicsRigAdmission.admit({
+    rig: {
+      ...rig,
+      links: rig.links.map((link) => ({ ...link, solids: [] })),
+      sites: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      habits: [],
+      relations: [],
+      loose: [],
+      materials: [],
+      landmarks: [],
+      sounds: [],
+    },
   }).value!;
   const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep(
     {

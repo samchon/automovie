@@ -8,8 +8,8 @@ import type {
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
-import { anchoredSolid } from "../../rig-reading/anchoredSolid";
 import { rigidFrame } from "../../rig-reading/rigidFrame";
 
 /**
@@ -33,7 +33,7 @@ export function wallSolids(
   );
   const half: number = wallThickness / 2 + ROUNDING;
   return anchored
-    .map((shape) => anchoredSolid(shape, ""))
+    .map((shape) => AutoMovieKinematicsRigMaking.solid(shape, ""))
     .filter((solid) => {
       if (
         solid.kind === "terrain" ||

@@ -1,12 +1,12 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { LOOPED_EXCAVATOR_RIG } from "../test/LOOPED_EXCAVATOR_RIG";
-import { admitMade } from "./admitMade";
 
 type Turns = readonly [boom: number, stick: number, bucket: number];
 
@@ -15,7 +15,7 @@ const LEVEL_LINE: number = 7.213;
 const STRETCHED: Turns = [LEVEL_LINE, -21.5, 21.5 - LEVEL_LINE];
 
 function admitted(): IAutoMovieResolvedRig {
-  const result = admitMade(LOOPED_EXCAVATOR_RIG);
+  const result = AutoMovieKinematicsRigAdmission.admit({ rig: LOOPED_EXCAVATOR_RIG });
   assert.ok(result.success);
   return result.value;
 }

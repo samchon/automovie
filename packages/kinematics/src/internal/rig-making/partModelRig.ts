@@ -4,14 +4,13 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { IMadeRig } from "../../rig-reading/IMadeRig";
-import type { IModelSource } from "../../rig-reading/IModelSource";
-import { modelRig } from "../../rig-reading/modelRig";
+import type { IMadeRig } from "./IMadeRig";
+import { modelRig } from "./modelRig";
 
 /**
- * Map a compiled part-model record into the shared `IModelSource` contract and build
- * its rig through `modelRig` (preserving declared rolling bands, link inertia, sites
- * and joint limits). The coordinates of the rig have the numbers that the declaration gives them.
+ * Make the rig of a compiled part model from the same products as that of any other model, with
+ * its declared rolling bands. The coordinates of the rig have the numbers that the declaration
+ * gives them.
  */
 export function partModelRig(
   compiled: IAutoMovieGeometryPartCompiled,
@@ -32,7 +31,7 @@ export function partModelRig(
       };
     },
   );
-  const source: IModelSource = {
+  return modelRig({
     id: compiled.id,
     joints,
     solids: compiled.solids,
@@ -56,6 +55,5 @@ export function partModelRig(
     statedRig: compiled.statedRig,
     homes: compiled.jointHomes,
     bands: compiled.bands,
-  };
-  return modelRig(source);
+  });
 }

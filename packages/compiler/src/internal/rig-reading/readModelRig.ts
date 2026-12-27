@@ -2,11 +2,11 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
 import { errorsOf } from "./errorsOf";
-import { modelRig } from "./modelRig";
 import { readModelSource } from "./readModelSource";
 import { rigAnswer } from "./rigAnswer";
 
@@ -18,7 +18,7 @@ export function readModelRig(
   const source = readModelSource(request, key);
   if (source.value === null)
     return { success: false, value: null, errors: errorsOf(source), warnings: source.warnings ?? [] };
-  const rig = modelRig(source.value);
+  const rig = AutoMovieKinematicsRigMaking.model(source.value);
   return rigAnswer(
     rig.value,
     [...errorsOf(source), ...errorsOf(rig)],

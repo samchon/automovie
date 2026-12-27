@@ -27,7 +27,6 @@ import { looseId } from "./looseId";
 import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
 import { rigProperty } from "./rigProperty";
-import { rigidFrame } from "./rigidFrame";
 import { siteId } from "./siteId";
 
 /**
@@ -316,7 +315,8 @@ export function modelCords(
     const link: string | undefined = carriers.get(end.part);
     if (link === undefined || limp.has(end.part)) return null;
     frames ??=
-      new Map(source.features.map((feature) => [feature.partId, rigidFrame(feature.frame)]));
+      new Map(source.features.map(({ partId, frame: { translation, rotation } }) =>
+        [partId, { position: translation, rotation }]));
     const frame: IAutoMovieRigidTransform | undefined = frames.get(end.part);
     if (frame === undefined) return null;
     return {

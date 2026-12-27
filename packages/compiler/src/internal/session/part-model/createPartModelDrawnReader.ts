@@ -2,12 +2,11 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "../../rig-reading/IDeclarationKey";
 import type { IDrawnReader } from "../../rig-reading/IDrawnReader";
 import type { IMadeRig } from "../../rig-reading/IMadeRig";
-import { looseId } from "../../rig-reading/looseId";
-import { modelDrawn } from "../../rig-reading/modelDrawn";
 import { queryFindings } from "../../rig-reading/queryFindings";
 import { rigAnswer } from "../../rig-reading/rigAnswer";
 import type { IPartModelQueries } from "./IPartModelQueries";
@@ -43,32 +42,17 @@ export function createPartModelDrawnReader(
     );
     const { errors, warnings } = queryFindings([compiled, appearance]);
     if (appearance.value === null) return rigAnswer({}, errors, warnings);
-    const loose: ReadonlySet<string> = new Set(
-      (rig.loose ?? []).flatMap((part): readonly string[] =>
-        part.type === "joints"
-          ? []
-          : [
-              part.id,
-              ...(part.parts ?? []),
-              ...(part.carries ?? []).map((one) => one.part),
-            ],
-      ),
-    );
-    const drawing = appearance.value.parts.filter(
-      ({ id }) => !loose.has(id) && !loose.has(looseId(id)),
-    );
     return rigAnswer(
-      modelDrawn(
-        {
+      AutoMovieKinematicsRigMaking.drawn({
+        source: {
           joints: compiled.value.joints,
           entity: null,
           fixedParts: compiled.value.fixedParts,
           lines: [],
         },
-        rig.links,
-        drawing,
-        appearance.value.rig ?? null,
-      ),
+        rig,
+        scene: appearance.value,
+      }),
       errors,
       warnings,
     );

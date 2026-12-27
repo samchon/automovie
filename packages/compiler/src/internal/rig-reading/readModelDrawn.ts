@@ -2,11 +2,10 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
-import { looseId } from "./looseId";
-import { modelDrawn } from "./modelDrawn";
 import { queryFindings } from "./queryFindings";
 import { rigAnswer } from "./rigAnswer";
 
@@ -56,23 +55,8 @@ export function readModelDrawn(
   const scene = model.product(key, { type: "scene" });
   const { errors, warnings } = queryFindings([scene]);
   if (scene.value === null) return rigAnswer({}, errors, warnings);
-  // A part that moves by itself is not drawn with its link.
-  const loose: ReadonlySet<string> = new Set(
-    (rig.loose ?? []).flatMap((part): readonly string[] =>
-      part.type === "joints"
-        ? []
-        : [
-            part.id,
-            ...(part.parts ?? []),
-            ...(part.carries ?? []).map((one) => one.part),
-          ],
-    ),
-  );
-  const drawing = scene.value.parts.filter(
-    ({ id }) => !loose.has(id) && !loose.has(looseId(id)),
-  );
   return rigAnswer(
-    modelDrawn(source, rig.links, drawing, scene.value.rig ?? null),
+    AutoMovieKinematicsRigMaking.drawn({ source, rig, scene: scene.value }),
     errors,
     warnings,
   );

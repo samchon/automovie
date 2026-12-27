@@ -1,10 +1,10 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieGarmentDeclaration, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
-import { garmentRig } from "./garmentRig";
 
 /** A tube of alike panels that are sewn side to side in a ring, with a mouth at its foot. */
 const tubeOf = (count: number): IAutoMovieGarmentDeclaration => ({
@@ -33,7 +33,7 @@ describe("The mouth of a garment that nobody wears", (): void => {
     try {
       const cut = compiler.model.product(tubeOf(count), { type: "cut" });
       assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
-      const { value: rig, warnings } = garmentRig("tube", cut.value);
+      const { value: rig, warnings } = AutoMovieKinematicsRigMaking.garment("tube", cut.value);
       const [sheet] = rig?.loose ?? [];
       assert.ok(sheet?.type === "sheet");
       const site = rig!.sites!.find(({ id }) => id === "tube/in");

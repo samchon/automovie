@@ -1,13 +1,13 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryRigidTransform, AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieModelProducts, IAutoMovieResolvedRig, IAutoMovieRigCoupling, IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { modelSource } from "../test/modelSource";
 import type { IModelTree } from "./IModelTree";
-import { admitMade } from "./admitMade";
 import { coupledJoints } from "./coupledJoints";
 
 const quarter = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
@@ -27,10 +27,10 @@ function joint(
 function sweep(
   tree: IModelTree, values: Readonly<Record<string, number>>, couplings: readonly IAutoMovieRigCoupling[] = [],
 ): (id: string) => readonly number[] {
-  const admitted = admitMade({
+  const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: {
     type: "rig", id: "tree", joints: tree.joints, couplings,
     links: [...tree.frames.keys()].map((id) => ({ id, mass: null, solids: [] })),
-  });
+  } });
   if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
   const rig: IAutoMovieResolvedRig = admitted.value;
   const swept = AutoMovieKinematicsTreeSweep.sweep({
