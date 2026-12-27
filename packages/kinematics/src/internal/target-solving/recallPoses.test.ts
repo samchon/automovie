@@ -39,5 +39,6 @@ test("a question that is asked once more from elsewhere begins at the answer it 
   assert.equal(formerOf("two", ask("up", 0.8, [21, 40])), undefined, "another name is another question");
   assert.equal(formerOf("one", { ...ask("up", 0.8, [21, 40]), rounds: 0 }), undefined, "nothing moves without a round");
   assert.deepEqual(formerOf("one", ask("up", 0.8, [21, 40])), first);
+  assert.deepEqual(formerOf("one", ask("up", 0.8, [21, 40])), first, "the same words begin where they began, so they stay one question");
   assert.equal(formerOf("one", ask("down", 0.7, [22, 40])), undefined, "another statement is another question");
 });

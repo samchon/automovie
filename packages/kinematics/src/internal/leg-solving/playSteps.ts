@@ -131,7 +131,7 @@ export function playSteps(
   let timed: ITimed = {
     ...declared,
     passes: {
-      ...declared.passes, ...bindClearances(declared.passes), ...bindPoses(declared.passes), checkBase,
+      ...declared.passes, ...bindClearances(declared.passes), ...recallPoses(bindPoses(declared.passes)), checkBase,
       ...bindSurfaces(declared.passes), ...bindStarts(declared.passes), orderSolve: bindOrder(),
     },
   };
@@ -190,8 +190,6 @@ export function playSteps(
     prepareSolids(timed).findings.forEach((finding) =>
       timed.passes.tell(finding),
     );
-  /** What stood before each step that moved bodies, where something loose may push them. */
-  const marks: Map<number, IProgress> = new Map();
   const first: IPassed | IRetimed = playFrom("first", {
     step: 0,
     timed,
@@ -220,7 +218,7 @@ export function playSteps(
   if (first.type === "again") return first;
   if (first.loaded === null) return first.close();
   // The steps before the first one that did not know its loads would come out as they are.
-  const mark: IProgress = marks.get(first.loaded.step)!;
+  const mark: IProgress = first.before(first.loaded.step);
   const { loads } = first.played.movement.outside;
   const second: IPassed | IRetimed = playFrom("second", {
     ...mark,
@@ -244,12 +242,18 @@ export function playSteps(
     // What was found is told only of the movement that stays.
     const told: Parameters<IPasses["tell"]>[] = [...from.told];
     timed =
-      { ...timed, passes: { ...timed.passes, ...recallPoses(timed.passes), tell: (...one) => told.push(one) } };
+      { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } };
     const knots: ISolvedKnot[] = [...from.knots];
     const held: IAutoMovieStagingHeld[] = [...from.held];
     const rounds: IAutoMovieStagingReportRound[] = [...from.rounds];
     const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [...from.assumed];
     const done: Set<number> = new Set(from.done);
+    /**
+     * What stood before each step that moved bodies, where something loose may push them. The lists only grow
+     * behind a mark, so it keeps how long they were. No third play begins at one, so the second marks nothing.
+     */
+    const marks: Map<number, IMark> = new Map();
+    const isMarked: boolean = pass === "first" && timed.requests.length > 0;
     /** The second from which on no work is needed. */
     function endOf(): number {
       return asked?.ends({
@@ -304,10 +308,10 @@ export function playSteps(
         finish(step);
         continue;
       }
-      if (timed.requests.length > 0)
+      if (isMarked)
         marks.set(step, {
-          step, timed, begun, movement, look, done: [...done], known: [...known],
-          told: [...told], knots: [...knots], held: [...held], rounds: [...rounds], assumed: [...assumed],
+          timed, begun, movement, look, done: done.size,
+          told: told.length, knots: knots.length, held: held.length, rounds: rounds.length, assumed: assumed.length,
         });
       enter(`${pass}/${step}`);
       const changed = madeOr(step, beginChanged(timed, movement, step, leg), {
@@ -493,15 +497,13 @@ export function playSteps(
     );
     movement.added.findings.forEach((finding) => timed.passes.tell(finding));
     movement.slips.forEach((finding) => timed.passes.tell(finding));
-    held.push(...collectHeld(knots));
-    held.sort((a, b) => a.second - b.second || a.statement - b.statement);
     const played: IPlayedSteps = {
       type: "played",
       timed: { ...begun, passes: declared.passes },
       movement: { ...movement, rests: listRests(begun.staging, timed.staging), sunk },
       tracks: timed.tracks,
       checked,
-      held,
+      held: [...held, ...collectHeld(knots)].sort((a, b) => a.second - b.second || a.statement - b.statement),
       rounds,
       assumed,
       done,
@@ -514,6 +516,20 @@ export function playSteps(
       type: "passed",
       played,
       loaded,
+      before: (step) => {
+        const { timed: at, begun: bare, movement: moved, look: last, ...counts } = marks.get(step)!;
+        return {
+          step, timed: at, begun: bare, movement: moved, look: last,
+          done: [...done].slice(0, counts.done),
+          // Each step writes its own place, in order.
+          known: known.slice(0, step),
+          told: told.slice(0, counts.told),
+          knots: knots.slice(0, counts.knots),
+          held: held.slice(0, counts.held),
+          rounds: rounds.slice(0, counts.rounds),
+          assumed: assumed.slice(0, counts.assumed),
+        };
+      },
       close: () => {
         told.forEach((one) => declared.passes.tell(...one));
         return loaded === null
@@ -562,6 +578,10 @@ interface IProgress {
   readonly assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
 }
 
+/** What stood before a step, with how long each list was. */
+interface IMark extends Pick<IProgress, "timed" | "begun" | "movement" | "look">,
+  Readonly<Record<"done" | "told" | "knots" | "held" | "rounds" | "assumed", number>> {}
+
 /** One step as it is led through its targets, with its masses moved over that way. */
 interface ILedStep {
   readonly type: "led";
@@ -586,6 +606,9 @@ interface IPassed {
 
   /** Bodies that loose things push otherwise than their steps have counted. */
   readonly loaded: ReturnType<typeof findLoaded>;
+
+  /** Give what stood before a step that has moved bodies. */
+  readonly before: (step: number) => IProgress;
 
   /** Take this movement: tell what was found on the way to it, and what its bodies did not count. */
   readonly close: () => IPlayedSteps;

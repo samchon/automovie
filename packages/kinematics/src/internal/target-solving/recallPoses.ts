@@ -7,7 +7,7 @@ import type { IPasses } from "../leg-solving/IPasses";
  *
  * A play leads a step anew under the masses that it has moved, and corrects a time more than once. The question
  * has the same name and the same statements then, and its answer hardly moves. One that is asked again word for
- * word stays as it is, so that a kept answer to it is found.
+ * word begins where it began before, so that a kept answer to it is found.
  */
 export function recallPoses({ solvePose }: Pick<IPasses, "solvePose">): Pick<IPasses, "solvePose"> {
   const known: Map<string, IAnswered> = new Map();
@@ -16,11 +16,12 @@ export function recallPoses({ solvePose }: Pick<IPasses, "solvePose">): Pick<IPa
       // Without a round nothing goes anywhere.
       if (asked.rounds === 0) return solvePose(unit, asked);
       const last: IAnswered | undefined = known.get(unit);
-      const solved = solvePose(unit, last !== undefined && asksAgain(last.asked, asked) && !isSame(last.asked, asked)
-        ? { ...asked, former: last.pose }
-        : asked);
+      const former: IAnswered["former"] = last === undefined || !asksAgain(last.asked, asked)
+        ? undefined
+        : isSame(last.asked, asked) ? last.former : last.pose;
+      const solved = solvePose(unit, former === undefined ? asked : { ...asked, former });
       // Steps that did not settle have left their pose anywhere on their way.
-      if (solved.value?.stopped === "settled") known.set(unit, { asked, pose: solved.value.pose });
+      if (solved.value?.stopped === "settled") known.set(unit, { asked, former, pose: solved.value.pose });
       else known.delete(unit);
       return solved;
     },
@@ -46,5 +47,8 @@ const CHANGED: readonly (keyof IProps)[] = ["near", "guess", "masses", "kept", "
 /** A question with its pose. */
 interface IAnswered {
   readonly asked: IProps;
+
+  /** Where it began, or `undefined` where nothing was known. */
+  readonly former: AutoMovieKinematicsPoseSolve.ISolved["pose"] | undefined;
   readonly pose: AutoMovieKinematicsPoseSolve.ISolved["pose"];
 }
