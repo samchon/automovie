@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { digest } from "./digest.ts";
+import { reachEdges } from "./reachEdges.ts";
 import { traceReach } from "./traceReach.ts";
 
 interface ISource {
@@ -33,9 +34,18 @@ export const reach: IMotionWorkload<ISource> = {
         inputHash, outputHash: digest(value), findingsHash: digest(findings), findings, counts,
         success: value.success,
       };
-      if (!value.success || !counts.targets)
-        report({ ...fields, outcome: "refused", errors: value.success ? ["No target answers"] : value.errors });
-      else report({ ...fields, outcome: "measured" });
+      if (!value.success || !counts.targets) {
+        const played = value.value;
+        const edges = played == null ? null : {
+          support: reachEdges(played.report.limits.flatMap(({ limit, answer }) =>
+            limit.field === "support" && answer.outcome.type !== "met" ? [{ name: limit.body, limit, ...answer }] : []),
+          played.motion.relations),
+          statement: reachEdges(played.report.statements.flatMap(({ statement, answers, wish }) => wish ? [] :
+            answers.flatMap((answer) => answer.wish || answer.outcome.type === "met" ? [] :
+              [{ name: statement.path.join("/"), ...answer }])), played.motion.relations),
+        };
+        report({ ...fields, edges, outcome: "refused", errors: value.success ? ["No target answers"] : value.errors });
+      } else report({ ...fields, outcome: "measured" });
     } finally {
       compiler.close();
     }
