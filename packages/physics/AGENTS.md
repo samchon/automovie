@@ -1,6 +1,6 @@
 # Physics
 
-`@automovie/physics` owns deterministic physical laws, collision and continuous clearance over time, contact mechanics, constrained solves, garment wear, loose-part simulation, and wind and water loads over compiled shapes. Static spatial queries belong to `@automovie/geometry`, motion compilation and timing to `@automovie/kinematics`, and sessions and cross-request stores to `@automovie/compiler`.
+`@automovie/physics` owns deterministic physical laws, collision and continuous clearance over time, swept-shape queries, contact mechanics, constrained solves, sheet-on-carrier settling, loose-part simulation, particle and fluid dynamics, and wind and water loads over compiled shapes. Static spatial queries, surface binding, static pattern wrapping, closed-form steady stream profiles and static support-load checks belong to `@automovie/geometry`, motion compilation and timing to `@automovie/kinematics`, placement continuity and holder custody to `@automovie/film` and `@automovie/compiler`, and sessions and cross-request stores to `@automovie/compiler`.
 
 | Task | Skill |
 | --- | --- |
@@ -11,9 +11,9 @@
 
 [State each law](.agents/skills/contracts/clauses.md#no-subject-knowledge) over shapes, masses, joints, materials, contacts and loads supplied by the caller, gravity included.
 
-- Give each kind of matter one solver: sheets, cords, volumes and rigid bodies. Wind and water only push on them. A garment, rope or wheel is data for it, never a formula of its own.
+- Give each kind of matter one solver: sheets, cords, volumes and rigid bodies. Wind and water only push on them, except closed-form damped-mode or pendulum lag for declared-lag motion. Reuse that one solver across carried sheets, free-flight impacts and coupled simulations; a garment, rope or wheel is data for it, never a second solver or formula of its own.
 - [Calculate as little as the picture needs](../../.agents/skills/optimization/work.md#method). Simulate only matter whose motion no declared path, cycle, lag, constraint or channel gives, such as a drawn rope or a falling object, and by the simplest standard method. Solve no lift or thrust that carries a body.
 - Never weaken a tolerance, break conservation or add a branch, option or tuned number for one archetype, garment, motion or prop. Take material values from the caller, [tolerances](.agents/skills/dynamics/SKILL.md#contact-and-clearance) from the request, and derive every other number from masses, lengths and time step.
 - When matter behaves wrongly, fix what the general solver misreads or which coupling it misses for all matter of that kind. Add a term only when the picture shows it is missing.
 - Keep prepared collision, clearance and winding structures strictly request-scoped, with [no module-level cache or `WeakMap`](../../.agents/skills/optimization/reuse.md#decide).
-- In shipped source, import implementation code only from the public root of `@automovie/geometry` (never `src/internal/`), and no `node:` module or `three`. `@automovie/compiler` injects its contracts.
+- In shipped source, import implementation code only from the public root of `@automovie/geometry` (never `src/internal/`), and never import or dynamically load a `node:` module or `three`. `@automovie/compiler` injects its contracts.

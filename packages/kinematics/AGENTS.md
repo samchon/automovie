@@ -1,6 +1,6 @@
 # Kinematics
 
-`@automovie/kinematics` turns motion declarations into time-continuous trajectories and prepared playback readers for any rig. It owns motion compilation, pose solves, path timing, support, bearing, clearance and span checks, shared clocks, clip fitting, additions, simulation ordering and compiled-motion audits. Shape and contact queries belong to `@automovie/physics` and `@automovie/geometry`, motion declarations to `@automovie/motions`, and cross-request sessions and stores to `@automovie/compiler`.
+`@automovie/kinematics` turns motion declarations into time-continuous trajectories and prepared playback readers for any rig. It owns rig assembly and forward kinematics, staging play-loop and edit-reuse algorithms, motion compilation, pose solves, path timing, support, bearing, clearance and span checks, shared clocks, clip fitting, additions, simulation ordering and compiled-motion audits. Shape, contact, particle, fluid and physical effect laws belong to `@automovie/physics` and `@automovie/geometry`, shot cue binding to `@automovie/film` and `@automovie/compiler`, motion declarations to `@automovie/motions`, and cross-request sessions, memoization and stores to `@automovie/compiler`.
 
 | Task | Skill |
 | --- | --- |
@@ -19,5 +19,5 @@ Compile every motion on every rig through the same general passes. [Never add](.
 - When a motion plays wrongly, find the general rule the passes miss, such as reach, a limit, a contact, support bearing or clock agreement. Fix it for every rig, or [add an operation](.agents/skills/compiler/declarations.md#add-an-operation) that declares the outcome.
 - A miss within the [tolerance](.agents/skills/solving/tolerances.md) adds no key, no round and no finding.
 - A fault in a declaration costs at most the statement that holds it, and the rest plays.
-- Keep compilation stateless across requests, with [no module-level cache or `WeakMap`](../../.agents/skills/optimization/reuse.md#decide); cross-request caching belongs to `@automovie/compiler`.
-- In shipped source, import implementation code only from the public roots of `@automovie/physics` and `@automovie/geometry`, and no `node:` module or `three`. A body arrives as data, so never import `@automovie/human`. `@automovie/compiler` injects its contracts.
+- Keep compilation stateless across requests, with [no module-level cache or `WeakMap`](../../.agents/skills/optimization/reuse.md#decide); cross-request caching belongs to `@automovie/compiler`. Read no ambient `globalThis` hooks in shipped source; accept progress or telemetry callbacks only through injected contracts.
+- In shipped source, import implementation code only from the public roots of `@automovie/physics` and `@automovie/geometry`, and never import or dynamically load a `node:` module or `three`. A body arrives as data, so never import `@automovie/human`. `@automovie/compiler` injects its contracts.

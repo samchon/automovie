@@ -9,6 +9,8 @@ description: Gives values their units, frames, clocks, missing-value meanings an
 - Where a value or rate can differ on the two sides of an instant, let the reader name the side.
 - Document separately what an absent field, `null` and an empty list mean. Never let one of them stand for both "none" and "not measured".
 - Describe an authored operation by its intent, parameters and references, never by solver steps, optimization decisions, callbacks or stores.
+- Never expose untyped `object` fields or private diagnostic ledgers in a published contract.
+- Give any opaque solver resume state in a compiled contract a branded handle with an explicit format version.
 
 ## Identity
 

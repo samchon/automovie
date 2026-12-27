@@ -8,7 +8,7 @@ Prefix public top-level names with `AutoMovie` and the singular PascalCase packa
 
 ## Layout
 
-- Follow dependency order from `@automovie/interface` through `@automovie/geometry`, `@automovie/physics`, `@automovie/kinematics` and `@automovie/film`. `@automovie/compiler` assembles them. `@automovie/motions` imports only `@automovie/interface`.
+- Follow dependency order from `@automovie/interface` through `@automovie/geometry`, `@automovie/physics`, `@automovie/kinematics` and `@automovie/film`. `@automovie/compiler` assembles them, and none of them imports `@automovie/human` or `@automovie/compiler`. `@automovie/motions` and `@automovie/archetypes` import only `@automovie/interface`.
 - Import other workspace packages only at public entry points, never via `src/internal/` or subpaths. Promote helpers needed by higher layers to the lower package's public API.
 - Export all SDK operations and their types at the package entry point. Group public declarations by topic under `src/` and operations in classes or namespaces, one block per owner.
 - Keep one exported declaration per non-test file. A public operation only delegates to package-private functions, which hold all its logic.
@@ -26,7 +26,7 @@ Prefix public top-level names with `AutoMovie` and the singular PascalCase packa
 
 ## Results and errors
 
-Return findings with the result and draw even imperfect results with them. Report missed targets or limits with measured errors. Withhold a result only when none exists, such as for missing input, or when the author requires strictness. Expose missing design choices as authored parameters.
+Return findings with the result and draw even imperfect results with them. Report missed targets or limits with measured errors. Withhold a result only when none exists, such as for missing input, or when the author requires strictness. Expose missing design choices as authored parameters. Propagate upstream errors and warnings whenever an operation composes or caches another, and report refused or damaged stored entries instead of rebuilding in silence.
 
 Return [IAutoMovieResult](../../../packages/interface/src/errors/IAutoMovieResult.ts) unless the contract requires a structure it cannot express. Reserve `null` for absent values and exceptions for unrecoverable structural failures. Put shared results and errors in `packages/interface/src/errors/` and operation-specific payload types in the operation's namespace.
 
