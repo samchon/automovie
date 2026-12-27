@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsSurfacePreparing as Surfaces } from "../../services/AutoMovieKinematicsSurfacePreparing";
 import { standCurve } from "../curve-writing/standCurve";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -102,6 +103,46 @@ describe("What a look behind another one tests", (): void => {
     // A hold that ends later is another one, and the swing within it is read again.
     const longer = recheck(look(10, 3, 1), look(10, 4, 1));
     assert.ok(longer.tested.some(({ name, start }) => /^\d/.test(name) && start === 1));
+  });
+
+  test("is nothing when only the solids of the same rigs are held ready anew", (): void => {
+    const plain: Checking.IProps = look(10, 3, 1);
+    /** The same bodies, whose solids a caller gives by readers that it makes for each look. */
+    const lent = (): Checking.IProps => ({ ...plain, staging: {
+      ...plain.staging, bodies: plain.staging.bodies.map((body) => ({ ...body, lines: () => Surfaces.lines(body.rig), gaps: () => Surfaces.gaps(body.rig) })),
+    } });
+    for (const before of [plain, lent()]) {
+      const { checked, warm } = recheck(before, lent());
+      assert.ok(checked.answers.requirements.length > 0);
+      for (const [index, one] of warm.answers.requirements.entries()) assert.equal(one, checked.answers.requirements[index]);
+    }
+  });
+
+  test("is nothing that a look at the same place of another play has tested alike, whatever came before it", (): void => {
+    const asked: Checking.IProps = look(10, 3, 1, 2);
+    const other: Checking.IChecked = acceptStaged(Checking.check(asked));
+    const lead: Checking.IProps = look(10, 3, 5);
+    const last: Checking.ILast = { ...lead, checked: acceptStaged(Checking.check(lead)) };
+    for (const before of [null, last]) {
+      const warm: Checking.IChecked = acceptStaged(Checking.check({ ...asked, last: before, beside: [{ ...asked, checked: other }] }));
+      assert.ok(warm.answers.requirements.length > 0);
+      for (const [index, one] of warm.answers.requirements.entries()) assert.equal(one, other.answers.requirements[index]);
+      assert.deepEqual(warm, other);
+    }
+  });
+
+  test("takes one part from another play and the next one from the look before it", (): void => {
+    // Of a swing at 1 s and one at 2 s the other play has seen only the first one, and the look before only the second one.
+    const now: Checking.IProps = look(10, 3, 1, 2);
+    const [beside, last] = [look(10, 3, 1), look(10, 3, 2)].map((one): Checking.ILast => ({ ...one, checked: acceptStaged(Checking.check(one)) }));
+    const warm: Checking.IChecked = acceptStaged(Checking.check({ ...now, last: last!, beside: [beside!] }));
+    assert.deepEqual(warm, acceptStaged(Checking.check(now)));
+    const partsOf = ({ checked }: Pick<Checking.ILast, "checked">): readonly unknown[] => checked.answers.requirements.flatMap(({ parts = [] }) => parts);
+    const known: ReadonlySet<unknown> = new Set([beside!, last!].flatMap(partsOf));
+    const swings: readonly number[] = warm.answers.requirements
+      .filter(({ asked: named }) => /^\d/.test(named!.name))
+      .flatMap(({ parts = [] }) => parts.filter((one) => !known.has(one)).map(({ start }) => start));
+    for (const swing of [1, 2]) assert.ok(!swings.includes(swing), `the swing at ${swing} s is tested again`);
   });
 });
 

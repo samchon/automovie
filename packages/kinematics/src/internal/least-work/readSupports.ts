@@ -66,7 +66,7 @@ import { wholeBody } from "./wholeBody";
  * from its movement and is no demand on its contacts. It has to lie on them with its weight alone,
  * unless the forces from outside are given.
  *
- * @param keep Gives the answers of the last look that still stand.
+ * @param keep Gives the answers of earlier looks that still stand.
  * @param holding Adds the holders of the bodies that a balance reads.
  * @returns One answer for each group in each phase. Their order does not depend on the movement.
  */
@@ -75,7 +75,7 @@ export function readSupports(
   keep: ReturnType<typeof keepAnswers>,
   holding: ReturnType<typeof prepareHeldReads>,
 ): IAutoMovieStagingResult<readonly IFindings[]> {
-  const { staging, interval, last }: AutoMovieKinematicsBaseChecking.IProps = props;
+  const { staging, interval, last, beside = [] }: AutoMovieKinematicsBaseChecking.IProps = props;
   // What a simulation holds is no contact. Its force is given like that of an influence.
   const loose: readonly AutoMovieKinematicsBaseChecking.ILoose[] = props.loose ?? [];
   const schedule: IAutoMovieResolvedSchedule = loose.length === 0 ? props.schedule : {
@@ -144,7 +144,7 @@ export function readSupports(
         anchors: touching.flatMap(({ anchors }): readonly IAutoMovieMotionInterval[] => anchors),
       };
       let kept: ReturnType<typeof keep> | null = null;
-      if (last && (props.forces === last.forces || sameContent(forces, forcesOn(last.forces, phase, bodies)))) {
+      if (last !== null || beside.length > 0) {
         const others: readonly number[] = touching
           .filter(({ moving }): boolean => moving.some((body: number): boolean => bodies.includes(body)))
           .flatMap(({ moving }): readonly number[] => moving)
@@ -152,9 +152,10 @@ export function readSupports(
         kept = keep("supports", asked.name, {
           ...asked, statement: -1,
           reads: holding([...own, ...others.map((body: number): IUnknown => wholeBody(staging, body))]),
+          stands: (look): boolean => props.forces === look.forces || sameContent(forces, forcesOn(look.forces, phase, bodies)),
         });
       }
-      answers.push(kept?.whole ?? { ...testGroup({ ...props, schedule }, group, phase, own, window, forces, kept), asked });
+      answers.push(kept?.whole ?? { ...testGroup({ ...props, schedule }, group, phase, own, window, forces, kept?.sources[0] ?? null), asked });
     }
   }
   return { success: true, value: answers };
@@ -163,6 +164,7 @@ type IPhase = IAutoMovieResolvedSchedule["phases"][number];
 type IHeld = AutoMovieKinematicsHolderReading.IHeld;
 type IUnknown = IAutoMovieResolvedPart.IUnknown;
 type IApplied = AutoMovieKinematicsMassMovement.IApplied;
+type IKept = ReturnType<ReturnType<typeof keepAnswers>>["sources"][number];
 
 /** Part of the tolerance to which a reserve is found. */
 const RESOLUTION: number = 0.1;
@@ -230,7 +232,7 @@ function forcesOn(
  * Both ends of a part are read from the inside, so a change that only touches it is not read.
  */
 function keepBorne(
-  { part, contacts }: ReturnType<ReturnType<typeof keepAnswers>>,
+  { part, contacts }: IKept,
   now: NonNullable<IFindings["contacts"]>,
   interval: IAutoMovieMotionInterval,
 ): KeptPart {
@@ -254,7 +256,7 @@ function testGroup(
   own: readonly IUnknown[],
   window: IAutoMovieMotionInterval,
   { applied, unknown }: IForces,
-  before: ReturnType<ReturnType<typeof keepAnswers>> | null,
+  before: IKept | null,
 ): IFindings {
   const { staging, schedule, pieces } = props;
   const near: number = staging.staging.tolerance.distance;

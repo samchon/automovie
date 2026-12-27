@@ -1,3 +1,4 @@
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IPasses } from "../leg-solving/IPasses";
 import { isSameStage } from "../staged-motion/isSameStage";
 import type { IPreparedCheck } from "./IPreparedCheck";
@@ -8,12 +9,27 @@ import { prepareCheck } from "./prepareCheck";
  *
  * The service stays the one that is handed over, so whoever counts it still does. Only the staging and
  * the seconds that were asked last are kept, because whoever changes them goes on with the changed ones.
+ *
+ * Each look is kept under its place in the play, so that another play, such as one behind an edit, finds what
+ * it saw there. The first look finds the last one of the other play too, since a body that is taken from it
+ * is finished from the begin on. A kept look holds only what it was handed and its answer.
+ *
+ * @param seen The looks of the other play, or nothing.
  */
 export function bindChecks(
   { checkBase }: Pick<IPasses, "checkBase">,
-): Pick<IPasses, "checkBase"> {
+  seen: ReadonlyMap<string, ILast> = new Map(),
+): IBoundChecks {
   let known: IPreparedCheck | null = null;
+  let place: string = "";
+  let order: number = 0;
+  const looks: Map<string, ILast> = new Map();
   return {
+    looks,
+    enter: (name) => {
+      place = name;
+      order = 0;
+    },
     checkBase: (unit, props) => {
       if (props.prepared !== undefined) return checkBase(unit, props);
       if (
@@ -23,7 +39,34 @@ export function bindChecks(
         !isSameStage(known.staging, props.staging)
       )
         known = prepareCheck(props);
-      return checkBase(unit, { ...props, prepared: known });
+      const name: string = `${place}/${order++}`;
+      const beside: ReadonlySet<ILast | undefined> =
+        new Set([seen.get(name), ...(props.last === null ? [[...seen.values()].at(-1)] : [])]);
+      const found: ReturnType<IPasses["checkBase"]> =
+        checkBase(unit, { ...props, prepared: known, beside: [...beside].filter((one) => one !== undefined) });
+      if (found.success) {
+        const { staging, schedule, pieces, masses, wanted, tracks, forces, loose, interval, last } = props;
+        looks.set(name, {
+          staging, schedule, pieces, masses, wanted, interval,
+          ...(tracks === undefined ? {} : { tracks }),
+          ...(forces === undefined ? {} : { forces }),
+          ...(loose === undefined ? {} : { loose }),
+          checked: found.value,
+          before: last?.checked.answers ?? null,
+        });
+      }
+      return found;
     },
   };
+}
+
+type ILast = AutoMovieKinematicsBaseChecking.ILast;
+
+/** The bound test, with what it has seen. */
+interface IBoundChecks extends Pick<IPasses, "checkBase"> {
+  /** Every look so far by its place. */
+  readonly looks: ReadonlyMap<string, ILast>;
+
+  /** Name the part of the play that follows. Its looks are counted from there. */
+  readonly enter: (name: string) => void;
 }

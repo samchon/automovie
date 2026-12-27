@@ -17,15 +17,13 @@ import { findChanges } from "./findChanges";
 import { prepareWantedPlaces } from "./prepareWantedPlaces";
 
 /**
- * Prepare to give the answers of the last look that still stand.
+ * Prepare to give the answers of earlier looks that still stand.
  *
- * An answer is found again by the name of what it answers. That has to say the same and, for a statement,
- * to be asked over the same seconds. It stands as a whole where nothing that it reads moves otherwise than
- * before, a change that only touches its time included. Otherwise it stands in each part between two
- * knots within which nothing changed. A part reads both of its ends from the inside, so a change that ends
- * where it begins counts only where the body has no piece on that inner side. A state that every second of
- * the answer reads, such as that from which a value is kept, takes all parts with it. Nothing stands
- * behind the first second at which a moment or a phase is another one.
+ * The looks of another play are asked before the last one of this play.
+ *
+ * A balance is read on from the loads that were found for the seconds before, so what it kept decides its last
+ * bits. Of another play it therefore stands only as a whole, and only where both plays went into it with one
+ * answer.
  *
  * @returns Gives what stands of the answer with a name in one of the two lists. On a first look it is nothing.
  */
@@ -36,8 +34,58 @@ export function keepAnswers(
   name: string,
   read: IRead,
 ) => IStanding {
-  const { staging, pieces, masses, last } = props;
-  if (last === null) return () => NOTHING;
+  const { last, beside = [] } = props;
+  const looks: readonly { readonly at: ILast; keep?: ReturnType<typeof keepFrom> }[] =
+    [...beside, ...(last === null ? [] : [last])].map((at) => ({ at }));
+  const balances: Map<IAnswers, ReadonlyMap<string, IFindings>> = new Map();
+  const balanceOf = (answers: IAnswers | null, name: string): IFindings | undefined => {
+    if (answers === null) return undefined;
+    let named: ReadonlyMap<string, IFindings> | undefined = balances.get(answers);
+    if (named === undefined) {
+      named = nameAnswers(answers.supports);
+      balances.set(answers, named);
+    }
+    return named.get(name);
+  };
+  /** Whether another play had the answer to a balance before its look that this one has. */
+  const isOneBefore = ({ before }: ILast, name: string): boolean =>
+    before !== undefined && balanceOf(before, name) === balanceOf(last?.checked.answers ?? null, name);
+  return (list, name, read) => {
+    const sources: IStood[] = [];
+    for (const look of looks) {
+      const isOther: boolean = list === "supports" && look.at !== last;
+      if ((isOther && !isOneBefore(look.at, name)) || read.stands?.(look.at) === false) continue;
+      const found: IStood | null = (look.keep ??= keepFrom(props, look.at))(list, name, read);
+      if (found === null) continue;
+      if (found.whole !== null) return { whole: found.whole, sources: [] };
+      if (!isOther) sources.push(found);
+    }
+    return { whole: null, sources };
+  };
+}
+
+/**
+ * Prepare to give the answers of one earlier look that still stand.
+ *
+ * An answer is found again by the name of what it answers. That has to say the same and, for a statement,
+ * to be asked over the same seconds. It stands as a whole where nothing that it reads moves otherwise than
+ * before, a change that only touches its time included. Otherwise it stands in each part between two
+ * knots within which nothing changed. A part reads both of its ends from the inside, so a change that ends
+ * where it begins counts only where the body has no piece on that inner side. A state that every second of
+ * the answer reads, such as that from which a value is kept, takes all parts with it. Nothing stands
+ * behind the first second at which a moment or a phase is another one.
+ *
+ * @returns Gives what stands of the answer with a name in one of the two lists, or `null` where nothing does.
+ */
+function keepFrom(
+  props: AutoMovieKinematicsBaseChecking.IProps,
+  last: ILast,
+): (
+  list: Exclude<keyof IAnswers, "clearances">,
+  name: string,
+  read: IRead,
+) => IStood | null {
+  const { staging, pieces, masses } = props;
   const likeness: ILookLikeness = compareLooks(props, last);
   const changes: readonly IBodyChanges[] = findChanges(
     last.pieces,
@@ -59,7 +107,7 @@ export function keepAnswers(
   const answerOf = (list: "requirements" | "supports", name: string): IFindings | undefined => {
     let named: ReadonlyMap<string, IFindings> | undefined = byName.get(list);
     if (named === undefined) {
-      named = new Map(last.checked.answers[list].flatMap((one) => (one.asked === undefined ? [] : [[one.asked.name, one]])));
+      named = nameAnswers(last.checked.answers[list]);
       byName.set(list, named);
     }
     return named.get(name);
@@ -114,15 +162,15 @@ export function keepAnswers(
     const { statement, reads, interval, anchors, target, struck = [] } = read;
     const known: IFindings | undefined = answerOf(list, name);
     if (known?.asked === undefined || !saysSame(list, read, known.asked) || !reads.every(({ body }): boolean => likeness.body(body)))
-      return NOTHING;
+      return null;
     const moved: ReturnType<typeof changesOfReads> = changesOfReads(changes, reads);
     const strays = (time: IAutoMovieMotionInterval): boolean =>
       moved.some(({ intervals }): boolean => intervals.some((one): boolean => touches(one, time)));
     // A blow on what hangs together with a body changes nothing that is read of its curves.
     const until: number = likeness.until([...reads.map(({ body }): number => body), ...struck]);
-    if (anchors.some((one): boolean => one.end > until || strays(one))) return NOTHING;
+    if (anchors.some((one): boolean => one.end > until || strays(one))) return null;
     const wished: readonly IAutoMovieMotionInterval[] | null = target === undefined ? [] : wantedChanges(statement, target);
-    if (wished === null) return NOTHING;
+    if (wished === null) return null;
     /** Whether nothing changes within a time whose ends are both read from the inside. */
     const standsWithin = (time: IAutoMovieMotionInterval): boolean =>
       moved.every(({ body, intervals }): boolean => intervals.every((one): boolean =>
@@ -155,12 +203,14 @@ export function keepAnswers(
   };
 }
 
+function nameAnswers(answers: readonly IFindings[]): ReadonlyMap<string, IFindings> {
+  return new Map(answers.flatMap((one) => (one.asked === undefined ? [] : [[one.asked.name, one]])));
+}
+
 /** The phases in which a simulation moves a body. */
 function loosePhases(loose: AutoMovieKinematicsBaseChecking.IProps["loose"], body: number): readonly number[] {
   return (loose ?? []).flatMap(({ bodies, phase }) => bodies.includes(body) ? [phase] : []);
 }
-
-const NOTHING: IStanding = { whole: null, contacts: null, part: () => null };
 
 function touches(one: IAutoMovieMotionInterval, time: IAutoMovieMotionInterval): boolean {
   return one.start <= time.end && one.end >= time.start;
@@ -172,13 +222,24 @@ function clip(time: IAutoMovieMotionInterval, looked: IAutoMovieMotionInterval):
 
 type IAnswers = AutoMovieKinematicsBaseChecking.IAnswers;
 
+type ILast = AutoMovieKinematicsBaseChecking.ILast;
+
 type IWanted = AutoMovieKinematicsBaseChecking.IWanted;
 
 /** What a requirement reads of what is handed to a look. */
-type IRead = Pick<IRequirement, "statement" | "reads" | "interval" | "anchors" | "target" | "flights" | "struck">;
+interface IRead extends Pick<IRequirement, "statement" | "reads" | "interval" | "anchors" | "target" | "flights" | "struck"> {
+  /** Whether what it reads beside the movement and the statements was the same at an earlier look. Absent, it reads nothing else. */
+  readonly stands?: (last: ILast) => boolean;
+}
 
-/** What stands of an answer. */
-interface IStanding {
+/** What stands of an answer in all earlier looks. */
+interface IStanding extends Pick<IStood, "whole"> {
+  /** The looks in which only parts of it can stand, in the order in which they are asked. */
+  readonly sources: readonly Omit<IStood, "whole">[];
+}
+
+/** What stands of an answer in one earlier look. */
+interface IStood {
   /**
    * All of it, or `null` where a part has to be tested, and where an answer with a miss reaches behind
    * the end of a look that ends earlier.

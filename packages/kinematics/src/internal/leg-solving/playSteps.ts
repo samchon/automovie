@@ -47,6 +47,7 @@ import type { ICorrected } from "./ICorrected";
 import type { ILegAsked } from "./ILegAsked";
 import type { ILook } from "./ILook";
 import type { ILooked } from "./ILooked";
+import type { ILooks } from "./ILooks";
 import type { IMovement } from "./IMovement";
 import type { IOpenedLeg } from "./IOpenedLeg";
 import type { IPassState } from "./IPassState";
@@ -113,6 +114,8 @@ import { valueOrBefore } from "./valueOrBefore";
  *   movement asks for.
  * @param asked Where a leg goes on and how far it is needed, or `null` for a whole staging.
  * @param before What the play before has seen, at other seconds or with other touches, or `null`.
+ * @param beside What another play has seen at each place, such as the one before an edit. The answer has the same bits
+ *   with it. Its bodies and statements need the same numbers.
  */
 export function playSteps(
   declared: ITimed,
@@ -120,12 +123,14 @@ export function playSteps(
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
   asked: Pick<ILegAsked, "open" | "ends"> | null = null,
   before: ILooked | null = null,
+  beside?: ILooks,
 ): IPlayedSteps | IRetimed {
+  const { checkBase, enter, looks }: ReturnType<typeof bindChecks> = bindChecks(declared.passes, beside);
   // All steps speak of one staging at one set of seconds, so what hangs on these alone is prepared once.
   let timed: ITimed = {
     ...declared,
     passes: {
-      ...declared.passes, ...bindClearances(declared.passes), ...bindPoses(declared.passes), ...bindChecks(declared.passes),
+      ...declared.passes, ...bindClearances(declared.passes), ...bindPoses(declared.passes), checkBase,
       ...bindSurfaces(declared.passes), ...bindStarts(declared.passes), orderSolve: bindOrder(),
     },
   };
@@ -186,7 +191,7 @@ export function playSteps(
     );
   /** What stood before each step that moved bodies, where something loose may push them. */
   const marks: Map<number, IProgress> = new Map();
-  const first: IPassed | IRetimed = playFrom({
+  const first: IPassed | IRetimed = playFrom("first", {
     step: 0,
     timed,
     begun,
@@ -216,7 +221,7 @@ export function playSteps(
   // The steps before the first one that did not know its loads would come out as they are.
   const mark: IProgress = marks.get(first.loaded.step)!;
   const { loads } = first.played.movement.outside;
-  const second: IPassed | IRetimed = playFrom({
+  const second: IPassed | IRetimed = playFrom("second", {
     ...mark,
     movement: { ...mark.movement, outside: { ...mark.movement.outside, loads } },
   }, first.played.looked);
@@ -227,13 +232,13 @@ export function playSteps(
   return (compareScores(one!, other!) < 0 ? first : second).close();
 
   /** Play all steps from one of them on. What an earlier play has seen helps the first of them. */
-  function playFrom(from: IProgress, seen: ILooked | null): IPassed | IRetimed {
+  function playFrom(pass: "first" | "second", from: IProgress, seen: ILooked | null): IPassed | IRetimed {
     let { timed, begun, movement, look } = from;
     let looked: ILooked | null = seen;
     /** Give a play up for other times, with what it has seen. */
     const again = ({ look: last, ...next }: IRetimed): IRetimed => {
       const seenLast: ILooked | null = last === undefined ? looked : { timed, look: last };
-      return seenLast === null ? next : { ...next, looked: seenLast };
+      return seenLast === null ? next : { ...next, looked: seenLast, looks };
     };
     // What was found is told only of the movement that stays.
     const told: Parameters<IPasses["tell"]>[] = [...from.told];
@@ -303,6 +308,7 @@ export function playSteps(
           step, timed, begun, movement, look, done: [...done], known: [...known],
           told: [...told], knots: [...knots], held: [...held], rounds: [...rounds], assumed: [...assumed],
         });
+      enter(`${pass}/${step}`);
       const changed = madeOr(step, beginChanged(timed, movement, step, leg), {
         timed,
         movement,
@@ -460,6 +466,7 @@ export function playSteps(
       ({ interval }) => interval.end <= end,
     );
     const judge = (last: ILook | null): Pick<ILook, "checked" | "distances"> => {
+      enter(`${pass}/end`);
       const only: ReturnType<typeof checkMovement> = checkMovement(
         timed,
         movement,
@@ -500,6 +507,7 @@ export function playSteps(
       loose: legsOfRuns(timed, movement.runs, leg),
       distances,
       looked,
+      looks,
     };
     return {
       type: "passed",
@@ -615,4 +623,7 @@ interface IPlayedSteps extends IPlayed {
 
   /** The last look of a step, or that of the play before when no step has looked. `null` when there is none. */
   readonly looked: ILooked | null;
+
+  /** All looks at it, for a play that differs from this one in little. */
+  readonly looks: ILooks;
 }

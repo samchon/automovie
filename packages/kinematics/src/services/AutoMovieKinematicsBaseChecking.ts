@@ -95,6 +95,13 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly last: ILast | null;
 
     /**
+     * Looks of another play, such as that before an edit, in the order in which they are asked. They spare
+     * what `last` spares, for everything that they saw move alike, and the result has the same bits with
+     * them. Their bodies and statements need the same numbers. Absent, there was none.
+     */
+    readonly beside?: readonly ILast[];
+
+    /**
      * What `prepare` has made of this staging, its reads and its seconds, for whoever tests several
      * movements of it. Absent, it is made here. The answer is the same.
      */
@@ -111,6 +118,12 @@ export namespace AutoMovieKinematicsBaseChecking {
   > {
     /** Its answer. */
     readonly checked: IChecked;
+
+    /**
+     * The answers of the look from which it began, or `null` for a first one. Another play keeps its balances
+     * only with them. Absent, they are not known.
+     */
+    readonly before?: IAnswers | null;
   }
 
   /** The movement of a common mass, with what it decides. */

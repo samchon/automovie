@@ -91,9 +91,46 @@ test("a second look reads each contact once for all bodies that stand", (): void
 });
 
 test("a balance is read again only where the bodies or their contacts move otherwise", (): void => {
+  const [before, now] = [swayed(0), swayed(0.01)];
+  const checked: Checking.IChecked = acceptStaged(Checking.check(before));
+  const cold: Checking.IChecked = acceptStaged(Checking.check(now));
+  const warm: Checking.IChecked = acceptStaged(Checking.check({ ...now, last: { ...before, checked } }));
+  assert.deepEqual(warm, cold);
+  const parts = (one: Checking.IChecked) => one.answers.supports[1]!.parts!;
+  const tested = parts(warm).filter((one) => !parts(checked).includes(one)).map(({ start, end }) => [start, end]);
+  assert.deepEqual(tested, [[1.4, 1.5], [1.5, 1.6]]);
+  assert.equal(parts(warm).length, 4);
+});
+
+test("a balance of another play stands only where both plays had one answer to it before", (): void => {
+  const [still, aside, further] = [swayed(0), swayed(0.01), swayed(0.02)];
+  const look = (props: Checking.IProps, last: Checking.ILast | null, ...beside: readonly Checking.ILast[]): Checking.ILast => ({
+    ...props, checked: acceptStaged(Checking.check({ ...props, last, beside })), before: last?.checked.answers ?? null,
+  });
+  const balance = ({ checked }: Checking.ILast): IFindings => checked.answers.supports[1]!;
+  const first: Checking.ILast = look(still, null);
+  const second: Checking.ILast = look(aside, first);
+
+  // The same looks once more take everything, one behind the other.
+  const again: Checking.ILast = look(still, null, first);
+  assert.equal(balance(again), balance(first));
+  assert.equal(balance(look(aside, again, second)), balance(second));
+
+  // Behind another look the balance is read on from other loads, and so it is where nobody tells what was before.
+  const other: Checking.ILast = look(further, null, first);
+  assert.notEqual(balance(other), balance(first));
+  const { before: _before, ...unnamed } = second;
+  for (const [last, beside] of [[other, second], [null, second], [again, first], [again, unnamed]] as const) {
+    const found: Checking.ILast = look(aside, last, beside);
+    assert.notEqual(balance(found), balance(second));
+    assert.deepEqual(found, look(aside, last));
+  }
+});
+
+/** A load on a floor that goes aside between 1.4 and 1.6 s by twice a way, and back. */
+function swayed(way: number): Checking.IProps {
   const input: Checking.IProps = checkInput(1, [seat]);
-  /** The load goes aside between 1.4 and 1.6 s by twice a way, and back. */
-  const move = (way: number): Checking.IProps => ({
+  return {
     ...input, pieces: input.pieces.map((one) => {
       if (one.body !== 1) return one;
       const stands: readonly number[] = Array.from({ length: 3 }, (_, axis) => one.place!.coefficients[4 * axis]!);
@@ -106,17 +143,8 @@ test("a balance is read again only where the bodies or their contacts move other
         coefficients: Float64Array.from(cubics.flatMap(([a, b, c, d]) => [stands[0]! + a!, b!, c!, d!, stands[1]!, 0, 0, 0, stands[2]!, 0, 0, 0])),
       } };
     }),
-  });
-  const [before, now] = [move(0), move(0.01)];
-  const checked: Checking.IChecked = acceptStaged(Checking.check(before));
-  const cold: Checking.IChecked = acceptStaged(Checking.check(now));
-  const warm: Checking.IChecked = acceptStaged(Checking.check({ ...now, last: { ...before, checked } }));
-  assert.deepEqual(warm, cold);
-  const parts = (one: Checking.IChecked) => one.answers.supports[1]!.parts!;
-  const tested = parts(warm).filter((one) => !parts(checked).includes(one)).map(({ start, end }) => [start, end]);
-  assert.deepEqual(tested, [[1.4, 1.5], [1.5, 1.6]]);
-  assert.equal(parts(warm).length, 4);
-});
+  };
+}
 
 test.each([1e-14, 1e-12])("a time of %d s, over which a place changes by rounding, asks for no force", (length): void => {
   const input: Checking.IProps = checkInput(1, [seat]);

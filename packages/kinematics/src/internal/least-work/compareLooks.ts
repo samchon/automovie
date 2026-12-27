@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieResolvedBody,
   IAutoMovieResolvedPhase,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsSurfacePreparing } from "../../services/AutoMovieKinematicsSurfacePreparing";
 import { sameContent } from "../frame-reading/sameContent";
 import { bodiesOfStatement } from "../staging-opening/bodiesOfStatement";
 import type { ILookLikeness } from "./ILookLikeness";
@@ -57,7 +59,7 @@ export function compareLooks(
     body: (number) => {
       let found: boolean | undefined = bodies.get(number);
       if (found === undefined) {
-        found = sameContent(last.staging.bodies[number], staging.bodies[number]);
+        found = sameContent(declared(last.staging.bodies[number]!), declared(staging.bodies[number]!));
         bodies.set(number, found);
       }
       return found;
@@ -66,6 +68,12 @@ export function compareLooks(
 }
 
 type IStaged = Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "pieces">;
+
+/** A body without the solids that a caller holds ready beside its rig, which say nothing that the rig does not. */
+function declared(body: IAutoMovieResolvedBody & AutoMovieKinematicsSurfacePreparing.ISurfaces): IAutoMovieResolvedBody {
+  const { lines: _lines, gaps: _gaps, ...said } = body;
+  return said;
+}
 
 /** The first second at which a moment or a phase is another one. */
 function firstChange(was: IAutoMovieResolvedSchedule, is: IAutoMovieResolvedSchedule): number {

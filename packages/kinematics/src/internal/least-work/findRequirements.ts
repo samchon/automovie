@@ -12,6 +12,7 @@ import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRequirement } from "./IRequirement";
 import type { IRigRequirement } from "./IRigRequirement";
 import type { KeptPart } from "./KeptPart";
+import { firstPart } from "./firstPart";
 import type { keepAnswers } from "./keepAnswers";
 import { nameRequirements } from "./nameRequirements";
 import { prepareCheck } from "./prepareCheck";
@@ -24,7 +25,7 @@ import { tellFaults } from "./tellFaults";
 /**
  * Test everything that the joints of the rigs and the statements ask of a movement.
  *
- * @param keep Gives the answers of the last look that still stand.
+ * @param keep Gives the answers of earlier looks that still stand.
  * @param held Adds the holders of the bodies that something reads.
  * @returns One answer for each requirement. Their order does not depend on the movement.
  */
@@ -65,9 +66,9 @@ export function findRequirements(
     };
     if (window.start > window.end)
       return { violations: [], untested: [] };
-    const { whole, part }: ReturnType<typeof keep> = keep("requirements", name, one);
+    const { whole, sources }: ReturnType<typeof keep> = keep("requirements", name, one);
     return whole ?? {
-      ...tellFaults(one, window, test(window, part)),
+      ...tellFaults(one, window, test(window, firstPart(sources.map(({ part }) => part)))),
       asked: { name, interval: one.interval, anchors: one.anchors },
     };
   };

@@ -71,6 +71,38 @@ test("what is asked of a staging is listed once for all looks, until a statement
   assert.equal(lists.at(-1), own);
 });
 
+test("a play finds beside each look the one of another play at its place, and at first also how that play ended", (): void => {
+  const given: Checking.IProps["beside"][] = [];
+  /** Look at three movements, two of them in one part of the play, each behind the one before it. */
+  const play = (seen: ReturnType<typeof bindChecks>["looks"] | undefined, ...angles: readonly number[]): ReturnType<typeof bindChecks>["looks"] => {
+    const bound = bindChecks({
+      checkBase: (unit, props) => {
+        given.push(props.beside);
+        return check(unit, props);
+      },
+    }, seen);
+    let last: Checking.ILast | null = null;
+    for (const [index, look] of lean(...angles).entries()) {
+      if (index !== 1) bound.enter(index === 0 ? "swing" : "rest");
+      last = { ...look, checked: acceptStaged(bound.checkBase("arm", { ...look, last })) };
+    }
+    return bound.looks;
+  };
+  const first = play(undefined, 0, 10, 20);
+  assert.deepEqual(given.splice(0), [[], [], []]);
+  assert.deepEqual([...first.keys()], ["swing/0", "swing/1", "rest/0"]);
+  assert.equal(first.get("swing/0")!.before, null);
+  assert.equal(first.get("rest/0")!.before, first.get("swing/1")!.checked.answers);
+
+  const second = play(first, 0, 11, 20);
+  const [start, middle, end] = [...first.values()];
+  assert.deepEqual(given, [[start, end], [middle], [end]]);
+  for (const place of ["swing/0", "rest/0"])
+    for (const [index, one] of second.get(place)!.checked.answers.requirements.entries())
+      assert.equal(one, first.get(place)!.checked.answers.requirements[index]);
+  assert.deepEqual([...second.values()].map(({ checked }) => checked), [...play(undefined, 0, 11, 20).values()].map(({ checked }) => checked));
+});
+
 test("the order of the looks at one staging changes no answer, and neither does the list", (): void => {
   const looks: readonly Checking.IProps[] = lean(0, 10, 400);
   const { kept, fresh } = readEveryOrder(
