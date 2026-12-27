@@ -1,14 +1,13 @@
-import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import type { IAutoMovieStagedMotion } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { stageOne } from "../test/render/stageOne";
 import type { IMotionRow } from "./IMotionRow";
 import { prepareMotionRows } from "./prepareMotionRows";
 
 test("opens a motion at the first question and gives the reading of a second again", (): void => {
-  const motion: IAutoMovieStagedMotion = stageOne(
+  const staged: IAutoMovieStagedMotion = stageOne(
     {
       links: ["upper", "lower"],
       joints: [{
@@ -19,17 +18,23 @@ test("opens a motion at the first question and gives the reading of a second aga
     },
     [{ times: [0, 1], coefficients: [0, 0, 0, 0] }],
   );
-  const opened = vi.spyOn(AutoMovieKinematicsMotionPlaying, "prepare");
-  try {
-    const rows: ReturnType<typeof prepareMotionRows> = prepareMotionRows(motion);
-    assert.equal(opened.mock.calls.length, 0);
-    const read: IMotionRow = rows()!;
-    assert.equal(rows(), read);
-    assert.equal(opened.mock.calls.length, 1);
-    assert.equal(read(0.5), read(0.5));
-    assert.notEqual(read(0.5), read(1));
-    assert.deepEqual([read(0.5).second, read(1).second], [0.5, 1]);
-  } finally {
-    opened.mockRestore();
-  }
+  // Opening a motion has to read its curves, so their reads show each opening.
+  let reads: number = 0;
+  const motion: IAutoMovieStagedMotion = {
+    ...staged,
+    get curves(): IAutoMovieStagedMotion["curves"] {
+      ++reads;
+      return staged.curves;
+    },
+  };
+  const rows: ReturnType<typeof prepareMotionRows> = prepareMotionRows(motion);
+  assert.equal(reads, 0);
+  const read: IMotionRow = rows()!;
+  const opened: number = reads;
+  assert.ok(opened > 0);
+  assert.equal(rows(), read);
+  assert.equal(reads, opened);
+  assert.equal(read(0.5), read(0.5));
+  assert.notEqual(read(0.5), read(1));
+  assert.deepEqual([read(0.5).second, read(1).second], [0.5, 1]);
 });

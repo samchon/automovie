@@ -11,17 +11,19 @@ import { prepareInspectionPathMatcher } from "./prepareInspectionPathMatcher";
  * id the two paths are one, and the pattern keeps exactly the meaning the
  * inspection path alone gives it.
  *
- * Each pattern is compiled when a path first asks it, so one that no path asks
- * refuses nothing.
+ * Each pattern is read and compiled once, when a path first asks it, so one that
+ * no path asks refuses nothing.
  */
 export function prepareInspectionPatterns(
   patterns: readonly string[],
 ): (path: string, identity?: string) => boolean {
   const matchers: ((path: string) => boolean)[] = [];
-  return (path: string, identity: string = path): boolean =>
-    patterns.some((pattern: string, at: number): boolean => {
+  return (path: string, identity: string = path): boolean => {
+    for (let at: number = 0; at < patterns.length; ++at) {
       const matches: (path: string) => boolean = (matchers[at] ??=
-        prepareInspectionPathMatcher(pattern));
-      return matches(path) || (identity !== path && matches(identity));
-    });
+        prepareInspectionPathMatcher(patterns[at]!));
+      if (matches(path) || (identity !== path && matches(identity))) return true;
+    }
+    return false;
+  };
 }
