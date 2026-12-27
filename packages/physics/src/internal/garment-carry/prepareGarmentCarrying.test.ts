@@ -349,6 +349,9 @@ describe("garment carrying", () => {
       return order.map((_, i) => [first[i], lifted[i]]);
     };
     assert.deepEqual(run([thin, thick]), run([thick, thin]).reverse());
+    // With 2.5 mm of clearance only half a millimetre remains for curvature.
+    const capped = { clearance: 0.0025, height: 0.013 };
+    assert.deepEqual(run([thin, capped]), run([capped, thin]).reverse());
   });
 
   it("binds on the neutral skin even after reading a raised pose", (): void => {
