@@ -6,7 +6,6 @@ import { describe, test } from "vitest";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
-import { sum } from "../../../internal/statement/sum";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { initialFrames } from "../../../internal/test/staging/initialFrames";
@@ -184,7 +183,7 @@ describe("Declared supports during changes of stance", (): void => {
 
   test("keeps the seat through gathering and the feet through standing, with the cut scoped to the way", (): void => {
     const on = onPart("stool", "top");
-    const input = { ...START, id: "sit", on, seconds: 1.4 };
+    const input = { ...START, id: "sit", on, seconds: { lowers: 0.77, sits: 0.63 } };
     const full = AutoMovieMotionSeat.sit(input);
     const stopped = AutoMovieMotionSeat.sit({ ...input, until: at("start", 0.6) });
     const sit = supports(full);
@@ -204,13 +203,13 @@ describe("Declared supports during changes of stance", (): void => {
     assert.deepEqual(sit.sites("lowers"), FEET);
     assert.deepEqual(sit.sites("sits"), [...FEET, "seat"]);
     const rise = supports(AutoMovieMotionSeat.rise({
-      ...START, id: "rise", on, from: at("sit/end"), seconds: 1,
+      ...START, id: "rise", on, from: at("sit/end"), seconds: { gathers: 0.35, rises: 0.3, stands: 0.35 }, gatherLean: 0.35, riseLean: 0.1,
     }));
     assert.deepEqual(rise.sites("begin"), sit.sites("sits"));
     assert.deepEqual(rise.sites("gathers"), FEET);
     assert.deepEqual(rise.sites("rises"), FEET);
     assert.deepEqual(rise.sites("stands"), FEET);
-    assert.deepEqual(["gathers", "rises", "stands"].map(rise.delay), [0.35, 0.3, 0.35].map((factor) => sum({ value: 1, factor })));
+    assert.deepEqual(["gathers", "rises", "stands"].map(rise.delay), [0.35, 0.3, 0.35]);
     const bends = rise.way.statements.flatMap((goal) => {
       if (goal.type !== "goal" || goal.aim.type !== "measure" || goal.aim.measure.type !== "coordinate")
         return [];
@@ -222,7 +221,9 @@ describe("Declared supports during changes of stance", (): void => {
   });
 
   test("the chest of a sitter is ahead of the seat by the stated share of a leg", (): void => {
-    const { way } = supports(AutoMovieMotionSeat.sit({ ...START, id: "sit", on: onPart("stool", "top"), leans: 0.08 }));
+    const tabled = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.9 }, { at: 1, value: 0.5 }] };
+    const { way, delay } = supports(AutoMovieMotionSeat.sit({ ...START, id: "sit", on: onPart("stool", "top"), seconds: { lowers: tabled, sits: 0.63 }, leans: 0.08 }));
+    assert.deepEqual(delay("lowers"), tabled);
     const ahead = way.statements.flatMap((goal) =>
       goal.type === "goal" && goal.when.type === "moment" && goal.when.at.type === "instant" && goal.when.at.id === "../sits" &&
       goal.aim.type === "frame" && goal.aim.frame.type === "body" && goal.aim.frame.frame === "chest" ? [goal.aim.hold?.z] : []);

@@ -25,7 +25,7 @@ export const MATRIX_ACTS: Readonly<Record<string, IMatrixAct>> = {
       by: "leg", seconds: 0.6, loads: 0.3, shared: 0.2, on: AutoMovieMotionWalk.ROLLS, lifts: 0.05, arms: { swings: 0.1, out: 0.2 }, trunk: AutoMovieMotionWalk.TRUNK,
     }),
   },
-  sit: { by: PEOPLE, act: () => AutoMovieMotionSeat.sit({ ...START, on: onPart("stool", "top") }) },
+  sit: { by: PEOPLE, act: () => AutoMovieMotionSeat.sit({ ...START, on: onPart("stool", "top"), seconds: { lowers: 0.77, sits: 0.63 } }) },
   kneel: { by: PEOPLE, act: () => AutoMovieMotionKneel.kneel({ ...START, ground: GROUND, side: "left", on: "both", rises: true, seconds: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0.3 } }) },
   lieDown: { by: PEOPLE, act: () => AutoMovieMotionFloor.down({ ...START, ground: GROUND, side: "right", onto: "back", still: 0.3 }) },
   dig: {

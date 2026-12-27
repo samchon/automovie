@@ -45,7 +45,7 @@ describe("Sitting down and rising from a seat", (): void => {
 
     const stopped = AutoMovieMotionSeat.sit({
       id: "sits", body: "a", from: STAGE_START, on: onPart("stool", "top"),
-      seconds: 1.4, until: { ...STAGE_START, offset: 0.6 },
+      seconds: { lowers: 0.77, sits: 0.63 }, until: { ...STAGE_START, offset: 0.6 },
     });
     const footing = stopped.statements.find(({ id }) => id === "footing");
     assert.ok(footing?.type === "group");
@@ -97,8 +97,8 @@ describe("Sitting down and rising from a seat", (): void => {
     const played = playActs({
       bodies: [GROUND, body, stool],
       statements: [
-        AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { type: "instant", id: "rises/begin" }, body: "a", on: onPart("stool", "top"), seconds: 1.2, leans: 0.08 }),
-        AutoMovieMotionSeat.rise({ id: "rises", from: { type: "instant", id: "sits/end" }, body: "a", on: onPart("stool", "top"), seconds: 1.0, leans: 0.08 }),
+        AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { type: "instant", id: "rises/begin" }, body: "a", on: onPart("stool", "top"), seconds: { lowers: 0.66, sits: 0.54 }, leans: 0.08 }),
+        AutoMovieMotionSeat.rise({ id: "rises", from: { type: "instant", id: "sits/end" }, body: "a", on: onPart("stool", "top"), seconds: { gathers: 0.35, rises: 0.3, stands: 0.35 }, gatherLean: 0.43, riseLean: 0.1 }),
       ],
     });
     assertNear(played.second("sits/lowers"), 0.55 * 1.2, "sits lowers");
@@ -118,7 +118,7 @@ describe("Sitting down and rising from a seat", (): void => {
     const previous = poses;
     const played = playActs({
       seconds: 1.6, bodies: [GROUND, body, stool],
-      statements: [AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { ...STAGE_START, offset: 0.6 }, body: "a", on: onPart("stool", "top"), seconds: 1.4 })],
+      statements: [AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { ...STAGE_START, offset: 0.6 }, body: "a", on: onPart("stool", "top"), seconds: { lowers: 0.77, sits: 0.63 } })],
     }, ({ motion, reader }) => {
       // Keep the two sides of the cut separate from the first interval after it.
       // The first violated limit need not name all of the held feet.

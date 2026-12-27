@@ -13,7 +13,6 @@ import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { outward } from "../../../internal/statement/outward";
-import { sum } from "../../../internal/statement/sum";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { beat } from "../../../internal/whole-body/beat";
 import { bendsOf } from "../../../internal/whole-body/bendsOf";
@@ -23,6 +22,7 @@ import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { underFeet } from "../../../internal/whole-body/underFeet";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
@@ -37,18 +37,40 @@ import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
  * link `chest`.
  */
 export namespace AutoMovieMotionSeat {
-  /** What both ways take. */
+  /** What both ways share. */
   export interface ISeat extends IAutoMovieMotionStart {
     readonly body: IAutoMovieMotionBody;
 
     /** Where the seat of the body rests, with `+Y` up and `+Z` the way a sitter looks. */
     readonly on: IAutoMovieFrameReference;
+  }
 
-    /** Seconds of the whole way. 1.4 when absent. */
-    readonly seconds?: number;
+  /** Sitting down onto a seat. */
+  export interface ISit extends ISeat {
+    /** Authored beat durations for lowering toward the seat and settling onto it. */
+    readonly seconds: {
+      readonly lowers: AutoMovieMotionWhen;
+      readonly sits: AutoMovieMotionWhen;
+    };
 
-    /** Legs by which the chest is ahead of the hips of a sitter, negative when they lean back. 0 when absent. */
+    /** Legs by which the chest is ahead of the hips while seated, negative when leaning back. 0 when absent. */
     readonly leans?: number;
+  }
+
+  /** Rising from a seat to standing. */
+  export interface IRise extends ISeat {
+    /** Authored beat durations for gathering forward, rising off the seat, and coming to a stand. */
+    readonly seconds: {
+      readonly gathers: AutoMovieMotionWhen;
+      readonly rises: AutoMovieMotionWhen;
+      readonly stands: AutoMovieMotionWhen;
+    };
+
+    /** Legs by which the chest comes ahead of the seat at `gathers` to bring weight over the feet. */
+    readonly gatherLean: number;
+
+    /** Legs by which the chest is ahead of the feet at `rises`. */
+    readonly riseLean: number;
   }
 
   /**
@@ -58,7 +80,7 @@ export namespace AutoMovieMotionSeat {
    * @returns The act with the moments `begin`, `lowers`, `sits` and `end`.
    */
   export function sit(
-    { body, on, seconds = 1.4, leans = 0, ...start }: ISeat,
+    { body, on, seconds, leans = 0, ...start }: ISit,
   ): IAutoMovieStagingGroup {
     const { chestAt } = standsOn({ body, stood: start.from });
     const { leg, legs } = limbsOf(body);
@@ -67,12 +89,12 @@ export namespace AutoMovieMotionSeat {
       ...start,
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "lowers" }],
       beats: [
-        beat("lowers", sum({ value: seconds, factor: 0.55 }), {
+        beat("lowers", seconds.lowers, {
           root: { frame: onPart(body), in: on, facing: 0, spread: spreads.hips },
           named: [halfWay(body, on, start.from), chestAt(legs({ z: 0.13 }))],
           sets: "begin",
         }),
-        beat("sits", sum({ value: seconds, factor: 0.45 }), {
+        beat("sits", seconds.sits, {
           root: over(body, on),
           named: [
             {
@@ -123,7 +145,7 @@ export namespace AutoMovieMotionSeat {
    * @returns The act with the moments `begin`, `gathers`, `rises`, `stands` and `end`.
    */
   export function rise(
-    { body, on, seconds = 1.4, leans = 0, ...start }: ISeat,
+    { body, on, seconds, gatherLean, riseLean, ...start }: IRise,
   ): IAutoMovieStagingGroup {
     const { from } = start;
     const { leg } = limbsOf(body);
@@ -139,21 +161,21 @@ export namespace AutoMovieMotionSeat {
       ...start,
       balanced: [{ bodies: [bodyOf.id(body)], from: "gathers", to: null }],
       beats: [
-        beat("gathers", sum({ value: seconds, factor: 0.35 }), {
+        beat("gathers", seconds.gathers, {
           named: [
             {
               frame: onPart(body, "chest"),
               in: on,
-              place: { x: 0, z: leg(sum(leans, 0.35)) },
+              place: { x: 0, z: leg(gatherLean) },
               spread: spreads.chest,
             },
           ],
           sets: "begin",
         }),
-        beat("rises", sum({ value: seconds, factor: 0.3 }), {
-          named: [trunk(0.1)],
+        beat("rises", seconds.rises, {
+          named: [trunk(riseLean)],
         }),
-        beat("stands", sum({ value: seconds, factor: 0.35 }), {
+        beat("stands", seconds.stands, {
           root: {
             frame: onPart(body),
             in: feetUnder,

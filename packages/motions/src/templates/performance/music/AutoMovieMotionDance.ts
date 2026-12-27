@@ -6,7 +6,6 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
-import { footAfter } from "../../../internal/dance/footAfter";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
@@ -72,6 +71,9 @@ export namespace AutoMovieMotionDance {
     /** Where the hips are then. Open over the bearing foot when absent. */
     readonly hips?: IPlace;
 
+    /** Degrees to the left the hips face when `hips` is absent. 0 when absent. */
+    readonly facing?: number;
+
     /** Legs by which the hips are higher than in a stand, negative when lower. Open when absent. */
     readonly rises?: number;
 
@@ -110,30 +112,26 @@ export namespace AutoMovieMotionDance {
 
     /** Seconds from the last footfall to a quiet stand, the moment `stood`. `null`, the body stays as the last step leaves it. */
     readonly closes: number | null;
+
+    /** Degrees to the left the hips face at `stood` when `closes` is not `null`. 0 when absent. */
+    readonly endFacing?: number;
   }
 
   /** Step by step. Each foot stays where it came down until its next step. */
   export function steps(
-    { body, by, stood: stoodAt, steps: falls, lift, air, closes, ...start }: ISteps,
+    { body, by, stood: stoodAt, steps: falls, lift, air, closes, endFacing = 0, ...start }: ISteps,
   ): IAutoMovieStagingGroup {
     const stood: IAutoMovieInstantReference = stoodAt ?? start.from;
     const { leg, placed, touches, wayFrom } = floorOf(body, by, stood);
     const { massOver } = standsOn({ body, stood });
     const spreads = spreadsOf(body);
-    const turnAfter = (count: number): IAutoMovieNumberSum => between(
-      footAfter(falls, "left", count).turn,
-      footAfter(falls, "right", count).turn,
-    );
     const bearing = new Map<AutoMovieBodySide, string>();
     const [first, ...others] = falls.flatMap(
       (
-        { name, at: comes, side, foot: to, hips: stated, rises, air: stepAir },
+        { name, at: comes, side, foot: to, hips: stated, facing: stepFacing = 0, rises, air: stepAir },
         index,
       ) => {
-        const [before, last]: readonly [IPlace, number] = [
-          footAfter(falls, side, index),
-          falls[index - 1]?.at ?? 0,
-        ];
+        const last: number = falls[index - 1]?.at ?? 0;
         const rising: IAutoMovieNumberSum = half(stepAir ?? air);
         const sole = onPart(body, `${side}Sole`);
         // The foot that stays carries the transfer. A heel that has not
@@ -160,10 +158,17 @@ export namespace AutoMovieMotionDance {
             named: [
               {
                 frame: sole,
-                in: wayFrom(levelAt(held(sole, stood), { body, stood }), {
-                  x: between(before.x, to.x),
-                  z: between(before.z, to.z),
-                }),
+                in: {
+                  type: "aligned",
+                  place: {
+                    type: "between",
+                    members: [
+                      { frame: held(sole, at(`off ${name}`)), weight: 0.5 },
+                      { frame: wayFrom(levelAt(held(sole, stood), { body, stood }), to), weight: 0.5 },
+                    ],
+                  },
+                  attitude: held(onPart(body), stood),
+                },
                 place: { x: 0, y: leg(lift), z: 0 },
                 spread: spreads.sole,
               },
@@ -174,7 +179,7 @@ export namespace AutoMovieMotionDance {
             rising,
             stated === undefined
               ? {
-                  root: placed({ turn: turnAfter(index + 1) }, rises, true),
+                  root: placed({ turn: stepFacing }, rises, true),
                   named: [massOver({ [landed]: 1 })],
                 }
               : { root: placed(stated, rises) },
@@ -184,7 +189,7 @@ export namespace AutoMovieMotionDance {
     );
     return AutoMovieMotionPassage.course({
       ...start,
-      beats: [first!, ...others, ...(closes === null ? [] : [beat("stood", closes, { root: placed({ turn: turnAfter(falls.length) }, undefined, true), named: [massOver({ leftSole: 0.5, rightSole: 0.5 })] })])],
+      beats: [first!, ...others, ...(closes === null ? [] : [beat("stood", closes, { root: placed({ turn: endFacing }, undefined, true), named: [massOver({ leftSole: 0.5, rightSole: 0.5 })] })])],
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: `off ${falls[0].name}` }, ...(closes === null ? [] : [{ bodies: [bodyOf.id(body)] as const, from: "stood", to: null }])],
       contacts: SIDES.flatMap((side): readonly IContact[] => {
         const own = falls.flatMap(({ side: foot, name, ball = false }, index) => (foot === side ? [{ name, ball, index }] : []));
@@ -195,7 +200,7 @@ export namespace AutoMovieMotionDance {
             { name, ball, index },
             order,
           ): readonly IContact[] => {
-            const foot: IPlace = footAfter(falls, side, index + 1);
+            const foot: IPlace = falls[index]!.foot;
             return [
               touches(side, ball ? "ToePads" : "Sole", foot, { from: name, to: leaves(order + 1), sets: null }),
               // A heel that was up comes down at the end.
@@ -249,7 +254,7 @@ export namespace AutoMovieMotionDance {
   export function sway(props: ISway): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { body, stood: stoodAt, opens, seconds, passes, ends: last, closes, aside = 0, trails = 0, sinks = 0, free = [] },
+      { body, stood: stoodAt, opens, seconds, passes, ends: last, closes, aside, trails = 0, sinks, free = [] },
     ) => {
       const stood: IAutoMovieInstantReference = stoodAt ?? at("begin");
       const { placed, touches } = floorOf(body, "leg", stood);
@@ -260,9 +265,11 @@ export namespace AutoMovieMotionDance {
         return join;
       }));
       const [firstEnd, ...otherEnds] = ends;
-      const far: boolean = aside !== 0 && last === "far";
+      const lateral: boolean = aside !== undefined;
+      const dips: boolean = sinks !== undefined;
+      const far: boolean = lateral && last === "far";
       // Every pass has the beat on the other side and the one that it comes back to.
-      const beats: readonly string[] = ["first", ...Array.from({ length: passes }, () => (aside === 0 ? ["back"] : ["over", "back"])).flat(), ...(far ? ["over"] : [])]
+      const beats: readonly string[] = ["first", ...Array.from({ length: passes }, () => (!lateral ? ["back"] : ["over", "back"])).flat(), ...(far ? ["over"] : [])]
         .map((_, index) => String(index + 1));
       const moments: readonly StatementDraft[] = [
         after("still", at("begin"), half(opens)),
@@ -281,17 +288,19 @@ export namespace AutoMovieMotionDance {
           from: at("begin"),
           lasts: null,
           balanced: [bodyOf.id(body)],
-          pose: aside === 0 && sinks === 0 ? stillPose : UNSTATED,
+          pose: !lateral && !dips ? stillPose : UNSTATED,
           ends: [firstEnd, ...otherEnds],
         }),
       ];
-      if (aside === 0 && sinks === 0) return { moments, way: bearing };
-      const period: number | IAutoMovieNumberSum = aside === 0 ? seconds : sum({ value: seconds, factor: 2 });
-      const low: IAutoMovieNumberSum = sum({ value: sinks, factor: -1 });
-      const right: IAutoMovieNumberSum = sum({ value: aside, factor: -1 });
-      const passesLeft: IAutoMovieNumberSum = sum({ value: aside, factor: trails });
-      const passesRight: IAutoMovieNumberSum = sum({ value: aside, factor: [trails, -1] });
-      const cyclePositions: readonly AutoMovieMotionPassage.IRepeat.IPosition[] = aside === 0
+      if (!lateral && !dips) return { moments, way: bearing };
+      const sideShift: number = aside ?? 0;
+      const sinkShift: number = sinks ?? 0;
+      const period: number | IAutoMovieNumberSum = !lateral ? seconds : sum({ value: seconds, factor: 2 });
+      const low: IAutoMovieNumberSum = sum({ value: sinkShift, factor: -1 });
+      const right: IAutoMovieNumberSum = sum({ value: sideShift, factor: -1 });
+      const passesLeft: IAutoMovieNumberSum = sum({ value: sideShift, factor: trails });
+      const passesRight: IAutoMovieNumberSum = sum({ value: sideShift, factor: [trails, -1] });
+      const cyclePositions: readonly AutoMovieMotionPassage.IRepeat.IPosition[] = !lateral
         ? [
           { name: "rise", share: 0.5, root: placed({}, 0), named: [], bends: [] },
           { name: "dip", share: 1, root: placed({}, low), named: [], bends: [] },
@@ -300,7 +309,7 @@ export namespace AutoMovieMotionDance {
           { name: "riseOdd", share: 0.25, root: placed({ x: passesLeft }, 0), named: [], bends: [] },
           { name: "dipEven", share: 0.5, root: placed({ x: right }, low), named: [], bends: [] },
           { name: "riseEven", share: 0.75, root: placed({ x: passesRight }, 0), named: [], bends: [] },
-          { name: "dipOdd", share: 1, root: placed({ x: aside }, low), named: [], bends: [] },
+          { name: "dipOdd", share: 1, root: placed({ x: sideShift }, low), named: [], bends: [] },
         ];
       const tailBeats: readonly [AutoMovieMotionPassage.ICourse.IBeat, ...AutoMovieMotionPassage.ICourse.IBeat[]] = far
         ? [
@@ -323,7 +332,7 @@ export namespace AutoMovieMotionDance {
             from: at("begin"),
             balanced: [],
             contacts: [],
-            beats: [beat("still", half(opens), { root: placed({}, 0), sets: "begin" }), beat("beat1", half(opens), { root: placed({ x: aside }, low) })],
+            beats: [beat("still", half(opens), { root: placed({}, 0), sets: "begin" }), beat("beat1", half(opens), { root: placed({ x: sideShift }, low) })],
           }),
           ...(passes === 0 ? [] : [AutoMovieMotionPassage.repeat({
             id: "sways",
@@ -386,9 +395,4 @@ function floorOf(
 /** Half of an authored time. */
 function half(seconds: number): IAutoMovieNumberSum {
   return sum({ value: seconds, factor: 0.5 });
-}
-
-/** The middle of two authored quantities. */
-function between(a: number = 0, b: number = 0): IAutoMovieNumberSum {
-  return sum({ value: a, factor: 0.5 }, { value: b, factor: 0.5 });
 }

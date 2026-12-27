@@ -93,8 +93,8 @@ function sits(): IStagedCase {
   return seatWay.before(companyCase("everyday-sit", {
     seconds: 1.4 + 0.6 + 1.4 + 0.4, persons: [{ id: "a", moves: true }],
     does: () => [
-      AutoMovieMotionSeat.sit({ ...seat, id: "sits", location: here(), from: STAGE_START, until: at("rises/begin"), seconds: 1.4 }),
-      AutoMovieMotionSeat.rise({ ...seat, id: "rises", location: here(), from: at("sits/end", 0.6), seconds: 1.4 }),
+      AutoMovieMotionSeat.sit({ ...seat, id: "sits", location: here(), from: STAGE_START, until: at("rises/begin"), seconds: { lowers: 0.77, sits: 0.63 } }),
+      AutoMovieMotionSeat.rise({ ...seat, id: "rises", location: here(), from: at("sits/end", 0.6), seconds: { gathers: 0.49, rises: 0.42, stands: 0.49 }, gatherLean: 0.35, riseLean: 0.1 }),
       seen.moved(onPart("a"), STAGE_START.id, "sits/sits", { most: limbs.leg(-0.33) }, AXES.up), seen.moved(onPart("a"), "sits/sits", "rises/stands", { least: limbs.leg(0.33) }, AXES.up),
     ],
   }));
