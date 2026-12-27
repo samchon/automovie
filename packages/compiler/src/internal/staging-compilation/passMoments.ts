@@ -18,13 +18,14 @@ import {
  */
 export function passMoments(props: {
   readonly staging: IAutoMovieResolvedStaging;
+  readonly keys?: readonly string[];
   readonly seconds: Float64Array;
   readonly curved: readonly AutoMovieKinematicsMomentTimes.IWanted[];
   readonly decision: AutoMovieKinematicsStepPlaying.IDecision;
   readonly leg: Pick<AutoMovieKinematicsStepPlaying.ILeg, "passed" | "curved">;
 }): Pick<AutoMovieKinematicsStepPlaying.ILeg, "passed" | "curved"> {
   const { staging, seconds, curved, decision, leg } = props;
-  const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(staging);
+  const keys: readonly string[] = props.keys ?? AutoMovieKinematicsStagingNaming.nameMoments(staging);
   const passed: Map<string, number> = new Map(leg.passed);
   const add = (key: string, second: number): void => {
     if (!passed.has(key)) passed.set(key, second);
@@ -35,6 +36,7 @@ export function passMoments(props: {
     if (moment !== 1 && seconds[moment]! <= decision.second)
       add(key, seconds[moment]!);
 
+  if (curved.length === 0) return { passed, curved: leg.curved };
   const durations: readonly string[] = AutoMovieKinematicsStagingNaming.nameDurations(staging, keys);
   const wishes: Map<string, number> = new Map(leg.curved);
   for (const { duration, seconds: wanted } of curved) {

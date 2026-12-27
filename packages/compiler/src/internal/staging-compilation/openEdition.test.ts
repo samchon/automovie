@@ -177,7 +177,7 @@ describe("Another edition of a staging of two that walk side by side", (): void 
       for (const height of [0.16, 0.15]) {
         const [again, beside, standing] = count(stagePair(height));
         assert.deepEqual([beside, standing], [0, 0]);
-        assert.ok(again! > 0 && again! < own!, `${again} of ${own}`);
+        assert.ok(again! > 0 && again! < own! / 2, `${again} of ${own}`);
       }
     } finally {
       spy.mockRestore();

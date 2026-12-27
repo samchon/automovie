@@ -30,6 +30,7 @@ export function changedBodies(props: {
   readonly before: Plan;
   readonly after: Plan & Pick<AutoMovieKinematicsStepPlaying.ITimed, "steps" | "requests">;
   readonly second: number;
+  readonly previous?: Int32Array;
   readonly tracked: readonly number[];
   readonly begun?: Iterable<string>;
   readonly together?: readonly (readonly string[])[];
@@ -43,7 +44,7 @@ export function changedBodies(props: {
       changed.add(staging.bodies[body]!.id),
     );
 
-  const old: ReadonlyMap<string, number> = new Map(
+  const old: ReadonlyMap<string, number> | undefined = props.previous ? undefined : new Map(
     before.staging.statements.map(({ address }, number) => [
       AutoMovieKinematicsStagingNaming.nameAddress(address),
       number,
@@ -51,7 +52,9 @@ export function changedBodies(props: {
   );
   const met: Set<number> = new Set();
   for (const [number, { address }] of after.staging.statements.entries()) {
-    const earlier: number | undefined = old.get(AutoMovieKinematicsStagingNaming.nameAddress(address));
+    const index: number | undefined = props.previous?.[number];
+    const earlier: number | undefined = index === -1 ? undefined
+      : index ?? old?.get(AutoMovieKinematicsStagingNaming.nameAddress(address));
     if (earlier !== undefined) met.add(earlier);
     if (earlier !== undefined && isSame(before, earlier, after, number))
       continue;
@@ -74,7 +77,9 @@ export function changedBodies(props: {
   );
   for (const { id, from, to } of after.staging.bodies) {
     const life: readonly number[] | undefined = lives.get(id);
-    if (life === undefined || !isNear(life, momentsOf(after, [from, to])))
+    // A kept piece must fit its new lifetime exactly, even at adjacent floating-point seconds.
+    const next: readonly number[] = momentsOf(after, [from, to]);
+    if (life === undefined || !life.every((at, index) => Object.is(at, next[index])))
       changed.add(id);
   }
 
@@ -137,8 +142,8 @@ export function changedBodies(props: {
     const a: IAutoMovieResolvedStatement = one.staging.statements[first]!;
     const b: IAutoMovieResolvedStatement = other.staging.statements[last]!;
     return (
-      equalValues(a.statement, b.statement) &&
-      isNear(momentsOf(one, [a.from, a.to, ...a.moments]), momentsOf(other, [b.from, b.to, ...b.moments]))
+      a.rank === b.rank && equalValues(a.statement, b.statement) &&
+      isNear(momentsOf(one, [a.from, a.to, ...a.moments, ...a.cuts]), momentsOf(other, [b.from, b.to, ...b.moments, ...b.cuts]))
     );
   }
 

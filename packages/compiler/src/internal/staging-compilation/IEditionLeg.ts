@@ -26,5 +26,5 @@ export interface IEditionLeg {
   readonly open: ReadonlySet<string>;
 
   /** The looks of each play of it, in their order. */
-  readonly looks: readonly AutoMovieKinematicsStepPlaying.ILooks[];
+  readonly looks: readonly AutoMovieKinematicsStepPlaying.IHistory[];
 }

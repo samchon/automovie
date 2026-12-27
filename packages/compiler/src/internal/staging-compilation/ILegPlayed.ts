@@ -29,7 +29,7 @@ export interface ILegPlayed {
   readonly measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
 
   /** The looks of each play of the leg, the last of which is that of the movement. */
-  readonly looks: readonly AutoMovieKinematicsStepPlaying.ILooks[];
+  readonly looks: readonly AutoMovieKinematicsStepPlaying.IHistory[];
 
   /** Every request of the plan, in the order in which the steps name them, with its runs in this leg. */
   readonly loose: readonly AutoMovieKinematicsLooseStopping.ILooseLeg[];

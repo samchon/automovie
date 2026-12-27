@@ -52,6 +52,31 @@ const ask = (statements: readonly IAutoMovieStagingStatement[], from: number = 0
 };
 
 describe("The end of a leg", (): void => {
+  test("an event without bodies respects the draft horizon and a longer window reopens it", () => {
+    const { staging, timed, motion } = playFirstLeg(createDrive([{
+      type: "instant", id: "byClock", at: { type: "event", that: { type: "after", moment: atMoment("half") } },
+    }]));
+    const missed: NonNullable<Parameters<typeof nextDecision>[0]["missed"]> = new Map();
+    let drafts = 0;
+    const read = (horizon: number) => nextDecision({
+      staging, timed, cut: null, missed, horizon,
+      motion: () => { ++drafts; return motion; },
+      finished: Float64Array.from(staging.bodies, () => 4),
+      leg: { second: 0, locks: [], passed: new Map() },
+    });
+    const before = read(1);
+    assert.deepEqual(before, { success: true, value: null });
+    assert.deepEqual([...missed.values()], [{ start: 0, end: 1 + staging.staging.tolerance.time }]);
+    assert.deepEqual(read(1), before);
+    assert.equal(drafts, 1);
+    const after = read(3);
+    assert.ok(after.success);
+    assert.equal(after.value?.second, 2);
+    assert.equal(drafts, 2);
+    assert.deepEqual(read(1), before);
+    assert.equal(drafts, 2);
+  });
+
   test("an event comes when the finished movement meets it", (): void => {
     const { answer, numberOf } = ask([comes("half way", 2)]);
     assert.ok(answer.success && answer.value !== null);
@@ -123,4 +148,29 @@ describe("What the end of a leg decides", (): void => {
     assert.deepEqual(decideAt({ staging, timed, motion, decision: answer.value }).value.map((one) => one.type === "run" && one.passes), [3]);
     assert.equal(ask([turns("cut")]).answer.value, null);
   });
+});
+
+test("a decision with no conditions never copies the clock or the statements", () => {
+  const { staging, timed, motion } = playFirstLeg(createDrive([]));
+  for (const size of [8, 16]) {
+    let visits = 0;
+    let reads = 0;
+    const moments = Array.from({ length: size }, (_, moment) => ({
+      type: "event" as const, get moment() { ++visits; return moment; },
+    }));
+    const before = timed.schedule.seconds.slice();
+    const result = decideAt({
+      staging, motion,
+      timed: {
+        ...timed,
+        schedule: { ...timed.schedule, get seconds() { ++reads; return timed.schedule.seconds; } },
+        staging: { ...timed.staging, get statements() { ++reads; return timed.staging.statements; } },
+      },
+      decision: { second: 2, moments, locks: [] },
+    });
+    assert.deepEqual(result, { success: true, value: [] });
+    assert.equal(visits, size);
+    assert.equal(reads, 0);
+    assert.deepEqual(timed.schedule.seconds, before);
+  }
 });

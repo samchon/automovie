@@ -42,6 +42,28 @@ const changed = (before: AutoMovieKinematicsStepPlaying.ITimed, after: AutoMovie
   [...changedBodies({ before, after, second, tracked })].sort();
 
 describe("The bodies that a decision concerns", (): void => {
+  test("a kept body must cover its exact lifetime in either direction", () => {
+    const plan = play([]);
+    const at = (end: number) => {
+      const seconds = new Float64Array([...plan.schedule.seconds, end]);
+      return {
+        ...plan,
+        schedule: { ...plan.schedule, seconds },
+        staging: {
+          ...plan.staging,
+          bodies: plan.staging.bodies.map((body) =>
+            body.id === "box" ? { ...body, to: seconds.length - 1 } : body),
+        },
+      };
+    };
+    const shorter = at(1.4);
+    const longer = at(1.4000000000000004);
+    assert.deepEqual(changed(shorter, longer, 1), ["box"]);
+    assert.deepEqual(changed(longer, shorter, 1), ["box"]);
+    assert.deepEqual(changed(shorter, at(1.4), 1), []);
+    assert.deepEqual(changed(shorter, longer, 2), []);
+  });
+
   test("one whose wish is another one begins anew, and the others go on", (): void => {
     assert.deepEqual(changed(play([reaches(1)]), play([reaches(2)]), 1), ["box"]);
   });

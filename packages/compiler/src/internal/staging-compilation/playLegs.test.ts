@@ -37,6 +37,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { compileStagingMotion } from "./compileStagingMotion";
+import { draftWindow, keepDraft } from "./keepDraft";
 import { playLeg } from "./playLeg";
 import { playLegs } from "./playLegs";
 import { preparePlannedHorizon } from "./preparePlannedHorizon";
@@ -252,6 +253,42 @@ describe("A loose run across a cancellation", (): void => {
 
 describe("A staging that is played from one decision to the next", (): void => {
   const plain: Played = playInLegs(stage([]));
+
+  test("a forward draft keeps the preceding piece and leaves the full movement intact", () => {
+    const { timed, played: { movement } } = plain;
+    const pieces = movement.pieces.flatMap((piece) =>
+      [0, 1, 2, 3].map((start) => AutoMovieKinematicsMovementJoining.cut(piece, { start, end: start + 1 })),
+    );
+    const result = draftWindow(timed, pieces, 3);
+    assert.ok(result);
+    assert.equal(result.timed.schedule.seconds[0], 2);
+    assert.equal(timed.schedule.seconds[0], 0);
+    assert.deepEqual(result.pieces, pieces.filter((piece) => piece.interval.start >= 2));
+    const writes: number[][] = [];
+    const draft = keepDraft((at, value, loose, end) => {
+      writes.push([at.schedule.seconds[0]!, end ?? at.schedule.seconds[1]!, value.pieces.length]);
+      return AutoMovieKinematicsMovementWriting.write(at, value, { name: null, loose, ...(end === undefined ? {} : { end }) });
+    });
+    const divided = { ...movement, pieces };
+    const short = draft(timed, divided, [], 3.5, 3);
+    assert.ok(short.success && short.value);
+    assert.equal(draft(timed, divided, [], 3.5, 3), short);
+    const longer = draft(timed, divided, [], 4, 3);
+    const whole = draft(timed, divided, [], 4);
+    assert.ok(longer.success && longer.value && whole.success && whole.value);
+    assert.deepEqual(writes, [[2, 3.5, result.pieces.length], [2, 4, result.pieces.length], [0, 4, pieces.length]]);
+    for (const second of [3, 3.25, 3.5, 4])
+      for (const side of ["left", "right"] as const) {
+        const expected = AutoMovieKinematicsMotionPlaying.state({ motion: whole.value, second, side });
+        assert.ok(expected.success);
+        assert.deepEqual(AutoMovieKinematicsMotionPlaying.state({ motion: longer.value, second, side }), expected);
+        if (second < 3.5 || (second === 3.5 && side === "left"))
+          assert.deepEqual(AutoMovieKinematicsMotionPlaying.state({ motion: short.value, second, side }), expected);
+      }
+    assert.equal(draftWindow(timed, pieces, 0), null);
+    assert.equal(draftWindow(timed, pieces.map((piece, i) => i ? piece : { ...piece, holder: 1 }), 3), null);
+    assert.equal(draftWindow(timed, movement.pieces, 3), null);
+  });
   const half: readonly IAutoMovieStagingStatement[] = [comes("half way", 2)];
   const far: Played = playInLegs(stage([...half, goes("reaches", "box", atMoment("half way", 1), 3)]));
   const event: number = far.legs[1]!.second;

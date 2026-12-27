@@ -36,25 +36,17 @@ export function decideAt(props: {
   const { staging, timed, motion, decision } = props;
   const { second } = decision;
   const errors: AutoMovieKinematicsStepPlaying.IFinding[] = [];
-  const isDecided = (kind: AutoMovieKinematicsStepPlaying.DecisionKind, number: number): boolean => decision.moments.some(
-    ({ type, moment }) => type === kind && moment === number,
-  );
+  const decisions = new Map<AutoMovieKinematicsStepPlaying.DecisionKind, Set<number>>();
+  for (const { type, moment } of decision.moments) {
+    let group = decisions.get(type);
+    if (!group) decisions.set(type, (group = new Set()));
+    group.add(moment);
+  }
+  const isDecided = (kind: AutoMovieKinematicsStepPlaying.DecisionKind, number: number): boolean =>
+    decisions.get(kind)?.has(number) ?? false;
 
-  // The plan of the leg holds no event that has come just now, and the choice has to know of it.
-  const schedule: IAutoMovieResolvedSchedule = {
-    ...timed.schedule,
-    seconds: timed.schedule.seconds.map(
-      (one, moment) => (isDecided("event", moment) ? second : one),
-    ),
-  };
-  const known: IAutoMovieResolvedStaging = {
-    ...timed.staging,
-    statements: timed.staging.statements.map((one, number) => {
-      // Behind the declared statements stand those that touches have added.
-      const read: IAutoMovieResolvedStatement | undefined = staging.statements[number];
-      return read?.statement.type === "instant" && isDecided("event", read.from) ? read : one;
-    }),
-  };
+  let schedule: IAutoMovieResolvedSchedule = timed.schedule;
+  let known: IAutoMovieResolvedStaging = timed.staging;
 
   const value: readonly IAutoMovieResolvedDecision[] = [
     ...staging.choices
@@ -76,7 +68,8 @@ export function decideAt(props: {
   function groupsOf(
     { address, when }: IAutoMovieResolvedChoice,
   ): readonly number[] {
-    const segments: readonly (string | number)[] = AutoMovieKinematicsFindingPlacing.locateStatement(
+    let place: readonly (string | number)[] | undefined;
+    const segments = () => place ??= AutoMovieKinematicsFindingPlacing.locateStatement(
       staging.staging.statements,
       address,
     );
@@ -91,7 +84,7 @@ export function decideAt(props: {
       errors.push(
         AutoMovieKinematicsFindingPlacing.write({
           kind: "undecided",
-          segments: [...segments, "groups", group, "when"],
+          segments: [...segments(), "groups", group, "when"],
           value: second,
           expected: "A condition of which it can be told whether it is met",
           reason: `At ${second} s nobody can tell whether this condition of "${name}" is met, so no group is taken.`,
@@ -104,7 +97,7 @@ export function decideAt(props: {
       errors.push(
         AutoMovieKinematicsFindingPlacing.write({
           kind: "missed",
-          segments,
+          segments: segments(),
           value: second,
           expected: "A group whose condition is met at the moment of choice",
           reason: `At ${second} s no group of "${name}" can be taken, so nothing of it happens.`,
@@ -117,6 +110,19 @@ export function decideAt(props: {
   function outcomeOf(
     condition: IAutoMovieResolvedStatement,
   ): IAutoMovieJudgement.IWindow["outcome"]["type"] {
+    // Only a condition read on this very decision needs its newly arrived events.
+    if (schedule === timed.schedule && decisions.has("event")) {
+      const seconds = timed.schedule.seconds.slice();
+      for (const moment of decisions.get("event")!) seconds[moment] = second;
+      schedule = { ...timed.schedule, seconds };
+      known = {
+        ...timed.staging,
+        statements: timed.staging.statements.map((one, number) => {
+          const read: IAutoMovieResolvedStatement | undefined = staging.statements[number];
+          return read?.statement.type === "instant" && isDecided("event", read.from) ? read : one;
+        }),
+      };
+    }
     const { windows } = AutoMovieKinematicsConditionJudging.judge({
       staging: known,
       schedule,

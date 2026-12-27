@@ -35,7 +35,7 @@ import { finishedSeconds } from "./finishedSeconds";
  */
 export function playLeg(
   asked: AutoMovieKinematicsStepPlaying.ILegAsked,
-  seen: readonly AutoMovieKinematicsStepPlaying.ILooks[] = [],
+  seen: readonly AutoMovieKinematicsStepPlaying.IHistory[] = [],
 ): IAutoMovieStagingResult<ILegPlayed> {
   const { leg } = asked;
   let told: ILegPlayed.IRemark[] = [];
@@ -55,6 +55,7 @@ export function playLeg(
   });
   AutoMovieKinematicsFindingPlacing.read(found).forEach((finding) => passes.tell(finding));
   const ways: readonly AutoMovieKinematicsWayLaying.IWay[] = found.value;
+  const statedWays = new Set(ways.map((way) => way.statement));
   const reading: AutoMovieKinematicsStepPlaying.ILegRead = AutoMovieKinematicsStagingOpening.silence(
     passes,
     asked,
@@ -62,7 +63,7 @@ export function playLeg(
       asked.staging.statements.flatMap(({ statement }, number) =>
         statement.type === "path" &&
         statement.course.type !== "rate" &&
-        !ways.some((way) => way.statement === number)
+        !statedWays.has(number)
           ? [number]
           : [],
       ),
@@ -156,18 +157,30 @@ export function playLeg(
   let timed: AutoMovieKinematicsStepPlaying.ITimed = first.value;
   // What a play has seen before it was given up. The next one tests again only what is otherwise there.
   let looked: AutoMovieKinematicsStepPlaying.ILooked | null = null;
-  const looks: AutoMovieKinematicsStepPlaying.ILooks[] = [];
+  const looks: AutoMovieKinematicsStepPlaying.IHistory[] = [];
   for (;;) {
     told = [];
+    const before: AutoMovieKinematicsStepPlaying.IHistory | undefined = seen[looks.length];
+    const replay: NonNullable<AutoMovieKinematicsStepPlaying.ITimed["replay"]> = {
+      now: { targets: [], spans: [], folds: [] },
+      ...(before && { before: before.solved }),
+    };
     const one: ReturnType<typeof AutoMovieKinematicsStepPlaying.play> = AutoMovieKinematicsStepPlaying.play(
-      timed,
+      { ...timed, replay },
       state,
       solve,
       asked,
       looked,
-      seen[looks.length],
+      before?.looks,
     );
-    looks.push(one.looks ?? new Map());
+    // The timed result can outlive the request. Never keep a chain of editions or its readers.
+    delete replay.before;
+    delete replay.current;
+    delete replay.ground;
+    delete replay.comparison;
+    delete replay.poses;
+    delete replay.clock;
+    looks.push({ looks: one.looks ?? new Map(), solved: replay.now });
     if (one.type !== "played") {
       const next: AutoMovieKinematicsStepPlaying.IPassState = one.state;
       looked = one.looked ?? null;
@@ -201,12 +214,14 @@ export function playLeg(
       begin: leg.second,
       ends: () => {
         // The steps have moved the tracks since, and the end hangs on them as it did behind the last step.
+        const finished = finishedSeconds(played.timed, played.loose, played.done);
         const end: number = asked.ends(
           played.timed.tracks === played.tracks
             ? played
             : { ...played, timed: { ...played.timed, tracks: played.tracks } },
+          finished,
         );
-        return finishedSeconds(played.timed, played.loose, played.done).map(
+        return finished.map(
           (second) => Math.min(second, end),
         );
       },

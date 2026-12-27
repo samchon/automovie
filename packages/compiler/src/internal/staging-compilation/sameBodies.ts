@@ -62,9 +62,11 @@ export function sameBodies(before: Plan, after: Plan, open: Iterable<string>): R
   }
 
   const leads: Map<string, string> = new Map();
+  const sizes: Map<string, number> = new Map();
   const groupOf = (id: string): string => {
     let first: string = id;
     for (let next: string | undefined = leads.get(first); next !== undefined; next = leads.get(first)) first = next;
+    if (first !== id) leads.set(id, first);
     return first;
   };
   const moved: Set<string> = new Set([...changed, ...edited].filter((id) => moving.has(id)));
@@ -74,7 +76,11 @@ export function sameBodies(before: Plan, after: Plan, open: Iterable<string>): R
     if (named.some((id) => !moving.has(id) && changed.has(id))) group.forEach((id) => moved.add(id));
     for (const id of group) {
       const [one, other]: readonly string[] = [groupOf(group[0]!), groupOf(id)];
-      if (one !== other) leads.set(other!, one!);
+      if (one === other) continue;
+      const a: number = sizes.get(one) ?? 1;
+      const b: number = sizes.get(other) ?? 1;
+      leads.set(a >= b ? other : one, a >= b ? one : other);
+      sizes.set(a >= b ? one : other, a + b);
     }
   }
   const anew: Set<string> = new Set(Array.from(moved, groupOf));
@@ -168,6 +174,6 @@ function isSameTime(one: Plan, first: readonly number[], other: Plan, last: read
     const now: number = last[index]!;
     return moment === -1 || now === -1
       ? moment === now
-      : one.schedule.seconds[moment] === other.schedule.seconds[now];
+      : Object.is(one.schedule.seconds[moment], other.schedule.seconds[now]);
   });
 }
