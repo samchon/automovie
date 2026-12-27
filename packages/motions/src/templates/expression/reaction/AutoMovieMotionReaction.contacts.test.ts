@@ -8,6 +8,9 @@ import { onPart } from "../../../internal/statement/onPart";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { playActs } from "../../../internal/test/staging/playActs";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { initialFrames } from "../../../internal/test/staging/initialFrames";
 import { numberOf } from "../../../internal/test/staging/numberOf";
@@ -16,6 +19,8 @@ import { readSupports } from "../../../internal/test/staging/readSupports";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AutoMovieMotionReaction } from "./AutoMovieMotionReaction";
+
+useStageCompiler();
 
 const START = { body: "a", from: STAGE_START, ground: onPart("ground", "top"), notices: 0.2 };
 // The staging uses 1 mm per held axis and half a degree per turn.
@@ -73,6 +78,10 @@ function onFloor(frame: IAutoMovieRigidTransform, contact: IAutoMovieStagingRela
 }
 
 test("the back needs a seat whose normal lets it roll to the lower back", () => {
+  roundedSeat();
+});
+
+function roundedSeat() {
   const fall = AutoMovieMotionReaction.fall({
     ...START, id: "fallsBack", onto: "back", seated: 0.5, rolls: 0.4, supine: 0.4, rollLean: -45,
   });
@@ -145,9 +154,14 @@ test("the back needs a seat whose normal lets it roll to the lower back", () => 
     for (const at of [rolled, lying])
       assert.ok(distanceOf(at(site).position, stood(site).position) <= DISTANCE, site);
   }
-});
+  return { body: rounded, fall };
+}
 
 test("a knee target counts from the ground origin while the toe pads stay where the body stood", () => {
+  shiftedFeet();
+});
+
+function shiftedFeet() {
   const fall = AutoMovieMotionReaction.fall({
     ...START, id: "fallsFront", onto: "front", kneels: 0.5, braced: 0.4, prone: 0.5,
     kneelLean: 30, kneelHip: 100, braceLean: 70, braceElbow: 30, kneeAhead: 0.2, palmOut: 0.22, palmAhead: 0.55,
@@ -195,9 +209,10 @@ test("a knee target counts from the ground origin while the toe pads stay where 
   assert.ok(shift < 0);
   const { start } = body;
   assert.ok(start);
-  const moved = initialFrames({ ...body, start: {
+  const shifted = { ...body, start: {
     ...start, place: { ...start.place, position: { ...start.place.position, z: start.place.position.z + shift } },
-  } });
+  } };
+  const moved = initialFrames(shifted);
   for (const side of SIDES) {
     const pad = side + "ToePads";
     assert.ok(distanceOf(down(pad).position, moved(pad).position) <= DISTANCE);
@@ -205,4 +220,39 @@ test("a knee target counts from the ground origin while the toe pads stay where 
     assert.ok(distanceOf(joint.position, target(side)) <= DISTANCE);
     onFloor(joint, support(fall, "kneels", side + "Knee"));
   }
+  return { body: shifted, fall };
+}
+
+test("the rounded seat control plays through the roll and the final supports", () => {
+  const { body, fall } = roundedSeat();
+  const played = playActs({ bodies: [GROUND, body], statements: [fall] });
+  for (const [beat, second] of [["still", 0.2], ["seated", 0.7], ["rolls", 1.1], ["supine", 1.5], ["end", 1.5]] as const)
+    assertNear(played.second(`fallsBack/${beat}`), second, beat);
+  for (const site of ["seat", "lowerBack", "upperBack", "headBack"]) {
+    if (site === "seat" || site === "lowerBack")
+      onFloor(played.frame("a", site, 1.1), support(fall, "rolls", site));
+    onFloor(played.frame("a", site, 1.5), support(fall, "supine", site));
+  }
+  for (const side of SIDES) for (const suffix of ["Heel", "ToePads"]) {
+    const site = side + suffix;
+    const start = played.frame("a", site, 0).position;
+    for (const second of [1.1, 1.5])
+      assert.ok(distanceOf(start, played.frame("a", site, second).position) <= DISTANCE, site);
+  }
+  assert.ok(played.frame("a", "upperBack", 1.5).position.y < played.frame("a", "upperBack", 0).position.y - 0.8);
+});
+
+test("the shifted stance control plays through the brace and prone landing", () => {
+  const { body, fall } = shiftedFeet();
+  const played = playActs({ bodies: [GROUND, body], statements: [fall] });
+  for (const [beat, second] of [["still", 0.2], ["kneels", 0.7], ["braced", 1.1], ["prone", 1.6], ["end", 1.6]] as const)
+    assertNear(played.second(`fallsFront/${beat}`), second, beat);
+  for (const side of SIDES) {
+    const pad = side + "ToePads";
+    const knee = side + "Knee";
+    assert.ok(distanceOf(played.frame("a", pad, 0).position, played.frame("a", pad, 0.7).position) <= DISTANCE);
+    onFloor(played.frame("a", knee, 0.7), support(fall, "kneels", knee));
+    assert.ok(Math.abs(played.frame("a", side + "Palm", 1.1).position.y) <= DISTANCE);
+  }
+  assert.ok(played.frame("a", "chest", 1.6).position.y < played.frame("a", "chest", 0).position.y - 0.8);
 });
