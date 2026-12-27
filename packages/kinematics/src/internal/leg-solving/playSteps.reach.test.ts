@@ -96,11 +96,17 @@ test.each([0, 0.035].flatMap((clear) => [false, true].map((base) => ({ clear, ba
     const threshold = Math.max(...measured) / 10;
     const peaks = measured.flatMap((speed, i) =>
       i > 0 && i + 1 < measured.length && speed > threshold && speed > measured[i - 1]! && speed >= measured[i + 1]! ? [(30 + 10 * i) / 1000] : []);
-    const profile = (seconds: readonly number[]) => seconds.map((second) => ({
-      second, tip: tipAt(second), rates: curves.map((curve) => evaluateStagedCurve(curve!, second, 1)[0]),
-    }));
-    assert.equal(peaks.length, 1, JSON.stringify({ base, clear, peaks, samples: profile([...peaks, over - over / 4]), detail }));
-    near(peaks[0]! / over, 0.343, 0.057, "peak time as a fraction of the reach");
+    const profile = (seconds: readonly number[]) => seconds.map((second) => {
+      const rates = curves.map((curve) => AutoMovieGeometryMath.radians(evaluateStagedCurve(curve, second, 1)[0]!));
+      const acceleration = curves.map((curve) => AutoMovieGeometryMath.radians(evaluateStagedCurve(curve, second, 2)[0]!));
+      const elbow = AutoMovieGeometryMath.radians(evaluateStagedCurve(curves[1], second)[0]!);
+      const u = rates[0]!, w = u + rates[1]!, a = acceleration[0]!, b = acceleration[1]!;
+      const cosine = AutoMovieGeometryMath.cos(elbow);
+      // Half the derivative of squared tip speed, in square metres per cubic second.
+      const dot = BAR * BAR * ((u + w * cosine) * a + (w + u * cosine) * (a + b) -
+        u * w * AutoMovieGeometryMath.sin(elbow) * rates[1]!);
+      return { second, tip: tipAt(second), rates, acceleration, dot };
+    });
     // Keep the denser grid and centred difference of the palm observation independently
     // of the 10 ms grid. The two sample sets need not see the same local extrema.
     const times = Array.from({ length: 301 }, (_, i) => 0.03 + (1.2 - 0.03) * i / 300);
@@ -111,6 +117,11 @@ test.each([0, 0.035].flatMap((clear) => [false, true].map((base) => ({ clear, ba
     });
     const peak = Math.max(...palm);
     const top = times.filter((_, i) => i > 0 && i + 1 < palm.length && palm[i]! > 0.1 * peak && palm[i]! > palm[i - 1]! && palm[i]! >= palm[i + 1]!);
+    const via = over - over / 4;
+    assert.equal(peaks.length, 1, JSON.stringify({
+      base, clear, peaks, top, samples: profile([...peaks, via - 0.001, via, via + 0.05, over]), detail,
+    }));
+    near(peaks[0]! / over, 0.343, 0.057, "peak time as a fraction of the reach");
     assert.equal(top.length, 1, JSON.stringify({ base, clear, top, peak, samples: profile(top), detail }));
     near(top[0]! / over, 0.343, 0.057, "peak time of the palm");
     if (base) {

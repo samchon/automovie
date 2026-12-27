@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { readPose } from "../frame-moving/readPose";
 import { acceptStaged } from "../test/acceptStaged";
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -29,7 +30,19 @@ function play(bodies: readonly IAutoMovieStagingBody[], statements: readonly IAu
     end: atMoment("end"), bodies, statements: [momentAt("begin", 0), momentAt("end", 3.5), ...statements],
   });
   const findings: IPasses.IFinding[] = [];
-  const passes: IPasses = { ...timed.passes, tell: (one) => { findings.push(one); } };
+  const solves: unknown[] = [];
+  const passes: IPasses = {
+    ...timed.passes, tell: (one) => { findings.push(one); },
+    solvePose: (unit, request) => {
+      const answer = timed.passes.solvePose(unit, request);
+      const body = answer.value?.pose.bodies[0];
+      solves.push({
+        unit, side: request.side, start: request.near.bodies[0]?.values[0], guess: request.guess?.bodies[0]?.values[0],
+        solved: body?.values[0], rate: body?.rates?.[0], stop: answer.value?.stopped,
+      });
+      return answer;
+    },
+  };
   const answer = playSteps({ ...timed, passes }, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
   assert.ok(answer.type === "played");
   const { checked, held, movement } = answer;
@@ -44,7 +57,17 @@ function play(bodies: readonly IAutoMovieStagingBody[], statements: readonly IAu
       });
       const corrections = movement.corrections.filter(({ body, interval }) =>
         body === 0 && interval.start <= second && interval.end >= second);
+      const beforeStops = movement.made?.beforeStops?.get(0)?.get(0);
+      const joints = movement.made?.joints.get(0)?.pieces ?? [];
+      const layer = (pieces: typeof movement.pieces) => pieces.flatMap((piece) => {
+        if (piece.body !== 0 || piece.interval.start > second || piece.interval.end < second) return [];
+        const curve = piece.coordinates[0];
+        return [{ interval: piece.interval, value: curve ? evaluateStagedCurve(curve, second)[0] : piece.still[0],
+          rate: curve ? evaluateStagedCurve(curve, second, 1)[0] : 0 }];
+      });
       return JSON.stringify({ second, samples, intervals: corrections.map(({ interval }) => interval),
+        solves, stated: layer(movement.stated), corrections: layer(corrections), joints: layer(joints),
+        beforeStops: beforeStops && evaluateStagedCurve(beforeStops, second),
         stopped: movement.made?.beforeStops?.get(0)?.has(0), violation: checked.violations[0], held: held[0] });
     },
     at(second: number, body: number = 0): Float64Array {
@@ -134,7 +157,8 @@ test.each(["hold", "key", "table"])("an unreachable %s reports a miss and stays 
   ]);
   assert.ok(played.misses.length > 0);
   const value = played.at(0.65)[0]!;
-  if (!(value >= -160 && value <= -5)) assert.fail(`elbow at ${value} ${played.trace(0.65)}`);
+  if (!(value >= -160 && value <= -5))
+    assert.fail(`elbow at ${value} ${[0.5, 0.65, 0.8].map(played.trace).join(" ")}`);
   if (kind === "hold") near(value, -5, 0.51, "nearest bend");
 });
 

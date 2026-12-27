@@ -1,5 +1,5 @@
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieRig,
@@ -104,8 +104,16 @@ function isContactMissed({ checked }: playSupport.IResult, side: Side): boolean 
 }
 
 /** What a movement tells of its own misses. */
-function tellMissed({ checked, held, findings, solves }: playSupport.IResult): string[] {
+function tellMissed(read: playSupport.IResult): string[] {
+  const { checked, held, findings, solves } = read;
+  const first = solves.find(({ solved }) => solved.answers.some(({ outcome }) => outcome.type !== "met"));
   return [...new Set([
+    ...sides.flatMap((side) => {
+      const missed = checked.violations.filter(({ of }) => of.type === "statement" && String(of.statement.path.at(-1)).startsWith(side))
+        .sort((a, b) => a.interval.start - b.interval.start)[0];
+      return missed ? [landingTrace(read, side, missed.interval.start, false)] : [];
+    }),
+    ...(first ? [JSON.stringify({ unit: first.unit, body: first.solved.pose.bodies[0], answers: first.solved.answers })] : []),
     ...checked.violations.map(({ of, interval: { start, end }, worst, remains }) =>
       `told ${JSON.stringify(of)} from ${start} to ${end}, worst at ${worst}: ${remains.value} ${remains.unit}`),
     ...findings.map(({ kind, reason }) => `found ${kind}: ${reason}`),
@@ -159,13 +167,29 @@ function incoming(read: playSupport.IRead, side: Side, second: number): IAutoMov
 }
 
 /** Compare both sides of a contact with the actual approach of the sole. */
-function landingTrace(read: playSupport.IRead, side: Side, second: number): string {
+function landingTrace(read: playSupport.IRead, side: Side, second: number, approach = true): string {
   const frames = (["left", "right"] as const).map((edge) => {
     const at = read.at(second, edge);
     const sole = at(side + "Sole");
-    return { edge, sole: sole.at.position, speed: sole.velocity.linear, root: at("pelvis").velocity.linear };
+    const body = read.motion.bodies[0]!;
+    const joints = body.rig.coordinates.flatMap(({ of, axis }, index) => {
+      if (![side + "Thigh", side + "Shank", side + "Foot"].includes(of)) return [];
+      const curve = read.motion.curves[body.coordinates[index]!];
+      if (!curve) return [{ of, axis, value: body.still[index]! }];
+      const { times, coefficients, repeats } = curve;
+      const { piece, pass, seconds, outside } = Cubic.locateCurvePiece(times, second, edge, repeats?.count);
+      const offset = 4 * piece * curve.width;
+      return [{
+        of, axis, start: Cubic.curveKnotSecond(times, piece, pass), end: Cubic.curveKnotSecond(times, piece + 1, pass),
+        value: Cubic.cubicValue(coefficients, offset, seconds) + pass * (repeats?.rise[0] ?? 0),
+        rate: outside ? 0 : Cubic.cubicRate(coefficients, offset, seconds),
+        acceleration: outside ? 0 : Cubic.cubicAcceleration(coefficients, offset, seconds),
+      }];
+    });
+    return { edge, sole: sole.at.position, speed: sole.velocity.linear, root: at("pelvis").velocity.linear,
+      ankle: at(side + "Foot").velocity, joints };
   });
-  return JSON.stringify({ side, second, frames, incoming: incoming(read, side, second) });
+  return JSON.stringify({ side, second, frames, incoming: approach ? incoming(read, side, second) : undefined });
 }
 
 function speeds(motion: IAutoMovieStagedMotion, start: number, end: number) {
@@ -715,11 +739,15 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
       const z = sample("pelvis").at.position.z;
       const step = z - previous;
       if (last > 0 && step < 0)
-        report.check(Math.min(last, -step) < 0.015, site + " reversal " + JSON.stringify({ k, previous, z, last, step }));
+        report.check(Math.min(last, -step) < 0.015, site + " reversal " + JSON.stringify({
+          k, previous, z, last, step, mass: centre(sample), pelvis: sample("pelvis").velocity, pivot: sample("right" + site),
+        }));
       report.check(z <= end + 0.025, site + " overshoot at " + k + " by " + (z - end));
       for (const local of site === "Toe" ? [-0.08, 0.2] : [-0.125, 0.125]) {
         const y = under(sample, "right", local).y;
-        report.check(y >= -allowed - Math.abs(local) * allowedTurn, site + " floor penetration " + JSON.stringify({ k, y, local }));
+        report.check(y >= -allowed - Math.abs(local) * allowedTurn, site + " floor penetration " + JSON.stringify({
+          k, y, local, pivot: sample("right" + site), foot: sample("rightFoot"), mass: centre(sample),
+        }));
       }
       previous = z;
       last = step;
