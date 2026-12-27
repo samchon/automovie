@@ -16,7 +16,8 @@ import type { ILookLikeness } from "./ILookLikeness";
  *
  * Statements and bodies are compared by what they say, so a play at other seconds finds again what comes
  * before the first second that changed. From the first moment or phase on that differs nothing counts as
- * the same, and for the bodies of a statement that says something else from its begin on.
+ * the same, and for the bodies of a statement that says something else from its begin on. A goal and keys
+ * are read by no test but their own, so what else they change stands in the curves alone.
  */
 export function compareLooks(
   { staging, schedule, pieces }: IStaged,
@@ -37,8 +38,8 @@ export function compareLooks(
   const same: readonly boolean[] = next!.map((is: IAutoMovieResolvedStatement, number: number): boolean =>
     is === old![number] || sameContent({ ...old![number]!, location: null }, { ...is, location: null }));
   const changed: readonly { readonly bodies: readonly number[]; readonly from: number }[] = next!.flatMap((is, number) => {
-    if (same[number]) return [];
     const was: IAutoMovieResolvedStatement = old![number]!;
+    if (same[number] || (onlyMoves(was) && onlyMoves(is))) return [];
     return [{
       bodies: [...bodiesOfStatement(old!, was), ...bodiesOfStatement(next!, is)],
       from: Math.min(...[was.from, is.from].flatMap((moment: number): readonly number[] =>
@@ -68,6 +69,11 @@ export function compareLooks(
 }
 
 type IStaged = Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "pieces">;
+
+/** Whether a statement does nothing but move bodies, so that no test of another one asks for it. */
+function onlyMoves({ statement: { type } }: IAutoMovieResolvedStatement): boolean {
+  return type === "goal" || type === "keys";
+}
 
 /** A body without the solids that a caller holds ready beside its rig, which say nothing that the rig does not. */
 function declared(body: IAutoMovieResolvedBody & AutoMovieKinematicsSurfacePreparing.ISurfaces): IAutoMovieResolvedBody {
