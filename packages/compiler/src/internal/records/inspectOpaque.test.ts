@@ -30,3 +30,31 @@ test("opaque buffer probes follow distinct storage even with multiple views and 
   Object.defineProperty(view, Symbol(), { value: handle });
   assert.throws(measure, /A query handle escaped its request/u);
 });
+
+test("an opaque answer costs its values, and no collection is probed for a buffer", (): void => {
+  const probes: object[] = [];
+  const handles: WeakSet<object> = new WeakSet();
+  const measure = (answer: unknown): number => {
+    probes.length = 0;
+    return inspectOpaque({ handles, kept: new Map() }, answer, (value: object): void => {
+      probes.push(value);
+    });
+  };
+  // Eight bytes for each value and reference, and two for each letter and digit.
+  assert.equal(measure([1, true, null, undefined, "ab", 12n]), 8 + 6 * 8 + 4 + 4);
+  assert.equal(measure(new Map<string, unknown>([["a", 1], ["bc", new Set([2, 3])]])), 8 + 4 * 8 + 6 + 2 * 8);
+  assert.deepEqual(probes, []);
+  assert.equal(measure({ near: 1 }), 16);
+  assert.equal(probes.length, 1);
+
+  // A typed array costs its reference and that of its buffer, and each name beside its numbers.
+  const numbers: Float64Array = new Float64Array(5);
+  assert.equal(measure(numbers), 16);
+  const handle: object = {};
+  handles.add(handle);
+  assert.equal(measure(Object.assign(numbers, { label: 1 })), 24);
+  assert.throws(
+    (): number => measure(Object.assign(numbers, { owner: handle })),
+    /A query handle escaped its request/u,
+  );
+});

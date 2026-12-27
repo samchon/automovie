@@ -26,22 +26,24 @@ export function inspectOpaque(
   retain: (item: object, bytes?: number) => void,
 ): number {
   const seen: Set<object> = new Set();
-  const stack: unknown[] = [root];
+  const stack: object[] = [];
   let bytes: number = 0;
-  while (stack.length > 0) {
-    const item: unknown = stack.pop();
+  const visit = (item: unknown): void => {
     bytes += 8;
-    if (typeof item === "string") {
-      bytes += 2 * item.length;
-      continue;
-    }
-    if (typeof item === "bigint") {
-      bytes += 2 * String(item).length;
-      continue;
-    }
-    if (item === null || (typeof item !== "object" && typeof item !== "function"))
-      continue;
-    const obj: object = item as object;
+    if (typeof item === "string") bytes += 2 * item.length;
+    else if (typeof item === "bigint") bytes += 2 * String(item).length;
+    else if (typeof item === "function" || (typeof item === "object" && item !== null))
+      stack.push(item);
+  };
+  const visitProperty = (owner: object, key: string | symbol): void => {
+    const desc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(owner, key);
+    if (desc === undefined) return;
+    if ("value" in desc) visit(desc.value);
+    if (desc.get !== undefined) visit(desc.get);
+    if (desc.set !== undefined) visit(desc.set);
+  };
+  visit(root);
+  for (let obj: object | undefined = stack.pop(); obj !== undefined; obj = stack.pop()) {
     if (store.handles.has(obj))
       throw new Error("A query handle escaped its request");
     if (seen.has(obj)) continue;
@@ -51,50 +53,36 @@ export function inspectOpaque(
       for (const [owner, size] of kept.owners) retain(owner, size);
       continue;
     }
-    // Arrays, functions and views cannot be buffers. An object with a plain
-    // prototype can still be a buffer whose prototype was replaced.
-    const view: ArrayBufferView | null = ArrayBuffer.isView(item) ? item : null;
+    // Arrays, functions, views and collections that iterate cannot be buffers. An
+    // object with a plain prototype can still be a buffer whose prototype was replaced.
+    const view: ArrayBufferView | null = ArrayBuffer.isView(obj) ? obj : null;
     const array: boolean = Array.isArray(obj);
-    if (view === null && !array && typeof item !== "function") retain(obj);
-    if (item instanceof Map) {
-      for (const [k, v] of item) {
-        stack.push(k);
-        stack.push(v);
+    let first: number = 0;
+    if (obj instanceof Map) {
+      for (const [k, v] of obj) {
+        visit(k);
+        visit(v);
       }
-    } else if (item instanceof Set) {
-      for (const v of item) stack.push(v);
-    }
-    if (view !== null) {
+    } else if (obj instanceof Set) {
+      for (const v of obj) visit(v);
+    } else if (view !== null) {
       const dataViewBuffer: ArrayBufferLike | null = readDataViewBuffer(view);
       if (dataViewBuffer !== null) {
-        stack.push(dataViewBuffer);
+        visit(dataViewBuffer);
       } else {
-        const backing: ArrayBufferLike =
-          TYPED_ARRAY_BUFFER !== undefined ? TYPED_ARRAY_BUFFER.call(view) : view.buffer;
-        stack.push(backing);
-        const length: number =
+        visit(TYPED_ARRAY_BUFFER !== undefined ? TYPED_ARRAY_BUFFER.call(view) : view.buffer);
+        // The keys of a typed array begin with its indices, whose numbers lie in the buffer.
+        first =
           TYPED_ARRAY_LENGTH !== undefined
             ? TYPED_ARRAY_LENGTH.call(view)
             : (view as { readonly length?: number }).length ?? 0;
-        for (const sym of Object.getOwnPropertySymbols(obj)) {
-          const desc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(obj, sym);
-          if (desc) pushDescriptor(stack, desc);
-        }
-        for (const name of Object.getOwnPropertyNames(obj)) {
-          const idx: number = Number(name);
-          if (Number.isInteger(idx) && idx >= 0 && idx < length && String(idx) === name)
-            continue;
-          const desc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(obj, name);
-          if (desc) pushDescriptor(stack, desc);
-        }
-        continue;
       }
+    } else if (!array && typeof obj !== "function") {
+      retain(obj);
     }
-    for (const key of Reflect.ownKeys(obj)) {
-      if (array && key === "length") continue;
-      const desc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(obj, key);
-      if (desc) pushDescriptor(stack, desc);
-    }
+    const keys: readonly (string | symbol)[] = Reflect.ownKeys(obj);
+    for (let i: number = first; i < keys.length; ++i)
+      if (!array || keys[i] !== "length") visitProperty(obj, keys[i]!);
   }
   return bytes;
 }
@@ -111,10 +99,4 @@ function readDataViewBuffer(item: ArrayBufferView): ArrayBufferLike | null {
     }
   }
   return item instanceof DataView ? item.buffer : null;
-}
-
-function pushDescriptor(stack: unknown[], desc: PropertyDescriptor): void {
-  if ("value" in desc) stack.push(desc.value);
-  if (desc.get !== undefined) stack.push(desc.get);
-  if (desc.set !== undefined) stack.push(desc.set);
 }
