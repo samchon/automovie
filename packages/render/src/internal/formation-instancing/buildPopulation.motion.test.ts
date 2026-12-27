@@ -157,6 +157,33 @@ describe("cues of a population", (): void => {
     }
   });
 
+  test("bounds pending matrix ranges while a moving exception is culled", (): void => {
+    const { runtime, near, far, draw } = prepareFixture();
+    try {
+      draw(0.5);
+      upload(near);
+      for (let step: number = 1; step <= 480; ++step) {
+        draw(step % 2 ? 1.25 : 1.75, 10, 20);
+        assert.equal(near.visible || far.visible, false);
+        assert.equal(near.instanceMatrix.updateRanges.length, 1);
+      }
+      const latest = readSlot(near, 1);
+      draw(1.75, 30);
+      assert.equal(far.visible, true);
+      assert.deepEqual(readSlot(far, 1), latest);
+      assert.deepEqual(upload(far), [{ start: 16, count: 16 }]);
+      draw(1.25);
+      assert.notDeepEqual(readSlot(near, 1), latest);
+      assert.deepEqual(upload(near), [{ start: 16, count: 16 }]);
+      draw(4.5);
+      draw(1.75);
+      draw(1.25);
+      assert.deepEqual(near.instanceMatrix.updateRanges, [{ start: 0, count: 48 }]);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
   test("uploads only a moved exception's slot, and the whole buffer after an arrangement rewrite", (): void => {
     const { runtime, near, far, draw } = prepareFixture();
     try {

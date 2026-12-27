@@ -58,7 +58,16 @@ export function placeSlotExceptions(
       const [mesh] = batch.tiers.values();
       if (mesh !== undefined) {
         mesh.setMatrixAt(index, placed);
-        mesh.instanceMatrix.addUpdateRange(index * 16, 16);
+        // A hidden batch may wait many frames for an upload. A full rewrite
+        // covers every slot. Otherwise check this slot's last queue position,
+        // since three clears the ranges after consuming them.
+        const ranges = mesh.instanceMatrix.updateRanges;
+        const queued = exception.pending === undefined ? undefined : ranges[exception.pending];
+        if (ranges[0]?.count !== mesh.instanceMatrix.array.length &&
+          !(queued?.start === index * 16 && queued.count === 16)) {
+          exception.pending = ranges.length;
+          mesh.instanceMatrix.addUpdateRange(index * 16, 16);
+        }
         mesh.instanceMatrix.needsUpdate = true;
       }
       placement = {
