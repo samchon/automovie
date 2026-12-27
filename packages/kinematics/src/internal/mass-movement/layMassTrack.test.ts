@@ -129,6 +129,53 @@ test("a mass that goes aside on its way is never higher than its legs reach", ()
   }
 });
 
+test.each([0.32, 0.5])("a mass that walks with steps of %s m presses on its soles to within half of the tolerance", (stride): void => {
+  const [height, tolerance, both, swing]: readonly number[] = [0.52, 1e-3, 0.3, 0.4];
+  const sole = (relation: number, z: number): Movement.IContact => ({
+    moves: null,
+    at: {
+      relation, normal: { x: 0, y: 1, z: 0 }, friction: 1, most: null, share: null, force: null, habit: null, pull: null,
+      corners: [-0.06, 0.06].flatMap((ahead) => [-0.03, 0.03].map((aside) => ({ x: (relation % 2 ? -0.1 : 0.1) + aside, y: 0, z: z + ahead }))),
+    },
+  });
+  // Feet stand at the start side by side, then each step goes one stride beyond the other foot.
+  const soles = [sole(0, 0), sole(1, 0), ...[1, 2, 3, 4].map((step) => sole(step + 1, step * stride!))];
+  const plan = [1, 2, 3, 4].flatMap((step) => {
+    const begun: number = (step - 1) * (both! + swing!);
+    return [
+      { end: begun + both!, contacts: [soles[step - 1]!, soles[step]!] },
+      { end: begun + both! + swing!, contacts: [soles[step]!] },
+    ];
+  });
+  plan.push({ end: plan[plan.length - 1]!.end + 1, contacts: [soles[4]!, soles[5]!] });
+  const { value } = Movement.move({
+    gravity: { x: 0, y: -9.81, z: 0 }, tolerance: tolerance!, holds: [],
+    groups: [{
+      bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: height!, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+      phases: plan.map(({ end, contacts }, phase) => ({
+        phase, interval: { start: plan[phase - 1]?.end ?? 0, end }, mass: 20, applied: [], inner: null, contacts,
+      })),
+      wishes: [1, 2, 3, 4].map((step) => ({
+        second: step * (both! + swing!), statement: step, rank: 1000, weight: 1,
+        along: [{ direction: { x: 0, y: 1, z: 0 }, place: 0.499 }, { direction: { x: 0, y: 0, z: 1 }, place: (step - 0.5) * stride! }],
+      })),
+    }],
+  });
+  const { masses } = value.groups[0]!;
+  let [most, at]: [number, number] = [0, 0];
+  for (const { centre, interval, load } of masses) {
+    const own = plan.find(({ end }) => interval.end <= end + 1e-9)!.contacts.flatMap((one) => one.at.corners.map(({ z }) => z));
+    for (let index: number = 0; index <= 200; ++index) {
+      const second: number = interval.start + ((interval.end - interval.start) * (index + 0.5)) / 201;
+      const [place, force] = [centre, load!.force].map((curve) => evaluateStagedCurve(curve, second));
+      const press: number = place![2]! - (place![1]! * force![2]!) / force![1]!;
+      const over: number = Math.max(press - Math.max(...own), Math.min(...own) - press);
+      if (over > most) [most, at] = [over, second];
+    }
+  }
+  assert.ok(most <= tolerance! / 2, `${most} m beside the soles at ${at} s`);
+});
+
 test.each([0.2, 1])("a mass that lands with little room under it is stopped where its legs fold, %s s before its contacts change", (until): void => {
   // Two bars of 0.3 m that fold to 0.205 m, and a fall from 0.52 m.
   const [folded, fallen, end]: readonly [number, number, number] = [0.205, 0.2, 2];

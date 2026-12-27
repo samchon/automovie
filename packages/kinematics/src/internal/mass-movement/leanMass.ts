@@ -33,8 +33,17 @@ import { sortSeconds } from "./sortSeconds";
 
 const NONE: Vector = { x: 0, y: 0, z: 0 };
 
-/** Part of a pendulum's time between two knots. The load that is read from cubics errs by a two-hundredth. */
+/** Part of a pendulum's time over which the force that lifts a mass counts as even. */
 const FINE: number = 0.25;
+
+/** Solves behind the first one, each with the forces that lift the mass at both ends of a piece. Such a force differs by some hundredths from that of the piece, and each solve leaves that part of the error. */
+const AGAIN: number = 2;
+
+/** Part of a pendulum's time between two knots at most, so that nobody misses where the way bends. */
+const COARSE: number = 0.5;
+
+/** Part of the tolerance by which the load that is read from the cubics between two knots errs. */
+const READ: number = 0.25;
 
 /** Times of a pendulum in which a mass gets to where its next supports ask for it. */
 const TAKEN: number = 3;
@@ -210,13 +219,12 @@ export function leanMass(
     for (const index of own) {
       const mine: IWay = way.filter(({ stretch }) => stretch === index);
       const { end: until } = stretches[index]!;
-      const step: number = FINE / speedOf(index);
       found[index] = {
         run: number,
         // A bend of the load is a knot already, so the ones between are counted from there.
-        seconds: mine.flatMap(({ begin }, piece) => {
+        seconds: mine.flatMap(({ begin, step }, piece) => {
           const over: number = mine[piece + 1]?.begin ?? until;
-          const count: number = heights[index] ? Math.ceil((over - begin) / step) : 1;
+          const count: number = Math.max(1, Math.ceil((over - begin) / step));
           return Array.from({ length: count }, (_, part) => begin + ((over - begin) * part) / count).slice(piece ? 0 : 1);
         }),
         read: (second, side) => readWay(mine, second, side),
@@ -229,6 +237,8 @@ export function leanMass(
     const [first, after]: readonly [number, number] = [own[0]!, own[own.length - 1]! + 1];
     const pieces: Parameters<typeof solveMassLean>[0][number][] = [];
     const owners: { readonly stretch: number; readonly begin: number }[] = [];
+    /** Where the force that lifts the mass changes over a piece, the node load of the piece and by how much `w^2` is another one at both ends. */
+    const lifts: ({ readonly node: readonly [place: Vector, rate: Vector]; readonly ends: readonly [number, number] } | null)[] = [];
     for (const index of own) {
       const stretch: IMassStretch = stretches[index]!;
       const joins: boolean = index > first && stretch.joins.length > 0;
@@ -290,6 +300,11 @@ export function leanMass(
           });
           return [V.add(nodePlace, load0), V.add(nodeRate, load1), load2];
         };
+        const ends: readonly [number, number] = heights[index] && rising && seconds > world.fine ? changesOver(index, begin, cuts[part + 1]!, speed) : [0, 0];
+        // A mass is beside its load by less than its height.
+        lifts.push(Math.max(...ends.map(Math.abs)) * heights[index]! > close
+          ? { node: readNodeSegment(nodes.get(index)!, begin, begin + seconds / 2), ends }
+          : null);
         pieces.push({
           seconds,
           speed,
@@ -302,12 +317,41 @@ export function leanMass(
     const tail: IMassStretch = stretches[after - 1]!;
     const { speed } = pieces[pieces.length - 1]!;
     const known: IMassPoint | null = beginOf(first);
-    const written = solveMassLean(
-      pieces,
+    const [begun, ended]: readonly [Vector, Vector] = [
       known ? level(known.place) : comeTo(first, readNode(nodes.get(first)!, stretches[first]!.begin)),
       terminal(),
-    );
-    return owners.map((owner, piece) => ({ ...owner, read: written[piece]! }));
+    ];
+    let led: typeof pieces = pieces;
+    let written = solveMassLean(led, begun, ended);
+    for (let round: number = 0; round < AGAIN && lifts.some((one) => one !== null); ++round) {
+      const before: typeof written = written;
+      led = pieces.map((piece, index) => {
+        const [lift, { load, seconds }] = [lifts[index]!, piece];
+        if (!lift || !load) return piece;
+        // The piece has one speed, so its load lies where that gives the acceleration over the true one.
+        const [one, other]: readonly Vector[] = lift.ends.map((change, side) =>
+          V.scale(V.subtract(V.addScaled(lift.node[0], lift.node[1], side * seconds), before[index]!(side * seconds).place), change));
+        return { ...piece, load: [V.add(load[0], level(one!)), V.addScaled(load[1], level(V.subtract(other!, one!)), 1 / seconds), load[2]] };
+      });
+      written = solveMassLean(led, begun, ended);
+    }
+    return owners.map((owner, piece) => ({ ...owner, read: written[piece]!, step: stepOf(led[piece]!, written[piece]!) }));
+
+    /**
+     * Seconds between two knots from which the cubics give the load back.
+     *
+     * Beside the way on which it would go along with a load on a parabola the mass moves by `c'' = w^2 c`. The acceleration
+     * of a cubic with both ends right errs by `c'''' t^2 / 12` over the time `t`, so the load errs by `(w t)^2 / 12` of `c`.
+     */
+    function stepOf({ load, seconds, speed }: typeof pieces[number], read: IWay[number]["read"]): number {
+      if (!load) return Infinity;
+      const [place, rate, bend] = load;
+      const beside: number = Math.max(...[0, seconds].map((second) => V.distance(
+        read(second).place,
+        V.addScaled(V.addScaled(place, rate, second), bend, second * second + 2 / (speed * speed)),
+      )));
+      return Math.min(COARSE, Math.sqrt((12 * READ * world.tolerance) / beside)) / speed;
+    }
 
     /**
      * A support at rest supplies the closing divergent component only where
@@ -456,7 +500,7 @@ export function leanMass(
           shift: NONE,
         };
       }), NONE, NONE);
-      const led: IWay = written.map((read, span) => ({ stretch: felt[span]!.stretch, begin: felt[span]!.begin, read }));
+      const led: Parameters<typeof readWay>[0] = written.map((read, span) => ({ stretch: felt[span]!.stretch, begin: felt[span]!.begin, read }));
       for (const [row, { second }] of wished.entries()) {
         const at: number = second ?? since;
         const { x, y, z }: Vector = at < begins || at > ends + near
@@ -669,6 +713,20 @@ export function leanMass(
     return Math.sqrt(Math.max(fall * BORNE, fall + lifted) / tallOver(index, begin, until));
   }
 
+  /** By which part the square of that is another one at both of two seconds, between which the mass is lifted on one cubic. */
+  function changesOver(index: number, begin: number, until: number, speed: number): readonly [number, number] {
+    const time: number = until - begin;
+    const [first, middle, last]: readonly number[] = [
+      rising!.read(begin, "right"), rising!.read(begin + time / 2, "right"), rising!.read(until, "left"),
+    ].map(({ rate }) => rate.y);
+    const change = (second: number, lifted: number): number =>
+      Math.max(fall * BORNE, fall + lifted) / (tallOver(index, second, second) * speed * speed) - 1;
+    return [
+      change(begin, (4 * middle! - 3 * first! - last!) / time),
+      change(until, (3 * last! - 4 * middle! + first!) / time),
+    ];
+  }
+
   /** How high the mass is over the ground of a stretch in the middle between two seconds. */
   function tallOver(index: number, begin: number, until: number): number {
     const mean: number = heights[index]!;
@@ -705,6 +763,9 @@ type IWay = readonly {
   readonly stretch: number;
   readonly begin: number;
 
+  /** Seconds between two knots from which cubics give its load back. Without an end in a flight. */
+  readonly step: number;
+
   /** Where the mass is at some seconds since the begin of the piece. */
   readonly read: (seconds: number) => IMassPoint;
 }[];
@@ -731,7 +792,7 @@ interface ISpan {
 }
 
 /** Where the mass is on its way at a second. */
-function readWay(way: IWay, second: number, side: AutoMovieCompilerSide): IMassPoint {
+function readWay(way: readonly Omit<IWay[number], "step">[], second: number, side: AutoMovieCompilerSide): IMassPoint {
   let piece: number = 0;
   while (
     piece + 1 < way.length &&
