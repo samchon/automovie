@@ -5,6 +5,8 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import { listAtoms } from "../staging-reading/listAtoms";
+
 /**
  * Hold each direction of a relation that rests at the number at which it rests.
  *
@@ -33,7 +35,17 @@ export function holdRest(
       ];
     }),
   );
-  const held: IAutoMovieResolvedStatement = { ...resolved, statement: { ...statement, hold } };
+  // A numeric hold no longer owns the slot for its explicit reference time.
+  // Keep later directions, loads and lead keys at their original moments.
+  const hasTime = Object.values(statement.hold ?? {}).some(
+    (direction) => direction?.type === "rested" && direction.at !== undefined,
+  );
+  const moments = hasTime
+    ? Int32Array.from(listAtoms(resolved).flatMap((atom) =>
+        atom.type === "moment" && !(atom.path[0] === "hold" && atom.owner.type === "rested")
+          ? [atom.moment] : []))
+    : resolved.moments;
+  const held: IAutoMovieResolvedStatement = { ...resolved, moments, statement: { ...statement, hold } };
   if (!faces) return held;
   const [x, z] = (["x", "z"] as const).map((name): number | null =>
     (statement.hold?.[name]?.type === "rested" ? values[Reading.DIRECTION_NAMES.indexOf(name)]! : null));

@@ -17,7 +17,7 @@ import { holdRest } from "./holdRest";
  */
 export function keepRests(
   timed: ITimed,
-  { bodies, finished }: Pick<IOpenedLeg, "bodies" | "finished">,
+  { bodies, finished }: Pick<IOpenedLeg, "bodies"> & { readonly finished: Pick<IMovement, "rests"> | null },
 ): ITimed {
   const rests: IMovement["rests"] = finished?.rests;
   if (rests === undefined || rests.size === 0) return timed;
