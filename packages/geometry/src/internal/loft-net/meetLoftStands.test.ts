@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 import type { ILoftSolid } from "../loft-solid/ILoftSolid";
 import { prepareLoftSolid } from "../loft-solid/prepareLoftSolid";
+import { readLoftComposition } from "../loft-solid/readLoftComposition";
 import type { ILoftStand } from "./ILoftStand";
 import { listLoftStands } from "./listLoftStands";
 import { meetLoftStands } from "./meetLoftStands";
@@ -37,8 +39,8 @@ function ball(x: number, y: number): { stand: ILoftStand; cellAt: (place: AutoMo
   };
 }
 
-const meet = (balls: readonly ReturnType<typeof ball>[], from: AutoMovieVector3Tuple): ReturnType<typeof meetLoftStands> =>
-  meetLoftStands({ stands: balls.map(({ stand }) => stand), cells: balls.map(({ cellAt }) => cellAt(from)), from });
+const meet = (balls: readonly ReturnType<typeof ball>[], from: AutoMovieVector3Tuple, joined: boolean = false): ReturnType<typeof meetLoftStands> =>
+  meetLoftStands({ stands: balls.map(({ stand }) => stand), joined: () => joined, cells: balls.map(({ cellAt }) => cellAt(from)), from });
 
 const isNear = (one: readonly number[], other: readonly number[]): void =>
   one.forEach((v, a) => assert.ok(Math.abs(v - other[a]!) < NEAR, `${one.join(", ")} instead of ${other.join(", ")}`));
@@ -65,6 +67,17 @@ test("two balls meet also from a place at which their skins look almost the same
     assert.ok(met, `none from ${y}`);
     isNear([met.at[0], hypot(met.at[1], met.at[2])], [0, Math.sqrt(75)]);
   }
+});
+
+test("two joined balls that hardly meet do so on the skin that fills the gap round them", () => {
+  const balls = [ball(-9.8, 0), ball(9.8, 0)];
+  const met = meet(balls, [0, 3, 1], true);
+  assert.ok(met);
+  assert.ok(Math.abs(met.places[0]!.distance - met.places[1]!.distance) < 0.02);
+  // Without a gap they meet in a circle of a radius of 2.
+  assert.ok(hypot(met.at[1], met.at[2]) > 2.5, `${met.at.join(", ")}`);
+  const union: ILoftComposition = { type: "union", radius: 0, children: balls.map(({ stand }) => stand.part) };
+  assert.ok(Math.abs(readLoftComposition(union, ...met.at)!.distance) < 0.02, `${readLoftComposition(union, ...met.at)!.distance}`);
 });
 
 test("balls that stand apart, or in one place, meet nowhere", () => {

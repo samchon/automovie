@@ -4,6 +4,7 @@ import type { ILoftMesh } from "../loft-solid/ILoftMesh";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
+import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStands } from "./listLoftStands";
 import { measureLoftJoins } from "./measureLoftJoins";
 import { meetLoftStands } from "./meetLoftStands";
@@ -17,6 +18,9 @@ import { windLoftOwners } from "./windLoftOwners";
 
 /** Widths of a join, and cells beside it, within which a vertex knows the other part. ESTIMATE: a carried crossing presses distances to half at most, and this leaves the half as wide as the join. Half of the cells is also wider than the gap of two `LOFT_ROOM` cells that skins facing each other fill. */
 const REACH = { widths: 3, cells: 4 } as const;
+
+/** Share of the finer cell within which a line comes out of a part, as in `carryLoftSkinNet.ts`. */
+const LANDED: number = 0.01;
 
 /**
  * Write a contoured mesh as places on the parts of its composition.
@@ -66,26 +70,37 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
   const crossings: ILoftSkinNet.ICrossing[] = [];
   const winds: Int32Array = windLoftOwners(indices, owners, charts);
   const sides: readonly (readonly (1 | -1)[])[] = tellLoftSides(tree);
-  const hands: readonly (1 | -1)[] = stands.map((stand) => prepareLoftSlide(stand).hand);
+  const slides = stands.map(prepareLoftSlide);
   const cross = (vertices: readonly number[]): void => {
     const from = [0, 1, 2].map((a) =>
       vertices.reduce((sum, id) => sum + positions[3 * id + a]! / vertices.length, 0)) as [number, number, number];
     const on: number[] = vertices.map((id) => owners[id]!).sort((a, b) => sizes[a]! - sizes[b]! || a - b);
     const closest: ILoftPlace[] = on.map((part) => searches[part]!(...from)!);
-    const met = meetLoftStands({ stands: on.map((part) => stands[part]!), cells: closest.map(({ cell }) => cell), from });
     const within: number = Math.max(...on.slice(1).map((other) => reachOf(on[0]!, other)));
-    const meets: boolean = met !== null &&
+    const isNear = (met: { readonly at: readonly [number, number, number] } | null): boolean => met !== null &&
       hypotBinary64(met.at[0] - from[0], met.at[1] - from[1], met.at[2] - from[2]) <= within;
+    // The smaller part comes first where each comes out of the other, as two stacked ones do.
+    let comes: ILoftSkinNet.IComing | null = null;
+    let met: { readonly at: readonly [number, number, number]; readonly places: readonly ILoftPlace[] } | null = null;
+    for (const which of vertices.length > 2 ? [] : [0, 1] as const) {
+      const [part, other]: [number, number] = [on[which]!, on[1 - which]!];
+      const wind: number = winds[vertices.find((id) => owners[id] === part)!]!;
+      if (comes || Math.abs(wind) !== 1) continue;
+      const coming: ILoftSkinNet.IComing = { which, side: sides[part]![other]!, ahead: wind * slides[part]!.hand as 1 | -1 };
+      const { station, turn } = closest[which]!;
+      const out = leaveLoftStand({
+        slide: slides[part]!, own: stands[part]!, other: stands[other]!, from: { along: along(part, station), turn, length: 0, share: 0 },
+        cell: closest[1 - which]!.cell, coming, near: LANDED * Math.min(stands[part]!.part.solid.detail, stands[other]!.part.solid.detail),
+      });
+      if (isNear(out)) [comes, met] = [coming, { at: out!.at, places: which === 0 ? out!.places : [out!.places[1], out!.places[0]] }];
+    }
+    const joined = (one: number, other: number): boolean => sides[on[one]!]![on[other]!] === 1 && sides[on[other]!]![on[one]!] === 1;
+    met ??= meetLoftStands({ stands: on.map((part) => stands[part]!), joined, cells: closest.map(({ cell }) => cell), from });
+    const meets: boolean = isNear(met);
     const found: readonly ILoftPlace[] = meets ? met!.places
       : closest.map((place, i) => (i === 0 ? place : walkOnStand(stands[on[i]!]!, place.cell, ...closest[0]!.at)));
-    // The smaller part comes first where each comes out of the other, as two stacked ones do.
-    const coming = vertices.length > 2 ? [] : ([0, 1] as const).flatMap((which): ILoftSkinNet.IComing[] => {
-      const wind: number = winds[vertices.find((id) => owners[id] === on[which])!]!;
-      const side: 1 | -1 = sides[on[which]!]![on[1 - which]!]!;
-      return Math.abs(wind) === 1 ? [{ which, side, ahead: wind * hands[on[which]!]! as 1 | -1 }] : [];
-    });
     crossings.push({
-      vertices, meets, comes: coming[0] ?? null,
+      vertices, meets, comes,
       on: found.map(({ station, turn }, i) => ({ part: on[i]!, station: along(on[i]!, station), turn })),
     });
   };

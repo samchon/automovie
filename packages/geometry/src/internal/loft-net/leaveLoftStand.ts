@@ -1,7 +1,11 @@
 import type { ILoftPlace } from "./ILoftPlace";
+import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
+import { liftLoftCrossing } from "./liftLoftCrossing";
 import type { prepareLoftSlide } from "./prepareLoftSlide";
 import { walkOnStand } from "./walkOnStand";
+
+type Vector = readonly [number, number, number];
 
 /** Least step, in the cells of the other part. ESTIMATE: skins that meet flatly come closer by little, and a step over less than a cell passes no form of theirs. */
 const LEAST: number = 0.5;
@@ -10,53 +14,83 @@ const LEAST: number = 0.5;
 const STEPS: number = 200;
 const HALVINGS: number = 20;
 
+/** Most steps to the place between two skins. Each leaves what they bend on the way, which is little over a few cells. */
+const BETWEEN: number = 4;
+
+/** Where a line stands at a length, and how far that is out of the other part. */
+interface ILook {
+  readonly at: Vector;
+  readonly length: number;
+  readonly out: number;
+  readonly places: readonly [own: ILoftPlace, other: ILoftPlace];
+}
+
 /**
  * Find where a line along the skin of a part comes out of another part.
  *
  * From within the other part it goes on to the next way out, and from outside back to the
  * last one. So it finds one place on each line, however far the skins have moved and however
- * flatly they meet.
+ * flatly they meet. Skins that face each other are joined as far as the gap between them is
+ * filled, and the line comes out only there, as far from the one as from the other.
  *
  * @param from Place on the line, a length along it and a share round the part to add.
- * @param ahead 1 where the part comes out along its sketches, and -1 against them.
- * @param side 1 where the part shows outside of the other, and -1 within it.
+ * @param cell A cell of the other part near the place.
  * @param near Distance at which the skins meet.
- * @returns The place, or null where the line does not come out.
+ * @returns The place with the closest place on both parts, or null where the line does not come out.
  */
-export function leaveLoftStand({ slide, from: { along, turn, length, share }, other, cell, ahead, side, near }: {
+export function leaveLoftStand({ slide, own, other, from: { along, turn, length, share }, cell, coming: { ahead, side }, near }: {
   readonly slide: ReturnType<typeof prepareLoftSlide>;
-  readonly from: { readonly along: number; readonly turn: number; readonly length: number; readonly share: number };
+  readonly own: ILoftStand;
   readonly other: ILoftStand;
-  /** A cell of the other part near the place. */
+  readonly from: { readonly along: number; readonly turn: number; readonly length: number; readonly share: number };
   readonly cell: number;
-  readonly ahead: 1 | -1;
-  readonly side: 1 | -1;
+  readonly coming: Pick<ILoftSkinNet.IComing, "ahead" | "side">;
   readonly near: number;
-}): { readonly own: ILoftPlace; readonly other: ILoftPlace } | null {
+}): ILook | null {
   const [back, forth] = slide.range(along);
   let known: number = cell;
-  const look = (at: number): { readonly at: number; readonly out: number; readonly own: ILoftPlace; readonly other: ILoftPlace } => {
-    const own: ILoftPlace = slide.slide(along, turn, at, share);
-    const place: ILoftPlace = walkOnStand(other, known, ...own.at);
+  const walk = (at: Vector): ILoftPlace => {
+    const place: ILoftPlace = walkOnStand(other, known, ...at);
     known = place.cell;
-    return { at, out: side * place.distance, own, other: place };
+    return place;
   };
-  let now = look(Math.min(forth, Math.max(back, length)));
+  const look = (way: number): ILook => {
+    const foot: ILoftPlace = slide.slide(along, turn, way, share);
+    let place: ILoftPlace = walk(foot.at);
+    const bare: ILook = { at: foot.at, length: way, out: side * place.distance, places: [foot, place] };
+    if (side < 0 || bare.out <= 0 && inner(foot.normal, place.normal) >= 0) return bare;
+    // Go up from the skin to where the other one is as far.
+    let [at, height]: [Vector, number] = [foot.at, 0];
+    for (let step: number = 0; step < BETWEEN; ++step) {
+      const cosine: number = inner(foot.normal, place.normal);
+      if (cosine >= 0) return bare;
+      const more: number = (place.distance - height) / (1 - cosine);
+      if (Math.abs(more) <= near / 4) break;
+      height += more;
+      if (height < 0) return bare;
+      at = [foot.at[0] + height * foot.normal[0], foot.at[1] + height * foot.normal[1], foot.at[2] + height * foot.normal[2]];
+      place = walk(at);
+    }
+    return { at, length: way, out: height - liftLoftCrossing([own, other], [foot, place], () => true), places: [foot, place] };
+  };
+  let now: ILook = look(Math.min(forth, Math.max(back, length)));
   const within: boolean = now.out < 0;
   const way: number = within ? ahead : -ahead;
-  let last = now;
+  let last: ILook = now;
   for (let step: number = 0; now.out < 0 === within; ++step) {
     if (Math.abs(now.out) <= near) return now;
     // No skin is closer than the distance to it.
-    const next: number = Math.min(forth, Math.max(back, now.at + way * Math.max(LEAST * other.part.solid.detail, Math.abs(now.out))));
-    if (step === STEPS || next === now.at) return null;
+    const next: number = Math.min(forth, Math.max(back, now.length + way * Math.max(LEAST * other.part.solid.detail, Math.abs(now.out))));
+    if (step === STEPS || next === now.length) return null;
     last = now;
     now = look(next);
   }
   for (let halving: number = 0; halving < HALVINGS && Math.abs(now.out) > near; ++halving) {
-    const middle = look((last.at + now.at) / 2);
+    const middle: ILook = look((last.length + now.length) / 2);
     if (middle.out < 0 === now.out < 0) now = middle;
     else last = middle;
   }
   return now;
 }
+
+const inner = ([a, b, c]: Vector, [x, y, z]: Vector): number => a * x + b * y + c * z;

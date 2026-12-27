@@ -128,6 +128,31 @@ test("the pit under a limb that hangs beside a trunk moves down along both where
   carry(tree(5), tree(8));
 });
 
+/** A round limb that comes out of a trunk across it, bends down with a radius of 5 and hangs beside it, 15 degrees from it. */
+const bent = (): ILoftComposition.IPart => {
+  const turn: number = 75 * Math.PI / 180;
+  const middles = [
+    ...[1, 2.5].map((x): [number, number, number] => [x, 8, 0]),
+    ...[0, 1, 2, 3, 4].map((i): [number, number, number] => [4 + 5 * sin(turn * i / 4), 3 + 5 * cos(turn * i / 4), turn * i / 4]),
+    // As long as twelve of its radii, so that the pit leaves more than half of it below.
+    ...[6, 12, 18, 24, 30].map((way): [number, number, number] =>
+      [4 + 5 * sin(turn) + way * cos(turn), 3 + 5 * cos(turn) - way * sin(turn), turn]),
+  ];
+  const [x, y] = middles.at(-1)!;
+  return part("limb", prepareLoftSolid({
+    detail: DETAIL, start: [-1.5, 8, 0], end: [x + 2.5 * cos(turn), y - 2.5 * sin(turn), 0],
+    rows: middles.map(([mx, my, down]) => Array.from({ length: 24 }, (_, j): AutoMovieVector3Tuple => {
+      const across: number = 2.5 * cos(Math.PI * j / 12);
+      return [mx + across * sin(down), my + across * cos(down), 2.5 * sin(Math.PI * j / 12)];
+    })),
+  }));
+};
+
+test("a bent limb is followed round its bend where the trunk that it comes out of is thicker", () => {
+  const tree = (radius: number): ILoftComposition => union(1, rod("trunk", radius, [0, -36, 0], [0, 14, 0]), bent());
+  carry(tree(5), tree(8));
+});
+
 test("the web between two rods that stand closer than the cells follows them to another gap", () => {
   const tree = (gap: number): ILoftComposition => union(1, rod("root", 5, [-8, -14, 0], [-8, 14, 0]),
     rod("upper", 4, [-8, 4 + gap / 2, 0], [10, 4 + gap / 2, 0]), rod("lower", 4, [-8, -4 - gap / 2, 0], [10, -4 - gap / 2, 0]));
@@ -137,7 +162,8 @@ test("the web between two rods that stand closer than the cells follows them to 
 test("crossings are told as lost where a tube no longer enters its ball", () => {
   const before: ILoftComposition = speared(3, 0);
   const net: ILoftSkinNet = prepareLoftSkinNet(contourLoftComposition(before), before);
-  const { lost } = carryLoftSkinNet(net, speared(3, 14));
+  // Three cells apart. The joined skin fills a gap of one.
+  const { lost } = carryLoftSkinNet(net, speared(3, 16));
   assert.ok(lost.length > 0);
   for (const { on } of lost) assert.deepEqual(on.map(({ part }) => net.parts[part]).sort(), ["ball", "tube"]);
 });

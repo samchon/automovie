@@ -1,6 +1,7 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftStand } from "./ILoftStand";
+import { liftLoftCrossing } from "./liftLoftCrossing";
 import { walkOnStand } from "./walkOnStand";
 
 type Vector = readonly [number, number, number];
@@ -27,15 +28,18 @@ const FAR: number = 2;
  * line, and the step then has no share along it. The closest place on every part is
  * walked to from the last one. On the way the skins can run along each other, so the steps
  * are damped and bounded there, and only the place that is found decides. A step that comes
- * no closer, as over an edge or a hollow, is halved until it does.
+ * no closer, as over an edge or a hollow, is halved until it does. Where skins that are joined
+ * face each other, the place lies over them on the skin that fills the gap.
  *
+ * @param joined Whether two of the parts are joined, by their numbers. A part that is taken from another fills no gap.
  * @param cells A cell of every part near the place.
  * @returns The place with the closest place of every part, or null where the skins run along
  *   each other or do not meet nearby.
  */
-export function meetLoftStands({ stands, cells, from }: {
+export function meetLoftStands({ stands, joined, cells, from }: {
   /** Two or three parts. */
   readonly stands: readonly ILoftStand[];
+  readonly joined: (one: number, other: number) => boolean;
   readonly cells: readonly number[];
   readonly from: Vector;
 }): {
@@ -54,21 +58,22 @@ export function meetLoftStands({ stands, cells, from }: {
   for (let round: number = 0; round < STEPS; ++round) {
     const known: readonly number[] = last?.cells ?? cells;
     const places: ILoftPlace[] = stands.map((stand, i) => walkOnStand(stand, known[i]!, at[0], at[1], at[2]));
-    const left: number = places.reduce((sum, { distance }) => sum + distance * distance, 0);
+    const lift: number = liftLoftCrossing(stands, places, joined);
+    const left: number = places.reduce((sum, { distance }) => sum + (distance - lift) * (distance - lift), 0);
     if (last && left >= last.left) {
       share /= 2;
       at = [last.at[0] + share * last.step[0], last.at[1] + share * last.step[1], last.at[2] + share * last.step[2]];
       continue;
     }
     const [one, two, three] = places as [ILoftPlace, ILoftPlace, ILoftPlace | undefined];
-    if (places.every(({ distance }) => Math.abs(distance) <= near)) {
+    if (places.every(({ distance }) => Math.abs(distance - lift) <= near)) {
       const along: Vector = cross(one.normal, two.normal);
       const across: Vector = three?.normal ?? unit(along);
       const volume: number = Math.abs(inner(along, across));
       return volume < SPANNED ? null : { at, places, volume, line: three ? null : across };
     }
     // Damped least squares: the step is a sum of the normals, by the inverse of their products.
-    const [d, e, f]: Vector = [one.distance, two.distance, three?.distance ?? 0];
+    const [d, e, f]: Vector = [one.distance - lift, two.distance - lift, three ? three.distance - lift : 0];
     const own: number = 1 + DAMPED;
     const p: number = inner(one.normal, two.normal);
     const q: number = three ? inner(one.normal, three.normal) : 0;
