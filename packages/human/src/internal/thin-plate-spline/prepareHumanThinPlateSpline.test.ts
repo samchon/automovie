@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -47,8 +48,8 @@ describe("prepareHumanThinPlateSpline", (): void => {
   test("each landmark lands on its target", (): void => {
     const target: number[][] = SOURCE.map(
       (p: number[], i: number): number[] => [
-        p[0]! + 0.05 * Math.sin(i),
-        p[1]! + 0.04 * Math.cos(2 * i),
+        p[0]! + 0.05 * AutoMovieGeometryMath.sin(i),
+        p[1]! + 0.04 * AutoMovieGeometryMath.cos(2 * i),
         p[2]! - 0.03 * i * i * 0.1,
       ],
     );
@@ -60,13 +61,14 @@ describe("prepareHumanThinPlateSpline", (): void => {
 
   test("the cubic kernel holds its landmarks and affine maps, and passes them without a point", (): void => {
     const target: number[][] = SOURCE.map((p: number[], i: number): number[] =>
-      [p[0]! + 0.05 * Math.sin(i), p[1]! + 0.04 * Math.cos(2 * i), p[2]! - 0.003 * i * i]);
+      [p[0]! + 0.05 * AutoMovieGeometryMath.sin(i), p[1]! + 0.04 * AutoMovieGeometryMath.cos(2 * i), p[2]! - 0.003 * i * i]);
     /** Change of the slope of the map across a landmark over a step. */
     const bend = (power: 1 | 3, step: number): number => {
       const { map } = prepareHumanThinPlateSpline(SOURCE, target, power);
       const [x, y, z] = SOURCE[7]! as [number, number, number];
       const [before, at, after] = [-step, 0, step].map((by) => map([x + by, y, z], [0, 0, 0]));
-      return Math.hypot(...at!.map((value, axis) => before![axis]! + after![axis]! - 2 * value)) / step;
+      const delta = at!.map((value, axis) => before![axis]! + after![axis]! - 2 * value);
+      return AutoMovieGeometryMath.hypot(delta[0]!, delta[1]!, delta[2]!) / step;
     };
     const cubic = prepareHumanThinPlateSpline(SOURCE, target, 3);
     SOURCE.forEach((p: number[], i: number): void => assert.ok(near(cubic.map(p, [0, 0, 0]), target[i]!, 1e-9)));
@@ -81,7 +83,7 @@ describe("prepareHumanThinPlateSpline", (): void => {
     const images: number[][] = SOURCE.map(
       (p: number[], i: number): number[] => [
         p[0]! + 0.02 * i,
-        p[1]! - 0.03 * Math.sin(i),
+        p[1]! - 0.03 * AutoMovieGeometryMath.sin(i),
         p[2]! + 0.01 * i * i,
       ],
     );
@@ -135,9 +137,9 @@ describe("prepareHumanThinPlateSpline", (): void => {
       let reads: number = 0;
       // Scattered landmarks, each coordinate behind a counting getter.
       const plain: number[][] = Array.from({ length: n }, (_: unknown, i: number): number[] => [
-        Math.sin(1.7 * i + 0.3),
-        Math.cos(2.3 * i + 0.1),
-        Math.sin(0.9 * i * i + 1.1),
+        AutoMovieGeometryMath.sin(1.7 * i + 0.3),
+        AutoMovieGeometryMath.cos(2.3 * i + 0.1),
+        AutoMovieGeometryMath.sin(0.9 * i * i + 1.1),
       ]);
       const source: number[][] = plain.map((coords: number[]): number[] => {
         const point: number[] = [0, 0, 0];
@@ -185,9 +187,9 @@ describe("prepareHumanThinPlateSpline", (): void => {
   test("reads a mapped point once per call however many landmarks, even in place", (): void => {
     for (const n of [8, 16]) {
       const source: number[][] = Array.from({ length: n }, (_: unknown, i: number): number[] => [
-        Math.sin(1.7 * i + 0.3),
-        Math.cos(2.3 * i + 0.1),
-        Math.sin(0.9 * i * i + 1.1),
+        AutoMovieGeometryMath.sin(1.7 * i + 0.3),
+        AutoMovieGeometryMath.cos(2.3 * i + 0.1),
+        AutoMovieGeometryMath.sin(0.9 * i * i + 1.1),
       ]);
       const target: number[][] = source.map((p: number[], i: number): number[] => [
         p[0]! - 0.2,
@@ -252,6 +254,24 @@ describe("prepareHumanThinPlateSpline", (): void => {
     const twin = prepareHumanThinPlateSpline(SOURCE, images);
     assert.notEqual(twin.linear, spline.linear);
     assert.ok(near(twin.linear, linear, 1e-12));
+  });
+
+  test("rejects a plane or unmatched rows before reading a target coordinate", (): void => {
+    const plane = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]];
+    let reads = 0;
+    const images = plane.map((point) => new Proxy(point, {
+      get(target, key) {
+        if (key === "0" || key === "1" || key === "2") ++reads;
+        return Reflect.get(target, key);
+      },
+    }));
+    assert.throws(() => prepareHumanThinPlateSpline(plane, images), /degenerate/);
+    assert.throws(() => prepareHumanThinPlateSpline(SOURCE, images), /pairs/);
+    assert.equal(reads, 0);
+    const pyramid = [...plane.slice(0, 3), [1, 1, 1]];
+    const spline = prepareHumanThinPlateSpline(pyramid, images);
+    assert.ok(near(spline.map([0.4, 0.3, 0.2], []), [0.4, 0.3, 0], 1e-12));
+    assert.equal(reads, 12);
   });
 
   test("refuses fewer than four landmark pairs", (): void => {
