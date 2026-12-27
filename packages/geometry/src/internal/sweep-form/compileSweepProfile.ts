@@ -18,7 +18,7 @@ export function compileSweepProfile(
   )
     throw new Error(`${what} must span the spine from at 0 to at 1`);
   entries.forEach((knot: IAutoMovieSweep.IKnot): void => {
-    if (!Number.isFinite(knot.value) || knot.value <= 0)
+    if (knot.value <= 0)
       throw new Error(`${what} values must be positive`);
   });
   return interpolateMonotone({

@@ -35,7 +35,7 @@ export function prepareLocalHermiteField(
     stations.length !== count ||
     stations.some(
       (s: number, i: number): boolean =>
-        !Number.isFinite(s) || (i > 0 && s <= stations[i - 1]!),
+        i > 0 && s <= stations[i - 1]!,
     )
   )
     throw new Error(

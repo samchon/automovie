@@ -5,11 +5,9 @@ export function isValidControls(
   controls: IAutoMovieRealizeConvexSupportLoft.IControls,
 ): boolean {
   return (
-    Number.isFinite(controls.tolerance) &&
     controls.tolerance > 0 &&
     (controls.minimumDirectionSine === undefined ||
-      (Number.isFinite(controls.minimumDirectionSine) &&
-        controls.minimumDirectionSine > 0 &&
+      (controls.minimumDirectionSine > 0 &&
         controls.minimumDirectionSine < 1)) &&
     Number.isInteger(controls.maxPlanes) &&
     controls.maxPlanes > 0 &&
