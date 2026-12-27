@@ -10,6 +10,7 @@ import type {
 import type { ILevelSide } from "./ILevelSide";
 import type { ILoadAsk } from "./ILoadAsk";
 import type { IMassBurden } from "./IMassBurden";
+import { BORNE } from "./BORNE";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
 import type { IMassLed } from "./IMassLed";
@@ -63,9 +64,6 @@ const STEP: number = 0.5;
 
 /** What a miss of the first speed and of a wished place cost, beside a load that moves as far. Both are met wherever the supports allow it. */
 const [BEGUN, MET]: readonly [number, number] = [1e8, 1e6];
-
-/** Least part of the weight with which a mass that is let down presses on its supports. */
-const BORNE: number = 1 / 3;
 
 /** Part of a direction by which two still count as one. */
 const SAME: number = 1e-6;

@@ -28,6 +28,21 @@ describe("A landing whose end follows soon", (): void => {
     near(heightAt(masses, FLIGHT + 0.15), body.height - 0.0736, 1e-3, "end");
   });
 
+  test("a short stop keeps the braking load at both edges at every mass", (): void => {
+    for (const body of BODIES)
+      for (const duration of [0.125, 0.175]) {
+        const masses = land(body, duration);
+        const forces = forcesOf(masses);
+        const weight = body.mass * FALL;
+        for (const force of forces) assert.ok(force >= BORNE * weight);
+        near(forces[0]! / weight, 1 / 3, 1e-3, "weight when braking starts");
+        near(forces.at(-1)! / weight, 1 / 3, 1e-6, "weight when braking ends");
+        const speed = FALL * FLIGHT / 2;
+        const drop = speed * duration / 3 - FALL * duration * duration / 9;
+        near(heightAt(masses, FLIGHT + duration), body.height - drop, 1e-9, "stopping height");
+      }
+  });
+
   test.each(BODIES)("$name that goes on along the ground is held by friction to the end", (body): void => {
     for (const [aside, upward] of loadsOf(land(body, 1.2, undefined, 0.2)))
       assert.ok(Math.abs(aside) <= 0.6 * upward, `${aside} N along the ground under ${upward} N`);

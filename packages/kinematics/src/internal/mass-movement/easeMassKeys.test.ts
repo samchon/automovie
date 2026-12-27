@@ -74,3 +74,32 @@ test("passed keys return on both end cubics in one ordered sweep", (): void => {
     }
   }
 });
+
+test("a vertical take-up joins the rest with no acceleration step in either direction", (): void => {
+  const place = { x: 0, y: 1, z: 0 };
+  const zero = { x: 0, y: 0, z: 0 };
+  const nodes = [0, 2].map((second) => ({ second, place }));
+  for (const sign of [1, -1]) {
+    const rate = { ...zero, y: -sign * 2 };
+    const keys = easeMassKeys(
+      nodes, sign > 0 ? rate : zero, sign > 0 ? zero : rate,
+      () => 1, () => place, () => false, true,
+    );
+    const low = keys.reduce((a, b) => a.place.y < b.place.y ? a : b);
+    assert.ok(Math.abs(low.second - (1 - 2 * sign / 3)) < 1e-12);
+    assert.ok(Math.abs(low.place.y - (1 - 8 / 27)) < 1e-12);
+    assert.ok(low.rate.y === 0);
+    let previous: number | undefined;
+    for (let index = 1; index < keys.length; ++index) {
+      const a = keys[index - 1]!;
+      const b = keys[index]!;
+      const time = b.second - a.second;
+      const speed = (b.place.y - a.place.y) / time;
+      const begin = (6 * speed - 4 * a.rate.y - 2 * b.rate.y) / time;
+      const end = (2 * a.rate.y + 4 * b.rate.y - 6 * speed) / time;
+      assert.ok(Math.min(begin, end) >= -4 - 1e-12);
+      if (previous !== undefined) assert.ok(Math.abs(begin - previous) < 1e-12);
+      previous = end;
+    }
+  }
+});

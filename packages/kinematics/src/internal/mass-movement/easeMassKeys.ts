@@ -25,6 +25,7 @@ const MONOTONE: number = 3;
  * @param placeAt The place at a second between two keys, for a rate at the end with that sign.
  * @param swings Whether one cubic may take up the rates of both ends of a run together. It is asked where the
  *   time is too short to take up one after the other.
+ * @param roundHeight Whether an upright return to a level rest must also meet its acceleration.
  */
 export function easeMassKeys(
   given: readonly INode[],
@@ -33,9 +34,10 @@ export function easeMassKeys(
   timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
   placeAt: (second: number, node: INode, rate: Vector, sign: 1 | -1, chord: Vector) => Vector,
   swings: (from: IRatedNode, to: IRatedNode) => boolean = () => false,
+  roundHeight: boolean = false,
 ): readonly IRatedNode[] {
   const nodes: readonly INode[] = leavePassed(given, leaves, arrives, timeOf);
-  const eased: readonly IRatedNode[] = easeNodes(nodes, leaves, arrives, timeOf, placeAt, swings);
+  const eased: readonly IRatedNode[] = easeNodes(nodes, leaves, arrives, timeOf, placeAt, swings, roundHeight);
   if (nodes.length === given.length) return eased;
   // The retained keys are a subsequence. Put each omitted key back on
   // the eased cubic, keeping a new take-up key if the times coincide.
@@ -92,6 +94,7 @@ function easeNodes(
   timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
   placeAt: (second: number, node: INode, rate: Vector, sign: 1 | -1, chord: Vector) => Vector,
   swings: (from: IRatedNode, to: IRatedNode) => boolean,
+  roundHeight: boolean,
 ): readonly IRatedNode[] {
   const keys: INode[] = [...nodes];
   const count: number = nodes.length;
@@ -150,10 +153,11 @@ function easeNodes(
     held,
     rates,
   );
-  return keys.map((key, index) => ({
+  const rated: readonly IRatedNode[] = keys.map((key, index) => ({
     ...key,
     rate: (given(index) ?? limited[index])!,
   }));
+  return roundHeight ? roundRest(rated, added) : rated;
 
   /**
    * The key at which a rate at one end is taken up, or none where that goes on to the next key.
@@ -213,4 +217,55 @@ function runsBeyond(rate: Vector, from: INode, to: INode): boolean {
   const along: number = V.dot(rate, slope) / square;
   const aside: Vector = V.addScaled(rate, slope, -along);
   return along < 0 || along > MONOTONE || V.dot(aside, aside) > square;
+}
+
+/**
+ * Return from an extremum to a level rest without changing the instant,
+ * depth or acceleration of that extremum. Time runs backwards for a leave.
+ *
+ * A cubic leaving a height at speed v and returning at rest after T reaches
+ * its lowest point at T/3, 4vT/27 below the height. Over the remaining 2T/3
+ * take four equal intervals with linear accelerations 1, 5/6, -1/3, -1, 0
+ * in units of 2v/T. Their integral in normalized time is zero and their
+ * first moment is -1/6. Thus the mass rises by 4vT/27 and meets the rest at
+ * zero speed and acceleration. The least acceleration remains -2v/T.
+ */
+function roundRest(
+  nodes: readonly IRatedNode[],
+  added: readonly INode[],
+): readonly IRatedNode[] {
+  if (!added.length || nodes.length < 3) return nodes;
+  const rounded: IRatedNode[] = [];
+  for (const [index, node] of nodes.entries()) {
+    const first: boolean = index === 0;
+    const last: boolean = index === nodes.length - 1;
+    if (!last) rounded.push(node);
+    if (!first && !last) continue;
+    const sign: number = first ? 1 : -1;
+    const join = nodes[index + sign]!;
+    const beyond = nodes[index + 2 * sign]!;
+    if (
+      sign * node.rate.y < 0 && added.some(({ second }) => second === join.second) &&
+      node.place.y === join.place.y && join.place.y === beyond.place.y &&
+      join.rate.y === 0 && beyond.rate.y === 0
+    ) {
+      const time: number = join.second - node.second;
+      const interior: IRatedNode[] = [];
+      for (const [sixths, depth, speed] of [
+        [2, 4 / 27, 0], [3, 79 / 648, 11 / 36], [4, 19 / 324, 7 / 18], [5, 1 / 108, 1 / 6],
+      ] as const)
+        interior.push({
+          second: node.second + time * (sixths / 6),
+          place: { ...node.place, y: node.place.y + node.rate.y * time * depth },
+          rate: { ...NONE, y: -node.rate.y * speed },
+        });
+      if (!first) interior.reverse();
+      if (interior.every(({ second }, i) =>
+        (interior[i - 1]?.second ?? rounded.at(-1)!.second) < second &&
+        second < (first ? join : node).second))
+        rounded.push(...interior);
+    }
+    if (last) rounded.push(node);
+  }
+  return rounded;
 }

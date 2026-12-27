@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { BORNE } from "./BORNE";
 import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
@@ -47,9 +48,6 @@ const ASIDE: number = 1e-6;
 
 /** Deepest place of a cubic that leaves a key with a rate and comes back to it, by rate and time. */
 const DIP: number = 4 / 27;
-
-/** Least part of the weight that contacts bear while the mass comes to rest. Friction holds nothing without it. */
-const BORNE: number = 1 / 3;
 
 /** Least part of its time in which a landing is taken up. It loads the contacts with 9 weights. */
 const HARD: number = (1 - BORNE) / 4;
@@ -920,6 +918,7 @@ export function layMassTrack(
           foldedHeight(stretches[inside[key]!]!.source.reaches, second, "right", there, frame),
         );
       },
+      level !== null && !base,
     );
     return keys.slice(1).map((key, index): IPiece => {
       const before = keys[index]!;

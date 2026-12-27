@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
+import { BORNE } from "./BORNE";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLaid } from "./IMassLaid";
 import type { IMassLed } from "./IMassLed";
@@ -53,7 +54,7 @@ const FARTHEST: number = 4 / 225;
  * @reference A. W. Winkler, C. D. Bellicoso, M. Hutter, J. Buchli, "Gait and Trajectory Optimization for Legged Systems Through Phase-Based End-Effector Parameterization", IEEE Robotics and Automation Letters 3(3), 2018, https://doi.org/10.1109/LRA.2018.2798285: the force of a foot is a smooth curve over its stance and is zero at both ends of it. Departure: nothing is optimized, one force of straight pieces at each end corrects a way that is known.
  */
 export function easeLoads(
-  { stretches, wants, base }: Pick<IMassCourse, "stretches" | "wants" | "base">,
+  { stretches, wants, base, end: target }: Pick<IMassCourse, "stretches" | "wants" | "base" | "end">,
   { fall, near, tolerance }: Pick<IMassWorld, "fall" | "near" | "tolerance">,
   leads: readonly (readonly IMassLed[])[],
   { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
@@ -105,16 +106,24 @@ export function easeLoads(
     const [borne, free]: readonly AutoMovieCompilerSide[] = sign > 0 ? ["right", "left"] : ["left", "right"];
     const start: IMassPoint = read(edge, borne!);
     const { rate } = start;
-    const length: number = Math.min(Math.abs(rate.y) / fall, roomFrom(index, edge, sign), sign > 0 ? stopBehind(edge, Math.abs(rate.y)) / 2 : Infinity);
+    const duration: number = Math.abs(rate.y) / fall;
+    const room: number = roomFrom(index, edge, sign);
+    const length: number = Math.min(duration, room, sign > 0 ? stopBehind(edge, Math.abs(rate.y)) / 2 : Infinity);
     if (!(length > near)) return [];
     const changeOver = (span: number, side: AutoMovieCompilerSide): Vector =>
       V.scale(V.subtract(read(edge + span, side).rate, read(edge, side).rate), 1 / span);
     const flying: Vector = changeOver(-sign * BESIDE * flight, free!);
     const change: Vector = V.subtract(flying, changeOver(sign * BESIDE * length, borne!));
-    const { y } = change;
+    // When even a free fall from rest would take longer to attain this
+    // speed than remains to brake it, keep the load reserved by lower()
+    // throughout the uncommanded stop, including its first instant.
+    const braking: boolean = sign > 0 && rate.y < 0 && target === null &&
+      room < duration && room === stretches[stretches.length - 1]!.end - edge &&
+      !wants.some(({ second }) => second - edge > near);
+    const y: number = braking ? change.y + fall * BORNE : change.y;
     // A load that is less than nothing at the edge is no push, and nobody sees what stays within the tolerance.
     if (y >= 0 || (leans[index] ? -y : V.length(change)) * length * length * FARTHEST <= tolerance) return [];
-    const lack: Vector = leans[index] ? beside() : change;
+    const lack: Vector = leans[index] ? beside() : braking ? V.scale(change, y / change.y) : change;
     return [{ edge, sign, length, lack }];
 
     /** Keep the reaction parallel at both ends of the first cubic over a leaning support. */
@@ -175,10 +184,12 @@ export function easeLoads(
     let last: number = index;
     while (isBorne(last + sign) && goesOn(Math.max(last, last + sign))) last += sign;
     const until: number = sign > 0 ? stretches[last]!.end : stretches[last]!.begin;
-    return Math.min(
-      sign * (until - edge),
-      ...wants.map(({ second }) => sign * (second - edge)).filter((room) => room > near),
-    );
+    let room: number = sign * (until - edge);
+    for (const { second } of wants) {
+      const distance: number = sign * (second - edge);
+      if (distance > near && distance < room) room = distance;
+    }
+    return room;
   }
 }
 
