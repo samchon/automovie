@@ -677,7 +677,7 @@ describe("Where a speed changes at once", (): void => {
     });
     assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, load: 1 }).length, 1);
     assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, load: 1, statements: [taken({})] }).length, 1);
-    assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, load: 1, statements: [taken({ begin: { speed: 1 } })] }).length, 0);
+    assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, load: 1, statements: [taken({ begin: { speed: 1, over: 0 } })] }).length, 0);
   });
 });
 
