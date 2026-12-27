@@ -6,6 +6,7 @@ import {
 import type { ICrossingDepth } from "./ICrossingDepth";
 import type { ICrossingDirection } from "./ICrossingDirection";
 import { describeCrossingPlace } from "./describeCrossingPlace";
+import { findStrictestPlace } from "./findStrictestPlace";
 import { measureToCrossingTriangle } from "./measureToCrossingTriangle";
 import { noteCrossingDepth } from "./noteCrossingDepth";
 import { placeOnCrossingEdge } from "./placeOnCrossingEdge";
@@ -18,8 +19,9 @@ import { readCrossingLabel } from "./readCrossingLabel";
  * depth of a point is its distance from the surface. Along an edge it is measured in the middle
  * and bounded from above: by no more than half the edge beyond that, and by the greater distance
  * of its two ends from any one triangle, because the distance from a convex shape is convex along
- * a line. An edge is halved until the bound lies within what is admitted, or a place beyond is
- * found, or the halves are too short to matter, which leaves the pair open.
+ * a line. An edge is halved until the bound lies within the least that any place along it admits,
+ * or no such place is asked, or a place beyond is found, or the halves are too short to matter,
+ * which leaves the pair open.
  *
  * @reference C. Ericson, "Real-Time Collision Detection", 2005, section 5.1.5, the point of a
  *   triangle nearest to a point
@@ -133,26 +135,27 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
       const point: [number, number, number] = placeOnCrossingEdge(mover, edge, middle);
       const near = search(point, Math.max(0, touch));
       if (budget.left < 0) return false;
-      const place: ICrossingDepth = describeCrossingPlace(
-        direction,
-        near.distance,
-        point,
-        labels === null ? null : labels[middle <= 0.5 ? low : high]!,
-        readCrossingLabel(holder, near),
-      );
-      const counted: boolean = counts(place);
-      // Only the label of the other surface may still change along a part that does not count.
-      if (!counted && holder.labels === null) continue;
       const half: number = ((to - from) / 2) * length;
       const upper: number = Math.min(near.distance + half, bound(near.triangle, from, to));
-      if (upper <= place.allowed + touch) continue;
+      if (upper <= law.least + touch) continue;
+      const own: number | null = labels === null ? null : labels[middle <= 0.5 ? low : high]!;
+      const along: ICrossingDepth | null = findStrictestPlace(direction, point, near, own, half);
+      if (budget.left < 0) return false;
+      if (along === null || upper <= along.allowed + touch) continue;
       if (!sided && near.distance > record.error) {
         // The part never changes its side, so one place off the surface tells it.
         if (!isInside(point)) return true;
         sided = true;
       }
-      if (counted && near.distance > touch) noteCrossingDepth(record, place);
-      if (half <= record.tolerance / FINEST) record.open ||= counted;
+      if (near.distance > touch) {
+        // A place within the tolerance of the border of a region belongs to both sides.
+        const here: ICrossingDepth | null =
+          half <= record.tolerance
+            ? along
+            : findStrictestPlace(direction, point, near, own, record.tolerance);
+        if (here !== null) noteCrossingDepth(record, here);
+      }
+      if (half <= record.tolerance / FINEST) record.open = true;
       else open.push([middle, to], [from, middle]);
     }
     return true;

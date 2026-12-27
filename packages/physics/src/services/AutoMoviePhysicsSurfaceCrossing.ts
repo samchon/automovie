@@ -370,7 +370,8 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
     readonly b?: readonly number[];
 
     /**
-     * Metres. Of several that name one place the least counts.
+     * Metres. Of several that name one place the least counts, and a place within the tolerance
+     * of the border of a region belongs to both sides of it.
      *
      * @minimum 0
      */

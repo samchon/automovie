@@ -149,6 +149,25 @@ describe("AutoMoviePhysicsSurfaceCrossing", () => {
     }
   });
 
+  test("measures the same through a sheet, however it is divided", () => {
+    for (const cells of [1, 7, 40]) {
+      const positions: number[] = [];
+      const indices: number[] = [];
+      for (let i: number = 0; i <= cells; ++i)
+        for (let j: number = 0; j <= cells; ++j) {
+          positions.push(18 * (i / cells) - 9, 0.8, 18 * (j / cells) - 9);
+          if (i === cells || j === cells) continue;
+          const at: number = i * (cells + 1) + j;
+          indices.push(at, at + 1, at + cells + 2, at, at + cells + 2, at + cells + 1);
+        }
+      const wide: Part = { positions, indices, closed: false, error: 0 };
+      const { findings, left } = read([BIG, wide], shifted([0, 0, 0], [0.013, 0, 0.017]));
+      assert.deepEqual([findings.length, left], [1, []], `${cells} cells`);
+      near(findings[0]!.depth, 0.2, 1e-12);
+      near(findings[0]!.cut!, 4, 1e-9);
+    }
+  });
+
   test("measures two sheets by how far the smaller side goes through", () => {
     const floor: Part = sheet([[-9, 0, -9], [-9, 0, 9], [9, 0, 9], [9, 0, -9]]);
     const upright: Part = sheet([[0, -0.3, 0], [0, -0.3, 1], [0, 1, 1], [0, 1, 0]]);
@@ -392,6 +411,59 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
     });
     assert.ok(verdict.type === "beyond");
     near(verdict.depth, 0.1, 1e-12);
+  });
+
+  test("asks every region of the other surface that an edge runs along, and none beside it", () => {
+    // A bar of three lengths along x with one label for each ring, and a rod sunk 0.05 m along it.
+    const bar: Part = {
+      positions: [0, 1, 2, 3].flatMap((x) => [x, 0, 0, x, 1, 0, x, 1, 1, x, 0, 1]),
+      indices: [0, 1, 2].flatMap((i) =>
+        [0, 1, 2, 3].flatMap((k) => {
+          const [a, b] = [4 * i + k, 4 * i + ((k + 1) % 4)];
+          return [a, a + 4, b, b, a + 4, b + 4];
+        }),
+      ).concat([0, 1, 2, 0, 2, 3], [12, 14, 13, 12, 15, 14]),
+      closed: true,
+      error: 0,
+    };
+    const ask = (start: number, rings: readonly number[], only: readonly number[]) =>
+      judge({
+        a: { surface: place(bar, [0, 0, 0]), labels: rings.flatMap((x) => [x, x, x, x]), only },
+        b: { surface: place(box([start, 0.95, 0.4], [2.8, 1.5, 0.6]), [0, 0, 0]) },
+        tolerance: 0.00001,
+        budget: 20_000,
+      });
+    // The rod ends 0.3 m before the region that is asked, which few tests tell.
+    const beside = ask(0.8, [2, 1, 1, 1], [2]);
+    assert.equal(beside.type, "clear");
+    assert.ok(beside.tests < 2_000, `${beside.tests} tests`);
+    assert.equal(ask(0.4, [2, 1, 1, 1], [2]).type, "beyond");
+
+    // A blade sunk 0.03 m into one large triangle. Its ends and its middle lie where 0.9 m is
+    // admitted, and between them it passes the region of the third corner.
+    const [from, to]: readonly Point[] = [[0.05, 1, 2], [3.2, 1, 0.05]];
+    const along: Point = [to![0] - from![0], 0, to![2] - from![2]];
+    const length: number = Math.sqrt(along[0] * along[0] + along[2] * along[2]);
+    const blade = AutoMoviePhysicsSurfaceCrossing.place({
+      shape: AutoMoviePhysicsSurfaceCrossing.prepareShape(box([0, -0.03, -0.001], [1, 1, 0.001])),
+      frame: [...along, 0, 1, 0, -along[2] / length, 0, along[0] / length, ...from!],
+    });
+    const cut = (corner: number) =>
+      judge({
+        a: {
+          surface: place(box([0, 0, 0], [4, 1, 4]), [0, 0, 0]),
+          labels: [0, 0, corner, 0, 0, 0, 0, 0],
+        },
+        b: { surface: blade },
+        allowances: [{ a: [0], depth: 0.9 }],
+        tolerance: 0.00001,
+        budget: 20_000,
+      });
+    assert.equal(cut(0).type, "admitted");
+    const beyond = cut(9);
+    assert.ok(beyond.type === "beyond");
+    assert.deepEqual([beyond.labelA, beyond.allowed], [9, 0]);
+    near(beyond.depth, 0.03, 1e-12);
   });
 
   test("judges a region of a surface alone, by the place of a cut and by the place of a depth", () => {
