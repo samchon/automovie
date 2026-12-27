@@ -2,16 +2,46 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieFigureBone,
+  IAutoMovieRigJoint,
+  IAutoMovieRigLink,
   IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 import { resolveRingModules } from "./resolveRingModules";
 
 type Bone = IAutoMovieFigureBone;
 type Ring = IAutoMovieRingModule.IRing;
 type Module = IAutoMovieRingModule;
+
+test("the polygon contact profile and the drawing allow the same ten millimetres of skin give", () => {
+  const rotation = { x: 0, y: 0, z: 0, w: 1 };
+  const link = (id: string): IAutoMovieRigLink => ({
+    id, mass: null,
+    solids: [{
+      id: `${id}/${id}.0`, kind: "sphere", material: "skin", radius: 0.1,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation },
+    }],
+  });
+  const joint = (parent: string, child: string, y: number): IAutoMovieRigJoint => ({
+    id: child, parent, child, frame: { position: { x: 0, y, z: 0 }, rotation },
+    motion: { type: "axes", axes: [] },
+  });
+  const drawing = AutoMovieHumanModel.rings(bindBones());
+  assert.ok(drawing.success);
+  // The chest returns into the hips. The tail has no carrier in this profile.
+  const contacts = AutoMovieHumanModel.polygonContacts({
+    links: ["hips", "head", "chest"].map(link),
+    joints: [joint("hips", "head", 1), joint("head", "chest", -0.9)],
+  }, ["hips", "chest", "head", "tail"]);
+  assert.ok(contacts.success);
+  assert.equal(contacts.value.give, drawing.value.give);
+  assert.equal(drawing.value.give, 0.01);
+  assert.deepEqual(contacts.value.exclusions.map((pair) => [...pair].sort().join("/")).sort(),
+    ["chest/head", "chest/hips", "head/hips"]);
+});
 
 /**
  * Check the authored trunk, throat, cranial vault and limb section shape.

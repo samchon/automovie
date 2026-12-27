@@ -20,6 +20,7 @@ test("contact exclusions cover each carried pair once and leave unowned meshes e
   const result = humanPolygonContacts(input);
   assert.ok(result.success);
   assert.ok(result.value.give > 0);
+  assert.equal(result.value.give, 0.01);
   assert.deepEqual(result.value.exclusions, [
     ["foot", "midfoot"], ["foot", "toe"], ["foot", "leg"],
     ["midfoot", "toe"], ["midfoot", "leg"], ["toe", "hand"],
