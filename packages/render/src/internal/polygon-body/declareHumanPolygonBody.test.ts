@@ -24,9 +24,39 @@ describe("declareHumanPolygonBody", (): void => {
     // The two joints and the pair that overlaps. A part on no link takes part in no exclusion.
     assert.deepEqual(body.exclusions.map((pair) => pair.map(({ name }) => name).sort().join("/")).sort(), ["chest/head", "chest/hips", "head/hips"]);
     assert.equal(body.give, 0.012);
+    // The second instance uses the same names but owns its own meshes.
     const other = new THREE.Group();
-    declareHumanPolygonBody(other, parts, { ...contacts, exclusions: [] });
-    assert.deepEqual(readCollisionJointedBody(other)?.exclusions, []);
+    const copies = new Map<string, THREE.Mesh>();
+    for (const [name, part] of parts) copies.set(name, part.clone());
+    other.add(...copies.values());
+    declareHumanPolygonBody(other, copies, { give: 0.01, exclusions: [] });
+    function readOther(): void {
+      const second = readCollisionJointedBody(other);
+      assert.ok(second);
+      assert.deepEqual(second.exclusions, []);
+      assert.equal(second.give, 0.01);
+      assert.equal(second.parts.length, copies.size);
+      for (const part of second.parts) {
+        assert.equal(part, copies.get(part.name));
+        assert.equal(part.parent, other);
+      }
+    }
+    readOther();
+    other.clear();
+    assert.equal(readCollisionJointedBody(other), undefined);
+    other.add(...copies.values());
+    readOther();
+
+    const first = readCollisionJointedBody(root);
+    assert.ok(first);
+    assert.equal(first.give, 0.012);
+    assert.deepEqual(first.parts, [...parts.values()]);
+    assert.deepEqual(first.exclusions.map((pair) => pair.map(({ name }) => name).sort().join("/")).sort(),
+      ["chest/head", "chest/hips", "head/hips"]);
+    for (const part of first.parts) {
+      assert.equal(part, parts.get(part.name));
+      assert.equal(part.parent, root);
+    }
     assert.equal(body.exclusions.length, 3);
   });
 });
