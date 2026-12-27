@@ -244,8 +244,8 @@ export function declareVesselPart(params: {
 
   let rig: IAutoMovieModelRig | undefined;
   if (params.latches !== undefined && params.latches.length > 0) {
-    const channels: NonNullable<IAutoMovieModelRig["channels"]> = [];
-    const couplings: NonNullable<IAutoMovieModelRig["couplings"]> = [];
+    const channels: NonNullable<IAutoMovieModelRig["channels"]>[number][] = [];
+    const couplings: NonNullable<IAutoMovieModelRig["couplings"]>[number][] = [];
     for (const latchId of params.latches) {
       channels.push({
         id: latchId,
