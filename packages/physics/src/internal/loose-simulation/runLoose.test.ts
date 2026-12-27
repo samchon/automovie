@@ -13,6 +13,12 @@ interface IHanging {
   /** Seconds. */
   readonly end: number;
 
+  /** Work left after standing the box. */
+  readonly remaining?: number;
+
+  /** Intervals checked for movement during play. */
+  readonly seen?: number[];
+
   /** Pull at which the box comes off, newtons. */
   readonly breaks?: number;
 
@@ -32,7 +38,7 @@ describe("what was found at rest before the play", (): void => {
     };
   }
   /** Play it, and count the pictures that were stepped. */
-  function play({ end, breaks, goes = 0 }: IHanging): { readonly frames: readonly ILooseFrame[]; readonly stepped: number; readonly rests: boolean } {
+  function play({ end, breaks, goes = 0, remaining, seen }: IHanging): { readonly frames: readonly ILooseFrame[]; readonly stepped: number; readonly rests: boolean } {
     const moments = { x: 0.01, y: 0.01, z: 0.01 };
     const at = (x: number, rate: number): readonly (readonly [number, number])[] => [[x, rate], [ARM, 0], [0, 0]];
     const none: IAutoMovieStagedCurve = curve("scalar", [0, 100], [[[0, 0]]]);
@@ -63,7 +69,20 @@ describe("what was found at rest before the play", (): void => {
     });
     const budget: { left: number } = { left: 1e9 };
     const { state, rests } = settleLoose(one, budget);
-    const frames: readonly ILooseFrame[] = runLoose(one, state, false, budget, undefined, rests).spans.flat();
+    if (remaining !== undefined) budget.left = remaining;
+    const moving = !seen ? one : { ...one, rigids: one.rigids.map((body) => ({
+      ...body,
+      shape: {
+        ...body.shape,
+        stands: (start: number, until: number) => {
+          seen.push(until);
+          return body.shape.stands(start, until);
+        },
+      },
+    })) };
+    const frames: readonly ILooseFrame[] = runLoose(moving, state, false, budget, undefined, rests).spans.flat();
+    if (remaining === 0)
+      assert.deepEqual(one.report.findings.map(({ kind, value }) => [kind, value]), [["undecided", 0]]);
     // What only stands goes on with the steps of the picture in which it was looked at.
     return { frames, rests, stepped: new Set(frames.map(({ steps }) => steps)).size };
   }
@@ -79,6 +98,18 @@ describe("what was found at rest before the play", (): void => {
       const pull: number = last.steps[last.steps.length - 1]!.loads.reduce((sum, { rigid, force }) => sum + (rigid < 0 ? force[1] : 0), 0);
       assert.ok(Math.abs(pull + MASS * G) < 1e-6 * MASS * G, `the link bears ${pull} N of ${MASS * G}`);
     }
+  });
+
+  test("an exhausted first picture leaves the later movement unread", (): void => {
+    const seen: number[] = [];
+    const moving = { end: 1, goes: 5e-5, seen };
+    const { frames } = play({ ...moving, remaining: 0 });
+    assert.ok(seen.length > 0 && seen.every((until) => until <= FRAME));
+    assert.ok(frames.every(({ steps }) => steps.length === 0));
+    assert.equal(frames.at(-1)!.end, 1);
+    seen.length = 0;
+    assert.ok(play(moving).stepped > 1);
+    assert.ok(seen.some((until) => until > FRAME));
   });
 
   test("is none where the hold cannot bear the box", (): void => {

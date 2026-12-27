@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { eliminateBlocks } from "./eliminateBlocks";
 import { prepareElimination } from "./prepareElimination";
 import { preparePivots } from "./preparePivots";
 
@@ -40,4 +41,39 @@ test("a dependent condition waits for a place and a tie goes to the lower index"
   const order = prepareElimination([1, 1, 1], [true, false, true], [[0, 1], [1, 2]]);
   assert.deepEqual(order.order, [1, 0, 2]);
   assert.deepEqual(order.later, [[2], [0, 2], []]);
+});
+
+test("chains and stars retain just their edges and solve for a uniform displacement", (): void => {
+  for (const count of [100, 200])
+    for (const star of [true, false]) {
+      const blocks = Array.from({ length: count }, (_, i) => i);
+      const edges = blocks.slice(1).map((i) => [star ? 0 : i - 1, i] as const);
+      const ordered = prepareElimination(blocks.map(() => 1), blocks.map(() => false), edges);
+      // At the final edge of the star the hub and last leaf tie.
+      const expected = star ? [...blocks.slice(1, -1), 0, count - 1] : blocks;
+      assert.deepEqual(ordered.order, expected);
+      assert.equal(ordered.numbers, 3 * count - 2);
+      assert.equal(ordered.work, 4 * (count - 1) + 1);
+      assert.equal(ordered.schurDest!.length, count - 1);
+      const values = new Float64Array(ordered.numbers);
+      const cell = (a: number, b: number): number => ordered.offsets.get(count * a + b)!;
+      // Unit mass at every node, unit springs on each edge. A uniform
+      // displacement stretches no spring, so only the diagonal mass acts.
+      for (const i of blocks) values[cell(i, i)] = 1;
+      for (const [a, b] of edges) {
+        ++values[cell(a, a)]!;
+        ++values[cell(b, b)]!;
+        values[cell(a, b)] = values[cell(b, a)] = -1;
+      }
+      const right = new Float64Array(count).fill(1);
+      assert.equal(eliminateBlocks(ordered, values, right), true);
+      for (const x of right) assert.ok(Math.abs(x - 1) < 1e-12);
+    }
+});
+
+test("two identical constraints on one place leave the last pivot singular", (): void => {
+  const ordered = prepareElimination([1, 1, 1], [true, false, true], [[0, 1], [1, 2]]);
+  const values = new Float64Array(ordered.numbers);
+  for (const key of [1, 3, 4, 5, 7]) values[ordered.offsets.get(key)!] = 1;
+  assert.equal(eliminateBlocks(ordered, values, Float64Array.of(1, 2, 1)), false);
 });

@@ -24,3 +24,19 @@ test("a sweep transforms each active tetrahedron once until the wear or mesh cha
     }
   }
 });
+
+test("unit tetrahedron gradients follow shear and corner order without retaining a previous sweep", (): void => {
+  const slopes = [-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const wear = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  for (const shear of [0.25, -0.5, 0.25]) {
+    wear[1] = shear;
+    const shifted = [-1, -1 - shear, -1, 1, shear, 0, 0, 1, 0, 0, 0, 1];
+    for (const start of [0, 3]) {
+      const rotated = (values: number[]) => [...values.slice(start), ...values.slice(0, start)];
+      const at = prepareCellSlopes(rotated(slopes), wear, true);
+      const gradient = at(0);
+      assert.deepEqual(Array.from(gradient), rotated(shifted));
+      assert.equal(at(0), gradient);
+    }
+  }
+});

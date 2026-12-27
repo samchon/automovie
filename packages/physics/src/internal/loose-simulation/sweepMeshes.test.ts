@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigLooseSheet, IAutoMovieRigSolidMesh, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigLooseSheet, IAutoMovieRigLooseVolume, IAutoMovieRigSolidMesh, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -33,7 +33,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     };
   }
 
-  function makeTriangleCase() {
+  function makeTriangleCase(volume?: IAutoMovieRigLooseVolume) {
     const rig: IAutoMovieResolvedRig = {
       rig: {
         type: "rig",
@@ -41,7 +41,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
         links: [{ id: "root", mass: null, solids: [] }],
         materials: [{ id: "linen" }],
         loose: [
-          {
+          volume ?? {
             type: "sheet",
             id: "sheet",
             triangles: Uint32Array.of(0, 1, 2),
@@ -125,6 +125,43 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
       freed: [],
     };
   }
+
+  test("one tetrahedron supplies one transformed gradient to pressure, residual and yield", (): void => {
+    const { one, span, state } = makeTriangleCase({
+      type: "volume", id: "foam", material: "linen", fixed: [],
+      rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+      tetrahedra: Uint32Array.of(0, 1, 2, 3),
+      density: 300, stiffness: 1000, contraction: 0.3, yields: 0.01,
+    });
+    const meshes = span.meshes!;
+    const dt = 1 / 960;
+    const shape = meshes.shape(dt);
+    const volume = shape.volumes[0]!;
+    assert.equal(volume.sizes[0], 1 / 6);
+    let products = 0;
+    const slopes = new Proxy(volume.slopes, {
+      get(values, key): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++products;
+        return Reflect.get(values, key, values);
+      },
+    });
+    const counted = { ...span, meshes: {
+      ...meshes, shape: () => ({ ...shape, volumes: [{ ...volume, slopes }] }),
+    } };
+    for (const shear of [0, 0.25, 0]) {
+      const wear = state.swept!.wear.slice();
+      wear[1] = shear;
+      const before = { ...state, swept: { ...state.swept!, wear } };
+      products = 0;
+      const { step } = sweepMeshes(one, counted, before, makeDummyStep(before, dt, dt),
+        0, null, { left: 1e9 }, false);
+      assert.equal(products, 36);
+      assert.equal(step.state.swept!.wear === wear, shear === 0);
+      const moved = step.state.places.some((v, i) => Math.abs(v - state.places[i]!) > 1e-12);
+      assert.equal(moved, shear !== 0);
+      assert.equal(wear[1], shear);
+    }
+  });
 
   test("reuses watch under shared translation and rebuilds with fresh parity when relative motion exceeds slack", (): void => {
     const { one, span, state } = makeTriangleCase();
