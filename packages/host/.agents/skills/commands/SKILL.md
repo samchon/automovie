@@ -13,6 +13,6 @@ description: Publishes production command results atomically and releases leases
 
 ## Verify
 
-Cover each exit path, also cancellation after a partial write, concurrent publications and a failed output consumer.
+Cover [each exit path](../contracts/clauses.md#public-verification-on-unrelated-inputs), also cancellation after a partial write, concurrent publications and a failed output consumer.
 
 CI runs on Linux. After changing renames, links, path comparison or process termination, also run the affected unit tests on Windows, or report it as unverified. Create directory links there as junctions. Emit a signal's event instead of sending it, because `process.kill` ends a Windows process without running its handlers.

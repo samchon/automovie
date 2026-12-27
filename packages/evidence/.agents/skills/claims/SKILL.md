@@ -41,4 +41,4 @@ This package cannot migrate a production's files, so read every layout a support
 - Let filesystem errors and malformed entries propagate.
 - Read the highest-numbered legacy round only when no current file exists, and never fill a missing current counterpart from it.
 
-Test the assembled claims exactly, with a layer and a folder no code names, each stage exception and every layout error.
+Test the assembled claims exactly through the [public entry](../contracts/clauses.md#public-proof-on-unrelated-layouts), with a layer and a folder no code names, each stage exception and every layout error.

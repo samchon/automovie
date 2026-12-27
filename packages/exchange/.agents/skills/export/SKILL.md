@@ -11,7 +11,7 @@ Write the file and report every change with its feature, source path, status, de
 
 Measure a loss on the value a reader decodes, after rounding, quantization or packing. When it was only sampled, leave its bound null.
 
-Release a held generation exactly once, before returning any outcome. Copy each borrowed sample before the next read.
+Release a held generation exactly once, before returning any outcome. Consume each borrowed sample before the next read and copy any values needed beyond it.
 
 ## Encode time
 
