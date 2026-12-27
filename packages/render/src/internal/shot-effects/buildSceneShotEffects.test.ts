@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { mistEffect } from "../test/mistEffect";
 import { buildSceneShotEffects } from "./buildSceneShotEffects";
 
 /** A walled pool of two cells. */
@@ -20,6 +21,26 @@ function pool(id: string, domain: string, material: string | null): IAutoMovieFl
 }
 
 describe("buildSceneShotEffects", (): void => {
+  test("a partial sample keeps its instances and reports the range only during that placement", (): void => {
+    const scene = new THREE.Scene();
+    const effect = mistEffect();
+    effect.recipe.emission = { burst: 1, rate: 1e18, duration: 1 };
+    const mounted = buildSceneShotEffects(scene, { yard: { effects: [effect] } });
+    try {
+      const mesh = scene.getObjectByName("shot-effects")!.children[0]!;
+      assert.ok(mesh instanceof THREE.InstancedMesh);
+      const camera = new THREE.PerspectiveCamera();
+      for (const time of [1, 0, 1, null] as const) {
+        mounted.update(camera, time === null ? [] : [{ shot: "yard", time }]);
+        assert.equal(mesh.visible, time !== null);
+        if (time !== null) assert.equal(mesh.count, time === 1 ? 3 : 1);
+        assert.deepEqual(readDrawFaults(mesh).map(({ code }) => code), time === 1 ? ["effect-sample"] : []);
+      }
+    } finally {
+      mounted.dispose();
+    }
+  });
+
   test("leaves out fluid without its domain, and draws the rest in the default material where its own is missing", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const effects: ReturnType<typeof buildSceneShotEffects> = buildSceneShotEffects(scene, {

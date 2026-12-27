@@ -80,6 +80,7 @@ export function buildSceneShotEffects(
           for (const effect of effects) {
             effect.object.visible = false;
             clearDrawFaults(effect.object, "effect-unsampled");
+            clearDrawFaults(effect.object, "effect-sample");
           }
           for (const feature of fluid) {
             feature.surface.object.visible = false;
