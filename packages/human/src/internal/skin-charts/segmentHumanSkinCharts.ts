@@ -2,6 +2,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IHumanSkinCharts } from "./IHumanSkinCharts";
 import type { IHumanSkinFacets } from "./IHumanSkinFacets";
+import { adoptHumanSkinCharts } from "./adoptHumanSkinCharts";
+import { changeHumanSkinBoundary } from "./changeHumanSkinBoundary";
 import { crossesHumanSkinBoundary } from "./crossesHumanSkinBoundary";
 import { fitHumanSkinPlane } from "./fitHumanSkinPlane";
 import { prepareHumanSkinFacets } from "./prepareHumanSkinFacets";
@@ -94,18 +96,9 @@ export function segmentHumanSkinCharts(
     return true;
   }
 
-  /**
-   * Apply `added` to `chart.boundary` in place using O(1) swap-remove on
-   * interior-becoming edges, returning the removed edges and pushed count so
-   * a rejected trial can roll back without allocating a full boundary copy.
-   */
-  function applyBoundary(
-    chart: IChart,
-    added: number,
-  ): { readonly removed: number[]; readonly pushed: number } {
-    const boundary: number[] = chart.boundary;
-    const removed: number[] = [];
-    let pushed: number = 0;
+  /** Keep the order of insertions and removals so a rejected trial can be undone. */
+  function applyBoundary(chart: IChart, added: number): number[] {
+    const changes: number[] = [];
     const chartId: number = chart.id;
     for (let i: number = offsets[added]!; i < offsets[added + 1]!; ++i) {
       const base: number = 3 * triangles[i]!;
@@ -114,41 +107,10 @@ export function segmentHumanSkinCharts(
         const pair: number = opposite[edge]!;
         const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
         if (other === added) continue;
-        if (other >= 0 && owner[other] === chartId) {
-          const pos: number = edgeIndex[pair]!;
-          if (pos >= 0) {
-            const last: number = boundary.pop()!;
-            if (pos < boundary.length) {
-              boundary[pos] = last;
-              edgeIndex[last] = pos;
-            }
-            edgeIndex[pair] = -1;
-            removed.push(pair);
-          }
-        } else {
-          edgeIndex[edge] = boundary.length;
-          boundary.push(edge);
-          ++pushed;
-        }
+        changeHumanSkinBoundary(chart.boundary, edgeIndex, changes, other >= 0 && owner[other] === chartId ? ~pair : edge);
       }
     }
-    return { removed, pushed };
-  }
-
-  function undoBoundary(
-    chart: IChart,
-    delta: { readonly removed: number[]; readonly pushed: number },
-  ): void {
-    const boundary: number[] = chart.boundary;
-    for (let i: number = 0; i < delta.pushed; ++i) {
-      const edge: number = boundary.pop()!;
-      edgeIndex[edge] = -1;
-    }
-    for (let i: number = delta.removed.length - 1; i >= 0; --i) {
-      const edge: number = delta.removed[i]!;
-      edgeIndex[edge] = boundary.length;
-      boundary.push(edge);
-    }
+    return changes;
   }
 
   function deviation(chart: IChart, f: number): number {
@@ -203,12 +165,15 @@ export function segmentHumanSkinCharts(
       );
       if (normal === null) return false;
       plane = frame(normal);
+      const { axis, reach } = chart;
       if (!admissible(chart, plane, f)) return false;
       const delta = applyBoundary(chart, f);
       if (
         crossesHumanSkinBoundary(positions, corners, physical, chart.boundary, plane)
       ) {
-        undoBoundary(chart, delta);
+        changeHumanSkinBoundary(chart.boundary, edgeIndex, delta);
+        chart.axis = axis;
+        chart.reach = reach;
         return false;
       }
     }
@@ -539,7 +504,7 @@ export function segmentHumanSkinCharts(
     chart.reach = reach;
     chart.boundary = boundary;
     chart.area += other.area;
-    chart.length += other.length - shared;
+    chart.length = Math.max(0, chart.length + other.length - 2 * shared);
     chart.triangles += other.triangles;
     return true;
   }
@@ -573,7 +538,7 @@ export function segmentHumanSkinCharts(
   );
   return {
     count: kept.length,
-    chart: adopt(chart, corners, physical),
+    chart: adoptHumanSkinCharts(chart, corners, physical, groups),
     frames: Float64Array.from(
       kept.flatMap((entry: IChart): readonly number[] => entry.plane),
     ),
@@ -692,43 +657,4 @@ function frame(n: readonly number[]): number[] {
     n1,
     n2,
   ];
-}
-
-/** Give every triangle without a chart the chart of a triangle it touches. */
-function adopt(
-  chart: Int32Array,
-  corners: ArrayLike<number>,
-  physical: ArrayLike<number>,
-): Int32Array {
-  const touching: Map<number, number> = new Map();
-  let open: number[] = [];
-  for (let t: number = 0; t < chart.length; ++t)
-    if (chart[t]! < 0) open.push(t);
-    else
-      for (let k: number = 0; k < 3; ++k) {
-        const id: number = physical[corners[3 * t + k]!]!;
-        if (!touching.has(id)) touching.set(id, chart[t]!);
-      }
-  while (open.length !== 0) {
-    const rest: number[] = [];
-    for (let i: number = 0; i < open.length; ++i) {
-      const t: number = open[i]!;
-      const id0: number = physical[corners[3 * t]!]!;
-      const id1: number = physical[corners[3 * t + 1]!]!;
-      const id2: number = physical[corners[3 * t + 2]!]!;
-      const adopted: number | undefined =
-        touching.get(id0) ?? touching.get(id1) ?? touching.get(id2);
-      if (adopted === undefined) rest.push(t);
-      else {
-        chart[t] = adopted;
-        if (!touching.has(id0)) touching.set(id0, adopted);
-        if (!touching.has(id1)) touching.set(id1, adopted);
-        if (!touching.has(id2)) touching.set(id2, adopted);
-      }
-    }
-    if (rest.length === open.length)
-      throw new Error("A surface without area cannot carry skin charts.");
-    open = rest;
-  }
-  return chart;
 }

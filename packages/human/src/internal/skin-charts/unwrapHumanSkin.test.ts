@@ -154,6 +154,7 @@ test("a fine group keeps its texel while the rest shrinks to fit", (): void => {
 
 test("triangles without area join a neighbour and one input lays out one way", (): void => {
   const plane: ISurface = grid(6, 6, false, (u: number, v: number) => [0.03 * u, 0.03 * v, 0]);
+  assert.throws(() => unwrap(plane, 0, 0.001), /positive edge/u);
   const flat: ISurface = { positions: plane.positions, corners: [...plane.corners, 0, 1, 1] };
   const layout: IHumanSkinUnwrap = unwrap(flat, 64, 0.001);
   assert.equal(layout.charts.count, 1);

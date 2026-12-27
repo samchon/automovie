@@ -32,6 +32,7 @@ export function unwrapHumanSkin(
   size: number,
   texel: number,
 ): IHumanSkinUnwrap {
+  if (size <= 0) throw new RangeError("A skin image needs a positive edge.");
   const charts: IHumanSkinCharts = segmentHumanSkinCharts(
     positions,
     corners,
