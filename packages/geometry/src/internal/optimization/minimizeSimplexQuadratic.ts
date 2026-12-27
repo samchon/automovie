@@ -1,5 +1,5 @@
 import {
-  type IAutoMovieError,
+  type IAutoMovieErrorBase,
   type IAutoMovieResult,
   type IAutoMovieSimplexAtom,
   type IAutoMovieSimplexBudget,
@@ -21,7 +21,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations";
  * @throws {Error} When dimensions, tolerance or budget are not positive, an
  *   atom is not sorted and sparse, or pricing turns inconsistent.
  */
-export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoMovieError>(
+export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieErrorBase = IAutoMovieErrorBase>(
   width: number,
   atoms: readonly IAutoMovieSimplexAtom[],
   tolerance: number,

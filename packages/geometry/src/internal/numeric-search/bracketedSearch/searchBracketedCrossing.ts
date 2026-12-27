@@ -1,4 +1,4 @@
-import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieErrorBase, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { foldRootSearch } from "./foldRootSearch";
@@ -12,7 +12,7 @@ import { foldRootSearch } from "./foldRootSearch";
  * remains. A smooth reading thus takes fewer reads than bisection to the same
  * width. `known` supplies end readings the caller already has.
  */
-export function searchBracketedCrossing<ErrorT extends IAutoMovieError>(
+export function searchBracketedCrossing<ErrorT extends IAutoMovieErrorBase>(
   props: AutoMovieGeometryMath.ICheckedCrossingProps<ErrorT>,
 ): IAutoMovieResult<AutoMovieGeometryMath.IBracketedCrossingResult, ErrorT, null> {
   type Reading = IAutoMovieResult<number, ErrorT, null>;

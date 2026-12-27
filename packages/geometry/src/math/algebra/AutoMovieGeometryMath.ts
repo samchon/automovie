@@ -5,7 +5,7 @@ import {
   type IAutoMovieClosestSegmentPoints,
   type IAutoMovieColor,
   type IAutoMovieCreateQuadraticFactor,
-  type IAutoMovieError,
+  type IAutoMovieErrorBase,
   type IAutoMovieFitRigidMeshTransform,
   type IAutoMovieGeometryError,
   type IAutoMovieJacobianCofactor,
@@ -414,7 +414,7 @@ export namespace AutoMovieGeometryMath {
    * Narrow a threshold crossing as in {@link bracketedCrossing} with a checked
    * reading. Preserve findings in probe order and stop at the first refusal.
    */
-  export function checkedCrossing<ErrorT extends IAutoMovieError>(
+  export function checkedCrossing<ErrorT extends IAutoMovieErrorBase>(
     props: ICheckedCrossingProps<ErrorT>,
   ): IAutoMovieResult<IBracketedCrossingResult, ErrorT, null> {
     return searchBracketedCrossing(props);
@@ -939,7 +939,7 @@ export namespace AutoMovieGeometryMath {
    * A work observer receives each charge and its return value is ignored. A
    * checked charge can stop the solver before that work and return its findings.
    */
-  export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoMovieError>(
+  export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieErrorBase = IAutoMovieErrorBase>(
     width: number,
     atoms: readonly IAutoMovieSimplexAtom[],
     tolerance: number,
@@ -956,7 +956,7 @@ export namespace AutoMovieGeometryMath {
   }
 
   /** A caller's budget check before the solver performs a block of work. */
-  export interface ISimplexCharge<ErrorT extends IAutoMovieError> {
+  export interface ISimplexCharge<ErrorT extends IAutoMovieErrorBase> {
     /** Admit or refuse the upcoming work, with earlier charges still spent. */
     charge(work: number): IAutoMovieResult<null, ErrorT> | undefined;
   }
@@ -2185,7 +2185,7 @@ export namespace AutoMovieGeometryMath {
 
   /** Threshold search with a checked reading at each probe. */
   export interface ICheckedCrossingProps<
-    ErrorT extends IAutoMovieError,
+    ErrorT extends IAutoMovieErrorBase,
   > extends Omit<IBracketedCrossingProps, "f"> {
     f(x: number): IAutoMovieResult<number, ErrorT, null>;
   }
