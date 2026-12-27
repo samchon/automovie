@@ -108,11 +108,13 @@ export function listStatements(
         ...inner, symmetries: [...(node.symmetries ?? []), ...symmetries], scope: open(entry, 0),
       });
     if (node.type === "choice") {
+      const seen = new Set<string>();
       node.groups.forEach(({ id, weight }, group: number): void => {
         Reading.checkNumber(report, [...segments, "groups", group, "weight"], weight, { above: 0 });
         checkSlash(id, [...segments, "groups", group, "id"]);
-        if (node.groups.findIndex((one): boolean => one.id === id) < group)
+        if (seen.has(id))
           duplicate(id, [...segments, "groups", group, "id"], "An id that no other group of the choice has", `Two groups of "${node.id}" have the id "${id}".`);
+        seen.add(id);
       });
       if (node.groups.length === 0)
         empty([...segments, "groups"], "A group", "The choice has no group.");
@@ -173,10 +175,7 @@ export function listStatements(
       });
       return;
     }
-    const phase: number = Math.max(
-      0,
-      ...node.members.map((member): number => member.phase),
-    );
+    const phase: number = node.members.reduce((latest, member) => Math.max(latest, member.phase), 0);
     const begins: readonly number[] = Array.from(
       { length: phase > 0 && passes > 0 ? passes + 1 : passes },
       (_, before: number): number =>
@@ -222,8 +221,11 @@ export function listStatements(
     checkSlash(id, [...segments, "id"]);
     // Each pass and each chosen group has its own scope. A leading ../ names the outer one.
     const first: IReadingEntry | undefined = scope.entries.get(id);
-    if (first === undefined) scope.entries.set(id, entry);
-    else duplicate(id, [...segments, "id"], "An id that no other statement in this scope has", `"${address.path.join("/")}" has the id of the statement at ${first.segments.join(".")}.`);
+    if (first === undefined) {
+      scope.entries.set(id, entry);
+      scope.children = undefined;
+      if (scope.parent) scope.parent.children = undefined;
+    } else duplicate(id, [...segments, "id"], "An id that no other statement in this scope has", `"${address.path.join("/")}" has the id of the statement at ${first.segments.join(".")}.`);
   }
 
   function checkSlash(id: string, segments: Reading.ReadingPath): void {

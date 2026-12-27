@@ -7,6 +7,7 @@ import type {
   IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
+import type { IFrameNames } from "./IFrameNames";
 import type { IReadingDecisions } from "./IReadingDecisions";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingOrder } from "./IReadingOrder";
@@ -46,6 +47,12 @@ export interface IReading {
 
   /** Those of them that have a number, each at its own. */
   readonly numbered: IReadingEntry[];
+
+  /** Member numbers in declaration order for each enclosing group or cycle. */
+  members?: { readonly size: number; readonly groups: ReadonlyMap<IReadingEntry, readonly IReadingEntry[]> };
+
+  /** Fixed body references shared by occurrences of the same declaration. */
+  frames?: IFrameNames["fixed"];
 
   /** Those of them that are manners, because most statements ask for these alone. */
   readonly manners: IReadingEntry[];

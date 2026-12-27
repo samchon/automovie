@@ -1,5 +1,6 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
+  IAutoMovieResolvedFrame,
   IAutoMovieInstantReference,
   IAutoMovieStagingAddress,
 } from "@automovie/interface";
@@ -9,6 +10,11 @@ import type {
 export interface IFrameNames {
   /** The occurrence that names the frame. A drawn deviation belongs to it. */
   readonly address: IAutoMovieStagingAddress;
+
+  /** Successfully resolved names without a surface location, local to one reading. */
+  readonly fixed?: (
+    body: string, frame: string | undefined, read: () => IAutoMovieResolvedFrame | null,
+  ) => IAutoMovieResolvedFrame | null;
 
   /** The number of each body by its id. */
   readonly bodies: ReadonlyMap<string, number>;

@@ -30,6 +30,8 @@ export function readTrial(
     ...reading,
     entries: [...reading.entries],
     numbered: [...reading.numbered],
+    members: undefined,
+    frames: undefined,
     manners: [...reading.manners],
     moments: [...reading.moments],
     durations: [...reading.durations],
