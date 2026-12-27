@@ -4,6 +4,7 @@ import * as fs from "node:fs/promises";
 import type { IMp4Box } from "./IMp4Box";
 import type { IMp4File } from "./IMp4File";
 import { readMp4BoxHeader } from "./readMp4BoxHeader";
+import { readMp4Range } from "./readMp4Range";
 
 /**
  * Read the payloads of the top-level `ftyp` and `moov` boxes by walking the
@@ -28,7 +29,8 @@ export async function readMp4File(path: string): Promise<IMp4File> {
     const found: IMp4File = { fileType: undefined, movie: undefined };
     for (let offset: number = 0; offset + 8 <= size; ) {
       const available: number = Math.min(16, size - offset);
-      await readExactly(handle, header, available, offset);
+      if (await readMp4Range(handle, header, available, offset) !== available)
+        throw new Error("the file ended inside a box");
       const box: IMp4Box = readMp4BoxHeader(
         header.subarray(0, available),
         size - offset,
@@ -36,7 +38,8 @@ export async function readMp4File(path: string): Promise<IMp4File> {
       if (box.type === "ftyp" || box.type === "moov") {
         const length: number = box.end - box.start;
         const payload: Buffer = Buffer.alloc(length);
-        await readExactly(handle, payload, length, offset + box.start);
+        if (await readMp4Range(handle, payload, length, offset + box.start) !== length)
+          throw new Error("the file ended inside a box");
         if (box.type === "ftyp") found.fileType = payload;
         else found.movie = payload;
       }
@@ -45,26 +48,5 @@ export async function readMp4File(path: string): Promise<IMp4File> {
     return found;
   } finally {
     await handle.close();
-  }
-}
-
-/**
- * Fill the buffer from a file position, refusing a short file.
- */
-async function readExactly(
-  handle: fs.FileHandle,
-  buffer: Buffer,
-  length: number,
-  position: number,
-): Promise<void> {
-  for (let filled: number = 0; filled < length; ) {
-    const { bytesRead }: fs.FileReadResult<Buffer> = await handle.read(
-      buffer,
-      filled,
-      length - filled,
-      position + filled,
-    );
-    if (bytesRead === 0) throw new Error("the file ended inside a box");
-    filled += bytesRead;
   }
 }

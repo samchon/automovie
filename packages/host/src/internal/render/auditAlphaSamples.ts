@@ -6,6 +6,7 @@ import type { IMp4Movie } from "../delivery/mp4/IMp4Movie";
 import type { IMp4Track } from "../delivery/mp4/IMp4Track";
 import { readMp4File } from "../delivery/mp4/readMp4File";
 import { readMp4Movie } from "../delivery/mp4/readMp4Movie";
+import { readMp4Range } from "../delivery/mp4/readMp4Range";
 import { hashBytes } from "../file/hashBytes";
 
 /**
@@ -95,12 +96,11 @@ export async function auditAlphaSamples(
   try {
     let index: number = 0;
     for (const sample of samples) {
-      const { bytesRead }: fs.FileReadResult<Buffer> = await handle.read(
-        bytes,
-        0,
-        sample.size,
-        sample.offset,
-      );
+      const bytesRead: number = await readMp4Range(handle, bytes, sample.size, sample.offset);
+      if (bytesRead !== sample.size) {
+        refuse(index, `The file ended after ${bytesRead} of ${sample.size} sample bytes`);
+        break;
+      }
       const observed: string = hashBytes(bytes.subarray(0, bytesRead));
       if (observed !== props.digests[index]) {
         refuse(index, observed);
