@@ -125,3 +125,25 @@ describe("resolveMeshPhysicalVertices", () => {
     );
   });
 });
+
+test("large source identities survive a compact table with unused entries", () => {
+  const last: number = Number.MAX_SAFE_INTEGER;
+  const points = resolveMeshPhysicalVertices({
+    positions: [0, 0, 0, 1, 0, 0, 0, 0, 0],
+    physicalVertices: {
+      sources: [
+        { domain: "a", id: last },
+        { domain: "a", id: last - 1 },
+        { domain: "a", id: last },
+        { domain: "spare", id: 0, count: 4294967297 },
+      ],
+      vertices: [2, 1, 0],
+    },
+  });
+  assert.deepEqual(points.vertices, [0, 1, 0]);
+  assert.deepEqual(points.labels, [`source:["a",${last}]`, `source:["a",${last - 1}]`]);
+  for (const bad of [{ domain: " ", id: 0 }, { domain: "a", id: 0, count: 0 }, { domain: "a", id: last, count: 2 }])
+    assert.throws(() => resolveMeshPhysicalVertices({
+      positions: [], physicalVertices: { sources: [bad], vertices: [] },
+    }), /physicalVertices/);
+});

@@ -38,9 +38,6 @@ export function resolveMeshPhysicalVertices(
   if (metadata === null) refuse("needs source and vertex arrays");
   if (metadata.vertices.length !== mesh.positions.length / 3)
     refuse("needs one source reference or null per render vertex");
-  for (const { id, count = 1 } of metadata.sources)
-    if (id < 0 || !Number.isSafeInteger(id) || !Number.isSafeInteger(id + count - 1))
-      refuse("sources need nonnegative safe integer IDs");
   const sources: IPhysicalSources = preparePhysicalSources(metadata.sources);
   const coordinates: IAutoMovieWeldMeshVertices.IResult =
     weldMeshVertices(mesh.positions);
