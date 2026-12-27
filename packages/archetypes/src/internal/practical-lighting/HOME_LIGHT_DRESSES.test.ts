@@ -31,7 +31,7 @@ test("high detail rolls the rim of a pendant's shade and sleeves its cord", () =
     (options) => AutoMovieArchetypePendantLamp.create({ size: "specimen", ...sizes, ...options }),
     ["shade", "cord"],
     0.02,
-    [{ swayX: [30] }, { swayZ: [-30] }],
+    [{ swing: [30, 0, 0] }, { swing: [0, -30, 0] }],
   );
   assert.ok(Math.abs(width(points("shade")) - sizes.shade - sizes.wall) <= 1e-9);
   assert.ok(Math.abs(width(points("cord")) - 5.4 * sizes.wire) <= 1e-9);

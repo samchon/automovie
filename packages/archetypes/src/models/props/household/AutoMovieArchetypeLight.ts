@@ -150,15 +150,14 @@ export namespace AutoMovieArchetypeLight {
   /**
    * Holding `grip`, pendant or lantern mounting `hook` and `light` socket. The
    * socket points down on a pendant and up on the other kinds. A pendant swings
-   * about `swayX` and `swayZ`, and a lantern's `bail` folds and its `lift`
+   * to every side by its `swing`, and a lantern's `bail` folds and its `lift`
    * raises the globe.
    */
   export type Affordance =
     | "grip"
     | "hook"
     | "light"
-    | "swayX"
-    | "swayZ"
+    | "swing"
     | "bail"
     | "lift";
 

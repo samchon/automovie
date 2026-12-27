@@ -17,8 +17,8 @@ export namespace AutoMovieArchetypePendantLamp {
    *
    * The cord runs along `-Y` to a hollow shade, closed above and open below.
    * The `light` socket points down from the shade's closed top. Cord and shade
-   * swing about the hook as one piece, by `swayX` about X and `swayZ` about Z,
-   * together as far as `sway` in any direction.
+   * swing about the hook as one piece, by the flexion of the ball joint `swing`
+   * about X and its abduction about Z, together as far as `sway` in any direction.
    *
    * @param params Source location, optional scene ID, authored mass and the
    *   sizes of a `specimen`, each of which it requires. The ID defaults to
@@ -41,9 +41,9 @@ export namespace AutoMovieArchetypePendantLamp {
 
   /**
    * Ceiling `hook`, a `grip` on the shade's rim, downward `light` inside the
-   * shade, and the two hinges of its swing.
+   * shade, and the joint of its `swing`.
    */
-  export type Affordance = "grip" | "hook" | "light" | "swayX" | "swayZ";
+  export type Affordance = "grip" | "hook" | "light" | "swing";
 
   /**
    * Source location, optional ID, authored mass in kilograms, and optional
