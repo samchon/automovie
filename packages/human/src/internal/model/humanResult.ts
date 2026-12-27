@@ -32,7 +32,7 @@ export function humanResult<Value>(
       ...humanFinding(
         producer, error.kind === "measurement" ? "range" : "unsupported",
         segments, error.expected, error.reason,
-        typeof error.value === "number" && Number.isFinite(error.value) ? error.value : null,
+        typeof error.value === "number" ? error.value : null,
       ),
       severity: error.severity,
     };

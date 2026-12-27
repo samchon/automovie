@@ -1,3 +1,4 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerGenerator } from "@automovie/compiler";
 import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerContentKey,
@@ -173,4 +174,81 @@ test("another cut or dye keeps the painted skin, and another pigment paints it a
   assert.deepEqual(run({ ...shaved, style: "bob" }, 0.1), ["human.appearance"]);
   assert.deepEqual(run(undefined, 0.1), ["human.appearance"]);
   assert.deepEqual(run(shaved, 0.2), ["human.skinPaint", "human.appearance"]);
+});
+
+test("a shared appearance read depends only on the chosen attachment revision", () => {
+  const skin = bindHumanTube(false).skin;
+  const preparation = prepare(skin);
+  const author: Parameters<typeof dressHumanSkin>[1] = {
+    appearance: { hair: HAIR, attachments: [{ factory: "cut", region: "scalp", revision: "one" }] },
+  };
+  const shared = AutoMovieCompiler.createSharedStore();
+  const work: string[] = [];
+  const sizes: number[] = [];
+  const ids: string[] = [];
+  let built = 0;
+  let first: IAutoMovieModelProducts["appearance"] | undefined;
+  let notices: readonly string[] | undefined;
+  try {
+    for (const revision of ["one", undefined, "two", "one"]) {
+      const factories: IAutoMovieHumanPartFactories = { attachments: revision ? { cut: {
+        region: "scalp", revision,
+        prepare({ source, anatomical }: IAutoMovieHumanPartFactories.IAttachmentInput<"scalp">) {
+          ++built;
+          return { part: anatomical({ ...source, length: 13 }) };
+        },
+      } } : undefined };
+      // Only the bound tube is supplied. The compiler owns the queries,
+      // their input identities, the shared byte charge and the output copy.
+      const generator: IAutoMovieCompilerGenerator = {
+        products: { tube: ["appearance"] } as IAutoMovieCompilerGenerator["products"],
+        install(registry) {
+          const draw = installHumanAppearance({
+            register: (definition) => registry.register({ ...definition, name: "tube." + definition.name }),
+          }, hand(skin), factories);
+          return (request) => ({
+            product: (() => request.run({}, (current) => draw(current, { input: {
+              preparation, author, size: 256, installed: [revision ? ["scalp", revision] : null],
+            } }))) as never,
+          });
+        },
+      };
+      const session = new AutoMovieCompiler({
+        shared, generators: [generator],
+        observe({ name, type }) {
+          if (name === "tube.human.appearance" && (type === "execute" || type === "reuse")) work.push(type);
+        },
+      });
+      try {
+        const result = session.model.product({ type: "tube", id: "subject" } as never, { type: "appearance" });
+        assert.ok(result.success);
+        const { model } = result.value;
+        ids.push(model.id);
+        if (revision === "one") {
+          const warnings = result.warnings?.map(({ reason }) => reason);
+          if (first) {
+            assert.deepEqual(result.value, first);
+            assert.deepEqual(warnings, notices);
+          } else {
+            first = structuredClone(result.value);
+            notices = warnings;
+          }
+        }
+        sizes.push(shared.bytes);
+      } finally {
+        session.close();
+      }
+    }
+    assert.deepEqual(work, ["execute", "execute", "execute", "reuse"]);
+    // Only the installed revision that matches the authored selection builds the cut.
+    assert.equal(built, 1);
+    assert.equal(new Set(ids).size, 3);
+    assert.equal(ids[3], ids[0]);
+    assert.ok(0 < sizes[0]! && sizes[0]! < sizes[1]! && sizes[1]! < sizes[2]!);
+    assert.equal(sizes[3], sizes[2]);
+    assert.ok(shared.bytes <= shared.capacity);
+  } finally {
+    shared.close();
+  }
+  assert.equal(shared.bytes, 0);
 });
