@@ -36,6 +36,7 @@ test("each thing that a potential does not tell keeps a rest from being sought b
   }
 
   assert.equal(read(sheet), null);
+  assert.equal(read({ ...sheet, fixed: [{ link: "root", points: Uint32Array.of(0) }] }), null);
   assert.equal(
     read(sheet, ({ swept }) => ({ swept: { ...swept, wear: Float64Array.of(1) } })),
     "a place that sticks, has opened or is worn",

@@ -9,15 +9,15 @@ import { isSoft } from "./isSoft";
 /**
  * Name what keeps the rest of a single sheet from being sought as the least of its potential.
  *
- * The potential knows stretch, shear, bend, weight, and holds and firm contacts that last. Whatever else acts on the
- * sheet is known to steps of time alone.
+ * The potential knows stretch, shear, bend, weight, points that something still carries, and holds and firm contacts that
+ * last. Whatever else acts on the sheet is known to steps of time alone.
  *
  * @param start Second at which everything stands.
  * @param longest Seconds that it gets to settle.
  * @returns The first thing found that the potential does not tell, or `null` when it tells everything.
  */
 export function nameRestHindrance(
-  { props, meshes, masses, holds, rigids, movers, ties, laws, pushes }: ILooseCase,
+  { props, meshes, masses, holds, rigids, movers, laws, pushes }: ILooseCase,
   span: ILooseMeshSpan,
   { glues, lips, wear }: ILooseSwept,
   start: number,
@@ -26,9 +26,8 @@ export function nameRestHindrance(
   if (props.changes.length) return "a change of the cloth";
   if (props.laws.length || laws.length || pushes.length)
     return "a law beside its weight";
-  if (rigids.length || ties.length || span.pins.length)
-    return "a body that hangs on it or carries its points";
-  if (span.holds.length !== holds.length)
+  if (rigids.length) return "a body that is moved with it";
+  if (span.holds.length + span.pins.length !== holds.length)
     return "a hold that does not act on its points alone";
   if (span.passes.size) return "sheets that may pass through each other";
   if (glues.length || lips.length || wear.some((value) => value !== 0))

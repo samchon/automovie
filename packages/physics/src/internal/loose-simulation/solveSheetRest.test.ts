@@ -269,6 +269,73 @@ describe("solveSheetRest", (): void => {
       }
   });
 
+  test("a strip that hangs by carried points is as long at rest as its weight draws it", (): void => {
+    const [cell, rows, thickness, density, stretch]: [number, number, number, number, number] = [0.05, 8, 0.001, 40, 400];
+    const long: number = rows * cell;
+    // What hangs below a place draws the strip there, so it gets longer by a half of its weight over its stiffness. The
+    // masses at the corners of the squares add up to just that.
+    const drawn: number = (density * 9.81 * long * long) / (2 * stretch);
+    const cloth: IAutoMovieRigLooseSheet = {
+      ...grid(2, rows, [cell, cell], thickness, density, (column, row): Place => [column * cell, -row * cell, 0]), across: stretch,
+    };
+    const top: readonly number[] = [0, 1, 2];
+    const request = requestGarment(cloth, thickness, [], [], [], DOWN);
+    const always = { start: 0, end: Infinity };
+    /** Hold a point by all its directions where it lies. */
+    const pin = (point: number, statement: number) => ({
+      statement, during: always,
+      a: { type: "points", body: 0, part: 0, points: Uint32Array.of(point), weights: Float64Array.of(1) },
+      b: { type: "link", body: 1, link: 0, at: {
+        position: { x: cloth.rest[3 * point]!, y: cloth.rest[3 * point + 1]!, z: cloth.rest[3 * point + 2]! }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+      } },
+      directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), turns: false, breaks: null,
+    } as const);
+    const fixed = requestGarment({ ...cloth, fixed: [{ link: "root", points: Uint32Array.from(top) }] }, thickness, [], [], [], DOWN);
+    for (const props of [{ ...request, holds: top.map((point) => pin(point, 10 + point)) }, fixed]) {
+      const report = createFindingReport("hangs");
+      const budget = { left: props.most };
+      const { state, rests } = settleLoose(prepareLoose(report, props), budget, true);
+      assert.deepEqual(report.findings, []);
+      assert.equal(rests, true);
+      for (let k: number = 0; k < 9; ++k) assert.equal(state.places[k], cloth.rest[k]! + 0);
+      for (const column of [0, 1, 2]) {
+        const low: number = -state.places[3 * (3 * rows + column) + 1]!;
+        assert.ok(Math.abs(low - long - drawn) < 0.02 * drawn, `${low - long} metres longer, and not ${drawn}`);
+      }
+      // Half a second in steps of time costs more than twice as much.
+      const stepped = { left: props.most };
+      settleLoose(prepareLoose(createFindingReport("steps"), { ...props, settling: 0.5 }), stepped, true);
+      const [sought, walked]: [number, number] = [props.most - budget.left, props.most - stepped.left];
+      assert.ok(2 * sought < walked,`${sought} operations beside ${walked}`);
+    }
+    // A hold that lets go is no carried point for a rest that lasts.
+    const report = createFindingReport("lets go");
+    const { rests } = settleLoose(prepareLoose(report, { ...request, holds: top.map((point) => ({ ...pin(point, 10 + point), breaks: 1e9 })) }), { left: request.most }, true);
+    assert.equal(rests, false);
+    assert.ok(report.findings.some(({ reason }) => reason.includes("does not know a hold that turns, breaks")));
+  });
+
+  test("a place that a free and a carried point share stays where the carried one is", (): void => {
+    const [cell, thickness]: [number, number] = [0.05, 0.001];
+    const near: number = readGarmentNear(thickness);
+    // Two strips side by side, whose upper corners are sewn together and stand apart by less than nobody sees.
+    const [left, right]: readonly IAutoMovieRigLooseSheet[] = [0, 1].map((side) =>
+      grid(1, 3, [cell, cell], thickness, 0.6, (column, row): Place => [(column - 1 + side) * cell + side * near / 2, -row * cell, 0]));
+    const both: IAutoMovieRigLooseSheet = {
+      ...left!,
+      triangles: Uint32Array.from([...left!.triangles, ...Array.from(right!.triangles, (point) => point + 8)]),
+      flat: Float64Array.from([...left!.flat!, ...right!.flat!]),
+      rest: Float64Array.from([...left!.rest, ...right!.rest]),
+      fixed: [{ link: "root", points: Uint32Array.of(0, 1) }],
+    };
+    const { rests, value, ...told } = settleLooseRest(requestGarment(both, thickness, [], [], [[1, 8]], DOWN));
+    assert.equal(rests, true, JSON.stringify(told));
+    for (let axis: number = 0; axis < 3; ++axis) {
+      assert.equal(value[3 + axis], both.rest[3 + axis]! + 0);
+      assert.equal(value[24 + axis], value[3 + axis]);
+    }
+  });
+
   test("a tube that is too narrow for the bar in it rests drawn around it", (): void => {
     const [radius, thickness, rows, high]: [number, number, number, number] = [0.05, 0.001, 4, 0.05];
     // The least square around a bar with eight sides lies on four of them.

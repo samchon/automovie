@@ -31,7 +31,7 @@ import { searchMeshes } from "./searchMeshes";
  * that rub also hold it along themselves, by a share of what they bear. Where the sheet lies on itself nothing is held,
  * since a rest without that friction is one with it too.
  *
- * Points that a hold makes one are one from the begin. In each step the contacts are looked at once, and then all places go
+ * Points that a hold makes one are one from the begin, and one that something carries stays where that holds it. In each step the contacts are looked at once, and then all places go
  * together to the least of the step as its slope and its stiffness show it from where they stand. Nothing seeks it any
  * nearer, since only the last step has to end at rest. One that leads farther than what was looked at is cut there, and one
  * that leads much farther begins again with the time that its way tells. The next one lasts longer where the potential lost
@@ -91,12 +91,15 @@ export function solveSheetRest(
   const pairs: { readonly a: number; readonly b: number; readonly gap: number }[] = [];
   /** Points that are to be one and stand apart. */
   const ties: (readonly [number, number])[] = [];
+  const pinned: ReadonlySet<number> = new Set(span.pins.map(({ hold }) => hold));
   for (
-    const { a, b, directions, during, turns, rows, over, breaks, yields, gap } of
-    holds
+    const [hold, { a, b, directions, during, turns, rows, over, breaks, yields, gap }] of
+    holds.entries()
   ) {
-    if (turns || rows.length || over || breaks || yields || during.start > start || during.end < start + longest ||
-      a.site || b.site || a.along || b.along || a.made || b.made || a.points.length !== 1 || a.weights[0] !== 1) return HELD;
+    if (breaks || during.start > start || during.end < start + longest) return HELD;
+    // The point of a pin already lies where it is held, and nothing moves it.
+    if (pinned.has(hold)) continue;
+    if (turns || rows.length || over || yields || a.site || b.site || a.along || b.along || a.made || b.made || a.points.length !== 1 || a.weights[0] !== 1) return HELD;
     if (b.points.length === 1 && b.weights[0] === 1 && directions.length === 9 &&
       directions.every((v, i) => v === (i % 4 === 0 ? 1 : 0))) {
       if (gap !== undefined)
@@ -132,20 +135,21 @@ export function solveSheetRest(
     if (nodes[root]! < 0) nodes[root] = count++;
     nodes[point] = nodes[root]!;
   }
+  /** How many of its points tell where a place is: those that something carries, or else all of them. */
   const sizes: Float64Array = new Float64Array(count);
   const weights: Float64Array = new Float64Array(count);
-  for (let point: number = 0; point < points; ++point) {
-    ++sizes[nodes[point]!]!;
-    weights[nodes[point]!]! += masses[point]!;
-  }
+  for (let point: number = 0; point < points; ++point) weights[nodes[point]!]! += masses[point]!;
   for (let point: number = 0; point < points; ++point)
-    if (
-    span.lightness[point] ===
-    0
-  )
-    weights[nodes[point]!] = 0;
+    if (span.led[point]) weights[nodes[point]!] = 0;
+  const tells = (point: number): boolean => span.led[point]! || weights[nodes[point]!]! > 0;
+  for (let point: number = 0; point < points; ++point) if (tells(point)) ++sizes[nodes[point]!]!;
   const levels: Float64Array = new Float64Array(4 * count);
   for (const { point, plane } of leveled) {
+    if (weights[nodes[point]!] === 0) {
+      const own: number = 3 * point;
+      const off: number = plane[0] * state.places[own]! + plane[1] * state.places[own + 1]! + plane[2] * state.places[own + 2]! - plane[3];
+      if (Math.abs(off) > distance) return "a level beside the place at which its point is carried";
+    }
     const at: number = 4 * nodes[point]!;
     const stated: boolean = levels[at] !== 0 ||
       levels[at +
@@ -663,14 +667,16 @@ export function solveSheetRest(
         axis]!;
   }
 
-  /** Give each place the middle of its points. */
+  /** Give each place the middle of the points that tell it. */
   function gather(all: Float64Array): void {
     places.fill(0);
-    for (let point: number = 0; point < points; ++point)
+    for (let point: number = 0; point < points; ++point) {
+      if (!tells(point)) continue;
       for (let axis: number = 0; axis < 3; ++axis)
         places[3 * nodes[point]! +
         axis]! += all[3 * point +
         axis]! / sizes[nodes[point]!]!;
+    }
   }
 }
 
