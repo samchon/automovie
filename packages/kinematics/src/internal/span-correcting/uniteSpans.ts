@@ -1,10 +1,9 @@
 import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedPart,
   IAutoMovieResolvedSpan,
 } from "@automovie/interface";
 
-import { sharesUnknown } from "./sharesUnknown";
+import { uniteUnknowns } from "./uniteUnknowns";
 
 /**
  * Make one span of all that touch in time and share an unknown.
@@ -22,68 +21,91 @@ import { sharesUnknown } from "./sharesUnknown";
 export function uniteSpans(
   spans: readonly IAutoMovieResolvedSpan[],
 ): readonly IAutoMovieResolvedSpan[] {
+  // Expanding a correction in time gives each of its axes the whole new
+  // interval. Sweep again after a union, including axes contributed by
+  // different members. Each nonempty forest removes at least one group.
+  let current = spans;
+  let slots = spans.map((_, index) => index);
+  while (current.length > 1) {
+    const links = overlaps(current);
+    if (!links.length) break;
+    const group = AutoMovieGeometryDependency.group(current.length, links);
+    const indices = new Map<number, number>();
+    const members: IAutoMovieResolvedSpan[][] = [];
+    // Keep original order even across several unions. The first bend at
+    // each second is the newest reading, even if its group joined last.
+    slots = slots.map((slot, i) => {
+      const root = group[slot]!;
+      let index = indices.get(root);
+      if (index === undefined) {
+        index = members.length;
+        members.push([]);
+        indices.set(root, index);
+      }
+      members[index]!.push(spans[i]!);
+      return index;
+    });
+    current = members.map(unite);
+  }
+  return [...current].sort((a, b) => a.interval.start - b.interval.start || a.interval.end - b.interval.end);
+}
+
+// In start order only the furthest end on each unknown is needed.
+// Unlike two adjacent base pieces, corrections share their closed ends.
+function overlaps(spans: readonly IAutoMovieResolvedSpan[]): [number, number][] {
   const links: [number, number][] = [];
-  spans.forEach((one, a): void => {
-    for (let b: number = 0; b < a; ++b)
-      if (touch(one, spans[b]!) && sharesUnknown(one.unknowns, spans[b]!.unknowns))
-        links.push([a, b]);
-  });
-  const group: readonly number[] = AutoMovieGeometryDependency.group(
-    spans.length,
-    links,
-  );
-  return spans
-    .flatMap((_, slot): readonly IAutoMovieResolvedSpan[] =>
-      group[slot] === slot ? [spans.filter((__, other) => group[other] === slot).reduce(unite)] : [],
-    )
-    .sort((a, b) => a.interval.start - b.interval.start || a.interval.end - b.interval.end);
-}
-
-function touch(a: IAutoMovieResolvedSpan, b: IAutoMovieResolvedSpan): boolean {
-  return a.interval.start <= b.interval.end &&
-    b.interval.start <= a.interval.end;
-}
-
-function unite(
-  a: IAutoMovieResolvedSpan,
-  b: IAutoMovieResolvedSpan,
-): IAutoMovieResolvedSpan {
-  const wider = (
-    one: IAutoMovieResolvedSpan["interval"],
-    other: IAutoMovieResolvedSpan["interval"],
-  ): IAutoMovieResolvedSpan["interval"] => ({
-    start: Math.min(one.start, other.start),
-    end: Math.max(one.end, other.end),
-  });
-  const bodies: readonly number[] = Array.from(
-    new Set([...a.unknowns, ...b.unknowns].map((unknown) => unknown.body)),
-  ).sort((one, other) => one - other);
-  // Where both have one at a second, the first span was found later and has read the curves anew.
-  const bends: readonly IAutoMovieResolvedSpan.IBend[] = Array.from(
-    new Map([...(b.bends ?? []), ...(a.bends ?? [])].map((bend) => [bend.second, bend] as const)).values(),
-  ).sort((one, other) => one.second - other.second);
-  return {
-    ...(bends.length === 0 ? {} : { bends }),
-    interval: wider(a.interval, b.interval),
-    violated: wider(a.violated, b.violated),
-    violations: joinNumbers(a.violations, b.violations),
-    statements: joinNumbers(a.statements, b.statements),
-    // The one that was found first stays, because nothing here tells which misses more.
-    worst: a.worst,
-    seconds: Float64Array.from(new Set([...a.seconds, ...b.seconds])).sort(),
-    unknowns: bodies.map((body): IAutoMovieResolvedPart.IUnknown => {
-      const both: readonly IAutoMovieResolvedPart.IUnknown[] = [...a.unknowns, ...b.unknowns].filter(
-        (unknown) => unknown.body === body,
-      );
-      return {
-        body,
-        root: both.some((unknown) => unknown.root),
-        coordinates: both.map((unknown) => unknown.coordinates).reduce(joinNumbers),
+  const bodies = new Map<number, Map<number, number>>();
+  const order = spans.map((_, i) => i).sort((a, b) => spans[a]!.interval.start - spans[b]!.interval.start);
+  for (const i of order) {
+    const { interval, unknowns } = spans[i]!;
+    for (const { body, root, coordinates } of unknowns) {
+      const seen = bodies.get(body) ?? new Map<number, number>();
+      bodies.set(body, seen);
+      const visit = (axis: number): void => {
+        const previous = seen.get(axis);
+        if (previous !== undefined) {
+          const end = spans[previous]!.interval.end;
+          if (previous !== i && interval.start <= end) links.push([previous, i]);
+          if (interval.end <= end) return;
+        }
+        seen.set(axis, i);
       };
-    }),
-  };
+      if (root) visit(-1);
+      for (const axis of coordinates) visit(axis);
+    }
+  }
+  return links;
 }
 
-function joinNumbers(a: Int32Array, b: Int32Array): Int32Array {
-  return Int32Array.from(new Set([...a, ...b])).sort();
+function unite(spans: readonly IAutoMovieResolvedSpan[]): IAutoMovieResolvedSpan {
+  const first = spans[0]!;
+  if (spans.length === 1) return first;
+  const extent = (key: "interval" | "violated"): IAutoMovieResolvedSpan["interval"] => {
+    let { start, end } = first[key];
+    for (const span of spans) {
+      start = Math.min(start, span[key].start);
+      end = Math.max(end, span[key].end);
+    }
+    return { start, end };
+  };
+  const bends = new Map<number, IAutoMovieResolvedSpan.IBend>();
+  const seconds = new Set<number>();
+  const violations = new Set<number>();
+  const statements = new Set<number>();
+  for (const span of spans) {
+    for (const bend of span.bends ?? []) if (!bends.has(bend.second)) bends.set(bend.second, bend);
+    for (const second of span.seconds) seconds.add(second);
+    for (const index of span.violations) violations.add(index);
+    for (const index of span.statements) statements.add(index);
+  }
+  return {
+    ...(bends.size ? { bends: [...bends.values()].sort((a, b) => a.second - b.second) } : {}),
+    interval: extent("interval"),
+    violated: extent("violated"),
+    violations: Int32Array.from(violations).sort(),
+    statements: Int32Array.from(statements).sort(),
+    worst: first.worst,
+    seconds: Float64Array.from(seconds).sort(),
+    unknowns: uniteUnknowns(spans.flatMap((span) => span.unknowns)),
+  };
 }

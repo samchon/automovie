@@ -11,6 +11,7 @@ import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
 import { coversSpan } from "./coversSpan";
 import { halveSpan } from "./halveSpan";
 import { isUnstated } from "./isUnstated";
+import { sharesUnknown } from "./sharesUnknown";
 import { uniteSpans } from "./uniteSpans";
 
 /**
@@ -80,8 +81,12 @@ export function planSpans(
         violations: new Int32Array(0),
       }),
     );
-    const widens: boolean = uniteSpans([...own, ...older]).length <=
-      older.length;
+    // Earlier corrections are already disjoint. Only one direct contact
+    // with their union is needed to establish growth.
+    const widens = older.length !== 0 && uniteSpans(own).some((extent) => older.some((one) =>
+      one.interval.start <= extent.interval.end && extent.interval.start <= one.interval.end &&
+      sharesUnknown(one.unknowns, extent.unknowns),
+    ));
     if (widens && !mayGrow) {
       ended.push({
         work: "refinement",
