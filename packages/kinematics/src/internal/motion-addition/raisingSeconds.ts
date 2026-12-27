@@ -21,34 +21,70 @@ export function raisingSeconds(
   held: readonly AutoMovieKinematicsMotionAddition.IHeldLink[],
   ramp: number,
 ): readonly number[] {
-  const step: number = keys.length > 1
-    ? (Math.max(...keys) - Math.min(...keys)) / (keys.length - 1)
-    : 0;
-  const pace: number = Math.min(...[ramp, step].filter((seconds) => seconds > 0));
-  const borders: readonly IBorder[] = held.flatMap((one): readonly IBorder[] => {
-    const others = held.filter(
-      (other) => other !== one && other.body === one.body && other.link === one.link,
-    );
-    const { start: from, end: to } = one.interval;
-    // A link that is held on from one statement to the next one is not let go between them.
-    return [
-      ...(others.some(({ interval }) => interval.start < from && from <= interval.end) ? [] : [{ second: from, toward: -1 as const }]),
-      ...(others.some(({ interval }) => interval.start <= to && to < interval.end) ? [] : [{ second: to, toward: 1 as const }]),
-    ].filter(({ second }) => start <= second && second <= end);
-  });
-  const fades: readonly IFade[] = borders.flatMap(({ second, toward }): readonly IFade[] => {
-    const room: number = toward < 0 ? second - start : end - second;
-    const next: number = Math.min(
-      ...borders.map((other) => (other.second - second) * toward).filter((far) => far > 0),
-    );
-    const width: number = Math.min(pace, room, next / 2);
-    return width > 0 ? [{ second, toward, width }] : [];
-  });
-  const isFading = (key: number): boolean =>
-    fades.some(({ second, toward, width }) => {
-      const far: number = (key - second) * toward;
-      return far > 0 && far < width * (1 + APART);
-    });
+  let least = Infinity;
+  let most = -Infinity;
+  for (const key of keys) {
+    least = Math.min(least, key);
+    most = Math.max(most, key);
+  }
+  const step = keys.length > 1 ? (most - least) / (keys.length - 1) : 0;
+  const pace = Math.min(ramp > 0 ? ramp : Infinity, step > 0 ? step : Infinity);
+  const links = new Map<string, IAutoMovieMotionInterval[]>();
+  for (const { body, link, interval } of held) {
+    const key = `${body}/${link}`;
+    let list = links.get(key);
+    if (list === undefined) links.set(key, list = []);
+    list.push(interval);
+  }
+  const borders: IBorder[] = [];
+  const add = (second: number, toward: -1 | 1): void => {
+    if (start <= second && second <= end) borders.push({ second, toward });
+  };
+  // Only the outside of a continuous hold is a change, also where two statements meet.
+  for (const intervals of links.values()) {
+    intervals.sort((a, b) => a.start - b.start);
+    let left = intervals[0]!.start;
+    let right = intervals[0]!.end;
+    for (const interval of intervals) {
+      if (interval.start > right) {
+        add(left, -1);
+        add(right, 1);
+        left = interval.start;
+      }
+      right = Math.max(right, interval.end);
+    }
+    add(left, -1);
+    add(right, 1);
+  }
+  borders.sort((a, b) => a.second - b.second);
+  const stops = [...new Set(borders.map(({ second }) => second))];
+  const fades: IFade[] = [];
+  let index = 0;
+  for (const { second, toward } of borders) {
+    if (second !== stops[index]) ++index;
+    const room = toward < 0 ? second - start : end - second;
+    const neighbour = stops[index + toward];
+    const width = Math.min(pace, room, neighbour === undefined ? Infinity : Math.abs(neighbour - second) / 2);
+    if (width > 0) fades.push({ second, toward, width });
+  }
+  // A fade is shorter than the distance to the next border, even with the extra quarter.
+  const before = new Map<number, number>();
+  const after = new Map<number, number>();
+  for (const { second, toward, width } of fades)
+    (toward < 0 ? before : after).set(second, width * (1 + APART));
+  const isFading = (key: number): boolean => {
+    let lo = 0;
+    let hi = stops.length;
+    while (lo < hi) {
+      const mid = lo + Math.floor((hi - lo) / 2);
+      if (stops[mid]! < key) lo = mid + 1;
+      else hi = mid;
+    }
+    const left = stops[lo - 1];
+    const right = stops[lo];
+    return (left !== undefined && key - left < (after.get(left) ?? 0)) ||
+      (right !== undefined && key < right && right - key < (before.get(right) ?? 0));
+  };
   const inner: readonly number[] = [
     ...borders.map(({ second }) => second),
     ...fades.map(({ second, toward, width }) => second + toward * width),

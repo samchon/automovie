@@ -52,7 +52,7 @@ export function addLaws(
 ): IAutoMovieStagingResult<IWrittenAdditions.IAdded, IWrittenAdditions.IAdded> {
   const { staging, schedule: { seconds }, pieces, tolerance } = props;
   const findings: StagedFinding[] = [];
-  const trackOf: ReturnType<typeof prepareTracks> = prepareTracks(pieces);
+  const { trackOf, life, motion } = prepareTracks(pieces);
   const drawnBy: Map<number, IWrittenAdditions.IDraw> = new Map();
   const draws: IDrawnPart[] = [];
   let works: readonly IAdditionWork[] = Array.from(props.additions).flatMap(
@@ -149,15 +149,6 @@ export function addLaws(
   for (const number of order) {
     const { body, coordinate, uses, drawn } = slots[number]!;
     const track: IAutoMovieStagedCurve = trackOf(body, coordinate)!;
-    let trackStart: number = Infinity;
-    let trackEnd: number = -Infinity;
-    for (let i: number = 0; i < pieces.length; ++i) {
-      const one = pieces[i]!;
-      if (one.body === body && one.interval.start < one.interval.end) {
-        if (one.interval.start < trackStart) trackStart = one.interval.start;
-        if (one.interval.end > trackEnd) trackEnd = one.interval.end;
-      }
-    }
     const terms: IWrittenAdditions.ITerm[] = [];
     for (const { work, weight, delay } of uses) {
       const term: IAutoMovieStagedCurve | null = readTerm(work, delay);
@@ -168,7 +159,7 @@ export function addLaws(
         term,
         Math.abs(weight),
         coordinateTolerance(staging.bodies[body]!.rig, coordinate, jumpTolerance),
-        { start: trackStart, end: trackEnd },
+        motion.get(body)!,
         coordinateName(staging, body, coordinate),
       );
     }
@@ -235,6 +226,12 @@ export function addLaws(
     }, "warning"));
 
   const changed: ReadonlySet<number> = new Set(parts.map(({ body }) => body));
+  const priorPairs = new Map<string, IWrittenAdditions.IPair>();
+  for (const pair of before?.pairs ?? []) {
+    const { body, interval: { start, end } } = pair.below;
+    const key = `${body}/${start}/${end}`;
+    if (!priorPairs.has(key)) priorPairs.set(key, pair);
+  }
   const pairs: readonly IWrittenAdditions.IPair[] = pieces.filter(({ body }) => changed.has(body)).map(addTo);
   return answerWith(
     {
@@ -260,8 +257,7 @@ export function addLaws(
   /** An entry of the movement with its sums, and with the curves from before where they are the same. */
   function addTo(below: IAutoMovieResolvedPieces): IWrittenAdditions.IPair {
     const { body, interval: { start, end } } = below;
-    const known: IWrittenAdditions.IPair | undefined = before?.pairs.find(({ below: one }) =>
-      one.body === body && one.interval.start === start && one.interval.end === end);
+    const known = priorPairs.get(`${body}/${start}/${end}`);
     if (start === end) return { below, whole: below };
     const coordinates: readonly (IAutoMovieStagedCurve | null)[] = below.coordinates.map((curve, coordinate) => {
       const key: string = `${body} ${coordinate}`;
@@ -295,12 +291,8 @@ export function addLaws(
   }
 
   function movementOf(body: number): IAutoMovieMotionInterval | null {
-    const own: readonly IAutoMovieMotionInterval[] = pieces.filter((one) => one.body === body).map(
-      ({ interval }) => interval,
-    );
-    const start: number = Math.min(...own.map((one) => one.start));
-    const end: number = Math.max(...own.map((one) => one.end));
-    return start < end ? { start, end } : null;
+    const interval = life.get(body);
+    return interval !== undefined && interval.start < interval.end ? interval : null;
   }
 
   /** The greatest size of an addition before the factor of its target, or 1 where it has none. */

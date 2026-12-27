@@ -133,6 +133,21 @@ describe("Additions on frames over a finished movement", (): void => {
       assert.deepEqual(secondsOf(raise(stated, [], keys, looks, ...pulseOf(share * distance))), times);
   });
 
+  test.each([1, 32, 64])("%d looks over a steady lift add no poses and read each quarter on both sides", (count): void => {
+    const stated = build(true);
+    const looks = Array.from({ length: count }, (_, index) => 1 + 2 * (index + 1) / (count + 1));
+    let reads = 0;
+    const raised = raise(stated, [], [1, 3], looks, () => {
+      ++reads;
+      return LIFT;
+    });
+    assert.ok(raised.success);
+    assert.deepEqual([...raised.value[0]!.coordinates[0]!.times], [0, 1, 3, END]);
+    // Two ends, two sides of the two bends and each look, then three samples per interval on both sides.
+    assert.equal(reads, 2 + 2 * (2 + count) + 6 * (3 + count));
+    for (const second of looks) isNear(shiftOf(stated, raised, second, "tip"), LIFT, 1e-3);
+  });
+
   test("a long way is halved until each second of it holds, and no further where nothing can bring it nearer", (): void => {
     // Down, since 0.2 m further up the tip would be 1.24 m from the first joint of a chain of 1.2 m.
     const LONG: number = -0.2;
@@ -159,6 +174,8 @@ describe("Additions on frames over a finished movement", (): void => {
     const restOf = (second: number): number => Math.max(0, 1 - (second - 2) * (second - 2));
     const wave = (second: number): number => LIFT * (second - 2) * restOf(second) * restOf(second);
     const waved = raise(stated, [], [1, 3], [], wave, (second) => LIFT * restOf(second) * (restOf(second) - 4 * (second - 2) * (second - 2)));
+    isNear(shiftOf(stated, waved, 1.5, "tip"), -9 * LIFT / 32, distance / 8);
+    isNear(shiftOf(stated, waved, 2.5, "tip"), 9 * LIFT / 32, distance / 8);
     for (let second: number = 1; second <= 3; second += 1 / 32) isNear(shiftOf(stated, waved, second, "tip"), wave(second), distance / 8);
     // The chain is 1.2 m long, so it follows only until it is straight.
     const beyond = raise(stated, [], [1, 2, 3], [], ...pulseOf(3));

@@ -53,6 +53,42 @@ const WAVE = { type: "wave", period: 1, sines: [{ amplitude: 5, phase: 0 }] } as
 const whole = spanOf(atMoment("begin"), atMoment("end"));
 
 describe("The layer of the additions", (): void => {
+  test.each([1, 32, 64])("%d rows keep their laws when one underlying joint changes", (count): void => {
+    const rows = Array.from({ length: count }, (_, i) => `row${i}`);
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "waves", end: atMoment("end"),
+      bodies: rows.map((id) => placeBody(id, createRowRig(id, ["low", "high"]), {}, true)),
+      statements: [
+        momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4),
+        ...rows.map((id) => addOver(`lift-${id}`, id, "low", spanOf(atMoment("begin"), atMoment("half")), WAVE, 0.5)),
+      ],
+    });
+    let reads = 0;
+    const entries = rows.map((_, i): IAutoMovieResolvedPieces => ({
+      ...state(0, 0)[0]!,
+      get body() { ++reads; return i; },
+      coordinates: [standCurve("scalar", [-80], LIFE), null],
+    })).reverse();
+    const first = layAdded(timed, entries, null);
+    assert.deepEqual(first.findings, []);
+    assert.ok(reads > 0 && reads <= 8 * count, `${reads} reads for ${count} bodies`);
+    assert.equal(first.pieces.length, count);
+    for (const piece of first.pieces)
+      for (const [second, expected] of [[0.75, -85], [1.25, -75], [2, -80], [2.6, -80], [3, -80]] as const)
+        near(readAt(piece.coordinates[0], second), expected, 0.05, `over the rest at ${second}`);
+    const moved = entries.slice();
+    moved[0] = { ...entries[0]!, coordinates: [standCurve("scalar", [-40], LIFE), null] };
+    reads = 0;
+    const next = layAdded(timed, moved, first);
+    assert.ok(reads <= 12 * count, `${reads} reads at a replay`);
+    assert.equal(next.written!.laws.size, count);
+    for (const [number, law] of first.written!.laws)
+      assert.equal(next.written!.laws.get(number), law);
+    assert.equal(next.pieces.filter((piece, index) => piece !== first.pieces[index]).length, 1);
+    near(readAt(next.pieces[0]!.coordinates[0], 0.75), -45, 0.05, "over the changed rest");
+    assert.deepEqual(next.pieces, layAdded(timed, moved, null).pieces);
+  });
+
   test("it lies over the stated movement, and only where it is asked", (): void => {
     const stated = state(40, 20);
     const layer: IAddedLayer = layAdded(time([addOver("sways", "mast", "low", whole, WAVE)]), stated, null);
@@ -91,6 +127,7 @@ describe("The layer of the additions", (): void => {
     near(readAt(overlayAdded(state(40, 40), first)[1]!.coordinates[0], 3), 20, 2 * angle, "behind the first way");
     const next = layAdded(timed, state(80, 40), first);
     assert.notEqual(next, first);
+    assert.notEqual(next.written!.laws.get(NEXT), first.written!.laws.get(NEXT));
     near(readAt(overlayAdded(state(80, 40), next)[1]!.coordinates[0], 3), 10, 2 * angle, "behind the second way");
   });
 

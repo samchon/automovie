@@ -73,14 +73,22 @@ export function raiseFrames(
       ): INear | null => readNear(props, one, holders, second, side, told);
       const looks: ReadonlySet<number> = new Set(one.looks);
       const seconds: readonly number[] = raisingSeconds(run, [...one.keys, ...looks], held, one.ramp);
+      const boundaries = new Set(held.flatMap(({ interval }) => [interval.start, interval.end]));
       const isLooked = (second: number): boolean =>
         unknowns.length > 0 && run.start < second && second < run.end && looks.has(second) &&
-        !held.some(({ interval }) => interval.start === second || interval.end === second);
+        !boundaries.has(second);
       const bends: readonly number[] = seconds.filter((second) => !isLooked(second));
       /** The longer of both times from a second to the bends around it. No joined piece beside it lasts longer. */
       const lengthAt = (second: number): number => {
-        const [before, after] = [bends.filter((at) => at < second), bends.filter((at) => at > second)];
-        return Math.max(second - (before.at(-1) ?? second), (after[0] ?? second) - second);
+        let lo = 0;
+        let hi = bends.length;
+        while (lo < hi) {
+          const mid = lo + Math.floor((hi - lo) / 2);
+          if (bends[mid]! < second) lo = mid + 1;
+          else hi = mid;
+        }
+        const next = bends[lo] === second ? lo + 1 : lo;
+        return Math.max(second - (bends[lo - 1] ?? second), (bends[next] ?? second) - second);
       };
       const startNear: INear | null =
         one.ramp > 0 && run.start === one.interval.start
@@ -194,23 +202,37 @@ export function raiseFrames(
 
       for (const second of bends)
         if (!(fadeStart && second === run.start) && !(fadeEnd && second === run.end)) visit(second, null);
+      const endpoints = new Map(knots.map((knot) => [knot.second, knot]));
       // Where a link that begins or ends to be held leaves less than what is asked, the difference goes over to that in the piece beside it.
       const isFade = ([from, to]: readonly [number, number]): boolean => {
+        if (held.length === 0) return false;
         const inside: ReadonlySet<string> = heldAt((from + to) / 2);
         return [from, to].some((end) => {
-          const knot: AutoMovieKinematicsPoseJoining.IKnot | undefined = knots.find(({ second }) => second === end);
+          const knot = endpoints.get(end);
           if (knot === undefined || heldAt(end).size === inside.size) return false;
           const entry: INear | null = near(end, "right") ?? near(end, "left");
           return entry !== null && !isServed(knot.after, end, entry);
         });
       };
       const plain: readonly IAutoMovieResolvedPieces[] | null = looks.size > 0 ? readJoined() : null;
+      let cursor = 1;
       /** Each piece that is still to look at. */
       let open: readonly IOpenPiece[] = (unknowns.length === 0 ? [] : pairsOf(bends)).flatMap(([from, to]) => {
         const fades: boolean = isFade([from, to]);
-        const inside: readonly number[] = seconds.filter((second) => from < second && second < to);
-        const solved: readonly number[] = inside.filter((second) => visit(second, plain, fades));
-        return pairsOf([from, ...solved, to]).map(([a, b]) => ({ fades, seconds: [a, ...inside.filter((second) => a < second && second < b), b] }));
+        const pieces: IOpenPiece[] = [];
+        let marks: number[] = [from];
+        while (seconds[cursor]! < to) {
+          const second = seconds[cursor++]!;
+          marks.push(second);
+          if (visit(second, plain, fades)) {
+            pieces.push({ fades, seconds: marks });
+            marks = [second];
+          }
+        }
+        ++cursor;
+        marks.push(to);
+        pieces.push({ fades, seconds: marks });
+        return pieces;
       });
       while (open.length > 0) {
         const joined: readonly IAutoMovieResolvedPieces[] | null = readJoined();

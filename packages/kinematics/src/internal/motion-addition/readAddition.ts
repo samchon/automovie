@@ -38,7 +38,7 @@ import { writeKeys } from "./writeKeys";
 export function readAddition(
   props: AutoMovieKinematicsMotionAddition.IProps,
   statement: number,
-  trackOf: ReturnType<typeof prepareTracks>,
+  trackOf: ReturnType<typeof prepareTracks>["trackOf"],
   findings: StagedFinding[],
 ): IAdditionWork | null {
   const { staging, schedule: { seconds }, follows } = props;
