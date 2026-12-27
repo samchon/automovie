@@ -3,13 +3,14 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { joltedBodies } from "../staged-motion/joltedBodies";
 
 /**
- * Numbers of the bodies whose speed may change at once at a second, because a relation begins or
- * ends there or because something strikes them.
+ * Numbers of the bodies whose speeds are solved together at a second, because a relation of one of them
+ * begins or ends there or because something strikes one.
  *
- * What strikes one body goes on through every other relation that holds then, but not through
- * a body that stands fixed.
+ * They hang together through the relations that hold then, but not through a body that stands fixed. Which
+ * of them may jump there is judged by `prepareJumpReasons` and by the written motion.
  *
  * @param met Bodies that strike each other there without a relation.
  */
@@ -32,19 +33,9 @@ export function strikeBodies(
     });
     return [{ ends, changes: start === second || end === second }];
   });
-  // The set is read on while it grows, so all that hangs together is reached.
-  const struck: Set<number> = new Set([
-    ...met,
-    ...here.filter(({ changes }) => changes).flatMap(({ ends }) => ends),
-  ]);
-  for (const body of struck)
-    if (!staging.bodies[body]!.fixed)
-      for (const { ends } of here)
-      if (
-      ends.includes(body)
-    )
-      ends.forEach((
-      other,
-    ) => struck.add(other));
-  return struck;
+  return joltedBodies(
+    [...met, ...here.filter(({ changes }) => changes).flatMap(({ ends }) => ends)],
+    here.map(({ ends }) => ends),
+    (body) => staging.bodies[body]!.fixed,
+  );
 }

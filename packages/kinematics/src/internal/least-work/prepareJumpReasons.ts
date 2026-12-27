@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { joltedBodies } from "../staged-motion/joltedBodies";
 import { namedBodies } from "../staged-motion/namedBodies";
 import { pushedBodies } from "./pushedBodies";
 import { relationEnds } from "./relationEnds";
@@ -12,10 +13,9 @@ import { statementInterval } from "./statementInterval";
 /**
  * Tell for any second the bodies whose speed something that is stated for it can change at once.
  *
- * Two bodies that meet or part, a blow and a change of a body can. What strikes one body goes on
- * through every contact and hold of that second, so whatever hangs together with it counts too.
- * Through what stands fixed nothing goes on. Every coordinate of every body asks, so the bodies of
- * a second are worked out once.
+ * Two bodies that meet or part, a blow and a change of a body can. Only a blow goes on to what hangs
+ * together with its bodies, by `joltedBodies`. Every coordinate of every body asks, so the bodies of a
+ * second are worked out once.
  */
 export function prepareJumpReasons(
   { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
@@ -41,20 +41,23 @@ export function prepareJumpReasons(
 
   function strike(second: number): ReadonlySet<number> {
     const joined: (readonly number[])[] = [];
-    const struck: Set<number> = new Set();
+    const met: number[] = [];
+    const struck: number[] = [];
     for (const { one, time } of timed) {
       if (second < time.start || time.end < second) continue;
       if (one.statement.type === "relation")
-        joined.push(relationEnds(one).filter((body) => !bodies[body]!.fixed));
-      if (time.start === second || time.end === second)
-        for (const body of struckBodies(one, time.start === second)) struck.add(body);
+        joined.push(relationEnds(one));
+      for (const [edge, begins] of [[time.start, true], [time.end, false]] as const)
+        if (edge === second) (isBlow(one, begins) ? struck : met).push(...jumpingBodies(one, begins));
     }
-    // A set is read on while it grows, so all that hangs together is reached.
-    for (const reached of struck)
-      for (const ends of joined)
-        if (ends.includes(reached)) for (const body of ends) struck.add(body);
-    return struck;
+    return new Set([...met, ...joltedBodies(struck, joined, (body) => bodies[body]!.fixed)]);
   }
+}
+
+/** Whether an edge of a statement gives momentum: a push, or a contact that states the speed of its touch or release. */
+function isBlow({ statement }: IAutoMovieResolvedStatement, begins: boolean): boolean {
+  if (statement.type === "influence") return true;
+  return statement.type === "relation" && ((begins ? statement.begin : statement.end)?.speed ?? 0) > 0;
 }
 
 /** A statement and when it holds. */
@@ -64,7 +67,7 @@ interface ITimed {
 }
 
 /** The bodies whose speed an edge of a statement can change at once. */
-function struckBodies(
+function jumpingBodies(
   one: IAutoMovieResolvedStatement,
   begins: boolean,
 ): readonly number[] {

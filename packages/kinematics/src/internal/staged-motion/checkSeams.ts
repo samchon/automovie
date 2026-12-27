@@ -18,6 +18,7 @@ import { movesLink } from "../frame-owners/movesLink";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import { lengthOf } from "../least-work/lengthOf";
+import { movingBodies } from "../least-work/movingBodies";
 import { addressKey } from "../staging-reading/addressKey";
 import type { ISeam } from "./ISeam";
 import type { ReadMotion } from "./ReadMotion";
@@ -25,13 +26,14 @@ import type { ReportFinding } from "./ReportFinding";
 import { SEAM_ROUNDING } from "./SEAM_ROUNDING";
 import { compareSides } from "./compareSides";
 import { isStill } from "./isStill";
+import { joltedBodies } from "./joltedBodies";
 import { unrollCurve } from "./unrollCurve";
 
 /**
  * Test that nothing jumps where no event of the same second says so.
  *
  * A value may jump at a change of its body alone, and a rate at each event that names
- * the body. A body that passes from one holder to another is compared in the world, so
+ * the body or at a blow that reaches it, by `joltedBodies`. A body that passes from one holder to another is compared in the world, so
  * its new holder may change its rate and never its place. The same holds for a link where it
  * comes off, whose curves are a root of their own from then on. A rate that differs by less than
  * the tolerance of its value for each second does not jump, as in the check of a movement.
@@ -163,6 +165,24 @@ export function checkSeams(
     }
     return false;
   };
+  const pushes: ReadonlySet<string> = new Set(statements.flatMap(({ address, statement }) =>
+    (statement.type === "influence" && statement.law.type === "impulse" ? [addressKey(address)] : [])));
+  const jolted: Map<number, ReadonlySet<number>> = new Map();
+  const joltedAt = (second: number): ReadonlySet<number> => {
+    let reached: ReadonlySet<number> | undefined = jolted.get(second);
+    if (reached === undefined) {
+      reached = joltedBodies(
+        events.filter((event) => event.second === second &&
+          (event.kind === "impact" || (event.kind === "begin" && pushes.has(addressKey(event.statement)))))
+          .flatMap((event) => Array.from(event.bodies)),
+        motion.relations.filter(({ interval }) => interval.start <= second && second <= interval.end)
+          .map(({ a, b }) => [...movingBodies(a), ...movingBodies(b)]),
+        (body) => bodies[body]?.fixed === true,
+      );
+      jolted.set(second, reached);
+    }
+    return reached;
+  };
   for (
     const [number, { id, rig, exists, coordinates, placements, parted = [] }] of
     motion.bodies.entries()
@@ -187,7 +207,7 @@ export function checkSeams(
       const flows: boolean = rate <= Math.max(rateSpan, near) ||
         here.some((
         event,
-      ) => event.kind !== "instant");
+      ) => event.kind !== "instant") || joltedAt(second).has(number);
       if (stays && flows) return;
       report({
         kind: "conflict", segments: ["bodies", number], value: [second, ...sides],
