@@ -163,6 +163,35 @@ describe("createInspectorSound", (): void => {
     assert.deepEqual([copies, decodes, device.sources.length, device.closed], [0, 0, 0, 1]);
   });
 
+  test("reuses a mix started before sound was switched off when it is enabled again", async () => {
+    const gate = Promise.withResolvers<void>();
+    let mixes = 0;
+    let decodes = 0;
+    const { device, playhead, sound, states } = mount(async () => {
+      ++mixes;
+      await gate.promise;
+      return { wav: new Uint8Array(10), sha256: "sha256:one", notice: "mixed" };
+    });
+    device.decodeAudioData = async () => {
+      ++decodes;
+      return AudioRecording.buffer(10);
+    };
+    sound.turn(true);
+    sound.turn(false);
+    gate.resolve();
+    await settle();
+    assert.deepEqual(states.at(-1), { status: "off", message: "mixed" });
+    assert.equal(device.sources.length, 0);
+    sound.turn(true);
+    playhead.play();
+    sound.advance(0);
+    await settle();
+    assert.deepEqual(states.at(-1), { status: "on", message: "mixed" });
+    assert.deepEqual([mixes, decodes, device.sources.length, device.closed], [1, 1, 1, 0]);
+    sound.dispose();
+    assert.equal(device.closed, 1);
+  });
+
   test("silences and closes the device once when it ends", async (): Promise<void> => {
     const { device, playhead, sound } = mount();
     sound.turn(true);
