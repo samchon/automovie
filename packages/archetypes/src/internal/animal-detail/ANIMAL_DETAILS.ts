@@ -12,7 +12,7 @@ const ball = turnedForm(ROUND);
 
 /** From the neck to the snout: jaws broader than the neck, and a blunt muzzle. */
 const muzzle = turnedForm([
-  [0, 0], [0.55, 0.03], [0.8, 0.12], [0.97, 0.3], [1, 0.42], [0.95, 0.56], [0.82, 0.76], [0.64, 0.9], [0.4, 0.98], [0, 1],
+  [0, 0], [0.32, 0.03], [0.7, 0.12], [0.94, 0.3], [1, 0.42], [0.95, 0.56], [0.82, 0.76], [0.64, 0.9], [0.4, 0.98], [0, 1],
 ], "z");
 
 /** An upper and a lower jaw, which part at the mouth. */
