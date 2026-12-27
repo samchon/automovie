@@ -3,23 +3,22 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
+  IAutoMovieModelRepeat,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
-import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
-import { stroked } from "../rig-ties/stroked";
+import { geared } from "../rig-ties/geared";
 import { CURTAIN_BUILD } from "./CURTAIN_BUILD";
 import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
 
 type Affordance = AutoMovieArchetypeWindowCovering.Affordance;
 type Dimension = AutoMovieArchetypeWindowCovering.Dimension;
-type Quantity = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** One of the two sides: its name and the way it draws along X. */
@@ -56,8 +55,6 @@ export function createCurtainArchetype(
     ...params.fittings,
   };
   const spacings = params.spacings ?? CURTAIN_BUILD.spacings;
-  /** Every ring from the leading one, 0, to the one fixed at the rod's end. */
-  const rings = Array.from({ length: spacings + 1 }, (_, index) => index);
   // The rings hang from the rod's top; the hem and the cloth begin at their
   // lowest point.
   const ringY = sub<Dimension>(
@@ -68,14 +65,6 @@ export function createCurtainArchetype(
     mountHeight,
     mul(2 * ringRadius - 0.5, rodDiameter),
   );
-  const spacing = mul<Dimension>(
-    1 / spacings,
-    sub<Dimension>({ dimension: "panelWidth" }, hemWidth),
-  );
-
-  /** Distance of a ring from the middle of the rod, the curtain closed. */
-  const ringX = (ring: number): Quantity =>
-    add<Dimension>(hemWidth, mul(ring, spacing));
 
   const parts = SIDES.flatMap(
     ({ name, way }): readonly Node<IAutoMovieModelElement>[] => [
@@ -90,18 +79,16 @@ export function createCurtainArchetype(
         surface: "plastic",
         color: colors.hems,
       },
-      ...rings.map(
-        (index): Node<IAutoMovieModelElement> => ({
-          id: `${name}-ring-${index}`,
-          shape: {
-            type: "torus",
-            radius: mul(ringRadius, rodDiameter),
-            tube: mul(tube, rodDiameter),
-          },
-          surface: "aluminium",
-          color: colors.rings,
-        }),
-      ),
+      {
+        id: `${name}-ring`,
+        shape: {
+          type: "torus",
+          radius: mul(ringRadius, rodDiameter),
+          tube: mul(tube, rodDiameter),
+        },
+        surface: "aluminium",
+        color: colors.rings,
+      },
       {
         id: `${name}-finial`,
         shape: { type: "sphere", radius: mul(finial, rodDiameter) },
@@ -145,45 +132,78 @@ export function createCurtainArchetype(
         { y: "max" },
       ),
       placeAt(`${name}-finial`, { x: mul(way, rodEnd), y: mountHeight }),
-      ...rings.map((index) =>
-        placeAt<Dimension>(
-          `${name}-ring-${index}`,
-          { x: mul(way, ringX(index)), y: ringY },
-          undefined,
-          { z: 90 },
-        ),
-      ),
+      {
+        parent: { part: null, turn: { z: 90 } },
+        child: { part: `${name}-ring` },
+      },
     ],
   );
-  const joints = SIDES.flatMap(
-    ({ name, way }): readonly Node<IAutoMovieModelJoint<Affordance>>[] =>
-      rings.slice(0, -1).map(
-        (index): Node<IAutoMovieModelJoint<Affordance>> => ({
-          id:
-            index > 0
-              ? `${name}Ring${index}`
-              : name === "left"
-                ? "track"
-                : "trackRight",
+  /** The leading ring of a side, whose frame runs outward. */
+  const lead = (way: 1 | -1) => ({
+    part: null,
+    offset: { x: mul<Dimension>(way, hemWidth), y: ringY },
+    facing: { out: { x: 0, y: 1, z: 0 }, along: { x: way, y: 0, z: 0 } },
+  });
+  const joints = SIDES.map(
+    ({ name, way }): Node<IAutoMovieModelJoint<Affordance>> => ({
+      id: way === 1 ? "track" : "trackRight",
+      kind: "slider",
+      at: lead(way),
+      ...(way === 1 && { travel: drawTravel }),
+      carries: [`${name}-hem`, ...(way === 1 ? ["wand"] : [])],
+      rides: null,
+    }),
+  );
+  const rings = SIDES.map(
+    ({ name, way }): Node<IAutoMovieModelRepeat> => ({
+      parts: [`${name}-ring`],
+      at: lead(way),
+      course: {
+        type: "line",
+        along: "x",
+        align: "min",
+        length: sub<Dimension>({ dimension: "panelWidth" }, hemWidth),
+      },
+      count: spacings + 1,
+      joints: [
+        {
+          id: `${name}Ring`,
           kind: "slider",
-          at: {
-            part: null,
-            offset: { x: mul(way, ringX(index)), y: ringY },
-            facing: {
-              out: { x: 0, y: 1, z: 0 },
-              along: { x: way, y: 0, z: 0 },
+          at: { part: null },
+          carries: [`${name}-ring`],
+          rides: null,
+        },
+      ],
+      couplings: [
+        {
+          // The rings share the way of the leading one evenly, down to none for the last.
+          type: "formula",
+          id: `${name}Gather`,
+          leader: { of: "track" },
+          follower: { of: `${name}Ring` },
+          value: {
+            type: "*",
+            left: "leader",
+            right: {
+              type: "-",
+              left: 1,
+              right: { type: "/", left: "copy", right: spacings },
             },
           },
-          // The rings share the way of the leading one evenly.
-          travel: mul(1 - index / spacings, drawTravel),
-          carries: [
-            `${name}-ring-${index}`,
-            ...(index === 0 ? [`${name}-hem`] : []),
-            ...(index === 0 && name === "left" ? ["wand"] : []),
-          ],
-          rides: null,
-        }),
-      ),
+        },
+      ],
+      sites: touching([
+        {
+          id: `${name}Hook`,
+          at: {
+            part: `${name}-ring`,
+            axes: "model",
+            offset: { y: sub(hookY, ringY) },
+            facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          },
+        },
+      ]),
+    }),
   );
   const sites = SIDES.flatMap(
     ({ name, way }): readonly Node<IAutoMovieModelSite<Affordance>>[] => [
@@ -208,17 +228,6 @@ export function createCurtainArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-      ...rings.map(
-        (index): Node<IAutoMovieModelSite<Affordance>> => ({
-          id: `${name}Hook${index}`,
-          at: {
-            part: `${name}-ring-${index}`,
-            axes: "model",
-            offset: { y: sub(hookY, ringY) },
-            facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-          },
-        }),
-      ),
     ],
   );
   const wandEnd = {
@@ -235,9 +244,7 @@ export function createCurtainArchetype(
       { type: "above", things: SIDES.map(({ name }) => `${name}-hem`) },
       {
         type: "clear",
-        things: SIDES.flatMap(({ name }) =>
-          rings.map((index) => `${name}-ring-${index}`),
-        ),
+        things: SIDES.map(({ name }) => `${name}-ring`),
         normal: { x: 0, y: 0, z: 1 },
         offset: mul(-1, wallGap),
       },
@@ -275,11 +282,8 @@ export function createCurtainArchetype(
     ],
     connections,
     joints,
-    rig: {
-      couplings: joints
-        .filter(({ id }) => id !== "track")
-        .map(({ id }) => stroked<Dimension>(id, "track")),
-    },
+    repeats: rings,
+    rig: { couplings: [geared<Dimension>("trackRight", "track")] },
     sites: touching([
       ...sites,
       {

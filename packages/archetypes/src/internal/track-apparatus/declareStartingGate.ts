@@ -1,10 +1,8 @@
 import type {
-  IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
@@ -42,8 +40,6 @@ export function declareStartingGate(
   const clear = difference(pitch, partition);
   const leafWidth = scaled(0.5, clear);
   const beam = sum(scaled(stalls, pitch), partition);
-  const fewer = stalls - 1;
-  const spread = scaled(fewer, pitch);
   const more = stalls + 1;
   const middle = ({
     operator: "*",
@@ -85,58 +81,6 @@ export function declareStartingGate(
     along: "x",
     align: "center",
   } as const;
-  const repeatedLeaves = leaves.filter(
-    ({ part }) => part !== "leafLeft" || stalls > 1,
-  );
-  const leftDoorRepeat: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeStartingGate.Dimension> | undefined =
-    stalls > 1
-      ? {
-          parts: ["leafLeft"],
-          course: row,
-          at: { part: null, offset: { x: scaled(0.5, pitch) } },
-          count: fewer,
-          spacing: pitch,
-          first: 2,
-          step: 2,
-          separator: "",
-          joints: [
-            {
-              id: "door",
-              kind: "hinge",
-              at: {
-                part: "leafLeft",
-                align: { x: "min", z: "max" },
-                facing: {
-                  out: { x: 0, y: -1, z: 0 },
-                  along: { x: 1, y: 0, z: 0 },
-                },
-              },
-              carries: ["leafLeft"],
-              rides: null,
-              travel,
-            },
-          ],
-          couplings: [geared<AutoMovieArchetypeStartingGate.Dimension>("door", "door0")],
-        }
-      : undefined;
-  const firstLeftAt: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeStartingGate.Dimension> = {
-    part: null,
-    ...(stalls > 1
-      ? {
-          spread: {
-            index: 0,
-            count: stalls,
-            course: {
-              type: "line",
-              along: "x",
-              align: "center",
-              length: spread,
-            },
-          },
-        }
-      : {}),
-    offset: { x: inward, y: doorFoot },
-  };
   return {
     type: "model",
     location: params.location,
@@ -182,7 +126,7 @@ export function declareStartingGate(
           },
         }),
       ),
-      ...repeatedLeaves.map(
+      ...leaves.map(
         (
           { part },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
@@ -191,7 +135,6 @@ export function declareStartingGate(
           shape: frontLeafShape,
         }),
       ),
-      { id: "leafLeft0", color: colors.door, shape: frontLeafShape },
       {
         id: "rear-leaf",
         color: colors.door,
@@ -212,8 +155,36 @@ export function declareStartingGate(
         spacing: pitch,
         first: 0,
       },
-      // The leading left leaf is explicit; the rest follow the shared motion.
-      ...(leftDoorRepeat === undefined ? [] : [leftDoorRepeat]),
+      // A positive travel turns a front leaf out toward +Z and a rear door back
+      // toward -Z. Each hinge lies on the face the leaf opens to, so that an open
+      // leaf stands beside its post and not in it.
+      {
+        parts: ["leafLeft"],
+        course: row,
+        count: stalls,
+        spacing: pitch,
+        first: 0,
+        step: 2,
+        separator: "",
+        joints: [
+          {
+            id: "door",
+            kind: "hinge",
+            at: {
+              part: "leafLeft",
+              align: { x: "min", z: "max" },
+              facing: {
+                out: { x: 0, y: -1, z: 0 },
+                along: { x: 1, y: 0, z: 0 },
+              },
+            },
+            carries: ["leafLeft"],
+            rides: null,
+            travel,
+          },
+        ],
+        couplings: [geared<AutoMovieArchetypeStartingGate.Dimension>("door", { of: "door", copy: "first" })],
+      },
       {
         parts: ["leafRight"],
         course: row,
@@ -290,7 +261,7 @@ export function declareStartingGate(
       },
       // A leaf hangs a half clearance to the side of its stall's middle, a
       // rear door in the middle.
-      ...repeatedLeaves.map(
+      ...leaves.map(
         (
           { part, hinge, x },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeStartingGate.Dimension> => ({
@@ -298,10 +269,6 @@ export function declareStartingGate(
           child: { part, align: { x: hinge, y: "min" } },
         }),
       ),
-      {
-        parent: firstLeftAt,
-        child: { part: "leafLeft0", align: { x: "min", y: "min" } },
-      },
       {
         parent: { part: null, offset: { y: doorFoot, z: rear } },
         child: { part: "rear-leaf", align: { y: "min" } },
@@ -311,26 +278,6 @@ export function declareStartingGate(
       { parts: ["beam-front", "post-front"], depth: partition },
       { parts: ["beam-rear", "post-rear"], depth: partition },
       { parts: ["partition", "post-front", "post-rear"], depth: post },
-    ],
-    // A positive travel turns a front leaf out toward +Z and a rear door back
-    // toward -Z. Each hinge lies on the face the leaf opens to, so that an open
-    // leaf stands beside its post and not in it.
-    joints: [
-      {
-        id: "door0",
-        kind: "hinge",
-        at: {
-          part: "leafLeft0",
-          align: { x: "min", z: "max" },
-          facing: {
-            out: { x: 0, y: -1, z: 0 },
-            along: { x: 1, y: 0, z: 0 },
-          },
-        },
-        carries: ["leafLeft0"],
-        rides: null,
-        travel,
-      },
     ],
     // One leaf, one rear door and one partition stand for the row.
     relations: [

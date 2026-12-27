@@ -60,9 +60,9 @@ export namespace AutoMovieArchetypeWindowCovering {
    *
    * - `track`: the slider of a curtain's left leading edge toward `+X`, by up
    *   to `drawTravel` metres. `trackRight` follows it toward `-X`.
-   * - `leftRing1`, `rightRing1` and so on: the sliders of the other rings, from
-   *   the leading edge outward, which follow `track`. The outermost ring of each
-   *   side is fixed; with ten spacings it is ring 10.
+   * - `leftRing0`, `rightRing0` and so on: the sliders of the rings, from the
+   *   leading edge outward, which follow `track`. The outermost ring of each side
+   *   stays where it is; with ten spacings it is ring 10.
    * - `leftHook0`, `rightHook0` and so on: the lowest points of the rings in the
    *   same order, where the cloth's heading hangs, `+Y` down.
    * - `leftHemFoot`, `rightHemFoot`: the outer lower corners of the leading
