@@ -6,14 +6,15 @@ import type {
 
 import type { IFilmResult } from "../binding/IFilmResult";
 import { refuse } from "../diagnostics/refuse";
-import { stagedInstant } from "./stagedInstant";
+import { prepareStagedInstant } from "./prepareStagedInstant";
 
 /** The second of an endpoint that a staging declares, with its offset. */
 export function stagedBound(
   { motion, report }: Pick<IAutoMovieStagingCompilation, "motion" | "report">,
   bound: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotMoment>,
+  instant: ReturnType<typeof prepareStagedInstant> = prepareStagedInstant(motion, report),
 ): IFilmResult<number> {
-  const found: IFilmResult<number> = stagedInstant(motion, report, bound);
+  const found: IFilmResult<number> = instant(bound);
   if (!found.success) return found;
   const second: number = found.value + bound.offset;
   const { start, end } = motion.interval;

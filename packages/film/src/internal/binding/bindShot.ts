@@ -17,6 +17,7 @@ import { orderTime } from "../edit-clock/orderTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import { absentSpans } from "../staged/absentSpans";
 import { namedBodies } from "../staged/namedBodies";
+import { prepareStagedInstant } from "../staged/prepareStagedInstant";
 import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
 import type { ICompiledScene } from "./ICompiledScene";
@@ -66,6 +67,7 @@ export function bindShot(
       ),
     );
   }
+  const instant = prepareStagedInstant(compiled.motion, compiled.report);
   function resolve(
     bound: Parameters<typeof resolveBound>[0],
     path: IPath,
@@ -74,7 +76,7 @@ export function bindShot(
     const before: number = found.errors.length;
     const time: IRatio | null = resolveBound(
       bound,
-      (moment): IFilmResult<number> => stagedBound(compiled, moment),
+      (moment): IFilmResult<number> => stagedBound(compiled, moment, instant),
       (findings): void => {
         for (const { expected, reason, fix } of findings)
           found.errors.push(filmFinding("film.bind", "edit", path, bound, expected, `${reason} ${instead}`, fix));
@@ -139,10 +141,13 @@ export function bindShot(
   else if (!ordered) return conclude<IBinding | null>(null, found);
   a = displayTime(start);
   b = displayTime(end);
+  const bodies: Map<string, IAutoMovieStagedBody> = new Map();
+  if (framed.size) for (const body of compiled.motion.bodies) {
+    if (framed.has(body.id) && !bodies.has(body.id)) bodies.set(body.id, body);
+    if (bodies.size === framed.size) break;
+  }
   for (const subject of framed) {
-    const body: IAutoMovieStagedBody | undefined = compiled.motion.bodies.find(
-      ({ id }): boolean => id === subject,
-    );
+    const body: IAutoMovieStagedBody | undefined = bodies.get(subject);
     // The preparation of the scene tells every name that does not exist.
     if (!body) continue;
     const gaps: ReturnType<typeof absentSpans> = absentSpans(body.exists, {
