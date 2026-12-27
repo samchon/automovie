@@ -35,13 +35,13 @@ export function humanTongueSections(
   const length: number = tongue.tip - tongue.back;
   const height: number = tongue.dorsum - tongue.floor;
   const margin: [number, number][] = tongue.margin;
-  if (!(length > 0 && height > 0))
+  if (length <= 0 || height <= 0)
     throw new Error("tongue requires a positive length and height");
   if (
     margin.length < 2 ||
     margin.some(
       ([x, half]: [number, number], k: number): boolean =>
-        !(half > 0) || (k > 0 && !(x > margin[k - 1]![0])),
+        half <= 0 || (k > 0 && x <= margin[k - 1]![0]),
     )
   )
     throw new Error(
@@ -71,12 +71,12 @@ export function humanTongueSections(
     along += law.width[i]! * room;
     square += law.width[i]! * law.width[i]!;
   });
-  if (!(square > 0))
+  if (square === 0)
     throw new Error("tongue requires the lower arch beside its sections");
 
   const blade: number = tongue.tip - tongue.molars;
   const tipHeight: number = tongue.tipTop - tongue.floor;
-  if (!(blade > 0 && tipHeight >= 0))
+  if (blade <= 0 || tipHeight < 0)
     throw new Error("tongue requires a tip ahead of the molars and on or above the floor");
   const neutral: number = law.tip * height;
   const rise: number = tipHeight - neutral;

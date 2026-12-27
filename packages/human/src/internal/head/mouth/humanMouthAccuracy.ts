@@ -9,7 +9,7 @@
  * @throws RangeError Without a positive accuracy, for which no mesh is fine enough.
  */
 export function humanMouthAccuracy(accuracy: number): number {
-  if (!(accuracy > 0))
+  if (accuracy <= 0)
     throw new RangeError(`The accuracy of the skin must be positive: ${accuracy}`);
   return 1000 * accuracy / 3;
 }
