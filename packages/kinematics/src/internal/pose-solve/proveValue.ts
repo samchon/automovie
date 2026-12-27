@@ -13,13 +13,13 @@ import type { IProvenMiss } from "./IProvenMiss";
 /**
  * Prove that a wanted value of one coordinate, or of a sum of them, lies outside of all ranges.
  *
- * @param missed The missed rows of the statement.
+ * @param row The particular value that was missed.
  * @returns `null` where the ranges leave room for it.
  */
 export function proveValue(
   { props, bodies }: IPoseProblem,
   { pose }: Pick<IPoseState, "pose">,
-  missed: readonly IPoseRow[],
+  row: IPoseRow,
   { body, coordinates }: IAutoMovieResolvedCoordinateUse,
   { least, most }: Pick<IAskedRange, "least" | "most">,
 ): Omit<IProvenMiss, "statement"> | null {
@@ -28,10 +28,6 @@ export function proveValue(
   );
   if (own === undefined) return null;
   const { rig, columns } = own;
-  const row: IPoseRow | undefined = missed.find(
-    ({ part }) => part === null || coordinates.length > 1 || part === nameCoordinate(rig, coordinates[0]!),
-  );
-  if (row === undefined) return null;
   const { values } = pose.bodies.find((one) => one.body === body)!;
   const sum = (side: "least" | "most"): number => coordinates.reduce((
     total: number,
@@ -46,7 +42,7 @@ export function proveValue(
     (coordinate: number): boolean => columns[coordinate]! >= 0,
   );
   return {
-    parts: [row.part],
+    rows: [row],
     remains: { value: lacks, unit },
     reason: "The wanted value lies outside of the ranges of all coordinates that make it.",
     against: free.map(

@@ -39,15 +39,16 @@ export function proveMisses(
     const [ask] = asks;
     if (missed.length === 0 || ask === undefined || asks.length > 1) continue;
     if (ask.type === "values")
-      for (const { use, asked } of ask.values) {
-        const proof = proveValue(problem, state, missed, use, asked);
+      for (const row of missed) {
+        if (row.ask !== ask || row.key === undefined) continue;
+        const proof = proveValue(problem, state, row, row.key.use, row.key.asked);
         if (proof !== null) found.push({ statement, ...proof });
       }
     else if (ask.type === "measure" && ask.reader.type === "coordinate") {
       const proof = proveValue(
         problem,
         state,
-        missed,
+        missed[0]!,
         ask.reader.use,
         ask.asked,
       );
@@ -68,7 +69,7 @@ export function proveMisses(
         ),
         findings,
       );
-      if (proof !== null) found.push({ statement, parts: [null], ...proof });
+      if (proof !== null) found.push({ statement, rows: [missed[0]!], ...proof });
     } else {
       const placed: IAskedPlace | null = placeOfAsk(ask);
       if (placed === null) continue;

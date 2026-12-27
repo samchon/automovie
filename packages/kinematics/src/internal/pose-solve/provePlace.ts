@@ -59,7 +59,7 @@ export function provePlace(
   const proof = proveSpan(problem, scene, a, b, bounds, lacking.tolerance);
   if (!proof.success) return proof;
   const tell = (value: typeof proof.value): IAutoMovieStagingResult<Omit<IProvenMiss, "statement"> | null> =>
-    ({ success: true, value: value && { parts: places.map(({ part }) => part), ...value } });
+    ({ success: true, value: value && { rows: places, ...value } });
 
   const turns: readonly IPoseRow[] = TURNS.flatMap((name) => rowOf(name) ?? []);
   if (turned === null || turns.length < TURNS.length || turns.some(({ lower, upper }) => lower !== upper))

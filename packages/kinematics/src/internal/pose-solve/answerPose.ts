@@ -45,6 +45,8 @@ export function answerPose(
     ? proveMisses(problem, state)
     : [];
 
+  const byRow = new Map(proven.flatMap((proof) => proof.rows.map((row) => [row, proof] as const)));
+
   /** What one wish is: a statement, a pair of solids or a common mass. */
   const nameOf = ({ statement, pair, limit }: IPoseRow): string => [statement, pair, statement < 0 && pair < 0 ? limit?.body : ""].join(
     "/",
@@ -111,11 +113,7 @@ export function answerPose(
         add({ type: "met", remains, by: "samples" });
         continue;
       }
-      const proof = pair < 0 && statement >= 0
-        ? proven.find(
-            (one) => one.statement === statement && one.parts.includes(part),
-          )
-        : undefined;
+      const proof = byRow.get(row);
       if (proof !== undefined) {
         add({
           type: "impossible",

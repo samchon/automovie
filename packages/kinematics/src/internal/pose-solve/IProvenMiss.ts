@@ -4,13 +4,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPoseRow } from "./IPoseRow";
+
 /** A miss that no pose within the ranges can avoid. */
 export interface IProvenMiss {
   /** Number of the statement. */
   readonly statement: number;
 
-  /** Names of the directions or values that it is about. */
-  readonly parts: readonly (string | null)[];
+  /** The exact rows covered by this single lower bound. */
+  readonly rows: readonly IPoseRow[];
 
   /** What is missing at least. */
   readonly remains: IAutoMovieQuantity;

@@ -36,7 +36,7 @@ export function proveSpan(
   b: IAutoMovieResolvedFrame,
   places: readonly (readonly [low: number, high: number])[] | Pick<IAskedRange, "least" | "most">,
   tolerance: number,
-): IAutoMovieStagingResult<Omit<IProvenMiss, "statement" | "parts"> | null> {
+): IAutoMovieStagingResult<Omit<IProvenMiss, "statement" | "rows"> | null> {
   const first = hangFrame(problem, scene, a, b);
   if (!first.success) return first;
   const second = hangFrame(problem, scene, b, a);
