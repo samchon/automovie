@@ -82,14 +82,20 @@ export function prepareHumanLipSeal(input: {
     return low.every((value: number, axis: number): boolean =>
       positions[3 * v + axis]! >= value && positions[3 * v + axis]! <= high[axis]!);
   }
+  function link(a: number, b: number): void {
+    push(links, a, b);
+    push(links, b, a);
+  }
+  // Proximity selects a whole face. Keep its three corners for the
+  // winding walk so the first occurrence of each neighbour stays put.
   for (let t: number = 0; t < indices.length; t += 3) {
-    if (!near(indices[t]!) && !near(indices[t + 1]!) && !near(indices[t + 2]!))
-      continue;
-    for (let k: number = 0; k < 3; ++k) {
-      const a: number = indices[t + k]!;
-      const b: number = indices[t + (k + 1) % 3]!;
-      push(links, a, b);
-      push(links, b, a);
+    const a: number = indices[t]!;
+    const b: number = indices[t + 1]!;
+    const c: number = indices[t + 2]!;
+    if (near(a) || near(b) || near(c)) {
+      link(a, b);
+      link(b, c);
+      link(c, a);
     }
   }
   function measure(sources: Iterable<number>, limit: number): Float64Array {

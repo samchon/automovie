@@ -40,6 +40,47 @@ function raised({ positions, lower }: Sheets, height: number): number[] {
 }
 
 describe("prepareHumanLipSeal", (): void => {
+  test("reads each index once while keeping whole faces in winding order near the lips", () => {
+    const sheets = createHumanLipSheets();
+    const reference = sealOf(sheets);
+    const v = sheets.count;
+    const corner = sheets.at(1, 0, 10);
+    // One nearby corner at each possible offset, then a remote face.
+    // The extra edges exceed twice the reach, so no shift can change.
+    const extra = Array.from({ length: 9 }, (_, i) => [4 * LIP.reach, i * 0.001, (i % 2) * 0.001]).flat();
+    const indices = [...sheets.indices,
+      corner, v, v + 1, v + 2, corner, v + 3, v + 4, v + 5, corner, v + 6, v + 7, v + 8,
+    ];
+    const reads = new Uint32Array(indices.length);
+    const visited = new Set<number>();
+    const rimSides = new Int8Array(v + 9);
+    rimSides.set(sheets.rimSides);
+    const seal = prepareHumanLipSeal({
+      positions: [...sheets.positions, ...extra], rimSides, upper: LIP, lower: LIP,
+      indices: new Proxy(indices, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads[Number(key)]!;
+          return Reflect.get(target, key);
+        },
+      }),
+      // The wall search reads the lining of each linked vertex in order.
+      lining: new Proxy(new Uint8Array(rimSides.length), {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key) && Number(key) >= v) visited.add(Number(key));
+          return Reflect.get(target, key);
+        },
+      }),
+    });
+    assert.ok(seal);
+    assert.deepEqual(reads, new Uint32Array(indices.length).fill(1));
+    assert.deepEqual([...visited], [v, v + 1, v + 2, v + 3, v + 4, v + 5]);
+    assert.deepEqual(seal.vertices, reference.vertices);
+    assert.deepEqual(seal.edges, reference.edges);
+    const posed = [...raised(sheets, 0.003), ...extra];
+    for (const motion of ["part", "close"] as const)
+      assert.deepEqual(moved(seal, posed, motion).skin, moved(reference, posed, motion).skin);
+  });
+
   test.each([8, 16])("reads both rims once for a crossing at a lower-only station among %i intervals", (intervals) => {
     const positions = [0, 0, -0.01, 0, 0, 0.01];
     for (let n = 0; n <= intervals; ++n)
