@@ -9,6 +9,9 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertNear } from "../../internal/test/staging/assertNear";
+import { findStatement } from "../../internal/test/staging/findStatement";
+import { secondsOf } from "../../internal/test/staging/secondsOf";
 import { AutoMovieMotionPosture } from "./AutoMovieMotionPosture";
 
 const from: IAutoMovieInstantNamed = { type: "instant", id: "begin" };
@@ -24,6 +27,71 @@ function limited(act: IAutoMovieStagingGroup): IAutoMovieStagingGroup {
   assert.deepEqual(way.until, { type: "edge", statement: "../../way", side: "end" });
   return way;
 }
+
+test("a finite hold starts at arrival while a machine can hold an eased bend to the end", (): void => {
+  const shown = AutoMovieMotionPosture.show({
+    id: "held", from, arrives: 0.8, lasts: 0.7,
+    bends: [{ coordinate: { body: "arm", of: "lift" }, value: 70 }, { coordinate: { body: "arm", of: "bend" }, value: -30, spread: 0.2 }],
+  });
+  const bend = findStatement(shown, "way/shows1", "goal");
+  assert.ok(bend.when.type === "interval" && bend.when.to !== null && bend.aim.type === "measure");
+  const at = secondsOf(shown, "way");
+  assertNear(at(bend.when.from), 0.8, "begin of the hold", 1e-12);
+  assertNear(at(bend.when.to), 1.5, "end of the hold", 1e-12);
+  assert.ok(typeof bend.aim.tolerance === "number");
+  assertNear(bend.aim.tolerance, 0.2, "spread in degrees", 1e-12);
+  const machine = AutoMovieMotionPosture.show({
+    id: "holds", from, arrives: 2.5, lasts: null, approach: { pace: { type: "eased" } },
+    bends: [{ coordinate: { body: "machine", of: "stick" }, value: -68 }],
+  });
+  const held = findStatement(machine, "way/shows0", "goal");
+  assert.ok(held.when.type === "interval" && held.aim.type === "measure");
+  assertNear(secondsOf(machine, "way")(held.when.from), 2.5, "machine arrival", 1e-12);
+  assert.equal(held.when.to, null);
+  assert.deepEqual(held.aim.measure, { type: "coordinate", coordinate: { body: "machine", of: "stick" } });
+  assert.deepEqual(held.approach?.pace, { type: "eased" });
+});
+
+test("a missing bend introduces no key, and each duration begins at the preceding posture", (): void => {
+  const played = AutoMovieMotionPosture.play({
+    id: "sequence", body: "arm", from, pace: { type: "keyed" },
+    keys: [
+      { when: 0.5, values: [{ of: "lift", value: 50 }, { of: "bend", value: -60 }] },
+      { when: 0.4, values: [{ of: "lift", value: 20 }] },
+      { when: 0.6, values: [{ of: "lift", value: 60 }, { of: "bend", value: -120 }] },
+    ],
+  });
+  const at = secondsOf(played, "way");
+  const keys = findStatement(played, "way/plays", "keys").keys;
+  assert.deepEqual(keys.map(({ values }) => values.map(({ of }) => of)), [["lift", "bend"], ["lift"], ["lift", "bend"]]);
+  for (const [i, second] of [0.5, 0.9, 1.5].entries()) assertNear(at(keys[i]!.at), second, `key ${i}`, 1e-12);
+  assertNear(secondsOf(played)("end"), 1.5, "last key ends the sequence", 1e-12);
+});
+
+test("the last voice determines the end of the groove and an open seam remains visible", (): void => {
+  const rhythm = (phased: boolean) => {
+    const voice: AutoMovieMotionPosture.IGroove.IVoice = {
+      phase: 0, body: "arm", pace: { type: "keyed" },
+      keys: [
+        { share: 0, values: [{ of: "lift", value: 40 }] },
+        { share: 0.5, values: [{ of: "lift", value: 60 }] },
+        { share: 1, values: [{ of: "lift", value: 40 }] },
+      ],
+    };
+    return AutoMovieMotionPosture.groove({
+      id: "sways", from, period: { least: 0.8, most: 0.8 }, count: 3,
+      voices: phased ? [voice, { ...voice, phase: 0.5, keys: [voice.keys[0], { ...voice.keys[1], share: 1 }] }] : [voice],
+    });
+  };
+  assertNear(secondsOf(rhythm(false))("end"), 2.4, "three passes", 1e-12);
+  const phased = rhythm(true);
+  assertNear(secondsOf(phased)("end"), 2.8, "the last voice", 1e-12);
+  const cycle = findStatement(phased, "way/pass", "cycle");
+  const last = cycle.members[1]!.statements[0]!;
+  assert.ok(last.type === "base");
+  assert.deepEqual(last.keys.map(({ values }) => values[0]!.value), [40, 60]);
+  assert.equal(last.ramp, undefined);
+});
 
 test("a zero hold asks for a moment and an open hold starts an interval there", (): void => {
   function showing(lasts: number | null): IAutoMovieStagingStatement {
