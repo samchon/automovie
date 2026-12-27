@@ -6,6 +6,7 @@ import type {
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
   IAutoMovieRigLoose,
+  IAutoMovieRigMaterial,
   IAutoMovieRigRange,
   IAutoMovieRigSite,
   IAutoMovieRigSolid,
@@ -23,9 +24,11 @@ import { rigFinding } from "./rigFinding";
  * reported and ends where the measured one does. A coordinate that is not there is reported
  * and changes nothing.
  *
- * A site, a material or a loose part replaces the made one of its id whole, and a joint
- * that a stated loose part names leaves the made one. A site without a surface gets the
- * face that the solids of its link have in its plane. Everything else is added.
+ * Each stated member of a material replaces the made one too, and what it leaves out stays.
+ * A material gives way in one of two ways, evenly or as a test measured it, so a stated way
+ * takes the place of the other one. A site or a loose part replaces the made one of its id whole, and a joint that a stated
+ * loose part names leaves the made one. A site without a surface gets the face that the
+ * solids of its link have in its plane. Everything else is added.
  */
 export function layStated(
   made: IOpenRig,
@@ -39,6 +42,9 @@ export function layStated(
   );
   const joints: Map<string, IAutoMovieRigJoint> = new Map(
     (made.joints ?? []).map((joint) => [joint.id, joint]),
+  );
+  const measured: ReadonlyMap<string, IAutoMovieRigMaterial> = new Map(
+    (made.materials ?? []).map((material) => [material.id, material]),
   );
   for (
     const [index, { coordinate, ...freedom }] of
@@ -109,7 +115,10 @@ export function layStated(
     couplings: [...(made.couplings ?? []), ...(couplings ?? [])],
     sites: replace(made.sites ?? [], (sites ?? []).map(faced)),
     ends: [...made.ends, ...(ends ?? [])],
-    materials: replace(made.materials ?? [], materials ?? []),
+    materials: replace(
+      made.materials ?? [],
+      (materials ?? []).map((material) => withMaterial(measured.get(material.id), material)),
+    ),
     ...(made.loose === undefined && loose === undefined
       ? {}
       : { loose: replace((made.loose ?? []).flatMap(rest), loose ?? []) }),
@@ -174,6 +183,23 @@ function withFreedom(
             one.id === axis ? { ...one, ...freedom } : one,
           ),
         },
+  };
+}
+
+function withMaterial(
+  made: IAutoMovieRigMaterial | undefined,
+  stated: IAutoMovieRigMaterial,
+): IAutoMovieRigMaterial {
+  if (made === undefined) return stated;
+  const { pressed, compliance, maximumCompression, ...rest } = made;
+  if (stated.pressed !== undefined) return { ...rest, ...stated };
+  const even: boolean = stated.compliance !== undefined || stated.maximumCompression !== undefined;
+  return {
+    ...rest,
+    ...(pressed === undefined || even ? {} : { pressed }),
+    ...(compliance === undefined ? {} : { compliance }),
+    ...(maximumCompression === undefined ? {} : { maximumCompression }),
+    ...stated,
   };
 }
 

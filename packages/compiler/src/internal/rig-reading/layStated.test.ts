@@ -36,6 +36,20 @@ describe("What a declaration states for its rig", (): void => {
     assert.equal(layStated(made, null, report), made);
   });
 
+  test("keeps what a stated material leaves out of the made one, and lets a stated way to give take the place of the other", (): void => {
+    const matter = { friction: 0.3, sliding: 0.2, scraping: -1, pairs: [{ with: "oak", friction: 0.5 }] };
+    const even = { compliance: 0.0001, maximumCompression: 0.002 };
+    const pressed = { area: 0.01, rows: [{ force: 40, depth: 0.01 }], greatest: 0.03 };
+    const laid = (first: object, stated: object) => layStated(
+      { ...made, materials: [{ id: "tin", ...first }] }, { materials: [{ id: "tin", ...stated }] }, [],
+    ).materials;
+    assert.deepEqual(laid({ ...matter, ...even }, { restitution: 0.4 }), [{ id: "tin", ...matter, ...even, restitution: 0.4 }]);
+    assert.deepEqual(laid({ ...matter, pressed }, { sliding: 0.1 }), [{ id: "tin", ...matter, pressed, sliding: 0.1 }]);
+    assert.deepEqual(laid({ ...matter, ...even }, { pressed }), [{ id: "tin", ...matter, pressed }]);
+    assert.deepEqual(laid({ ...matter, pressed }, even), [{ id: "tin", ...matter, ...even }]);
+    assert.deepEqual(laid(even, { compliance: 0.0002 }), [{ id: "tin", ...even, compliance: 0.0002 }]);
+  });
+
   test("gives a site without a surface the face and the material of the solids there, and a point where there are none", (): void => {
     // A shoe 0.2 m wide and 0.4 m deep whose underside lies 1 m below the neck.
     const shod: IOpenRig = { ...made, links: [made.links[0]!, { id: "neck", mass: null, solids: [{
