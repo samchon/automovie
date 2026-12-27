@@ -23,6 +23,37 @@ function scene(density?: number, part: IAutoMovieModelPart = room): Pick<IAutoMo
 }
 
 describe("What lies in the rooms of a model", (): void => {
+  test("measures depth and weighs resting kilograms in closed cylindrical rooms", (): void => {
+    const issues = new ModelIssues();
+    for (const [radius, height, amount, mass] of [
+      [0.1495, 0.359, { depth: 0.17 }, 12],
+      [0.1495, 0.359, { depth: 0.17 }, 0],
+      [0.033, 0.192, { share: 0.5 }, 0.12],
+      [0.1495, 0.359, { share: 1 }, 25],
+    ] as const) {
+      const part: IAutoMovieModelPart = {
+        ...room, geometry: { type: "primitive", shape: { type: "cylinder", radius, height } },
+      };
+      const expected: number = "depth" in amount ? amount.depth / height : amount.share;
+      const to = resolveFillOutput(part, { type: "fill", part: part.id, mass, ...amount }, ["outputs", 0], issues);
+      assert.deepEqual(issues.errors, []);
+      assert.ok(to);
+      assert.ok(nclose(to.share, expected, 1e-12));
+      assert.equal(to.mass, mass);
+      assert.equal(to.density, undefined);
+      const fills = modelFills({
+        parts: [part], outputs: [{ channel: "filling", factor: 1, to }],
+      }, issues);
+      assert.deepEqual(issues.errors, []);
+      assert.equal(fills.length, 1);
+      assert.equal(fills[0]!.rows.length, 9);
+      for (const [index, row] of fills[0]!.rows.entries()) {
+        assert.equal(row.share, index / 8);
+        assert.ok(nclose(row.mass.mass, (mass * row.share) / expected, 1e-9));
+      }
+    }
+  });
+
   test("weighs a room of 8 litres by the share that is full", (): void => {
     const issues = new ModelIssues();
     const [fill] = modelFills(scene(1000), issues);
