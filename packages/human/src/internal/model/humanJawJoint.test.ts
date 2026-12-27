@@ -39,6 +39,29 @@ function jointOf(survey: IAutoMovieModelProducts.ISkinPreparation): IHumanJawJoi
   return result.value;
 }
 
+test("placing the hinge asks only for the sections of the trunk supporting the head", () => {
+  const calls: string[] = [];
+  const factories: IAutoMovieHumanPartFactories = { sections: {
+    measured: { revision: "one", prepare: ({ selection, stations }) => {
+      calls.push(selection.region);
+      return { stations };
+    } },
+  } };
+  const read = (regions: readonly ("neck" | "pinky" | "littletoe")[]) => {
+    const parameters: IAutoMovieHumanParameters = {
+      ...SURVEY.parameters,
+      design: { parts: { sections: regions.map((region) => ({ region, factory: "measured", revision: "one" })) } },
+    };
+    return humanJawJoint({ ...SURVEY, parameters, bind: SURVEY.bind! }, "human.rig", factories);
+  };
+  const neck = read(["neck"]);
+  assert.ok(neck.success);
+  assert.deepEqual(calls, ["neck"]);
+  calls.length = 0;
+  assert.deepEqual(read(["pinky", "neck", "littletoe"]), neck);
+  assert.deepEqual(calls, ["neck"]);
+});
+
 describe("prepared F1 skin parity", (): void => {
   let surface: ReturnType<typeof prepareHumanMasterPackedSurface>;
   let joint: IHumanJawJoint;
