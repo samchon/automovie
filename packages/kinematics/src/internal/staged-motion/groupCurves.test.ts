@@ -7,6 +7,31 @@ import { evaluateGroups } from "./evaluateGroups";
 import { groupCurves } from "./groupCurves";
 
 describe("Bucketed and finger-cached staged curve groups", (): void => {
+  test("unequal interior knots need no pairwise search, equal ones occupy one group", () => {
+    for (const count of [32, 64]) {
+      let reads = 0;
+      const curves = Array.from({ length: count }, (_, i): IAutoMovieStagedCurve => {
+        const times = Float64Array.of(0, (i + 1) / (count + 1), 1, 2, 3);
+        const coefficients = new Float64Array(16);
+        coefficients[1] = 1;
+        return { kind: "scalar", width: 1, get times() { ++reads; return times; }, coefficients };
+      });
+      const places = Int32Array.from(curves, (_, i) => i);
+      const distinct = groupCurves(curves, places, new Float64Array(count));
+      assert.equal(distinct.length, count);
+      assert.deepEqual(distinct.map(({ slots }) => slots[0]), [...places]);
+      assert.ok(reads <= 3 * count);
+      reads = 0;
+      const uniform = groupCurves(curves.map(() => curves[0]!), places, new Float64Array(count));
+      assert.equal(uniform.length, 1);
+      assert.deepEqual(uniform[0]!.slots, places);
+      assert.ok(reads <= 3 * count);
+      reads = 0;
+      groupCurves(curves, new Int32Array(count).fill(-1), new Float64Array(count));
+      assert.equal(reads, 0);
+    }
+  });
+
   test("collapses multi-knot constant curves into still and matches locateCurvePiece on uneven knots and repeats", (): void => {
     const constantMulti: IAutoMovieStagedCurve = {
       kind: "scalar",

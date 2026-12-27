@@ -51,19 +51,19 @@ export function sampleBodies(
       : { places: new Float32Array(0), speeds: velocities && new Float32Array(0) }));
     // A block keeps both for its end alone, so between two steps nobody can go on with them.
     const ends: readonly (IAutoMovieStagedLoose | null)[] = spans.map((span) => (span && played.second === span.block.interval.end ? span.block : null));
-    const memory: readonly (Float64Array | null)[] = ends.map((block) => block?.memory ?? null);
-    const rest: readonly (Float64Array | null)[] = ends.map((block) => block?.rest ?? null);
+    const memory: readonly (Float64Array | null)[] = ends.map((block) => block?.memory?.slice() ?? null);
+    const rest: readonly (Float64Array | null)[] = ends.map((block) => block?.rest?.slice() ?? null);
     const parted: readonly number[] = played.section.partedLinks[number]!;
     const opened: readonly number[] = played.section.opened[number]!;
     return {
       ...(memory.some((one) => one !== null) ? { memory } : {}),
       ...(rest.some((one) => one !== null) ? { rest } : {}),
-      ...(parted.length > 0 ? { parted } : {}),
-      ...(opened.length > 0 ? { opened } : {}),
+      ...(parted.length > 0 ? { parted: parted.slice() } : {}),
+      ...(opened.length > 0 ? { opened: opened.slice() } : {}),
       type: "present", frames, velocities, values, rates,
       loose: loose.map(({ places }) => places),
       looseSpeeds: velocities && loose.flatMap(({ speeds }) => (speeds ? [speeds] : [])),
-      cells: spans.map((span) => span && span.cells),
+      cells: spans.map((span) => span?.cells?.slice() ?? null),
     };
   });
 }

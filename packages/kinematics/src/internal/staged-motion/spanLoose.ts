@@ -10,13 +10,10 @@ import type { ILooseSpan } from "./ILooseSpan";
 export function spanLoose(
   { rig, loose }: IAutoMovieStagedBody,
 ): readonly (readonly ILooseSpan[])[] {
-  return (rig.rig.loose ?? []).map((_, part) => {
-    let cells: Uint32Array | null = null;
-    return loose
-      .filter((block) => block.part === part)
-      .map((block) => {
-        cells = block.cells ?? cells;
-        return { block, cells };
-      });
-  });
+  const parts: ILooseSpan[][] = (rig.rig.loose ?? []).map(() => []);
+  for (const block of loose) {
+    const list: ILooseSpan[] | undefined = parts[block.part];
+    if (list) list.push({ block, cells: block.cells ?? list.at(-1)?.cells ?? null });
+  }
+  return parts;
 }

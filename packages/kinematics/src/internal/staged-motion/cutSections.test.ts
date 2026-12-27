@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { carryMotion } from "../test/carryMotion";
 import type { IPlayback } from "./IPlayback";
 import type { IPlayedMoment } from "./IPlayedMoment";
+import { cutSections } from "./cutSections";
 import { momentWithin } from "./momentWithin";
 import { playMoment } from "./playMoment";
 import { prepareStagedMotion } from "./prepareStagedMotion";
@@ -47,4 +48,55 @@ test("whoever reads one moment alone lays its section and its piece of each curv
       for (const { passes, times } of alone.groups) assert.ok(passes > 1 || times.length === 2);
       assert.deepEqual(playMoment(alone, moment.second, moment.side, true), playMoment(full, second, side, true));
     }
+});
+
+
+test("section boundaries read each interval once and retain declaration order on both sides", () => {
+  const base = carryMotion(2);
+  const every = base.bodies.map(() => true);
+  for (const count of [16, 32]) {
+    let visits = 0;
+    const intervals = Array.from({ length: count }, (_, index) => ({
+      start: index * 3 / count,
+      end: (index + 1) * 3 / count,
+    }));
+    const motion: IAutoMovieStagedMotion = {
+      ...base,
+      orders: intervals.map((interval) => ({
+        ...base.orders[0]!,
+        get interval() { ++visits; return interval; },
+      })),
+      relations: [
+        ...[...intervals].reverse().map((interval) => ({
+          ...base.relations[0]!,
+          get interval() { ++visits; return interval; },
+        })),
+        { ...base.relations[0]!, interval: base.interval },
+      ],
+    };
+    const all = cutSections(motion, every, null);
+    assert.equal(visits, count * 2);
+    for (const [index, interval] of intervals.entries()) {
+      const one = cutSections(motion, every, null, momentWithin(base.interval, interval.start, "right"));
+      const hold = all.sections[all.begins.indexOf(interval.start)]!;
+      assert.deepEqual([...hold.relations], [count - 1 - index, count]);
+      assert.deepEqual(one.sections[0], hold);
+      const left = cutSections(motion, every, null, momentWithin(base.interval, interval.end, "left"));
+      assert.deepEqual(left.sections[0]!.relations, hold.relations);
+    }
+  }
+});
+
+test("many relations ending and starting at a single cut keep the order of survivors", () => {
+  const base = carryMotion(2);
+  const all = base.bodies.map(() => true);
+  const relations = Array.from({ length: 96 }, (_, index) => ({
+    ...base.relations[0]!,
+    interval: { start: index % 3 === 0 ? 1 : 0, end: index % 3 === 2 ? 1 : 3 },
+  }));
+  const { begins, sections } = cutSections({ ...base, relations }, all, null);
+  const cut = begins.indexOf(1);
+  assert.ok(cut > 0);
+  assert.deepEqual([...sections[cut - 1]!.relations], relations.flatMap((one, i) => one.interval.start < 1 ? [i] : []));
+  assert.deepEqual([...sections[cut]!.relations], relations.flatMap((one, i) => one.interval.end > 1 ? [i] : []));
 });

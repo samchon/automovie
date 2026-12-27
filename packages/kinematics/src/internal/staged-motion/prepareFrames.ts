@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFramePlaying } from "../../services/AutoMovieKinematicsFramePlaying";
+import { sameInput } from "../span-recalling/sameInput";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IFrameNames } from "../staging-reading/IFrameNames";
@@ -77,12 +78,14 @@ export function prepareFrames(
     return null;
   };
 
-  const known: Map<string, IAutoMovieResolvedFrame | null> = new Map();
+  const known: Map<string, { reference: IAutoMovieFrameReference; frame: IAutoMovieResolvedFrame }> = new Map();
+  const count = (): number => report.errors.length + report.told.length + report.warnings.length;
   const frames: readonly (IAutoMovieResolvedFrame | null)[] = props.frames.map(
     (reference: IAutoMovieFrameReference, index) => {
       const text: string = JSON.stringify(reference);
-      const before: IAutoMovieResolvedFrame | null | undefined = known.get(text);
-      if (before !== undefined) return before;
+      const before = known.get(text);
+      if (before && sameInput(before.reference, reference)) return before.frame;
+      const start: number = count();
       const segments: readonly (string | number)[] = ["frames", index];
       const found: IAutoMovieResolvedFrame | null = resolveFrame(
         names,
@@ -90,7 +93,7 @@ export function prepareFrames(
         segments,
         settleFrame(report, segments, reference, rangeOf),
       );
-      known.set(text, found);
+      if (found && count() === start) known.set(text, { reference, frame: found });
       return found;
     },
   );

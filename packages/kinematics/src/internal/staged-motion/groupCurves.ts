@@ -24,13 +24,11 @@ export function groupCurves(
   still: Float64Array,
   only: ReturnType<typeof momentWithin> | null = null,
 ): readonly ITimeGroup[] {
-  const buckets: Map<string, number[][]> = new Map();
-  for (
-    const [number, { times, width, coefficients, repeats }] of
-    curves.entries()
-  ) {
+  const buckets: Map<string, Map<string, number[][]>> = new Map();
+  for (let number: number = 0; number < curves.length; ++number) {
     const place: number = places[number]!;
     if (place < 0) continue;
+    const { times, width, coefficients, repeats } = curves[number]!;
     if (
       isStill(coefficients, width) &&
       (!repeats ||
@@ -45,15 +43,18 @@ export function groupCurves(
       continue;
     }
     const key: string = `${passesOf(curves[number]!)} ${times.length} ${times[0]!} ${times[times.length >> 1]!} ${times[times.length - 1]!}`;
-    const bucket: number[][] = buckets.get(key) ?? [];
-    buckets.set(key, bucket);
+    let series = buckets.get(key);
+    if (!series) buckets.set(key, (series = new Map()));
+    const row: string = times.length <= 3 ? "" : times.join(",");
+    let bucket = series.get(row);
+    if (!bucket) series.set(row, (bucket = []));
     const group: number[] | undefined = bucket.find((one) =>
       equalNumbers(curves[one[0]!]!.times, times),
     );
     if (group) group.push(number);
     else bucket.push([number]);
   }
-  return [...buckets.values()].flat().map((numbers) =>
+  return [...buckets.values()].flatMap((series) => [...series.values()].flat()).map((numbers) =>
     layGroup(curves, places, numbers, only),
   );
 }
@@ -68,7 +69,8 @@ function layGroup(
   const from: number = only === null || passesOf(first) > 1
     ? 0
     : locatePiece(first.times, first.times.length - 1, only.second, only.side);
-  const times: Float64Array = only === null || passesOf(first) > 1 ? first.times : first.times.subarray(from, from + 2);
+  const times: Float64Array = only === null || passesOf(first) > 1 ? first.times
+    : first.times.subarray(from, from + 2);
   const width: number = numbers.reduce(
     (sum, number) => sum + curves[number]!.width,
     0,

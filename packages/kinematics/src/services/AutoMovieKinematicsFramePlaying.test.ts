@@ -333,6 +333,9 @@ describe("Following frames of a motion", (): void => {
     };
     const faults = (...frames: readonly IAutoMovieFrameReference[]): readonly string[] =>
       refuseStaged(AutoMovieKinematicsFramePlaying.prepare({ motion, tolerance: 1e-3, frames })).map(({ kind, segments }) => `${kind} ${segments.join(".")}`);
+    const twice = AutoMovieKinematicsFramePlaying.prepare({ motion, tolerance: 1e-3, frames: [on(9), on(9), on(0)] });
+    assert.deepEqual(refuseStaged(twice).map(({ segments }) => segments.join(".")), ["frames.0.body", "frames.1.body"]);
+    assert.deepEqual(twice.value?.read({ second: 1 }), [null, null, ...follow(motion, on(0)).read({ second: 1 })]);
     const at = (moment: IAutoMovieInstantReference): readonly string[] => faults({ type: "held", frame: on(0), at: moment });
     assert.deepEqual(faults({ type: "base", frame: { type: "body", body: "body-0" } }), ["unsupported frames.0"]);
     assert.deepEqual(faults({ type: "base", frame: { type: "body", body: "body-0" }, without: ["holds"] }), ["unsupported frames.0"]);

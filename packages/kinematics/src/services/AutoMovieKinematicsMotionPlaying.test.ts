@@ -206,7 +206,8 @@ describe("Playing a motion", (): void => {
     });
     const [halves, whole] = [Uint32Array.of(0, 1, 4, 5, 2, 3), Uint32Array.from({ length: 6 }, (_, point) => point)];
     const cut: IAutoMovieStagedLoose = { ...own(6, 1, 2, 7), memory: Float64Array.of(4, 2), rest: Float64Array.of(3), cells: halves, from: { points: Uint32Array.from({ length: 18 }, (_, at) => Math.min(4, Math.floor(at / 3))), weights: Float64Array.from({ length: 18 }, (_, at) => (at % 3 ? 0 : 1)) } };
-    const player = play({ ...base, bodies: base.bodies.map((body, number) => (number ? body : { ...body, loose: [own(5, 0, 1, 3), cut, own(6, 2, 2.5, 8), { ...own(6, 2.5, 3, 9), cells: whole }, rope] })) });
+    const staged = { ...base, bodies: base.bodies.map((body, number) => (number ? body : { ...body, loose: [own(5, 0, 1, 3), cut, own(6, 2, 2.5, 8), { ...own(6, 2.5, 3, 9), cells: whole }, rope] })) };
+    const player = play(staged);
     const read = (second: number, side: AutoMovieCompilerSide = "right"): readonly unknown[] => {
       const { loose, cells } = present(player.read({ second, side }), 0);
       return [loose[0]!.length, loose[0]![0], cells[0], cells[1]];
@@ -215,6 +216,19 @@ describe("Playing a motion", (): void => {
     assert.deepEqual([read(1, "left"), read(1), read(2, "left"), read(2)], [[15, 3, null, null], [18, 7, halves, null], [18, 7, halves, null], [18, 8, halves, null]]);
     assert.deepEqual([read(2.5, "left"), read(2.5), read(0.5)], [[18, 8, halves, null], [18, 9, whole, null], [15, 3, null, null]]);
     // What a simulation needs to go on is known only where one ended.
+    const request = { second: 2, side: "left" as const };
+    const secondPlayer = play(staged);
+    const prior = present(secondPlayer.read(request), 0);
+    const escaped = present(player.read(request), 0);
+    escaped.memory![0]![0] = 7;
+    escaped.rest![0]![0] = 8;
+    escaped.cells[0]![0] = 5;
+    for (const sample of [prior, present(player.read(request), 0), present(secondPlayer.batch([request])[0]!, 0)]) {
+      assert.deepEqual(sample.memory?.[0], Float64Array.of(4, 2));
+      assert.deepEqual(sample.rest?.[0], Float64Array.of(3));
+      assert.deepEqual(sample.cells[0], Uint32Array.of(0, 1, 4, 5, 2, 3));
+    }
+    assert.deepEqual(read(2.2), [18, 8, Uint32Array.of(0, 1, 4, 5, 2, 3), null]);
     const memoryAt = (second: number, side: AutoMovieCompilerSide) => present(player.read({ second, side }), 0).memory;
     assert.deepEqual([memoryAt(1.5, "right"), memoryAt(2, "left"), memoryAt(2, "right")], [undefined, [Float64Array.of(4, 2), null], undefined]);
     const restAt = (second: number, side: AutoMovieCompilerSide) => present(player.read({ second, side }), 0).rest;
