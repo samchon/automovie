@@ -91,15 +91,15 @@ export function straightLine(
     chord,
     -end.value.rate,
   );
-  const across = (place: IAutoMovieVector3): IAutoMovieVector3 => {
-    const way: IAutoMovieVector3 = subtract(place, first.place);
-    return hasWay ? addScaled(way, chord, -dot(way, chord) / square) : way;
-  };
+  const transverse = (way: IAutoMovieVector3): IAutoMovieVector3 =>
+    hasWay ? addScaled(way, chord, -dot(way, chord) / square) : way;
+  const across = (place: IAutoMovieVector3): IAutoMovieVector3 => transverse(subtract(place, first.place));
 
   return {
     success: true,
     value: {
       start,
+      transverse,
       at: (at) => {
         const seen: ReturnType<typeof seeFrame> = seeFrame(
           timed,
@@ -142,6 +142,8 @@ export function straightLine(
 
 /** What a run is drawn to. */
 interface IStraightLine {
+  /** The part of a displacement or a velocity perpendicular to the chord. */
+  readonly transverse: (way: IAutoMovieVector3) => IAutoMovieVector3;
   /** The second from which on the frame is led to the target. */
   readonly start: number;
 

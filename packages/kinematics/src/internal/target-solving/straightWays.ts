@@ -1,9 +1,10 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { findingsOf } from "../finding-placing/findingsOf";
@@ -70,12 +71,15 @@ export function straightWays(
         tell(run, line);
         return [];
       }
-      const { start, at } = line.value;
+      const { start, at, transverse } = line.value;
       if (!(start < second)) return [];
       const cuts = new Set<number>();
       for (const side of run.beside)
         if (start < side && side < second) cuts.add(side);
       frameCuts(staging, movement.pieces, staging.statements[run.statement]!.frames, start, second, cuts, true);
+      cuts.add(start);
+      cuts.add(second);
+      if (!cutBows(run, transverse, cuts, movement)) return [];
       const initial = partsOf(run, line.value, second, cuts);
       if (initial === null) return [];
       const { parts, includeCuts } = initial;
@@ -88,7 +92,7 @@ export function straightWays(
           passed.push({ target: run.target, statement: run.statement, second: one, pose });
         previous = one;
       }
-      return [{ run, at, start, end: second, parts, cuts }];
+      return [{ run, at, transverse, start, end: second, parts, cuts }];
     },
   );
   let drawn: IMovement = movement;
@@ -237,11 +241,60 @@ export function straightWays(
     return null;
   }
 
+  /**
+   * Two monotone slides can compose to a transverse turn between knots.
+   * Interpolate the relative displacement with its two one-sided velocities.
+   * This gives the component extrema exactly for translated cubic pieces.
+   * For a turning frame these times are candidates, measured on the frame itself.
+   */
+  function cutBows(
+    run: IStraightRun,
+    transverse: IStraightLine["transverse"],
+    cuts: Set<number>,
+    target: IMovement,
+  ): boolean {
+    const { subtract, addScaled } = AutoMovieGeometryVector3;
+    const read = (second: number, side: "left" | "right") => {
+      const source = seeFrame(timed, movement.pieces, run.statement, second, side);
+      if (!source.success) return tell(run, source);
+      const seen = target === movement ? source : seeFrame(timed, target.pieces, run.statement, second, side);
+      if (!seen.success) return tell(run, seen);
+      const delta = (key: "place" | "rate"): IAutoMovieVector3 =>
+        transverse(addScaled(seen.value[key], source.value[key], run.straight - 1));
+      return { place: delta("place"), rate: delta("rate") };
+    };
+    const times = [...cuts].sort((a, b) => a - b);
+    for (let i = 1; i < times.length; ++i) {
+      const from = times[i - 1]!;
+      const to = times[i]!;
+      const first = read(from, "right");
+      if (!first) return false;
+      const last = read(to, "left");
+      if (!last) return false;
+      const gap = to - from;
+      const way = subtract(last.place, first.place);
+      for (const axis of ["x", "y", "z"] as const) {
+        const a = first.rate[axis] * gap;
+        const b = last.rate[axis] * gap;
+        const d = way[axis];
+        if (a === d && b === d) continue;
+        const polynomial = Float64Array.of(0, a, 3 * d - 2 * a - b, a + b - 2 * d);
+        for (const u of Cubic.cubicTurns(polynomial, 0, 0, 1)) {
+          const second = from + gap * u;
+          if (from < second && second < to) cuts.add(second);
+        }
+      }
+    }
+    return true;
+  }
+
   /** Tell the greatest distance from the line that is left. */
-  function tellBeside({ run, at, start, end, parts, cuts }: IDrawn): void {
+  function tellBeside({ run, at, transverse, start, end, parts, cuts }: IDrawn): void {
     const { statement, straight } = run;
-    if (drawn !== movement)
+    if (drawn !== movement) {
       frameCuts(staging, drawn.pieces, staging.statements[statement]!.frames, start, end, cuts, true);
+      if (!cutBows(run, transverse, cuts, drawn)) return;
+    }
     let [most, worst]: [number, number] = [0, start];
     for (const second of between(start, end, 4 * parts, cuts, true)) {
       const wanted: ReturnType<typeof at> = at(second);
@@ -272,6 +325,7 @@ type IStraightLine = Extract<ReturnType<typeof straightLine>, { readonly success
 /** A way that is drawn to its line. */
 interface IDrawn {
   readonly run: IStraightRun;
+  readonly transverse: IStraightLine["transverse"];
   readonly at: IStraightLine["at"];
 
   readonly start: number;

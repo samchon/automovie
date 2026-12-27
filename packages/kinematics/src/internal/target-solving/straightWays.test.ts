@@ -72,6 +72,50 @@ const onLine = (places: readonly IAutoMovieVector3[], { x, z }: IAutoMovieVector
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1.2 };
 
 describe("A way that is straight in space", (): void => {
+  test("two monotone slides can leave the line and return between identical positions", () => {
+    const rig = drawChain("table", [1, -1].map((y) => ({
+      length: 0,
+      motion: { type: "axes", axes: [{
+        id: "slide", motion: "slide", direction: { x: 0, y, z: 0 }, range: { least: -1, most: 1 }, rest: 0,
+      }] },
+    })));
+    const aim = goalOnPlace("mark", atMoment("end"), onBody("table", "tip"), { x: 0, y: 0.2, z: 0 });
+    withTimed({
+      ...TRIAL_SETTING, id: "difference", end: atMoment("end"),
+      tolerance: { ...TRIAL_SETTING.tolerance, distance: 0.001 },
+      bodies: [placeBody("table", rig, {}, true)],
+      statements: [momentAt("start", 0), momentAt("end", 1),
+        { ...aim, approach: { straight: 1, from: atMoment("start") } }],
+    }, (timed) => {
+      const base: IMovement = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
+      const led = leadTargets(timed, base, 0);
+      for (const stopped of [false, true]) {
+        const curve = (brake: boolean) => knotCurve("scalar", [0, 1 / 32, 1 / 16, 1].map((second) => ({
+          second, value: [0.384 * second], rate: [brake && second === 1 / 32 ? 0 : 0.384],
+        })));
+        const original = { ...led.movement, pieces: led.movement.pieces.map((one) => ({
+          ...one, coordinates: [curve(false), curve(stopped)],
+        })) };
+        const told: IPasses.IFinding[] = [];
+        const observed = { ...timed, passes: {
+          ...timed.passes, tell: (finding: IPasses.IFinding) => { told.push(finding); },
+        } };
+        const passed: number[] = [];
+        valueOf(straightWays(observed, original, led.targets, led.plans, (poses) => {
+          for (const pose of poses) passed.push(pose.second);
+          return { success: true, value: original };
+        }));
+        const missed = told.filter(({ segments }) => segments.includes("straight"));
+        assert.equal(missed.length, stopped ? 1 : 0);
+        if (stopped) {
+          assert.ok(passed.some((at) => Math.abs(at - 1 / 48) < 1e-10));
+          const gap = missed[0]!.value;
+          assert.ok(typeof gap === "number" && Math.abs(gap - 0.012 * 4 / 27) < 1e-10);
+        } else assert.deepEqual(passed, []);
+      }
+    });
+  });
+
   test.each([-1, 1])("a short return between the regular probes is drawn to the line, sign %d", (sign) => {
     const rig = drawChain("table", [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }].map((direction) => ({
       length: 0,
