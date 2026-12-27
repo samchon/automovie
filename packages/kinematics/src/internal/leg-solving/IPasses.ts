@@ -73,6 +73,8 @@ export interface IPasses {
   readonly readHolders: typeof AutoMovieKinematicsHolderReading.read;
   readonly orderStretches: typeof AutoMovieKinematicsStretchOrder.order;
   readonly orderSolve: typeof AutoMovieKinematicsSolveOrder.order;
+  /** Prepare an order reader for one play. Absent, use the local reader. */
+  readonly bindOrder?: () => IPasses["orderSolve"];
   readonly readContacts: typeof AutoMovieKinematicsContactReading.read;
   readonly measureSupport: typeof AutoMovieKinematicsMassSupport.measure;
   readonly boundReach: typeof AutoMovieKinematicsReach.bound;

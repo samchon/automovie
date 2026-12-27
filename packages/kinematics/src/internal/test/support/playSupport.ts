@@ -16,6 +16,10 @@ import { AutoMovieKinematicsStagingReporting as Reporting } from "../../../servi
 import type { IPasses } from "../../leg-solving/IPasses";
 import type { IPlayed } from "../../leg-solving/IPlayed";
 import { playSteps } from "../../leg-solving/playSteps";
+import { scoreMovement } from "../../leg-solving/scoreMovement";
+import { bindOrder } from "../../solve-order/bindOrder";
+import { isTooNear } from "../../span-correcting/isTooNear";
+import { isUnborne } from "../../span-correcting/isUnborne";
 import { acceptStaged } from "../acceptStaged";
 import { atMoment } from "../trial/atMoment";
 import { momentAt } from "../trial/momentAt";
@@ -29,7 +33,10 @@ import { TRIAL_SETTING } from "../trial/TRIAL_SETTING";
 import { supportRig } from "./supportRig";
 
 /** Play the fixed seconds, keeping the movement to write shorter horizons without cancelling any statement. */
-export function playSupport(props: playSupport.IProps): playSupport.IResult {
+export function playSupport(
+  props: playSupport.IProps,
+  trace?: (kind: "check-in" | "check-out" | "solve-in" | "solve-out", value: unknown) => void,
+): playSupport.IResult {
   const { start = 2, end = 6, rig = {}, extra = [], statements, entry } = props;
   const times = new Set([start, end, ...props.times]);
   const body = placeBody("pair", supportRig(rig), {
@@ -60,17 +67,47 @@ export function playSupport(props: playSupport.IProps): playSupport.IResult {
     solvePose: (unit, asked) => {
       attempts.push({ unit, second: asked.second, side: asked.side });
       ++calls.solvePose;
+      if (trace) {
+        const { second, side, part, near, guess, rounds, rates, masses, reach, solids } = asked;
+        trace("solve-in", { unit, second, side, part, near, guess, rounds, rates, masses, reach, solids });
+      }
       const solved = timed.passes.solvePose(unit, asked);
+      trace?.("solve-out", {
+        unit, success: solved.success, errors: solved.success ? [] : solved.errors,
+        rounds: solved.value?.rounds ?? null, answers: solved.value?.answers ?? null, pose: solved.value?.pose ?? null,
+      });
       if (solved.value !== null) solves.push({ unit, solved: solved.value });
       if (!solved.success || solved.value === null) failed.push(unit);
       return solved;
     },
-    checkBase: (...args) => { ++calls.checkBase; return timed.passes.checkBase(...args); },
+    checkBase: (unit, request) => {
+      ++calls.checkBase;
+      if (trace) {
+        const { interval, pieces, masses, wanted } = request;
+        trace("check-in", { unit, interval, pieces, masses, wanted });
+      }
+      const result = timed.passes.checkBase(unit, request);
+      if (trace) {
+        const { value } = result;
+        trace("check-out", {
+          unit, success: result.success, errors: result.success ? [] : result.errors,
+          violations: value?.violations ?? null, spans: value?.spans ?? null,
+          score: value && scoreMovement(request.staging, value),
+          momentum: value && scoreMovement(request.staging, value, isUnborne),
+          clearance: value && scoreMovement(request.staging, value, (miss) => isTooNear(request.staging, miss)),
+        });
+      }
+      return result;
+    },
     sweepTree: (...args) => { ++calls.sweepTree; return timed.passes.sweepTree(...args); },
     placeFrames: (...args) => { ++calls.placeFrames; return timed.passes.placeFrames(...args); },
     readContacts: (...args) => { ++calls.readContacts; return timed.passes.readContacts(...args); },
     joinPoses: (...args) => { ++calls.joinPoses; return timed.passes.joinPoses(...args); },
     orderSolve: (...args) => { ++calls.orderSolve; return timed.passes.orderSolve(...args); },
+    bindOrder: () => {
+      const order = (timed.passes.bindOrder ?? bindOrder)();
+      return (...args) => { ++calls.orderSolve; return order(...args); };
+    },
     layApproach: (...args) => { ++calls.layApproach; return timed.passes.layApproach(...args); },
     moveMass: (...args) => { ++calls.moveMass; return timed.passes.moveMass(...args); },
     layBase: (...args) => { ++calls.layBase; return timed.passes.layBase(...args); },

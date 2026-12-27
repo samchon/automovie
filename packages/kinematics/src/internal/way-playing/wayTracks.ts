@@ -185,7 +185,7 @@ function prepareStops(
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
   const weights: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight> = new Map(staging.bodies.map(({ rig }) => [rig, weighRig(rig)]));
   // The same statements hold at every place behind the begin.
-  const orderSolve: IPasses["orderSolve"] = bindOrder();
+  const orderSolve: IPasses["orderSolve"] = (passes.bindOrder ?? bindOrder)();
   return (at, side, near) => {
     const opened = openOwnMoment({
       staging,

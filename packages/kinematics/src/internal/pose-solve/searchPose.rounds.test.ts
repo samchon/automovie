@@ -32,10 +32,23 @@ test.each([
   ["squat", stageSquat, 134, 171],
   ["held seat", seat, 92, 117],
 ] as const)("counts all pose solves and search rounds of a %s", (_, stage, calls, rounds): void => {
-  const { attempts, solves, failed, calls: services, checked, at, findings, motion } = playSupport(stage());
+  const events = { "solve-in": 0, "solve-out": 0, "check-in": 0, "check-out": 0 };
+  const { attempts, solves, failed, calls: services, checked, at, findings, motion } = playSupport(stage(), (kind, value) => {
+    ++events[kind];
+    assert.ok(value && typeof value === "object" && "unit" in value && typeof value.unit === "string");
+    if (kind === "check-out" && "success" in value && value.success) {
+      assert.ok("score" in value && Array.isArray(value.score));
+      assert.ok("momentum" in value && Array.isArray(value.momentum));
+      assert.ok("clearance" in value && Array.isArray(value.clearance));
+    }
+  });
   const count = solves.reduce((sum, { solved }) => sum + solved.rounds, 0);
   const detail = JSON.stringify({ services, failed, rounds: count, misses: checked.violations });
   assert.equal(services.solvePose, attempts.length, detail);
+  assert.deepEqual(events, {
+    "solve-in": attempts.length, "solve-out": attempts.length,
+    "check-in": services.checkBase, "check-out": services.checkBase,
+  }, detail);
   assert.ok(services.checkBase > 0 && services.orderSolve > 0 && services.joinPoses > 0, detail);
   assert.deepEqual(failed, [], detail);
   assert.deepEqual(attempts.map(({ unit }) => unit), solves.map(({ unit }) => unit), detail);

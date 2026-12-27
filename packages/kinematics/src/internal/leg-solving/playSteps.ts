@@ -145,7 +145,8 @@ export function playSteps(
     ...declared,
     passes: {
       ...declared.passes, ...bindClearances(declared.passes), ...recallPoses(poses, declared.replay), checkBase,
-      ...bindSurfaces(declared.passes), ...bindStarts(declared.passes), orderSolve: bindOrder(),
+      ...bindSurfaces(declared.passes), ...bindStarts(declared.passes),
+      orderSolve: (declared.passes.bindOrder ?? bindOrder)(),
     },
   };
   timed = { ...timed, tracks: groundTracks(timed) };
