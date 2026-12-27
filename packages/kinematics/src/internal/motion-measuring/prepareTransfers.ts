@@ -58,8 +58,8 @@ function basis(rows: readonly IAutoMovieQuadraticRow[], primal: ArrayLike<number
     const right = active.map((i) => next[i]!.upper!);
     const solution = factor.solve(right);
     const peak = solution[0]!;
-    if (!(peak > 0 && Number.isFinite(peak))) return null;
-    if (peak !== -dual.reduce((sum, weight, i) => sum + weight * right[i]!, 0)) return null;
+    const lower = -dual.reduce((sum, weight, i) => sum + weight * right[i]!, 0);
+    if (!(0 < peak && peak < Infinity && peak === lower)) return null;
     let at = 0;
     for (let i = 1; i < next.length; ++i) {
       const row = next[i]!;

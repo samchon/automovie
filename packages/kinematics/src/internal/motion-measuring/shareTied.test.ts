@@ -5,6 +5,7 @@ import { test } from "vitest";
 import type { IGearTie } from "./IGearTie";
 import { directEffort } from "./directEffort";
 import { independentTies } from "./independentTies";
+import { leastTransfer } from "./leastTransfer";
 import { prepareTied } from "./prepareTied";
 import { prepareTransfers } from "./prepareTransfers";
 import { shareTied } from "./shareTied";
@@ -83,6 +84,26 @@ test("a tied group visits each reachable row once and stops at a held coordinate
     assert.deepEqual(reach([n]), Array.from({ length: n / 2 }, (_, i) => n - i));
     assert.equal(visits, n * 2);
   }
+});
+
+test("the peak of ordered load lines takes a linear number of line reads", () => {
+  for (const n of [2, 8, 257]) {
+    let reads = 0;
+    const lines = Array.from({ length: 2 * n + 1 }, (_, i): [number, number] => {
+      const slope = i - n;
+      const line: [number, number] = [slope === 0 ? 0 : 1, slope];
+      Object.defineProperty(line, 1, { get() { ++reads; return slope; } });
+      return line;
+    });
+    assert.equal(leastTransfer(lines, -Infinity, Infinity), 1);
+    // In increasing slope order a sort scans the run, then the envelope
+    // and the final value each visit every line once.
+    assert.ok(reads >= lines.length && reads <= 6 * lines.length);
+  }
+  const flat: [number, number][] = [[0, 0], [1, 0], [0, -1], [0, 1], [0, 1]];
+  assert.equal(leastTransfer(flat, -1, 1), 1);
+  assert.equal(leastTransfer(flat, 2, 2), 2);
+  assert.equal(leastTransfer(flat, -3, -2), 2);
 });
 
 test("one transfer reads each coordinate once after finding its group", () => {

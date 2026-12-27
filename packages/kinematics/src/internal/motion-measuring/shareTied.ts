@@ -3,6 +3,7 @@ import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
 import type { ICoordinateStrength } from "./ICoordinateStrength";
 import type { IGearTie } from "./IGearTie";
+import { leastTransfer } from "./leastTransfer";
 import { prepareTransfers } from "./prepareTransfers";
 
 /**
@@ -104,31 +105,7 @@ function shareOne(
     }
   }
   if (low > high + ROUNDING * Math.max(1, Math.abs(high))) return Infinity;
-  // As the transfer grows, each successive highest line is steeper. If it
-  // overtakes the previous one before that line starts, the latter never wins.
-  lines.sort(([a, m], [b, n]) => m - n || b - a);
-  const envelope: { at: number; slope: number; from: number }[] = [];
-  for (const [at, slope] of lines) {
-    let last = envelope.at(-1);
-    if (last?.slope === slope) continue;
-    let from = -Infinity;
-    while (last) {
-      from = (last.at - at) / (slope - last.slope);
-      if (from > last.from) break;
-      envelope.pop();
-      last = envelope.at(-1);
-    }
-    envelope.push({ at, slope, from: last ? from : -Infinity });
-  }
-  // The zero line guarantees a minimum. On a flat minimum choose the point
-  // nearest zero, including when all slopes have the same sign.
-  const index = envelope.findIndex(({ slope }) => slope >= 0);
-  const first = envelope[index]!;
-  const end = first.slope === 0 ? envelope[index + 1]?.from ?? Infinity : first.from;
-  const passed = Math.min(high, Math.max(low, Math.min(end, Math.max(first.from, 0))));
-  let share = 0;
-  for (const [at, slope] of lines) share = Math.max(share, at + slope * passed);
-  return share;
+  return leastTransfer(lines, low, high);
 }
 
 /** Part of the greatest load that counts as none, as in the program for several couplings. */
