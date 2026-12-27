@@ -7,7 +7,7 @@
  * from packages/human. The digest names an archive under `node_modules/.cache/automovie/archive/skin`. The hinge is
  * `leftLowerArm` and its lower bone ends at `leftHand` without the last two words. No picture is drawn.
  */
-import { AutoMovieGeometrySkinning, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySkinning, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 import { readFileSync } from "node:fs";
 
@@ -35,7 +35,7 @@ function main([digest, person = "averageMan", hinge = "leftLowerArm", end = "lef
   console.log(`${hinge} stands at ${values.filter(({ coordinate }) => coordinate.of === hinge).map(({ coordinate, value }) => `${coordinate.axis} ${value.toFixed(2)}`).join(", ")}`);
   for (const { name, positions, weight } of targets.filter((one) => one.name.startsWith(`${hinge}_`))) {
     let most: number = 0;
-    for (let i: number = 0; i < positions.length; i += 3) most = Math.max(most, Math.hypot(positions[i]!, positions[i + 1]!, positions[i + 2]!));
+    for (let i: number = 0; i < positions.length; i += 3) most = Math.max(most, AutoMovieGeometryMath.hypot(positions[i]!, positions[i + 1]!, positions[i + 2]!));
     console.log(`  ${name}: ${positions.length / 3} points, at most ${(1000 * most).toFixed(2)}; ${
       weight?.factors.map(({ coordinate, curve: { points } }) => `${JSON.stringify(coordinate)} ${points.map(({ source, output }) => `${source.toFixed(1)}:${output.toFixed(2)}`).join(" ")}`).join(" x ") ?? "by its own channel"}`);
   }
@@ -79,8 +79,8 @@ function main([digest, person = "averageMan", hinge = "leftLowerArm", end = "lef
     for (const v of vertices) {
       if (Math.sign(normals![3 * v]!) !== ahead) continue;
       const [seen, own]: IAutoMovieVector3[] = [pointOf(drawn, places.get(v)!), pointOf(real, v)];
-      for (const [list, { x, y, z }] of [[ups, seen!], [truths, own!]] as const) list.push(Math.atan2(y, Math.hypot(x, z)) * DEGREES);
-      apart.push(Math.acos(Math.min(1, V.dot(seen!, own!))) * DEGREES);
+      for (const [list, { x, y, z }] of [[ups, seen!], [truths, own!]] as const) list.push(AutoMovieGeometryMath.atan2(y, AutoMovieGeometryMath.hypot(x, z)) * DEGREES);
+      apart.push(AutoMovieGeometryMath.acos(Math.min(1, V.dot(seen!, own!))) * DEGREES);
     }
     return ups.length ? `${mean(ups).toFixed(1)} for ${mean(truths).toFixed(1)}, ${Math.max(...apart).toFixed(1)} apart` : "-";
   };

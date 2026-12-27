@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * Tell where a person's skin has its thinnest triangles and faces that lie turned over, before anything is bound to it.
  *
@@ -36,8 +37,8 @@ function main([name = ""]: readonly string[]): void {
     const points: number[][] = corners.map(at);
     const ways: number[][] = points.map((point, k) => point.map((one, axis) => points[(k + 1) % 3]![axis]! - one));
     const [[ax, ay, az], [bx, by, bz]] = ways as [[number, number, number], [number, number, number]];
-    const twice: number = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
-    const edges: number[] = ways.map((way) => Math.hypot(...way)).sort((a, b) => a - b);
+    const twice: number = AutoMovieGeometryMath.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+    const edges: number[] = ways.map(([x, y, z]) => AutoMovieGeometryMath.hypot(x!, y!, z!)).sort((a, b) => a - b);
     const tie: number = Math.max(...ways.map((way, k) => Math.abs(way.reduce((sum, one, axis) => sum + one * ways[(k + 1) % 3]![axis]!, 0)) / twice));
     return { corners, edges, height: twice / edges[2]!, tie };
   });

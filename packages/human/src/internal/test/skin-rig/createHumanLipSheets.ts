@@ -6,7 +6,7 @@
  * share the vertex of each corner, which is the upper lip's.
  */
 export function createHumanLipSheets(edge: (z: number, side: 1 | -1) => number = (z): number =>
-  0.001 * (1 - (z / 0.025) ** 2)): {
+  0.001 * (1 - (z / 0.025) * (z / 0.025))): {
     positions: number[];
     indices: number[];
     rimSides: Int8Array;

@@ -8,7 +8,7 @@
  * the rings that are held, such as `0123`, which tells the standing person alone, and `all` holds all in three stances. With `bare` behind them the ribs carry no pieces of bone
  * (`prepareHumanSkin`). `chest` puts the ring of the chest at that share of the stature instead. No picture is drawn.
  */
-import { AutoMovieGeometryMeshRayQueryOperations, AutoMovieGeometrySkinning, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshRayQueryOperations, AutoMovieGeometrySkinning, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBodyMeasures, IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance, IAutoMovieMesh, IAutoMovieResolvedBone, IAutoMovieVector3,
 } from "@automovie/interface";
@@ -225,7 +225,7 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
         return 1000 * Math.min(...chords.map(([a, b]) => [points[a]!, points[b]!] as const).filter(([a, b]) => (a.y < height) !== (b.y < height))
           .map(([a, b]) => a.x + (b.x - a.x) * (height - a.y) / (b.y - a.y)));
       });
-      return `${out} out ${rear.slice(1).map((x, i) => (Math.atan2(rear[i]! - x, 5) * 180 / Math.PI).toFixed(0)).join(" ")}`;
+      return `${out} out ${rear.slice(1).map((x, i) => (AutoMovieGeometryMath.atan2(rear[i]! - x, 5) * 180 / Math.PI).toFixed(0)).join(" ")}`;
     });
     /** How deep the skin lies behind a straight edge laid over chest and arm, before and behind the left shoulder, and how far out. */
     const pits: string[] = [20, 40, 60, 80, 100].map((below) => {
@@ -292,7 +292,7 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
         else {
           const bend: number = cosine(after, t, other);
           if (rings.get(i) === "chest" && rings.get(j) === "chest") {
-            const [was, now]: number[] = [cosine(before, t, other), bend].map((one) => Math.acos(Math.max(-1, Math.min(1, one))) * 180 / Math.PI);
+            const [was, now]: number[] = [cosine(before, t, other), bend].map((one) => AutoMovieGeometryMath.acos(Math.max(-1, Math.min(1, one))) * 180 / Math.PI);
             const place: string = `${positions[3 * i]! > at("chest").x ? "in front" : "behind"} ${50 * Math.round(Math.abs(20 * positions[3 * i + 2]!))}`;
             const [times, sum, most] = corner.get(place) ?? [0, 0, 0];
             corner.set(place, [times + 1, sum + now! - was!, Math.max(most, now! - was!)]);

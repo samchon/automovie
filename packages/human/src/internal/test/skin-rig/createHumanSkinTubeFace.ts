@@ -37,7 +37,7 @@ export function createHumanSkinTubeFace(scale: number = 1, sex: number = 0): {
     contact: (u: number): number => (stomion - 1.5 * u * u) * scale,
     front: (y: number, z: number): number =>
       scale *
-      (100 - (z / scale) ** 2 / 60 - (y / scale - stomion) ** 2 / 200),
+      (100 - (z / scale) * (z / scale) / 60 - (y / scale - stomion) * (y / scale - stomion) / 200),
   }).mouth;
   return {
     mouth,
