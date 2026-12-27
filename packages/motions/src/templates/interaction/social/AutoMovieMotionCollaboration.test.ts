@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -6,6 +7,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { comesLast } from "../../../internal/statement/comesLast";
 import { facing } from "../../../internal/statement/facing";
+import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -138,6 +140,31 @@ function playTwoChanges(): ReturnType<typeof playRelay> {
 }
 
 describe("Work of several bodies", (): void => {
+  test.each([1.7, 1.8])("the third arm returns as close as its lift permits at z = %d m", (z): void => {
+    const target = { ...BACK3, z };
+    const { played, errors } = drawActs({
+      seconds: 1, bodies: [placeReacher({ id: "three", length: 0.5, at: { x: 0, y: 0, z: 2.1 }, facing: 180 })],
+      statements: [AutoMovieMotionReach.bring({
+        id: "returns", from: STAGE_START, end: tip("three"), target: worldAt(target), arrives: 1, stance: UNSTATED,
+      })],
+    });
+    const gap = distanceOf(played.frame("three", "tip", 1, "left").position, target);
+    if (z === 1.7) {
+      assert.deepEqual(errors, []);
+      assertNear(gap, 0, "the reachable return");
+      return;
+    }
+    // At full lift the target lies inside the circle of the lower bar. Any smaller lift
+    // brings the elbow nearer the target on this branch, leaving a larger gap.
+    const lift = AutoMovieGeometryMath.radians(100);
+    const dy = 0.25 - 0.5 * AutoMovieGeometryMath.sin(lift);
+    const dz = 2.1 - z - 0.5 * AutoMovieGeometryMath.cos(lift);
+    const short = 0.5 - Math.sqrt(dy * dy + dz * dz);
+    assertNear(gap, short, "the lower bar cannot shorten");
+    assert.ok(played.report.statements.some(({ answers }) => answers.some(({ outcome }) =>
+      (outcome.type === "nearest" || outcome.type === "impossible") && outcome.remains.unit === "m")));
+  });
+
   test("things go down a line, and each change waits for whoever is still busy", (): void => {
     // The second arm takes a thing at its side that points along +Z, so nothing is in its way at the goal.
     const side = (id: string): IAutoMovieFrameReference => ({ type: "offset", from: onPart(id, "middle"), by: { position: { x: 0, y: 0, z: 0.04 }, rotation: turnedBy("x", 90) } });
