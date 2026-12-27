@@ -65,7 +65,6 @@ import { inspectInspectorRequest } from "./inspectInspectorRequest";
 import { installInspectorRequest } from "./installInspectorRequest";
 import { isInspectorTransitionByShot } from "./isInspectorTransitionByShot";
 import { joinInspectorLegends } from "./joinInspectorLegends";
-import { measureInspectorPixel } from "./measureInspectorPixel";
 import { messageOfInspectorError } from "./messageOfInspectorError";
 import { mixInspectorSound } from "./mixInspectorSound";
 import { nameInspectorPictures } from "./nameInspectorPictures";
@@ -1043,7 +1042,7 @@ export function mountInspectorScene(
           [...viewed.keys()],
           picks.map(({ hits }: IAutoMovieInspectionPick, order: number) =>
             hits.map(({ point }: IAutoMovieInspectionPickHit): number =>
-              measureInspectorPixel(
+              AutoMovieRenderInspectionCamera.measurePixel(
                 cameras[Math.floor(order / points)]!,
                 point,
                 now.drawing!.device.height,

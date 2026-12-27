@@ -1,10 +1,12 @@
 import type { IAutoMovieMark } from "@automovie/interface";
-import type { IAutoMovieRenderInspectionPath } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  type IAutoMovieRenderInspectionPath,
+} from "@automovie/render";
 import type * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import { listInspectorMaterials } from "./listInspectorMaterials";
-import { readInspectorMaterialColor } from "./readInspectorMaterialColor";
 
 /**
  * Keep which materials the objects of a scene have, and tell on demand what
@@ -63,8 +65,8 @@ export function createInspectorPathColors(
         continue;
       }
       for (const material of part.materials) {
-        const read: ReturnType<typeof readInspectorMaterialColor> =
-          readInspectorMaterialColor(part.object, material);
+        const read: AutoMovieRenderInspection.IMaterialColor | null =
+          AutoMovieRenderInspection.readMaterialColor(part.object, material);
         if (read === null) continue;
         colors.add(read.color);
         textured ||= read.textured;
