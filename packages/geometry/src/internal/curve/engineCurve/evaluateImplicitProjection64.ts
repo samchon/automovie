@@ -28,9 +28,8 @@ export function evaluateImplicitProjection64(
   if (
     count < 1 ||
     props.target.partials.length !== count ||
-    !Number.isFinite(props.maxDistanceMm) ||
     props.maxDistanceMm <= 0 ||
-    (props.maxCurvature !== undefined && !(props.maxCurvature >= 0)) ||
+    (props.maxCurvature !== undefined && props.maxCurvature < 0) ||
     (props.seconds !== undefined &&
       (props.seconds.length !== count ||
         props.seconds.some(

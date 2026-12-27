@@ -64,7 +64,6 @@ export function tessellateContourPath64(
       pair.steps.length !== p.pointsMm.length + q.pointsMm.length ||
       [...pair.steps].filter((step: string): boolean => step === "P").length !==
         p.pointsMm.length ||
-      !Number.isFinite(pair.objectiveAreaMm2) ||
       pair.objectiveAreaMm2 < 0
     )
       throw new Error(

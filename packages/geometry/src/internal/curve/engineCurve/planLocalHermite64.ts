@@ -25,7 +25,6 @@ export function planLocalHermite64(
   if (
     !input.name.trim() ||
     !input.topologyDomain.trim() ||
-    !Number.isFinite(input.toleranceMm) ||
     input.toleranceMm <= 0 ||
     !Number.isSafeInteger(input.maxCellsPerInterval) ||
     input.maxCellsPerInterval < 1 ||
