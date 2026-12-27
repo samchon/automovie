@@ -394,12 +394,19 @@ export function prepareSheetRelaxing(
       [begins, was, tells] = [bases.slice(), bases.slice(), bases.slice()];
     }
     let part: number = 0;
-    for (const [gap, { nodes: own, shares, up, need, even, push, rub }] of gaps.entries()) {
-      const [x, y, z]: readonly [number, number, number] = up;
-      ups.set(up, 3 * gap);
+    for (let gap: number = 0; gap < gaps.length; ++gap) {
+      const { nodes: own, shares, up, need, even, push, rub }: ISheetRelaxing.IGap = gaps[gap]!;
+      const x: number = up[0];
+      const y: number = up[1];
+      const z: number = up[2];
+      ups[3 * gap] = x;
+      ups[3 * gap + 1] = y;
+      ups[3 * gap + 2] = z;
       evens[gap] = even ? 1 : 0;
       mosts[gap] = rub ? rub.most : 0;
-      let [a, b, c]: [number, number, number] = rub ? [rub.pull[0]!, rub.pull[1]!, rub.pull[2]!] : [0, 0, 0];
+      let a: number = rub ? rub.pull[0]! : 0;
+      let b: number = rub ? rub.pull[1]! : 0;
+      let c: number = rub ? rub.pull[2]! : 0;
       for (let k: number = 0; k < own.length; ++k, ++part) {
         const at: number = 3 * own[k]!;
         const share: number = shares[k]!;
@@ -635,13 +642,17 @@ export function prepareSheetRelaxing(
       const drawn: number = long > 0 ? along * (1 - 1 / long) : 0;
       const tight: number = wide > 0 ? across * (1 - 1 / wide) : 0;
       const slant: number = shear * (ux * vx + uy * vy + uz * vz);
-      threads.set([ux, uy, uz, vx, vy, vz], at);
+      for (let k: number = at; k < at + 6; ++k) threads[k] = pulls[k]!;
       // Each thread pulls along itself. Across itself it is stiff only while it is drawn.
-      hard.set([Math.max(0, drawn), Math.max(0, tight), slant], 3 * cell);
-      pulls.set([
-        drawn * ux + slant * vx, drawn * uy + slant * vy, drawn * uz + slant * vz,
-        tight * vx + slant * ux, tight * vy + slant * uy, tight * vz + slant * uz,
-      ], at);
+      hard[3 * cell] = Math.max(0, drawn);
+      hard[3 * cell + 1] = Math.max(0, tight);
+      hard[3 * cell + 2] = slant;
+      pulls[at] = drawn * ux + slant * vx;
+      pulls[at + 1] = drawn * uy + slant * vy;
+      pulls[at + 2] = drawn * uz + slant * vz;
+      pulls[at + 3] = tight * vx + slant * ux;
+      pulls[at + 4] = tight * vy + slant * uy;
+      pulls[at + 5] = tight * vz + slant * uz;
       share(cell, slope);
     }
   }

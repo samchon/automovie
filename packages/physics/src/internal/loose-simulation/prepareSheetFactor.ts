@@ -79,6 +79,9 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
 
   /** Take out what the places before it already hold of one place. */
   function take(turn: number, blocks: Float64Array, ties: ISheetFactor.ITies): number {
+    // Both lists change between two calls alone, and a loop reads a name of its own faster.
+    const others: Int32Array = lower;
+    const shares: Float64Array = values;
     let top: number = count;
     marks[turn] = turn;
     const node: number = order[turn]!;
@@ -115,21 +118,21 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
       const g: number = work[nine + 6]!;
       const h: number = work[nine + 7]!;
       const i: number = work[nine + 8]!;
-      work.fill(0, nine, nine + 9);
+      for (let k: number = nine; k < nine + 9; ++k) work[k] = 0;
       const end: number = ends[at]!;
       done += end - starts[at]! + 1;
       for (let p: number = starts[at]!; p < end; ++p) {
-        const to: number = 9 * lower[p]!;
+        const to: number = 9 * others[p]!;
         const v: number = 9 * p;
-        const p0: number = values[v]!;
-        const p1: number = values[v + 1]!;
-        const p2: number = values[v + 2]!;
-        const p3: number = values[v + 3]!;
-        const p4: number = values[v + 4]!;
-        const p5: number = values[v + 5]!;
-        const p6: number = values[v + 6]!;
-        const p7: number = values[v + 7]!;
-        const p8: number = values[v + 8]!;
+        const p0: number = shares[v]!;
+        const p1: number = shares[v + 1]!;
+        const p2: number = shares[v + 2]!;
+        const p3: number = shares[v + 3]!;
+        const p4: number = shares[v + 4]!;
+        const p5: number = shares[v + 5]!;
+        const p6: number = shares[v + 6]!;
+        const p7: number = shares[v + 7]!;
+        const p8: number = shares[v + 8]!;
         work[to]! -= p0 * a + p1 * d + p2 * g;
         work[to + 1]! -= p0 * b + p1 * e + p2 * h;
         work[to + 2]! -= p0 * c + p1 * f + p2 * i;
@@ -157,22 +160,22 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
       const l6: number = c * ixx + f * ixy + i * ixz;
       const l7: number = c * ixy + f * iyy + i * iyz;
       const l8: number = c * ixz + f * iyz + i * izz;
-      values[v] = l0;
-      values[v + 1] = l1;
-      values[v + 2] = l2;
-      values[v + 3] = l3;
-      values[v + 4] = l4;
-      values[v + 5] = l5;
-      values[v + 6] = l6;
-      values[v + 7] = l7;
-      values[v + 8] = l8;
+      shares[v] = l0;
+      shares[v + 1] = l1;
+      shares[v + 2] = l2;
+      shares[v + 3] = l3;
+      shares[v + 4] = l4;
+      shares[v + 5] = l5;
+      shares[v + 6] = l6;
+      shares[v + 7] = l7;
+      shares[v + 8] = l8;
       xx -= l0 * a + l1 * d + l2 * g;
       xy -= l0 * b + l1 * e + l2 * h;
       xz -= l0 * c + l1 * f + l2 * i;
       yy -= l3 * b + l4 * e + l5 * h;
       yz -= l3 * c + l4 * f + l5 * i;
       zz -= l6 * c + l7 * f + l8 * i;
-      lower[end] = turn;
+      others[end] = turn;
       ends[at] = end + 1;
     }
     // The inverse of a symmetric matrix by its cofactors.
@@ -206,7 +209,12 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
   }
 
   function solve(own: Float64Array): number {
-    for (let turn: number = 0; turn < count; ++turn) sorted.set(own.subarray(3 * order[turn]!, 3 * order[turn]! + 3), 3 * turn);
+    for (let turn: number = 0; turn < count; ++turn) {
+      const [to, from]: [number, number] = [3 * turn, 3 * order[turn]!];
+      sorted[to] = own[from]!;
+      sorted[to + 1] = own[from + 1]!;
+      sorted[to + 2] = own[from + 2]!;
+    }
     for (let turn: number = 0; turn < count; ++turn) {
       const at: number = 3 * turn;
       const x: number = sorted[at]!;
@@ -240,7 +248,12 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
       sorted[at + 1] = y;
       sorted[at + 2] = z;
     }
-    for (let turn: number = 0; turn < count; ++turn) own.set(sorted.subarray(3 * turn, 3 * turn + 3), 3 * order[turn]!);
+    for (let turn: number = 0; turn < count; ++turn) {
+      const [to, from]: [number, number] = [3 * order[turn]!, 3 * turn];
+      own[to] = sorted[from]!;
+      own[to + 1] = sorted[from + 1]!;
+      own[to + 2] = sorted[from + 2]!;
+    }
     return 2 * starts[count]! + count;
   }
 }
