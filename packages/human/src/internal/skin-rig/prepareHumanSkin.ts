@@ -24,6 +24,7 @@ import type {
 
 import { lineSkinBones } from "../body-correctives/lineSkinBones";
 import { prepareBoneEndTargets } from "../body-correctives/prepareBoneEndTargets";
+import { prepareClosingTargets } from "../body-correctives/prepareClosingTargets";
 import { prepareOpeningTargets } from "../body-correctives/prepareOpeningTargets";
 import { prepareSwingTargets } from "../body-correctives/prepareSwingTargets";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
@@ -460,6 +461,7 @@ export function prepareHumanSkin(
     ),
     ...prepareSwingTargets(boundMesh, skinRig, lines, accuracy, shape),
     ...prepareOpeningTargets(boundMesh, skinRig, lines, accuracy, shape),
+    ...prepareClosingTargets(boundMesh, skinRig, accuracy, shape),
   ];
   lap("faceUnits");
 

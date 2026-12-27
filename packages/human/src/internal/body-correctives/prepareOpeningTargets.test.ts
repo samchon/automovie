@@ -99,7 +99,8 @@ test("the side that bends farther has no shape", (): void => {
   const targets: IAutoMovieMeshMorphTarget[] = prepareOpeningTargets(tube(), rigOf(hinge(0, 150)), LINES, 1e-4);
   for (const { weight } of targets) {
     const { points } = weight!.factors[0]!.curve;
-    assert.ok(points.at(-1)!.source <= BOUND + 1e-9 && points.at(-1)!.output === (points.at(-1)!.source > BOUND - 1e-9 ? 0 : points.at(-1)!.output));
+    // The last point of a curve holds for every greater bend, so each shape has to be gone there.
+    assert.ok(points.at(-1)!.source <= BOUND + 1e-9 && points.at(-1)!.output === 0, JSON.stringify(points));
     assert.deepEqual(points.map(({ source }) => source), points.map(({ source }) => source).sort((a, b) => a - b));
   }
   assert.deepEqual(prepareOpeningTargets(tube(), rigOf(hinge(BOUND, 150)), LINES, 1e-4), []);
