@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { movesLink } from "../staging-reporting/movesLink";
+import { partedLoad } from "../test/partedLoad";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { cutFrames } from "./cutFrames";
 
 const curve = (
@@ -28,6 +30,24 @@ const curve = (
 };
 
 describe("Frame cuts across mutually held placements", (): void => {
+  test("a bend of the old carrier counts after just one branch comes off", (): void => {
+    const { motion } = partedLoad();
+    const body = motion.bodies[1]!;
+    const root = { type: "fixed", body: 1, link: 0, site: -1, transform: TRIAL_ORIGIN } as const;
+    const tip = { ...root, link: 2 };
+    const place = motion.curves.length;
+    const curves = [...motion.curves, curve("place", [0, 0.75, 1], [0, 0, 0])];
+    const placements = body.placements.map((one) => ({ ...one, place }));
+    for (const parted of [[], body.parted!]) {
+      const changed = { ...motion, curves, bodies: [motion.bodies[0]!, { ...body, placements, parted }] };
+      for (const [a, b] of [[root, tip], [tip, root]] as const) {
+        const cuts = cutFrames(changed, a, b, motion.interval);
+        assert.equal(cuts.includes(0.75), parted.length > 0);
+        assert.ok(cuts.includes(0.5) || !parted.length);
+      }
+    }
+  });
+
   test("two bodies that hold each other across adjacent placements terminate without stack overflow", (): void => {
     const placeCurve: IAutoMovieStagedCurve = curve("place", [0, 1, 2], [0, 0, 0]);
     const attitudeCurve: IAutoMovieStagedCurve = curve("attitude", [0, 1, 2], [0, 0, 0, 1]);

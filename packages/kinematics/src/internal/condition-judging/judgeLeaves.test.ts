@@ -15,15 +15,28 @@ describe("The leaves that a condition asks (judgeLeaves)", (): void => {
   ];
 
   /** Judge leaves that have one answer all the time, and tell which of them were asked. */
-  const judge = (predicate: IMeasurePredicate, answers: readonly boolean[]) => {
+  const judge = (predicate: IMeasurePredicate, answers: readonly boolean[], first: boolean = false) => {
     const asked: number[] = [];
     const leaves: readonly IJudgedLeaf[] = answers.map((answer, number) => {
       const leaf: IJudgedLeaf = judgeTimes([], !answer, "right");
       return { ...leaf, cost: number, ask: (interval) => (asked.push(number), leaf.ask(interval)) };
     });
-    const { windows } = judgeLeaves({ predicate, leaves, interval: { start: 0, end: 1 }, first: false, time: 0.001 });
+    const { windows, first: found } = judgeLeaves({ predicate, leaves, interval: { start: 0, end: 1 }, first, time: 0.001 });
+    if (first) assert.equal(found, (answers[0] && answers[1]) || answers[2] ? 0 : null);
     return { asked, outcomes: windows.map(({ interval, outcome }) => [interval.start, interval.end, outcome.type]) };
   };
+
+  test("the first and exhaustive searches decide every assignment of a nested disjunction", (): void => {
+    const predicate: IMeasurePredicate = { type: "any", of: [{ type: "all", of: [a, b] }, c] };
+    for (const left of [false, true])
+      for (const right of [false, true])
+        for (const other of [false, true])
+          for (const first of [false, true]) {
+            const { asked, outcomes } = judge(predicate, [left, right, other], first);
+            assert.deepEqual(asked, !left ? [0, 2] : right ? [0, 1] : [0, 1, 2]);
+            assert.deepEqual(outcomes.map((one) => one[2]), [(left && right) || other ? "met" : "nearest"]);
+          }
+  });
 
   test.each([
     { name: "two that settle it only together are both asked", predicate: { type: "any", of: [{ type: "all", of: [a, b] }, c] }, answers: [true, true, false], asked: [0, 1], outcome: "met" },
