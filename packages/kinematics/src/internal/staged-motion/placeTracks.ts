@@ -23,13 +23,15 @@ import { writeLoosePiece } from "./writeLoosePiece";
 /** Place every frame on a loose part that has a place at a moment. */
 export function placeTracks(
   tracks: readonly ILooseTrack[],
-  { second, side, bodies }: IPlayedMoment,
+  { second, side: facing, bodies }: IPlayedMoment,
 ): readonly AutoMovieKinematicsFrameReading.ILoose[] {
   return tracks.flatMap(
     (
       { body, frames, blocks, sites },
     ): readonly AutoMovieKinematicsFrameReading.ILoose[] => {
-      const links = bodies.get(body)?.links;
+      const placedBody = bodies.get(body);
+      const side = placedBody?.entered ? "right" : facing;
+      const links = placedBody?.links;
       const at: number = blocks.findIndex(({ block }) =>
         holdsAt(block.interval, second, side),
       );

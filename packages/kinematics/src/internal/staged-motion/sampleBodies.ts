@@ -42,19 +42,21 @@ export function sampleBodies(
   return playback.motion.bodies.map((_, number): IAutoMovieStagedSampleBody => {
     const body: IPlacedBody | undefined = playback.asked[number] ? played.bodies.get(number) : undefined;
     if (!body) return { type: "absent" };
+    const side: AutoMovieCompilerSide = body.entered ? "right" : played.side;
+    const section = body.entered ?? played.section;
     const { links: { frames, velocities }, values, rates } = body;
     const spans: readonly (ILooseSpan | null)[] = playback.loose[number]!.map(
-      (blocks) => findLooseSpan(blocks, played.second, played.side),
+      (blocks) => findLooseSpan(blocks, played.second, side),
     );
     const loose = spans.map((span) => (span
-      ? placeLoose(span.block, played.second, played.side, frames, velocities)
+      ? placeLoose(span.block, played.second, side, frames, velocities)
       : { places: new Float32Array(0), speeds: velocities && new Float32Array(0) }));
     // A block keeps both for its end alone, so between two steps nobody can go on with them.
     const ends: readonly (IAutoMovieStagedLoose | null)[] = spans.map((span) => (span && played.second === span.block.interval.end ? span.block : null));
     const memory: readonly (Float64Array | null)[] = ends.map((block) => block?.memory?.slice() ?? null);
     const rest: readonly (Float64Array | null)[] = ends.map((block) => block?.rest?.slice() ?? null);
-    const parted: readonly number[] = played.section.partedLinks[number]!;
-    const opened: readonly number[] = played.section.opened[number]!;
+    const parted: readonly number[] = section.partedLinks[number]!;
+    const opened: readonly number[] = section.opened[number]!;
     return {
       ...(memory.some((one) => one !== null) ? { memory } : {}),
       ...(rest.some((one) => one !== null) ? { rest } : {}),

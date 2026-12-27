@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { delayClock } from "../frame-reading/delayClock";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
@@ -87,7 +86,7 @@ export function followFrames(
     );
     type Held = { frame: IAutoMovieResolvedFrameDerived; index: number };
     const held = new Map<IAutoMovieResolvedFrameDerived, Held>();
-    const groups = new Map<number, Map<AutoMovieCompilerSide, Held[]>>();
+    const groups = new Map<number, Held[]>();
     for (const [index, own] of parts.entries()) {
       if (own.length === 0) lost.add(index);
       for (const frame of own) {
@@ -99,25 +98,21 @@ export function followFrames(
         held.set(frame, entry);
         const second = seconds[frame.moment] ?? Infinity;
         if (second === Infinity) continue;
-        const side = bodiesOfFrame(frame.of[0]!).some((body) => firstOf(body) >= second) ? "right" : "left";
-        const sides = groups.get(second) ?? new Map<AutoMovieCompilerSide, Held[]>();
-        groups.set(second, sides);
-        const group = sides.get(side) ?? [];
+        const group = groups.get(second) ?? [];
         group.push(entry);
-        sides.set(side, group);
+        groups.set(second, group);
       }
     }
     const places = new Map<IAutoMovieResolvedFrameDerived, ReturnType<FramePlacer>[number]>();
-    for (const [second, sides] of groups)
-      for (const [side, group] of sides) {
-        const place = follow(
-          group.map(({ frame }) => frame.of[0]!),
-          group.map(({ index }) => paths[index]!),
-          true,
-        );
-        const answers = place(second, side);
-        for (const [i, { frame }] of group.entries()) places.set(frame, answers[i]!);
-      }
+    for (const [second, group] of groups) {
+      const place = follow(
+        group.map(({ frame }) => frame.of[0]!),
+        group.map(({ index }) => paths[index]!),
+        true,
+      );
+      const answers = place(second, "left");
+      for (const [i, { frame }] of group.entries()) places.set(frame, answers[i]!);
+    }
     for (const { frame, index } of held.values()) {
         const statedTime = seconds[frame.moment] ?? Infinity;
         const second = statedTime === Infinity ? null : statedTime;

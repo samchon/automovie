@@ -115,4 +115,56 @@ test("a group of held frames prepares its links once and leaves a missing neighb
       }
     }
   }
+});undefined
+
+test("a hold sees a new start and the old side of a neighbour at the same moment", () => {
+  const played = playStated({
+    end: 2, instants: { joins: 1 }, statements: [],
+    bodies: [{ id: "enters", rig, place: [8, 0, 0] }, { id: "moves", rig, place: {
+      kind: "place", width: 3, times: Float64Array.of(0, 1, 2),
+      coefficients: Float64Array.of(
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      ),
+    } }],
+  });
+  const moment = played.schedule.seconds.indexOf(1);
+  assert.ok(moment >= 0);
+  const hold = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrameDerived => ({
+    type: "derived", moment, bodies: new Int32Array(), statements: new Int32Array(), of: [frame],
+    rule: { type: "held", frame: onBody("enters"), at: { type: "instant", id: "joins" } },
+  });
+  const between = (...of: IAutoMovieResolvedFrame[]): IAutoMovieResolvedFrameDerived => ({
+    type: "derived", moment: -1, bodies: new Int32Array(), statements: new Int32Array(), of,
+    rule: { type: "between", members: ["enters", "moves"].map((name) => ({ frame: onBody(name), weight: 1 })) },
+  });
+  const frames = [
+    hold(between(link(0), link(1))), hold(between(link(1), link(0))),
+    between(hold(link(0)), hold(link(1))), hold(hold(between(link(0), link(1)))),
+  ];
+  for (const until of [1, 2]) {
+    const motion: IAutoMovieStagedMotion = {
+      ...played.motion,
+      orders: [
+        { interval: { start: 0, end: 1 }, bodies: Int32Array.of(1) },
+        { interval: { start: 1, end: 2 }, bodies: until === 1 ? Int32Array.of(0) : Int32Array.of(0, 1) },
+      ],
+      bodies: played.motion.bodies.map((body, i) => {
+        const interval = i === 0 ? { start: 1, end: 2 } : { start: 0, end: until };
+        return {
+          ...body, exists: [interval], placements: [{ ...body.placements[0]!, interval }],
+          ...(i === 0 ? { start: { root: { ...TRIAL_ORIGIN, position: { x: 2, y: 0, z: 0 } }, values: new Float64Array() } } : {}),
+        };
+      }),
+    };
+    const read = followFrames("frames", motion, frames, Array.from(played.schedule.seconds), frames.map((_, i) => [i]), 0.001, []);
+    const measured = prepareFramePlayer(createContext({ ...played, motion }, null), frames);
+    for (const side of ["left", "right"] as const) {
+      const wanted = [1, 1, 1, 1];
+      assert.deepEqual(read(1.5, side).map((frame) => frame?.at.position.x), wanted);
+      const placed = measured.place(frames, 1.5, side);
+      assert.ok(!("type" in placed));
+      assert.deepEqual(placed.map((frame) => frame.at.position.x), wanted);
+    }
+  }
 });

@@ -48,12 +48,16 @@ export function readMotionState(
     return out;
   };
   const samples = sampleBodies(playback, played);
+  // A held placement names the relation of the motion. A continuation
+  // numbers only the relations that hold on this side of the cut.
+  const numbers = new Map<number, number>();
+  section.relations.forEach((relation, index) => numbers.set(relation, index));
   const state: IAutoMovieStagedState = {
     bodies: motion.bodies.map(({ id, rig, placements }, number) => {
       const placement: IAutoMovieStagedPlacement | undefined = placements[section.placements[number]!];
       if (placement?.type !== "held")
         return { id, rig, sample: samples[number]!, held: null };
-      const relation: number = section.relations.indexOf(placement.relation);
+      const relation: number = numbers.get(placement.relation) ?? -1;
       if (relation < 0) {
         errors.push(
           stagedFinding(PRODUCER, {

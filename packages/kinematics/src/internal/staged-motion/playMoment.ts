@@ -115,6 +115,17 @@ export function playMoment(
         throw new Error(swept.errors[0]?.reason ?? `The links of ${body.id} were not placed.`);
       bodies.set(number, { links: swept.value, values: own, rates: ownRates });
     }
+    // A hold reads the old pose of a body already here. Only a body
+    // entering now needs the other side, including its declared start.
+    if (firstOf && side === "left" && second < motion.interval.end) {
+      let entered: IPlayedMoment | undefined;
+      for (let i = 0; i < playback.asked.length; ++i) {
+        if (!playback.asked[i] || firstOf(i) !== second) continue;
+        entered ??= playMoment(playback, second, "right", rated, undefined, firstOf);
+        const body = entered.bodies.get(i);
+        if (body) bodies.set(i, { ...body, entered: entered.section });
+      }
+    }
     return { second, side, section, bodies };
   } finally {
     --scratch.depth;
