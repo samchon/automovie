@@ -15,6 +15,7 @@ import { refuseMass } from "../mass-movement/refuseMass";
 import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
+import { leadTargets } from "../target-solving/leadTargets";
 import { weighTargets } from "../target-solving/weighTargets";
 import { bindPasses } from "../test/bindPasses";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -203,6 +204,29 @@ describe("A mass of which a step finishes only a part", (): void => {
               near(other![axis], one![axis], 2 * TRIAL_SETTING.tolerance.distance, `${axis} at ${second} s`);
           }
         });
+  });
+
+  test("a mass whose way is called off at a known second is laid no farther than it is looked at", (): void => {
+    for (const [height, mass] of [[0.6, 30], [2.5, 400]] as const)
+      onFirstWay(standing(height, mass, false, true), (timed, first, step) => {
+        const targets = leadTargets(timed, first, step).targets.filter(({ second }) => second <= 0.5);
+        assert.equal(targets.at(-1)?.second, 0.5);
+        const cut: number = timed.schedule.seconds.indexOf(0.5);
+        const move = (at: number | null, led: typeof targets): IMovement["masses"] =>
+          valueOf(moveMasses({ ...timed, cut: at }, first, first.pieces, step, led, [], "")).movement.masses;
+        const [whole, part] = [move(null, targets), move(cut, targets)];
+        assert.deepEqual([whole.at(-1)!.interval.end, part.at(-1)!.interval.end], [1, 0.5]);
+        // Without a pose nobody knows yet how far it counts.
+        assert.equal(move(cut, []).at(-1)!.interval.end, 1);
+        for (const second of [0, 0.25, 0.5]) {
+          const [one, other] = [whole, part].map((masses) => {
+            const side = second === 0 ? "right" : "left";
+            return readMass(massDuring(masses, POST)(second, side)!, second, side).value;
+          });
+          for (const axis of ["x", "y", "z"] as const)
+            near(other![axis], one![axis], TRIAL_SETTING.tolerance.distance, `${axis} at ${second} s`);
+        }
+      });
   });
 });
 

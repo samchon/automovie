@@ -18,6 +18,7 @@ import { playMovement } from "../leg-solving/playMovement";
 import type { IOutside } from "../outside-influence/IOutside";
 import { rootUnderMass } from "../root-carrying/rootUnderMass";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
+import { lookUntil } from "../span-correcting/lookUntil";
 import { applyJointImpacts } from "../strike-resolving/applyJointImpacts";
 import { meetOutside } from "../strike-resolving/meetOutside";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
@@ -42,7 +43,8 @@ import { wishMass } from "./wishMass";
  * What comes later decides how a mass sets off, so one call covers all later phases that still move it by more
  * than a part of the tolerance, or all to the end of its time where masses hold each other.
  * What lies behind the seconds that this step finishes is found again by a later one. So only the way up to
- * there is laid, and only what stands against that one is told.
+ * there is laid, and only what stands against that one is told. A way that is called off at a known cut is laid
+ * no farther than it is looked at (`lookUntil`).
  *
  * Masses that hold each other are moved by one call, and any other one by its own. The joints
  * stay as they are in `pieces`. So the call can be repeated with the joints as they were
@@ -70,8 +72,14 @@ export function moveMasses(
 ): IAutoMovieStagingResult<IMassed> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
+  // Before the poses are known nobody can tell how far behind a cut the way still counts.
+  const looked: number = targets.length === 0 ? Infinity : lookUntil(timed, targets);
+  const planned: readonly IMassAsked[] = askLed(timed, step);
   const asked: readonly IMassAsked[] = [
-    ...askLed(timed, step),
+    ...(looked === Infinity ? planned : planned.flatMap((one): readonly IMassAsked[] => {
+      if (one.interval.start >= looked) return [];
+      return [(one.until ?? Infinity) <= looked ? one : { ...one, until: looked }];
+    })),
     ...tipped.filter(({ interval: { start, end } }) => start < end),
   ];
   // What the declared impacts give follows from the speeds of now, so each call finds it anew. What is
