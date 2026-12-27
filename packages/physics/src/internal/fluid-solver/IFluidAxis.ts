@@ -16,6 +16,8 @@ export interface IFluidAxis {
 
   /** Metres per second through each face, row by row. */
   readonly velocity: Float64Array;
+  /** Set to false on the first changed velocity when comparing a step with its predecessor. */
+  unchanged?: boolean;
 
   /** Cubic metres through each face in a step. */
   readonly flux: Float64Array;

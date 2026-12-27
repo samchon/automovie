@@ -17,6 +17,10 @@ export function advanceFluidReplay(
   replay: IFluidReplay,
   ticks: number,
 ): number {
+  if (replay.step >= replay.stationary) {
+    replay.step = ticks;
+    return ticks;
+  }
   const columns: number = domain.grid.columns;
   const rows: number = domain.grid.rows;
   const cells: number = columns * rows;
@@ -27,16 +31,16 @@ export function advanceFluidReplay(
   const bed = domain.bed;
   const strideX: number = columns + 1;
 
-  const {
-    depth,
-    fluxX,
-    fluxZ,
-    donorX,
-    donorZ,
-    sourceCell,
-    drainCell,
-    scale,
-  } = replay;
+  const { depth, velocityX, velocityZ } = replay;
+  const { fluxX, fluxZ, donorX, donorZ, sourceCell, drainCell, scale } = replay.work ??= {
+    fluxX: new Float64Array(velocityX.length),
+    fluxZ: new Float64Array(velocityZ.length),
+    donorX: new Int32Array(velocityX.length),
+    donorZ: new Int32Array(velocityZ.length),
+    sourceCell: new Float64Array(cells),
+    drainCell: new Float64Array(cells),
+    scale: new Float64Array(cells),
+  };
   const axes: readonly IFluidAxis[] = [
     {
       stepX: 1, stepZ: 0, width: dx, across: dz * dt,
@@ -57,20 +61,26 @@ export function advanceFluidReplay(
     const time: number = index * dt;
 
     // ---- momentum and upwind flux on the faces of both axes ---------------
-    if (!axes.every((axis) => pushFluidFaces(domain, depth, axis)))
-      return index;
+    let unchanged: boolean = axes.every((axis) => axis.wallBefore && axis.wallAfter);
+    for (const axis of axes) {
+      axis.unchanged = unchanged;
+      if (!pushFluidFaces(domain, depth, axis)) return index;
+      unchanged = axis.unchanged;
+    }
 
     // ---- declared sources and drains for this step ------------------------
     sourceCell.fill(0);
     drainCell.fill(0);
-    for (const source of domain.sources) {
+    const { sources, drains } = domain;
+    unchanged &&= sources.length === 0 && drains.length === 0;
+    for (const source of sources) {
       if (active(source.start, source.end, time) === false) continue;
       const idx: number = source.row * columns + source.column;
       const next: number = sourceCell[idx]! + source.flowRate * dt;
       if (!Number.isFinite(next)) return index;
       sourceCell[idx] = next;
     }
-    for (const drain of domain.drains) {
+    for (const drain of drains) {
       if (active(drain.start, drain.end, time) === false) continue;
       const cell: number = drain.row * columns + drain.column;
       if (bed[cell]! + depth[cell]! <= drain.sillLevel) continue;
@@ -135,6 +145,8 @@ export function advanceFluidReplay(
       nextOutflowVolume += fluxZ[rows * columns + column]!;
       if (!Number.isFinite(nextOutflowVolume)) return index;
     }
+    unchanged &&= Object.is(nextDrainVolume, replay.drainVolume) &&
+      Object.is(nextSourceVolume, replay.sourceVolume) && Object.is(nextOutflowVolume, replay.outflowVolume);
     replay.drainVolume = nextDrainVolume;
     replay.sourceVolume = nextSourceVolume;
     replay.outflowVolume = nextOutflowVolume;
@@ -159,8 +171,16 @@ export function advanceFluidReplay(
         const nextDepth: number = updated > 0 ? updated : 0;
         totalVolume += nextDepth * area;
         if (!Number.isFinite(totalVolume)) return index;
+        unchanged &&= Object.is(nextDepth, depth[cell]);
         depth[cell] = nextDepth;
       }
+    }
+    replay.volume = totalVolume;
+    // With no forcing the same carried state gives the same next state. Every work
+    // array is overwritten before it is read, and only sources and drains read time.
+    if (unchanged) {
+      replay.stationary = index;
+      break;
     }
   }
   replay.step = ticks;

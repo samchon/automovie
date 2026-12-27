@@ -64,6 +64,39 @@ function counted(work: { advances: number }): IAutoMovieFluidDomain {
   return { ...basin, sources };
 }
 
+test("a closed level basin repeats one complete update, including across a seek", (): void => {
+  for (const history of [{}, { stride: 7 }]) {
+    let reads: number = 0;
+    const depth = [1, 1];
+    const bed = [0, 0];
+    Object.defineProperty(bed, 0, { get: (): number => { ++reads; return 0; } });
+    const lake: IAutoMovieFluidDomain = {
+      ...basin, grid: { ...basin.grid, columns: 2 }, solver: { ...basin.solver, maxSteps: 100 },
+      boundaries: { ...basin.boundaries, xMax: "wall" }, bed, depth, solid: [false, false], sources: [], drains: [],
+    };
+    const replay = prepareFluidDomainReplay(lake, history);
+    depth[0] = 2;
+    const start = replay(0);
+    assert.equal(reads, 0);
+    assert.deepEqual(start.depth, [1, 1]);
+    assert.equal(start.volume, 2);
+    for (const step of [100, 0, 67, 1, 100]) {
+      const state = replay(step);
+      assert.deepEqual(state, { ...start, step, time: step / 4 });
+      state.depth[0] = 9;
+    }
+    assert.equal(reads, 1);
+
+    const slope = prepareFluidDomainReplay({ ...lake, bed: [0, 0.5], depth: [1, 1] }, history);
+    assert.notDeepEqual(slope(2).velocityX, slope(1).velocityX);
+    const tap = prepareFluidDomainReplay({ ...lake, depth: [1, 1], sources: basin.sources }, history);
+    assert.equal(tap(1).volume, 2);
+    assert.equal(tap(2).volume, 2.25);
+    assert.equal(tap(0).volume, 2);
+    assert.equal(tap(2).sourceVolume, 0.25);
+  }
+});
+
 test("reads steps in any order as the hand calculation gives them, and solves each of them once", () => {
   const work: { advances: number } = { advances: 0 };
   const read = prepareFluidDomainReplay(counted(work));

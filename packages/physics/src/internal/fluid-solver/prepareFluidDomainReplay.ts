@@ -55,18 +55,14 @@ export function prepareFluidDomainReplay(
   const faceX: number = (columns + 1) * rows;
   const faceZ: number = columns * (rows + 1);
   const stateBytes: number = (cells + faceX + faceZ + 3) * 8;
+  const initial = Float64Array.from(domain.depth);
   const replay: IFluidReplay = {
     step: 0,
-    depth: Float64Array.from(domain.depth),
+    depth: initial.slice(),
+    volume: null,
+    stationary: Infinity,
     velocityX: new Float64Array(faceX),
     velocityZ: new Float64Array(faceZ),
-    fluxX: new Float64Array(faceX),
-    fluxZ: new Float64Array(faceZ),
-    donorX: new Int32Array(faceX),
-    donorZ: new Int32Array(faceZ),
-    sourceCell: new Float64Array(cells),
-    drainCell: new Float64Array(cells),
-    scale: new Float64Array(cells),
     sourceVolume: 0,
     drainVolume: 0,
     outflowVolume: 0,
@@ -82,13 +78,15 @@ export function prepareFluidDomainReplay(
       volume += replay.depth[cell]! * area;
     return volume;
   };
+  const initialVolume: number = measureVolume();
+  replay.volume = initialVolume;
   if (!customHistory && (maxSteps + 1) * stateBytes <= STEP_HISTORY_BYTES) {
     const baked: IBakedFluidStep[] = [
       {
-        depth: replay.depth.slice(),
+        depth: initial,
         velocityX: replay.velocityX.slice(),
         velocityZ: replay.velocityZ.slice(),
-        volume: measureVolume(),
+        volume: initialVolume,
         sourceVolume: 0,
         drainVolume: 0,
         outflowVolume: 0,
@@ -99,24 +97,25 @@ export function prepareFluidDomainReplay(
     const dt: number = domain.solver.fixedStepDuration;
     return (step: number): IAutoMovieFluidState => {
       const asked: number = step > 0 ? Math.floor(step) : 0;
-      while (baked.length <= Math.min(asked, end)) {
+      while (baked.length <= Math.min(asked, end, replay.stationary)) {
         const next: number = baked.length;
         if (advanceFluidReplay(domain, replay, next) < next) {
           end = next - 1;
           break;
         }
+        if (next > replay.stationary) break;
         baked.push({
           depth: replay.depth.slice(),
           velocityX: replay.velocityX.slice(),
           velocityZ: replay.velocityZ.slice(),
-          volume: measureVolume(),
+          volume: replay.volume!,
           sourceVolume: replay.sourceVolume,
           drainVolume: replay.drainVolume,
           outflowVolume: replay.outflowVolume,
         });
       }
       const ticks: number = Math.min(asked, end);
-      const entry: IBakedFluidStep = baked[ticks]!;
+      const entry: IBakedFluidStep = baked[Math.min(ticks, replay.stationary)]!;
       return {
         domain: domain.id,
         step: ticks,
@@ -142,7 +141,8 @@ export function prepareFluidDomainReplay(
         return replay.step;
       },
       reset: (): void => {
-        replay.depth.set(domain.depth);
+        replay.depth.set(initial);
+        replay.volume = initialVolume;
         replay.velocityX.fill(0);
         replay.velocityZ.fill(0);
         replay.sourceVolume = 0;
@@ -165,6 +165,7 @@ export function prepareFluidDomainReplay(
       },
       load: (state: IFluidCheckpoint, step: number): void => {
         copyFluidCheckpoint(state, replay);
+        replay.volume = null;
         replay.step = step;
       },
     },
@@ -191,7 +192,7 @@ export function prepareFluidDomainReplay(
       depth: Array.from(replay.depth),
       velocityX: Array.from(replay.velocityX),
       velocityZ: Array.from(replay.velocityZ),
-      volume: measureVolume(),
+      volume: replay.volume ??= measureVolume(),
       sourceVolume: replay.sourceVolume,
       drainVolume: replay.drainVolume,
       outflowVolume: replay.outflowVolume,

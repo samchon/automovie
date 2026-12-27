@@ -51,6 +51,7 @@ export function pushFluidFaces(
             (velocity[face] - (pull * (levelAfter - levelBefore)) / width) / damping;
       }
       if (!Number.isFinite(speed)) return false;
+      if (axis.unchanged && !Object.is(speed, velocity[face])) axis.unchanged = false;
       velocity[face] = speed;
       const from: number = speed > 0 ? before : speed < 0 ? after : -1;
       donor[face] = from;
