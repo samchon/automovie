@@ -55,6 +55,7 @@ import { auditAlphaSamples } from "./auditAlphaSamples";
 import { digestAlphaFile } from "./digestAlphaFile";
 import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
+import { prepareReferenceVideo } from "./prepareReferenceVideo";
 import { publishRenderAttempt } from "./publishRenderAttempt";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 import { reserveRenderOutput } from "./reserveRenderOutput";
@@ -461,9 +462,7 @@ export async function renderVideoImplementation(
             run,
           );
           const alphaDigests: string[] = [];
-          let referenceFailure:
-            | IAutoMovieResult<IDeliveryVideoLog, IAutoMovieDeliveryDecodeError, null>
-            | undefined;
+          const reference = prepareReferenceVideo(referencePipe, referenceLog);
 
           return {
             writeFrame: async (
@@ -474,21 +473,13 @@ export async function renderVideoImplementation(
                 : drawnFrame.rgba;
               if (format.transparent)
                 alphaDigests.push(hashBytes(encoderBytes));
-              const writeReference: Promise<void> =
-                referenceFailure !== undefined
-                  ? Promise.resolve()
-                  : referencePipe
-                      .write(drawnFrame.rgba)
-                      .catch(async (error: unknown): Promise<void> => {
-                        referenceFailure = refusedReferenceVideo(error);
-                        await referencePipe.abort();
-                      });
+              const writeReference: Promise<void> = reference.write(drawnFrame.rgba);
               try {
                 await Promise.all([
                   encoder.write(encoderBytes),
                   writeReference,
                 ]);
-                if (slot !== undefined && referenceFailure === undefined)
+                if (slot !== undefined && !reference.failed)
                   written = drawnFrame.rgba;
               } catch (encodeError) {
                 await referencePipe.abort();
@@ -504,28 +495,7 @@ export async function renderVideoImplementation(
               recordDrawnBeforeEncode(args, drawn);
               phase = "encode";
               request("encode");
-              const referenceOutcome: Promise<
-                IAutoMovieResult<
-                  IDeliveryVideoLog,
-                  IAutoMovieDeliveryDecodeError,
-                  null
-                >
-              > =
-                referenceFailure !== undefined
-                  ? Promise.resolve(referenceFailure)
-                  : referencePipe
-                      .finish()
-                      .then(
-                        (): IAutoMovieResult<
-                          IDeliveryVideoLog,
-                          IAutoMovieDeliveryDecodeError,
-                          null
-                        > => ({
-                          success: true,
-                          value: referenceLog,
-                        }),
-                      )
-                      .catch(refusedReferenceVideo);
+              const referenceOutcome = reference.finish();
               try {
                 await encoder.finish();
               } catch (encodeError) {
@@ -1039,28 +1009,6 @@ function renderDeliveryFailure(
     expected: "A completed render and a releasable delivery.",
     reason: cause instanceof Error ? cause.message : String(cause),
     fix: "Address the reported render or delivery failure before retrying.",
-  };
-}
-
-/** Report the reference stream that could not be decoded during encoding. */
-function refusedReferenceVideo(
-  cause: unknown,
-): IAutoMovieResult<IDeliveryVideoLog, IAutoMovieDeliveryDecodeError, null> {
-  return {
-    success: false,
-    value: null,
-    errors: [
-      {
-        domain: "inspection",
-        kind: "delivery-decode",
-        severity: "error",
-        path: "reference.video",
-        value: cause,
-        expected: "Complete video reference-decode evidence",
-        reason: cause instanceof Error ? cause.message : String(cause),
-        fix: "Run the delivery render again with a working reference decoder",
-      },
-    ],
   };
 }
 
