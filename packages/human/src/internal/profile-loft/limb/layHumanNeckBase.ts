@@ -182,7 +182,7 @@ export function layHumanNeckBase(
    * @param size Mean radius of that section.
    * @param asked Half the way between the side neck points.
    */
-  const draw = (size: number, asked: number): IDrawn => {
+  const draw = (size: number, asked: number, prior?: IDrawn): IDrawn => {
     const share: number = size / radius;
     const sectionOf = (ratio: number): IHumanLimbForm.IStation => ({
       ...stem, girth: { neckCircumference: share }, ratio, front: 2 * ratio / (1 + ratio) + rear / size, median: { behind: rear },
@@ -312,6 +312,7 @@ export function layHumanNeckBase(
     // No neck base is narrower than the neck itself or wider than the shoulders.
     const most: number = body.biacromialBreadth / 2;
     const wide: number = Math.max(neck, Math.min(most, asked));
+    if (prior && prior.size === size && prior.wide === wide) return prior;
     const laid: IHumanLimbForm = shape(wide);
     // Behind the jaw the skin of the head goes on where the trunk dives, so the tapes are read on a neck without its dive.
     const skin: IHumanLimbTube = prepareHumanLimbTube({ ...laid, reach: { ...reach, tipDepth: 0 } }, way, AHEAD, body, undefined, undefined, true,
@@ -320,18 +321,24 @@ export function layHumanNeckBase(
       cervicale, sideNeck: body.sideNeckPointHeight, low: suprasternale, high: stem.place,
     });
     const point: AutoMovieVector3Tuple = floor ? placeHumanNeckTape(floor, [notch, fore], [base.back, base.middle]) : fore;
+    let missing: number | undefined;
+    const girth = squareHumanNeckTape((normal) => tapeHumanPlane(skin, { point, normal },
+      find((place) => V.dot(normal, V.sub(bones(place).origin, point))) ?? stem.place, STEP,
+      (turn) => { missing ??= turn; }), leanHumanNeckTape(point, atlas, body.neckCircumference));
     return {
       laid, size, wide, ridge, end: wide <= neck ? -1 : wide >= most ? 1 : 0,
-      girth: squareHumanNeckTape((normal) => tapeHumanPlane(skin, { point, normal },
-        find((place) => V.dot(normal, V.sub(bones(place).origin, point))) ?? stem.place, STEP), leanHumanNeckTape(point, atlas, body.neckCircumference)),
-      base: base.girth,
+      girth, base: base.girth, missing, baseMissing: base.missing,
     };
   };
   const { girth: { neckCircumference: share }, ratio }: Pick<IHumanLimbForm.IStation, "girth" | "ratio"> =
     earlier?.stations.find(({ level }) => level === "sideNeck") ?? { girth: { neckCircumference: 1 }, ratio: 2 / (1 + WIDER) - 1 };
   const drawn: IDrawn = fitTapes(draw, body, radius, [share! * radius, 2 * share! * radius / (1 + ratio)]);
-  if (Math.abs(drawn.girth - body.neckCircumference) > TAPE) miss?.("neckCircumference", stem.place, body.neckCircumference, drawn.girth);
-  if (Math.abs(drawn.base - body.neckBaseCircumference) > TAPE) miss?.("neckBaseCircumference", drawn.ridge, body.neckBaseCircumference, drawn.base);
+  if (drawn.girth === null) miss?.missing?.("neckCircumference", stem.place, body.neckCircumference,
+    `No closed section. First missing direction ${drawn.missing} degrees.`);
+  else if (Math.abs(drawn.girth - body.neckCircumference) > TAPE) miss?.("neckCircumference", stem.place, body.neckCircumference, drawn.girth);
+  if (drawn.base === null) miss?.missing?.("neckBaseCircumference", drawn.ridge, body.neckBaseCircumference,
+    `No neck base at ${drawn.baseMissing} degrees.`);
+  else if (Math.abs(drawn.base - body.neckBaseCircumference) > TAPE) miss?.("neckBaseCircumference", drawn.ridge, body.neckBaseCircumference, drawn.base);
   return drawn.laid;
 }
 
@@ -343,22 +350,26 @@ export function layHumanNeckBase(
  * @param from Both sizes that are tried first.
  */
 function fitTapes(
-  draw: (size: number, wide: number) => IDrawn, body: Pick<IHumanGirths, "neckCircumference" | "neckBaseCircumference">, radius: number, from: readonly [number, number],
+  draw: (size: number, wide: number, prior?: IDrawn) => IDrawn, body: Pick<IHumanGirths, "neckCircumference" | "neckBaseCircumference">, radius: number, from: readonly [number, number],
 ): IDrawn {
   let now: IDrawn = draw(...from);
   let best: IDrawn = now;
   let slopes: readonly [readonly [number, number], readonly [number, number]] = [[2 * Math.PI, 0], [0, 4]];
-  const errorsOf = ({ girth, base }: IDrawn): readonly [number, number] => [body.neckCircumference - girth, body.neckBaseCircumference - base];
+  const errorsOf = ({ girth, base }: IDrawn): readonly [number, number] => [girth === null ? 0 : body.neckCircumference - girth, base === null ? 0 : body.neckBaseCircumference - base];
   const farOf = (one: IDrawn): number => Math.max(...errorsOf(one).map(Math.abs));
   for (let i: number = 0; i < ROUNDS && farOf(now) > TAPE; ++i) {
+    // A missing section gives no slope for a coupled correction.
+    if (now.girth === null || now.base === null) break;
     const [[a, b], [c, d]] = slopes;
     const [girth, base]: readonly [number, number] = errorsOf(now);
     const whole: number = a * d - b * c;
+    if (whole === 0 || a === 0) break;
     const move = (one: number): number => Math.max(-MOST * radius, Math.min(MOST * radius, one));
     const wider: number = move((a * base - c * girth) / whole);
     // A base that can go no farther leaves its tape as it is, and the neck has its own beside it.
     const size: number = move(now.end * wider > 0 ? girth / a : (d * girth - b * base) / whole);
-    const next: IDrawn = draw(Math.max(SHARE[0] * radius, Math.min(SHARE[1] * radius, now.size + size)), now.wide + wider);
+    const next: IDrawn = draw(Math.max(SHARE[0] * radius, Math.min(SHARE[1] * radius, now.size + size)), now.wide + wider, now);
+    if (next.girth === null || next.base === null) break;
     const [x, y]: [number, number] = [next.size - now.size, next.wide - now.wide];
     const long: number = x * x + y * y;
     // Both sizes stand at their bounds, and no neck of this person comes nearer.
@@ -386,6 +397,8 @@ interface IDrawn {
   /** Place of the side neck points. */
   readonly ridge: number;
   /** Tapes round the neck and round its base. */
-  readonly girth: number;
-  readonly base: number;
+  readonly girth: number | null;
+  readonly base: number | null;
+  readonly missing?: number;
+  readonly baseMissing?: number;
 }

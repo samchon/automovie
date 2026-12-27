@@ -20,10 +20,12 @@ const REACH: number = 12;
  * @param plane A point of it, and its unit normal along the tube.
  * @param place Place from which the skin in the plane is looked for.
  * @param step Way between two sections, in bones.
+ * @param missing Receives the first direction without a bracket, in degrees.
  */
 export function tapeHumanPlane(
   { at }: Pick<IHumanLimbTube, "at">, plane: { readonly point: AutoMovieVector3Tuple; readonly normal: AutoMovieVector3Tuple }, place: number, step: number,
-): number {
+  missing?: (turn: number) => void,
+): number | null {
   const { point: origin, normal: along } = plane;
   const across: AutoMovieVector3Tuple = V.unit(V.cross(along, Math.abs(along[0]) < 0.5 ? [1, 0, 0] : [0, 1, 0]))!;
   const other: AutoMovieVector3Tuple = V.cross(along, across);
@@ -40,15 +42,28 @@ export function tapeHumanPlane(
     }
     return row[turn]!;
   };
-  let points: readonly [number, number][] = Array.from({ length: TURNS }, (_, turn): [number, number] => {
-    // From the place itself over the sections to the first one beyond the plane, however far the skin leans here.
-    const back: boolean = read(0, turn).ahead > 0;
+  let points: [number, number][] = [];
+  for (let turn: number = 0; turn < TURNS; ++turn) {
     let i: number = 0;
-    while (Math.abs(i) < REACH && read(i, turn).ahead > 0 === back) i += back ? -1 : 1;
+    let current: IPoint = read(i, turn);
+    const back: boolean = current.ahead > 0;
+    while (Math.abs(i) < REACH && current.ahead !== 0 && (current.ahead > 0) === back) {
+      i += back ? -1 : 1;
+      current = read(i, turn);
+    }
+    if (current.ahead === 0) {
+      points.push([current.x, current.y]);
+      continue;
+    }
+    if ((current.ahead > 0) === back) {
+      missing?.(360 * turn / TURNS);
+      return null;
+    }
     const before: number = back ? i + 1 : i - 1;
-    const middle: number = Math.abs(read(i, turn).ahead) < Math.abs(read(before, turn).ahead) ? i : before;
-    return cross(read(middle - 1, turn), read(middle, turn), read(middle + 1, turn), middle === i ? before - i : i - before);
-  });
+    // At the last row the third sample has to be on the inner side.
+    const middle: number = Math.abs(i) < REACH && Math.abs(current.ahead) < Math.abs(read(before, turn).ahead) ? i : before;
+    points.push(cross(read(middle - 1, turn), read(middle, turn), read(middle + 1, turn), middle === i ? before - i : i - before));
+  }
   for (let i: number = 0; i < HALVES; ++i) points = points.flatMap((point, k) => [point, halve(points, k)]);
   return tapeHumanPoints(points);
 }

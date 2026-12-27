@@ -72,7 +72,9 @@ test("the forearm has the breadth and the depth that were measured on it, togeth
     const tube: IHumanLimbTube = prepareHumanLimbTube(form, joints, [0, 0, 1], { ...body, ...more }, (measure) => told.push(measure));
     const middle: [number, number] = middleOf(tube, place);
     assert.deepEqual(told, []);
-    near(tapeHumanAcross(tube, joints, place), body.forearmCircumference, 0.05, "tape");
+    const across: number | null = tapeHumanAcross(tube, joints, place);
+    assert.ok(across !== null);
+    near(across, body.forearmCircumference, 0.05, "tape");
     const radius: (direction: number) => number = radiusOf(tube, place, middle);
     return [spanHumanSkin(radius, 0), spanHumanSkin(radius, 90)];
   };
@@ -169,7 +171,11 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
   /** Girth of a tube as it is taped there: in the section, square to the bone, or the least one of a way. */
   const girthOf = (tube: IHumanLimbTube, place: number): number => {
     const { across, least = 0 }: IHumanLimbForm.IStation = form.stations.find((station) => station.place === place)!;
-    if (across) return tapeHumanAcross(tube, joints, place);
+    if (across) {
+      const length: number | null = tapeHumanAcross(tube, joints, place);
+      assert.ok(length !== null);
+      return length;
+    }
     return Math.min(...(least ? [0, 0.25, 0.5, 0.75, 1] : [0]).map((share) => tapeOf(tube, place + share * least, middleOf(tube, place + share * least))));
   };
 

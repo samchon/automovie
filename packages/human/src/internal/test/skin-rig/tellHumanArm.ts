@@ -85,7 +85,7 @@ function tapesOf(bones: readonly AutoMovieVector3Tuple[], body: Parameters<typeo
   const tube: ReturnType<typeof prepareHumanLimbTube> = prepareHumanLimbTube(form, bones, [0, 0, 1], body, undefined, undefined, true);
   return form.stations.filter(({ place }) => place > 1.05 && place < 2.98).map(({ place, girth }) => {
     const asked: number = Object.entries(girth).reduce((sum, [tape, share]) => sum + share * (body[tape as keyof IHumanGirths] as number), 0);
-    return `at ${place.toFixed(3)} ${tapeHumanAcross(tube, bones, place).toFixed(1)} for ${asked.toFixed(1)}`;
+    return `at ${place.toFixed(3)} ${tapeHumanAcross(tube, bones, place)?.toFixed(1) ?? "missing"} for ${asked.toFixed(1)}`;
   }).join(", ");
 }
 

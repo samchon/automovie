@@ -46,10 +46,10 @@ function tell(name: string, variants: readonly string[]): void {
       return ([[side, -1], [side, 1], [front, 1], [front, -1]] as const).map(([to, sign]) => Math.max(...cut.map((point) => sign * V.dot(point, to))));
     });
     const armpit: number = 1 + (bones[1]![1] - body.axillaHeight) / V.distance(bones[1]!, bones[2]!);
-    console.log(`${variant || "as stated"}, axillary ${tapeHumanAcross(tube, bones, armpit).toFixed(1)} for ${body.axillaryArmCircumference.toFixed(1)}, upper arm ${tapeHumanAcross(tube, bones, 1.5).toFixed(1)} for ${body.upperArmCircumference.toFixed(1)}${lost.length ? `, not met: ${lost.join(", ")}` : ""}`);
+    console.log(`${variant || "as stated"}, axillary ${tapeHumanAcross(tube, bones, armpit)?.toFixed(1) ?? "missing"} for ${body.axillaryArmCircumference.toFixed(1)}, upper arm ${tapeHumanAcross(tube, bones, 1.5)?.toFixed(1) ?? "missing"} for ${body.upperArmCircumference.toFixed(1)}${lost.length ? `, not met: ${lost.join(", ")}` : ""}`);
     WAYS.forEach((way, i) => console.log(`  ${way}: ${cuts.map((sizes) => sizes[i]!.toFixed(1)).join(" ")}`));
     console.log(`  breadth: ${cuts.map((sizes) => (sizes[0]! + sizes[1]!).toFixed(1)).join(" ")}`);
-    console.log(`  forearm ${body.forearmCircumference.toFixed(1)}, girth from 2.10 by 0.02: ${Array.from({ length: 11 }, (_, i) => tapeHumanAcross(tube, bones, 2.1 + 0.02 * i).toFixed(1)).join(" ")}`);
+    console.log(`  forearm ${body.forearmCircumference.toFixed(1)}, girth from 2.10 by 0.02: ${Array.from({ length: 11 }, (_, i) => tapeHumanAcross(tube, bones, 2.1 + 0.02 * i)?.toFixed(1) ?? "missing").join(" ")}`);
   }
 }
 

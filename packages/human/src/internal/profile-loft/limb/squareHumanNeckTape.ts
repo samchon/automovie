@@ -17,25 +17,35 @@ const NEAR: number = 6;
  * @param read Tape in the plane of a normal: left, up and forward.
  * @param limit Greatest lean in degrees before the tape reaches the skull.
  */
-export function squareHumanNeckTape(read: (normal: AutoMovieVector3Tuple) => number, limit: number = LEAN.most): number {
+export function squareHumanNeckTape(read: (normal: AutoMovieVector3Tuple) => number | null, limit: number = LEAN.most): number | null {
   const most: number = Math.max(0, Math.min(LEAN.most, limit));
-  let best: number = Infinity;
-  const at = (degrees: number): number => {
+  let best: number | null = null;
+  let direction: number = 0;
+  const trials = new Map<number, number | null>();
+  const at = (degrees: number): number | null => {
+    const old = trials.get(degrees);
+    if (old !== undefined) return old;
     const lean: number = degrees * Math.PI / 180;
-    const tape: number = read([0, AutoMovieGeometryMath.cos(lean), AutoMovieGeometryMath.sin(lean)]);
-    best = Math.min(best, tape);
+    const tape = read([0, AutoMovieGeometryMath.cos(lean), AutoMovieGeometryMath.sin(lean)]);
+    trials.set(degrees, tape);
+    if (tape !== null && (best === null || tape < best)) {
+      best = tape;
+      direction = degrees;
+    }
     return tape;
   };
   if (most === 0) return at(0);
   const least = (center: number, step: number): number => {
     const apart: number = Math.min(step, most / 2);
     const lean: number = Math.max(apart, Math.min(most - apart, center));
-    const [low, mean, high]: [number, number, number] = [at(lean - apart), at(lean), at(lean + apart)];
+    const [low, mean, high] = [at(lean - apart), at(lean), at(lean + apart)] as const;
+    if (low === null || mean === null || high === null) return direction;
     const bend: number = low - 2 * mean + high;
     const off: number = bend > 0 ? (low - high) / (2 * bend) : low < high ? -1 : 1;
     return Math.max(0, Math.min(most, lean + apart * off));
   };
   const first: number = least(LEAN.middle, LEAN.step);
+  if (best === null) return null;
   const last: number = most <= 2 * NEAR ? first : least(first, NEAR);
   at(last);
   return best;

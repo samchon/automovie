@@ -15,8 +15,8 @@ const STEP: number = 0.02;
  *
  * @param joints Joints of the limb. The bone of the place runs from one of them to the next, and the last one goes on.
  */
-export function tapeHumanAcross(tube: Pick<IHumanLimbTube, "at">, joints: readonly AutoMovieVector3Tuple[], place: number): number {
+export function tapeHumanAcross(tube: Pick<IHumanLimbTube, "at">, joints: readonly AutoMovieVector3Tuple[], place: number, missing?: (turn: number) => void): number | null {
   const bone: number = Math.min(joints.length - 2, Math.floor(place));
   const way: AutoMovieVector3Tuple = V.sub(joints[bone + 1]!, joints[bone]!);
-  return tapeHumanPlane(tube, { point: V.add(joints[bone]!, V.scale(way, place - bone)), normal: V.unit(way)! }, place, STEP);
+  return tapeHumanPlane(tube, { point: V.add(joints[bone]!, V.scale(way, place - bone)), normal: V.unit(way)! }, place, STEP, missing);
 }

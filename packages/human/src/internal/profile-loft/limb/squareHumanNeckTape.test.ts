@@ -15,7 +15,9 @@ function tapeOf(degrees: number, radius: number): number {
     const angle: number = turn * Math.PI / 180;
     return [radius * AutoMovieGeometryMath.cos(angle), 100 * place, 100 * place * s / c + radius / c * AutoMovieGeometryMath.sin(angle)];
   };
-  return squareHumanNeckTape((normal) => tapeHumanPlane({ at }, { point: [0, 0, radius / c], normal }, 0.2, 0.08));
+  const result = squareHumanNeckTape((normal) => tapeHumanPlane({ at }, { point: [0, 0, radius / c], normal }, 0.2, 0.08));
+  assert.ok(result !== null);
+  return result;
 }
 
 test("the girth of a neck is taken square to it, however it leans over the bones", (): void => {
@@ -28,11 +30,22 @@ test("the girth of a neck is taken square to it, however it leans over the bones
 
 test("the neck tape stops at the hollow before the skull", (): void => {
   for (const limit of [0, 4, 16, 33]) {
-    const girth: number = squareHumanNeckTape(([, y, z]) => {
+    const girth = squareHumanNeckTape(([, y, z]) => {
       const degrees: number = AutoMovieGeometryMath.atan2(z, y) * 180 / Math.PI;
       assert.ok(degrees >= 0 && degrees <= limit + 1e-8);
       return 350 - degrees;
     }, limit);
+    assert.ok(girth !== null);
     assert.ok(Math.abs(girth - (350 - limit)) < 1e-8);
   }
+});
+
+
+test("a repeated direction is cut once and three open sections do not define a parabola", (): void => {
+  let count: number = 0;
+  assert.equal(squareHumanNeckTape(() => { ++count; return null; }), null);
+  assert.equal(count, 3);
+  count = 0;
+  assert.equal(squareHumanNeckTape(() => { ++count; return 300; }, 6), 300);
+  assert.equal(count, 3);
 });

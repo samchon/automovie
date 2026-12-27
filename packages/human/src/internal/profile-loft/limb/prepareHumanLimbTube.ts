@@ -35,14 +35,20 @@ export function prepareHumanLimbTube(
     const tube: IHumanLimbTube = lay(form.stations.map(({ girth, ...station }) => ({
       ...station, girth: Object.fromEntries(Object.entries(girth).map(([tape, share]) => [tape, share * (factors[tape] ?? 1)])),
     })), (...one) => misses.push(one));
-    const drawn: readonly number[] = tapes.map(({ level }) => tapeHumanAcross(tube, joints, level));
-    const short: readonly ITape[] = tapes.filter(({ asked }, i) => Math.abs(asked - drawn[i]!) >= EVEN);
-    if (round === ROUNDS || short.length === 0) {
-      misses.push(...short.map((one): Parameters<HumanGirthMiss> => [one.tape, one.level, one.asked, drawn[tapes.indexOf(one)]!]));
+    const missing: number[] = [];
+    const drawn = tapes.map(({ level }, i) => tapeHumanAcross(tube, joints, level, (turn) => { missing[i] = turn; }));
+    const short: boolean = tapes.some(({ asked }, i) => drawn[i] !== null && Math.abs(asked - drawn[i]!) >= EVEN);
+    if (round === ROUNDS || !short) {
       for (const one of misses) miss?.(...one);
+      tapes.forEach(({ tape, level, asked }, i) => {
+        const length = drawn[i]!;
+        if (drawn[i] === null) miss?.missing?.(tape, level, asked, `The plane misses direction ${missing[i]} degrees.`);
+        else if (Math.abs(asked - length) >= EVEN) miss?.(tape, level, asked, length);
+      });
       return tube;
     }
-    factors = { ...factors, ...Object.fromEntries(tapes.map(({ tape, asked }, i) => [tape, (factors[tape] ?? 1) * asked / drawn[i]!])) };
+    factors = { ...factors, ...Object.fromEntries(tapes.flatMap(({ tape, asked }, i) =>
+      drawn[i] === null ? [] : [[tape, (factors[tape] ?? 1) * asked / drawn[i]!]])) };
   }
 }
 

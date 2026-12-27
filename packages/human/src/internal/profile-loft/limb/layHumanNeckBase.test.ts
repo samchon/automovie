@@ -49,9 +49,11 @@ const placeOf = (form: IHumanLimbForm, level: IHumanLimbForm.IStation["level"]):
 const neckOf = (form: IHumanLimbForm): number => form.stations.find(({ median, place }) => median?.front === undefined && place > placeOf(form, "sideNeck"))!.place;
 
 function tapeOf({ body, form, tube }: ILaid): number {
-  return tapeHumanNeckBase(tube.at, {
+  const length = tapeHumanNeckBase(tube.at, {
     cervicale: placeOf(form, "cervicale"), sideNeck: body.sideNeckPointHeight, low: placeOf(form, "suprasternale"), high: neckOf(form),
   }).girth;
+  assert.ok(length !== null);
+  return length;
 }
 
 /** The median skin at the height of a point, behind or before the bones. */
@@ -206,7 +208,9 @@ describe("layHumanNeckBase", (): void => {
       const girth: number = Math.min(...Array.from({ length: 46 }, (_, index) => {
         const degree: number = Math.min(limit, index);
         const normal: AutoMovieVector3Tuple = [0, AutoMovieGeometryMath.cos(degree * Math.PI / 180), AutoMovieGeometryMath.sin(degree * Math.PI / 180)];
-        return tapeHumanPlane(neck, { point, normal }, neck.placeOf([0, height + point[2] * normal[2] / normal[1], 0])!, 0.08);
+        const length = tapeHumanPlane(neck, { point, normal }, neck.placeOf([0, height + point[2] * normal[2] / normal[1], 0])!, 0.08);
+        assert.ok(length !== null);
+        return length;
       }));
       assert.ok(Math.abs(girth - body.neckCircumference) <= 0.5, `${girth} for ${body.neckCircumference} at ${height}`);
     }

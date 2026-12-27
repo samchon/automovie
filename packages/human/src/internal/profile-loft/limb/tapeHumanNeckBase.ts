@@ -31,22 +31,25 @@ export function tapeHumanNeckBase(
   { cervicale, sideNeck, low, high }: {
     readonly cervicale: number; readonly sideNeck: number; readonly low: number; readonly high: number;
   },
-): { readonly girth: number; readonly back: AutoMovieVector3Tuple; readonly middle: AutoMovieVector3Tuple } {
+): { readonly girth: number | null; readonly missing?: number; readonly back: AutoMovieVector3Tuple; readonly middle: AutoMovieVector3Tuple } {
   const back: AutoMovieVector3Tuple = at(cervicale, -90);
   const side: AutoMovieVector3Tuple = findHumanNeckSide(at, { sideNeck, low, high }, [0, sideNeck, back[2]]);
   const way: AutoMovieVector3Tuple = [0, side[1] - back[1], side[2] - back[2]];
   const reach: number = V.norm(way);
+  const middle: AutoMovieVector3Tuple = [0, side[1], side[2]];
+  if (reach === 0 || side[0] === 0) return { girth: null, back, middle, missing: 0 };
   const normal: AutoMovieVector3Tuple = [0, way[2] / reach, -way[1] / reach];
   const points: [number, number][] = [[0, 0], [side[0], reach], [-side[0], reach]];
   for (let turn: number = TURN - 90; turn <= 90; turn += TURN) {
     const met: number | null = AutoMovieGeometryIllinois.root(
       (place) => V.dot(normal, V.sub(at(place, turn), back)), low, high, PLANE, ROUNDS);
-    if (met === null) continue;
+    if (met === null) return { girth: null, back, middle, missing: turn };
     const point: AutoMovieVector3Tuple = at(met, turn);
     // Under the side neck points the shoulders stand out beside the neck.
+    if (Math.abs(V.dot(normal, V.sub(point, back))) > PLANE) return { girth: null, back, middle, missing: turn };
     if (point[0] > side[0]) continue;
     const along: number = V.dot(way, V.sub(point, back)) / reach;
     points.push([point[0], along], [-point[0], along]);
   }
-  return { girth: tapeHumanPoints(points), back, middle: [0, side[1], side[2]] };
+  return { girth: tapeHumanPoints(points), back, middle };
 }
