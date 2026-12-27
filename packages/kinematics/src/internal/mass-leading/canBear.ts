@@ -48,7 +48,7 @@ export function canBear(
   const burden: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IApplied> = forceOfBurden(
     {
       relation: contacts[0]!.at.relation,
-      seconds: secondsWithin(interval, bendsOf(staging, pieces, bodies)),
+      seconds: secondsWithin(interval, bendsOf(staging, pieces, bodies, null, interval)),
       read,
       gravity,
       fall: AutoMovieGeometryVector3.length(gravity),
