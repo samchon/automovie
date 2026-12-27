@@ -10,6 +10,8 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieDeliveryCrop,
   IAutoMovieExportError,
+  IAutoMovieExportObservation,
+  IAutoMovieExportOptions,
   IAutoMovieExportOutcome,
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
@@ -264,6 +266,41 @@ export interface IAutoMovieCompilerFilm {
     IAutoMovieExportError,
     IAutoMovieExportReport
   >;
+
+  /**
+   * Reduce sampled surface vertex streams to key moments within `tolerance` metres.
+   *
+   * Returns sorted kept moment indices and measured position and normal observations.
+   */
+  simplifySurfaceMotion?(
+    moments: readonly IAutoMovieCompilerFilm.ISurfaceMoment[],
+    tolerance: number,
+  ): IAutoMovieCompilerFilm.ISurfaceMotion;
+
+  /**
+   * Coarsest binary32-exact switch second in `(after, until]` relative to every
+   * clip start in `starts`, or `null` when none exists.
+   */
+  placeSurfaceSwitch?(
+    after: number,
+    until: number,
+    starts: readonly number[],
+  ): number | null;
+
+  /** Prolong an export clip evaluator past its end with a held final value and zero derivative. */
+  holdDeliveryClip?(
+    clip: IAutoMovieExportSource.IClip,
+    duration: number,
+  ): IAutoMovieExportSource.IClip;
+
+  /**
+   * Apportion `surfaceTolerance` into per-channel animation budgets from lever arms
+   * without overriding explicit unit budgets.
+   */
+  shareSurfaceTolerance?(
+    options: Pick<IAutoMovieExportOptions, "budgets" | "surfaceTolerance">,
+    levers: IAutoMovieCompilerFilm.IDeliveryLevers,
+  ): readonly IAutoMovieExportOptions.IBudget[];
 }
 
 export declare namespace IAutoMovieCompilerFilm {
@@ -653,5 +690,41 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly resources: readonly IAutoMovieExportResource[];
     readonly outcomes: readonly IAutoMovieExportOutcome[];
     readonly localTracks?: boolean;
+  }
+
+  /** One sampled surface vertex and optional normal stream at a local clip second. */
+  export interface ISurfaceMoment {
+    /** Sample instant in clip seconds. */
+    readonly time: number;
+
+    /** Vertex XYZ positions in metres. */
+    readonly positions: ArrayLike<number>;
+
+    /** Unit vertex XYZ normals, or `null` when absent. */
+    readonly normals: ArrayLike<number> | null;
+  }
+
+  /** Kept key indices and measured residuals from surface motion key reduction. */
+  export interface ISurfaceMotion {
+    /** Sorted zero-based indices into the input moments. */
+    readonly kept: readonly number[];
+
+    /** Measured position and normal deviations across omitted moments. */
+    readonly evidence: readonly IAutoMovieExportObservation[];
+  }
+
+  /** Maximum surface displacement per unit channel change, metres per channel unit. */
+  export interface IDeliveryLevers {
+    /** Metres per metre of translation. */
+    readonly translation: number;
+
+    /** Metres per radian of rotation. */
+    readonly rotation: number;
+
+    /** Metres per unit of scale. */
+    readonly scale: number;
+
+    /** Metres per unit of morph weight. */
+    readonly weights: number;
   }
 }
