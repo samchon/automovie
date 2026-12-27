@@ -202,7 +202,7 @@ describe("a dog's cohort", () => {
   test("states a named cohort alone and stands each pair of legs by one measure", () => {
     const show = AutoMovieArchetypeDog.create({ mass: 22, cohort: "show" });
     assert.equal(ids(show.parts).size, show.parts.length);
-    assert.deepEqual(show.unknowns!.map(({ id }) => id), ["foreHeight", "hindHeight"]);
+    assert.deepEqual(show.unknowns!.map(({ id }) => id), ["foreScale", "hindScale"]);
     const { reader } = prepareArchetype(show, { tables: ["extent"], sites: [] });
     for (const limb of Body.LIMBS)
       assertNear(archetypeExtent(reader, "y", [Body.BONES[limb][3]]).low, 0, limb);
