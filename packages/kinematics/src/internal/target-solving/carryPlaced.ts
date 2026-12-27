@@ -22,13 +22,16 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { ITarget } from "./ITarget";
 
 /**
- * Leave each root where an earlier target has placed it, as long as the same contacts hold.
+ * Leave each root where an earlier target has placed it, as long as contacts hold it without a break.
  *
  * A target reads a root from the movement, which does not know yet where the targets of the same pass
  * have put it. So the last pose of a hold would go back, although nothing states any more than that the
  * body stays. One that asks something of the root goes on from there too: what it leaves open, such as
  * the turn of a thing that is held at one point, stays as it is. What the movement itself does since then
  * goes on top.
+ *
+ * A root that is asked for and that its mass has moved stands where it has to be already, so nothing is
+ * added to that.
  *
  * Where the mass changes its support later, its way there is known already. The difference to that
  * way ends there, so it fades evenly until then.
@@ -40,20 +43,23 @@ import type { ITarget } from "./ITarget";
 export function carryPlaced(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
-  { second }: Pick<ITarget, "second">,
+  { second, roots }: Pick<ITarget, "second" | "roots">,
   posed: readonly Pick<IPosedTarget, "second" | "knot" | "laid">[],
   changed: ReadonlyMap<number, readonly number[]>,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const { passes, staging } = timed;
   const placed: Map<number, Pick<IPosedTarget, "second" | "knot">> = new Map();
+  const byMass: ReadonlySet<number> = new Set(Array.from(changed.values()).flat());
   for (const one of posed)
     for (const { body, root } of one.laid)
-      if (root && one.second < second && one.second > (placed.get(body)?.second ?? -Infinity))
+      if (root && one.second < second && !(byMass.has(body) && roots.includes(body)) && one.second > (placed.get(body)?.second ?? -Infinity))
         placed.set(body, one);
   let out: readonly IAutoMovieResolvedPieces[] = pieces;
   for (const [body, { second: then, knot }] of placed) {
-    const isHeld: boolean = rootSections(timed, true).some(({ body: other, by, interval: { start, end } }) =>
-      other === body && by === "rest" && start <= then && second <= end);
+    // One hold may take over from another on the way.
+    const until: number = rootSections(timed, true).reduce((reached, { body: other, by, interval: { start, end } }) =>
+      (other === body && by === "rest" && start <= reached ? Math.max(reached, end) : reached), then);
+    const isHeld: boolean = second <= until;
     const next: number = Math.min(...Array.from(changed, ([at, bodies]) => (then < at && bodies.includes(body) ? at : Infinity)));
     if (!isHeld || next <= second) continue;
     const moved: IAutoMovieRigidTransform[] = [];
