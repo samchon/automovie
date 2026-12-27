@@ -83,6 +83,9 @@ export function drawBeautyLayer(
           width: props.width,
           height: props.height,
           sample: 0,
+          ...(props.supersample === undefined
+            ? {}
+            : { supersample: props.supersample }),
         },
         optics === undefined && !deepOutput
           ? (): void =>

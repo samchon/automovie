@@ -11,4 +11,7 @@ export interface IFilmOcclusionRaster {
 
   /** Samples that the picture is the mean of; one when absent. */
   samples?: number;
+
+  /** Raster pixels per side of an output pixel, for which occlusion is searched once; one when absent. */
+  supersample?: number;
 }

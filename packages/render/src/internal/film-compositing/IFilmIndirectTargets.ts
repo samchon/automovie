@@ -8,6 +8,9 @@ export interface IFilmIndirectTargets {
   /** Raster height in pixels. */
   height: number;
 
+  /** Raster pixels per side of the block that one texel of `raw` stands for. */
+  block: number;
+
   /** View-space normals with the depth texture. */
   normal: THREE.WebGLRenderTarget;
 

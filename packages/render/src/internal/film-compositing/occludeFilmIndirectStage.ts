@@ -22,7 +22,9 @@ import { restoreFilmDestination } from "./restoreFilmDestination";
 /**
  * Measure the occlusion visibility of this draw into the visibility target:
  * a depth and view-space normal prepass at the beauty raster with the
- * background and display overlays off, the horizon search, then its blur.
+ * background and display overlays off, the horizon search, then its blur. The
+ * search runs once for each output pixel, and the blur carries it to every
+ * pixel of the raster.
  *
  * When any mesh in the scene has a bound vertex deformation or a cutout, the
  * prepass swaps each mesh onto a cached vertex-matched `MeshNormalMaterial` instead of binding the
@@ -43,10 +45,15 @@ export function occludeFilmIndirectStage(
   props: IFilmOcclusionRaster,
   shown?: readonly THREE.Object3D[],
 ): void {
+  // Keep every texel in the search when the picture has too few samples
+  // to visit all the cells of an output pixel.
+  const side: number = props.supersample ?? 1;
+  const block: number = (props.samples ?? 1) >= side * side ? side : 1;
   const targets: IFilmIndirectTargets = prepareFilmIndirectTargets(
     stage,
     props.width,
     props.height,
+    block,
   );
   const background: THREE.Scene["background"] = scene.background;
   const override: THREE.Material | null = scene.overrideMaterial;
@@ -147,6 +154,12 @@ export function occludeFilmIndirectStage(
     );
     o.uSteps!.value = occlusion.steps ?? FILM_OCCLUSION_DEFAULTS.steps;
     o.uSample!.value = props.sample;
+    // Each sample of a picture searches another texel of the blocks.
+    stage.block.value = block;
+    stage.cell.set(
+      props.sample % block,
+      Math.floor(props.sample / block) % block,
+    );
     drawFilmIndirectPass(stage, renderer, stage.occlusion, targets.raw);
     const b: Record<string, THREE.IUniform> = stage.blur.uniforms;
     b.tVisibility!.value = targets.raw.texture;

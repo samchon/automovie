@@ -132,5 +132,13 @@ export namespace AutoMovieRenderFilmIndirectStage {
      * @multipleOf 1
      */
     samples?: number;
+    /**
+     * Raster pixels per side of an output pixel. Occlusion is searched once for
+     * each output pixel. Absent, the raster is the output.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    supersample?: number;
   }
 }

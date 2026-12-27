@@ -29,6 +29,11 @@ export interface IDrawBeautyLayer {
   height: number;
 
   /**
+   * Drawn pixels per side of an output pixel; one when absent.
+   */
+  supersample?: number;
+
+  /**
    * Place the layer at an output second: the drawn one or a sample's.
    */
   seek: (seconds: number) => Promise<void>;

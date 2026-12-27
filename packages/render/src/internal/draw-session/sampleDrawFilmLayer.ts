@@ -26,6 +26,9 @@ export function sampleDrawFilmLayer<
     height: props.height,
     seek: placeDrawFilmLayer(props, layer, place),
     camera: props.camera,
+    ...(props.supersample === undefined
+      ? {}
+      : { supersample: props.supersample }),
     ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
   });
 }

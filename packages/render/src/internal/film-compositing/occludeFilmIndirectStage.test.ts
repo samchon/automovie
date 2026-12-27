@@ -55,6 +55,26 @@ function createFakeRenderer(
 }
 
 describe("occludeFilmIndirectStage", (): void => {
+  test("searches one texel of each output pixel, another one in each sample of a picture", (): void => {
+    const stage: IFilmIndirectStage = createFilmIndirectStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    const searched: number[][] = [];
+    const renderer: IAutoMovieRenderFilmIndirectRenderer = createFakeRenderer((): void => {
+      if (renderer.getRenderTarget() !== stage.targets!.raw) return;
+      const { uBlock, uCell } = stage.occlusion.uniforms;
+      searched.push([stage.targets!.raw.width, uBlock!.value, ...uCell!.value.toArray()]);
+    });
+    const raster = { width: 16, height: 16, samples: 5 };
+    try {
+      for (let sample: number = 0; sample < 5; ++sample)
+        occludeFilmIndirectStage(stage, renderer, scene, new THREE.PerspectiveCamera(), OCCLUSION, { ...raster, sample, supersample: 2 });
+      occludeFilmIndirectStage(stage, renderer, scene, new THREE.PerspectiveCamera(), OCCLUSION, { ...raster, sample: 1 });
+    } finally {
+      disposeFilmIndirectStage(stage);
+    }
+    assert.deepEqual(searched, [[8, 2, 0, 0], [8, 2, 1, 0], [8, 2, 0, 1], [8, 2, 1, 1], [8, 2, 0, 0], [16, 1, 0, 0]]);
+  });
+
   test("preserves both destination failures and the interrupted draw while restoring clear policy", (): void => {
     const stage: IFilmIndirectStage = createFilmIndirectStage();
     const scene: THREE.Scene = new THREE.Scene();
