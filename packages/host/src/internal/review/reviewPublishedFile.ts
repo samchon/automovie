@@ -15,7 +15,10 @@ import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import type { InstalledFileHash } from "../file/InstalledFileHash";
+import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import { hashFile } from "../file/hashFile";
+import { hashPresent } from "../file/hashPresent";
 import { readErrorCode } from "../file/readErrorCode";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
@@ -44,7 +47,8 @@ export async function reviewPublishedFile(
       await json(path.resolve(root, options.mark)),
     );
     const file: string = path.resolve(root, options.file ?? previous.file);
-    const sha256: string = await hashReviewFile(file, previous);
+    const hash: InstalledFileHash = createInstalledFileHash();
+    const sha256: string = await hashReviewFile(file, previous, hash);
     if (sha256 !== previous.sha256) {
       const replacement: IReadPublishedReviewResult | null =
         await readPublishedReview(file, sha256).catch((): null => null);
@@ -55,7 +59,7 @@ export async function reviewPublishedFile(
           "Supply the original with --file, or explicitly rebind using --file and --at or --from/--to.\n",
       );
     }
-    await replay({ ...props, out, file, sha256, mark: previous });
+    await replay({ ...props, out, file, sha256, hash, mark: previous });
     return previous;
   }
 
@@ -320,9 +324,10 @@ function describePickHit(
 async function hashReviewFile(
   file: string,
   previous: IAutoMovieHostReviewObservation | null,
+  hash: InstalledFileHash = createInstalledFileHash(),
 ): Promise<string> {
   try {
-    return await hashFile(file);
+    return await hashPresent(hash, file);
   } catch (cause) {
     if (previous === null || readErrorCode(cause) !== "ENOENT") throw cause;
     throw new Error(
@@ -584,7 +589,7 @@ function resolveCut(
  * A frame that a shorter file does not have is named.
  */
 async function replay(props: IReplayProps): Promise<void> {
-  const { mark, root, out, file, sha256 }: IReplayProps = props;
+  const { mark, root, out, file, sha256, hash }: IReplayProps = props;
   process.stdout.write(
     `review source: ${file}\n${reviewFileImplementationAddress(mark)}\n`,
   );
@@ -621,7 +626,7 @@ async function replay(props: IReplayProps): Promise<void> {
         directory,
       });
     await runFfmpeg(ffmpeg, plan.arguments);
-    if ((await hashFile(file)) !== sha256)
+    if ((await hashPresent(hash, file)) !== sha256)
       throw new Error("The reviewed file changed during capture");
     const stills: readonly (readonly [number, string])[] = [
       ...plan.files,
@@ -745,6 +750,9 @@ interface IReplayProps {
 
   /** Digest of the file as it is shown. */
   sha256: string;
+
+  /** Reads the file again only when it has changed. */
+  hash: InstalledFileHash;
   mark: IAutoMovieHostReviewObservation;
 }
 
