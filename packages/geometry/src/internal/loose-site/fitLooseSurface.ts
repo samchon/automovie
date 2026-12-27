@@ -21,7 +21,9 @@ export function fitLooseSurface(places: Float64Array, original: Float64Array): I
   const scaled: Float64Array = moved.map((one: number): number => one / size);
   const rotation: IAutoMovieQuaternion | null = nearestRotation(scaled, APART);
   if (!rotation) return null;
-  const spin: ReturnType<typeof turningSpeedOfFit> = turningSpeedOfFit(rotation, scaled);
+  let read: ReturnType<typeof turningSpeedOfFit> | undefined;
+  const spin = (rate: Float64Array): IAutoMovieVector3 =>
+    (read ??= turningSpeedOfFit(rotation, scaled))(rate);
   return {
     rotation,
     speed: (speeds: Float64Array): IAutoMovieVector3 =>

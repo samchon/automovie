@@ -22,7 +22,7 @@ import { turnLooseCord } from "./turnLooseCord";
  * of the cord at rest, carried by the root of the body, to its direction now.
  *
  * @param places World places of the points of the site, x, y, z of each, in their order.
- * @param speeds Their velocities, metres per second.
+ * @param speeds Their velocities in metres per second, or null for the pose alone.
  * @param root Attitude and turning speed of the root link of the body, in which the part was
  *   stated at rest.
  * @returns `null` where no single attitude is nearest.
@@ -33,12 +33,23 @@ import { turnLooseCord } from "./turnLooseCord";
 export function placeLooseSite(
   site: ILooseSite,
   places: Float64Array,
+  speeds: null,
+  root: { readonly rotation: IAutoMovieQuaternion },
+): Pick<ILooseSitePlace, "at"> | null;
+export function placeLooseSite(
+  site: ILooseSite,
+  places: Float64Array,
   speeds: Float64Array,
   root: { readonly rotation: IAutoMovieQuaternion; readonly angular: IAutoMovieVector3 },
-): ILooseSitePlace | null {
+): ILooseSitePlace | null;
+export function placeLooseSite(
+  site: ILooseSite,
+  places: Float64Array,
+  speeds: Float64Array | null,
+  root: { readonly rotation: IAutoMovieQuaternion; readonly angular?: IAutoMovieVector3 },
+): Pick<ILooseSitePlace, "at"> | ILooseSitePlace | null {
   const position: IAutoMovieVector3 = sumPoints(places, site.weights);
-  const linear: IAutoMovieVector3 = sumPoints(speeds, site.weights);
-  let spin: IAutoMovieVector3;
+  let spin: IAutoMovieVector3 | undefined;
   let turn: IAutoMovieQuaternion;
   if (site.tangent) {
     const turned: ReturnType<typeof turnLooseCord> = turnLooseCord(
@@ -47,25 +58,28 @@ export function placeLooseSite(
     );
     if (!turned) return null;
     turn = AutoMovieGeometryQuaternion.multiply(turned.turn(), root.rotation);
-    spin = turned.spin(
-      sumPoints(speeds, site.tangent),
-      AutoMovieGeometryVector3.scale(root.angular, AutoMovieGeometryQuaternion.DEG2RAD),
-    );
+    if (speeds)
+      spin = turned.spin(
+        sumPoints(speeds, site.tangent),
+        AutoMovieGeometryVector3.scale(root.angular!, AutoMovieGeometryQuaternion.DEG2RAD),
+      );
   } else {
     const fit: ReturnType<typeof fitLooseSurface> = fitLooseSurface(places, site.rest);
     if (!fit) return null;
     turn = fit.rotation;
-    spin = fit.speed(speeds);
+    if (speeds) spin = fit.speed(speeds);
   }
+  const at: ILooseSitePlace["at"] = {
+    position,
+    rotation: AutoMovieGeometryQuaternion.normalize(
+      AutoMovieGeometryQuaternion.multiply(turn, site.rotation),
+    ),
+  };
+  if (!speeds || !spin) return { at };
   return {
-    at: {
-      position,
-      rotation: AutoMovieGeometryQuaternion.normalize(
-        AutoMovieGeometryQuaternion.multiply(turn, site.rotation),
-      ),
-    },
+    at,
     velocity: {
-      linear,
+      linear: sumPoints(speeds, site.weights),
       angular: AutoMovieGeometryVector3.scale(spin, 1 / AutoMovieGeometryQuaternion.DEG2RAD),
     },
   };
