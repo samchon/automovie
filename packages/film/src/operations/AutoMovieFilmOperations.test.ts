@@ -462,11 +462,15 @@ describe("AutoMovieFilmOperations.install", (): void => {
 
     const postView = film.view("postShot", 1);
     assert.ok(postView.success, JSON.stringify(postView));
-    assert.ok(Number.isFinite(postView.value.camera.position.z));
+    // A metre on z = 0 fills 60% of the 24 mm gate at 50 mm focal length.
+    assert.ok(Math.abs(postView.value.camera.position.z - 125 / 36) < 1e-12);
 
     const horseView = film.view("horseShot", 1);
     assert.ok(horseView.success, JSON.stringify(horseView));
-    assert.ok(Number.isFinite(horseView.value.camera.position.x));
+    // Looking down -X, both the poll at 1.1 m and the dock at -0.75 m
+    // must lie between the 0.1 m and 100 m clipping planes.
+    const x = horseView.value.camera.position.x;
+    assert.ok(x >= 1.2 && x <= 99.25);
     assert.notDeepEqual(postView.value.camera.position, horseView.value.camera.position);
 
     const renamed = makeFilm(

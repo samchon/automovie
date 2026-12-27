@@ -32,8 +32,10 @@ test("narrow apertures preserve finite disk offsets when the focal length alone 
     assert.ok(Math.abs(axis * 1e-310 - extent) < 1e-12, String(axis));
   for (const { seconds, eye } of plan) {
     assert.equal(seconds, 2);
-    // The aperture offsets must be representable even when the intermediate focal length is not.
-    assert.ok(eye && Number.isFinite(eye.x) && Number.isFinite(eye.y));
+    // Every sample stays in the disk. Scale before squaring, with the
+    // same allowance for the rounded aperture as at the first corner.
+    assert.ok(eye);
+    assert.ok(Math.hypot(eye.x * 1e-310, eye.y * 1e-310) <= -extent * Math.SQRT2 + 1e-12);
   }
 });
 
