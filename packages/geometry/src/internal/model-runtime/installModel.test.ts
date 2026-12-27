@@ -5,8 +5,14 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IEnvironmentInput } from "../environment-runtime/IEnvironmentInput";
+import { environmentKey } from "../environment-runtime/environmentKey";
+import { environmentLayout } from "../environment-runtime/environmentLayout";
+import { placedModelPath } from "../environment-runtime/placedModelPath";
+import { pathNode } from "../path-tree/pathNode";
 import { identity } from "../rigid-transforms/transform/identity";
 import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
+import { digestTestContent } from "../test/model/digestTestContent";
 import { widgetModel } from "../test/model/widgetModel";
 
 describe("installModel products, findings, isolation, and caching", () => {
@@ -278,6 +284,82 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.equal(first.value.key, key);
     assert.equal(again.value.key, key);
     assert.equal(reads, 1);
+  });
+
+  test("placing a publication repeatedly reads its key but names the drawing only once", () => {
+    for (const count of [1, 10, 20, 40]) {
+      for (const distinct of count === 1 ? [1] : [1, count]) {
+        let reads = 0;
+        let keys = 0;
+        const { set, view } = createCachedModelHarness(() => { ++reads; });
+
+        function box(index: number, width: number): IEnvironmentInput.IModel {
+          const id = `box${index}`;
+          set(widgetModel({ id, draw: { family: "widget", units: { width: "m" }, fixed: { width } } }));
+          const result = view.compile(id);
+          assert.ok(result.success);
+          const given = result.value;
+          const scene = view.product(given, { type: "scene" });
+          const fixed = view.product(given, { type: "fixedParts" });
+          const solids = view.product(given, { type: "solids" });
+          assert.ok(scene.success && fixed.success && solids.success);
+          return {
+            publication: {
+              model: given.model,
+              get key(): string {
+                ++keys;
+                return given.key;
+              },
+            },
+            scene: scene.value,
+            fixed: fixed.value,
+            joints: [],
+            laws: [],
+            solids: solids.value,
+          };
+        }
+
+        const boxes = Array.from({ length: distinct }, (_, i) => box(i, 1 + i / 100));
+        function place(expectedReads: number) {
+          const models: IEnvironmentInput["models"] = { next: new Map() };
+          const entries = Array.from({ length: count }, (_, i) => {
+            const model = boxes[i % distinct]!;
+            const id = `place${i}`;
+            const ref = { type: "reference", target: "model", id: model.publication.model.id } as const;
+            pathNode(models, placedModelPath(id, ref)).value = model;
+            return {
+              type: "place", id, place: { offset: { x: i * 3, y: 0, z: 0 } },
+              content: { type: "object", model: ref },
+            } as const;
+          });
+          const input: IEnvironmentInput = { source: { type: "environment", id: "yard", entries }, scope: [], models };
+          // Product reads above also visit the scene. Only count it while naming the input and layout.
+          reads = 0;
+          keys = 0;
+          const request = digestTestContent(environmentKey(input));
+          assert.deepEqual([keys, reads], [count, expectedReads]);
+          let digests = 0;
+          const state = environmentLayout(input, (value) => {
+            ++digests;
+            return digestTestContent(value);
+          }, (fault) => assert.fail(fault.message));
+          assert.equal(state.layout.placements.length, count);
+          assert.deepEqual([keys, reads, digests], [2 * count, expectedReads, 2]);
+          return { request, layout: state.layout.key, world: state.worldKey };
+        }
+
+        const first = place(distinct);
+        assert.deepEqual(place(0), first);
+        const original = boxes[0]!;
+        boxes[0] = box(0, 2);
+        const edited = place(1);
+        assert.notEqual(edited.request, first.request);
+        assert.notEqual(edited.layout, first.layout);
+        assert.deepEqual(place(0), edited);
+        boxes[0] = original;
+        assert.deepEqual(place(0), first);
+      }
+    }
   });
 
   test("a signed zero in the draw survives edits, reuse and publication", () => {
