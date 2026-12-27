@@ -366,6 +366,12 @@ export namespace IAutoMovieGeometryPartCompiled {
 
     /** Rest value of the channel. */
     readonly rest: number;
+
+    /** Greatest change per second, where one is stated. */
+    readonly speed?: number;
+
+    /** Greatest error that counts as none, where one is stated. */
+    readonly tolerance?: number;
   }
 
   /** One row in a piecewise-linear follower coupling table. */

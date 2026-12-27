@@ -33,6 +33,15 @@ export interface IAutoMovieGeometryPartInput {
     occurrencePath: readonly string[],
   ) => IAutoMovieGeometryPartCompiled | null;
 
+  /**
+   * Supply the bound use of one keyed copy by its occurrence path, for a caller that binds
+   * each copy with sizes or choices of its own. Absent or `null`, the copy takes the use that
+   * states it, with its own `values`.
+   */
+  readonly resolveCopy?: (
+    occurrencePath: readonly string[],
+  ) => IAutoMoviePartUse | null;
+
   /** Optional enclosing visual detail intent; defaults to `"low"` when absent. */
   readonly detail?: "low" | "high";
 

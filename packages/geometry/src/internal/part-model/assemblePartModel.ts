@@ -400,6 +400,8 @@ export function assemblePartModel(
                         ? { least: ch.range[0], most: ch.range[1] }
                         : null,
                     rest: ch.rest,
+                    ...(ch.speed !== undefined ? { speed: ch.speed } : {}),
+                    ...(ch.tolerance !== undefined ? { tolerance: ch.tolerance } : {}),
                   })),
                 }
               : {}),
@@ -1009,7 +1011,16 @@ export function assemblePartModel(
         }
       }
       for (const [siteName, rawSite] of Object.entries(framePart.sites ?? {})) {
-        if (!siteName) continue;
+        if (!siteName) {
+          issues.tell(
+            "model.assembly",
+            "range",
+            [...sourcePath, "sites"],
+            `Site name cannot be empty.`,
+            siteName,
+          );
+          continue;
+        }
         const boundSite: IAutoMoviePartSurface | undefined = issues.attempt(
           "model.bind",
           [...sourcePath, "sites", siteName],
@@ -1084,6 +1095,26 @@ export function assemblePartModel(
         (): IModelRecord => suppliedModel(scene, rawSource.type === "rig", issues),
       );
       if (!record) return tree;
+      for (const [member, rows] of Object.entries(record.statedRig ?? {}))
+        for (const index of rows.keys())
+          issues.warn(
+            "model.assembly",
+            "unsupported",
+            [...sourcePath, "source", "source", "entity", member, index],
+            `A part-model does not carry the "${member}" of an imported rig, so this statement is left out.`,
+            member,
+            "Count on the links, the joints and the bodies of an imported rig alone.",
+          );
+      for (const joint of record.joints)
+        if (joint.axes.length > 1)
+          issues.warn(
+            "model.assembly",
+            "unsupported",
+            [...sourcePath, "source", "source", "entity", "joints", joint.id],
+            `The imported joint "${joint.id}" moves about its first axis alone, because a part-model reads one axis of a joint.`,
+            joint.id,
+            "Import a chain of joints with one axis each.",
+          );
 
       const entityRootId: string = record.model.entity?.root.id ?? "root";
       const linkMap: Map<string, string> = new Map([[entityRootId, tree.rootLink]]);
@@ -1400,7 +1431,7 @@ export function assemblePartModel(
               `${useName}[${copy.key}]`,
             ];
             const sub: ISubtree = buildUse(
-              rawUse,
+              input.resolveCopy?.(childOccPath) ?? rawUse,
               childOccPath,
               copyPath,
               detail,
@@ -2076,7 +2107,27 @@ export function assemblePartModel(
           unit: ch.unit,
           range: ch.range ? [ch.range.least, ch.range.most] : null,
           rest: ch.rest,
+          ...(ch.speed !== undefined ? { speed: ch.speed } : {}),
+          ...(ch.tolerance !== undefined ? { tolerance: ch.tolerance } : {}),
         });
+      }
+
+      // Tell each further statement for the rig, which no part-model carries yet.
+      const { channels: _channels, couplings: _couplings, ...unread } = assembly.rig ?? {};
+      for (const [member, rows] of Object.entries(unread)) {
+        const memberPath: readonly (string | number)[] = [...sourcePath, "rig", member];
+        const places: readonly (readonly (string | number)[])[] = Array.isArray(rows)
+          ? rows.map((_row: unknown, index: number) => [...memberPath, index])
+          : [memberPath];
+        for (const place of places)
+          issues.warn(
+            "model.assembly",
+            "unsupported",
+            place,
+            `A part-model does not carry the "${member}" of a rig, so this statement is left out.`,
+            member,
+            "Count on the channels and the couplings of a part-model alone.",
+          );
       }
 
       // Export public ports.
@@ -2201,13 +2252,31 @@ export function assemblePartModel(
       }
 
       // Collect local outputs mapped to internal channel ids.
-      for (const output of assembly.outputs ?? []) {
-        if (output.to.type === "fill" && typeof output.to.share !== "number")
+      for (const [index, output] of (assembly.outputs ?? []).entries()) {
+        const outputPath: readonly (string | number)[] = [...sourcePath, "outputs", index];
+        if (output.to.type === "fill" && typeof output.to.share !== "number") {
+          issues.tell(
+            "model.assembly",
+            "unsupported",
+            [...outputPath, "to"],
+            `The fill of "${output.to.part}" states a depth, and a part-model reads its share alone.`,
+            output.to.depth,
+          );
           continue;
-        const mappedChannel: string =
+        }
+        const mappedChannel: string | undefined =
           localChannelIds.get(output.channel) ??
-          localControlTarget.get(output.channel) ??
-          output.channel;
+          localControlTarget.get(output.channel);
+        if (mappedChannel === undefined) {
+          issues.tell(
+            "model.assembly",
+            "reference",
+            [...outputPath, "channel"],
+            `Assembly has no channel "${output.channel}" to move an output.`,
+            output.channel,
+          );
+          continue;
+        }
         tree.outputs.push({
           ...output,
           channel: mappedChannel,
@@ -2897,6 +2966,7 @@ function subtreeFromCompiled(
       mapId: (local: string): string | null => local,
     });
   }
+  tree.outputs.push(...(compiled.scene.outputs ?? []));
   tree.materials.push(...compiled.model.materials);
   return { ...tree, rootLink };
 }

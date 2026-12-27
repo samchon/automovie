@@ -40,6 +40,14 @@ export function realizePartAppearance(
     const parts: IAutoMovieModelPart[] = compiled.scene.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => ({ ...part }),
     );
+    if (parts.length === 0)
+      issues.tell(
+        "model.drawing",
+        "missing",
+        ["root"],
+        `No part of the model "${compiled.id}" is drawn.`,
+        compiled.id,
+      );
     const materials: IAutoMovieMaterial[] = [...compiled.scene.materials];
     let clearMaterialId: string | undefined;
     const ensureClearMaterial = (): string => {

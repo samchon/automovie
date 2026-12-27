@@ -90,7 +90,6 @@ export function resolvePartCouplings(
       const law: IJointLaw | null = readJointLaw(
         coupling,
         ({ of: local, axis }): string | null => {
-          if (axis !== undefined) return null;
           const mapped: string | null = mapId(local);
           if (mapped === null) {
             missing = true;
@@ -102,10 +101,14 @@ export function resolvePartCouplings(
               local,
             );
           }
-          return mapped;
+          return axis === undefined ? mapped : null;
         },
       );
-      if (missing || law === null) continue;
+      if (missing) continue;
+      if (law === null) {
+        leaveOut(coupling, path);
+        continue;
+      }
       if (lawMap.has(law.id)) {
         issues.tell(
           "model.assembly",
@@ -132,13 +135,7 @@ export function resolvePartCouplings(
       continue;
     }
 
-    if (
-      coupling.type === "rod" ||
-      coupling.type === "swing" ||
-      coupling.type === "loop"
-    ) {
-      rigCouplings.push(coupling);
-    }
+    leaveOut(coupling, path);
   }
 
   for (const [jointId, drive] of jointDrives) {
@@ -161,6 +158,21 @@ export function resolvePartCouplings(
   for (const id of lawMap.keys()) visit(id);
 
   return { laws: ordered, latches, rigCouplings };
+
+  /** Tell a coupling that no part-model follows yet. */
+  function leaveOut(
+    { type, id }: IAutoMovieModelCoupling,
+    path: readonly (string | number)[],
+  ): void {
+    issues.warn(
+      "model.assembly",
+      "unsupported",
+      path,
+      `The ${type} coupling "${id}" is left out, because a part-model does not read this form of it.`,
+      id,
+      "State the coupling as a latch, or as a sum or a table that always binds.",
+    );
+  }
 
   function visit(id: string): void {
     const current = state.get(id);
