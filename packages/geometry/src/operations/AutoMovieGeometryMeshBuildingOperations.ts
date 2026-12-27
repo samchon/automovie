@@ -15,6 +15,7 @@ export { emptyMeshTarget } from "../internal/mesh-building/emptyMeshTarget";
 export { mergeMeshParts } from "../internal/mesh-building/mergeMeshParts";
 export { mergeMeshes } from "../internal/mesh-building/mergeMeshes";
 export { meshOf } from "../internal/mesh-building/meshOf";
+export { prepareMeshSeat } from "../internal/mesh-building/prepareMeshSeat";
 export { pushFlatTriangle } from "../internal/mesh-building/pushFlatTriangle";
 export { revolveMeridians } from "../internal/mesh-building/revolveMeridians";
 export { roundedRectangleProfile } from "../internal/mesh-building/roundedRectangleProfile";
