@@ -1,5 +1,16 @@
 import type { IAutoMovieResolvedSpan } from "@automovie/interface";
 
+/** The smaller root of 1 − 5c + 3c², where the acceleration error is greatest. */
+const PEAK: number = (5 - Math.sqrt(13)) / 6;
+
+/** Error per unit jump of acceleration over one second. */
+function accelerationShare(c: number): number {
+  const left: number = 1 - 1.5 * c;
+  return (4 * c * left * left * left) / (27 * (1 - c) * (1 - c));
+}
+
+const MOST: number = accelerationShare(PEAK);
+
 /**
  * Whether one cubic over a time that holds a bend can miss the curve by more than its tolerance.
  *
@@ -13,7 +24,7 @@ import type { IAutoMovieResolvedSpan } from "@automovie/interface";
  *   most `4 j t / 27`, for a bend right beside the end.
  * - `j t^2 c s^2 (1 - s - 3 c / 2 + c s)` for a jump `j` of the acceleration. It is greatest at
  *   `s = (2 - 3 c) / (3 - 3 c)`, where it is `4 c (1 - 3 c / 2)^3 j t^2 / (27 (1 - c)^2)`, so at most
- *   `j t^2 / 62` for `c = 0.235`.
+ *   `j t^2` times the value of this factor at `c = (5 − √13) / 6`.
  *
  * @param length Seconds between both ends.
  * @param place Share of the time at which the bend lies. Absent, the one at which most is missed.
@@ -23,16 +34,15 @@ export function straysAcross(
   length: number,
   place?: number,
 ): boolean {
-  if (place === undefined) return (4 * rate * length) / 27 + (acceleration * length * length) / 62 > 1;
+  if (place === undefined) return (4 * rate * length) / 27 + MOST * acceleration * length * length > 1;
   const c: number = Math.min(place, 1 - place);
-  const left: number = 1 - 1.5 * c;
   const before: number = Math.max(0, 1 - 3 * c);
   const turned: number = before === 0
     ? 0
     : (4 * before * before * before) / (27 * (1 - 2 * c) * (1 - 2 * c));
   return (
     Math.max(2 * c * c * (1 - c) * (1 - c), turned) * rate * length +
-      (4 * c * left * left * left * acceleration * length * length) / (27 * (1 - c) * (1 - c)) >
+      accelerationShare(c) * acceleration * length * length >
     1
   );
 }
