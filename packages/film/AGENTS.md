@@ -1,6 +1,19 @@
 # Film
 
-`@automovie/film` owns what the audience sees and hears across the edit: frame clocks, edit layout, cameras, visibility, attention, lighting, exposure, build-up, sound, broadcast loudness targets, lip-sync, take admission and delivery plans (interval, frame and occurrence selection, resampling, timing and admission policy). Staged action, resolved-frame evaluation and body motion queries belong to `@automovie/kinematics`, continuous clearance and swept-obstacle distance to `@automovie/physics`, drawing, GPU morph texture layout, semantic masks, surface detail planning, particle billboarding and effect mesh tessellation to `@automovie/render` or `@automovie/geometry`, format encoding, decoding and export loss measurement to `@automovie/exchange`, and sessions and stores to `@automovie/compiler`.
+`@automovie/film` owns what the audience sees and hears across the edit.
+
+- Edit: frame clocks, edit layout, take admission and delivery plans, which select intervals, frames and occurrences and set resampling, timing and admission policy
+- Picture: cameras, visibility, attention, lighting, exposure and build-up
+- Sound: the mix, broadcast loudness targets and lip-sync
+
+| Owner | What belongs to it instead |
+| --- | --- |
+| `@automovie/kinematics` | Staged action, resolved-frame evaluation and body motion queries |
+| `@automovie/physics` | Continuous clearance and swept-obstacle distance |
+| `@automovie/render` | Drawing, GPU morph texture layout, semantic masks and surface detail planning |
+| `@automovie/render`, `@automovie/geometry` | Particle billboarding and effect mesh tessellation |
+| `@automovie/exchange` | Format encoding, decoding and export loss measurement |
+| `@automovie/compiler` | Sessions and stores |
 
 | Task | Skill |
 | --- | --- |

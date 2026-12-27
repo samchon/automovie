@@ -1,6 +1,20 @@
 # Geometry
 
-`@automovie/geometry` owns deterministic binary64 math, exact predicates, certified numerics, curves, lofts, constructive solid geometry, mesh winding, skinning, garment cuts, surface binding and static pattern wrapping, linear and quadratic-program solves, static spatial queries, joint ranges, mass properties, model runtime, static layout and support-load relations, closed-form steady stream profiles, dependency planning, and shared headless codecs, digests, text ordering and retained capture-record readers required across layers below `@automovie/render`. Anatomical modeling belongs to `@automovie/human`, clearance over time, contact mechanics, coupled dynamics and simulation to `@automovie/physics`, GPU pass planning and irradiance probe shading to `@automovie/render`, broadcast loudness targets to `@automovie/film`, and sessions and cross-request stores to `@automovie/compiler`.
+`@automovie/geometry` owns the math, shapes and static queries that the packages above it share, all deterministic.
+
+- Math: binary64 math, exact predicates, certified numerics, and linear and quadratic-program solves
+- Shapes: curves, lofts, constructive solid geometry, mesh winding, skinning, garment cuts, surface binding and static pattern wrapping
+- Models: model runtime, the assembly of part models, joint ranges, mass properties, static layout and support-load relations, and dependency planning
+- Queries: static spatial queries and closed-form steady stream profiles
+- Records: headless codecs, digests, text ordering and retained capture-record readers that layers below `@automovie/render` need
+
+| Owner | What belongs to it instead |
+| --- | --- |
+| `@automovie/human` | Anatomical modeling |
+| `@automovie/physics` | Clearance over time, contact mechanics, coupled dynamics and simulation |
+| `@automovie/render` | GPU pass planning and irradiance probe shading |
+| `@automovie/film` | Broadcast loudness targets |
+| `@automovie/compiler` | Sessions and cross-request stores |
 
 | Task | Skill |
 | --- | --- |

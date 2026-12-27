@@ -1,6 +1,16 @@
 # Physics
 
-`@automovie/physics` owns deterministic physical laws, collision and continuous clearance over time, swept-shape queries, contact mechanics, constrained solves, sheet-on-carrier settling, loose-part simulation, particle and fluid dynamics, and wind and water loads over compiled shapes. Static spatial queries, surface binding, static pattern wrapping, closed-form steady stream profiles and static support-load checks belong to `@automovie/geometry`, motion compilation and timing to `@automovie/kinematics`, placement continuity and holder custody to `@automovie/film` and `@automovie/compiler`, and sessions and cross-request stores to `@automovie/compiler`.
+`@automovie/physics` owns the deterministic physical laws over compiled shapes.
+
+- Contact: collision and continuous clearance over time, swept-shape queries, contact mechanics and constrained solves
+- Matter: sheet-on-carrier settling, loose-part simulation, particle and fluid dynamics, and wind and water loads
+
+| Owner | What belongs to it instead |
+| --- | --- |
+| `@automovie/geometry` | Static spatial queries, surface binding, static pattern wrapping, closed-form steady stream profiles and static support-load checks |
+| `@automovie/kinematics` | Motion compilation and timing |
+| `@automovie/film`, `@automovie/compiler` | Placement continuity and holder custody |
+| `@automovie/compiler` | Sessions and cross-request stores |
 
 | Task | Skill |
 | --- | --- |

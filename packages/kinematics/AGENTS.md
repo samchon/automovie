@@ -1,6 +1,17 @@
 # Kinematics
 
-`@automovie/kinematics` turns motion declarations into time-continuous trajectories and prepared playback readers for any rig. It owns rig assembly and forward kinematics, staging play-loop and edit-reuse algorithms, motion compilation, pose solves, path timing, support, bearing, clearance and span checks, shared clocks, clip fitting, additions, simulation ordering and compiled-motion audits. Shape, contact, particle, fluid and physical effect laws belong to `@automovie/physics` and `@automovie/geometry`, shot cue binding to `@automovie/film` and `@automovie/compiler`, motion declarations to `@automovie/motions`, and cross-request sessions, memoization and stores to `@automovie/compiler`.
+`@automovie/kinematics` turns motion declarations into time-continuous trajectories and prepared playback readers for any rig.
+
+- Compilation: rig assembly, forward kinematics, motion compilation, staging play-loop and edit-reuse algorithms, additions and simulation ordering
+- Poses and time: pose solves, path timing, shared clocks and clip fitting
+- Checks: support, bearing, clearance and span checks, and compiled-motion audits
+
+| Owner | What belongs to it instead |
+| --- | --- |
+| `@automovie/physics`, `@automovie/geometry` | Shape, contact, particle, fluid and physical effect laws |
+| `@automovie/film`, `@automovie/compiler` | Shot cue binding |
+| `@automovie/motions` | Motion declarations |
+| `@automovie/compiler` | Cross-request sessions, memoization and stores |
 
 | Task | Skill |
 | --- | --- |
