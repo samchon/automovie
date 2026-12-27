@@ -73,8 +73,8 @@ A model can reproduce one width at the wrong height. Inspect the row error as we
 import {
   AutoMovieRecoveryObservation as Observation,
   AutoMovieRecoveryReconstruction as Reconstruction,
+  type IAutoMovieRecoveryRegisteredInput,
 } from "@automovie/recovery";
-import type { IAutoMovieRecoveryRegisteredInput } from "@automovie/interface";
 
 export function rebuild(source: IAutoMovieRecoveryRegisteredInput) {
   const prepared = Observation.prepareInput(source);
