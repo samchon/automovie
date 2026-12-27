@@ -712,6 +712,9 @@ importers:
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
+      '@automovie/viewer':
+        specifier: workspace:^
+        version: link:../viewer
       ffmpeg-static:
         specifier: catalog:media
         version: 5.3.0(supports-color@7.2.0)
