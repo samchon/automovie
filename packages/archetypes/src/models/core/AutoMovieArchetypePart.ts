@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
+  IAutoMoviePartCopy,
   IAutoMoviePartFixed,
   IAutoMoviePartFrameOnly,
   IAutoMoviePartImport,
@@ -54,6 +55,19 @@ export namespace AutoMovieArchetypePart {
     options?: Omit<IAutoMoviePartUse, "part">,
   ): IAutoMoviePartUse {
     return options !== undefined ? { ...options, part } : { part };
+  }
+
+  /**
+   * Stand one use in several keyed copies.
+   *
+   * The given use stays as it was. The copies replace any that it had, so to repeat what is
+   * repeated already, put it into an assembly and repeat that.
+   */
+  export function repeat(
+    use: IAutoMoviePartUse,
+    copies: readonly IAutoMoviePartCopy[],
+  ): IAutoMoviePartUse {
+    return { ...use, copies };
   }
 
   /** Address one named export on a direct child occurrence, optionally scoped by copy key. */

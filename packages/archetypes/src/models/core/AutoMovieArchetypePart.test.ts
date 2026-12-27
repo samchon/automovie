@@ -4,12 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelSource,
+  IAutoMoviePart,
   IAutoMoviePartAssembly,
+  IAutoMoviePartCopy,
   IAutoMoviePartFrameOnly,
   IAutoMoviePartImport,
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
   IAutoMoviePartPort,
+  IAutoMoviePartUse,
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -321,4 +324,148 @@ test("declares physical weights and independent frame ports", () => {
     conflictPart,
   );
   assert.equal(agreed.success, true);
+});
+
+/** A block of 500 kg/m^3. */
+function block(
+  width: number,
+  height: number,
+  depth: number,
+  ports: IAutoMoviePartLeaf["ports"],
+): IAutoMoviePartLeaf {
+  return A.leaf({
+    element: {
+      shape: { type: "box", width, height, depth },
+      weight: { type: "density", kgPerM3: 500 },
+    },
+    ports,
+  });
+}
+
+/** A face that turns on a stand of a plate and a pin. */
+function indicator(face: IAutoMoviePart): IAutoMoviePartAssembly {
+  const stand: IAutoMoviePartAssembly = A.assemble({
+    base: "plate",
+    uses: {
+      plate: A.use(block(0.16, 0.02, 0.16, { foot: port(0, -0.01, 0), seat: port(0, 0.01, 0) })),
+      pin: A.use(block(0.02, 0.04, 0.02, { foot: port(0, -0.02, 0), tip: port(0, 0.02, 0) })),
+    },
+    joins: { stem: A.fixed(A.ref("plate", "seat"), A.ref("pin", "foot")) },
+    ports: { foot: A.ref("plate", "foot"), axle: A.ref("pin", "tip") },
+  });
+  return A.assemble({
+    base: "stand",
+    uses: { stand: A.use(stand), face: A.use(face) },
+    joins: { turn: A.hinge(A.ref("stand", "axle"), A.ref("face", "hub"), [-120, 120]) },
+    ports: { base: A.ref("stand", "foot"), mark: A.ref("face", "mark") },
+    controls: { turn: { joint: "turn" }, brake: { channel: "brake" } },
+    rig: {
+      channels: [{ id: "brake", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+      couplings: [{ type: "latch", id: "lock", locked: { of: "turn" }, by: { of: "brake" }, free: { least: 0, most: 0.5 } }],
+    },
+  });
+}
+
+/** A tyre on a flange that turns in a base and is guided by a second bearing. */
+function axle(upper: number): IAutoMoviePartAssembly {
+  const hub: IAutoMoviePartAssembly = A.assemble({
+    base: "base",
+    uses: {
+      base: A.use(block(0.4, 0.02, 0.4, { bearing: port(0, 0.01, 0), guide: port(0, -0.01, 0) })),
+      flange: A.use(block(0.1, 0.02, 0.1, { pivot: port(0, -0.01, 0), tail: port(0, -0.03, 0), face: port(0, 0.01, 0) })),
+    },
+    joins: { spin: A.hinge(A.ref("base", "bearing"), A.ref("flange", "pivot"), "endless") },
+    guides: [{ a: A.ref("base", "guide"), b: A.ref("flange", "tail"), gap: 0.001 }],
+    ports: { mount: A.ref("flange", "face"), base: A.ref("base", "guide") },
+    controls: { spin: { joint: "spin" } },
+  });
+  const tyre: IAutoMoviePartLeaf = A.leaf({
+    element: {
+      shape: { type: "tube", stations: [{ y: 0, outer: 0.3, inner: 0.02 }, { y: 0.2, outer: 0.3, inner: 0.02 }] },
+      material: "rubber",
+      weight: { type: "allocated", share: 1 },
+    },
+    ports: { seat: port(0, 0, 0), tread: port(0, 0, 0) },
+  });
+  return A.assemble({
+    base: "hub",
+    uses: { hub: A.use(hub), tyre: A.use(tyre) },
+    joins: { mount: A.fixed(A.ref("hub", "mount"), A.ref("tyre", "seat")) },
+    controls: { spin: A.ref("hub", "spin") },
+    bands: {
+      road: {
+        at: A.ref("tyre", "tread"), axis: A.ref("hub", "spin"), coaxialGap: 0, coaxialAngle: 0,
+        radius: { dimension: "radius" }, interval: [0.02, upper], material: "rubber",
+      },
+    },
+    totalKg: 5,
+  });
+}
+
+test("preserves nested controls and keyed uses in declarations", () => {
+  const session = new AutoMovieCompiler();
+  // Tells whether the session takes the root for another one than it holds.
+  const changes = (root: IAutoMoviePartUse): boolean =>
+    requireArchetypeFixture(session.update(A.model("instrument", root)));
+  const dial = (): IAutoMoviePartAssembly =>
+    indicator(block(0.12, 0.01, 0.02, { hub: port(0, -0.005, 0), mark: port(0.05, 0.005, 0) }));
+  const panel = (left: IAutoMoviePartUse, right: IAutoMoviePartUse, driven = "left"): IAutoMoviePartAssembly =>
+    A.assemble({
+      base: "panel",
+      uses: {
+        panel: A.use(block(0.6, 0.02, 0.24, {
+          left: port(-0.15, 0.01, 0), right: port(0.15, 0.01, 0), foot: port(0, -0.01, 0),
+        })),
+        left,
+        right,
+      },
+      joins: {
+        l: A.fixed(A.ref("panel", "left"), A.ref("left", "base")),
+        r: A.fixed(A.ref("panel", "right"), A.ref("right", "base")),
+      },
+      controls: { lhs: A.ref(driven, "turn"), rhs: A.ref("right", "turn") },
+      ports: { base: A.ref("panel", "foot") },
+    });
+  const row = (key: string, copies: readonly IAutoMoviePartCopy[], name = "row"): IAutoMoviePartUse =>
+    A.use(A.assemble({
+      base: "rail",
+      uses: {
+        rail: A.use(A.frame({ root: port(0, 0, 0) })),
+        [name]: A.repeat(A.use(dial()), copies),
+      },
+      joins: {},
+      controls: { turn: A.ref(name, "turn", key) },
+    }));
+  const west: IAutoMoviePartCopy = { key: "west", frame: { xyz: [-1, 0, 0], xyzw: [0, 0, 0, 1] } };
+  const east: IAutoMoviePartCopy = { key: "east", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] } };
+  try {
+    const shared: IAutoMoviePartUse = A.use(dial());
+    requireArchetypeFixture(session.add(A.model("instrument", A.use(panel(shared, shared)))));
+
+    // One shared definition and two equal ones declare the same instrument, before and after a repeat of it.
+    A.repeat(shared, [west, east]);
+    assert.equal(changes(A.use(panel(shared, shared))), false);
+    assert.equal(changes(A.use(panel(A.use(dial()), A.use(dial())))), false);
+
+    // Each of these is another declaration than the one before it, and the same one again is not.
+    for (const next of [
+      () => A.use(panel(shared, shared, "right")),
+      () => A.use(panel(shared, A.use(dial(), { seed: 2 }))),
+      () => A.use(A.assemble({ base: "a", uses: { a: A.use(panel(shared, shared)) }, joins: {}, controls: { turn: A.ref("a", "lhs") } })),
+      () => A.use(A.assemble({ base: "a/b", uses: { "a/b": A.use(dial()) }, joins: {}, controls: { turn: A.ref("a/b", "turn") } })),
+      () => row("west", [west, east]),
+      () => row("east", [west, east]),
+      () => row("east", [west, { ...east, seed: 5 }]),
+      () => row("east", [west, { ...east, seed: 5 }], "line"),
+      () => row("east", []),
+      () => A.use(axle(0.18)),
+      () => A.use(axle(0.17)),
+      () => A.use(A.assemble({ base: "cart", uses: { cart: A.use(axle(0.17)) }, joins: {}, bands: { road: A.ref("cart", "road") } })),
+    ]) {
+      assert.equal(changes(next()), true);
+      assert.equal(changes(next()), false);
+    }
+  } finally {
+    session.close();
+  }
 });
