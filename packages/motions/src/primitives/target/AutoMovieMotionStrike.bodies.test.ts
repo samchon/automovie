@@ -107,6 +107,23 @@ const wished = (id: string, second: number, aim: Partial<Extract<Extract<IAutoMo
   },
 });
 
+/**
+ * What is played of the blow beside a wish that it does not give.
+ *
+ * @param lacks Metres per second that the report has to tell as missing.
+ */
+function playWished(wish: IAutoMovieStagingStatement, lacks: number): Required<IPlayedActs> {
+  const { played, errors, warnings } = drawActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [wish] }));
+  assert.deepEqual(errors.map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`), []);
+  const told: readonly number[] = warnings.flatMap(({ reason }) => {
+    const speed: string | undefined = /let pad leave with a speed that is (\S+) m\/s away/.exec(reason)?.[1];
+    return speed === undefined ? [] : [Number(speed)];
+  });
+  assert.ok(told.length > 0, `nothing is told of the blow: ${JSON.stringify(warnings.map(({ reason }) => reason))}`);
+  for (const speed of told) assertNear(speed, lacks, "speed that is told as missing", 0.05);
+  return played;
+}
+
 /** The farthest that the arm comes from a second on. Its bar ends in half a ball, whose foremost point is the tip only while the bar is level. */
 function farthest(played: IPlayedActs, from: number): number {
   let most: number = -Infinity;
@@ -268,15 +285,16 @@ describe("What the touch of a blow does", (): void => {
     assertNear(some! / none!, 1.3, "a rebound of 0.3 against none", 0.05);
   });
 
-  // Both wishes ask for what the same ball gets from a faster arm. This arm does not give it, so a wish that is not heard fails.
+  // Both wishes ask for what the same ball gets from a faster arm. This arm does not give it, which is told.
   test("a wish on what is struck gives it another speed than the blow does", (): void => {
     const [free, faster] = sent();
     const [from, to] = [0.91, 1.91].map((second) => faster.frame("pad", null, second).position) as [IAutoMovieVector3, IAutoMovieVector3];
     // Nothing acts on it behind the touch, so its way in one second is its speed.
     const quick = wished("quick", 0, { velocity: { linear: { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z } }, speedTolerance: 0.05 });
     const wanted: number = leaving(faster, 0.91);
-    assert.ok(wanted - leaving(free, 0.91) > 0.05, `${wanted} m/s is what the blow gives without the wish`);
-    const played = playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [quick] }));
+    const lacks: number = wanted - leaving(free, 0.91);
+    assert.ok(lacks > 0.05, `${wanted} m/s is what the blow gives without the wish`);
+    const played = playWished(quick, lacks);
     assertNear(leaving(played, 0.91), wanted, "speed", 0.05);
     assert.equal(played.motion.events.filter(({ kind }) => kind === "impact").length, 1);
   });
@@ -286,7 +304,7 @@ describe("What the touch of a blow does", (): void => {
     const aim: IAutoMovieVector3 = faster.frame("pad", null, 1.9).position;
     assert.throws(() => assertNear(distanceOf(free.frame("pad", null, 1.9).position, aim), 0, "place"), "the blow brings it there without the wish");
     const there = wished("there", 1, { in: worldAt(aim), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } });
-    const played = playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [there] }));
+    const played = playWished(there, leaving(faster, 0.91) - leaving(free, 0.91));
     assertNear(distanceOf(played.frame("pad", null, 1.9).position, aim), 0, "place");
     assert.equal(played.motion.events.filter(({ kind }) => kind === "impact").length, 1);
   });

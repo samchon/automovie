@@ -12,6 +12,9 @@ interface IDrawnActs {
 
   /** What is not as it was declared. Empty for a staging without a fault. */
   readonly errors: Extract<ReturnType<typeof compileActs>, { readonly success: false }>["errors"];
+
+  /** What is told beside, although nothing declared is missed. */
+  readonly warnings: NonNullable<ReturnType<typeof compileActs>["warnings"]>;
 }
 
 /** Compile acts as {@link compileActs} does and read what is drawn, also when something is wrong with it. */
@@ -56,5 +59,5 @@ export function drawActs(props: Parameters<typeof compileActs>[0]): IDrawnActs {
       return sample.values[place] ?? assert.fail(joint);
     },
   };
-  return { played, errors: compiled.success ? [] : compiled.errors };
+  return { played, errors: compiled.success ? [] : compiled.errors, warnings: compiled.warnings ?? [] };
 }
