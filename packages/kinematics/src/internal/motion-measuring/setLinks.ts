@@ -14,7 +14,7 @@ import { listSolids } from "./listSolids";
  * their solids count.
  */
 export function setLinks(
-  context: IMeasureContext,
+  context: Pick<IMeasureContext, "staging">,
   set: IAutoMovieResolvedSet,
   carried: Iterable<number>,
 ): readonly ISetLink[] {

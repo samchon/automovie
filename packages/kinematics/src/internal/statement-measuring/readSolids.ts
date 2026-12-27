@@ -134,7 +134,7 @@ export function readSolids(
     placedToUnique[i] = index;
   }
   const clearanceResult = reader.read
-    ? reader.read(places, near ?? undefined, selection)
+    ? reader.read(places, near ?? undefined, shared ? selection : undefined)
     : AutoMoviePhysicsClearanceReading.read({
       bodies, places, pairs: uniquePairs, ...(near === null ? {} : { near }),
     });
@@ -185,6 +185,7 @@ export function readSolids(
       const statement: number | null = pairs[valid[index]!]!.statement;
       if (
         statement === null ||
+        uniquePairs[u]!.type === "inside" ||
         !upperOnly.has(statement) ||
         !(reading.distance >= -Infinity)
       ) {
@@ -305,7 +306,11 @@ export function readSolids(
     const entry = uniqueGaps[placedToUnique[index]!]!;
     if (entry.findings.length > 0) findings.push(...entry.findings);
     if (entry.gap === null) continue;
-    out.push({ pair: valid[index]!, ...entry.gap });
+    const pair = valid[index]!;
+    const request = pairs[pair]!.pair;
+    out.push(request.type === "inside"
+      ? { pair, ...entry.gap, inner: request.a }
+      : { pair, ...entry.gap });
   }
   return out;
 }

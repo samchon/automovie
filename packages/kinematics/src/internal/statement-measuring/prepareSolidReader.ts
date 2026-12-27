@@ -1,4 +1,4 @@
-import { AutoMoviePhysicsClearance, type AutoMoviePhysicsClearanceReading } from "@automovie/physics";
+import { AutoMoviePhysicsClearance, AutoMoviePhysicsClearancePreparing, type AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 
@@ -12,14 +12,43 @@ export function prepareSolidReader(solids: AutoMovieKinematicsStatementMeasuring
   const distinct: Pair[] = [];
   const apart = new Map<number, Map<number, ByGap>>();
   const inside = new Map<number, Map<number, ByGap>>();
+  const extra: AutoMoviePhysicsClearancePreparing.IPrepared[] = [];
+  const links: number[] = [];
+  const selected = new Map<AutoMoviePhysicsClearancePreparing.IPrepared, number>();
+  let mapped: Pair[] | undefined;
   const numbers = requested
-    ? requested.map((i) => numberOf(pairs[i]!.pair))
-    : pairs.map(({ pair }) => numberOf(pair));
-  return { numbers, distinct, read: requested ? null : AutoMoviePhysicsClearance.prepare({ bodies, pairs: distinct }) };
+    ? requested.map((i) => numberOf(pairs[i]!))
+    : pairs.map(numberOf);
+  if (!mapped)
+    return { numbers, distinct, read: requested ? null : AutoMoviePhysicsClearance.prepare({ bodies, pairs: distinct }) };
+  // A selected subset has its own distance but moves with the original link.
+  const joined = AutoMoviePhysicsClearancePreparing.join({ parts: [bodies, ...extra] });
+  const measure = AutoMoviePhysicsClearance.prepare({ bodies: joined, pairs: mapped });
+  const read: AutoMoviePhysicsClearance.Reader = (places, near, selection) => {
+    const expanded = new Float64Array(7 * joined.links.length);
+    expanded.set(places);
+    for (const [i, link] of links.entries())
+      expanded.set(places.subarray(7 * link, 7 * link + 7), 7 * (bodies.links.length + i));
+    return measure(expanded, near, selection);
+  };
+  return { numbers, distinct, read };
+
+  function index(link: number, subset?: AutoMoviePhysicsClearancePreparing.IPrepared): number {
+    if (!subset) return link;
+    const known = selected.get(subset);
+    if (known !== undefined) return known;
+    const slot = bodies.links.length + extra.length;
+    extra.push(subset);
+    links.push(link);
+    selected.set(subset, slot);
+    return slot;
+  }
 
   // A number suffices until the same directed pair has a second gap.
-  function numberOf(pair: Pair): number {
-    const { a, b, type, gap } = pair;
+  function numberOf({ pair, selected }: AutoMovieKinematicsStatementMeasuring.ISolidPair): number {
+    const { type, gap } = pair;
+    const a = index(pair.a, selected?.a);
+    const b = index(pair.b, selected?.b);
     const table = type === "apart" ? apart : inside;
     let row = table.get(a);
     if (row === undefined) {
@@ -39,6 +68,8 @@ export function prepareSolidReader(solids: AutoMovieKinematicsStatementMeasuring
       if (index !== undefined) return index;
       known.set(value, next);
     }
+    if (selected) mapped ??= distinct.slice();
+    mapped?.push(selected ? { type, gap, a, b } : pair);
     distinct.push(pair);
     return next;
   }

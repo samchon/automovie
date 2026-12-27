@@ -23,6 +23,31 @@ import { projectGap } from "./projectGap";
 import { readSolids } from "./readSolids";
 import { sweepScene } from "./sweepScene";
 
+test("a selected solid and a whole link never share a witness at the same pose", () => {
+  const sphere = (id: string, x: number) => ({
+    kind: "sphere" as const, id, material: "rubber", radius: 0.1,
+    transform: { ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } },
+  });
+  const a = { parent: -1, line: null, solids: [sphere("chosen", 0)] };
+  const b = { ...a, solids: [sphere("wall", 0)] };
+  const bodies = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [{ ...a, solids: [...a.solids, sphere("near", 0.5)] }, b],
+  }).value;
+  const selected = { a: AutoMoviePhysicsClearancePreparing.prepare({ links: [a] }).value };
+  const one = { statement: 0, rank: 0 as const, pair: { type: "apart" as const, a: 0, b: 1, gap: 0 } };
+  const reader = prepareSolidReader({
+    bodies, first: Int32Array.of(0, 1), slack: 0, pairs: [one, { ...one, selected }, { ...one, selected }],
+  });
+  assert.deepEqual(reader.numbers, [0, 1, 1]);
+  for (const x of [1, 2, 1]) {
+    const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, x, 0, 0, 0, 0, 0, 1);
+    const read = reader.read!(places);
+    assert.ok(read.success);
+    assert.ok(Math.abs(read.value[0]!.distance - (x - 0.7)) < 1e-14);
+    assert.ok(Math.abs(read.value[1]!.distance - (x - 0.2)) < 1e-14);
+  }
+});
+
 test("one solid reader keeps directed pairs distinct across poses", () => {
   const ball = {
     kind: "sphere" as const, id: "ball", radius: 0.1, material: "rubber", transform: TRIAL_ORIGIN,

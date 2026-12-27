@@ -217,6 +217,12 @@ export namespace AutoMovieKinematicsStatementMeasuring {
     /** The links and the gap. */
     readonly pair: AutoMoviePhysicsClearanceProof.IPair;
 
+    /** One-link preparations when a goal names only some solids on that link. */
+    readonly selected?: {
+      readonly a?: AutoMoviePhysicsClearancePreparing.IPrepared;
+      readonly b?: AutoMoviePhysicsClearancePreparing.IPrepared;
+    };
+
     /** Number of the statement that asks for it, or `null` for the shared margin. */
     readonly statement: number | null;
 

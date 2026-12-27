@@ -19,6 +19,16 @@ export function boundSolids(
   slack: number,
   tolerance: number,
 ): readonly IComparedRow[] {
+  if (asked && solids[0]?.inner !== undefined) {
+    // Match the motion reading: the best enclosure of each inner link, then
+    // the least of those clearances. Equal candidates keep declaration order.
+    const best = new Map<number, ISolidGap>();
+    for (const solid of solids) {
+      const before = best.get(solid.inner!);
+      if (!before || before.distance < solid.distance) best.set(solid.inner!, solid);
+    }
+    solids = [...best.values()];
+  }
   const nearest: number = solids.reduce(
     (least: number, { distance }: ISolidGap): number =>
       Math.min(least, distance),

@@ -258,6 +258,7 @@ export function pairRows(
     if (rawOwn.length === 0) continue;
     if (asked.most < Infinity) {
       for (let i: number = 0; i < rawOwn.length; ++i) {
+        if (pairs[rawOwn[i]!]!.selected) continue;
         const key: string = pairKey(pairs[rawOwn[i]!]!.pair);
         const prev = boundedMost.get(key);
         if (
@@ -381,6 +382,7 @@ export function pairRows(
       kept.length > 0 &&
       findings.length === before &&
       gaps.length === allBounded.length &&
+      !allBounded.some((number) => pairs[number]!.selected) &&
       boundedEntries.every(({ own, asked }) => own.length === 1 || asked.least > -Infinity)
     )
       shared = gaps;
@@ -399,7 +401,7 @@ export function pairRows(
         }
       }
       for (const row of boundSolids(stmtGaps, gapOf, asked, slack, tolerance)) {
-        if (kept.length > 0 && row.asked.most < Infinity && row.asked.least === -Infinity) {
+        if (kept.length > 0 && !pairs[row.pair]!.selected && row.asked.most < Infinity && row.asked.least === -Infinity) {
           const cap = boundedMost.get(pairKey(pairs[row.pair]!.pair));
           if (cap?.most === row.asked.most && cap.tolerance === tolerance)
             cap.row = found.length;

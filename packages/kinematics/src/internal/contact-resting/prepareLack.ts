@@ -1,6 +1,5 @@
 import type {
   AutoMovieCompilerSide,
-  AutoMovieStagingRank,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStaging,
@@ -13,8 +12,8 @@ import { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieK
 import { prepareSolids } from "../edge-passing/prepareSolids";
 import { readPose } from "../frame-moving/readPose";
 import { followDelays } from "../frame-owners/followDelays";
-import { linksOfPart } from "../frame-owners/linksOfPart";
 import type { ITimed } from "../leg-solving/ITimed";
+import { prepareGoalPairs } from "../statement-measuring/prepareGoalPairs";
 import { openOwnMoment } from "../target-solving/openOwnMoment";
 import { waysAt } from "../way-playing/waysAt";
 
@@ -25,7 +24,7 @@ import { waysAt } from "../way-playing/waysAt";
  * surfaces and two frames are all read alike. The statement is read as if it began at that second,
  * with the values that it has at its begin.
  *
- * Of a clearance the pairs of links count whose solids it names, each with all of its solids.
+ * Clearances use the same selection and carriers as a pose at that second.
  *
  * @param pieces The movement that gives what the statement keeps from other moments.
  * @param statement Number of the goal or the relation.
@@ -38,9 +37,10 @@ export function prepareLack(
   const { passes, staging, reads, schedule, ways } = timed;
   const resolved: IAutoMovieResolvedStatement = staging.statements[statement]!;
   const { from, sets } = resolved;
-  const solids: AutoMovieKinematicsStatementMeasuring.ISolids | null = resolved.frames.length > 1 || sets.length < 2
+  const prepared = resolved.frames.length > 1 || sets.length < 2
     ? null
-    : pairSets();
+    : prepareSolids(timed).prepared;
+  const pairs = prepared && prepareGoalPairs(timed, prepared);
   const moments: ReadonlySet<number> = new Set(
     reads.statements[statement]!.values.map((one) => one.moment),
   );
@@ -57,7 +57,7 @@ export function prepareLack(
       [second, ...Array.from(moments, (moment) => seconds[moment]!)],
       side,
     );
-    // What it keeps from its own moment is met by any pose there.
+    // A kept direction opens at its own moment. A held frame reads the preceding pose.
     const opened: { readonly staging: IAutoMovieResolvedStaging; readonly active: Int32Array } = openOwnMoment(
       {
         staging: followed.staging,
@@ -71,7 +71,9 @@ export function prepareLack(
     const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
     for (const moment of moments) {
       const at: number = seconds[moment]!;
-      if (at === second) continue;
+      if (at === second && !reads.statements[statement]!.values.some(
+        (value) => value.moment === moment && value.of.type === "frame",
+      )) continue;
       let then: IAutoMovieStagingResult<IAutoMovieResolvedPose> | undefined = before.get(at);
       if (then === undefined)
         before.set(at, (then = readPose({
@@ -97,7 +99,9 @@ export function prepareLack(
       ways: waysAt(ways, second, side),
       moved: [],
       rolled: [],
-      solids,
+      solids: prepared && pairs
+        ? { bodies: prepared.bodies, first: prepared.first, slack: 0, pairs: pairs(statement, second, side) }
+        : null,
       tracks: followed.tracks,
       bases: null,
       unknowns: [],
@@ -126,30 +130,6 @@ export function prepareLack(
     return { success: true, value: { m: gapIn("m"), deg: gapIn("deg") } };
   };
 
-  /** Every link of the one group with every link of the other. */
-  function pairSets(): AutoMovieKinematicsStatementMeasuring.ISolids {
-    const { prepared: { bodies, first } } = prepareSolids(timed);
-    const rank: AutoMovieStagingRank = resolved.rank ?? 0;
-    const [ones, others] = sets.slice(0, 2).map(({ parts }) =>
-      parts.flatMap((part) =>
-        linksOfPart(staging.bodies[part.body]!.rig, part).map(
-          (link) => first[part.body]! + link,
-        ),
-      ),
-    );
-    return {
-      bodies,
-      first,
-      slack: 0,
-      pairs: ones!.flatMap((a) =>
-        others!.filter((b) => b !== a).map((b) => ({
-          pair: { type: "apart" as const, a, b, gap: 0 },
-          statement,
-          rank,
-        })),
-      ),
-    };
-  }
 }
 
 /** What a contact still lacks at a second. */
