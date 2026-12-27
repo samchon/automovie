@@ -6,7 +6,7 @@
 export async function expandOverlay(overlay: readonly string[]): Promise<readonly string[]> {
   const loose = /^(?:[a-f0-9]{7,40}\^?:)?@loose$/u;
   if (!overlay.some((name) => loose.test(name))) return overlay;
-  const { LOOSE_OVERLAY } = await import("./loose.ts");
+  const { LOOSE_OVERLAY } = await import("./LOOSE_OVERLAY.ts");
   return overlay.flatMap((name) => loose.test(name)
     ? LOOSE_OVERLAY.map((file) => name.slice(0, -"@loose".length) + file)
     : [name]);

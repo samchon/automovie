@@ -6,22 +6,6 @@ import { keptBytes } from "./keptBytes.ts";
 import { measure } from "./measure.ts";
 import { sessionCounts } from "./sessionCounts.ts";
 
-/** The loose-site change alone, including its two test inputs. */
-export const LOOSE_OVERLAY: readonly string[] = [
-  "packages/geometry/src/internal/loose-site/ILooseSiteTurns.ts",
-  "packages/geometry/src/internal/loose-site/fitLooseSurface.ts",
-  "packages/geometry/src/internal/loose-site/placeLooseSite.ts",
-  "packages/geometry/src/internal/loose-site/sumPoints.ts",
-  "packages/geometry/src/internal/loose-site/turnLooseCord.ts",
-  "packages/geometry/src/internal/loose-site/turnLooseSite.ts",
-  "packages/geometry/src/internal/loose-site/turningSpeedOfFit.ts",
-  "packages/geometry/src/internal/test/PUBLIC_OPERATIONS.ts",
-  "packages/geometry/src/operations/AutoMovieGeometryLooseSiteOperations.ts",
-  "packages/physics/src/internal/loose-simulation/gripEnd.test.ts",
-  "packages/physics/src/internal/loose-simulation/loadEnd.ts",
-  "packages/physics/src/internal/loose-simulation/turnEndSite.ts",
-];
-
 const SHAPES = ["sheet", "volume", "cord"] as const;
 type Shape = (typeof SHAPES)[number];
 type Request = "place" | "grip" | "turn" | "load";
@@ -90,7 +74,8 @@ export const loose: IMotionWorkload<ISource> = {
       const ready = readyOf(value);
       const direct = counting ? { ...ready.reads } : undefined;
       const answer = resultOf(value);
-      assert(answer != null && (!Array.isArray(answer) || answer.every((item) => item != null)),
+      assert(answer !== null && answer !== undefined &&
+        (!Array.isArray(answer) || answer.every((item) => item !== null && item !== undefined)),
         "A loose-site request failed");
       report({
         case: label,
@@ -122,7 +107,8 @@ export const loose: IMotionWorkload<ISource> = {
           for (let warm = 0; warm < 6; ++warm) round.forEach(read);
           workSinceLast?.();
         }
-        ready.reads.rest = ready.reads.weights = 0;
+        ready.reads.weights = 0;
+        ready.reads.rest = 0;
         await record(name + "-" + phase, order, () => order.map(read), () => ready, (values) => values);
       }
     }
