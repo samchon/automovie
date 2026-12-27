@@ -64,8 +64,62 @@ test("an event whose fact does not hold stays listed, and the fact is told where
   const arm = { kind: "coordinate", body: "post", of: "arm", operator: "==", tolerance: 1 };
   // The arm rests at 30 degrees. The first event of the shot is outside the range, so the range does not have it.
   const listed: ReturnType<typeof playEvents> = list(postMotion(ORIGIN, ORIGIN),
-    [{ id: "early" }, { id: "bang", predicates: [{ ...arm, value: 30 }, { ...arm, value: 45 }] }]);
+    [{ id: "early" }, { id: "bang", predicates: [{ ...arm, value: 30 }, { ...arm, value: 45 }] }, { id: "bang" }]);
   assert.ok(!listed.success);
   assert.deepEqual(listed.errors.map(({ segments }) => segments), [["events", 1, "predicates", 1]]);
   assert.deepEqual(listed.value.map(({ id }): string => id), ["bang"]);
 });
+
+/** Read only declared events, with no staging facts or camera to evaluate. */
+function declaredEvents(
+  duration: number,
+  plays: readonly { start: number; duration: number; speed: number }[],
+  events: readonly { id: string; seconds: number }[],
+  declarations: readonly { readonly id: string }[],
+  rate: IAutoMovieSequence["rate"],
+) {
+  const range: ISourceRange = {
+    start: exactSeconds(0), end: exactSeconds(duration),
+    events: events.map(({ id, seconds }) => ({ id, second: exactSeconds(seconds) })),
+  };
+  const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+    type: "sequence", name: null, id: "s", rate,
+    entries: plays.map(({ start, duration, speed }, index) => ({
+      type: "play" as const, id: String(index), transition: null, playbackRate: speed,
+      shot: { type: "reference" as const, target: "shot" as const, id: "shot" },
+      trim: { type: "seconds" as const, start, duration },
+    })),
+  };
+  const edit = layoutEdit(sequence, new Map(sequence.entries.map(({ id }) => [id, range])));
+  assert.ok(edit.success);
+  return edit.value.spans.flatMap((span) => {
+    const listed = playEvents(...([{}, {}, edit.value, span,
+      { shot: { id: "shot", events: declarations }, range }, { stage: null, staged: null },
+    ] as unknown as Parameters<typeof playEvents>));
+    assert.ok(listed.success);
+    return listed.value;
+  });
+}
+
+test("assigns a whole frame opening only to the incoming occurrence", () => {
+  const cut = 7 / (30_000 / 1001);
+  const events = declaredEvents(8, [
+    { start: 0, duration: cut, speed: 1 },
+    { start: cut, duration: 1.001 - cut, speed: 1 },
+  ], [{ id: "tap", seconds: cut }], [{ id: "tap" }], { numerator: 30_000, denominator: 1001 });
+  assert.deepEqual(events.map(({ entryId, id, frame }) => [entryId, id, frame]), [["1", "tap", 7]]);
+});
+
+for (const count of [8, 16])
+  test(`indexes ${count} declared events once across the visible trim`, () => {
+    let reads = 0;
+    const events = Array.from({ length: count }, (_, i) => ({
+      id: String(i), seconds: i === 0 ? 0.5 : 2,
+    }));
+    const listed = declaredEvents(8, [{ start: 1, duration: 2, speed: 2 }], events,
+      events.map(({ id }) => ({ get id() { ++reads; return id; } })),
+      { numerator: 24, denominator: 1 });
+    assert.equal(reads, count);
+    assert.deepEqual(listed.map(({ id, productionSecond, frame }) => [id, productionSecond, frame]),
+      events.slice(1).map(({ id }) => [id, 0.5, 12]));
+  });

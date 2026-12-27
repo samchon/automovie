@@ -97,15 +97,21 @@ export function playEvents(
       filmSecond,
     });
   }
+  let indices: Map<string, number> | undefined;
   for (const event of binding.range.events) {
     const before: number = events.length;
     add(event.id, event.second);
-    // The binding leaves out events, so the positions of its own list are not those of the shot.
-    const i: number = (shot.events ?? []).findIndex(
-      ({ id }): boolean => id === event.id,
-    );
+    if (events.length === before) continue;
+    // A binding can omit events. Findings still name the original first declaration.
+    if (!indices) {
+      indices = new Map();
+      for (const [index, { id }] of (shot.events ?? []).entries())
+        if (!indices.has(id)) indices.set(id, index);
+    }
+    const i = indices.get(event.id);
+    if (i === undefined) continue;
     const predicates = shot.events?.[i]?.predicates;
-    if (events.length === before || !predicates?.length) continue;
+    if (!predicates?.length) continue;
     const { filmSecond } = events[before]!;
     if (!staged) {
       fault(
