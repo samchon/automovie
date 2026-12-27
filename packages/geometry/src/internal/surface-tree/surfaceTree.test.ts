@@ -10,6 +10,7 @@ import { crossSegmentTriangle } from "./crossSegmentTriangle";
 import { poseRayHierarchy } from "./poseRayHierarchy";
 import { prepareNearestSurfaceSearch } from "./prepareNearestSurfaceSearch";
 import { visitRayHierarchyPairs } from "./visitRayHierarchyPairs";
+import { visitSurfaceWithin } from "./visitSurfaceWithin";
 
 interface ISurface {
   readonly positions: number[];
@@ -152,6 +153,28 @@ describe("a surface that moves in its tree", () => {
       assert.ok(early >= distance && early <= 2 * distance);
       assert.equal(find(point, { enough: distance / 2 })!.distance, distance);
     }
+  });
+
+  test("the walk about a point meets the triangles within reach, once each, and stops when told", () => {
+    const tree: IRayHierarchy = treeOf(surface);
+    const each = Array.from(tree.order, (_, k: number): ReturnType<typeof prepareNearestSurfaceSearch> => {
+      const corners: number[] = Array.from(tree.corner.slice(9 * k, 9 * k + 9));
+      return prepareNearestSurfaceSearch(treeOf({ positions: corners, indices: [0, 1, 2] }));
+    });
+    for (const point of SCATTER.slice(0, 40))
+      for (const reach of [0.05, 0.4]) {
+        const met: number[] = [];
+        assert.equal(visitSurfaceWithin(tree, point, reach, (k, weights) => {
+          assert.deepEqual([...weights], each[k]!(point)!.weights);
+          return met.push(k) > 0;
+        }), true);
+        const wanted: number[] = each.flatMap((find, k) => find(point)!.distance <= reach ? [k] : []);
+        assert.deepEqual(met.sort((a, b) => a - b), wanted);
+      }
+    let seen: number = 0;
+    assert.equal(visitSurfaceWithin(tree, [0, 0, 0], 9, () => ++seen < 3), false);
+    assert.equal(seen, 3);
+    assert.equal(visitSurfaceWithin(buildRayHierarchy([], []), [0, 0, 0], 9, () => false), true);
   });
 
   test("the walk over two trees meets the pairs whose boxes meet, once each, and stops when told", () => {
