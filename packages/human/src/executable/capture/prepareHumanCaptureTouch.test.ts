@@ -14,8 +14,11 @@ import { test } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
+import { nameHumanRigValues } from "./nameHumanRigValues";
 import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
 import { prepareHumanTouchLinks } from "./prepareHumanTouchLinks";
+import { readHumanTouchValues } from "./readHumanTouchValues";
+import { sampleHumanTouch } from "./sampleHumanTouch";
 
 /** Metres within which the touch is asked. */
 const NEAR: number = 0.0005;
@@ -27,17 +30,22 @@ const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 const rig = compiler.model.product(person, { type: "rig" });
 compiler.close();
 assert.ok(rig.success);
-const { sites, joints } = rig.value;
+const figure = rig.value;
+const { sites, joints } = figure;
 const poser: RigPose.IRigPoser = RigPose.prepareRigPoser({
   rig: rig.value, root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
 });
 const touch = prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params);
 
 /** A site on the rig alone, which knows nothing of the staging. */
-function siteOf(values: readonly IAutoMovieRigPose.IValue[], id: string): { readonly point: IAutoMovieVector3; readonly normal: IAutoMovieVector3 } {
+function siteOf(values: readonly IAutoMovieRigPose.IValue[], id: string): ReturnType<typeof siteOn> {
+  return siteOn(RigPose.linkBones(poser.rig, poser.pose({ root: null, values }).frames), id);
+}
+
+function siteOn(bones: ReturnType<typeof RigPose.linkBones>, id: string): { readonly point: IAutoMovieVector3; readonly normal: IAutoMovieVector3 } {
   const { on } = sites!.find((site) => site.id === id)!;
   assert.ok(on.type === "link");
-  const { worldPosition, worldRotation } = RigPose.linkBones(poser.rig, poser.pose({ root: null, values }).frames)
+  const { worldPosition, worldRotation } = bones
     .find(({ bone }) => bone === on.id)!;
   return {
     point: V.add(worldPosition, Q.rotateVector(worldRotation, on.frame.position)),
@@ -46,14 +54,41 @@ function siteOf(values: readonly IAutoMovieRigPose.IValue[], id: string): { read
 }
 
 test("a palm lies on the cheek and on the chest of its own body, face to face", (): void => {
+  const links = prepareHumanTouchLinks(figure);
   const missed: string[] = [];
   for (const shown of [HUMAN_CAPTURE_TOUCHES["hand-on-cheek"], HUMAN_CAPTURE_TOUCHES["arm-across-chest"]]) {
-    const values = touch(shown);
-    const [on, by] = [siteOf(values, shown.on), siteOf(values, shown.by)];
-    const gap: number = V.distance(on.point, by.point);
-    const facing: number = V.dot(on.normal, by.normal);
-    if (!(gap <= NEAR)) missed.push(`${shown.by} is ${gap} m from ${shown.on}`);
-    if (!(facing < 0)) missed.push(`${shown.on} and ${shown.by} face alike (normal product ${facing})`);
+    const [numbered, sample] = sampleHumanTouch(figure, shown);
+    const given = links(shown);
+    const reads: number[] = [];
+    const values = new Proxy(sample.values, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) reads.push(Number(key));
+        return Reflect.get(target, key, target);
+      },
+    });
+    const selected = readHumanTouchValues(numbered, values, given);
+    const followers = new Set(RigPose.listRigFollowers(numbered, new Set<number>()));
+    assert.deepEqual(reads, numbered.links.flatMap(({ id, first, count }) =>
+      given.has(id) ? Array.from({ length: count }, (_, i) => first + i).filter((i) => !followers.has(i)) : []));
+    assert.deepEqual(selected.map(({ coordinate: { of, axis }, value }) => [of, axis ?? null, value]),
+      reads.map((i) => [numbered.coordinates[i]!.of, numbered.coordinates[i]!.axis, sample.values[i]]));
+    // Include channels and joints outside the two branches before filtering
+    // either. A coupled joint can take its value from one of these drivers.
+    const drivers = nameHumanRigValues(numbered, numbered.coordinates.flatMap((_, i) =>
+      followers.has(i) ? [] : [[i, sample.values[i]!] as const]));
+    const full = readHumanTouchValues(numbered, sample.values, new Set(numbered.links.map(({ id }) => id)));
+    for (const [stage, bones] of [
+      ["played", RigPose.linkBones(numbered, sample.frames)],
+      ["all drivers", RigPose.linkBones(poser.rig, poser.pose({ root: null, values: drivers }).frames)],
+      ["human joints", RigPose.linkBones(poser.rig, poser.pose({ root: null, values: full }).frames)],
+      ["selected", RigPose.linkBones(poser.rig, poser.pose({ root: null, values: selected }).frames)],
+    ] as const) {
+      const [on, by] = [siteOn(bones, shown.on), siteOn(bones, shown.by)];
+      const gap: number = V.distance(on.point, by.point);
+      const facing: number = V.dot(on.normal, by.normal);
+      if (gap <= NEAR && facing < 0) continue;
+      missed.push(`${stage} ${shown.by} is ${gap} m from ${shown.on} (normal product ${facing})`);
+    }
   }
   assert.deepEqual(missed, []);
 });
