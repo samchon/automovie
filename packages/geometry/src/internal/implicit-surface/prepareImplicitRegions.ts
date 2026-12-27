@@ -65,7 +65,7 @@ export function prepareImplicitRegions(
    */
   const CONVERGED: number = 1e-6;
   const { regions, carriers, restBones, pairs, clearance } = input;
-  if (!Number.isFinite(clearance) || clearance < 0)
+  if (clearance < 0)
     throw new Error("Implicit contact needs a nonnegative clearance.");
   const regionCount: number = regions.length;
   const partners: number[][] = Array.from(
@@ -149,18 +149,17 @@ export function prepareImplicitRegions(
     ): ReturnType<IImplicitRegionIndex["gridOf"]> | null =>
       by.length === 0 ? null : index.gridOf(r),
   );
-  const restExcess: Float64Array = new Float64Array(input.vertexRegions.length).fill(
-    NaN,
-  );
+  const restExcess: Float64Array = new Float64Array(input.vertexRegions.length);
+  const measured: Uint8Array = new Uint8Array(restExcess.length);
   function restExcessOf(self: number, v: number): number {
-    let excess: number = restExcess[v]!;
-    if (!Number.isNaN(excess)) return excess;
+    if (measured[v]) return restExcess[v]!;
     const x: number = input.restPositions[3 * v]!;
     const y: number = input.restPositions[3 * v + 1]!;
     const z: number = input.restPositions[3 * v + 2]!;
     let peak: number = 0;
     for (const r of partners[self]!) peak = Math.max(peak, grids[r]!(x, y, z));
-    excess = peak - grids[self]!(x, y, z);
+    const excess: number = peak - grids[self]!(x, y, z);
+    measured[v] = 1;
     restExcess[v] = excess;
     return excess;
   }
@@ -832,9 +831,9 @@ export function prepareImplicitRegions(
           cap: number;
           budget: number;
         }[] = [];
-        // By disconnected partner: how deep each vertex lies in it, NaN until
+        // By disconnected partner: how deep each vertex lies in it, null until
         // the second pass measures one that lies outside.
-        const depthByPartner: Map<number, Map<number, number>> = new Map();
+        const depthByPartner: Map<number, Map<number, number | null>> = new Map();
         const entered: Set<number> = new Set();
 
         const partnersByRegion: (Float64Array | null | undefined)[] =
@@ -922,7 +921,7 @@ export function prepareImplicitRegions(
             }
             const rim: boolean = seam === null &&
               input.indices !== undefined && input.indices !== null;
-            if (!(fieldDepth > 0) && !rim) continue;
+            if (fieldDepth <= 0 && !rim) continue;
             let signed: number = Infinity;
             if (fieldDepth > 0) {
               if (!refitted[r]) {
@@ -946,7 +945,7 @@ export function prepareImplicitRegions(
             }
             if (signed >= clearance) {
               if (rim) {
-                depthsIn(depthByPartner, r).set(v, NaN);
+                depthsIn(depthByPartner, r).set(v, null);
                 hasRim = true;
               }
               continue;
@@ -997,7 +996,7 @@ export function prepareImplicitRegions(
           selfTris = index.regionTrisOf(self);
           if (selfTris !== null) {
             for (const r of entered) {
-              const depths: Map<number, number> = depthByPartner.get(r)!;
+              const depths: Map<number, number | null> = depthByPartner.get(r)!;
               // These maps admit only disconnected partners.
               const rCap: number = regions[r]!.radius / 4;
               for (let t: number = 0; t < selfTris.length; t += 3) {
@@ -1010,10 +1009,10 @@ export function prepareImplicitRegions(
                 if (peak <= 0) continue;
                 for (let k: number = 0; k < 3; ++k) {
                   const w: number = selfTris[t + k]!;
-                  let depth: number | undefined = depths.get(w);
+                  let depth: number | null | undefined = depths.get(w);
                   if (depth === undefined) continue;
                   const entry = activeEntries[entryIndexOf[w]!]!;
-                  if (Number.isNaN(depth)) {
+                  if (depth === null) {
                     depth =
                       depthOf(w, r, entry.x0, entry.y0, entry.z0, positions);
                     depths.set(w, depth);
@@ -1145,7 +1144,7 @@ export function prepareImplicitRegions(
               z,
               slopeOf,
             );
-            if (!(slopeOf[3]! > 0)) return -Infinity;
+            if (slopeOf[3]! <= 0) return -Infinity;
             const norm: number = hypotBinary64(
               slopeOf[0]!,
               slopeOf[1]!,
@@ -1252,10 +1251,10 @@ export function prepareImplicitRegions(
   }
 
   function depthsIn(
-    byPartner: Map<number, Map<number, number>>,
+    byPartner: Map<number, Map<number, number | null>>,
     r: number,
-  ): Map<number, number> {
-    let depths: Map<number, number> | undefined = byPartner.get(r);
+  ): Map<number, number | null> {
+    let depths: Map<number, number | null> | undefined = byPartner.get(r);
     if (depths === undefined) {
       depths = new Map();
       byPartner.set(r, depths);

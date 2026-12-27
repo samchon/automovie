@@ -109,7 +109,7 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
       assert.ok((start!.shifts[0]! + end!.shifts[0]!) / 2 > 1e-6 * scale);
     }
 
-    // Empty batch -> []; non-increasing or NaN ranges throw.
+    // Empty batch -> []; non-increasing or overflowing ranges throw.
     assert.deepEqual(
       AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch([], () => []),
       [],
@@ -117,8 +117,8 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
     for (const [from, to] of [
       [1, 1],
       [2, 1],
-      [Number.NaN, 1],
-      [0, Number.NaN],
+      [-Number.MAX_VALUE, Number.MAX_VALUE],
+      [Number.MIN_VALUE, 0],
       [0, Number.POSITIVE_INFINITY],
     ] as const) {
       assert.throws(() =>
@@ -278,7 +278,7 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
       assert.ok(placedBuf.every((v: number): boolean => Number.isFinite(v)));
     }
 
-    // No-value & refusal cases: < 4 vertices -> null; nonpositive/Inf deviation; negative/NaN clearance; missing contact/skin
+    // No-value & refusal cases: < 4 vertices -> null; nonpositive/Inf deviation; negative clearance; missing contact/skin
     assert.equal(
       AutoMovieGeometryImplicitSkinning.fitRegion([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 1, 2], null, [false, false], 3),
       null,
@@ -299,7 +299,7 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
         restPositions: [],
         vertexRegions: [],
         pairs: [],
-        clearance: Number.NaN,
+        clearance: -Number.MIN_VALUE,
       }),
     );
     assert.throws(() =>

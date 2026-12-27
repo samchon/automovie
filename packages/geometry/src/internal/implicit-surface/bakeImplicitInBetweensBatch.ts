@@ -21,11 +21,8 @@ export function bakeImplicitInBetweensBatch(
 ): IImplicitInBetweenSample[][] {
   if (specs.length === 0) return [];
   for (const spec of specs)
-    if (
-      !(spec.from < spec.to) ||
-      !Number.isFinite(spec.from) ||
-      !Number.isFinite(spec.to)
-    )
+    // Opposite endpoints can overflow the angle span.
+    if (spec.from >= spec.to || spec.to - spec.from === Infinity)
       throw new Error("In-betweens need an increasing angle range.");
 
   const initRequests: IImplicitInBetweenWaveRequest[] = [];

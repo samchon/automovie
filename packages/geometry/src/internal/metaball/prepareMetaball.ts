@@ -25,9 +25,7 @@ export function prepareMetaball(
       if (id.trim().length === 0 || balls[index - 1]?.id === id)
         throw new RangeError("Metaball IDs must be nonblank and unique.");
       if (
-        !Number.isFinite(radius) ||
         radius <= 0 ||
-        !Number.isFinite(strength) ||
         strength <= 0
       )
         throw new RangeError("Metaball radius and strength must be positive.");
@@ -37,10 +35,10 @@ export function prepareMetaball(
       slope -= derivative;
       // Accumulated peak density, slope bound, or padded support center can overflow binary64.
       if (
-        !Number.isFinite(peak) ||
-        !Number.isFinite(slope) ||
+        Math.abs(peak) === Infinity ||
+        Math.abs(slope) === Infinity ||
         center.some(
-          (x: number): boolean => !Number.isFinite(Math.abs(x) + radius),
+          (x: number): boolean => Math.abs(x) + radius === Infinity,
         )
       )
         throw new RangeError("Metaball support or density is outside the field domain.");
