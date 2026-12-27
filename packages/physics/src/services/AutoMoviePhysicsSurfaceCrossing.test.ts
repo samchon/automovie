@@ -4,7 +4,9 @@ import { describe, test } from "vitest";
 import { AutoMoviePhysicsSurfaceCrossing } from "./AutoMoviePhysicsSurfaceCrossing";
 
 type Point = readonly [number, number, number];
-type Part = AutoMoviePhysicsSurfaceCrossing.IPart;
+/** A part with its own shape, as the tests write it. */
+type Part = AutoMoviePhysicsSurfaceCrossing.IShapeProps &
+  Omit<AutoMoviePhysicsSurfaceCrossing.IPart, "shape">;
 
 const TOLERANCE: number = 0.002;
 const PLENTY: number = 1_000_000;
@@ -40,12 +42,19 @@ function shifted(...origins: readonly Point[]): Float64Array {
   );
 }
 
+function take({ positions, indices, closed, ...rest }: Part): AutoMoviePhysicsSurfaceCrossing.IPart {
+  return {
+    shape: AutoMoviePhysicsSurfaceCrossing.prepareShape({ positions, indices, closed }),
+    ...rest,
+  };
+}
+
 function prepare(
   parts: readonly Part[],
   more: Partial<AutoMoviePhysicsSurfaceCrossing.IProps> = {},
 ): AutoMoviePhysicsSurfaceCrossing.ISession {
   return AutoMoviePhysicsSurfaceCrossing.prepare({
-    parts,
+    parts: parts.map(take),
     exclusions: [],
     gives: [],
     tolerance: TOLERANCE,
@@ -246,7 +255,7 @@ describe("AutoMoviePhysicsSurfaceCrossing", () => {
       session.read({
         places,
         budget: PLENTY,
-        ...(by === undefined ? {} : { replaced: [{ part: 1, by }] }),
+        ...(by === undefined ? {} : { replaced: [{ part: 1, by: take(by) }] }),
       });
     near(ask().findings[0]!.depth, 0.1, 1e-12);
     const none = ask({ ...SMALL, positions: [], indices: [] });
@@ -317,5 +326,112 @@ describe("AutoMoviePhysicsSurfaceCrossing", () => {
     for (let i: number = 0; i < 4; ++i) left();
     assert.deepEqual(left(), [[0, 1]]);
     assert.deepEqual(session.read({ places, budget: PLENTY }).left, []);
+  });
+});
+
+describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
+  const judge = AutoMoviePhysicsSurfaceCrossing.judge;
+  function place(part: Part, origin: Point): AutoMoviePhysicsSurfaceCrossing.ISurface {
+    return AutoMoviePhysicsSurfaceCrossing.place({
+      shape: AutoMoviePhysicsSurfaceCrossing.prepareShape(part),
+      frame: shifted(origin),
+    });
+  }
+
+  test("answers a pair as a session does", () => {
+    const places: readonly Point[] = [[0, 0, 0], [0.9, 0.25, 0.25]];
+    const { findings, coverage } = read([BIG, SMALL], shifted(...places));
+    const { a, b, permitted, ...finding } = findings[0]!;
+    assert.deepEqual([a, b, permitted], [0, 1, false]);
+    const pair = {
+      a: { surface: place(BIG, places[0]!) },
+      b: { surface: place(SMALL, places[1]!) },
+      tolerance: TOLERANCE,
+    };
+    assert.deepEqual(judge({ ...pair, budget: Infinity }), {
+      type: "beyond", tests: coverage.tests, ...finding,
+    });
+    assert.equal(judge({ ...pair, budget: coverage.tests }).type, "beyond");
+    assert.deepEqual(judge({ ...pair, budget: coverage.tests - 1 }), {
+      type: "budget", tests: coverage.tests - 1,
+    });
+    assert.equal(judge({ ...pair, give: 0.11, budget: Infinity }).type, "admitted");
+    const away = { ...pair, b: { surface: place(SMALL, [3, 0, 0]) } };
+    assert.deepEqual(judge({ ...away, budget: 0 }), { type: "clear", tests: 0 });
+  });
+
+  test("works on the triangles of a shape once for all of its places", () => {
+    let reads: number = 0;
+    const indices: ArrayLike<number> = new Proxy(Array.from(SMALL.indices), {
+      get: (target: number[], key: string | symbol): unknown => {
+        ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const shape = AutoMoviePhysicsSurfaceCrossing.prepareShape({ ...SMALL, indices });
+    const row = Array.from({ length: 30 }, (_, i: number) =>
+      AutoMoviePhysicsSurfaceCrossing.place({ shape, frame: shifted([0.45 * i, 0, 0]) }),
+    );
+    const read = (i: number): string =>
+      judge({ a: { surface: row[i]! }, b: { surface: row[i + 1]! }, tolerance: TOLERANCE, budget: PLENTY }).type;
+    assert.equal(read(0), "beyond");
+    const first: number = reads;
+    for (let i: number = 1; i < 29; ++i) assert.equal(read(i), "beyond");
+    // Every pair asks how many triangles there are, and none reads them again.
+    assert.ok(reads - first < 30 * 4, `${reads - first} reads`);
+  });
+
+  test("judges a bent surface by the places it is given", () => {
+    const bent = AutoMoviePhysicsSurfaceCrossing.place({
+      shape: AutoMoviePhysicsSurfaceCrossing.prepareShape(SMALL),
+      frame: shifted([1.1, 0.25, 0.25]),
+      positions: box([-0.2, 0, 0], [0.5, 0.5, 0.5]).positions,
+    });
+    const verdict = judge({
+      a: { surface: place(BIG, [0, 0, 0]) }, b: { surface: bent }, tolerance: TOLERANCE, budget: PLENTY,
+    });
+    assert.ok(verdict.type === "beyond");
+    near(verdict.depth, 0.1, 1e-12);
+  });
+
+  test("judges a region of a surface alone, by the place of a cut and by the place of a depth", () => {
+    // A bar of three lengths along x. Its middle goes through a sheet, and its last end into a body.
+    const xs: readonly number[] = [0, 1, 2, 3];
+    const ring: readonly (readonly [number, number])[] = [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]];
+    const at = (i: number, k: number): number => 4 * i + (k % 4);
+    const sides: number[] = [0, 1, 2].flatMap((i) =>
+      [0, 1, 2, 3].flatMap((k) => [
+        at(i, k), at(i, k + 1), at(i + 1, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k),
+      ]),
+    );
+    const bar: Part = {
+      positions: xs.flatMap((x) => ring.flatMap(([y, z]) => [x, y, z])),
+      indices: [...sides, 0, 2, 1, 0, 3, 2, 12, 13, 14, 12, 14, 15],
+      closed: true,
+      error: 0,
+    };
+    // One label for each ring of the bar.
+    const labels: number[] = xs.flatMap((x) => [x, x, x, x]);
+    const wall: Part = sheet([[1.5, -9, -9], [1.5, 9, -9], [1.5, 9, 9], [1.5, -9, 9]]);
+    const stop: Part = box([2.9, -1, -1], [5, 1, 1]);
+    const ask = (other: Part, only: readonly number[] | undefined, swapped: boolean): string => {
+      const sideOf = {
+        surface: place(bar, [0, 0, 0]), labels, ...(only === undefined ? {} : { only }),
+      };
+      const rest = { surface: place(other, [0, 0, 0]) };
+      return judge({
+        a: swapped ? rest : sideOf, b: swapped ? sideOf : rest, tolerance: TOLERANCE, budget: PLENTY,
+      }).type;
+    };
+    for (const swapped of [false, true]) {
+      assert.deepEqual(
+        [undefined, [1, 2], [0], [3], []].map((only) => ask(wall, only, swapped)),
+        ["beyond", "beyond", "clear", "clear", "clear"],
+      );
+      assert.deepEqual(
+        [undefined, [3], [2], [0, 1]].map((only) => ask(stop, only, swapped)),
+        ["beyond", "beyond", "clear", "clear"],
+      );
+    }
   });
 });

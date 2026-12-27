@@ -62,6 +62,9 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
     }
     return false;
   }
+  function counts({ labelA, labelB }: ICrossingDepth): boolean {
+    return law.counts === null || law.counts(labelA, labelB);
+  }
   /** Up to this distance nothing is told, so any triangle this near is as good as the nearest. */
   function dull(): number {
     const touch: number = Math.max(0, record.tolerance - record.error);
@@ -82,17 +85,15 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
       const near = search(point, enough);
       if (budget.left < 0) return false;
       beside.set(vertex, near.triangle);
-      if (near.distance > enough)
-        noteCrossingDepth(
-          record,
-          describeCrossingPlace(
-            direction,
-            near.distance,
-            point,
-            labels === null ? null : labels[vertex]!,
-            readCrossingLabel(holder, near),
-          ),
-        );
+      if (near.distance <= enough) continue;
+      const place: ICrossingDepth = describeCrossingPlace(
+        direction,
+        near.distance,
+        point,
+        labels === null ? null : labels[vertex]!,
+        readCrossingLabel(holder, near),
+      );
+      if (counts(place)) noteCrossingDepth(record, place);
     }
   }
 
@@ -121,7 +122,11 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
       if (triangle !== undefined && bound(triangle, start, end) <= law.least + touch) return true;
     }
     let sided: boolean = false;
-    const open: [number, number][] = [[start, end]];
+    // The label changes in the middle, so each part of the edge is asked by its own.
+    const open: [number, number][] =
+      labels !== null && labels[low] !== labels[high] && start < 0.5 && end > 0.5
+        ? [[0.5, end], [start, 0.5]]
+        : [[start, end]];
     while (open.length !== 0 && record.worst === null) {
       const [from, to]: [number, number] = open.pop()!;
       const middle: number = (from + to) / 2;
@@ -135,6 +140,9 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
         labels === null ? null : labels[middle <= 0.5 ? low : high]!,
         readCrossingLabel(holder, near),
       );
+      const counted: boolean = counts(place);
+      // Only the label of the other surface may still change along a part that does not count.
+      if (!counted && holder.labels === null) continue;
       const half: number = ((to - from) / 2) * length;
       const upper: number = Math.min(near.distance + half, bound(near.triangle, from, to));
       if (upper <= place.allowed + touch) continue;
@@ -143,8 +151,8 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
         if (!isInside(point)) return true;
         sided = true;
       }
-      if (near.distance > touch) noteCrossingDepth(record, place);
-      if (half <= record.tolerance / FINEST) record.open = true;
+      if (counted && near.distance > touch) noteCrossingDepth(record, place);
+      if (half <= record.tolerance / FINEST) record.open ||= counted;
       else open.push([middle, to], [from, middle]);
     }
     return true;

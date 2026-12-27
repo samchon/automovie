@@ -1,3 +1,6 @@
+import { judgeCrossingPair } from "../internal/surface-crossing/judgeCrossingPair";
+import { placeCrossingShape } from "../internal/surface-crossing/placeCrossingShape";
+import { prepareCrossingShape } from "../internal/surface-crossing/prepareCrossingShape";
 import { prepareSurfaceCrossing } from "../internal/surface-crossing/prepareSurfaceCrossing";
 
 /** Tell where surfaces of triangles lie in each other deeper than is admitted. */
@@ -24,9 +27,9 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
     readonly tolerance: number;
   }
 
-  /** One surface. Its arrays stay as they are as long as the session is asked. */
-  export interface IPart {
-    /** Places of the vertices in the frame of the part, three numbers each, metres. */
+  /** Triangles in a frame of their own. The arrays stay as they are as long as they are used. */
+  export interface IShapeProps {
+    /** Places of the vertices, three numbers each, metres. */
     readonly positions: ArrayLike<number>;
 
     /** Three vertices for each triangle. */
@@ -37,6 +40,21 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
      * vertices of one place are one. Only such a surface has an inside.
      */
     readonly closed: boolean;
+  }
+
+  /**
+   * A shape at hand, made by `prepareShape`. Any number of parts and surfaces may share it, and
+   * what is made of its triangles is made once for all.
+   */
+  export interface IShape {
+    /** How many vertices it has. */
+    readonly vertices: number;
+  }
+
+  /** One surface of a session. */
+  export interface IPart {
+    /** Its triangles in the frame of the part. */
+    readonly shape: IShape;
 
     /**
      * Metres by which a vertex may be wrong.
@@ -245,12 +263,154 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
    *
    * Only pairs of which one has moved are judged anew, so a scene at rest costs nothing. The
    * triangles of a part are worked on when another part first comes near, and once for all parts
-   * that state the same arrays. A session keeps what it needs for that and belongs to one caller.
+   * of one shape. A session keeps what it needs for that and belongs to one caller.
    *
    * @reference [Bullet](https://github.com/bulletphysics/bullet3): the tree of boxes that keeps
    *   its leaves while a wide box holds them
    */
   export function prepare(props: IProps): ISession {
     return prepareSurfaceCrossing(props);
+  }
+
+  /** Take triangles, which any number of parts and surfaces may then share. */
+  export function prepareShape(props: IShapeProps): IShape {
+    return prepareCrossingShape(props);
+  }
+
+  /** Where a shape stands. */
+  export interface IPlaceProps {
+    /** The shape. */
+    readonly shape: IShape;
+
+    /**
+     * Its x, y and z axis and its origin in the world, twelve numbers. The axes may stretch and
+     * mirror.
+     */
+    readonly frame: ArrayLike<number>;
+
+    /**
+     * The places of all of its vertices in that frame, where it is bent. Which ones hang
+     * together stays as it was. Absent, those of the shape.
+     */
+    readonly positions?: ArrayLike<number>;
+
+    /**
+     * Metres by which a vertex may be wrong. Absent, 0.
+     *
+     * @minimum 0
+     */
+    readonly error?: number;
+  }
+
+  /** A shape at its place, made by `place`, for any number of pairs. */
+  export interface ISurface {
+    /** The shape. */
+    readonly shape: IShape;
+  }
+
+  /** Put a shape at a place. Its vertices are carried there when a pair first comes near. */
+  export function place(props: IPlaceProps): ISurface {
+    return placeCrossingShape(props);
+  }
+
+  /** What is asked of one pair. */
+  export interface IJudgeProps {
+    /** One surface. */
+    readonly a: IJudgedSide;
+
+    /** The other one. */
+    readonly b: IJudgedSide;
+
+    /**
+     * Metres that the pair always admits. Absent, 0.
+     *
+     * @minimum 0
+     */
+    readonly give?: number;
+
+    /** The present allowances of the pair. Absent, none. */
+    readonly allowances?: readonly IJudgedAllowance[];
+
+    /**
+     * Metres up to which surfaces only touch.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly tolerance: number;
+
+    /**
+     * Greatest number of tests, counted as in a session. `Infinity` sets no limit.
+     *
+     * @minimum 0
+     */
+    readonly budget: number;
+  }
+
+  /** One surface of a pair. */
+  export interface IJudgedSide {
+    /** The surface. */
+    readonly surface: ISurface;
+
+    /** A number for each vertex by which the pair names a region. */
+    readonly labels?: ArrayLike<number>;
+
+    /**
+     * The labels whose places count, where the pair asks for a part of the surface alone. The
+     * side of a cut counts with the place of the cut. Absent, all of them.
+     */
+    readonly only?: readonly number[];
+  }
+
+  /** A depth that a pair admits at present, between regions of its two surfaces. */
+  export interface IJudgedAllowance {
+    /** The labels of the region of `a`. Absent, the whole surface. */
+    readonly a?: readonly number[];
+
+    /** The labels of the region of `b`. Absent, the whole surface. */
+    readonly b?: readonly number[];
+
+    /**
+     * Metres. Of several that name one place the least counts.
+     *
+     * @minimum 0
+     */
+    readonly depth: number;
+  }
+
+  /** What is known of one pair. */
+  export type IVerdict = IUndisputed | IDepthVerdict;
+
+  /** A pair of which no depth is told. */
+  export interface IUndisputed {
+    /**
+     * - `clear`: no place lies deeper than the tolerance.
+     * - `open`: the depth lies so near to the limit that the error of the vertices decides.
+     * - `budget`: the tests were used up.
+     */
+    readonly type: "clear" | "open" | "budget";
+
+    /** Tests that were spent. */
+    readonly tests: number;
+  }
+
+  /** A pair that lies in each other. */
+  export interface IDepthVerdict extends Omit<IFinding, "a" | "b" | "permitted"> {
+    /**
+     * - `admitted`: as deep is admitted.
+     * - `beyond`: it lies deeper than that.
+     */
+    readonly type: "admitted" | "beyond";
+
+    /** Tests that were spent. */
+    readonly tests: number;
+  }
+
+  /**
+   * Judge one pair by itself, as a session does, for a caller that finds the pairs.
+   *
+   * A pair whose boxes do not meet is clear without a test.
+   */
+  export function judge(props: IJudgeProps): IVerdict {
+    return judgeCrossingPair(props);
   }
 }

@@ -6,14 +6,15 @@ import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IDynamicAabbTree } from "./IDynamicAabbTree";
 import { boxCrossingPart } from "./boxCrossingPart";
 import { createDynamicAabbTree } from "./createDynamicAabbTree";
+import { doCrossingBoxesMeet } from "./doCrossingBoxesMeet";
 import { measureCrossingExtent } from "./measureCrossingExtent";
 import { placeCrossingLeaf } from "./placeCrossingLeaf";
 import { poseCrossingPart } from "./poseCrossingPart";
 import { prepareCrossingLaw } from "./prepareCrossingLaw";
-import { prepareCrossingSlots } from "./prepareCrossingSlots";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
 import { readCrossingPair } from "./readCrossingPair";
 import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
+import { takeCrossingPart } from "./takeCrossingPart";
 
 /**
  * Keep surfaces with their boxes in one tree and the last answer of each pair whose boxes meet.
@@ -25,9 +26,8 @@ import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
 export function prepareSurfaceCrossing(
   props: AutoMoviePhysicsSurfaceCrossing.IProps,
 ): AutoMoviePhysicsSurfaceCrossing.ISession {
-  const take: ReturnType<typeof prepareCrossingSlots> = prepareCrossingSlots();
   const slots: readonly ICrossingSlot[] = props.parts.map(
-    (part): ICrossingSlot => take(part),
+    (part): ICrossingSlot => takeCrossingPart(part),
   );
   const count: number = slots.length;
   /** One number for a pair in either order. */
@@ -50,16 +50,13 @@ export function prepareSurfaceCrossing(
   let tried: number = -1;
 
   function meet({ leaf, box }: ICrossingSlot, other: ICrossingSlot): boolean {
-    if (leaf === null || other.leaf === null) return false;
-    for (let axis: number = 0; axis < 3; ++axis)
-      if (box[axis]! > other.box[axis + 3]! || other.box[axis]! > box[axis + 3]!) return false;
-    return true;
+    return leaf !== null && other.leaf !== null && doCrossingBoxesMeet(box, other.box);
   }
   function mayJudge(a: number, b: number): boolean {
-    const group: number | undefined = slots[a]!.source.group;
+    const group: number | undefined = slots[a]!.group;
     return (
       a !== b &&
-      (group === undefined || group !== slots[b]!.source.group) &&
+      (group === undefined || group !== slots[b]!.group) &&
       !excluded.has(keyOf(a, b))
     );
   }
@@ -72,13 +69,13 @@ export function prepareSurfaceCrossing(
   }: AutoMoviePhysicsSurfaceCrossing.IReading): ReadonlySet<number> {
     const moved: Set<number> = new Set();
     for (const { part, by } of replaced) {
-      take(by, slots[part]!);
+      takeCrossingPart(by, slots[part]!);
       moved.add(part);
     }
     for (const { part, positions, error } of bent) {
       const slot: ICrossingSlot = slots[part]!;
       slot.local = Float64Array.from(positions);
-      slot.extent = measureCrossingExtent(slot.local, slot.source.indices);
+      slot.extent = measureCrossingExtent(slot.local, slot.shape.stated.indices);
       slot.error = error ?? slot.error;
       moved.add(part);
     }
@@ -98,7 +95,7 @@ export function prepareSurfaceCrossing(
     for (const index of moved) {
       const slot: ICrossingSlot = slots[index]!;
       slot.posed = false;
-      if (slot.source.indices.length === 0) {
+      if (slot.shape.stated.indices.length === 0) {
         if (slot.leaf !== null) removeDynamicAabbLeaf(tree, slot.leaf);
         slot.leaf = null;
         continue;
@@ -163,7 +160,14 @@ export function prepareSurfaceCrossing(
       const answer: ICrossingAnswer | null = readCrossingPair(
         poseCrossingPart(slots[a]!),
         poseCrossingPart(slots[key % count]!),
-        prepareCrossingLaw(a, gives.get(key) ?? 0, present.get(key) ?? []),
+        prepareCrossingLaw(
+          gives.get(key) ?? 0,
+          (present.get(key) ?? []).map((allowance) => {
+            const [one, other] =
+              allowance.a.part === a ? [allowance.a, allowance.b] : [allowance.b, allowance.a];
+            return { one: one.labels, other: other.labels, depth: allowance.depth };
+          }),
+        ),
         props.tolerance,
         budget,
       );

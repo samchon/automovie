@@ -1,15 +1,17 @@
-import type { AutoMoviePhysicsSurfaceCrossing } from "../../services/AutoMoviePhysicsSurfaceCrossing";
-import type { ICrossingForm } from "./ICrossingForm";
 import type { ICrossingPart } from "./ICrossingPart";
+import type { ICrossingShape } from "./ICrossingShape";
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 
-/** A part of a session. Its triangles are worked on only once another part comes near. */
+/** A part at its place. Its triangles are worked on only once another part comes near. */
 export interface ICrossingSlot {
-  /** The part as it was stated. */
-  source: AutoMoviePhysicsSurfaceCrossing.IPart;
+  /** Its shape, which other parts may share. */
+  shape: ICrossingShape;
 
-  /** Its form, made when it is first asked and shared by the parts of the same triangles. */
-  form: () => ICrossingForm;
+  /** The label of each vertex, or `null` when it has none. */
+  labels: ArrayLike<number> | null;
+
+  /** The group with which it moves as one. */
+  group: number | undefined;
 
   /** Places of the vertices in the frame of the part, metres. */
   local: ArrayLike<number>;
@@ -26,7 +28,7 @@ export interface ICrossingSlot {
   /** Least and greatest corner of a box in the world that holds it, error included. */
   readonly box: Float64Array;
 
-  /** Its leaf in the tree of boxes, or `null` before its first reading. */
+  /** Its leaf in the tree of boxes, or `null` when it is in none. */
   leaf: IDynamicAabbNode | null;
 
   /** The surface as it was last placed, or `null` before. */

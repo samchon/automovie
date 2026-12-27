@@ -19,7 +19,7 @@ import { readCrossingLabel } from "./readCrossingLabel";
 export function measureCrossedSides(
   direction: ICrossingDirection,
 ): { readonly parted: boolean; readonly sides: readonly ICrossingDepth[] } | null {
-  const { mover, holder, crossed, regions, budget }: ICrossingDirection = direction;
+  const { mover, holder, swapped, crossed, regions, law, budget }: ICrossingDirection = direction;
   const { positions, labels, edges, regionOf }: typeof mover = mover;
 
   function measure(
@@ -52,6 +52,23 @@ export function measureCrossedSides(
     }
     return farthest!;
   }
+  /** Whether an edge is cut at a place that counts. A side counts with the cut that bounds it. */
+  function counts(edge: number, shares: readonly number[]): boolean {
+    if (law.counts === null) return true;
+    return shares.some((share: number): boolean => {
+      const own: number | null =
+        labels === null ? null : labels[edges[2 * edge + (share <= 0.5 ? 0 : 1)]!]!;
+      let held: number | null = null;
+      if (holder.labels !== null) {
+        --budget.left;
+        held = readCrossingLabel(
+          holder,
+          holder.nearest(placeOnCrossingEdge(mover, edge, share))!,
+        );
+      }
+      return swapped ? law.counts!(held, own) : law.counts!(own, held);
+    });
+  }
 
   const sides: ICrossingDepth[] = [];
   const slits: ICrossingDepth[] = [];
@@ -59,6 +76,7 @@ export function measureCrossedSides(
   const done: Set<number> = new Set();
   for (const [edge, { shares, turns }] of crossed) {
     if (budget.left < 0) return null;
+    if (!counts(edge, shares)) continue;
     const low: number = edges[2 * edge]!;
     const high: number = edges[2 * edge + 1]!;
     if (turns === 0) {

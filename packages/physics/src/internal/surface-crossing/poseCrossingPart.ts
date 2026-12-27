@@ -27,7 +27,7 @@ export function poseCrossingPart(slot: ICrossingSlot): ICrossingPart {
 
 /** The surface over arrays of its own, whose places are still to be written. */
 function raise(slot: ICrossingSlot): ICrossingPart {
-  const form: ICrossingForm = slot.form();
+  const form: ICrossingForm = slot.shape.form();
   const tree: ICrossingForm["tree"] = slot.part?.tree ?? {
     ...form.tree,
     box: form.tree.box.slice(),
@@ -36,9 +36,9 @@ function raise(slot: ICrossingSlot): ICrossingPart {
   return {
     ...form,
     tree,
-    closed: slot.source.closed,
+    closed: slot.shape.stated.closed,
     error: slot.error,
-    labels: slot.source.labels ?? null,
+    labels: slot.labels,
     positions: slot.part?.positions ?? new Float64Array(slot.local.length),
     nearest:
       slot.part?.nearest ??
