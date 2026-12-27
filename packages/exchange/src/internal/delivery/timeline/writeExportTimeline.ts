@@ -57,16 +57,12 @@ export function writeExportTimeline(
     (track: IOtioTrack): IOtioClip[] => track.clips,
   );
 
-  const marked: Map<number, object[]> = new Map(
-    clips
-      .filter(({ kind }: IOtioClip): boolean => kind === "clip")
-      .map(({ entry }: IOtioClip): [number, object[]] => [entry, []]),
-  );
+  const marked = new Map<number, { clip: IOtioClip; markers: object[] }>();
+  for (const clip of clips)
+    if (clip.kind === "clip" && !marked.has(clip.entry))
+      marked.set(clip.entry, { clip, markers: [] });
   for (const [index, marker] of props.markers.entries()) {
-    const clip: IOtioClip | undefined = clips.find(
-      ({ kind, entry }: IOtioClip): boolean =>
-        kind === "clip" && entry === marker.entry,
-    );
+    const clip: IOtioClip | undefined = marked.get(marker.entry)?.clip;
     const [first, end]: [number, number] = [
       frameOf(marker.outputStartSeconds, frameRate),
       frameOf(marker.outputEndSeconds, frameRate),
@@ -87,7 +83,7 @@ export function writeExportTimeline(
         reason: `Marker "${marker.id}" has no end after its start, so it marks one moment.`,
       });
     const rate: IAutoMovieProductionFrameRate = clip.range.startRate;
-    marked.get(clip.entry)!.push(markerOf(marker, { ...marker, ...options.marker?.(marker) }, {
+    marked.get(clip.entry)!.markers.push(markerOf(marker, { ...marker, ...options.marker?.(marker) }, {
       start:
         clip.range.start +
         Math.round(
@@ -115,7 +111,7 @@ export function writeExportTimeline(
           : [transitionOf(clip.transition, frameRate)]),
         clip.kind === "gap"
           ? gapOf(clip)
-          : clipOf(clip, kind === "Video" ? marked.get(clip.entry)! : []),
+          : clipOf(clip, kind === "Video" ? marked.get(clip.entry)!.markers : []),
       ]),
       kind,
     };
