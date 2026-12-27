@@ -3,6 +3,7 @@ import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
 import type { ICoordinateStrength } from "./ICoordinateStrength";
 import type { IGearTie } from "./IGearTie";
+import { prepareTransfers } from "./prepareTransfers";
 
 /**
  * Find the least share of their strength with which coordinates bear known loads together, when
@@ -18,6 +19,7 @@ export function shareTied(
   loads: Float64Array,
   strengths: readonly ICoordinateStrength[],
   ties: readonly IGearTie[],
+  transfers?: ReturnType<typeof prepareTransfers>,
 ): number {
   let size = 0;
   for (const { coordinate } of strengths) size = Math.max(size, Math.abs(loads[coordinate]!));
@@ -62,12 +64,15 @@ export function shareTied(
     );
   }
   const count: number = 1 + active.length;
+  const earlier = transfers?.read(rows, count);
+  if (earlier !== undefined && earlier !== null) return earlier;
   const { primal, status } = AutoMovieGeometryMath.solveQuadraticProgram({
     diagonal: Array.from({ length: count }, (_, index) => (index === 0 ? 2 : 0)),
     linear: new Array<number>(count).fill(0),
     rows,
   });
-  return status === 1 ? Math.max(0, primal[0]!) : Infinity;
+  if (status !== 1) return Infinity;
+  return (transfers ?? prepareTransfers()).remember(rows, primal) ?? Math.max(0, primal[0]!);
 }
 
 /**

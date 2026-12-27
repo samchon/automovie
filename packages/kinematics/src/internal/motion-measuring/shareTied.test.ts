@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IGearTie } from "./IGearTie";
+import { directEffort } from "./directEffort";
+import { independentTies } from "./independentTies";
+import { prepareTied } from "./prepareTied";
+import { prepareTransfers } from "./prepareTransfers";
 import { shareTied } from "./shareTied";
 
 const gives = (coordinate: number, raising: number, lowering: number = raising) => ({ coordinate, raising, lowering });
@@ -24,6 +28,61 @@ test.each([
   const both: number = shareTied(all, third, [coupling, coupling]);
   // The program ends where the square of the share is right to a billionth, so near 0 the share is right to its root alone.
   assert.ok(share === both || Math.abs(both - share) <= 1e-4, `${both} for ${share}`);
+});
+
+test("an independent set of transfers and a duplicate have different load shares", () => {
+  const strengths = [gives(0, 100), gives(1, 100)];
+  const first = Float64Array.of(1, -1);
+  const share = (row: Float64Array) => directEffort(Float64Array.of(100, 0), {
+    alone: [], together: strengths, ties: independentTies([first, row]),
+  });
+  assert.equal(share(first), 0.5);
+  assert.equal(share(Float64Array.of(1, 1)), 0);
+});
+
+test("one transfer basis takes a new direction and refuses a changed row or an infeasible side", () => {
+  const solver = prepareTransfers();
+  const ties = [tie(1, -1, 0), tie(0, 1, -1)];
+  const working = { alone: [], together: [gives(0, 1), gives(1, 2), gives(2, 1)], ties };
+  let builds = 0;
+  const counted: typeof solver = {
+    read: solver.read,
+    remember: (rows, primal) => {
+      ++builds;
+      return solver.remember(rows, primal);
+    },
+  };
+  const first = Float64Array.of(1, 0, 0);
+  const next = Float64Array.of(1, 0.5, 0);
+  assert.equal(directEffort(first, working, counted), 0.25);
+  assert.equal(directEffort(next, working, counted), 0.375);
+  assert.equal(builds, 1);
+  const opposite = Float64Array.of(-1, 0, 0);
+  assert.equal(directEffort(opposite, working, counted), 0.25);
+  assert.equal(builds, 2);
+  const changed = { ...working, together: [gives(0, 1), gives(1, 6), gives(2, 1)] };
+  assert.equal(directEffort(opposite, changed, counted), 0.125);
+  assert.equal(builds, 3);
+  assert.equal(solver.remember([
+    { indices: [0], weights: [1], lower: 0, upper: null },
+    { indices: [0], weights: [-1], lower: null, upper: -1 },
+    { indices: [0], weights: [-1], lower: null, upper: -1 },
+  ], [1, 0]), null);
+});
+
+test("a tied group visits each reachable row once and stops at a held coordinate", () => {
+  for (const n of [8, 16]) {
+    let visits = 0;
+    const rows = Array.from({ length: n }, (_, i) => ({
+      get coordinates() { ++visits; return [i, i + 1]; },
+    }));
+    const reach = prepareTied(rows, (i) => i === n / 2);
+    assert.equal(visits, n);
+    assert.deepEqual(reach([0]), Array.from({ length: n / 2 }, (_, i) => i));
+    assert.equal(visits, n + n / 2);
+    assert.deepEqual(reach([n]), Array.from({ length: n / 2 }, (_, i) => n - i));
+    assert.equal(visits, n * 2);
+  }
 });
 
 test("one transfer reads each coordinate once after finding its group", () => {
