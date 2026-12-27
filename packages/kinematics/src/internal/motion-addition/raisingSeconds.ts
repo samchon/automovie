@@ -90,11 +90,11 @@ export function raisingSeconds(
     ...fades.map(({ second, toward, width }) => second + toward * width),
     ...keys.filter((key) => !isFading(key)),
   ].filter((second) => start + LEAST < second && second < end - LEAST).sort((a, b) => a - b);
-  return [
-    start,
-    ...inner.filter((second, index) => index === 0 || second - inner[index - 1]! > LEAST),
-    end,
-  ];
+  const kept = [start];
+  for (const second of inner)
+    if (second - kept.at(-1)! > LEAST) kept.push(second);
+  kept.push(end);
+  return kept;
 }
 
 /** Part of the time of a fade in which a key would lie too near to its end. */

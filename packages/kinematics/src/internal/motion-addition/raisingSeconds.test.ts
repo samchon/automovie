@@ -5,6 +5,12 @@ import { test } from "vitest";
 import { raisingSeconds } from "./raisingSeconds";
 
 const WHOLE = { start: 0, end: 10 };
+
+test("a chain of neighbours cannot hide a key far from the last kept one", () => {
+  const keys = Array.from({ length: 7 }, (_, index) => 1 + index * 0.00000075);
+  for (const order of [keys, keys.slice().reverse()])
+    assert.deepEqual(raisingSeconds(WHOLE, order, [], 0), [0, keys[0], keys[2], keys[4], keys[6], 10]);
+});
 const HELD = [{ body: 0, link: 1, interval: { start: 4, end: 6 } }];
 
 test.each([1, 32, 64])("%d overlapping holds of one link are read once and have only outside fades", (count): void => {

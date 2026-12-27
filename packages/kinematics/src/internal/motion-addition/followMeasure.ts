@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { cubicLevels } from "../least-work/cubicLevels";
-import { NEAREST } from "./NEAREST";
 import { scalarPieces } from "./scalarPieces";
 import { spanPieces } from "./spanPieces";
 import { unrollPieces } from "./unrollPieces";
@@ -36,12 +35,14 @@ export function followMeasure(
     const crossings: readonly number[] = rows
       .flatMap(({ at }) => cubicLevels(coefficients, seconds, at, 4 * piece))
       .sort((a, b) => a - b);
-    for (const crossing of crossings)
-      if (
-      crossing - cuts.at(-1)! > NEAREST &&
-      seconds - crossing > NEAREST
-    )
-      cuts.push(crossing);
+    // Proximity in time says nothing about the factor between rows.
+    // Keep every distinct crossing representable on the staging clock.
+    const start = times[piece]!;
+    for (const crossing of crossings) {
+      const at = start + crossing;
+      if (start + cuts.at(-1)! < at && at < times[piece + 1]!)
+        cuts.push(at - start);
+    }
     cuts.push(seconds);
     for (let part: number = 0; part < cuts.length - 1; ++part) {
       const [from, to]: readonly [number, number] = [
