@@ -165,7 +165,7 @@ export function preparePhaseContacts(
       sideObj: IRelationSide,
       site: IAutoMovieRigSite | null,
     ): IAutoMovieRigMaterial | undefined =>
-      site
+      site?.material !== undefined
         ? material(staging.bodies[sideObj.body]!.rig.rig.materials, site.material)
         : undefined;
     const one: IAutoMovieRigMaterial | undefined = matOf(a, siteA);
@@ -264,8 +264,9 @@ export function preparePhaseContacts(
       knots: null,
       slipKnown,
       followFindingFree,
-      anchorSlides: new Map(),
+      anchor: null,
       slipGrid: [],
+      roundUnknown: false,
       roundSlidesComputed: false,
       roundSlides: [],
       roundPassComputed: false,
@@ -498,6 +499,7 @@ export function preparePhaseContacts(
 
       let slides: readonly AutoMovieKinematicsMassMovement.ISlide[] = [];
       if (traceSlides && friction !== null) {
+        let unknown = false;
         const slipFriction: number = Math.min(
           friction,
           slidingFriction ?? friction,
@@ -513,10 +515,12 @@ export function preparePhaseContacts(
               knots,
               slipFriction,
               tolerance,
+              () => { entry.roundUnknown = true; },
             );
             entry.roundSlidesComputed = true;
           }
           slides = entry.roundSlides;
+          unknown = entry.roundUnknown;
         } else {
           const pair: IPlacedPair | null = placePair(order, placing, second);
           if (pair !== null) {
@@ -529,17 +533,14 @@ export function preparePhaseContacts(
             );
             const upright: Vector = Q.rotateVector(back, area.normal!);
             const anchorKey: string = `${exactNumberKey(own.x)},${exactNumberKey(own.y)},${exactNumberKey(own.z)},${exactNumberKey(upright.x)},${exactNumberKey(upright.y)},${exactNumberKey(upright.z)}`;
-            const cachedSlides:
-              | readonly AutoMovieKinematicsMassMovement.ISlide[]
-              | undefined = entry.anchorSlides.get(anchorKey);
-            if (cachedSlides !== undefined) {
-              slides = cachedSlides;
+            if (entry.anchor?.key === anchorKey) {
+              slides = entry.anchor.slides;
+              unknown = entry.anchor.unknown;
             } else {
               const slip: ContactSlip = (stretch, at, sample) => {
                 // Only the fixed grid recurs across anchors. Keep its two frames,
                 // releasing the full sweeps and all adaptive probes after use.
-                let frames: IPlacedPair | null | undefined =
-                  sample === undefined ? undefined : entry.slipGrid[sample];
+                let frames = sample === undefined ? undefined : entry.slipGrid[sample];
                 if (frames === undefined) {
                   frames = placePair(order, placingAt(stretch, at, true), at);
                   if (sample !== undefined) entry.slipGrid[sample] = frames;
@@ -575,11 +576,20 @@ export function preparePhaseContacts(
                 const passed: Vector = V.subtract(over, under);
                 return V.addScaled(passed, up, -V.dot(passed, up));
               };
-              slides = traceContactSlides(slip, knots, slipFriction, tolerance);
-              if (phaseKnots.has(second)) entry.anchorSlides.set(anchorKey, slides);
+              slides = traceContactSlides(slip, knots, slipFriction, tolerance, () => { unknown = true; });
+              // Each direction curve can be as long as the whole grid.
+              entry.anchor = { key: anchorKey, slides, unknown };
             }
-          }
+          } else unknown = true;
         }
+        if (unknown) findings.push({
+          ...refuseMass(
+            SERVICE, "missing", relation, "The slip of both surfaces",
+            `The direction or duration of slip on relation ${relation} could not be read. Unresolved runs use friction at rest.`,
+            "Give both movements and a time tolerance that separates the changes of direction.",
+          ).errors[0]!,
+          severity: "warning",
+        });
       }
 
       let passes: AutoMovieKinematicsMassMovement.IPass | undefined;
@@ -913,10 +923,12 @@ type IPhaseEntry =
       readonly slipKnown: boolean;
       readonly followFindingFree: boolean;
       readonly slipGrid: (IPlacedPair | null)[];
-      readonly anchorSlides: Map<
-        string,
-        readonly AutoMovieKinematicsMassMovement.ISlide[]
-      >;
+      roundUnknown: boolean;
+      anchor: {
+        readonly unknown: boolean;
+        readonly key: string;
+        readonly slides: readonly AutoMovieKinematicsMassMovement.ISlide[];
+      } | null;
       roundSlidesComputed: boolean;
       roundSlides: readonly AutoMovieKinematicsMassMovement.ISlide[];
       roundPassComputed: boolean;

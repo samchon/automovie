@@ -194,7 +194,7 @@ function sideOf(
         frame: site.on.type === "loose" ? frame : { ...frame, transform: site.on.frame },
         site,
         surface: site.surface,
-        material: site.material == null ? null : material(materials, site.material) ?? null,
+        material: site.material === undefined ? null : material(materials, site.material) ?? null,
       };
 }
 

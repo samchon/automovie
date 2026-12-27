@@ -49,7 +49,8 @@ export function drawStraight(
         pieces.push([first, last, to - from]);
         continue;
       }
-      const middle: number = (from + to) / 2;
+      const middle = from + (to - from) / 2;
+      if (!(from < middle && middle < to)) return null;
       open.push(
         { from: middle, to, first: between[1]!, last },
         { from, to: middle, first, last: between[1]! },

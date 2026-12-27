@@ -21,6 +21,7 @@ import type { IMovementSource } from "./IMovementSource";
 import type { IRelationSide } from "./IRelationSide";
 import { changesDuring } from "./changesDuring";
 import { listMovementKnots } from "./listMovementKnots";
+import { listMovingPieces } from "./listMovingPieces";
 import { placeRelationSide } from "./placeRelationSide";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
 import { refuseMass } from "./refuseMass";
@@ -45,7 +46,7 @@ export function fitContactWay(
   source: IMovementSource,
   interval: IAutoMovieMotionInterval,
   second: number,
-  { body, bodies, frame }: IRelationSide,
+  { body, bodies, frame, link }: IRelationSide,
   turns: boolean = true,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces | null> {
   const { staging, pieces } = source;
@@ -207,8 +208,33 @@ export function fitContactWay(
     interval,
   );
 
+  // The frame may come back to its starting place and velocity at every
+  // look. Keep the unwrapped angles of joints above it and of its holders.
+  const joints: { interval: IAutoMovieMotionInterval; curve: IAutoMovieStagedCurve }[] = [];
+  for (const own of listMovingPieces(staging, pieces, Int32Array.from(bodies))) {
+    const rig = staging.bodies[own.body]!.rig;
+    const above: Set<number> = new Set();
+    if (own.body === body)
+      for (let i = link; i >= 0; i = rig.links[i]!.parent) above.add(i);
+    for (const [i, curve] of own.coordinates.entries()) {
+      if (!curve) continue;
+      const axis = rig.coordinates[i]!;
+      if (axis.motion === "slide" || axis.motion === "channel" || (above.size && !above.has(axis.link))) continue;
+      joints.push({ interval: own.interval, curve });
+    }
+  }
+  joints.sort((a, b) => a.interval.start - b.interval.start);
+  const active = new Set<(typeof joints)[number]>();
+  let next: number = 0;
   for (const [index, end] of knots.slice(1).entries()) {
     const stretch: IAutoMovieMotionInterval = { start: knots[index]!, end };
+    while (next < joints.length && joints[next]!.interval.start < end)
+      active.add(joints[next++]!);
+    let speed: number = 0;
+    for (const joint of active) {
+      if (joint.interval.end <= stretch.start) active.delete(joint);
+      else speed += jointSpeed(joint.curve, stretch);
+    }
     const startRead: IAutoMovieStagingResult<ISample> = sampleAt(stretch, stretch.start);
     if (!startRead.success) return startRead;
     const endRead: IAutoMovieStagingResult<ISample> = sampleAt(stretch, end);
@@ -241,17 +267,22 @@ export function fitContactWay(
         rows.push(...piece);
         return { success: true, value: s1 };
       };
-      if (!(mid > t0 && mid < t1)) return keep();
-      const midRead: IAutoMovieStagingResult<ISample> = half
+      // No joint combination may sweep more than a quarter turn between
+      // samples before the midpoint test can declare the frame settled.
+      const resolved: boolean = speed * span <= 180;
+      const canSplit: boolean = mid > t0 && mid < t1;
+      const midRead: IAutoMovieStagingResult<ISample> = !canSplit
+        ? { success: true, value: mid === t0 ? s0 : s1 }
+        : half
         ? { success: true, value: half }
         : sampleAt(stretch, mid);
       if (!midRead.success) return midRead;
       const miss: IMiss = measure(piece, span, mid - t0, midRead.value);
-      if (span <= minSpan || depth >= MAX_DEPTH) {
+      if (!canSplit || span <= minSpan || depth >= MAX_DEPTH) {
         if (
           !undecided.length &&
-          (miss.place > tolerance.distance ||
-            (turns && miss.turn > AutoMovieGeometryMath.radians(tolerance.angle) / 2))
+          (!resolved || Math.max(miss.place, miss.pace) > tolerance.distance ||
+            (turns && (!miss.unit || Math.max(miss.turn, miss.change) > AutoMovieGeometryMath.radians(tolerance.angle) / 2)))
         )
           undecided.push({
             ...refuseMass(
@@ -268,7 +299,7 @@ export function fitContactWay(
       }
       // The quarters are the middles of the halves, so a split reads neither again.
       const quarters: (ISample | null)[] = [null, null];
-      let isMet: boolean = fits(miss);
+      let isMet: boolean = resolved && fits(miss);
       if (isMet && !settles(miss) && (depth === 0 || span > 2 * minSpan))
         for (let quarter: number = 0; isMet && quarter < 2; ++quarter) {
           const share: number = 0.25 + 0.5 * quarter;
@@ -366,3 +397,18 @@ const WIDTH: number = 7;
 
 /** Maximum adaptive bisection depth (2^16 sub-intervals per knot span, matching `fitCurve` and `fitTurning`). */
 const MAX_DEPTH: number = 16;
+
+/** Bound degrees per second by the three Bernstein coefficients of the quadratic rate. */
+function jointSpeed(curve: IAutoMovieStagedCurve, stretch: IAutoMovieMotionInterval): number {
+  const { times, coefficients, repeats } = curve;
+  const { piece, seconds, outside } = Cubic.locateCurvePiece(
+    times, stretch.start, "right", repeats?.count ?? 1,
+  );
+  if (outside) return 0;
+  const offset: number = 4 * piece;
+  const length: number = stretch.end - stretch.start;
+  const first: number = Cubic.cubicRate(coefficients, offset, seconds);
+  const control: number = first + length * (coefficients[offset + 2]! + 3 * seconds * coefficients[offset + 3]!);
+  const last: number = Cubic.cubicRate(coefficients, offset, seconds + length);
+  return Math.max(Math.abs(first), Math.abs(control), Math.abs(last));
+}

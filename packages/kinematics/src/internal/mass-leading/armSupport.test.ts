@@ -178,7 +178,7 @@ function reach(share: number, arm: IAutoMovieStagedCurve, single: boolean = fals
     ],
     statements: FEET.slice(0, single ? 1 : 2).map((site) => ({
       type: "relation", id: site, meet: "surfaces", during: spanOf(atMoment("start")),
-      a: onBody("ground", "top"), b: onBody("pair", site),
+      a: onBody("ground", "top"), b: onBody("pair", site + "Pad"),
     })),
   });
   const { motion } = played;
@@ -206,7 +206,7 @@ function pair(share: number, single: boolean): IAutoMovieRig {
       motion: { type: "axes", axes: [{ id: "across", motion: "slide", direction: { x: 1, y: 0, z: 0 }, rest: 0, range: null }] },
     })),
     sites: FEET.map((id) => ({
-      id, material: "sole",
+      id: id + "Pad", material: "sole",
       on: { type: "link", id, frame: { ...TRIAL_ORIGIN, rotation: { x: 0, y: 0, z: 1, w: 0 } } },
       surface: {
         type: "patch",

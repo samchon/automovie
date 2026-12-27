@@ -35,6 +35,7 @@ export function findSlipRuns(
   const samples: ISample[] = [];
   for (const [index, end] of knots.slice(1).entries()) {
     const stretch: IAutoMovieMotionInterval = { start: knots[index]!, end };
+    const grid: ISample[] = [];
     const read = (count: number): readonly ISample[] | null => {
       const found: ISample[] = [];
       for (let part: number = 0; part <= count; ++part) {
@@ -42,9 +43,13 @@ export function findSlipRuns(
           ? end
           : stretch.start + (part * (end - stretch.start)) / count;
         const sample: number = index * (PARTS + 1) + (part * PARTS) / count;
-        const one: Vector | null = slip(stretch, second, sample);
-        if (!one) return null;
-        found.push({ stretch, second, slip: one });
+        const slot = sample - index * (PARTS + 1);
+        if (!grid[slot]) {
+          const one = slip(stretch, second, sample);
+          if (!one) return null;
+          grid[slot] = { stretch, second, slip: one };
+        }
+        found.push(grid[slot]!);
       }
       return found;
     };
@@ -63,14 +68,18 @@ export function findSlipRuns(
     before: ISample,
     after: ISample,
     holds: (one: Vector) => boolean,
-  ): readonly [last: number, first: number] => {
-    let [low, high]: [number, number] = [before.second, after.second];
+  ): readonly [ISample, ISample] | null => {
+    let low = before;
+    let high = after;
     if (before.stretch !== after.stretch) return [low, high];
-    while (high - low > time) {
-      const middle: number = (low + high) / 2;
-      const one: Vector | null = slip(before.stretch, middle);
-      if (one && holds(one)) low = middle;
-      else high = middle;
+    while (high.second - low.second > time) {
+      const second = low.second + (high.second - low.second) / 2;
+      if (!(low.second < second && second < high.second)) return null;
+      const value = slip(before.stretch, second);
+      if (!value) return null;
+      const found = { stretch: before.stretch, second, slip: value };
+      if (holds(value)) low = found;
+      else high = found;
     }
     return [low, high];
   };
@@ -100,20 +109,23 @@ export function findSlipRuns(
         (run as IOpenRun).parts.push(sample);
         continue;
       }
-      const [low, high] = part(
+      const split = part(
         last,
         sample,
         (one) => V.length(one) > still && V.dot(one, last.slip) > 0,
       );
-      close(low);
-      if (turns) run = { first: high, parts: [sample] };
+      if (!split) return null;
+      const [low, high] = split;
+      if (low !== last) (run as IOpenRun).parts.push(low);
+      close(low.second);
+      if (turns) run = { first: high.second, parts: [high, sample] };
       continue;
     }
     if (!isFast) continue;
-    const [, first]: readonly [number, number] = last
-      ? part(last, sample, (one) => V.length(one) <= still)
-      : [0, sample.second];
-    run = { first, parts: [sample] };
+    const split = last ? part(last, sample, (one) => V.length(one) <= still) : [sample, sample];
+    if (!split) return null;
+    const first = split[1]!;
+    run = { first: first.second, parts: first === sample ? [sample] : [first, sample] };
   }
   if (run) close(before!.second);
 
