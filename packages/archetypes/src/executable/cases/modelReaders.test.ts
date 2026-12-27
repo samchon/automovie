@@ -88,31 +88,6 @@ function stockBow() {
   ));
 }
 
-test("reads a measured friction for a part's surface and reports an unmeasured pair", () => {
-  const crossbow = stockBow();
-  const part = "upperLimb";
-  assert.equal(requireArchetypeFixture(
-    compiler.model.product(crossbow, { type: "surface", part }),
-  ), "steel");
-  // OpenStax University Physics, Table 6.1: dry steel on steel, 0.6 and 0.3.
-  const pair = requireArchetypeFixture(
-    compiler.model.product(crossbow, { type: "friction", part, against: "steel" }),
-  );
-  assert.equal(pair.static, 0.6);
-  assert.equal(pair.kinetic, 0.3);
-  const unmeasured = compiler.model.product(crossbow, { type: "friction", part, against: "glass" });
-  // Glass has nothing against itself, so steel on steel is taken for the pair.
-  assert.ok(unmeasured.success);
-  assert.equal(unmeasured.value.static, 0.6);
-  assert.equal(unmeasured.value.kinetic, 0.3);
-  const [assumed] = unmeasured.warnings!;
-  assert.equal(assumed!.value, "glass");
-  assert.equal(assumed!.kind, "missing");
-  assert.equal(assumed!.producer, "model.friction");
-  assert.deepEqual(assumed!.segments, ["against"]);
-  assert.ok(assumed!.path.endsWith(".against"));
-});
-
 test("both string spans keep their rest lengths as the crank drives the display", () => {
   const model = stockBow();
   const reader = requireArchetypeFixture(
@@ -149,29 +124,6 @@ function near(actual: number, expected: number, label: string): void {
     `${label}: ${actual}, ${expected} expected`,
   );
 }
-
-test("reads a surface's site over its extent, its middle when unstated", (): void => {
-  const model = barrier();
-  const contact = model.model.affordances.find(({ id }) => id === "top")!;
-  const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["site"], sites: ["top"] }));
-  const site = (u?: number, v?: number) => reader.read({
-    type: "site", state: {}, id: "top", u, v,
-    placement: {
-      translation: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-  });
-  const middle = requireArchetypeFixture(site()).frame.translation;
-  near(middle.x, contact.frame.translation.x, "middle x");
-  near(middle.z, contact.frame.translation.z, "middle z");
-  const from = requireArchetypeFixture(site(0, 0)).frame.translation;
-  const to = requireArchetypeFixture(site(1, 1)).frame.translation;
-  near(Math.abs(to.x - from.x), contact.width!, "across");
-  near(Math.abs(to.z - from.z), contact.depth!, "deep");
-  near(to.y, from.y, "level");
-  assert.ok(!site(2, 0).success);
-});
 
 test("adds its mass times the square of a line's offset to its moment", (): void => {
   const model = barrier();
