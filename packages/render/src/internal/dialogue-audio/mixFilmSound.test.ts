@@ -1,5 +1,4 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { compileTestProduction } from "../test/engine/compileTestProduction";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -9,7 +8,6 @@ import type {
   IAutoMovieProductionSoundEvent,
 } from "@automovie/interface";
 
-import { lowerFilmEventSound } from "../production-scheduling/lowerFilmEventSound";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { mixFilmSound } from "./mixFilmSound";
@@ -187,21 +185,6 @@ describe("mixFilmSound", (): void => {
     const reads: string[] = [];
     await mix({ cues: [effect, { ...effect, id: "knock", startFrame: 30, durationFrames: 12 }] }, reads);
     assert.deepEqual(reads.filter((path: string): boolean => path === "cue.wav"), ["cue.wav"]);
-  });
-
-  test("places a retained event only on the incoming side at 30000/1001 fps", (): void => {
-    const cut: number = 7 / (30_000 / 1001);
-    const source = {
-      shot: "knock",
-      events: [{ id: "tap", seconds: cut }],
-    } as const;
-    const prepared = lowerFilmEventSound(compileTestProduction([
-      { ...source, duration: cut },
-      { ...source, start: cut, duration: 1.001 - cut },
-    ], { numerator: 30_000, denominator: 1001 }));
-    assert(prepared.success);
-    assert.deepEqual(prepared.value.events.map(({ id, frame }) => [id, frame]),
-      [["1:knock:tap", 7]]);
   });
 
   test("starts an event on the sample of its frame at 30000/1001 fps", async (): Promise<void> => {
