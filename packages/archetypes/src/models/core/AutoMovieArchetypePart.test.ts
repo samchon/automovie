@@ -1,17 +1,20 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerReference,
+  IAutoMovieConstructionLoft,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelSource,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
+  IAutoMoviePartBoundary,
   IAutoMoviePartCopy,
   IAutoMoviePartFrameOnly,
   IAutoMoviePartImport,
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
   IAutoMoviePartPort,
+  IAutoMoviePartSeamPolicy,
   IAutoMoviePartUse,
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
@@ -630,3 +633,409 @@ test("preserves nested controls and keyed uses in declarations", () => {
 
 // Open until AC21/AC22 bind part graphs, solve poses and diagnose structural rejections.
 test.todo("resolves nested poses, rejects duplicate copy keys, cyclic references and incoming mounts on a moving jaw");
+
+type BoundLoft = IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionLoft, string>;
+type BoundBoundary = IAutoMovieModelDeclaration.IBind<IAutoMoviePartBoundary, string>;
+
+/** Build a four-knot section outline around origin with optional crease mark on +u. */
+function ringOutline(
+  radius: IAutoMovieModelDeclaration.IExpression<string>,
+  crease = false,
+): BoundLoft["loops"][number]["sections"][number]["outline"] {
+  const neg: IAutoMovieModelDeclaration.IExpression<string> = {
+    operator: "*",
+    left: -1,
+    right: radius,
+  };
+  return [
+    { point: [radius, 0], ...(crease ? { corner: true, mark: "spine" } : { mark: "east" }) },
+    { point: [0, radius], mark: "north" },
+    { point: [neg, 0], mark: "west" },
+    { point: [0, neg], mark: "south" },
+  ];
+}
+
+/** Build a coaxial cylinder or tapered loft bound to symbolic draw dimensions. */
+function cylinderLoft(
+  name: string,
+  bottomRadius: IAutoMovieModelDeclaration.IExpression<string>,
+  topRadius: IAutoMovieModelDeclaration.IExpression<string>,
+  height: number,
+  options?: {
+    readonly crease?: boolean;
+    readonly boreRadius?: number;
+    readonly guideOffset?: number;
+  },
+): BoundLoft {
+  const outerLoop: BoundLoft["loops"][number] = {
+    name: "outer",
+    sections: [
+      { station: 0, outline: ringOutline(bottomRadius, options?.crease) },
+      { station: height, outline: ringOutline(topRadius, options?.crease) },
+    ],
+    ...(options?.guideOffset !== undefined
+      ? {
+          guides: [
+            {
+              mark: options.crease ? "spine" : "east",
+              points: [{ station: height / 2, point: [options.guideOffset, 0] }],
+            },
+          ],
+        }
+      : {}),
+  };
+  const holeLoops: BoundLoft["loops"][number][] =
+    options?.boreRadius !== undefined
+      ? [
+          {
+            name: "bore",
+            hole: true,
+            sections: [
+              { station: 0, outline: ringOutline(options.boreRadius) },
+              { station: height, outline: ringOutline(options.boreRadius) },
+            ],
+          },
+        ]
+      : [];
+  return {
+    type: "loft",
+    name,
+    axis: { type: "level", origin: null },
+    loops: [outerLoop, ...holeLoops],
+  };
+}
+
+/** Wrap a loft drawing and matching visual boundary on a cylindrical leaf solid. */
+function loftedLeaf(
+  profile: BoundLoft,
+  boundary: Omit<BoundBoundary, "feature" | "profile">,
+): IAutoMoviePartLeaf {
+  return A.leaf({
+    element: {
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, outer: { dimension: "radius" }, inner: 0 },
+          { y: 0.1, outer: { dimension: "radius" }, inner: 0 },
+        ],
+      },
+      material: boundary.material,
+      weight: { type: "density", kgPerM3: 1000 },
+    },
+    ports: {
+      bottom: port(0, 0, 0, "base"),
+      top: port(0, 0.1, 0, "support"),
+    },
+    drawing: profile,
+    boundaries: {
+      join: {
+        feature: "drawing",
+        profile,
+        ...boundary,
+      },
+      ...(profile.loops.some((loop) => loop.hole)
+        ? {
+            bore: {
+              feature: "drawing",
+              profile,
+              loop: "bore",
+              end: boundary.end,
+              strip: boundary.strip,
+              cap: boundary.cap,
+              material: boundary.material,
+              uv: boundary.uv,
+            },
+          }
+        : {}),
+    },
+  });
+}
+
+test("retains both boundary targets and continuity tolerances", () => {
+  const session = new AutoMovieCompiler();
+  const changes = (root: IAutoMoviePartUse): boolean =>
+    requireArchetypeFixture(session.update(A.model("seam-fixture", root)));
+  const r = { dimension: "radius" } as const;
+  const r45: IAutoMovieModelDeclaration.IExpression<string> = {
+    operator: "+",
+    left: r,
+    right: 0.1,
+  };
+
+  // Coaxial straight cylinders vs 45-degree taper meeting the same ring at zero strip.
+  const straightLower = loftedLeaf(cylinderLoft("lower", r, r, 0.1), {
+    loop: "outer",
+    end: "last",
+    strip: 0,
+    cap: "remove",
+    material: "steel",
+    uv: "continuous",
+  });
+  const straightUpper = loftedLeaf(cylinderLoft("upper", r, r, 0.1), {
+    loop: "outer",
+    end: "first",
+    strip: 0,
+    cap: "remove",
+    material: "steel",
+    uv: "continuous",
+  });
+  const taperedUpper = loftedLeaf(cylinderLoft("taper45", r, r45, 0.1), {
+    loop: "outer",
+    end: "first",
+    strip: 0,
+    cap: "remove",
+    material: "steel",
+    uv: "continuous",
+  });
+  const g1Strict: IAutoMoviePartSeamPolicy = { continuity: "G1", distance: 0, angle: 1 };
+  const g0Zero: IAutoMoviePartSeamPolicy = { continuity: "G0", distance: 0 };
+
+  const joined = (
+    upper: IAutoMoviePartLeaf,
+    policy: IAutoMoviePartSeamPolicy | null,
+    options?: {
+      readonly aTarget?: [string, string];
+      readonly bTarget?: [string, string];
+      readonly lowerDetail?: "low" | "high";
+      readonly upperDetail?: "low" | "high";
+    },
+  ): IAutoMoviePartAssembly => {
+    const [aUse, aName] = options?.aTarget ?? ["lower", "join"];
+    const [bUse, bName] = options?.bTarget ?? ["upper", "join"];
+    return A.assemble({
+      base: "lower",
+      uses: {
+        lower: A.use(straightLower, { detail: options?.lowerDetail ?? "high" }),
+        upper: A.use(upper, { detail: options?.upperDetail ?? "high" }),
+      },
+      joins: {
+        mate: A.fixed(A.ref("lower", "top"), A.ref("upper", "bottom")),
+      },
+      ports: {
+        base: A.ref("lower", "bottom"),
+        tip: A.ref("upper", "top"),
+      },
+      boundaries: {
+        lowerRim: A.ref("lower", "join"),
+        upperRim: A.ref("upper", "join"),
+      },
+      ...(policy !== null ? { seams: [A.seam(A.ref(aUse, aName), A.ref(bUse, bName), policy)] } : {}),
+    });
+  };
+
+  // Handle with deliberate marked crease, through bore hole, guide curve and explicit branch patch.
+  const handleLower = loftedLeaf(
+    cylinderLoft("handle-lower", r, r, 0.1, { crease: true, boreRadius: 0.01, guideOffset: 0.045 }),
+    { loop: "outer", end: "last", strip: 0.005, cap: "remove", material: "wood", uv: "split" },
+  );
+  const handleUpper = loftedLeaf(
+    cylinderLoft("handle-upper", r, r, 0.1, { crease: true, boreRadius: 0.01, guideOffset: 0.045 }),
+    { loop: "outer", end: "first", strip: 0.005, cap: "remove", material: "wood", uv: "split" },
+  );
+  const branchPatch = loftedLeaf(cylinderLoft("branch-patch", r, r, 0.04), {
+    loop: "outer",
+    end: "first",
+    strip: 0.01,
+    cap: "keep",
+    material: "brass",
+    uv: "split",
+  });
+  const creasedHandle = (withSeam: boolean): IAutoMoviePartAssembly =>
+    A.assemble({
+      base: "lower",
+      uses: {
+        lower: A.use(handleLower, { detail: "high" }),
+        upper: A.use(handleUpper, { detail: "high" }),
+        patch: A.use(branchPatch, { detail: "high" }),
+      },
+      joins: {
+        shaft: A.fixed(A.ref("lower", "top"), A.ref("upper", "bottom")),
+        collar: A.fixed(A.ref("upper", "top"), A.ref("patch", "bottom")),
+      },
+      boundaries: { branch: A.ref("patch", "join") },
+      ...(withSeam
+        ? {
+            seams: [
+              A.seam(A.ref("lower", "join"), A.ref("upper", "join"), g0Zero),
+              A.seam(A.ref("lower", "bore"), A.ref("upper", "bore"), g0Zero),
+            ],
+          }
+        : {}),
+    });
+
+  // Imported asset exposing a mapped visual boundary on a named link and feature.
+  const concreteProfile: IAutoMovieConstructionLoft = {
+    type: "loft",
+    name: "imported-rim",
+    axis: { type: "level", origin: null },
+    loops: [
+      {
+        name: "outer",
+        sections: [
+          {
+            station: 0,
+            outline: [
+              { point: [0.05, 0], mark: "east" },
+              { point: [0, 0.05], mark: "north" },
+              { point: [-0.05, 0], mark: "west" },
+              { point: [0, -0.05], mark: "south" },
+            ],
+          },
+          {
+            station: 0.1,
+            outline: [
+              { point: [0.05, 0], mark: "east" },
+              { point: [0, 0.05], mark: "north" },
+              { point: [-0.05, 0], mark: "west" },
+              { point: [0, -0.05], mark: "south" },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const importedSource: IAutoMovieSuppliedModel = {
+    type: "supplied-model",
+    id: "imported-flange",
+    source: {
+      type: "asset",
+      model: {
+        name: "imported-flange",
+        origin: "imported",
+        parts: [],
+        body: null,
+        materials: [],
+        asset: null,
+      },
+    },
+  };
+  const importedFlange = (feature: string): IAutoMoviePartImport =>
+    A.supplied({
+      source: importedSource,
+      ports: { base: { ...port(0, 0, 0, "base"), link: "flange" } },
+      boundaries: {
+        rim: {
+          link: "flange",
+          feature,
+          profile: concreteProfile,
+          loop: "outer",
+          end: "first",
+          strip: 0,
+          cap: "remove",
+          material: "steel",
+          uv: "continuous",
+        },
+      },
+    });
+
+  try {
+    requireArchetypeFixture(
+      session.add(A.model("seam-fixture", A.use(joined(straightUpper, g1Strict)))),
+    );
+    assert.equal(changes(A.use(joined(straightUpper, g1Strict))), false);
+
+    // Every change to boundary target, continuity, tolerances, cap/strip/uv, detail, taper, or import feature is distinct.
+    for (const next of [
+      () => A.use(joined(straightUpper, { continuity: "G1", distance: 0.001, angle: 1 })),
+      () => A.use(joined(straightUpper, { continuity: "G1", distance: 0.001, angle: 2 })),
+      () => A.use(joined(straightUpper, g0Zero)),
+      () => A.use(joined(straightUpper, null)),
+      () => A.use(joined(straightUpper, g1Strict, { aTarget: ["upper", "join"], bTarget: ["lower", "join"] })),
+      () => A.use(joined(straightUpper, g1Strict, { lowerDetail: "low", upperDetail: "high" })),
+      () => A.use(joined(straightUpper, g1Strict, { lowerDetail: "low", upperDetail: "low" })),
+      () => A.use(joined(taperedUpper, g1Strict)),
+      () => A.use(joined(taperedUpper, g0Zero)),
+      () => A.use(creasedHandle(true)),
+      () => A.use(creasedHandle(false)),
+      () => A.use(importedFlange("mesh-rim")),
+      () => A.use(importedFlange("mesh-collar")),
+    ]) {
+      assert.equal(changes(next()), true);
+      assert.equal(changes(next()), false);
+    }
+
+    // Changing visual appearance with a protruding high-detail loft cannot alter physical dimensions, mass or sites.
+    const protrudingLoft: IAutoMovieConstructionLoft = {
+      type: "loft",
+      name: "protruding-shell",
+      axis: { type: "level", origin: null },
+      loops: [
+        {
+          name: "outer",
+          sections: [
+            {
+              station: -0.1,
+              outline: [
+                { point: [0.08, 0] },
+                { point: [0, 0.08] },
+                { point: [-0.08, 0] },
+                { point: [0, -0.08] },
+              ],
+            },
+            {
+              station: 0.25,
+              outline: [
+                { point: [0.08, 0] },
+                { point: [0, 0.08] },
+                { point: [-0.08, 0] },
+                { point: [0, -0.08] },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const visualLeaf: IAutoMoviePartLeaf = A.leaf({
+      element: {
+        shape: { type: "box", width: 0.1, height: 0.2, depth: 0.3 },
+        material: "wood",
+        weight: { type: "measured", kg: 3 },
+      },
+      ports: { top: port(0, 0.1, 0, "support") },
+      drawing: protrudingLoft,
+      boundaries: {
+        cap: {
+          feature: "drawing",
+          profile: protrudingLoft,
+          loop: "outer",
+          end: "last",
+          strip: 0,
+          cap: "keep",
+          material: "wood",
+          uv: "split",
+        },
+      },
+    });
+    const basePhysical: IAutoMovieModelDeclaration = {
+      type: "model",
+      id: "physical-invariance",
+      name: "physical-invariance",
+      draw: { family: "invariance", seed: 1, units: {} },
+      parts: [{ id: "core", shape: visualLeaf.element.shape, color: "#808080" }],
+      connections: [{ parent: { part: null }, child: { part: "core" } }],
+      sites: [{ id: "top", at: { part: "core", align: { y: "max" } } }],
+      physics: { mass: 3, material: "wood" },
+    };
+    const plainCompiled = requireArchetypeFixture(session.model.compile(basePhysical));
+    const drawnCompiled = requireArchetypeFixture(
+      session.model.compile({
+        ...basePhysical,
+        id: "physical-invariance-drawn",
+        drawings: [{ part: "core", form: protrudingLoft }],
+      }),
+    );
+    assert.ok(plainCompiled.model.properties !== null && drawnCompiled.model.properties !== null);
+    assert.ok(Math.abs(plainCompiled.model.properties.mass - 3) <= 1e-12);
+    assert.ok(Math.abs(drawnCompiled.model.properties.mass - plainCompiled.model.properties.mass) <= 1e-12);
+    const plainTop = plainCompiled.model.affordances.find((place) => place.id === "top");
+    const drawnTop = drawnCompiled.model.affordances.find((place) => place.id === "top");
+    assert.ok(plainTop !== undefined && drawnTop !== undefined);
+    assert.ok(Math.abs(plainTop.frame.translation.y - 0.1) <= 1e-12);
+    assert.ok(Math.abs(drawnTop.frame.translation.y - plainTop.frame.translation.y) <= 1e-12);
+  } finally {
+    session.close();
+  }
+});
+
+// Open until AC23 evaluates continuous seam tolerances on bound visual boundaries.
+test.todo("realizes coaxial cylinder G1 seam at zero strip and rejects 45-degree taper G1 seam");

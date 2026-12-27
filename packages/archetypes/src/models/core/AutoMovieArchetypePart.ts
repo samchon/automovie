@@ -9,6 +9,8 @@ import type {
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
   IAutoMoviePartRef,
+  IAutoMoviePartSeam,
+  IAutoMoviePartSeamPolicy,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
@@ -123,6 +125,15 @@ export namespace AutoMovieArchetypePart {
       ...input,
       type: "assembly",
     };
+  }
+
+  /** Declare a visual surface-join request between two exported boundaries. */
+  export function seam(
+    a: IAutoMoviePartRef,
+    b: IAutoMoviePartRef,
+    policy: IAutoMoviePartSeamPolicy,
+  ): IAutoMoviePartSeam {
+    return { a, b, policy };
   }
 
   /** Register a root part occurrence as a top-level `"part-model"` declaration. */
