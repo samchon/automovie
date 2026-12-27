@@ -192,7 +192,7 @@ export function layFree(
     return reads.bodies[body]!.coordinates[axis]!.some((number) => {
       const resolved = staging.statements[number]!;
       const { statement } = resolved;
-      if (statement.type === "condition") return false;
+      if (statement.type === "condition" || statement.type === "meeting") return false;
       const during: IAutoMovieMotionInterval | null = statementInterval(resolved, schedule);
       if (during === null) return false;
       const [before, after]: readonly [number, number] = statement.type === "relation"

@@ -22,7 +22,7 @@ export function canKeepJoin(
     prior.knots === work.knots && prior.corrections === work.corrections &&
     prior.under === work.under && !prior.copied && prior.findings.length === 0 &&
     prior.between.length === 0 && knots.length >= 2 && knots.length === prior.knots.length &&
-    knots.every((knot, i) => knot === prior.knots[i] && knot.yields === undefined) &&
+    knots.every((knot, i) => knot === prior.knots[i]) &&
     // A carried root can depend on a newly placed joint of its bearer.
     // A free root on the unchanged movement has only the two knot sides.
     work.span.unknowns.every(({ root, body }) => !root ||
