@@ -48,3 +48,26 @@ test("a face that is thin in the net stays while it keeps most of its form", ():
   assert.equal(open(0.9, { faces: all, forms: own }).moved, false);
   assert.equal(open(0.9, { faces: all, forms: own.map((form) => 2 * form) }).moved, true);
 });
+
+test("a carried vertex leaves the inward notch where its neighbours average to the notch", (): void => {
+  const rim = [[-3, 0], [3, 0], [3, 6], [0, 3], [-3, 6]];
+  const positions = Float64Array.from([[0, 3], ...rim].flatMap(([x, y]) => [x!, y!, 0]));
+  const fixed = positions.slice();
+  const normals = Float64Array.from(positions, (_, i) => Number(i % 3 === 2));
+  const indices = Uint32Array.from(rim.flatMap((_, i) => [0, i + 1, (i + 1) % rim.length + 1]));
+  const count = rim.length + 1;
+  const accepted = new Float64Array(3);
+  openLoftFaces({
+    graph: prepareLoftGraph(indices, new Int32Array(count), count),
+    indices, positions, normals, count, thin: NONE,
+    land: (id, [x, y]) => ({
+      point: id === 0 ? [x, y, 0] : [fixed[3 * id]!, fixed[3 * id + 1]!, 0],
+      normal: [0, 0, 1],
+      accept: () => { if (id === 0) accepted.set([x, y, 0]); },
+    }),
+  });
+  assert.deepEqual(positions.subarray(3), fixed.subarray(3));
+  assert.deepEqual(accepted, positions.subarray(0, 3));
+  for (let f = 0; f < indices.length; f += 3)
+    assert.ok(rateLoftFace(indices, positions, normals, f) > 0);
+});

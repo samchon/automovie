@@ -19,12 +19,12 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
  * @reference [Freitag and Plassmann 2000](https://doi.org/10.1002/1097-0207(20000910/20)49:1/2%3C109::AID-NME925%3E3.0.CO;2-U): local untangling of a mesh by a linear program. It takes areas where this takes distances.
  */
 export function findWidestLoftStep({ positions, normals, vertex, sides }: {
-  readonly positions: readonly number[];
-  readonly normals: readonly number[];
+  readonly positions: ArrayLike<number>;
+  readonly normals: ArrayLike<number>;
   readonly vertex: number;
   readonly sides: readonly (readonly [number, number])[];
 }): AutoMovieVector3Tuple | null {
-  const normal: number[] = normals.slice(3 * vertex, 3 * vertex + 3);
+  const normal: number[] = [normals[3 * vertex]!, normals[3 * vertex + 1]!, normals[3 * vertex + 2]!];
   const fromVertex = (id: number): number[] =>
     [0, 1, 2].map((a) => positions[3 * id + a]! - positions[3 * vertex + a]!);
   const rows: IAutoMovieQuadraticRow[] = [{ indices: [0, 1, 2], weights: normal, lower: 0, upper: 0 }];

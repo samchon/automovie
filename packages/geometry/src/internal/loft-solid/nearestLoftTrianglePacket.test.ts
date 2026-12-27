@@ -458,49 +458,68 @@ describe("nearestLoftTrianglePacket", (): void => {
   });
 
   test("orders a surface seam by independent plane and segment distances", (): void => {
-    const solid: ILoftSolid = ball([0, 0, 0], 10, 1.5);
-    const grid: bigint[] = finiteBinary64Grid([10, 0, 0, ...solid.positions]);
-    const ties: number[] = [0];
-    let best: IGridDistance = gridDistance(grid, solid.triangles, 0);
-    for (let k: number = 1; k < solid.triangles.length / 3; ++k) {
-      const candidate: IGridDistance = gridDistance(grid, solid.triangles, k);
-      const diff: bigint = candidate.square * best.divisor - best.square * candidate.divisor;
-      if (diff > 0n) continue;
-      if (diff < 0n) {
-        best = candidate;
-        ties.length = 0;
+    const original: ILoftSolid = ball([0, 0, 0], 10, 1.5);
+    // Reverse the complete triangle table without changing the membership
+    // of any leaf, the orientation of a single face or the input point.
+    const triangles = new Int32Array(original.triangles.length);
+    for (let i = 0; i < triangles.length; i += 3)
+      triangles.set(original.triangles.subarray(i, i + 3), triangles.length - i - 3);
+    const nodes = original.nodes.slice();
+    for (let i = 0; i < nodes.length; i += 2)
+      if (nodes[i + 1]! < 0) nodes[i] = triangles.length / 3 - nodes[i]! + nodes[i + 1]!;
+    const reversed: ILoftSolid = {
+      ...original, triangles, nodes,
+      triangleCoeffs: prepareLoftTriangleCoeffs(original.positions, triangles),
+    };
+    for (const solid of [original, reversed]) {
+      const grid: bigint[] = finiteBinary64Grid([10, 0, 0, ...solid.positions]);
+      const ties: number[] = [0];
+      let best: IGridDistance = gridDistance(grid, solid.triangles, 0);
+      for (let k: number = 1; k < solid.triangles.length / 3; ++k) {
+        const candidate: IGridDistance = gridDistance(grid, solid.triangles, k);
+        const diff: bigint = candidate.square * best.divisor - best.square * candidate.divisor;
+        if (diff > 0n) continue;
+        if (diff < 0n) {
+          best = candidate;
+          ties.length = 0;
+        }
+        ties.push(k);
       }
-      ties.push(k);
-    }
-    const part: ILoftComposition.IPart = { type: "part", name: "seam", solid, frame: null, root: 0 };
-    checkWitness(part, [10, 0, 0], Infinity, ties[0]!);
-    const raw: ILoftSolid = { ...solid, triangleCoeffs: undefined };
-    checkWitness({ ...part, solid: raw }, [10, 0, 0], Infinity, ties[0]!);
-    const preparedHit: Float64Array = new Float64Array(3);
-    const rawHit: Float64Array = new Float64Array(3);
-    for (const hint of ties) {
-      assert.equal(nearestLoftTriangle({ solid, root: 0, hint }, 10, 0, 0, Infinity, preparedHit), ties[0]);
-      assert.equal(nearestLoftTriangle({ solid: raw, root: 0, hint }, 10, 0, 0, Infinity, rawHit), ties[0]);
-      assert.deepEqual(preparedHit, rawHit);
-    }
-    const rounded: ITestWitness = { nearest: -1, best: Infinity, s1: 0, s2: 0 };
-    const brute: ITestWitness = bruteForceNearest(solid, 10, 0, 0, Infinity, rounded);
-    const previous: IGridDistance = gridDistance(grid, solid.triangles, rounded.nearest);
-    const delta: bigint = previous.square * best.divisor - best.square * previous.divisor;
-    assert.equal(brute.nearest, ties[0]);
-    assert.equal(ties.length, 2);
-    assert.equal(delta, 0n);
-    // Opposite parameterizations of the shared edge round differently.
-    // The later face has the smaller rounded residual but no geometric advantage.
-    assert.equal(rounded.nearest, ties[1]);
-    assert.ok(rounded.best < brute.best);
-    for (const source of [solid, raw]) {
-      const isolated: ILoftSolid = { ...source, nodes: Int32Array.of(rounded.nearest, -1), nodeSlabs: undefined };
-      const hit: Float64Array = new Float64Array(3);
-      assert.equal(nearestLoftTriangle({ solid: isolated, root: 0 }, 10, 0, 0, Infinity, hit), rounded.nearest);
-      assert.ok(Object.is(hit[0], rounded.best));
-      assert.ok(Object.is(hit[1], rounded.s1));
-      assert.ok(Object.is(hit[2], rounded.s2));
+      const part: ILoftComposition.IPart = { type: "part", name: "seam", solid, frame: null, root: 0 };
+      checkWitness(part, [10, 0, 0], Infinity, ties[0]!);
+      const raw: ILoftSolid = { ...solid, triangleCoeffs: undefined };
+      checkWitness({ ...part, solid: raw }, [10, 0, 0], Infinity, ties[0]!);
+      const preparedHit: Float64Array = new Float64Array(3);
+      const rawHit: Float64Array = new Float64Array(3);
+      for (const hint of ties) {
+        assert.equal(nearestLoftTriangle({ solid, root: 0, hint }, 10, 0, 0, Infinity, preparedHit), ties[0]);
+        assert.equal(nearestLoftTriangle({ solid: raw, root: 0, hint }, 10, 0, 0, Infinity, rawHit), ties[0]);
+        assert.deepEqual(preparedHit, rawHit);
+      }
+      const rounded: ITestWitness = { nearest: -1, best: Infinity, s1: 0, s2: 0 };
+      const brute: ITestWitness = bruteForceNearest(solid, 10, 0, 0, Infinity, rounded);
+      const previous: IGridDistance = gridDistance(grid, solid.triangles, rounded.nearest);
+      const delta: bigint = previous.square * best.divisor - best.square * previous.divisor;
+      assert.equal(brute.nearest, ties[0]);
+      assert.equal(ties.length, 2);
+      assert.equal(delta, 0n);
+      // The grid visits the smaller rounded residual first. Reverse only
+      // the ordinals to make that same residual lose the geometric tie.
+      if (solid === original) {
+        assert.equal(rounded.nearest, ties[0]);
+        assert.ok(Object.is(rounded.best, brute.best));
+      } else {
+        assert.equal(rounded.nearest, ties[1]);
+        assert.ok(rounded.best < brute.best);
+      }
+      for (const source of [solid, raw]) {
+        const isolated: ILoftSolid = { ...source, nodes: Int32Array.of(rounded.nearest, -1), nodeSlabs: undefined };
+        const hit: Float64Array = new Float64Array(3);
+        assert.equal(nearestLoftTriangle({ solid: isolated, root: 0 }, 10, 0, 0, Infinity, hit), rounded.nearest);
+        assert.ok(Object.is(hit[0], rounded.best));
+        assert.ok(Object.is(hit[1], rounded.s1));
+        assert.ok(Object.is(hit[2], rounded.s2));
+      }
     }
   });
 

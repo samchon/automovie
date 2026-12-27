@@ -7,7 +7,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
  *
  * The surface has two normals on a crease. The mean keeps shading from jumping
  * from one side to the other. If the larger side would turn the mean
- * against the smaller, bisect the supporting directions instead.
+ * against or tangent to the smaller, bisect the supporting directions instead.
  *
  * @param contour Its normals change in place. `faces` holds at least every face
  *   with a vertex on a crease.
@@ -49,8 +49,10 @@ export function faceLoftCreases({ positions, normals, faces, creased, vertices }
   for (const [id, sum] of sums) {
     const adjacent = sides.get(id);
     if (!adjacent) continue;
-    const direction = adjacent.some((area) => dot(area, sum) < 0)
-      ? supported(adjacent) ?? sum : sum;
+    // Tangency gives a nondegenerate side no outward component either.
+    const unsupported = adjacent.some((area) =>
+      dot(area, sum) <= 0 && (area[0] !== 0 || area[1] !== 0 || area[2] !== 0));
+    const direction = unsupported ? supported(adjacent) ?? sum : sum;
     const size = hypotBinary64(...direction);
     if (size) for (let a = 0; a < 3; ++a) normals[3 * id + a] = direction[a]! / size;
   }

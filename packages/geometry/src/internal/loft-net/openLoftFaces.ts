@@ -1,3 +1,4 @@
+import { findWidestLoftStep } from "../loft-solid/findWidestLoftStep";
 import { THIN_FACE } from "./THIN_FACE";
 import type { prepareLoftGraph } from "./prepareLoftGraph";
 import { rateLoftFace } from "./rateLoftFace";
@@ -8,7 +9,7 @@ type Landing = { readonly point: Vector; readonly normal: Vector; readonly accep
 /** Most rounds. Each opens faces that the one before has made room for. */
 const ROUNDS: number = 8;
 
-/** Shares of the way to the middle of its neighbours that a vertex tries. */
+/** Shares of the tangent step that a vertex tries. */
 const TRIES: readonly number[] = [1, 0.5, 0.25];
 
 /** Share of its form that a face keeps which is thin in the net already. ESTIMATE: below it the smallest angle of a needle is less than two thirds of its own. */
@@ -17,8 +18,9 @@ const KEPT: number = 2 / 3;
 /**
  * Open thin and turned faces by moving their vertices over the skin.
  *
- * A vertex goes towards the middle of its neighbours and stays there only if the worst
- * face round it gets better, which is the smart Laplacian smoothing of meshes.
+ * A bent rim can put the mean of the neighbours outside its inward sides.
+ * Maximise the least clearance from those sides in the tangent plane. Judge
+ * the step after landing, on every face that moves with either partner.
  *
  * @param count Vertices that can move. Any others are their reflections across x = 0, in the same order.
  * @param thin Faces that are thin in the net already, and how much. They stay while they keep most of their form.
@@ -49,10 +51,6 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
     for (let i = face; i < face + 3; ++i) rounds.add(indices[i]! % count);
   }
   if (!rounds.size) return;
-  for (const id of [...rounds]) {
-    for (let v = id; v < total; v += count) for (const face of around(v))
-      for (let i = face; i < face + 3; ++i) rounds.add(indices[i]! % count);
-  }
 
   const read = (from: Float64Array, id: number): Vector => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
   const put = (id: number, point: Vector, normal: Vector): void => {
@@ -69,13 +67,23 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
   };
   for (let round: number = 0; round < ROUNDS; ++round) {
     let opened: boolean = false;
-    for (const id of rounds) {
+    // A narrow ring may need its neighbouring ring to make room. Keep
+    // that ring in the same solve, but only while it borders a bad face.
+    const patch = new Set(rounds);
+    for (const id of rounds)
+      for (let v = id; v < total; v += count) for (const face of around(v))
+        for (let i = face; i < face + 3; ++i) patch.add(indices[i]! % count);
+    for (const id of patch) {
       let worst: number = worstOf(id);
-      if (worst >= THIN_FACE) continue;
+      if (worst >= 1) continue;
+      const sides: [number, number][] = [];
+      for (const face of around(id)) {
+        const corner = indices[face] === id ? 0 : indices[face + 1] === id ? 1 : 2;
+        sides.push([indices[face + (corner + 1) % 3]!, indices[face + (corner + 2) % 3]!]);
+      }
+      const way = findWidestLoftStep({ positions, normals, vertex: id, sides });
+      if (!way) continue;
       const [point, normal]: [Vector, Vector] = [read(positions, id), read(normals, id)];
-      // Every neighbour lies on two faces of a closed mesh, so it counts evenly.
-      const others: number[] = Array.from(around(id)).flatMap((face) => [indices[face]!, indices[face + 1]!, indices[face + 2]!]).filter((other) => other !== id);
-      const way = [0, 1, 2].map((a) => others.reduce((sum, other) => sum + positions[3 * other + a]!, 0) / others.length - point[a]!) as [number, number, number];
       let best: Landing = { point, normal };
       for (const share of TRIES) {
         const landed = land(id, [point[0] + share * way[0], point[1] + share * way[1], point[2] + share * way[2]]);
@@ -87,5 +95,8 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
       best.accept?.();
     }
     if (!opened) break;
+    rounds.clear();
+    for (const id of patch) if (worstOf(id) < THIN_FACE) rounds.add(id);
+    if (!rounds.size) break;
   }
 }

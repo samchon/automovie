@@ -36,7 +36,10 @@ export function smoothPatch(
   mapped.forEach((uv, i) => chart.set(first + i, uv));
   for (const row of rows) row.clear();
   for (const face of faces) {
-    for (const triangle of [[face[0]!, face[1]!, face[2]!], [face[0]!, face[2]!, face[3]!]]) {
+    // A quad has no preferred first corner. Average the two triangle
+    // energies so rotating its index list cannot favour one diagonal.
+    for (let start = 0; start < 4; ++start) {
+      const triangle = [face[start]!, face[(start + 1) % 4]!, face[(start + 2) % 4]!];
       for (let i = 0; i < 3; ++i) {
         const o = chart.get(triangle[i]!)!;
         const a = triangle[(i + 1) % 3]!, b = triangle[(i + 2) % 3]!;
@@ -46,7 +49,7 @@ export function smoothPatch(
         const u = q[0]! - o[0]!, v = q[1]! - o[1]!;
         const twice = x * v - y * u;
         if (twice <= 0) return false;
-        const weight = (x * u + y * v) / twice;
+        const weight = (x * u + y * v) / (2 * twice);
         connect(a, b, weight);
         connect(b, a, weight);
       }
