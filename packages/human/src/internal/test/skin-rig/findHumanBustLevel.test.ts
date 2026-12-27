@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { prepareHumanSkinContours } from "../../garment-wearer/prepareHumanSkinContours";
+import { findHumanBustLevel } from "./findHumanBustLevel";
+
+/** A vertical chest with its side at (20,0) and its front at (8,16) in the horizontal plane. */
+function section(flip: boolean, separate: boolean) {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const prism = (x: number, z: number, low: number, high: number): void => {
+    const base = positions.length / 3;
+    const ring = [[20, 0], [10, 16], [-10, 16], [-20, 0], [0, -16]] as const;
+    for (const height of [low, high])
+      for (const [left, ahead] of ring) positions.push(x + left, height, z + ahead);
+    const n = ring.length;
+    for (let i = 0; i < n; ++i) {
+      const a = base + i;
+      const b = base + (i + 1) % n;
+      if (flip) indices.push(a, b, a + n, b, b + n, a + n);
+      else indices.push(a, b, b + n, a, b + n, a + n);
+      if (i > 0 && i + 1 < n) indices.push(base, b, a, base + n, a + n, b + n);
+    }
+  };
+  // A second object on the extension of the tape's plane. It touches neither endpoint.
+  if (separate) {
+    prism(-40, 80, 92, 98);
+    // Another part lies directly before the front at the same x and y.
+    prism(8, 80, 0, 95);
+  }
+  prism(0, 0, 0, 120);
+  return {
+    cut: prepareHumanSkinContours({ positions: Float64Array.from(positions), indices: Uint32Array.from(indices) }),
+    neck: { x: 0, y: 100, z: 0 }, low: 20, high: 90,
+  };
+}
+
+test.each([false, true])("a separate section cannot extend the neck tape, reversed diagonal %s", (flip): void => {
+  for (const separate of [false, true]) {
+    const skin = section(flip, separate);
+    // A 20 mm horizontal chord and 48 mm of drop give a 52 mm tape.
+    const stated = { bustPointWidth: 16, sideNeckToBustPoint: 52 };
+    const level = findHumanBustLevel({ ...skin, stated });
+    assert.ok(Math.abs(Math.sqrt(400 + (100 - level) * (100 - level)) - 52) <= 0.1);
+    assert.throws(() => findHumanBustLevel({ ...skin, stated: { ...stated, sideNeckToBustPoint: 10 } }),
+      /10 mm.*between 20 and 90.*Side .*face/u);
+  }
+});

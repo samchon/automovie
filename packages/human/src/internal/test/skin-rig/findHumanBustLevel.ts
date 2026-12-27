@@ -1,4 +1,4 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometryPlanarGeometry as Planar, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieHumanBodyMeasures, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
@@ -23,38 +23,87 @@ const ROUNDS: number = 30;
  * @param low The bust points stand above this height.
  * @param high They stand below this one.
  */
-export function findHumanBustLevel({ cut, stated, neck, low, high }: {
+export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt }: {
   readonly cut: (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[];
   readonly stated: Pick<IAutoMovieHumanBodyMeasures, "bustPointWidth" | "sideNeckToBustPoint">;
   readonly neck: IAutoMovieVector3;
+  /** Axis inside the trunk, in millimetres. A vertical trunk can give its neck alone. */
+  readonly axisAt?: (height: number) => IAutoMovieVector3;
   readonly low: number;
   readonly high: number;
+  /** Incident part names for a failed tape, indexed by triangle. */
+  readonly owner?: (face: number) => string;
 }): number {
   const round: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(cut(neck, UP), neck, { left: LEFT, front: FRONT, up: UP });
   if (round === null) throw new Error(`No neck skin at ${JSON.stringify(neck)}.`);
   const side: IAutoMovieVector3 = round.contour.points.reduce((far, one) => (one.x > far.x ? one : far));
-  const beside: IHumanSkinContour[] = cut({ x: stated.bustPointWidth / 2, y: high, z: 0 }, LEFT);
-  /** The skin of the front at a height, on the line down through the bust point. */
-  const frontAt = (height: number): IAutoMovieVector3 => {
-    const crossed: IAutoMovieVector3[] = beside.flatMap(({ points, chords }) => chords
-      .map(([a, b]) => [points[a]!, points[b]!] as const)
-      .filter(([a, b]) => (a.y < height) !== (b.y < height))
-      .map(([a, b]) => V.add(a, V.scale(V.subtract(b, a), (height - a.y) / (b.y - a.y)))));
-    return crossed.reduce((far, one) => (one.z > far.z ? one : far));
+  const x: number = stated.bustPointWidth / 2;
+  /** Same vertical line through the bust point. Locate it on the horizontal
+   * section around the trunk so a separate arm cannot supply its front. */
+  const frontAt = (height: number): { point: IAutoMovieVector3; face: number } => {
+    const center = { ...(axisAt?.(height) ?? neck), y: height };
+    const section = findHumanSkinTape(cut(center, UP), center, { left: LEFT, front: FRONT, up: UP });
+    if (!section) throw new Error(`No trunk skin at height ${height}.`);
+    const { points, chords, faces } = section.contour;
+    let best: { point: IAutoMovieVector3; face: number } | undefined;
+    for (const [index, [i, j]] of chords.entries()) {
+      const a = points[i]!;
+      const b = points[j]!;
+      if ((a.x < x) === (b.x < x)) continue;
+      const point = { x, y: height, z: a.z + (b.z - a.z) * (x - a.x) / (b.x - a.x) };
+      if (!best || point.z > best.point.z) best = { point, face: faces[index]! };
+    }
+    if (!best) throw new Error(`No chest skin at height ${height} and x=${x}.`);
+    return best;
   };
   /** Taut way over the skin in the upright plane through both points. */
-  const way = (height: number): number => {
-    const point: IAutoMovieVector3 = frontAt(height);
+  const way = (height: number) => {
+    const { point, face } = frontAt(height);
     const ahead: IAutoMovieVector3 = V.normalize({ x: point.x - side.x, y: 0, z: point.z - side.z });
     const flat = (one: IAutoMovieVector3): [number, number] => [V.dot(V.subtract(one, side), ahead), one.y - side.y];
     const end: readonly [number, number] = flat(point);
-    // Between both heights, the skin before the straight way.
-    const skin: [number, number][] = cut(side, V.cross(UP, ahead)).flatMap(({ points }) => points).map(flat)
+    const contours = cut(side, V.cross(UP, ahead));
+    // Both planes pass through the same triangle at the bust point. A separate
+    // section of an arm or the chin cannot carry a tape over the chest.
+    const chest = contours.find((one) => one.faces.includes(face)) ?? touching(contours, point);
+    const skin: [number, number][] = chest.points.map(flat)
       .filter(([out, up]) => up < 0 && up > end[1] && out > end[0] * up / end[1]);
-    return tapeHumanPoints([[0, 0], [end[0], end[1]], ...skin]) - Math.sqrt(end[0] * end[0] + end[1] * end[1]);
+    return {
+      length: tapeHumanPoints([[0, 0], [end[0], end[1]], ...skin]) - Math.sqrt(end[0] * end[0] + end[1] * end[1]),
+      point, face, count: contours.length,
+    };
   };
-  const level: number | null = AutoMovieGeometryIllinois.root((height) => way(height) - stated.sideNeckToBustPoint, low, high, TAPE, ROUNDS);
-  if (level === null)
-    throw new Error(`The tape of ${stated.sideNeckToBustPoint} mm from the neck ends at no height between ${low} and ${high}, where it has ${way(low)} and ${way(high)}.`);
+  const level: number | null = AutoMovieGeometryIllinois.root((height) => way(height).length - stated.sideNeckToBustPoint, low, high, TAPE, ROUNDS);
+  if (level === null) {
+    const ends = [way(low), way(high)];
+    const tell = ends.map(({ point, face, count }) => `${JSON.stringify(point)} face ${face} ${owner?.(face) ?? ""} of ${count} contours`);
+    throw new Error(`The tape of ${stated.sideNeckToBustPoint} mm from the neck ends at no height between ${low} and ${high}, where it has ${ends[0]!.length} and ${ends[1]!.length}. Side ${JSON.stringify(side)}, ends ${tell.join(" / ")}.`);
+  }
   return level;
+}
+
+/** At a vertex or an edge the two half-open cuts can name different triangles. */
+function touching(contours: readonly IHumanSkinContour[], point: IAutoMovieVector3): IHumanSkinContour {
+  let least: number = Infinity;
+  let best: IHumanSkinContour | undefined;
+  for (const contour of contours)
+    for (const [i, j] of contour.chords) {
+      const start = contour.points[i]!;
+      const edge = V.subtract(contour.points[j]!, start);
+      const offset = V.subtract(point, start);
+      const square: number = V.dot(edge, edge);
+      const share: number = square > 0 ? Math.max(0, Math.min(1, V.dot(edge, offset) / square)) : 0;
+      const gap = V.subtract(offset, V.scale(edge, share));
+      const distance: number = V.dot(gap, gap);
+      if (distance < least) {
+        least = distance;
+        best = contour;
+      }
+    }
+  // Both points came through the same frame, in millimetres. A remote
+  // section is never a substitute for a missing chord.
+  const rounding = Planar.planarRounding([point, { x: point.z, y: point.y }]);
+  if (!best || !(least <= rounding * rounding))
+    throw new Error(`No upright cut through ${JSON.stringify(point)}.`);
+  return best;
 }

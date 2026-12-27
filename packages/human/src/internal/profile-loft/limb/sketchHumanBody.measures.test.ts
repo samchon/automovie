@@ -15,10 +15,11 @@ import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/huma
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { perturbHumanSurvey } from "../../test/people/perturbHumanSurvey";
-import { HUMAN_SKETCH_MEASURES } from "../../test/skin-rig/HUMAN_SKETCH_MEASURES";
+import { compareHumanSketchMeasures } from "../../test/skin-rig/compareHumanSketchMeasures";
 import { readHumanHip } from "../../test/skin-rig/readHumanHip";
 import { readHumanSketchLandmarks } from "../../test/skin-rig/readHumanSketchLandmarks";
 import { readHumanSkinMeasures } from "../../test/skin-rig/readHumanSkinMeasures";
+import { triangulateHumanSketches } from "../../test/skin-rig/triangulateHumanSketches";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { floorHumanChin } from "../face/floorHumanChin";
 import { sketchHumanSkin } from "../sketchHumanSkin";
@@ -235,55 +236,10 @@ function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>)
   ].join("\n"));
 }
 
-// Keep each piece separate. The two triangulations distinguish a choice of
-// diagonal from a change already present in the section coordinates.
-interface IPart {
-  readonly sketch: IHumanSkinSketch;
-  readonly owner: string;
-  /** Drawn in the mirror, on the right. */
-  readonly mirrored?: true;
-}
-
-function sections(parts: readonly IPart[], flip: boolean) {
-  const positions: number[] = [];
-  const indices: number[] = [];
-  const coordinates: number[] = [];
-  for (const [part, { sketch: { rows, start, end }, mirrored }] of parts.entries()) {
-    assert.ok(start && end);
-    const side: 1 | -1 = mirrored ? -1 : 1;
-    const from: number = indices.length;
-    const add = ([x, y, z]: AutoMovieVector3Tuple): number => {
-      coordinates.push(part, 0, 0);
-      return positions.push(z / 1000, y / 1000, -side * x / 1000) / 3 - 1;
-    };
-    const first = add(start);
-    const last = add(end);
-    const width = rows[0]!.length;
-    rows.forEach((row, i) => {
-      assert.equal(row.length, width);
-      const base = positions.length / 3;
-      for (const point of row) add(point);
-      for (let j = 0; j < width; ++j) {
-        const a = base + j;
-        const b = base + (j + 1) % width;
-        if (!i) indices.push(first, b, a);
-        else if (flip) indices.push(a - width, b - width, a, a, b - width, b);
-        else indices.push(a - width, b - width, b, a - width, b, a);
-        if (i + 1 === rows.length) indices.push(last, a, b);
-      }
-    });
-    // A mirror turns every face.
-    if (mirrored)
-      for (let i: number = from; i < indices.length; i += 3)
-        [indices[i + 1], indices[i + 2]] = [indices[i + 2]!, indices[i + 1]!];
-  }
-  return { positions, indices, surface: { coordinates, owners: parts.map(({ owner }) => owner) } };
-}
-
 function crossings({ joints, stated, sketches, notes, chin }: ReturnType<typeof draw>): void {
   // Paired measurements in readHumanSkinMeasures take the left side. The hip
   // tape goes round both thighs and leaves out a hand that hangs beside them.
-  const parts: readonly IPart[] = [
+  const parts: Parameters<typeof triangulateHumanSketches>[0] = [
     { sketch: sketches.trunk!, owner: "trunk" },
     { sketch: sketches.head!, owner: "head.mass" },
     { sketch: sketches.arm!, owner: "arm.left" },
@@ -292,25 +248,9 @@ function crossings({ joints, stated, sketches, notes, chin }: ReturnType<typeof 
     { sketch: sketches["leg.right"] ?? sketches.leg!, owner: "leg.right", mirrored: true },
     { sketch: sketches.foot!, owner: "leg.left.foot" },
   ];
-  const readings = [false, true].map((flip) => readHumanSkinMeasures({
-    ...sections(parts, flip), joints, stated, chin,
+  const errors = compareHumanSketchMeasures(stated, notes, (flip) => readHumanSkinMeasures({
+    ...triangulateHumanSketches(parts, flip), joints, stated, chin,
   }));
-  const errors: string[] = [];
-  for (const key of Object.keys(stated) as (keyof typeof stated)[]) {
-    // The median skin of the back is one line only on a joined skin. Here the
-    // walls of the head inside the trunk would count too. The case of the landmarks
-    // above asserts it on the trunk's own line, for the same survey and budget.
-    if (key === "sex" || key === "acrossBackShoulderWidth" || key === "backNeckToWaist") continue;
-    const asked = stated[key];
-    if (asked === undefined) continue;
-    const values = readings.map((read) => read[key]);
-    if (!HUMAN_SKETCH_MEASURES.has(key) &&
-      values.every((value) => typeof value === "string" && value.trim().length > 0)) continue;
-    const deltas = values.map((value) => typeof value === "number" ? value - asked : value);
-    if (deltas.every((delta) => typeof delta === "number" && Math.abs(delta) <= Math.max(2, 0.005 * asked))) continue;
-    const reports = notes.filter(({ detail }) => detail.includes(key)).map(({ detail }) => detail);
-    errors.push(`${key} ${deltas.join(" / ")} mm ${reports.join(", ")}`);
-  }
   assert.deepEqual(errors, []);
 }
 

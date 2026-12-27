@@ -20,6 +20,7 @@ import { placeHumanNeckTape } from "../../measure-landmarks/placeHumanNeckTape";
 import { seekHumanMeasure } from "../../measure-landmarks/seekHumanMeasure";
 import type { IHumanChinFloor } from "../../profile-loft/face/IHumanChinFloor";
 import { squareHumanNeckTape } from "../../profile-loft/limb/squareHumanNeckTape";
+import { failHumanSurveyCut } from "./failHumanSurveyCut";
 import { findHumanBustLevel } from "./findHumanBustLevel";
 import { findHumanLevel } from "./findHumanLevel";
 import { findHumanWaistLevel } from "./findHumanWaistLevel";
@@ -35,7 +36,7 @@ type Measure = Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex">;
  * Take the measures of a person on the finished skin, each where its definition in
  * `IAutoMovieHumanBodyAnatomy` puts it.
  *
- * @param input Skin in metres forward, up and left, joints in millimetres left, up and
+ * @param input Skin in metres forward, up and right, joints in millimetres left, up and
  *   forward, and the stated measures, of which only heights, the length of the forearm,
  *   the breadth over the acromia, the way from the neck to the bust point and the width between both bust points
  *   are read, to find a level or a landmark, and the girths of the waist and the ribs, to tell whether the waist has a mark.
@@ -123,13 +124,6 @@ export function readHumanSkinMeasures(input: {
 
   const spine: IAutoMovieVector3 = at("spine");
   const ground: number = positions.reduce((least, one, i) => (i % 3 === 1 && one < least ? one : least), Infinity);
-  // The belly of a man can stand before his chest, so the most anterior skin does not tell the bust point. The tape from the neck does.
-  const bust: number = findHumanBustLevel({
-    cut, stated, neck: neckAxisAt(ground + stated.sideNeckPointHeight), low: spine.y, high: at("leftUpperArm").y,
-  });
-  // The lowest rib stands where the lumbar spine ends.
-  const { height: waist, marked }: ReturnType<typeof findHumanWaistLevel> =
-    findHumanWaistLevel((height) => trunk(height).girth, mix(hips!, spine, 0.5).y, Math.min(at("chest").y, bust), stated, ground);
   const surface = input.surface && { ...input.surface, indices };
   const hipAt = (y: number, name?: Measure): ISection => {
     const center: IAutoMovieVector3 = { x: 0, y, z: hips!.z };
@@ -244,8 +238,6 @@ export function readHumanSkinMeasures(input: {
   const ankles: readonly IHumanSkinContour[] = cut(ankle!, UP).filter(({ points }) => points.every(({ x }) => x > 0));
   record("bimalleolarBreadth", ankle!.y, ankles.flatMap(({ faces }) => [...faces]));
 
-  const bustSection: ISection = trunk(bust, "bustPointWidth");
-  const waistSection: ISection = trunk(waist, "waistBreadth");
   const seatSection: ISection = hipAt(seat, "hipCircumference");
 
   const NO_BONE: string = "Firm pressure on the bone takes it, and the skin covers the bone.";
@@ -253,18 +245,11 @@ export function readHumanSkinMeasures(input: {
   const NO_CHIN: string = "It is taken under the floor of the chin, which was not given.";
   const RAISED: string = "It is taken with hanging arms, and the skin is laid with raised ones.";
   const ANGLE: string = "It is an angle or a share and no length.";
-  return {
+  // A missing chest level also leaves the top of the waist search
+  // unknown. Preserve the other readings before attempting either tape.
+  const independent = {
     stature: high - low,
-    chestCircumference: bustSection.girth,
-    chestBreadth: span(bustSection, "x"),
-    chestDepth: span(bustSection, "z"),
-    bustPointWidth: readHumanBustPointWidth(bustSection, stated.sex, NO_MARK),
     underbustCircumference: "The fold under the breast is no edge of the mesh.",
-    waistCircumference: waistSection.girth,
-    waistHeight: marked ? waist - low : NO_MARK,
-    waistBreadth: span(waistSection, "x"),
-    waistDepth: span(waistSection, "z"),
-    highHipCircumference: hipAt((waist + seat) / 2, "highHipCircumference").girth,
     hipCircumference: seatSection.girth,
     hipBreadth: span(seatSection, "x"),
     buttockDepth: span(seatSection, "z"),
@@ -273,7 +258,6 @@ export function readHumanSkinMeasures(input: {
       [0, neckBack.y, neckBack.z], [0, base.middle.y, base.middle.z],
     ])[1], "neckCircumference") : NO_CHIN,
     neckBaseCircumference: base.girth,
-    backNeckToWaist: back(waist, low + stated.cervicaleHeight),
     acrossBackShoulderWidth: shoulders(),
     sideNeckToBustPoint: NO_MARK,
     upperArmLength: NO_BONE,
@@ -323,6 +307,32 @@ export function readHumanSkinMeasures(input: {
     cervicaleForward: NO_MARK,
     bodyFatPercentage: ANGLE,
   };
+  try {
+    // The belly can stand before the chest. The tape from the neck sets the level.
+    const bust = findHumanBustLevel({
+      owner: surface && ((face) => [0, 1, 2].map((corner) => surface.owners[surface.coordinates[3 * indices[3 * face + corner]!]!]).join("+")),
+      cut, stated, neck: neckAxisAt(ground + stated.sideNeckPointHeight), axisAt: neckAxisAt, low: spine.y, high: at("leftUpperArm").y,
+    });
+    const { height: waist, marked } = findHumanWaistLevel(
+      (height) => trunk(height).girth, mix(hips!, spine, 0.5).y, Math.min(at("chest").y, bust), stated, ground);
+    const bustSection = trunk(bust, "bustPointWidth");
+    const waistSection = trunk(waist, "waistBreadth");
+    return {
+      ...independent,
+      chestCircumference: bustSection.girth,
+      chestBreadth: span(bustSection, "x"),
+      chestDepth: span(bustSection, "z"),
+      bustPointWidth: readHumanBustPointWidth(bustSection, stated.sex, NO_MARK),
+      waistCircumference: waistSection.girth,
+      waistHeight: marked ? waist - low : NO_MARK,
+      waistBreadth: span(waistSection, "x"),
+      waistDepth: span(waistSection, "z"),
+      highHipCircumference: hipAt((waist + seat) / 2, "highHipCircumference").girth,
+      backNeckToWaist: back(waist, low + stated.cervicaleHeight),
+    };
+  } catch (cause) {
+    throw failHumanSurveyCut(cause, independent);
+  }
 }
 
 /** One tape round the skin, in millimetres. */
