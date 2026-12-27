@@ -6,6 +6,7 @@ import { test } from "vitest";
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import type { ITimed } from "../leg-solving/ITimed";
 import { acceptStaged } from "../test/acceptStaged";
+import { sweepFrames } from "../tree-sweep/sweepFrames";
 import { prepareDeparture } from "./prepareDeparture";
 
 const LEVEL = { x: 0, y: 0, z: 0, w: 1 };
@@ -41,7 +42,7 @@ test("a ball that leaves its way stays within the border of both of its values",
   const [x, y] = heldAt([ball], [30, 0, 0], { 1: 40 });
   near(x, 30, 1e-9);
   near(y, 26.458, 0.002);
-  assert.ok(y! <= 40 * Math.sqrt(1 - 0.75 ** 2));
+  assert.ok(y! <= 40 * Math.sqrt(1 - 0.75 * 0.75));
   // Both values go back together, so the ball keeps the side to which it goes.
   const both = heldAt([ball], [0, 0, 0], { 0: 40, 1: 40 });
   near(both[0], 40 * Math.SQRT1_2, 0.002);
@@ -65,4 +66,52 @@ test("a range that depends on another joint is that of the pose to which both go
   near(leader, 0, 1e-9);
   near(other, 10, 1e-9);
   near(heldAt(hinges, [90, 0], { 1: 45 })[1], 45, 1e-9);
+  for (const sign of [-1, 1]) {
+    // The second hinge is legal at the start, even though its value
+    // would be outside the range with the first hinge at zero.
+    for (const change of [0, -10]) {
+      const held = heldAt(hinges, [90, sign * 45], { 0: -90, 1: sign * change });
+      near(held[0], 0, 1e-9);
+      near(held[1], sign * 10, 1e-9);
+    }
+    // If only the leader is movable, the range must still reach 45.
+    const locked = heldAt(hinges, [90, sign * 45], { 0: -90 });
+    near(locked[0], 90 * 35 / 40, 1e-9);
+    near(locked[1], sign * 45, 1e-9);
+    // An existing excess of five degrees admits only those same five.
+    const outside = heldAt(hinges, [90, sign * 55], { 0: -90, 1: 0 });
+    near(outside[0], 0, 1e-9);
+    near(outside[1], sign * 15, 1e-9);
+  }
+});
+
+test("returning a held link cannot reuse a range lost when a different branch moves", () => {
+  const root = { position: { x: 0, y: 0, z: 0 }, rotation: LEVEL };
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: {
+    type: "rig", id: "branches",
+    links: ["base", "a", "b"].map((id) => ({ id, mass: null, solids: [] })),
+    joints: ["a", "b"].map((id) => ({
+      id, parent: "base", child: id, frame: root,
+      motion: { type: "axes" as const, axes: [{
+        id: "turn", motion: "turn" as const, direction: X, range: { least: -100, most: 100 }, rest: 0,
+        ...(id === "b" && { rangeBy: { coordinate: { of: "a" }, rows: [
+          { at: 0, least: -10, most: 10 }, { at: 90, least: -50, most: 50 },
+        ] } }),
+      }] },
+    })),
+  } }));
+  const own = { body: 0, root, values: Float64Array.of(90, 45), velocity: null, rates: null };
+  const places = sweepFrames(rig, own, null, false).frames;
+  const { pose, hold } = prepareDeparture(
+    { staging: { tolerance: TOLERANCE }, bodies: [{ rig }] } as unknown as ITimed["staging"], [],
+    { body: 0, interval: { start: 0, end: 1 }, coordinates: [0], root: false, holder: -1, tied: [2], follow: [1] },
+    Int32Array.of(0), () => ({ pose: { bodies: [own] }, places }),
+  );
+  const out = new Float64Array(places.length);
+  const departures = Float64Array.of(AutoMovieGeometryMath.radians(-90));
+  assert.equal(pose(0.5, departures, out), false);
+  hold(0.5, departures);
+  assert.ok(pose(0.5, departures, out));
+  assert.deepEqual(out.slice(14), places.slice(14));
+  near(AutoMovieGeometryMath.degrees(departures[0]!), -11.25, 1e-9);
 });

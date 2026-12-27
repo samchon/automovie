@@ -52,7 +52,10 @@ export function prepareDeparture(
   { body, coordinates, follow, holder, root, tied }: IDeparting,
   first: Int32Array,
   wayAt: (second: number) => IWayPose | null,
-): Pick<AutoMoviePhysicsWaySearch.IProps, "pose" | "lean" | "hold"> {
+): Pick<AutoMoviePhysicsWaySearch.IProps, "pose" | "lean" | "hold"> & {
+  /** Corrections that kept the held links in place, in the order of follow, in degrees or metres. */
+  readonly followed: (second: number, departures: Float64Array) => Float64Array | null;
+} {
   const { rig } = staging.bodies[body]!;
   const { angle, distance } = staging.staging.tolerance;
   const count: number = coordinates.length + (root ? 3 : 0);
@@ -61,7 +64,7 @@ export function prepareDeparture(
   const scales: readonly number[] = rig.coordinates.map(
     ({ unit }) => (unit === "deg" ? DEGREES : 1),
   );
-  const bearers: Map<number, ReadonlyMap<number, number>> = new Map();
+  let bearers: { second: number; links: ReadonlyMap<number, number> } | undefined;
   let last: ILast | null = null;
 
   /** First coordinate of each swing of which one may leave its way. */
@@ -69,8 +72,25 @@ export function prepareDeparture(
     const { motion } = rig.coordinates[coordinate]!;
     return motion === "swing-x" ? [coordinate] : motion === "swing-y" ? [coordinate - 1] : [];
   }))];
+  // A joint left at its stated value can lose room when a neighbour moves.
+  const dependent = new Set([...followers.values(), ...follow]);
+  for (const [i, entry] of rig.coordinates.entries())
+    if (entry.by !== null || entry.motion === "twist") dependent.add(i);
+  const coupledSwings = new Set(swings);
+  for (const coordinate of dependent) {
+    const { motion } = rig.coordinates[coordinate]!;
+    if (motion === "swing-x") coupledSwings.add(coordinate);
+    if (motion === "swing-y") coupledSwings.add(coordinate - 1);
+  }
 
-  return { pose, lean, hold };
+  return { pose, lean, hold, followed };
+
+  function followed(second: number, departures: Float64Array): Float64Array | null {
+    const { stand } = standAt(second, departures);
+    if (stand === null) return null;
+    const original = stand.way.pose.bodies.find((one) => one.body === body)!;
+    return Float64Array.from(follow, (i) => stand.own.values[i]! - original.values[i]!);
+  }
 
   function pose(
     second: number,
@@ -144,9 +164,9 @@ export function prepareDeparture(
     )?.values;
     if (way === undefined) return;
     const values: Float64Array = way.slice();
-    const add = (): void => {
+    const add = (share = 1): void => {
       coordinates.forEach(
-        (coordinate, at) => (values[coordinate] = way[coordinate]! + departures[at]! * scales[coordinate]!),
+        (coordinate, at) => (values[coordinate] = way[coordinate]! + share * departures[at]! * scales[coordinate]!),
       );
       lead(values);
     };
@@ -156,8 +176,7 @@ export function prepareDeparture(
       let isChanged: boolean = false;
       coordinates.forEach((coordinate, at) => {
         const [value, own] = [values[coordinate]!, way[coordinate]!];
-        const { least, most } = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values);
-        const next: number = Math.min(Math.max(value, Math.min(least, own)), Math.max(most, own));
+        const next = clamp(coordinate, value, values, way);
         if (next === value) return;
         departures[at] = (next - own) / scales[coordinate]!;
         isChanged = true;
@@ -170,8 +189,44 @@ export function prepareDeparture(
           if (coordinate === first || coordinate === first + 1) departures[at]! *= share;
         isChanged = true;
       }
-      if (!isChanged) return;
+      if (!isChanged) break;
     }
+    // An unopened follower cannot be clamped independently. Reduce the
+    // departure itself, with all its couplings evaluated at each candidate.
+    if (dependent.size === 0) return;
+    const fits = (share: number): boolean => {
+      add(share);
+      return permitted(values, way);
+    };
+    if (fits(1)) return;
+    const share = fits(0) ? AutoMovieGeometryMath.bracketedBisection(
+      fits, 0, 1, Number.EPSILON, "lower",
+    ) : 0;
+    for (let at = 0; at < coordinates.length; ++at) departures[at]! *= share;
+  }
+
+  /** Keep at most the original excess on its original side. A legal
+   * position has no such allowance when its range contracts. */
+  function clamp(coordinate: number, value: number, values: Float64Array, way: Float64Array): number {
+    const { roomOf } = AutoMovieGeometryRigRoomOperations;
+    const { least, most } = roomOf(rig, coordinate, values);
+    if (value >= least && value <= most) return value;
+    const before = roomOf(rig, coordinate, way);
+    const own = way[coordinate]!;
+    if (value > most)
+      return Math.min(value, own <= before.most ? most : Math.min(own, most + (own - before.most)));
+    return Math.max(value, own >= before.least ? least : Math.max(own, least - (before.least - own)));
+  }
+
+  /** Test the coupled and closed coordinates on the resulting pose. */
+  function permitted(values: Float64Array, way: Float64Array): boolean {
+    for (const coordinate of dependent) {
+      const value = values[coordinate]!;
+      if (clamp(coordinate, value, values, way) !== value) return false;
+    }
+    for (const first of coupledSwings)
+      if (shareOfSwing(first, way, values) !== 1) return false;
+    return true;
   }
 
   /** How much of the way between two swings of a ball stays within its border, or within the border that the first one has passed. */
@@ -193,6 +248,7 @@ export function prepareDeparture(
     ).share;
     const most: number = Math.max(1, sideOf(from, 0));
     if (sideOf(to, 1) <= most) return 1;
+    if (sideOf(to, 0) > most) return 0;
     return AutoMovieGeometryMath.bracketedBisection(
       (share) => sideOf(to, share) <= most,
       0,
@@ -241,7 +297,7 @@ export function prepareDeparture(
     // Few poses are asked how they lean, so their columns wait for that.
     const swept: ISweptLinks | null = tied.length === 0
       ? sweepFrames(rig, moved, null, false, false)
-      : leadBack(moved, way.places);
+      : leadBack(moved, way.places, own.values);
     return swept && { way, own: moved, swept };
   }
 
@@ -347,6 +403,7 @@ export function prepareDeparture(
   function leadBack(
     moved: IAutoMovieResolvedPose.IBody,
     places: Float64Array,
+    way: Float64Array,
   ): ISweptLinks | null {
     const { values } = moved;
     for (let step: number = 0;; ++step) {
@@ -360,16 +417,13 @@ export function prepareDeparture(
       const isBack = (share: number): boolean => missing.every(
         (one, row) => Math.abs(one) <= share * (row % 6 < 3 ? distance : angle / DEGREES),
       );
-      if (isBack(REST)) return swept;
-      if (step === STEPS) return isBack(1) ? swept : null;
+      if (isBack(REST) || step === STEPS) return isBack(1) && permitted(values, way) ? swept : null;
       const changes: readonly number[] | null = tiesOf(swept, values).lead(missing);
       if (changes === null) return null;
       follow.forEach((coordinate, at) => {
         const value: number = values[coordinate]!;
-        const { least, most } = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values);
         const next: number = value + scales[coordinate]! * changes[at]!;
-        // One that the movement itself has beyond its range is not mended here.
-        values[coordinate] = Math.min(Math.max(next, Math.min(least, value)), Math.max(most, value));
+        values[coordinate] = clamp(coordinate, next, values, way);
       });
       lead(values);
     }
@@ -377,8 +431,7 @@ export function prepareDeparture(
 
   /** The link of the body on which each other one hangs then, itself or through others. */
   function bearersAt(second: number): ReadonlyMap<number, number> {
-    const known: ReadonlyMap<number, number> | undefined = bearers.get(second);
-    if (known !== undefined) return known;
+    if (bearers?.second === second) return bearers.links;
     const found: Map<number, number> = new Map();
     for (let isGrown: boolean = true; isGrown; ) {
       isGrown = false;
@@ -395,7 +448,7 @@ export function prepareDeparture(
         isGrown = true;
       }
     }
-    bearers.set(second, found);
+    bearers = { second, links: found };
     return found;
   }
 }
