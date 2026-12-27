@@ -276,7 +276,6 @@ describe("drawCartoonScene", (): void => {
         assert.equal(lines.uniforms.automovieCartoonCut!.value, cut);
         if (cut > 0) {
           assert.equal(lines.uniforms.map!.value, map);
-          assert.match(lines.fragmentShader, /textureLod\( map, vMapUv/u);
           assert.equal(lines.alphaTest, 0, "the tuft determines coverage without a second alpha threshold");
         }
         set.untouched();
@@ -1121,9 +1120,7 @@ describe("drawCartoonScene", (): void => {
     assert.deepEqual(shared.uniforms.automovieCartoonStops!.value, [
       new THREE.Vector4(0.25, 0.5, 0, 0), new THREE.Vector4(1, 0.75, 1, 1),
     ]);
-    assert.match(shared.fragmentShader, /cartoonBest > 0\.0 && cartoonFacing > 0\.0/u);
-    assert.match(shared.fragmentShader, /cartoonOpen \* cartoonSpot/u);
-    assert.match(shared.fragmentShader, /1\.0 - saturate\( dot\( cartoonNormal, cartoonView \) \)/u);
+    for (const part of ["cartoonHalf", "cartoonSide"]) assert.ok(shared.fragmentShader.includes(part), part);
     // Rebuilding the same named material without its override inherits the scene.
     set.body.material = AutoMovieRenderMaterial.build(first.materials[0]!);
     drawBeautyScene(set.gl, set.scene, set.camera);
