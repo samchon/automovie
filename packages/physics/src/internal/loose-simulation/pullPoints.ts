@@ -66,7 +66,7 @@ export function pullPoints(
         const stream: readonly number[] = readFluid(pull, law, frame, second, place).map(
           (value, axis) => value - speeds[3 * point + axis],
         );
-        const speed: number = Math.sqrt(stream[0] ** 2 + stream[1] ** 2 + stream[2] ** 2);
+        const speed: number = Math.sqrt(stream[0] * stream[0] + stream[1] * stream[1] + stream[2] * stream[2]);
         for (let axis: number = 0; axis < 3; ++axis)
           pulls[3 * point + axis] += law.density * (faces * speed * stream[axis] - takes * falls[3 * point + axis]);
       }

@@ -1,4 +1,5 @@
 import type { ILooseLag } from "./ILooseLag";
+import { squared } from "./squared";
 
 /**
  * Bring each point to its distance from the next one on the way to what holds it, from there outwards.
@@ -16,7 +17,7 @@ export function keepWays(
     const [now, wanted]: readonly number[] = [places, base].map((all) =>
       Math.sqrt(
         [0, 1, 2].reduce(
-          (sum, axis) => sum + (all[3 * point + axis] - all[3 * parent + axis]) ** 2,
+          (sum, axis) => sum + squared(all[3 * point + axis] - all[3 * parent + axis]),
           0,
         ),
       ),

@@ -2,6 +2,7 @@ import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePh
 import type { ILooseCut } from "./ILooseCut";
 import type { ILooseMesh } from "./ILooseMesh";
 import { shareNearest } from "./shareNearest";
+import { squared } from "./squared";
 
 /**
  * Find where a known line goes through a cord at rest.
@@ -45,7 +46,7 @@ export function crossCord(
         mix(from, to, feet[1]),
       ];
       const apart: number = Math.sqrt(
-        one.reduce((sum, value, axis) => sum + (value - other[axis]) ** 2, 0),
+        one.reduce((sum, value, axis) => sum + squared(value - other[axis]), 0),
       );
       if (apart <= radius) near.push({ cell, stretch, feet, apart });
     }

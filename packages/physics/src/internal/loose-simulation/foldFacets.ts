@@ -13,6 +13,7 @@ import type { ILooseMate } from "./ILooseMate";
 import type { ILooseSheet } from "./ILooseSheet";
 import { readFold } from "./readFold";
 import { readSide } from "./readSide";
+import { squared } from "./squared";
 
 const { cross, dot, sub } = AutoMovieGeometrySolidVector;
 
@@ -98,8 +99,7 @@ export function foldFacets(
         const way: AutoMovieVector3Tuple = sub(end, ends[against ? k : 1 - k]);
         return sum + dot(way, way);
       }, 0);
-      if (off <= (SAME *
-        length) ** 2 && dot(sub(d, a), inward) < 0)
+      if (off <= squared(SAME * length) && dot(sub(d, a), inward) < 0)
         joined.push([facet, other]);
     }
   }

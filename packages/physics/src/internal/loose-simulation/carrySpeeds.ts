@@ -13,6 +13,7 @@ import { readRigidFrame } from "./readRigidFrame";
 import { readSpeed } from "./readSpeed";
 import { readTies } from "./readTies";
 import { spotEnd } from "./spotEnd";
+import { squared } from "./squared";
 
 /**
  * Give what has settled the speed of what holds it, as if both were rigid.
@@ -180,7 +181,7 @@ export function carrySpeeds(
     }));
     for (let point: number = first; point < first + count; ++point) {
       const squares: readonly number[] = seats.map(
-        ({ at }) => (at[0] - rest[3 * point]) ** 2 + (at[1] - rest[3 * point + 1]) ** 2 + (at[2] - rest[3 * point + 2]) ** 2,
+        ({ at }) => squared(at[0] - rest[3 * point]) + squared(at[1] - rest[3 * point + 1]) + squared(at[2] - rest[3 * point + 2]),
       );
       // Of a point that is held itself only what holds it counts.
       const held: boolean = squares.includes(0);

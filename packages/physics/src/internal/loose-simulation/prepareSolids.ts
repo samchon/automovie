@@ -18,6 +18,7 @@ import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
 import { createUpright } from "./createUpright";
 import { readInner } from "./readInner";
+import { squared } from "./squared";
 
 /** A place that is no other one. What it holds is moved by the link. */
 const HERE = {
@@ -95,7 +96,7 @@ export function prepareSolids(
               z: balls[4 * solid + 2],
             });
             return [
-              balls[4 * solid + 3] + Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + (middle[axis] - shape[axis]) ** 2, 0)),
+              balls[4 * solid + 3] + Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + squared(middle[axis] - shape[axis]), 0)),
             ];
           });
         },

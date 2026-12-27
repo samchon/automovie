@@ -59,7 +59,7 @@ export function collectLaps(
         const [x, y, z]: readonly number[] = mean((index) => own[index].place);
         const goes: readonly number[] = mean((index) => own[index].approach);
         const out: readonly number[] = mean((index) => own[index].normal);
-        const size: number = Math.sqrt(out[0] ** 2 + out[1] ** 2 + out[2] ** 2);
+        const size: number = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
         // Pushes from opposite sides alike have no direction together, and the first one stands for them.
         const [u, v, w]: readonly number[] = size > 0
           ? out.map((value) => value / size)

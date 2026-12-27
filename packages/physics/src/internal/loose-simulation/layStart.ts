@@ -14,6 +14,7 @@ import { readOpen } from "./readOpen";
 import { readRootFrame } from "./readRootFrame";
 import { readTies } from "./readTies";
 import { spotEnd } from "./spotEnd";
+import { squared } from "./squared";
 
 /**
  * Lay everything where it begins before it comes to rest.
@@ -175,7 +176,7 @@ export function layStart(
     function miss(point: number): number {
       return Math.sqrt(
         [0, 1, 2].reduce(
-          (sum, axis) => sum + (spots.get(point)![axis] - places[3 * point + axis]) ** 2,
+          (sum, axis) => sum + squared(spots.get(point)![axis] - places[3 * point + axis]),
           0,
         ),
       );
@@ -214,7 +215,7 @@ export function layStart(
       ];
       const chord: readonly number[] = a.map((value, axis) => b[axis] - value);
       const apart: number = Math.sqrt(
-        chord[0] ** 2 + chord[1] ** 2 + chord[2] ** 2,
+        chord[0] * chord[0] + chord[1] * chord[1] + chord[2] * chord[2],
       );
       let whole: number = 0;
       for (let point: number = from; point < to; ++point)
@@ -372,7 +373,7 @@ function sag(
     [0, 0, 1],
   ];
   for (const axis of axes) {
-    const size: number = Math.sqrt(axis[0] ** 2 + axis[1] ** 2 + axis[2] ** 2);
+    const size: number = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
     if (size === 0) continue;
     const lies: number = (axis[0] * along[0] +
       axis[1] * along[1] +
@@ -382,7 +383,7 @@ function sag(
       (one, k) => one / size - lies * along[k],
     );
     const wide: number = Math.sqrt(
-      across[0] ** 2 + across[1] ** 2 + across[2] ** 2,
+      across[0] * across[0] + across[1] * across[1] + across[2] * across[2],
     );
     // One of the three axes lies at least 54 degrees off any chord.
     if (wide > 1 / 2) return across.map((one) => one / wide);

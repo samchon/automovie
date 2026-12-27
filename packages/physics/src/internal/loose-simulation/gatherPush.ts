@@ -9,7 +9,7 @@ export function gatherPush<Key>(
   const sum: ILooseSum = sums.get(key) ??
     { force: [0, 0, 0], moment: [0, 0, 0], place: [0, 0, 0], normal: [0, 0, 0], approach: [0, 0, 0], size: 0, depth: 0, strikes: false };
   sums.set(key, sum);
-  const size: number = Math.sqrt(force[0] ** 2 + force[1] ** 2 + force[2] ** 2);
+  const size: number = Math.sqrt(force[0] * force[0] + force[1] * force[1] + force[2] * force[2]);
   for (let axis: number = 0; axis < 3; ++axis) {
     const [next, last]: [number, number] = [(axis + 1) % 3, (axis + 2) % 3];
     sum.force[axis] += force[axis];

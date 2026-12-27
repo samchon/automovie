@@ -14,7 +14,7 @@ export function isBorne(
 ): boolean {
   if (breaks === null) return true;
   function sizeOf(values: ArrayLike<number>): number {
-    return Math.sqrt(values[0] ** 2 + values[1] ** 2 + values[2] ** 2);
+    return Math.sqrt(values[0] * values[0] + values[1] * values[1] + values[2] * values[2]);
   }
   return sizeOf(force) <= breaks.force && sizeOf(moment) <= breaks.moment;
 }

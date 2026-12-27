@@ -194,7 +194,7 @@ export function driveMeshes(
       function resist(corners: ArrayLike<number>, multiple: number): void {
       if (fluid.type !== "fluid") return;
       const out: readonly number[] = spread(corners);
-      const twice: number = Math.sqrt(out[0] ** 2 + out[1] ** 2 + out[2] ** 2);
+      const twice: number = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
       if (twice === 0) return;
       const normal: readonly number[] = out.map((value) => value / twice);
       const [middle, goes]: readonly (readonly number[])[] = [places, speeds].map(
@@ -214,7 +214,7 @@ export function driveMeshes(
         (value, axis) => value - stream[axis],
       );
       const speed: number = Math.sqrt(
-        against[0] ** 2 + against[1] ** 2 + against[2] ** 2,
+        against[0] * against[0] + against[1] * against[1] + against[2] * against[2],
       );
       // Newtons for each metre per second along the normal.
       const rise: number = (fluid.density * multiple * twice * speed) / 4;

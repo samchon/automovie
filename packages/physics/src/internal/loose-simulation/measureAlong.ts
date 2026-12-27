@@ -1,4 +1,5 @@
 import type { ILooseMesh } from "./ILooseMesh";
+import { squared } from "./squared";
 
 /**
  * Measure how far each point of a mesh lies from some of them along the sides of its cells.
@@ -23,7 +24,7 @@ export function measureAlong(
   }
   function near(a: number, b: number): boolean {
     const way: number = distances[a] + Math.sqrt(
-      (rest[3 * a] - rest[3 * b]) ** 2 + (rest[3 * a + 1] - rest[3 * b + 1]) ** 2 + (rest[3 * a + 2] - rest[3 * b + 2]) ** 2,
+      squared(rest[3 * a] - rest[3 * b]) + squared(rest[3 * a + 1] - rest[3 * b + 1]) + squared(rest[3 * a + 2] - rest[3 * b + 2]),
     );
     if (!(way < distances[b])) return false;
     distances[b] = way;

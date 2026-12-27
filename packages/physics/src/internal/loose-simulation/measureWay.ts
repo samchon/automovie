@@ -7,6 +7,7 @@ import type { ILoosePair } from "./ILoosePair";
 import { multiplyTurns } from "./multiplyTurns";
 import { readFrameTurn } from "./readFrameTurn";
 import { readTurn } from "./readTurn";
+import { squared } from "./squared";
 
 /**
  * Find the greatest way that something goes against a surface in a step, over its distance
@@ -42,7 +43,7 @@ export function measureWay(
       turnInto(end, 0, to[0] - end[0], to[1] - end[1], to[2] - end[2]),
     ];
     return Math.sqrt(
-      (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2,
+      squared(b[0] - a[0]) + squared(b[1] - a[1]) + squared(b[2] - a[2]),
     );
   }
   let most: number = 0;

@@ -3,6 +3,7 @@ import type { IFindingReport } from "../findings/IFindingReport";
 import type { ILooseEndAlong } from "./ILooseEndAlong";
 import type { ILooseMatter } from "./ILooseMatter";
 import { boundCurve } from "./boundCurve";
+import { squared } from "./squared";
 
 /**
  * Lay a place that goes along a cord on the pieces that the cord has now.
@@ -37,7 +38,7 @@ export function layAlong(
       ways.push(
         ways[k] +
         Math.sqrt(
-          (rest[b] - rest[a]) ** 2 + (rest[b + 1] - rest[a + 1]) ** 2 + (rest[b + 2] - rest[a + 2]) ** 2,
+          squared(rest[b] - rest[a]) + squared(rest[b + 1] - rest[a + 1]) + squared(rest[b + 2] - rest[a + 2]),
         ),
       );
     }

@@ -182,7 +182,7 @@ export function listNearPairs(
   }
 
   const near: number = 2 * length * fast +
-    length * length * Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2) +
+    length * length * Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z) +
     distance;
   if (pairs.length + meets.length === 0 || !links) return { pairs: [], meets: [], near, poses: null };
   const poses: Float64Array = placeLooseLinks(one, places, states, second, options?.roots);

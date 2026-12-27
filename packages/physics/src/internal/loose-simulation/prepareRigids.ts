@@ -469,6 +469,6 @@ function leverOf(
   { centre, inertia }: AutoMoviePhysicsFlight.IShape,
 ): number {
   return Math.sqrt(
-    (inertia[0] + inertia[1] + inertia[2]) / 2 / mass + centre.x ** 2 + centre.y ** 2 + centre.z ** 2,
+    (inertia[0] + inertia[1] + inertia[2]) / 2 / mass + centre.x * centre.x + centre.y * centre.y + centre.z * centre.z,
   );
 }

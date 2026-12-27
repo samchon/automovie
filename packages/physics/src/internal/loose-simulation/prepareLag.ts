@@ -10,6 +10,7 @@ import { measureAlong } from "./measureAlong";
 import { readFirmness } from "./readFirmness";
 import { readLinkFrames } from "./readLinkFrames";
 import { readYield } from "./readYield";
+import { squared } from "./squared";
 
 /**
  * Prepare how the parts of a request follow the links that hold them.
@@ -70,7 +71,7 @@ export function prepareLag(one: ILooseCase): ILooseLag {
         for (const other of held) {
           if (own.distances[other] !== 0) continue;
           const distance: number = Math.sqrt(
-            (rest[3 * other] - rest[3 * point]) ** 2 + (rest[3 * other + 1] - rest[3 * point + 1]) ** 2 + (rest[3 * other + 2] - rest[3 * point + 2]) ** 2,
+            squared(rest[3 * other] - rest[3 * point]) + squared(rest[3 * other + 1] - rest[3 * point + 1]) + squared(rest[3 * other + 2] - rest[3 * point + 2]),
           );
           if (distance < near) [near, way, seat] = [distance, own, other];
         }
@@ -93,7 +94,7 @@ export function prepareLag(one: ILooseCase): ILooseLag {
       const way: number = nearest[point];
       // Of points that lie in one place the held ones alone count.
       const shares: readonly number[] = own.map(({ distances }) => (way > 0
-        ? (way / distances[point]) ** 2
+        ? squared(way / distances[point])
         : Number(distances[point] === 0)));
       const sum: number = shares.reduce((all, share) => all + share, 0);
       points.push({
