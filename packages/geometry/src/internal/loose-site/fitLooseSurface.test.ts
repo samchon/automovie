@@ -1,3 +1,4 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -18,8 +19,8 @@ test("a fit prepares the inverse turn on the first speed and shares it with poin
     const point = fit.point(0);
     assert.equal(reads, 0);
     for (const [index, single] of [pointFirst, !pointFirst, pointFirst].entries()) {
-      const before = reads;
-      const spin = single ? point(0) : fit.speed(speeds);
+      const before: number = reads;
+      const spin: IAutoMovieVector3 = single ? point(0) : fit.speed(speeds);
       // Unit x speed of the lower left corner contributes 1 of the 8
       // equal terms in the spin. All coordinates and ratios are dyadic.
       assert.equal(spin.z, single ? 0.125 : 1);
