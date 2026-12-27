@@ -70,13 +70,22 @@ export function layHumanOpenings(
     right: opposite,
     landmarks: {
       ...head.landmarks,
-      get stomion(): AutoMovieVector3Tuple { return centre ??= contact(0); },
-      get cheilion(): AutoMovieVector3Tuple { return cornerOfMouth ??= contact(1); },
+      get stomion(): AutoMovieVector3Tuple {
+        centre ??= contact(0);
+        return centre;
+      },
+      get cheilion(): AutoMovieVector3Tuple {
+        cornerOfMouth ??= contact(1);
+        return cornerOfMouth;
+      },
       tragion: head.tragion,
       endocanthion,
       exocanthion,
     },
-    get vermilion(): IHumanFace["vermilion"] { return lips ??= trace(); },
+    get vermilion(): IHumanFace["vermilion"] {
+      lips ??= trace();
+      return lips;
+    },
   };
 }
 
