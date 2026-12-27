@@ -14,7 +14,11 @@ import { settlePlainDoubles } from "./settlePlainDoubles";
  * Write plain data as bytes, so that equal content gives equal bytes.
  *
  * The length stands before whatever can have different lengths, and every word is
- * written from its lowest byte. A value that `handles` holds is refused.
+ * written from its lowest byte. A length and a whole number below 2^28 take seven bits a
+ * byte, and a text takes one byte a letter where each letter fits in one. What names a
+ * value has to be digested, and most of a record is its names, lengths and zeros.
+ *
+ * A value that `handles` holds is refused.
  * A function, a symbol or an object of a class is refused with its place.
  *
  * With `kept` the bytes only name the value and cannot be decoded. The value itself is
@@ -25,6 +29,7 @@ import { settlePlainDoubles } from "./settlePlainDoubles";
  *
  * @reference [LLVM](https://github.com/llvm/llvm-project): data of variable length is
  *   framed before it is joined.
+ * @reference [DWARF 5](https://dwarfstd.org/doc/DWARF5.pdf), section 7.6: unsigned LEB128.
  */
 export function encodePlainContent(
   value: unknown,
@@ -35,7 +40,6 @@ export function encodePlainContent(
   let bytes: Uint8Array = new Uint8Array(256);
   let view: DataView = new DataView(bytes.buffer);
   let offset: number = 0;
-  let payload: number = 0;
   const owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
 
@@ -60,15 +64,28 @@ export function encodePlainContent(
   }
 
   function length(count: number): void {
-    const at: number = reserve(8);
-    view.setFloat64(at, count, true);
+    let rest: number = count;
+    for (; rest >= 128; rest = Math.floor(rest / 128)) tag(rest % 128 + 128);
+    tag(rest);
   }
 
+  /** The lowest bit of the length says that each letter takes two bytes. */
   function string(text: string): void {
-    let at: number = reserve(8 + text.length * 2);
-    view.setFloat64(at, text.length, true);
-    at += 8;
-    for (let i: number = 0; i < text.length; ++i) {
+    const { length: size } = text;
+    const head: number = offset;
+    length(2 * size);
+    let at: number = reserve(size);
+    for (let i: number = 0; i < size; ++i) {
+      const code: number = text.charCodeAt(i);
+      if (code > 0xff) return wide(text, head, at - i);
+      bytes[at++] = code;
+    }
+  }
+
+  function wide(text: string, head: number, start: number): void {
+    reserve(text.length);
+    bytes[head]! |= 1;
+    for (let i: number = 0, at: number = start; i < text.length; ++i) {
       const code: number = text.charCodeAt(i);
       bytes[at++] = code & 0xff;
       bytes[at++] = code >>> 8;
@@ -86,7 +103,6 @@ export function encodePlainContent(
     const size: number = data.byteLength;
     const { width }: IPlainBufferKind = kind;
     owners.set(owner, owner.byteLength);
-    payload += size;
     string(name);
     length(size / width);
     const at: number = reserve(size);
@@ -113,6 +129,10 @@ export function encodePlainContent(
   }
 
   function number(item: number): void {
+    if (item >>> 0 === item && item < WHOLE && !Object.is(item, -0)) {
+      tag(PLAIN_KINDS.whole);
+      return length(item);
+    }
     const at: number = reserve(9);
     bytes[at] = PLAIN_KINDS.number;
     view.setFloat64(at + 1, item, true);
@@ -182,12 +202,10 @@ export function encodePlainContent(
       return;
     }
     const start: number = offset;
-    const paid: number = payload;
     content(item);
     if (!kept || active.size === 0 || offset - start < PLAIN_LARGE) return;
     const digest: string = digestSha256Bytes(bytes.subarray(start, offset));
     offset = start;
-    payload = paid;
     name(digest);
   }
 
@@ -210,12 +228,11 @@ export function encodePlainContent(
   }
 
   write(value);
-  return {
-    bytes: bytes.subarray(0, offset),
-    owners,
-    overhead: offset - payload,
-  };
+  return { bytes: bytes.subarray(0, offset), owners };
 }
+
+/** Whole numbers below 2^28 take at most four bytes, and a greater one is written as any other number. */
+const WHOLE: number = 0x10000000;
 
 /** Order names by their code units. Those of a record are unlike each other and mostly few, so each is put in at its place. */
 function order(names: string[]): void {

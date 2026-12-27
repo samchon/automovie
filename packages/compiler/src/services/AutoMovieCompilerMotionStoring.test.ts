@@ -84,20 +84,28 @@ describe("Storing a motion", (): void => {
   });
 
   test("the layout in the header names the form of the stored bytes", (): void => {
-    // The form is written out by hand here. A byte tells the kind, every length is a 64-bit float,
-    // every word begins with its lowest byte, and the fields of a record stand by their names.
+    // The form is written out by hand here. A byte tells the kind, a length and a whole number take
+    // seven bits a byte, every word begins with its lowest byte, and the fields of a record stand by
+    // their names. The lowest bit before a text says that its letters take two bytes each.
     type Bytes = readonly number[];
+    const count = (value: number): Bytes =>
+      value < 128 ? [value] : [value % 128 + 128, ...count(Math.floor(value / 128))];
     const word = (width: 1 | 2 | 4 | 8, value: number): Bytes =>
       Array.from({ length: width }, (_, i) => Math.floor(value / 256 ** i) % 256);
     const float = (value: number): Bytes => [...new Uint8Array(Float64Array.of(value).buffer)];
-    const letters = (text: string): Bytes => [...float(text.length), ...text.split("").flatMap((one) => word(2, one.charCodeAt(0)))];
+    const letters = (text: string): Bytes => {
+      const codes: readonly number[] = text.split("").map((one) => one.charCodeAt(0));
+      const wide: boolean = codes.some((code) => code > 255);
+      return [...count(2 * text.length + Number(wide)), ...codes.flatMap((code) => word(wide ? 2 : 1, code))];
+    };
     const [hole, absent, nothing, no, yes]: readonly Bytes[] = [[0], [1], [2], [3], [4]];
-    const number = (value: number): Bytes => [5, ...float(value)];
+    const number = (value: number): Bytes =>
+      Number.isInteger(value) && !Object.is(value, -0) ? [13, ...count(value)] : [5, ...float(value)];
     const string = (text: string): Bytes => [6, ...letters(text)];
-    const list = (...items: readonly Bytes[]): Bytes => [7, ...float(items.length), ...items.flat()];
-    const buffer = (name: string, one: Bytes, two: Bytes): Bytes => [8, ...letters(name), ...float(2), ...one, ...two];
+    const list = (...items: readonly Bytes[]): Bytes => [7, ...count(items.length), ...items.flat()];
+    const buffer = (name: string, one: Bytes, two: Bytes): Bytes => [8, ...letters(name), ...count(2), ...one, ...two];
     const record = (...fields: readonly (readonly [string, Bytes])[]): Bytes =>
-      [10, ...float(fields.length), ...fields.flatMap(([name, value]) => [...letters(name), ...value])];
+      [10, ...count(fields.length), ...fields.flatMap(([name, value]) => [...letters(name), ...value])];
     const whole = (name: string, width: 1 | 2 | 4 | 8): Bytes => buffer(name, word(width, 1), word(width, 2));
 
     const layout: Bytes = record(
@@ -120,9 +128,10 @@ describe("Storing a motion", (): void => {
       ["kinds", record(...([
         ["bigint", 11], ["buffer", 8], ["digested", 12], ["false", 3], ["hole", 0], ["list", 7], ["map", 9],
         ["null", 2], ["number", 5], ["record", 10], ["string", 6], ["true", 4], ["undefined", 1],
+        ["whole", 13],
       ] as const).map(([name, kind]) => [name, number(kind)] as const))],
       ["large", [11, ...letters("12")]],
-      ["map", [9, ...float(2), ...string("a"), ...number(1), ...string("b"), ...number(2)]],
+      ["map", [9, ...count(2), ...string("a"), ...number(1), ...string("b"), ...number(2)]],
       ["nothing", nothing!],
       ["numbers", list(number(-0), number(1.5))],
       ["text", string("\ud800")],
@@ -178,7 +187,8 @@ describe("Storing a motion", (): void => {
   });
 
   test("the length of a motion costs no bytes", (): void => {
-    assert.equal(write(slidingUntil(1000)).length, write(slidingUntil(10)).length);
+    // A whole number takes a byte for each seven bits, and any other one always the same.
+    assert.equal(write(slidingUntil(1000.5)).length, write(slidingUntil(10.5)).length);
   });
 
   test("counts zero payload encodes on budget pre-rejection and preserves exact bytes for offset views and cut cords (Item 17)", (): void => {

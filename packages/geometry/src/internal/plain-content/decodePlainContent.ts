@@ -20,26 +20,38 @@ export function decodePlainContent(bytes: Uint8Array): unknown {
     return offset - size;
   }
 
+  /** Read a number of seven bits a byte. */
+  function whole(): number {
+    let result: number = 0;
+    for (let unit: number = 1; unit <= Number.MAX_SAFE_INTEGER; unit *= 128) {
+      const byte: number = bytes[take(1)]!;
+      result += (byte % 128) * unit;
+      if (byte < 128) return result;
+    }
+    throw new RangeError("Invalid plain content length");
+  }
+
   function count(): number {
-    const size: number = view.getFloat64(take(8), true);
-    if (!Number.isSafeInteger(size) || size < 0 || size > bytes.length - offset)
+    const size: number = whole();
+    if (size > bytes.length - offset)
       throw new RangeError("Invalid plain content length");
     return size;
   }
 
   // A text decoder would replace one half of a surrogate pair.
   function text(): string {
-    const size: number = 2 * count();
-    let at: number = take(size);
+    const head: number = whole();
+    const width: number = 1 + head % 2;
+    let at: number = take(Math.floor(head / 2) * width);
     let result: string = "";
     while (at < offset) {
       const codes: number[] = [];
       for (
-        const end: number = Math.min(offset, at + 2 * LETTERS);
+        const end: number = Math.min(offset, at + width * LETTERS);
         at < end;
-        at += 2
+        at += width
       )
-        codes.push(bytes[at]! | (bytes[at + 1]! << 8));
+        codes.push(width === 1 ? bytes[at]! : bytes[at]! | (bytes[at + 1]! << 8));
       result += String.fromCharCode(...codes);
     }
     return result;
@@ -106,6 +118,8 @@ export function decodePlainContent(bytes: Uint8Array): unknown {
         return true;
       case PLAIN_KINDS.number:
         return view.getFloat64(take(8), true);
+      case PLAIN_KINDS.whole:
+        return whole();
       case PLAIN_KINDS.string:
         return text();
       case PLAIN_KINDS.list:

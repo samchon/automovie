@@ -74,8 +74,8 @@ const MAX_INLINE_SCALAR_KEY: number = 64;
 /** Minimum encoded byte size at which `Plain.encodePlainContent` replaces a nested object with its digest. */
 const PLAIN_LARGE_BYTES: number = 1024;
 
-/** Encoded size of one digested-part reference (`tag(1) + length(8) + 71*2 UTF-16 bytes`). */
-const MIN_DIGESTED_BYTES: number = 151;
+/** Encoded size of one digested-part reference: a tag of 1 byte, a length of 2 and the 71 letters of the digest. */
+const MIN_DIGESTED_BYTES: number = 74;
 
 /** Minimum raw byte length for a typed array or ArrayBuffer to potentially reach `PLAIN_LARGE_BYTES`. */
 const MIN_LARGE_BUFFER_BYTES: number = 960;
