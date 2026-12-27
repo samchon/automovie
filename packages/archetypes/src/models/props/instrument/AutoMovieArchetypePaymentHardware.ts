@@ -3,10 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCardTerminalPart } from "../../../internal/device-forms/declareCardTerminalPart";
+import { declarePaymentCardPart } from "../../../internal/device-forms/declarePaymentCardPart";
 import { PAYMENT_BUILD } from "../../../internal/payment-hardware/PAYMENT_BUILD";
 import { PAYMENT_COLORS } from "../../../internal/payment-hardware/PAYMENT_COLORS";
 import { PAYMENT_UNITS } from "../../../internal/payment-hardware/PAYMENT_UNITS";
@@ -34,6 +37,34 @@ export namespace AutoMovieArchetypePaymentHardware {
       detail,
       PROP_DETAILS.payment,
     );
+  }
+
+  /**
+   * A payment card or a card terminal as a composable part, at the sizes of {@link REFERENCE}
+   * where the author states no other.
+   *
+   * Each key of the terminal is a control and a site of its own, by the names of
+   * {@link Affordance}. A reference mass holds for the reference sizes, and any other thing
+   * weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    const build: IBuild = { ...BUILD, ...params.build };
+    return params.kind === "paymentCard"
+      ? declarePaymentCardPart(params, REFERENCE.paymentCard, build)
+      : declareCardTerminalPart(params, REFERENCE.cardTerminal, build);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The kind and what differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly kind: Kind;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole thing, kilograms. */
+    readonly kg?: number;
   }
 
   /** A payment card or a card terminal. */

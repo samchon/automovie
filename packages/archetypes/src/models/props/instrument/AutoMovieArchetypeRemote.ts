@@ -2,10 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareRemotePart } from "../../../internal/device-forms/declareRemotePart";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { REMOTE_BUILD } from "../../../internal/handheld-electronics/REMOTE_BUILD";
 import { REMOTE_COLORS } from "../../../internal/handheld-electronics/REMOTE_COLORS";
@@ -38,6 +40,32 @@ export namespace AutoMovieArchetypeRemote {
       detail,
       FITTING_DETAILS.remote,
     );
+  }
+
+  /**
+   * An upright remote as a composable part, at the sizes and the mass of a catalogue model
+   * where the author states no other.
+   *
+   * Every key is a control and a site of its own, by the names of {@link Affordance}. It
+   * stands out by its stroke and goes down flush. A remote of the author's own sizes weighs by
+   * its matter unless `kg` states its mass.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareRemotePart(params, MODELS, { ...BUILD, ...params.build });
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from a catalogue model and from {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The catalogue model; `siri` when absent. */
+    readonly model?: Model;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole remote, kilograms. */
+    readonly kg?: number;
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRemote}. */
