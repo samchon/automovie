@@ -2,6 +2,7 @@ import { readdir, rm, stat } from "node:fs/promises";
 import * as path from "node:path";
 
 import { readErrorCode } from "../file/readErrorCode";
+import { trimCacheFiles } from "./trimCacheFiles";
 
 /**
  * Drop the files of a cache folder that were touched longest ago, down to four
@@ -21,14 +22,7 @@ export async function trimCacheFolder(
     if (found !== undefined)
       files.push({ file, size: found.size, at: found.mtimeMs });
   }
-  let sum: number = files.reduce((total, { size }): number => total + size, 0);
-  if (sum <= limit) return sum;
-  for (const { file, size } of files.sort((a, b): number => a.at - b.at)) {
-    if (sum <= 0.8 * limit) break;
-    await rm(file, { force: true });
-    sum -= size;
-  }
-  return sum;
+  return trimCacheFiles(files, limit, (file) => rm(file));
 }
 
 /** Answer a missing file with a value, and throw every other error. */
