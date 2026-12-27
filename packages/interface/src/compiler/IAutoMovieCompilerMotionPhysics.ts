@@ -45,22 +45,21 @@ export interface IAutoMovieCompilerMotionPhysics {
   effect(
     effect: IAutoMovieCompiledEffect,
   ): IAutoMovieResult<
-    IAutoMovieCompilerReader<
-      IAutoMovieCompilerMotion.IEffectTime,
-      IAutoMovieResult<
-        IAutoMovieEffectSample,
-        IAutoMovieCompilerFinding,
-        IAutoMovieEffectSample | null
-      >
-    >,
+    IAutoMovieCompilerMotionPhysics.IEffectReader,
     IAutoMovieCompilerFinding,
-    IAutoMovieCompilerReader<
-      IAutoMovieCompilerMotion.IEffectTime,
-      IAutoMovieResult<
-        IAutoMovieEffectSample,
-        IAutoMovieCompilerFinding,
-        IAutoMovieEffectSample | null
-      >
-    > | null
+    IAutoMovieCompilerMotionPhysics.IEffectReader | null
   >;
+}
+
+export namespace IAutoMovieCompilerMotionPhysics {
+  /** The bound cue, inactive outside its half-open interval in shot seconds. */
+  export interface IEffectReader extends IAutoMovieCompilerReader<
+    IAutoMovieCompilerMotion.IEffectTime,
+    IAutoMovieResult<IAutoMovieEffectSample, IAutoMovieCompilerFinding, IAutoMovieEffectSample | null>
+  > {
+    /** Live particle budget after the reported corrections. */
+    readonly maxParticles: number;
+    /** Instance slots sufficient for every read, bounded by the budget and total emissions. */
+    readonly capacity: number;
+  }
 }

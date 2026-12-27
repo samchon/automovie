@@ -164,6 +164,59 @@ describe("Effect particles that the budget leaves out", (): void => {
     assert.equal(prepareEffectSample(stream({ maxParticles: 1 }))(10).omitted, 0);
   });
 
+  test("the birth tick belongs to the stream, including a shifted cue", (): void => {
+    for (const start of [0, 10]) {
+      const streamAt = stream({ maxParticles: 3 });
+      const sample = prepareEffectSample({ ...streamAt, start, end: start + 1, fixedStepDuration: 0.01 });
+      for (const [time, count] of [[0.3, 3], [0.29, 2], [0.31, 3], [0.3, 3]] as const) {
+        const frame = sample(start + time);
+        assert.deepEqual(frame.particles.map(({ index }) => index), Array.from({ length: count }, (_, i) => i));
+        if (time === 0.3) assert.ok(nclose(frame.particles[2]!.ageRatio, 0, 1e-12));
+      }
+    }
+  });
+
+  test("a same-age burst needs only the drawn prefix while every particle lives", (): void => {
+    for (const burst of [32, 64]) {
+      const effect = stream({ maxParticles: 1 }, (recipe) => {
+        recipe.emission = { burst, rate: 0, duration: 1 };
+      });
+      let reads: number = 0;
+      effect.recipe.budget = { get maxParticles(): number { ++reads; return 1; } };
+      const sample = prepareEffectSample(effect);
+      for (const second of [2, 0, 1, 3, 0]) {
+        reads = 0;
+        const frame = sample(second);
+        assert.deepEqual(frame.particles.map(({ index }) => index), second < 2 ? [0] : []);
+        assert.equal(frame.omitted, second < 2 ? burst - 1 : 0);
+        // The single drawn particle and the first omitted one bound the budget reads.
+        assert.ok(reads <= (second < 2 ? 3 : 0));
+      }
+      effect.recipe.particle.lifetime = { min: 0.5, max: 2 };
+      const mixed = prepareEffectSample(effect)(1);
+      const all = prepareEffectSample({
+        ...effect, recipe: { ...effect.recipe, budget: { maxParticles: burst } },
+      })(1);
+      assert.ok(all.particles.length > 1 && all.particles.length < burst);
+      assert.deepEqual(mixed.particles, all.particles.slice(0, 1));
+      assert.equal(mixed.omitted, all.particles.length - 1);
+    }
+  });
+
+  test("a sparse late read keeps the last cached particle distinct from the next one", (): void => {
+    const effect = stream({ maxParticles: 1 }, (recipe) => {
+      recipe.emission = { rate: 1, burst: 0, duration: 70_000 };
+      recipe.particle.lifetime = { min: 1, max: 1 };
+    });
+    effect.end = 70_001;
+    const read = prepareEffectSample(effect);
+    for (const time of [65_536, 1, 65_537, 65_536]) {
+      const sample = read(time);
+      assert.deepEqual(sample.particles.map(({ index }) => index), [time - 1]);
+      assert.deepEqual(sample, prepareEffectSample(effect)(time));
+    }
+  });
+
   test("the budget preserves the first live particles and counts the rest", (): void => {
     for (const seed of [0, 11, 46]) {
       const effect: IAutoMovieCompiledEffect = stream({ maxParticles: 1 + (seed % 9) }, (recipe) => {
@@ -221,6 +274,17 @@ describe("Effect particles in the air", (): void => {
       assert.deepEqual(velocity, { x: 0, y: 0, z: 0 });
   });
 
+  test("a fast downward particle still starts above the floor", (): void => {
+    for (const speed of [-1e9, -1e200]) {
+      const effect = thrown();
+      effect.recipe.motion.rise = speed;
+      effect.recipe.motion.ballistic = { gravity: 1, floor: 0, retainStains: false };
+      const read = prepareEffectSample(effect);
+      assert.equal(read(0).particles[0]?.position.y, 2);
+      assert.equal(read(0.125).particles.length, 0);
+    }
+  });
+
   test("a tumbling particle turns by its rate and comes to lie on its face", (): void => {
     const sample = prepareEffectSample(thrown({ type: "tumble", min: 2, max: 2 }));
     const [before, after, lying] = [0.25, 0.5, 2].map((second) => sample(second).particles);
@@ -272,6 +336,9 @@ describe("Effect off-step cue bounds", (): void => {
     );
     assert.deepEqual(samples.map((sample: IAutoMovieEffectSample): boolean => sample.active), [false, true, true, false], "simulation rounding neither drops the first owned frame nor extends the cue");
     assert.ok(nclose(samples[1]!.time, 0.04, 1e-6) && samples[1]!.particles.length === 2, "the first owned frame samples the opening burst at the authored start");
+    const ramp = prepareEffectSample({ ...flash, intensity: { from: 0, to: 1 } });
+    assert.ok(nclose(ramp(0.1).intensity, 0.75, 1e-12));
+    assert.deepEqual([ramp(0.04).intensity, ramp(0.12).active], [0, false]);
   });
 });
 

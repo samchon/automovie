@@ -18,6 +18,11 @@ import { turnEffectParticle } from "./turnEffectParticle";
 
 const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
 
+interface IEffectSampler {
+  (time: number): IAutoMovieEffectSample;
+  readonly capacity: number;
+}
+
 /** The most particles of which one prepared stream keeps what they drew. */
 const MAX_DRAWN: number = 65_536;
 
@@ -37,10 +42,14 @@ interface IDrawn {
 export function prepareEffectSample(
   effect: IAutoMovieCompiledEffect,
   onUnrepresentable?: (stop: number) => void,
-): (time: number) => IAutoMovieEffectSample {
+): IEffectSampler {
   const recipe: IAutoMovieEffectRecipe = effect.recipe;
   const step: number = effect.fixedStepDuration;
-  const cueSpan: number = Math.max(step, effect.end - effect.start);
+  const cueSpan: number = effect.end - effect.start;
+  const { burst, rate, duration } = recipe.emission;
+  const maximumRegular: number = snapFloor(duration, rate);
+  const invRate: number = 1 / rate;
+  const minimumLifetime: number = recipe.particle.lifetime.min;
   const intensityChange: number = effect.intensity.to - effect.intensity.from;
   const maximumLifetime: number = recipe.particle.lifetime.max;
   const ballistic: IAutoMovieEffectRecipe["motion"]["ballistic"] =
@@ -62,7 +71,9 @@ export function prepareEffectSample(
     : (ageRatio) => AutoMovieGeometryMath.sin(Math.PI * ageRatio);
   const finalSize: number | undefined = recipe.particle.size.end;
   const drawn: Map<number, IDrawn> = new Map();
-  return sampleAt;
+  return Object.assign(sampleAt, {
+    capacity: Math.min(recipe.budget.maxParticles, burst + maximumRegular),
+  });
 
   /** What a particle keeps for its whole life, drawn at its first sample. */
   function drawnOf(index: number): IDrawn {
@@ -99,31 +110,26 @@ export function prepareEffectSample(
     const cueProgress: number = (sampledTime - effect.start) / cueSpan;
     const intensity: number = effect.intensity.from +
       intensityChange * cueProgress;
-    const emissionElapsed: number = Math.min(
-      sampledTime - effect.start,
-      recipe.emission.duration,
+    const elapsed: number = sampledTime - effect.start;
+    let regularSpawned: number = Math.min(maximumRegular, snapFloor(elapsed, rate));
+    // Subtracting a shifted cue start can lose the low bits of an exact tick.
+    if (regularSpawned < maximumRegular && effect.start + (regularSpawned + 1) / rate <= sampledTime)
+      ++regularSpawned;
+    const expired: number = retainsStains ? 0 : Math.min(
+      regularSpawned, Math.floor(Math.max(0, elapsed - maximumLifetime) * rate),
     );
-    const regularSpawned: number = snapFloor(
-      emissionElapsed,
-      recipe.emission.rate,
-    );
-    const earliestRegular: number =
-      retainsStains
-        ? 0
-        : Math.max(
-            0,
-            Math.floor(
-              Math.max(0, sampledTime - effect.start - maximumLifetime) *
-                recipe.emission.rate,
-            ),
-          );
+    function regularAge(ordinal: number): number {
+      return sampledTime - (effect.start + ordinal * invRate);
+    }
     const particles: IAutoMovieEffectParticle[] = [];
     let omitted: number = 0;
-    const burst = recipe.emission.burst;
     const rawStop = burst + regularSpawned;
     const safeBurst: number = Number.isSafeInteger(burst) && burst >= 0 ? burst : 0;
     let stop: number = rawStop;
-    let first: number = safeBurst + earliestRegular;
+    // Skip only a prefix whose last birth is old enough under the same clock as stateAt.
+    let first: number = safeBurst;
+    if (expired > 0 && regularAge(expired) >= maximumLifetime) first += expired;
+    else if (expired > 1 && regularAge(expired - 1) >= maximumLifetime) first += expired - 1;
     if (!Number.isSafeInteger(rawStop)) {
       onUnrepresentable?.(rawStop);
       // Emission time times rate can overflow before the count can be rounded.
@@ -133,37 +139,19 @@ export function prepareEffectSample(
       stop = Math.min(Number.MAX_SAFE_INTEGER, safeBurst + boundedRegular);
       first = safeBurst;
     }
-    // A regular particle emitted strictly within `lifetime.min` of `sampledTime` is guaranteed
-    // alive only when lifetime.min > 0 and particles cannot vanish early on a non-retaining floor.
-    const canFastOmit: boolean =
-      (ballistic === undefined || retainsStains) &&
-      recipe.particle.lifetime.min > 0 &&
-      recipe.emission.rate > 0;
-    const guaranteedAliveIndex: number = canFastOmit
-      ? safeBurst +
-        Math.max(
-          0,
-          Math.floor(
-            Math.max(0, sampledTime - effect.start - recipe.particle.lifetime.min) *
-              recipe.emission.rate,
-          ) + 1,
-        )
-      : stop;
-    // Visit the original stream in order. Skip the expired prefix without
-    // constructing arrays proportional to the entire emission history.
-    for (let index = 0; index < stop; ++index) {
+    // Birth times never decrease. If the oldest remaining particle is younger
+    // than every lifetime, only a non-retaining floor could remove any of them.
+    const canCount: boolean = ballistic === undefined || retainsStains;
+    const skipBurst: boolean = !retainsStains && elapsed >= maximumLifetime;
+    for (let index = skipBurst ? first : 0; index < stop; ++index) {
       if (index >= safeBurst && index < first) index = first;
       if (index >= stop) break;
-      if (
-        canFastOmit &&
-        particles.length >= recipe.budget.maxParticles &&
-        index >= guaranteedAliveIndex &&
-        index < stop - 1
-      ) {
-        // Count interior guaranteed-alive particles in O(1), still verifying boundary `stop - 1` via `stateAt`.
-        omitted += stop - 1 - index;
-        index = stop - 2;
-        continue;
+      if (canCount && particles.length >= recipe.budget.maxParticles && minimumLifetime > 0) {
+        const age: number = index < safeBurst ? elapsed : regularAge(index - safeBurst + 1);
+        if (age < minimumLifetime) {
+          omitted += stop - index;
+          break;
+        }
       }
       const state: IEffectParticleState | null = stateAt(index, sampledTime);
       if (state === null) continue;
@@ -172,14 +160,13 @@ export function prepareEffectSample(
         continue;
       }
       const { age, lifetime, initial, velocity, landing, settled }: IEffectParticleState = state;
-      const ageRatio: number = Math.min(1, age / lifetime);
+      // A retained stain keeps the size, attitude and age of its live landing.
       const travel: number = Math.min(age, landing);
+      const ageRatio: number = travel / lifetime;
       const { size: initialSize, opacity: initialOpacity, turn }: IDrawn = drawnOf(index);
       let size: number = initialSize;
-      if (finalSize !== undefined) {
-        const travelRatio: number = travel / lifetime;
-        size = initialSize * (1 - travelRatio) + finalSize * travelRatio;
-      }
+      if (finalSize !== undefined)
+        size = initialSize * (1 - ageRatio) + finalSize * ageRatio;
       const opacity: number =
         initialOpacity * intensity * (settled ? 1 : fadeAt(ageRatio));
       const rotation: IAutoMovieQuaternion | null = turn(state);

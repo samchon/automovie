@@ -11,6 +11,21 @@ const ballistic = (fields: Partial<IAutoMovieEffectRecipe.IMotionBallistic>): IA
 };
 
 describe("admitEffectTransport", () => {
+  test("wind combination overflow is reported before any optional velocity spread", () => {
+    for (const sign of [-1, 1]) {
+      const recipe = sprayRecipe();
+      const speed = sign * Number.MAX_VALUE;
+      recipe.motion = { wind: { x: speed, y: speed, z: 0 }, rise: speed, turbulence: Number.MAX_VALUE };
+      const result = admitEffectTransport(recipe);
+      assert.deepEqual(result.findings.map(({ segments }) => segments), [
+        ["motion", "rise"], ["motion", "turbulence"],
+      ]);
+      assert.equal(Math.abs(result.recipe.motion.rise), 0);
+      assert.equal(result.recipe.motion.turbulence, 0);
+      assert.equal(recipe.motion.rise, speed);
+    }
+  });
+
   test("admits a declared size, factor and speed, with or without ballistic transport", () => {
     assert.deepEqual(admitEffectTransport(sprayRecipe()).findings, []);
     // The ash of a volcano rises at 300 m/s and its cloud is 2 km wide.

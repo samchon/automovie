@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotionPhysics,
   IAutoMovieCompilerReader,
   IAutoMovieEffectSample,
   IAutoMovieResult,
@@ -128,7 +129,9 @@ export const presentation: Pick<Motion["physics"], "fluid" | "effects" | "effect
       }
       return { success: true, value };
     }
-    const reader: IAutoMovieCompilerReader<Motion.IEffectTime, SampleResult> = {
+    const reader: IAutoMovieCompilerMotionPhysics.IEffectReader = {
+      maxParticles: effect.recipe.budget.maxParticles,
+      capacity: sample.capacity,
       read,
       batch: (requests: readonly Motion.IEffectTime[]) => requests.map(read),
     };

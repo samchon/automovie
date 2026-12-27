@@ -137,6 +137,22 @@ export function admitEffectTransport(
     widest = size.max;
   }
 
+  const { wind, rise, turbulence } = recipe.motion;
+  // Detect overflow in the base velocity even when there is no ballistic spread.
+  if (Math.abs(wind.y + rise) === Infinity) {
+    const limit: number = Number.MAX_VALUE - Math.abs(wind.y);
+    edit().motion.rise = Math.sign(rise) * limit;
+    tell(["motion", "rise"], rise, "a rise that can be added to the vertical wind",
+      "The vertical speed overflows. The rise is limited to the remaining range.");
+  }
+  const lateral: number = Math.max(Math.abs(wind.x), Math.abs(wind.z));
+  // The most extreme lateral speed can overflow before spread is added.
+  if (lateral + turbulence === Infinity) {
+    edit().motion.turbulence = Number.MAX_VALUE - lateral;
+    tell(["motion", "turbulence"], turbulence, "a deviation within the horizontal speed range",
+      "The horizontal speed overflows. Turbulence is limited to the remaining range.");
+  }
+  const motion: IAutoMovieEffectRecipe.IMotion = (mended ?? recipe).motion;
   const ballistic: IAutoMovieEffectRecipe["motion"]["ballistic"] =
     recipe.motion.ballistic;
   if (ballistic !== undefined) {
@@ -163,12 +179,11 @@ export function admitEffectTransport(
     if (ballistic.velocitySpread !== undefined) {
       for (const axis of ["x", "y", "z"] as const) {
         const spread: number = ballistic.velocitySpread[axis];
-        const wind = recipe.motion.wind[axis];
         const speed = axis === "y"
-          ? Math.abs(wind + recipe.motion.rise)
-          : Math.abs(wind) + recipe.motion.turbulence;
+          ? Math.abs(wind.y + motion.rise)
+          : Math.abs(wind[axis]) + motion.turbulence;
         // The fastest particle combines this speed with the spread. Detect sum overflow.
-        if (spread < 0 || (speed !== Infinity && speed + spread === Infinity)) {
+        if (spread < 0 || speed + spread === Infinity) {
           tell(
             ["motion", "ballistic", "velocitySpread", axis],
             spread < 0 ? spread : null,

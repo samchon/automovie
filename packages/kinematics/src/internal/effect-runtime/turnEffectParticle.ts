@@ -31,7 +31,7 @@ export function turnEffectParticle(
   return ({ age, settled }) => {
     if (settled) {
       rest ??= lie();
-      return rest;
+      return { ...rest };
     }
     if (tumble === null) return null;
     flight ??= fly(tumble);

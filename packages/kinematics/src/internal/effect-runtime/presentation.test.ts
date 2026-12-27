@@ -61,6 +61,8 @@ test("presentation.effect returns a playable stream beside findings for invalid 
     ["parameter", "recipe", "budget", "maxParticles"],
   ]);
   assert.ok(bound.value !== null);
+  assert.equal(bound.value.maxParticles, 1);
+  assert.equal(bound.value.capacity, 0);
   const sampled = bound.value.read({ time: 0.5 });
   assert.equal(sampled.success, true);
   assert.equal(sampled.value.active, true);
@@ -73,6 +75,34 @@ test("presentation.effect returns a playable stream beside findings for invalid 
   assert.equal(hugeSample.success, false);
   assert.ok(hugeSample.value !== null);
   assert.equal(hugeSample.errors[0]?.kind, "range");
+});
+
+test("a retained landing has its own rotation on every seek and keeps its landing age", (): void => {
+  const recipe = sprayRecipe();
+  recipe.motion.rise = -2;
+  recipe.motion.ballistic = { gravity: 0, floor: 0, retainStains: true };
+  recipe.particle.turn = { type: "tumble", min: 1, max: 2 };
+  const point = { x: 0, y: 1, z: 0 };
+  const compiled = presentation.effects({
+    type: "film", seedOwner: { production: "test", film: "stain" },
+    world: { effectRecipes: [recipe], effectZones: [
+      { id: "jet", recipe: recipe.id, seed: 7, bounds: { min: point, max: point } },
+    ] },
+    fixedStepSeconds: 0.125,
+    cues: [{ id: "start", zone: "jet", start: 0, end: 3, intensity: { from: 1, to: 1 } }],
+  });
+  assert(compiled.success);
+  const reader = presentation.effect(compiled.value[0]!).value!;
+  const later = reader.read({ time: 2 }).value!.particles[0]!;
+  assert.ok(nclose(later.ageRatio, 0.5, 1e-12));
+  later.rotation!.x = 9;
+  const times = [2, 0.5, 0.25, 2].map((time) => ({ time }));
+  const expected = presentation.effect(compiled.value[0]!).value!.batch(times);
+  const answers = reader.batch(times);
+  assert.deepEqual(answers, expected);
+  answers[0]!.value!.particles[0]!.rotation!.w = -9;
+  assert.deepEqual(answers[3], expected[3]);
+  assert.deepEqual(reader.read({ time: 2 }), expected[0]);
 });
 
 test("a particle fades along the curve of its recipe, or as half a sine without one", () => {
