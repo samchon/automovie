@@ -8,6 +8,7 @@ import type { IGarmentWall } from "./IGarmentWall";
 import { limitGarmentFace } from "./limitGarmentFace";
 import { prepareGarmentFaceLimit } from "./prepareGarmentFaceLimit";
 import { prepareGarmentPatches } from "./prepareGarmentPatches";
+import { prepareGarmentRows } from "./prepareGarmentRows";
 
 /**
  * Let a cloth give after the skin has carried it into a pose: its edges return
@@ -96,6 +97,7 @@ export function prepareGarmentSettle(props: {
     grip: HOLD,
   });
   const faces: IGarmentFaceLimit[] = [];
+  const limits: (IGarmentFaceLimit | null)[] = [];
   for (let i: number = 0; i < indices.length; i += 3) {
     const face: IGarmentFaceLimit | null = prepareGarmentFaceLimit(
       chart,
@@ -103,6 +105,7 @@ export function prepareGarmentSettle(props: {
       [props.flat[i]!, props.flat[i + 1]!, props.flat[i + 2]!],
       AIM * props.stretch,
     );
+    limits.push(face);
     if (face) faces.push(face);
   }
 
@@ -179,6 +182,9 @@ export function prepareGarmentSettle(props: {
   const meet = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
     positions: Array.from(chart), indices: Array.from(indices), normals: null, uvs: null, skin: null,
   });
+  // Only a cloth that crosses itself ever needs a local pass.
+  let incident: ReturnType<typeof prepareGarmentRows> | undefined;
+  let connected: ReturnType<typeof prepareGarmentRows> | undefined;
   return settle;
 
   function settle(positions: Float64Array, pierced?: (face: number, other: number) => void): void {
@@ -226,12 +232,10 @@ export function prepareGarmentSettle(props: {
         before[i] = last[i]!;
         last[i] = positions[i]!;
       }
-      // Exit early once constraints and contact planes have converged within tolerance:
-      // immediately at round 0 if already in equilibrium, or after at least one patch pass.
-      if (maxDelta <= CONVERGED && (round === 0 || (round >= EVERY && since === 0)))
-        break;
+      // Immediately at round 0 if already in equilibrium, or after at least one patch pass.
+      if (since === 0 && maxDelta <= CONVERGED) break;
     }
-    finish(positions);
+    finish(positions, last);
     for (let turn: number = 0; ; ++turn) {
       const { crossings } = meet(positions);
       if (crossings.length === 0) return;
@@ -247,26 +251,23 @@ export function prepareGarmentSettle(props: {
         // What lies below is cleared behind it.
         clear: () => undefined,
       });
-      finish(positions, around);
+      finish(positions, last, around);
     }
   }
 
   /** The particle triples of all faces that meet or stand beside a face of some crossings. */
   function surround(crossings: readonly IAutoMovieMeshCrossing[]): number[] {
-    const near: Uint8Array = new Uint8Array(count);
+    const near = new Set<number>();
     for (const { triangle, other } of crossings)
       for (const face of [triangle, other])
-        for (let corner: number = 0; corner < 3; ++corner) near[indices[3 * face + corner]!] = 1;
-    const list = (): number[] => {
-      const all: number[] = [];
-      for (let i: number = 0; i < indices.length; i += 3) {
-        const [a, b, c] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
-        if (near[a] || near[b] || near[c]) all.push(a, b, c);
-      }
-      return all;
-    };
-    for (const row of list()) near[row] = 1;
-    return list();
+        for (let corner: number = 0; corner < 3; ++corner) near.add(indices[3 * face + corner]!);
+    const rows = incident ??= prepareGarmentRows(count, indices, 3);
+    for (const face of rows(near))
+      for (let corner: number = 0; corner < 3; ++corner) near.add(indices[3 * face + corner]!);
+    const all: number[] = [];
+    for (const face of rows(near))
+      for (let corner: number = 0; corner < 3; ++corner) all.push(indices[3 * face + corner]!);
+    return all;
   }
 
   /**
@@ -275,14 +276,14 @@ export function prepareGarmentSettle(props: {
    * @param around Particles that have moved since the whole cloth was finished. Only what hangs on them is
    *   finished then, and on every other one that this moves on. Absent: the whole cloth.
    */
-  function finish(positions: Float64Array, around?: readonly number[]): void {
-    const last: Float64Array = new Float64Array(positions.length);
-    const loose: Uint8Array = new Uint8Array(count).fill(around ? 0 : 1);
-    for (const i of around ?? []) loose[i] = 1;
-    let part: IPart = around ? partOf(loose) : { samples: every, sides: undefined, faces };
+  function finish(positions: Float64Array, last: Float64Array, around?: readonly number[]): void {
+    const loose = around && new Set(around);
+    let part: IPart = loose ? partOf(loose) : { samples: every, sides: undefined, faces, touched: particles };
     for (let round: number = 0; round < FINISH; ++round) {
       look(positions, part.samples);
-      last.set(positions);
+      if (!loose) last.set(positions);
+      else for (const particle of part.touched)
+        for (let k: number = 3 * particle; k < 3 * particle + 3; ++k) last[k] = positions[k]!;
       for (let i: number = 0; i < 4; ++i) {
         if (round + 1 < FINISH)
           draw(positions, sides, lengths, least, PULL, PRESS, part.sides);
@@ -291,34 +292,47 @@ export function prepareGarmentSettle(props: {
       }
       let still: boolean = true;
       let wider: boolean = false;
-      for (let i: number = 0; i < positions.length; ++i) {
-        if (!(Math.abs(positions[i]! - last[i]!) > CONVERGED)) continue;
+      for (const particle of part.touched) {
+        const at: number = 3 * particle;
+        if (Math.abs(positions[at]! - last[at]!) <= CONVERGED &&
+          Math.abs(positions[at + 1]! - last[at + 1]!) <= CONVERGED &&
+          Math.abs(positions[at + 2]! - last[at + 2]!) <= CONVERGED) continue;
         still = false;
-        const particle: number = (i - i % 3) / 3;
-        if (loose[particle]) continue;
-        loose[particle] = 1;
+        if (!loose) break;
+        if (loose.has(particle)) continue;
+        loose.add(particle);
         wider = true;
       }
       if (still) break;
-      if (wider) part = partOf(loose);
+      if (wider && loose) part = partOf(loose);
     }
   }
 
   /** Everything that hangs on one of some particles. */
-  function partOf(loose: Uint8Array): IPart {
-    return {
-      samples: every.filter((i) => {
-        for (let part: number = partsOf(i) - 1; part >= 0; --part) if (loose[samples[3 * i + part]!]) return true;
-        return false;
-      }),
-      sides: Uint32Array.from(least.keys()).filter((i) => loose[sides[2 * i]!] || loose[sides[2 * i + 1]!]),
-      faces: faces.filter(({ corners: [a, b, c] }) => loose[a] || loose[b] || loose[c]),
-    };
+  function partOf(loose: ReadonlySet<number>): IPart {
+    const sideRows = (connected ??= prepareGarmentRows(count, sides, 2))(loose);
+    const faceRows = (incident ??= prepareGarmentRows(count, indices, 3))(loose);
+    const touched = new Set(loose);
+    const rows = [...loose].sort((a, b) => a - b);
+    for (const side of sideRows) {
+      touched.add(sides[2 * side]!).add(sides[2 * side + 1]!);
+      // A tie acts on its ends but has no sample at its middle.
+      if (side < seams) rows.push(count + side);
+    }
+    const part: IGarmentFaceLimit[] = [];
+    for (const face of faceRows) {
+      rows.push(middle + face);
+      for (let corner: number = 0; corner < 3; ++corner) touched.add(indices[3 * face + corner]!);
+      const limit = limits[face];
+      if (limit) part.push(limit);
+    }
+    return { samples: Uint32Array.from(rows), sides: sideRows, faces: part, touched: Uint32Array.from(touched) };
   }
 
   /** Read the plane of every surface that some samples may touch. */
   function look(positions: Float64Array, rows: Uint32Array): void {
-    aside.on.fill(0);
+    if (rows === every || rows === particles) aside.on.fill(0, 0, rows.length);
+    else for (const i of rows) aside.on[i] = 0;
     for (const { touch, solid, own, planes, on, rooms, gaps, target, rise } of under)
       for (const i of rows) {
         on[i] = 0;
@@ -535,6 +549,9 @@ export function prepareGarmentSettle(props: {
 interface IPart {
   readonly samples: Uint32Array;
 
+  /** Every particle that a sample, side or face of this part can move. */
+  readonly touched: Uint32Array;
+
   /** Rows of its pairs, all of them where it is absent. */
   readonly sides: Uint32Array | undefined;
   readonly faces: readonly IGarmentFaceLimit[];
@@ -550,7 +567,7 @@ interface IHistory {
 /** Rounds of the settling. */
 const ROUNDS: number = 240;
 
-/** Displacement threshold in metres below which a settling pass is considered converged. */
+/** Metres by which nothing moves in a round of a cloth that lies as it should. */
 const CONVERGED: number = 1e-6;
 
 /**

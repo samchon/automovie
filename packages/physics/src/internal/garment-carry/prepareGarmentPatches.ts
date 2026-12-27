@@ -49,7 +49,14 @@ export function prepareGarmentPatches(props: {
   const { count, sides, lengths, held, hold, grip } = props;
   const { firsts, starts, patches, weights } = layPatches(count, sides, lengths);
   const wide: number = firsts.length;
-  const lower: Float64Array = new Float64Array(wide * wide);
+  // Cholesky fills a row only from its first neighbour to its diagonal.
+  const offsets = new Uint32Array(wide);
+  let entries: number = 0;
+  for (let i: number = 0; i < wide; ++i) {
+    offsets[i] = entries - firsts[i]!;
+    entries += i + 1 - firsts[i]!;
+  }
+  const lower = new Float64Array(entries);
   const rightScratch: Float64Array = new Float64Array(wide);
   const solScratch: Float64Array = new Float64Array(wide);
   const stiffness: Float64Array = new Float64Array(count);
@@ -82,7 +89,7 @@ export function prepareGarmentPatches(props: {
           factored = factor(positions, walls);
         if (!factored) return;
         restrict(rightScratch);
-        solveFlatCholesky(lower, firsts, rightScratch, solScratch);
+        solveFlatCholesky(lower, firsts, offsets, rightScratch, solScratch);
         move(positions, solScratch);
         clear();
       }
@@ -122,16 +129,16 @@ export function prepareGarmentPatches(props: {
     walls: readonly IGarmentWall[],
   ): boolean {
     for (let i: number = 0; i < count; ++i) release(positions, walls, i);
-    for (let i: number = 0; i < wide; ++i) lower.fill(0, i * wide + firsts[i]!, i * wide + i + 1);
+    lower.fill(0);
     for (let i: number = 0; i < count; ++i) join(i, i, stiffness[i]!);
     for (let i: number = 0; i < sides.length; i += 2)
       join(sides[i]!, sides[i + 1]!, -1);
     for (let i: number = 0; i < wide; ++i) {
-      const offI: number = i * wide;
+      const offI: number = offsets[i]!;
       const first: number = firsts[i]!;
       for (let j: number = first; j < i; ++j) {
         let sum: number = lower[offI + j]!;
-        const offJ: number = j * wide;
+        const offJ: number = offsets[j]!;
         for (let k: number = Math.max(first, firsts[j]!); k < j; ++k)
           sum -= lower[offI + k]! * lower[offJ + k]!;
         const entry: number = sum / lower[offJ + j]!;
@@ -225,8 +232,8 @@ export function prepareGarmentPatches(props: {
         for (let r: number = 0; r < 3; ++r)
           for (let c: number = 0; c < 3; ++c) {
             const val: number = both * block[3 * r + c]!;
-            if (l <= k) lower[(k + r) * wide + (l + c)]! += val;
-            if (a !== b && k <= l) lower[(l + c) * wide + (k + r)]! += val;
+            if (l + c <= k + r) lower[offsets[k + r]! + l + c]! += val;
+            if (a !== b && k + r <= l + c) lower[offsets[l + c]! + k + r]! += val;
           }
       }
   }
@@ -270,19 +277,20 @@ export function prepareGarmentPatches(props: {
 function solveFlatCholesky(
   lower: Float64Array,
   firsts: Uint32Array,
+  offsets: Uint32Array,
   right: Float64Array,
   out: Float64Array,
 ): void {
   const size: number = firsts.length;
   for (let i: number = 0; i < size; ++i) {
     let sum: number = right[i]!;
-    const offI: number = i * size;
+    const offI: number = offsets[i]!;
     for (let j: number = firsts[i]!; j < i; ++j)
       sum -= lower[offI + j]! * out[j]!;
     out[i] = sum / lower[offI + i]!;
   }
   for (let i: number = size - 1; i >= 0; --i) {
-    const offI: number = i * size;
+    const offI: number = offsets[i]!;
     const value: number = out[i]! / lower[offI + i]!;
     out[i] = value;
     for (let j: number = firsts[i]!; j < i; ++j) out[j]! -= lower[offI + j]! * value;
@@ -357,7 +365,8 @@ function layPatches(
       }
     for (const [v, distance] of distances) {
       if (distance < SPREAD) covered[v] = 1;
-      found[v]!.push([size, (1 - distance / (2 * SPREAD)) ** 2]);
+      const share: number = 1 - distance / (2 * SPREAD);
+      found[v]!.push([size, share * share]);
     }
     ++size;
   }

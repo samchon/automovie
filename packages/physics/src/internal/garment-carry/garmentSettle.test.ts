@@ -8,6 +8,7 @@ import type { IGarmentTouch } from "./IGarmentTouch";
 import { limitGarmentFace } from "./limitGarmentFace";
 import { measureGarmentStretch } from "./measureGarmentStretch";
 import { prepareGarmentFaceLimit } from "./prepareGarmentFaceLimit";
+import { prepareGarmentRows } from "./prepareGarmentRows";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
 import { prepareGarmentSheet } from "./prepareGarmentSheet";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
@@ -51,6 +52,27 @@ function longest(from: Float64Array, to: Float64Array, indices: readonly number[
 }
 
 describe("garment sheet", () => {
+  it("reads the connections only once as a crossing spreads, keeping each row once in cloth order", () => {
+    let reads: number = 0;
+    const faces = prepareGarmentRows(6, {
+      length: 9, 0: 1, 1: 2, 2: 3, 3: 0, 4: 2, 5: 4, 6: 1, 7: 3,
+      get 8(): number {
+        ++reads;
+        return 5;
+      },
+    }, 3);
+    const sides = prepareGarmentRows(6, [1, 3, 2, 1, 0, 4, 4, 5], 2);
+    const group = new Set([4]);
+    assert.deepEqual([...faces(group)], [1]);
+    assert.deepEqual([...sides(group)], [2, 3]);
+    group.add(2);
+    assert.deepEqual([...faces(group)], [0, 1]);
+    assert.deepEqual([...sides(group)], [1, 2, 3]);
+    group.add(1);
+    assert.deepEqual([...faces(group)], [0, 1, 2]);
+    assert.equal(reads, 1);
+  });
+
   it("joins the faces round a row, marks the free edge and leaves out a face with a repeated row", () => {
     const sheet: IGarmentSheet = prepareGarmentSheet([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1, 1, 1, 2], 5);
     assert.equal(sheet.indices.length, 12);
