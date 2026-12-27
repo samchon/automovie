@@ -85,8 +85,9 @@ export function walkLines(
       Math.ceil(length / interval),
       Math.ceil((steepest * length) / EXACT_TURN),
     );
-    if (!Number.isSafeInteger(count) || spots.length + count > 0xffff_ffff)
-      return [];
+    // A JavaScript array can hold at most 2^32 - 1 entries.
+    const fits = spots.length + count <= 0xffff_ffff;
+    if (!fits) return [];
     const begin: IRouteSpot = spots.at(-1)!;
     const sum = ([a, b, c, d]: Float64Array, ahead: number): number => ahead *
       (a! +
@@ -107,15 +108,16 @@ export function walkLines(
         z += ((far - near) / 2) * weight * AutoMovieGeometryMath.cos(at);
       }
       const ground = start.ground + (part === count ? to : from + far);
-      if (!(ground > spots.at(-1)!.ground)) return [];
-      spots.push({
-        ground,
-        x,
-        z,
-        y: begin.y + sum(rising, far),
-        angle: begin.angle + sum(bending, far),
-        slope: cubicValue(rising, 0, far),
-      });
+      if (ground > spots.at(-1)!.ground)
+        spots.push({
+          ground,
+          x,
+          z,
+          y: begin.y + sum(rising, far),
+          angle: begin.angle + sum(bending, far),
+          slope: cubicValue(rising, 0, far),
+        });
+      else return [];
     }
   }
   return spots;

@@ -151,11 +151,12 @@ export function composeWay(
           const range = cubicRange(out, 4 * c, 0, Math.max(stored, h), 1);
           return Math.max(-range.least, range.greatest);
         }) / minimumLength;
-        if (!(loss + bound <= tolerance)) return false;
-        if (stored <= 0) {
-          error = Math.max(error, loss + bound);
-          return true;
-        }
+        if (loss + bound <= tolerance) {
+          if (stored <= 0) {
+            error = Math.max(error, loss + bound);
+            return true;
+          }
+        } else return false;
       }
       const fit = limits === undefined ? null : fitJointPiece(out, last - first, limits);
       if (fit !== null && fit.error + bound + loss > tolerance) {

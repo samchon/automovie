@@ -12,20 +12,21 @@ export function segmentPieces(
   let place: number = from;
   let rate: number = start;
   for (const { seconds, acceleration, jerk } of segments) {
-    if (!(seconds > 0)) continue;
-    // Even a sub-picosecond ramp can change the speed of the next
-    // segment. Integrate it even if its endpoint rounds to the start.
-    const next = times[times.length - 1]! + seconds;
-    if (next > times[times.length - 1]!) {
-      coefficients.push(place, rate, acceleration / 2, jerk / 6);
-      times.push(next);
+    if (seconds > 0) {
+      // Even a sub-picosecond ramp can change the speed of the next
+      // segment. Integrate it even if its endpoint rounds to the start.
+      const next = times[times.length - 1]! + seconds;
+      if (next > times[times.length - 1]!) {
+        coefficients.push(place, rate, acceleration / 2, jerk / 6);
+        times.push(next);
+      }
+      place +=
+        seconds * (rate +
+        seconds * (acceleration / 2 +
+        (seconds *
+        jerk) / 6));
+      rate += seconds * (acceleration + (seconds * jerk) / 2);
     }
-    place +=
-      seconds * (rate +
-      seconds * (acceleration / 2 +
-      (seconds *
-      jerk) / 6));
-    rate += seconds * (acceleration + (seconds * jerk) / 2);
   }
   return { times, coefficients };
 }

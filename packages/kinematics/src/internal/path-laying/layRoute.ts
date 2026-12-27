@@ -192,8 +192,9 @@ export function layRoute(
     const share = (one: IRouteSpot): number => last + 1 === legs.length && one === spots[end]
       ? 1
       : one.ground / whole;
-    if (end < 1 || spots.some((one, i) => i > 0 && !(share(one) > share(spots[i - 1]!))))
-      return tooLarge();
+    const increasing = end >= 1 &&
+      spots.every((one, i) => i === 0 || share(one) > share(spots[i - 1]!));
+    if (!increasing) return tooLarge();
     const part = fitSpline(
       spots.map((one, index) => ({
         at: share(one),

@@ -119,8 +119,8 @@ export function turnWay(
         const after: ITurning = product(factors, high);
         const drift = Math.max(Math.abs(begin + low - begin - low), Math.abs(begin + high - begin - high));
         const loss = interpolation + (drift * bound[1]) / least;
-        if (!(loss <= tolerance)) return Infinity;
-        error = Math.max(error, loss);
+        if (loss <= tolerance) error = Math.max(error, loss);
+        else return Infinity;
         if (begin + high <= begin + low) {
           before = after;
           continue;
