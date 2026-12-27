@@ -185,17 +185,35 @@ export function planApproaches(
       const hangs: IApproachPlan["hangs"] | null = freedom === "root" && !stated.some((one) => one.start === until)
         ? hangsDuring(open, start, until)
         : null;
+      const meets = list
+        .filter((index) => targets[index]!.second > start)
+        .map((index, place, all) => meetOf(index, body, freedom, start, place === 0 ? null : targets[all[place - 1]!]!.second));
+      // Leave the base running up to the stated departure, including its rate.
+      // A delay of just this coordinate still holds it from the common departure.
+      let departure: number = start;
+      const first = meets[0];
+      if (freedom !== "root" && !stands && run === undefined && first?.isBeginStated) {
+        const from = approachOf(staging.statements[first.statement]!)?.from;
+        const arrival = targets[first.target]!.second;
+        if (from !== undefined && from !== null && start < seconds[from]! && seconds[from]! < arrival &&
+          bases.some((base) => base.interval.start <= start && arrival <= base.interval.end && base.stated(body, freedom))) {
+          departure = seconds[from]!;
+          for (const meet of meets) {
+            departure = Math.min(departure, meet.time.begin);
+            for (const beside of meet.beside) departure = Math.min(departure, beside.begin);
+          }
+          departure = Math.max(start, departure);
+        }
+      }
       plans.push({
         body,
         freedom,
-        start,
+        start: departure,
         until,
         stands,
         ...(hangs === null ? {} : { hangs }),
         paced: stands ? null : run ?? null,
-        meets: list
-          .filter((index) => targets[index]!.second > start)
-          .map((index, place, all) => meetOf(index, body, freedom, start, place === 0 ? null : targets[all[place - 1]!]!.second)),
+        meets,
       });
     }
   }
