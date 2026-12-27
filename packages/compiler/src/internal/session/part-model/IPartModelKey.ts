@@ -1,7 +1,12 @@
 import type { IAutoMovieCompilerOwner } from "@automovie/interface";
 
-/** Query key selecting one `"part-model"` declaration by id and optional scope. */
+import type { IPartGiven } from "./IPartGiven";
+
+/** One `"part-model"` declaration, by its id in a scope. */
 export interface IPartModelKey {
   readonly id: string;
   readonly scope?: readonly IAutoMovieCompilerOwner[];
+
+  /** What an occurrence gives to it. Absent, it stands as it is declared. */
+  readonly given?: IPartGiven;
 }

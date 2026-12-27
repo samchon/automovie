@@ -1,0 +1,299 @@
+import { nclose } from "@automovie/config";
+import type {
+  IAutoMovieError,
+  IAutoMovieModelBand,
+  IAutoMovieModelDraw,
+  IAutoMoviePartCopy,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
+
+const source = { type: "estimate", reason: "test fixture" } as const;
+const METRES = { width: "m", height: "m" } as const;
+
+/** A post whose width and height a draw decides. Its port `end` lies that far along `+X` and `+Y`. */
+const POST: IAutoMoviePartLeaf = {
+  type: "leaf",
+  element: {
+    shape: {
+      type: "box",
+      width: { dimension: "width" },
+      height: { dimension: "height" },
+      depth: 0.1,
+    },
+    weight: { type: "measured", kg: 1 },
+  },
+  ports: {
+    foot: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    end: {
+      frame: {
+        xyz: [{ dimension: "width" }, { dimension: "height" }, 0],
+        xyzw: [0, 0, 0, 1],
+      },
+      accepts: "both",
+    },
+  },
+};
+
+/** Twice the width. */
+const TWICE = { operator: "*", left: { dimension: "width" }, right: 2 } as const;
+
+function band(minimum: number, maximum: number, unit: IAutoMovieModelBand["unit"] = "m"): IAutoMovieModelBand {
+  return { minimum, maximum, unit, source };
+}
+
+function post(draw: Partial<IAutoMovieModelDraw>, use: Partial<IAutoMoviePartUse> = {}): IAutoMoviePartUse {
+  return { part: POST, draw: { family: "post", units: METRES, ...draw }, ...use };
+}
+
+function refer(id: string, use: Partial<IAutoMoviePartUse> = {}): IAutoMoviePartUse {
+  return { part: { type: "reference", target: "part-model", id }, ...use };
+}
+
+/** Stand these uses on one floor, each with its `foot` at the origin, and publish the port `end` of each by its name. */
+function row(
+  uses: Readonly<Record<string, IAutoMoviePartUse>>,
+  use: Partial<IAutoMoviePartUse> = {},
+): IAutoMoviePartUse {
+  const names: readonly string[] = Object.keys(uses);
+  return {
+    part: {
+      type: "assembly",
+      base: "floor",
+      uses: { ...uses, floor: { part: { type: "frame", ports: { foot: POST.ports["foot"]! } } } },
+      joins: Object.fromEntries(
+        names.filter((name) => uses[name]!.copies === undefined).map((name) => [
+          name,
+          { type: "fixed", from: { use: "floor", name: "foot" }, to: { use: name, name: "foot" } },
+        ]),
+      ),
+      ports: Object.fromEntries(
+        names.flatMap((name): [string, { use: string; name: string; key?: string }][] =>
+          uses[name]!.copies?.map(({ key }) => [`${name}[${key}]`, { use: name, name: "end", key }]) ??
+            [[name, { use: name, name: "end" }]]),
+      ),
+    },
+    ...use,
+  };
+}
+
+function copies(...keys: readonly string[]): readonly IAutoMoviePartCopy[] {
+  return keys.map((key) => ({ key, frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } }));
+}
+
+/** Prepare the first of these models and read where its ports lie, in the plane of `+X` and `+Y`. */
+function read(
+  models: Readonly<Record<string, IAutoMoviePartUse>>,
+  ports: readonly string[] = ["end"],
+): IRead {
+  const runs: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute") runs.push(name);
+    },
+  });
+  try {
+    const stored = compiler.parts.replace(
+      Object.entries(models).map(([id, root]) => ({ type: "part-model", id, root })),
+    );
+    assert.ok(stored.success);
+    const prepared = compiler.parts.prepare(Object.keys(models)[0]!, { ports, controls: [] });
+    const warned: readonly string[] = (prepared.warnings ?? []).map(place);
+    if (!prepared.success)
+      return {
+        at: {},
+        refused: prepared.errors.map(place),
+        warned,
+        runs,
+      };
+    const pose = prepared.value.pose({});
+    prepared.value.close();
+    assert.ok(pose.success);
+    return {
+      at: Object.fromEntries(
+        Object.entries(pose.value.ports).map(([name, { xyz }]) => [name, [xyz[0], xyz[1]]]),
+      ),
+      refused: [],
+      warned,
+      runs,
+    };
+  } finally {
+    compiler.close();
+  }
+}
+
+interface IRead {
+  readonly at: Readonly<Record<string, readonly [number, number]>>;
+  readonly refused: readonly string[];
+  readonly warned: readonly string[];
+  readonly runs: readonly string[];
+}
+
+/** The kind of a finding of the compiler and its place in the declaration. */
+function place(finding: IAutoMovieError): string {
+  assert.equal(finding.domain, "compiler");
+  return "segments" in finding ? [finding.kind, ...finding.segments].join(".") : "";
+}
+
+function lies(actual: readonly number[] | undefined, expected: readonly number[]): void {
+  assert.ok(
+    actual !== undefined && expected.every((value, i) => nclose(actual[i]!, value, 1e-12)),
+    `${actual?.join(", ")} against ${expected.join(", ")}`,
+  );
+}
+
+describe("bindPartTree, the draw of a part", () => {
+  test("follows laws, figures and the bands of a chosen option, also below another option", () => {
+    lies(read({ post: post({ fixed: { width: 0.3 }, laws: { height: TWICE } }) }).at.end, [0.3, 0.6]);
+    const kind = (value: "low" | "tall"): Partial<IAutoMovieModelDraw> => ({
+      fixed: { width: 0.3 },
+      unseeded: "midpoint",
+      choices: {
+        kind: {
+          value,
+          options: {
+            low: { figures: { height: 0.2 } },
+            tall: { choices: { size: { value: "large", options: {
+              large: { bands: { height: band(2, 4) } },
+              small: { bands: { height: band(1, 2) } },
+            } } } },
+          },
+        },
+      },
+    });
+    lies(read({ post: post(kind("low")) }).at.end, [0.3, 0.2]);
+    lies(read({ post: post(kind("tall")) }).at.end, [0.3, 3]);
+  });
+
+  test("refuses a size past its limit, against a row or in another unit, where it is stated", () => {
+    const sized: Partial<IAutoMovieModelDraw> = {
+      fixed: { width: 0.3, height: 1 },
+      limits: { height: { minimum: 0, maximum: 2, unit: "m", source: "test fixture" } },
+      constraints: [{ terms: { height: 1, width: -2 }, minimum: 0, reason: "It is not wider than high." }],
+    };
+    assert.deepEqual(read({ post: post(sized) }).refused, []);
+    assert.deepEqual(read({ post: post(sized, { values: { height: 3 } }) }).refused, ["range.root.values.height"]);
+    assert.deepEqual(read({ post: post({ ...sized, fixed: { width: 0.3, height: 3 } }) }).refused, [
+      "range.root.draw.fixed.height",
+    ]);
+    assert.deepEqual(read({ post: post(sized, { values: { width: 0.6 } }) }).refused, ["range.root.draw.constraints.0"]);
+    assert.ok(
+      read({ post: post({ fixed: { width: 0.3 }, unseeded: "midpoint", bands: { height: band(1, 2, "kg") } }) })
+        .refused.includes("range.root.draw.bands.height"),
+    );
+  });
+
+  test("binds a quantity of the enclosing draw in its unit before the laws that read it", () => {
+    const rack = (dimension: "load" | "reach"): IAutoMoviePartUse =>
+      row({ post: post({ laws: { height: TWICE } }, { bindings: { width: { dimension } } }) }, {
+        draw: { family: "rack", units: { load: "kg", reach: "m" }, fixed: { load: 5, reach: 0.4 } },
+      });
+    lies(read({ rack: rack("reach") }, ["post"]).at.post, [0.4, 0.8]);
+    assert.ok(read({ rack: rack("load") }, ["post"]).refused.includes("range.root.part.uses.post.bindings.width"));
+  });
+
+  test("keeps a size of its own from the size of the same name around it", () => {
+    const rack: IAutoMoviePartUse = row(
+      { post: post({ unseeded: "midpoint", bands: { width: band(1, 3), height: band(1, 5) } }) },
+      { draw: { family: "rack", units: { width: "m" }, fixed: { width: 9 } } },
+    );
+    lies(read({ rack }, ["post"]).at.post, [2, 3]);
+  });
+
+  test("hands the values of a reference to the laws and limits of the model", () => {
+    const model: IAutoMoviePartUse = post({
+      fixed: { width: 0.3 },
+      laws: { height: TWICE },
+      limits: { width: { minimum: 0, maximum: 1, unit: "m", source: "test fixture" } },
+    });
+    const pair = (width: number): IAutoMoviePartUse => row({ plain: refer("post"), own: refer("post", { values: { width } }) });
+    const { at } = read({ pair: pair(0.5), post: model }, ["plain", "own"]);
+    lies(at.plain, [0.3, 0.6]);
+    lies(at.own, [0.5, 1]);
+    const { refused } = read({ pair: pair(2), post: model }, ["plain", "own"]);
+    assert.equal(refused.length, 1);
+    assert.ok(refused[0]!.startsWith("range.root.part.uses.own."), refused[0]);
+  });
+
+  test("compiles a model once for all who ask it for the same sizes", () => {
+    const model: IAutoMoviePartUse = post({ fixed: { width: 0.3 }, laws: { height: TWICE } });
+    const count = (widths: readonly number[]): number =>
+      read({
+        row: row(Object.fromEntries(widths.map((width, i) => [`p${i}`, refer("post", { values: { width } })]))),
+        post: model,
+      }, []).runs.filter((name) => name === "partModel.compile").length;
+    // The row itself is one compile.
+    assert.equal(count([0.5, 0.5]), 2);
+    assert.equal(count([0.5, 0.5, 0.5, 0.5]), 2);
+    assert.equal(count([0.5, 0.5, 0.6, 0.6]), 3);
+  });
+
+  test("draws what lies below a copy for each copy by its key", () => {
+    const drawn: IAutoMoviePartUse = post({ bands: { width: band(1, 2), height: band(1, 2) } });
+    const nested: IAutoMoviePartUse = {
+      part: {
+        type: "assembly",
+        base: "post",
+        uses: { post: drawn },
+        joins: {},
+        ports: { end: { use: "post", name: "end" }, foot: { use: "post", name: "foot" } },
+      },
+    };
+    const names: readonly string[] = ["leg[a]", "leg[b]"];
+    for (const leg of [nested, refer("nested")]) {
+      const stand = (...keys: readonly string[]): IRead =>
+        read({ stand: row({ leg: { ...leg, copies: copies(...keys) } }, { seed: 7 }), nested }, names);
+      const { at, warned } = stand("a", "b");
+      assert.deepEqual(warned, []);
+      const [a, b] = names.map((name) => at[name]!);
+      for (const value of [...a!, ...b!]) assert.ok(value >= 1 && value <= 2);
+      assert.equal(new Set([...a!, ...b!]).size, 4);
+      assert.deepEqual(stand("b", "a").at, at);
+    }
+  });
+
+  test("stands a variant in the copies that choose it, together with what it is joined by", () => {
+    const flag: IAutoMoviePartUse = post({ fixed: { width: 1, height: 1 } }, { when: { axis: "kind", option: "flagged" } });
+    const mast = (value: "bare" | "flagged"): IAutoMoviePartUse => ({
+      draw: { family: "mast", units: {}, choices: { kind: { value, options: { bare: {}, flagged: {} } } } },
+      part: {
+        type: "assembly",
+        base: "post",
+        uses: { post: post({ fixed: { width: 0.1, height: 3 } }), flag },
+        joins: { top: { type: "fixed", from: { use: "post", name: "end" }, to: { use: "flag", name: "end" } } },
+        ports: { end: { use: "post", name: "end" }, tip: { use: "flag", name: "end" } },
+      },
+    });
+    lies(read({ mast: mast("flagged") }, ["end", "tip"]).at.tip, [0.1, 3]);
+    const bare: IRead = read({ mast: mast("bare") });
+    assert.deepEqual(bare.refused, []);
+    lies(bare.at.end, [0.1, 3]);
+    assert.equal(read({ mast: mast("bare") }, ["tip"]).refused.length, 1);
+    // Nothing is chosen on this axis, so the test cannot hold.
+    const lost: IAutoMoviePartUse = row({ post: post({ fixed: { width: 1, height: 1 } }), flag });
+    assert.ok(read({ lost }, ["post"]).refused.includes("reference.root.part.uses.flag.when.axis"));
+  });
+
+  test("warns of each size and choice that has no seed, once, and still refuses what is wrong", () => {
+    const loose: Partial<IAutoMovieModelDraw> = {
+      bands: { width: band(1, 2) },
+      choices: { kind: { options: { a: { bands: { height: band(1, 3) } }, b: { bands: { height: band(5, 7) } } } } },
+    };
+    const seedless: IRead = read({ stand: row({ leg: post(loose, { copies: copies("a", "b") }) }) }, ["leg[a]", "leg[b]"]);
+    assert.deepEqual([...seedless.warned].sort(), [
+      "missing.root.part.uses.leg.draw.bands.height",
+      "missing.root.part.uses.leg.draw.bands.width",
+      "missing.root.part.uses.leg.draw.choices.kind",
+    ]);
+    lies(seedless.at["leg[a]"], [1.5, 2]);
+    assert.deepEqual(read({ post: post(loose, { seed: 3 }) }).warned, []);
+    const wrong: IRead = read({
+      post: post({ ...loose, constraints: [{ terms: { width: 1 }, minimum: 9, reason: "It cannot be met." }] }),
+    });
+    assert.deepEqual(wrong.refused, ["range.root.draw.bands.width"]);
+  });
+});

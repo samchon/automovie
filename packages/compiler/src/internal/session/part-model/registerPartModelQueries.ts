@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryModel,
   type IAutoMovieGeometryPartCompiled,
+  type IAutoMovieGeometryPartInput,
   type IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
 import type {
@@ -17,16 +18,20 @@ import type { IBoundPartSpace } from "./IBoundPartSpace";
 import type { IBoundPartTree } from "./IBoundPartTree";
 import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import type { IPartModelSource } from "./IPartModelSource";
+import type { IPartOccurrences } from "./IPartOccurrences";
+import type { IPartOutline } from "./IPartOutline";
 import type { IPartSpaceKey } from "./IPartSpaceKey";
 import { bindPartSpace } from "./bindPartSpace";
 import { bindPartTree } from "./bindPartTree";
+import { outlinePartModel } from "./outlinePartModel";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 
 /**
  * Register the queries of part models and of the spaces that place them, once for a session.
  *
- * A model that others refer to is compiled once, however often it stands, unless an occurrence
- * has values, a seed, bindings or a draw of its own.
+ * A model that others refer to is compiled once for all occurrences that give it the same values
+ * and the same seed. A seed counts only where the model draws from it.
  */
 export function registerPartModelQueries(
   registry: IAutoMovieCompilerRegistry,
@@ -41,7 +46,6 @@ export function registerPartModelQueries(
     IAutoMovieGeometryPartCompiled | null
   >({
     name: "partModel.compile",
-    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
     execute(context, { input }) {
       const member = context.member("part-model", input.id, input.scope);
       if (member === undefined) {
@@ -95,28 +99,34 @@ export function registerPartModelQueries(
         };
       }
 
-      const { resolve, resolveCompiled, told } = openModels(
-        context,
-        input.scope,
-        [input.id],
-        (occurrence) => bound.overriddenPaths.has(JSON.stringify(occurrence)),
-      );
+      const { models, readers, told } = openModels(context, input.scope, input.id, {
+        referenceAt: (path) => bound.references.get(JSON.stringify(path)),
+        copyAt: (path) => bound.copies.get(JSON.stringify(path)),
+      });
       const bound: IBoundPartTree = bindPartTree(
         input.id,
         // The store hands out a view that nobody may write, and binding only reads it.
         rootField.value as IAutoMoviePartUse,
-        resolve,
+        models,
+        input.given,
       );
       return joined(
         AutoMovieGeometryModel.assemblePart({
           id: input.id,
           root: bound.root,
-          resolve,
-          resolveCompiled,
+          ...readers,
         }),
         [bound, told],
       );
     },
+  });
+
+  const outlineQuery = registry.register<IPartModelKey, IPartOutline, Finding>({
+    name: "partModel.outline",
+    execute: (context, { input: { id, scope } }) => ({
+      success: true,
+      value: outlinePartModel(id, (other) => rootOf(context, other, scope)),
+    }),
   });
 
   const spaceQuery = registry.register<
@@ -127,18 +137,15 @@ export function registerPartModelQueries(
   >({
     name: "partModel.space",
     execute(context, { input: { space, replaced } }) {
-      const { resolve, resolveCompiled, told } = openModels(
-        context,
-        undefined,
-        [],
-        (occurrence) => bound.isOverridden(occurrence),
-      );
-      const bound: IBoundPartSpace = bindPartSpace(space, resolve);
+      const { models, readers, told } = openModels(context, undefined, null, {
+        referenceAt: (path) => bound.referenceAt(path),
+        copyAt: (path) => bound.copyAt(path),
+      });
+      const bound: IBoundPartSpace = bindPartSpace(space, models);
       return joined(
         AutoMovieGeometryModel.resolvePartSpace({
           space: bound.space,
-          resolve,
-          resolveCompiled,
+          ...readers,
           replacedPaths: replaced,
         }),
         [bound, told],
@@ -146,43 +153,73 @@ export function registerPartModelQueries(
     },
   });
 
+  function rootOf(
+    context: IAutoMovieCompilerQueryContext,
+    id: string,
+    scope: IPartModelKey["scope"],
+  ): IAutoMoviePartUse | null {
+    return (context.member("part-model", id, scope)?.field("root")?.value ??
+      null) as IAutoMoviePartUse | null;
+  }
+
   /**
-   * Read the models that a tree or a space refers to: as they are declared, or compiled where an
-   * occurrence adds nothing of its own. What is wrong with a compiled one is told once.
+   * Read the models that a tree or a space refers to: as they are declared, and compiled under
+   * what an occurrence gives to them. What is wrong with one of these is told at the first
+   * occurrence that asks for it.
+   *
+   * @param own Id of the model that is being compiled. A reference to it is left to the
+   *   assembler, which tells the cycle.
    */
   function openModels(
     context: IAutoMovieCompilerQueryContext,
     scope: IPartModelKey["scope"],
-    active: readonly string[],
-    isOverridden: (occurrence: readonly string[]) => boolean,
+    own: string | null,
+    occurrences: IPartOccurrences,
   ): {
-    readonly resolve: (id: string) => IAutoMoviePartUse | null;
-    readonly resolveCompiled: (
-      id: string,
-      occurrence: readonly string[],
-    ) => IAutoMovieGeometryPartCompiled | null;
+    readonly models: IPartModelSource;
+    readonly readers: Required<
+      Pick<IAutoMovieGeometryPartInput, "resolve" | "resolveCompiled" | "resolveCopy">
+    >;
     readonly told: ITold;
   } {
     const errors: Relative[] = [];
     const warnings: Relative[] = [];
-    const known: Set<string> = new Set();
+    const known: Set<IAutoMovieGeometryPartCompiled | string> = new Set();
+    const scoped: Pick<IPartModelKey, "scope"> = scope === undefined ? {} : { scope };
+    const resolve = (id: string): IAutoMoviePartUse | null => rootOf(context, id, scope);
     return {
       told: { errors, warnings },
-      resolve: (id) =>
-        (context.member("part-model", id, scope)?.field("root")?.value ??
-          null) as IAutoMoviePartUse | null,
-      resolveCompiled: (id, occurrence) => {
-        if (active.includes(id) || isOverridden(occurrence)) return null;
-        if (context.member("part-model", id, scope) === undefined) return null;
-        const made = compileQuery(context, {
-          input: { id, ...(scope === undefined ? {} : { scope }) },
-        });
-        if (!known.has(id)) {
-          known.add(id);
-          if (!made.success) errors.push(...made.errors);
-          if (made.warnings) warnings.push(...made.warnings);
-        }
-        return made.value;
+      models: {
+        resolve,
+        outline: (id) => {
+          const outline = outlineQuery(context, { input: { id, ...scoped } });
+          // Reading the declarations finds nothing wrong, so an answer without a value is none.
+          return outline.value ?? { cyclic: false, draws: false };
+        },
+      },
+      readers: {
+        resolve,
+        resolveCopy: (path) => occurrences.copyAt(path) ?? null,
+        resolveCompiled: (id, path) => {
+          if (id === own || context.member("part-model", id, scope) === undefined)
+            return null;
+          const { at = [], given } = occurrences.referenceAt(path) ?? {};
+          const made = compileQuery(context, {
+            input: { id, ...scoped, ...(given && { given }) },
+          });
+          // Equal occurrences share one answer, and so what is told of it.
+          const answer: IAutoMovieGeometryPartCompiled | string = made.value ?? JSON.stringify([id, given]);
+          if (!known.has(answer)) {
+            known.add(answer);
+            const from = (finding: Relative): Relative => ({
+              ...finding,
+              segments: [...at, ...finding.segments],
+            });
+            if (!made.success) errors.push(...made.errors.map(from));
+            if (made.warnings) warnings.push(...made.warnings.map(from));
+          }
+          return made.value;
+        },
       },
     };
   }

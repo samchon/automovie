@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IBoundPartSpace } from "./IBoundPartSpace";
+import type { IBoundPartTree } from "./IBoundPartTree";
+import type { IPartModelSource } from "./IPartModelSource";
 import { bindPartTree } from "./bindPartTree";
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
@@ -19,29 +21,33 @@ type Path = readonly (string | number)[];
  */
 export function bindPartSpace(
   space: IAutoMoviePartSpace,
-  resolve: (id: string) => IAutoMoviePartUse | null,
+  models: IPartModelSource,
 ): IBoundPartSpace {
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
   const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
-  const overridden: Map<string, IOverrides> = new Map();
+  const placed: Map<string, IPlaced> = new Map();
   const bound: IAutoMoviePartSpace = bindOwn(space, []).space;
   enter(space, [], new Set());
   return {
     space: bound,
     errors,
     warnings,
-    isOverridden: ([place, ...inside]) => {
-      const own: IOverrides | undefined = overridden.get(place!);
-      return own !== undefined &&
-        own.paths.has(JSON.stringify([own.root, ...inside]));
+    copyAt: ([place, ...inside]) => {
+      const own: IPlaced | undefined = placed.get(place!);
+      return own?.tree.copies.get(JSON.stringify([own.root, ...inside]));
+    },
+    referenceAt: ([place, ...inside]) => {
+      const own: IPlaced | undefined = placed.get(place!);
+      const reference = own?.tree.references.get(JSON.stringify([own.root, ...inside]));
+      return own && reference && { ...reference, at: own.place(reference.at) };
     },
   };
 
   function bindOwn(one: IAutoMoviePartSpace, source: Path): IOwn {
     const known: IOwn | undefined = owns.get(one);
     if (known !== undefined) return known;
-    const uses: Map<string, IOverrides> = new Map();
+    const uses: Map<string, IPlaced> = new Map();
     // A space inside itself meets the declared one here, and the layout tells the cycle.
     owns.set(one, { space: one, uses });
     const use = (
@@ -51,15 +57,15 @@ export function bindPartSpace(
     ): IAutoMoviePartUse => {
       // The name in brackets is no id of a model, which a reference below could mean.
       const root: string = JSON.stringify([name]);
-      const tree = bindPartTree(root, declared, resolve);
+      const tree: IBoundPartTree = bindPartTree(root, declared, models);
+      const place = (segments: Path): Path => [...at, "use", ...segments.slice(1)];
       const from = (finding: Finding): Finding => ({
         ...finding,
-        segments: [...at, "use", ...finding.segments.slice(1)],
+        segments: place(finding.segments),
       });
       errors.push(...tree.errors.map(from));
       warnings.push(...tree.warnings.map(from));
-      if (tree.overriddenPaths.size > 0)
-        uses.set(name, { root, paths: tree.overriddenPaths });
+      uses.set(name, { root, tree, place });
       return tree.root;
     };
     const made: IAutoMoviePartSpace = {
@@ -86,7 +92,7 @@ export function bindPartSpace(
     return own;
   }
 
-  /** Enter the overrides of each copy under the path that its layout gives it. */
+  /** Enter the uses of each copy under the path that its layout gives it. */
   function enter(
     one: IAutoMoviePartSpace,
     path: readonly string[],
@@ -95,24 +101,25 @@ export function bindPartSpace(
     if (active.has(one)) return;
     active.add(one);
     for (const [name, own] of owns.get(one)!.uses)
-      overridden.set([...path, name].join("/"), own);
+      placed.set([...path, name].join("/"), own);
     for (const child of one.children ?? [])
       enter(child.space, [...path, child.name], active);
     active.delete(one);
   }
 }
 
-/** The occurrences below one use that have values of their own. */
-interface IOverrides {
-  /** First segment of the paths. */
+/** One use of a space with all that stands below it. */
+interface IPlaced {
+  /** First segment of the paths in its tree. */
   readonly root: string;
+  readonly tree: IBoundPartTree;
 
-  /** The paths as text. */
-  readonly paths: ReadonlySet<string>;
+  /** The place in the space of what the tree places below its root. */
+  readonly place: (segments: Path) => Path;
 }
 
-/** One declared space with the overrides of its uses, by placement name or opening path. */
+/** One declared space with its uses, by placement name or opening path. */
 interface IOwn {
   readonly space: IAutoMoviePartSpace;
-  readonly uses: ReadonlyMap<string, IOverrides>;
+  readonly uses: ReadonlyMap<string, IPlaced>;
 }
