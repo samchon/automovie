@@ -59,6 +59,16 @@ describe("readCollisionAssemblyGroups", (): void => {
     assert.equal(groups(root), undefined);
   });
 
+  test("reads nothing once a part has left the root with its ancestor", (): void => {
+    const { root, parts } = built();
+    const arm: THREE.Group = new THREE.Group();
+    root.add(arm);
+    arm.add(parts[0]);
+    assert.deepEqual(groups(root), [parts]);
+    new THREE.Group().add(arm);
+    assert.equal(groups(root), undefined);
+  });
+
   test("reads a restored record by uuid when the binding does not match it", (): void => {
     const { root, parts } = built();
     root.userData[ASSEMBLY] = JSON.parse(JSON.stringify(root.userData[ASSEMBLY]));
