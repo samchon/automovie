@@ -13,6 +13,7 @@ import type {
   IAutoMovieStagedSampleBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -29,7 +30,6 @@ import { productionSoundFinding } from "../sound-rendering/productionSoundFindin
 import { addressText } from "../staged/addressText";
 import { contactPlace } from "../staged/contactPlace";
 import { matterAt } from "../staged/matterAt";
-import { nearestSolid } from "../staged/nearestSolid";
 import { stagedBody } from "../staged/stagedBody";
 import type { IShotReader } from "./IShotReader";
 import { claimedTouch } from "./claimedTouch";
@@ -60,7 +60,8 @@ import { stagedFacts } from "./stagedFacts";
 export function stagedOccurrence(
   { binding, stage, staged, contacts, camera }: IShotReader,
   event: IAutoMovieCompilerFilm.IEvent, path: string,
-  search: typeof nearestSolid = nearestSolid,
+  search: AutoMovieKinematicsStagedSampling.SolidSearch =
+    AutoMovieKinematicsStagedSampling.prepareNearestSolid,
 ): IAutoMovieResult<(ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & { readonly filmSecond: number }) | null,
   IAutoMovieConstraintError, null> {
   function fail(

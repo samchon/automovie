@@ -1,8 +1,8 @@
 import type { IAutoMovieResolvedRig, IAutoMovieRigSolid } from "@automovie/interface";
+import type { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { nearestSolid } from "./nearestSolid";
 import { prepareSolidSearch } from "./prepareSolidSearch";
 
 test("the touches of a play prepare the solids of a rig once and each find their own", (): void => {
@@ -18,7 +18,7 @@ test("the touches of a play prepare the solids of a rig once and each find their
       return [{ id: "bar" }];
     },
   } as unknown as IAutoMovieResolvedRig;
-  const search: typeof nearestSolid = prepareSolidSearch();
+  const search: AutoMovieKinematicsStagedSampling.SolidSearch = prepareSolidSearch();
   const still = { frames: Float64Array.of(0, 0, 0, 0, 0, 0, 1) };
   // Half a turn about the vertical changes the two sides.
   const turned = { frames: Float64Array.of(0, 0, 0, 0, 1, 0, 0) };

@@ -7,9 +7,9 @@ import type {
   IAutoMovieStagedSample,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
+import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 import { refuse } from "../diagnostics/refuse";
-import { linkFrame } from "../staged/linkFrame";
 import { crop } from "./crop";
 import { projectPoint } from "./projectPoint";
 
@@ -39,6 +39,9 @@ export function stagedKeypoints(
     link,
     i,
   ): IAutoMoviePoseKeypoint =>
-    ({ joint: link.id, ...project(linkFrame(state, i).position) })),
+    ({
+      joint: link.id,
+      ...project(AutoMovieKinematicsStagedSampling.linkFrame(state, i).position),
+    })),
   ...(checked.warnings ? { warnings: checked.warnings } : {}) };
 }

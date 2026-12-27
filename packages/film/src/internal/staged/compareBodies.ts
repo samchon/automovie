@@ -6,8 +6,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieStagedSamplePresent,
 } from "@automovie/interface";
-
-import { linkFrame } from "./linkFrame";
+import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 /**
  * Find the link or the coordinate of a body that changes most between two states.
@@ -34,7 +33,10 @@ export function compareBodies(
     const i: number = only ? only[n]! : n;
     const step: number = component === "values"
       ? Math.abs(after.values[i]! - before.values[i]!)
-      : between(linkFrame(before, i), linkFrame(after, i));
+      : between(
+          AutoMovieKinematicsStagedSampling.linkFrame(before, i),
+          AutoMovieKinematicsStagedSampling.linkFrame(after, i),
+        );
     if (number !== -1 && step <= change) continue;
     number = i;
     change = step;

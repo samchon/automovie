@@ -4,11 +4,11 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
+import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 import type { ICameraLinks } from "../staged/ICameraLinks";
 import type { IStagedScene } from "../staged/IStagedScene";
 import { carrySite } from "../staged/carrySite";
-import { linkFrame } from "../staged/linkFrame";
 import { prepareCameraSweep } from "../staged/prepareCameraSweep";
 import type { ISceneReader } from "./ISceneReader";
 
@@ -33,10 +33,12 @@ export function stagedScene(scene: IStagedScene): ISceneReader {
         return body.type === "present" ?
           [{
             placement: { path, iterations },
-            root: linkFrame(body, 0),
+            root: AutoMovieKinematicsStagedSampling.linkFrame(body, 0),
             carried: (site): IAutoMovieRigidTransform | null => {
               const at: ReturnType<typeof carrySite> = carrySite(scene, number, site);
-              return at && AutoMovieGeometryRigidTransform.prepareCompose(linkFrame(body, at.link))(at.transform);
+              return at && AutoMovieGeometryRigidTransform.prepareCompose(
+                AutoMovieKinematicsStagedSampling.linkFrame(body, at.link),
+              )(at.transform);
             },
           }] : [];
       }),
