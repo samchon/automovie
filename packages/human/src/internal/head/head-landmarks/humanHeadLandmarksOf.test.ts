@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieHumanSex,
@@ -7,9 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
-import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { humanHeadLandmarksOf } from "./humanHeadLandmarksOf";
 
 const STATURE: number = 1700;
@@ -19,7 +18,6 @@ const TRAGION: number = 1575;
 const TOLERANCE: number = 1e-9;
 
 type Point = [number, number];
-type Mark = Exclude<keyof (typeof HUMAN_HEADBOARD_MEANS)[0], "infraorbitaleAhead">;
 
 interface IFixture {
   /** Measures that replace the fixture's own, mm at scale one. */
@@ -67,7 +65,7 @@ function place(input: IFixture): IHumanHeadLandmarks {
 }
 
 function chord(a: Readonly<Point>, b: Readonly<Point>): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
 function near(actual: number, expected: number, label: string): void {
@@ -83,7 +81,7 @@ describe("humanHeadLandmarksOf", () => {
         });
         assert.deepEqual(m.tragion, [0, tragion * scale]);
         // The ear site lies half the measured 132 mm breadth off the midline.
-        near(Math.hypot(chord(m.nasion, m.tragion), 66 * scale), 125 * scale, "t-n");
+        near(AutoMovieGeometryMath.hypot(chord(m.nasion, m.tragion), 66 * scale), 125 * scale, "t-n");
       }
   });
 
@@ -132,8 +130,8 @@ describe("humanHeadLandmarksOf", () => {
     for (const [middle, bottom] of [[122, 137], [126, 133]])
       for (const scale of [0.75, 1.2]) {
         const m: IHumanHeadLandmarks = place({ head: { ...ear, tragionSubnasaleDepth: middle!, tragionGnathionDepth: bottom! }, scale });
-        near(Math.hypot(chord(m.subnasale, m.tragion), 66 * scale), middle! * scale, "t-sn");
-        near(Math.hypot(chord(m.menton, m.tragion), 66 * scale), bottom! * scale, "t-gn");
+        near(AutoMovieGeometryMath.hypot(chord(m.subnasale, m.tragion), 66 * scale), middle! * scale, "t-sn");
+        near(AutoMovieGeometryMath.hypot(chord(m.menton, m.tragion), 66 * scale), bottom! * scale, "t-gn");
         near(chord(m.nasion, m.menton), 120 * scale, "n-gn");
         near(chord(m.nasion, m.subnasale), 50 * scale, "n-sn");
       }
@@ -166,8 +164,8 @@ describe("humanHeadLandmarksOf", () => {
         glabellaAheadOfNasion: 4,
         subnasaleAheadOfGlabella: -4,
         pogonionAheadOfGlabella: -4,
-        upperFacialHeight: Math.hypot(70, 5),
-        upperLipHeight: Math.hypot(20, 5),
+        upperFacialHeight: AutoMovieGeometryMath.hypot(70, 5),
+        upperLipHeight: AutoMovieGeometryMath.hypot(20, 5),
         upperLipProtrusion: 1,
         lowerLipProtrusion: -1,
       },
@@ -220,24 +218,18 @@ describe("humanHeadLandmarksOf", () => {
     return ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / chord(a, b);
   }
 
-  /** Offsets and shares worked from the report's mean heads, mm. */
-  const SURVEY = HUMAN_HEADBOARD_MEANS.map((head, i) => {
-    const sex = i === 0 ? "female" : "male";
-    /** Share of the way from `a` to `b` at which `p` stands. */
-    const share = (p: Mark, a: Mark, b: Mark, axis: 0 | 1): number =>
-      (head[p][axis] - head[a][axis]) / (head[b][axis] - head[a][axis]);
-    return {
-      sex, length: HUMAN_MEASURE_TABLE[sex].headLength[0]!,
-      glabella: head.glabella[0] - head.sellion[0],
-      subnasale: head.subnasale[0] - head.glabella[0],
-      pogonion: head.promenton[0] - head.glabella[0],
-      stomion: share("stomion", "subnasale", "menton", 1),
-      brow: share("glabella", "subnasale", "sellion", 1),
-      // The nasion stands over the subnasale by the nose's height of the survey that names it: 54.7 and 56.6 mm (Weinberg 2016).
-      root: (head.subnasale[1] - head.sellion[1]) /
-        Math.sqrt([54.7, 56.6][i]! * [54.7, 56.6][i]! - (head.subnasale[0] - head.sellion[0]) * (head.subnasale[0] - head.sellion[0])),
-      zygion: [share("zygion", "tragion", "sellion", 0), share("zygion", "tragion", "menton", 1)],
-      gonion: [share("gonion", "tragion", "menton", 0), share("gonion", "tragion", "menton", 1)],
-    } as const;
-  });
+  // Headboard differences in mm from Gordon et al. (1989), H10–46.
+  // For the nasion use Weinberg et al. (2016) nasal height, less the forward component in quadrature.
+  const SURVEY = [
+    {
+      sex: "female", length: 187.2, glabella: 2, subnasale: 4.7, pogonion: -3.4,
+      stomion: 22.3 / 64.8, brow: 64.5 / 47.5, root: 47.5 / Math.sqrt(54.7 * 54.7 - 6.7 * 6.7),
+      zygion: [31.1 / 91.6, 2.8 / 94.1], gonion: [9 / 75.9, 58.4 / 94.1],
+    },
+    {
+      sex: "male", length: 197.1, glabella: 2.7, subnasale: 3.8, pogonion: -5.5,
+      stomion: 24.4 / 70.1, brow: 65.7 / 49.9, root: 49.9 / Math.sqrt(56.6 * 56.6 - 6.5 * 6.5),
+      zygion: [33.7 / 98.1, 0.2 / 101], gonion: [18.7 / 83.5, 66.9 / 101],
+    },
+  ] as const;
 });

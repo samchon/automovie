@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
+import { AutoMovieGeometryCurveMath64, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
@@ -32,6 +32,8 @@ const NECK_RISE: number = 8 * DEGREE;
  */
 const SKULL_SHARE: number = 0.31;
 const SKULL_DROP: number = 117 * DEGREE;
+const NECK_DIRECTION = [AutoMovieGeometryMath.cos(NECK_RISE), AutoMovieGeometryMath.sin(NECK_RISE)] as const;
+const SKULL_DIRECTION = [AutoMovieGeometryMath.cos(SKULL_DROP), AutoMovieGeometryMath.sin(SKULL_DROP)] as const;
 
 /**
  * The atlas joint on the line from the neck's joint to the skull's, one of the
@@ -88,8 +90,7 @@ export function humanHeadJointsOf(
 
   const forward: number = humanSuprasternaleForward(measures);
   const down: number = measures.cervicaleHeight - measures.suprasternaleHeight;
-  const cos: number = Math.cos(NECK_RISE);
-  const sin: number = Math.sin(NECK_RISE);
+  const [cos, sin] = NECK_DIRECTION;
   const neck: AutoMovieVector3Tuple = [
     cervicale + NECK_SHARE * (forward * cos + down * sin),
     measures.cervicaleHeight + NECK_SHARE * (forward * sin - down * cos),
@@ -98,21 +99,21 @@ export function humanHeadJointsOf(
 
   const ear: number = measures.stature - humanHeadArcsTragionDrop(head, measures.sex);
   const tragion: AutoMovieVector3Tuple = [
-    cervicale + (ear - measures.cervicaleHeight) / Math.tan(measures.craniovertebralAngle * DEGREE),
+    cervicale + (ear - measures.cervicaleHeight) / AutoMovieGeometryMath.tan(measures.craniovertebralAngle * DEGREE),
     ear,
     0,
   ];
   const reach: number = SKULL_SHARE * mean.infraorbitaleAhead * size;
   const skull: AutoMovieVector3Tuple = [
-    tragion[0] + reach * Math.cos(SKULL_DROP),
-    tragion[1] - reach * Math.sin(SKULL_DROP),
+    tragion[0] + reach * SKULL_DIRECTION[0],
+    tragion[1] - reach * SKULL_DIRECTION[1],
     0,
   ];
 
   const { n, corner } = humanHeadMidlineOf(measures, head);
   const nasion: number = n - ear;
   const canthus: AutoMovieVector3Tuple = [(mean.ectocanthus[0] - mean.tragion[0]) * size, corner - ear, 0];
-  const hinge: number = JAW_FORWARD * size / Math.hypot(canthus[0], canthus[1]);
+  const hinge: number = JAW_FORWARD * size / AutoMovieGeometryMath.hypot(canthus[0], canthus[1]);
   const front: number = tragion[0] + humanHeadNasionDepth(measures.sex, head, nasion)
     - (head.corneaBehindNasion ?? CORNEA_SHARE * humanNasalBridgeLength(measures.sex, head));
 

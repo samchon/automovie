@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
 import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
@@ -45,18 +46,18 @@ export function humanHeadLandmarksOf(
   if (bridge <= Math.abs(nose - protrusion) || bridge >= nose + protrusion)
     throw new Error("The nasal bridge cannot form a nondegenerate nasal triangle");
   // Rounding may carry the cosine of a nearly flat triangle past one.
-  const direction: number = Math.atan2(noseRise, -snx) - Math.acos(
-    Math.max(-1, Math.min(1,
-      (nose * nose + protrusion * protrusion - bridge * bridge) /
-        (2 * nose * protrusion))),
-  );
+  const cosine: number = Math.max(-1, Math.min(1,
+    (nose * nose + protrusion * protrusion - bridge * bridge) / (2 * nose * protrusion)));
+  const sine: number = Math.sqrt((1 - cosine) * (1 + cosine));
+  // Turn the subnasale-to-nasion chord towards the front, then scale it to the protrusion.
+  const ratio: number = protrusion / nose;
   const prn: P2 = [
-    snx + protrusion * Math.cos(direction),
-    sn + protrusion * Math.sin(direction),
+    snx + ratio * (noseRise * sine - snx * cosine),
+    sn + ratio * (noseRise * cosine + snx * sine),
   ];
 
   // Signed distances ahead of the line from subnasale to pogonion.
-  const span: number = Math.hypot(snx - pgx, sn - pg);
+  const span: number = AutoMovieGeometryMath.hypot(snx - pgx, sn - pg);
   const tangent: P2 = [(snx - pgx) / span, (sn - pg) / span];
   const upperLip: number = head.face.mouth.upperVermilionHeight;
   const lowerLip: number = head.face.mouth.lowerVermilionHeight;

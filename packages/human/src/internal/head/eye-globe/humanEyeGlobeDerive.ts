@@ -8,9 +8,10 @@ import type { IHumanEyeGlobe } from "../../skin-appearance/IHumanEyeGlobe";
 export function humanEyeGlobeDerive(
   globe: IHumanEyeGlobe.IDimensions,
 ): IHumanEyeGlobe.IDerived {
-  const k: number = Math.sqrt(1 - (globe.limbusRadius / globe.radial) ** 2);
+  const share: number = globe.limbusRadius / globe.radial;
+  const k: number = Math.sqrt(1 - share * share);
   const capOffset: number = Math.sqrt(
-    globe.cornealRadius ** 2 - globe.limbusRadius ** 2,
+    globe.cornealRadius * globe.cornealRadius - globe.limbusRadius * globe.limbusRadius,
   );
   const sag: number = globe.cornealRadius - capOffset;
   const axial: number = (globe.axialLength - sag) / (1 + k);

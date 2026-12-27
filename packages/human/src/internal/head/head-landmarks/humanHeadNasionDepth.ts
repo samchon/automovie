@@ -20,7 +20,7 @@ export function humanHeadNasionDepth(
 ): number {
   const half: number = humanBitragionBreadth(sex, head) / 2;
   const chord: number = head.tragionNasionDepth ?? shareHumanHeadMean(sex, "tragionNasionDepth", "headLength") * head.length;
-  const squared: number = (chord - half) * (chord + half) - above ** 2;
+  const squared: number = (chord - half) * (chord + half) - above * above;
   if (half <= 0 || squared <= 0) throw new Error("Tragion measurements do not fit the head frame");
   return Math.sqrt(squared);
 }

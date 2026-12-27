@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   AutoMovieVector3Tuple,
@@ -7,7 +8,6 @@ import type {
 import { describe, test } from "vitest";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
-import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
@@ -15,7 +15,6 @@ import { resolveHumanEyeGlobe } from "../eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head-anatomy/humanHeadAnatomyResolve";
 import { humanHeadLandmarksOf } from "../head-landmarks/humanHeadLandmarksOf";
 import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
-import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { humanHeadJointsOf } from "./humanHeadJointsOf";
 
 const DEGREE: number = 180 / Math.PI;
@@ -23,7 +22,7 @@ const DEGREE: number = 180 / Math.PI;
 /** Distance from `a` to `b` and the angle of the line between them over the horizontal, degrees. */
 function line(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): [number, number] {
   const [x, y] = [b[0] - a[0], b[1] - a[1]];
-  return [Math.hypot(x, y), Math.atan2(y, x) * DEGREE];
+  return [AutoMovieGeometryMath.hypot(x, y), AutoMovieGeometryMath.atan2(y, x) * DEGREE];
 }
 
 function near(actual: number, expected: number, label: string): void {
@@ -38,8 +37,10 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
   delete head.interpupillaryDistance;
   delete head.corneaBehindNasion;
   head.tragionTopOfHead = 0.56 * head.height;
-  const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[measures.sex === "female" ? 0 : 1];
-  const meanLength: number = HUMAN_MEASURE_TABLE[measures.sex].headLength[0]!;
+  // Gordon et al. (1989), headboard means. Read the two offsets from tragion in mm.
+  const [meanLength, orbit, chin, eyeShare] = measures.sex === "female"
+    ? [187.2, 78.7, 75.9, 41.3 / 47.5] as const
+    : [197.1, 81.9, 83.5, 43.7 / 49.9] as const;
   const place = (change: Partial<IAutoMovieHumanHeadIdentity> = {}): IHumanSkeletonLaw.IHead =>
     humanHeadJointsOf(measures, { ...head, ...change });
   const joints: IHumanSkeletonLaw.IHead = place();
@@ -68,7 +69,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
 
   test("seats the skull behind and below tragion and the atlas six sevenths up the neck", () => {
     const [reach, rise] = line(joints.tragion, joints.skull);
-    near(reach, 0.31 * mean.infraorbitaleAhead / meanLength * head.length, "reach");
+    near(reach, 0.31 * orbit / meanLength * head.length, "reach");
     near(rise, -117, "rise");
     const [whole] = line(joints.neck, joints.skull);
     near(line(joints.neck, joints.atlas)[0], 6 / 7 * whole, "atlas");
@@ -112,7 +113,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
   test("stands the eyes on the person's own nose", () => {
     const { n, sn, root } = humanHeadMidlineOf(measures, head);
     near((joints.eyes.left.centre[1] - sn) / (root - sn),
-      (mean.subnasale[1] - mean.ectocanthus[1]) / (mean.subnasale[1] - mean.sellion[1]), "the survey's share of the way up to the sellion");
+      eyeShare, "the survey's share of the way up to the sellion");
     const own: IHumanSkeletonLaw.IHead = place({ exocanthionBelowNasion: 3 });
     near(n - own.eyes.left.centre[1], 3, "own drop");
     assert.deepEqual(own.tragion, joints.tragion);
@@ -141,7 +142,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
     const longer: IHumanSkeletonLaw.IHead = place({ length: head.length + more });
     assert.deepEqual(longer.neck, joints.neck);
     assert.deepEqual(longer.tragion, joints.tragion);
-    near(longer.chin[0] - joints.chin[0], more * (mean.menton[0] - mean.tragion[0]) / meanLength, "chin");
+    near(longer.chin[0] - joints.chin[0], more * chin / meanLength, "chin");
     const wider: IHumanSkeletonLaw.IHead =
       place({ face: { ...head.face, intercanthalWidth: head.face.intercanthalWidth + 4 } });
     near(wider.eyes.left.centre[2] - joints.eyes.left.centre[2], 2, "eye");
