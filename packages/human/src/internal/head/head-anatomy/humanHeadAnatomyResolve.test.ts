@@ -33,6 +33,16 @@ test("uses observed adult breadth, never a predicted face or a length alone as b
   assert.equal(face.minimumFrontalWidth, undefined);
 });
 
+test("keeps independent length predictions when breadth or its fitted value overflows", () => {
+  const length = Number.MAX_VALUE;
+  const own = estimateHumanHeadProfile({ length }, 30, 0);
+  assert.deepEqual(estimateHumanHeadProfile({ length, cephalicIndex: 200 }, 30, 0), own);
+  const broad = estimateHumanHeadProfile({ length, cephalicIndex: 100 }, 30, 0);
+  assert.equal(broad.faceWidth, undefined);
+  assert.equal(broad.faceHeight, own.faceHeight);
+  assert.ok(broad.mandibularWidth! > 0 && broad.mandibularWidth! < Infinity);
+});
+
 /** Mean stature and breadths of the face and the jaw in centimetres by age, girls then boys (PMC13796033, tables 2 and 4). */
 const GROWTH = {
   female: { 3: [96.92, 10.86, 8.65], 4: [104.11, 11.07, 8.86], 8: [129.97, 11.83, 9.45], 12: [155.77, 12.6, 9.92], 18: [167.74, 13.19, 10.29] },
