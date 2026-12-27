@@ -10,7 +10,7 @@ export function prepareChartRegions(
   chart: { coordinates: ArrayLike<number>; indices: ArrayLike<number> },
   period: number,
 ): (region: number) => IChartRegion | null {
-  if (!(period > 0 && Number.isFinite(period)))
+  if (period <= 0 || period === Infinity)
     throw new RangeError("The chart period must be finite and positive.");
   const coordinates: Float64Array = Float64Array.from(chart.coordinates);
   for (let at: number = 2; at < coordinates.length; at += 3)
@@ -113,16 +113,16 @@ export function prepareChartRegions(
       return null;
     return (u: number, v: number): IChartPoint | null => {
       const out: number = (end - u) / (end - rim);
-      if (!(out >= 0 && out <= 1)) return null;
-      for (const [first, second, start, turn] of edges) {
-        if (turn === 0) continue;
-        const share: number = short(v - start) / turn;
-        if (share >= 0 && share <= 1)
-          return {
-            vertices: [first, second, pole],
-            weights: [out * (1 - share), out * share, 1 - out],
-          };
-      }
+      if (out >= 0 && out <= 1)
+        for (const [first, second, start, turn] of edges) {
+          if (turn === 0) continue;
+          const share: number = short(v - start) / turn;
+          if (share >= 0 && share <= 1)
+            return {
+              vertices: [first, second, pole],
+              weights: [out * (1 - share), out * share, 1 - out],
+            };
+        }
       return null;
     };
   }

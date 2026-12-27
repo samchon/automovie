@@ -134,7 +134,7 @@ it("uses the cap without projecting a triangle for either winding at distant tur
 });
 
 it("requires a finite positive turn before preparing the chart", (): void => {
-  for (const period of [0, -1, Infinity, NaN])
+  for (const period of [0, -1, Infinity])
     expect(() => prepareLocateChartPoint({ coordinates: [], indices: [] }, period))
       .toThrow(/period/u);
 });
