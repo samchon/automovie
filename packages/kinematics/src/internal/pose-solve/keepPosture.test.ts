@@ -9,7 +9,11 @@ import { supportRig } from "../test/support/supportRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
+import { beginPose } from "./beginPose";
+import { readState } from "./readState";
 import { solvePose } from "./solvePose";
+import { solveSteps } from "./solveSteps";
+import { stateProblem } from "./stateProblem";
 
 /**
  * Thigh x, z, y, shank x, foot x, z, y in degrees, from a leg that stands as its keys say.
@@ -48,6 +52,35 @@ function bend(lowered: number, aside: number, hip: number, knee: number, foot: n
 }
 
 describe("Wishes for joints that contradict a contact", (): void => {
+  test("the first step counts the axes of a key it must break, even if the key holds at the start", () => {
+    for (const direction of [-1, 1]) {
+      const stated = stateBodies({
+        bodies: [{ rig: supportRig(), fixed: true }],
+        statements: [
+          wishFrame({ id: "pin", rank: 100, of: onBody("pair", "leftFoot"), hold: { z: direction * 0.02 } }),
+          {
+            ...goalOnValue({
+              id: "straight", at: { type: "instant", id: "start" }, body: "pair", of: "leftThigh", axis: "x", value: 0, spread: 0,
+            }),
+            rank: 1000,
+          },
+        ],
+        tolerance: { angle: 1 },
+      });
+      // Only the thigh turns. Its first axis alone moves the ankle forward from rest.
+      const problem = stateProblem(askPose({
+        ...stated, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2) }],
+      }));
+      const start = readState(problem, beginPose(problem));
+      const found = solveSteps(problem, start, 1, undefined, true, true);
+      assert.equal(found.rounds, 1);
+      const posture = found.shared?.posture;
+      assert.ok(posture);
+      assert.equal(start.misses[posture.rank]!.most, 0);
+      assert.deepEqual([...posture.weights.keys()], [1, 2]);
+    }
+  });
+
   test("a leg shares the contradiction in its plane and does not turn about its own length", (): void => {
     const [x, , y, knee, ankle, , turn] = bend(0.0175, 0.005, -4.4, 4.9);
     // Two bars of 0.375 and 0.5 m between a hip and an ankle that are 0.8575 m apart bend by 23.2 degrees.
@@ -70,10 +103,12 @@ describe("Wishes for joints that contradict a contact", (): void => {
 
   test("a leg that its keys hold straight bends toward a foot aside and does not turn about its own length", (): void => {
     // The hip comes down by 0.14 m and 0.1 m aside, so 0.742 m are left between it and the ankle.
-    const low: Float64Array = bend(0.14, -0.1, 0, 0);
-    const told: string = low.join(" ");
-    assert.ok(Math.abs(Math.abs(low[3]!) - 64.8) <= 1, told);
-    assert.ok(Math.abs(low[2]!) <= 10 && Math.abs(low[6]!) <= 10, told);
+    for (const aside of [-0.1, 0.1]) {
+      const low: Float64Array = bend(0.14, aside, 0, 0);
+      const told: string = low.join(" ");
+      assert.ok(Math.abs(Math.abs(low[3]!) - 64.8) <= 1, told);
+      assert.ok(Math.abs(low[2]!) <= 10 && Math.abs(low[6]!) <= 10, told);
+    }
   });
 
   test("a leg folded by its keys stretches for a foot far below and does not turn about its own length", (): void => {

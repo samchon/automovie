@@ -85,6 +85,8 @@ export function stepRanks(
   };
 
   /** With a direction every slope and side is taken that holds along it. */
+  let slopes: Map<IPoseRow, Float64Array> | undefined;
+  let sides: readonly (Int8Array | undefined)[] | undefined;
   const ask = (
     sense: Float64Array | null,
   ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> => {
@@ -108,7 +110,7 @@ export function stepRanks(
           const row: IPoseRow = own[index]!;
           const kept: boolean = keep !== null && keep(row, rank);
           const change: Float64Array =
-            (sense === null ? null : row.along?.(sense)) ?? row.change;
+            (sense === null ? undefined : slopes?.get(row)) ?? row.change;
           changes[index] = change;
           const shift: number = about(change);
           lower[index] = (kept ? Math.min(row.lower, 0) : row.lower) + shift;
@@ -118,6 +120,7 @@ export function stepRanks(
         return {
           kind: "rows",
           rows: changes,
+          ...(sides?.[rank] === undefined ? {} : { sides: sides[rank] }),
           lower,
           upper,
           weights: rowWeights,
@@ -185,11 +188,32 @@ export function stepRanks(
       return value > kept.room + 1e-9;
     },
   );
-  const turns: boolean = dentViolated ||
-    rows.some((own) =>
-      own.some(({ along }) => along !== null && along(sense) !== null),
-    );
+  for (const own of rows)
+    for (const row of own) {
+      if (row.along === null) continue;
+      const change = row.along(sense);
+      if (change !== null) (slopes ??= new Map()).set(row, change);
+    }
+  const turns: boolean = dentViolated || slopes !== undefined;
   if (turns) {
+    // Dents can reorder the hard room. Only the wish rows keep their
+    // identities. Select the side in the original linearization.
+    const first = answer.value;
+    if (first.stopped === "settled")
+      sides = rows.map((own, rank) => {
+        let edges: Int8Array | undefined;
+        for (const i of first.active[rank + 1]!) {
+          const row = own[i];
+          if (row === undefined || row.lower === row.upper) continue;
+          const kept: boolean = keep !== null && keep(row, rank);
+          const low = kept ? Math.min(row.lower, 0) : row.lower;
+          const high = kept ? Math.max(row.upper, 0) : row.upper;
+          if (low === -Infinity && high === Infinity) continue;
+          const at = row.change.reduce((sum, x, j) => sum + x * sense[j]!, 0);
+          (edges ??= new Int8Array(own.length))[i] = at - low <= high - at ? -1 : 1;
+        }
+        return edges;
+      });
     answer = ask(sense);
     if (!answer.success) return answer;
   }
@@ -211,6 +235,7 @@ export function stepRanks(
     success: true,
     value: {
       step: stepOf(program),
+      missed: program.missed,
       promised: ranks.map((_: IPoseProblem.IRank, rank: number): IPoseMiss => {
         // A curve is no wish, so what is left of it is none.
         const missed: Float64Array = program.missed[rank + 1]!.subarray(0, rows[rank]!.length);
@@ -239,6 +264,9 @@ export function stepRanks(
 interface IRankedStep {
   /** The step, radians and metres. */
   readonly step: Float64Array;
+
+  /** Predicted row errors, with the room first and any curvature rows last in their rank. */
+  readonly missed: AutoMovieKinematicsRankedProgram.IStep["missed"];
 
   /** What each rank would miss by the slopes of this pose. */
   readonly promised: readonly IPoseMiss[];

@@ -19,19 +19,25 @@ import { weightOf } from "./weightOf";
  * contact or a mass that is a hair off would otherwise let the leg turn again.
  *
  * @param state The rows of a pose, and what the ranks miss there or promise to miss after a step from it.
+ * @param predicted When judging a step, its errors per row, with the room before the pose ranks.
  * @returns The problem itself where no rank misses a wish for a joint, or where these joints have no
  *   other axis.
  * @reference [mink](https://github.com/kevinzakka/mink): the posture task, one cost for every joint.
  * @reference [TSID](https://github.com/stack-of-tasks/tsid): `TaskJointPosture` below the contacts.
  */
-export function keepPosture(problem: IPoseProblem, state: Pick<IPoseState, "misses" | "rows">): IPoseProblem {
+export function keepPosture(
+  problem: IPoseProblem,
+  state: Pick<IPoseState, "misses" | "rows">,
+  predicted?: readonly Float64Array[],
+): IPoseProblem {
   const { props: { staging }, ground, statements, ranks, bodies, bodyIndex } = problem;
   // A pair of solids can count for a statement that is not asked here.
   const usesOf = (number: number): readonly IAutoMovieResolvedCoordinateUse[] =>
     ground.asks.get(number)?.flatMap(usesOfAsk) ?? [];
   const missed: number = state.misses.findIndex(({ most }, rank) =>
     most > MET && ranks[rank]!.phase === 1 &&
-      state.rows[rank]!.some((row) => Math.abs(rowError(row)) > MET && usesOf(row.statement).length > 0),
+      state.rows[rank]!.some((row, index) =>
+        Math.abs(predicted === undefined ? rowError(row) : predicted[rank + 1]![index]!) > MET && usesOf(row.statement).length > 0),
   );
   if (missed < 0) return problem;
   const own: readonly number[] = statements.filter((number) =>
