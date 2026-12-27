@@ -77,6 +77,12 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly loose?: readonly ILoose[];
 
     /**
+     * Impacts that no edge of a relation tells: a goal that brings one thing against another one, and two bodies
+     * that a movement has shown to touch. There a speed may change at once. Absent, none is known.
+     */
+    readonly blows?: readonly IBlow[];
+
+    /**
      * The seconds in which each lock with a condition holds. One without an entry holds in none.
      * Absent, nobody knows them, and every such lock stays untested.
      */
@@ -114,7 +120,7 @@ export namespace AutoMovieKinematicsBaseChecking {
   /** What was handed at a look, with what it found. */
   export interface ILast extends Pick<
     IProps,
-    "staging" | "schedule" | "pieces" | "masses" | "wanted" | "tracks" | "forces" | "loose" | "interval"
+    "staging" | "schedule" | "pieces" | "masses" | "wanted" | "tracks" | "forces" | "loose" | "blows" | "interval"
   > {
     /** Its answer. */
     readonly checked: IChecked;
@@ -145,6 +151,15 @@ export namespace AutoMovieKinematicsBaseChecking {
 
     /** The forces and moments other than weight. An empty list says that nothing pushes. */
     readonly applied: readonly AutoMovieKinematicsMassMovement.IApplied[];
+  }
+
+  /** Two bodies that strike each other. */
+  export interface IBlow {
+    /** The second. */
+    readonly second: number;
+
+    /** Numbers of both bodies, or of the one that strikes the world. */
+    readonly bodies: readonly number[];
   }
 
   /** When a lock with a condition holds. */

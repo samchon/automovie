@@ -40,5 +40,11 @@ test("a strike reaches what hangs on the struck body but nothing behind a fixed 
     reads = 0;
     assert.deepEqual([free(0.25), free(0.5), free(0.75), free(1), free(7)], [[], ["hand", "bag"], [], ["hand", "bag", "chair"], []]);
     assert.equal(reads, 0);
+    // A blow that a movement brings between two edges goes on like any other one, and only at its second.
+    const blows = [{ second: 0.25, bodies: [1, 4] }];
+    const all = (second: number): readonly string[] => [...reasonsAt(second, blows)].sort((a, b) => a - b).map((body) => staging.bodies[body]!.id);
+    assert.deepEqual([all(0.25), all(0.75), free(0.25)], [["hand", "bag", "bird"], [], []]);
+    // The floor stands fixed, so what lies on it feels nothing of a blow on it.
+    assert.deepEqual([...reasonsAt(0.75, [{ second: 0.75, bodies: [0, 4] }])].sort((a, b) => a - b), [0, 4]);
   }
 });

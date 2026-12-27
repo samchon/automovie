@@ -15,11 +15,11 @@ import { statementInterval } from "./statementInterval";
  *
  * Two bodies that meet or part, a blow and a change of a body can. Only a blow goes on to what hangs
  * together with its bodies, by `joltedBodies`. Every coordinate of every body asks, so the bodies of a
- * second are worked out once.
+ * second are worked out once. Where a movement brings blows of its own, that second is worked out with them.
  */
 export function prepareJumpReasons(
   { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
-): (second: number) => ReadonlySet<number> {
+): (second: number, blows?: AutoMovieKinematicsBaseChecking.IProps["blows"]) => ReadonlySet<number> {
   const { bodies, statements } = staging;
   const timed: readonly ITimed[] = statements.flatMap((one) => {
     const time: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
@@ -28,21 +28,23 @@ export function prepareJumpReasons(
   const edges: ReadonlySet<number> = new Set(timed.flatMap(({ time }) => [time.start, time.end]));
   const known: Map<number, ReadonlySet<number>> = new Map();
   const none: ReadonlySet<number> = new Set();
-  return (second) => {
-    // Whatever strikes does it at an edge of its time.
+  return (second, blows = []) => {
+    const hit: readonly number[] = blows.flatMap((one) => (one.second === second ? one.bodies : []));
+    if (hit.length > 0) return strike(second, hit);
+    // Whatever else strikes does it at an edge of its time.
     if (!edges.has(second)) return none;
     let struck: ReadonlySet<number> | undefined = known.get(second);
     if (struck === undefined) {
-      struck = strike(second);
+      struck = strike(second, []);
       known.set(second, struck);
     }
     return struck;
   };
 
-  function strike(second: number): ReadonlySet<number> {
+  function strike(second: number, hit: readonly number[]): ReadonlySet<number> {
     const joined: (readonly number[])[] = [];
     const met: number[] = [];
-    const struck: number[] = [];
+    const struck: number[] = [...hit];
     for (const { one, time } of timed) {
       if (second < time.start || time.end < second) continue;
       if (one.statement.type === "relation")

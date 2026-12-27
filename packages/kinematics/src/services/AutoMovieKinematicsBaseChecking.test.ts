@@ -415,6 +415,12 @@ interface IStood {
   /** The arm rests up to a second and then goes at one speed, metres per second, instead of there and back. */
   readonly kink?: { readonly second: number; readonly speed: number };
 
+  /** Whether the rack is fixed to the ground. */
+  readonly fixed?: boolean;
+
+  /** What the movement has shown to strike each other. */
+  readonly blows?: readonly AutoMovieKinematicsBaseChecking.IBlow[];
+
   /** The bodies whose root a simulation moves, and the ids of the relations whose force it finds, in every phase. */
   readonly loose?: { readonly bodies: readonly number[]; readonly relations: readonly string[] };
 
@@ -459,12 +465,12 @@ interface IStand extends IChecked, Pick<IProps, "staging"> {
 }
 
 /** Stand a rack on the ground for 60 seconds and check it. */
-function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], last = null, wanted = [], turns = 0, push, kink, loose, opened }: Omit<IStood, "last"> & Partial<Pick<IProps, "last">>): IStand {
+function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], last = null, wanted = [], turns = 0, push, kink, fixed, blows, loose, opened }: Omit<IStood, "last"> & Partial<Pick<IProps, "last">>): IStand {
   const start = { in: { type: "world" as const }, place: HERE };
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
     type: "staging", id: "stands", tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
     bodies: [
-      { id: "ground", rig: GROUND_RIG, fixed: true, start }, { id: "rack", rig, start, ...(rig.loose === undefined ? {} : { simulates: rig.loose.map(({ id }) => id) }) },
+      { id: "ground", rig: GROUND_RIG, fixed: true, start }, { id: "rack", rig, start, ...(fixed === undefined ? {} : { fixed }), ...(rig.loose === undefined ? {} : { simulates: rig.loose.map(({ id }) => id) }) },
       ...(load === undefined ? [] : [{ id: "load", rig: box(load), start: { in: frameOf("rack", "hand"), place: HERE } }]),
     ],
     statements: [
@@ -504,7 +510,7 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
     }],
   }));
   const asked: Omit<ILast, "checked"> = {
-    staging, schedule, interval, pieces, masses, wanted: wanted.map(({ id, place, bends }) => ({ statement: numberOf(id), target: 0, place, attitude: null, ...(bends === undefined ? {} : { bends }) })), ...(forces === undefined ? {} : { forces }),
+    staging, schedule, interval, pieces, masses, wanted: wanted.map(({ id, place, bends }) => ({ statement: numberOf(id), target: 0, place, attitude: null, ...(bends === undefined ? {} : { bends }) })), ...(forces === undefined ? {} : { forces }), ...(blows === undefined ? {} : { blows }),
     ...(loose === undefined ? {} : {
       loose: schedule.phases.map((_, phase) => ({ phase, bodies: Int32Array.from(loose.bodies), relations: Int32Array.from(loose.relations, numberOf) })),
     }),
@@ -658,6 +664,19 @@ describe("Where a speed changes at once", (): void => {
   test("a rate that differs by less than the tolerance for each second does not jump", (): void => {
     assert.equal(jumps({ kink: { second: 25, speed: 0.0049 } }).length, 0);
     assert.equal(jumps({ kink: { second: 25, speed: 0.0051 } }).length, 1);
+  });
+
+  test("an arm on a fixed base is asked like any other one, and a blow that the movement brings explains it", (): void => {
+    const kink = { second: 25, speed: 0.02 };
+    for (const fixed of [true, false]) {
+      assert.deepEqual(jumps({ fixed, kink }).map(({ of }) => of.type === "limit" && of.part), ["slide-0"]);
+      assert.equal(jumps({ fixed, kink, blows: [{ second: 25, bodies: [1] }] }).length, 0);
+      assert.equal(jumps({ fixed, kink, blows: [{ second: 30, bodies: [1] }] }).length, 1);
+    }
+    // It goes on through what hangs on the arm, and a later look without it tests the jump again.
+    const struck = stand({ out: 0, load: 1, kink, blows: [{ second: 25, bodies: [2] }] });
+    assert.equal(struck.violations.filter(({ of }) => of.type === "limit" && of.field === "jump").length, 0);
+    assert.equal(jumps({ load: 1, kink, last: struck.look }).length, 1);
   });
 
   test("a joint that moves by its own law may change its speed at once", (): void => {

@@ -30,6 +30,12 @@ export interface ILook extends AutoMovieKinematicsBaseChecking.ILast {
   /** What the simulations move in each phase. */
   readonly loose: readonly AutoMovieKinematicsBaseChecking.ILoose[];
 
+  /** What a movement has shown to touch, from which `blows` is made. */
+  readonly touches: ITimed["touches"];
+
+  /** The impacts that no edge of a relation tells. */
+  readonly blows: readonly AutoMovieKinematicsBaseChecking.IBlow[];
+
   /** The frames of other movements, with those on loose parts behind them. */
   readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
 

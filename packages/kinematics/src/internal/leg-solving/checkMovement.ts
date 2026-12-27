@@ -7,6 +7,7 @@ import type { IMovedFrame } from "../frame-adding/IMovedFrame";
 import { simulatedIn } from "../loose-running/simulatedIn";
 import { trackLoose } from "../loose-running/trackLoose";
 import { forcesOfPhases } from "../outside-influence/forcesOfPhases";
+import { strikesAt } from "../strike-resolving/strikesAt";
 import { followWays } from "../way-playing/followWays";
 import type { ILook } from "./ILook";
 import type { IMovement } from "./IMovement";
@@ -66,6 +67,11 @@ export function checkMovement(
     known ?? (last?.staging === staging ? last.distances : null),
   );
   const loose: ILook["loose"] = alike?.requests === timed.requests ? alike.loose : simulatedIn(timed);
+  const { touches } = timed;
+  const isStruckAlike: boolean = alike !== null && alike.requests === timed.requests && alike.touches === touches;
+  const blows: ILook["blows"] = isStruckAlike ? alike!.blows : [...strikesAt(timed).values()].flat()
+    .filter(({ kind }) => kind === "goal" || kind === "touch")
+    .map(({ second, a, b }) => ({ second, bodies: [a.body, b.body].filter((body) => body >= 0) }));
   const interval: IAutoMovieMotionInterval = {
     start: schedule.seconds[timed.begin]!,
     end: Math.min(until, schedule.seconds[1]!),
@@ -84,6 +90,7 @@ export function checkMovement(
       tracks,
       forces,
       loose,
+      blows,
       opened: [...timed.opened].flatMap(([statement, times]) =>
         times.map((interval) => ({ statement, interval })),
       ),
@@ -105,6 +112,8 @@ export function checkMovement(
       tracks,
       forces,
       loose,
+      touches,
+      blows,
       timing,
       checked: timing.measured === checked.value.violations
         ? checked.value

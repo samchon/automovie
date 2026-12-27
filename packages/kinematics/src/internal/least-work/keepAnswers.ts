@@ -148,6 +148,8 @@ function keepFrom(
     // What a simulation moves may change its speed at once.
     if (struck !== undefined && last.loose !== props.loose && reads.some(({ root, body }): boolean =>
       root && !sameContent(loosePhases(last.loose, body), loosePhases(props.loose, body)))) return false;
+    // So may what a blow of this movement reaches.
+    if (struck !== undefined && last.blows !== props.blows && !sameContent(blowsOn(last.blows, struck), blowsOn(props.blows, struck))) return false;
     if (list === "supports") {
       simulated ??= sameContent(last.loose ?? [], props.loose ?? []);
       return simulated;
@@ -210,6 +212,11 @@ function nameAnswers(answers: readonly IFindings[]): ReadonlyMap<string, IFindin
 /** The phases in which a simulation moves a body. */
 function loosePhases(loose: AutoMovieKinematicsBaseChecking.IProps["loose"], body: number): readonly number[] {
   return (loose ?? []).flatMap(({ bodies, phase }) => bodies.includes(body) ? [phase] : []);
+}
+
+/** The blows that strike one of some bodies. */
+function blowsOn(blows: AutoMovieKinematicsBaseChecking.IProps["blows"], bodies: readonly number[]): readonly unknown[] {
+  return (blows ?? []).filter((one) => one.bodies.some((body) => bodies.includes(body)));
 }
 
 function touches(one: IAutoMovieMotionInterval, time: IAutoMovieMotionInterval): boolean {
