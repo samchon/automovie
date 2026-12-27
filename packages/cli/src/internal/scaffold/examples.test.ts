@@ -186,7 +186,11 @@ describe("the helpers of the examples", (): void => {
       [["PP", 0, 0.25], ["aa", 0.25, 0.5], ["sil", 0.5, 0.75], ["U", 0.75, 1]],
     );
     assert.equal(tracks.body, "ana");
-    assert.deepEqual(inside(act, "instant").find(({ id }): boolean => id === "begin")?.bounds?.[0]?.after, { ...START, offset: 1.5 });
+    const from = inside(act, "instant").find(({ id }): boolean => id === "begin")?.bounds?.[0]?.after;
+    assert.ok(from?.type === "instant");
+    // The moment stands outside the act, whose group may name it with or without the step out.
+    assert.match(from.id, new RegExp(`^(?:\\.\\./)?${START.id}$`, "u"));
+    assert.equal(from.offset, 1.5);
     assert.equal(tracks.end, "end");
   });
 
