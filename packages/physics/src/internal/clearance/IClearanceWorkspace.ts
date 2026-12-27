@@ -17,6 +17,8 @@ export interface IClearanceWorkspace {
   ];
   /** Request-scoped lazy cache of filled immutable triangles per static surface tree. */
   readonly surfaceTriangles: Map<Float64Array, IClearanceSurfaceCache>;
+  /** The balls around the nodes of each tree below whose root a search has come, by `readSurfaceBalls`. */
+  readonly surfaceBalls: Map<Float64Array, Float64Array>;
   /** Four separating directions of a query triangle and its projected intervals. */
   readonly facetAxes: Float64Array;
   /** Stationary triangle projections, prepared on first visit in tree order. */
@@ -26,6 +28,8 @@ export interface IClearanceWorkspace {
   readonly found: AutoMovieGeometrySeparationOperations.ISeparation;
   /** The reading of one solid against one other. */
   readonly trial: IClearanceReadout;
+  /** The reading of the one of several walls that holds a solid best. */
+  readonly held: IClearanceReadout;
   /** The least of several of them. */
   readonly best: IClearanceReadout;
   /** Signed distance of a point from a surface, then the surface point and its way out. */

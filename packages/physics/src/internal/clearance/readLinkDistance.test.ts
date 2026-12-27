@@ -1,0 +1,49 @@
+import type { IAutoMovieRigSolid } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
+import type { IClearanceConvex } from "./IClearanceConvex";
+import type { IClearanceReadout } from "./IClearanceReadout";
+import type { IClearanceSolid } from "./IClearanceSolid";
+import { createClearanceWorkspace } from "./createClearanceWorkspace";
+import { gatherClearanceSolids } from "./gatherClearanceSolids";
+import { readLinkDistance } from "./readLinkDistance";
+
+const box = (half: number, x: number): IAutoMovieRigSolid => ({
+  kind: "box", id: `box-${x}`, material: "stone", halfExtents: { x: half, y: half, z: half },
+  transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+});
+
+test("of several walls the one that holds a solid best gives its witness, and each wall is read once", (): void => {
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [[box(0.1, 0), box(0.1, 0.3)], [box(1, -0.5), box(1, 0.5), box(1, 0.2)]].map((solids) => ({ parent: -1, line: null, solids })),
+  });
+  assert.ok(prepared.success);
+  const [inner, walls] = [0, 1].map((link) => gatherClearanceSolids(prepared.value, link) as IClearanceConvex[]);
+  const places: Float64Array = Float64Array.of(1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+  let reads: number = 0;
+  const counted: readonly IClearanceSolid[] = inner!.map((one) => ({ ...one, get corners() {
+    ++reads;
+    return one.corners;
+  } }));
+  const read = (a: readonly IClearanceSolid[], b: readonly IClearanceSolid[]): IClearanceReadout => {
+    const work = createClearanceWorkspace([...inner!, ...walls!]);
+    assert.ok(readLinkDistance("inside", a, 0, b, 7, places, 10, work));
+    return work.best;
+  };
+  // The outer box reaches 1.4 along x, and only the wall that ends at 1.5 holds it.
+  const alone: IClearanceReadout = read([inner![1]!], [walls![1]!]);
+  assert.ok(Math.abs(alone.near - 0.1) < 1e-12);
+  reads = 0;
+  read([counted[0]!], [walls![0]!]);
+  const once: number = reads;
+  assert.ok(once > 0);
+  for (const order of [[0, 1, 2], [1, 0, 2], [2, 0, 1]]) {
+    reads = 0;
+    const together: IClearanceReadout = read(counted, order.map((wall) => walls![wall]!));
+    assert.equal(reads, once * counted.length * order.length);
+    // Several walls may hold together what none holds alone, so no greatest distance is known.
+    assert.deepEqual(together, { ...alone, far: Infinity });
+  }
+});

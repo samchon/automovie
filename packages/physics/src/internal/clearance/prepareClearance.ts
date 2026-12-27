@@ -3,7 +3,6 @@ import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
   IAutoMovieRigSolid,
-  IAutoMovieRigSolidMesh,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -58,24 +57,20 @@ export function prepareClearance({
         });
         continue;
       }
-      const fault: string | null = solid.kind === "mesh"
-        ? surfaceFault(solid)
-        : null;
-      if (fault !== null)
-        tell(link, {
-          kind: "range",
-          segments: ["links", link, "solids", number],
-          value: solid.id,
-          expected: "Triangles that are a surface, and that bound a volume where the solid states it",
-          reason: `Solid ${solid.id} ${fault}`,
-          fix: "Repair the triangles, or state that the surface is open.",
-        });
       if (solid.kind === "mesh") {
-        const surface: IAutoMovieRigSolidMesh | null = fault === null
-          ? solid
-          : mendSurface(solid);
-        if (surface)
-          add(link, solids, surface, buildSurfaceTree(placeSurfaceCorners(surface)));
+        const corners: Float64Array = placeSurfaceCorners(solid);
+        const fault: string | null = surfaceFault(solid, "positions", corners);
+        if (fault !== null)
+          tell(link, {
+            kind: "range",
+            segments: ["links", link, "solids", number],
+            value: solid.id,
+            expected: "Triangles that are a surface, and that bound a volume where the solid states it",
+            reason: `Solid ${solid.id} ${fault}`,
+            fix: "Repair the triangles, or state that the surface is open.",
+          });
+        const kept: ReturnType<typeof mendSurface> = fault === null ? { surface: solid, corners } : mendSurface(solid);
+        if (kept) add(link, solids, kept.surface, buildSurfaceTree(kept.corners));
         continue;
       }
       if (

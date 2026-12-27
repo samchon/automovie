@@ -25,7 +25,7 @@ export function readLinkDistance(
   within: number,
   work: IClearanceWorkspace,
 ): boolean {
-  const { trial, best } = work;
+  const { trial, held, best } = work;
   best.near = Infinity;
   best.far = Infinity;
   best.exhausted = false;
@@ -47,21 +47,18 @@ export function readLinkDistance(
   }
   for (const first of a) {
     let widest: number = -Infinity;
-    let holder: IClearanceSolid = b[0]!;
     for (const second of b) {
       trial.exhausted = false;
       readSolidDistance(type, first, atA, second, atB, places, Infinity, work);
       if (trial.near <= widest) continue;
       widest = trial.near;
-      holder = second;
+      // The next solid writes over the reading of this one.
+      if (b.length > 1) copyReadout(trial, held);
     }
     if (widest >= best.near) continue;
     best.near = widest;
-    if (b.length > 1) {
-      trial.exhausted = false;
-      readSolidDistance(type, first, atA, holder, atB, places, Infinity, work);
-    }
-    take(trial, b.length > 1 ? Infinity : trial.far);
+    if (b.length > 1) take(held, Infinity);
+    else take(trial, trial.far);
   }
   return best.near < within;
 

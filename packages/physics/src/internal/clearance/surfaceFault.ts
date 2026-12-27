@@ -1,5 +1,6 @@
 import type { IAutoMovieRigSolidMesh } from "@automovie/interface";
 
+import { firstCorners } from "./firstCorners";
 import { placeSurfaceCorners } from "./placeSurfaceCorners";
 
 /**
@@ -9,10 +10,13 @@ import { placeSurfaceCorners } from "./placeSurfaceCorners";
  * A surface that states a volume is closed when each edge is run through as often one
  * way as the other. Join render copies by position unless the input has
  * already identified each physical corner by its index.
+ *
+ * @param corners What `placeSurfaceCorners` gave for the same triangles. Absent, it is asked here.
  */
 export function surfaceFault(
   solid: IAutoMovieRigSolidMesh,
   incidence: "indices" | "positions" = "positions",
+  corners?: Float64Array,
 ): string | null {
   const { positions, indices, closed } = solid;
   if (positions.length % 3 !== 0)
@@ -28,21 +32,10 @@ export function surfaceFault(
   for (const [place, corner] of indices.entries())
     if (corner >= count)
       return `names corner ${corner} in triangle ${Math.floor(place / 3)} and has ${count} corners.`;
-  if (placeSurfaceCorners(solid).length === 0)
+  if ((corners ?? placeSurfaceCorners(solid)).length === 0)
     return "has only triangles without an area.";
   if (!closed) return null;
-  let own: Int32Array | undefined;
-  if (incidence === "positions") {
-    const places: Map<string, number> = new Map();
-    own = new Int32Array(count);
-    for (let corner: number = 0; corner < count; ++corner) {
-      // Adding 0 makes one place of 0 and -0.
-      const key: string = `${positions[3 * corner]! + 0},${positions[3 * corner + 1]! + 0},${positions[3 * corner + 2]! + 0}`;
-      const first: number | undefined = places.get(key);
-      if (first === undefined) places.set(key, corner);
-      own[corner] = first === undefined ? corner : first;
-    }
-  }
+  const own: Int32Array | null = incidence === "positions" ? firstCorners(positions) : null;
   /** How much more often each edge is run through upward than downward. */
   const edges: Map<number, number> = new Map();
   for (let at: number = 0; at < indices.length; at += 3) {

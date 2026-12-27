@@ -223,6 +223,34 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     assert.equal(rejected, Infinity);
   });
 
+  test("the ball around a node is worked out at its first visit, and none for two roots that lie apart", (): void => {
+    const wall: number[] = [];
+    for (let x: number = -16; x <= 16; ++x) wall.push(x - 0.5, -1, 0, x + 0.5, -1, 0, x, 1, 0);
+    const [a, b] = [Float64Array.from(wall), Float64Array.from(wall, (one, at) => (at % 3 === 0 ? 0.7 * one : one))].map(buildSurfaceTree);
+    let boxes: number = 0;
+    const counted: Float64Array = new Proxy(a!, { get: (tree, key) => {
+      const at: number = Number(key) - 6;
+      if (at >= 0 && at < 8 * tree[0]! && at % 8 < 6) ++boxes;
+      const value: unknown = Reflect.get(tree, key, tree);
+      return typeof value === "function" ? value.bind(tree) : value;
+    } });
+    const poses: readonly Float64Array[] = [[0, 0.3], [3, 0.1], [-8, 0.5], [0, 0.3]].map(([x, z]) =>
+      Float64Array.of(0, 0, 0, 0, 0, 0, 1, x!, 0, z!, QUARTER_Z.x, QUARTER_Z.y, QUARTER_Z.z, QUARTER_Z.w));
+    const warm = createClearanceWorkspace([]);
+    assert.equal(searchSurfaces(counted, 0, b!, 7, Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 90, 0, 0, 0, 1), 1, 0, warm), Infinity);
+    assert.deepEqual([boxes, warm.surfaceBalls.size], [0, 0]);
+    for (const [index, places] of poses.entries()) {
+      const cold = createClearanceWorkspace([]);
+      boxes = 0;
+      const kept: number = searchSurfaces(counted, 0, b!, 7, places, 5, 0, warm);
+      const seen: number = boxes;
+      assert.ok(Object.is(kept, searchSurfaces(a!, 0, b!, 7, places, 5, 0, cold)));
+      assert.deepEqual(warm.found, cold.found);
+      if (index === 0) assert.ok(seen > 0);
+      if (index === 3) assert.equal(seen, 0);
+    }
+  });
+
   test("readClearances prunes with gap + near and matches prepareClearanceReader across poses", (): void => {
     // Two long thin shells whose bounding balls overlap even when true separation is 0.4 m.
     const longBox: IAutoMovieRigSolid = boxShell(2, 0.05, 0.05);
