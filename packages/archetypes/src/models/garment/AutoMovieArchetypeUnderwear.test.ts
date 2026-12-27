@@ -875,26 +875,22 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     // Five millimetres are the rounding of measures that are stated in centimetres.
     const agrees = (name: string, read: number, stated: number): void =>
       assert.ok(Math.abs(read - stated) < 0.005, JSON.stringify({ name, read, stated }));
-    const compiler = new AutoMovieCompiler();
-    try {
-      for (const [name, stated] of [
-        ["waist", measures.waist], ["hips", measures.hips], ["bust", measures.chest],
-        ["neck", measures.neck], ["left", measures.upperLeg], ["right", measures.upperLeg],
-      ] as const) {
-        const result = compiler.model.product({ type: "dressing", id: "stand", wearer: skin, layers: [] }, { type: "section", name });
-        assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-        const { frontLeft, frontRight, backLeft, backRight } = result.value;
-        agrees(name, frontLeft + frontRight + backLeft + backRight, stated);
-      }
-    } finally {
-      compiler.close();
-    }
+    // A tape is taut. It passes over a hollow, and round the seat it goes from one leg to the other.
+    const taut: (points: readonly (readonly [number, number])[]) => number = Hull.preparePerimeter(0, 1);
+    const round = (level: number, of: (x: number) => boolean = () => true): number =>
+      taut(cutsAt(skin, "y", level).flat().filter(([x]) => of(x)));
+    const { waist, hips, bust, neck, left } = skin.sections!;
+    agrees("waist", round(waist!.y), measures.waist);
+    agrees("hips", round(hips!.y), measures.hips);
+    agrees("bust", round(bust!.y), measures.chest);
+    agrees("neck", round(neck!.y), measures.neck);
+    agrees("left", round(left!.y, (x) => x > 0), measures.upperLeg);
+    agrees("right", round(left!.y, (x) => x < 0), measures.upperLeg);
+    agrees("seat", round(PARAMS.support.at.y - measures.waistToSeat), measures.seat);
     const tip: number = skin.joints["leftUpperArm"]!.x;
     let wide: number = 0;
     for (let i = 0; i < skin.positions.length; i += 3) if (skin.positions[i + 1]! > LEVELS.bust) wide = Math.max(wide, skin.positions[i]!);
     agrees("shoulderToShoulder", wide, tip);
-    // A tape round the seat is taut from one leg to the other.
-    agrees("seat", Hull.preparePerimeter(0, 1)(cutsAt(skin, "y", PARAMS.support.at.y - measures.waistToSeat).flat()), measures.seat);
     agrees("crossSeam", crossSeam(skin, 1) + crossSeam(skin, -1), measures.crossSeam);
     agrees("crossSeamFront", crossSeam(skin, 1), measures.crossSeamFront);
     const top = (x: number): number => Math.max(...cutsAt(skin, "x", x).flat().map(([y]) => y));
