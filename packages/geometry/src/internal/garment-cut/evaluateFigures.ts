@@ -21,6 +21,9 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
 > {
   const values: Map<string, number> = new Map();
   const failed: Set<string> = new Set();
+  // Only a clean value has no occurrence-specific findings to repeat.
+  // Figure references can become available between successive figures.
+  const known = new Map<IAutoMovieGarmentDeclaration.Formula, number>();
   let unavailable: number = 0;
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   for (const [i, figure] of (garment.figures ?? []).entries()) {
@@ -37,6 +40,7 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
       );
       continue;
     }
+    known.clear();
     const value: number | null = evaluate(figure.value, [
       "figures",
       i,
@@ -53,16 +57,32 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
     expression: IAutoMovieGarmentDeclaration.Formula,
     path: (string | number)[],
   ): number | null {
+    if (typeof expression === "object") {
+      const done = known.get(expression);
+      if (done !== undefined) return done;
+    }
     const before: number = errors.length + unavailable;
     const result: number | null = termValue(expression, path);
     // Own formula arithmetic can overflow binary64 or fail on singular angles/ties.
     if (result === null || Math.abs(result) === Infinity) {
       if (before === errors.length + unavailable)
-        errors.push(familyFinding("garment.figures", "range", path, null,
+        errors.push(familyFinding("garment.figures", "range", [...path], null,
           "The formula has no representable result.", "Use representable inputs and resolve conflicting minimum values."));
       return null;
     }
+    if (typeof expression === "object" && before === errors.length + unavailable)
+      known.set(expression, result);
     return result;
+  }
+
+  function child(
+    expression: IAutoMovieGarmentDeclaration.Formula, path: (string | number)[], ...parts: (string | number)[]
+  ): number | null {
+    const depth = path.length;
+    path.push(...parts);
+    const value = evaluate(expression, path);
+    path.length = depth;
+    return value;
   }
 
   function termValue(
@@ -81,7 +101,7 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
         familyFinding(
           "garment.figures",
           "reference",
-          path,
+          [...path],
           expression,
           "The referenced figure is unavailable.",
           "Declare the figure before this use.",
@@ -111,10 +131,7 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
         return null;
       }
       case "tan": {
-        const evaluated: number | null = evaluate(expression.degrees, [
-          ...path,
-          "degrees",
-        ]);
+        const evaluated: number | null = child(expression.degrees, path, "degrees");
         if (evaluated === null) return null;
         const angle: number = evaluated % 180;
         return Math.abs(angle) === 90 ? null : tanBinary64(angle * Math.PI / 180);
@@ -125,18 +142,8 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
         let tied: boolean = false;
         let ok: boolean = true;
         for (const [i, choice] of expression.values.entries()) {
-          const by: number | null = evaluate(choice.by, [
-            ...path,
-            "values",
-            i,
-            "by",
-          ]);
-          const value: number | null = evaluate(choice.value, [
-            ...path,
-            "values",
-            i,
-            "value",
-          ]);
+          const by: number | null = child(choice.by, path, "values", i, "by");
+          const value: number | null = child(choice.value, path, "values", i, "value");
           if (by === null || value === null) {
             ok = false;
             continue;
@@ -161,7 +168,7 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
         let result: number | null = null;
         let ok: boolean = true;
         for (const [i, term] of expression.values.entries()) {
-          const value: number | null = evaluate(term, [...path, "values", i]);
+          const value: number | null = child(term, path, "values", i);
           if (value === null) {
             ok = false;
             continue;

@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { collectSectionNames } from "../internal/garment-cut/collectSectionNames";
 import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
 import { heldGarmentParticles } from "../internal/garment-cut/heldGarmentParticles";
 import { installCut } from "../internal/garment-cut/installCut";
@@ -24,6 +25,9 @@ import { finishGarments } from "../internal/garment-finish/finishGarments";
 
 /** Flat garment construction shared with the dressing compiler. */
 export namespace AutoMovieGeometryGarment {
+  /** The measured sections to request, in order of first use in the figures. */
+  export const sectionNames = collectSectionNames;
+
   /**
    * Measure each draw triangle's full thickness in metres, including its own
    * material and plies. The maximum over an empty cut is the base thickness.
