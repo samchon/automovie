@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { AutoMovieGeometryMath as M } from "../../math/algebra/AutoMovieGeometryMath";
 import type { ILoftPlace } from "./ILoftPlace";
+import type { ILoftRimOffset } from "./ILoftRimOffset";
 import { orderLoftRim } from "./orderLoftRim";
 import { stretchLoftRim } from "./stretchLoftRim";
 import { turnLoftRim } from "./turnLoftRim";
@@ -145,6 +146,45 @@ test("a reversed rim chord keeps the signed offset on the exposed side of both s
       assert.ok(isNear(follow(slope, 0, -off), [0.6 * off, -0.8 * off]));
     for (const slope of [0.02 - 1e-12, 0.02, 0.02 + 1e-12])
       assert.ok(isNear(follow(-slope, 0, -off), [-0.6 * off, -0.8 * off]));
+  }
+});
+
+test("a reversed rim chord reports the length and area at tangency and at 135 degrees", () => {
+  // In the chart x=0 take the second skin x=k(s-f(v)), with
+  // f(v)=lambda*v*(1-v*v). A retrace encounters v=1,0,-1, all
+  // at s=0. The normal at v=0 is proportional to (1,-k,k*lambda).
+  // With the first k the transverse reflection loses all length.
+  // With the second it becomes parallel to the chord, but the
+  // right-hand bracket through v=-1/2 has a different tangent.
+  const least: number = 0.02;
+  const lines = Array.from({ length: COUNT }, (_, i) => ({ station: 0, turn: i / COUNT }));
+  for (const lambda of [0, 1]) {
+    const k: number = lambda === 0 ? least / Math.sqrt(2 - least * least) : 1;
+    const norm: number = Math.sqrt(1 + k * k * (1 + lambda * lambda));
+    const at = (v: number): ILoftPlace => {
+      const s: number = lambda * v * (1 - v * v);
+      return { ...placeOf(s, v / GIRTH), at: [0, s, v] };
+    };
+    const [change] = turnLoftRim({
+      rim: { closed: true, ways: Array.from({ length: COUNT + 1 }, (_, i) => i * GIRTH / COUNT) },
+      lines, slide: SLIDE, near: 1, stretch: 1, precision: least / 2,
+      at: (way) => ({
+        low: at(-way), high: at(-way - 0.5), share: 0, across: [-k / norm, k * lambda * GIRTH / norm],
+      }),
+    });
+    const readings: ILoftRimOffset[] = [];
+    const [u, share] = change!([-1, 0], (item) => readings.push(item));
+    const v: number = share * GIRTH;
+    const reading: ILoftRimOffset = readings[0]!;
+    assert.ok(Math.abs(reading.size - Math.sqrt(u * u + v * v)) < 1e-12);
+    assert.ok(Math.abs(reading.chordArea - u) < 1e-12);
+    const slope: number = 0.75 * lambda;
+    const area: number = (u - slope * v) / Math.sqrt(1 + slope * slope);
+    assert.ok(reading.localArea !== null && Math.abs(reading.localArea - area) < 1e-12);
+    // The analytical witness is independent of the transfer used above.
+    const a: number = -k / norm;
+    const b: number = k * lambda / norm;
+    assert.ok(Math.abs(1 - 2 * a * a / Math.max(least * least, a * a + b * b)) < 1e-12);
   }
 });
 

@@ -112,7 +112,16 @@ export function turnLoftRim({ rim: { ways, closed }, slide, lines, at, near, str
           u -= undo * a;
           v -= undo * b;
         }
-        observe?.({ on, off, along, round, across: [a, b], before, after: a * u + b * v });
+        if (observe) {
+          // The wider secant and the actual bracket at the destination
+          // can point in opposite directions on a folded rim.
+          const [x, y]: Way = direct(between(told(base.low), told(base.high)), [0, 0]);
+          observe({
+            on, off, along, round, across: [a, b], before, after: a * u + b * v,
+            size: hypotBinary64(u, v), chordArea: r * v - s * u,
+            localArea: x === 0 && y === 0 ? null : x * v - y * u,
+          });
+        }
       }
       // Past the end of an open rim it goes straight on.
       const rest: number = closed ? 0 : way - held;

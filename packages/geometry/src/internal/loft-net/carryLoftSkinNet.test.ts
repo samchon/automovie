@@ -215,6 +215,13 @@ function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean 
     assert.ok(work.projections <= 8 * 3 * net.count);
     assert.equal(measured.size, work.slopes);
     assert.ok(work.slopes <= 2 * work.offsets);
+    const readings: ILoftRimOffset[] = [...offsets.values()].flat();
+    const reversed: ILoftRimOffset[] = readings.filter(({ before }) => before < 0);
+    const risk: ILoftRimOffset[] = reversed.filter(({ chordArea, localArea }) =>
+      chordArea <= 0 || localArea !== null && localArea <= 0);
+    if (reversed.length) console.log("Rim chart orientation", JSON.stringify({
+      work, reversed: reversed.length, risk: risk.length, first: risk[0],
+    }));
     for (const list of offsets.values()) for (const { before, after, across: [a, b] } of list) {
       if (a * a + b * b >= 0.02 * 0.02) assert.ok(Math.abs(after - Math.abs(before)) < 1e-9);
       else assert.ok(after >= before - 1e-9);

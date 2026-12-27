@@ -7,4 +7,9 @@ export interface ILoftRimOffset {
   readonly across: readonly [number, number];
   readonly before: number;
   readonly after: number;
+  /** Offset length and signed areas in the chart's length units.
+   * The local bracket can collapse at an endpoint. */
+  readonly size: number;
+  readonly chordArea: number;
+  readonly localArea: number | null;
 }
