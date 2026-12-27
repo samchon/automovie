@@ -214,6 +214,7 @@ export function meshLoftGrid(
     partners: null,
     parts: [name],
     turned: { count: 0, at: null },
+    crumbs: { count: 0, at: null },
   };
 }
 

@@ -316,8 +316,10 @@ export namespace AutoMovieGeometryLoftAssembly {
   function leaveView(view: ILoftFrame | null, mesh: IMesh): IMesh {
     if (!view) return mesh;
     turnBack(view, mesh.positions, mesh.normals);
+    const { count, at } = mesh.crumbs;
     return {
       ...mesh,
+      crumbs: { count, at: at && leaveLoftFrame(view, ...at) },
       turned: tellTurnedLoftTriangles(
         mesh.indices,
         mesh.positions,

@@ -11,11 +11,13 @@ import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { enterLoftFrame } from "./enterLoftFrame";
 import { faceLoftCreases } from "./faceLoftCreases";
+import { findLoftCrumbs } from "./findLoftCrumbs";
 import { findTurnedLoftFaces } from "./findTurnedLoftFaces";
 import { groupLoftSheets } from "./groupLoftSheets";
 import { isSameLoftFrame } from "./isSameLoftFrame";
 import { leaveLoftFrame } from "./leaveLoftFrame";
 import { measureLoftRoom } from "./measureLoftRoom";
+import { mendLoftFaces } from "./mendLoftFaces";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { prepareLoftOwners } from "./prepareLoftOwners";
 import { prepareLoftReturns } from "./prepareLoftReturns";
@@ -81,7 +83,9 @@ const STEP: number = Math.sqrt(3) / 2 * sinBinary64(10 * DEG2RAD);
  * can be steeper than a distance. Two sheets that pass
  * through one cell have a vertex each, so every edge joins two faces. Vertices
  * settle on the smooth surface along its gradient. Faces that then lie turned
- * over are laid out again, and the mesh tells those that stay so.
+ * over are laid out again, and joined otherwise where that does not help. The mesh
+ * tells those that stay so, and the closed pieces too small for the cells, which get
+ * no face.
  *
  * @param symmetric The composition is its own reflection across x = 0. Only one
  *   half is then read, and the mesh is that half and its exact reflection.
@@ -1246,22 +1250,44 @@ export function contourLoftComposition(
         1; i >= made; --i)
         indices.push(indices[i]! + count);
   }
+  const sizes: number[] = Array.from({ length: total }, (_, id) => reaches[id % count]! / 2);
+  const crumbs: readonly (readonly number[])[] = findLoftCrumbs({ positions, indices, cells: sizes });
+  const lost: ReadonlySet<number> = new Set(crumbs.flat());
+  const { indices: kept, dropped } = mendLoftFaces({
+    positions,
+    normals,
+    // All corners of a face belong to one piece, so whole faces go.
+    indices: lost.size ? indices.filter((id) => !lost.has(id)) : indices,
+    creased,
+    cells: sizes,
+    half: symmetric ? count : null,
+    measure: (x, y, z) => readLoftComposition(rooted, x, y, z)?.distance ?? Infinity,
+  });
+  // Vertices keep their order, so a reflected one still follows its source by half of all.
+  const places: Int32Array = new Int32Array(total);
+  let left: number = 0;
+  for (let id: number = 0; id < total; ++id) places[id] = dropped.has(id) || lost.has(id) ? -1 : left++;
+  const stays = (width: number) => (_: number, i: number): boolean => places[Math.floor(i / width)]! >= 0;
   const mesh = {
-    positions: Float64Array.from(positions),
-    normals: Float64Array.from(normals),
-    indices: Uint32Array.from(indices),
+    positions: Float64Array.from(positions.filter(stays(3))),
+    normals: Float64Array.from(normals.filter(stays(3))),
+    indices: Uint32Array.from(kept, (id) => places[id]!),
   };
   return {
     ...mesh,
-    owners: Int32Array.from(owners),
-    charts: Float64Array.from(charts),
+    owners: Int32Array.from(owners.filter(stays(1))),
+    charts: Float64Array.from(charts.filter(stays(2))),
     partners: symmetric
-      ? Uint32Array.from({ length: total }, (_, id) => (id < count
-          ? id + count
-          : id - count))
+      ? Uint32Array.from({ length: left }, (_, id) => (id < left / 2
+          ? id + left / 2
+          : id - left / 2))
       : null,
     parts: names,
     turned: tellTurnedLoftTriangles(mesh.indices, mesh.positions, mesh.normals),
+    crumbs: {
+      count: crumbs.length,
+      at: crumbs.length ? positions.slice(3 * crumbs[0]![0]!, 3 * crumbs[0]![0]! + 3) as [number, number, number] : null,
+    },
   };
 }
 

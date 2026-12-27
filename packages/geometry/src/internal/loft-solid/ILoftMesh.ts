@@ -22,4 +22,12 @@ export interface ILoftMesh {
     readonly count: number;
     readonly at: readonly [number, number, number] | null;
   };
+  /**
+   * Closed pieces below a cell, and pockets sealed inside of a body that no cell
+   * resolves, and a place on the first of them. The mesh has no faces there.
+   */
+  readonly crumbs: {
+    readonly count: number;
+    readonly at: readonly [number, number, number] | null;
+  };
 }
