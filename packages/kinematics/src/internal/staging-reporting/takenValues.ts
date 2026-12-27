@@ -7,11 +7,11 @@ import type {
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
-import { cubicLevels } from "../least-work/cubicLevels";
+import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { cubicFrom } from "../motion-measuring/cubicFrom";
-import { curveKnots } from "../motion-measuring/curveKnots";
 import { curveEnd } from "../staged-motion/curveEnd";
 import type { ITaken } from "./ITaken";
+import { shareTurns } from "./shareTurns";
 
 /**
  * Find what the corrections of one coordinate took from the additions and draws on it.
@@ -19,7 +19,7 @@ import type { ITaken } from "./ITaken";
  * It is the part of the correction against the sign of an addition, at most its size. For one
  * addition that is one cubic or the other between two crossings, so its greatest value lies at an
  * end, a turn or a crossing. Several additions share the correction by their sizes at each
- * second. The middle of every span is read as well then.
+ * second. Their shares can turn where none of the cubics turns.
  *
  * @param laid The motion before its corrections. It holds the additions.
  * @param parts What each of them adds to this coordinate, over its own seconds alone.
@@ -29,7 +29,7 @@ export function takenValues(
   laid: IAutoMovieStagedMotion,
   parts: readonly AutoMovieKinematicsMotionAddition.IPart[],
 ): readonly ITaken[] {
-  const { cubicTurns, cubicValue } = AutoMovieGeometryCubicPieceOperations;
+  const { cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const { body, coordinate } = parts[0]!;
   const [own, before] = [played.bodies[body]!, laid.bodies[body]!];
   const found: Map<number, ITaken> = new Map(
@@ -56,11 +56,11 @@ export function takenValues(
     const knots: readonly number[] = [
       ...coordinateKnots(played, own, [coordinate], interval),
       ...coordinateKnots(laid, before, [coordinate], interval),
-      ...parts.flatMap(({ curve }) => curveKnots(curve, interval)),
+      ...parts.flatMap(({ curve }) => listCurveKnots(curve, start, end)),
     ];
     const cuts: readonly number[] = [
       start,
-      ...[...new Set(knots)].sort((a, b) => a - b),
+      ...[...new Set(knots.filter((at) => start < at && at < end))].sort((a, b) => a - b),
       end,
     ];
     for (const [index, to] of cuts.slice(1).entries()) {
@@ -82,17 +82,7 @@ export function takenValues(
       const additions: readonly Float64Array[] = over.map((number) =>
         cubicFrom(parts[number]!.curve, 0, from),
       );
-      const shares: readonly Float64Array[] = additions.map((one) =>
-        one.map((value, power) => value + correction[power]!),
-      );
-      const places: readonly number[] = [
-        0,
-        seconds / 2,
-        seconds,
-        ...[correction, ...additions].flatMap((cubic) => cubicTurns(cubic, 0, 0, seconds)),
-        ...[correction, ...additions, ...shares].flatMap((cubic) => cubicLevels(cubic, seconds, 0)),
-      ];
-      for (const place of places) {
+      for (const place of shareTurns(additions, correction, seconds)) {
         const c: number = cubicValue(correction, 0, place);
         const values: readonly number[] = additions.map((cubic) =>
           cubicValue(cubic, 0, place),
@@ -104,10 +94,7 @@ export function takenValues(
         for (const [number, value] of values.entries()) {
           if (value === 0) continue;
           const size: number = Math.abs(value);
-          const taken: number = Math.min(
-            size,
-            (Math.max(0, -c * Math.sign(value)) * size) / whole,
-          );
+          const taken = size * Math.min(1, Math.max(0, -c * Math.sign(value)) / whole);
           const addition: number = parts[over[number]!]!.statement;
           const most: ITaken = found.get(addition)!;
           found.set(addition, {

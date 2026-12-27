@@ -1,14 +1,9 @@
-import type {
-  IAutoMovieMotionInterval,
-  IAutoMovieResolvedStatement,
-} from "@automovie/interface";
-
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { StatementWalk } from "../motion-measuring/StatementWalk";
-import { sameValue } from "../motion-measuring/sameValue";
+import { numberFrames } from "../frame-reading/numberFrames";
+import { frameSlots } from "../frame-adding/frameSlots";
 import type { IAddedFrame } from "./IAddedFrame";
 import type { ITaken } from "./ITaken";
 import { askedTime } from "./askedTime";
@@ -44,63 +39,68 @@ export function reportRemoved(
     return answers;
   }
 
-  // One that lasts at no second of the motion has nothing that could be taken, and one that was left out has no curve.
-  for (const number of numbers)
-    if (
-      typeof askedTime(context, staging.statements[number]!) !== "string" &&
-      !added.parts.some(({ statement }) => statement === number) && !added.frames.some((
-        { addition },
-      ) => addition === number)
-    ) open(number, "curve of this addition");
-
-  const curves: Map<string, IPart[]> = new Map();
+  const present = new Set<number>();
+  const greatest = new Map<number, number>();
+  const keep = ({ addition, size, taken }: ITaken): void => {
+    if (size > 0)
+      greatest.set(addition, Math.max(greatest.get(addition) ?? 0, taken / size));
+  };
+  const curves = new Map<string, AutoMovieKinematicsMotionAddition.IPart[]>();
   for (const part of added.parts) {
-    const key: string = `${part.body} ${part.coordinate}`;
-    curves.set(key, [...(curves.get(key) ?? []), part]);
+    present.add(part.statement);
+    const key = `${part.body} ${part.coordinate}`;
+    const list = curves.get(key);
+    if (list) list.push(part);
+    else curves.set(key, [part]);
   }
-  const taken: ITaken[] = [...curves.values()].flatMap((parts) =>
-    takenValues(motion, laid, parts),
-  );
+  for (const parts of curves.values())
+    for (const one of takenValues(motion, laid, parts)) keep(one);
 
-  const groups: IAddedFrame[][] = [];
-  for (
-    const one of
-    added.frames.flatMap((frame) =>
-      nameFrame(staging.statements[frame.addition]!, frame),
-    )
-  ) {
-    const same: IAddedFrame[] | undefined = groups.find(([first]) =>
-      sameValue(first!.frame, one.frame),
-    );
-    if (same) same.push(one);
-    else groups.push([one]);
+  const goals = new Map<string, AutoMovieKinematicsBaseChecking.IWanted[]>();
+  for (const one of wanted) {
+    const key = `${one.statement} ${one.target}`;
+    const list = goals.get(key);
+    if (list) list.push(one);
+    else goals.set(key, [one]);
   }
-  for (const parts of groups) {
-    const during: IAutoMovieMotionInterval | null = joinIntervals(
-      context,
-      parts,
-    );
-    if (during === null) continue;
-    const place: AutoMovieKinematicsBaseChecking.IWanted | undefined = wanted.find(
-      ({ statement, target }) =>
-        parts.some((one) => one.addition === statement && one.target === target),
-    );
-    const found: readonly ITaken[] | string = place === undefined
-      ? "place to which the additions led this frame"
-      : takenFrames(context, place, parts, during);
-    if (typeof found !== "string") taken.push(...found);
-    else for (const { addition } of parts) open(addition, found);
+  const numberOf = numberFrames();
+  const groups = new Map<number, IAddedFrame[]>();
+  const slots = new Map<number, ReturnType<typeof frameSlots>>();
+  const times = new Map(numbers.map((number) =>
+    [number, askedTime(context, staging.statements[number]!)] as const));
+  for (const one of added.frames) {
+    const { addition, target } = one;
+    const time = times.get(addition);
+    if (time === undefined || typeof time === "string") continue;
+    const { statement, frames } = staging.statements[addition]!;
+    if (statement.type !== "addition" || statement.on[target]?.type !== "frame") continue;
+    present.add(addition);
+    let slot = slots.get(addition);
+    if (!slot) slots.set(addition, slot = frameSlots(statement.on));
+    const index = slot(target);
+    const frame = frames[index]!;
+    const key = numberOf(frame);
+    const part: IAddedFrame = {
+      ...one, frame, seen: frames[index + 1]!, interval: time.interval,
+      wanted: goals.get(`${addition} ${target}`) ?? [],
+    };
+    const group = groups.get(key);
+    if (group) group.push(part);
+    else groups.set(key, [part]);
   }
-  for (const number of numbers)
+  for (const group of groups.values())
+    for (const one of takenFrames(context, group)) {
+      if ("missing" in one) open(one.addition, one.missing);
+      else keep(one);
+    }
+  for (const number of numbers) {
+    if (typeof times.get(number) !== "string" && !present.has(number))
+      open(number, "curve of this addition");
     if (!answers.has(number))
-      answers.set(number, {
-        removed: taken.reduce((most, one) => (one.addition === number && one.size > 0 ? Math.max(most, one.taken / one.size) : most), 0),
-        missing: null,
-      });
+      answers.set(number, { removed: greatest.get(number) ?? 0, missing: null });
+  }
   return answers;
 }
-
-type IPart = AutoMovieKinematicsMotionAddition.IPart;
 
 /** What is known of the share of an addition that was taken away. */
 interface IRemoved {
@@ -109,38 +109,4 @@ interface IRemoved {
 
   /** What is missing for it, or `null`. */
   readonly missing: string | null;
-}
-
-/** The frame that an addition moves and the one in whose axes it is stated. */
-function nameFrame(
-  resolved: IAutoMovieResolvedStatement,
-  { addition, target, move, turn }: AutoMovieKinematicsMotionAddition.IFrame,
-): readonly IAddedFrame[] {
-  if (resolved.statement.type !== "addition") return [];
-  const walk: StatementWalk = new StatementWalk(resolved);
-  for (const [number, { type }] of resolved.statement.on.entries()) {
-    if (type !== "frame") continue;
-    const [frame, seen] = [walk.frame(), walk.frame()];
-    if (number === target)
-      return [{ addition, target, frame, seen, move, turn }];
-  }
-  return [];
-}
-
-/** From the first begin to the last end of some additions, or `null` when none of them happens. */
-function joinIntervals(
-  context: IMeasureContext,
-  parts: readonly IAddedFrame[],
-): IAutoMovieMotionInterval | null {
-  const times: readonly IAutoMovieMotionInterval[] = parts.flatMap(
-    ({ addition }) => {
-      const time = askedTime(context, context.staging.statements[addition]!);
-      return typeof time === "string" ? [] : [time.interval];
-    },
-  );
-  if (times.length === 0) return null;
-  return {
-    start: Math.min(...times.map(({ start }) => start)),
-    end: Math.max(...times.map(({ end }) => end)),
-  };
 }

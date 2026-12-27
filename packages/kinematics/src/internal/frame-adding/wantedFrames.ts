@@ -25,9 +25,11 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
-import { statementInterval } from "../schedule-setting/statementInterval";
+import { statementInterval } from "../least-work/statementInterval";
 import type { IFrameShift } from "./IFrameShift";
 import type { IMovedFrame } from "./IMovedFrame";
+import { holdsAt } from "../staged-motion/holdsAt";
+import { coversShift } from "./coversShift";
 import { frameSlots } from "./frameSlots";
 import { shiftFrame } from "./shiftFrame";
 import { swingOn } from "./swingOn";
@@ -168,11 +170,13 @@ function readPart(
   if (statement.type !== "addition" || stated?.type !== "frame") return null;
   let slot = slots.get(addition);
   if (slot === undefined) slots.set(addition, slot = frameSlots(statement.on));
+  const interval = statementInterval(staging.statements[addition]!, schedule);
+  if (!interval) return null;
   const place: number = slot(target);
   return {
     statement: addition,
     target,
-    interval: statementInterval(staging, schedule.seconds, addition),
+    interval,
     frame: frames[place]!,
     axes: frames[place + 1]!,
     move,
@@ -184,11 +188,13 @@ function readPart(
 
 function readShift(
   axes: IMoving,
-  { move, turn }: Pick<IMovedFrame.ITarget, "move" | "turn">,
+  { interval, move, turn }: IMovedFrame.ITarget,
   second: number,
   side: AutoMovieCompilerSide,
 ): IFrameShift {
   const read = (curve: IAutoMovieStagedCurve): IFrameShift.IChanging => {
+    if (!holdsAt(interval, second, side) || !coversShift(curve, second, side))
+      return { value: { x: 0, y: 0, z: 0 }, rate: { x: 0, y: 0, z: 0 } };
     const [value, rate]: readonly [Float64Array, Float64Array] = [
       new Float64Array(3),
       new Float64Array(3),

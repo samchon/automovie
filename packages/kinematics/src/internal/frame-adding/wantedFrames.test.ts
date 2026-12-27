@@ -122,6 +122,37 @@ describe("Where additions want a frame", (): void => {
     assert.deepEqual([1, 2, 3].map((second) => [flagAt(second).statement, flagAt(second).target]), [[FIRST, 0], [FIRST, 0], [FIRST + 1, 1]]);
   });
 
+  test("a shorter shift leaves neither its endpoint nor its speed on the other target", () => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "short", end: atMoment("end"),
+      bodies: [placeBody("flag", createRowRig("flag", ["low"]), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 4),
+        shake("base", "begin", "end", [move(onBody("flag"), 0.01)]),
+        shake("brief", "begin", "end", [move(onBody("flag"), 0.03)]),
+      ],
+    });
+    const rest = standCurve("place", [0, 0, 0], LIFE);
+    const pieces = [{
+      body: 0, interval: LIFE, holder: -1, place: rest,
+      attitude: standCurve("attitude", [0, 0, 0, 1], LIFE), coordinates: [null], still: new Float64Array(1),
+    }];
+    const added = layAdded(timed, pieces, null);
+    const brief = lineCurve("place", 1, 2, [0, 0.02, 0], [0, 0.03, 0]);
+    const frames = wantedFrames(timed, {
+      pieces,
+      added: { ...added, frames: added.frames.map((one) => one.addition === 3 ? { ...one, move: brief } : one) },
+    });
+    for (const [at, side, y, speed] of [
+      [1, "left", 0.01, 0], [1, "right", 0.03, 0.01],
+      [2, "left", 0.04, 0.01], [2, "right", 0.01, 0],
+    ] as const) {
+      const [placed] = movedAt(frames, at, side);
+      near(placed!.at.position.y, y, distance / 8, "active shifts");
+      near(placed!.velocity!.linear.y, speed, 1e-10, "one-sided rate");
+    }
+  });
+
   test("nothing is asked outside of its seconds", (): void => {
     const { frames } = ask([shake("shakes", "one", "two", [move(onBody("mast"), 0.02)])]);
     assert.deepEqual([0.5, 1, 2, 2.5].map((second) => movedAt(frames, second, "right").length), [0, 1, 1, 0]);
