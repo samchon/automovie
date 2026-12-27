@@ -13,4 +13,5 @@ export function disposeInspectorDiagnosticLog(
   log.active.clear();
   log.seen.clear();
   log.previous = undefined;
+  log.open = undefined;
 }

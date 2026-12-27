@@ -12,15 +12,19 @@ import { createInspectionMarkCoverageKey } from "./createInspectionMarkCoverageK
 /**
  * Extend witnessed episodes only if this and the preceding sample checked the
  * evidence.
+ *
+ * @returns The episodes that a next sample can extend, and the episode of each
+ *   finding in order.
  */
 export function appendEpisodes(
   packet: IAutoMovieInspectionDiagnostics,
   coverage: ReadonlyMap<string, IMutableCoverage>,
   adjacent: IOpenScope | undefined,
   output: IMutableEpisode[],
-): ITupleMap<IMutableEpisode> {
-  const current: ITupleMap<IMutableEpisode> = createTupleMap();
-  const found: ITupleMap<true> = createTupleMap();
+): Pick<IOpenScope, "episodes" | "found"> {
+  const episodes: ITupleMap<IMutableEpisode> = createTupleMap();
+  const found: IMutableEpisode[] = [];
+  const named: ITupleMap<true> = createTupleMap();
   for (const finding of packet.findings) {
     const key: ITupleMap.Key = [
       finding.check,
@@ -28,11 +32,11 @@ export function appendEpisodes(
       finding.code,
       ...finding.paths,
     ];
-    if (found.get(key) !== undefined)
+    if (named.get(key) !== undefined)
       throw new Error(
         "Inspection sample has duplicate evidence for one finding.",
       );
-    found.set(key, true);
+    named.set(key, true);
 
     const observation: IAutoMovieInspectionDiagnostics.IObservation = {
       time: finding.witness.time ?? packet.time,
@@ -73,7 +77,8 @@ export function appendEpisodes(
       previous.last = packet.time;
       ++previous.samples;
       if (!sampledShotClock) previous.sampledShotClock = false;
-      current.set(key, previous);
+      episodes.set(key, previous);
+      found.push(previous);
       continue;
     }
 
@@ -89,7 +94,8 @@ export function appendEpisodes(
       sampledShotClock,
     };
     output.push(episode);
-    if (checked) current.set(key, episode);
+    found.push(episode);
+    if (checked) episodes.set(key, episode);
   }
-  return current;
+  return { episodes, found };
 }

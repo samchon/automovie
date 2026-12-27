@@ -7,8 +7,7 @@ import { samePlainValue } from "../scene-assembly/samePlainValue";
 import type { IMutableCoverage } from "./IMutableCoverage";
 import type { IMutableEpisode } from "./IMutableEpisode";
 import type { IOpenScope } from "./IOpenScope";
-import { appendCoverage } from "./appendCoverage";
-import { appendEpisodes } from "./appendEpisodes";
+import { extendInspectionEpisodes } from "./extendInspectionEpisodes";
 
 /**
  * Group ordered scene observations into episodes and coalesce their coverage.
@@ -92,17 +91,10 @@ export function reduceInspectionEpisodes(
       sameInspectionShotClock(previous.shotClock, time)
         ? previous
         : undefined;
-    const checked: Map<string, IMutableCoverage> = appendCoverage(
-      packet,
-      adjacent,
-      coverage,
+    scopes.set(
+      packet.scope,
+      extendInspectionEpisodes(packet, adjacent, { coverage, episodes }),
     );
-    scopes.set(packet.scope, {
-      packet,
-      shotClock: adjacent?.shotClock ?? time,
-      coverage: checked,
-      episodes: appendEpisodes(packet, checked, adjacent, episodes),
-    });
   }
 
   return {

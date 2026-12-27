@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
 
+import type { IOpenScope } from "./IOpenScope";
+import { extendInspectionEpisodes } from "./extendInspectionEpisodes";
 import { reduceInspectionEpisodes } from "./reduceInspectionEpisodes";
 
 describe("reduceInspectionEpisodes", (): void => {
@@ -93,6 +95,21 @@ describe("reduceInspectionEpisodes", (): void => {
       const audit = reduceInspectionEpisodes([packet(at(0), [finding()]), next]);
       assert.equal(audit.episodes.length, 2, name);
     }
+  });
+
+  test("a caller that joins samples as they come gets the episodes of the whole run", (): void => {
+    const packets: readonly Diagnostics[] = [
+      packet(at(0), [finding("candidate")]),
+      packet(at(1), [finding("confirmed")]),
+      packet(at(2), [finding("candidate")]),
+    ];
+    let open: IOpenScope | undefined;
+    const found = packets.map((sample) => (open = extendInspectionEpisodes(sample, open)).found[0]!);
+    assert.equal(new Set(found).size, 1);
+    assert.deepEqual(found[0], reduceInspectionEpisodes(packets).episodes[0]);
+    assert.equal(open?.shotClock, packets[0]!.time);
+    // Nothing leads to a sample that names no earlier one.
+    assert.notEqual(extendInspectionEpisodes(packets[2]!, undefined).found[0], found[0]);
   });
 
   test("splits coverage at a policy change while a checked episode continues", (): void => {

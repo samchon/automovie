@@ -5,8 +5,10 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IOpenScope } from "../../internal/diagnostic-overlays/IOpenScope";
 import { chooseInspectionMarks } from "../../internal/diagnostic-overlays/chooseInspectionMarks";
 import { createInspectionMarkCoverageKey } from "../../internal/diagnostic-overlays/createInspectionMarkCoverageKey";
+import { extendInspectionEpisodes } from "../../internal/diagnostic-overlays/extendInspectionEpisodes";
 import { mergeInspectionLegends } from "../../internal/diagnostic-overlays/mergeInspectionLegends";
 import { reduceInspectionEpisodes } from "../../internal/diagnostic-overlays/reduceInspectionEpisodes";
 import { selectInspectionDiagnostics } from "../../internal/diagnostic-overlays/selectInspectionDiagnostics";
@@ -165,6 +167,33 @@ export namespace AutoMovieRenderInspectionMarks {
     expectedOutputFrames?: number,
   ): IAutoMovieInspectionDiagnostics.IAudit {
     return reduceInspectionEpisodes(packets, expectedOutputFrames);
+  }
+
+  /**
+   * What a next sample needs to go on with the episodes of an earlier one.
+   * `found` lists the episode of each finding of the latest sample, in the order
+   * of its findings.
+   */
+  export type IOpenEpisodes = Readonly<IOpenScope>;
+
+  /**
+   * Join one more sample to the episodes that an earlier one left open, by the
+   * same law as {@link reduceEpisodes}.
+   *
+   * This is for a caller that shows its samples as they come and decides itself
+   * what leads from one to the next. An episode that goes on is the same object
+   * in both answers, with its end, its worst witness and its count advanced. An
+   * episode of `previous` that the answer lacks has ended.
+   *
+   * @param packet What was observed at the sample.
+   * @param previous The answer for the sample that this one continues, or
+   *   undefined where nothing leads here.
+   */
+  export function extendEpisodes(
+    packet: IAutoMovieInspectionDiagnostics,
+    previous: IOpenEpisodes | undefined,
+  ): IOpenEpisodes {
+    return extendInspectionEpisodes(packet, previous);
   }
 
   /**
