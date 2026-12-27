@@ -16,8 +16,8 @@ export function fitsHumanOpening(
   winding: 1 | -1,
   tilt?: number,
 ): boolean {
-  if (!start || !end || !(detail > 0) || rows.length < 2 || rows[0]!.length < 3) return false;
-  if (!(V.dot(V.sub(start, site), direction) < 0 && V.dot(V.sub(end, site), direction) > 0)) return false;
+  if (!start || !end || detail <= 0 || rows.length < 2 || rows[0]!.length < 3) return false;
+  if (V.dot(V.sub(start, site), direction) >= 0 || V.dot(V.sub(end, site), direction) <= 0) return false;
   const height = (point: AutoMovieVector3Tuple): number =>
     (point[1] - site[1]) * direction[2] - (point[2] - site[2]) * direction[1];
   let prior: IHumanSkinSketch["rows"][number] | undefined;
@@ -50,7 +50,7 @@ export function fitsHumanOpening(
       x = nextX;
       y = nextY;
     }
-    if (!distinct || turns !== winding || !(winding * area > 0)) return false;
+    if (!distinct || turns !== winding || winding * area <= 0) return false;
     prior = row;
   }
   return true;

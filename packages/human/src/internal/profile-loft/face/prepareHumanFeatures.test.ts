@@ -272,6 +272,8 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
       assert.equal(fitsHumanOpening({ ...cut, rows: [cut.rows[0]!, cut.rows[0]!] }, eye, [0, 0, 1], -1), false);
       assert.equal(fitsHumanOpening(cut, [eye[0] + 100, eye[1], eye[2]], [0, 0, 1], -1), false);
       assert.equal(fitsHumanOpening(cut, eye, [0, 0, 1], -1), true);
+      for (const invalid of [{ detail: 0 }, { detail: -cut.detail }, { start: eye }, { end: eye }])
+        assert.equal(fitsHumanOpening({ ...cut, ...invalid }, eye, [0, 0, 1], -1), false);
     });
   });
 

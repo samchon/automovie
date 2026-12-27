@@ -129,7 +129,7 @@ export function prepareHumanLipSeal(input: {
     fixed: number | undefined,
     { red, reach }: IHumanLipReach,
   ): number {
-    if (!(own < reach) || fixed === 0) return 0;
+    if (own >= reach || fixed === 0) return 0;
     const t: number = fixed === undefined
       ? Math.min(1, (reach - own) / (reach - red))
       : Math.min(
@@ -229,7 +229,7 @@ export function prepareHumanLipSeal(input: {
       for (let k: number = 0; k < stationCount; ++k) {
         if (valid[k] === 0) continue;
         const dy: number = uy[k]! - ly[k]!;
-        if (!(dy < 0)) continue;
+        if (dy >= 0) continue;
         uWayY[k] = uWeight * (-dy);
         lWayY[k] = -lWeight * (-dy);
       }
@@ -263,7 +263,7 @@ export function prepareHumanLipSeal(input: {
       const byHeight = lowerHits.length > 2 ? [...lowerHits.keys()].sort(
         (a, b) => lowerHits[a]![1] - lowerHits[b]![1],
       ).filter((at, i, all) => !i || lowerHits[at]![1] !== lowerHits[all[i - 1]!]![1]) : undefined;
-      let best: number = Infinity;
+      let best: number | undefined;
       for (const [x, y] of upperHits) {
         let near = lowerHits;
         if (byHeight) {
@@ -278,7 +278,7 @@ export function prepareHumanLipSeal(input: {
         }
         for (const [otherX, otherY] of near) {
           const distance: number = Math.abs(y - otherY);
-          if (distance >= best) continue;
+          if (best !== undefined && distance >= best) continue;
           best = distance;
           out[0] = x;
           out[1] = y;
@@ -286,7 +286,7 @@ export function prepareHumanLipSeal(input: {
           out[3] = otherY;
         }
       }
-      return best < Infinity;
+      return best !== undefined;
     }
     return { from, to, ordered, readPair };
   }
@@ -382,7 +382,7 @@ function smoothSeam(
 ): number[] {
   const n: number = stations.length;
   const out: number[] = values.slice();
-  if (n < 5 || !(bandwidth > 0)) return out;
+  if (n < 5 || bandwidth <= 0) return out;
   for (let k: number = 0; k < n; ++k) {
     if (valid[k] === 0) continue;
     const z0: number = stations[k]!;
@@ -403,7 +403,7 @@ function smoothSeam(
       if (valid[j] === 0) continue;
       const dz: number = stations[j]! - z0;
       const u: number = Math.abs(dz) / bandwidth;
-      if (!(u < 1)) continue;
+      if (u >= 1) continue;
       const u3: number = u * u * u;
       const oneMinus: number = 1 - u3;
       const w: number = oneMinus * oneMinus * oneMinus;
