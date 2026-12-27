@@ -44,6 +44,9 @@ export namespace ISheetRelaxing {
      * the least seemed to lie, also where it did not go at all, and 1 where all is rounded.
      */
     readonly gain: number;
+
+    /** Whether nothing that bears, slides or lets go would change any more at the end of the step. */
+    readonly settled: boolean;
   }
 
   /** What bounds the places. */
@@ -55,6 +58,12 @@ export namespace ISheetRelaxing {
     readonly levels: Float64Array;
 
     readonly gaps: readonly IGap[];
+
+    /**
+     * Whether the descent goes on until its contacts are settled, as it does by default. Else it ends once a change of them
+     * gains less than the ones before it did on average, since a new look then tells more than another change.
+     */
+    readonly exact?: boolean;
   }
 
   /** A distance between places, or of one mean of places from the origin. */

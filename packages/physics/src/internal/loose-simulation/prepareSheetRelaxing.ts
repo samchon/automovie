@@ -282,7 +282,7 @@ export function prepareSheetRelaxing(
 
   function descend(
     places: Float64Array,
-    { levels, gaps }: ISheetRelaxing.IBounds,
+    { levels, gaps, exact = true }: ISheetRelaxing.IBounds,
   ): ISheetRelaxing.IDescent {
     slope.set(pushes);
     let away: boolean = false;
@@ -308,6 +308,7 @@ export function prepareSheetRelaxing(
     let rounds: number = 0;
     /** What a step adds to the potential of the sheet as its slope and its stiffness show it, with that of the distances. */
     let shown: number = leant;
+    let settled: boolean = false;
 
     // Contacts that begin or end on the way are taken into the equations or out of them, from the same begin. So are those
     // whose places begin to slide or to stay. Each time the step goes on only as far as all of it gains, since a contact
@@ -337,9 +338,12 @@ export function prepareSheetRelaxing(
         shorten();
         shows = show();
       }
+      const more: number = shown - shows;
       shown = shows;
-      const differs: boolean = mark();
-      if (change === CHANGES || (whole && !differs)) break;
+      settled = !mark() && whole;
+      if (change === CHANGES || settled) break;
+      // The first changes find nearly all that bears. One that gains less than they do on average tells less than a new look.
+      if (!exact && whole && more * (change + 1) < leant - shown) break;
     }
     // The threads turn on the way, so the least of the step is no least of all. Go only as far as it gains.
     const promised: number = leant - shown;
@@ -359,11 +363,11 @@ export function prepareSheetRelaxing(
       }
       const lost: number = before - weigh(places) - lean(tells);
       if (lost >= ENOUGH * share * gains - rounds)
-        return { turns: turn + 1, accepted: true, gain: half > 0 ? 0 : promised > rounds ? lost / promised : 1 };
+        return { turns: turn + 1, accepted: true, settled, gain: half > 0 ? 0 : promised > rounds ? lost / promised : 1 };
     }
     // No share of the way gains, so the sheet stays where it was.
     places.set(tried);
-    return { turns: turn + 1, accepted: false, gain: 0 };
+    return { turns: turn + 1, accepted: false, settled, gain: 0 };
 
     /** Go to the end of the step, and read what it adds as the slope and the stiffness show it. */
     function show(): number {

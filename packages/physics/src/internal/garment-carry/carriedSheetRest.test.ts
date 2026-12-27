@@ -62,9 +62,8 @@ test("the one solver of sheets brings a sleeve to rest on a finger that has bent
     return limit ? measureGarmentStretch(points, limit).most - 1 : 0;
   }));
   const [before, after]: [number, number] = [drawnIn(begin), drawnIn(places)];
-  const detail: string = JSON.stringify({
-    before, after, least: Math.min(...gaps), most: Math.max(...gaps), along, work: props.most - budget.left,
-  });
+  const work: number = props.most - budget.left;
+  const detail: string = JSON.stringify({ before, after, least: Math.min(...gaps), most: Math.max(...gaps), along, work });
   assert.equal(rests, true, detail);
   assert.deepEqual(report.findings, []);
   assert.ok(Math.min(...gaps) >= clearance - readGarmentNear(thickness), detail);
@@ -73,4 +72,6 @@ test("the one solver of sheets brings a sleeve to rest on a finger that has bent
   // How far it folds away from the inner side of a bend is its own to choose.
   assert.ok(along > AutoMovieGeometryMath.cos(10 * Math.PI / 180), detail);
   assert.ok(after < before, detail);
+  // 4.65e9 operations. Steps that settle every contact, or begin again in a shorter time that shortens nothing, take 9.65e9.
+  assert.ok(work < 5e9, detail);
 });

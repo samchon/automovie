@@ -133,6 +133,34 @@ describe("prepareSheetRelaxing", (): void => {
     assert.ok(below[0]! + below[1]! <= 9 / relaxing.tight + 1e-9, String(below));
   });
 
+  test("a descent that ends before its contacts are settled says so, does less, and still leads to the same rest", (): void => {
+    // Each corner of the falling strip meets a floor of its own, and the lower ones lie deeper than the upper ones.
+    const gaps = (): ISheetRelaxing.IGap[] => Array.from({ length: 2 * (ROWS + 1) }, (_, point) => {
+      const row: number = Math.floor(point / 2);
+      return { nodes: [point], shares: [1], up: [0, 1, 0], need: row - (((5 * row) % 7) + 1) / 20, even: false, push: 0 };
+    });
+    const masses: Float64Array = new Float64Array(2 * (ROWS + 1)).fill(1 / 2);
+    const [whole, early] = [true, false].map((exact) => {
+      const relaxing: ISheetRelaxing = strip(masses, 1);
+      const places: Float64Array = lay(1);
+      const bounds: ISheetRelaxing.IBounds = { ...none(), gaps: gaps() };
+      relaxing.look(places, places);
+      relaxing.pace(new Float64Array(places.length), 4);
+      const first: ISheetRelaxing.IDescent = relaxing.descend(places, { ...bounds, exact });
+      relaxing.press(places);
+      return { first, rest: relax(relaxing, places, { ...bounds, exact }) };
+    });
+    assert.ok(whole!.first.settled && !early!.first.settled);
+    assert.ok(early!.first.accepted && early!.first.turns < whole!.first.turns, `${early!.first.turns} beside ${whole!.first.turns}`);
+    for (const [k, value] of whole!.rest.entries()) assert.ok(Math.abs(value - early!.rest[k]!) < 1e-6, `${k}: ${value - early!.rest[k]!}`);
+    // Absent, a descent goes on until they are.
+    const places: Float64Array = lay(1);
+    const relaxing: ISheetRelaxing = strip(masses, 1);
+    relaxing.look(places, places);
+    relaxing.pace(new Float64Array(places.length), 4);
+    assert.deepEqual(relaxing.descend(places, { ...none(), gaps: gaps() }), whole!.first);
+  });
+
   test("a sheet stays where it was when no share of its way gains", (): void => {
     // It lies level on its last row and is not drawn yet, so nothing but its inertia tells how far its weight takes it.
     const masses: Float64Array = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point >= 2 * ROWS ? 0 : 1 / 2);
