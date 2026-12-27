@@ -283,6 +283,19 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("roll", "x", "max", OTHER.bandageRoll.width / 2),
     ],
   },
+  // A roll of 22.5 mm on a core of 5 mm has half its cross section left at 16.3 mm.
+  "clinicalMedical-bandage-half-unwound": {
+    create: () => equipment("bandageRoll", OTHER.bandageRoll),
+    state: { unwound: 0.5 },
+    promises: [
+      {
+        name: "the thinner roll still lies on the tail",
+        read: { type: "distance", from: { at: {} }, to: { site: "rollCore" }, along: "y" },
+        equals: 0.0008 + Math.sqrt((0.0225 ** 2 + 0.005 ** 2) / 2),
+        within: 1e-5,
+      },
+    ],
+  },
   "clinicalMedical-stretcher-other": {
     create: () => equipment("stretcher", OTHER.stretcher),
     promises: [

@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { geared } from "../rig-ties/geared";
+import { thinnedRoll } from "../rig-ties/thinnedRoll";
 import { PACKING_TOOLS_COLORS } from "./PACKING_TOOLS_COLORS";
 import { TAPE_DISPENSER_BUILD } from "./TAPE_DISPENSER_BUILD";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
@@ -86,19 +87,7 @@ export function createPackingTapeDispenser(
   const rollerZ = sum(sum(roll, tape), roller);
   const wrap = sum(roller, tape);
   const front = sum(rollerZ, wrap);
-  const wound = difference(roll, core);
-  const rows = DEPTHS.map((share) => {
-    const left: Value = sum(core, scaled(share, wound));
-    return {
-      share,
-      left,
-      at: {
-        operator: "/",
-        left: difference(square(roll), square(left)),
-        right: difference(square(roll), square(core)),
-      } as const,
-    };
-  });
+  const thinned = thinnedRoll<Dimension>(roll, core);
   const leadTop = sum(rollerY, leadLength);
   const barBack = difference(front, cutterDepth);
   const barDepth = scaled(build.bar, cutterDepth);
@@ -419,20 +408,14 @@ export function createPackingTapeDispenser(
       {
         id: "winding",
         part: "roll",
-        by: { of: "unwound" },
-        rows: rows.map(({ share, left: radius, at }) => ({
-          at,
-          ...(share === 1 ? {} : { shape: left(radius).shape }),
-        })),
+        by: { of: "thinned" },
+        rows: [{ at: 0 }, { at: thinned.most, shape: left(thinned.left).shape }],
       },
       {
         id: "leaving",
         part: "tape",
-        by: { of: "unwound" },
-        rows: rows.map(({ share, left: radius, at }) => ({
-          at,
-          ...(share === 1 ? {} : { shape: strip(radius) }),
-        })),
+        by: { of: "thinned" },
+        rows: [{ at: 0 }, { at: thinned.most, shape: strip(thinned.left) }],
       },
     ],
     rig: {
@@ -443,9 +426,17 @@ export function createPackingTapeDispenser(
           left: negative(rollerDiameter),
           right: rollDiameter,
         }),
+        {
+          type: "formula",
+          id: "thinning",
+          leader: { of: "unwound" },
+          follower: { of: "thinned" },
+          value: thinned.value,
+        },
       ],
       channels: [
         { id: "unwound", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
+        { id: "thinned", unit: "m", range: { least: 0, most: thinned.most }, rest: 0 },
       ],
     },
     sites: touching([
@@ -494,13 +485,6 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = Readonly<{ x: Value; y: Value }>;
 
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
-/** The area of a square of this side. */
-const square = (side: Value) =>
-  ({ operator: "*", left: side, right: side }) as const;
-
-/** Shares of the tape's depth round the core at which the roll is stated, falling. */
-const DEPTHS = [1, 0.75, 0.5, 0.25, 0.05] as const;
 
 /** Points of the cutter where the author states no number; estimated. */
 const TEETH: number = 12;

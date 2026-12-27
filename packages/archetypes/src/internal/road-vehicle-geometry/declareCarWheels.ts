@@ -13,7 +13,7 @@ import type { CarAffordance } from "./CarAffordance";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
-import { steeredWheelTable } from "./steeredWheelTable";
+import { steerWheel } from "./steerWheel";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
@@ -33,7 +33,7 @@ const WHEELS = [
  * rides its own vertical suspension on the chassis.
  */
 export function declareCarWheels(l: ICarLayout): ICarGroup {
-  const { wheelbase, wheelDiameter, steeringRatio, lockTurns, bumpTravel, droopTravel, tyreWidth } =
+  const { wheelbase, wheelDiameter, steeringRatio, bumpTravel, droopTravel, tyreWidth } =
     l.d;
   const radius: Bind<number> = {
     operator: "*",
@@ -140,18 +140,12 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
       steer === null
         ? []
         : [
-            {
-              type: "table" as const,
-              id: `${steer}Steering`,
-              leader: { of: "wheel" },
-              follower: { of: steer },
-              rows: steeredWheelTable<CarDimension>({
-                lock: scaled(180, lockTurns),
-                ratio: steeringRatio,
-                wheelbase,
-                offset: { operator: "*", left: side, right: pivot },
-              }),
-            },
+            steerWheel<CarDimension>({
+              id: steer,
+              ratio: steeringRatio,
+              wheelbase,
+              offset: { operator: "*", left: side, right: pivot },
+            }),
           ],
     ),
   };
