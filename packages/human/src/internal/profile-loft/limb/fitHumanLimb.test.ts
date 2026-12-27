@@ -384,4 +384,39 @@ describe("the skin of a trunk", (): void => {
       for (let direction: number = 0; direction < 360; direction += 15) assert.equal(one.radius(place, direction), other.radius(place, direction));
     }
   });
+
+  test("prepares lifts once per request and reuses the single walled skin without rebuilding splines", (): void => {
+    let heightReads = 0;
+    let wallReads = 0;
+    const wall = [90, 90, 90] as const;
+    const reach: IHumanLimbForm.IReach = {
+      ...FORM.reach,
+      get wall() {
+        ++wallReads;
+        return wall;
+      },
+    };
+    const form: IHumanLimbForm = {
+      ...FORM,
+      reach,
+      stations: [
+        station(0, { beside: 60 }),
+        station(1, { ratio: 1, beside: 90, outside: 100, median: { front: 95 } }),
+        station(2, { beside: 60 }),
+      ],
+    };
+    const swellings: Record<string, number> = {
+      get muscle() {
+        ++heightReads;
+        return 4;
+      },
+    };
+    const { skin, told } = fit({ girths: [500, 640, 500], swellings, sections: undefined, breast: undefined }, form);
+    assert.deepEqual(told, []);
+    // Heights are read once at request setup instead of once (or twice on walled legs) per round.
+    assert.equal(heightReads, 1);
+    // The reach object's wall is read once per round (cut) plus setup and final return, never duplicated for whole.
+    assert.ok(wallReads <= 20, `wall reads ${wallReads}`);
+    near(tapeHumanSkin(at(skin, 1)), 640, 0.01);
+  });
 });

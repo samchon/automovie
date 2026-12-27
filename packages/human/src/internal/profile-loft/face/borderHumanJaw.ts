@@ -1,25 +1,34 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryPchip64, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 
 /** Directions between which the end of the neck passes from under the angle of the jaw to the throat. Over half as many the skin under the jaw would fall in a step. */
 const ROUND: readonly [jaw: number, throat: number] = [15, 75];
+
+// The measured border stations are close to a parabola, but the
+// difference at the ramus would put the fold on a different row.
+// Continue the side level to the angle, then reflect the last interval
+// about the midline so that the two halves meet with the same tangent.
+const { gonion, jawSide, jawBack, jawMiddle, jawFront, menton, cervical } = HUMAN_HEAD_SITES.landmarks;
+const SITES = [gonion, jawSide, jawBack, jawMiddle, jawFront, menton];
+const BORDER = new AutoMovieGeometryPchip64(
+  [0, ...SITES.map((site) => site.direction), 2 * menton.direction - jawFront.direction],
+  [gonion.place, ...SITES.map((site) => site.place), jawFront.place],
+);
 /**
  * Both lines along which the skin folds under the jaw, in one direction from the side at 0 to the front at 90.
  *
  * @returns The place at which the neck ends, how far that line has passed from the side to the throat, and the place of the border of the jaw.
- *   All held places of the border lie on one parabola from the angle of the jaw to the menton.
+ *   The border passes through the held stations from the angle of the jaw to the menton.
  */
 export function borderHumanJaw(
   direction: number,
 ): { readonly place: number; readonly throatward: number; readonly border: number } {
-  const { gonion, menton, cervical }: typeof HUMAN_HEAD_SITES.landmarks = HUMAN_HEAD_SITES.landmarks;
   const throatward: number = U.smoothstepBetween(ROUND[0], ROUND[1], direction);
-  const ahead: number = Math.max(0, direction) / menton.direction;
   return {
     throatward,
     place: LEAVE + throatward * (cervical.place - LEAVE),
-    border: gonion.place - ahead * ahead * (gonion.place - menton.place),
+    border: BORDER.at(Math.max(0, Math.min(menton.direction, direction))),
   };
 }
 

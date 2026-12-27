@@ -56,7 +56,7 @@ interface IDrawing {
  * Right occurrences have a `.right` suffix.
  */
 export function subjects(
-  parameters?: IAutoMovieHumanParameters,
+  parameters?: IAutoMovieHumanParameters | null,
   factories?: IAutoMovieHumanPartFactories,
 ): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
   const offered: Record<string, IAutoMovieRenderDrawSubject> = {};
@@ -76,7 +76,8 @@ export function subjects(
     }
   }
   offer("", parameters ?? F1_PARAMETERS);
-  if (parameters === undefined) {
+  // The capture host supplies null when it has no props.
+  if (parameters === undefined || parameters === null) {
     for (const [name, person] of Object.entries(HUMAN_CAPTURE_PEOPLE))
       if (name === person.shape) offer(`${name}.`, person.parameters);
     for (const [name, person] of Object.entries(HUMAN_CAST))

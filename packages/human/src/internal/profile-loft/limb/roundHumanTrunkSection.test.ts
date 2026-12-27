@@ -2,11 +2,15 @@ import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import { fitHumanLimb } from "./fitHumanLimb";
+import { prepareHumanSections } from "./prepareHumanSections";
 import { shapeHumanLimb } from "./shapeHumanLimb";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
@@ -27,7 +31,56 @@ const form = (square: number): IHumanLimbForm => ({
 const section = (square: number): shapeHumanLimb.ISkin =>
   shapeHumanLimb(form(square), Array.from({ length: 3 }, () => (WIDTH + DEPTH) / 2), {});
 
-test.each([HUMAN_SQUARE_LIMITS[0], -0.2, -0.125, -0.05, 0])(
+test("an authored hollow trunk keeps both axes and its diagonal across the fitted corner limit", () => {
+  const builder = prepareHumanSections(
+    humanCanonicalJointsOf(F1_PARAMETERS),
+    humanBodyAnatomyResolve(F1_PARAMETERS),
+    undefined,
+    [{ region: "trunk", factory: "hollow", revision: "1" }],
+    { sections: { hollow: { revision: "1", prepare: ({ stations }) => ({
+      stations: stations.map((station) => ({ ...station, square: -0.5 })),
+    }) } } },
+    0.25,
+    [],
+  ).left.trunk!;
+  const waist = builder.stations.find(({ section }) => section === "waist")!;
+  assert.equal(waist.square, -0.5);
+  const source = form(waist.square);
+  const skin = shapeHumanLimb({
+    ...source, stations: source.stations.map((row, i) => i === 1 ? row : { ...row, square: 0 }),
+  }, [135, 135, 135], {});
+  const axis = M.atan2(DEPTH, WIDTH) * 180 / Math.PI;
+  const diagonal = M.hypot(WIDTH, DEPTH) / Math.SQRT2;
+  let last = diagonal;
+  for (let i = 0; i <= 40; ++i) {
+    const place = i / 40;
+    assert.ok(Math.abs(skin.radius(place, 0) - WIDTH) < 1e-9);
+    assert.ok(Math.abs(skin.radius(place, 90) - DEPTH) < 1e-9);
+    const radius = skin.radius(place, axis);
+    assert.ok(radius <= last + 1e-9 && radius >= diagonal / 2 - 1e-9);
+    last = radius;
+  }
+  assert.ok(Math.abs(last - diagonal / 2) < 1e-9);
+});
+
+test("the inward trunk extension keeps positive rays and the fitted tangent", () => {
+  const boundary = HUMAN_SQUARE_LIMITS[0];
+  const step = 1e-7;
+  const at = section(boundary);
+  const inside = section(boundary - step);
+  const outside = section(boundary + step);
+  const deep = section(-0.99);
+  for (let turn = 0; turn < 360; ++turn) {
+    const radius = at.radius(1, turn);
+    const low = deep.radius(1, turn);
+    assert.ok(low > 0 && low <= radius + 1e-9);
+    const before = radius - inside.radius(1, turn);
+    const after = outside.radius(1, turn) - radius;
+    assert.ok(Math.abs(before - after) < 1e-9, String(turn));
+  }
+});
+
+test.each([HUMAN_SQUARE_LIMITS[0], -0.2, -0.125, -0.05, 0, 0.125, HUMAN_SQUARE_LIMITS[1]])(
   "the tape touches every corner of the unmarked trunk at squareness %s",
   (square): void => {
     const skin = section(square);
@@ -62,6 +115,23 @@ test("the tangent around the trunk tends to that of the ellipse from either side
   for (const skin of [section(-1e-6), section(1e-6)])
     for (const turn of [0, 15, 30, 45, 60, 75, 90])
       assert.ok(Math.abs(slope(skin, turn) - slope(ellipse, turn)) < 1e-5);
+});
+
+test("editing the trunk through the ellipse keeps the same speed on every ray", () => {
+  const step = 1e-6;
+  const below = section(-step);
+  const at = section(0);
+  const above = section(step);
+  for (let turn = 0; turn <= 90; ++turn) {
+    const radius = at.radius(1, turn);
+    const x = radius * HUMAN_TAPE_DIRECTIONS[turn]!.cos / WIDTH;
+    const y = radius * HUMAN_TAPE_DIRECTIONS[turn]!.sin / DEPTH;
+    const speed = 4 * x * x * y * y;
+    for (const sign of [-1, 1]) {
+      const next = (sign < 0 ? below : above).radius(1, turn);
+      assert.ok(Math.abs((next - radius) / (sign * step * radius) - speed) < 1e-5, String(turn));
+    }
+  }
 });
 
 test("the three readings recover an inward trunk section from a round starting form", (): void => {

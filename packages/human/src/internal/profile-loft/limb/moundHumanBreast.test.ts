@@ -12,13 +12,20 @@ test("a breast is whole at its foremost point and gone at its edge", (): void =>
     assert.equal(moundHumanBreast(BASE, across, up), 0);
 });
 
-test("the fold is an edge while the upper, medial and lateral margins run out flat (C1)", (): void => {
+test("all four margins run out C1-smoothly while the lower pole stays fuller than the sides and upper pole", (): void => {
   const slopeUp = (up: number, step: number): number => moundHumanBreast(BASE, 0, up + step) / Math.abs(step);
   const slopeSide = (across: number, step: number): number => moundHumanBreast(BASE, across + step, 0) / Math.abs(step);
-  assert.ok(slopeUp(-64, 0.01) > 0.03);
+  // C1 smoothness: boundary slope vanishes as step -> 0 at all four poles.
+  assert.ok(slopeUp(-64, 1e-4) < slopeUp(-64, 0.01) / 3);
+  assert.ok(slopeUp(-64, 0.01) < 0.005);
   assert.ok(slopeUp(100, -0.01) < 0.001);
   assert.ok(slopeSide(66, -0.01) < 0.001);
   assert.ok(slopeSide(-66, 0.01) < 0.001);
+  // Teardrop asymmetry: at 90% radius, lower pole > lateral > upper pole.
+  const lower = moundHumanBreast(BASE, 0, -0.9 * BASE.fold);
+  const lateral = moundHumanBreast(BASE, 0.9 * BASE.half, 0);
+  const upper = moundHumanBreast(BASE, 0, 0.9 * BASE.upper);
+  assert.ok(lower > lateral && lateral > upper && upper > 0, `${lower}, ${lateral}, ${upper}`);
 });
 
 test("the upper pole is hollow from its middle on and wanes without a border", (): void => {

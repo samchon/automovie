@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -32,6 +33,32 @@ function tube(): { readonly positions: number[]; readonly indices: number[] } {
 
 const at = (bone: string, y: number): IAutoMovieResolvedBone => ({ bone, localRotation: still, worldRotation: still, worldPosition: { x: 0, y, z: 0 } });
 const REST: readonly IAutoMovieResolvedBone[] = [at("trunk", 1.95), at("limb", 1), at("end", 0.05)];
+
+test("a refined trunk cut is distinct from its requested level and the final limb owners", (): void => {
+  const { positions, indices } = tube();
+  // Lift the floor by 250 mm. The limb occupies the trunk down to 963 mm
+  // above the floor. Its own cut and the first free trunk plane cross the
+  // same band of triangles between 950 and 1000 mm.
+  const input = {
+    positions: positions.map((x, i) => i % 3 === 1 ? x + 0.25 : x), indices,
+    rest: [at("trunk", 1.8), at("limb", 1.25), at("end", 1.213), at("missing", 3.25)],
+    holds: [
+      { bone: "limb", toward: "end", height: 0.975 },
+      { bone: "trunk", toward: null, height: 0.986 },
+      { bone: "missing", toward: null, height: 3 },
+    ],
+  };
+  const plain = holdHumanSkinRings(input);
+  const planes: [string, number][] = [];
+  const observed = holdHumanSkinRings({ ...input, onTrunkPlane: (bone, y) => planes.push([bone, y]) });
+  assert.deepEqual(observed, plain);
+  assert.deepEqual(observed.missing, ["missing"]);
+  assert.equal(observed.held.size, 2 * AROUND);
+  assert.deepEqual([...new Set(observed.held.values())], ["limb"]);
+  assert.deepEqual(planes.map(([bone]) => bone), ["trunk"]);
+  // On a 1.25 mm grid from 986 mm, 962.25 clears the limb and 963.5 does not.
+  assert.ok(nclose(planes[0]![1], 1.21225, 1e-12));
+});
 
 test("no turn of a limb reaches past its two rings, and the skin blends between them", (): void => {
   const { positions, indices } = tube();

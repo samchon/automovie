@@ -96,7 +96,8 @@ export function standHumanTube(
     at: (place, direction) => move(tube.at(place, direction)),
     placeOf: (point) => tube.placeOf(back(point)),
     bearing: (point, place) => tube.bearing(back(point), place),
-    over: (point, place) => tube.over(back(point), place),
+    over: (point, place, contact) => tube.over(back(point), place, contact && ((skin, middle) =>
+      contact(move(skin), middle && move(middle)))),
   };
 }
 

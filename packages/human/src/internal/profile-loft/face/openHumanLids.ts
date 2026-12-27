@@ -12,6 +12,7 @@ import type {
 import { humanEyeGlobeDerive } from "../../head/eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
 import { shareHumanHeadMean } from "../../head/head-anatomy/shareHumanHeadMean";
+import { HUMAN_LID_CREASE } from "./HUMAN_LID_CREASE";
 import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 
@@ -30,17 +31,21 @@ const CORNERS: number = -0.019;
  *   seen from the front: 2.4 (2.6) and 0.8 (2.8)
  */
 const TILT: readonly [women: number, men: number] = [2.4, 0.8];
-/** How far the skin goes back in the crease of the upper lid where the person states none, as a share of the fissure's length. ESTIMATE: read on one woman. */
-const CREASE_DEPTH: number = 0.00347;
+/**
+ * How far the skin goes back in the crease of the upper lid where the person states none, as a share of the fissure's length.
+ * ESTIMATE: ~1.0–1.1 mm supratarsal sulcus depth on a 29–31 mm adult fissure; holds across adults when scaled by fissure length.
+ */
+const CREASE_DEPTH: number = 0.036;
 /** Shares of the fissure's height over and under the intercanthal line. */
 const UPPER: number = 0.508;
 const LOWER: number = 0.492;
 /**
  * Course of the margins in a coordinate centred on the pupil. Skew retains
- * the difference in curvature at the medial and lateral corners.
+ * the difference in curvature at the medial and lateral corners, while fullness
+ * shapes natural almond canthi without blunt vertical corner walls.
  */
 const SKEW: number = 1.056;
-const FULLNESS: number = 0.739;
+const FULLNESS: number = 0.85;
 /**
  * The margin's front edge stands this far off the eyeball in the corners and in
  * the middle of each lid: the lashes' edge of the upper lid lies further out, and
@@ -53,13 +58,13 @@ const SHORTER: number = 0.0442;
 const LOWERED: number = 0.0284;
 /** The lids leave the eyeball at this share of its radius and run on straight. */
 const TANGENT: number = 0.842;
-/** The inner corner lies this share of the fissure's length ahead of the shell, on the caruncle. */
-const CARUNCLE: number = 0.188;
+/** The inner corner lies this share of the fissure's length ahead of the shell, on the caruncle (~3.9 mm on a 30 mm fissure). ESTIMATE: holds across child and adult eyes when scaled by fissure length. */
+const CARUNCLE: number = 0.13;
 
-/** Breadths of the lids' skin from the margin up to the brow, down to the cheek and out to both sides, as shares of the fissure's length. */
+/** Breadths of the lids' skin from the margin up to the brow, down over the infraorbital rim to the cheek, and out to both sides, as shares of the fissure's length. */
 const BREADTH = {
   up: 0.5363,
-  down: 0.5047,
+  down: 0.7,
   inside: 0.36,
   outside: 0.4101,
 } as const;
@@ -93,6 +98,9 @@ export function openHumanLids(
   const upward: number = Math.max(
     BREADTH.up * length,
     (foldHeight + OVER * length) / LAP,
+    // Leave the crease itself clear of the shared strip, even on a
+    // high fold. Both the head and the lid read this same breadth.
+    (foldHeight + HUMAN_LID_CREASE * length) / UNDER,
   );
   const inside: number = face.intercanthalWidth / 2 - eye[0];
   const globe = resolveHumanEyeGlobe(face.eyeGlobe?.[side]);
@@ -210,11 +218,20 @@ export function openHumanLids(
     if (i > 0 && i < POINTS)
       rim[2 * POINTS - i] = [x, level(share, course, "lower", 0)];
   }
-  const segments = rim.map(([x, y], i) => {
-    const [end, high] = rim[(i + 1) % rim.length]!;
+  const segment = (x: number, y: number, end: number, high: number): ISegment => {
     const dx: number = end - x;
     const dy: number = high - y;
     return { x, y, dx, dy, squared: dx * dx + dy * dy };
+  };
+  const segments: ISegment[] = rim.flatMap(([x, y], i) => {
+    const [end, high] = rim[(i + 1) % rim.length]!;
+    // Include the pupil station used by the lid loft. In a level eye
+    // the normal at this extremum is exactly vertical.
+    if (x * end < 0) {
+      const at: number = level(-inside / across, 1, i < POINTS ? "upper" : "lower", 0);
+      return [segment(x, y, 0, at), segment(0, at, end, high)];
+    }
+    return [segment(x, y, end, high)];
   });
   return {
     eye,
@@ -231,8 +248,7 @@ export function openHumanLids(
     margin: (share, lid) => edge(share, lid, false),
     beside: (left, up) => {
       const share: number = (left - inside) / across;
-      let x: number = 0;
-      let y: number = Infinity;
+      let vertical: number = Infinity;
       if (share >= 0 && share <= 1) {
         const course: number = fullness(share);
         const high: number = level(share, course, "upper", 0);
@@ -240,11 +256,13 @@ export function openHumanLids(
         if (up <= high && up >= low) return 0;
         // The analytic margin at this abscissa closes the small crescent
         // between the actual opening and its polygon.
-        y = up - (up > high ? high : low);
+        vertical = up > high ? up - high : low - up;
       }
       // Sink the skull by distance to the whole margin. Using only the
       // stations leaves a ridge halfway between each consecutive pair.
-      let least: number = y * y;
+      let x: number = 0;
+      let y: number = 0;
+      let least: number = Infinity;
       for (const edge of segments) {
         const a: number = left - edge.x;
         const b: number = up - edge.y;
@@ -260,12 +278,24 @@ export function openHumanLids(
           y = over;
         }
       }
-      return Math.sqrt(least) / breadth(x, y);
+      // The exact vertical can shorten the distance over a chord.
+      // Keep the direction of the closest margin throughout: switching
+      // the breadth to vertical at equal distances makes a step.
+      return Math.min(vertical, Math.sqrt(least)) / breadth(x, y);
     },
     half: [across / 2, height / 2],
     inner: (share, lid) => edge(share, lid, true),
   };
 }
+/** One projected chord of the lid margin, in millimetres. */
+interface ISegment {
+  readonly x: number;
+  readonly y: number;
+  readonly dx: number;
+  readonly dy: number;
+  readonly squared: number;
+}
+
 /**
  * From this share of their breadth on the lids go under the skin of the head, which itself goes under them inside the smaller share.
  * Each of the two leaves the other over 4 mm at least on a fissure of 30 mm, and they lie in one skin over 1 mm.

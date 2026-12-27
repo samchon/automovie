@@ -26,6 +26,13 @@ export function fitHumanNeckTapes<T extends ITrial>(
     base === null ? 0 : body.neckBaseCircumference - base,
   ];
   const farOf = (one: T): number => Math.max(...errorsOf(one).map(Math.abs));
+  const accept = (one: T): void => {
+    ++trials;
+    if (one.girth !== null && one.base !== null && farOf(one) < farOf(best)) {
+      best = one;
+      selected = trials;
+    }
+  };
   const result = (stop: IFit<T>["stop"]): IFit<T> => ({
     drawn: best,
     trials,
@@ -34,7 +41,8 @@ export function fitHumanNeckTapes<T extends ITrial>(
   });
   if (now.girth === null || now.base === null) return result("missing");
   let residual: number = farOf(now);
-  for (let i: number = 0; i < rounds && residual > tape; ++i) {
+  let reach = MOST * radius;
+  while (trials <= rounds && residual > tape) {
     // A missing section gives no slope for a coupled correction.
     if (now.girth === null || now.base === null) return result("missing");
     const [[a, b], [c, d]] = slopes;
@@ -42,8 +50,8 @@ export function fitHumanNeckTapes<T extends ITrial>(
     const whole: number = a * d - b * c;
     if (whole === 0 || a === 0) return result("singular");
     const move = (one: number): number => Math.max(
-      -MOST * radius,
-      Math.min(MOST * radius, one),
+      -reach,
+      Math.min(reach, one),
     );
     const wider: number = move((a * base - c * girth) / whole);
     // A base that can go no farther leaves its tape as it is, and the neck has its own beside it.
@@ -55,16 +63,41 @@ export function fitHumanNeckTapes<T extends ITrial>(
       now.wide + wider,
       now,
     );
-    ++trials;
+    accept(next);
     if (next.girth === null || next.base === null) return result("missing");
     // A bound may shorten the last step without spoiling its reading.
     // Judge it before deciding whether another secant can be formed.
     residual = farOf(next);
-    if (residual < farOf(best)) {
-      best = next;
-      selected = trials;
-    }
     if (residual <= tape) return result("met");
+    // The base can also cross the narrowing part of the neck. There
+    // its two tape responses need not have the same signs as those of
+    // a cylinder. After a rejected trial measure both columns at the
+    // best closed section, not a secant across the rejected step.
+    if (residual >= farOf(now) && trials + 2 <= rounds + 1) {
+      const root = best;
+      if (root.girth === null || root.base === null) return result("missing");
+      const step = Math.min(reach, tape);
+      const up = draw(root.size + (root.size + step > SHARE[1] * radius ? -step : step), root.wide, root);
+      accept(up);
+      if (farOf(best) <= tape) return result("met");
+      const out = draw(root.size, root.wide + (root.end > 0 ? -step : step), root);
+      accept(out);
+      if (farOf(best) <= tape) return result("met");
+      if (up.girth === null || up.base === null || out.girth === null || out.base === null)
+        return result("missing");
+      const dr = up.size - root.size;
+      const dw = out.wide - root.wide;
+      if (!dr || !dw) return result("stationary");
+      const column = (initial: number, one: number, other: number): readonly [number, number] => {
+        const wide = (other - initial) / dw;
+        return [(one - initial - wide * (up.wide - root.wide)) / dr, wide];
+      };
+      slopes = [column(root.girth, up.girth, out.girth), column(root.base, up.base, out.base)];
+      reach /= 2;
+      now = best;
+      residual = farOf(best);
+      continue;
+    }
     const [x, y]: [number, number] = [
       next.size - now.size,
       next.wide - now.wide,

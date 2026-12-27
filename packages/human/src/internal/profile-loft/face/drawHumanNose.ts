@@ -7,6 +7,7 @@ import type {
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanNose } from "./IHumanNose";
+import { prepareHumanNoseWall } from "./prepareHumanNoseWall";
 
 /** Finest cell as a share of the way from the subnasale to the tip, 0.7 mm at 19.7 mm. */
 const DETAIL_SHARE: number = 0.035;
@@ -32,12 +33,12 @@ interface ISection {
  * wings. Under the bone the walls lie in the wings, and the ridge widens into the tip.
  */
 const RIDGE: readonly ISection[] = [
-  { at: 0, base: 0.58, crest: 0.42, tip: 0 },
-  { at: 0.1, base: 0.61, crest: 0.4, tip: 0 },
-  { at: 0.25, base: 0.7, crest: 0.36, tip: 0 },
-  { at: 0.48, base: 0.8, crest: 0.31, tip: 0 },
-  { at: 0.7, base: 0.88, crest: 0.55, tip: 0.2 },
-  { at: 0.85, base: 0.93, crest: 0.7, tip: 0.6 },
+  { at: 0, base: 0.58, crest: 0.3, tip: 0 },
+  { at: 0.1, base: 0.61, crest: 0.28, tip: 0 },
+  { at: 0.25, base: 0.7, crest: 0.26, tip: 0 },
+  { at: 0.48, base: 0.8, crest: 0.25, tip: 0 },
+  { at: 0.7, base: 0.88, crest: 0.52, tip: 0.2 },
+  { at: 0.85, base: 0.93, crest: 0.68, tip: 0.6 },
   { at: 1, base: 0.94, crest: 0.55, tip: 1 },
 ];
 /** Millimetres of the radius in which the forehead goes over into the ridge under the root. ESTIMATE: the bend between both looks round on a face. */
@@ -54,8 +55,6 @@ const FREE: number = 0.85;
 const OVER: number = 0.08;
 /** The ridge stands at least this share of the length over the cheek, also where it comes up from under that skin. */
 const LEAST: number = 0.1;
-/** Under the skin of the face the side runs on aside by this much for each millimetre that it goes in. */
-const RUN: number = 0.4;
 /** Heights of a section over its foot at which its points lie. */
 const HEIGHTS: readonly number[] = [
   1, 0.985, 0.93, 0.83, 0.7, 0.54, 0.38, 0.23, 0.1, 0,
@@ -91,17 +90,18 @@ interface IOval {
  * rim 1.5 mm over the subnasale at the widest place, over which the columella shows by as much from the side.
  */
 const WING: readonly IOval[] = [
-  { ahead: -0.62, aside: 0.68, inside: 0.16, low: -0.12, high: -0.44 },
-  { ahead: -0.36, aside: 0.9, inside: 0.28, low: -0.09, high: -0.57 },
-  { ahead: -0.06, aside: 1, inside: 0.34, low: -0.075, high: -0.65 },
-  { ahead: 0.2, aside: 0.88, inside: 0.32, low: -0.035, high: -0.62 },
-  { ahead: 0.44, aside: 0.68, inside: 0.25, low: -0.005, high: -0.5 },
-  { ahead: 0.64, aside: 0.32, inside: 0.08, low: -0.04, high: -0.36 },
+  { ahead: -0.62, aside: 0.6, inside: 0.15, low: -0.06, high: -0.38 },
+  { ahead: -0.36, aside: 0.88, inside: 0.26, low: -0.065, high: -0.55 },
+  { ahead: -0.06, aside: 1, inside: 0.34, low: -0.055, high: -0.65 },
+  { ahead: 0.2, aside: 0.88, inside: 0.32, low: -0.015, high: -0.62 },
+  { ahead: 0.44, aside: 0.68, inside: 0.25, low: 0.005, high: -0.5 },
 ];
 /** Powers of its section: under the middle it is a rim round by about half its thickness beside the nostril, and upwards it thins out into the wall. */
 const RIM: readonly [under: number, upper: number] = [0.72, 1.35];
 /** Ways ahead at which the wing ends in the cheek and in the tip. */
 const WING_ENDS: readonly [behind: number, front: number] = [-0.85, 0.82];
+/** Inner edge and estimated centre height where the alar rim reaches the lobule. */
+const RIM_END = { inside: 0.08, out: -0.2 } as const;
 /**
  * The columella runs from the lip to the tip. Its foot spreads under both nostrils into their sills, which lie higher than it.
  * Between them it takes the share of the width that `layHumanNose` leaves beside the nostrils. Its front end lies inside the ball of the
@@ -109,11 +109,10 @@ const WING_ENDS: readonly [behind: number, front: number] = [-0.85, 0.82];
  */
 const COLUMELLA: readonly IOval[] = [
   { ahead: -0.3, aside: 0.72, inside: -0.72, low: -0.04, high: -0.5 },
-  { ahead: -0.1, aside: 0.66, inside: -0.66, low: -0.03, high: -0.5 },
-  { ahead: 0.04, aside: 0.4, inside: -0.4, low: 0, high: -0.45 },
-  { ahead: 0.2, aside: 0.24, inside: -0.24, low: 0.015, high: -0.4 },
-  { ahead: 0.42, aside: 0.21, inside: -0.21, low: 0.015, high: -0.4 },
-  { ahead: 0.62, aside: 0.24, inside: -0.24, low: -0.02, high: -0.4 },
+  { ahead: -0.1, aside: 0.64, inside: -0.64, low: -0.03, high: -0.5 },
+  { ahead: 0.04, aside: 0.38, inside: -0.38, low: 0, high: -0.45 },
+  { ahead: 0.22, aside: 0.24, inside: -0.24, low: 0.015, high: -0.4 },
+  { ahead: 0.44, aside: 0.27, inside: -0.27, low: 0.02, high: -0.4 },
 ];
 const COLUMELLA_ENDS: readonly [behind: number, front: number] = [-0.5, 0.8];
 
@@ -146,6 +145,28 @@ export function drawHumanNose(
     return [ahead + size * on, out + size * down];
   };
   const middle: AutoMovieVector2Tuple = about([far, over], -round, upright);
+  // The medial crura diverge into the tip. At its equator the last
+  // column section touches the inferior pole. Halving the height
+  // requires scaling its width by sqrt(1/2) for the same curvature
+  // there (the transverse radius of curvature is width² / height).
+  const dome: IOval = {
+    ahead: middle[0] / long, aside: TIP.half * Math.SQRT1_2, inside: -TIP.half * Math.SQRT1_2,
+    low: (middle[1] + round) / long, high: middle[1] / long,
+  };
+  // In the unit section of the lobule, keep the direction n to the
+  // estimated wing centre and its inner edge. The circle (1-q)n + q u
+  // touches the lobule at n. Using the original meridian u keeps the
+  // outer, inferior and inner rails in phase with the preceding rim.
+  const inner: number = RIM_END.inside / TIP.half;
+  const x: number = (1 + inner) / 2;
+  const y: number = (RIM_END.out - dome.high) / TIP.round;
+  const distance: number = AutoMovieGeometryMath.hypot(x, y);
+  const q: number = (x - inner * distance) / (x + distance);
+  const centre: number = dome.high + TIP.round * (1 - q) * y / distance;
+  const wing: IOval = {
+    ahead: dome.ahead, aside: RIM_END.inside + 2 * q * TIP.half, inside: RIM_END.inside,
+    low: centre + q * TIP.round, high: centre - q * TIP.round,
+  };
   const before: AutoMovieVector2Tuple = about([root, top], ROOT, upright);
   // One line touches the bend before the root and the round of the tip, the one from behind it and the other from before it.
   const [run, fall]: [number, number] = [
@@ -186,25 +207,13 @@ export function drawHumanNose(
     const [foot, own]: [number, number] = [base * half, crest * half];
     const cheek: number = Math.min(ridge - LEAST * long, skin(foot, level));
     const high: number = ridge - cheek;
-    /** Way down from the crest for each millimetre by which the root grows. */
-    const steep: number = high / (AutoMovieGeometryMath.hypot(foot, own) - own);
+    const width: (under: number) => number =
+      prepareHumanNoseWall(high, foot, own, tip, size * round, size * wide, UNDER * long);
     const side = HEIGHTS.map((
       height,
     ): readonly [left: number, ahead: number] => {
       const under: number = (1 - height) * (high + UNDER * long);
-      if (under > high) return [foot + RUN * (under - high), ridge - under];
-      const reach: number = own + under / steep;
-      const wall: number = Math.sqrt(reach * reach - own * own);
-      if (tip === 0) return [wall, ridge - under];
-      // The tip is an oval, from whose side the wall goes on to the cheek.
-      const [deep, broad]: [number, number] = [size * round, size * wide];
-      // At the equator the cheek may coincide with the end of the oval.
-      // Only a wall beyond it has a nonzero run to interpolate over.
-      const inside: number = 1 - under / deep;
-      const oval: number = under <= deep
-        ? broad * Math.sqrt(1 - inside * inside)
-        : broad + (under - deep) * (foot - broad) / (high - deep);
-      return [wall + tip * (oval - wall), ridge - under];
+      return [width(under), ridge - under];
     });
     const [last] = side.at(-1)!;
     const back: number = skin(0, level) - BEHIND.middle * long;
@@ -273,9 +282,9 @@ export function drawHumanNose(
     );
     return {
       detail,
-      rows: ovals.map((one) => oval(one, power)),
+      rows: ovals.map((one) => oval(one, one === wing ? [1, 1] : power)),
       start: end(ovals[0]!, ends[0]),
-      end: end(ovals.at(-1)!, ends[1]),
+      end: end(ovals.at(-1)!, Math.max(ends[1], (1 + dome.ahead) / 2)),
     };
   };
   return {
@@ -290,7 +299,7 @@ export function drawHumanNose(
       start: place(0, root - BEHIND.middle * long / 2, top - 2 * OVER * down),
       end: place(0, middle[0], middle[1] + round),
     },
-    noseWing: body(WING, WING_ENDS, RIM),
-    columella: body(COLUMELLA, COLUMELLA_ENDS, [1, 1]),
+    noseWing: body([...WING, wing], WING_ENDS, RIM),
+    columella: body([...COLUMELLA, dome], COLUMELLA_ENDS, [1, 1]),
   };
 }

@@ -22,6 +22,50 @@ const ROUND_OFF: number = 1e-9;
 /** A corner turns within half a helix, and its last point lies an eighth of the curve before its end. */
 const ROUNDING: number = 0.5 / (8 * 8);
 
+test("an inclined cheek supports the lobule without displacing the crown or tragion", () => {
+  const tragion: AutoMovieVector3Tuple = [65, 1500, 0];
+  const level = shapeHumanEar({ tragion, side: () => 65 }, { length: 64, breadth: 30, protrusion: 16 });
+  const crown = level.place(level.edge(0.5));
+  const side = (y: number): number => 65 + Math.min(0, y - 1500) / 3;
+  for (const plateThickness of [4, 5]) {
+    const ear = shapeHumanEar({ tragion, side }, { length: 64, breadth: 30, protrusion: 16, plateThickness });
+    assert.deepEqual(ear.place([0, 0, 0]), tragion);
+    assert.deepEqual(ear.place(ear.edge(0.5)), crown);
+    // On the 16–30–34 plate the transverse component of its normal
+    // is 30/34. The front half of the lobule runs from .90 to 1.
+    const [x, y] = ear.place(ear.edge(0.95));
+    assert.ok(nclose(x - side(y), plateThickness * 30 / 34, ROUND_OFF));
+    assert.deepEqual(ear.edge(0.95), level.edge(0.95));
+  }
+});
+
+test("the natural plate meets a steep cheek along its own outward axis", () => {
+  const side = (_y: number, z: number): number => 65 - 2.2 * z;
+  const ear = shapeHumanEar({ tragion: [65, 1500, 0], side },
+    { length: 64, breadth: 30, protrusion: 16 });
+  for (const back of [2, 5, 9]) {
+    const distance = ear.head(back, 0);
+    const [x, y, z] = ear.place([back, 0, distance]);
+    assert.ok(nclose(x, side(y, z), ROUND_OFF), JSON.stringify({ back, distance, x, y, z }));
+  }
+});
+
+test("a transformed ear keeps the skull crossing when a secant runs past it", () => {
+  const ear = shapeHumanEar({ tragion: [65, 1500, 0], side: () => 65 },
+    { length: 64, breadth: 30, protrusion: 0 });
+  const samples: number[] = [];
+  const out = ear.head(0, 0, ([, , x]) => {
+    samples.push(x);
+    // A steep far wall followed by a level shoulder leaves the
+    // secant without a slope after it has bracketed the crossing.
+    const gap = Math.min(2, 10 * (1 - x));
+    return [65 - gap, 1500, 0];
+  });
+  assert.deepEqual(samples.slice(0, 2), [0, 2]);
+  assert.ok(samples.slice(2).every((x) => x > 0 && x < 2));
+  assert.ok(Math.abs(out - 1) < ROUND_OFF, samples.join(", "));
+});
+
 test("the conchal floor stays inside its measured rim as the lobule and bowl change", () => {
   const head: Parameters<typeof shapeHumanEar>[0] = { tragion: [65, 1500, 0], side: () => 65 };
   const own = { length: 66, breadth: 30, protrusion: 19 };

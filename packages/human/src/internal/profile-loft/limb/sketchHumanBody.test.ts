@@ -18,6 +18,8 @@ import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { layHumanTrunk } from "./layHumanTrunk";
+import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
+import { seatHumanShoulder } from "./seatHumanShoulder";
 import { sketchHumanBody } from "./sketchHumanBody";
 import { sliceHumanSkin } from "./sliceHumanSkin";
 
@@ -45,9 +47,18 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
     const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(parameters);
     const root: ISketch = headOf(joints);
     let drawn: ReturnType<typeof sketchHumanBody> | undefined;
-    const layout = (): ReturnType<typeof sketchHumanBody> => drawn ??= sketchHumanBody(joints, body, layHumanTrunk(joints, body), root);
+    let base: IHumanTrunk | undefined;
+    const foundation = (): IHumanTrunk => {
+      base ??= layHumanTrunk(joints, body);
+      return base;
+    };
+    const layout = (): ReturnType<typeof sketchHumanBody> => {
+      drawn ??= sketchHumanBody(joints, body, foundation(), root);
+      return drawn;
+    };
     afterAll((): void => {
       drawn = undefined;
+      base = undefined;
     });
 
     test("lie close together", (): void => {
@@ -94,13 +105,56 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
 
     if (parameters === F1_PARAMETERS) test("an isolated arm and leg keep the rows of the complete drawing", (): void => {
       const full = layout();
+      const alone = drawHumanTestBody(parameters, undefined, "arm");
+      assert.equal(alone.ridge, undefined);
+      assert.ok(alone.sketches.arm);
+      for (const name of ["head", "trunk", "leg", "leg.right"]) assert.equal(alone.sketches[name], undefined);
       for (const part of ["arm", "leg"] as const) {
-        const { sketches } = drawHumanTestBody(parameters, undefined, part);
+        // A shoulder and a seat are shared inputs. Draw the part afresh
+        // without the other limbs on exactly the same fitted trunk.
+        const { sketches } = drawHumanTestBody(parameters, undefined, part, foundation());
         assert.ok(sketches[part]);
         assert.equal(sketches.head, undefined);
         assert.equal(sketches[part === "arm" ? "leg" : "arm"], undefined);
+        if (part === "arm") assert.equal(sketches["leg.right"], undefined);
         for (const [name, piece] of Object.entries(sketches))
           assert.deepEqual(piece.rows, full[name]!.rows, name);
+      }
+    });
+
+    if (parameters === F1_PARAMETERS) test("both shoulder drawings approach the trunk on either side of their intersection", () => {
+      const draw = prepareHumanBodyDrawing.upper(body);
+      const trunk = foundation();
+      const arm = draw.arm(joints, [], undefined, trunk.form.shoulder);
+      const hand = draw.hand(arm, joints, {});
+      const gap = (p: AutoMovieVector3Tuple) => {
+        const place = trunk.tube.placeOf(p);
+        return place === null ? undefined : trunk.tube.over(p, place);
+      };
+      for (const original of [draw.shoulder(arm), hand.arm.rows]) {
+        const seated = seatHumanShoulder(original, trunk.tube, joints, body, arm.girdle);
+        if (original === hand.arm.rows) assert.deepEqual(seated, layout().arm!.rows);
+        const samples: number[][] = [];
+        original.forEach((row, i) => row.forEach((p, j) => {
+          const k = (j + 1) % row.length;
+          const q = row[k]!;
+          const a = seated[i]![j]!;
+          const b = seated[i]![k]!;
+          if (p === a && q === b) return;
+          const start = gap(p);
+          const end = gap(q);
+          if (start === undefined || end === undefined || start * end > 0) return;
+          const left = gap(a)!;
+          const right = gap(b)!;
+          const before = Math.abs(start - end) / V.norm(V.sub(p, q));
+          const after = Math.abs(left - right) / V.norm(V.sub(a, b));
+          samples.push([start, end, left, right, before, after]);
+        }));
+        assert.ok(samples.length > 0);
+        for (const [start, end, left, right, before, after] of samples) {
+          assert.ok(Math.abs(left!) <= Math.abs(start!) && Math.abs(right!) <= Math.abs(end!), JSON.stringify(samples));
+          assert.ok(after! < before!, JSON.stringify(samples));
+        }
       }
     });
 

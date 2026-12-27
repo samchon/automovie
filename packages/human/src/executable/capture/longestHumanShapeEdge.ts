@@ -15,11 +15,15 @@ export function longestHumanShapeEdge(
     const j: number = i % 3 === 2 ? i - 2 : i + 1;
     const a: number = indices ? indices[i]! : i;
     const b: number = indices ? indices[j]! : j;
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 ||
+      3 * a + 2 >= positions.length || 3 * b + 2 >= positions.length)
+      throw new RangeError(`Invalid edge from ${a} to ${b}.`);
     const x: number = positions[3 * a]! - positions[3 * b]!;
     const y: number = positions[3 * a + 1]! - positions[3 * b + 1]!;
     const z: number = positions[3 * a + 2]! - positions[3 * b + 2]!;
     const square: number = x * x + y * y + z * z;
-    if (!Number.isFinite(square)) throw new RangeError(`Invalid edge from ${a} to ${b}.`);
+    // Squaring a separation can overflow even when both endpoints fit.
+    if (square === Infinity) throw new RangeError(`Invalid edge from ${a} to ${b}.`);
     if (square <= longest) continue;
     from = a;
     to = b;

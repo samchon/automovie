@@ -96,18 +96,42 @@ export function layHumanThigh(
   // tangent of the parabola through the three fitted front points instead.
   const span = free - tape;
   const run = tape - seat;
-  let correction: number | undefined;
-  const frontSlope = (): number => {
-    const top = half(seat, 90)[2];
-    const front = meet(90)[2];
-    const bottom = thigh.at(free, 90)[2];
-    const slope = ((front -
-      top) / run * span +
-      (bottom -
-      front) / span * run) /
-      (run +
-      span);
-    return slope - (thigh.at(tape + NEAR, 90)[2] - atTape(90)[2]) / NEAR;
+  // The foremost column changes between the seat and the fold. A
+  // correction read only at 90 degrees gives the neighbouring columns
+  // the wrong slope. Carry the actual front and outer profiles separately.
+  const slopes = new Map<number, readonly [number, number]>();
+  const slopeAt = (turn: number): readonly [number, number] => {
+    const known = slopes.get(turn);
+    if (known) return known;
+    const seam = meet(turn);
+    const top = half(seat, turn);
+    const end = thigh.at(free, turn);
+    const next = thigh.at(tape + NEAR, turn);
+    const own = atTape(turn);
+    const delta = (axis: 0 | 2): number => {
+      const before = (seam[axis] - top[axis]) / run;
+      const after = (end[axis] - seam[axis]) / span;
+      return (before * span + after * run) / (run + span) - (next[axis] - own[axis]) / NEAR;
+    };
+    const weight = (distance: number, size: number): number => {
+      const share = size > 0 ? Math.min(1, Math.max(0, distance / size)) : 0;
+      return share * share;
+    };
+    const x = atTape(90)[0];
+    const z = atTape(0)[2];
+    // Where the fold begins to hold the back, its foot rises over the tape and
+    // meets this curve inside the interval. The outer tangent has gone there.
+    const loose = 1 - U.smoothstepBetween(
+      0,
+      runHumanFold.BACK[0],
+      (ahead - seam[2]) / (ahead - fold.seat.back),
+    );
+    const change = [
+      delta(0) * weight(own[0] - x, atTape(180)[0] - x) * loose,
+      delta(2) * weight(own[2] - z, atTape(90)[2] - z) * loose,
+    ] as const;
+    slopes.set(turn, change);
+    return change;
   };
   const between = (place: number, turn: number): AutoMovieVector3Tuple => {
     const t = (place - tape) / span;
@@ -116,17 +140,14 @@ export function layHumanThigh(
       V.scale(moreAt(turn), 1 - U.smoothstepBetween(0, 1, t)),
     );
     if (place <= tape || run <= 0) return point;
-    const depth = atTape(90)[2] - atTape(0)[2];
-    const ahead = atTape(turn)[2] - atTape(0)[2];
-    if (ahead <= 0 || depth <= 0) return point;
+    const [side, front] = slopeAt(turn);
     // The Hermite tangent term vanishes at both tapes and leaves the free
     // slope intact. Its square weight meets the sides with zero slope too.
-    const share = Math.min(1, ahead / depth);
-    correction ??= frontSlope();
+    const way = (place - tape) * (1 - t) * (1 - t);
     return [
-      point[0],
+      point[0] + side * way,
       point[1],
-      point[2] + correction * (place - tape) * (1 - t) * (1 - t) * share * share,
+      point[2] + front * way,
     ];
   };
   let level: number | undefined;
@@ -157,17 +178,18 @@ export function layHumanThigh(
       if (!ROUND.includes(inmost)) check(inmost);
     }
     const [bone]: AutoMovieVector3Tuple = thigh.frame(place).origin;
-    if (past === 0 || point[0] >= bone) return point;
+    const excess = Math.max(past, clear - point[0]);
+    if (excess === 0 || point[0] >= bone) return point;
     const [own, wall]: [number, number] = [bone - point[0], bone - clear];
     // Cut off at once, only the innermost line would follow the plane out of the tape, and the skin beside it would turn there.
-    const led: number = own * wall / (wall + past);
+    const led: number = own * wall / (wall + excess);
     const cut: number = roundHumanLess(
       own,
       wall,
-      Math.min(past, HUMAN_WALL_CORNER * thigh.girdle),
+      Math.min(excess, HUMAN_WALL_CORNER * thigh.girdle),
     );
     return [
-      bone - led - U.smoothstepBetween(0, LED, past) * (cut - led),
+      bone - led - U.smoothstepBetween(0, LED, excess) * (cut - led),
       point[1],
       point[2],
     ];
@@ -201,7 +223,7 @@ export function layHumanThigh(
     ];
     const own: IWay = {
       foot,
-      ...bendHumanThigh(from, to, leave!, reach!, held),
+      ...bendHumanThigh(from, to, leave!, reach!, held, (t) => clearAt(seat + t * (foot - seat))),
     };
     ways.set(turn, own);
     return own;

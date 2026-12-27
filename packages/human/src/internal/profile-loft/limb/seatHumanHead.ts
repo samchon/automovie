@@ -49,71 +49,104 @@ export function seatHumanHead(
     (place) => (place === null || place >= tip ? [] : [place]),
   );
   if (!start.length) return head;
-  // The rows of the head lean over the sections of the trunk. The whole first one lies at the full depth.
-  const from: number = Math.max(...start);
-  const root: number = meanOf(start);
-  const { middle, ring }: IRoom = roomOf(trunk, root, depth * half);
-  const rows: AutoMovieVector3Tuple[][] = head.rows.map((row, i) => {
-    // A tilted cap may straddle the tip plane or extend past the trunk.
-    // Its outside samples still belong to the buried ring. Leaving even
-    // one on the original outline exposes the fan that closes the head.
-    if (i === 0) {
-      const { origin, front, side, along } = trunk.frame(root);
-      const centre = V.add(origin, V.scale(front, middle));
-      // A displaced outline can pass entirely in front of the neck
-      // axis. A radial projection from that axis doubles back. Keep
-      // the original bearings only when they wind once in row order.
-      const rays = row.map((point) => trunk.bearing(point, root).out);
-      let crossings = 0;
-      const ordered: boolean = rays.every((ray, k) => {
-        const next = rays[(k + 1) % rays.length]!;
-        if (V.dot(ray, side) <= 0 && V.dot(next, side) > 0) ++crossings;
-        return V.dot(V.cross(ray, next), along) < 0;
-      }) && crossings === 1;
-      return rays.map((ray, k) => {
-        if (ordered) return V.add(centre, V.scale(ray, ring));
-        // The head row starts at the nape, passes the left side and
-        // reaches the throat halfway round, even on a tilted section.
-        const turn: number = 2 * Math.PI * k / rays.length;
-        return V.combine([
-          [1, centre], [ring * AutoMovieGeometryMath.sin(turn), side],
-          [-ring * AutoMovieGeometryMath.cos(turn), front],
-        ]);
-      });
-    }
+  // The rows of the head lean over the sections of the trunk. Each
+  // meridian sinks from its own first place. A common one would hold
+  // every lower part of the next rows on the ring of the root, beside
+  // columns that have left it, and draw pleats round it.
+  const from = (k: number): number => {
+    const place: number | null = firstPlaces[k] ?? null;
+    return place === null || place >= tip ? highest : place;
+  };
+  const highest: number = Math.max(...start);
+  // The front of a head has many more columns than the back. The
+  // middle of a tilted section is halfway between its extreme levels.
+  const root: number = middleOf(start);
+  const { middle, ring, centre }: IRoom = roomOf(trunk, root, depth * half);
+  const rows: AutoMovieVector3Tuple[][] = head.rows.slice(1).map((row) => {
     const places = row.map((point) => trunk.placeOf(point));
     const under: number[] = places.flatMap((place) => (place === null || place >= tip ? [] : [place]));
     if (!under.length) return [...row];
     // One ring lies in one section, so no two of them meet.
-    const { origin, front } = trunk.frame(meanOf(under));
+    const { origin, front } = trunk.frame(middleOf(under));
     return row.map((point, k) => {
       const place: number | null = places[k]!;
       if (place === null || place >= tip) return point;
       const { out } = trunk.bearing(point, place);
       const apart: number = Math.max(0, trunk.over(point, place)) / (near * girdle);
-      const way: number = Math.min(1, (tip - place) / (tip - from));
+      const way: number = Math.min(1, (tip - place) / (tip - from(k)));
       const share: number = way * way * AutoMovieGeometryMath.exp(-apart * apart);
       return V.combine([[1 - share, point], [share, origin], [share * middle, front], [share * ring, out]]);
     });
   });
-  const first: readonly AutoMovieVector3Tuple[] = rows[0]!;
-  return {
-    ...head,
-    rows,
-    start: V.combine(first.map((point) => [1 / first.length, point])),
+  // Even samples beyond the tip close on this one buried section.
+  const rays = bearings(head.rows[0]!, rows[0], trunk.frame(root));
+  const first = rays.map((ray) => V.add(centre, V.scale(ray, ring)));
+  return { ...head, rows: [first, ...rows], start: centre };
+}
+
+/** Keep the order and spacing of the meridians around the cap. */
+function bearings(
+  row: readonly AutoMovieVector3Tuple[],
+  next: readonly AutoMovieVector3Tuple[] | undefined,
+  { origin, side, front, along }: ReturnType<ITrunk["frame"]>,
+): AutoMovieVector3Tuple[] {
+  const project = (
+    points: readonly AutoMovieVector3Tuple[],
+    pole: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple[] | null => {
+    const rays: AutoMovieVector3Tuple[] = [];
+    for (const point of points) {
+      const off = V.sub(point, pole);
+      const ray = V.unit(V.combine([[V.dot(off, side), side], [V.dot(off, front), front]]));
+      if (!ray) return null;
+      rays.push(ray);
+    }
+    let crossings = 0;
+    for (const [k, ray] of rays.entries()) {
+      const after = rays[(k + 1) % rays.length]!;
+      if (V.dot(V.cross(ray, after), along) >= 0) return null;
+      if (V.dot(ray, side) <= 0 && V.dot(after, side) > 0) ++crossings;
+    }
+    return crossings === 1 ? rays : null;
   };
+  // The axis can lie entirely outside the first outline. Use the
+  // corresponding column of the adjoining ring when it winds once.
+  const direct = project(row, origin);
+  if (direct) return direct;
+  if (next?.length === row.length) {
+    const adjacent = project(next, origin);
+    if (adjacent) return adjacent;
+  }
+  if (row.length % 2 === 0) {
+    const centre = V.scale(V.add(row[0]!, row[row.length / 2]!), 0.5);
+    const own = project(row, centre);
+    if (own) return own;
+  }
+  // A folded projection still has a perimeter. Only a collapsed
+  // outline lacks distinct arc lengths for its columns.
+  const lengths = row.map((p, i) => V.norm(V.sub(row[(i + 1) % row.length]!, p)));
+  const whole = lengths.reduce((sum, length) => sum + length, 0);
+  const distinct = lengths.every((length) => length > 0 && length < whole / 2);
+  let walked = 0;
+  return lengths.map((length, i) => {
+    const angle = 2 * Math.PI * (distinct ? walked / whole : i / row.length);
+    walked += length;
+    return V.combine([[AutoMovieGeometryMath.sin(angle), side], [-AutoMovieGeometryMath.cos(angle), front]]);
+  });
 }
 
 /** The room in the trunk where the root of the head begins. */
 interface IRoom {
+  /** Centre of the closing fan on the selected neck section, in millimetres. */
+  readonly centre: AutoMovieVector3Tuple;
   /** Middle between the back and the front of the trunk there, before its bones, in millimetres. */
   readonly middle: number;
   /** Radius of the root's first ring round that middle, in millimetres. */
   readonly ring: number;
 }
 
-function meanOf(values: readonly number[]): number {
-  return values.reduce((sum, value) => sum + value, 0) / values.length;
+function middleOf(values: readonly number[]): number {
+  return (Math.min(...values) + Math.max(...values)) / 2;
 }
 
 /** @param deep How deep the first ring is to lie under the trunk's skin, in millimetres. */
@@ -140,5 +173,5 @@ function roomOf({ at, frame, reach }: ITrunk, from: number, deep: number): IRoom
           : at(AutoMovieGeometryMath.clamp(from + AROUND.place * i / AROUND.steps, reach.from, reach.to), turn);
       room = Math.min(room, V.norm(V.sub(point, centre)));
     }
-  return { middle, ring: Math.max(KEPT * room, room - deep) };
+  return { middle, ring: Math.max(KEPT * room, room - deep), centre };
 }

@@ -11,10 +11,11 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
  *
  * @param way Unit direction in which the skin is looked for, forth and back.
  * @param initial Signed height already measured at the start, in millimetres, or null beyond an end.
+ * @param precision Required residual in millimetres for an inverse used inside another skin query.
  */
 export function gapToHumanSkin(
-  tube: IHumanLimbTube, point: AutoMovieVector3Tuple, way: AutoMovieVector3Tuple, reach: number,
-  initial?: number | null,
+  tube: Pick<IHumanLimbTube, "placeOf" | "over">, point: AutoMovieVector3Tuple, way: AutoMovieVector3Tuple, reach: number,
+  initial?: number | null, precision: number = ON,
 ): number | null {
   const over = (step: number): number | null => {
     const at: AutoMovieVector3Tuple = V.add(point, V.scale(way, step));
@@ -100,7 +101,7 @@ export function gapToHumanSkin(
     const step: number = low + (high - low) * below / (below - above);
     const now: number | null = over(step);
     if (now === null) return null;
-    if (Math.abs(now) < ON) return step;
+    if (Math.abs(now) < precision) return step;
     if (now * start > 0) {
       [low, below] = [step, now];
       if (held > 0) above /= 2;
@@ -113,7 +114,7 @@ export function gapToHumanSkin(
   }
   const middle = (low + high) / 2;
   const residual = over(middle);
-  return residual !== null && Math.abs(residual) < ON ? middle : null;
+  return residual !== null && Math.abs(residual) < precision ? middle : null;
 }
 
 /** Maximum residual in millimetres for the two skins to agree. */

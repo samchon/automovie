@@ -34,8 +34,19 @@ export function carryHumanForm(
     stations: form.stations.map((station) => ({ ...station, place: carry(station.place) })),
     swellings: Object.fromEntries(Object.entries(form.swellings).map((
       [name, swelling],
-    ) =>
-      [name, swelling.tissue === "bone" ? swelling : { ...swelling, place: carry(swelling.place) }])),
+    ) => {
+      if (swelling.tissue === "bone") return [name, swelling];
+      const place = carry(swelling.place);
+      // Keep each belly between its intersections as the hip and ribs
+      // move. Either end may cross a different interval from the centre.
+      return [name, {
+        ...swelling, place,
+        ...(swelling.abdomen && {
+          above: place - carry(swelling.place - swelling.above),
+          below: carry(swelling.place + swelling.below) - place,
+        }),
+      }];
+    })),
     reach: {
       ...reach, from: carry(reach.from), root: carry(reach.root),
       ...(reach.round && { round: reach.round.map((end) => ({ ...end, from: carry(end.from), to: carry(end.to) })) }),

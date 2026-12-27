@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanMouth,
@@ -8,9 +8,9 @@ import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 import { archHumanLip } from "./archHumanLip";
 
-/** Courses of both borders: (1 - side ^ power) ^ fullness of the height at the midline. */
-const UPPER = { power: 2.447, fullness: 0.6 } as const;
-const LOWER = { power: 2.487, fullness: 0.6 } as const;
+/** Courses of both borders: (1 - side ^ power) ^ fullness of the height at the midline. Finite slope at the corners avoids an elliptical lozenge. */
+const UPPER = { power: 1.95, fullness: 1 } as const;
+const LOWER = { power: 2, fullness: 1 } as const;
 /**
  * Cupid's bow: where its two peaks lie and how wide each is, as shares of half
  * the mouth, and how far the border rises to them as a share of its height where
@@ -83,21 +83,21 @@ export function closeHumanLips(
       Math.max(0, 1 - AutoMovieGeometryMath.pow(Math.min(1, side), power)),
       fullness,
     );
-  const bowBase: number = BOW.side / BOW.wide;
-  const bowAtZero: number = AutoMovieGeometryMath.exp(-(bowBase * bowBase));
-  const peak = (side: number): number => {
-    const bowShift: number = (side - BOW.side) / BOW.wide;
-    return AutoMovieGeometryMath.exp(-(bowShift * bowShift)) - bowAtZero;
-  };
-  // The line between the lips and the course of the border fall towards the peak, so the bow makes up for both.
-  const bend: number = mouth.cupidsBowHeight === undefined
-    ? BOW.rise
-    : ((above + mouth.cupidsBowHeight + stomion - middle(BOW.side)) / (above * course(BOW.side, UPPER)) - 1) / peak(BOW.side);
+  const bow: number = mouth.cupidsBowHeight ?? BOW.rise * above;
+  const corner: number = middle(1);
   const borderHeight = (side: number, lip: "upper" | "lower"): number => {
-    const up: number = lip === "upper"
-      ? above * (1 + bend * peak(side)) * course(side, UPPER)
-      : below * course(side, LOWER);
-    return middle(side) + up;
+    if (lip === "lower") return middle(side) + below * course(side, LOWER);
+    // The tubercle moves the contact, not the measured peaks. Leave
+    // the midline and each peak horizontally, then return to the
+    // course of the upper border exactly at the commissure.
+    if (side <= BOW.side)
+      return labraleSuperius[1] + bow * U.smoothstep(side / BOW.side);
+    const base: number = corner + (labraleSuperius[1] - corner) * course(side, UPPER);
+    const shift: number = side - BOW.side;
+    const past: number = shift / (1 - BOW.side);
+    const away: number = shift / BOW.wide;
+    const weight: number = (1 - past * past) * AutoMovieGeometryMath.exp(-away * away);
+    return base + (labraleSuperius[1] + bow - base) * weight;
   };
   const border: IHumanMouth["border"] = (side, lip) => {
     if (side === 0) {

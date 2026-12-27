@@ -24,6 +24,7 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { adaptHumanLegForm } from "./adaptHumanLegForm";
 import { broadenHumanElbow } from "./broadenHumanElbow";
+import { humanBodySketchScale } from "./humanBodySketchScale";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
 import { layHumanShoulder } from "./layHumanShoulder";
 import { layHumanThigh } from "./layHumanThigh";
@@ -42,15 +43,6 @@ import { tapeHumanShoulders } from "./tapeHumanShoulders";
 
 type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
 
-/** Reference stature for adult body cell and step scaling (ANSUR II female mean, mm). */
-const BODY_SCALE_REF: number = 1650;
-
-/** Finest cell of the body's skin at reference stature, in millimetres. */
-const DETAIL: number = 2.8;
-
-/** Two sketches lie this far apart at most at reference stature, in millimetres. The narrowest muscle spans two steps. */
-const STEP: number = 13;
-
 /** Points of half a sketch of the trunk, from the back to the front. */
 const HALF: number = 37;
 
@@ -59,8 +51,6 @@ const ROUND: readonly number[] = Array.from(
   { length: 42 },
   (_, i) => 360 * i / 42,
 );
-/** The knuckles and the pads of the palm are narrower than any muscle. Its sketches lie this far apart at most, in millimetres. */
-const PALM_STEP: number = 4.5;
 /** Own: the last sketch of the arm lies this share of the forearm before the first of the palm, as far as two sketches of the palm lie apart. */
 const BEFORE_PALM: number = 0.02;
 /** The palm's end closes in a point this share of its bone after the last sketch. */
@@ -96,7 +86,7 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 
 /** Draw the parts of a body at one scale. Each join uses the tube that carries the adjoining part. */
 export function prepareHumanBodyDrawing(body: Body): IDrawing {
-  const { detail, step } = scaleOf(body.stature);
+  const { detail, step } = humanBodySketchScale(body.stature);
   const at = (names: readonly string[], own: Joints): AutoMovieVector3Tuple[] => names.map(
     (name) => readHumanJoint(own, name),
   );
@@ -266,8 +256,10 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     // the throat meets the breastbone and the nape the back.
     const held: number[] = [
       // A supplied high hip has its own tape even though it has no calipers.
-      ...trunkForm.stations.flatMap(({ place, corner, section, level, own }) =>
-        (corner || section || level === "sideNeck" || (own && body[own] !== undefined) ? [place] : [])),
+      ...trunkForm.stations.flatMap(({ place, corner, section, level, also, own, median }) =>
+        (corner || section || level === "sideNeck" || also === "sideNeck" ||
+        (median?.middle !== undefined && median.front !== null) ||
+        (own && body[own] !== undefined) ? [place] : [])),
       ...(trunkForm.breast ? [trunkForm.breast.place] : []),
       ...(bust ? [bust.side.place] : []),
       ...(trunk.reach.tip === undefined ? [] : [trunk.reach.tip]),
@@ -375,22 +367,11 @@ interface IDrawing {
   head(trunk: IHumanLimbTube, head: ISketch): IHumanSkinSketch;
 }
 
-function scaleOf(stature: number) {
-  const bodyScale: number = Math.min(
-    1.15,
-    Math.max(0.65, stature / BODY_SCALE_REF),
-  );
-  const detail: number = DETAIL * bodyScale;
-  const step: number = STEP * Math.min(1, bodyScale);
-  const palmStep: number = PALM_STEP * Math.min(1, bodyScale);
-  return { detail, step, palmStep };
-}
-
 export namespace prepareHumanBodyDrawing {
   /** Each arm meets the shared shoulder line in the frame of its own bones. */
   export function upper(body: Pick<Body, "stature" | "elbowBreadth" | "elbowCircumference" | "handCircumference" | "wristCircumference">
     & Partial<IAutoMovieHumanBodyMeasures>): Pick<IDrawing, "arm" | "hand" | "shoulder"> {
-    const { detail, step, palmStep } = scaleOf(body.stature);
+    const { detail, step, palmStep } = humanBodySketchScale(body.stature);
     const arm: IDrawing["arm"] = (own, notes, drawing, ridge) => {
       const armJoints: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map(
         (name) => readHumanJoint(own, name),

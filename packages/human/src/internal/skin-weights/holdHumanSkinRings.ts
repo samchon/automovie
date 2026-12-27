@@ -30,13 +30,16 @@ const LEVEL: IHumanSkinPlane = {
  * limb. Where both meet, the limb has the vertex, because its tape is a measure.
  *
  * @param rest The bones of the bound skin, metres.
+ * @param onTrunkPlane Reports the final height in skin space of each successful
+ *   trunk cut, before any shared vertices are assigned to the limbs.
  * @returns The bone round which the ring of each such vertex runs, by vertex, and the bones round which no ring lies clear.
  */
-export function holdHumanSkinRings({ positions, indices, rest, holds }: {
+export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPlane }: {
   readonly positions: ArrayLike<number>;
   readonly indices: ArrayLike<number>;
   readonly rest: readonly Pick<IAutoMovieResolvedBone, "bone" | "worldPosition">[];
   readonly holds: readonly IHumanSkinHold[];
+  readonly onTrunkPlane?: (bone: string, height: number) => void;
 }): { readonly held: ReadonlyMap<number, string>; readonly missing: readonly string[] } {
   const held: Map<number, string> = new Map();
   if (holds.length === 0) return { held, missing: [] };
@@ -118,6 +121,7 @@ export function holdHumanSkinRings({ positions, indices, rest, holds }: {
       const nearer: IHumanSkinContour | null = ringAt(step - half);
       if (nearer) [ring, step] = [nearer, step - half];
     }
+    if (toward === null) onTrunkPlane?.(bone, ground + height - step * STEP);
     for (const face of ring.faces)
       for (const k of [0, 1, 2]) held.set(indices[3 * face + k]!, bone);
   }

@@ -90,6 +90,84 @@ function turnsOf(from: number, to: number, read: (place: number) => number): num
   return turns;
 }
 
+// A pair of radial maxima need not be two forward supports. Read the
+// interior of each section as well as its convex tape, after the final
+// fit and again between the actual rows sent to the loft.
+test.each([[8, 6], [14, 6], [8, 28], [14, 28]] as const)(
+  "the fitted abdominal wall with muscle %s and cover %s retains the measured waist",
+  (rectusAbdominisThickness, abdominalSubcutaneousFatThickness) => {
+    const params: IAutoMovieHumanParameters = {
+      ...F1_PARAMETERS,
+      body: { ...F1_PARAMETERS.body, anatomy: {
+        ...F1_PARAMETERS.body.anatomy, rectusAbdominisThickness, abdominalSubcutaneousFatThickness,
+      } },
+    };
+    const body = humanBodyAnatomyResolve(params);
+    const joints = humanCanonicalJointsOf(params);
+    const floor = floorHumanChin(joints.leftEye!, body, humanHeadAnatomyResolve(params, body));
+    const trunk = layHumanTrunk(joints, body, [], undefined, floor);
+    const { tube, form } = trunk;
+    const { rows } = prepareHumanBodyDrawing(body).torso(trunk);
+    const { rectusLower, rectus, rectusUpper } = form.swellings;
+    const waist = form.stations.find((s) => s.section === "waist")!.place;
+    const read = (place: number) => {
+      const height = tube.at(place, 90)[1];
+      const own = Array.from({ length: 360 }, (_, i) => tube.at(place, i));
+      const sketch = rows.slice(1).flatMap((row, j) => row.flatMap((point, k) =>
+        cut([rows[j]![k]!, point], 1, height)));
+      const measure = (points: AutoMovieVector3Tuple[]) => {
+        const x = points.map((p) => p[0]);
+        const z = points.map((p) => p[2]);
+        const front = (across: number) => Math.max(...cut(points, 0, across).map((p) => p[2]));
+        const width = Math.max(...x) - Math.min(...x);
+        const depth = Math.max(...z) - Math.min(...z);
+        const tape = tapeHumanPoints(points.map((p) => [p[0], p[2]]));
+        const centre = front(0);
+        const supports = [-1, 1].map((sign) => {
+          const side = points.filter((p) => sign * p[0] > 0);
+          return side.reduce((a, b) => a[2] > b[2] ? a : b);
+        });
+        const [left, right] = [supports[0]!, supports[1]!];
+        const chord = left[2] + (right[2] - left[2]) * -left[0] / (right[0] - left[0]);
+        const beside = [rectus!.direction, 180 - rectus!.direction].map((turn) => front(tube.at(place, turn)[0]));
+        const hollow = chord - centre;
+        // Each half of a closed tape spans the two supports. Every
+        // interior sample and its chord stay inside the same callipers.
+        assert.ok(width > 0 && depth > 0 && tape >= 2 * Math.max(width, depth));
+        assert.ok(Math.abs(hollow) <= depth);
+        for (const value of [centre, ...beside])
+          assert.ok(value >= Math.min(...z) && value <= Math.max(...z));
+        return { width, depth, tape, centre, hollow, beside, contacts: [left[0], right[0]] };
+      };
+      return { height, skin: measure(own), sketch: measure(sketch) };
+    };
+    const levels = [
+      form.hip!.highHip, rectusLower!.place, rectus!.place,
+      (rectus!.place + rectusUpper!.place) / 2, rectusUpper!.place,
+      form.stations.find((s) => s.girth.underbustCircumference === 1)!.place, form.breast!.place,
+    ].map(read);
+    const level = read(waist);
+    const slopes = [0.01, 0.005].map((step) => {
+      const low = read(waist - step);
+      const high = read(waist + step);
+      return [low, high].map((other) =>
+        (other.skin.centre - level.skin.centre) / (other.height - level.height));
+    });
+    const profile = JSON.stringify({ level, levels, slopes }, (_key, value) =>
+      typeof value === "number" ? Number(value.toFixed(4)) : value);
+    for (const one of [level.skin, level.sketch]) {
+      assert.ok(Math.abs(one.width - body.waistBreadth) <= BUDGET, profile);
+      assert.ok(Math.abs(one.depth - body.waistDepth) <= BUDGET, profile);
+      assert.ok(Math.abs(one.tape - body.waistCircumference) <= BUDGET, profile);
+    }
+    for (const { skin, sketch } of levels) {
+      assert.ok(Math.abs(skin.centre - sketch.centre) <= BUDGET, profile);
+      for (let i = 0; i < 2; ++i)
+        assert.ok(Math.abs(skin.beside[i]! - sketch.beside[i]!) <= BUDGET, profile);
+    }
+  },
+);
+
 // Read the section and its actual drawing independently. A bright or
 // dark horizontal edge alone cannot locate the foremost skin.
 test.each([
@@ -126,6 +204,10 @@ test.each([
   for (const peak of [raw, drawn]) {
     assert.ok(peak.front > peak.median, profile);
     assert.ok(Math.abs(peak.width - body.bustPointWidth) <= BUDGET, profile);
+  }
+  for (let angle = 0; angle <= 90; angle += 0.5) {
+    const [x, , z] = tube.at(place, angle);
+    if (x < raw.width / 2) assert.ok(z >= raw.median - BUDGET, `${angle}: ${z} below ${raw.median}`);
   }
   for (const level of levels) {
     assert.ok(Math.abs(level.drawn.front - level.raw.front) <= BUDGET, profile);

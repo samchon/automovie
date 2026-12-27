@@ -108,29 +108,31 @@ const ROUNDS: number = 30;
 function leadBack(
   digit: IHumanLimbTube, base: IHumanLimbTube, last: number, crest: NonNullable<IHumanLimbForm.IReach["crest"]>,
 ): IHumanLimbTube["at"] {
-  const off = (point: AutoMovieVector3Tuple): number => Math.abs(
-    (base.placeOf(point) ?? base.reach.to) - last,
-  );
   let start: number = crest.from;
   let top: AutoMovieVector3Tuple = digit.at(start, BACK);
-  let least: number = off(top);
+  let bestPlace: number = base.placeOf(top) ?? base.reach.to;
+  let least: number = Math.abs(bestPlace - last);
   for (let i: number = 1; i <= PLACES; ++i) {
     const place: number = crest.from + (crest.to - crest.from) * i / PLACES;
     const point: AutoMovieVector3Tuple = digit.at(place, BACK);
-    const distance: number = off(point);
+    const onBase: number = base.placeOf(point) ?? base.reach.to;
+    const distance: number = Math.abs(onBase - last);
     if (distance < least) {
       start = place;
       top = point;
+      bestPlace = onBase;
       least = distance;
     }
   }
   // A crest ending at its nearest section has no room to fall back to
   // the digit. Preserve the original skin throughout that interval.
   if (start >= crest.to) return digit.at;
+  // Measure the base's dorsal height at this digit's own forefoot exit rather than extrapolating to the distal cap.
+  const atBase: number = Math.min(last, bestPlace);
   const { front }: ReturnType<IHumanLimbTube["frame"]> = digit.frame(start);
   // A back that already stands out of the base, or passes beside it, keeps its own way.
   const rise: number | null = AutoMovieGeometryIllinois.root(
-    (way) => base.over(V.add(top, V.scale(front, way)), last),
+    (way) => base.over(V.add(top, V.scale(front, way)), atBase),
     0,
     base.girdle,
     LEVEL,

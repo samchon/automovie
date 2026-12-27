@@ -20,6 +20,36 @@ function sealed(off: number, behind: number = 0, side: number = 0, mouth: typeof
 }
 
 describe("sealHumanLips", () => {
+  test("a curved seal holds its clearance on shared intervals and crosses on staggered ones", () => {
+    const middle = (side: number): number => {
+      const z: number = MOUTH.half * side;
+      return 1500 + 0.03 * z * z / 2;
+    };
+    const mouth = {
+      ...MOUTH, middle,
+      contact: (side: number): readonly [number, number] => [middle(side), 140],
+    };
+    const wall = (sign: number, stations: number[]): number[] => {
+      const points = Float64Array.from(stations.flatMap((z) =>
+        [0.14, (middle(Math.abs(z) / MOUTH.half) + sign * MOUTH.slit.cut) / 1000, z / 1000]));
+      sealHumanLips(mouth as IHumanMouth, points);
+      return stations.map((_, i) => 1000 * points[3 * i + 1]!);
+    };
+    const stations = [-1, -0.5, 0, 0.5, 1];
+    const upper = wall(1, stations);
+    const lower = wall(-1, stations);
+    // Each difference is linear on a common interval. Its extrema
+    // occur at the ends even when the construction curve bends.
+    for (let i = 0; i < stations.length; ++i)
+      assert.ok(Math.abs(upper[i]! - lower[i]! - 0.001) < 1e-9);
+    // Negative control: removing alternate vertices leaves a chord
+    // 0.03 / 8 mm above the curve. The sign reverses at the next knot.
+    const atZero = upper[2]! - (lower[1]! + lower[3]!) / 2;
+    const atHalf = (upper[2]! + upper[4]!) / 2 - lower[3]!;
+    assert.ok(Math.abs(atZero - (0.001 - 0.03 / 8)) < 1e-9);
+    assert.ok(Math.abs(atHalf - (0.001 + 0.03 / 8)) < 1e-9);
+  });
+
   test("brings both walls of the slit onto one line, each on its own side of it", () => {
     for (const side of [-15, 0, 15]) for (const behind of [-5, 0, 1.8, 3.6]) {
       const [upper, lower]: [number, number] = [sealed(0.9, behind, side), sealed(-0.9, behind, side)];

@@ -353,9 +353,17 @@ export function layHumanNeckBase(
       ) ?? least;
       return { section: sectionOf(ratio), own: trial(ratio) };
     };
-    const { section, own }: { readonly section: IHumanLimbForm.IStation; readonly own: IHumanLimbTube["at"] } = clearChin();
-    const neck: number = own(stem.place, 0)[0];
-    const fore: AutoMovieVector3Tuple = own(stem.place, 90);
+    // The breadth column of the Jacobian keeps the root's own neck.
+    // Only copies within this solve share the chin floor and chest.
+    const read = (): IOwn => {
+      const { section, own } = clearChin();
+      return { section, neck: own(stem.place, 0)[0], fore: own(stem.place, 90) };
+    };
+    const measured = prior && Object.is(prior.size, size) ? prior.measured : read();
+    const { section, neck, fore } = measured;
+    const most: number = body.biacromialBreadth / 2;
+    const wide: number = Math.max(neck, Math.min(most, asked));
+    if (prior && prior.measured === measured && Object.is(prior.wide, wide)) return prior;
     const throat: AutoMovieVector3Tuple = V.sub(fore, notch);
     /** The straight way of the throat in the section of a place. */
     const ahead = (place: number): number => cross(notch, throat, place);
@@ -534,10 +542,6 @@ export function layHumanNeckBase(
         ].sort((a, b) => a.place - b.place),
       };
     };
-    // No neck base is narrower than the neck itself or wider than the shoulders.
-    const most: number = body.biacromialBreadth / 2;
-    const wide: number = Math.max(neck, Math.min(most, asked));
-    if (prior && prior.size === size && prior.wide === wide) return prior;
     const laid: IHumanLimbForm = shape(wide);
     // Behind the jaw the skin of the head goes on where the trunk dives, so the tapes are read on a neck without its dive.
     const skin: IHumanLimbTube = prepareHumanLimbTube(
@@ -578,6 +582,7 @@ export function layHumanNeckBase(
     );
     return {
       laid,
+      measured,
       size,
       wide,
       ridge,
@@ -623,8 +628,16 @@ type IPoints = Pick<IAutoMovieHumanBodyMeasures,
   "sex" | "stature" | "acromialHeight" | "biacromialBreadth" | "cervicaleHeight" | "cervicaleForward" | "sideNeckPointHeight" | "suprasternaleHeight">
   & Partial<Pick<IAutoMovieHumanBodyMeasures, "backNeckToWaist" | "waistHeight">>;
 
+/** The section before any base width is applied. */
+interface IOwn {
+  readonly section: IHumanLimbForm.IStation;
+  readonly neck: number;
+  readonly fore: AutoMovieVector3Tuple;
+}
+
 /** A neck drawn round one own section. */
 interface IDrawn {
+  readonly measured: IOwn;
   readonly point: AutoMovieVector3Tuple;
   readonly back: AutoMovieVector3Tuple;
   readonly middle: AutoMovieVector3Tuple;

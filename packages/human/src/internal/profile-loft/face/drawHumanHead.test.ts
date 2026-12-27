@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { seatHumanHead } from "../limb/seatHumanHead";
+import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import type { IHumanMouth } from "./IHumanMouth";
+import { borderHumanJaw } from "./borderHumanJaw";
 import { drawHumanHead } from "./drawHumanHead";
 
 const RADIUS: number = 80;
@@ -48,6 +51,70 @@ function draw(mouth: typeof MOUTH = MOUTH): AutoMovieVector3Tuple[] {
 function near([left, height, ahead]: AutoMovieVector3Tuple): boolean {
   return ahead > AXIS && MOUTH.beside(left, height) < MOUTH.under;
 }
+
+test("separate rows follow the throat and the jaw without a turn back on any meridian", () => {
+  const { rows, places, start } = drawHumanHead(HEAD as IHumanHead, [LID as IHumanLidOpening], MOUTH as IHumanMouth);
+  assert.deepEqual(start, [0, 1380, AXIS]);
+  const low = places!.indexOf(1);
+  const high = places!.indexOf(1.29);
+  assert.ok(low > 0 && high > low);
+  // Two landmarks fall between the six-degree columns at the side.
+  // Read the discrete row independently of the continuous border.
+  for (const site of ["gonion", "jawSide", "jawBack", "jawMiddle", "jawFront", "menton"] as const) {
+    const { direction, place } = HUMAN_HEAD_SITES.landmarks[site];
+    const row = rows[high]!.slice(0, 71);
+    const angles = row.map(([x, , z]) => M.atan2(z - AXIS, x) * 180 / Math.PI);
+    const next = angles.findIndex((angle) => angle >= direction);
+    assert.ok(next > 0);
+    const t = (direction - angles[next - 1]!) / (angles[next]! - angles[next - 1]!);
+    const y = (1 - t) * row[next - 1]![1] + t * row[next]![1];
+    // A one-tenth millimetre step is visible on the neck.
+    assert.ok(Math.abs(y - 1380 - 100 * place) < 0.1, `${site} at ${y} mm`);
+  }
+  for (let j = 0; j < 140; ++j) {
+    const [x, , z] = rows[0]![j]!;
+    const turn = M.atan2(z - AXIS, Math.abs(x)) * 180 / Math.PI;
+    const jaw = borderHumanJaw(turn);
+    assert.ok(Math.abs(rows[low]![j]![1] - 1380 - 100 * jaw.place) < 1e-9);
+    assert.ok(Math.abs(rows[high]![j]![1] - 1380 - 100 * jaw.border) < 1e-9);
+    for (let k = 1; k < rows.length; ++k) assert.ok(rows[k]![j]![1] > rows[k - 1]![j]![1]);
+  }
+});
+
+test("the tilted neck cap follows every column of the drawn head through a displaced root", () => {
+  const source = drawHumanHead(HEAD as IHumanHead, [LID as IHumanLidOpening], MOUTH as IHumanMouth);
+  const ring = source.rows[0]!;
+  // The second ring stands above the dive, with the original unequal
+  // intervals between nape, cheek and lips.
+  const upper = ring.map(([x, , z]): AutoMovieVector3Tuple => [x, 1440, z - AXIS]);
+  const tube: Parameters<typeof seatHumanHead>[1] = {
+    reach: { from: 0, root: 1, tip: 3.4, to: 5, depth: 0 },
+    at: (p, turn) => [50 * M.cos(M.radians(turn)), 1080 + 100 * p, 50 * M.sin(M.radians(turn))],
+    frame: (p) => ({ ...HEAD.tube.frame(p), origin: [0, 1080 + 100 * p, 0] }),
+    placeOf: ([, y]) => (y - 1080) / 100,
+    over: ([x, , z]) => M.hypot(x, z) - 50,
+    bearing: ([x, , z]) => ({ direction: M.atan2(z, x) * 180 / Math.PI, out: V.unit([x, 0, z])! }),
+  };
+  assert.equal(ring.length, 140);
+  for (const offset of [0, 100]) {
+    const lower = upper.map(([x, , z]): AutoMovieVector3Tuple => [x, 1380 + z / 8, z + offset]);
+    const { rows, start } = seatHumanHead({ detail: 1, rows: [lower, upper] }, tube, 40, 40);
+    assert.ok(V.norm(V.sub(start!, [0, 1380, 0])) < 1e-9);
+    assert.deepEqual(rows[1], upper);
+    for (const [i, a] of rows[0]!.entries()) {
+      const j = (i + 1) % ring.length;
+      const b = rows[0]![j]!;
+      const c = upper[i]!;
+      const d = upper[j]!;
+      const ray: AutoMovieVector3Tuple = [c[0], 0, c[2]];
+      assert.ok(V.norm(V.sub(V.sub(a, start!), V.scale(ray, 20 / RADIUS))) < 1e-9);
+      assert.ok(V.cross(V.sub(a, start!), V.sub(b, start!))[1] < 0);
+      // Both possible diagonals must give two outward triangles.
+      for (const [p, q, r] of [[a, c, d], [a, d, b], [a, c, b], [b, c, d]] as const)
+        assert.ok(V.dot(V.cross(V.sub(q, p), V.sub(r, p)), ray) > 0, String(i));
+    }
+  }
+});
 
 describe("drawHumanHead", () => {
   test("sinks the skin behind the line between the lips under their red, and nowhere else", () => {

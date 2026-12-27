@@ -5,6 +5,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovi
 import { test } from "vitest";
 
 import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
@@ -14,6 +15,7 @@ import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../IHumanSkinNode";
+import type { IHumanSurface } from "../IHumanSurface";
 import { buildHumanSurface } from "../buildHumanSurface";
 import { composeHumanSkin } from "../composeHumanSkin";
 import { drawHumanFace } from "./drawHumanFace";
@@ -78,10 +80,11 @@ test("a face meeting the menton counts whichever corner comes first", (): void =
  */
 function turnedOver(
   node: IHumanSkinNode, sketches: Sketches, lowest: number = 0,
+  surface: IHumanSurface = buildHumanSurface(node, sketches),
 ): { readonly sites: readonly (readonly [site: string, count: number])[]; readonly loose: readonly string[]; readonly first: string | undefined; readonly total: number } {
   let total: number = 0;
   let first: string | undefined;
-  const { positions, normals, indices, owners, parts, notes, charts } = buildHumanSurface(node, sketches);
+  const { positions, normals, indices, owners, parts, notes, charts } = surface;
   const before = notes.find(({ contract }) => contract === "every face of the skin looks outwards")?.detail ?? "no turns reported";
   // Independently read the signed field on either side of the first
   // inverted triangle. Increasing distance in the winding direction
@@ -162,6 +165,65 @@ test("no face at the corners of the opened mouth of averageWoman lies turned ove
       `${sites.map(([site, count]) => `${site} x${count}`).join("; ")}, one of them ${first}, loose ${loose.join("; ")}`];
   }));
   assert.deepEqual(found, []);
+});
+
+/** First crossing from the gum towards its cheek, on the retained triangles in metres. */
+function cheek(
+  { positions, indices, parts, owners }: IHumanSurface,
+  [x, y, z]: AutoMovieVector3Tuple,
+): { lining: boolean; inward: boolean } | undefined {
+  const sign = Math.sign(z);
+  let nearest = Infinity;
+  let hit: { lining: boolean; inward: boolean } | undefined;
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = 3 * indices[i]!;
+    const b = 3 * indices[i + 1]!;
+    const c = 3 * indices[i + 2]!;
+    const ax = positions[a]! - x;
+    const bx = positions[b]! - x;
+    const cx = positions[c]! - x;
+    if (Math.min(ax, bx, cx) > 0 || Math.max(ax, bx, cx) < 0) continue;
+    const ay = positions[a + 1]! - y;
+    const by = positions[b + 1]! - y;
+    const cy = positions[c + 1]! - y;
+    const u = bx * cy - by * cx;
+    const v = cx * ay - cy * ax;
+    const w = ax * by - ay * bx;
+    const area = u + v + w;
+    if (!area || (Math.min(u, v, w) < 0 && Math.max(u, v, w) > 0)) continue;
+    const side = (u * positions[a + 2]! + v * positions[b + 2]! + w * positions[c + 2]!) / area;
+    const distance = sign * (side - z);
+    if (distance <= 0 || distance >= nearest) continue;
+    nearest = distance;
+    hit = {
+      lining: [a, b, c].some((at) => parts[owners[at / 3]!] === "mouth.sac"),
+      inward: sign * area < 0,
+    };
+  }
+  return hit;
+}
+
+test.each(["caio", "imani"])("the cut cheek of %s holds the canine gums in one unturned lining", (name) => {
+  const params = HUMAN_CAST[name]!.parameters;
+  const measures = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  const identity = humanHeadAnatomyResolve(params, measures);
+  const face = drawHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), []);
+  const { mouth } = registerHumanSkinFace(face, joints, measures.sex, HUMAN_SKIN_ACCURACY, identity.face.mouth.dentition);
+  const sketches = { ...face.sketches, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) };
+  const whole = cutBy("globe")!;
+  const node = { ...whole, children: [cutBy("nostril")!, ...whole.children.slice(1)] };
+  const surface = buildHumanSurface(node, sketches);
+  const { sites, loose, first } = turnedOver(node, sketches, face.landmarks.menton[1], surface);
+  const canines = mouth.teeth.filter(({ crown }) => crown.kind === "canine");
+  assert.equal(canines.length, 4);
+  const missed = canines.flatMap(({ neck, out, crown, name }) => {
+    // A small sagittal offset keeps the ray off the exact transverse row.
+    const gum = V.add(neck, V.scale(out, crown.depth / 2 + 1));
+    const hit = cheek(surface, [(gum[0] + 0.0001234) / 1000, gum[1] / 1000, gum[2] / 1000]);
+    return hit?.lining && hit.inward ? [] : [{ name, gum, hit }];
+  });
+  assert.deepEqual({ sites, loose, missed }, { sites: [], loose: [], missed: [] }, first);
 });
 
 // The skin is read before the lips are sealed. A sealed slit has two walls on one line, and no normal of the surface there.

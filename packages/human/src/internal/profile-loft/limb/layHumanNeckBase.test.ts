@@ -5,7 +5,9 @@ import { afterAll, describe, test } from "vitest";
 
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { placeHumanNeckTape } from "../../measure-landmarks/placeHumanNeckTape";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
+import { HUMAN_SHOULDER_TURN } from "./HUMAN_SHOULDER_TURN";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -14,6 +16,16 @@ import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { sinkHumanLimb } from "./sinkHumanLimb";
 import { tapeHumanNeckBase } from "./tapeHumanNeckBase";
 import { tapeHumanPlane } from "./tapeHumanPlane";
+
+test("a chin clear of the same throat still changes the height of its tape", () => {
+  const height = (slope: number) => placeHumanNeckTape(
+    { end: [0, 100, 10], way: [0, -slope, -1] },
+    [[0, 0, 0], [0, 100, 0]],
+    [[0, 50, -20], [0, 50, -10]],
+  )[1];
+  assert.equal(height(0), 85);
+  assert.equal(height(1), 78);
+});
 
 /** An upright trunk, so that a level of the body is a section of it. */
 const WAY: readonly AutoMovieVector3Tuple[] = [[0, 850, 0], [0, 980, 0], [0, 1190, 0], [0, 1370, 0], [0, 1420, 0]];
@@ -120,9 +132,16 @@ describe("layHumanNeckBase", (): void => {
     const { told, form, tube } = lay({ acromialHeight: BODY.sideNeckPointHeight + over });
     assert.ok(told.some((note) => note.startsWith("acromialHeight ")));
     assert.equal(form.shoulder?.base, BODY.suprasternaleHeight);
-    assert.ok(form.shoulder && Number.isFinite(form.shoulder.half) && Number.isFinite(form.shoulder.turn));
-    for (const { place } of form.stations)
-      for (const turn of [-90, 0, 45, 90]) assert.ok(tube.at(place, turn).every(Number.isFinite));
+    assert.ok(form.shoulder && form.shoulder.half > 0 && form.shoulder.half <= BODY.biacromialBreadth / 2);
+    assert.ok(form.shoulder.turn >= HUMAN_SHOULDER_TURN && form.shoulder.turn <= 1);
+    // No trunk section extends a whole stature from its own bone.
+    for (const { place } of form.stations) {
+      const { origin } = tube.frame(place);
+      for (const turn of [-90, 0, 45, 90]) {
+        const [x, y, z] = tube.at(place, turn);
+        assert.ok(AutoMovieGeometryMath.hypot(x - origin[0], y - origin[1], z - origin[2]) < BODY.stature);
+      }
+    }
   });
 
   test("falls back from the chest to the notch all the way and without a corner", (): void => {

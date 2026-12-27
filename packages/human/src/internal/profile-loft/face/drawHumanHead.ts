@@ -63,17 +63,27 @@ export function drawHumanHead(
   const step: number = STEP * scale;
   const fine: number = FINE * scale;
   const { from, to } = tube.reach;
-  const border: number = HUMAN_HEAD_SITES.landmarks.cervical.place;
-  const along = (place: number, turn: number): number =>
-    place +
-      (borderHumanJaw(turn).place -
-      border) * U.smoothstepBetween(from, border, place) * U.smoothstepBetween(LEVEL, border, place);
+  const throat = HUMAN_HEAD_SITES.landmarks.cervical.place;
+  const border = HUMAN_HEAD_SITES.landmarks.menton.place;
+  // The throat fold and mandibular border have different paths. Make
+  // each a row in its own right, with unit station speed on either
+  // side. Extending the throat shift alone cuts across the jaw.
+  const along = (place: number, turn: number): number => {
+    if (place >= LEVEL) return place;
+    const jaw = borderHumanJaw(turn);
+    const low = jaw.place - throat;
+    const high = jaw.border - border;
+    if (place <= throat) return place + low * U.smoothstepBetween(from, throat, place);
+    if (place >= border) return place + high * U.smoothstepBetween(LEVEL, border, place);
+    return place + low + (high - low) * U.smoothstepBetween(throat, border, place);
+  };
   const drawn: Pick<IHumanLimbTube, "reach" | "at"> = {
     reach: tube.reach,
     at: (place, turn) => tube.at(along(place, turn), turn),
   };
   const places: number[] = [
-    ...placeHumanSketches(drawn, TURNS, step, [from, border]),
+    ...placeHumanSketches(drawn, TURNS, step, [from, throat]),
+    ...placeHumanSketches(drawn, TURNS, fine, [throat, border]).slice(1),
     ...placeHumanSketches(drawn, TURNS, fine, [border, BROW]).slice(1),
     ...placeHumanSketches(drawn, TURNS, step, [BROW, to - CLOSE]).slice(1),
   ];
@@ -93,15 +103,12 @@ export function drawHumanHead(
       [x, y, z],
     ): AutoMovieVector3Tuple => [-x, y, z])];
   });
-  const middle = (
-    row: readonly AutoMovieVector3Tuple[],
-  ): AutoMovieVector3Tuple =>
-    [
-      0,
-      row.reduce((sum, [, y]) => sum + y, 0) / row.length,
-      row.reduce((sum, [, , z]) => sum + z, 0) / row.length,
-    ];
-  return { detail, rows, places, start: middle(rows[0]!), end: at(to, 0) };
+  // The nonuniform columns cluster around the lips. The neck axis
+  // bisects the sagittal diameter regardless of that sampling density.
+  const back = rows[0]![0]!;
+  const front = rows[0]![TURNS.length - 1]!;
+  const start: AutoMovieVector3Tuple = [0, (back[1] + front[1]) / 2, (back[2] + front[2]) / 2];
+  return { detail, rows, places, start, end: at(to, 0) };
 }
 
 function sinkUnderLids(

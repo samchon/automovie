@@ -168,13 +168,31 @@ export function layHumanNose(
     },
     skin: (left, out) => {
       let ahead: number = 0;
-      for (let round: number = 0; round < ROUNDS; ++round) {
+      let previous: number = 0;
+      let prior: number = 0;
+      let best: number = 0;
+      let least: number = Infinity;
+      // The cheek need not be vertical. Read the actual slope along
+      // the nose axis after the first projection onto the cheek.
+      for (let round: number = 0; round <= ROUNDS; ++round) {
         const [, up, forward]: AutoMovieVector3Tuple = place(left, ahead, out);
-        const step: number = (front(left, up) - forward) / cos;
+        const gap: number = front(left, up) - forward;
+        if (Math.abs(gap) < least) {
+          least = Math.abs(gap);
+          best = ahead;
+        }
+        if (least < SEEN) return best;
+        if (round === ROUNDS || (round && prior === gap)) break;
+        const step: number = round ? gap * (previous - ahead) / (gap - prior) : gap / cos;
+        previous = ahead;
+        prior = gap;
         ahead += step;
-        if (Math.abs(step) < SEEN) break;
       }
-      return ahead;
+      notes?.push({
+        node: "nose", contract: "the nasal wall meets the cheek",
+        detail: `The nearest support at (${left}, ${out}) mm misses the face by ${least} mm.`,
+      });
+      return best;
     },
   };
 }
@@ -187,10 +205,11 @@ const SILL: number = 0.05;
 const ROOM: number = 0.485;
 /**
  * Degrees by which the opening rises forward. The angle of the lip is read to the columella, and the opening beside it lies flatter, or
- * one would look into it from the front. ESTIMATE: between the 1 to 19 degrees that surveys of the nostril's axis give.
+ * one would look into it from the front. ESTIMATE: 12 degrees lies within the published 1 to 19 degrees range of nostril-axis surveys
+ * and within the Arnett underside spread for both sexes while limiting anterior nostril exposure.
  */
-const OPENING: number = 15;
-/** Steps that look for the skin of the face along the underside. Each leaves less than half of the error before it. */
+const OPENING: number = 12;
+/** Corrections along the underside to locate the skin of the face. */
 const ROUNDS: number = 5;
 
 /** A step in millimetres that nobody sees ends them. */

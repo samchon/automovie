@@ -44,6 +44,9 @@ export function adaptHumanLegForm(
   const calfStation: IHumanLimbForm.IStation | undefined = form.stations.find(
     ({ girth }) => girth.calfCircumference === 1 && Object.keys(girth).length === 1,
   );
+  const ankleStation: IHumanLimbForm.IStation | undefined = form.stations.find(
+    ({ girth }) => girth.ankleCircumference === 1 && Object.keys(girth).length === 1,
+  );
   const calfPlace: number | null = body.calfHeight === undefined
     ? null
     : placeOf(body.calfHeight);
@@ -83,8 +86,21 @@ export function adaptHumanLegForm(
     // The tape above the knee lies on the upper border of the same kneecap.
     if (kneeShift !== 0 && (station === kneeStation || station === lower))
       next = { ...next, place: station.place + kneeShift };
-    if (station.girth.calfCircumference !== undefined)
-      next = { ...next, place: between(station.place) };
+    if (station.girth.calfCircumference !== undefined) {
+      // Any lower-calf station blending calf and ankle tapers linearly between the moved calf and the fixed ankle so station order never inverts.
+      const tapered: boolean =
+        station.girth.ankleCircumference !== undefined &&
+        calfStation !== undefined &&
+        ankleStation !== undefined &&
+        station.place > calfStation.place &&
+        station.place < ankleStation.place;
+      next = {
+        ...next,
+        place: tapered
+          ? station.place + calfShift * (ankleStation!.place - station.place) / (ankleStation!.place - calfStation!.place)
+          : between(station.place),
+      };
+    }
     // A girth between both tapes of the thigh keeps its share of the way between them.
     if (station.girth.thighCircumference !== undefined)
       next = { ...next, place: lower!.place + kneeShift - (lower!.place - station.place) * (lower!.place + kneeShift - tape) / (lower!.place - upper!.place) };

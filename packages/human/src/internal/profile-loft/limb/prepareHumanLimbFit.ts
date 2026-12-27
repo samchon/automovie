@@ -87,6 +87,7 @@ export function prepareHumanLimbFit(
           Object.assign((place: number) => frame(place), { ahead }),
           first,
           !!measures.breast,
+          body,
         )
       : fitted;
     // The false-position bracket always starts at the two end planes.
@@ -149,12 +150,22 @@ export function prepareHumanLimbFit(
           out: V.combine([[x / length, side], [y / length, before]]),
         };
       },
-      over: (point: AutoMovieVector3Tuple, place: number): number => {
+      over: (point, place, contact): number => {
         const { origin, side, front: before }: IHumanRigFrame = frame(place);
         const off: AutoMovieVector3Tuple = V.sub(point, origin);
         const [mx, my]: readonly [number, number] = skin.middle(place);
         const [x, y]: [number, number] = [V.dot(off, side) - mx, V.dot(off, before) - my];
-        return AutoMovieGeometryMath.hypot(x, y) - skin.radius(place, AutoMovieGeometryMath.atan2(y, x) * 180 / Math.PI);
+        const length = AutoMovieGeometryMath.hypot(x, y);
+        const radius = skin.radius(place, AutoMovieGeometryMath.atan2(y, x) * 180 / Math.PI);
+        if (contact) contact(
+          V.combine([
+            [1, origin],
+            [mx + (length ? radius * x / length : radius), side],
+            [my + (length ? radius * y / length : 0), before],
+          ]),
+          V.combine([[1, origin], [mx, side], [my, before]]),
+        );
+        return length - radius;
       },
     };
   };

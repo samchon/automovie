@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type {
@@ -27,9 +28,9 @@ import { humanMouthCell } from "./humanMouthCell";
  * (`humanMouthCreate`). Between the arches the roof and the floor are those of the
  * oral cavity (`humanOralCavity`).
  *
- * The sketches run forward from the root of the tongue. The ones at the
- * molars and behind them are cuts straight across the mouth. The front ones follow
- * the wall, whose edges are rounded with the height of the attached gum.
+ * The sketches run forward from the root of the tongue through the
+ * transverse sections as far as the canine. Beyond it they follow the
+ * wall, whose edges are rounded with the height of the attached gum.
  *
  * ESTIMATE. The outlines between these places are straight lines with rounded
  * corners. Bounds: the gums and the tongue lie inside, the skin outside.
@@ -76,6 +77,10 @@ export function sketchHumanMouthSac(
       [0, floor],
     ],
   );
+  const reflect = (left: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => [
+    ...left,
+    ...left.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [x, y, -z]),
+  ];
   const ring = (
     half: readonly AutoMovieVector2Tuple[], depth: (
       side: number,
@@ -87,15 +92,11 @@ export function sketchHumanMouthSac(
       height,
       -side,
     ]);
-    return [
-      ...left,
-      ...left.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [x, y, -z]),
-    ];
+    return reflect(left);
   };
 
   // Each transverse section recedes at the sides in proportion to the
   // square of the distance from the midline, in units of its half width.
-  const canine = cavity[0]!;
   const root = cavity.at(-1)!;
   const forward = (
     section: IAutoMovieHumanOralCavitySection,
@@ -123,9 +124,9 @@ export function sketchHumanMouthSac(
       (side) => forward(root, side),
     ),
   ];
-  // The permanent arch also has a section behind the canine. Keep its
-  // own floor and roof, and leave space for the vestibule outside the gum.
-  for (let i = cavity.length - 2; i > 0; --i) {
+  // Carry every section through the canine. Returning to a premolar
+  // wall after the last transverse cut would fold the cheek back.
+  for (let i = cavity.length - 2; i >= 0; --i) {
     const section = cavity[i]!;
     const { x, y, up, down, width } = section;
     const top = readArch(upper, x);
@@ -144,20 +145,20 @@ export function sketchHumanMouthSac(
   }
 
   // From the lingual side of the incisors forward the sketches follow the wall.
-  // The upper crowns hang in front of the lower ones, so the wall follows them to
-  // their edges before it turns to the lower arch.
+  // The upper crowns hang in front of the lower ones, so the wall transitions
+  // C1-smoothly across the incisal edge before turning to the lower arch.
   const wall = (side: number, height: number): number => {
-    const crown: number = Math.max(
+    const crown: number = U.smoothstep(Math.max(
       0,
       Math.min(
         1,
         (incisor.neck - height) / (incisor.neck - incisor.edge.height),
       ),
-    );
-    const share: number = Math.max(
+    ));
+    const share: number = U.smoothstep(Math.max(
       0,
       Math.min(1, (height - below.neck) / (incisor.edge.height - below.neck)),
-    );
+    ));
     const outer: number = (1 -
       crown) * readWall(upper, side, (at) => at.x) +
       crown * readWall(upper, side, (
@@ -165,29 +166,6 @@ export function sketchHumanMouthSac(
     ) => at.edge.x);
     return (1 - share) * readWall(lower, side, (at) => at.x) + share * outer;
   };
-  // The arch turns back at the sides, so there a sketch keeps to the wall and only
-  // its middle steps back from it.
-  const along = (
-    outline: readonly AutoMovieVector2Tuple[],
-    back: number,
-  ): AutoMovieVector3Tuple[] => {
-    const reach: number = Math.max(...outline.map(([side]) => side));
-    return ring(
-      outline,
-      (side, height) => wall(side, height) - back * (1 - ((side / reach) * (side / reach))),
-    );
-  };
-  rows.push(
-    along(
-      across(
-        upper[Math.max(0, upperTurns.molar - 1)]!,
-        lower[Math.max(0, lowerTurns.molar - 1)]!,
-        canine.y + canine.up,
-        canine.y - canine.down,
-      ),
-      incisor.depth + 2 * HUMAN_MOUTH_PRIOR_MUCOSA,
-    ),
-  );
   const [top, bottom]: [IStation, IStation] = [
     upper[upperTurns.corner]!,
     lower[lowerTurns.corner]!,
@@ -203,26 +181,41 @@ export function sketchHumanMouthSac(
     ],
   );
   const centre: number = (incisor.fornix + below.fornix) / 2;
-  const inset = (distance: number, back: number): AutoMovieVector3Tuple[] => {
-    const shrink = (value: number, reach: number): number => value *
-      (1 -
-      distance / reach);
-    return along(
-      front.map(([side, height]): AutoMovieVector2Tuple =>
-        [shrink(side, bottom.wall), centre + shrink(height - centre, incisor.fornix - centre)]),
-      back,
-    );
-  };
-  for (const turn of [0, Math.PI / 4, Math.PI / 2])
-    rows.push(inset(HUMAN_MOUTH_PRIOR_GINGIVA * (1 - AutoMovieGeometryMath.cos(turn)), HUMAN_MOUTH_PRIOR_GINGIVA * (1 - AutoMovieGeometryMath.sin(turn))));
-  rows.push(
-    inset((incisor.fornix - centre + HUMAN_MOUTH_PRIOR_GINGIVA) / 2, 0),
-  );
+  const reach: number = Math.max(...front.map(([side]) => side));
+  const rise: number = incisor.fornix - centre;
+  const radius: number = HUMAN_MOUTH_PRIOR_GINGIVA;
+  const inset = (angle: number): AutoMovieVector2Tuple => [
+    radius * (1 - AutoMovieGeometryMath.cos(angle)),
+    radius * (1 - AutoMovieGeometryMath.sin(angle)),
+  ];
+  // The canine cut already owns the outer wall. On the first front
+  // row advance half an angular step there, easing quadratically back
+  // to the full depth of the turn at the midline. Keep each meridian's
+  // original share as it rounds the gum, then close the anterior cap
+  // with strictly monotonic, non-coplanar forward stations into `end`.
+  const turns: readonly (readonly [distance: number, back: number, uniform: boolean] | undefined)[] = [
+    undefined,
+    [...inset(Math.PI / 4), false],
+    [radius, 0.08 * radius, false],
+    [(rise + radius) / 2, -0.08 * radius, true],
+  ];
+  for (const turn of turns) {
+    const left: AutoMovieVector3Tuple[] = front.map(([side, height]): AutoMovieVector3Tuple => {
+      const share: number = side / reach;
+      const square: number = share * share;
+      const [distance, back, uniform]: readonly [number, number, boolean] =
+        turn ?? [...inset(Math.PI / 8 * square), false];
+      const z: number = side * (1 - distance / bottom.wall);
+      const y: number = centre + (height - centre) * (1 - distance / rise);
+      return [wall(z, y) - back * (uniform ? 1 : 1 - square), y, -z];
+    });
+    rows.push(reflect(left));
+  }
   return {
     // The wall of the last molars is the widest bend of the mouth.
     detail: humanMouthCell(upper.at(-1)!.wall, accuracy),
     start: [pharynx[0], pharynx[1], 0],
-    end: [wall(0, centre), centre, 0],
+    end: [wall(0, centre) + 0.2 * radius, centre, 0],
     rows,
   };
 }
@@ -239,8 +232,6 @@ interface IStation {
   /** Heights at which the attached gum ends and the wall turns. */
   readonly gum: number;
   readonly fornix: number;
-  /** Thickness of the gum from the lips to the tongue. */
-  readonly depth: number;
   /** Wall outside the crown's edge or cusps. */
   readonly edge: { readonly x: number; readonly height: number };
 }
@@ -262,7 +253,6 @@ function readStation(
     inner: neck[2] - half * out[2],
     gum: neck[1] + away * HUMAN_MOUTH_PRIOR_GINGIVA,
     fornix: neck[1] + away * (HUMAN_MOUTH_PRIOR_GINGIVA + turn),
-    depth: 2 * half,
     edge: {
       x: neck[0] + reach * out[0] + height * axis[0],
       height: neck[1] + height * axis[1],
@@ -290,7 +280,6 @@ function readArch(
     inner: mix("inner"),
     gum: mix("gum"),
     fornix: mix("fornix"),
-    depth: mix("depth"),
   };
 }
 

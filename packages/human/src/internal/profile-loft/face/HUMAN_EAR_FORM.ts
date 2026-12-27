@@ -45,8 +45,12 @@ export const HUMAN_EAR_FORM = {
    */
   edge: {
     reach: { places: [1.04, 0.955, 0.98, 1.095, 1.22, 1.24, 1.225, 1.15, 0.83, 0.85, 0.95, 1.02] },
-    // The front of the lobe sinks towards the cheek that it leaves. ESTIMATE: by 2 mm, or it would stand beside it as a plate.
-    height: { places: [-0.03, 0.022, 0.044, 0.067, 0.138, 0.247, 0.324, 0.295, 0.169, 0.036, -0.06, -0.085] },
+    // Shares of plate breadth `wide` above the ear plate (adults of both sexes).
+    // The superior helix forms a gentle C-curve (peaking near 0.135 * wide so the
+    // plate swing in `shapeHumanEar` matches Cho et al. 2025's 8.4 / 9.8 mm top
+    // protrusion without saturating into a lateral point); the front of the lobe
+    // sinks towards the cheek by ~2 mm so it does not stand out as a plate.
+    height: { places: [-0.03, 0.022, 0.044, 0.067, 0.095, 0.125, 0.135, 0.11, 0.065, 0.02, -0.06, -0.085] },
   },
   /** Upper end of the wall round the concha: the antihelix behind, the antitragus below, the tragus in front and the lower crus above. The intertragic notch parts the two tragi. */
   rim: {
@@ -68,7 +72,7 @@ export const HUMAN_EAR_FORM = {
   /** Scapha and triangular fossa as a share of the way from the rim to the edge, and their height. */
   furrow: {
     reach: { places: [0.623, 0.394, 0.547, 0.808, 0.837, 0.807, 0.862, 0.725, 0.351, 0.235, 0.573, 0.824] },
-    height: { places: [-0.154, -0.117, 0.011, 0.044, 0.023, 0.079, 0.104, -0.049, -0.222, -0.187, -0.051, -0.06] },
+    height: { places: [-0.154, -0.117, 0.011, 0.044, 0.023, 0.035, 0.045, -0.049, -0.222, -0.187, -0.051, -0.06] },
   },
   /** Place where the back of the plate turns into the shell of the concha, as a share of the way from the rim to the edge, and the thickness there. */
   behind: {

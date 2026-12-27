@@ -8,11 +8,24 @@ import { HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { subjects } from "./subjects";
 
+/** One of the drawn people as a commission, who states an age. */
+function commission(name: string, ageYears?: number): { readonly human: IAutoMovieHumanParameters } {
+  const { parameters } = HUMAN_CAPTURE_PEOPLE[name]!;
+  const { ageYears: _age, ...body } = parameters.body;
+  return { human: { ...parameters, body: ageYears === undefined ? body : { ...body, ageYears } } };
+}
+
+test("a commission that states no adult age is refused before any subject is offered", (): void => {
+  for (const age of [undefined, 8, 17, 17.9])
+    assert.throws(() => subjects(commission("f-average", age)), /state an adult age/u, String(age));
+  assert.ok(Object.hasOwn(subjects(commission("f-average", 18)), "human.shape@mannequin"));
+});
+
 test("the clothed style subject shares the finished adult and respects commissioned names", (): void => {
   const offered = subjects();
   assert.ok(Object.hasOwn(offered, "style-outfit"));
   assert.equal(offered["style-outfit"], offered["f-finished@style-outfit"]);
-  const commissioned = subjects({ human: HUMAN_CAPTURE_PEOPLE["m-average"]!.parameters });
+  const commissioned = subjects(commission("m-average", 30));
   assert.ok(Object.hasOwn(commissioned, "human@style-outfit"));
   assert.equal(Object.hasOwn(commissioned, "style-outfit"), false);
   assert.equal(Object.hasOwn(commissioned, "f-finished@style-outfit"), false);
@@ -39,7 +52,7 @@ test("every person names a shape without appearance that prepares the same skin"
 });
 
 test("an explicit person is offered finished and bare in every pose", (): void => {
-  const offered: string[] = Object.keys(subjects({ human: HUMAN_CAPTURE_PEOPLE["f-finished"]!.parameters }));
+  const offered: string[] = Object.keys(subjects(commission("f-finished", 30)));
   assert.deepEqual(offered, ["human", "human.shape"].flatMap(
     (name: string): string[] => HUMAN_CAPTURE_POSES.map((pose): string => `${name}@${pose}`),
   ));

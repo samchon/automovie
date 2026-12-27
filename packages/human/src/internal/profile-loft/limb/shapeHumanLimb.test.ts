@@ -160,3 +160,31 @@ test("a station that states none is an ellipse, as deep behind its middle as bef
   for (const place of [0, 0.4, 1, 1.7]) for (const direction of [30, 60, 90])
     assert.ok(Math.abs(skin.radius(place, direction) - skin.radius(place, -direction)) < 1e-9);
 });
+
+test("radiusUnwalled matches a wall-free skin bit-for-bit and negative integer angles match exact trigonometry", (): void => {
+  const stations: IHumanLimbForm.IStation[] = [0, 1, 2].map((place) => ({
+    place, girth: {}, ratio: 1.15, square: 0.08, squareAhead: -0.05, side: 0.12, front: 0.09,
+  }));
+  const swellings: IHumanLimbForm["swellings"] = {
+    muscle: { place: 1, direction: 55, height: 0.1, above: 0.5, below: 0.5, width: 25, paired: true },
+  };
+  const heights = { muscle: 8 };
+  const radii = [48, 56, 44];
+  const baseForm: IHumanLimbForm = {
+    stations, swellings, reach: { from: 0, root: 0, to: 2, depth: 0, round: [{ from: 0.2, to: 0, power: 2 }] },
+  };
+  const unwalled = shapeHumanLimb(baseForm, radii, heights);
+  const walled = shapeHumanLimb(
+    { ...baseForm, reach: { ...baseForm.reach, wall: [38, 38, 38] } },
+    radii,
+    heights,
+    undefined,
+    shapeHumanLimb.prepareLifts(swellings, heights),
+  );
+  for (const place of [0.1, 0.7, 1.0, 1.6]) {
+    assert.ok(Object.is(walled.middle(place)[0], unwalled.middle(place)[0]));
+    assert.ok(Object.is(walled.middle(place)[1], unwalled.middle(place)[1]));
+    for (const direction of [-90, -45, -1, 0, 15, 45, 90, 180, 270, 359])
+      assert.ok(Object.is(walled.radiusUnwalled(place, direction), unwalled.radius(place, direction)), `${place}@${direction}`);
+  }
+});

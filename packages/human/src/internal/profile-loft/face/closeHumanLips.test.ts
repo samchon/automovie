@@ -38,6 +38,63 @@ function bow(mouth: IHumanMouth): number[] {
 }
 
 describe("closeHumanLips", () => {
+  test("both reds leave the contact on the prescribed tangent", () => {
+    const lips = close();
+    const { rows } = drawHumanLips({ front: HEAD.front, steep: () => 1 }, lips);
+    const centre = rows.find((row) => row[0]![0] === 0)!;
+    // For a cubic, each chord from the contact divided by its parameter
+    // interval is quadratic. Extrapolate the three nearest chords to zero
+    // to recover the tangent without reading the Bezier controls.
+    const steps = [0.05, 0.14, 0.3];
+    for (const direction of [-1, 1]) {
+      const tangent = (axis: 1 | 2): number => steps.reduce((sum, step, i) => {
+        const chord = centre[12 + direction * (i + 1)]![axis] - centre[12]![axis];
+        const weight = steps.reduce((factor, other) =>
+          other === step ? factor : factor * other / (other - step), 1);
+        return sum + weight * chord / step;
+      }, 0);
+      const angle = AutoMovieGeometryMath.atan2(-direction * tangent(1), tangent(2)) * 180 / Math.PI;
+      // Subtracting metre-scale positions before extrapolating amplifies
+      // binary64 roundoff by the reciprocal of the shortest step.
+      assert.ok(Math.abs(angle - 50) < 1e-8, `The lip rises ${angle} degrees.`);
+    }
+  });
+
+  test.each([42, 55, 61])("the skin outside both borders follows the supporting plane on a %i mm mouth", (width) => {
+    for (const slope of [-0.25, 0, 0.25]) {
+      const front = (_x: number, y: number): number =>
+        140 + slope * Math.max(0, y - 1508, 1490 - y);
+      const support = { ...HEAD, front };
+      const mouth = closeHumanLips(support, {
+        face: { mouth: { width, upperVermilionHeight: 8, lowerVermilionHeight: 10 } },
+      } as IAutoMovieHumanHeadIdentity);
+      const { rows } = drawHumanLips({ front, steep: () => Math.sqrt(1 + slope * slope) }, mouth);
+      const middle = rows.find((row) => row[0]![0] === 0)!;
+      for (const [border, sign] of [[1508, 1], [1490, -1]] as const) {
+        const i = middle.findIndex(([, y]) => y === border);
+        assert.ok(i >= 0);
+        // Two consecutive steps towards the face have its slope. On
+        // the other side the red has its own fullness and turns forward.
+        assert.equal(middle[i]![2], 140);
+        assert.ok(middle[i + sign]![2] > 140);
+        for (const step of [1, 2]) {
+          const [, y, z] = middle[i - step * sign]!;
+          const outward = (y - border) * sign;
+          assert.ok(outward > 0 && outward < mouth.lap);
+          assert.equal(z, 140 + slope * outward);
+        }
+      }
+      // The outer skin already carries the cheek in the common strip,
+      // even though the commissure itself still has a dimple.
+      const [corner, ahead] = mouth.contact(1);
+      assert.ok(ahead < front(mouth.half, corner));
+      const shared = rows.map((row) => row[12]!).filter(([x, y]) =>
+        y === corner && Math.abs(x) > mouth.half + mouth.under && Math.abs(x) < mouth.half + mouth.lap);
+      assert.equal(shared.length, 2);
+      for (const [x, y, z] of shared) assert.equal(z, front(x, y));
+    }
+  });
+
   test.each([10, 16])("the slit enters the lining on both sides beneath a %i mm lip and stays open behind the seal", (upperLipThickness) => {
     const lips = close();
     // A short section of the dental arch spans both central incisors.
@@ -145,6 +202,29 @@ describe("closeHumanLips", () => {
       assert.ok(Math.max(...heights) - cupidsBowHeight < 0.15, `${cupidsBowHeight}: ${Math.max(...heights)}`);
     }
     assert.ok(Math.max(...bow(close())) > 0);
+  });
+
+  test("the bow stays level at the midline and at both measured peaks as the tubercle grows", () => {
+    for (const width of [42, 50, 61]) for (const cupidsBowHeight of [0, 1, 3]) {
+      const mouth = close({ width, cupidsBowHeight, commissureDrop: 0.9, tubercleHeight: 3 });
+      const height = (side: number): number => mouth.border(side, "upper")[0];
+      const peak = 1508 + cupidsBowHeight;
+      assert.equal(height(0.2), peak);
+      for (let i = 0; i <= 100; ++i) {
+        const side = i / 100;
+        assert.ok(height(side) <= peak && height(side) >= mouth.middle(side));
+      }
+      // A horizontal tangent leaves only a quadratic height difference.
+      for (const at of [0, 0.2]) {
+        const step = 1e-5;
+        const fall = (h: number) => Math.abs(height(at + h) - height(at));
+        assert.ok(fall(step) <= 0.26 * fall(2 * step));
+      }
+      const { rows } = drawHumanLips({ front: HEAD.front, steep: () => 1 }, mouth);
+      for (const sign of [-1, 1])
+        assert.ok(rows.some((row) => Math.abs(row[0]![0] - sign * width / 10) < 1e-9 &&
+          row.some(([, y]) => y === peak)));
+    }
   });
 
   test("lays the skin round the red and the line of a person who states neither fall nor tubercle by the width of the mouth", () => {

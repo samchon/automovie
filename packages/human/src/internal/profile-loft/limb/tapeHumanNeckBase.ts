@@ -43,6 +43,7 @@ export function tapeHumanNeckBase(
     [side[0], reach],
     [-side[0], reach],
   ];
+  let previous: readonly [number, number] = [0, 0];
   for (let turn: number = TURN - 90; turn <= 90; turn += TURN) {
     const met: number | null = AutoMovieGeometryIllinois.root(
       (place) => V.dot(normal, V.sub(at(place, turn), back)),
@@ -56,9 +57,17 @@ export function tapeHumanNeckBase(
     // Under the side neck points the shoulders stand out beside the neck.
     if (Math.abs(V.dot(normal, V.sub(point, back))) > PLANE)
       return { girth: null, back, middle, missing: turn };
-    if (point[0] > side[0]) continue;
     const along: number = V.dot(way, V.sub(point, back)) / reach;
-    if (along < 0) continue;
+    // Clip the chord, not just its endpoints. As a shoulder grows
+    // through a sampled ray the last supported point then moves
+    // continuously along the edge instead of jumping a whole ray.
+    const [x, z] = previous;
+    previous = [point[0], along];
+    if ((x > side[0]) !== (point[0] > side[0])) {
+      const crossed = z + (along - z) * (side[0] - x) / (point[0] - x);
+      if (crossed >= 0) points.push([side[0], crossed], [-side[0], crossed]);
+    }
+    if (point[0] > side[0] || along < 0) continue;
     points.push([point[0], along], [-point[0], along]);
   }
   return { girth: tapeHumanPoints(points), back, middle };

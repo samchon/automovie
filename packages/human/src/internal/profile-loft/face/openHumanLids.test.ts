@@ -1,10 +1,11 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly as Loft, AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanEye } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { humanEyeGlobeDerive } from "../../head/eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
+import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import { drawHumanEyePocket } from "./drawHumanEyePocket";
@@ -51,6 +52,148 @@ function dent(eye: Partial<IAutoMovieHumanEye>): (over: number) => number {
 }
 
 describe("openHumanLids", () => {
+  test("both caruncle limits leave continuous wall sections between the sampled margins", () => {
+    // At the first limit the turn exhausts its breadth before the
+    // corneal dome. At the second the globe already reaches the corner.
+    for (const [low, high, width] of [[23, 24, true], [38, 55, false]] as const) {
+      const at = (input: number) => {
+        const length = width ? input : 18;
+        const eye = {
+          palpebralFissureLength: length,
+          palpebralFissureHeight: width ? 9 : 6,
+          canthalTilt: width ? 0 : input,
+        };
+        return openHumanLids([width ? 16 + length / 2 : 25, 1600, 80], "male", {
+          face: { intercanthalWidth: 32, eyePair: { left: eye, right: eye } },
+        });
+      };
+      // Locate each switch independently by testing the corresponding
+      // point on the back margin against the ellipsoid of the cutter.
+      const beyond = (input: number): boolean => {
+        const lid = at(input);
+        const [x, y, z] = lid.inner(0, "upper");
+        const r = lid.radius + 0.2;
+        const a = lid.axial + 0.2;
+        const depth = 0.035 * (width ? input : 18);
+        return AutoMovieGeometryMath.hypot(
+          (width ? resolveHumanEyeGlobe().cornealRadius + 0.2 : x) / r, y / r, (z - depth) / a,
+        ) > 1;
+      };
+      assert.ok(beyond(low) && !beyond(high));
+      const limit = AutoMovieGeometryMath.bracketedBisection(beyond, low, high, 1e-10);
+      const section = (input: number) => {
+        const lid = at(input);
+        const sketch = drawHumanLids(FLAT, lid);
+        const half = sketch.rows.length / 2;
+        const charts: number[] = [];
+        // Include the periodic arc through the corner itself and the
+        // intermediate sections on each side of the two closest rows.
+        for (let i = -2; i <= 1; i += 0.5)
+          for (let j = 0; j < 64; ++j) charts.push(half + i, j / 64);
+        return Loft.sample(sketch, Float64Array.from(charts));
+      };
+      const step = 1e-6;
+      assert.ok(beyond(limit - step) && !beyond(limit + step));
+      const a = section(limit - step);
+      const b = section(limit + step);
+      // A micrometre is below one hundredth of the finest lid cell.
+      for (let i = 0; i < a.length; ++i)
+        assert.ok(Math.abs(a[i]! - b[i]!) < 1e-3, JSON.stringify({ width, limit, i, before: a[i], after: b[i] }));
+    }
+  });
+
+  test("the caruncle wall stays inside the actual pocket behind a wide pupil spacing on both sides", () => {
+    // At 69 mm between pupils the first wall reaches the globe near
+    // the equator. A second axial step used to leave it again.
+    const eye = { palpebralFissureLength: 31, palpebralFissureHeight: 10, canthalTilt: 0 };
+    const mirror = Loft.reflection({ point: [0, 0, 0], normal: [1, 0, 0] });
+    for (const side of ["left", "right"] as const) {
+      const lid = openHumanLids([34.5, 1600, 80], "male", {
+        face: { intercanthalWidth: 32, eyePair: { left: eye, right: eye } },
+      }, side);
+      const pocket = drawHumanEyePocket(lid);
+      const distance = Loft.prepareDistance({
+        type: "part", name: "globe", sketch: pocket, ...(side === "right" && { places: [mirror] }),
+      });
+      const signed = (point: AutoMovieVector3Tuple) =>
+        distance(side === "right" ? reflectHumanPoint(point) : point);
+      const { rows } = drawHumanLids(FLAT, lid);
+      for (const row of [rows[rows.length / 2 - 1]!, rows[rows.length / 2]!]) {
+        // Front and back edges of the visible margin stay exposed.
+        assert.ok(signed(row[2]!) > 0 && signed(row[0]!) > 0);
+        const [inside, deep, near] = row.slice(-3);
+        assert.ok(signed(inside!) < 0 && signed(deep!) < 0);
+        for (const axis of [0, 1, 2] as const)
+          assert.ok(Math.abs(deep![axis] - (6 * near![axis] + 7 * inside![axis]) / 13) < 1e-9);
+      }
+    }
+  });
+
+  test("the caruncle turns both walls into the pocket without crossing at the medial corner", () => {
+    for (const [centre, intercanthalWidth, length, height, canthalTilt] of [
+      [32.5, 34, 31, 10, 4], [31, 32, 30, 11, -5], [32, 33, 30, 9, 8],
+    ] as const) {
+      const eye = { palpebralFissureLength: length, palpebralFissureHeight: height, canthalTilt };
+      const lid = openHumanLids([centre, 1600, 80], "male", {
+        face: { intercanthalWidth, eyePair: { left: eye, right: eye } },
+      });
+      const { rows } = drawHumanLids(FLAT, lid);
+      const half = rows.length / 2;
+      const pocket = drawHumanEyePocket(lid);
+      // Read the actual medial equator and posterior pole of the cut.
+      const radius = centre - Math.min(...pocket.rows.flatMap((row) => row.map(([x]) => x)));
+      const axial = 80 - pocket.start![2];
+      const radial = ([x, y, z]: AutoMovieVector3Tuple) =>
+        AutoMovieGeometryMath.hypot((x - centre) / radius, (y - 1600) / radius, (z - 80) / axial);
+      for (const row of [rows[half - 1]!, rows[half]!]) {
+        assert.ok(radial(row[0]!) > 1);
+        assert.ok(radial(row.at(-2)!) < 1);
+        assert.ok(row.at(-1)![0] > row[0]![0]);
+        assert.ok(lid.cornea(radius, row.at(-1)![0] - centre, 0) === -Infinity);
+      }
+      // The old last wall ran past the opposite margin in these
+      // sections. Read each depth, including the return to the globe.
+      for (let i = 0; i < 6; ++i) {
+        const lower = rows[half - 1 - i]!;
+        const upper = rows[half + i]!;
+        for (const j of [-1, -2]) {
+          const top = upper.at(j)!;
+          const bottom = lower.at(j)!;
+          assert.ok(top[1] > bottom[1], JSON.stringify({ i, j, canthalTilt, top, bottom }));
+          assert.ok(top[0] < rows[half + i + 1]!.at(j)![0]);
+          assert.ok(bottom[0] < rows[half - 2 - i]!.at(j)![0]);
+        }
+      }
+    }
+  });
+
+  test("the lower pupil section clears the pocket and returns to the cheek before the lap", () => {
+    const lid = open({ palpebralFissureLength: 31, palpebralFissureHeight: 10, canthalTilt: 4 });
+    for (const depth of [10, 12]) {
+      const { rows } = drawHumanLids({ front: () => 80 + depth, steep: () => 1 }, lid);
+      const lower = rows.find((row) => Math.abs(row[2]![0] - 31) < 1e-9 && row[2]![1] < 1600)!;
+      const radius = lid.radius + 0.2;
+      let previous = Infinity;
+      let shared = false;
+      for (const [x, y, z] of lower.slice(3, 14)) {
+        const distance = lid.beside(x - 31, y - 1600);
+        if (distance > lid.lap) break;
+        assert.ok(Math.abs(x - 31) < 1e-9 && z <= previous);
+        previous = z;
+        const ratio = (y - 1600) / radius;
+        if (Math.abs(ratio) < 1) {
+          const sclera = (lid.axial + 0.2) * Math.sqrt(1 - ratio * ratio);
+          assert.ok(z - 80 >= Math.max(sclera, lid.cornea(radius, 0, y - 1600)) - 1e-9);
+        }
+        if (distance >= lid.under) {
+          assert.equal(z, 80 + depth);
+          shared = true;
+        }
+      }
+      assert.ok(shared);
+    }
+  });
+
   test("names an eye whose pupil touches or lies beyond a canthus", () => {
     const eye = { palpebralFissureLength: 30, palpebralFissureHeight: 10 };
     for (const [centre, side, node] of [
@@ -86,7 +229,7 @@ describe("openHumanLids", () => {
       assert.ok(Math.abs(upper[1] - lower[1] - height) < 1e-9);
       for (const end of [0, 1]) assert.deepEqual(margin(end, "upper"), margin(end, "lower"));
       const stations: { upper: number[]; lower: number[] } = { upper: [], lower: [] };
-      const { rows } = drawHumanLids(FLAT, {
+      const { rows, detail } = drawHumanLids(FLAT, {
         ...opening,
         margin: (share, lid) => {
           const point = margin(share, lid);
@@ -95,6 +238,10 @@ describe("openHumanLids", () => {
         },
       });
       assert.deepEqual(stations.upper, stations.lower.reverse());
+      const from = margin(0, "upper");
+      const to = margin(1, "upper");
+      const chord = AutoMovieGeometryMath.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+      assert.ok(Math.abs(detail - 0.35 * chord / 31.7) < 1e-12);
       assert.equal(stations.upper.filter((x) => Math.abs(x) < 1e-9).length, 1);
       assert.ok(stations.upper.every((x, i) => !i || x > stations.upper[i - 1]!));
       // The third point is the front of the rounded margin. Read the
@@ -102,6 +249,24 @@ describe("openHumanLids", () => {
       const edge = rows.map((row) => row[2]!).filter(([x]) => Math.abs(x - centre) < 1e-9);
       assert.equal(edge.length, 2);
       assert.ok(Math.abs(edge[1]![1] - edge[0]![1] - height) < 1e-9);
+    }
+  });
+
+  test("the lid breadth stays continuous when the vertical meets a tilted chord's normal distance", () => {
+    const eye = open({ canthalTilt: 12, creaseHeight: 11 });
+    for (const [lid, index, sign] of [["upper", 6, 1], ["lower", 17, -1]] as const) {
+      const start = (1 - AutoMovieGeometryMath.cos(index * Math.PI / 24)) / 2;
+      const end = (1 - AutoMovieGeometryMath.cos((index + 1) * Math.PI / 24)) / 2;
+      const [x0, y0] = eye.margin(start, lid);
+      const [x1, y1] = eye.margin(end, lid);
+      const [x, y] = eye.margin((start + end) / 2, lid);
+      const slope = (y1 - y0) / (x1 - x0);
+      const norm = AutoMovieGeometryMath.hypot(1, slope);
+      const height = (y - (y0 + y1) / 2) / (norm - 1);
+      assert.ok(height * sign > 0 && Math.abs(height * slope) / norm < (x1 - x0) / 2);
+      const near = eye.beside(x, y + height - sign * 1e-8);
+      const far = eye.beside(x, y + height + sign * 1e-8);
+      assert.ok(near > 0 && far > near && far - near < 1e-8, JSON.stringify({ lid, height, near, far }));
     }
   });
 
@@ -198,6 +363,29 @@ describe("openHumanLids", () => {
       const deep: number = at(creaseHeight);
       assert.ok(deep > 0.7 && deep < 1.6, `${creaseHeight}: ${deep}`);
       assert.ok(Math.abs(at(creaseHeight + 6)) < 0.2, `${creaseHeight}`);
+    }
+  });
+
+  test.each([-8, 0, 11])("both lids share the orbital plane through the join at %i degrees of tilt", (canthalTilt) => {
+    const front = (x: number, y: number): number => 104 + (x - 31) / 8 - (y - 1600) / 10;
+    for (const creaseDepth of [0, 1]) {
+      const measured = open({ canthalTilt, creaseDepth, creaseHeight: 5 });
+      for (const lid of [measured, { ...measured, under: 0.44, lap: 0.72 }]) {
+        const { rows } = drawHumanLids({ front, steep: () => Math.sqrt(1 + 1 / 64 + 1 / 100) }, lid);
+        const seen = new Set<string>();
+        for (const row of rows) {
+          // The exposed skin runs from the rounded edge to the first
+          // point on the back wall. The support clears the whole globe.
+          for (const [x, y, z] of row.slice(3, 14)) {
+            const d = lid.beside(x - 31, y - 1600);
+            if (d < lid.under || d > lid.lap) continue;
+            seen.add(y > 1600 ? "upper" : "lower");
+            // Millimetre coordinates pass through the eye's local frame.
+            assert.ok(Math.abs(z - front(x, y)) < 1e-9, `${x},${y} at ${d}: ${z - front(x, y)} mm`);
+          }
+        }
+        assert.deepEqual(seen, new Set(["upper", "lower"]));
+      }
     }
   });
 

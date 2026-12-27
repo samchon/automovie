@@ -10,6 +10,8 @@ import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
+import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { readHumanNose } from "../../test/skin-rig/readHumanNose";
@@ -22,6 +24,7 @@ import { besideHumanNeck } from "./besideHumanNeck";
 import { drawHumanEar } from "./drawHumanEar";
 import { drawHumanHead } from "./drawHumanHead";
 import { drawHumanLids } from "./drawHumanLids";
+import { drawHumanLipSlit } from "./drawHumanLipSlit";
 import { drawHumanLips } from "./drawHumanLips";
 import { drawHumanNose } from "./drawHumanNose";
 import { drawHumanNostril } from "./drawHumanNostril";
@@ -29,6 +32,7 @@ import { floorHumanChin } from "./floorHumanChin";
 import { layHumanFace } from "./layHumanFace";
 import { layHumanOpenings } from "./layHumanOpenings";
 import { shapeHumanEar } from "./shapeHumanEar";
+import { sketchHumanOralLining } from "./sketchHumanOralLining";
 
 type Laid = ReturnType<typeof layHumanFace>;
 
@@ -368,6 +372,33 @@ test.each(["averageWoman", "averageMan"] as const)("the cheek of %s runs down to
     return one ? [] : [seen];
   });
   assert.deepEqual(found, []);
+});
+
+test("the central red of the broad head clears the sunken skull, slit and oral lining before assembly", () => {
+  const face = lay(F1_PARAMETERS);
+  const { head, mouth, lids } = face;
+  const joints = humanCanonicalJointsOf(F1_PARAMETERS);
+  const { face: { mouth: { dentition } } } = humanHeadAnatomyResolve(F1_PARAMETERS);
+  const oral = registerHumanSkinFace(face, joints, "female", HUMAN_SKIN_ACCURACY, dentition);
+  const sketch = drawHumanLips(head, mouth);
+  const lip = AutoMovieGeometryLoftAssembly.prepareDistance(sketch);
+  const skull = AutoMovieGeometryLoftAssembly.prepareDistance(drawHumanHead(head, lids, mouth));
+  const slit = AutoMovieGeometryLoftAssembly.prepareDistance(drawHumanLipSlit(mouth, dentition?.upperLipThickness));
+  const sac = AutoMovieGeometryLoftAssembly.prepareDistance(sketchHumanOralLining(oral.mouth, HUMAN_SKIN_ACCURACY));
+  // Follow one cell of tissue under the exposed red. A vertical cut
+  // across the mouth would interrupt this path above or below the slit.
+  const centre = (sketch.rows.length - 1) / 2;
+  for (const i of [centre - 1, centre, centre + 1]) {
+    const row = sketch.rows[i]!;
+    for (const j of [7, 8, 9, 15, 16, 17]) {
+      const [x, y, z] = row[j]!;
+      const inner: AutoMovieVector3Tuple = [x, y, z - sketch.detail];
+      const outer: AutoMovieVector3Tuple = [x, y, z + sketch.detail];
+      const distances = [lip(inner), lip(outer), skull(inner), slit(inner), sac(inner)];
+      assert.ok(distances[0]! < 0 && distances.slice(1).every((d) => d > 0),
+        `At ${inner} mm, lip inside/outside, skull, slit and lining: ${distances}`);
+    }
+  }
 });
 
 test("the upper lip of averageWoman runs back beside the philtrum in a round, and the lower lip leaves the line between the lips downwards", (): void => {

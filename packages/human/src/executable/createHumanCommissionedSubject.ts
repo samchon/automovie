@@ -7,6 +7,7 @@ import type {
 import { buildAuthoredPoseMatrix } from "./buildAuthoredPoseMatrix";
 import type { HumanCaptureMatrixName } from "./capture/HUMAN_CAPTURE_POSES";
 import type { IHumanCapturePerson } from "./capture/IHumanCapturePerson";
+import type { IHumanCaptureSkinHost } from "./capture/IHumanCaptureSkinHost";
 import type { IHumanCaptureSurveyRequest } from "./capture/IHumanCaptureSurveyRequest";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
@@ -19,6 +20,7 @@ import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
  * finish, hair, brows or lashes prepares no skin again.
  *
  * @param inspect Read the restored meshes before the renderer splits them.
+ * @param host The capture page that supplies the prepared skin archive.
  */
 export function createHumanCommissionedSubject(
   name: string,
@@ -26,6 +28,7 @@ export function createHumanCommissionedSubject(
   { shape, parameters }: IHumanCapturePerson,
   survey?: readonly IHumanCaptureSurveyRequest[],
   inspect?: (prepared: IAutoMovieHumanPreparedSkin) => void,
+  host?: IHumanCaptureSkinHost,
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
@@ -33,13 +36,13 @@ export function createHumanCommissionedSubject(
         revision: shape,
         parameters: bareHumanParameters(parameters),
         contact: pose !== "contact-matrix-before",
-      }, { entry: "src/executable/prepareHumanSkinArchive.ts" });
+      }, { entry: "src/executable/prepareHumanSkinArchive.ts" }, host);
       inspect?.(prepared);
       return buildAuthoredPoseMatrix(
         name,
         pose,
         prepared,
-        (stage, count): void => tellHumanSkinStage(name, stage, count),
+        (stage, count): void => tellHumanSkinStage(name, stage, count, host),
         parameters,
         survey,
       );

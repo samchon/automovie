@@ -46,8 +46,14 @@ export function floorHumanChin(
   const shortest: number = SHORTEST * (points.menton[0] - points.tragion[0]);
   return { menton, way, shortest, end: V.add(menton, V.scale(way, shortest)) };
 }
-/** Submental inclination in degrees where the person states none, as the contract declares it. */
-const SUBMENTAL: number = 20;
+/**
+ * Degrees by which the skin under the chin falls below the Frankfort plane where the person states none, as the contract declares it.
+ *
+ * The line from the subnasale over the gnathion turns into that skin by 105.1 degrees in men and 106.2 in women (Celebi et al. 2013,
+ * the angle Sn-Gn-C). The lower face leans back by some 10 degrees over its height, so 5 are left below the level. It holds for adults
+ * of usual build. Fullness under the chin is a measure of the person and is stated.
+ */
+const SUBMENTAL: number = 5;
 
 /**
  * The floor under the chin runs back at least this share of the way from the

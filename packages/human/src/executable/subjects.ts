@@ -1,6 +1,7 @@
 import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 
 import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
+import { HUMAN_CAPTURE_ADULT_AGE } from "./capture/HUMAN_CAPTURE_ADULT_AGE";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
 import { type HumanCaptureMatrixName, HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
 import type { IHumanCapturePerson } from "./capture/IHumanCapturePerson";
@@ -75,6 +76,9 @@ export function subjects(props?: unknown): Readonly<
     if (!admission.success)
       throw new Error("Invalid capture parameters.", { cause: admission.errors });
     const { parameters } = admission.value;
+    const { ageYears } = parameters.body;
+    if (ageYears === undefined || !(ageYears >= HUMAN_CAPTURE_ADULT_AGE))
+      throw new RangeError("Capture requires an explicit person to state an adult age.");
     return commission({
       human: { shape: "human.shape", parameters },
       "human.shape": { shape: "human.shape", parameters: bareHumanParameters(parameters) },

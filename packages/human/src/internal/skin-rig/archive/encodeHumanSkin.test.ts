@@ -90,13 +90,13 @@ describe("prepared skin archive", (): void => {
     },
   };
   const maximumBytes: number = 64 * 1024 * 1024;
-  const construction: Skin.IConstruction = createHumanTubeConstruction(1, options);
+  const construction: Skin.IConstruction = createHumanTubeConstruction(1, { ...options, contact: false });
   const identity: string = Skin.identity(construction);
   let prepared: IAutoMovieHumanPreparedSkin;
   let bytes: Uint8Array<ArrayBuffer>;
   beforeAll((): void => {
-    // Keep the unwatched baseline. Preparation already reports the individual
-    // stages, including contact. The byte comparison below observes the writer.
+    // Keep the unwatched baseline. Contact takes most of a preparation, and only
+    // the case that restores the skin reads it, so that case prepares its own.
     const start = performance.now();
     prepared = Skin.prepare(construction);
     const ready = performance.now();
@@ -106,7 +106,7 @@ describe("prepared skin archive", (): void => {
       prepareMs: ready - start, encodeMs: stored - ready, stages: prepared.stages,
       inputVertices: construction.mesh.positions.length / 3,
       vertices: prepared.bodyMesh.positions.length / 3, indices: prepared.bodyMesh.indices!.length,
-      pairs: prepared.bodyMesh.contact?.pairs.length, targets: prepared.bodyMesh.targets?.length,
+      targets: prepared.bodyMesh.targets?.length,
       meshes: prepared.model.parts.length, bytes: bytes.length,
     }));
   });
@@ -135,13 +135,12 @@ describe("prepared skin archive", (): void => {
 
   test("keeps the reach of the jaw, keys it, and refuses one out of range", (): void => {
     const input: Skin.IPrepareOptions = {
-      ...options,
-      contact: false,
+      ...construction.options,
       jaw: { mouthOpening: 48, mandibularLaterotrusion: 9, mandibularProtrusion: 6, mandibularWidth: 98 },
     };
     const nameOf = (change: Skin.IPrepareOptions): string => Skin.identity({ ...construction, options: change });
     const key: string = nameOf(input);
-    assert.notEqual(key, nameOf({ ...options, contact: false }));
+    assert.notEqual(key, identity);
     assert.notEqual(key, nameOf({ ...input, jaw: { ...input.jaw!, mouthOpening: 47 } }));
     const cold: IAutoMovieHumanPreparedSkin = Skin.prepare({ ...construction, options: input });
     assert.ok(Math.abs(cold.jaw.maximum - 48) < 1e-9);
@@ -152,7 +151,11 @@ describe("prepared skin archive", (): void => {
       assert.throws(() => admitStoredHumanJaw({ ...cold.jaw, ...change }), /jaw measurement/u);
   });
 
-  test("restores the same skin and pose independently of the input storage", (): void => {
+  test("restores the same skin, contact and pose independently of the input storage", (): void => {
+    const touching: Skin.IConstruction = { ...construction, options };
+    const identity: string = Skin.identity(touching);
+    const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(touching);
+    const bytes: Uint8Array<ArrayBuffer> = Skin.encode(prepared, identity, maximumBytes);
     const backing: Uint8Array = new Uint8Array(bytes.length + 1);
     backing.set(bytes, 1);
     const copy: IAutoMovieHumanPreparedSkin = Skin.decode(backing.subarray(1), identity, bytes.length);
@@ -252,7 +255,9 @@ describe("prepared skin archive", (): void => {
   test("stores the same bytes whether or not the work is watched", (): void => {
     const seen: Skin.ISubStageProfile[] = [];
     const onSubStage = (entry: Skin.ISubStageProfile): void => { seen.push(entry); };
-    const watched: IAutoMovieHumanPreparedSkin = Skin.prepare({ ...construction, options: { ...options, onSubStage } });
+    const watched: IAutoMovieHumanPreparedSkin = Skin.prepare({
+      ...construction, options: { ...construction.options, onSubStage },
+    });
     assert.deepEqual(Skin.encode(watched, identity, maximumBytes, { onSubStage }), bytes);
     const vertices = prepared.bodyMesh.positions.length / 3;
     const indices = prepared.bodyMesh.indices!.length;
@@ -272,6 +277,7 @@ describe("prepared skin archive", (): void => {
       frames: new Map([...frames].reverse()),
       leftFrames: new Map([...leftFrames].reverse()),
       options: {
+        contact: false,
         mouthPieces: options.mouthPieces,
         faceLandmarks: options.faceLandmarks,
         eyePieces: options.eyePieces,
@@ -301,7 +307,7 @@ describe("prepared skin archive", (): void => {
     for (const change of [
       { revision: "changed" },
       { skeletonId: "another" },
-      { contact: false },
+      { contact: true },
       { mouth: { ...options.mouth, width: options.mouth.width + 1 } },
       {
         mouth: {
@@ -319,7 +325,7 @@ describe("prepared skin archive", (): void => {
           options.mouthPieces![1]!,
         ],
       },
-    ]) assert.notEqual(nameOf({ options: { ...options, ...change } }), identity);
+    ]) assert.notEqual(nameOf({ options: { ...construction.options, ...change } }), identity);
   });
 
   test("prepares weights that sum to one, and stores what is known of the numbers in fewer bytes", (): void => {

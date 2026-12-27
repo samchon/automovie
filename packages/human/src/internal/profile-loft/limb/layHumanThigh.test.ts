@@ -66,6 +66,16 @@ test("the thigh never crosses the plane between the two", (): void => {
     for (const turn of TURNS) assert.ok(thigh.at(place, turn)[0] >= 0, `${place.toFixed(2)} at ${turn}`);
 });
 
+test("between measured rays a short fold also stays on its own side of the plane", () => {
+  const short = layHumanThigh(own, trunk, foldOf(560, 50), [SEAT, TAPE / 2, FREE], () => CLEAR);
+  for (const turn of [0, 0.25, 2.625, 7.5, 352.5, 359.75])
+    for (let i = 0; i < 40; ++i) {
+      const [x, y] = short.at(i / 100, turn);
+      assert.ok(x >= CLEAR - 1e-8, `${turn} at ${y}: ${x}`);
+      assert.ok(Math.abs(y - (850 - 4 * i)) < 1e-8);
+    }
+});
+
 test.each([0.054, 0.062])("the thigh follows a plane leaning by %s from the seat down", (lean): void => {
   // At the seat the plane lies at 1.6 or 0.8 mm, under the 1.75 mm allowance for the buried ends.
   const plane = (height: number): number => CLEAR - lean * (height - 750);

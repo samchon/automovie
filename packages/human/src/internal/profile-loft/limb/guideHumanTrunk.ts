@@ -6,9 +6,13 @@ import {
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_MEDIAN_CORNER } from "./HUMAN_MEDIAN_CORNER";
+import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
+import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
+import { carryHumanSternum } from "./carryHumanSternum";
 import type { frameHumanLimb } from "./frameHumanLimb";
+import { layHumanBack } from "./layHumanBack";
 import { lineHumanStations } from "./lineHumanStations";
 
 /**
@@ -24,7 +28,8 @@ import { lineHumanStations } from "./lineHumanStations";
  * An upper fit made for a neck tape has no observations below its first station.
  */
 export function guideHumanTrunk(
-  skin: IHumanLimbSkin, { stations, reach, breast }: IHumanLimbForm, frame: Frame, first: number, bust: boolean,
+  skin: IHumanLimbSkin, { stations, reach, breast, hip }: IHumanLimbForm, frame: Frame, first: number, bust: boolean,
+  body?: Partial<IHumanGirths>,
 ): IHumanLimbSkin {
   const notch = stations.find((s) => s.corner === "front")?.place;
   const nape = stations.find((s) => s.corner === "behind")?.place;
@@ -50,6 +55,11 @@ export function guideHumanTrunk(
       return V.add(origin, V.scale(front, distance(place)));
     };
     const base = landmark(corner);
+    // A second spline through the sampled spine can turn upright at
+    // the nearest station instead of the apex of the measured arc.
+    const spine = sign < 0 && body?.sex && from <= waist
+      ? layHumanBack(frame, frame(waist).origin[1], base, { ...body, sex: body.sex })
+      : undefined;
     const line = V.sub(landmark(tip), base);
     const knots = places.filter((place) => from <= place && place < corner);
     const points = [...knots.map(landmark), base];
@@ -79,6 +89,8 @@ export function guideHumanTrunk(
           return V.dot(front, V.sub(point, origin)) - distance(place);
         }
       } else if (lower && place > knots[0]!) {
+        const rear = spine?.(place);
+        if (rear !== undefined) return rear - distance(place);
         // Level sections meet the curve at their own height. Inclined ones need the intersection.
         if (front[1] === 0)
           return (lower(origin[1]) -
@@ -121,9 +133,12 @@ export function guideHumanTrunk(
       place >= waist && typeof median?.behind === "number" ? [place] : [],
     ),
   );
+  const sternum = breast && bust && from <= breast.place
+    ? carryHumanSternum(skin, breast, stations)
+    : undefined;
   return {
-    middle: skin.middle,
-    radius: (place, turn) => skin.radius(place, turn) + front(place, turn) + back(place, turn),
+    middle: hip && from <= hip.seat ? seatOf(skin, hip, frame) : skin.middle,
+    radius: (place, turn) => skin.radius(place, turn) + front(place, turn) + back(place, turn) - (sternum?.(place, turn) ?? 0),
   };
 }
 type Frame = ReturnType<typeof frameHumanLimb>;
@@ -131,10 +146,56 @@ type Frame = ReturnType<typeof frameHumanLimb>;
 type Point = AutoMovieVector3Tuple;
 
 /**
- * A waist, chest and notch specify depths, not three extrema. Among curves
- * through them the parabola has the least possible peak second derivative
- * by the mean value theorem for second divided differences. In particular
- * a nearly level first chord need not leave the whole bend above the chest.
+ * The seat is the most posterior support, not the centre of its section.
+ * Mirroring the fitted radii alone leaves a slope from the cleft, flank
+ * and adjacent tissue. Carry the whole level section along the sagittal
+ * axis so neither its tape nor either calliper changes. A Hermite term
+ * cancels that slope at the seat and vanishes at the neighbouring levels.
+ */
+function seatOf(skin: IHumanLimbSkin, { seat, highHip, crotch }: IHumanLimbForm.IHip, frame: Frame): IHumanLimbSkin["middle"] {
+  const span = highHip - seat;
+  if (span <= 0 || seat <= crotch) return skin.middle;
+  const support = (t: number): number => {
+    const place = seat + t * span;
+    const { origin, front } = frame(place);
+    let rear = 0;
+    for (let turn = -90; turn < 0; ++turn)
+      rear = Math.min(rear, skin.radius(place, turn) * -HUMAN_TAPE_DIRECTIONS[-turn]!.sin);
+    return origin[2] + (skin.middle(place)[1] + rear) * front[2];
+  };
+  const step = 1e-3;
+  const slope = (support(step) - support(-step)) / (2 * step);
+  const start = support(0);
+  const depth = support(1) - start;
+  // A waistward change of section can still move the maximum above
+  // the seat. Bound the remaining sag by a parabola through the two
+  // supports, using a quartic with zero value and slope at both ends.
+  let lift = 0;
+  if (depth > 0) for (const t of [0.125, 0.25, 0.5, 0.75]) {
+    const target = start + t * t * depth;
+    const rest = 1 - t;
+    const weight = rest * rest;
+    const current = support(t) - slope * t * weight;
+    lift = Math.max(lift, (target - current) / (t * t * weight));
+  }
+  return (place) => {
+    const point = skin.middle(place);
+    if (place <= crotch || place >= highHip || place === seat) return point;
+    const t = (place - seat) / span;
+    const u = t < 0 ? (seat - place) / (seat - crotch) : t;
+    const rest = 1 - u;
+    const shift = (lift * Math.max(0, t) - slope) * t * (rest * rest);
+    return [point[0], point[1] + shift / frame(place).front[2]];
+  };
+}
+
+/**
+ * Keep the parabola through the three measured depths while its
+ * second derivative bounds the turn. Above that, solve z″ = k(1+a²z′²)
+ * for a from zero (the parabola) to one (constant angular speed).
+ * The angle then changes by at most |k| per mm. Where the chords
+ * demand even more turn, distribute it uniformly over the whole span.
+ * Both chords must yield the same tangent at the chest.
  */
 function breastbone(points: readonly Point[]): (height: number) => number {
   const [, low, belly] = points[0]!;
@@ -142,6 +203,47 @@ function breastbone(points: readonly Point[]): (height: number) => number {
   const [, high, notch] = points[2]!;
   const first = (chest - belly) / (middle - low);
   const next = (notch - chest) / (high - middle);
-  const bend = (next - first) / (high - low);
-  return (y) => belly + (y - low) * (first + (y - middle) * bend);
+  const span = high - low;
+  const bend = (next - first) / span;
+  const flat = (y: number) => belly + (y - low) * (first + (y - middle) * bend);
+  if (2 * Math.abs(bend) <= TURN) return flat;
+  const scale = (turn: number): number => Math.min(1, Math.abs(turn) / (span * TURN));
+  const tangent = (turn: number, dy: number, slope: number): number => {
+    if (turn === 0) return slope - Math.sign(bend) * TURN * dy / 2;
+    const a = scale(turn);
+    const angle = turn * dy / span;
+    const exponent = -a * slope * angle;
+    // Both differences are quadratic in a at the parabolic limit.
+    const change = Math.abs(exponent) < 1e-5
+      ? exponent * (1 + exponent * (1 / 2 + exponent / 6))
+      : M.exp(exponent) - 1;
+    const sine = M.sin(angle / 2);
+    return (-2 * (sine * sine) - change) / (a * M.sin(angle));
+  };
+  const left = (turn: number): number => tangent(turn, low - middle, first);
+  const right = (turn: number): number => tangent(turn, high - middle, next);
+  const end = Math.sign(bend) * Math.PI;
+  const turn = AutoMovieGeometryIllinois.root(
+    (value) => left(value) - right(value), Math.min(0, end), Math.max(0, end), 1e-10, 40,
+  );
+  if (!turn) return flat;
+  const a = scale(turn);
+  const slope = a * left(turn);
+  const rate = turn / span;
+  const change = (y: number): number => {
+    const angle = (y - middle) * rate;
+    const sine = M.sin(angle / 2);
+    return -2 * (sine * sine) - slope * M.sin(angle);
+  };
+  if (change(low) <= -1 || change(high) <= -1) return flat;
+  return (y) => {
+    const delta = change(y);
+    const logarithm = Math.abs(delta) < 1e-5
+      ? delta * (1 + delta * (-1 / 2 + delta / 3))
+      : M.log(1 + delta);
+    return chest - logarithm / (a * rate);
+  };
 }
+
+/** The standing outline allows ten degrees of turn over 35 mm. */
+const TURN: number = (10 * Math.PI / 180) / 35;

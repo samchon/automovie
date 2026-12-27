@@ -82,6 +82,49 @@ test("swapping the fissures preserves the common cheek and orbit and names both 
   assert.ok(Math.abs(a.orbitSide![0] - c.orbitSide![0] - 2 * 1.17) < 1e-9);
 });
 
+test("the final cheek tape reports only the limits of the surface that was kept", () => {
+  const { identity, body, joints, skeleton, neck } = fixture("averageWoman");
+  const points = humanHeadLandmarksOf(body, identity, skeleton);
+  const brow: AutoMovieVector3Tuple = [0, points.glabella[1], points.glabella[0]];
+  const vault = { vertex: joints.head, opisthocranion: joints.head, eurion: joints.head };
+  for (const measured of [1000, 800]) {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const { fit, tragion } = measureHumanHead(vault, joints.leftEye, brow, skeleton, points,
+      neck, body, { ...identity, bitragionSubnasaleArc: 1000 }, notes, true);
+    assert.ok(fit);
+    const reports = () => notes.filter(({ contract }) => contract === "bitragionSubnasaleArc");
+    assert.deepEqual(reports(), []);
+    // An independent section reader can satisfy the same measurement
+    // that the support polygon missed, or reach a different limit.
+    fit(() => [V.add(tragion, [measured / 2, 0, 0])]);
+    const found = reports();
+    assert.equal(found.length, measured === 1000 ? 0 : 1);
+    if (measured === 800) assert.match(found[0]!.detail, /-200 and -200 mm/);
+  }
+});
+
+test("the measured cheek bracket reads each limiting skin only once", () => {
+  const { identity, body, joints, skeleton, neck } = fixture("averageWoman");
+  const points = humanHeadLandmarksOf(body, identity, skeleton);
+  const brow: AutoMovieVector3Tuple = [0, points.glabella[1], points.glabella[0]];
+  const vault = { vertex: joints.head, opisthocranion: joints.head, eurion: joints.head };
+  const { fit, tragion } = measureHumanHead(vault, joints.leftEye, brow, skeleton, points,
+    neck, body, { ...identity, bitragionSubnasaleArc: 300 }, [], true);
+  assert.ok(fit);
+  const readings: number[] = [];
+  const fitted = fit(({ cheekbone }) => {
+    const depth = cheekbone![2];
+    assert.ok(!readings.includes(depth));
+    readings.push(depth);
+    // Set the measured length halfway between the two limiting sections.
+    const offset = readings.length === 1 ? -1 :
+      2 * (depth - readings[0]!) / (readings[1]! - readings[0]!) - 1;
+    return [V.add(tragion, [150 + offset, 0, 0])];
+  });
+  assert.ok(readings.length >= 3);
+  assert.ok(Math.abs(fitted.cheekbone![2] - (readings[0]! + readings[1]!) / 2) < 1e-9);
+});
+
 test("exchanging unequal eye spacings leaves the reflected skull unchanged between landmarks", () => {
   const { body, identity, neck, joints } = fixture("averageMan");
   const [, up, forward] = joints.leftEye!;
@@ -134,10 +177,11 @@ test("the lip seam follows the sagittal inclination at the mirror plane", () => 
 test.each(["averageWoman", "averageMan"] as const)(
   "the cheek supports of %s meet the stated tape in the plane through both ears and subnasale",
   (name) => {
-    const { body, identity, neck, joints } = fixture(name);
+    const { body, identity, neck, joints, skeleton } = fixture(name);
     delete identity.bitragionSubnasaleArc;
-    const tape = ({ tragion, landmarks }: IHumanHead): number => {
+    const tape = (tragion: AutoMovieVector3Tuple, landmarks: Partial<IHumanHead["landmarks"]>): number => {
       const { subnasale, zygion, cheekbone, buccal } = landmarks;
+      assert.ok(subnasale && zygion && cheekbone && buccal);
       const normal = V.cross(V.sub(tragion, subnasale), [1, 0, 0]);
       const cut = (from: AutoMovieVector3Tuple, direction: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
         V.add(from, V.scale(direction, V.dot(normal, V.sub(subnasale, from)) / V.dot(normal, direction)));
@@ -147,14 +191,58 @@ test.each(["averageWoman", "averageMan"] as const)(
       return 2 * (V.norm(V.sub(tragion, side)) + V.norm(V.sub(side, cheek)) + V.norm(V.sub(cheek, subnasale)));
     };
     const usual = layHumanHead(joints, body, identity, neck, []);
-    const length = tape(usual);
+    const length = tape(usual.tragion, usual.landmarks);
+    const places = humanHeadLandmarksOf(body, identity, skeleton);
     for (const scale of [0.99, 1.01]) {
       const arc = length * scale;
+      // Check the support polygon before fitting the skin between its
+      // vertices. A taut tape on that skin does not follow its chords.
+      const support = measureHumanHead(usual.landmarks, joints.leftEye, usual.landmarks.glabella,
+        skeleton, places, neck, body, { ...identity, bitragionSubnasaleArc: arc }, []);
+      assert.ok(Math.abs(tape(support.tragion, support.goals) - arc) < 0.1);
       const fitted = layHumanHead(joints, body, { ...identity, bitragionSubnasaleArc: arc }, neck, []);
-      // TAPE.exact resolves the support polygon to under 0.1 mm.
-      assert.ok(Math.abs(tape(fitted) - arc) < 0.1);
       // Interpolation of the unchanged support still accumulates roundoff.
       assert.ok(V.norm(V.sub(fitted.landmarks.zygion, usual.landmarks.zygion)) < 1e-9);
+    }
+  },
+);
+
+test.each(["averageWoman", "averageMan"] as const)(
+  "the mapped cheek of %s supports the tape between the landmarks",
+  (name) => {
+    const { body, identity, neck, joints } = fixture(name);
+    delete identity.bitragionSubnasaleArc;
+    // Intersect twice as many meridians, from the midline out. In the
+    // tape plane a stretched string can only turn toward the ear.
+    const length = ({ at, tragion, landmarks: { subnasale } }: IHumanHead) => {
+      const [rise, depth] = [tragion[1] - subnasale[1], subnasale[2] - tragion[2]];
+      const points: [number, number][] = [[0, 0]];
+      for (let k = 1; k <= 73; ++k) {
+        const turn = 90 - k * 1.25;
+        const plane = (p: number) => {
+          const [, y, z] = at(p, turn);
+          return depth * (y - subnasale[1]) + rise * (z - subnasale[2]);
+        };
+        const [x, , z] = k === 73 ? tragion : at(M.bracketedRoot(plane, 1.56, 2.4, 1e-7), turn);
+        if (k < 73 && z <= tragion[2]) continue;
+        const d = (subnasale[2] - z) * M.hypot(rise, depth) / depth;
+        while (points.length >= 2) {
+          const [a, b] = points.at(-2)!;
+          const [c, e] = points.at(-1)!;
+          if ((c - a) * (d - e) > (e - b) * (x - c)) break;
+          points.pop();
+        }
+        points.push([x, d]);
+      }
+      return 2 * points.slice(1).reduce((sum, [x, d], i) =>
+        sum + M.hypot(x - points[i]![0], d - points[i]![1]), 0);
+    };
+    const usual = length(layHumanHead(joints, body, identity, neck, []));
+    for (const share of [0.99, 1.01]) {
+      const arc = usual * share;
+      const fitted = layHumanHead(joints, body, { ...identity, bitragionSubnasaleArc: arc }, neck, []);
+      const read = length(fitted);
+      assert.ok(Math.abs(read - arc) < 0.1, `${read} mm over the cheek for ${arc} mm`);
     }
   },
 );

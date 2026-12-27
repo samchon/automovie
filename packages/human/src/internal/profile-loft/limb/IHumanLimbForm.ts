@@ -162,6 +162,8 @@ export namespace IHumanLimbForm {
     readonly direction: number;
     /** What it is made of. Its height is then a positive share of the size that `raiseHumanMark` names. */
     readonly tissue?: IHumanMark["tissue"];
+    /** The paired rectus, the fat over it and the navel share the local abdominal measurements. */
+    readonly abdomen?: true;
     /** The bone whose breadth sets the height of a bony mark. */
     readonly bone?: HumanBoneBreadth;
     /** Without a tissue a share of the mean radius of the skin at the place. A hollow is then negative. */

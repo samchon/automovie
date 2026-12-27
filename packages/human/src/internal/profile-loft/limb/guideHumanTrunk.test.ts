@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -23,6 +24,37 @@ test("a level waist and chest chord shares the turn towards the notch over both 
     assert.ok(Math.abs(drawn.radius(y / 100, 90) - expected) < 1e-6);
     assert.equal(drawn.radius(y / 100, 0), skin.radius(y / 100, 0));
   }
+});
+
+test("a projecting abdomen crosses the parabolic limit without a jump or a lost chest landmark", () => {
+  const frame = frameHumanLimb([[0, 0, 0], [0, 100, 0]], [0, 0, 1]);
+  const station = { girth: {}, front: 0, side: 0, ratio: 1, square: 0 };
+  const form: IHumanLimbForm = {
+    stations: [
+      { ...station, place: 0, section: "waist" }, { ...station, place: 2, section: "chest" },
+      { ...station, place: 3, corner: "front" }, { ...station, place: 3.5, corner: "behind" },
+    ],
+    reach: { from: 0, root: 0, to: 5, tip: 4, depth: 0 }, swellings: {},
+  };
+  const rate = Math.PI / (18 * 35);
+  const at = (drop: number) => {
+    const drawn = guideHumanTrunk({
+      middle: () => [0, 0], radius: (p) => p <= 2 ? 150 : 150 - drop,
+    }, form, frame, 0, false);
+    return (y: number) => drawn.radius(y / 100, 90);
+  };
+  const edge = 15000 * rate;
+  const shallow = at(edge - 1e-5);
+  const steep = at(edge + 1e-5);
+  for (let y = 0; y <= 300; y += 5)
+    assert.ok(Math.abs(steep(y) - shallow(y)) < 1e-4, String(y));
+  const deep = at(edge + 1);
+  assert.equal(deep(0), 150);
+  assert.equal(deep(200), 150);
+  assert.equal(deep(300), 150 - edge - 1);
+  const lean = (y: number) => M.atan2(deep(y + 1) - deep(y - 1), 2);
+  for (let y = 1; y <= 264; ++y)
+    assert.ok(Math.abs(lean(y + 35) - lean(y)) <= 35 * rate, String(y));
 });
 
 test("inclined sections meet both straight neck lines despite an intervening shift in the section centre", () => {

@@ -14,6 +14,7 @@ import { reflectHumanJoints } from "../reflectHumanJoints";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { drawHumanArms } from "./drawHumanArms";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
+import { seatHumanShoulder } from "./seatHumanShoulder";
 import { selectHumanLimbs } from "./selectHumanLimbs";
 
 /**
@@ -80,7 +81,12 @@ export function sketchHumanBody(
   const { hands, shoulders, armNotes } = readArms(
     drawHumanArms.input(body, sides, separate, fingers, trunk.form.shoulder),
   );
-  draw.shoulders(trunk, shoulders, notes);
+  // The cached arm stays independent of the torso drawing. Intersect
+  // both its tape and its skin with this person's actual shoulder.
+  const seat = (rows: ISketch["rows"], side: number): ISketch["rows"] =>
+    seatHumanShoulder(rows, trunk.tube, sides[side]!.own, body, hands[side]!.arm.half);
+  draw.shoulders(trunk, shoulders.map(seat), notes);
+  const seated = hands.map(({ arm }, side) => ({ ...arm, rows: seat(arm.rows, side) }));
   // A single drawing serves both sides, even when the part it carries has two.
   const onSide = <T>(parts: readonly T[], side: number): T => parts[parts.length === 1
     ? 0
@@ -101,7 +107,7 @@ export function sketchHumanBody(
     notes.push(
       ...told.map((note) => (side ? { ...note, node: `${note.node}.right` } : note)),
     );
-    return { arm: hand.arm, leg: foot.leg, ...hand.digits, ...foot.parts };
+    return { arm: onSide(seated, side), leg: foot.leg, ...hand.digits, ...foot.parts };
   });
   draw.back(torso, notes);
   return {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -60,6 +60,54 @@ for (const scale of [0.8, 1, 1.15])
   });
 
 
+test.each([0, 6])("the canine cut owns both wall points and its neighbours face out with %i mm sweep", (sweep) => {
+  const mouth = createHumanSkinTubeFace().mouth;
+  const x = [105, 102, 96, 89, 82, 75, 68];
+  const z = [3, 9, 16, 19, 22, 25, 28];
+  const teeth = (["upper", "lower"] as const).flatMap((jaw) =>
+    mouth.teeth.filter((tooth) => tooth.side === "right" && tooth.jaw === jaw)
+      .slice(0, x.length).map((tooth, i): typeof tooth => ({
+        ...tooth, crown: { ...tooth.crown, depth: 8 },
+        neck: [x[i]!, jaw === "upper" ? 1518 : 1498, z[i]!],
+        out: i < 2 ? [1, 0, 0] : [0, 0, 1],
+        along: i < 2 ? [0, 0, 1] : [-1, 0, 0],
+        axis: [0, jaw === "upper" ? -1 : 1, 0],
+      })));
+  const cavity = [96, 89, 75, 68, 55].map((at, i) => ({
+    x: at, y: 1508, up: 12, down: 12, width: 21, sweep: i === 0 ? sweep : 0,
+  }));
+  const { rows } = sketchHumanMouthSac({ ...mouth, teeth, cavity }, 0.1);
+  const cut = cavity.length - 1;
+  const quarter = rows[cut]!.length / 4;
+  for (const sign of [-1, 1]) {
+    const column = sign < 0 ? quarter : 3 * quarter;
+    assert.deepEqual(rows[cut - 1]![column], [89, 1508.5, sign * 26]);
+    const canine = rows[cut]![column]!;
+    if (sweep === 0) assert.deepEqual(canine, [96, 1508.5, sign * 23]);
+    else {
+      // The gum pushes the wall 2 mm past the declared 21 mm half
+      // width. At 6 mm sweep the wall recedes past the premolar
+      // while the point at the declared width still lies ahead.
+      assert.deepEqual(canine.slice(1), [1508.5, sign * 23]);
+      assert.equal(rows[cut]![0]![0], 96);
+      const recession: number = sweep * (23 * 23) / (21 * 21);
+      assert.ok(Math.abs(canine[0] - (96 - recession)) < 1e-12);
+      assert.ok(canine[0] < 89 && 96 - sweep > 89);
+    }
+    // Either diagonal must give two outward triangles. The four
+    // corner cross products also reject a collapsed edge.
+    for (const i of [cut - 1, cut, cut + 1]) for (const j of [column - 1, column]) {
+      const a = rows[i]![j]!;
+      const b = rows[i + 1]![j]!;
+      const c = rows[i + 1]![j + 1]!;
+      const d = rows[i]![j + 1]!;
+      for (const [p, q, r] of [[a, b, c], [b, c, d], [c, d, a], [d, a, b]] as const)
+        assert.ok(V.dot(V.cross(V.sub(q, p), V.sub(r, p)), [1, 0, sign]) > 0,
+          JSON.stringify({ i, j, p, q, r }));
+    }
+  }
+});
+
 test("the lining follows the roof, floor and sweep of each transverse section", (): void => {
   const mouth = createHumanSkinTubeFace(1).mouth;
   const root = { ...mouth.cavity.at(-1)!, y: 10, up: 3, down: 1, sweep: 1 };
@@ -75,6 +123,21 @@ test("the lining follows the roof, floor and sweep of each transverse section", 
   }
 
   const baseline = sketchHumanMouthSac(mouth, 0.1);
+  const canine = { ...mouth.cavity[0]!, x: mouth.cavity[0]!.x + 1, width: 32, sweep: 2 };
+  const changedFront = sketchHumanMouthSac({ ...mouth, cavity: [canine, ...mouth.cavity.slice(1)] }, 0.1);
+  assert.equal(changedFront.rows.length, baseline.rows.length);
+  for (const [i, points] of changedFront.rows.entries()) {
+    if (i !== mouth.cavity.length - 1) assert.deepEqual(points, baseline.rows[i]);
+    else {
+      assert.equal(points[0]![1], canine.y + canine.up);
+      assert.equal(points[points.length / 2]![1], canine.y - canine.down);
+      assert.equal(points[points.length / 4]![2], -canine.width);
+      for (const [x, , z] of points) {
+        const share = z / canine.width;
+        assert.equal(x, canine.x - canine.sweep * share * share);
+      }
+    }
+  }
   const cavity = structuredClone(mouth.cavity);
   assert.equal(cavity.length, 5);
   const changed = cavity[1]!;

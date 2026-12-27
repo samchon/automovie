@@ -15,11 +15,11 @@ const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.35, 0.65];
  * passage widens inside the wing. The second one is the opening itself.
  */
 const PASSAGE: readonly (readonly [out: number, size: number])[] = [
-  [0.12, 0.8],
+  [0.12, 0.88],
   [0, 1],
-  [-0.1, 1],
-  [-0.25, 1.06],
-  [-0.4, 0.86],
+  [-0.1, 0.98],
+  [-0.25, 1],
+  [-0.4, 0.82],
 ];
 const ENDS: readonly [below: number, dome: number] = [0.24, -0.55];
 
