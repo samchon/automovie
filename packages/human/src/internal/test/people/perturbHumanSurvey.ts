@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
-import { sketchHumanSkin } from "../../profile-loft/sketchHumanSkin";
+import { drawHumanTestHips } from "../skin-rig/drawHumanTestHips";
 import { readHumanSketchLandmarks } from "../skin-rig/readHumanSketchLandmarks";
 
 /** Ask for alternate calipers and tapes beside the prediction on both sides of a skin join. */
@@ -12,14 +12,17 @@ export function perturbHumanSurvey(
   person: IAutoMovieHumanParameters,
 ): Omit<Required<IAutoMovieHumanBodyMeasures>, "acrossBackShoulderWidth"> {
   const known: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
-  const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(person);
-  const { sketches } = sketchHumanSkin(joints, known, humanHeadAnatomyResolve(person, known));
+  const highHip = (): number => {
+    const joints = humanCanonicalJointsOf(person);
+    const sketches = drawHumanTestHips(joints, known, humanHeadAnatomyResolve(person, known));
+    return readHumanSketchLandmarks(sketches, joints, known).highHip;
+  };
   // Perry et al. 2021 (Front. Robot. AI 8:576783, Table 3) give the half axes of six forearms.
   // The survey predicts no high hip, so its change starts from the one the person is drawn with.
   // The shoulder width has a test of its own.
   const usual: Omit<Required<IAutoMovieHumanBodyMeasures>, "acrossBackShoulderWidth"> = {
     ...known,
-    highHipCircumference: known.highHipCircumference ?? readHumanSketchLandmarks(sketches, joints, known).highHip,
+    highHipCircumference: known.highHipCircumference ?? highHip(),
     forearmBreadth: 2 * 0.1749 * known.forearmCircumference,
     forearmDepth: 2 * 0.1365 * known.forearmCircumference,
   };

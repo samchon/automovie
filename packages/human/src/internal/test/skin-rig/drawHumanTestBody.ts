@@ -6,15 +6,45 @@ import type {
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import type { IHumanSkinForms } from "../../profile-loft/IHumanSkinForms";
+import type { IHumanLimbTube } from "../../profile-loft/limb/IHumanLimbTube";
 import { layHumanTrunk } from "../../profile-loft/limb/layHumanTrunk";
+import { prepareHumanBodyDrawing } from "../../profile-loft/limb/prepareHumanBodyDrawing";
 import { sketchHumanBody } from "../../profile-loft/limb/sketchHumanBody";
+import { reflectHumanJoints } from "../../profile-loft/reflectHumanJoints";
 import type { IHumanTestBody } from "./IHumanTestBody";
 
-/** Draw a person's body below the neck, without the cost of the face, with the usual forms or with stated ones. */
-export function drawHumanTestBody(params: IAutoMovieHumanParameters, forms?: Pick<IHumanSkinForms, "leg">): IHumanTestBody {
+type Forms = Pick<IHumanSkinForms, "leg">;
+type Part = "arm" | "leg" | "limbs";
+type WithFoot = IHumanTestBody & { readonly sole: IHumanLimbTube };
+
+/** Draw just the parts under study. A hip tape can cross both legs. */
+export function drawHumanTestBody(params: IAutoMovieHumanParameters, forms: Forms | undefined, part: "leg" | "limbs"): WithFoot;
+export function drawHumanTestBody(params: IAutoMovieHumanParameters, forms?: Forms, part?: Part): IHumanTestBody;
+export function drawHumanTestBody(params: IAutoMovieHumanParameters, forms?: Forms, part?: Part): IHumanTestBody | WithFoot {
   const joints: IHumanTestBody["joints"] = humanCanonicalJointsOf(params);
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
   const notes: IAutoMovieConstructionDiagnostic[] = [];
+  if (part) {
+    const draw = prepareHumanBodyDrawing(body);
+    const trunk = part === "arm" ? undefined : layHumanTrunk(joints, body, notes);
+    const lower: IAutoMovieConstructionDiagnostic[] = [];
+    const leg = trunk && (part === "leg" || part === "limbs") ? draw.leg(trunk, joints, lower, forms) : undefined;
+    const upper: IAutoMovieConstructionDiagnostic[] = [];
+    const arm = part === "leg" ? undefined : draw.arm(joints, upper, forms);
+    if (trunk && arm) draw.shoulders(trunk, [arm], notes);
+    const hand = arm && draw.hand(arm, joints, {}, forms);
+    const foot = leg && draw.foot(leg, joints, forms);
+    const mirror = part === "leg" && reflectHumanJoints(joints);
+    const right = mirror && trunk && draw.foot(draw.leg(trunk, mirror, [], forms), mirror, forms).leg;
+    const torso = trunk && draw.torso(trunk, leg);
+    notes.push(...upper, ...lower, ...(hand?.told ?? []), ...(foot?.told ?? []));
+    if (torso) draw.back(torso, notes);
+    const sketches: IHumanTestBody["sketches"] = {
+      ...(torso && { trunk: torso }), ...(hand && { arm: hand.arm, ...hand.digits }), ...(foot && { leg: foot.leg, ...foot.parts }),
+      ...(right && { "leg.right": right }),
+    };
+    return { body, joints, sketches, notes, ...(foot && { sole: foot.sole }) };
+  }
   const sketches: IHumanTestBody["sketches"] = sketchHumanBody(joints, body, layHumanTrunk(joints, body, notes), headOf(joints), notes, undefined, forms);
   return { body, joints, sketches, notes };
 }

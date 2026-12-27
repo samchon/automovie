@@ -1,13 +1,14 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { M_AVERAGE_PARAMETERS } from "../../../executable/M_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { readHumanHip } from "../../test/skin-rig/readHumanHip";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
@@ -32,7 +33,7 @@ function headOf({ neck, atlas }: Readonly<Record<string, AutoMovieVector3Tuple>>
     detail: 5, start: at(-0.1), end: at(2.7),
     rows: [0, 1, 2].map((share) => Array.from({ length: 24 }, (_, i): AutoMovieVector3Tuple => {
       const turn: number = 2 * Math.PI * i / 24;
-      return V.add(at(share), [52 * Math.cos(turn), 0, 52 * Math.sin(turn)]);
+      return V.add(at(share), [52 * AutoMovieGeometryMath.cos(turn), 0, 52 * AutoMovieGeometryMath.sin(turn)]);
     })),
   };
 }
@@ -43,23 +44,28 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
     const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = humanCanonicalJointsOf(parameters);
     const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(parameters);
     const root: ISketch = headOf(joints);
-    const sketches: Readonly<Record<string, ISketch>> = sketchHumanBody(joints, body, layHumanTrunk(joints, body), root);
-    const { trunk, arm, leg, head } = sketches as Readonly<Record<"trunk" | "arm" | "leg" | "head", ISketch>>;
+    let drawn: ReturnType<typeof sketchHumanBody> | undefined;
+    const layout = (): ReturnType<typeof sketchHumanBody> => drawn ??= sketchHumanBody(joints, body, layHumanTrunk(joints, body), root);
+    afterAll((): void => {
+      drawn = undefined;
+    });
 
     test("lie close together", (): void => {
       // Bare sketches lie 13 mm apart at most. A join and a dive may each add as much again.
-      for (const { rows } of [trunk, arm, leg])
+      const { trunk, arm, leg } = layout();
+      for (const { rows } of [trunk!, arm!, leg!])
         rows.slice(1).forEach((row, i): void => row.forEach((point, k) =>
           assert.ok(V.norm(V.sub(point, rows[i]![k]!)) < 39, `row ${i + 1}, point ${k}`)));
     });
 
     test("have the hip that was asked for", (): void => {
-      const read: number = readHumanHip(body.buttockHeight, [trunk.rows, leg.rows])[0];
+      const { trunk, leg } = layout();
+      const read: number = readHumanHip(body.buttockHeight, [trunk!.rows, leg!.rows])[0];
       assert.ok(Math.abs(read - body.hipCircumference) < 0.5, `${read} is not ${body.hipCircumference}`);
     });
 
     test("reflect the left side of the trunk on the right", (): void => {
-      for (const row of trunk.rows)
+      for (const row of layout().trunk!.rows)
         row.forEach(([x, y, z], i): void => {
           const [mx, my, mz] = row[(row.length - i) % row.length]!;
           assert.ok(Math.abs(x + mx) + Math.abs(y - my) + Math.abs(z - mz) < 1e-9);
@@ -67,6 +73,7 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
     });
 
     test("hold the joints of the hand and the foot within the skin's bounds", (): void => {
+      const sketches = layout();
       const held: Readonly<Record<string, string>> = {
         arm: "leftHand", thumb: "leftThumbDistal", pinky: "leftLittleDistal",
         foot: "leftFoot", bigtoe: "leftHalluxDistal", littletoe: "leftToe5Intermediate",
@@ -78,13 +85,27 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
     });
 
     test("give every digit a nail and stand on the floor", (): void => {
+      const sketches = layout();
       for (const name of ["thumb", "index", "middle", "ring", "pinky", "bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"])
         assert.ok(sketches[name] && sketches[`${name}Nail`], name);
       const sole: number = Math.min(...sketches.foot!.rows.flat().map(([, up]) => up));
       assert.ok(Math.abs(sole) < 8, `The sole lies at ${sole}`);
     });
 
+    if (parameters === F1_PARAMETERS) test("an isolated arm and leg keep the rows of the complete drawing", (): void => {
+      const full = layout();
+      for (const part of ["arm", "leg"] as const) {
+        const { sketches } = drawHumanTestBody(parameters, undefined, part);
+        assert.ok(sketches[part]);
+        assert.equal(sketches.head, undefined);
+        assert.equal(sketches[part === "arm" ? "leg" : "arm"], undefined);
+        for (const [name, piece] of Object.entries(sketches))
+          assert.deepEqual(piece.rows, full[name]!.rows, name);
+      }
+    });
+
     test("pass into the head", (): void => {
+      const head = layout().head!;
       // The head above the skull's joint stays, and its root moves onto the neck.
       assert.deepEqual(head.rows[2], root.rows[2]);
       assert.notDeepEqual(head.rows[0], root.rows[0]);

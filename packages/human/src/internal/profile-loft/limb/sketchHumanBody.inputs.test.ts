@@ -10,6 +10,7 @@ import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/huma
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanParameterExample } from "../../test/people/createHumanParameterExample";
+import { HUMAN_SKETCH_MEASURES } from "../../test/skin-rig/HUMAN_SKETCH_MEASURES";
 import { readHumanSkinMeasures } from "../../test/skin-rig/readHumanSkinMeasures";
 import { stackHumanSketches } from "../../test/skin-rig/stackHumanSketches";
 import { floorHumanChin } from "../face/floorHumanChin";
@@ -59,11 +60,14 @@ test.each(INPUTS.filter(([name]) => !MEASURED.has(name)))("the sections of %s ha
   const { sketches } = sketchHumanSkin(joints, stated, head);
   const read: ReturnType<typeof readHumanSkinMeasures> =
     readHumanSkinMeasures({ ...stackHumanSketches(sketches), joints, stated, chin: floorHumanChin(joints.leftEye!, stated, head) });
-  const wrong: string[] = Object.entries(read).flatMap(([key, value]) => {
-    const asked: IAutoMovieHumanBodyMeasures[keyof IAutoMovieHumanBodyMeasures] = stated[key as keyof typeof stated];
-    // Nobody has asked for a size that the survey leaves out, and the skin shows no words.
-    if (JOINED.has(key) || typeof asked !== "number" || typeof value !== "number") return [];
-    return Math.abs(value - asked) > Math.max(2, 0.005 * asked)
+  const wrong: string[] = (Object.keys(stated) as (keyof typeof stated)[]).flatMap((key) => {
+    const asked = stated[key];
+    if (key === "sex" || JOINED.has(key) || typeof asked !== "number") return [];
+    const value = read[key];
+    if (typeof value !== "number")
+      return !HUMAN_SKETCH_MEASURES.has(key) && typeof value === "string" && value.trim().length > 0
+        ? [] : [`${key}: ${asked.toFixed(1)} asked, ${value} read`];
+    return !(Math.abs(value - asked) <= Math.max(2, 0.005 * asked))
       ? [`${key}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read`]
       : [];
   });

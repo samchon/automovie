@@ -2,17 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
-import { readHumanFingerGirths } from "../../digit/readHumanFingerGirths";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { readHumanSkinJoints } from "../../model/readHumanSkinJoints";
 import { partHumanLegs } from "../../profile-loft/limb/partHumanLegs";
 import { sliceHumanSkin } from "../../profile-loft/limb/sliceHumanSkin";
 import { tapeHumanPoints } from "../../profile-loft/limb/tapeHumanPoints";
-import { sketchHumanSkin } from "../../profile-loft/sketchHumanSkin";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../people/createRegisteredHumanSurvey";
 import { perturbHumanSurvey } from "../people/perturbHumanSurvey";
+import { drawHumanTestHips } from "./drawHumanTestHips";
 import { readHumanSketchHip } from "./readHumanSketchHip";
 
 type Reading = ReturnType<typeof readHumanSketchHip>;
@@ -30,10 +29,9 @@ function survey(person: "child" | "averageWoman" | "largeMan") {
   const joints = readHumanSkinJoints(survey.bind!, "human.skin");
   assert.ok(joints.success);
   const body = humanBodyAnatomyResolve(survey.parameters);
-  const { sketches } = sketchHumanSkin(
+  const sketches = drawHumanTestHips(
     joints.value, body, humanHeadAnatomyResolve(survey.parameters, body),
-    readHumanFingerGirths(survey.parameters.extremities), undefined,
-    survey.parameters.design?.parts, undefined, survey.construction.accuracy,
+    survey.parameters.design?.parts, survey.construction.accuracy,
   );
   const measurements: readonly Reading[] = [false, true].flatMap((flip) => {
     const read = (trunk: "same" | "opposite" | "paired") =>

@@ -1,7 +1,7 @@
 import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
@@ -37,7 +37,7 @@ function turnOf({ joints, body }: IHumanTestBody): number {
 }
 
 test.each(["averageWoman", "averageMan"] as const)("the thighs of %s are round inside and no flat faces", (name): void => {
-  const { body, joints, sketches: { leg } }: IHumanTestBody = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params);
+  const { body, joints, sketches: { leg } }: IHumanTestBody = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "leg");
   const [, fold]: AutoMovieVector3Tuple = HUMAN_MEASURE_PLANES.thighCircumference({ joints }, body).point;
   for (const level of [fold, fold - 20, fold - 40, fold - 60]) {
     const points = sliceHumanSkin(level, [leg!.rows], []);
@@ -51,9 +51,12 @@ test.each(["averageWoman", "averageMan"] as const)("the thighs of %s are round i
 describe.each(PEOPLE)("the hip of %s", (_, params): void => {
   // All cases read the same drawing.
   let drawn: readonly [IHumanTestBody, IHumanTestHip] | undefined;
+  afterAll((): void => {
+    drawn = undefined;
+  });
   const drawOnce = (): readonly [IHumanTestBody, IHumanTestHip] => {
     if (drawn) return drawn;
-    const body: IHumanTestBody = drawHumanTestBody(params);
+    const body: IHumanTestBody = drawHumanTestBody(params, undefined, "leg");
     return (drawn = [body, readHumanTestHip(body)]);
   };
 
