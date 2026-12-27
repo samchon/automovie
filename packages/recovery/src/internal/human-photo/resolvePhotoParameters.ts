@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieHumanError,
+  IAutoMovieAdmissionError,
   IAutoMovieHumanParameters,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -12,10 +12,22 @@ import { assumePhotoStature } from "./assumePhotoStature";
 export function resolvePhotoParameters<Estimate>(
   input: Photo.IResolution | string,
   human: Photo.IHuman<Estimate>,
-): IAutoMovieResult<Photo.IPreview<Estimate>, IAutoMovieHumanError, Photo.IPreview<Estimate> | null> {
-  type Preview = IAutoMovieResult<Photo.IPreview<Estimate>, IAutoMovieHumanError, Photo.IPreview<Estimate> | null>;
+): IAutoMovieResult<
+  Photo.IPreview<Estimate>,
+  IAutoMovieAdmissionError<"human">,
+  Photo.IPreview<Estimate> | null
+> {
+  type Preview = IAutoMovieResult<
+    Photo.IPreview<Estimate>,
+    IAutoMovieAdmissionError<"human">,
+    Photo.IPreview<Estimate> | null
+  >;
   function preview(
-    checked: IAutoMovieResult<Photo.IAdmission, IAutoMovieHumanError, Photo.IAdmission | null>,
+    checked: IAutoMovieResult<
+      Photo.IAdmission,
+      IAutoMovieAdmissionError<"human">,
+      Photo.IAdmission | null
+    >,
   ): Preview {
     function measure(author: Photo.IAdmission): Photo.IPreview<Estimate> {
       const { parameters } = author;
