@@ -260,18 +260,16 @@ export function fitRates(
       later.push(plan);
       continue;
     }
+    const room = roomBehind(timed, answer.pose, one);
+    const near = one.freedom === "root"
+      ? 0
+      : AutoMovieKinematicsCoordinateTolerance.allowance({
+          rig: staging.bodies[one.body]!.rig,
+          coordinate: one.freedom,
+          tolerance: staging.staging.tolerance,
+        });
     const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = earliestShare(
-      passes,
-      meet.time.peak,
-      way,
-      roomBehind(timed, answer.pose, one),
-      one.freedom === "root"
-        ? 0
-        : AutoMovieKinematicsCoordinateTolerance.allowance({
-            rig: staging.bodies[one.body]!.rig,
-            coordinate: one.freedom,
-            tolerance: staging.staging.tolerance,
-          }),
+      passes, meet.time.peak, way, room, near,
     );
     if (!step.success) return step;
     const seconds: number = (step.value.product * way) / rate;
@@ -279,10 +277,17 @@ export function fitRates(
     const time: IApproachPlan.IMeet["time"] = seconds > 0
       ? { ...meet.time, begin: second - seconds }
       : meet.time;
+    // The first step and the incoming rate both contribute to arrival.
+    // The latter is available only after the preceding plan has been laid.
+    const delay = one.freedom !== "root" && plan.meets[0] === meet &&
+      time.begin > meet.time.begin && meet.time.share === null &&
+      plan.meets.every((item) => item.beside.length === 0)
+      ? { begin: meet.time.begin, delayed: time.begin, room, near }
+      : undefined;
     later.push({
       ...plan,
       meets: plan.meets.map((other) => (other === meet
-        ? { ...meet, time }
+        ? { ...meet, time, ...(delay && { delay }) }
         : other)),
     });
   }

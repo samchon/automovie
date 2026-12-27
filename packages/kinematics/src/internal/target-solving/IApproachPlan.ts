@@ -46,6 +46,14 @@ export namespace IApproachPlan {
     /** When its movement runs. */
     readonly time: AutoMovieKinematicsApproachLaying.ITime;
 
+    /** A provisional delay, before the departure rate of the preceding way is known. */
+    readonly delay?: {
+      readonly begin: number;
+      readonly delayed: number;
+      readonly room: number;
+      readonly near: number;
+    };
+
     /** Whether the author states the begin. */
     readonly isBeginStated: boolean;
 

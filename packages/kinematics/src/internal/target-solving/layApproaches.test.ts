@@ -605,6 +605,59 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
   });
 });
 
+// A speed of four runs out by two degrees in one second. The step
+// covers both those degrees and the small gap between the endpoints.
+// For distinct endpoints the rate limit on the chord also applies.
+test.each([
+  { goal: 1 / 65536, speed: 4, begin: 0 },
+  { goal: -1 / 65536, speed: -4, begin: 0 },
+  { goal: 2, speed: 8, begin: 0.5 },
+])("a running joint accounts for its return distance to $goal", ({ goal, speed, begin }): void => {
+  const { timed, first } = prepare({
+    ...TRIAL_SETTING, id: "returning", end: atMoment("end"),
+    bodies: [placeBody("bar", createRowRig("row", ["hinge"]), {
+      values: [{ of: "hinge", axis: "turn", value: 0, rate: -speed }],
+    }, true)],
+    statements: [
+      momentAt("start", 0), momentAt("target", 1), momentAt("end", 2),
+      goalOnValue({ id: "arrive", body: "bar", axis: "turn", of: "hinge", at: atMoment("target"), value: goal, spread: 0 }),
+    ],
+  });
+  const statement = timed.staging.statements.findIndex(({ statement }) => statement.id === "arrive");
+  const open = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+  const target = { ...makeTarget(1, [statement], [], { bodies: [{
+    body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(goal), rates: Float64Array.of(speed), velocity: null,
+  }] }), open, laid: open };
+  const delayed = 1 - (2 * goal) / speed;
+  const plans: readonly IApproachPlan[] = [{
+    body: 0, freedom: 0, start: 0, until: 2, stands: false, paced: null,
+    meets: [{
+      target: 0, statement, isBeginStated: false, beside: [],
+      time: { begin: delayed, peak: 0.5, share: null, stop: null },
+      delay: { begin: 0, delayed, room: 90, near: 0.5 },
+    }],
+  }];
+  const starts: number[] = [];
+  const passes: IPasses = {
+    ...timed.passes,
+    layApproach(unit, request) {
+      starts.push(request.targets[0]!.own[0]!.begin);
+      return timed.passes.layApproach(unit, request);
+    },
+  };
+  const result = valueOf(layApproaches({ ...timed, passes }, first, [target], plans));
+  assert.deepEqual(starts, [begin]);
+  assert.equal((result.plans ?? plans)[0]!.meets[0]!.time.begin, begin);
+  assert.equal(plans[0]!.meets[0]!.time.begin, delayed);
+  const at = (second: number) => valueOf(readPose({
+    passes, staging: timed.staging, pieces: result.movement.pieces, bodies: [0], second, side: second === 0 ? "right" : "left",
+  })).bodies[0]!;
+  near(at(0).rates![0]!, -speed, 1e-9, "initial rate");
+  const end = at(1);
+  near(end.values[0]!, goal, 1e-9, "arrival angle");
+  near(end.rates![0]!, speed, 1e-9, "arrival rate");
+});
+
 function makeTarget(
   second: number,
   statements: readonly number[],

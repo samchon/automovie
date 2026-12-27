@@ -51,16 +51,21 @@ import { rootSections } from "../root-carrying/rootSections";
 import { borderSpeed } from "../schedule-setting/borderSpeed";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { nameSecond } from "../staging-opening/nameSecond";
+import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
 import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
+import { earliestShare } from "./earliestShare";
 import { hangWays } from "./hangWays";
 import { playSources } from "./playSources";
 
 /** The movement with the ways between its targets. */
 interface ILaid {
   readonly movement: IMovement;
+
+  /** Begins adjusted to the rates of earlier ways, for the passage and the report. */
+  readonly plans?: readonly IApproachPlan[];
 
   /** Coordinates that go further than they were asked. */
   readonly beyond: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
@@ -470,6 +475,7 @@ function layOnce(
     referenceMade = answer.value.made;
     return answer;
   };
+  let adjusted: Map<IApproachPlan, IApproachPlan> | undefined;
   const layGroup = (
     group: readonly IApproachPlan[],
   ): IAutoMovieStagingResult<{ readonly changed: boolean; readonly changedRoot: boolean }> => {
@@ -528,11 +534,55 @@ function layOnce(
       laid = answer.value;
     } else if (meets.length > 0) {
       // All lists of a group meet the same targets, and that of the root leads the rest.
-      const leading: IApproachPlan = root ?? first;
       const stops: Map<number, number | null> = new Map();
       const valueAt = (number: number): IAutoMovieResolvedPose.IBody => comingTo(targets[number]!).bodies.find(
         (one) => one.body === body,
       )!;
+      // layTrack runs the initial rate out over the full first interval,
+      // even when the step itself sets off later. Use the rate of the
+      // actual departure here, after all earlier targets have been fitted.
+      let changedTime = false;
+      for (const plan of group) {
+        const meet = plan.meets[0]!;
+        const { delay } = meet;
+        const axis = plan.freedom;
+        if (!delay || axis === "root") continue;
+        const initial = now.rates?.[axis] ?? 0;
+        let at = delay.delayed;
+        if (initial !== 0) {
+          const to = valueAt(meet.target);
+          const second = targets[meet.target]!.second;
+          const run = initial * ((second - begin) / 2);
+          const chord = to.values[axis]! - now.values[axis]!;
+          const rate = to.rates?.[axis] ?? 0;
+          const left = chord - run;
+          const speed = Math.sign(left) * rate;
+          const way = Math.abs(left);
+          at = delay.begin;
+          // Only a forward step can need a later begin. It still runs
+          // toward the same stop as the original requested arrival rate.
+          if (way > 0 && speed * (second - at) >= EASED_PRODUCT * way) {
+            const step = earliestShare(passes, meet.time.peak, way, delay.room, delay.near);
+            if (!step.success) return step;
+            const seconds = (step.value.product * way) / speed;
+            if (seconds > 0) at = second - seconds;
+          }
+          // layTrack also bounds the rate on the whole displacement when
+          // the ends are distinct. Do not lengthen the step past that bound.
+          if (at < delay.delayed && rate * chord * (second - at) >= EASED_PRODUCT * (chord * chord)) {
+            const unit = AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate: axis, tolerance });
+            if (chord * chord > unit * unit) at = delay.delayed;
+          }
+        }
+        if (at === meet.time.begin) continue;
+        const next = { ...meet, time: { ...meet.time, begin: at } };
+        (adjusted ??= new Map()).set(plan, {
+          ...plan, meets: [next, ...plan.meets.slice(1)],
+        });
+        changedTime = true;
+      }
+      if (changedTime) group = group.map((plan) => adjusted!.get(plan) ?? plan);
+      const leading: IApproachPlan = root ?? group[0]!;
       const final = meets.at(-1)!.target;
       const there = valueAt(final);
       const prior = meets.at(-2);
@@ -880,7 +930,14 @@ function layOnce(
 
   const all: IAutoMovieStagingResult<IMovement> = play(null);
   return all.success
-    ? { success: true, value: { movement: all.value, beyond } }
+    ? {
+        success: true,
+        value: {
+          movement: all.value,
+          beyond,
+          ...(adjusted && { plans: plans.map((plan) => adjusted!.get(plan) ?? plan) }),
+        },
+      }
     : all;
 
   /** The second at which a contact stops the last way of a freedom, or `null` where the way runs out by itself. */
