@@ -29,7 +29,6 @@ import { powerOfTwo } from "./powerOfTwo";
  * @reference [fdlibm](https://www.netlib.org/fdlibm/): the exponential
  */
 export function expBinary64(x: number): number {
-  if (Number.isNaN(x)) return x;
   if (x > OVERFLOW) return Infinity;
   if (x < UNDERFLOW) return 0;
   // The reduction below would leave the last bit of this one value wrong.

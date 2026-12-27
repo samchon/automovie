@@ -34,7 +34,6 @@ export function hypotBinary64(
   if (greatest === 0) return 0;
   if (a === Infinity || b === Infinity || c === Infinity || d === Infinity)
     return Infinity;
-  if (Number.isNaN(greatest)) return NaN;
   const scale: number = greatest < 1 ? UP : DOWN;
   return Math.sqrt((x * scale) * (x * scale) + (y * scale) * (y * scale) +
     ((z * scale) * (z * scale) + (w * scale) * (w * scale))) / scale;
