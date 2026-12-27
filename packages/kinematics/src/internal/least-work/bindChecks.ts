@@ -45,12 +45,13 @@ export function bindChecks(
       const found: ReturnType<IPasses["checkBase"]> =
         checkBase(unit, { ...props, prepared: known, beside: [...beside].filter((one) => one !== undefined) });
       if (found.success) {
-        const { staging, schedule, pieces, masses, wanted, tracks, forces, loose, interval, last } = props;
+        const { staging, schedule, pieces, masses, wanted, tracks, forces, loose, blows, interval, last } = props;
         looks.set(name, {
           staging, schedule, pieces, masses, wanted, interval,
           ...(tracks === undefined ? {} : { tracks }),
           ...(forces === undefined ? {} : { forces }),
           ...(loose === undefined ? {} : { loose }),
+          ...(blows === undefined ? {} : { blows }),
           checked: found.value,
           before: last?.checked.answers ?? null,
         });

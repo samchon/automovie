@@ -18,6 +18,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { bindChecks } from "./bindChecks";
 
 /** Length of the time in which an arm swings aside and back, seconds. */
 const SWING: number = 0.1;
@@ -186,6 +187,24 @@ function pushed(type: "impulse" | "force", moves: "hinge" | "root", loose?: read
     ...(loose === undefined ? {} : { loose: [{ phase: 0, bodies: Int32Array.from(loose), relations: new Int32Array() }] }),
   };
 }
+
+test("a saved look keeps the blow that explains a jump until the blow is removed", (): void => {
+  const still = pushed("force", "hinge");
+  const hit: Checking.IProps = { ...still, blows: [{ second: 3, bodies: [1] }] };
+  const checkBase = (_unit: string, props: Checking.IProps) => Checking.check(props);
+  const play = (props: Checking.IProps, seen?: ReturnType<typeof bindChecks>["looks"]) => {
+    const bound = bindChecks({ checkBase }, seen);
+    const checked = acceptStaged(bound.checkBase("arm", props));
+    return { checked, looks: bound.looks };
+  };
+  const before = play(hit);
+  const after = play(still);
+  assert.ok(before.checked.violations.length < after.checked.violations.length);
+  assert.deepEqual(play(still, before.looks).checked, after.checked);
+  assert.deepEqual(play(hit, after.looks).checked, before.checked);
+  const repeated = play(hit, before.looks).checked.answers.requirements;
+  assert.equal(repeated.filter((one, index) => one !== before.checked.answers.requirements[index]).length, 0);
+});
 
 test("a jump of speed is judged again when what may cause it changes on a body that hangs together with it", (): void => {
   const told = (props: Checking.IProps): number => acceptStaged(Checking.check(props)).violations.length;
