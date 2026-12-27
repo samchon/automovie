@@ -66,7 +66,7 @@ function isSameBehind(
   second: number,
 ): boolean {
   if (before === after) return true;
-  if (before === null || before.interval.end !== after.interval.end)
+  if (before === null || !Object.is(before.interval.end, after.interval.end))
     return false;
   const start: number = Math.max(second, after.interval.start);
   if (before.interval.start > start) return false;
@@ -95,5 +95,5 @@ function isSameBehind(
 }
 
 function isEqual(a: Float64Array, b: Float64Array): boolean {
-  return a.length === b.length && a.every((one, index) => one === b[index]);
+  return a.length === b.length && a.every((one, index) => Object.is(one, b[index]));
 }

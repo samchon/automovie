@@ -86,4 +86,46 @@ describe("Statements that read a frame of another movement", (): void => {
     assert.deepEqual(movedTracks(planOf([trackOf(1, 2)]), planOf([trackOf(1, 2)], 2), 1), []);
     assert.deepEqual(movedTracks(planOf([trackOf(1, 2)]), planOf([trackOf(1, 3)], 2), 1), [READS + 2]);
   });
+
+  test("signed-zero differences in track curves or end time invalidate behind the decision", (): void => {
+    const positive: Track = trackOf(0, 0);
+    const flippedCoeff: Track = {
+      ...positive,
+      place: {
+        ...positive.place,
+        coefficients: Float64Array.from(positive.place.coefficients, (value, index) => (index === 0 ? -0 : value)),
+      },
+    };
+    const threePiece: Track = {
+      ...positive,
+      place: goes([0, 0], [1, 0], [2, 0], [4, 0]),
+    };
+    const flippedCutCoeff: Track = {
+      ...threePiece,
+      place: {
+        ...threePiece.place,
+        coefficients: Float64Array.from(threePiece.place.coefficients, (value, index) => (index === 24 ? -0 : value)),
+      },
+    };
+    const flippedTime: Track = {
+      ...positive,
+      place: {
+        ...positive.place,
+        times: Float64Array.from(positive.place.times, (value, index) => (index === 0 ? -0 : value)),
+      },
+    };
+    const zeroEnd: Track = {
+      ...positive,
+      interval: { start: -2, end: 0 },
+      place: goes([-2, 0], [0, 0]),
+    };
+    const negZeroEnd: Track = {
+      ...zeroEnd,
+      interval: { start: -2, end: -0 },
+    };
+    assert.deepEqual(movedTracks(planOf([positive]), planOf([flippedCoeff]), 0), [READS]);
+    assert.deepEqual(movedTracks(planOf([threePiece]), planOf([flippedCutCoeff]), 1), [READS]);
+    assert.deepEqual(movedTracks(planOf([positive]), planOf([flippedTime]), 0), [READS]);
+    assert.deepEqual(movedTracks(planOf([zeroEnd]), planOf([negZeroEnd]), -1), [READS]);
+  });
 });
