@@ -1,6 +1,6 @@
 # CLI
 
-`automovie` installs the scaffold, prints its version and forwards production commands to the production's `@automovie/host`, which declares and runs them. Name no production command, option or default in this package.
+`automovie` installs the scaffold, prints its version and forwards production commands to the production's `@automovie/host`, which declares and runs them. Name no production command, option or default in `src/`, and check every command and option named by `scaffold/` scripts and instructions against `@automovie/host`'s [command table](../host/src/internal/command/HOST_COMMANDS.ts).
 
 | Task | Skill |
 | --- | --- |

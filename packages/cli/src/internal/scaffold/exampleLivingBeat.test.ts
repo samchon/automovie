@@ -4,7 +4,7 @@ import * as livingBeat from "../../../scaffold/production/src/examples/livingBea
 import { compileShippedExample } from "../test/scaffold/compileShippedExample";
 
 describe("the examples of a new production", (): void => {
-  test("livingBeat reaches everything it declares", (): void => {
+  test("livingBeat admits its declarations, schedule, and opening-pose staging", (): void => {
     compileShippedExample("livingBeat", livingBeat);
   });
 });

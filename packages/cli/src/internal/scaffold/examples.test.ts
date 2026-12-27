@@ -23,7 +23,7 @@ const SOURCES: string = resolve(EXAMPLES, "..");
 /** Modules that take arguments and declare no scene of their own. */
 const HELPERS: readonly string[] = ["adult", "frame", "grasps", "shows", "speaks", "stage", "walks"];
 
-/** Examples that declare a scene, and the suite that compiles each. */
+/** Examples that declare a scene, and the suite that checks each opening pose. */
 const SCENES: readonly (readonly [string, string])[] = [
   ["dialogueShot", "exampleDialogueShot.test.ts"],
   ["greetingBeat", "exampleGreetingBeat.test.ts"],
@@ -59,13 +59,13 @@ function near(value: number, expected: number): void {
 }
 
 describe("the examples of a new production", (): void => {
-  test("each example declares a scene that a suite compiles or helps the others", (): void => {
+  test("each example declares a scene with an opening-pose suite or helps the others", (): void => {
     assert.deepStrictEqual(
       [...HELPERS, ...SCENES.map(([name]: readonly [string, string]): string => name)].sort(),
       readdirSync(EXAMPLES).map((file: string): string => basename(file, ".ts")).sort(),
     );
     for (const [name, suite] of SCENES)
-      assert.ok(existsSync(resolve(__dirname, suite)), `${name} is compiled by ${suite}`);
+      assert.ok(existsSync(resolve(__dirname, suite)), `${name} has an opening-pose suite ${suite}`);
   });
 
   // The commands of a production load its modules through Node, which removes
