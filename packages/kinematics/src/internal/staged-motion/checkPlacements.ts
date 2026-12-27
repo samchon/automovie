@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ReportDamage } from "./ReportDamage";
+import { checkAttitude } from "./checkAttitude";
 import { checkLoose } from "./checkLoose";
 import { findBreak } from "./findBreak";
 import { pointsAt } from "./pointsAt";
@@ -48,6 +49,16 @@ export function checkPlacements(
   if (body.still.length !== count)
     report([...path, "still"], body.still.length, `${count} numbers, one for each coordinate`);
 
+  if (body.start) {
+    const { values, root: { rotation: { x, y, z, w } } } = body.start;
+    if (values.length !== count)
+      report([...path, "start", "values"], values.length, `${count} numbers, one for each coordinate`);
+    const length = Math.sqrt(x * x + y * y + z * z + w * w);
+    const unit = Math.abs(length - 1) <= checkAttitude.UNIT;
+    if (!unit)
+      report([...path, "start", "root", "rotation"], length, `A quaternion of length 1 within ${checkAttitude.UNIT}`);
+  }
+
   if (broken < 0) {
     const gap: number = findBreak(
       body.placements.map((one) => one.interval),
@@ -61,8 +72,12 @@ export function checkPlacements(
     curve([...at, "place"], placement.place, "place", false);
     curve([...at, "attitude"], placement.attitude, "attitude", false);
     if (placement.type === "free") return;
+    const within = (one: IAutoMovieMotionInterval): boolean =>
+      one.start <= placement.interval.start && one.end >= placement.interval.end;
     if (!pointsAt(placement.relation, motion.relations.length))
       report([...path, ...at, "relation"], placement.relation, `The number of one of ${motion.relations.length} relations`);
+    else if (!within(motion.relations[placement.relation]!.interval))
+      report([...path, ...at, "relation"], placement.relation, `A relation that holds from ${placement.interval.start} to ${placement.interval.end} s`);
     if (
       placement.body === number || !pointsAt(placement.body, motion.bodies.length)
     )
@@ -70,7 +85,6 @@ export function checkPlacements(
     const holder: IAutoMovieStagedBody = motion.bodies[placement.body]!;
     if (!pointsAt(placement.link, holder.rig.links.length))
       report([...path, ...at, "link"], placement.link, `The number of one of ${holder.rig.links.length} links`);
-    const within = (one: IAutoMovieMotionInterval): boolean => one.start <= placement.interval.start && one.end >= placement.interval.end;
     if (!holder.exists.some(within))
       report([...path, ...at, "body"], placement.body, `A body that exists from ${placement.interval.start} to ${placement.interval.end} s`);
   });
@@ -89,4 +103,25 @@ export function checkPlacements(
       report([...path, ...at, "interval", "end"], interval.end, "The second at which the body ceases to exist");
   });
   checkLoose(motion, number, broken < 0, report);
+  if (body.opened?.length) {
+    // Openings are permanent, even across a gap in the life of the body.
+    const opened = new Set<number>();
+    let life = 0;
+    let previous = start;
+    for (const [index, { coupling, second }] of body.opened.entries()) {
+      const at = [...path, "opened", index];
+      if (!pointsAt(coupling, body.rig.couplings.length) ||
+        body.rig.couplings[coupling]!.type !== "loop" || opened.has(coupling))
+        report([...at, "coupling"], coupling, "The number of a closed loop that has not opened before");
+      else opened.add(coupling);
+      if (broken >= 0) continue;
+      let next = life;
+      while (next < body.exists.length && body.exists[next]!.end < second) ++next;
+      const span = body.exists[next];
+      if (span && second >= previous && second >= span.start && second <= span.end) {
+        previous = second;
+        life = next;
+      } else report([...at, "second"], second, `A second from ${previous} on when the body exists`);
+    }
+  }
 }
