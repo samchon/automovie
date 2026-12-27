@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { locateStatement } from "../finding-placing/locateStatement";
+import { numberFrames } from "../frame-reading/numberFrames";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IFreeContact } from "../schedule-setting/IFreeContact";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { speedsAsked } from "../target-solving/speedsAsked";
 import type { IBaseRead } from "./IBaseRead";
-import { isSameFrame } from "./isSameFrame";
 
 /**
  * List every frame that is read from another movement than the played one, each once, with the
@@ -24,12 +24,15 @@ import { isSameFrame } from "./isSameFrame";
 export function listBaseReads(
   { staging, schedule: { seconds }, open }: Pick<ITimed, "staging" | "schedule" | "open">,
 ): readonly IBaseRead[] {
-  const reads: IBaseRead[] = [];
+  const reads: (Omit<IBaseRead, "anchors"> & { readonly anchors: number[] })[] = [];
+  const numberOf = numberFrames();
+  const slots = new Map<number, number>();
   const walk = (
     frame: IAutoMovieResolvedFrame,
     interval: IAutoMovieMotionInterval,
     segments: IBaseRead["segments"],
     speeds: IBaseRead.ISpeeds,
+    anchors: readonly number[] = [interval.start, interval.end],
   ): void => {
     if (frame.type !== "derived") return;
     if (frame.rule.type !== "base") {
@@ -46,17 +49,21 @@ export function listBaseReads(
             end: interval.end,
           }
         : { start: seconds[moment]!, end: seconds[moment]! };
-      frame.of.forEach((one) => walk(one, time, segments, speeds));
+      const exact = moment === -1
+        ? anchors.map((at) => Math.max(seconds[0]!, at - wait))
+        : [seconds[moment]!];
+      frame.of.forEach((one) => walk(one, time, segments, speeds, exact));
       return;
     }
-    const index: number = reads.findIndex((one) =>
-      isSameFrame(one.frame, frame),
-    );
-    if (index === -1) {
-      reads.push({ frame, interval, segments, speeds });
+    const number = numberOf(frame);
+    const index = slots.get(number);
+    if (index === undefined) {
+      slots.set(number, reads.length);
+      reads.push({ frame, interval, segments, speeds, anchors: [...anchors] });
       return;
     }
     const { interval: before, speeds: asked }: IBaseRead = reads[index]!;
+    for (const at of anchors) reads[index]!.anchors.push(at);
     reads[index] = {
       ...reads[index]!,
       interval: { start: Math.min(before.start, interval.start), end: Math.max(before.end, interval.end) },
@@ -116,7 +123,10 @@ export function listBaseReads(
           end: Math.max(own.end, seconds[contact.open.to]!),
         };
     const speeds: IBaseRead.ISpeeds = speedsAsked(resolved);
-    frames.forEach((frame) => walk(frame, interval, segments, speeds));
+    const anchors = [interval.start, interval.end, own.start, own.end,
+      ...Array.from(resolved.moments, (moment) => seconds[moment]!),
+      ...Array.from(resolved.cuts, (moment) => seconds[moment]!)];
+    frames.forEach((frame) => walk(frame, interval, segments, speeds, anchors));
   }
   return reads;
 }

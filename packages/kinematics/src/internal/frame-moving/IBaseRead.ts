@@ -11,6 +11,9 @@ export interface IBaseRead {
   /** From the first second at which something reads it to the last one. */
   readonly interval: IAutoMovieMotionInterval;
 
+  /** Actual query seconds, before adjacent intervals are joined for fitting. */
+  readonly anchors: readonly number[];
+
   /** Place in the staging of the first that reads it. */
   readonly segments: readonly (string | number)[];
 

@@ -10,6 +10,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { chainCurves } from "../curve-writing/chainCurves";
+import { lineCurve } from "../curve-writing/lineCurve";
 import { readFrameCurves } from "../curve-writing/readFrameCurves";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IWorld } from "../leg-solving/IWorld";
@@ -20,6 +22,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createDrive } from "../test/trial/createDrive";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -117,5 +120,42 @@ describe("The errors of speeds at which a frame of another movement is read", ()
     assert.deepEqual(speedsOf(drive(TIP, [0.3, 0.02])), [{ linear: 0.02 }]);
     assert.deepEqual(speedsOf(drive(TIP, [0.3])), [{ linear: 0.3 }]);
     assert.deepEqual(speedsOf(drive(TIP)), [{}]);
+  });
+});
+
+test("a straight frame skips unrelated moments and keeps a velocity corner on both sides", (): void => {
+  const base: IAutoMovieFrameReference = { type: "base", frame: onBody("cart") };
+  const stage = createDrive([
+    reach("first", "begin", base), reach("last", "end", base),
+    momentAt("quarter", 1), momentAt("thirdQuarter", 3),
+  ]);
+  withTimed(stage, (timed) => {
+    for (const corner of [false, true]) {
+      let visits = 0;
+      const straight = lineCurve("place", 0, 4, [0, 0, 0], [0, 0, 4]);
+      const place = corner ? chainCurves([
+        lineCurve("place", 0, 2, [0, 0, 0], [0, 0, 2]),
+        lineCurve("place", 2, 4, [0, 0, 2], [0, 0, 0]),
+      ]) : straight;
+      const track = trackOf(timed, (world) => ({
+        ...world,
+        timed: { ...world.timed, passes: {
+          ...world.timed.passes,
+          placeFrames: (props) => {
+            ++visits;
+            return world.timed.passes.placeFrames(props);
+          },
+        } },
+        movement: { ...world.movement, pieces: world.movement.pieces.map((piece) =>
+          piece.body === 0 ? { ...piece, place } : piece) },
+      }));
+      assert.equal(visits, corner ? 10 : 5);
+      assert.deepEqual([...track.place.times], corner ? [0, 2, 4] : [0, 4]);
+      for (const side of ["left", "right"] as const) {
+        const { at, velocity } = readFrameCurves(track.place, track.attitude, 2, side);
+        assert.equal(at.position.z, 2);
+        assert.equal(velocity.linear.z, side === "right" && corner ? -1 : 1);
+      }
+    }
   });
 });

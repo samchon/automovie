@@ -10,10 +10,7 @@ import type { IRootCurves } from "../curve-writing/IRootCurves";
 import { fineTolerance } from "../curve-writing/fineTolerance";
 import { fitMotion } from "../curve-writing/fitMotion";
 import { joinKnots } from "../curve-writing/joinKnots";
-import { bendsOf } from "../frame-owners/bendsOf";
-import { bodiesRead } from "../frame-owners/bodiesRead";
-import { lateBends } from "../frame-owners/lateBends";
-import { readsMass } from "../least-work/readsMass";
+import { frameBends } from "../frame-owners/frameBends";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
@@ -51,12 +48,7 @@ export function trackFrames(props: {
   const asked: readonly IAutoMovieResolvedFrame[] = within === null
     ? frames
     : [...frames, within];
-  // A common mass counts what its bodies carry, and that changes at moments.
-  const bends: readonly number[] = lateBends([
-    ...(asked.some(readsMass) ? seconds : []),
-    ...bendsOf(staging, pieces, asked.flatMap((frame) => bodiesRead(staging, frame))),
-    ...(loose?.bends ?? []),
-  ], asked);
+  const bends = frameBends(staging, seconds, pieces, asked, interval, [], loose?.bends);
   const known: Map<string, IAutoMovieStagingResult<readonly IMoving[]>> = new Map();
   const readAll = (
     second: number,

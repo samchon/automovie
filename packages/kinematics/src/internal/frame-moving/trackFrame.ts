@@ -10,9 +10,7 @@ import { fineSpeeds } from "../curve-writing/fineSpeeds";
 import { fineTolerance } from "../curve-writing/fineTolerance";
 import { fitMotion } from "../curve-writing/fitMotion";
 import { tellAt } from "../finding-placing/tellAt";
-import { bendsOf } from "../frame-owners/bendsOf";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
-import { lateBends } from "../frame-owners/lateBends";
+import { frameBends } from "../frame-owners/frameBends";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IWorld } from "../leg-solving/IWorld";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
@@ -29,7 +27,7 @@ import { relativeMotion } from "./relativeMotion";
  * Write a frame as it moves in the movement that it asks for, or answer `null` when it has no
  * place there. The reason is then told where the frame is read.
  *
- * Its knots stand at those of that movement and at every moment, so a wish at a moment reads the
+ * Its knots stand at those of that movement and at every requested moment, so a wish at a moment reads the
  * exact place. One on a loose part has a knot at each step of its simulation too. Where a statement
  * asks for a speed at the frame, its curves are compared by their speeds as well.
  *
@@ -38,7 +36,7 @@ import { relativeMotion } from "./relativeMotion";
  */
 export function trackFrame(
   { timed, movement }: IWorld,
-  { frame, interval, segments, speeds }: IBaseRead,
+  { frame, interval, segments, speeds, anchors }: IBaseRead,
   tell: IPasses["tell"],
 ): AutoMovieKinematicsFrameReading.ITrack | null {
   const { staging, schedule: { seconds } } = timed;
@@ -63,14 +61,7 @@ export function trackFrame(
   const { bends, placeAt } = followed.value;
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval: life,
-    bends: lateBends(
-      [
-        ...seconds,
-        ...bendsOf(staging, pieces, bodiesOfFrame(inner)),
-        ...bends,
-      ],
-      [inner],
-    ),
+    bends: frameBends(staging, seconds, pieces, [inner], life, anchors, bends),
     read: (second, side) => {
       const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
         timed,
