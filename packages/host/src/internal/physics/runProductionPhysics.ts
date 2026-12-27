@@ -33,6 +33,7 @@ export async function runProductionPhysics(
       process.arch,
     ]),
     output: path.resolve(root, destination),
+    root,
     maximumBytes: maximumBytes ?? MEMORY_BUDGET_BYTES,
   });
 }

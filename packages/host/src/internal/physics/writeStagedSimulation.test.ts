@@ -212,4 +212,35 @@ describe("The archive of a staging", () => {
       await fs.rm(folder, { recursive: true, force: true });
     }
   });
+
+  test("refuses a linked output parent directory", async () => {
+    const folder: string = await fs.realpath(
+      await fs.mkdtemp(path.join(os.tmpdir(), "automovie-physics-link-")),
+    );
+    const outside: string = path.join(folder, "outside");
+    const production: string = path.join(folder, "production");
+    const redirect: string = path.join(production, "redirect");
+    try {
+      await fs.mkdir(outside, { recursive: true });
+      await fs.mkdir(production, { recursive: true });
+      await fs.symlink(outside, redirect, "junction");
+      try {
+        await assert.rejects(
+          writeStagedSimulation({
+            input: { declarations: [fly(1)], staging: "flight" },
+            program: "one",
+            maximumBytes: 1e9,
+            root: production,
+            output: path.join(redirect, "ball.amphys"),
+          }),
+          /linked or is not a directory/u,
+        );
+        assert.deepEqual(await fs.readdir(outside), []);
+      } finally {
+        await fs.unlink(redirect);
+      }
+    } finally {
+      await fs.rm(folder, { recursive: true, force: true });
+    }
+  });
 });

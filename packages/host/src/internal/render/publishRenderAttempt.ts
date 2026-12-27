@@ -1,6 +1,11 @@
 import * as fs from "node:fs/promises";
+import * as path from "node:path";
 
 import { readErrorCode } from "../file/readErrorCode";
+import type { IPublicationGuard } from "../publication/IPublicationGuard";
+import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory";
+import { readPublicationTargetStat } from "../publication/readPublicationTargetStat";
+import { verifyPublicationGuard } from "../publication/verifyPublicationGuard";
 import type { IPublishRenderAttemptPaths } from "./IPublishRenderAttemptPaths";
 
 /**
@@ -9,6 +14,9 @@ import type { IPublishRenderAttemptPaths } from "./IPublishRenderAttemptPaths";
  * independently. List any original that cannot return in `retained` so the
  * caller can clean up the candidates without removing those originals.
  *
+ * Refuses publication before touching any destination if the output parent is
+ * linked or if any snapshotted target changed since staging began.
+ *
  * An attempt without control channels leaves a former `controls/` folder where
  * it is; its record's film digest then differs from the new report's
  * `source.sha256`, which is how a reader tells it is stale.
@@ -16,7 +24,17 @@ import type { IPublishRenderAttemptPaths } from "./IPublishRenderAttemptPaths";
 export async function publishRenderAttempt(
   paths: IPublishRenderAttemptPaths,
   retained: string[] = [],
+  guard?: IPublicationGuard,
 ): Promise<void> {
+  if (guard !== undefined) {
+    await verifyPublicationGuard(guard);
+  } else {
+    await assertUnlinkedDirectory(path.dirname(paths.video));
+    await readPublicationTargetStat(paths.video);
+    await readPublicationTargetStat(paths.report);
+    if (paths.controls !== undefined)
+      await readPublicationTargetStat(paths.controls.installed);
+  }
   function keep(from: string, to: string): Promise<boolean> {
     return fs
       .rename(from, to)

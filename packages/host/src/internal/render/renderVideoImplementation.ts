@@ -48,6 +48,9 @@ import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { readProductionRevision } from "../production/readProductionRevision";
+import type { IPublicationGuard } from "../publication/IPublicationGuard";
+import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory";
+import { preparePublicationGuard } from "../publication/preparePublicationGuard";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import type { IRenderReport } from "./IRenderReport";
@@ -276,9 +279,22 @@ export async function renderVideoImplementation(
       AutoMovieHostRender.IRenderFailureOutput | null
     >
   > {
-    await fs.mkdir(out, { recursive: true });
+    await assertUnlinkedDirectory(out, { root: props.root, create: true });
     staging = await fs.mkdtemp(path.join(out, ".render-"));
     reservationTicket = await reserveRenderOutput(staging, reservation, out);
+    const controlsDestination: string | null =
+      (props.passes ?? []).length === 0
+        ? null
+        : path.join(out, PRODUCTION_FILES.controls);
+    const publicationGuard: IPublicationGuard = await preparePublicationGuard({
+      root: props.root,
+      parent: out,
+      targets: [
+        video,
+        report,
+        ...(controlsDestination === null ? [] : [controlsDestination]),
+      ],
+    });
     const candidate: string = path.join(staging, file);
     const pendingReport: string = path.join(staging, PRODUCTION_FILES.report);
     const attempt: IRenderReport = {
@@ -348,6 +364,7 @@ export async function renderVideoImplementation(
       let targetReport: string = report;
       try {
         await writeReport();
+        await assertUnlinkedDirectory(out, { root: props.root });
         // The prior film may still be in recovery, even on a later retry.
         if (await hasReport(report)) targetReport = failedReport;
         await fs.rename(pendingReport, targetReport);
@@ -865,7 +882,7 @@ export async function renderVideoImplementation(
                 previous: path.join(staging, "previous-controls"),
               },
             }),
-      }, retained);
+      }, retained, publicationGuard);
       return {
         success: true,
         ...(drawWarnings === undefined && findings.length === 0

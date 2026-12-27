@@ -1,3 +1,5 @@
+import type { IPublicationGuard } from "../publication/IPublicationGuard";
+import { preparePublicationGuard } from "../publication/preparePublicationGuard";
 import type { IPublishRenderAttemptPaths } from "./IPublishRenderAttemptPaths";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
@@ -58,6 +60,22 @@ describe("publishRenderAttempt", () => {
         await fs.readFile(path.join(controls.installed, "record.json"), "utf8"),
         "former",
       );
+    });
+  });
+
+  test("refuses publication when the destination changed since staging", async () => {
+    await withPaths(async (paths: Paths): Promise<void> => {
+      await fs.writeFile(paths.video, "former film");
+      const guard: IPublicationGuard = await preparePublicationGuard({
+        parent: paths.out,
+        targets: [paths.video, paths.report],
+      });
+      await fs.writeFile(paths.video, "competing film");
+      await assert.rejects(
+        publishRenderAttempt(paths, [], guard),
+        /changed since staging/u,
+      );
+      assert.equal(await fs.readFile(paths.video, "utf8"), "competing film");
     });
   });
 });

@@ -24,20 +24,29 @@ const guides: string = path.join(staging, "previous-controls");
 const candidate: string = path.join(staging, "film.mp4");
 
 const files: Map<string, Buffer> = new Map();
+const versions: Map<string, bigint> = new Map();
 const faults: Map<string, Error> = new Map();
 const events: string[] = [];
 let serial: number;
+let nextVersion: bigint;
 let competing: boolean;
 beforeEach(() => {
   files.clear();
+  versions.clear();
   faults.clear();
   events.length = 0;
   serial = 0;
+  nextVersion = 1n;
   competing = false;
-  files.set(film, Buffer.from("former film"));
-  files.set(report, Buffer.from("former report"));
-  files.set(record, Buffer.from("former controls"));
-  files.set(note, Buffer.from("unrelated"));
+  for (const [key, text] of [
+    [film, "former film"],
+    [report, "former report"],
+    [record, "former controls"],
+    [note, "unrelated"],
+  ] as const) {
+    files.set(key, Buffer.from(text));
+    versions.set(key, nextVersion++);
+  }
 });
 
 function entries(folder: string): string[] {
@@ -60,8 +69,47 @@ function absent(): never {
 const memory = {
   mkdir: async () => undefined,
   mkdtemp: async (prefix: string) => prefix + ++serial,
+  realpath: async (target: string) => path.normalize(target),
+  lstat: async (target: string) => {
+    const normalized: string = path.normalize(target);
+    const data: Buffer | undefined = files.get(normalized);
+    if (data !== undefined) {
+      const version: bigint = versions.get(normalized) ?? 1n;
+      return {
+        isSymbolicLink: () => false,
+        isDirectory: () => false,
+        isFile: () => true,
+        dev: 1n,
+        ino: version,
+        size: BigInt(data.length),
+        mtimeNs: version,
+        ctimeNs: version,
+      };
+    }
+    if (
+      normalized === root ||
+      normalized === out ||
+      entries(normalized).length > 0
+    ) {
+      const dirId: bigint =
+        normalized === root ? 100n : normalized === out ? 101n : 102n;
+      return {
+        isSymbolicLink: () => false,
+        isDirectory: () => true,
+        isFile: () => false,
+        dev: 1n,
+        ino: dirId,
+        size: 0n,
+        mtimeNs: 0n,
+        ctimeNs: 0n,
+      };
+    }
+    absent();
+  },
   writeFile: async (file: string, value: string | Uint8Array) => {
-    files.set(path.normalize(file), Buffer.from(value));
+    const normalized: string = path.normalize(file);
+    files.set(normalized, Buffer.from(value));
+    versions.set(normalized, nextVersion++);
   },
   stat: async (file: string) =>
     files.has(file) ? { isFile: () => true } : absent(),
@@ -78,20 +126,30 @@ const memory = {
   rename: async (from: string, to: string) => {
     const moved: string[] = entries(from);
     if (moved.length === 0) absent();
-    if (competing && from === candidate) files.set(to, Buffer.from("competing"));
+    if (competing && from === candidate) {
+      files.set(to, Buffer.from("competing"));
+      versions.set(to, nextVersion++);
+    }
     visit(from + " -> " + to);
     if (to === controls && entries(to).length !== 0) throw new Error("Occupied");
     for (const key of moved) {
-      files.set(to + key.slice(from.length), files.get(key)!);
+      const nextKey: string = to + key.slice(from.length);
+      files.set(nextKey, files.get(key)!);
+      versions.set(nextKey, versions.get(key) ?? nextVersion++);
       files.delete(key);
+      versions.delete(key);
     }
   },
   rm: async (folder: string) => {
     visit("remove " + folder);
-    for (const key of entries(folder)) files.delete(key);
+    for (const key of entries(folder)) {
+      files.delete(key);
+      versions.delete(key);
+    }
   },
   unlink: async (ticket: string) => {
     visit("release " + ticket);
+    versions.delete(ticket);
     if (!files.delete(ticket)) absent();
   },
   rmdir: async (folder: string) => {

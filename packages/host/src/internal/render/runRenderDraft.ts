@@ -28,8 +28,14 @@ import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
+import type { IPublicationGuard } from "../publication/IPublicationGuard";
+import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory";
+import { preparePublicationGuard } from "../publication/preparePublicationGuard";
+import { verifyPublicationGuard } from "../publication/verifyPublicationGuard";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import { finishRender } from "./finishRender";
+import { releaseRenderOutput } from "./releaseRenderOutput";
+import { reserveRenderOutput } from "./reserveRenderOutput";
 
 /** Stream a bounded review clip to its own file and release the draw host. */
 export async function runRenderDraft(
@@ -75,6 +81,8 @@ export async function runRenderDraft(
         : { supersample: options.supersample }),
     }, slot);
   let stage: string | undefined;
+  let reservation: string | undefined;
+  let ticket: string | undefined;
   let opened: AutoMovieRenderDrawSession | undefined;
   return finishRender(() => draft(sampling), [
     {
@@ -88,6 +96,13 @@ export async function runRenderDraft(
       release: async (): Promise<void> => {
         if (stage !== undefined)
           await fs.rm(stage, { recursive: true, force: true });
+      },
+    },
+    {
+      path: "$input.reservation",
+      release: async (): Promise<void> => {
+        if (reservation !== undefined && ticket !== undefined)
+          await releaseRenderOutput(reservation, ticket);
       },
     },
     {
@@ -118,10 +133,18 @@ export async function runRenderDraft(
       options.out ??
         readProductionLayout(root).film(session.subject.name, "previews"),
     );
-    await fs.mkdir(folder, { recursive: true });
+    await assertUnlinkedDirectory(folder, { root, create: true });
     const directory: string = await fs.mkdtemp(path.join(folder, ".draft-"));
     stage = directory;
+    reservation = path.join(folder, ".draft-publish");
+    ticket = await reserveRenderOutput(directory, reservation, folder);
     const filename: string = "draft.mp4";
+    const output: string = path.join(folder, filename);
+    const publicationGuard: IPublicationGuard = await preparePublicationGuard({
+      root,
+      parent: folder,
+      targets: [output],
+    });
     const outputPath: string = path.join(directory, filename);
     const { from, to }: IAutoMovieCaptureSamplingEven = interval;
     const { size, fps, slowMotion, overlay }: AutoMovieHostRender.IDraftRequest =
@@ -190,7 +213,7 @@ export async function runRenderDraft(
       },
     });
     if (!rendered.success) return rendered;
-    const output: string = path.join(folder, filename);
+    await verifyPublicationGuard(publicationGuard);
     await fs.rename(outputPath, output);
     return {
       ...rendered,
