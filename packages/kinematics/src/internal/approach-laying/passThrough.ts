@@ -19,6 +19,7 @@ const WIDTH: number = 3 * BAND + 1;
  * @param values One list of components for each second.
  * @param bends The bends of the movement to which it is added. Where one does not lie between an end
  *   and the second next to it, the middle of both takes its place.
+ * @returns One term per component, or none when a bend or a cubic cannot be represented.
  */
 export function passThrough(
   from: number,
@@ -31,13 +32,14 @@ export function passThrough(
     seconds[0]!,
     seconds.at(-1)!,
   ];
-  const times: Float64Array = Float64Array.of(
-    from,
-    bends[0] > from && bends[0] < first ? bends[0] : (from + first) / 2,
-    ...seconds,
-    bends[1] > last && bends[1] < to ? bends[1] : (last + to) / 2,
-    to,
-  );
+  const times = new Float64Array(seconds.length + 4);
+  times[0] = from;
+  times[1] = bends[0] > from && bends[0] < first ? bends[0] : (from + first) / 2;
+  times.set(seconds, 2);
+  times[times.length - 2] = bends[1] > last && bends[1] < to ? bends[1] : (last + to) / 2;
+  times[times.length - 1] = to;
+  if (!(from < times[1]! && times[1]! < first && last < times.at(-2)! && times.at(-2)! < to))
+    return [];
   const inner: number = times.length - 2;
   const width: number = values[0]!.length;
   const spanOf = (piece: number): number => times[piece + 1]! - times[piece]!;
@@ -75,15 +77,17 @@ export function passThrough(
       else if (at === inner) {
         const last: number = (inner + 1) % WIDTH;
         row[last] = row[last]! - factor * spanOf(inner);
-      } else right[knot] =
-        right[knot]!.map((sum, c) => sum + factor * values[at - 2]![c]!);
+      } else {
+        const rowValues = right[knot]!;
+        const given = values[at - 2]!;
+        for (let c = 0; c < width; ++c) rowValues[c] = rowValues[c]! + factor * given[c]!;
+      }
     }
   }
   const solved = solveSizes(rows, right, BAND);
-  if (typeof solved === "number")
-    throw new Error("A spline whose knots rise always has one answer.");
+  if (typeof solved === "number") return [];
 
-  return Array.from({ length: width }, (_, c): ICurveTerm => {
+  const terms = Array.from({ length: width }, (_, c): ICurveTerm => {
     const valueAt = (at: number): number => {
       if (at === 0 || at === inner + 1) return 0;
       if (at === 1) return solved[0]![c]! * spanOf(0);
@@ -100,4 +104,5 @@ export function passThrough(
       other,
     ) => (other === c ? 1 : 0)) };
   });
+  return terms.every((term) => term.coefficients.every(Number.isFinite)) ? terms : [];
 }

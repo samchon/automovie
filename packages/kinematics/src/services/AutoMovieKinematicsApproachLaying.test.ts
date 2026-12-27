@@ -509,6 +509,72 @@ describe("Ways through many targets", (): void => {
   });
   const free = { unknowns: [{ body: 0, root: true, coordinates: new Int32Array(0), tolerances: new Float64Array(0) }] };
 
+  test.each([-1, 1])("the movement toward %i cannot borrow a preceding rest", (change) => {
+    const still = pose([0]);
+    const hinge = lay(still, [target(1, still, 0), target(2, still, 0), target(3, pose([change]), 0)]);
+    const place = root(PLACE, UPRIGHT);
+    const body = lay(place, [
+      target(1, place, 0), target(2, place, 0), target(3, root({ ...PLACE, x: change }, UPRIGHT), 0),
+    ], free);
+    for (const curve of [curveOf(hinge), body.pieces[0]!.place]) {
+      for (const second of [0, 0.5, 1, 1.5, 2])
+        for (const order of [0, 1] as const) near(evaluateStagedCurve(curve, second, order)[0]!, 0, 1e-10);
+      near(evaluateStagedCurve(curve, 2.5)[0]!, change / 2, 1e-6);
+    }
+    assert.deepEqual(hinge.beyond, []);
+    assert.deepEqual(body.beyond, []);
+    const passing = lay(still, [
+      { ...target(1, still, 0), through: [{ second: 0.5, pose: pose([change]) }] },
+      target(2, pose([change]), 0),
+    ]);
+    near(evaluateStagedCurve(curveOf(passing), 0.5)[0]!, change, 1e-8);
+  });
+
+  test.each([1 + Number.EPSILON, 2 - Number.EPSILON])("a passage at %s leaves no space for a bend", (second) => {
+    const result = AutoMovieKinematicsApproachLaying.lay(ask(pose([0]), [{
+      ...target(2, pose([1]), 1), through: [{ second, pose: pose([0.5]) }],
+    }], { start: 1 }));
+    assert.deepEqual(result.success ? [] : result.errors.map(({ kind, segments }) => [kind, segments]), [
+      ["undecided", ["targets", 0]],
+    ]);
+    const curve = curveOf(result.value);
+    assert.ok(curve.coefficients.every(Number.isFinite));
+    assert.ok(curve.times.every((time, i) => !i || time > curve.times[i - 1]!));
+    for (const at of [1, 2]) {
+      near(evaluateStagedCurve(curve, at)[0]!, at - 1, 1e-10);
+      for (const order of [1, 2] as const) near(evaluateStagedCurve(curve, at, order)[0]!, 0, 1e-9);
+    }
+  });
+
+  test.each([180, 360])("intermediate attitudes name the direction of a %i degree turn", (angle) => {
+    const count = angle === 180 ? 2 : 3;
+    const turn = (at: number, sign: number) => {
+      const half = (angle * at * Math.PI) / (360 * count);
+      return root(PLACE, { ...PLACE, y: sign * Math.sin(half), w: sign * Math.cos(half) });
+    };
+    for (const sign of [-1, 1]) {
+      const laid = AutoMovieKinematicsApproachLaying.lay(ask(root(PLACE, UPRIGHT), [{
+        ...target(count, turn(count, sign), 0),
+        through: Array.from({ length: count - 1 }, (_, i) => ({ second: i + 1, pose: turn(i + 1, -sign) })),
+      }], free));
+      assert.deepEqual(laid.warnings ?? [], []);
+      const attitude = acceptStaged(laid).pieces[0]!.attitude!;
+      assert.ok(attitude.coefficients.every(Number.isFinite));
+      for (let i = 0; i <= count; ++i) {
+        const [, y, , w] = evaluateStagedCurve(attitude, i);
+        const half = (angle * i * Math.PI) / (360 * count);
+        near(y!, Math.sin(half), 1e-8);
+        near(w!, Math.cos(half), 1e-8);
+      }
+      for (let i = 0; i <= 64; ++i) {
+        const [, y, , w] = evaluateStagedCurve(attitude, count - 1 + i / 64);
+        assert.ok(Math.hypot(y!, w!) > 0.1 && w! <= Math.SQRT1_2 + 1e-8);
+      }
+      for (const at of [0, count])
+        for (const rate of evaluateStagedCurve(attitude, at, 1)) near(rate, 0, 1e-8);
+    }
+  });
+
   test("a root whose running curves are stated in a link sets off from its state with its speed", (): void => {
     const speed: IAutoMovieVector3 = { x: 0.5, y: 0, z: 0 };
     const first = lay(root(PLACE, UPRIGHT), [{ ...target(1, root({ x: 1, y: 0, z: 0 }, UPRIGHT), 0) }], free);

@@ -23,8 +23,7 @@ test.each([[0.5], [0.45, 0.451, 0.75], Array.from({ length: 60 }, (_, i) => (i +
   },
 );
 
-test("sixty through points need only a band even when a pivot moves by two rows", (): void => {
-  const count: number = 64;
+test.each([32, 64])("%i spline equations need only a band even when a pivot moves by two rows", (count): void => {
   // The second lower diagonal wins the first pivot. Its row reaches four columns ahead.
   const rows = Array.from({ length: count }, (_, row) => Array.from({ length: count }, (_, column) =>
     Math.abs(row - column) > 2 ? 0 : row === column ? 4 : row === 2 && column === 0 ? 8 : 0.25));
@@ -47,5 +46,29 @@ test("sixty through points need only a band even when a pivot moves by two rows"
   }));
   const result = solveSizes(measured, right(), 2);
   assert.deepEqual(result, expected);
+  assert.ok(reads > 0);
   assert.ok(reads < 32 * count, `${reads} coefficient reads`);
+  assert.ok(typeof result !== "number");
+  for (const [i, row] of rows.entries())
+    for (const [c, value] of [i, 1 - i].entries()) {
+      const computed = row.reduce((sum, factor, j) => sum + factor * result[j]![c]!, 0);
+      assert.ok(Math.abs(computed - value) < 1e-10);
+    }
+});
+
+test("a singular band reports the first open column, even after a row exchange", (): void => {
+  // The last two equations coincide and the middle column cannot affect either of them.
+  const matrix = [[0, 0, 1], [1, 0, 2], [1, 0, 2]];
+  const result = solveSizes(matrix.map((row) => [...row, 0, 0, 0, 0]), [2, 5, 5].map((n) => Float64Array.of(n)), 2);
+  assert.equal(result, 1);
+});
+
+test("a symmetric through point keeps its height and zero slope at the middle", (): void => {
+  const [curve] = passThrough(0, [0.5], 1, [0, 1], [Float64Array.of(1)]);
+  assert.deepEqual(curve!.times, Float64Array.of(0, 0.25, 0.5, 0.75, 1));
+  for (const side of ["left", "right"] as const) {
+    const [height, slope] = readTerm(curve!, 0.5, side);
+    assert.ok(Math.abs(height - 1) < 1e-12);
+    assert.ok(Math.abs(slope) < 1e-12);
+  }
 });

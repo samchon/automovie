@@ -29,7 +29,8 @@ export function solveSizes(
     for (let row: number = column + 1; row < end; ++row)
       if (Math.abs(rows[row]![slot]!) > Math.abs(rows[pivot]![slot]!))
         pivot = row;
-    if (Math.abs(rows[pivot]![slot]!) < LEAST_PIVOT) return column;
+    const size = Math.abs(rows[pivot]![slot]!);
+    if (!Number.isFinite(size) || size < LEAST_PIVOT) return column;
     [rows[column], rows[pivot]] = [rows[pivot]!, rows[column]!];
     [right[column], right[pivot]] = [right[pivot]!, right[column]!];
     for (let row: number = column + 1; row < end; ++row) {
