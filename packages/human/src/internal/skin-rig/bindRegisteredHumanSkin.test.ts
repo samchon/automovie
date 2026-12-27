@@ -271,7 +271,7 @@ describe("a registered woman with unequal sides, with material coordinates and n
   }, 120_000);
 
   beforeAll((): void => {
-    bound = bindRegisteredHumanSkin({
+    bound = bindAndCheckFace({
       ...surface,
       options: {
         ...surface.options,
