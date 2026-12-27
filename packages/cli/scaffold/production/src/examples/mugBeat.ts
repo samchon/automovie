@@ -12,14 +12,14 @@ import { beside, facing, frame, moment, rotated, stood } from "./frame";
 import { FIRM, grasps } from "./grasps";
 import { both, type IWears, lives, shows } from "./shows";
 import { type IStaged, stage, UNSTATED } from "./stage";
-import { ahead, walks } from "./walks";
+import { walks } from "./walks";
 
 /** Metres from the drinker to the front edge of the bench, and its size. */
 const EDGE: number = 0.16;
 const DEPTH: number = 0.635;
 const HEIGHT: number = 0.92;
 
-/** Static friction of the ceramic mug on the wooden workbench. */
+/** Static friction of the ceramic mug on the wooden workbench. Chosen, not measured: enough that it does not slide as it is set down. */
 const BENCH_FRICTION: number = 0.5;
 
 /**
@@ -100,7 +100,7 @@ export function mugBeat(): IStaged {
         id: "walks",
         person: "ana",
         from: moment("start", 0.2),
-        places: ahead(1.6, 4),
+        places: [{ z: 0.4 }, { z: 0.8 }, { z: 1.2 }, { z: 1.6 }],
         seconds: 0.75,
         first: "left",
         arms: { swings: 0.16 },
@@ -116,12 +116,13 @@ export function mugBeat(): IStaged {
           friction: BENCH_FRICTION,
         },
         grip: {
+          // Chosen: the handle lies before the palm, near the roots of the fingers that close on it.
           a: frame("ana", "rightPalm", { y: 0.02, z: 0.05 }),
           b: facing(frame("mug", "grip")),
           hold: FIRM,
         },
         arrives: SECONDS.reach,
-        // The fingers take the weight before the mug leaves the bench.
+        // Chosen: the fingers take the weight for a moment before the mug leaves the bench.
         loads: 0.12,
         closes: grasps("ana", "right", "mug", ["Thumb", "Index", "Middle"]),
         holds: moment("puts/leaves"),

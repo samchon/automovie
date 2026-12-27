@@ -12,7 +12,7 @@ import type {
  * again as the hold ends.
  *
  * Only the open hand is stated. Where the digits come to lie follows from the
- * thing.
+ * thing. The numbers are chosen, not measured.
  */
 export function grasps(
   person: string,
@@ -28,6 +28,7 @@ export function grasps(
   const [open, ...others] = digits.flatMap((digit): IAutoMovieMotionBend[] =>
     jointsOf(digit).map((joint, index) => ({
       coordinate: jointOf(digit, joint),
+      // Degrees of a hand that is loosely curled, as before it takes a small thing.
       value: (digit === "Thumb" ? [10, 15, 15] : [20, 30, 20])[index]!,
       spread: 3,
     })),
@@ -37,6 +38,7 @@ export function grasps(
       const [base, middle, end] = jointsOf(digit);
       const segment = (joint: string) => ({
         solid: { body: person, part: `${side}${digit}${joint}` },
+        // All digits close together, and one counts as closed within a finger's thickness.
         later: 0,
         spread: 0.015,
       });
@@ -54,14 +56,16 @@ export function grasps(
     on: { bodies: [thing] },
     opens: bends,
     members: [member!, ...members],
+    // Metres by which the flesh gives.
     depth: 0.002,
+    // The digits begin to open a little before the hold ends, and still touch just after it.
     parts: { bends, begins: 0.15, solid: 0.05 },
   };
 }
 
 export type IDigit = "Thumb" | "Index" | "Middle" | "Ring" | "Little";
 
-/** A hand that leads a thing and gives a little. */
+/** A hand that leads a thing and gives a little. The degrees here and below are chosen, not measured. */
 export const FIRM: IAutoMovieDirections = {
   x: { type: "held", value: 0 },
   y: { type: "held", value: 0 },

@@ -30,6 +30,7 @@ export function stage(props: IStage): IStaged {
     staging: {
       type: "staging",
       id,
+      // Chosen: a millimetre, half a degree and a millisecond are too little to be seen in a shot of people.
       tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
       gravity: { x: 0, y: -9.81, z: 0 },
       clearance: null,
@@ -57,7 +58,7 @@ export const START = moment("start");
 /** The top of the floor. */
 export const FLOOR: IAutoMovieFrameReference = frame("floor", "top");
 
-/** Where one foot stands when the body is at a place: a hand's breadth aside. */
+/** Where one foot stands when the body is at a place. Chosen: a hand's breadth aside and a little ahead, since the sole lies more before the ankle than behind it. */
 function footprint(
   { x, z, facing: turned }: ISpot,
   side: AutoMovieBodySide,
@@ -154,7 +155,7 @@ function lying({ model, at, fixed }: IThing): IAutoMovieStagingBody {
   };
 }
 
-/** Ten metres of wood to each side. */
+/** Ten metres of wood to each side. Its size, thickness and friction are chosen: nobody walks off it or slips on it. */
 function floor(): IAutoMovieStagingBody {
   const [half, depth] = [10, 0.5];
   return {

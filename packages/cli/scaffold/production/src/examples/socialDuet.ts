@@ -14,19 +14,29 @@ import { beside, facing, frame, moment, stood } from "./frame";
 import { LAID } from "./grasps";
 import { type IWears, lives, passing, shows } from "./shows";
 import { type IStaged, stage, START, UNSTATED } from "./stage";
-import { ahead, type IWalk, stands, walks } from "./walks";
+import { type IWalk, stands, walks } from "./walks";
 
-/** Metres along the walk: where Ben waits, where Ana stops, where both go. */
+/** Metres along the walk at which Ben waits, and that stay between them when Ana stops before him. */
 const WAIT: number = 2.4;
-const MEET: number = WAIT - 0.42;
-const LEAVE: number = 4.6;
+const BETWEEN: number = 0.42;
 
-/** Metres a second of two people who stroll and talk, and their steps. */
-const STROLL: number = 0.9;
-const STEPS: number = 5;
+/**
+ * Where Ana's feet land as she comes, and the seconds of each step. The last landing is
+ * `BETWEEN` short of Ben. Chosen: she walks up to him faster than both stroll on.
+ */
+const COMES = {
+  places: [{ z: 0.495 }, { z: 0.99 }, { z: 1.485 }, { z: 1.98 }],
+  seconds: 0.55,
+} as const;
 
-/** Seconds of each step with which Ana comes. Chosen: she walks up to him faster than both stroll on. */
-const COMES: number = 0.55;
+/**
+ * Where the feet of both land as they stroll on, and the seconds of each step. Chosen: two
+ * people who talk go 0.9 metres a second.
+ */
+const STROLLS = {
+  places: [{ z: 0.524 }, { z: 1.048 }, { z: 1.572 }, { z: 2.096 }, { z: 2.62 }],
+  seconds: 0.582,
+} as const;
 
 /**
  * Seconds in which the arms close, take hold and stay round each other.
@@ -42,9 +52,9 @@ const EMBRACE = { arrives: 0.7, loads: 0.2, lasts: 2.2 } as const;
 const ROUND: IWalk["places"] = [
   { x: 0.3, z: 0.05, turn: 45 },
   { x: 0.55, z: 0.3, turn: 70 },
-  { x: 0.5, z: WAIT - MEET, turn: 110 },
-  { x: 0.5, z: WAIT - MEET, turn: 150 },
-  { x: 0.5, z: WAIT - MEET, turn: 180 },
+  { x: 0.5, z: BETWEEN, turn: 110 },
+  { x: 0.5, z: BETWEEN, turn: 150 },
+  { x: 0.5, z: BETWEEN, turn: 180 },
 ];
 
 /**
@@ -62,8 +72,7 @@ export function socialDuet(): IStaged {
       person,
       from: moment("hands/contact"),
       stood: moment(stands),
-      places: ahead(LEAVE - MEET, STEPS),
-      seconds: (LEAVE - MEET) / STEPS / STROLL,
+      ...STROLLS,
       first: "left",
       arms: null,
     });
@@ -82,8 +91,7 @@ export function socialDuet(): IStaged {
         person: "ana",
         from: START,
         until: moment("anaStrolls/begin"),
-        places: ahead(MEET, 4),
-        seconds: COMES,
+        ...COMES,
         first: "left",
         arms: { swings: 0.31 },
       }),

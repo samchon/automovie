@@ -2,13 +2,12 @@ import type {
   IAutoMovieDeclaration,
   IAutoMovieSequence,
   IAutoMovieShotRegion,
-  IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
 import { adult, MAN, WOMAN } from "./adult";
 import { frame, moment } from "./frame";
 import { both, type IWears, lives, looks, passing, shows } from "./shows";
-import { endOf, type ILine, SAMPLE_RATE, speaks } from "./speaks";
+import { type ILine, speaks } from "./speaks";
 import { stage, START } from "./stage";
 import { stands } from "./walks";
 
@@ -26,7 +25,7 @@ const ASK: ILine = {
   speaker: "ana",
   line: "ask",
   language: "en",
-  start: 0.5,
+  from: { ...START, offset: 0.5 },
   words: [
     { text: "Shall", phonemes: "ʃæl", startSample: 0, endSample: 9_600 },
     { text: "we", phonemes: "wi", startSample: 9_600, endSample: 15_200 },
@@ -38,21 +37,18 @@ const ANSWER: ILine = {
   line: "answer",
   language: "en",
   // Ben thinks for a moment first.
-  start: endOf(ASK) + 0.4,
+  from: moment("askMouth/end", 0.4),
   words: [
     { text: "Yes,", phonemes: "jɛs", startSample: 0, endSample: 9_600 },
     { text: "let's.", phonemes: "lɛts", startSample: 12_000, endSample: 24_000 },
   ],
 };
 
-/** Moments of the lines by which the acts below are timed. */
-const CUES = {
-  // The middle of "go", whose accent both people answer.
-  accent: ASK.start + 19_600 / SAMPLE_RATE,
-  answer: ANSWER.start,
-  // The shot stays on the pair for a moment after the answer.
-  cut: endOf(ANSWER) + 1.6,
-} as const;
+/** Seconds into the question at which "go" is at its middle, whose accent both people answer. */
+const ACCENT: number = 0.817;
+
+/** The second at which the shot ends. Chosen: it stays on the pair for 1.6 seconds after the answer. */
+const CUT: number = 4.5;
 
 /** Metres between the two people, and from them to the camera. */
 const APART: number = 1.2;
@@ -90,13 +86,14 @@ export function dialogueShot(): IDialogue {
     ],
     things: [],
     statements: [
-      ...Object.entries(CUES).map(
-        ([id, second]): IAutoMovieStagingStatement => ({
-          type: "instant",
-          id,
-          at: { type: "second", second },
-        }),
-      ),
+      {
+        type: "instant",
+        id: "accent",
+        bounds: [
+          { after: moment("askMouth/begin"), least: ACCENT, most: ACCENT },
+        ],
+      },
+      { type: "instant", id: "cut", at: { type: "second", second: CUT } },
       ...PAIR.flatMap(([person, partner, blinks]) => [
         stands(person, null),
         ...lives(person, blinks),
@@ -130,7 +127,7 @@ export function dialogueShot(): IDialogue {
       shows({
         id: "pleases",
         person: ASK.speaker,
-        from: moment("answer"),
+        from: moment("answerMouth/begin"),
         rows: passing(PLEASED, [0.3, 1.5, 0.5]),
       }),
     ],
@@ -164,7 +161,7 @@ export function dialogueShot(): IDialogue {
             },
             source: {
               start: { type: "second", seconds: 0 },
-              end: { type: "second", seconds: CUES.cut },
+              end: { type: "second", seconds: CUT },
             },
             subjects: [framed("ana"), framed("ben")],
             placement: {
@@ -209,7 +206,7 @@ export interface IDialogue {
   readonly sequence: IAutoMovieSequence;
 }
 
-/** Who looks at whom, and the seconds at which they blink. */
+/** Who looks at whom, and the seconds at which they blink, about as often as people do who talk. */
 const PAIR: readonly (readonly [string, string, readonly number[]])[] = [
   ["ana", "ben", [0.3, 1.8]],
   ["ben", "ana", [1.0, 3.3]],

@@ -94,7 +94,8 @@ export function livingBeat(): IStaged {
         ramp: 1,
         lasts: null,
       }),
-      // The hand leads the phone, whose back lies on the root of the fingers.
+      // The hand leads the phone, whose back lies on the root of the fingers. Chosen: it lies
+      // aslant across them, as a phone does that the thumb is to reach.
       AutoMovieMotionContact.hold({
         id: "holds",
         from: START,

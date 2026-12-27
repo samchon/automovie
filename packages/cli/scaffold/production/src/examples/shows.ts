@@ -113,11 +113,13 @@ export function looks(
 /**
  * What goes on beneath every act: the chest breathes, and the eyes blink.
  *
- * A breath of four seconds is that of a person at rest. The seconds of a blink are
- * chosen: the lids shut faster than they open.
+ * Chosen for a person at rest: a breath takes four seconds and moves the chest by one
+ * degree. The seconds of a blink are chosen too: the lids shut faster than they open.
  *
- * @param blinks Seconds of the staging at which the lids are shut. People blink
- *   about 15 times a minute, unevenly, and not while the lids do something else.
+ * @param blinks Seconds of the staging at which the lids begin to shut, unevenly, and not
+ *   while the lids do something else. People blink about 17 times a minute at rest, 26 times
+ *   as they talk and 4.5 times as they read (the means of Bentivoglio et al. 1997,
+ *   doi:10.1002/mds.870120629).
  */
 export function lives(
   person: string,
@@ -142,12 +144,9 @@ export function lives(
       shows({
         id: `${person}Blinks${index}`,
         person,
-        from: { ...START, offset: second - SHUT },
-        rows: passing(both({ eyeBlink: 1 }), [SHUT, 0.05, 0.15]),
+        from: { ...START, offset: second },
+        rows: passing(both({ eyeBlink: 1 }), [0.08, 0.05, 0.15]),
       }),
     ),
   ];
 }
-
-/** Seconds in which the lids close. */
-const SHUT: number = 0.08;

@@ -2,21 +2,23 @@ import { AutoMovieFilmSound } from "@automovie/film";
 import { AutoMovieHumanSounds } from "@automovie/human";
 import type {
   AutoMovieViseme,
+  IAutoMovieInstantReference,
   IAutoMovieProductionPhonemeChunk,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 import { AutoMovieMotionSignal } from "@automovie/motions";
-
-import { START } from "./stage";
 
 /**
  * The mouth of a person follows the sounds of a recorded line.
  *
  * The jaw belongs to the line. The lips go along beside what the face shows
  * meanwhile, such as a smile. The mouth of each sound comes with the figure.
+ *
+ * The first sample is the moment `<line>Mouth/begin`, and the last sound ends at
+ * `<line>Mouth/end`.
  */
 export function speaks(
-  { speaker, line, language, start, words }: ILine,
+  { speaker, line, language, from, words }: ILine,
 ): IAutoMovieStagingGroup {
   const sounds = AutoMovieFilmSound.phonemesToVisemes({ chunks: words });
   const { join, timeline } = AutoMovieFilmSound.joinDialogueVisemes({
@@ -56,7 +58,7 @@ export function speaks(
     throw new Error(`The line "${line}" has no sounds.`);
   return AutoMovieMotionSignal.speak({
     id: `${line}Mouth`,
-    from: { ...START, offset: start },
+    from,
     body: speaker,
     shapes: AutoMovieHumanSounds,
     owns: [{ of: "jawOpen", value: 0 }],
@@ -66,7 +68,7 @@ export function speaks(
 }
 
 /** Samples a second of the recordings, which the words count in. */
-export const SAMPLE_RATE: number = 24_000;
+const SAMPLE_RATE: number = 24_000;
 
 /** A recorded line: who speaks it, when it starts and how it sounds. */
 export interface ILine {
@@ -78,19 +80,14 @@ export interface ILine {
   /** Its language tag, such as `ko` or `en`. */
   readonly language: string;
 
-  /** Second of the staging of the first sample. */
-  readonly start: number;
+  /** When the first sample is heard. */
+  readonly from: IAutoMovieInstantReference;
   readonly words: readonly IWord[];
 }
 
 /** A word, its sounds in the phonetic alphabet and its samples in the line. */
 export interface IWord extends IAutoMovieProductionPhonemeChunk {
   readonly text: string;
-}
-
-/** The second at which the last sound of a line ends. */
-export function endOf({ start, words }: ILine): number {
-  return start + words[words.length - 1]!.endSample / SAMPLE_RATE;
 }
 
 /** Seconds in which the mouth goes from one sound to the next, chosen by eye. */

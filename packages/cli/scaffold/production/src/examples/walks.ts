@@ -30,14 +30,16 @@ export function walks(props: IWalk): IAutoMovieStagingGroup {
       ...place,
       side: (index % 2 === 0) === (first === "left") ? "left" : "right",
     })),
-    // The weight leaves the first foot at once, and at the end the person rises.
+    // Chosen for an easy walk on a level floor: the weight leaves the first foot at once,
+    // both feet bear for about a fifth of a step, and at the end the person rises.
     still: 0,
     loads: 0.35,
     settles: 0.3,
     shared: 0.22,
     lifts: 0.055,
     on: AutoMovieMotionWalk.ROLLS,
-    // Chosen: the hands swing about a place a little ahead of the hips, and less far back than ahead.
+    // Chosen: the hands pass clear of the hips, swing about a place a little ahead of them
+    // and go less far back than ahead.
     arms:
       arms === null
         ? null
@@ -76,17 +78,6 @@ export interface IWalk {
 
   /** Arms by which the hands swing ahead and back, and to the side of the hips. `null`, another act says what they do. */
   readonly arms: { readonly swings: number; readonly out?: number } | null;
-}
-
-/** Landings that share a straight way ahead evenly. */
-export function ahead(metres: number, count: number): IWalk["places"] {
-  const [first, ...others] = Array.from(
-    { length: count },
-    (_, index): AutoMovieMotionWalk.IPlace => ({
-      z: (metres * (index + 1)) / count,
-    }),
-  );
-  return [first!, ...others];
 }
 
 /** A person stands in balance on the places that both feet have. */

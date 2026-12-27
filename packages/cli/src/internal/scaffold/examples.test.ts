@@ -7,9 +7,9 @@ import { describe, test, vi } from "vitest";
 
 import { grasps } from "../../../scaffold/production/src/examples/grasps";
 import { both, lives, passing, shows } from "../../../scaffold/production/src/examples/shows";
-import { endOf, type ILine, speaks } from "../../../scaffold/production/src/examples/speaks";
+import { type ILine, speaks } from "../../../scaffold/production/src/examples/speaks";
 import { START } from "../../../scaffold/production/src/examples/stage";
-import { ahead, walks } from "../../../scaffold/production/src/examples/walks";
+import { walks } from "../../../scaffold/production/src/examples/walks";
 
 /** The shipped folder of examples. */
 const EXAMPLES: string = resolve(
@@ -52,10 +52,6 @@ function shown(group: IAutoMovieStagingGroup): readonly (readonly IAutoMovieStag
 /** The preferred seconds from the moment before to a moment of an act. */
 function wanted(group: IAutoMovieStagingGroup, id: string): unknown {
   return inside(group, "instant").find((instant): boolean => instant.id === id)?.bounds?.[0]?.prefers;
-}
-
-function near(value: number, expected: number): void {
-  assert.ok(Math.abs(value - expected) <= 1e-12, `${value} is not ${expected}`);
 }
 
 describe("the examples of a new production", (): void => {
@@ -115,7 +111,7 @@ describe("the helpers of the examples", (): void => {
     assert.deepEqual(["key1", "key2", "key3"].map((id: string): unknown => wanted(act, id)), [0.3, 1.5, 0.5]);
   });
 
-  test("the lids are shut at the seconds that are given", (): void => {
+  test("the lids begin to shut at the seconds that are given", (): void => {
     const [breath, ...blinks] = lives("ana", [0.5, 1.8]);
     assert.deepEqual(inside(breath!, "addition").map(({ law }): unknown => law.type === "wave" && law.period), [4]);
     assert.equal(blinks.length, 2);
@@ -123,7 +119,8 @@ describe("the helpers of the examples", (): void => {
       const blink: IAutoMovieStagingGroup = blinks[index]!;
       const from = inside(blink, "instant").find(({ id }): boolean => id === "begin")?.bounds?.[0]?.after;
       assert.ok(from?.type === "instant" && typeof from.offset === "number");
-      near(from.offset + (wanted(blink, "key1") as number), second);
+      assert.equal(from.offset, second);
+      assert.deepEqual(["key1", "key2", "key3"].map((id: string): unknown => wanted(blink, id)), [0.08, 0.05, 0.15]);
       assert.deepEqual(shown(blink).map(([left]): unknown => left?.value), [0, 1, 1, 0]);
     }
   });
@@ -147,12 +144,11 @@ describe("the helpers of the examples", (): void => {
   });
 
   test("the feet of a walk take turns, and the other foot closes up at the last place", (): void => {
-    assert.deepEqual(ahead(1.5, 3), [{ z: 0.5 }, { z: 1 }, { z: 1.5 }]);
     const act: IAutoMovieStagingGroup = walks({
       id: "comes",
       person: "ana",
       from: START,
-      places: ahead(1.5, 3),
+      places: [{ z: 0.5 }, { z: 1 }, { z: 1.5 }],
       seconds: 0.6,
       first: "right",
       arms: null,
@@ -173,7 +169,7 @@ describe("the helpers of the examples", (): void => {
     speaker: "ana",
     line: "greets",
     language: "en",
-    start: 1.5,
+    from: { ...START, offset: 1.5 },
     words: [
       { text: "ma", phonemes: "ma", startSample: 0, endSample: 12_000 },
       { text: "oo", phonemes: "u", startSample: 18_000, endSample: 24_000 },
@@ -181,7 +177,8 @@ describe("the helpers of the examples", (): void => {
   };
 
   test("the mouth takes the shape of each sound for its share of the word", (): void => {
-    const { tracks } = speaks(line);
+    const act: IAutoMovieStagingGroup = speaks(line);
+    const { tracks } = act;
     assert.ok(tracks?.source.type === "intervals");
     assert.deepEqual(
       tracks.source.cues.map(({ shape, begin, end }): unknown => [shape, begin, end]),
@@ -189,7 +186,8 @@ describe("the helpers of the examples", (): void => {
       [["PP", 0, 0.25], ["aa", 0.25, 0.5], ["sil", 0.5, 0.75], ["U", 0.75, 1]],
     );
     assert.equal(tracks.body, "ana");
-    assert.equal(endOf(line), 2.5);
+    assert.deepEqual(inside(act, "instant").find(({ id }): boolean => id === "begin")?.bounds?.[0]?.after, { ...START, offset: 1.5 });
+    assert.equal(tracks.end, "end");
   });
 
   test("a letter that is no sound is told and passed over, and a line without a sound is refused", (): void => {

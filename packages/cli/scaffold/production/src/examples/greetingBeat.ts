@@ -6,7 +6,7 @@ import {
 import { adult, MAN, WOMAN } from "./adult";
 import { frame, moment } from "./frame";
 import { type IStaged, stage, START, UNSTATED } from "./stage";
-import { ahead, stands, walks } from "./walks";
+import { stands, walks } from "./walks";
 
 /**
  * A template-first greeting composing walk, attention, and gesture templates.
@@ -28,7 +28,7 @@ export function greetingBeat(): IStaged {
         id: "approaches",
         person: "ana",
         from: START,
-        places: ahead(1.2, 3),
+        places: [{ z: 0.4 }, { z: 0.8 }, { z: 1.2 }],
         seconds: 0.6,
         first: "left",
         arms: { swings: 0.25 },
