@@ -1,7 +1,9 @@
 import type * as Archetypes from "@automovie/archetypes";
 import type * as Compiler from "@automovie/compiler";
+import type { IAutoMovieDressing } from "@automovie/interface";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import type { ITiming } from "../internal/ITiming.ts";
 import { digest } from "../internal/digest.ts";
 import { measure } from "../internal/measure.ts";
 import { withCompiler } from "../internal/withCompiler.ts";
@@ -32,7 +34,10 @@ const ROUND = 0.04;
 /** Metres by which a shoulder of the vest falls for each metre outward, the tangent of its slope of 13 degrees. */
 const FALL = 0.2309;
 
-/** One or two uses of a sewn vest, put on a narrow stand and brought to rest there. */
+/** How far the stand leans forward in the last pose, in metres for each squared metre above its middle. */
+const LEAN = 0.8;
+
+/** One or two uses of a sewn vest, put on a narrow stand, brought to rest there and carried through some poses. */
 export const garmentFit: IMotionWorkload<ISource> = {
   name: "garment-fit",
   // The spacing is that of the vest in the cases of the shirt. The cut with a spacing of "none" keeps only the
@@ -42,7 +47,7 @@ export const garmentFit: IMotionWorkload<ISource> = {
   // a small one tells the greatest stretch.
   inputs: [{
     width: ["0.17", "0.18"], vests: ["2"], spacing: ["0.044"], weight: ["1"], stand: ["shoulders"], shoulder: ["0.055"],
-    limit: ["0.05"],
+    limit: ["0.05"], poses: ["0"],
   }],
   load: (read: IMotionWorkload.IRead): ISource => ({
     archetypes: read<typeof Archetypes>("@automovie/archetypes"),
@@ -86,11 +91,39 @@ export const garmentFit: IMotionWorkload<ISource> = {
           ...(value.warnings ?? []),
         ].map(({ path, reason }) => `${path}: ${reason}`),
         fit: fit.timing,
+        ...(input.poses !== "0" && carry(compiler, dressing, Number(input.poses))),
       });
     }, observe);
   },
-  required: () => ["outputHash", "particles", "findings", "fit"],
+  required: ({ input }) => [
+    "outputHash", "particles", "findings", "fit",
+    ...(Number(input.poses) > 0 ? ["binding", "poseHash", "poses"] : []),
+  ],
 };
+
+/** Carry the vests by the skin of the stand through poses in each of which it leans farther forward. */
+function carry(compiler: Compiler.AutoMovieCompiler, dressing: IAutoMovieDressing, count: number): {
+  readonly binding: ITiming;
+  readonly poseHash: string;
+  readonly poses: readonly { readonly timing: ITiming; readonly hash: string; readonly findings: readonly string[] }[];
+} {
+  const { value: worn, timing: binding } = measure(() => compiler.model.product(dressing, { type: "fit" }));
+  if (!worn.value || dressing.wearer.type !== "surface") throw new Error("The stand wears nothing that could be carried");
+  const { layers, update } = worn.value;
+  const { positions } = dressing.wearer;
+  const drawn = layers.map((layer) => new Float32Array(layer.positions.length));
+  const poses = Array.from({ length: count }, (_, pose) => {
+    const lean = LEAN * (pose + 1) / count;
+    const skin = Float64Array.from(positions, (value, i) => {
+      if (i % 3 !== 2) return value;
+      const above = Math.max(0, positions[i - 1]! - HEIGHT / 2);
+      return value + lean * above * above;
+    });
+    const { value, timing } = measure(() => update(skin, drawn, false));
+    return { timing, hash: digest({ drawn: drawn.map((buffer) => [...buffer]), report: value }), findings: value.findings ?? [] };
+  });
+  return { binding, poseHash: digest(poses.map(({ hash }) => hash)), poses };
+}
 
 /**
  * A trunk with round sides, less deep at its shoulders than at the chest. The shoulders fall as those of the vest from the
