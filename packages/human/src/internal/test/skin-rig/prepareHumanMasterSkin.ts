@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { restoreHumanSkin } from "../../skin-rig/restoreHumanSkin";
 import type { IHumanTestPerson } from "../people/IHumanTestPerson";
 import { HUMAN_TEST_MASTER_GENERATOR } from "./HUMAN_TEST_MASTER_GENERATOR";
 import { humanTestSharedStore } from "./humanTestSharedStore";
+import { restoreHumanMasterSkin } from "./restoreHumanMasterSkin";
 
 /** The finished skin that the package delivers for one person, shared when a suite holds a store lease. */
 export function prepareHumanMasterSkin(
@@ -45,12 +45,7 @@ export function prepareHumanMasterSkin(
       IAutoMovieHumanPreparedSkin,
       "coordinate" | "locate" | "instantiate"
     >;
-    // The default master generator registers non-opaque, non-frozen compiler
-    // queries, so `compiler.model.product` already returns an answer of the caller's own.
-    // Custom injected generators may bypass query registration and still need cloning.
-    const isolated =
-      generator === HUMAN_TEST_MASTER_GENERATOR ? data : structuredClone(data);
-    return restoreHumanSkin(isolated);
+    return restoreHumanMasterSkin(data, generator);
   } finally {
     compiler.close();
   }
