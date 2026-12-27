@@ -2,7 +2,7 @@ import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieResolvedRig, IAutoMovieStagingBody } from "@automovie/interface";
 import { AutoMovieKinematicsReach, AutoMovieKinematicsRigAsking } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieMotionAnimal } from "../../../templates/locomotion/walking/AutoMovieMotionAnimal";
 import { ORIGIN } from "../../statement/ORIGIN";
@@ -59,6 +59,7 @@ const BODIES = {
 /** A body and its rig, read once in the session. */
 const readPerformer = (() => {
   const known: Map<keyof typeof BODIES, { readonly one: IMatrixPerformer; readonly rig: IAutoMovieResolvedRig }> = new Map();
+  afterAll((): void => known.clear());
   return (name: keyof typeof BODIES) => {
     if (!known.has(name)) {
       const one: IMatrixPerformer = BODIES[name]();
@@ -67,6 +68,15 @@ const readPerformer = (() => {
     return known.get(name)!;
   };
 })();
+
+/** Measure a performer's leg only when a garment calls for it, once across its four cuts. */
+const girths = new Map<Performer, number>();
+const stool = placeBox({ id: "stool", half: { x: 0.2, y: 0.2, z: 0.2 }, mass: null, at: { x: 0, y: 0.2, z: -0.3 } });
+let supports: ReturnType<typeof readStillRigs> | undefined;
+afterAll((): void => {
+  girths.clear();
+  supports = undefined;
+});
 
 function horseOf(animal: keyof typeof HORSE_INPUTS): IMatrixPerformer {
   return {
@@ -85,7 +95,8 @@ describe("Unlike performers, garments and motions", (): void => {
 
   test.each(pairs)("$performer $motion a $garment", ({ performer, garment, motion }): void => {
     const { one, rig } = readPerformer(performer);
-    const girth: number = girthOfLink(rig, one.around);
+    const girth: number = girths.get(performer) ?? girthOfLink(rig, one.around);
+    girths.set(performer, girth);
     const { draft, takes, loop } = MATRIX_GARMENTS[garment];
     const declaration: IAutoMovieGarmentDeclaration = { ...draft(girth), id: "garment" };
     const cut = compiler().model.product(declaration, { type: "cut" });
@@ -105,14 +116,14 @@ describe("Unlike performers, garments and motions", (): void => {
 
   test.each(Object.entries(MATRIX_ACTS).flatMap(([name, { by }]) => by.map((performer) => [name, performer] as const)))("the parts that %s names are parts of the performer %s", (name, performer): void => {
     const { one, rig } = readPerformer(performer);
-    const stool: IAutoMovieStagingBody = placeBox({ id: "stool", half: { x: 0.2, y: 0.2, z: 0.2 }, mass: null, at: { x: 0, y: 0.2, z: -0.3 } });
-    const scene = readStillRigs([{ body: GROUND }, { body: stool }]);
-    assert.deepEqual(readActErrors({ bodies: [GROUND, stool, one.body], rigs: { ...scene, actor: rig }, act: MATRIX_ACTS[name]!.act() }), []);
+    supports ??= readStillRigs([{ body: GROUND }, { body: stool }]);
+    assert.deepEqual(readActErrors({ bodies: [GROUND, stool, one.body], rigs: { ...supports, actor: rig }, act: MATRIX_ACTS[name]!.act() }), []);
   });
 
   test("the parts that the acts of animals name are parts of a horse", (): void => {
     const { one, rig } = readPerformer("horse");
-    const rigs = { ...readStillRigs([{ body: GROUND }]), actor: rig };
+    supports ??= readStillRigs([{ body: GROUND }, { body: stool }]);
+    const rigs = { ground: supports.ground!, actor: rig };
     const unknown = Object.keys(AutoMovieMotionAnimal.ACTS).flatMap((name) => readActErrors({
       bodies: [GROUND, one.body], rigs,
       act: AutoMovieMotionAnimal.does({

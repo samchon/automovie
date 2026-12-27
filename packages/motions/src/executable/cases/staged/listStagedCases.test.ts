@@ -19,8 +19,13 @@ describe("Uses of the acts", async (): Promise<void> => {
   const inspected: AutoMovieCompiler = inspectStages(compiler);
 
   test("each has a name of its own", (): void => {
-    const names: readonly string[] = [...cases.values()].flat().map(({ name }) => name);
-    assert.deepEqual(names.filter((name, index) => names.indexOf(name) !== index), []);
+    const names = new Set<string>();
+    const repeated: string[] = [];
+    for (const family of cases.values())
+      for (const { name } of family)
+        if (names.has(name)) repeated.push(name);
+        else names.add(name);
+    assert.deepEqual(repeated, []);
   });
 
   test.each(families)("every case of the family %s states a contact, a goal, a way or a condition", (family): void => {
