@@ -1,10 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMoviePart,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import type { IOxLimbSegments } from "../../../internal/quadruped-anatomy/IOxLimbSegments";
@@ -16,9 +13,10 @@ import { OX_LIMB_SEGMENTS } from "../../../internal/quadruped-anatomy/OX_LIMB_SE
 import { createOxArchetype } from "../../../internal/quadruped-anatomy/createOxArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
-import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
-import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { declareOxPart } from "../../../internal/animal-parts/declareOxPart";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
 
 /** A working ox with horns and optional yoke, pack and lead. */
 export namespace AutoMovieArchetypeOx {
@@ -151,20 +149,27 @@ export namespace AutoMovieArchetypeOx {
     earRadius: number;
   }
 
-  /** Parameters for the pure declarative working ox part template. */
-  export interface IPartParams {
-    readonly withersHeight?: PartMeasure;
-    readonly girth?: PartMeasure;
-    readonly massKg?: number;
-    readonly horns?: boolean;
-    readonly hornLength?: PartMeasure;
-    readonly hornRadius?: PartMeasure;
-    readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-    readonly neckAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  /** What an author may state of an ox that is one part. */
+  export interface IPartParams
+    extends AutoMovieArchetypeQuadrupedBody.IAnimalPartParams,
+      Pick<IParams, "horns" | "ears"> {
+    /** The lengths that the survey lacks; those of {@link REFERENCE} when absent. */
+    readonly rig?: Readonly<IOxLimbSegments>;
+
+    /** A yoke on the neck, a pack frame on the trunk, or both. */
+    readonly equipment?: Omit<AutoMovieArchetypeQuadrupedEquipment.IParams, "colors">;
+
+    /** Its collar and lead, which is stiff. */
+    readonly lead?: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord" | "colors">;
   }
 
-  /** Declare a pure composable working ox part assembly with optional horns and yoke/pack ports. */
+  /**
+   * Declare an ox as one part that stands on its `base`, with the bones of
+   * `AutoMovieArchetypeQuadrupedBody.part` and the sites of {@link Affordance}.
+   *
+   * It weighs 300 kg, an estimate, unless `massKg` states it. The place `poll` is the head's
+   * first joint and `hind` stays with the trunk, as in {@link create}.
+   */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareOxPart(params);
   }

@@ -1,57 +1,173 @@
-import type {
-  IAutoMoviePart,
-  IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartUse,
-} from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { scaled } from "../authored-measures/scaled";
-import type { PartMeasure } from "./PartMeasure";
-import { declareQuadrupedEarsPart } from "./declareQuadrupedEarsPart";
-import { declareQuadrupedPart } from "./declareQuadrupedPart";
+import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { roundRod } from "../part-templates/roundRod";
+import { turnedFrame } from "../part-templates/turnedFrame";
+import { OX_EARS } from "../quadruped-anatomy/OX_EARS";
+import { OX_HORNS } from "../quadruped-anatomy/OX_HORNS";
+import { OX_LIMB_SEGMENTS } from "../quadruped-anatomy/OX_LIMB_SEGMENTS";
+import { OX_PROFILE } from "../quadruped-anatomy/OX_PROFILE";
+import { OX_SPECIES } from "../quadruped-anatomy/OX_SPECIES";
+import { buildQuadrupedBodyProfile } from "../quadruped-anatomy/buildQuadrupedBodyProfile";
+import { declareCollarFitting } from "../tack-parts/declareCollarFitting";
+import { declarePackFrameFitting } from "../tack-parts/declarePackFrameFitting";
+import { declareYokeFitting } from "../tack-parts/declareYokeFitting";
+import type { IQuadrupedFigure } from "./IQuadrupedFigure";
+import type { IQuadrupedFitting } from "./IQuadrupedFitting";
+import { declareSpeciesPart } from "./declareSpeciesPart";
+import { pointAgainst } from "./pointAgainst";
+import { turnAgainst } from "./turnAgainst";
 
-/**
- * Pure declarative working ox assembly over the shared quadruped body with optional horns, yoke and pack.
- */
-export function declareOxPart(input: {
-  readonly withersHeight?: PartMeasure;
-  readonly girth?: PartMeasure;
-  readonly massKg?: number;
-  readonly horns?: boolean;
-  readonly hornLength?: PartMeasure;
-  readonly hornRadius?: PartMeasure;
-  readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-  readonly neckAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
-  const withersHeight = input.withersHeight ?? 1.25;
-  const hasHorns: boolean = input.horns ?? true;
+type Measure = IStandingBodies.Measure;
 
-  return declareQuadrupedPart({
-    withersHeight,
-    girth: input.girth ?? 1.65,
-    massKg: input.massKg ?? 300,
-    proportions: {
-      trunkLength: 0.68,
-      neckLength: 0.3,
-      headLength: 0.34,
-      tailLength: 0.52,
-      limbRadius: 0.045,
+/** A working ox with the places a roper's loop closes on, its yoke, its pack and its lead. */
+export function declareOxPart(
+  params: AutoMovieArchetypeOx.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const { rig = OX_LIMB_SEGMENTS, horns, ears, equipment, lead } = params;
+  const { digit = OX_LIMB_SEGMENTS.digit } = rig;
+  return declareSpeciesPart({
+    row: {
+      ...OX_SPECIES.cohorts["kathani-working-bullock"],
+      body: buildQuadrupedBodyProfile({
+        ...OX_PROFILE,
+        measures: { ...OX_PROFILE.measures, neck: rig.neck },
+        fore: [...rig.fore, digit],
+        hind: [...rig.hind, digit],
+      }),
     },
-    material: "hide",
+    joints: OX_SPECIES.joints,
+    params,
+    massKg: 300,
+    material: "skin",
     footMaterial: "hoof",
-    ears: declareQuadrupedEarsPart({ length: 0.16, width: 0.08, plateThickness: 0.012, spacing: 0.18 }),
-    ...(hasHorns
-      ? {
-          cranialPair: {
-            kind: "horns" as const,
-            length: input.hornLength ?? scaled(0.28, withersHeight),
-            radius: input.hornRadius ?? scaled(0.028, withersHeight),
-          },
-        }
-      : {}),
-    saddleAttachment: input.saddleAttachment,
-    neckAttachment: input.neckAttachment,
-    drawing: input.drawing,
+    own: ({ scale }) => {
+      // The stock horns and ears grow with the animal.
+      const grown = (stock: number, own: number | undefined): Measure =>
+        own ?? M.times(stock, scale);
+      return {
+        ears: ({ head }) => {
+          const radius: Measure = grown(OX_EARS.radius, ears?.radius);
+          return {
+            // Rooted its radius inside the side of the skull, and straight out.
+            root: [M.less(head.radius, radius), 0, 0],
+            lean: 0,
+            splay: 90,
+            solid: { shape: roundRod(grown(OX_EARS.length, ears?.length), radius) },
+          };
+        },
+        fittings: (figure) => [
+          declareTargets(figure),
+          ...(horns !== false
+            ? [
+                declareHorns(figure, {
+                  ...OX_HORNS,
+                  ...horns,
+                  length: grown(OX_HORNS.length, horns?.length),
+                  radius: grown(OX_HORNS.radius, horns?.radius),
+                }),
+              ]
+            : []),
+          ...(equipment?.yoke !== undefined
+            ? [declareYokeFitting(figure, equipment.yoke)]
+            : []),
+          ...(equipment?.pack !== undefined
+            ? [declarePackFrameFitting(figure, equipment.pack, 0)]
+            : []),
+          ...(lead !== undefined ? [declareCollarFitting(figure, lead)] : []),
+        ],
+      };
+    },
   });
+}
+
+/** The poll and the middle between the hocks, each as wide as what a loop closes round. */
+function declareTargets({ barrel, head, hind, track }: IQuadrupedFigure): IQuadrupedFitting {
+  const thigh: readonly IQuadrupedFigure.IBar[] = [hind.bars[0], hind.bars[1]];
+  return {
+    on: {
+      head: {
+        sites: {
+          poll: {
+            turn: turnAgainst(head.lean, PART_FRAMES.IDENTITY),
+            surface: { type: "point" },
+            width: M.times(2, head.radius),
+          },
+        },
+      },
+      trunk: {
+        sites: {
+          hind: {
+            at: [
+              0,
+              M.plus(
+                hind.height,
+                ...thigh.map(({ length, lean }) => M.times(length, M.cosine(lean))),
+              ),
+              M.plus(
+                M.times(-0.5, barrel.trunk),
+                ...thigh.map(({ length, lean }) => M.times(length, M.sine(lean))),
+              ),
+            ],
+            surface: { type: "point" },
+            width: M.times(2, track),
+          },
+        },
+      },
+    },
+  };
+}
+
+/** A straight horn on each side of the poll, and the place between their bases. */
+function declareHorns(
+  { head }: IQuadrupedFigure,
+  {
+    length,
+    radius,
+    lean,
+    apart,
+    rise,
+  }: Readonly<
+    Pick<AutoMovieArchetypeOx.IHorns, "lean" | "apart" | "rise"> &
+      Record<"length" | "radius", Measure>
+  >,
+): IQuadrupedFitting {
+  const base = (sign: 1 | 0 | -1): IStandingBodies.Point =>
+    pointAgainst(head.lean, [
+      M.times(sign * apart, head.radius),
+      M.times(rise, head.radius),
+      0,
+    ]);
+  return {
+    on: {
+      head: {
+        solids: Object.fromEntries(
+          ([["leftHorn", 1], ["rightHorn", -1]] as const).map(
+            ([name, sign]): [string, IStandingBodies.Solid] => [
+              name,
+              {
+                shape: roundRod(length, radius),
+                at: base(sign),
+                turn: turnAgainst(head.lean, turnedFrame("z", -sign * lean)),
+                material: "hoof",
+                weight: { type: "density", kgPerM3: MATERIAL_DENSITIES.bone },
+              },
+            ],
+          ),
+        ),
+        sites: {
+          horns: {
+            at: base(0),
+            turn: turnAgainst(head.lean, PART_FRAMES.IDENTITY),
+            surface: { type: "point" },
+            width: M.times(2 * apart, head.radius),
+          },
+        },
+      },
+    },
+  };
 }

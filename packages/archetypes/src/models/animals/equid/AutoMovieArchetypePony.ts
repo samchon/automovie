@@ -34,20 +34,14 @@ export namespace AutoMovieArchetypePony {
     saddleBehind: 0.45,
   } as const;
 
-  /** Parameters for the pure declarative pony part template. */
+  /** What an author may state of a pony that is one part. */
   export type IPartParams = AutoMovieArchetypeEquid.IPartParams;
 
-  /** Declare a pure composable pony part assembly with pony reference defaults. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareEquidPart({
-      withersHeight: params.withersHeight ?? REFERENCE.withersHeight,
-      girth: params.girth ?? REFERENCE.girth,
-      massKg: params.massKg ?? REFERENCE.mass,
-      earLength: params.earLength ?? 0.14,
-      saddleAttachment: params.saddleAttachment,
-      headAttachment: params.headAttachment,
-      neckAttachment: params.neckAttachment,
-      drawing: params.drawing,
-    });
+  /**
+   * Declare a pony as one part, as `AutoMovieArchetypeEquid.part` does, at the sizes of
+   * {@link REFERENCE} where its author states none.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareEquidPart(params, REFERENCE);
   }
 }

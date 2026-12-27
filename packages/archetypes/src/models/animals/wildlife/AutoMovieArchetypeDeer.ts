@@ -2,7 +2,6 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -15,8 +14,9 @@ import type { DeerCohortsName } from "../../../internal/quadruped-anatomy/DeerCo
 import { createDeerArchetype } from "../../../internal/quadruped-anatomy/createDeerArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
-import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { declareDeerPart } from "../../../internal/animal-parts/declareDeerPart";
+import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedLead } from "../domestic/AutoMovieArchetypeQuadrupedLead";
 
 /** An adult Boso sika deer, the stag with antlers. */
 export namespace AutoMovieArchetypeDeer {
@@ -151,20 +151,22 @@ export namespace AutoMovieArchetypeDeer {
     cohort: kindsOf<DeerCohortsName>(DEER_COHORTS_MEASURES),
   } as const;
 
-  /** Parameters for the pure declarative deer part template. */
-  export interface IPartParams {
+  /** What an author may state of a deer that is one part. */
+  export interface IPartParams
+    extends AutoMovieArchetypeQuadrupedBody.IAnimalPartParams,
+      Pick<IParams, "antlers" | "antlerForm"> {
+    /** The measured sex; that of {@link REFERENCE} when absent. */
     readonly cohort?: DeerCohortsName;
-    readonly withersHeight?: PartMeasure;
-    readonly girth?: PartMeasure;
-    readonly massKg?: number;
-    readonly antlers?: boolean;
-    readonly antlerLength?: PartMeasure;
-    readonly antlerRadius?: PartMeasure;
-    readonly tines?: number;
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+
+    /** Its collar and lead, which is stiff. */
+    readonly lead?: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord" | "colors">;
   }
 
-  /** Declare a pure composable deer part assembly with optional branched antlers. */
+  /**
+   * Declare a deer as one part that stands on its `base`, with the bones of
+   * `AutoMovieArchetypeQuadrupedBody.part`. It weighs its cohort's bare mean unless `massKg`
+   * states it.
+   */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareDeerPart(params);
   }

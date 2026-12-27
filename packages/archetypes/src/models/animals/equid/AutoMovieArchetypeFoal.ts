@@ -74,20 +74,15 @@ export namespace AutoMovieArchetypeFoal {
     saddleBehind: 0.45,
   } as const;
 
-  /** Parameters for the pure declarative foal part template. */
+  /** What an author may state of a foal that is one part. */
   export type IPartParams = AutoMovieArchetypeEquid.IPartParams;
 
-  /** Declare a pure composable foal part assembly with newborn foal reference defaults. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareEquidPart({
-      withersHeight: params.withersHeight ?? REFERENCE.withersHeight,
-      girth: params.girth ?? REFERENCE.girth,
-      massKg: params.massKg ?? REFERENCE.mass,
-      earLength: params.earLength ?? 0.11,
-      saddleAttachment: params.saddleAttachment,
-      headAttachment: params.headAttachment,
-      neckAttachment: params.neckAttachment,
-      drawing: params.drawing,
-    });
+  /**
+   * Declare a foal as one part, as `AutoMovieArchetypeEquid.part` does, at a newborn's sizes
+   * where its author states none. For another age state the sizes of that row of
+   * {@link MEASURES}, or the foal's own.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareEquidPart(params, REFERENCE);
   }
 }

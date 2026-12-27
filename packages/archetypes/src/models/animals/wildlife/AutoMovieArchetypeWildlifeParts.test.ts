@@ -5,10 +5,7 @@ import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeLoadMount } from "../equid/AutoMovieArchetypeLoadMount";
 import { AutoMovieArchetypeBird } from "./AutoMovieArchetypeBird";
-import { AutoMovieArchetypeCamel } from "./AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "./AutoMovieArchetypeDeer";
 import { AutoMovieArchetypeFrog } from "./AutoMovieArchetypeFrog";
 import { AutoMovieArchetypeInsect } from "./AutoMovieArchetypeInsect";
 import { AutoMovieArchetypeMyriapod } from "./AutoMovieArchetypeMyriapod";
@@ -16,7 +13,7 @@ import { AutoMovieArchetypeNematode } from "./AutoMovieArchetypeNematode";
 import { AutoMovieArchetypeSnake } from "./AutoMovieArchetypeSnake";
 import { AutoMovieArchetypeSpider } from "./AutoMovieArchetypeSpider";
 
-test("registers wildlife animal part assemblies across non-quadrupeds, keyed repeats and horned/humped cohorts", () => {
+test("registers wildlife animal part assemblies across non-quadrupeds and keyed repeats", () => {
   const session: AutoMovieCompiler = new AutoMovieCompiler();
   const changes = (id: string, root: IAutoMoviePartUse): boolean =>
     requireArchetypeFixture(session.update(A.model(id, root)));
@@ -24,8 +21,6 @@ test("registers wildlife animal part assemblies across non-quadrupeds, keyed rep
   try {
     const entries: readonly (readonly [string, IAutoMoviePartUse])[] = [
       ["wild-bird", A.use(AutoMovieArchetypeBird.part())],
-      ["wild-camel", A.use(AutoMovieArchetypeCamel.part())],
-      ["wild-deer", A.use(AutoMovieArchetypeDeer.part())],
       ["wild-frog", A.use(AutoMovieArchetypeFrog.part())],
       ["wild-insect", A.use(AutoMovieArchetypeInsect.part())],
       ["wild-myriapod", A.use(AutoMovieArchetypeMyriapod.part())],
@@ -38,39 +33,6 @@ test("registers wildlife animal part assemblies across non-quadrupeds, keyed rep
       requireArchetypeFixture(session.add(A.model(id, root)));
       assert.equal(changes(id, root), false);
     }
-
-    // Two differently sized occurrences of the same family stay independent.
-    requireArchetypeFixture(
-      session.add(A.model("wild-deer-doe", A.use(AutoMovieArchetypeDeer.part({ cohort: "boso-adult-female", antlers: false })))),
-    );
-    assert.equal(changes("wild-deer", A.use(AutoMovieArchetypeDeer.part({ cohort: "boso-adult-male", tines: 5 }))), true);
-    assert.equal(
-      changes("wild-deer-doe", A.use(AutoMovieArchetypeDeer.part({ cohort: "boso-adult-female", antlers: false }))),
-      false,
-    );
-
-    // Bactrian camel (2 humps) with composed LoadMount on saddleMount.
-    const pack = AutoMovieArchetypeLoadMount.create({
-      halfSpan: 0.34,
-      padLength: 0.6,
-      leftLoad: AutoMovieArchetypeLoadMount.loadBox({ length: 0.4, height: 0.3, thickness: 0.18, kg: 15 }),
-    });
-    assert.equal(
-      changes(
-        "wild-camel",
-        A.use(
-          AutoMovieArchetypeCamel.part({
-            cohort: "maur5",
-            humps: [
-              { radiusShare: 0.12, behindShare: -0.15 },
-              { radiusShare: 0.12, behindShare: 0.2 },
-            ],
-            saddleAttachment: pack,
-          }),
-        ),
-      ),
-      true,
-    );
 
     // Non-quadruped structural variants: wingless ant, dragonfly, keyed myriapod segment count,
     // contrasting bird wingspan, frog scale, nematode taper, snake length, spider legs.

@@ -33,20 +33,14 @@ export namespace AutoMovieArchetypeHorse {
     saddleBehind: 0.45,
   } as const;
 
-  /** Parameters for the pure declarative horse part template. */
+  /** What an author may state of a horse that is one part. */
   export type IPartParams = AutoMovieArchetypeEquid.IPartParams;
 
-  /** Declare a pure composable horse part assembly with warmblood reference defaults. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareEquidPart({
-      withersHeight: params.withersHeight ?? REFERENCE.withersHeight,
-      girth: params.girth ?? REFERENCE.girth,
-      massKg: params.massKg ?? REFERENCE.mass,
-      earLength: params.earLength,
-      saddleAttachment: params.saddleAttachment,
-      headAttachment: params.headAttachment,
-      neckAttachment: params.neckAttachment,
-      drawing: params.drawing,
-    });
+  /**
+   * Declare a horse as one part, as `AutoMovieArchetypeEquid.part` does, at the sizes of
+   * {@link REFERENCE} where its author states none.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareEquidPart(params, REFERENCE);
   }
 }

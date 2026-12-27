@@ -15,7 +15,6 @@ import { AutoMovieArchetypeDog } from "./AutoMovieArchetypeDog";
 import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
-import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { declareQuadrupedDispatchPart } from "../../../internal/animal-parts/declareQuadrupedDispatchPart";
 
 /** Four-legged animals of every kind, over one shared body. */
@@ -155,15 +154,19 @@ export namespace AutoMovieArchetypeQuadruped {
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
 
-  /** Parameters for the pure declarative quadruped dispatcher part template. */
-  export interface IPartParams {
-    readonly kind: Kind;
-    readonly withersHeight?: PartMeasure;
-    readonly girth?: PartMeasure;
-    readonly massKg?: number;
-  }
+  /** A kind with what its author may state of that kind as one part. */
+  export type IPartParams =
+    | ({ readonly kind: "horse" } & AutoMovieArchetypeHorse.IPartParams)
+    | ({ readonly kind: "pony" } & AutoMovieArchetypePony.IPartParams)
+    | ({ readonly kind: "donkey" } & AutoMovieArchetypeDonkey.IPartParams)
+    | ({ readonly kind: "mule" } & AutoMovieArchetypeMule.IPartParams)
+    | ({ readonly kind: "dog" } & AutoMovieArchetypeDog.IPartParams)
+    | ({ readonly kind: "cat" } & AutoMovieArchetypeCat.IPartParams)
+    | ({ readonly kind: "ox" } & AutoMovieArchetypeOx.IPartParams)
+    | ({ readonly kind: "camel" } & AutoMovieArchetypeCamel.IPartParams)
+    | ({ readonly kind: "deer" } & AutoMovieArchetypeDeer.IPartParams);
 
-  /** Declare a pure composable quadruped part assembly for any supported species kind. */
+  /** Declare an animal of a kind as one part, as that kind's own `part` does. */
   export function part(params: IPartParams): IAutoMoviePartAssembly {
     return declareQuadrupedDispatchPart(params);
   }

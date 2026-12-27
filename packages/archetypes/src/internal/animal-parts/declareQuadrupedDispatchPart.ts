@@ -1,78 +1,38 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { PartMeasure } from "./PartMeasure";
+import { AutoMovieArchetypeDonkey } from "../../models/animals/domestic/AutoMovieArchetypeDonkey";
+import { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";
+import type { AutoMovieArchetypeQuadruped } from "../../models/animals/domestic/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypePony } from "../../models/animals/equid/AutoMovieArchetypePony";
 import { declareCamelPart } from "./declareCamelPart";
 import { declareCatPart } from "./declareCatPart";
 import { declareDeerPart } from "./declareDeerPart";
 import { declareDogPart } from "./declareDogPart";
-import { declareEquidPart } from "./declareEquidPart";
 import { declareOxPart } from "./declareOxPart";
 
-/**
- * Pure declarative quadruped species dispatcher delegating to each species' pure part builder.
- */
-export function declareQuadrupedDispatchPart(input: {
-  readonly kind: "horse" | "pony" | "donkey" | "mule" | "dog" | "cat" | "ox" | "camel" | "deer";
-  readonly withersHeight?: PartMeasure;
-  readonly girth?: PartMeasure;
-  readonly massKg?: number;
-}): IAutoMoviePartAssembly {
-  switch (input.kind) {
+/** A four-legged animal of the kind its author names, by that kind's own declaration. */
+export function declareQuadrupedDispatchPart(
+  params: AutoMovieArchetypeQuadruped.IPartParams,
+): IAutoMoviePartAssembly {
+  switch (params.kind) {
     case "horse":
-      return declareEquidPart({
-        withersHeight: input.withersHeight ?? 1.72,
-        girth: input.girth ?? 2.04,
-        massKg: input.massKg ?? 640,
-      });
+      return AutoMovieArchetypeHorse.part(params);
     case "pony":
-      return declareEquidPart({
-        withersHeight: input.withersHeight ?? 1.2954,
-        girth: input.girth ?? 1.6256,
-        massKg: input.massKg ?? 327.5,
-      });
+      return AutoMovieArchetypePony.part(params);
     case "donkey":
-      return declareEquidPart({
-        withersHeight: input.withersHeight ?? 1.1262,
-        girth: input.girth ?? 1.212,
-        massKg: input.massKg ?? 151.4,
-        earLength: 0.28,
-      });
+      return AutoMovieArchetypeDonkey.part(params);
     case "mule":
-      return declareEquidPart({
-        withersHeight: input.withersHeight ?? 1.45,
-        girth: input.girth ?? 1.68,
-        massKg: input.massKg ?? 390,
-        earLength: 0.24,
-      });
+      return AutoMovieArchetypeMule.part(params);
     case "dog":
-      return declareDogPart({
-        withersHeight: input.withersHeight,
-        girth: input.girth,
-        massKg: input.massKg,
-      });
+      return declareDogPart(params);
     case "cat":
-      return declareCatPart({
-        withersHeight: input.withersHeight,
-        girth: input.girth,
-        massKg: input.massKg,
-      });
+      return declareCatPart(params);
     case "ox":
-      return declareOxPart({
-        withersHeight: input.withersHeight,
-        girth: input.girth,
-        massKg: input.massKg,
-      });
+      return declareOxPart(params);
     case "camel":
-      return declareCamelPart({
-        withersHeight: input.withersHeight,
-        girth: input.girth,
-        massKg: input.massKg,
-      });
+      return declareCamelPart(params);
     case "deer":
-      return declareDeerPart({
-        withersHeight: input.withersHeight,
-        girth: input.girth,
-        massKg: input.massKg,
-      });
+      return declareDeerPart(params);
   }
 }

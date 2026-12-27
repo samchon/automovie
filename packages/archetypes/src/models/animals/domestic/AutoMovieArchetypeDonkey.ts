@@ -1,15 +1,11 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMoviePart,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { DONKEY_ARCHETYPE } from "../../../internal/quadruped-anatomy/DONKEY_ARCHETYPE";
 import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
-import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { declareEquidPart } from "../../../internal/animal-parts/declareEquidPart";
 
 /** A donkey of its author's measures, bare or under tack. */
@@ -34,27 +30,15 @@ export namespace AutoMovieArchetypeDonkey {
     saddleBehind: 0.45,
   } as const;
 
-  /** Parameters for the pure declarative donkey part template. */
-  export interface IPartParams {
-    readonly withersHeight?: PartMeasure;
-    readonly girth?: PartMeasure;
-    readonly massKg?: number;
-    readonly earLength?: PartMeasure;
-    readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-    readonly headAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
-  }
+  /** What an author may state of a donkey that is one part. */
+  export type IPartParams = AutoMovieArchetypeEquid.IPartParams;
 
-  /** Declare a pure composable donkey part assembly over the shared equid rig. */
+  /**
+   * Declare a donkey as one part, as `AutoMovieArchetypeEquid.part` does, at the sizes of
+   * {@link REFERENCE} where its author states none. Its ears are then 0.28 m long, an
+   * estimate.
+   */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareEquidPart({
-      withersHeight: params.withersHeight ?? REFERENCE.withersHeight,
-      girth: params.girth ?? REFERENCE.girth,
-      massKg: params.massKg ?? REFERENCE.mass,
-      earLength: params.earLength ?? 0.28,
-      saddleAttachment: params.saddleAttachment,
-      headAttachment: params.headAttachment,
-      drawing: params.drawing,
-    });
+    return declareEquidPart({ earLength: 0.28, ...params }, REFERENCE);
   }
 }

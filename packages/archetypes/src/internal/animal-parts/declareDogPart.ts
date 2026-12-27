@@ -1,53 +1,51 @@
-import type {
-  IAutoMoviePart,
-  IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartUse,
-} from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { PartMeasure } from "./PartMeasure";
-import { declareQuadrupedEarsPart } from "./declareQuadrupedEarsPart";
-import { declareQuadrupedPart } from "./declareQuadrupedPart";
+import type { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { roundRod } from "../part-templates/roundRod";
+import { DOG_BODY_MEASURES } from "../quadruped-anatomy/DOG_BODY_MEASURES";
+import { DOG_SPECIES } from "../quadruped-anatomy/DOG_SPECIES";
+import { declareCollarFitting } from "../tack-parts/declareCollarFitting";
+import { declareSpeciesPart } from "./declareSpeciesPart";
 
-const DOG_COHORT_DEFAULTS: Readonly<
-  Record<string, { readonly withers: number; readonly girth: number }>
-> = {
-  pet: { withers: 0.54, girth: 0.68 },
-  show: { withers: 0.56, girth: 0.71 },
-  sled: { withers: 0.58, girth: 0.73 },
-};
-
-/**
- * Pure declarative dog assembly over the shared quadruped body with cohort defaults and optional collar/lead.
- */
-export function declareDogPart(input: {
-  readonly cohort?: "pet" | "show" | "sled";
-  readonly withersHeight?: PartMeasure;
-  readonly girth?: PartMeasure;
-  readonly massKg?: number;
-  readonly neckAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-  readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
-  const row: { readonly withers: number; readonly girth: number } =
-    DOG_COHORT_DEFAULTS[input.cohort ?? "sled"] ?? { withers: 0.58, girth: 0.73 };
-
-  return declareQuadrupedPart({
-    withersHeight: input.withersHeight ?? row.withers,
-    girth: input.girth ?? row.girth,
-    massKg: input.massKg ?? 22,
-    proportions: {
-      trunkLength: 0.72,
-      neckLength: 0.3,
-      headLength: 0.34,
-      tailLength: 0.55,
-      limbRadius: 0.045,
-    },
-    material: "fur",
-    footMaterial: "pad",
-    ears: declareQuadrupedEarsPart({ length: 0.09, width: 0.06, plateThickness: 0.008, spacing: 0.1, material: "fur" }),
-    neckAttachment: input.neckAttachment,
-    saddleAttachment: input.saddleAttachment,
-    drawing: input.drawing,
+/** A Husky of one measured cohort, with a collar and a lead where its author states them. */
+export function declareDogPart(
+  params: AutoMovieArchetypeDog.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const { cohort = "sled", collar } = params;
+  const { eyes, ear, foreCircumference } = DOG_BODY_MEASURES[cohort];
+  const { CENTIMETRE } = AutoMovieArchetypeUnits;
+  return declareSpeciesPart({
+    row: DOG_SPECIES.cohorts[cohort],
+    joints: DOG_SPECIES.joints,
+    params,
+    massKg: 22,
+    material: "skin",
+    footMaterial: "skin",
+    own: ({ scale }) => ({
+      // Upright ears as wide apart as the eyes and as thick as the forefoot is round, each
+      // rooted its own radius inside the skull on the line from the poll.
+      ears: ({ head }) => {
+        const radius: IStandingBodies.Measure = M.times(
+          (CENTIMETRE * foreCircumference) / (2 * Math.PI),
+          scale,
+        );
+        const beside: IStandingBodies.Measure = M.times(0.5 * CENTIMETRE * eyes, scale);
+        const out: IStandingBodies.Measure = M.over(
+          M.less(head.radius, radius),
+          M.root(M.plus(M.times(beside, beside), M.times(head.radius, head.radius))),
+        );
+        return {
+          root: [M.times(beside, out), M.times(head.radius, out), 0],
+          lean: 0,
+          splay: 0,
+          solid: { shape: roundRod(M.times(CENTIMETRE * ear, scale), radius) },
+        };
+      },
+      fittings: (figure) =>
+        collar !== undefined ? [declareCollarFitting(figure, collar)] : [],
+    }),
   });
 }

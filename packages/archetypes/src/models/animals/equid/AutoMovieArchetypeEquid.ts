@@ -1,10 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMoviePart,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { HORSE_COLORS } from "../../../internal/quadruped-anatomy/HORSE_COLORS";
@@ -566,19 +563,32 @@ export namespace AutoMovieArchetypeEquid {
    */
   export const JENSEN: Readonly<IMeans> = HORSE_JENSEN_MEANS;
 
-  /** Parameters for the pure declarative equid part template. */
-  export interface IPartParams {
-    readonly withersHeight?: PartMeasure;
-    readonly girth?: PartMeasure;
-    readonly massKg?: number;
+  /** What an author may state of an equid that is one part. */
+  export interface IPartParams
+    extends AutoMovieArchetypeQuadrupedBody.IAnimalPartParams {
+    /** This animal's own proportions, each over the horse's. */
+    readonly body?: Readonly<Partial<IBody["body"]>>;
+
+    /** Metres; their share of the height in `body` when absent. */
     readonly earLength?: PartMeasure;
-    readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-    readonly headAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-    readonly neckAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+
+    /** Where another equid aims at the body, over {@link AIMS}. */
+    readonly aims?: Readonly<Partial<IAims>>;
+
+    /** A nursing mare's udder: its share along the trunk and its drop under it in metres. */
+    readonly udder?: Readonly<NonNullable<IBody["udder"]>>;
   }
 
-  /** Declare a pure composable equid part assembly over the shared quadruped rig. */
+  /**
+   * Declare an equid as one part that stands on its `base`, a warmblood where its author
+   * states nothing else.
+   *
+   * Its controls and sites have the ids of {@link Affordance}, with those of the tack it wears.
+   * A bone that also turns aside or about itself has the controls `<bone>Abduction` and
+   * `<bone>Twist` beside its own. The tack is drawn on the body and only a saddle and the pads
+   * of a pack weigh. A part has no rope, so the reins and the lead are their held runs and
+   * their rings, and what lies between is staged.
+   */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareEquidPart(params);
   }

@@ -1,50 +1,34 @@
-import type {
-  IAutoMoviePart,
-  IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartUse,
-} from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { PartMeasure } from "./PartMeasure";
-import { declareQuadrupedEarsPart } from "./declareQuadrupedEarsPart";
-import { declareQuadrupedPart } from "./declareQuadrupedPart";
+import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { EQUID_JOINTS } from "../equid-body/EQUID_JOINTS";
+import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
+import { HORSE_COLORS } from "../quadruped-anatomy/HORSE_COLORS";
+import { declareSpeciesPart } from "./declareSpeciesPart";
 
 /**
- * Pure declarative equid assembly parameterized by species measurements (horse, pony, foal, donkey, mule).
+ * An equid at its author's sizes over those of its kind.
+ *
+ * @param own The kind's measured height, girth and mass; a warmblood's when absent.
  */
-export function declareEquidPart(input: {
-  readonly withersHeight?: PartMeasure;
-  readonly girth?: PartMeasure;
-  readonly massKg?: number;
-  readonly earLength?: PartMeasure;
-  readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-  readonly headAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-  readonly neckAttachment?: IAutoMoviePart | IAutoMoviePartUse;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
-  return declareQuadrupedPart({
-    withersHeight: input.withersHeight ?? 1.72,
-    girth: input.girth ?? 2.04,
-    massKg: input.massKg ?? 640,
-    proportions: {
-      trunkLength: 0.62,
-      hindquartersLength: 0.28,
-      neckLength: 0.44,
-      headLength: 0.34,
-      tailLength: 0.5,
-      limbRadius: 0.038,
+export function declareEquidPart(
+  params: AutoMovieArchetypeEquid.IPartParams = {},
+  own: { readonly withersHeight: number; readonly girth: number; readonly mass: number } = {
+    withersHeight: 1.72,
+    girth: 2.04,
+    mass: 640,
+  },
+): IAutoMoviePartAssembly {
+  return declareSpeciesPart({
+    row: {
+      body: { ...HORSE_BODY, ...params.body, colors: HORSE_COLORS },
+      withers: own.withersHeight,
+      girth: own.girth,
     },
-    material: "hide",
+    joints: EQUID_JOINTS,
+    params,
+    massKg: own.mass,
+    material: "skin",
     footMaterial: "hoof",
-    ears: declareQuadrupedEarsPart({
-      length: input.earLength ?? 0.16,
-      width: 0.065,
-      plateThickness: 0.012,
-      spacing: 0.14,
-    }),
-    saddleAttachment: input.saddleAttachment,
-    headAttachment: input.headAttachment,
-    neckAttachment: input.neckAttachment,
-    drawing: input.drawing,
   });
 }

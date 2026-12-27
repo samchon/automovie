@@ -3,10 +3,10 @@ import type {
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { CANINE_JOINT_ANGLES } from "./CANINE_JOINT_ANGLES";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
 import type { IQuadrupedJointRanges } from "./IQuadrupedJointRanges";
+import { QUADRUPED_TAIL } from "./QUADRUPED_TAIL";
 import type { QuadrupedChainOffsets } from "./QuadrupedChainOffsets";
 import type { QuadrupedJoints } from "./QuadrupedJoints";
 import { includedQuadrupedRange as included } from "./includedQuadrupedRange";
@@ -142,8 +142,8 @@ export const DOG_JOINTS: QuadrupedJoints = {
   },
   tail: {
     flexion: range(
-      (-15 * 11) / AutoMovieArchetypeQuadrupedBody.TAIL.length,
-      (15 * 11) / AutoMovieArchetypeQuadrupedBody.TAIL.length,
+      (-15 * 11) / QUADRUPED_TAIL.length,
+      (15 * 11) / QUADRUPED_TAIL.length,
     ),
     abduction: range(-50, 50),
     twist: LOCKED,
