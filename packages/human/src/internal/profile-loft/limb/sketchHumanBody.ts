@@ -63,15 +63,17 @@ export function sketchHumanBody(
   const armNotes: IAutoMovieConstructionDiagnostic[][] = upper.map(() => []);
   const arms = upper.map(({ own, drawing }, side) => draw.arm(own, armNotes[side]!, drawing));
   draw.shoulders(trunk, arms, notes);
+  // A single drawing serves both sides, even when the part it carries has two.
+  const onSide = <T>(parts: readonly T[], side: number): T => parts[parts.length === 1 ? 0 : side]!;
   const hands = (separate.hand ? sides : first).map(({ own, drawing }, side) =>
-    draw.hand(arms[side] ?? arms[0]!, own, side ? fingers.right : fingers.left, drawing));
+    draw.hand(onSide(arms, side), own, side ? fingers.right : fingers.left, drawing));
   const feet = (separate.foot ? sides : first).map(({ own, drawing }, side) =>
-    draw.foot(legs[side] ?? legs[0]!, own, drawing));
+    draw.foot(onSide(legs, side), own, drawing));
   const torso: ISketch = draw.torso(trunk, legs[0], legs[1]);
   const limbs = sides.map((_, side) => {
-    const hand = hands[side] ?? hands[0]!;
-    const foot = feet[side] ?? feet[0]!;
-    const told = [...(armNotes[side] ?? armNotes[0]!), ...(legNotes[side] ?? legNotes[0]!), ...hand.told, ...foot.told];
+    const hand = onSide(hands, side);
+    const foot = onSide(feet, side);
+    const told = [...onSide(armNotes, side), ...onSide(legNotes, side), ...hand.told, ...foot.told];
     notes.push(...told.map((note) => (side ? { ...note, node: `${note.node}.right` } : note)));
     return { arm: hand.arm, leg: foot.leg, ...hand.digits, ...foot.parts };
   });

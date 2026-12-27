@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -6,7 +7,7 @@ import { meetHumanRing } from "./meetHumanRing";
 import { prepareHumanRing } from "./prepareHumanRing";
 
 test.each([16, 32])("a sweep visits a linear number of vertices on %s chords", (n): void => {
-  const centre = [3, 80, 2] as const;
+  const centre: AutoMovieVector3Tuple = [3, 80, 2];
   const points = Array.from({ length: n }, (_, i) => {
     const turn: number = 2 * Math.PI * i / n;
     return [-10 * AutoMovieGeometryMath.cos(turn), 15 * AutoMovieGeometryMath.sin(turn)] as const;

@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
@@ -25,7 +26,9 @@ function fixture() {
   const trunk: IHumanTrunk = {
     tube, way: [], neck: { at: tube.at }, form: { stations: [], swellings: {}, reach: tube.reach },
   };
-  const draw = prepareHumanBodyDrawing({ stature: 1650 } as Parameters<typeof prepareHumanBodyDrawing>[0]);
+  const draw = prepareHumanBodyDrawing({
+    stature: 1650, ankleCircumference: 64 * Math.PI, ballOfFootCircumference: 224, heelBreadth: 140,
+  } as Parameters<typeof prepareHumanBodyDrawing>[0]);
   return { draw, trunk, tube, reads };
 }
 
@@ -61,4 +64,36 @@ test("an upright thigh stops at its first complete station below the cut, withou
   reads.length = 0;
   assert.equal(draw.thigh(leg, -30), null);
   assert.deepEqual(reads, []);
+});
+
+test("a foot returns its own missed measures together with its sole and the adjoining leg", (): void => {
+  const { draw, tube } = fixture();
+  const leg: IHumanLimbTube = {
+    ...tube, reach: { from: 1.85, root: 1.85, to: 2.2, depth: 0, upright: true },
+    frame: (p) => ({ ...tube.frame(2.6 - p), along: [0, -1, 0], side: [-1, 0, 0] }),
+    at: (p, turn) => tube.at(2.6 - p, 180 - turn),
+  };
+  const fitted = { tube: leg, tapes: [2], clear: 5 };
+  const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = {
+    leftFoot: [0, 60, 0], leftToe2Proximal: [0, 20, 150], leftHalluxProximal: [-20, 20, 150], leftToe5Proximal: [45, 20, 150],
+  };
+  const foot: IHumanLimbForm = {
+    stations: [0, 1].map((place) => ({ place, girth: { ballOfFootCircumference: 1 }, ratio: 1, square: 0, side: 0, front: 0 })),
+    swellings: {}, reach: { from: 0, root: 0, to: 1, depth: 0 },
+  };
+  // A 224 mm tape cannot go round a heel 140 mm wide.
+  const wide = draw.foot(fitted, joints, {
+    toes: {}, foot: { ...foot, stations: [{ ...foot.stations[0]!, calipers: ["heelBreadth"] }, foot.stations[1]!] },
+  });
+  const plain = draw.foot(fitted, joints, { toes: {}, foot });
+  assert.notEqual(wide.told, plain.told);
+  assert.deepEqual(plain.told, []);
+  assert.ok(wide.told.length > 0);
+  for (const note of wide.told) {
+    assert.equal(note.node, "foot");
+    assert.match(note.detail, /^(heelBreadth|ballOfFootCircumference) at place 0 /);
+  }
+  assert.equal(wide.parts.foot!.half, 32);
+  assert.ok(wide.leg.places?.includes(2));
+  assert.equal(wide.sole.frame(1).origin[2], 150);
 });

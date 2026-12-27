@@ -168,6 +168,7 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     return { told, digits, arm: { ...drawArm(arm, palm, detail, step, palmStep, told), half: arm.girdle } };
   };
   const foot: IDrawing["foot"] = (fitted, own, drawing) => {
+    const told: Notes = [];
     const { tube: leg, tapes }: IFitted = fitted;
     const ankleY: number = leg.frame(2).origin[1];
     const shank: number = Math.max(1, leg.frame(1).origin[1] - ankleY);
