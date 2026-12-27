@@ -5,9 +5,9 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, expect, test, vi, type MockInstance } from "vitest";
 
-import { removeRunFolder } from "./removeRunFolder";
-import { runNamedProgram } from "./runNamedProgram";
-import { workspaceEntries } from "./workspaceEntries";
+import { removeRunFolder } from "./removeRunFolder.ts";
+import { runNamedProgram } from "./runNamedProgram.ts";
+import { workspaceEntries } from "./workspaceEntries.ts";
 
 const ARGUMENTS: string[] = process.argv;
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { ISdkManifest } from "../internal/surface/ISdkManifest";
-import { packedEntryErrors } from "./packedEntryErrors";
+import { packedEntryErrors } from "./packedEntryErrors.ts";
 
 test("packing must keep declarations, executable paths and conditional precedence", (): void => {
   const manifest: ISdkManifest = {

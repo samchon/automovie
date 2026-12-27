@@ -4,10 +4,10 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "vitest";
 
-import { LOCATION_MARKERS } from "./LOCATION_MARKERS";
-import { bundleTests } from "./bundleTests";
-import { loadEsbuild } from "./loadEsbuild";
-import { sourceLocation } from "./sourceLocation";
+import { LOCATION_MARKERS } from "./LOCATION_MARKERS.ts";
+import { bundleTests } from "./bundleTests.ts";
+import { loadEsbuild } from "./loadEsbuild.ts";
+import { sourceLocation } from "./sourceLocation.ts";
 
 test("a bundled source reads its own location by every name it may use", async (): Promise<void> => {
   const root: string = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "location-")));

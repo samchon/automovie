@@ -6,9 +6,9 @@ import * as ts from "typescript/ast";
 import { API } from "typescript/sync";
 import { onTestFinished, test, vi } from "vitest";
 
-import { buildLintConfig } from "../internal/lint/buildLintConfig";
+import { buildLintConfig } from "../internal/lint/buildLintConfig.ts";
 import type { IWorkspaceMember } from "../internal/workspace/IWorkspaceMember";
-import { createLintConfig } from "./createLintConfig";
+import { createLintConfig } from "./createLintConfig.ts";
 
 const CONFIG: string = path.join(__dirname, "../..");
 
@@ -112,7 +112,7 @@ test("a member's folder decides its rules in whatever folder the lint tool works
     (): unknown => createLintConfig(elsewhere),
     /No pnpm-workspace\.yaml lies at or above/u,
   );
-  const own: ReturnType<typeof createLintConfig> = (await import("../../lint.config")).default;
+  const own: ReturnType<typeof createLintConfig> = (await import("../../lint.config.ts")).default;
   assert.ok(restrictions(own)("../../website/scripts"));
 });
 

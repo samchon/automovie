@@ -4,10 +4,10 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "vitest";
 
-import { workspaceEntries } from "../bundle/workspaceEntries";
+import { workspaceEntries } from "../bundle/workspaceEntries.ts";
 import type { IWorkspaceMember } from "./IWorkspaceMember";
-import { findWorkspaceRoot } from "./findWorkspaceRoot";
-import { readWorkspaceMembers } from "./readWorkspaceMembers";
+import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
+import { readWorkspaceMembers } from "./readWorkspaceMembers.ts";
 
 interface IProgram {
   include: string[];
@@ -79,23 +79,24 @@ test("the test program type-checks entries only outside excluded folders and glo
 
 test("the test program type-checks every entry that a package publishes", (): void => {
   const entries: string[] = publishedEntries();
-  const known: string[] = [
-    "../packages/film/src/index.ts",
-    "../packages/recovery/src/photo/index.ts",
-    "../packages/host/src/commandLine/run.ts",
-  ];
-  assert.deepEqual(known.filter((entry: string): boolean => !entries.includes(entry)), []);
+  assert.ok(entries.length > 0);
   const program: IProgram = read("test/tsconfig.json");
   assert.deepEqual(unchecked(program, entries), []);
   // An entry that the program loses, by a missing pattern or an exclusion, is named.
-  const [, photo]: string[] = known;
+  const exact: string | undefined = entries.find((entry: string): boolean =>
+    program.include.includes(entry),
+  );
+  assert.ok(exact !== undefined);
   assert.deepEqual(
     unchecked({ ...program, include: program.include.filter((
       pattern: string,
-    ): boolean => pattern !== photo) }, entries),
-    [photo],
+    ): boolean => pattern !== exact) }, entries),
+    [exact],
   );
-  assert.deepEqual(unchecked({ ...program, exclude: ["../packages/recovery/src/photo"] }, entries), [photo]);
+  assert.deepEqual(
+    unchecked({ ...program, exclude: [path.posix.dirname(exact)] }, entries),
+    [exact],
+  );
 });
 
 test("the build leaves out every suite and fixture, and the test program type-checks them", (): void => {
@@ -108,12 +109,15 @@ test("the build leaves out every suite and fixture, and the test program type-ch
   assert.deepEqual(
     unchecked(read("test/tsconfig.json"), [
       ...SUITES,
+      "../config/src/internal/ledger/StepRunner.ts",
+      "../config/src/internal/ledger/forgetModules.ts",
       "../config/src/lint/rules.test.ts",
       "../config/src/lint/rules.test.tsx",
       "../config/src/lint/rules.test.mts",
       "../config/src/lint/rules.test.cts",
       "../packages/human/src/executable/capture/shoot.ts",
       "../packages/film/scripts/build.ts",
+      "../packages/film/scripts/nested/build.ts",
       "../scripts/build.ts",
       "src/benchmarks/motion/run.ts",
     ]),

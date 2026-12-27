@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IUnusedFiles } from "./IUnusedFiles";
-import { classifyUnusedFiles } from "./classifyUnusedFiles";
+import { classifyUnusedFiles } from "./classifyUnusedFiles.ts";
 
 test("an independent public subpath keeps its implementation without a root re-export", () => {
   const imports: Map<string, string[]> = new Map([

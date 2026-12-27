@@ -13,8 +13,7 @@ import { exportTargets } from "./src/internal/surface/exportTargets.ts";
 // one identity across its subpaths.
 // Rolldown strips the TypeScript itself. The package's `ttsc` step has already
 // type-checked and linted the same files, and no package uses a ttsc transform
-// plugin, so a ttsc pass here would return every file unchanged; it re-proved
-// the whole project for each file, which cost the engine 19 minutes in CI.
+// plugin, so a second `ttsc` pass here would re-prove the project unchanged.
 const manifest: { publishConfig: { exports: ExportTarget } } = JSON.parse(
   fs.readFileSync("package.json", "utf8"),
 );

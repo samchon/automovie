@@ -5,8 +5,8 @@ import { API, type Project, type Snapshot } from "typescript/sync";
 import { describe, it } from "vitest";
 
 import type { ISdkInventory } from "./ISdkInventory";
-import { crossPackageImports } from "./crossPackageImports";
-import { inspectSdk } from "./inspectSdk";
+import { crossPackageImports } from "./crossPackageImports.ts";
+import { inspectSdk } from "./inspectSdk.ts";
 
 /** Exercise TypeScript binding and module resolution without writing a workspace. */
 function fixture(

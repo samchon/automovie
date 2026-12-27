@@ -9,7 +9,7 @@ import type {
 } from "vitest/node";
 
 import type { IUnitStep } from "./IUnitStep";
-import { createLimitedWorker } from "./createLimitedWorker";
+import { createLimitedWorker } from "./createLimitedWorker.ts";
 
 /** The limit of every file, in milliseconds. */
 const LIMIT: number = 40;

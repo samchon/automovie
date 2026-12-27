@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "vitest";
 
-import { nodeTarget } from "./nodeTarget";
+import { nodeTarget } from "./nodeTarget.ts";
 
 test("compiles a package's tests for the oldest Node its manifest supports", (): void => {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "engines-"));

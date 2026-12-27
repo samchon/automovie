@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { replacesModules } from "./replacesModules";
+import { replacesModules } from "./replacesModules.ts";
 
 test("leaves each file that may replace a module to Vitest's own loader", (): void => {
   for (const code of [

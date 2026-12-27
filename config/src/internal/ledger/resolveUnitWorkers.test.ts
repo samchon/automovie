@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { resolveUnitWorkers } from "./resolveUnitWorkers";
+import { resolveUnitWorkers } from "./resolveUnitWorkers.ts";
 
 describe("resolveUnitWorkers", (): void => {
   test("bounds default workers to leave one core free and cap memory growth", (): void => {

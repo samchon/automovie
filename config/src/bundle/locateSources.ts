@@ -5,6 +5,8 @@ import { LOCATION_MARKERS } from "../internal/bundle/LOCATION_MARKERS.ts";
 import { escapePattern } from "../internal/bundle/escapePattern.ts";
 import { sourceLocation } from "../internal/bundle/sourceLocation.ts";
 import type { ISourceLocator } from "./ISourceLocator";
+import type { ISourceLocatorBuild } from "./ISourceLocatorBuild";
+import type { ISourceLocatorLoaded } from "./ISourceLocatorLoaded";
 
 /**
  * Let bundled sources read the location they had before the bundle.
@@ -28,12 +30,12 @@ export function locateSources(filter: RegExp): ISourceLocator {
   );
   return {
     name: "automovie:locate-sources",
-    setup(build: ISourceLocator.IBuild): void {
+    setup(build: ISourceLocatorBuild): void {
       build.onLoad(
         { filter: matched },
         async (
           args: { path: string },
-        ): Promise<ISourceLocator.ILoaded | undefined> => {
+        ): Promise<ISourceLocatorLoaded | undefined> => {
           if (args.path.split(/[\\/]/u).includes("node_modules"))
             return undefined;
           if (!names.test(await fs.promises.readFile(args.path, "utf8")))

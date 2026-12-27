@@ -21,11 +21,13 @@ export function installedPackages(root: string): EsbuildPlugin {
   return {
     name: "automovie:installed-packages",
     setup(build: EsbuildPluginBuild): void {
+      const filter: RegExp | null = installedSpecifiers(root);
+      if (filter === null) return;
       const nested: symbol = Symbol("nested");
       const resolved: Map<string, Promise<EsbuildResolveResult>> = new Map();
       const folders: Map<string, string> = new Map();
       build.onResolve(
-        { filter: installedSpecifiers(root) },
+        { filter },
         (
           args: EsbuildResolveArgs,
         ): Promise<EsbuildResolveResult> | undefined => {

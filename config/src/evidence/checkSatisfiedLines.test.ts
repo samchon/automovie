@@ -4,8 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { it, vi, type MockInstance } from "vitest";
 
-import { inspectSatisfiedLines } from "../internal/statements/inspectSatisfiedLines";
-import { checkSatisfiedLines } from "./checkSatisfiedLines";
+import { inspectSatisfiedLines } from "../internal/statements/inspectSatisfiedLines.ts";
+import { checkSatisfiedLines } from "./checkSatisfiedLines.ts";
 
 it("accepts sections that end with a true line", (): void => {
   const text: string = "# a\n\n## One\n\nProse.\n\n- satisfied: true\n\n## Two\n\n### Deeper\n\nIt is satisfied.\n\n- satisfied: true\n";

@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "vitest";
 
-import { bundleTests } from "./bundleTests";
+import { bundleTests } from "./bundleTests.ts";
 
 /** Writes one source below a folder of the test. */
 type IWriter = (name: string, lines: readonly string[]) => string;

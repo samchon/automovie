@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { ISdkManifest } from "../internal/surface/ISdkManifest";
-import { sdkArchiveErrors } from "./sdkArchiveErrors";
+import { sdkArchiveErrors } from "./sdkArchiveErrors.ts";
 
 test("expects each file the manifest promises, though neither the disk nor the archive has it", () => {
   const manifest: ISdkManifest = {

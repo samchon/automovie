@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import type { ISdkManifest } from "./ISdkManifest";
 import type { ISdkPackage } from "./ISdkPackage";
-import { readSdkPackage } from "./readSdkPackage";
+import { readSdkPackage } from "./readSdkPackage.ts";
 
 const manifest: ISdkManifest = {
   name: "@automovie/unit",

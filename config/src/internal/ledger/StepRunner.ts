@@ -48,7 +48,7 @@ export default class StepRunner extends TestRunner {
     await super.onBeforeRunSuite(suite);
     this.beginHooks(suite);
     if (this.stopped.has(suite.id))
-      suite.result = { state: "fail", errors: [createStopError()] };
+      suite.result = { state: "fail", errors: [createStopTestError()] };
   }
 
   override async onAfterRunSuite(suite: RunnerTestSuite): Promise<void> {
@@ -134,12 +134,16 @@ function readHookLimit(
   return limit;
 }
 
-/** The error of a stopped step, which the ledger reads as `not finished`. */
-function createStopError(): TestError {
-  return Object.assign(
-    new Error("Stopped at the limit of a step, before it ended."),
-    { name: "TestTimeoutError" },
-  );
+const STOP_MESSAGE: string = "Stopped at the limit of a step, before it ended.";
+
+/** The thrown error of a stopped test, which the ledger reads as `not finished`. */
+function createStopError(): Error {
+  return Object.assign(new Error(STOP_MESSAGE), { name: "TestTimeoutError" });
+}
+
+/** The serialized `TestError` of a stopped suite, which the ledger reads as `not finished`. */
+function createStopTestError(): TestError {
+  return { name: "TestTimeoutError", message: STOP_MESSAGE };
 }
 
 /** Name a test or suite with the suites around it, and a file by nothing. */

@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { test } from "vitest";
 
 import type { IWorkspaceModule } from "./IWorkspaceModule";
-import { workspaceModules } from "./workspaceModules";
+import { workspaceModules } from "./workspaceModules.ts";
 
 test("lists what a package and its needed packages publish, and no tool", (): void => {
   const root: string = fs.realpathSync(

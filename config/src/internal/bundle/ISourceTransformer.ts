@@ -1,3 +1,5 @@
+import type { ISourceTransformerOptions } from "./ISourceTransformerOptions";
+
 /**
  * The part of the esbuild module that writes a source as JavaScript.
  *
@@ -8,17 +10,6 @@ export interface ISourceTransformer {
   /** Write a source as JavaScript, with a text in the place of each free name. */
   transform(
     source: string,
-    options: ISourceTransformer.IOptions,
+    options: ISourceTransformerOptions,
   ): Promise<{ code: string }>;
-}
-export declare namespace ISourceTransformer {
-  /** How the source is read and written. */
-  export interface IOptions {
-    loader: "ts" | "tsx";
-    jsx: "automatic";
-    sourcefile: string;
-    sourcemap: "inline";
-    sourcesContent: boolean;
-    define: Record<string, string>;
-  }
 }

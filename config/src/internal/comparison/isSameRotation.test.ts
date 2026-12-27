@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { isSameRotation } from "./isSameRotation";
+import { isSameRotation } from "./isSameRotation.ts";
 
 const AXES = [
   [1, 0, 0],
