@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { JAVELIN_BANDS } from "../../../internal/sport-implements/JAVELIN_BANDS";
@@ -13,6 +15,7 @@ import { JAVELIN_UNITS } from "../../../internal/sport-implements/JAVELIN_UNITS"
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createJavelinArchetype } from "../../../internal/sport-implements/createJavelinArchetype";
+import { declareJavelinPart } from "../../../internal/sport-parts/declareJavelinPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a javelin for competition. */
@@ -142,6 +145,34 @@ export namespace AutoMovieArchetypeJavelin {
       detail,
       SPORT_DRESSES.javelin,
     );
+  }
+
+  /** A javelin that is one part, its sizes in metres and its profile in shares. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Whose rules it keeps; `men` when absent. */
+    readonly kind?: Kind;
+
+    /** How far the cord stands out of the shaft. */
+    readonly cordThickness?: PartMeasure;
+    readonly massKg?: PartMeasure;
+
+    /** What the shaft is made of; its head is steel. */
+    readonly material?: string;
+  }
+
+  /**
+   * Declare a javelin as one part that stands with its point on `base`.
+   *
+   * `grip` is the cord, taken from `-Z`, and `tip` the point, `+Y` down out of it. `balance`
+   * says where the shaft is thickest and carries its grip; the head, the shaft and the tail
+   * take fixed shares of the weight, by which the whole balances close to it.
+   *
+   * @param params The category and the sizes; each is the middle of its rule when absent, and
+   *   the mass the least that the rule admits.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareJavelinPart(params);
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */

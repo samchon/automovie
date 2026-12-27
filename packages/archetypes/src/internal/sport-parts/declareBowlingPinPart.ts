@@ -1,0 +1,121 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
+import { MEASURE as M } from "../authored-measures/MEASURE";
+import { bandMiddle } from "../authored-measures/bandMiddle";
+import { BOWLING_PIN_FIGURES } from "../ball-equipment/BOWLING_PIN_FIGURES";
+import { BOWLING_PIN_MASS } from "../ball-equipment/BOWLING_PIN_MASS";
+import { BOWLING_PIN_PROFILE } from "../ball-equipment/BOWLING_PIN_PROFILE";
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
+import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+
+type Measure = IStandingBodies.Measure;
+
+const { INCH } = AutoMovieArchetypeUnits;
+
+/** The round top: shares of its radius over its middle and out from the axis. */
+const CROWN: readonly (readonly [up: number, out: number])[] = [
+  [0.5, Math.sqrt(0.75)],
+  [Math.sqrt(0.75), 0.5],
+  [1, 0],
+];
+
+/** Between the rows of the listed profile on either side of the belly, in heights of the belly. */
+const HELD: number = (5.875 - 3.375) / 4.5;
+
+/**
+ * A turned wooden pin that stands on its base.
+ *
+ * The listed profile runs through base, belly, neck and head, so a pin of other sizes keeps
+ * its curves between those four.
+ */
+export function declareBowlingPinPart(
+  input: AutoMovieArchetypeBowlingPin.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const listed = BOWLING_PIN_FIGURES;
+  const size = { ...listed, ...input };
+  const radius: Measure = M.times(0.5, size.headDiameter);
+  // The turned profile runs up to the middle of the round top.
+  const middle: Measure = M.less(size.height, radius);
+  const rows: readonly {
+    readonly from: readonly [y: number, across: number];
+    readonly to: readonly [y: Measure, across: Measure];
+  }[] = [
+    { from: [0, listed.baseDiameter], to: [0, size.baseDiameter] },
+    {
+      from: [listed.bellyHeight, listed.bellyDiameter],
+      to: [size.bellyHeight, size.bellyDiameter],
+    },
+    {
+      from: [listed.neckHeight, listed.neckDiameter],
+      to: [size.neckHeight, size.neckDiameter],
+    },
+    {
+      from: [listed.height - listed.headDiameter / 2, listed.headDiameter],
+      to: [middle, size.headDiameter],
+    },
+  ];
+  const between = (share: number, low: Measure, high: Measure): Measure =>
+    M.plus(M.times(1 - share, low), M.times(share, high));
+  return declareStandingBodies({
+    base: "pin",
+    bodies: {
+      pin: {
+        solids: {
+          pin: {
+            shape: {
+              type: "tube",
+              stations: [
+                ...BOWLING_PIN_PROFILE.map(([height, diameter]) => {
+                  const next: number = rows.findIndex(
+                    ({ from: [y] }) => y > height * INCH,
+                  );
+                  const [low, high] = [rows[next - 1]!, rows[next]!];
+                  const share = (value: number, of: 0 | 1): number =>
+                    (value * INCH - low.from[of]) / (high.from[of] - low.from[of]);
+                  return {
+                    y: between(share(height, 0), low.to[0], high.to[0]),
+                    outer: M.times(
+                      0.5,
+                      between(share(diameter, 1), low.to[1], high.to[1]),
+                    ),
+                  };
+                }),
+                { y: middle, outer: radius },
+                ...CROWN.map(([up, out]) => ({
+                  y: M.plus(middle, M.times(up, radius)),
+                  outer: M.times(out, radius),
+                })),
+              ],
+            },
+            material: input.material ?? "wood",
+            weight: {
+              type: "measured",
+              kg: input.massKg ?? bandMiddle(BOWLING_PIN_MASS),
+            },
+            drawing: input.drawing,
+          },
+        },
+        sites: {
+          rest: {
+            turn: PART_FRAMES.Y_TO_NEG_Y,
+            surface: { type: "round", radius: M.times(0.5, size.baseDiameter) },
+          },
+          grip: {
+            at: [0, size.bellyHeight, 0],
+            turn: SITE_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
+            surface: {
+              type: "span",
+              length: M.times(HELD, size.bellyHeight),
+              radius: M.times(0.5, size.bellyDiameter),
+            },
+            holds: { turnX: { type: "open" } },
+          },
+        },
+      },
+    },
+  });
+}

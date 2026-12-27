@@ -1,0 +1,92 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { MEASURE as M } from "../authored-measures/MEASURE";
+import { bandMiddle } from "../authored-measures/bandMiddle";
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { strutBetween } from "../part-templates/strutBetween";
+import { HAMMER_THROW_BANDS } from "../sport-implements/HAMMER_THROW_BANDS";
+import { HAMMER_THROW_REFERENCE } from "../sport-implements/HAMMER_THROW_REFERENCE";
+import { SPORT_DRESSES } from "../sport-implements/SPORT_DRESSES";
+import { dressOf } from "./dressOf";
+
+type Measure = IStandingBodies.Measure;
+
+/**
+ * A metal head on the floor with its wire upright and a two-hand handle: a grip across the
+ * top, held by a brace from either end to the loop at the wire's end.
+ *
+ * The length runs from the grip's inside to the head's far end. The wire is one straight
+ * length of spring steel, so the hammer is one stiff thing.
+ */
+export function declareHammerThrowPart(
+  input: AutoMovieArchetypeHammerThrow.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const kind: AutoMovieArchetypeHammerThrow.Kind = input.kind ?? "men";
+  const {
+    length,
+    handleDepth,
+    braceDiameter,
+    mass,
+  } = { ...HAMMER_THROW_REFERENCE[kind], ...input };
+  // The rule asks for a wire of 3 mm; the handle is estimated.
+  const { handleDiameter = 0.012, handleWidth = 0.11, wireDiameter = 0.003 } = input;
+  const diameter: Measure =
+    input.diameter ?? bandMiddle(HAMMER_THROW_BANDS[kind].diameter!);
+  const radius: Measure = M.times(0.5, diameter);
+  const grip: Measure = M.times(0.5, handleDiameter);
+  const loop: IStandingBodies.Point = [0, M.less(length, handleDepth), 0];
+  /** One end of the grip, whose inside is the length's end. */
+  const end = (side: 1 | -1): IStandingBodies.Point => [
+    M.times(side / 2, handleWidth),
+    M.plus(length, grip),
+    0,
+  ];
+  const steel = {
+    material: "steel",
+    weight: { type: "density", kgPerM3: MATERIAL_DENSITIES.steel },
+  } as const;
+  const brace = (side: 1 | -1): IStandingBodies.IWeighed => ({
+    ...strutBetween(loop, end(side), M.times(0.5, braceDiameter)),
+    ...steel,
+  });
+  return declareStandingBodies({
+    base: "hammer",
+    bodies: {
+      hammer: {
+        solids: {
+          head: {
+            shape: { type: "sphere", radius },
+            at: [0, radius, 0],
+            material: input.material ?? "iron",
+            share: 1,
+            drawing: input.drawing ?? dressOf(SPORT_DRESSES.hammerThrow, "head"),
+          },
+          wire: {
+            ...strutBetween([0, diameter, 0], loop, M.times(0.5, wireDiameter)),
+            ...steel,
+          },
+          leftBrace: brace(1),
+          rightBrace: brace(-1),
+          handle: {
+            ...strutBetween(end(-1), end(1), grip),
+            ...steel,
+            drawing: dressOf(SPORT_DRESSES.hammerThrow, "handle"),
+          },
+        },
+        sites: {
+          grip: {
+            at: [0, M.plus(length, grip), 0],
+            surface: { type: "span", length: handleWidth, radius: grip },
+            holds: { turnX: { type: "open" } },
+          },
+          tip: { turn: PART_FRAMES.Y_TO_NEG_Y, surface: { type: "point" } },
+        },
+      },
+    },
+    totalKg: input.massKg ?? mass,
+  });
+}

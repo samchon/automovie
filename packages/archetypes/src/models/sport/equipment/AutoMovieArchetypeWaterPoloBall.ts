@@ -3,14 +3,18 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { WATER_POLO_BALL_BANDS } from "../../../internal/ball-equipment/WATER_POLO_BALL_BANDS";
 import{ WATER_POLO_BALL_COLOR } from "../../../internal/ball-equipment/WATER_POLO_BALL_COLOR";
 import { WATER_POLO_BALL_UNITS } from "../../../internal/ball-equipment/WATER_POLO_BALL_UNITS";
 import { WATER_POLO_BALL_WOMEN } from "../../../internal/ball-equipment/WATER_POLO_BALL_WOMEN";
 import { createWaterPoloBallArchetype } from "../../../internal/ball-equipment/createWaterPoloBallArchetype";
 import { detailBall } from "../../../internal/ball-equipment/detailBall";
+import { declareWaterPoloBallPart } from "../../../internal/sport-parts/declareWaterPoloBallPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The ball of water polo, in the men's or the women's size. */
@@ -93,4 +97,27 @@ export namespace AutoMovieArchetypeWaterPoloBall {
   /** Regulation circumference and mass of the women's ball. */
   export const WOMEN_BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     WATER_POLO_BALL_WOMEN;
+
+  /** The ball of one game, metres and kilograms. */
+  export interface IPartParams {
+    /** Whose game the regulation ball is of; `men` when absent. */
+    readonly game?: "men" | "women";
+    readonly circumference?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly material?: string;
+
+    /** Surface of the ball in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a water polo ball as one part that rests with its lowest point on `base`.
+   *
+   * `grip` is its centre and `top` its highest point. A ball that floats is placed by `grip`.
+   *
+   * @param params The game and the sizes; each is the middle of its rule when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareWaterPoloBallPart(params);
+  }
 }

@@ -2,14 +2,17 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import{ GOLF_TEE_REFERENCE } from "../../../internal/sport-implements/GOLF_TEE_REFERENCE";
 import { GOLF_TEE_UNITS } from "../../../internal/sport-implements/GOLF_TEE_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
 import { createGolfTeeArchetype } from "../../../internal/sport-implements/createGolfTeeArchetype";
+import { declareGolfTeePart } from "../../../internal/sport-parts/declareGolfTeePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A golf tee planted in the turf. */
@@ -101,5 +104,28 @@ export namespace AutoMovieArchetypeGolfTee {
     buried?: number;
     /** A unique prop id. */
     id?: string;
+  }
+
+  /** A tee that is one part, its sizes in metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Shape, PartMeasure>>> {
+    /** The cup's height above the turf. */
+    readonly height?: PartMeasure;
+
+    /** How deep the spike goes below the turf; no spike when absent. */
+    readonly buried?: PartMeasure;
+    readonly densityKgPerM3?: number;
+    readonly material?: string;
+  }
+
+  /**
+   * Declare a golf tee as one part whose `base` is the turf line.
+   *
+   * A ball stands on `mount`, the level cup inside the lip.
+   *
+   * @param params The sizes; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareGolfTeePart(params);
   }
 }

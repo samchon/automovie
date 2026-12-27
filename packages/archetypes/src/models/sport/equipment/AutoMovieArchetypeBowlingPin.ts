@@ -1,10 +1,14 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { BOWLING_PIN_COLORS } from "../../../internal/ball-equipment/BOWLING_PIN_COLORS";
 import { createBowlingPin } from "../../../internal/ball-equipment/createBowlingPin";
+import { declareBowlingPinPart } from "../../../internal/sport-parts/declareBowlingPinPart";
 
 /** Public ten-pin bowling-pin producer. */
 export namespace AutoMovieArchetypeBowlingPin {
@@ -80,5 +84,27 @@ export namespace AutoMovieArchetypeBowlingPin {
      * absent.
      */
     id?: string;
+  }
+
+  /** A pin that is one part: its sizes in metres and its mass in kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly material?: string;
+
+    /** Surface of the pin in high detail; the turned one when absent. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a ten-pin as one part that stands on its `base`.
+   *
+   * `rest` is the end it stands on, `+Y` down out of it, and `grip` its widest section, taken
+   * from `-Z`.
+   *
+   * @param params The sizes; those of the USBC pin when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBowlingPinPart(params);
   }
 }
