@@ -6,9 +6,12 @@ import { test } from "vitest";
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IClearanceGround } from "./IClearanceGround";
 import type { IClearanceSolid } from "./IClearanceSolid";
+import { clearanceFault } from "./clearanceFault";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { placePoint } from "./placePoint";
+import { prepareClearancePart } from "./prepareClearancePart";
+import { proofFault } from "./proofFault";
 import { readGroundDistance } from "./readGroundDistance";
 import { readGroundSpot } from "./readGroundSpot";
 
@@ -30,6 +33,46 @@ const GROUND = gather({
 const BOX = gather({ kind: "box", id: "box", material: "wood", halfExtents: { x: 0.2, y: 0.1, z: 0.3 }, transform: UPRIGHT });
 assert.ok(BOX.type === "convex");
 const { corners } = BOX;
+
+test("distance validation visits each side once and names the first offending pair", (): void => {
+  let reads: number = 0;
+  const sphere: IAutoMovieRigSolid = {
+    get kind(): "sphere" {
+      ++reads;
+      return "sphere";
+    },
+    id: "round", material: "stone", transform: UPRIGHT, radius: 1,
+  };
+  const solids: IAutoMovieRigSolid[] = Array(100).fill(sphere);
+  assert.equal(clearanceFault("inside", solids, solids), null);
+  assert.equal(reads, 201);
+  const ground = GROUND.solid;
+  assert.equal(clearanceFault("inside", [sphere, ground], [sphere, ground]), "Solid field is a ground, which has no wall around anything.");
+  assert.equal(clearanceFault("inside", [ground], [sphere, ground]), "Solid field is a ground, which stays within nothing.");
+  assert.equal(clearanceFault("apart", [sphere, ground], [sphere, ground]), "Solids field and field are both a ground.");
+  assert.equal(clearanceFault("inside", [ground], []), null);
+  const open: IAutoMovieRigSolid = {
+    kind: "mesh", id: "open", material: "stone", closed: false, transform: UPRIGHT,
+    positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0), indices: Uint32Array.of(0, 1, 2),
+  };
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [[open], [sphere]].map((one) => ({ parent: -1, line: null, solids: one })),
+  });
+  assert.ok(prepared.success);
+  const a = { ...prepareClearancePart(prepared.value, 0, 0.01), spins: false };
+  const b = { ...prepareClearancePart(prepared.value, 1, 0.01), spins: false };
+  const ball = b.solids[0]!;
+  assert.ok(ball.type === "convex");
+  const known = { ...ball, get corners() {
+    ++reads;
+    return ball.corners;
+  } };
+  const pair = { type: "apart", a: 0, b: 1, gap: 0 } as const;
+  reads = 0;
+  assert.equal(proofFault(pair, { ...a, solids: Array(100).fill(a.solids[0]) }, { ...b, solids: Array(100).fill(known) }, 0.5), null);
+  assert.equal(reads, 100);
+  assert.equal(proofFault(pair, b, a, 1), "Solid open is an open surface, and round could pass through it and come no nearer than a touch.");
+});
 
 const placeAt = (x: number, y: number, z: number, turn: number): Float64Array => {
   const { x: a, y: b, z: c, w } = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0.6, y: 0, z: 0.8 })(turn);
