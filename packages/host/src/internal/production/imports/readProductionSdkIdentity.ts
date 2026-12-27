@@ -7,6 +7,7 @@ import type { InstalledFileHash } from "../../file/InstalledFileHash";
 import { createInstalledFileHash } from "../../file/createInstalledFileHash";
 import { hashText } from "../../file/hashText";
 import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
+import { hashChanges } from "./hashChanges";
 import { hashPackageFiles } from "./hashPackageFiles";
 import { isPackageRuntimeFile } from "./isPackageRuntimeFile";
 import { readProductionSdkPackages } from "./readProductionSdkPackages";
@@ -197,12 +198,7 @@ async function readCheckout(
     .sort(AutoMovieGeometryText.compareCodeUnits);
   return [
     trees,
-    await Promise.all(
-      changed.map(
-        async (file: string) =>
-          [file, await hash(path.join(checkout, file))] as const,
-      ),
-    ),
+    await hashChanges(checkout, changed, hash),
   ];
 }
 
