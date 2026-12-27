@@ -1,3 +1,5 @@
+import { meanTriangleDepth } from "./meanTriangleDepth";
+
 /**
  * Measure how much of a closed surface lies below a plane.
  *
@@ -44,34 +46,7 @@ export function measureBelow(
         n1 * (uz * vx - ux * vz) +
         n2 * (ux * vy - uy * vx)) *
       0.5;
-    volume -= shown * meanDepth(a, b, c);
+    volume -= shown * meanTriangleDepth(a, b, c);
   }
   return volume;
-}
-
-/** The mean over a triangle of its depth where it lies below, from the depths of its corners. */
-function meanDepth(a: number, b: number, c: number): number {
-  let low: number = a;
-  let middle: number = b;
-  let high: number = c;
-  if (low > middle) {
-    const tmp: number = low;
-    low = middle;
-    middle = tmp;
-  }
-  if (middle > high) {
-    const tmp: number = middle;
-    middle = high;
-    high = tmp;
-  }
-  if (low > middle) {
-    const tmp: number = low;
-    low = middle;
-    middle = tmp;
-  }
-  if (low >= 0) return (a + b + c) / 3;
-  return middle <= 0
-    ? (high * high * high) / (3 * (high - low) * (high - middle))
-    : (a + b + c) / 3 -
-        (low * low * low) / (3 * (low - middle) * (low - high));
 }

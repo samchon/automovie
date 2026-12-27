@@ -176,13 +176,21 @@ export function partSurfaces(
 
   /** Go along a direction until A is free, twice as far each time. Returns whether it is. */
   function leave(way: number, x: number, y: number, z: number): boolean {
-    for (let far: number = way;; far *= 2) {
+    if (way <= 0) return false;
+    const limit: number = 4 * (size + between);
+    // The limit or doubled step can overflow binary64 on extreme sizes or separations.
+    for (
+      let far: number = way, step: number = 0;
+      far < Infinity && step < MAX_LEAVE_ITERATIONS;
+      far *= 2, ++step
+    ) {
       free[0] = far * x;
       free[1] = far * y;
       free[2] = far * z;
       if (isFree(free)) return true;
-      if (far > 4 * (size + between)) return false;
+      if (far > limit) return false;
     }
+    return false;
   }
 
   /** Shorten the shift in `free` as far as the surfaces let it. At the begin `work.best` belongs to it. */
@@ -277,3 +285,6 @@ const MAX_SHORTEN_ITERATIONS: number = 128;
 
 /** Deterministic cap on bisection halvings per shortening step. */
 const MAX_BISECT_ITERATIONS: number = 64;
+
+/** Deterministic cap on doubling steps in `leave`, spanning the full binary64 exponent range. */
+const MAX_LEAVE_ITERATIONS: number = 2100;

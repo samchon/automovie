@@ -2,11 +2,13 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath as Math3 } from "../../math/algebra/AutoMovieGeometryMath";
 import type { AutoMovieGeometryVesselContents } from "../../space/AutoMovieGeometryVesselContents";
+import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import { searchSorted } from "../sorted-search/searchSorted";
 import type { IVesselFaces } from "./IVesselFaces";
 import type { IVesselRoom } from "./IVesselRoom";
 import type { IVesselSweep } from "./IVesselSweep";
 import { cutBelow } from "./cutBelow";
+import { meanTriangleDepth } from "./meanTriangleDepth";
 import { measureBelow } from "./measureBelow";
 import { solveVesselSlab } from "./solveVesselSlab";
 import { sweepVessel } from "./sweepVessel";
@@ -25,30 +27,27 @@ export function fillVessel({
   indices,
 }: AutoMovieGeometryVesselContents.IProps): IVesselRoom {
   const triCount: number = Math.floor(indices.length / 3);
-  const plain: Float64Array = new Float64Array(triCount * 9);
+  const triangles: Float64Array = new Float64Array(triCount * 9);
   for (let i: number = 0; i < triCount * 3; ++i) {
     const point: number = indices[i]!;
-    plain[3 * i] = positions[3 * point]!;
-    plain[3 * i + 1] = positions[3 * point + 1]!;
-    plain[3 * i + 2] = positions[3 * point + 2]!;
+    triangles[3 * i] = positions[3 * point]!;
+    triangles[3 * i + 1] = positions[3 * point + 1]!;
+    triangles[3 * i + 2] = positions[3 * point + 2]!;
   }
-  const signed: number = measureBelow(plain, UP, spanOf(plain, UP)[1]);
+  const signed: number = measureBelow(triangles, UP, spanOf(triangles, UP)[1]);
   const volume: number = Math.abs(signed);
-  // A room that is stated by the faces of its vessel is seen from inside.
-  const triangles: Float64Array = new Float64Array(plain.length);
-  if (signed >= 0) {
-    triangles.set(plain);
-  } else {
-    for (let at: number = 0; at < plain.length; at += 9) {
-      triangles[at] = plain[at]!;
-      triangles[at + 1] = plain[at + 1]!;
-      triangles[at + 2] = plain[at + 2]!;
-      triangles[at + 3] = plain[at + 6]!;
-      triangles[at + 4] = plain[at + 7]!;
-      triangles[at + 5] = plain[at + 8]!;
-      triangles[at + 6] = plain[at + 3]!;
-      triangles[at + 7] = plain[at + 4]!;
-      triangles[at + 8] = plain[at + 5]!;
+  // A room that is stated by the faces of its vessel is seen from inside; flip winding in place.
+  if (signed < 0) {
+    for (let at: number = 0; at < triangles.length; at += 9) {
+      const bx: number = triangles[at + 3]!;
+      const by: number = triangles[at + 4]!;
+      const bz: number = triangles[at + 5]!;
+      triangles[at + 3] = triangles[at + 6]!;
+      triangles[at + 4] = triangles[at + 7]!;
+      triangles[at + 5] = triangles[at + 8]!;
+      triangles[at + 6] = bx;
+      triangles[at + 7] = by;
+      triangles[at + 8] = bz;
     }
   }
 
@@ -98,48 +97,142 @@ export function fillVessel({
     volume,
   };
 
-  // Every call of `surface` writes this anew and has read it before it returns.
+  // Call-scoped scratch and last-orientation hoist owned solely by this prepared room.
   let scratch: IVesselSweep | undefined;
+  let cachedUpX: number = 0;
+  let cachedUpY: number = 0;
+  let cachedUpZ: number = 0;
+  let cachedRepose: number = 0;
+  let cachedReader:
+    | ((share: number) => AutoMovieGeometryVesselContents.ISurface)
+    | undefined;
+  let holdDepths: Float64Array | undefined;
+
+  function surface({
+    share,
+    up,
+    repose,
+  }: AutoMovieGeometryVesselContents.IFilling): AutoMovieGeometryVesselContents.ISurface {
+    const rest: number = repose ?? 0;
+    const upX: number = up.x;
+    const upY: number = up.y;
+    const upZ: number = up.z;
+    if (
+      cachedReader === undefined ||
+      !Object.is(cachedUpX, upX) ||
+      !Object.is(cachedUpY, upY) ||
+      !Object.is(cachedUpZ, upZ) ||
+      !Object.is(cachedRepose, rest)
+    ) {
+      cachedReader = readSurfaces(
+        faces,
+        repose === undefined
+          ? { up: { x: upX, y: upY, z: upZ } }
+          : { up: { x: upX, y: upY, z: upZ }, repose },
+        (scratch ??= roomForSweep(faces)),
+      );
+      cachedUpX = upX;
+      cachedUpY = upY;
+      cachedUpZ = upZ;
+      cachedRepose = rest;
+    }
+    return cachedReader(share);
+  }
+
+  function holdsNormal(
+    nx: number,
+    ny: number,
+    nz: number,
+    lx: number,
+    ly: number,
+    lz: number,
+  ): number {
+    if (volume === 0 || vertCount === 0) return 0;
+    const height: number = nx * lx + ny * ly + nz * lz;
+    const depths: Float64Array = (holdDepths ??= new Float64Array(vertCount));
+    let minD: number = Infinity;
+    let maxD: number = -Infinity;
+    for (let v: number = 0; v < vertCount; ++v) {
+      const d: number =
+        height -
+        nx * uniqueVerts[3 * v]! -
+        ny * uniqueVerts[3 * v + 1]! -
+        nz * uniqueVerts[3 * v + 2]!;
+      depths[v] = d;
+      if (d < minD) minD = d;
+      if (d > maxD) maxD = d;
+    }
+    // Extreme-vertex short-circuit: all vertices on/above or on/below lip plane.
+    if (maxD <= 0) return 0;
+    if (minD >= 0) return 1;
+    let submerged: number = 0;
+    for (let t: number = 0; t < triCount; ++t) {
+      const a: number = depths[triVerts[3 * t]!]!;
+      const b: number = depths[triVerts[3 * t + 1]!]!;
+      const c: number = depths[triVerts[3 * t + 2]!]!;
+      if (a <= 0 && b <= 0 && c <= 0) continue;
+      const shown: number =
+        nx * triNormals[3 * t]! +
+        ny * triNormals[3 * t + 1]! +
+        nz * triNormals[3 * t + 2]!;
+      submerged -= shown * meanTriangleDepth(a, b, c);
+    }
+    return Math.max(0, Math.min(1, submerged / volume));
+  }
 
   function holds(up: IAutoMovieVector3, lip: IAutoMovieVector3): number {
-    const normal: readonly number[] = [up.x, up.y, up.z];
-    const height: number = up.x * lip.x + up.y * lip.y + up.z * lip.z;
-    return volume === 0
-      ? 0
-      : Math.max(
-          0,
-          Math.min(1, measureBelow(triangles, normal, height) / volume),
-        );
+    if (volume === 0 || vertCount === 0) return 0;
+    return holdsNormal(up.x, up.y, up.z, lip.x, lip.y, lip.z);
   }
 
   return {
     volume,
-    surface: ({ share, ...stands }) =>
-      readSurfaces(faces, stands, (scratch ??= roomForSweep(faces)))(share),
+    surface,
     surfaces: (stands) => readSurfaces(faces, stands, roomForSweep(faces)),
     holds,
     cut: ({ normal: { x, y, z }, height }) =>
       cutBelow(triangles, [x, y, z], height),
     tilts: (about, lip) => {
+      if (volume === 0) return (share: number): number => (share > 0 ? 0 : 180);
+      const ax: number = about.x;
+      const ay: number = about.y;
+      const az: number = about.z;
+      const lx: number = lip.x;
+      const ly: number = lip.y;
+      const lz: number = lip.z;
       const count: number = 180 / STEP + 1;
+      const half: number = (count - 1) >> 1;
       const rows: Float64Array = new Float64Array(count);
-      let monotone: boolean = true;
-      for (let row: number = 0; row < count; ++row) {
-        const angle: number = Math3.radians(row * STEP);
+      const heldAt = (sine: number, cosine: number): number => {
         // The turn of the vessel turns what is up the other way in its own axes.
-        const sine: number = Math3.sin(angle);
-        const cosine: number = Math3.cos(angle);
-        const along: number = about.y * (1 - cosine);
-        const held: number = holds(
-          {
-            x: about.x * along + sine * about.z,
-            y: about.y * along + cosine,
-            z: about.z * along - sine * about.x,
-          },
-          lip,
+        const along: number = ay * (1 - cosine);
+        return holdsNormal(
+          ax * along + sine * az,
+          ay * along + cosine,
+          az * along - sine * ax,
+          lx,
+          ly,
+          lz,
         );
-        rows[row] = held;
-        if (row > 0 && held > rows[row - 1]!) monotone = false;
+      };
+      // Use combined sine/cosine evaluation and 180° - θ symmetry (17 trig calls vs 74).
+      rows[0] = heldAt(0, 1);
+      rows[half] = heldAt(1, 0);
+      rows[count - 1] = heldAt(0, -1);
+      const trig: Float64Array = new Float64Array(2);
+      for (let row: number = 1; row < half; ++row) {
+        writeSineCosine(Math3.radians(row * STEP), trig, 0);
+        const sine: number = trig[0]!;
+        const cosine: number = trig[1]!;
+        rows[row] = heldAt(sine, cosine);
+        rows[count - 1 - row] = heldAt(sine, -cosine);
+      }
+      let monotone: boolean = true;
+      for (let row: number = 1; row < count; ++row) {
+        if (rows[row]! > rows[row - 1]!) {
+          monotone = false;
+          break;
+        }
       }
       return (share) => {
         let row: number;

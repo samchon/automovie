@@ -55,3 +55,59 @@ test("a drawn sweep of a round outline with an oval opening is closed and has th
   const expected: number = 0.5 * (area(outlinePoints(outer)) - area(outlinePoints([opening])));
   assert.ok(Math.abs(topology.volume - expected) <= 1e-12, `${topology.volume} against ${expected}`);
 });
+
+test("solves perimeter-defined elliptic arcs once per arc without re-evaluating ellipseAxes during outlinePoints", () => {
+  const makeTracked = (
+    x: number,
+    perimeter: number,
+    onRead: () => void,
+  ): IAutoMovieModelEllipticArc => ({
+    center: { x: 0, y: 0 },
+    radii: {
+      x,
+      get perimeter(): number {
+        onRead();
+        return perimeter;
+      },
+    },
+    from: 0,
+    to: 360,
+  });
+
+  const perimeters: readonly number[] = [0.42, 0.55, 0.71, 0.9];
+  let reads: number = 0;
+  const polygons = perimeters.map((p: number, idx: number) => ({
+    type: "polygon" as const,
+    points: [makeTracked(0.05 + 0.01 * idx, p, (): void => { ++reads; })],
+  }));
+  const drawn = drawSweepPolygons(polygons, 1e-3);
+
+  // Each perimeter-defined arc must be solved exactly once (1 read per polygon, never 2N).
+  assert.equal(reads, perimeters.length);
+  assert.equal(drawn.length, perimeters.length);
+
+  // Parity: every polygon matches outlinePoints using the unified segment count bit-for-bit.
+  const segmentCount: number = drawn[0]!.length;
+  for (let i: number = 0; i < perimeters.length; ++i) {
+    assert.equal(drawn[i]!.length, segmentCount);
+    const ref = outlinePoints([
+      {
+        center: { x: 0, y: 0 },
+        radii: { x: 0.05 + 0.01 * i, perimeter: perimeters[i]! },
+        from: 0,
+        to: 360,
+        segments: segmentCount,
+      },
+    ]);
+    assert.equal(drawn[i]!.length, ref.length);
+    for (let k: number = 0; k < ref.length; ++k) {
+      assert.ok(Object.is(drawn[i]![k]!.x, ref[k]!.x));
+      assert.ok(Object.is(drawn[i]![k]!.y, ref[k]!.y));
+    }
+  }
+
+  // Positive control: distinct perimeters produce distinct vertical extents.
+  const maxY = (pts: readonly { readonly y: number }[]): number =>
+    Math.max(...pts.map(({ y }) => y));
+  assert.ok(maxY(drawn[3]!) > maxY(drawn[0]!) + 0.05);
+});
