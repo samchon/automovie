@@ -100,13 +100,12 @@ export function settleClipLinks(
   return order.map((index) => {
     const { id, rest, compare } = links[index]!;
     const size = (axis: "x" | "y" | "z"): number => {
-      if (rest.scale[axis] !== 0 && Number.isFinite(rest.scale[axis]))
-        return rest.scale[axis];
+      if (rest.scale[axis] !== 0) return rest.scale[axis];
       tell({
         kind: "range",
         segments: ["links", index, "rest", "scale", axis],
         value: rest.scale[axis],
-        expected: "A finite number other than 0",
+        expected: "A scale other than 0",
         reason: `The size of ${id} is ${rest.scale[axis]}. It is taken as 1.`,
         fix: "State the size of the link, below 0 for a mirrored one.",
       });

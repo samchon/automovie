@@ -18,6 +18,7 @@ import type { IClipLink } from "./IClipLink";
 import type { IClipSpot } from "./IClipSpot";
 import type { IClipWay } from "./IClipWay";
 import { clipFinding } from "./clipFinding";
+import { clipChainRatio } from "./clipChainRatio";
 import { findClipLink } from "./findClipLink";
 import { findClipNeighbours } from "./findClipNeighbours";
 import { findRigEnd } from "./findRigEnd";
@@ -59,15 +60,15 @@ export function carryClipEnds(
     const base: number = findClipLink(links, carrier);
     const spot: IClipSpot = { link: findClipLink(links, tip.link), at: tip.at };
     const { length, first } = measureSourceChain(links, compared, base, spot);
-    const ratio: number = measureRigChain(rig, rested, number) / length;
-    if (!(ratio > 0 && ratio < Infinity)) {
+    const ratio = clipChainRatio(measureRigChain(rig, rested, number), length);
+    if (typeof ratio === "string") {
       findings.push(
         clipFinding("error", {
           kind: "range",
           segments: ["map", "ends"],
           value: end,
           expected: "Two chains with a length above 0",
-          reason: `The chain of ${end} has no length in the ${ratio > 0 ? "recording" : "rig"}, so the end gets no way of its own.`,
+          reason: `The chain of ${end} ${ratio}, so the end gets no way of its own.`,
           fix: "Name the carrier at which the chain begins, and a tip away from it.",
         }),
       );

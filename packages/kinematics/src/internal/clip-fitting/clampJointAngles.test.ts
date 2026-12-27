@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieRigRange, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -61,7 +61,7 @@ describe("The angles of a joint inside its ranges", (): void => {
 
     const { angles, cut } = bring([80, 20, -70]);
     // The border is the ellipse of both bounds.
-    const length: number = Math.hypot(80 / 60, 20 / 30);
+    const length: number = M.hypot(80 / 60, 20 / 30);
     [80 / length, 20 / length, -45].forEach((value, index) => assert.ok(Math.abs(angles[index]! - value) < 1e-9));
     [80 - 80 / length, 20 - 20 / length, 25].forEach((value, index) => assert.ok(Math.abs(cut[index]! - value) < 1e-9));
     assert.deepEqual(bring([30, -10, 40]), { angles: [30, -10, 40], cut: [0, 0, 0] });

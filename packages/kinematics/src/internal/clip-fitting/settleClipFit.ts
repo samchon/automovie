@@ -37,7 +37,7 @@ export function settleClipFit(
     CLIP_FITTING,
     findings,
   );
-  if (!(tolerance.time > 0)) {
+  if (tolerance.time <= 0) {
     tell({
       kind: "range",
       segments: ["tolerance", "time"],

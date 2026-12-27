@@ -145,7 +145,7 @@ export function settleClipMap(
     if (!track)
       return add("reference", segments, `${node}.${path}`, "A track of the recording", `The recording has no track ${path} of ${node}. The entry is left out.`, "Name one of its tracks.");
     const width: number = track.values.length / track.times.length / (track.interpolation === "cubicspline" ? 3 : 1);
-    if (!(component >= 0 && component < width && component % 1 === 0))
+    if (component < 0 || component >= width || component % 1 !== 0)
       return add("range", [...segments, "component"], component, `A whole number from 0 to ${width - 1}`, `A key of this track has ${width} numbers. The entry is left out.`, "Name one of them.");
     if (
       !rig.coordinates.some((one) => one.of === to && one.motion === "channel")

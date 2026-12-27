@@ -5,6 +5,7 @@ import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKin
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import type { IClipTouch } from "./IClipTouch";
+import { clipChainRatio } from "./clipChainRatio";
 import { findClipLink } from "./findClipLink";
 import { findRigEnd } from "./findRigEnd";
 import { fixRigSite } from "./fixRigSite";
@@ -24,7 +25,7 @@ export function prepareClipTouches(
   links: readonly IClipLink[],
   compared: IClipFrame,
   frames: Float64Array,
-): readonly IClipTouch[] {
+): readonly (IClipTouch | string)[] {
   return map.contacts.map((entry) => {
     const end: number = findRigEnd(rig, entry.chain);
     const { site } = rig.ends[end]!;
@@ -41,6 +42,11 @@ export function prepareClipTouches(
       link: findClipLink(links, entry.point.link),
       at: face(entry.point.at),
     };
+    const ratio = clipChainRatio(
+      measureRigChain(rig, frames, end),
+      measureSourceChain(links, compared, findClipLink(links, entry.carrier), point).length,
+    );
+    if (typeof ratio === "string") return ratio;
     return {
       entry,
       point,
@@ -51,7 +57,7 @@ export function prepareClipTouches(
       site: rig.sites[site]!.id,
       link,
       frame: face(transform),
-      ratio: measureRigChain(rig, frames, end) / measureSourceChain(links, compared, findClipLink(links, entry.carrier), point).length,
+      ratio,
     };
   });
 }
