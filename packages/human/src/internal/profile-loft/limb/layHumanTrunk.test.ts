@@ -1,7 +1,7 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
@@ -120,9 +120,16 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     return laid;
   };
 
-  const layArm = (): { readonly way: readonly AutoMovieVector3Tuple[]; readonly tube: IHumanLimbTube } => {
+  let shoulder: { readonly way: readonly AutoMovieVector3Tuple[]; readonly tube: IHumanLimbTube } | undefined;
+  afterAll((): void => {
+    laid = undefined;
+    shoulder = undefined;
+  });
+  const layArm = (): NonNullable<typeof shoulder> => {
+    if (shoulder) return shoulder;
     const way: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map((name) => joints[name]!);
-    return { way, tube: prepareHumanLimbTube(layHumanShoulder(HUMAN_ARM_FORM, way, body), way, [0, 0, 1], body, undefined, undefined, true) };
+    shoulder = { way, tube: prepareHumanLimbTube(layHumanShoulder(HUMAN_ARM_FORM, way, body), way, [0, 0, 1], body, undefined, undefined, true) };
+    return shoulder;
   };
 
   test("gives the head the same neck as the trunk", (): void => {
@@ -167,7 +174,7 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
       const leanAt = (height: number): number => {
         const next: number = course.findIndex(([, y]) => y >= height);
         const [[, low, near], [, high, far]] = [course[next - 1]!, course[next]!];
-        return Math.atan2(far - near, high - low) * 180 / Math.PI;
+        return AutoMovieGeometryMath.atan2(far - near, high - low) * 180 / Math.PI;
       };
       const [from, to]: [number, number] = [course[2]![1], course.at(-3)![1] - EDGE.way];
       return Array.from({ length: Math.floor((to - from) / 5) + 1 }, (__, i) => from + 5 * i).flatMap((height) => {
@@ -221,14 +228,14 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     const turn: number = AutoMovieGeometryIllinois.root((one) => whole.at(bust, one)[0] - body.bustPointWidth / 2, 0, 90, 1e-3, 40)!;
     const [x, y, z]: AutoMovieVector3Tuple = whole.at(bust, turn);
     const [side, up, before]: AutoMovieVector3Tuple = findHumanNeckSide(whole.at, { sideNeck: body.sideNeckPointHeight, low: notch!, high: whole.reach.tip! }, [0, 0, 0]);
-    const [way, down]: [number, number] = [Math.hypot(x - side, z - before), y - up];
+    const [way, down]: [number, number] = [AutoMovieGeometryMath.hypot(x - side, z - before), y - up];
     // Seen in the upright plane through both points, as `findHumanBustLevel` lays the tape: out of it, along it and up.
     const flat: AutoMovieVector3Tuple[][] = rowsOf(whole, bust - 0.1, whole.reach.tip!).map((row) => row.map(([px, py, pz]) =>
       [((px - side) * (z - before) - (pz - before) * (x - side)) / way, ((px - side) * (x - side) + (pz - before) * (z - before)) / way, py - up]));
     const met: (readonly [number, number])[] = flat.slice(1).flatMap((row, i) => row.slice(1).flatMap((__, k) =>
       cut([flat[i]![k]!, flat[i]![k + 1]!, row[k + 1]!, row[k]!], 0, 0).map(([, along, height]) => [along, height] as const)))
       .filter(([along, height]) => height < 0 && height > down && along * down < way * height);
-    const tape: number = tapeHumanPoints([[0, 0], [way, down], ...met]) - Math.hypot(way, down);
+    const tape: number = tapeHumanPoints([[0, 0], [way, down], ...met]) - AutoMovieGeometryMath.hypot(way, down);
     // A breast whose base would reach the waist or the notch goes no farther.
     const free: boolean = bust - waist! > form.breast!.fold + 0.01 && notch! - bust > form.breast!.upper + 0.01;
     assert.ok(!free || Math.abs(tape - body.sideNeckToBustPoint) <= BUDGET, `${tape} for ${body.sideNeckToBustPoint} at ${bust.toFixed(2)}`);
@@ -261,7 +268,7 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     const [x, y]: [number, number] = [way[2]![0] - way[1]![0], way[2]![1] - way[1]![1]];
     // Square to the humerus, away from the body.
     const out = (place: number): number => Math.max(...Array.from({ length: 36 }, (__, i) => at(place, 10 * i))
-      .map(([px, py]) => ((py - way[1]![1]) * x - (px - way[1]![0]) * y) / Math.hypot(x, y)));
+      .map(([px, py]) => ((py - way[1]![1]) * x - (px - way[1]![0]) * y) / AutoMovieGeometryMath.hypot(x, y)));
     const turns: number[] = turnsOf(0.95, 1.55, out);
     assert.ok(turns.length <= 1, `turns at ${turns.map((place) => `${place.toFixed(2)}: ${out(place).toFixed(1)}`).join(", ")}`);
   });

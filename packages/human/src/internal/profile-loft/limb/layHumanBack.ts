@@ -21,6 +21,13 @@ const FARTHEST: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = {
 const HOLLOW: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = { female: 0.109, male: 0.098 };
 
 /**
+ * Ratio of the lumbar hollow to the projection behind cervicale on the same mean traces.
+ * ESTIMATE. When a tape is longer, let both depths grow together in that proportion.
+ * On a shorter tape keep the measured hollow while the projection may disappear.
+ */
+const RELATIVE: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = { female: 40.4 / 36.9, male: 41.2 / 50.8 };
+
+/**
  * The median of the back from the waist up to cervicale.
  *
  * From cervicale it turns evenly to its farthest point, where it is upright. From there it runs
@@ -29,7 +36,9 @@ const HOLLOW: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = { f
  * person's tape over the back says how far it stands out behind cervicale. No tape tells how deep the hollow is, so it has
  * the depth of the same people and goes back with the rest.
  *
- * ESTIMATE: a parabola and a cubic stand for the row of the vertebrae.
+ * ESTIMATE. Two parabolas lead into the hollow. With upright ends their peak second derivative
+ * is four times the depth over the squared rise, against six for a cubic. A longer tape no longer
+ * concentrates the entire change in the short span between the thoracic apex and cervicale.
  *
  * @param low Height of the waist, in millimetres.
  * @param nape Back neck point, in millimetres.
@@ -46,13 +55,25 @@ export function layHumanBack(
   const high: number = 1 - FARTHEST[body.sex];
   const hollow: number = HOLLOW[body.sex] * rise;
   /** @param deep How far behind the nape the back stands. */
-  const arc = (deep: number) => (share: number): AutoMovieVector3Tuple => {
-    const [down, up]: [number, number] = [Math.max(0, 1 - share / high), Math.max(0, (share - high) / (1 - high))];
-    return [0, low + rise * share, nape[2] - deep + hollow * down * down * (3 - 2 * down) + deep * up * up];
+  const arc = (deep: number) => {
+    const depth: number = Math.max(hollow, RELATIVE[body.sex] * deep);
+    return (share: number): AutoMovieVector3Tuple => {
+      const down: number = Math.max(0, 1 - share / high);
+      const up: number = Math.max(0, (share - high) / (1 - high));
+      const lumbar: number = down <= 0.5 ? 2 * down * down : 1 - 2 * (1 - down) * (1 - down);
+      return [0, low + rise * share, nape[2] - deep + depth * lumbar + deep * up * up];
+    };
   };
   const long = (deep: number): number => {
     const at: (share: number) => AutoMovieVector3Tuple = arc(deep);
-    return Array.from({ length: PIECES }, (_, i) => V.norm(V.sub(at((i + 1) / PIECES), at(i / PIECES)))).reduce((sum, one) => sum + one, 0);
+    let previous: AutoMovieVector3Tuple = at(0);
+    let sum: number = 0;
+    for (let i: number = 1; i <= PIECES; ++i) {
+      const point: AutoMovieVector3Tuple = at(i / PIECES);
+      sum += V.norm(V.sub(point, previous));
+      previous = point;
+    }
+    return sum;
   };
   // The waist of the form lies within some millimetres of the height at which the person's tape ends.
   const tape: number = (body.backNeckToWaist ?? 0) * rise / (nape[1] - (body.waistHeight ?? low));

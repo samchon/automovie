@@ -1,4 +1,4 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -61,6 +61,15 @@ describe("layHumanBack", (): void => {
       const drawn: number = of(tape)(1 - below / height);
       return Math.abs(drawn - behind) <= 2 ? [] : [`${drawn.toFixed(1)} for ${behind} at ${below}`];
     }), []);
+  });
+
+  test("a 367.3 mm back rising 351.5 mm turns at most ten degrees over 35 mm", (): void => {
+    const rise: number = 351.5;
+    const spine = frameHumanLimb([[0, 0, 0], [0, rise, 0]], [0, 0, 1]);
+    const back = layHumanBack(spine, 0, [0, rise, 0], { sex: "female", backNeckToWaist: 367.3, waistHeight: 0 });
+    const angle = (y: number): number => AutoMovieGeometryMath.atan2(back((y + 0.5) / rise)! - back((y - 0.5) / rise)!, 1) * 180 / Math.PI;
+    for (let y: number = 1; y + 35.5 <= rise; ++y)
+      assert.ok(Math.abs(angle(y + 35) - angle(y)) <= 10, `turn over ${y} mm`);
   });
 
   test("stands out farther with a longer tape", (): void => {
