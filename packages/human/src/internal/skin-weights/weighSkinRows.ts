@@ -66,13 +66,16 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
   const pieces = palette.map((joint) => bars.get(joint) ?? []);
   const thickness: ReturnType<typeof skinJointThickness> = skinJointThickness(body);
   const alone: ReadonlyMap<number, ReadonlyMap<number, number>> = new Map([...held].map(([v, slot]) => [v, new Map([[slot, 1]])]));
-  const open: ReturnType<typeof AutoMovieGeometrySkinning.weighBones> = AutoMovieGeometrySkinning.weighBones(mesh, pieces, alone, thickness, caster);
-  // How the bones of one part divide a ring among themselves is known only once the skin was weighed without it.
-  const { weights }: Pick<typeof open, "weights"> = rings?.bones.size
-    ? AutoMovieGeometrySkinning.weighBones(
-      mesh, pieces, new Map([...shareHumanRings(rings, palette, parents, open.weights, RESOLUTION), ...alone]), thickness, caster,
-    )
-    : open;
+  // A ring divides the shares found without it. Keep the first finding even
+  // when the ring supplies heat to a piece that could see no bone.
+  let borrowed: readonly number[] | undefined;
+  const { weights, blind } = AutoMovieGeometrySkinning.weighBones(
+    mesh, pieces, alone, thickness, caster,
+    rings?.bones.size ? (open) => {
+      borrowed = open.blind;
+      return shareHumanRings(rings, palette, parents, open.weights, RESOLUTION);
+    } : undefined,
+  );
 
   const slotCount: number = palette.length;
   const slotOf: ReadonlyMap<string, number> = new Map(
@@ -117,7 +120,7 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
     appendHumanBodyWeightDenseRow(rows, v, used, listed, values, sum);
     for (let k: number = 0; k < listed; ++k) values[used[k]!] = 0;
   }
-  rows.borrowed = open.blind;
+  rows.borrowed = borrowed ?? blind;
   return rows;
 
   function add(slot: number, weight: number): void {

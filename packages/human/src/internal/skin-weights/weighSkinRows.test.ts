@@ -26,7 +26,7 @@ function tube(radius: number = 0.1): { positions: number[]; indices: number[] } 
   for (let r: number = 0; r < RINGS; ++r)
     for (let k: number = 0; k < AROUND; ++k) {
       const angle: number = (2 * Math.PI * k) / AROUND;
-      positions.push((2 * r) / (RINGS - 1), radius * Math.cos(angle), radius * Math.sin(angle));
+      positions.push((2 * r) / (RINGS - 1), radius * AutoMovieGeometryMath.cos(angle), radius * AutoMovieGeometryMath.sin(angle));
       if (r === 0) continue;
       const [a, b] = [AROUND * r + k, AROUND * r + ((k + 1) % AROUND)];
       indices.push(a - AROUND, b - AROUND, a, a, b - AROUND, b);
@@ -197,18 +197,18 @@ describe("weighSkinRows on other bodies", (): void => {
       for (let v: number = 0; v < positions.length; v += 3) {
         const [x, y, z] = [positions[v]! - 1, positions[v + 1]!, positions[v + 2]!];
         const turn: number = x > 1e-9 ? angle : x < -1e-9 ? 0 : angle / 2;
-        bent.push(1 + x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn), z);
+        bent.push(1 + x * AutoMovieGeometryMath.cos(turn) - y * AutoMovieGeometryMath.sin(turn), x * AutoMovieGeometryMath.sin(turn) + y * AutoMovieGeometryMath.cos(turn), z);
       }
       return chain(
         { positions: bent, indices },
         [["trunk", null, 0.05, 0], ["arm", "trunk", 1, 0]],
-        [["arm", 1 + 0.95 * Math.cos(angle), 0.95 * Math.sin(angle)]],
+        [["arm", 1 + 0.95 * AutoMovieGeometryMath.cos(angle), 0.95 * AutoMovieGeometryMath.sin(angle)]],
       );
     });
     // The rings stand two radii apart. Heat `1 / d²` at one radius from the bone fades along the tube
     // to `3 - √8`, about a sixth, from ring to ring, so what the bend changes at the joint is 5e-3 of
     // a share three rings away and 9e-4 four rings away. The armpit ends where that is under 1e-3.
-    const armpit: number = Math.ceil(Math.log(1e-3) / Math.log(3 - Math.sqrt(8)));
+    const armpit: number = Math.ceil(AutoMovieGeometryMath.log(1e-3) / AutoMovieGeometryMath.log(3 - Math.sqrt(8)));
     for (let ring: number = 0; ring < RINGS; ++ring) {
       if (Math.abs(ring - 10) < armpit) continue;
       for (let k: number = 0; k < AROUND; ++k) {

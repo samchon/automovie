@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -15,7 +16,7 @@ function tube(): { readonly positions: number[]; readonly indices: number[] } {
   for (let r: number = 0; r < RINGS; ++r)
     for (let k: number = 0; k < AROUND; ++k) {
       const angle: number = 2 * Math.PI * k / AROUND;
-      positions.push(0.1 * Math.cos(angle), 2 - 2 * r / (RINGS - 1), 0.1 * Math.sin(angle));
+      positions.push(0.1 * AutoMovieGeometryMath.cos(angle), 2 - 2 * r / (RINGS - 1), 0.1 * AutoMovieGeometryMath.sin(angle));
       if (r === 0) continue;
       const [a, b]: [number, number] = [AROUND * r + k, AROUND * r + (k + 1) % AROUND];
       indices.push(a - AROUND, b - AROUND, a, a, b - AROUND, b);
