@@ -18,7 +18,7 @@ description: Builds and queries curves, surfaces, solids, garment cuts and model
 
 ## Queries
 
-- Expose prepared spatial, loft, winding and skin query structures through the public package root so callers reuse them across repeated probes within one request without importing `src/internal/`.
+- Give callers prepared spatial, loft, winding and skin queries to reuse across the probes of one request.
 - Certify pruning bounds outward. Skip candidates only when a certified bound excludes them. Break geometric ties in declared order.
 - Measure separation to the consumer's tolerance with a witness point on each surface.
 - Refit a mesh hierarchy in place when only coordinates change, keeping original triangle ordinals so witnesses still name their faces.

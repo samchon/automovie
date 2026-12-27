@@ -10,5 +10,5 @@ description: Verifies physical laws, clearance, simulation stability and measure
 - Require common translation to dissipate no frictional energy.
 - For cloth and soft bodies, require no visible change with more steps and invariance under mesh reflection or diagonal flips.
 - Compare a resumed run with an uninterrupted run over the same interval. Include ownership changes and an initial state that conflicts with the request.
-- Use deterministic [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) for prepared broadphase frontiers and deferred winding queries. Never use wall-clock timers for these checks. Verify that pruned pairs skip narrowphase and winding probes.
+- Use [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) for prepared broadphase frontiers and deferred winding queries. Verify that pruned pairs skip narrowphase and winding probes.
 - Measure preparation, integration, contact queries and peak memory as separate [matched trials](../../../../../test/.agents/skills/benchmarks/SKILL.md).
