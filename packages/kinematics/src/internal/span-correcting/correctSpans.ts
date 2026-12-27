@@ -14,6 +14,7 @@ import type { IRetiming } from "../leg-solving/IRetiming";
 import type { ITimed } from "../leg-solving/ITimed";
 import { checkMovement } from "../leg-solving/checkMovement";
 import { playMovement } from "../leg-solving/playMovement";
+import { repeatSolve } from "../span-recalling/repeatSolve";
 import { tieCorners } from "../stated-ties/tieCorners";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { ISpanReach } from "./ISpanReach";
@@ -26,6 +27,7 @@ import { mendableSpans } from "./mendableSpans";
 import { planSpans } from "./planSpans";
 import { prepareCorrections } from "./prepareCorrections";
 import { readSpanReach } from "./readSpanReach";
+import { relevantCorrections } from "./relevantCorrections";
 import { sharedSolves } from "./sharedSolves";
 import { solveSpan } from "./solveSpan";
 
@@ -168,13 +170,30 @@ export function correctSpans(
             corrections: [...start.corrections, ...relevantOther],
           });
       if (!below.success) return stop(below, work);
-      const solved: IAutoMovieStagingResult<ISpanWork> = solveSpan(
-        timed,
-        below.value,
-        { ...work, copied: false },
-        targets,
-        reachOf,
-      );
+      const solve = (at: ITimed): IAutoMovieStagingResult<ISpanWork> =>
+        solveSpan(at, below.value, { ...work, copied: false }, targets, reachOf);
+      const { replay } = timed;
+      const solved: IAutoMovieStagingResult<ISpanWork> = replay === undefined ? solve(timed) : restore();
+
+      function restore(): IAutoMovieStagingResult<ISpanWork> {
+        const { pieces, locks, gaps, runs, masses, corrections, added, raised, moved, led, taken, outside } = below.value!;
+        const through: number = Math.max(reachOf().end, ...work.between);
+        const under: readonly IAutoMovieResolvedPieces[] = relevantCorrections(corrections, work.between, reachOf);
+        const held: boolean = work.under !== null && work.under.length === under.length &&
+          work.under.every((one, index) => one === under[index]);
+        const seconds: ReadonlySet<number> = new Set([...span.seconds, ...work.between]);
+        return repeatSolve(
+          timed, replay!.now.spans, replay!.before?.spans, pieces, through,
+          {
+            step, work, held, under, locks, gaps, masses, runs, raised, moved, led, taken, outside,
+            added: added.pieces, parts: added.parts,
+            targetSeconds: targets.map(({ second }) => second),
+            targets: targets.filter(({ second }) => seconds.has(second)),
+          },
+          solve,
+          (value) => ({ ...value, span, under }),
+        );
+      }
       if (!solved.success) return stop(solved, work);
       next[index] = solved.value;
       put(index, solved.value.corrections);

@@ -36,9 +36,17 @@ export function sharedSolves(
 ): (number: number, solved: readonly ISpanWork[]) => ISpanWork | null {
   if (works.length < 2) return () => null;
   const { pieces, gaps = [] } = start;
+  const held: Map<number, IAutoMovieResolvedPieces[]> = new Map();
+  if (gaps.length)
+    for (const piece of pieces) {
+      if (piece.holder < 0) continue;
+      const group = held.get(piece.body);
+      if (group) group.push(piece);
+      else held.set(piece.body, [piece]);
+    }
   const keepsAway: readonly boolean[] = works.map(({ span }) => gaps.some(({ a, b, interval }) =>
     interval.start <= span.interval.end && span.interval.start <= interval.end &&
-    [a, b].some(({ body }) => isMovedBy(span, body, pieces))));
+    [a, b].some(({ body }) => isMovedBy(span, body, held))));
   if (keepsAway.filter((one) => !one).length < 2) return () => null;
   // A plan leaves out why a span is solved, and what counts beside its curves hangs on that.
   const spans: readonly IAutoMovieResolvedSpan[] = works.map(({ span }) => ({
@@ -108,13 +116,13 @@ export function sharedSolves(
 function isMovedBy(
   { unknowns, interval }: IAutoMovieResolvedSpan,
   body: number,
-  pieces: readonly IAutoMovieResolvedPieces[],
+  held: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
 ): boolean {
   const reached: Set<number> = new Set([body]);
   for (const one of reached) {
     if (unknowns.some((unknown) => unknown.body === one)) return true;
-    for (const piece of pieces)
-      if (piece.body === one && piece.holder >= 0 && piece.interval.start <= interval.end && interval.start <= piece.interval.end)
+    for (const piece of held.get(one) ?? [])
+      if (piece.interval.start <= interval.end && interval.start <= piece.interval.end)
         reached.add(piece.holder);
   }
   return false;
