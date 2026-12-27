@@ -53,8 +53,8 @@ const KEPT: number = 4;
 /** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
 const MAX_STRIKE_SPLITS: number = 8;
 
-/** Bisections allowed to locate the release of a joint or a hold within a step. */
-const MAX_RELEASE_SPLITS: number = 4;
+/** Halvings allowed to settle a step or locate a release within it. */
+const MAX_UNSETTLED_SPLITS: number = 4;
 
 /** Derive substep count for `[start, end]` from physical CFL, contact/constraint activity, and tolerance. */
 function chooseStepCount(
@@ -126,7 +126,7 @@ function chooseStepCount(
 /**
  * Step a stretch of at most a sixtieth of a second with a fixed number of small steps.
  *
- * A step keeps its length even where its rounds do not settle. What the last
+ * A rigid step that fails to settle or could pass a surface retries over a shorter time. What the last
  * round of a step still moved then, what may have passed a surface and what lies in something firm by more than
  * the tolerance is the fault of the frame, which is told and played.
  *
@@ -160,7 +160,7 @@ export function stepFrame(
   const { distance, meshes } = whole;
   const count: number = chooseStepCount(whole, given, from, start, end, settles);
   /** Length of the step in which a joint or a hold parts. */
-  const finest: number = Math.max(whole.time, (end - start) / (count * (1 << MAX_RELEASE_SPLITS)));
+  const finest: number = Math.max(whole.time, (end - start) / (count * (1 << MAX_UNSETTLED_SPLITS)));
   /** Steps from one stored state to the next. */
   const stride: number = meshes ? Math.max(1, Math.floor(count / KEPT)) : 1;
   const steps: ILooseStep[] = [];
@@ -320,6 +320,16 @@ export function stepFrame(
           : long;
         if (strikes && read && read.second < stop) ++strikeSplits;
         const crosses: boolean = span.weave.crosses.size > 0;
+        // The coarser rigid clock is valid only when the constraints settle
+        // and the sweep rules out a missed contact. Keep the state before the
+        // step for each retry. Cord crossings have their own split below.
+        while (!strikes && read && !one.meshes && one.cords.length === 0 &&
+          (read.left > distance || read.way > 1) && splitInTurn < MAX_UNSETTLED_SPLITS) {
+          const part: ILooseStep | null = stepLoose(one, span, state, begin, (begin + read.second) / 2, false, budget);
+          if (!part || part.hits.some((hit) => hit.strikes)) break;
+          read = part;
+          ++splitInTurn;
+        }
         // The load that parts a joint or a hold is known at the end of a step alone, so the step in which it parts is as short as a second is told.
         while (!strikes && !crosses && read && read.parted.length + read.dropped.length > 0 && read.length > finest) {
           const part: ILooseStep | null = stepLoose(one, span, state, begin, (begin + read.second) / 2, false, budget);
